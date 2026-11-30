@@ -2,6 +2,7 @@
 counts and, for the LOs the spine gives several capabilities, the shortlist file the model step reads. Writes no row.
 `--sql` prints the four counts as SELECTs to count on a database this command does not connect to."""
 
+import hashlib
 import json
 from pathlib import Path
 
@@ -169,3 +170,85 @@ def chain_link(
                 f"  applied: {rep.counts() or 'nothing new'}, {len(rep.rejected)} rejected, skipped {rep.skipped}; run {run}"
             )
         conn.commit()  # the answers, and the flow_run rows of what was spent
+
+
+def _kept(ask, path: Path):  # noqa: ANN001
+    """`ask`, but a reply that came back whole is kept in `path` and given again to the same question: a rerun asks
+    nothing for a row it has finished."""
+    done = json.loads(path.read_text()) if path.exists() else {}
+
+    def go(purpose: str, variables: dict, about: str) -> dict:
+        key = hashlib.sha256(
+            json.dumps([purpose, variables], sort_keys=True, ensure_ascii=False).encode()
+        ).hexdigest()
+        if key not in done:
+            reply = ask(purpose, variables, about)
+            if "_refused" in reply:
+                return reply
+            done[key] = reply
+            path.write_text(json.dumps(done, ensure_ascii=False))
+        return done[key]
+
+    return go
+
+
+@curriculum_app.command("build")
+def build_(
+    grade: str = typer.Option(..., "--grade"),
+    subject: str = typer.Option(..., "--subject"),
+    unit: str = typer.Option(..., "--unit", help="the unit's name, as the lines' `sub_unit`"),
+    source: Path = typer.Option(
+        ..., "--in", help='{"lines": [{text, sub_unit, order}], "ncert": [{text, competency}]}'
+    ),
+    out: Path = typer.Option(..., "--out", help="where result.json is written"),
+    estimate_only: bool = typer.Option(False, "--estimate", help="price the run; no model call"),
+    max_inr: float = typer.Option(
+        300, "--max-inr", help="the run stops before the call that would pass this"
+    ),
+    unscored: bool = typer.Option(
+        False, "--unscored", help="run although a skill has no recorded passing score"
+    ),
+    stage: str = typer.Option("draft", "--stage", help="the cp-54 campaign's stage that pays"),
+) -> None:
+    """One unit through load, write, place and check; proposals and result.json only, no objective row."""
+    from engine.skills import machines, spend
+    from engine.w1_bank import chain_build
+
+    data = json.loads(source.read_text())
+    lines = [ln for ln in data["lines"] if ln["sub_unit"] == unit]
+    if not lines:
+        raise typer.BadParameter(f"no line of {source} is in the unit {unit!r}")
+    one = {"lines": lines, "ncert": data["ncert"]}
+    with db.connect() as conn:
+        t = db.one(conn, "select id from tenant where slug = %s", (db.tenant_slug(),))["id"]
+        typer.echo(
+            f"estimate: about ₹{chain_build.estimate(conn, t, one, grade, subject):.0f} for {len(lines)} lines, no call made"
+        )
+        if estimate_only:
+            return
+        skills = chain_build._skills()
+        if len({s["version"] for s in skills.values()}) != 1:
+            raise typer.BadParameter("the write and place skills are on different versions")
+        if not unscored and not all(settings.numbers(conn, f"eval.skill.{n}.") for n in skills):
+            raise typer.BadParameter(
+                "a skill has no recorded passing score: run its eval, or give --unscored"
+            )
+        ask = _kept(
+            machines.model_ask(conn, skills[chain_build.WRITE]["version"], stage),
+            out.with_name(out.name + ".calls.json"),
+        )
+        since = spend.started(conn)
+        try:
+            result = chain_build.build(
+                conn, t, one, grade, subject, ask, lambda: spend.spent(conn, since), max_inr
+            )
+        except chain_build.CeilingError as e:
+            conn.commit()  # what was spent is on record
+            typer.echo(f"STOPPED: {e}", err=True)
+            raise typer.Exit(1) from e
+        conn.commit()
+    out.write_text(
+        json.dumps({**result, **({"unscored": True} if unscored else {})}, indent=1, ensure_ascii=False)
+    )
+    typer.echo(f"{len(result['objectives'])} objectives, {len(result['not_objectives'])} none, {len(result['held'])} held; "
+               f"spent ₹{result['spend_inr']:.2f}; written to {out}")  # fmt: skip

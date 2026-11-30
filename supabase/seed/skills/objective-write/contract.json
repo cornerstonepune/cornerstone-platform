@@ -1,0 +1,41 @@
+{
+ "input": {
+  "type": "object",
+  "required": ["grade", "subject", "line", "siblings", "written", "rules", "examples"],
+  "properties": {
+   "grade": {"type": "string"},
+   "subject": {"type": "string"},
+   "line": {"type": "string", "description": "the school's syllabus line, as written"},
+   "sub_unit": {"type": "string"},
+   "siblings": {"type": "array", "items": {"type": "string"}, "description": "the other lines of the unit"},
+   "written": {"type": "array", "items": {"type": "string"}, "description": "the objectives already written for the unit"},
+   "rules": {"type": "array", "items": {"type": "string"}},
+   "examples": {"type": "array", "items": {"type": "object"}}
+  }
+ },
+ "output": {
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["objectives", "none"],
+  "properties": {
+   "objectives": {
+    "type": "array",
+    "items": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": ["text"],
+     "properties": {"text": {"type": "string", "minLength": 10}}
+    }
+   },
+   "none": {
+    "type": ["object", "null"],
+    "additionalProperties": false,
+    "required": ["kind", "reason"],
+    "properties": {
+     "kind": {"enum": ["event", "project", "not_a_skill"]},
+     "reason": {"type": "string", "minLength": 5}
+    }
+   }
+  }
+ }
+}

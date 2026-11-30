@@ -24,10 +24,39 @@ def sheet(conn: db.Conn, t: db.Id, subject: str, grade: str) -> Sheet:
     exam: [{framework, code, text}] the loaded published statements it names for this grade, competencies: [{code,
     text}] the competency statements under the grade's curricular goals}. Refuses a missing row or one with more than
     MAX_EXAMPLES examples (SheetError, naming the key)."""
-    raise NotImplementedError
+    key = KEY.format(subject=subject)
+    row = conn.execute("select value from config where tenant_id = %s and key = %s", (t, key)).fetchone()
+    if not row:
+        raise SheetError(f"no sheet row {key}")
+    v = row["value"]
+    if not isinstance(v, dict) or not {"exam", "rules", "examples", "competencies"} <= v.keys():
+        raise SheetError(f"{key} is off its form: exam, rules, examples and competencies are required")
+    if len(v["examples"]) > MAX_EXAMPLES:
+        raise SheetError(f"{key} has {len(v['examples'])} examples; at most {MAX_EXAMPLES}")
+    n = grade.removeprefix("G")
+    exam = [
+        {"framework": e["framework"], **r}
+        for e in v["exam"]
+        for r in conn.execute(
+            "select code, text from framework_statement where tenant_id = %s and framework_code = %s and kind ="
+            " 'learning_outcome' and level_code = %s and area = %s order by ord, code",
+            (t, e["framework"], e["level"].format(grade=grade, n=n), e["area"]),
+        )
+    ]
+    c = v["competencies"]
+    competencies = conn.execute(
+        "select code, text from framework_statement where tenant_id = %s and framework_code = %s and kind ="
+        " 'competency' and parent_code = any(%s) order by ord, code",
+        (t, c["framework"], c["goals"].get(grade, [])),
+    ).fetchall()
+    topics = conn.execute(
+        "select code, name from topic where tenant_id = %s and subject_code = %s order by ord", (t, subject)
+    ).fetchall()
+    return {"subject": subject, "grade": grade, "rules": v["rules"], "examples": v["examples"],
+            "topics": topics, "exam": exam, "competencies": competencies}  # fmt: skip
 
 
 def shown(s: Sheet) -> dict[str, Any]:
     """What a station is given of the sheet: rules, examples and topics, by name. Never the exam (a station that saw its
     exam would be marked against what it was shown)."""
-    raise NotImplementedError
+    return {"rules": s["rules"], "examples": s["examples"], "topics": [t["name"] for t in s["topics"]]}
