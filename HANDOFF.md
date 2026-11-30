@@ -1,7 +1,7 @@
 # HANDOFF
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
-**Updated:** 2026-11-30 ~10:30 IST · **By:** coordinator (Opus 5.5) · **Branch:** plan/science-resources (local; repository is PUBLIC, not pushed since 15d7c0d65)
+**Updated:** 2026-11-30 ~10:40 IST · **By:** coordinator (Opus 5.5) · **Branch:** plan/science-resources (local; repository is PUBLIC, not pushed since 15d7c0d65)
 **Active:** Grades 1–4 consolidation. READ docs/loop/notes/g1-g4-consolidation-brief.md, section FINAL STRUCTURE (model, goal, order, loop, origin of the data).
 ## State
 - MODEL accepted (ADR 0126): topic = where (one home), NCF competency = the skill or "none" with reason, 8 capabilities = how. Marking sheet dropped (ADR 0124).
@@ -17,7 +17,7 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 - tests/test_promises.py: 5 passed (last run after ADR 0126). Scoreboard H13 run on live; the rest of that file not re-run since it changed.
 ## Next step
 1. When gate 0 pass 2 ends: re-run probe.py on the container gate0-verify-pg (port 54339), read the diff, rework to ADR 0126, then PR.
-2. UNIT BY UNIT (ADR 0127), Nimish approves each: Grade 1 maths first (gathering in ~/cornerstone/learning-map-research/units/g1-maths), then G2, then G3+G4 together.
+2. UNIT BY UNIT (ADR 0127), Nimish approves each: Grade 1 maths first: gathered, sorted in ~/cornerstone/learning-map-research/units/g1-maths/sort.md (96 school lines; 16 live events out; N001-N010 are second halves). Next: place (needs the new station). Then G2, then G3+G4.
 3. New placing station, scored on the server (model key only there), within ₹5,000 to the end of the maths pilot.
 ## Needs Nimish
 - ANSWERED: Grade 4 has one child, taught with Grade 3, so the copy is a shared class (ADR 0127). Open: what side/cross edges mean; #956: close? Navigation shape.
