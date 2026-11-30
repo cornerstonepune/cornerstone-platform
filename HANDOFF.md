@@ -54,10 +54,11 @@ Two threads live on this branch: science resources (ADR 0118) and the My Day nav
 - M7: should children's reports use the skill groups approved on 26 Nov (one ticket), or is the live data enough for now?
 
 ## Don't repeat
-- ADR 0122 (Nimish, 30 Nov): about 12 skill files from GarethManning/education-agent-skills become the starting text of our
-  seeded prompt rows for the science pipeline (scored by `engine eval` before active; never an installed plugin); anything-to-course's
-  checklist becomes validator checks; spec, renderer, numbers, evidence stay ours. Licence (CC BY-SA, not MIT) deferred by Nimish.
-  Nothing seeded until both prototypes are played. lesson-builder and skills-for-course-creators: nothing to take.
+- ADR 0122 (Nimish, 30 Nov; corrected same day): the borrowed-skills exercise is NOT science. It tunes the curriculum workflow's
+  stations (ADR 0119, supabase/seed/skills/) for the Grades 1–4 base; a new SKILL.md version is kept only if `engine skill eval`
+  passes every bar. Never edit gold, planted-bad, smoke, contract or bars. Estimate: 6 stations scoreable (~₹888 a pass); 5 have
+  no held cases (behaviour, materials, question, rubric, topic). Goal proposed to Nimish; no eval run, nothing tuned yet.
+  Run it on its own branch off main in a worktree, not on this branch. #956: the learning-map handoff says close it; left open.
 - Don't re-run the science research threads. Don't move prototypes/ into apps/web without ADR + wireframes.
 - ADR 0118 is science, 0119 is the learning map (origin/plan/learning-map), 0120 navigation, 0121 the renumbered short route, 0122 borrowed skills, 0123 the repo move; next free: 0124. The loop hook blocks a Bash command whose text quotes the approval command.
 - Don't touch plan/k1-pilot-offers. Use database pg_profile on 54329 for M7 tests.

@@ -1,10 +1,13 @@
-# 0122 — Borrowed teaching skills become our prompt rows; the scene, the numbers and the checks stay ours
+# 0122 — Borrowed teaching skills tune the curriculum workflow's stations; every change is scored before it is kept
 
 Date: 2026-11-30. Status: accepted (Nimish, 30 Nov 2026: "if there are actual prompts and skills, like actual MD files
 that we can replicate and which can save our work ... I think we should really use that"; on the licence: "forget about
 that license bit. This is something we'll figure later").
-Goal: none — a decision about sources; nothing is built by this ADR. Its check arrives with the ADR that rewrites
-docs/research/science-resources/design-v0.md after the second prototype (ADR 0118, decision 5).
+Goal: none — proved by `engine skill eval <station>` leaving exit code 0 for each station tuned under this ADR (line G1 of
+docs/loop/notes/curriculum-workflow-spec.md, ADR 0119); the goal file is written on Nimish's yes to the loop.
+Corrected the same day (Nimish: "that entire aspect of a teacher putting in the input ... is the end part of it. Right now, we
+are more concerned about fine tuning our entire base of grade 1 to grade 4"): the first draft aimed this at the science
+prototypes. That was the coordinator's mistake; science (ADR 0118) is a separate exercise and is not touched by this ADR.
 
 ## Context
 Three outside repositories were read on 30 Nov. Two give little (lesson-builder: English courses; skills-for-course-creators:
@@ -17,23 +20,28 @@ a link list). Two give something real:
 Only `retrieval-practice-generator` was opened in full so far; the rest were chosen by name and description.
 
 ## Decision
-1. **Use the Manning files as the starting text of our prompts**, one file per wording step of the science pipeline, instead
-   of writing those prompts from nothing. First picks, by gate of design-v0:
-   map: `learning-progression-builder`, `mental-model-mapper` · resource plan: `phenomenon-based-unit-anchor`,
-   `hinge-question-designer`, `dual-coding-designer`, `cognitive-load-analyser` · explain and feedback:
-   `self-explanation-prompt-designer`, `erroneous-example-designer`, `stuck-and-error-diagnosis-coach` · revise:
-   `retrieval-practice-generator`, `spaced-practice-scheduler` · review: `assessment-validity-checker`.
-2. **They enter as seeded `prompt` rows, never as an installed plugin.** Each row is cut to our output (a section of the
-   spec), carries its source file and commit, and is active only after `engine eval <purpose>` is scored. Their eval cases
-   are the starting eval cases.
-3. **anything-to-course's checklist becomes code**: pass/fail checks in the spec validator, not a prompt.
-4. **What stays ours, because nobody ships it:** the spec format, the one renderer, the validator, every computed number
-   and the answer a child is checked against, the append-only evidence rows.
+1. **The target is the Grades 1–4 base, through the curriculum workflow of ADR 0119**, not science and not a new product.
+   The base is changed only by that workflow's stations; so "fine-tuning the base" starts by tuning the stations.
+2. **A station is tuned by borrowing, then scored.** A new version of `supabase/seed/skills/<station>/SKILL.md` takes its
+   teaching rules from named outside files, and is kept only if `engine skill eval <station>` passes every bar in
+   `thresholds.json` (`skill_bar.<station>.gold|clean|catch|smoke|not_worse`) and its gold score is not below the version
+   before it. Otherwise it is reverted. The outside files, by station:
+   objectives (`learning-objective`): `learning-progression-builder`, `competency-unpacker`, `kud-knowledge-type-mapper` ·
+   place (`skill-link`, `placement`): `learning-progression-builder`, `scope-and-sequence-designer` ·
+   align (new): `curriculum-crosswalk`, `coverage-audit`, `developmental-band-translator` ·
+   teaching card (new): `explicit-instruction-sequence-builder`, `lesson-opening-designer`, `cpa-sequence-designer` ·
+   activities (`activity`, `materials`, `rubric`): `criterion-referenced-rubric-generator`, `differentiation-adapter`,
+   `practice-problem-sequence-designer` · questions (`question`): `retrieval-practice-generator`, `hinge-question-designer`,
+   `erroneous-example-designer` · checker (each station's validator): `assessment-validity-checker`, and
+   anything-to-course's author checklist.
+3. **The tuning loop never edits what it is measured by:** answer keys (`gold*.json`, `planted_bad_gold.json`, `smoke.json`),
+   `contract.json` and the bars. Those are Nimish's (ADR 0119, rule 1a).
+4. **Each borrowed version records its source file and commit** in the SKILL.md header.
 5. **Licence is deferred by Nimish, recorded as a fact:** the Manning collection is CC BY-SA 4.0 (share-alike), not MIT.
-   Keeping the source file and commit beside every borrowed row (decision 2) is what makes that cheap to settle later.
+   Decision 4 is what makes that cheap to settle later.
 
 ## Consequences
-- Nothing is seeded until the flower prototype is finished and an educator has played both prototypes (ADR 0118). The first
-  proof is small: run two of the picks on the flower topic and compare with the spec written by hand.
-- Later, outside science: `cpa-sequence-designer`, `worked-example-fading-designer` and `practice-problem-sequence-designer`
-  are candidates for the maths question bank. Not decided here.
+- Measured on 30 Nov with `engine skill eval all --estimate`: six stations can be scored today (activity, capability-link,
+  learning-objective, placement, skill-group, skill-link; about ₹888 for one scoring pass of all six). Five cannot be
+  scored at all (behaviour, materials, question, rubric, topic: "no held cases yet"); they need a larger answer key first.
+- Only `placement` is active. No G1–G4 row changes until stations pass and the workflow's publish step exists (ADR 0119).
