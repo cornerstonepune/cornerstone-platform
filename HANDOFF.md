@@ -29,6 +29,9 @@ Two threads live on this branch: science resources (ADR 0118) and the My Day nav
 - Still not on main: any reader of `objective_profile_group` (only checks/rules.json names the table), so a child's report
   does not use the approved groups (old G7.2); `engine curriculum profile-check` (old G7.3); tests/profile_rows.py.
 
+## Tests
+- None run this session (30 Nov 08:45): no code changed. Flower tests and CI on #956 not re-run.
+
 ## Next step
 1. Flower: the side session continues in prototypes/flower/: spec JSON (6 variants: hibiscus, lotus, bougainvillea,
    pumpkin male, pumpkin female, neelakurinji), validate.ts + tests, geometry tests, scene/Flower.tsx, App.tsx + evidence.ts
