@@ -49,9 +49,11 @@ Two threads live on this branch: science resources (ADR 0118) and the My Day nav
 - anything-to-course (github lowwwbank, MIT, a markdown prompt, 39 stars): read 30 Nov. Nimish wants it used. Coordinator's advice,
   awaiting his pick: adopt its lesson rules as spec fields + validator checks (confidence before reveal, cause-of-error feedback,
   +1d/+7d return, method-not-named task), ADR 0122; do NOT install it as a generator (prompts are seeded rows; code computes answers).
-- lesson-builder (github ddtraveller, MIT, 0 stars, last push 17 Apr): English-language course generator needing Tavily, NotebookLM,
-  Replicate, HeyGen and saved Google cookies. Advice: do not install; its two ideas (build one unit and verify before the rest;
-  coded checks with pass/broken fixtures over generated pages) we already do (spec validator, prototype-first).
+- Outside course-skill repos read 30 Nov (Nimish wants them put to use; his pick pending). Install none as a generator: prompts are
+  seeded rows, code computes answers. anything-to-course (MIT): adopt its lesson rules as spec fields + validator checks, ADR 0122.
+  lesson-builder (English courses, 0 stars, 4 outside services): nothing to take. skills-for-course-creators: only a link list for a
+  paid product; its role-play skill sends learner chat to the vendor's server (not for children). It links the one strong source:
+  GarethManning/education-agent-skills (1,051 stars, active, CC BY-SA = share-alike: use ideas, never paste its text into our prompts).
 - Don't re-run the science research threads. Don't move prototypes/ into apps/web without ADR + wireframes.
 - ADR 0118 is science, 0119 is the learning map (origin/plan/learning-map), 0120 navigation, 0121 the renumbered short route; next free: 0122. The loop hook blocks a Bash command whose text quotes the approval command.
 - Don't touch plan/k1-pilot-offers. Use database pg_profile on 54329 for M7 tests.
