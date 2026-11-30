@@ -27,7 +27,11 @@ ratification", 14-15 Sep) are derived copies, not a source. The 231 rows with no
 cell (Title / Focus / Key Concepts) in the unit column: that cell is their source (236 in the seed: Global perspectives 147, Home Science 73, Visual Arts 16).
 **Grade 4 repeats Grade 3 in the import:** 301 of 400 G4 rows are G3 rows word for word (maths 88 of 89, the 89th is one typo; science 44 of 45;
 Hindi 0 of 75). On live 68 of the 75 G4 maths objectives come from a line G3 also has, and the 16 Nov rewriting gave the two different sentences, so
-the scoreboard's H10 (10) cannot see it. Whether the school's own tabs are the same is being checked; if so it is a question for the school, not the machine.
+the scoreboard's H10 (10) cannot see it. The school's OWN tabs are the same (read by eye, 30 Nov): the G4 Numeracy section has the G3 section's 63 bullets and 16 units; 55 match exactly and
+the other 8 differ only by "art" replaced with "Visual arts" inside words ("PVisual artss of a whole"), so G4 was copied from G3 and find-and-replaced. Science
+units are identical too; Home Science G4 reuses G3 and G1 units. The tabs hold 63 maths bullets, the import 89 rows: the extra rows are unexplained.
+What is taught may be elsewhere: the "Parent planner" tabs differ from the syllabus (G3 Sep-Dec 2026 has angles, area and perimeter, nets; none in the
+syllabus tab), and the G4 sheet's planner has months headed "GRADE 3". Term plans and fortnight plans unread. A question for the school, not a machine.
 **Past scores exist** (DECISIONS-LOG 17 Nov, tune cases): `learning-objective` v4 gold 0.933, clean 1.000, catch 0.306; `skill-link` v2 gold 0.842,
 clean 0.500. Section 10's "no score of any station" is wrong. Model calls run on the school's server: no key elsewhere.
 **Nimish, 30 Nov:** budget yes (the ₹5,000 asked for, to the end of the maths pilot); go for the gate 0 database change, once its checks pass.

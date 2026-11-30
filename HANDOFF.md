@@ -8,7 +8,7 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 - GATE 0 (guards, ADR 0125): branch plan/g1-g4-gate0 in an isolated clone, scratchpad/gate0 of session 472000b7. Pass 1: own tests 7 passed, core 233 passed 2 skipped;
   but 8 of 10 probes (scratchpad/probe.py) got a bad row in. Pass 2 running. Then rework to ADR 0126, re-run probes, PR.
 - ORIGIN of the objectives: school syllabus tabs in the grade Planning Sheets (30 of 33 sampled lines found). Sentences are Claude's (16 Nov, rule 7 bent).
-  In the import G4 repeats G3 (301 of 400; maths 88 of 89). Scoreboard H13 = 383. Being checked: whether the school's own tabs repeat too.
+  In the import G4 repeats G3 (301 of 400; maths 88 of 89). Scoreboard H13 = 383. The school's own G4 tab is a find-and-replaced copy of G3; the Parent planner tabs differ from it.
 - EXAM KEY, G1–2 maths: 67 NCERT outcomes in ~/cornerstone/learning-map-research/ncert (private README). Match competencies by title, not code. G3–5: none found.
 - PLACING: `skill-link` allows two homes, cannot say none, its key measures another task; build a new station. Checkers are weak (objective writer catch 0.306, 17 Nov).
 - ADR 0122 correction: borrowed files gave two small rules for the first three stations.
