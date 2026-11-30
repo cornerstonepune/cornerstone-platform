@@ -23,7 +23,7 @@ Two threads live on this branch: science resources (this session) and the My Day
 ## Next step
 1. Science: Nimish runs the prototype (`cd prototypes/sun-earth-moon && npm install && npm run dev`); an educator plays it;
    write every wrong fact and "I wanted to…" into docs/research/science-resources/trial-notes.md. Tune; then the flower prototype.
-2. Navigation: Nimish says yes/no to the note's shape → ADR 0119 (lesson navigation: one door, one page), CP-69 spec update,
+2. Navigation: Nimish says yes/no to the note's shape → ADR 0120 (lesson navigation: one door, one page), CP-69 spec update,
    redraw S2/S3/S6 wireframes for his approval, then loop-ticket T-a..T-d. Reproduce live first, signed in, phone width too.
 3. M7: CI green on #956 → merge → close #954.
 
@@ -32,5 +32,5 @@ Two threads live on this branch: science resources (this session) and the My Day
 
 ## Don't repeat
 - Don't re-run the science research threads; read the reports. Don't move prototypes/ into apps/web without ADR + wireframes.
-- ADR 0118 is science (taken); next free ADR: 0119. The loop hook blocks a Bash command whose text quotes the approval command.
+- ADR 0118 is science, 0119 is the learning map (origin/plan/learning-map); next free ADR: 0120. The loop hook blocks a Bash command whose text quotes the approval command.
 - Don't touch plan/k1-pilot-offers. Use database pg_profile on 54329 for M7 tests.
