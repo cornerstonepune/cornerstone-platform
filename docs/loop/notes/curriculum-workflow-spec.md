@@ -60,7 +60,7 @@ exists (`engine skill eval`, `supabase/seed/skills/`, `skill_bar.*`).
 
 ## What Nimish decides
 - The bars in G3 and G4 (9 in 10; 8 in 10). They are proposals.
-- Who signs maths, and who marks the answer keys. Without a named person the workflow stops at station 11, as every version did.
+- Who signs maths, and who marks the answer keys. DECIDED 30 Nov: Nimish himself, to start. Without a named person the workflow stops at station 11, as every version did.
 - A spending limit per topic run, once the first estimate is in.
 - Cambridge: station 5 leaves it empty until the school may use the official text.
 
