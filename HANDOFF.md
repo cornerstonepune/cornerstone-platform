@@ -3,7 +3,7 @@
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
 **Updated:** 2026-11-30 · **By:** Plan (gate 0 third pass, direct, no tickets) · **Model:** claude-opus-5-5
-**Milestone:** G1–G4 map, gate 0 (structure) · **Branch:** plan/g1-g4-gate0 (local clone, no remote) · **PR:** none (not pushed)
+**Milestone:** G1–G4 map, gate 0 (structure) · **Branch:** plan/g1-g4-gate0 (local clone, no remote) · **Commit:** 681124ae0 · **PR:** none (not pushed)
 
 ## State
 - Third pass: the guards in migration 20270223090000 now protect ADRs 0126-0128 (ADR 0125 amended). An objective's home is its topic (of its subject); it ends every transaction with a competency line (NCF competency, or 'none' with a reason) and a named source (school line `source_text`, a published outcome link, or new column `no_source`); also_bands count (moving the band into also_bands escapes nothing); `lo_statement` proposals vouch for framework lines; `one_table` is the sheet's row; scoreboard H2/H3 read topics, H10 dropped. Home-skill count rules and their 3 triggers deleted; 2 deferred "whole" triggers added (10 gate-0 triggers).
