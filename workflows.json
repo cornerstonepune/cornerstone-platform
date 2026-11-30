@@ -20,7 +20,7 @@
     "engine/w1_bank/curriculum_edit.py",
     "engine/w1_bank/curriculum_history.py",
     "engine/w1_bank/cli_chain.py",
-    "engine/w1_bank/lo_write.py",
+    "engine/w1_bank/lo_write.py", "engine/w1_bank/chain_sources.py",
     "engine/w1_bank/cli_lo_write.py",
     "engine/w1_bank/cli_counts.py",
     "engine/w1_bank/chain_choose.py",

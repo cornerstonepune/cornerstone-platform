@@ -1,0 +1,9 @@
+{"CS-SYLLABUS": {
+  "framework": {"code": "CS-SYLLABUS", "name": "Cornerstone School syllabus, as the school writes it", "publisher": "Cornerstone School",
+                "kind": "school", "edition": "the grade's Planning Sheet, tab 'Curriculum - <grade>'"},
+  "tab": "Curriculum - {grade}",
+  "columns": {"heading": 1, "unit_no": 1, "unit": 2, "lines": 3},
+  "bullet": "•",
+  "term": "^Term \\d+",
+  "subjects": {"Numeracy": "NUM"}
+}}
