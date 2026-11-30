@@ -46,11 +46,10 @@ Two threads live on this branch: science resources (ADR 0118) and the My Day nav
 - M7: should children's reports use the skill groups approved on 26 Nov (one ticket), or is the live data enough for now?
 
 ## Don't repeat
-- Outside course-skill repos read 30 Nov (Nimish wants them put to use; his pick pending). Install none as a generator: prompts are
-  seeded rows, code computes answers. anything-to-course (MIT): adopt its lesson rules as spec fields + validator checks, ADR 0122.
-  lesson-builder (English courses, 0 stars, 4 outside services): nothing to take. skills-for-course-creators: only a link list for a
-  paid product; its role-play skill sends learner chat to the vendor's server (not for children). It links the one strong source:
-  GarethManning/education-agent-skills (1,051 stars, active, CC BY-SA = share-alike: use ideas, never paste its text into our prompts).
+- ADR 0122 (Nimish, 30 Nov): about 12 skill files from GarethManning/education-agent-skills become the starting text of our
+  seeded prompt rows for the science pipeline (scored by `engine eval` before active; never an installed plugin); anything-to-course's
+  checklist becomes validator checks; spec, renderer, numbers, evidence stay ours. Licence (CC BY-SA, not MIT) deferred by Nimish.
+  Nothing seeded until both prototypes are played. lesson-builder and skills-for-course-creators: nothing to take.
 - Don't re-run the science research threads. Don't move prototypes/ into apps/web without ADR + wireframes.
-- ADR 0118 is science, 0119 is the learning map (origin/plan/learning-map), 0120 navigation, 0121 the renumbered short route; next free: 0122. The loop hook blocks a Bash command whose text quotes the approval command.
+- ADR 0118 is science, 0119 is the learning map (origin/plan/learning-map), 0120 navigation, 0121 the renumbered short route, 0122 borrowed skills; next free: 0123. The loop hook blocks a Bash command whose text quotes the approval command.
 - Don't touch plan/k1-pilot-offers. Use database pg_profile on 54329 for M7 tests.
