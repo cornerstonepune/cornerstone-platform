@@ -2,8 +2,8 @@
 
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
-**Updated:** 2026-11-30 (context budget raised; flower build resumed in its own session) · **By:** coordinator (Fable 5.1) · **Branch:** plan/science-resources (no PR)
-**Milestone:** none in PROJECT.md yet. M7 (profile groups) UNCHANGED on plan/profile-tickets, PR #956 (its HANDOFF: commit 5eb35440c).
+**Updated:** 2026-11-30 08:45 IST (M7 pull requests checked against main; flower still building in its own session) · **By:** coordinator (Fable 5.2) · **Branch:** plan/science-resources (no PR)
+**Milestone:** none in PROJECT.md yet. M7 (profile groups): PR #956 must NOT be merged as it is (see "State — M7").
 Two threads live on this branch: science resources (ADR 0118) and the My Day navigation assessment (08296a96d).
 
 ## State — science resources (ADR 0118)
@@ -22,17 +22,26 @@ Two threads live on this branch: science resources (ADR 0118) and the My Day nav
 - Rows open an in-place preview that draws nothing when the activity has no words; nothing links to /period/[id]. Note has
   4 causes, a proposed shape, 4 draft tickets. NOT reproduced live (site redirects to console.cornerstoneschool.in sign-in).
 
+## State — M7 (checked 30 Nov against origin/main)
+- #958 (merged 26 Nov, at Nimish's word) put 244 approved skill groups + 399 objective→skill links live and says it
+  supersedes #954 and #956. #954 closed 30 Nov. #956 is open, conflicts with main (HANDOFF.md), and carries a SECOND
+  ADR 0117 (profile-groups-short-route; main's 0117 is k1-offer-only-groups). This branch contains #956's commits too.
+- Still not on main: any reader of `objective_profile_group` (only checks/rules.json names the table), so a child's report
+  does not use the approved groups (old G7.2); `engine curriculum profile-check` (old G7.3); tests/profile_rows.py.
+
 ## Next step
 1. Flower: the side session continues in prototypes/flower/: spec JSON (6 variants: hibiscus, lotus, bougainvillea,
    pumpkin male, pumpkin female, neelakurinji), validate.ts + tests, geometry tests, scene/Flower.tsx, App.tsx + evidence.ts
    (copy of the first prototype's, adapted; revise game 10 s rounds scored in code), README, launch.json entry, browser check.
 2. Navigation: Nimish yes/no on the note's shape → ADR 0120, CP-69 spec update, redraw S2/S3/S6, then loop-ticket T-a..T-d.
-3. M7: CI green on #956 → merge → close #954.
+3. M7: on Nimish's yes → one `loop plan` job: rebuild #956 on main with the short-route ADR renumbered 0121, M7 goals cut to
+   the two left (reports read the view; profile-check), then one ticket. On his no → close #956, drop M7 from the plan.
 
 ## Needs Nimish
 - Play the first science prototype; an educator judges it. Yes/no on the navigation shape.
+- M7: should children's reports use the skill groups approved on 26 Nov (one ticket), or is the live data enough for now?
 
 ## Don't repeat
 - Don't re-run the science research threads. Don't move prototypes/ into apps/web without ADR + wireframes.
-- ADR 0118 is science, 0119 is the learning map (origin/plan/learning-map); next free ADR: 0120. The loop hook blocks a Bash command whose text quotes the approval command.
+- ADR 0118 is science, 0119 is the learning map (origin/plan/learning-map), 0120 navigation, 0121 the renumbered short route; next free: 0122. The loop hook blocks a Bash command whose text quotes the approval command.
 - Don't touch plan/k1-pilot-offers. Use database pg_profile on 54329 for M7 tests.

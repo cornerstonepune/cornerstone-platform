@@ -48,6 +48,7 @@ Done means outside evidence: tests, CI, a working URL, a traced number. A model 
 
 ## 7. End of every session
 Overwrite HANDOFF.md from its template and commit it. New decisions → ADR. Update issue status. (Hooks won't let you stop with a stale handoff after committing; CI fails a PR without one.)
+A PR that replaces another closes the old one in the same session. Before acting on a handoff line that says "merge #N", run `gh pr view N` and read the merged PRs since the handoff's date: the handoff is a note, main is the truth.
 
 ## Enforcement you can't switch off
 Hooks + CI `loop-guard`: no commits to main, no `--no-verify`; protected files and existing tests are plan-only; approvals are Nimish-only; frontend needs approved wireframes; raw styles rejected; PROJECT.md/schema changes need an ADR; every PR leaves a handoff (HANDOFF.md, or `docs/loop/handoff/<N>.md` for ticket PRs). Blocked? Don't look for a way around it — write it down and stop.
