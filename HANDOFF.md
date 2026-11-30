@@ -2,20 +2,28 @@
 
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
-**Updated:** 2026-11-30 08:50 IST (flower prototype done, commit 28a9c3e75; M7 pull requests checked against main) · **By:** flower side session (Fable 5.1) + coordinator (Fable 5.2) · **Branch:** plan/science-resources (no PR)
+**Updated:** 2026-11-30 09:05 IST (prototypes moved to cornerstonepune/cornerstone-science; M7 pull requests checked against main) · **By:** flower side session (Fable 5.1) + coordinator (Fable 5.2) · **Branch:** plan/science-resources (no PR)
 **Milestone:** none in PROJECT.md yet. M7 (profile groups): PR #956 must NOT be merged as it is (see "State — M7").
 Two threads live on this branch: science resources (ADR 0118) and the My Day navigation assessment (08296a96d).
 
 ## State — science resources (ADR 0118)
-- Done: prototypes/sun-earth-moon/ (README there): 19/19 tests, tsc clean, browser walk-through. Launch "sun-earth-moon", port 5179.
-- Done: prototypes/flower/ ("Explore a flower", concept note Topic 1 Resource 1; README there lists 11 things it taught about the
+- MOVED 30 Nov (Nimish: "create it"): both prototypes now live in https://github.com/cornerstonepune/cornerstone-science
+  (local ~/cornerstone/cornerstone-science, history kept via git subtree split). prototypes/ and the two launch entries are
+  deleted from this branch; docs/research/science-resources/README.md points across. ADR 0118's `prototypes/<name>/` now
+  means that repo: coordinator to record the move as an ADR (next free number per this file).
+- Done there: sun-earth-moon/ 19/19 tests, tsc clean, browser walk-through (port 5179).
+- Done there: flower/ ("Explore a flower", concept note Topic 1 Resource 1; README there lists 11 things it taught about the
   spec format). Spec-first like the first: src/spec/flower.json|types.ts|resolve.ts|validate.ts, pure procedural geometry
   src/geometry/flower.ts (no three.js), renderer src/scene/Flower.tsx, lesson flow + revise game + append-only evidence
   src/App.tsx|evidence.ts (copied from the first prototype, not shared). 6 flowers, hover/click popups, open-it-up slider,
   10 s click game scored by code, educator view (wrong→right count, most-missed part). Zoom-out button is a disabled stub.
 - Proven: `npm test` 21/21; tsc clean; oxlint clean; browser walk-through of every stage with screenshots (session 2026-11-30).
-  Launch: .claude/launch.json "flower", port 5180.
+  Runs on port 5180 from the science repo.
 - Not verified: no science educator has judged the botany; no child has used it; phone layout; the curated-3D-asset path.
+- Nimish 30 Nov: the procedural art looks "blah"; wants real photos / real 3D models. Checked his four repos: wheresryan22/anatomy
+  (MIT isometric SVG explainers of machines, no biology assets; fit for 2D cut-aways only), remotion + motion-graphics skill
+  (rendered video, not interactive), codebase-to-course (codebase→HTML course, no 3D). Next prototype = real-asset path:
+  one glTF flower with named clickable parts + a photo with the part marked (toolchain report: curated first, generated second).
 - Context-budget note: in a desktop-app session the system prompt alone is ~140k tokens, so .loop.json context_budget 150000
   fires almost at once; Nimish said "carry on" for this build. Decide: raise the budget, or build prototypes from a lean CLI session.
 
