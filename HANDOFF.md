@@ -10,7 +10,7 @@ Two threads live on this branch: science resources (ADR 0118) and the My Day nav
 - MOVED 30 Nov (Nimish: "create it"): both prototypes now live in https://github.com/cornerstonepune/cornerstone-science
   (local ~/cornerstone/cornerstone-science, history kept via git subtree split). prototypes/ and the two launch entries are
   deleted from this branch; docs/research/science-resources/README.md points across. ADR 0118's `prototypes/<name>/` now
-  means that repo: coordinator to record the move as an ADR (next free number per this file).
+  means that repo: recorded as ADR 0123. Next prototype: the real-asset path (one glTF flower with named parts + a marked photo), proposed as a session card in the science repo.
 - Done there: sun-earth-moon/ 19/19 tests, tsc clean, browser walk-through (port 5179).
 - Done there: flower/ ("Explore a flower", concept note Topic 1 Resource 1; README there lists 11 things it taught about the
   spec format). Spec-first like the first: src/spec/flower.json|types.ts|resolve.ts|validate.ts, pure procedural geometry
@@ -59,5 +59,5 @@ Two threads live on this branch: science resources (ADR 0118) and the My Day nav
   checklist becomes validator checks; spec, renderer, numbers, evidence stay ours. Licence (CC BY-SA, not MIT) deferred by Nimish.
   Nothing seeded until both prototypes are played. lesson-builder and skills-for-course-creators: nothing to take.
 - Don't re-run the science research threads. Don't move prototypes/ into apps/web without ADR + wireframes.
-- ADR 0118 is science, 0119 is the learning map (origin/plan/learning-map), 0120 navigation, 0121 the renumbered short route, 0122 borrowed skills; next free: 0123. The loop hook blocks a Bash command whose text quotes the approval command.
+- ADR 0118 is science, 0119 is the learning map (origin/plan/learning-map), 0120 navigation, 0121 the renumbered short route, 0122 borrowed skills, 0123 the repo move; next free: 0124. The loop hook blocks a Bash command whose text quotes the approval command.
 - Don't touch plan/k1-pilot-offers. Use database pg_profile on 54329 for M7 tests.
