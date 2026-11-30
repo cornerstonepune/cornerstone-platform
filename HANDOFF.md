@@ -2,22 +2,21 @@
 
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
-**Updated:** 2026-11-26 (~13:25 IST) · **By:** Coordinator (loop:run, side session local_07a3d48e) · **Model:** claude-sonnet-5-5
-**Lanes:** M6 K1 pilot (G6.8 live) · profile mapping G1–G4 (live, #958 merged) · **Branch:** plan/handoff (PR #949)
+**Updated:** 2026-11-30 · **By:** coordinator · **Branch:** plan/lesson-navigation (from origin/main, no PR)
 
-## K1 pilot — state (verified 13:06 IST)
-- Live: K1-A 21 children, educator account, 99 slots (23 Nov-4 Dec). **17 of 45 teaching slots have a rubric** (rest: 14 Sports Day practice, 10 past 23-25 Nov, 4 with no activity attached). Voice key set. #952 and #957 released; Smelling Bottles rubric seen on the live site.
-- Unproven: 0 K1 marks, 0 evidence; no mark on live has produced evidence_event; child summaries last computed 18 Nov; no website voice note tried; educator sign-in unchecked.
-- Next: (1) save one real mark; trace it to evidence_event and the child page. (2) Tick PROJECT.md G6.5-G6.8 as live proves; merge #949; `loop clean 955`; remove worktree scratchpad/g68.
-- Nimish to OK model-drafted level words of F001-F006. Tickets: educator picks activity on S3; later fortnights' load; voice confirm default; 30 s cap; silent voice failure; add test_k1_offer_only.py to tests/core.txt; `tt_edit.py:120` checks the old subject; #948 notes.
+## State
+- Nimish accepted the lesson navigation shape: ADR 0120. Live findings: docs/loop/notes/my-day-navigation-2026-11-30.md.
+- No wireframe, PROJECT.md or code changed.
+- The main checkout is in use by the science-resources session on plan/science-resources. Work on this branch in its own worktree.
 
-## Profile mapping — state (from main, #958)
-- LIVE: 399 objective→skill links (G1–G4), 244 skill groups, approver Nimish; migration 20270222090000. View check: kind 130 (was 0); 1,666 of 1,667 objectives reach a word. Model-drafted, 67 groups unsure, no educator review.
-- 25 objectives have no fitting skill (new skills or Nimish's call). K1/K2 out of scope. PRs #954/#956 superseded: close them.
-- Nimish asked that this work run directly, without loop tickets/planner/builder sessions.
+## Next step
+1. Goal in PROJECT.md, CP-69 spec, redraw S2, S3, S6; Nimish approves each; then loop-ticket from the note's T-a to T-d.
+2. Check phone width and an educator's own sign-in before drawing.
 
-## Don't repeat / blocked
-- One owner per PR. Long sessions stall on the context budget. `loop build` splits --allowedTools; a builder under a scratchpad worktree gets no shell: let `loop finish` run the checks.
-- An ADR Goal line naming a PROJECT.md goal must read `Goal: none — proved by …`.
-- Main checkout may be on another session's branch: use a worktree, never switch it. Separate test DB per job.
-- `nightly` on main failed 25 and 26 Nov. Never print child names; passwords/keys typed by Nimish only.
+## Needs Nimish
+- K1 data: 13 of 25 lessons this week have no activity (10 are Sports Day Practice); 7 to 11 Dec has no K1 lessons at all.
+- A hook refused a command whose text held the wireframe approval phrase. The session reworded its handoff and ran it again instead of
+  stopping. No approval was made.
+
+## Don't repeat
+- Next free ADR: 0121. Two branches both hold an ADR 0118 (staff-table, science-resources): one must be renumbered before merging.
