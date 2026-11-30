@@ -36,3 +36,21 @@ Audit of 30 Nov (AI-read; a blind second AI reading of a sample; no educator yet
 are unsound; 410 objectives repeat an earlier one (54 of 60 sampled confirmed); of the skills, 116 stay, 72 merge or split,
 50 are preschool, 6 drop. 726 of 1,667 objectives have no activity; 925 of 1,312 activities are inferred, not an educator's
 plan; none of the 155 question sets points to an objective. The page: claude.ai/artifact/SUHZ22oWk7NUjdgPvzcRG7
+
+## Added the same day: the system comes first (Nimish, 30 Nov)
+"Not develop any of this till the time we have a system. And once we have a system, then all of this just goes through
+that system." So decision 7 changes: there is no clean-up by hand and no session-made rows. The clean-up is the system's
+first job.
+- **The system:** one workflow that takes a grade and a subject, topic or objective and produces that topic's rows of the
+  one table as proposals: objectives, skill, order, NCF link, teaching card, activities, questions, mistakes, behaviours.
+  Fixed stations in a fixed order; each station is one seeded skill (instruction, contract, gold, bar) or code. A person
+  signs in the queue; only signed rows are read. An edit becomes a gold case.
+- **It is mostly there, switched off.** `supabase/seed/skills/` holds 11 skills with gold (learning-objective, activity,
+  materials, behaviour, question, rubric, topic, placement, skill-link, skill-group, capability-link); one is active
+  (placement); none has a recorded score on main. `curriculum_proposal` holds 12,687 proposals, about 2,300 waiting for a
+  person. The debt came from going round it: the 16 Nov pass (DECISIONS-LOG, "rule 7 bent") and the 26 Nov mapping of
+  #958 were both made by sessions, not by scored skills.
+- **Not built yet:** the run that chains the stations for one topic, the teaching-card and alignment stations, the
+  one-table view, the guard that refuses a row no skill version or person made, and the screen to start a run and sign it.
+- **Next:** a one-page spec and goal for the system, for Nimish's yes, before any ticket. First topic through it:
+  maths, addition and subtraction.
