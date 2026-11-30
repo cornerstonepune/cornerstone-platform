@@ -3,7 +3,10 @@
 Date: 2026-11-30. Status: accepted (Nimish, 30 Nov 2026: "Yes, start gate 0"). Built on plan/g1-g4-gate0; not on live.
 Goal: none — proved by packages/engine/tests/test_g1_g4_guards.py and test_g1_g4_vouching.py (8 in tests/core.txt),
 which try each forbidden write. Second pass (same day): a review found holes in the guards; closed below, same migration.
-Context: brief docs/loop/notes/g1-g4-consolidation-brief.md sections 4, 5 and 7; ADR 0119; ADR 0124.
+Third pass (same day): the guards protect the agreed model of ADRs 0126-0128 (an objective's home is its topic; it has an
+NCF competency or "none" with a reason, and a source it can name; it is one node taught in one or more grades). Every
+protection of the second pass is kept; only the rules they protect changed. Same migration, never applied anywhere.
+Context: docs/loop/notes/curriculum-system-one-page.md; ADRs 0119, 0124, 0126, 0127, 0128.
 
 ## Decision
 Migration `20270223090000_g1_g4_gate0_structure.sql`. Additive only. It writes no curriculum row and loads no pointer.
@@ -12,6 +15,12 @@ Migration `20270223090000_g1_g4_gate0_structure.sql`. Additive only. It writes n
    a skill with a reason is retired. A pointer needs a reason too, so "retired" has one test. `objective_statement.reason`.
    The relation list gains `prepares` and `none`. A `none` row has a reason, or the database refuses it.
    `misconception.mending_activity` is a foreign key to `activity`.
+   `learning_objective.no_source` (boolean, default false): the row's own word that the system made it with no source.
+   It is the one column the third pass adds, because what exists cannot hold it: `source` says who made the row
+   (school / machine / person) and the engine's edit door (`curriculum_edit.edit_objective`) sets it to `person` on every
+   edit, so "made by the system" would be lost the first time an educator fixed a word; `source_text` holds a line's
+   words. A row with `no_source` has no `source_text` (a check).
+   The proposal kinds gain `lo_statement`: a framework line the place station writes (ADR 0128's chain, step 4).
 2. **Maker and checker use the home they already have.** Each link table carries `proposal_id`. `curriculum_proposal`
    holds the maker (`proposer`, the station version), the checker (`validator`) and where it stands (its newest row,
    itself or a decision `about` it). So `learning_objective` gets the same `proposal_id`, and no maker or checker
@@ -20,12 +29,13 @@ Migration `20270223090000_g1_g4_gate0_structure.sql`. Additive only. It writes n
      engine's own login role (`curriculum_proposal.written_as`, set from `session_user`, never by the caller);
    - its kind is the row's, and it names that row: an objective by `objective_code` or `objective_text`; a home link
      by `lo_skill` with `subject_code` = the objective and `skills[0]` = the skill; an activity link by `objective`
-     with `subject_code` = the activity (as `map_ledger` already writes them);
+     with `subject_code` = the activity (as `map_ledger` already writes them); a framework line by `lo_statement` with
+     `subject_code` = the objective and `framework`, `statement` and `relation` = the row's;
    - no other row of the same table carries it: one proposal, one row;
    - it has a maker, and a checker that is not blank and not the maker, or a person's `approved` row about it;
    - its newest row is `auto_passed`, `approved` or `applied`: a later `reverted` or `rejected` row wins.
-   No kind of proposal makes a framework line (`objective_statement`) or a question set's objective (`skill.lo_code`;
-   `skill` has no `proposal_id`), so on a rebuilt topic only a person writes those until a station and a kind exist.
+   No kind of proposal makes a question set's objective (`skill.lo_code`; `skill` has no `proposal_id`), so on a
+   rebuilt topic only a person writes it until a station and a kind exist.
 3. **Educator-seen is a column, `educator_seen_by` (staff), on the objective and on each link** (`skill.lo_seen_by`
    for the question set's objective). It holds the person who made the row as it now stands: a change with no person
    clears it, a write that changes nothing keeps it, a caller cannot set it. **A person counts only through a door**
@@ -36,25 +46,33 @@ Migration `20270223090000_g1_g4_gate0_structure.sql`. Additive only. It writes n
    An educator's own edit on the site reaches these tables through the engine's API (`app_web` has no write on them),
    so it arrives as `app_engine` naming the educator, and counts.
 4. **Guards on objectives are on per topic, and only for Grades 1–4.** Two seeded settings: `rebuild.bands`
-   (G1–G4) and `rebuild.topics` (a list of `{band, topic}`, empty as shipped). For an objective whose band is in
-   `rebuild.bands` and whose (band, topic) is in `rebuild.topics`:
-   - it has at most one home skill;
-   - it keeps its topic and its subject;
+   (G1–G4) and `rebuild.topics` (a list of `{band, topic}`, empty as shipped). An objective is one node taught in one
+   or more grades (ADR 0127): the guards hold for it when its band **or one of its `also_bands`** is in `rebuild.bands`
+   and that (band, topic) is in `rebuild.topics` (`internal.rebuild_on`). So moving the band into `also_bands` escapes
+   nothing. For such an objective:
+   - its home is its topic, exactly one: it keeps a topic, and a subject, and the topic is of its subject;
    - if it retires, it has a pointer or a reason; deleting it is refused, so it must be retired instead;
-   - it is subject-consistent: its `subject_code` is its topic's;
-   - it ends every transaction with a home skill unless it is retired (a deferred constraint trigger, scoreboard H3);
+   - unless retired, it ends every transaction (deferred constraint triggers, on the objective and on its framework
+     lines) with a **competency line**: an `objective_statement` row, not `none`, to a statement of kind `competency`
+     (NCF), or a `none` row with its reason to a framework that holds competencies (ADR 0126);
+   - and with a **source it can name** (ADR 0128), in this order: the school's line (`source_text`), a published
+     outcome (a line, not `none`, to a `learning_outcome` or `learning_objective` statement of a framework that is not
+     the school's own: NCERT, Cambridge), or `no_source` (made by the system, no source);
    - it is written either with a proposal that vouches for it, or by a person. An update that brings no new
      proposal of its own needs a person.
    Each link to such an objective (`learning_objective_skill`, `activity_objective`, `objective_statement`,
    `skill.lo_code`) is inserted, changed or removed by a person, or inserted or changed with a proposal that vouches
-   for it; removing one is a person's edit.
+   for it; removing one is a person's edit. A link to an old skill (`learning_objective_skill`) may still be there,
+   since children's marks read the old skills, and still needs a proposal or a person; how many there are is no rule.
    **Switching a topic on or off is guarded too** (trigger on `config`): a (band, topic) newly on — an entry added,
-   or a band added — is refused while any row there is unclean (`internal.unclean`: a live objective with no home or
-   two, no subject or not its topic's, or any objective or link with neither a vouching proposal nor a person). Any
+   or a band added — is refused while any row there is unclean (`internal.unclean`: a live objective taught there with
+   no competency line, no source, no subject or not its topic's, or any objective or link with neither a vouching
+   proposal nor a person). Any
    pair turned off — an entry removed, a band removed, a row deleted — is refused unless a person makes the change.
    `rebuild.topics` is now `seed_once`, so `engine load` never resets it (it would have switched topics off).
    K1 and K2 are never in `rebuild.bands`, so no entry in the list can reach them. With the list empty, every write
-   behaves exactly as before. Today's live rows break these rules (290 objectives with two homes, 1,569 with no topic).
+   behaves exactly as before. Today's live rows break these rules (1,569 with no topic; on a fresh build 1,604 of 1,631
+   Grade 1-4 objectives have no NCF line).
    A guard that was always on would refuse the seed, CI and educators' edits.
 5. **Retiring a skill never loses or orphans a child's evidence. This guard is always on.** A skill with evidence, or
    one that another skill points to, can retire only with a pointer. A pointer must lead to a live skill. So every
@@ -62,16 +80,25 @@ Migration `20270223090000_g1_g4_gate0_structure.sql`. Additive only. It writes n
    `evidence_event` stays append-only, and the old code is read through the pointer. Deleting a skill that has
    evidence was already refused (foreign key). This guard is always on because no skill could retire before this
    migration, so it changes nothing that works today, kindergarten included.
-6. **`one_table` is a view, not a table.** It has one row per live academic objective of a band in `rebuild.bands`. It
-   shows: skills (an array, so a second home stays visible until it is fixed), framework links with relation and
-   reason, activities, question sets, the mistakes on its skills with their mending activity, the source, the maker,
-   the checker, whether it passed, and educator-seen. It reads no `pii` table. It is `security_invoker`, as every view
-   here is, and engine and web may read it.
+6. **`one_table` is a view, not a table: the sheet's row (ADR 0128).** One row per live academic objective taught in a
+   band of `rebuild.bands` (its band or an `also_bands`), single values as columns so the sheet is written from it:
+   wording, bands, subject, topic, competency (its NCF codes) and competency_reason (for `none`), source (as named
+   above), maker, checker, seen_by, status (the proposal's newest decision). Then counts: activities, question sets,
+   and marks (a mark reaches its objective through its question: answer → question → question set, ADR 0128). It
+   reads no `pii` table. It is `security_invoker`, as every view here is, and engine and web may read it.
 7. **A new mark on a skill retired with a reason alone is kept, never refused, and counted.** Refusing it would fail
    the whole write it is part of (a confirmed paper, a voice note) and could lose a child's mark. Instead the
    scoreboard's E3 counts such marks (target 0); the fix is to give the skill a pointer, which the retirement guard
    allows. Retiring a skill that already has evidence still needs a pointer (point 5).
-8. **A bypass is visible.** A superuser can always disable triggers. Scoreboard V1 counts the rows on switched-on
+8. **A person's edit through the engine's door counts as theirs.** The sheet's read-back (ADR 0128) files an edit
+   through the engine (`app_engine`, naming `staff:<id>`): an edit to wording, topic and competency that way is
+   accepted, and the objective and its line record that person (`educator_seen_by`, `change_log`); the same edit from
+   the owner's connection naming the same person is refused. Proved by
+   `test_a_persons_edit_through_the_engines_door_is_kept_and_the_same_edit_from_a_script_is_refused`.
+9. **Scoreboard** (docs/loop/notes/g1-g4-scoreboard.sql): H2 and H3 read topics (H2: the same words under two topics
+   of one subject; H3: an objective whose topic is of another subject). H10 (same words in two grades) is dropped:
+   ADR 0127 makes sharing across grades intended. E1, E2, E3, V1 are kept.
+10. **A bypass is visible.** A superuser can always disable triggers. Scoreboard V1 counts the rows on switched-on
    topics with neither a vouching proposal nor a person (target 0), from the same `internal.unclean`.
 
 ## A split (an old skill with more than one new home): open
@@ -94,6 +121,10 @@ failure. Two ways to hold it, for Nimish to choose before gate 2 retires any ski
 - A change to a topic's own `subject_code` is not guarded on a topic already on; `select * from internal.unclean(…)`
   lists the objectives it leaves on another subject. No scoreboard row counts it.
 - A superuser who disables triggers, or alters these functions, gets past every guard; V1 shows only the first.
+- `no_source` is a claim, not a proof: a vouching proposal or a person can set it on a row with no `source_text`. The
+  database checks that a source is named, never that the named one is true; the checker and Nimish's unit approval do.
+- `one_table.marks` is proved only at 0 (no mark in the test build reaches an objective); its path is the one ADR 0128
+  names. Unverified with a real mark.
 
 ## Not done here, on purpose
 - `teaching_card` and `behaviour` are not created. Nimish has not decided them.
@@ -101,6 +132,17 @@ failure. Two ways to hold it, for Nimish to choose before gate 2 retires any ski
   (ADR 0119).
 
 ## Assumptions (unattended session, recorded here)
+- Third pass: the job named "H13" for the cross-grade row; the scoreboard has no H13, and the row ADR 0127 makes
+  intended is H10 ("same words in two grades"), so H10 is the one dropped.
+- A competency is a `framework_statement` of kind `competency` (NCF-SE-2023 is the only framework holding them), so no
+  framework code is written in the guard. A `none` row may point at any statement of such a framework (its level or
+  curricular goal), since a `none` row says no competency fits. The stage rule (Foundational for Grades 1-2,
+  Preparatory for 3-4) is not checked here.
+- A published outcome is a `learning_outcome` or `learning_objective` statement of a framework that is not the
+  school's; an NCF competency is the competency line, never the source. The school's syllabus is `source_text` until
+  it is loaded as a framework (one-page note, "Sources").
+- A change of `topic_code` is not written to `change_log` (the existing trigger keeps no topic column); the person is
+  recorded in `educator_seen_by`. Not changed here.
 - The educator's edit path is the engine API with `staff:<id>` in `app.changed_by` (as `curriculum_edit` does).
 - A person's `approved` row about a proposal is its checker when `validator` is blank (the ledger's needs-person path).
 - `probe.py`'s control "row with a passed proposal" is now refused, on purpose: its proposal names no row and was

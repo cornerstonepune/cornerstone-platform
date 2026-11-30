@@ -2,9 +2,10 @@
 
 A topic is switched on by a seeded row (config `rebuild.topics`, empty as shipped) and only for a band in
 `rebuild.bands` (Grades 1-4). Each forbidden write is tried on a switched-on topic and refused, then the same write is
-made on a topic that is not switched on, and on K2 even when the list names K2, and succeeds. Retiring a skill never
-loses or orphans a child's evidence. `one_table` has exactly one row per live academic Grade 1-4 objective. Each test
-rolls back.
+made on a topic that is not switched on, and on K2 even when the list names K2, and succeeds. An objective taught in a
+switched-on grade through its also_bands is guarded too (ADR 0127). Retiring a skill never loses or orphans a child's
+evidence. `one_table` has one row per live academic objective taught in Grades 1-4, its single values as columns (ADR
+0128). Each test rolls back.
 """
 
 import json
@@ -20,6 +21,7 @@ from tests.rows import a_child, a_member_of_staff, tenant
 pytestmark = pytest.mark.skipif(not os.getenv("DATABASE_URL"), reason="needs DATABASE_URL (see .env.example)")
 
 ON, OFF = "GATE0-ON", "GATE0-OFF"
+G1_G4 = ["G1", "G2", "G3", "G4"]
 
 
 @pytest.fixture
@@ -77,6 +79,21 @@ def _objective(conn, t, topic, band="G3", vouched=False):
     return code
 
 
+LINE = (
+    "insert into objective_statement (tenant_id, lo_code, framework_code, statement_code, relation, reason)"
+    " values (%s, %s, %s, %s, %s, %s)"
+)
+
+
+def _statement(conn, t, kind, nth=0):
+    """A framework line of this kind: competency (NCF), curricular_goal (NCF, for a 'none' row), learning_outcome (NCERT)."""
+    return conn.execute(
+        "select framework_code f, code s from framework_statement where tenant_id = %s and kind = %s"
+        " order by framework_code, code offset %s limit 1",
+        (t, kind, nth),
+    ).fetchone()
+
+
 def _refused(conn, sql, args, word):
     conn.execute("savepoint try")
     with pytest.raises(psycopg.errors.RaiseException, match=word):
@@ -114,16 +131,23 @@ def test_a_row_on_a_rebuilt_topic_needs_a_maker_and_a_checker_or_a_persons_edit(
     assert seen["educator_seen_by"] == staff
 
 
-def test_an_objective_on_a_rebuilt_topic_has_at_most_one_home_skill(conn, world):
+def test_an_objective_taught_in_a_rebuilt_grade_is_guarded_through_its_also_bands(conn, world):
     t = world
-    home = "insert into learning_objective_skill (tenant_id, lo_code, skill_code) values (%s, %s, %s)"
-    _as_person(conn)  # a home link on a rebuilt topic is a person's edit, or a proposal's of its own
-    on = _objective(conn, t, ON, vouched=True)
-    conn.execute(home, (t, on, "GATE0.SKILL.A"))
-    _refused(conn, home, (t, on, "GATE0.SKILL.B"), "second_home")
-    for lo in (_objective(conn, t, OFF), _objective(conn, t, ON, band="K2")):
-        conn.execute(home, (t, lo, "GATE0.SKILL.A"))
-        conn.execute(home, (t, lo, "GATE0.SKILL.B"))
+    taught = (
+        "insert into learning_objective (tenant_id, code, band, also_bands, subject, unit, title, signal, subject_code,"
+        " topic_code) values (%s, %s, %s, %s, 'Maths', 'gate0', 'The child adds two numbers.', 'adds', 'NUM', %s)"
+    )
+    _refused(conn, taught, (t, "GATE0-ALSO", "G2", ["G3"], ON), "no_maker_and_checker")  # taught in G3 too
+    conn.execute(taught, (t, "GATE0-G1", "G2", ["G1"], ON))  # no grade of it is switched on for ON
+    conn.execute(taught, (t, "GATE0-OFF", "G2", ["G3"], OFF))
+    made = _objective(conn, t, ON, vouched=True)
+    move = "update learning_objective set band = 'G2', also_bands = '{G3}' where tenant_id = %s and code = %s"
+    _refused(conn, move, (t, made), "no_maker_and_checker")  # its band moved into also_bands, with no person
+    _as_person(conn)
+    conn.execute(move, (t, made))  # a person may move it
+    conn.execute("reset session authorization")
+    _refused(conn, "update learning_objective set title = 'Edited by a session.' where tenant_id = %s and code = %s",
+             (t, made), "no_maker_and_checker")  # still guarded: G3 is one of its grades  # fmt: skip
 
 
 def test_an_objective_on_a_rebuilt_topic_keeps_its_topic_and_subject(conn, world):
@@ -215,26 +239,39 @@ def test_a_link_to_no_framework_line_says_why(conn, world):
 
 def test_one_table_has_exactly_one_row_per_live_academic_g1_g4_objective(conn, world):
     t = world
-    two_homes = _objective(conn, t, OFF)
-    for s in ("GATE0.SKILL.A", "GATE0.SKILL.B"):
-        conn.execute(
-            "insert into learning_objective_skill (tenant_id, lo_code, skill_code) values (%s, %s, %s)",
-            (t, two_homes, s),
-        )
-    _objective(conn, t, OFF, band="K2")
+    lo = _objective(conn, t, OFF)
+    comp = _statement(conn, t, "competency")
+    conn.execute(LINE, (t, lo, comp["f"], comp["s"], "meets", None))
+    conn.execute(
+        "update learning_objective set source_text = 'Add two numbers up to 20.', also_bands = '{G4}'"
+        " where tenant_id = %s and code = %s",
+        (t, lo),
+    )
+    k2 = _objective(conn, t, OFF, band="K2")
+    taught = _objective(conn, t, OFF, band="K2")  # a K2 objective also taught in Grade 1 is on the sheet
+    conn.execute(
+        "update learning_objective set also_bands = '{G1}' where tenant_id = %s and code = %s", (t, taught)
+    )
     gone = _objective(conn, t, OFF)
     conn.execute("update learning_objective set retired = true where tenant_id = %s and code = %s", (t, gone))
     want = conn.execute(
         "select count(*) n from learning_objective where tenant_id = %s and kind = 'academic' and not retired"
-        " and band in ('G1', 'G2', 'G3', 'G4')",
-        (t,),
+        " and (band = any(%s) or also_bands && %s)",
+        (t, G1_G4, G1_G4),
     ).fetchone()["n"]
     got = conn.execute(
-        "select count(*) n, count(distinct lo_code) d from one_table where tenant_id = %s", (t,)
+        "select count(*) n, count(distinct lo_code) d, bool_or(lo_code = %s) k2, bool_or(lo_code = %s) taught"
+        " from one_table where tenant_id = %s",
+        (k2, taught, t),
     ).fetchone()
-    assert (got["n"], got["d"]) == (want, want)
-    row = conn.execute("select skills, band from one_table where lo_code = %s", (two_homes,)).fetchone()
-    assert row == {"skills": ["GATE0.SKILL.A", "GATE0.SKILL.B"], "band": "G3"}
+    assert got == {"n": want, "d": want, "k2": False, "taught": True}
+    row = conn.execute("select * from one_table where lo_code = %s", (lo,)).fetchone()
+    assert {k: v for k, v in row.items() if k not in ("tenant_id", "lo_code")} == {
+        "wording": "The child adds two numbers.", "bands": ["G3", "G4"], "subject": "NUM", "topic": OFF,
+        "competency": comp["s"], "competency_reason": None, "source": "school line: Add two numbers up to 20.",
+        "maker": None, "checker": None, "seen_by": None, "status": None,
+        "activities": 0, "question_sets": 0, "marks": 0,
+    }  # fmt: skip
     reads = conn.execute(
         "select distinct d.refobjid::regclass::text t from pg_rewrite r join pg_depend d on d.objid = r.oid"
         " where r.ev_class = 'public.one_table'::regclass and d.refobjid <> r.ev_class"

@@ -1,20 +1,20 @@
--- The Grades 1–4 scoreboard (docs/loop/notes/g1-g4-consolidation-brief.md, section 4). Read-only; run on live or a test copy.
+-- The Grades 1–4 scoreboard (ADR 0125; an objective's home is its topic, ADR 0126). Read-only; run on live or a test copy.
 -- One row per check: id, what it counts, value today, target. Target 0 unless the row says otherwise.
 -- E3 and V1 read what migration 20270223090000 (ADR 0125) adds; run them once it is applied.
 -- "Academic" = kind 'academic': routines (96) and one character row are kept out of the map on purpose.
 with lo as (
   select * from learning_objective
   where band in ('G1','G2','G3','G4') and not retired and kind = 'academic'
-), homes as (
-  select lo.code, count(l.skill_code) n
-  from lo left join learning_objective_skill l on l.lo_code = lo.code group by lo.code
 ), act as (
   select * from activity where band in ('G1','G2','G3','G4')
 )
 select * from (values
   ('H1', 'objectives with no topic',                        (select count(*) from lo where topic_code is null), 0),
-  ('H2', 'objectives with two or more homes (skills)',      (select count(*) from homes where n > 1), 0),
-  ('H3', 'objectives with no home',                         (select count(*) from homes where n = 0), 0),
+  ('H2', 'same words under two topics of one subject',      (select coalesce(sum(c - 1), 0) from
+            (select count(distinct topic_code) c from lo group by subject_code, lower(btrim(title))
+             having count(distinct topic_code) > 1) d), 0),
+  ('H3', 'objectives whose topic is of another subject',    (select count(*) from lo join topic tp
+            on tp.tenant_id = lo.tenant_id and tp.code = lo.topic_code where tp.subject_code is distinct from lo.subject_code), 0),
   ('H4', 'objectives with no subject code',                 (select count(*) from lo where subject_code is null), 0),
   ('H5', 'objectives with no activity',                     (select count(*) from lo where not exists
             (select 1 from activity_objective ao where ao.lo_code = lo.code)), 0),
@@ -25,8 +25,6 @@ select * from (values
             (select 1 from objective_statement os where os.lo_code = lo.code and os.framework_code = 'NCF-SE-2023')), 0),
   ('H9', 'same words twice in one grade and subject',       (select coalesce(sum(c - 1), 0) from
             (select count(*) c from lo group by band, subject_code, lower(btrim(title)) having count(*) > 1) d), 0),
-  ('H10', 'same words in two grades',                       (select coalesce(sum(c - 1), 0) from
-            (select count(*) c from lo group by subject_code, lower(btrim(title)) having count(*) > 1) d), 0),
   ('H11', 'wording with a banned word',                     (select count(*) from lo where title ~*
             '\m(understands?|knows?|learns?|appreciates?|aware of|exposed to|develops?|encourages?|borrow(s|ing)?|teachers?)\M'), 0),
   ('H12', 'wording not starting "The child"',               (select count(*) from lo where title !~* '^the child'), 0),

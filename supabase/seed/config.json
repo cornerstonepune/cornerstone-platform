@@ -171,7 +171,7 @@
     },
     {
       "key": "rebuild.bands",
-      "description": "ADR 0125: the bands the Grades 1-4 map is rebuilt for. Its guards (one home skill, a topic and a subject, a retirement with a pointer or a reason, a maker and a checker or a person's edit) hold only for an objective of these bands on a topic in rebuild.topics, and view one_table shows only these bands. K1 and K2 are never here.",
+      "description": "ADR 0125: the bands the Grades 1-4 map is rebuilt for. Its guards (a topic of its subject, an NCF competency or none with a reason, a source it can name, a retirement with a pointer or a reason, a maker and a checker or a person's edit) hold only for an objective taught in one of these bands (its band or an also_band) on a topic in rebuild.topics, and view one_table shows only objectives taught in these bands. K1 and K2 are never here.",
       "value": ["G1", "G2", "G3", "G4"]
     },
     {

@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict 5NnDBtEv6aVQmye5BQUAWCwtyrN3jw8XK9zAnh9LY6dqrJvrdjXCVejNlWdDTIA
+\restrict 89GbSdrjjDkYq92jbtr2MQqdXb26vL0r82eitqPVWV5YupIxAUe5GMlppj5H7W7
 
 -- Dumped from database version 17.12 (Debian 17.12-1.pgdg13+1)
 -- Dumped by pg_dump version 17.12 (Debian 17.12-1.pgdg13+1)
@@ -3009,7 +3009,7 @@ CASE
     ELSE (status = ANY (ARRAY['approved'::text, 'rejected'::text, 'applied'::text, 'reverted'::text]))
 END),
     CONSTRAINT curriculum_proposal_confidence_check CHECK (((confidence >= (0)::numeric) AND (confidence <= (1)::numeric))),
-    CONSTRAINT curriculum_proposal_kind_check CHECK ((kind = ANY (ARRAY['skill_group'::text, 'plan_link'::text, 'materials_note'::text, 'skill'::text, 'objective'::text, 'levels'::text, 'lo_skill'::text, 'page_part'::text, 'material'::text, 'skill_offer'::text, 'mislevelled'::text, 'new_mistake'::text]))),
+    CONSTRAINT curriculum_proposal_kind_check CHECK ((kind = ANY (ARRAY['lo_statement'::text, 'skill_group'::text, 'plan_link'::text, 'materials_note'::text, 'skill'::text, 'objective'::text, 'levels'::text, 'lo_skill'::text, 'page_part'::text, 'material'::text, 'skill_offer'::text, 'mislevelled'::text, 'new_mistake'::text]))),
     CONSTRAINT curriculum_proposal_machine_check CHECK ((btrim(machine) <> ''::text)),
     CONSTRAINT curriculum_proposal_status_check CHECK ((status = ANY (ARRAY['auto_passed'::text, 'needs_person'::text, 'rejected'::text, 'approved'::text, 'applied'::text, 'reverted'::text]))),
     CONSTRAINT curriculum_proposal_subject_code_check CHECK ((btrim(subject_code) <> ''::text)),
@@ -3732,8 +3732,10 @@ CREATE TABLE public.learning_objective (
     retire_reason text,
     proposal_id uuid,
     educator_seen_by uuid,
+    no_source boolean DEFAULT false NOT NULL,
     CONSTRAINT learning_objective_also_bands_not_home CHECK (((band IS NULL) OR (NOT (band = ANY (also_bands))))),
     CONSTRAINT learning_objective_kind_check CHECK ((kind = ANY (ARRAY['academic'::text, 'character'::text, 'routine'::text]))),
+    CONSTRAINT learning_objective_no_source_has_no_line CHECK (((NOT no_source) OR (COALESCE(btrim(source_text), ''::text) = ''::text))),
     CONSTRAINT learning_objective_retire_shape CHECK (((replaced_by IS DISTINCT FROM code) AND (btrim(retire_reason) <> ''::text))),
     CONSTRAINT learning_objective_source_check CHECK ((source = ANY (ARRAY['school'::text, 'machine'::text, 'person'::text])))
 );
@@ -3816,6 +3818,13 @@ COMMENT ON COLUMN public.learning_objective.proposal_id IS 'ADR 0125: the propos
 --
 
 COMMENT ON COLUMN public.learning_objective.educator_seen_by IS 'ADR 0125: the person who made the row as it now stands, or null when no person did. Set by the database from the person making the change, only through the website''s or the engine''s own login role (internal.changing_person), never by the caller.';
+
+
+--
+-- Name: COLUMN learning_objective.no_source; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.learning_objective.no_source IS 'ADR 0125, 0128: true when the system made the objective with no source (no school line, no published outcome). Its own column because source says who made the row and the engine''s edit sets it to person.';
 
 
 --
@@ -4371,45 +4380,46 @@ COMMENT ON VIEW public.objective_profile_group IS 'ADR 0115: each objective''s c
 CREATE VIEW public.one_table WITH (security_invoker='true') AS
  SELECT lo.tenant_id,
     lo.code AS lo_code,
-    lo.band,
-    lo.subject_code,
-    lo.topic_code,
-    lo.ord,
-    lo.title,
-    COALESCE(( SELECT array_agg(h.skill_code ORDER BY h.skill_code) AS array_agg
-           FROM public.learning_objective_skill h
-          WHERE ((h.tenant_id = lo.tenant_id) AND (h.lo_code = lo.code))), '{}'::text[]) AS skills,
-    COALESCE(( SELECT jsonb_agg(jsonb_build_object('framework', s.framework_code, 'statement', s.statement_code, 'relation', s.relation, 'reason', s.reason, 'source', s.source) ORDER BY s.framework_code, s.statement_code) AS jsonb_agg
-           FROM public.objective_statement s
-          WHERE ((s.tenant_id = lo.tenant_id) AND (s.lo_code = lo.code))), '[]'::jsonb) AS statements,
-    COALESCE(( SELECT array_agg(a.activity_code ORDER BY a.activity_code) AS array_agg
-           FROM public.activity_objective a
-          WHERE ((a.tenant_id = lo.tenant_id) AND (a.lo_code = lo.code))), '{}'::text[]) AS activities,
-    COALESCE(( SELECT array_agg(q.code ORDER BY q.code) AS array_agg
-           FROM public.skill q
-          WHERE ((q.tenant_id = lo.tenant_id) AND (q.lo_code = lo.code))), '{}'::text[]) AS question_sets,
-    COALESCE(( SELECT jsonb_agg(jsonb_build_object('mistake', m.code, 'op', m.op, 'mending_activity', m.mending_activity) ORDER BY m.code, m.op) AS jsonb_agg
-           FROM (public.misconception m
-             JOIN public.learning_objective_skill h ON (((h.tenant_id = m.tenant_id) AND (h.skill_code = m.skill_code))))
-          WHERE ((h.tenant_id = lo.tenant_id) AND (h.lo_code = lo.code))), '[]'::jsonb) AS mistakes,
-    lo.source,
-    lo.proposal_id,
+    lo.title AS wording,
+    (lo.band || lo.also_bands) AS bands,
+    lo.subject_code AS subject,
+    lo.topic_code AS topic,
+    l.competency,
+    l.competency_reason,
+    l.source,
     p.proposer AS maker,
     p.validator AS checker,
-    p.status AS checked,
-    lo.educator_seen_by
-   FROM (public.learning_objective lo
+    lo.educator_seen_by AS seen_by,
+    ( SELECT d.status
+           FROM public.curriculum_proposal d
+          WHERE ((d.id = p.id) OR (d.about = p.id))
+          ORDER BY d.created_at DESC, (d.about IS NULL)
+         LIMIT 1) AS status,
+    ( SELECT count(*) AS count
+           FROM public.activity_objective a
+          WHERE ((a.tenant_id = lo.tenant_id) AND (a.lo_code = lo.code))) AS activities,
+    ( SELECT count(*) AS count
+           FROM public.skill q
+          WHERE ((q.tenant_id = lo.tenant_id) AND (q.lo_code = lo.code))) AS question_sets,
+    ( SELECT count(*) AS count
+           FROM (((public.evidence_event e
+             JOIN public.item_result ir ON ((ir.id = e.item_result_id)))
+             JOIN public.item i ON ((i.id = ir.item_id)))
+             JOIN public.skill q ON (((q.tenant_id = i.tenant_id) AND (q.rung_code = i.rung_code))))
+          WHERE ((e.tenant_id = lo.tenant_id) AND (q.lo_code = lo.code))) AS marks
+   FROM ((public.learning_objective lo
+     CROSS JOIN LATERAL internal.objective_lines(lo.tenant_id, lo.code) l(competency, competency_reason, source))
      LEFT JOIN public.curriculum_proposal p ON ((p.id = lo.proposal_id)))
   WHERE ((lo.kind = 'academic'::text) AND (NOT lo.retired) AND (EXISTS ( SELECT 1
            FROM public.config b
-          WHERE ((b.tenant_id = lo.tenant_id) AND (b.key = 'rebuild.bands'::text) AND (b.value ? lo.band)))));
+          WHERE ((b.tenant_id = lo.tenant_id) AND (b.key = 'rebuild.bands'::text) AND (b.value ?| (lo.band || lo.also_bands))))));
 
 
 --
 -- Name: VIEW one_table; Type: COMMENT; Schema: public; Owner: -
 --
 
-COMMENT ON VIEW public.one_table IS 'ADR 0125: the Grades 1-4 objective''s card, one row per live academic objective of a band in rebuild.bands; every fact is read from the table that owns it, nothing is copied.';
+COMMENT ON VIEW public.one_table IS 'ADR 0125, 0128: one row per live academic objective taught in a band of rebuild.bands, its single values as columns (the sheet''s row) and counts of its activities, question sets and marks; every fact is read from the table that owns it, nothing is copied.';
 
 
 --
@@ -7700,10 +7710,10 @@ CREATE TRIGGER learning_objective_guard BEFORE INSERT OR DELETE OR UPDATE ON pub
 
 
 --
--- Name: learning_objective learning_objective_has_a_home; Type: TRIGGER; Schema: public; Owner: -
+-- Name: learning_objective learning_objective_is_whole; Type: TRIGGER; Schema: public; Owner: -
 --
 
-CREATE CONSTRAINT TRIGGER learning_objective_has_a_home AFTER INSERT OR UPDATE ON public.learning_objective DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION internal.objective_has_a_home();
+CREATE CONSTRAINT TRIGGER learning_objective_is_whole AFTER INSERT OR UPDATE ON public.learning_objective DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION internal.objective_is_whole();
 
 
 --
@@ -7711,20 +7721,6 @@ CREATE CONSTRAINT TRIGGER learning_objective_has_a_home AFTER INSERT OR UPDATE O
 --
 
 CREATE TRIGGER learning_objective_skill_change_kept AFTER INSERT OR DELETE OR UPDATE ON public.learning_objective_skill FOR EACH ROW EXECUTE FUNCTION internal.change_kept('lo_code', 'skill_code');
-
-
---
--- Name: learning_objective_skill learning_objective_skill_guard; Type: TRIGGER; Schema: public; Owner: -
---
-
-CREATE TRIGGER learning_objective_skill_guard BEFORE INSERT OR UPDATE ON public.learning_objective_skill FOR EACH ROW EXECUTE FUNCTION internal.home_skill_guard();
-
-
---
--- Name: learning_objective_skill learning_objective_skill_leaves_a_home; Type: TRIGGER; Schema: public; Owner: -
---
-
-CREATE CONSTRAINT TRIGGER learning_objective_skill_leaves_a_home AFTER DELETE OR UPDATE ON public.learning_objective_skill DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION internal.objective_has_a_home();
 
 
 --
@@ -7739,6 +7735,13 @@ CREATE TRIGGER learning_objective_skill_link_guard BEFORE INSERT OR DELETE OR UP
 --
 
 CREATE TRIGGER level_band_is_keyed BEFORE INSERT OR UPDATE OF level_band ON public.skill FOR EACH ROW EXECUTE FUNCTION internal.level_band_is_keyed();
+
+
+--
+-- Name: objective_statement objective_statement_leaves_whole; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE CONSTRAINT TRIGGER objective_statement_leaves_whole AFTER DELETE OR UPDATE ON public.objective_statement DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION internal.objective_is_whole();
 
 
 --
@@ -12971,5 +12974,5 @@ CREATE POLICY web_rule ON public.staff_role_grant TO app_web USING (((tenant_id 
 -- PostgreSQL database dump complete
 --
 
-\unrestrict 5NnDBtEv6aVQmye5BQUAWCwtyrN3jw8XK9zAnh9LY6dqrJvrdjXCVejNlWdDTIA
+\unrestrict 89GbSdrjjDkYq92jbtr2MQqdXb26vL0r82eitqPVWV5YupIxAUe5GMlppj5H7W7
 

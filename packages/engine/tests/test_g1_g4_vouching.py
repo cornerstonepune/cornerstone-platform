@@ -3,19 +3,23 @@
 A person counts only through the engine's or the website's own login role (ADR 0046): the owner, a superuser, a
 migration or a chat session that names a member of staff is no person. A proposal vouches for the one row it names, of
 its own kind, with a maker and a different checker (or a person's yes), written through the engine's role, its newest
-decision a pass. A link needs the same as an objective. A topic is switched on only when its rows are clean, and off
-only by a person. Each forbidden write is also made off the topic, or on K2, and succeeds. Each test rolls back.
+decision a pass. A link needs the same as an objective, a framework line included (kind lo_statement). A topic is
+switched on only when its rows are clean, and off only by a person. A live objective there ends every change with a
+competency line and a source it can name (ADRs 0126, 0128). A person's edit through the engine's door is kept as theirs;
+the same edit from a script is refused. Each forbidden write is also made off the topic, or on K2, and succeeds. Each
+test rolls back.
 """
 
 import json
 from pathlib import Path
 
+from engine.core import history
 from tests import test_g1_g4_guards as g
 from tests.rows import a_child, a_member_of_staff
 
 pytestmark = g.pytestmark
 conn, world = g.conn, g.world
-ON, OFF, OBJECTIVE = g.ON, g.OFF, g.OBJECTIVE
+ON, OFF, OBJECTIVE, LINE = g.ON, g.OFF, g.OBJECTIVE, g.LINE
 SCOREBOARD = Path(__file__).resolve().parents[3] / "docs" / "loop" / "notes" / "g1-g4-scoreboard.sql"
 REFUSED = "no_maker_and_checker"
 
@@ -102,13 +106,8 @@ def test_a_link_on_a_rebuilt_topic_needs_a_passed_proposal_of_its_own_or_a_perso
     activity = conn.execute(
         "select code from activity where tenant_id = %s order by code limit 1", (t,)
     ).fetchone()
-    st = conn.execute(
-        "select framework_code f, code s from framework_statement where tenant_id = %s limit 1", (t,)
-    )
-    st, qs = (
-        st.fetchone(),
-        conn.execute("select code from skill where tenant_id = %s limit 1", (t,)).fetchone(),
-    )
+    st, other = g._statement(conn, t, "competency"), g._statement(conn, t, "competency", 1)
+    qs = conn.execute("select code from skill where tenant_id = %s limit 1", (t,)).fetchone()
     home = "insert into learning_objective_skill (tenant_id, lo_code, skill_code, source, proposal_id) values (%s, %s, %s, 'machine', %s)"  # fmt: skip
     act = "insert into activity_objective (tenant_id, activity_code, lo_code, ord, source, proposal_id) values (%s, %s, %s, %s, 'machine', %s)"  # fmt: skip
     line = "insert into objective_statement (tenant_id, lo_code, framework_code, statement_code, relation, source) values (%s, %s, %s, %s, 'meets', 'machine')"  # fmt: skip
@@ -130,6 +129,13 @@ def test_a_link_on_a_rebuilt_topic_needs_a_passed_proposal_of_its_own_or_a_perso
     conn.execute(home, (t, on, "GATE0.SKILL.A", homed))
     linked = g._passed(conn, t, on, subject=activity["code"])
     conn.execute(act, (t, activity["code"], on, 901, linked))
+    placed = "insert into objective_statement (tenant_id, lo_code, framework_code, statement_code, relation, source, proposal_id) values (%s, %s, %s, %s, %s, 'machine', %s)"  # fmt: skip
+    stated = g._passed(conn, t, None, kind="lo_statement", subject=on,
+                       body={"framework": other["f"], "statement": other["s"], "relation": "meets"})  # fmt: skip
+    g._refused(
+        conn, placed, (t, on, other["f"], other["s"], "extends", stated), REFUSED
+    )  # not the relation it names
+    conn.execute(placed, (t, on, other["f"], other["s"], "meets", stated))  # the place station's line
     one = "where tenant_id = %s and lo_code = %s"
     for sql in (f"update learning_objective_skill set skill_code = 'GATE0.SKILL.B' {one}",
                 f"delete from learning_objective_skill {one}", f"delete from activity_objective {one}"):  # fmt: skip
@@ -138,6 +144,9 @@ def test_a_link_on_a_rebuilt_topic_needs_a_passed_proposal_of_its_own_or_a_perso
     conn.execute(line, (t, on, st["f"], st["s"]))
     conn.execute(question_set, (on, t, qs["code"]))
     conn.execute(f"update learning_objective_skill set skill_code = 'GATE0.SKILL.B' {one}", (t, on))
+    conn.execute(
+        home, (t, on, "GATE0.SKILL.C", None)
+    )  # an old skill's link more: their number is no longer a rule
     conn.execute(f"delete from activity_objective {one}", (t, on))
     seen = conn.execute(f"select educator_seen_by s from objective_statement {one}", (t, on)).fetchone()
     assert seen["s"] == staff
@@ -149,12 +158,19 @@ def test_a_topic_is_switched_on_only_when_its_rows_are_clean_and_off_only_by_a_p
     both = json.dumps([{"band": "G3", "topic": ON}, {"band": "G3", "topic": OFF}])
     g._as_person(conn)
     lo = g._objective(conn, t, OFF)
-    one = "where tenant_id = %s and lo_code = %s"
-    home = "insert into learning_objective_skill (tenant_id, lo_code, skill_code) values (%s, %s, %s)"
-    conn.execute(home, (t, lo, "GATE0.SKILL.A"))
+    comp = g._statement(conn, t, "competency")
+    conn.execute(LINE, (t, lo, comp["f"], comp["s"], "meets", None))
+    conn.execute("update learning_objective set source_text = 'Add two numbers up to 20.' where tenant_id = %s and code = %s",
+                 (t, lo))  # fmt: skip
     dirty = [
-        (f"delete from learning_objective_skill {one}", (t, lo)),  # no home
-        (home, (t, lo, "GATE0.SKILL.B")),  # two homes
+        (
+            "delete from objective_statement where tenant_id = %s and lo_code = %s",
+            (t, lo),
+        ),  # no competency line
+        (
+            "update learning_objective set source_text = null where tenant_id = %s and code = %s",
+            (t, lo),
+        ),  # no source
         ("update learning_objective set subject_code = null where tenant_id = %s and code = %s", (t, lo)),
         ("update learning_objective set subject_code = 'HIN' where tenant_id = %s and code = %s", (t, lo)),
         # a write by the owner's connection: no person, and no proposal
@@ -197,20 +213,63 @@ def test_an_objective_on_a_rebuilt_topic_is_of_its_topics_subject(conn, world):
     conn.execute(move, (t, g._objective(conn, t, ON, band="K2")))
 
 
-def test_an_objective_on_a_rebuilt_topic_never_ends_a_change_with_no_home(conn, world):
+def test_an_objective_on_a_rebuilt_topic_ends_every_change_with_a_competency_line_and_a_source(conn, world):
     t = world
     g._as_person(conn)
-    now = "set constraints learning_objective_has_a_home, learning_objective_skill_leaves_a_home immediate"
+    now = "set constraints learning_objective_is_whole, objective_statement_leaves_whole immediate"
     lo, _, _ = g._objective(conn, t, ON), g._objective(conn, t, OFF), g._objective(conn, t, ON, band="K2")
-    g._refused(conn, now, None, "no_home")  # as the transaction would end
+    g._refused(conn, now, None, "no_competency")  # as the transaction would end
+    goal, outcome = g._statement(conn, t, "curricular_goal"), g._statement(conn, t, "learning_outcome")
+    conn.execute(LINE, (t, lo, goal["f"], goal["s"], "none", "no NCF competency asks for this step"))
+    g._refused(conn, now, None, "no_source")
     conn.execute(
-        "insert into learning_objective_skill (tenant_id, lo_code, skill_code) values (%s, %s, 'GATE0.SKILL.A')",
+        LINE, (t, lo, outcome["f"], outcome["s"], "meets", None)
+    )  # a published outcome is its source
+    conn.execute(now)  # whole, and the off-topic and K2 rows bare as today
+    gone = "delete from objective_statement where tenant_id = %s and lo_code = %s and statement_code = %s"
+    g._refused(conn, gone, (t, lo, outcome["s"]), "no_source")
+    conn.execute("update learning_objective set no_source = true where tenant_id = %s and code = %s", (t, lo))
+    conn.execute(gone, (t, lo, outcome["s"]))  # it says the system made it with no source
+    g._refused(conn, gone, (t, lo, goal["s"]), "no_competency")
+
+
+def test_a_persons_edit_through_the_engines_door_is_kept_and_the_same_edit_from_a_script_is_refused(
+    conn, world
+):
+    t = world
+    lo = g._objective(conn, t, ON, vouched=True)
+    was, now = g._statement(conn, t, "competency"), g._statement(conn, t, "competency", 1)
+    staff = g._as_person(conn)
+    conn.execute(LINE, (t, lo, was["f"], was["s"], "meets", None))
+    conn.execute("reset session authorization")
+    one = "where tenant_id = %s and code = %s"
+    edits = [  # wording, competency, topic: what the sheet's read-back files (ADR 0128)
+        (f"update learning_objective set title = 'The child adds 2-digit numbers.' {one}", (t, lo)),
+        (
+            "update objective_statement set statement_code = %s where tenant_id = %s and lo_code = %s",
+            (now["s"], t, lo),
+        ),
+        (f"update learning_objective set topic_code = %s {one}", (OFF, t, lo)),
+    ]
+    history.by(conn, f"curriculum_edit staff:{staff}")  # a script on the owner's connection naming the person
+    for sql, args in edits:
+        g._refused(conn, sql, args, REFUSED)
+    conn.execute("set local session authorization app_engine")  # the engine's door, naming the same person
+    for sql, args in edits:
+        conn.execute(sql, args)
+    row = conn.execute(
+        "select o.title, o.topic_code, o.educator_seen_by lo_by, s.statement_code, s.educator_seen_by line_by"
+        " from learning_objective o join objective_statement s on s.tenant_id = o.tenant_id and s.lo_code = o.code"
+        " where o.tenant_id = %s and o.code = %s",
         (t, lo),
-    )
-    conn.execute(now)  # with its home, and the off-topic and K2 rows homeless as today
-    g._refused(
-        conn, "delete from learning_objective_skill where tenant_id = %s and lo_code = %s", (t, lo), "no_home"
-    )
+    ).fetchone()
+    assert row == {"title": "The child adds 2-digit numbers.", "topic_code": OFF, "lo_by": staff,
+                   "statement_code": now["s"], "line_by": staff}  # fmt: skip
+    kept = conn.execute(
+        "select staff_id from change_log where tenant_id = %s and table_name = 'learning_objective' and row_id = %s",
+        (t, lo),
+    ).fetchall()
+    assert kept and {r["staff_id"] for r in kept} == {staff}
 
 
 def _board(conn):
