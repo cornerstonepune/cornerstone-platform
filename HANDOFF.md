@@ -17,12 +17,12 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 - tests/test_promises.py: 5 passed (last run after ADR 0126). Scoreboard H13 run on live; the rest of that file not re-run since it changed.
 ## Next step
 1. When gate 0 pass 2 ends: re-run probe.py on the container gate0-verify-pg (port 54339), read the diff, rework to ADR 0126, then PR.
-2. Topic list for maths; then the grid, each school line once with its grades; show Nimish.
+2. UNIT BY UNIT (ADR 0127), Nimish approves each: Grade 1 maths first (gathering in ~/cornerstone/learning-map-research/units/g1-maths), then G2, then G3+G4 together.
 3. New placing station, scored on the server (model key only there), within ₹5,000 to the end of the maths pilot.
 ## Needs Nimish
-- Is Grade 4's syllabus meant to repeat Grade 3's (school's answer)? #956: close? Navigation shape.
+- ANSWERED: Grade 4 has one child, taught with Grade 3, so the copy is a shared class (ADR 0127). Open: what side/cross edges mean; #956: close? Navigation shape.
 - Given: gate 0 PR push ("yes push it", that clean branch, no merge); go for gate 0's database change once verified; budget; NCERT/NCF wording may be used.
 ## Blocked / don't repeat
 - Unpushed commit 97d5e237e carries a licensing detail: ask before pushing this branch. Never push gate 0 until every probe is refused.
 - Query live before calling a count unknown. Port 54329 is shared: never restart it. Planning subsessions push by default: use the no-remote clone. Don't touch
-  plan/k1-pilot-offers. Next free ADR: 0127. ADR 0121 kept for the old #956 short route. The hook blocks Bash text quoting the approval command.
+  plan/k1-pilot-offers. Next free ADR: 0128. ADR 0121 kept for the old #956 short route. The hook blocks Bash text quoting the approval command.

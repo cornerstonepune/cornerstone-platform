@@ -11,6 +11,9 @@ retired; made by a maker, passed by a different checker; scoreboard at target; n
 competencies, existing objectives dropped in, shown to Nimish → 3 placing exam on NCERT's own sorting → 4 pilot: addition and subtraction
 G1–G4 → 5 the rest of maths → 6 other subjects, one at a time.
 
+**Changed 30 Nov (ADR 0127):** steps 1 to 6 run as units, one grade and one subject, approved by Nimish one by one: Grade 1 maths, Grade 2 maths, Grades
+3 and 4 maths together. Objectives are nodes of a graph between the Grade 2 and Grade 5 NCF outcomes, shared by grades, joined by before, side and cross edges.
+
 **The loop (steps 4–6), one topic per turn.** Parameters: subject, topic, rupee ceiling. Turn: gather → sort each objective (keep, fix,
 merge, activity, retire) → place (topic, competency) → code checks → checker → blind read of a sample → switch the topic's guards on.
 A turn ends DONE (the topic's scoreboard rows at target) or STOPPED (a list for a person). It never retries until it passes: one retry a row,
