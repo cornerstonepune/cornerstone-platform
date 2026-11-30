@@ -63,8 +63,9 @@ _Domain terms, one line each. Agents use these words exactly in code, tickets an
 | buy list | what to buy, from stock and materials lines | |
 | claim | a staff expense filed with its bill, approved then paid (`expense`) | |
 | home skill | the one skill a Grades 1–4 objective belongs to | a skill it only touches |
-| rebuilt topic | a grade's topic whose rows were remade through the stations; the map's rules hold for it alone (ADR 0125) | a topic still as it was |
+| rebuilt topic | a grade's topic whose rows were remade through the stations; the map's rules hold for it alone, it is switched on only when clean and off only by a person (ADR 0125) | a topic still as it was |
 | retire / new home | an old objective or skill stops being used and names what replaced it, or why nothing did; never deleted | delete |
-| maker / checker | the station version that made a row, and the second check that passed it | a person's sign-off |
-| educator-seen | an objective a person has edited | machine-checked |
+| maker / checker | the station version that made a row, and a different check (or a person's yes) that passed it, in a proposal that names that one row | a person's sign-off |
+| educator-seen | an objective or link whose present form a person made, through the website or the engine | machine-checked |
+| vouch | a passed proposal, or a person's edit, standing behind one row on a rebuilt topic | a name typed in a script |
 | one table | the card that gathers each Grades 1–4 objective's facts from where they are kept | a copied sheet |

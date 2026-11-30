@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict lRG4Xam2dYgd1WhlRykyc0iMn9CKhsDq6WbbO9baDBBohhF5V7VYnqmbgkPgLkJ
+\restrict 5NnDBtEv6aVQmye5BQUAWCwtyrN3jw8XK9zAnh9LY6dqrJvrdjXCVejNlWdDTIA
 
 -- Dumped from database version 17.12 (Debian 17.12-1.pgdg13+1)
 -- Dumped by pg_dump version 17.12 (Debian 17.12-1.pgdg13+1)
@@ -1870,11 +1870,19 @@ CREATE TABLE public.activity_objective (
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
     source text DEFAULT 'person'::text NOT NULL,
     proposal_id uuid,
+    educator_seen_by uuid,
     CONSTRAINT activity_objective_ord_check CHECK ((ord >= 1)),
     CONSTRAINT activity_objective_source_check CHECK ((source = ANY (ARRAY['school'::text, 'person'::text, 'machine'::text])))
 );
 
 ALTER TABLE ONLY public.activity_objective FORCE ROW LEVEL SECURITY;
+
+
+--
+-- Name: COLUMN activity_objective.educator_seen_by; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.activity_objective.educator_seen_by IS 'ADR 0125: the person who made the link as it now stands, as on learning_objective.';
 
 
 --
@@ -2991,6 +2999,7 @@ CREATE TABLE public.curriculum_proposal (
     machine text,
     created_at timestamp with time zone DEFAULT clock_timestamp() NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    written_as text,
     CONSTRAINT curriculum_proposal_check CHECK (((about IS NULL) OR (about <> id))),
     CONSTRAINT curriculum_proposal_check1 CHECK (((staff_id IS NOT NULL) OR (machine IS NOT NULL))),
     CONSTRAINT curriculum_proposal_check2 CHECK (((status <> ALL (ARRAY['approved'::text, 'rejected'::text])) OR (about IS NULL) OR (staff_id IS NOT NULL))),
@@ -3008,6 +3017,13 @@ END),
 );
 
 ALTER TABLE ONLY public.curriculum_proposal FORCE ROW LEVEL SECURITY;
+
+
+--
+-- Name: COLUMN curriculum_proposal.written_as; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.curriculum_proposal.written_as IS 'ADR 0125: the login role that wrote the row (session_user), set by the database. Only a proposal written through the website''s or the engine''s own role vouches for a row on a rebuilt topic.';
 
 
 --
@@ -3799,7 +3815,7 @@ COMMENT ON COLUMN public.learning_objective.proposal_id IS 'ADR 0125: the propos
 -- Name: COLUMN learning_objective.educator_seen_by; Type: COMMENT; Schema: public; Owner: -
 --
 
-COMMENT ON COLUMN public.learning_objective.educator_seen_by IS 'ADR 0125: the last person who edited the row. Set by the database from the person making the change (app.changed_by, or who is signed in), never by the caller.';
+COMMENT ON COLUMN public.learning_objective.educator_seen_by IS 'ADR 0125: the person who made the row as it now stands, or null when no person did. Set by the database from the person making the change, only through the website''s or the engine''s own login role (internal.changing_person), never by the caller.';
 
 
 --
@@ -3814,10 +3830,18 @@ CREATE TABLE public.learning_objective_skill (
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
     source text DEFAULT 'person'::text NOT NULL,
     proposal_id uuid,
+    educator_seen_by uuid,
     CONSTRAINT learning_objective_skill_source_check CHECK ((source = ANY (ARRAY['school'::text, 'person'::text, 'machine'::text])))
 );
 
 ALTER TABLE ONLY public.learning_objective_skill FORCE ROW LEVEL SECURITY;
+
+
+--
+-- Name: COLUMN learning_objective_skill.educator_seen_by; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.learning_objective_skill.educator_seen_by IS 'ADR 0125: the person who made the link as it now stands, as on learning_objective.';
 
 
 --
@@ -3933,6 +3957,7 @@ CREATE TABLE public.skill (
     question_kinds jsonb DEFAULT '{}'::jsonb NOT NULL,
     lo_code text,
     lo_source text DEFAULT 'machine'::text NOT NULL,
+    lo_seen_by uuid,
     CONSTRAINT skill_level_band_moved_by_someone CHECK (((level_band_by IS NULL) = (level_band_at IS NULL))),
     CONSTRAINT skill_level_band_shape CHECK ((jsonb_typeof(level_band) = 'object'::text)),
     CONSTRAINT skill_lo_source_check CHECK ((lo_source = ANY (ARRAY['school'::text, 'machine'::text, 'person'::text]))),
@@ -3970,6 +3995,13 @@ COMMENT ON COLUMN public.skill.lo_code IS 'The one school learning objective thi
 --
 
 COMMENT ON COLUMN public.skill.lo_source IS 'Who made the link skill.lo_code: school, machine or person (CP-54). Meaningless while lo_code is null.';
+
+
+--
+-- Name: COLUMN skill.lo_seen_by; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.skill.lo_seen_by IS 'ADR 0125: the person who set lo_code as it now stands, as learning_objective.educator_seen_by.';
 
 
 --
@@ -4226,6 +4258,7 @@ CREATE TABLE public.objective_statement (
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
     reason text,
+    educator_seen_by uuid,
     CONSTRAINT objective_statement_none_says_why CHECK (((relation <> 'none'::text) OR (COALESCE(btrim(reason), ''::text) <> ''::text))),
     CONSTRAINT objective_statement_relation_check CHECK ((relation = ANY (ARRAY['none'::text, 'prepares'::text, 'meets'::text, 'partly_meets'::text, 'extends'::text, 'on_step'::text, 'counts_toward'::text, 'evidence_for'::text]))),
     CONSTRAINT objective_statement_source_check CHECK ((source = ANY (ARRAY['school'::text, 'machine'::text, 'person'::text])))
@@ -4246,6 +4279,13 @@ COMMENT ON TABLE public.objective_statement IS 'A learning objective held agains
 --
 
 COMMENT ON COLUMN public.objective_statement.reason IS 'ADR 0125: why, in words; required for relation none (the objective has no line under this statement).';
+
+
+--
+-- Name: COLUMN objective_statement.educator_seen_by; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.objective_statement.educator_seen_by IS 'ADR 0125: the person who made the link as it now stands, as on learning_objective.';
 
 
 --
@@ -7387,6 +7427,13 @@ CREATE TRIGGER activity_objective_change_kept AFTER INSERT OR DELETE OR UPDATE O
 
 
 --
+-- Name: activity_objective activity_objective_link_guard; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER activity_objective_link_guard BEFORE INSERT OR DELETE OR UPDATE ON public.activity_objective FOR EACH ROW EXECUTE FUNCTION internal.link_guard();
+
+
+--
 -- Name: activity_observation activity_observation_append_only; Type: TRIGGER; Schema: public; Owner: -
 --
 
@@ -7499,6 +7546,13 @@ CREATE TRIGGER change_log_kept BEFORE DELETE OR UPDATE ON public.change_log FOR 
 
 
 --
+-- Name: config config_rebuild_switch_guard; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER config_rebuild_switch_guard BEFORE INSERT OR DELETE OR UPDATE ON public.config FOR EACH ROW EXECUTE FUNCTION internal.rebuild_switch_guard();
+
+
+--
 -- Name: consent consent_kept; Type: TRIGGER; Schema: public; Owner: -
 --
 
@@ -7524,6 +7578,13 @@ CREATE TRIGGER curriculum_begins AFTER INSERT ON public.tenant FOR EACH ROW EXEC
 --
 
 CREATE TRIGGER curriculum_proposal_append_only BEFORE DELETE OR UPDATE ON public.curriculum_proposal FOR EACH STATEMENT EXECUTE FUNCTION internal.forbid_change();
+
+
+--
+-- Name: curriculum_proposal curriculum_proposal_written_as; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER curriculum_proposal_written_as BEFORE INSERT ON public.curriculum_proposal FOR EACH ROW EXECUTE FUNCTION internal.proposal_written_as();
 
 
 --
@@ -7639,6 +7700,13 @@ CREATE TRIGGER learning_objective_guard BEFORE INSERT OR DELETE OR UPDATE ON pub
 
 
 --
+-- Name: learning_objective learning_objective_has_a_home; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE CONSTRAINT TRIGGER learning_objective_has_a_home AFTER INSERT OR UPDATE ON public.learning_objective DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION internal.objective_has_a_home();
+
+
+--
 -- Name: learning_objective_skill learning_objective_skill_change_kept; Type: TRIGGER; Schema: public; Owner: -
 --
 
@@ -7653,10 +7721,31 @@ CREATE TRIGGER learning_objective_skill_guard BEFORE INSERT OR UPDATE ON public.
 
 
 --
+-- Name: learning_objective_skill learning_objective_skill_leaves_a_home; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE CONSTRAINT TRIGGER learning_objective_skill_leaves_a_home AFTER DELETE OR UPDATE ON public.learning_objective_skill DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION internal.objective_has_a_home();
+
+
+--
+-- Name: learning_objective_skill learning_objective_skill_link_guard; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER learning_objective_skill_link_guard BEFORE INSERT OR DELETE OR UPDATE ON public.learning_objective_skill FOR EACH ROW EXECUTE FUNCTION internal.link_guard();
+
+
+--
 -- Name: skill level_band_is_keyed; Type: TRIGGER; Schema: public; Owner: -
 --
 
 CREATE TRIGGER level_band_is_keyed BEFORE INSERT OR UPDATE OF level_band ON public.skill FOR EACH ROW EXECUTE FUNCTION internal.level_band_is_keyed();
+
+
+--
+-- Name: objective_statement objective_statement_link_guard; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER objective_statement_link_guard BEFORE INSERT OR DELETE OR UPDATE ON public.objective_statement FOR EACH ROW EXECUTE FUNCTION internal.link_guard();
 
 
 --
@@ -7825,6 +7914,13 @@ CREATE TRIGGER skill_links_on_insert AFTER INSERT ON public.skill FOR EACH ROW E
 --
 
 CREATE TRIGGER skill_links_on_update AFTER UPDATE ON public.skill FOR EACH ROW WHEN (((((old.code IS DISTINCT FROM new.code) OR (old.rung_code IS DISTINCT FROM new.rung_code)) OR (old.misconception_codes IS DISTINCT FROM new.misconception_codes)) OR (old.registry_codes IS DISTINCT FROM new.registry_codes))) EXECUTE FUNCTION internal.skill_links_from_skill_set();
+
+
+--
+-- Name: skill skill_lo_link_guard; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER skill_lo_link_guard BEFORE INSERT OR DELETE OR UPDATE OF lo_code, lo_seen_by ON public.skill FOR EACH ROW EXECUTE FUNCTION internal.link_guard();
 
 
 --
@@ -8644,6 +8740,14 @@ ALTER TABLE ONLY public.activity_material
 
 
 --
+-- Name: activity_objective activity_objective_educator_seen_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.activity_objective
+    ADD CONSTRAINT activity_objective_educator_seen_by_fkey FOREIGN KEY (educator_seen_by) REFERENCES public.staff(id);
+
+
+--
 -- Name: activity_objective activity_objective_proposal_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -9396,6 +9500,14 @@ ALTER TABLE ONLY public.learning_objective
 
 
 --
+-- Name: learning_objective_skill learning_objective_skill_educator_seen_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.learning_objective_skill
+    ADD CONSTRAINT learning_objective_skill_educator_seen_by_fkey FOREIGN KEY (educator_seen_by) REFERENCES public.staff(id);
+
+
+--
 -- Name: learning_objective_skill learning_objective_skill_proposal_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -9577,6 +9689,14 @@ ALTER TABLE ONLY public.misconception
 
 ALTER TABLE ONLY public.misconception
     ADD CONSTRAINT misconception_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES public.tenant(id) ON DELETE CASCADE;
+
+
+--
+-- Name: objective_statement objective_statement_educator_seen_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.objective_statement
+    ADD CONSTRAINT objective_statement_educator_seen_by_fkey FOREIGN KEY (educator_seen_by) REFERENCES public.staff(id);
 
 
 --
@@ -10073,6 +10193,14 @@ ALTER TABLE ONLY public.skill_level
 
 ALTER TABLE ONLY public.skill
     ADD CONSTRAINT skill_lo_fk FOREIGN KEY (tenant_id, lo_code) REFERENCES public.learning_objective(tenant_id, code);
+
+
+--
+-- Name: skill skill_lo_seen_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.skill
+    ADD CONSTRAINT skill_lo_seen_by_fkey FOREIGN KEY (lo_seen_by) REFERENCES public.staff(id);
 
 
 --
@@ -12843,5 +12971,5 @@ CREATE POLICY web_rule ON public.staff_role_grant TO app_web USING (((tenant_id 
 -- PostgreSQL database dump complete
 --
 
-\unrestrict lRG4Xam2dYgd1WhlRykyc0iMn9CKhsDq6WbbO9baDBBohhF5V7VYnqmbgkPgLkJ
+\unrestrict 5NnDBtEv6aVQmye5BQUAWCwtyrN3jw8XK9zAnh9LY6dqrJvrdjXCVejNlWdDTIA
 

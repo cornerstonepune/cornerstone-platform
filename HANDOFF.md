@@ -2,30 +2,28 @@
 
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
-**Updated:** 2026-11-30 (~09:50 IST) · **By:** Plan (gate 0, direct, no tickets) · **Model:** claude-opus-5-5
+**Updated:** 2026-11-30 · **By:** Plan (gate 0 second pass, direct, no tickets) · **Model:** claude-opus-5-5
 **Milestone:** G1–G4 map, gate 0 (structure) · **Branch:** plan/g1-g4-gate0 (local clone, no remote) · **PR:** none (not pushed)
 
 ## State
-- Tests (on local DB gate0_green): core 233 passed 2 skipped; holdout 34 passed; typecheck 3 passed; lint clean; new + rule tests 122 passed 1 skipped. Commands from .loop.json, TEST_DATABASE_URL=…/gate0_green.
-- Last thing done: commit b0f3ab03e. Migration 20270223090000, ADR 0125, test_g1_g4_guards.py (7, 4 in core), config rebuild.bands / rebuild.topics (EMPTY), view one_table. The new tests were red on gate0_base (no migration).
-- Not on live. No curriculum row or 244→72 pointer loaded. teaching_card / behaviour not created.
-- Other lanes unchanged since 26 Nov: K1 pilot (0 K1 marks on live yet), profile mapping (#958 live).
+- Second pass closed the review's holes in the same migration 20270223090000 (400 lines): a person counts only via app_web/app_engine login; a proposal vouches for the one row it names (kind, row, maker ≠ checker or a person's yes, newest decision, written_as a service role); the four links guarded; switch-on refused while unclean, switch-off only by a person; subject must be the topic's; deferred no-home check; scoreboard E3 (marks on a pointerless retired skill, kept) and V1 (bypass count).
+- Tests: test_g1_g4_guards.py (7) + test_g1_g4_vouching.py (7), 8 in core (ENGINE_CORE_MAX 239). Red on the first pass (gate0_green); each of 11 triggers disabled in a rolled-back transaction turns its test red.
+- Fresh gate0_final2 (port 54339, migration run twice): core 237 passed 2 skipped; holdout 34; types 3; lint clean; gate-0 + rules + privileges + layout 30 passed. probe.py: all ok except the control "row with a passed proposal" (refused on purpose: names no row, written by owner; ADR 0125 Assumptions).
+- rebuild.topics is now seed_once (a reload would have switched topics off).
 
 ## Next step
-Nimish decides how a split skill is held (ADR 0125, "A split": (a) successor table or (b) mark follows its objective); then a coordinator pushes plan/g1-g4-gate0 and opens the PR.
+Nimish: split skills (ADR 0125 "A split"). Coordinator: push plan/g1-g4-gate0 and open the PR. Before the first topic is switched on, live must connect as app_web/app_engine (ADR 0046), and map_ledger's apply must set learning_objective.proposal_id (builder ticket).
 
 ## Blocked / open questions
-- Split skills (21 old skills with more than one new home): open. Until decided, a split skill with evidence cannot retire.
-- A mark written onto a skill retired by a reason alone is not refused (would need an evidence_event guard).
+- Anyone with the app_engine/app_web password is a "door"; the database cannot tell the engine from a script using it.
+- A topic's own subject_code change is not guarded on a topic already on.
 
 ## Don't repeat
-- `engine live rules --write` defaults to LIVE: always pass `--url` to a local gate0_ database.
-- The core was full (231): ENGINE_CORE_MAX raised to 235 for the 4 new core tests.
-- An ADR Goal line naming a PROJECT.md goal must read `Goal: none — proved by …`. Separate test DB per job.
+- Set DATABASE_URL and TEST_DATABASE_URL inline in EVERY command: conftest falls back to port 54329 when unset (it happened once this session; tests rolled back; the session fixture may have committed one school-year row there).
+- A proof plugin must touch only the test's own `conn` (pytest_runtest_call), never db.connect: conftest commits on its own connection.
+- schema.sql: container pg_dump 17.12, `--schema-only --no-owner --no-privileges -n public -n pii`. `engine live rules --write --url <local>`.
 
 ## Files touched this session
-- supabase/migrations/20270223090000_g1_g4_gate0_structure.sql — columns, guards, one_table
-- docs/adr/0125-…md, GLOSSARY.md — the decision and its words
-- supabase/seed/config.json — rebuild.bands, rebuild.topics
-- packages/engine/tests/test_g1_g4_guards.py, tests/core.txt, tests/test_core_budget.py — tests and core
-- db/schema.sql, packages/engine/engine/checks/rules.json — regenerated from gate0_green
+- supabase/migrations/20270223090000_g1_g4_gate0_structure.sql, supabase/seed/config.json
+- packages/engine/tests/test_g1_g4_guards.py (setup made legitimate), test_g1_g4_vouching.py (new), core.txt, test_core_budget.py
+- docs/adr/0125-…md, GLOSSARY.md, docs/loop/notes/g1-g4-scoreboard.sql, db/schema.sql, engine/checks/rules.json

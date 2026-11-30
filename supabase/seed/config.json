@@ -176,7 +176,8 @@
     },
     {
       "key": "rebuild.topics",
-      "description": "ADR 0125: the topics rebuilt through the stations, one {\"band\": \"G3\", \"topic\": \"<topic code>\"} each. Empty until a topic's scoreboard rows are at target; adding one switches its guards on. An entry of a band outside rebuild.bands does nothing.",
+      "description": "ADR 0125: the topics rebuilt through the stations, one {\"band\": \"G3\", \"topic\": \"<topic code>\"} each. Empty until a topic's scoreboard rows are at target; adding one switches its guards on, and is refused while a row there is unclean (internal.unclean). Removing one is a person's edit. Written once by the seed, so a reload never switches a topic off. An entry of a band outside rebuild.bands does nothing.",
+      "seed_once": true,
       "value": []
     },
     {

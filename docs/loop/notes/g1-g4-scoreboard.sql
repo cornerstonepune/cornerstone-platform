@@ -1,5 +1,6 @@
 -- The Grades 1–4 scoreboard (docs/loop/notes/g1-g4-consolidation-brief.md, section 4). Read-only; run on live or a test copy.
 -- One row per check: id, what it counts, value today, target. Target 0 unless the row says otherwise.
+-- E3 and V1 read what migration 20270223090000 (ADR 0125) adds; run them once it is applied.
 -- "Academic" = kind 'academic': routines (96) and one character row are kept out of the map on purpose.
 with lo as (
   select * from learning_objective
@@ -30,6 +31,13 @@ select * from (values
             '\m(understands?|knows?|learns?|appreciates?|aware of|exposed to|develops?|encourages?|borrow(s|ing)?|teachers?)\M'), 0),
   ('H12', 'wording not starting "The child"',               (select count(*) from lo where title !~* '^the child'), 0),
   ('E1', 'evidence marks (must not fall)',                  (select count(*) from evidence_event), 1862),
-  ('E2', 'evidence skill codes (each must map to one home)', (select count(distinct skill_code) from evidence_event), 12)
+  ('E2', 'evidence skill codes (each must map to one home)', (select count(distinct skill_code) from evidence_event), 12),
+  ('E3', 'marks on a skill retired with no pointer (kept, never refused: give the skill a pointer)', (select count(*)
+            from evidence_event e join registry_skill s on s.tenant_id = e.tenant_id and s.code = e.skill_code
+            where s.retire_reason is not null and s.replaced_by is null), 0),
+  ('V1', 'rows on a switched-on topic with no maker and checker or person (a guard was bypassed)', (select count(*)
+            from config b join config c on c.tenant_id = b.tenant_id and c.key = 'rebuild.topics',
+                 internal.rebuild_pairs(b.value, c.value) pr, internal.unclean(b.tenant_id, pr.band, pr.topic) u
+            where b.key = 'rebuild.bands' and u.problem = 'no maker and checker or person'), 0)
 ) as t(id, checks, today, target)
 order by id;

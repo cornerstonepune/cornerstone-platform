@@ -1,7 +1,8 @@
 # 0125 — Grades 1–4 gate 0: new columns, guards switched on per rebuilt topic, and the one table as a view
 
 Date: 2026-11-30. Status: accepted (Nimish, 30 Nov 2026: "Yes, start gate 0"). Built on plan/g1-g4-gate0; not on live.
-Goal: none — proved by packages/engine/tests/test_g1_g4_guards.py (in tests/core.txt), which tries each forbidden write.
+Goal: none — proved by packages/engine/tests/test_g1_g4_guards.py and test_g1_g4_vouching.py (8 in tests/core.txt),
+which try each forbidden write. Second pass (same day): a review found holes in the guards; closed below, same migration.
 Context: brief docs/loop/notes/g1-g4-consolidation-brief.md sections 4, 5 and 7; ADR 0119; ADR 0124.
 
 ## Decision
@@ -12,19 +13,46 @@ Migration `20270223090000_g1_g4_gate0_structure.sql`. Additive only. It writes n
    The relation list gains `prepares` and `none`. A `none` row has a reason, or the database refuses it.
    `misconception.mending_activity` is a foreign key to `activity`.
 2. **Maker and checker use the home they already have.** Each link table carries `proposal_id`. `curriculum_proposal`
-   holds the maker (`proposer`, the station version), the checker (`validator`) and whether it passed (`status`). So
-   `learning_objective` gets the same `proposal_id`. It gets no maker or checker columns of its own.
-3. **Educator-seen is a column, `educator_seen_by` (staff).** `change_log` already records who changed a row, but only
-   for updates of some columns, never an insert. The database sets the column from the person making the change, using
-   change_log's own rule (`app.changed_by`, or whoever is signed in). A caller cannot set it.
+   holds the maker (`proposer`, the station version), the checker (`validator`) and where it stands (its newest row,
+   itself or a decision `about` it). So `learning_objective` gets the same `proposal_id`, and no maker or checker
+   columns of its own. A proposal **vouches** for a row only when all of these hold (`internal.vouches`):
+   - it is the original proposal, not a decision row, and the database saw it written through the website's or the
+     engine's own login role (`curriculum_proposal.written_as`, set from `session_user`, never by the caller);
+   - its kind is the row's, and it names that row: an objective by `objective_code` or `objective_text`; a home link
+     by `lo_skill` with `subject_code` = the objective and `skills[0]` = the skill; an activity link by `objective`
+     with `subject_code` = the activity (as `map_ledger` already writes them);
+   - no other row of the same table carries it: one proposal, one row;
+   - it has a maker, and a checker that is not blank and not the maker, or a person's `approved` row about it;
+   - its newest row is `auto_passed`, `approved` or `applied`: a later `reverted` or `rejected` row wins.
+   No kind of proposal makes a framework line (`objective_statement`) or a question set's objective (`skill.lo_code`;
+   `skill` has no `proposal_id`), so on a rebuilt topic only a person writes those until a station and a kind exist.
+3. **Educator-seen is a column, `educator_seen_by` (staff), on the objective and on each link** (`skill.lo_seen_by`
+   for the question set's objective). It holds the person who made the row as it now stands: a change with no person
+   clears it, a write that changes nothing keeps it, a caller cannot set it. **A person counts only through a door**
+   (`internal.changing_person`): the session must have logged in as `app_web` (the website, signed in) or
+   `app_engine` (the engine, naming `staff:<id>` in `app.changed_by`) — ADR 0046's roles — and the member of staff
+   must be active and of the row's school. The owner's or a superuser's connection — a migration, a script, a chat
+   session — is no person whatever it sets, and `SET ROLE` inside it changes nothing (`session_user` stays).
+   An educator's own edit on the site reaches these tables through the engine's API (`app_web` has no write on them),
+   so it arrives as `app_engine` naming the educator, and counts.
 4. **Guards on objectives are on per topic, and only for Grades 1–4.** Two seeded settings: `rebuild.bands`
    (G1–G4) and `rebuild.topics` (a list of `{band, topic}`, empty as shipped). For an objective whose band is in
    `rebuild.bands` and whose (band, topic) is in `rebuild.topics`:
    - it has at most one home skill;
    - it keeps its topic and its subject;
    - if it retires, it has a pointer or a reason; deleting it is refused, so it must be retired instead;
-   - it is written either with a proposal that a maker made and a checker passed, or by a person. An update that
-     brings no new passed proposal counts as a person's edit and needs a person.
+   - it is subject-consistent: its `subject_code` is its topic's;
+   - it ends every transaction with a home skill unless it is retired (a deferred constraint trigger, scoreboard H3);
+   - it is written either with a proposal that vouches for it, or by a person. An update that brings no new
+     proposal of its own needs a person.
+   Each link to such an objective (`learning_objective_skill`, `activity_objective`, `objective_statement`,
+   `skill.lo_code`) is inserted, changed or removed by a person, or inserted or changed with a proposal that vouches
+   for it; removing one is a person's edit.
+   **Switching a topic on or off is guarded too** (trigger on `config`): a (band, topic) newly on — an entry added,
+   or a band added — is refused while any row there is unclean (`internal.unclean`: a live objective with no home or
+   two, no subject or not its topic's, or any objective or link with neither a vouching proposal nor a person). Any
+   pair turned off — an entry removed, a band removed, a row deleted — is refused unless a person makes the change.
+   `rebuild.topics` is now `seed_once`, so `engine load` never resets it (it would have switched topics off).
    K1 and K2 are never in `rebuild.bands`, so no entry in the list can reach them. With the list empty, every write
    behaves exactly as before. Today's live rows break these rules (290 objectives with two homes, 1,569 with no topic).
    A guard that was always on would refuse the seed, CI and educators' edits.
@@ -39,6 +67,12 @@ Migration `20270223090000_g1_g4_gate0_structure.sql`. Additive only. It writes n
    reason, activities, question sets, the mistakes on its skills with their mending activity, the source, the maker,
    the checker, whether it passed, and educator-seen. It reads no `pii` table. It is `security_invoker`, as every view
    here is, and engine and web may read it.
+7. **A new mark on a skill retired with a reason alone is kept, never refused, and counted.** Refusing it would fail
+   the whole write it is part of (a confirmed paper, a voice note) and could lose a child's mark. Instead the
+   scoreboard's E3 counts such marks (target 0); the fix is to give the skill a pointer, which the retirement guard
+   allows. Retiring a skill that already has evidence still needs a pointer (point 5).
+8. **A bypass is visible.** A superuser can always disable triggers. Scoreboard V1 counts the rows on switched-on
+   topics with neither a vouching proposal nor a person (target 0), from the same `internal.unclean`.
 
 ## A split (an old skill with more than one new home): open
 21 old skills have more than one new home. A single `replaced_by` cannot hold that, and this migration does not try.
@@ -49,14 +83,30 @@ failure. Two ways to hold it, for Nimish to choose before gate 2 retires any ski
 - (b) the old mark follows its objective: each evidence row's objective already names one home skill. This needs the
   mark's objective, which written evidence carries only through its question.
 
+## What this cannot close (said plainly)
+- **Anyone holding the engine's or the website's password is a door.** The database cannot tell the engine's API
+  from a script or a chat session that logs in as `app_engine` and names a member of staff; nor a station's proposal
+  from one such a script writes. The check is as strong as those two passwords (ADR 0101 says the same of `app_web`).
+- **Before the first topic is switched on, live must connect as `app_web` and `app_engine`** (ADR 0046). If a
+  service still uses the owner's connection, its writes on a switched-on topic are refused (the safe failure).
+- **`map_ledger`'s apply does not yet set `learning_objective.proposal_id`** when it makes an objective from a
+  proposal's words, so such an objective is vouched for only by a person's later edit. A builder ticket, before gate 2.
+- A change to a topic's own `subject_code` is not guarded on a topic already on; `select * from internal.unclean(…)`
+  lists the objectives it leaves on another subject. No scoreboard row counts it.
+- A superuser who disables triggers, or alters these functions, gets past every guard; V1 shows only the first.
+
 ## Not done here, on purpose
 - `teaching_card` and `behaviour` are not created. Nimish has not decided them.
 - No pointer of the 244 → 72 map is loaded, and no curriculum row is written. Rows come from stations, not sessions
   (ADR 0119).
-- A new mark written to a skill that retired with a reason alone is not refused. That would be a guard on
-  `evidence_event`, which every grade writes. Open until a skill is first retired.
-- Whether an objective's subject matches its topic's subject is not checked (brief S4). That is a separate retirement
-  of the `subject` text.
+
+## Assumptions (unattended session, recorded here)
+- The educator's edit path is the engine API with `staff:<id>` in `app.changed_by` (as `curriculum_edit` does).
+- A person's `approved` row about a proposal is its checker when `validator` is blank (the ledger's needs-person path).
+- `probe.py`'s control "row with a passed proposal" is now refused, on purpose: its proposal names no row and was
+  written by the owner's connection. The legitimate form (named row, written as the engine) is the first insert of
+  `test_a_passed_proposal_vouches_only_for_the_one_row_it_names`. Probes 6–9 are refused at their first step for the
+  same reason; their link and switch steps are proved by the copies in test_g1_g4_vouching.py.
 
 ## Why
 The brief's gate 0 passes when "a test tries each forbidden write and the database refuses it; K1/K2 screens

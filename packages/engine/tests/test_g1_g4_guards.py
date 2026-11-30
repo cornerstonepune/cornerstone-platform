@@ -50,14 +50,19 @@ def world(conn):
     return t
 
 
-def _passed(conn, t, status="auto_passed"):
-    """A proposal a maker (a station version) made and a checker passed: the row's maker and checker."""
-    return conn.execute(
-        "insert into curriculum_proposal (tenant_id, run_id, kind, subject_code, proposer, validator, status, machine)"
-        " values (%s, gen_random_uuid(), 'objective', 'NUM', 'learning-objective v1', 'learning-objective check v1',"
-        " %s, 'gate0 test') returning id",
-        (t, status),
+def _passed(conn, t, code, status="auto_passed", kind="objective", body=None, subject="NUM", maker="learning-objective v1",
+            checker="learning-objective check v1", door="app_engine"):  # fmt: skip
+    """A proposal a maker (a station version) made and a different checker passed, naming the row it is about and
+    written through the engine's own login role, as the engine writes one: the row's maker and checker."""
+    was = conn.execute("select session_user u").fetchone()["u"]
+    conn.execute(f"set local session authorization {door}")
+    made = conn.execute(
+        "insert into curriculum_proposal (tenant_id, run_id, kind, subject_code, proposal, proposer, validator, status,"
+        " machine) values (%s, gen_random_uuid(), %s, %s, %s, %s, %s, %s, 'gate0 test') returning id",
+        (t, kind, subject, json.dumps(body or {"objective_code": code}), maker, checker, status),
     ).fetchone()["id"]
+    conn.execute(f"set local session authorization {was}")
+    return made
 
 
 OBJECTIVE = (
@@ -66,9 +71,9 @@ OBJECTIVE = (
 )
 
 
-def _objective(conn, t, topic, band="G3", proposal=None):
+def _objective(conn, t, topic, band="G3", vouched=False):
     code = f"GATE0-{uuid.uuid4().hex[:8]}"
-    conn.execute(OBJECTIVE, (t, code, band, topic, proposal))
+    conn.execute(OBJECTIVE, (t, code, band, topic, _passed(conn, t, code) if vouched else None))
     return code
 
 
@@ -80,7 +85,10 @@ def _refused(conn, sql, args, word):
 
 
 def _as_person(conn):
+    """A member of staff, named by the engine's own login role as the engine names the person it acts for: only through
+    that door (or the website's) does a named person count (ADR 0125)."""
     staff, _ = a_member_of_staff(conn)
+    conn.execute("set local session authorization app_engine")
     conn.execute("select set_config('app.changed_by', %s, true)", (f"staff:{staff}",))
     return staff
 
@@ -88,9 +96,9 @@ def _as_person(conn):
 def test_a_row_on_a_rebuilt_topic_needs_a_maker_and_a_checker_or_a_persons_edit(conn, world):
     t = world
     _refused(conn, OBJECTIVE, (t, "GATE0-BARE", "G3", ON, None), "no_maker_and_checker")
-    held = _passed(conn, t, status="rejected")  # the checker refused it
+    held = _passed(conn, t, "GATE0-HELD", status="rejected")  # the checker refused it
     _refused(conn, OBJECTIVE, (t, "GATE0-HELD", "G3", ON, held), "no_maker_and_checker")
-    made = _objective(conn, t, ON, proposal=_passed(conn, t))
+    made = _objective(conn, t, ON, vouched=True)
     _refused(conn, "update learning_objective set title = 'Edited by a session.' where tenant_id = %s and code = %s",
              (t, made), "no_maker_and_checker")  # fmt: skip
     # the same writes, where the guard is off: a topic not switched on, and K2 although the list names it
@@ -109,7 +117,8 @@ def test_a_row_on_a_rebuilt_topic_needs_a_maker_and_a_checker_or_a_persons_edit(
 def test_an_objective_on_a_rebuilt_topic_has_at_most_one_home_skill(conn, world):
     t = world
     home = "insert into learning_objective_skill (tenant_id, lo_code, skill_code) values (%s, %s, %s)"
-    on = _objective(conn, t, ON, proposal=_passed(conn, t))
+    _as_person(conn)  # a home link on a rebuilt topic is a person's edit, or a proposal's of its own
+    on = _objective(conn, t, ON, vouched=True)
     conn.execute(home, (t, on, "GATE0.SKILL.A"))
     _refused(conn, home, (t, on, "GATE0.SKILL.B"), "second_home")
     for lo in (_objective(conn, t, OFF), _objective(conn, t, ON, band="K2")):
@@ -119,7 +128,7 @@ def test_an_objective_on_a_rebuilt_topic_has_at_most_one_home_skill(conn, world)
 
 def test_an_objective_on_a_rebuilt_topic_keeps_its_topic_and_subject(conn, world):
     t = world
-    on = _objective(conn, t, ON, proposal=_passed(conn, t))
+    on = _objective(conn, t, ON, vouched=True)
     _as_person(conn)  # even a person may not take them away
     for column, word in (("topic_code", "no_topic"), ("subject_code", "no_subject")):
         _refused(conn, f"update learning_objective set {column} = null where tenant_id = %s and code = %s",
