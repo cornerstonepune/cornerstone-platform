@@ -54,3 +54,19 @@ first job.
   one-table view, the guard that refuses a row no skill version or person made, and the screen to start a run and sign it.
 - **Next:** a one-page spec and goal for the system, for Nimish's yes, before any ticket. First topic through it:
   maths, addition and subtraction.
+
+## Added the same day: maker and checker, not a signature on every row (Nimish, 30 Nov)
+"Don't make a system where all of this will need to be constantly approved. Build a system that has a simple maker
+checker mechanism." This replaces decision 8's "screens read signed rows only; one named person signs each subject", and
+for curriculum rows made by this workflow it replaces ADR 0099 (a link nobody confirmed is read by nobody).
+- A row is made by a maker (a scored skill), passed or refused by a checker (a second model with its own instruction, plus
+  code), and published at once, marked machine-checked. A refused row is retried once, then held; it is never published.
+- A person approves the recipe, not each dish: each station's answer key is marked once, and a version runs only with a
+  passing score, including its checker's catch rate on planted bad answers.
+- The checker is measured: a blind sample of 30 published rows is read by a person for a station's first two topics;
+  afterwards educators' edits in use are the measure. An edit becomes an answer-key case and marks the row educator-seen.
+  A station whose edit rate passes its limit switches itself off.
+- Why: every earlier version stopped at the signature (1,848 claims, 0 signed; about 2,300 proposals waiting). Why the
+  checker must be measured: the 16 Nov machine pass was code-checked and 5% second-reviewed, and about three in ten of its
+  links are unsound.
+- Unchanged: character is observed by people and never machine-made; a child's evidence is confirmed as before.
