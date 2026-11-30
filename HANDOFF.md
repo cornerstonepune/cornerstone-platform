@@ -23,7 +23,7 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
   "yes push it" (that clean branch as a PR only; not this branch, no merge, nothing on live); he will mark examples himself, wants fewer than 240.
 - GATE 0: pass 1 let 8 of 10 bad-row probes through (scratchpad probe.py, container gate0-verify-pg on 54339); pass 2 running in the clone. Not pushed.
 - MODEL ACCEPTED (ADR 0126): topic = where (one home), NCF competency = the skill, 8 capabilities = how. Marking sheet dropped. Gate 0's PR waits for rework to this. NCERT outcomes PDF is in ~/cornerstone/learning-map-research/ncert (private).
-- Open: brief section 8 (two tables, money ceiling, #956). How many examples. Navigation shape.
+- ANSWERED: budget ₹5,000 to the end of the maths pilot; go for the gate 0 database change once verified. Open: #956; navigation shape.
 ## Blocked / don't repeat
 - NOT PUSHED on purpose: the repository is PUBLIC, and local commit 97d5e237e has outside-framework wording counts kept private elsewhere.
   Ask Nimish before any push of this branch; earlier commits (to 15d7c0d65) are already public, pushed by the flower session.

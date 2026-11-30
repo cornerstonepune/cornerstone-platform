@@ -16,6 +16,15 @@ merge, activity, retire) → place (topic, competency) → code checks → check
 A turn ends DONE (the topic's scoreboard rows at target) or STOPPED (a list for a person). It never retries until it passes: one retry a row,
 three versions a station, the ceiling. Two STOPPED topics in a row end the loop. It may not edit answer keys, bars, guards or tests.
 
+**Where the 1,569 came from (traced 30 Nov).** 1,297 were imported on 19 Sep 2026 as the school's short syllabus lines; 1,066 of them still carry that
+line in `source_text` (1,055 different lines), and their wording was rewritten by Claude sessions on 16 Nov (DECISIONS-LOG 2026-11-16: "rule 7 bent",
+code-checked, 5% second-reviewed); 231 have no old line stored. 272 (`-N` codes) were made on 16 Nov with no school line. Of 1,385 rewrites in the seed
+(routines included) 8 cite a framework line. `docs/sources/register.json`: whether the September file was exported from the school's all-grade plan is unknown.
+So the raw material is the school's line and NCF, never the 16 Nov wording. A `-N` objective stays only if the grid needs it.
+**Past scores exist** (DECISIONS-LOG 17 Nov, tune cases): `learning-objective` v4 gold 0.933, clean 1.000, catch 0.306; `skill-link` v2 gold 0.842,
+clean 0.500. Section 10's "no score of any station" is wrong. Model calls run on the school's server: no key elsewhere.
+**Nimish, 30 Nov:** budget yes (the ₹5,000 asked for, to the end of the maths pilot); go for the gate 0 database change, once its checks pass.
+
 **Changed from below:** no 45/240 marks; no home among 72 "skills"; recipes are tuned after the grid, not before; placing needs a new station
 (`skill-link` allows two homes, cannot say "none", and its key measures another task). Placing in a topic and in a competency are two questions.
 
