@@ -1,7 +1,7 @@
 # HANDOFF
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
-**Updated:** 2026-11-30 ~11:40 IST · **By:** coordinator (Opus 5.5) · **Branch:** plan/science-resources (local; repository is PUBLIC, not pushed since 15d7c0d65)
+**Updated:** 2026-11-30 ~12:00 IST · **By:** coordinator (Opus 5.5) · **Branch:** plan/science-resources (local; repository is PUBLIC, not pushed since 15d7c0d65)
 **Active:** Grades 1–4 consolidation. READ FIRST docs/loop/notes/curriculum-system-one-page.md (PROPOSED, waits for Nimish's yes → ADR 0128; he found the work chaotic: no hand sorting, no new model changes). Then the brief, section FINAL STRUCTURE.
 ## State
 - MODEL accepted (ADR 0126): topic = where (one home), NCF competency = the skill or "none" with reason, 8 capabilities = how. Marking sheet dropped (ADR 0124).
@@ -16,14 +16,14 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 ## Tests
 - tests/test_promises.py: 5 passed (last run after ADR 0126). Scoreboard H13 run on live; the rest of that file not re-run since it changed.
 ## Next step
-1. Gate 0 pass 2 committed in the clone (a3cd429aa). verify.sh then scratchpad/probe2.py (17 probes, engine login) on gate0-verify-pg; rework to ADR 0126; then PR.
+1. Gate 0 pass 2 (clone, a3cd429aa) VERIFIED: 14 tests, core 237 passed 2 skipped, 17/17 probes (scratchpad/probe2.py), 11/11 triggers proved. NOT pushed: rework to ADR 0126 first (it guards one home skill).
 2. UNIT BY UNIT (ADR 0127), Nimish approves each: Grade 1 maths first: gathered, sorted in ~/cornerstone/learning-map-research/units/g1-maths/sort.md (96 school lines; 16 live events out; N001-N010 are second halves). Next: place (needs the new station). Then G2, then G3+G4.
 3. New placing station, scored on the server (model key only there), within ₹5,000 to the end of the maths pilot.
 ## Needs Nimish
-- FIRST: his yes or changes to curriculum-system-one-page.md, and which is master, sheet or database (he asked for a Google Sheet, one row per objective, edits flowing in). Nothing is built before that.
+- FIRST: his go to build from curriculum-system-one-page.md + ADR 0128 (database master, sheet = window and edit lane for a short editor list, marks follow question → objective). He could not decide master; coordinator decided.
 - ANSWERED: Grade 4 has one child, taught with Grade 3, so the copy is a shared class (ADR 0127). Open: what side/cross edges mean; #956: close? Navigation shape.
 - Given: gate 0 PR push ("yes push it", that clean branch, no merge); go for gate 0's database change once verified; budget; NCERT/NCF wording may be used.
 ## Blocked / don't repeat
 - Unpushed commit 97d5e237e carries a licensing detail: ask before pushing this branch. Never push gate 0 until every probe is refused.
 - Query live before calling a count unknown. Port 54329 is shared: never restart it. Planning subsessions push by default: use the no-remote clone. Don't touch
-  plan/k1-pilot-offers. Next free ADR: 0128. ADR 0121 kept for the old #956 short route. The hook blocks Bash text quoting the approval command.
+  plan/k1-pilot-offers. Next free ADR: 0129. ADR 0121 kept for the old #956 short route. The hook blocks Bash text quoting the approval command.
