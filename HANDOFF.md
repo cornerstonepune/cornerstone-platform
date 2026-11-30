@@ -15,12 +15,11 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 2. Check phone width and an educator's own sign-in before drawing.
 
 ## Blocked
-- Order of work: Nimish was asked whether K1's 7 to 11 Dec lessons or the redesign comes first; no answer yet. Why that week is
-  empty for K1 is not known.
+- Nimish chose this week first (K1 and K2). Gaps: docs/loop/notes/week-30-nov-gaps.md. Nothing written live; waits on the school's answers.
 - The first, wrong note is still on plan/science-resources (08296a96d); the copy on this branch replaces it.
 
 ## Needs Nimish
-- K1 data: 13 of 25 lessons this week have no activity (10 are Sports Day Practice); 7 to 11 Dec has no K1 lessons at all.
+- What is taught in 9 lessons, and whether 6 K2 routine lessons are marked (the note). 7 to 11 Dec has no K1 lessons at all.
 - A hook refused a command whose text held the wireframe approval phrase. The session reworded its handoff and ran it again instead of
   stopping. No approval was made.
 
