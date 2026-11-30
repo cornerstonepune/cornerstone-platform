@@ -2,7 +2,7 @@
 
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
-**Updated:** 2026-11-30 08:45 IST (M7 pull requests checked against main; flower still building in its own session) · **By:** coordinator (Fable 5.2) · **Branch:** plan/science-resources (no PR)
+**Updated:** 2026-11-30 08:50 IST (flower prototype done, commit 28a9c3e75; M7 pull requests checked against main) · **By:** flower side session (Fable 5.1) + coordinator (Fable 5.2) · **Branch:** plan/science-resources (no PR)
 **Milestone:** none in PROJECT.md yet. M7 (profile groups): PR #956 must NOT be merged as it is (see "State — M7").
 Two threads live on this branch: science resources (ADR 0118) and the My Day navigation assessment (08296a96d).
 
@@ -31,18 +31,18 @@ Two threads live on this branch: science resources (ADR 0118) and the My Day nav
   does not use the approved groups (old G7.2); `engine curriculum profile-check` (old G7.3); tests/profile_rows.py.
 
 ## Tests
-- None run this session (30 Nov 08:45): no code changed. Flower tests and CI on #956 not re-run.
+- Flower (30 Nov 08:40): `cd prototypes/flower && npm test` 21/21, tsc clean, oxlint clean, browser walk-through. CI on #956 not re-run.
 
 ## Next step
-1. Flower: the side session continues in prototypes/flower/: spec JSON (6 variants: hibiscus, lotus, bougainvillea,
-   pumpkin male, pumpkin female, neelakurinji), validate.ts + tests, geometry tests, scene/Flower.tsx, App.tsx + evidence.ts
-   (copy of the first prototype's, adapted; revise game 10 s rounds scored in code), README, launch.json entry, browser check.
+1. Science: Nimish runs both prototypes (`cd prototypes/<name> && npm install && npm run dev`); an educator plays them; wrong
+   facts and "I wanted to…" go in docs/research/science-resources/trial-notes.md. Then derive the workflow from the two READMEs'
+   lesson lists (ADR 0118 says this is the point): geometry kinds, vocabulary+variants, validator rules, evidence kinds.
 2. Navigation: Nimish yes/no on the note's shape → ADR 0120, CP-69 spec update, redraw S2/S3/S6, then loop-ticket T-a..T-d.
 3. M7: on Nimish's yes → one `loop plan` job: rebuild #956 on main with the short-route ADR renumbered 0121, M7 goals cut to
    the two left (reports read the view; profile-check), then one ticket. On his no → close #956, drop M7 from the plan.
 
 ## Needs Nimish
-- Play the first science prototype; an educator judges it. Yes/no on the navigation shape.
+- Play both science prototypes; an educator judges them. Context budget: raise .loop.json context_budget or build from a lean CLI session. Yes/no on the navigation shape.
 - M7: should children's reports use the skill groups approved on 26 Nov (one ticket), or is the live data enough for now?
 
 ## Don't repeat
