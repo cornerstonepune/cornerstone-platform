@@ -170,6 +170,22 @@
       "value": ["G1", "G2", "G3", "G4"]
     },
     {
+      "key": "rebuild.bands",
+      "description": "ADR 0125: the bands the Grades 1-4 map is rebuilt for. Its guards (a topic of its subject, an NCF competency or none with a reason, a source it can name, a retirement with a pointer or a reason, a maker and a checker or a person's edit) hold only for an objective taught in one of these bands (its band or an also_band) on a topic in rebuild.topics, and view one_table shows only objectives taught in these bands. K1 and K2 are never here.",
+      "value": ["G1", "G2", "G3", "G4"]
+    },
+    {
+      "key": "rebuild.topics",
+      "description": "ADR 0125: the topics rebuilt through the stations, one {\"band\": \"G3\", \"topic\": \"<topic code>\"} each. Empty until a topic's scoreboard rows are at target; adding one switches its guards on, and is refused while a row there is unclean (internal.unclean). Removing one is a person's edit. Written once by the seed, so a reload never switches a topic off. An entry of a band outside rebuild.bands does nothing.",
+      "seed_once": true,
+      "value": []
+    },
+    {
+      "key": "rebuild.competency_framework",
+      "description": "ADR 0125, 0126: the framework, by code, whose statements of kind competency are an objective's competency line on a rebuilt topic, and whose 'none' rows say why it has none. Exactly one such line per objective. Named, so a framework added later with rows of kind competency (a child's-mark or school-list kind) never becomes one. Changing it is a person's edit.",
+      "value": "NCF-SE-2023"
+    },
+    {
       "key": "lo.capability_default",
       "description": "CP-54: the capability group code uses for an academic objective of a subject when it has no judgment to make (the capability-link skill's `domain_default`), and the answer a run falls back to, marked low confidence, when a model's pick is refused. Academic defaults to its domain (the brief, 16 Nov). `_` is any other subject. A change here is a change of rows.",
       "value": {

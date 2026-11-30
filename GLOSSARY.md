@@ -62,3 +62,12 @@ _Domain terms, one line each. Agents use these words exactly in code, tickets an
 | stock move | an append-only change in stock on hand | |
 | buy list | what to buy, from stock and materials lines | |
 | claim | a staff expense filed with its bill, approved then paid (`expense`) | |
+| home (of an objective) | the one topic a Grades 1–4 objective lives in, of its own subject (ADR 0126) | home skill (retired idea) |
+| competency line | an objective's link to the NCF competency it builds, or a 'none' row with its reason (ADR 0126) | a guess left blank |
+| named source | where an objective came from: the school's line, a published outcome, or "made by the system, no source" (ADR 0128) | unknown |
+| rebuilt topic | a grade's topic whose rows were remade through the stations; the map's rules hold for it alone (for every objective taught in that grade, also_bands included), it is switched on only when clean and off only by a person (ADR 0125) | a topic still as it was |
+| retire / new home | an old objective or skill stops being used and names what replaced it, or why nothing did; never deleted | delete |
+| maker / checker | the station version that made a row, and a different check (or a person's yes) that passed it, in a proposal that names that one row | a person's sign-off |
+| educator-seen | an objective or link whose present form a person made, through the website or the engine | machine-checked |
+| vouch | a passed proposal, or a person's edit, standing behind one row on a rebuilt topic | a name typed in a script |
+| one table | the card that gathers each Grades 1–4 objective's facts from where they are kept | a copied sheet |
