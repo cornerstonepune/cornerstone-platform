@@ -40,6 +40,17 @@ A row gets two attempts, then goes to a held list. A unit gets two prompt versio
 Every source line is accounted for (objectives, or "not an objective" with a reason); every objective has a source or says it has none; one topic
 each; no repeat; the checker passed each; evidence marks unchanged (1,862). Nimish approves the unit, not its rows.
 
+## The sheet (asked by Nimish, 30 Nov: "a parallel spreadsheet ... a very transparent outlay ... any changes done there then starts getting reflected into the database")
+PROPOSED shape, waiting for his answer on which side is the master:
+- One Google Sheet. Tab 1: one row per objective; the single-value fields are columns (wording, grades, topic, competency, capability, source,
+  made by, checked by, seen by, status). Activities, question sets and edges are counts there and one row per link on their own tabs.
+  A Sources tab (as loaded, read-only) and a Held tab. The row shape is the `one_table` view gate 0 already drafts.
+- The database stays the master. The sheet is written from it. A cell a person changes is read back, filed as that person's edit through the
+  engine's door, accepted or refused by the same guards, and the row's status says which, with the reason.
+- Why not the sheet as master: 1,862 marks hang on these rows; a sheet cannot refuse a bad row or a deleted one; September's import was a sheet
+  copied once into the database.
+- Not built: no Google Sheets adapter exists in `engine/adapters`. Not checked: whether Google names the editor of each cell reliably.
+
 ## Already built, reused
 The two machines every station runs on (`engine/skills/machines.py`), the shared prompt frame (`supabase/seed/skills/_frame`), 11 seeded stations,
 the scoring command, the proposals table. Not built: the source loader, the subject sheet, the place station, publish.
