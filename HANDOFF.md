@@ -1,7 +1,7 @@
 # HANDOFF
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
-**Updated:** 2026-11-30 ~13:05 IST · **By:** coordinator (Opus 5.5) · **Branch:** plan/science-resources (local; repository is PUBLIC, not pushed since 15d7c0d65)
+**Updated:** 2026-11-30 ~16:33 IST · **By:** coordinator (Opus 5.5) · **Branch:** plan/science-resources (local; repository is PUBLIC, not pushed since 15d7c0d65)
 **Active:** Grades 1–4 consolidation. READ FIRST docs/loop/notes/curriculum-system-one-page.md (PROPOSED, waits for Nimish's yes → ADR 0128; he found the work chaotic: no hand sorting, no new model changes). Then the brief, section FINAL STRUCTURE.
 ## State
 - MODEL accepted (ADR 0126): topic = where (one home), NCF competency = the skill or "none" with reason, 8 capabilities = how. Marking sheet dropped (ADR 0124).
@@ -26,4 +26,4 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 - Unpushed commit 97d5e237e carries a licensing detail: ask before pushing this branch. Never push gate 0 until every probe is refused.
 - Query live before calling a count unknown. Port 54329 is shared: never restart it. Planning subsessions push by default: use the no-remote clone. Don't touch
   plan/k1-pilot-offers. Next free ADR: 0129. ADR 0121 kept for the old #956 short route. The hook blocks Bash text quoting the approval command.
-- GOAL MET 30 Nov: 7/7 lines, 9 objectives, Rs 133, sheet tab filled (result in learning-map-research/units/g1-maths/addsub_result.json), prompts UNSCORED. WAITS for Nimish approval. Branch t966 unmerged. Fix first: hidden loader test (unmatched row dropped), place example leaks an exam answer, "facts" lost recall. Timetable/guards PARKED.
+- GOAL G1 add/sub, turn 8 of 8 (last): run 3 on ba59e7108 (objective-write v2, place v3, maths rules facts/efficient/simple; exam leaks removed) 7/7, 9 objectives, Rs 63 (total Rs 196). Sheet tab = run 3; result units/g1-maths/addsub_result_v3.json. UNSCORED. WAITS for Nimish approval. Weak: word-problem and number-line objectives lost the operation; both NCERT modelling outcomes matched to word problems (thin). Checker is too soft. Branch t966 unmerged; hidden loader test still fails (15 other chain tests pass). Timetable/guards PARKED.
