@@ -10,7 +10,8 @@ file is written on Nimish's yes to the brief.
 1. The bars are not raised; the proposed 0.90 is withdrawn. On 30 cases a station truly right 90% of the time passes a 0.90
    bar 65% of the time, so a loop against it chases luck. The present bars stay as floors.
 2. A station is shown worked examples. Today the `write` frame has no slot for them (`supabase/seed/skills/_frame/write.txt`).
-   Proposed: about 80 marked rows a station, 50 shown and 30 held back, code refusing any overlap.
+   ACCEPTED (Nimish, 30 Nov, "yes, fine"): 45 maths rows marked once by him and shared by the three spine stations, 30 shown and 15
+   held back, code refusing any overlap; none from addition and subtraction, the pilot. The earlier 80 a station is withdrawn.
 3. Structure is decided by code and the database (exact); judgement by the floors plus the list of failing cases; proof by a
    person's blind sample.
 4. Every loop stops. Proposed: 3 versions a station, one retry a row (already `RETRIES = 1`), a rupee ceiling; then report and ask.

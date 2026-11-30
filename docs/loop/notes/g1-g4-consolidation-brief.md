@@ -1,5 +1,9 @@
 # Grades 1–4 map: the context document
 
+**Amended 30 Nov, accepted by Nimish:** (1) examples: 45 maths rows marked once, 30 shown and 15 held, not 240; wherever this file says 80 or
+240, read 45. (2) The pilot is addition and subtraction for **Grades 1–4** (about 39 objectives), not Grade 3 alone (about 6, too few for a 30-row
+blind read). (3) Guards are switched on topic by topic by a seeded row, off at first, because today's rows break them.
+
 30 Nov 2026. **Read this before any work on the Grades 1–4 map.** It joins ADR 0119 and its spec (both on `plan/learning-map`)
 and ADR 0122 (borrowed skill files). LIVE = counted on the live database on 30 Nov 2026 with `g1-g4-scoreboard.sql` or
 the same queries. AUDIT = ADR 0119's AI-read audit, no educator has checked it. PROPOSED = not decided by Nimish.
