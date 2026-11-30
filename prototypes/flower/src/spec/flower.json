@@ -1,0 +1,182 @@
+{
+  "id": "explore-a-flower",
+  "title": "Explore a flower",
+  "explores": "The parts of a flower, what each one does, and how the same parts look in six very different flowers.",
+  "parts": [
+    { "id": "petal", "name": "Petal", "does": "The bright, often scented part that invites insects and birds to visit.",
+      "notice": ["How many petals does this flower have?", "Are they joined into one tube, or separate?"] },
+    { "id": "sepal", "name": "Sepal", "does": "Small green leaf-like parts under the petals. They wrapped the bud before it opened.",
+      "notice": ["How many sepals do you count, next to the petals?", "Are they under or above the petals?"] },
+    { "id": "bract", "name": "Bract", "does": "A coloured leaf that sits around a tiny true flower and does the showing-off for it.",
+      "notice": ["Look at what it surrounds. Is this a petal, or a leaf?", "Where are the true flowers?"] },
+    { "id": "stamen", "name": "Stamen", "does": "The pollen-making part: a stalk (filament) with a pollen bag (anther) on top.",
+      "notice": ["How many stamens are there?", "Do all six flowers have them?"] },
+    { "id": "anther", "name": "Anther", "partOf": "stamen", "does": "The bag at the top of each stamen. Pollen comes from here.",
+      "notice": ["What colour is it?", "Is it inside the petals or sticking out?"] },
+    { "id": "filament", "name": "Filament", "partOf": "stamen", "does": "The thin stalk that holds an anther up where visitors brush past it.",
+      "notice": ["Are the filaments separate, or joined into one tube?", "How long are they next to the petals?"] },
+    { "id": "pistil", "name": "Pistil", "does": "The seed-making part in the middle: stigma on top, style below it, ovary at the base.",
+      "notice": ["Is there one in the middle, or many?", "Which flowers have none?"] },
+    { "id": "stigma", "name": "Stigma", "partOf": "pistil", "does": "The sticky tip in the middle where pollen lands.",
+      "notice": ["Is it a single knob, or split into lobes?", "Is it higher or lower than the anthers?"] },
+    { "id": "style", "name": "Style", "partOf": "pistil", "does": "The stalk that lifts the stigma up from the ovary.",
+      "notice": ["How long is it compared with the stamens?", "Does it pass through anything?"] },
+    { "id": "ovary", "name": "Ovary", "partOf": "pistil", "does": "The swollen base of the pistil. Open the flower up to look inside.",
+      "notice": ["Where is it: inside the petals, or below them?", "What is inside when you open it up?"] },
+    { "id": "ovule", "name": "Ovule", "partOf": "pistil", "does": "Tiny beads inside the ovary. After pollen arrives, each one can become a seed.",
+      "notice": ["How many can you count?", "Can you see them without opening the flower?"] },
+    { "id": "receptacle", "name": "Receptacle", "does": "The top of the stem, where every part of the flower is attached.",
+      "notice": ["Which part attaches lowest on it?", "Is it flat, or a wide cup like the lotus?"] },
+    { "id": "stem", "name": "Stem", "does": "Holds the flower up and carries water to it.",
+      "notice": ["Is anything attached to it below the flower?"] }
+  ],
+  "variants": [
+    {
+      "id": "hibiscus", "name": "Hibiscus", "habitat": { "name": "Garden hedge, warm and sunny", "wash": "#e9f0d9" },
+      "receptacle": { "radius": 0.22, "height": 0.12, "color": "#6a9a3a" },
+      "stem": { "length": 2.2, "radius": 0.06, "color": "#4f8a2a" },
+      "whorls": [
+        { "part": "petal", "count": 5, "length": 1.6, "width": 1.1, "tiltDeg": 55, "height": 0, "color": "#d9322b" },
+        { "part": "sepal", "count": 5, "length": 0.7, "width": 0.3, "tiltDeg": 80, "height": -0.15, "phaseDeg": 36, "color": "#5f8f33" }
+      ],
+      "stamens": { "count": 14, "arrangement": "column", "filamentLength": 1.9, "filamentRadius": 0.04, "ringRadius": 0.09, "spreadDeg": 0,
+        "antherLength": 0.14, "filamentColor": "#f2b8a6", "antherColor": "#f5d142" },
+      "pistil": { "count": 1, "ringRadius": 0, "ovaryRadius": 0.18, "ovaryHeight": 0.3, "ovaryBelow": false, "ovuleCount": 5,
+        "styleLength": 2.3, "styleRadius": 0.035, "stigmaRadius": 0.07, "stigmaLobes": 5,
+        "ovaryColor": "#8fbf5a", "ovuleColor": "#f7f2d0", "styleColor": "#e05a5a", "stigmaColor": "#b3142b" },
+      "absent": []
+    },
+    {
+      "id": "lotus", "name": "Lotus", "habitat": { "name": "Muddy pond, still water", "wash": "#d8d2b8" },
+      "receptacle": { "radius": 0.45, "height": 0.5, "color": "#e3cc5e" },
+      "stem": { "length": 2.6, "radius": 0.07, "color": "#5c8f3a" },
+      "whorls": [
+        { "part": "petal", "count": 8, "length": 1.7, "width": 0.9, "tiltDeg": 40, "height": -0.05, "color": "#f3a7c2" },
+        { "part": "petal", "count": 8, "length": 1.5, "width": 0.8, "tiltDeg": 25, "height": 0, "phaseDeg": 22.5, "color": "#f8c6d8" },
+        { "part": "sepal", "count": 4, "length": 1.0, "width": 0.5, "tiltDeg": 75, "height": -0.2, "color": "#b8c98a" }
+      ],
+      "stamens": { "count": 24, "arrangement": "ring", "filamentLength": 0.9, "filamentRadius": 0.025, "ringRadius": 0.4, "spreadDeg": 15,
+        "antherLength": 0.18, "filamentColor": "#f6e27a", "antherColor": "#f0c419" },
+      "pistil": { "count": 10, "ringRadius": 0.26, "ovaryRadius": 0.09, "ovaryHeight": 0.16, "ovaryBelow": false, "ovuleCount": 1,
+        "styleLength": 0.05, "styleRadius": 0.03, "stigmaRadius": 0.06, "stigmaLobes": 1,
+        "ovaryColor": "#d9c45a", "ovuleColor": "#f5efc9", "styleColor": "#d9c45a", "stigmaColor": "#8a6d1e" },
+      "absent": []
+    },
+    {
+      "id": "bougainvillea", "name": "Bougainvillea", "habitat": { "name": "Dry sunny wall or fence", "wash": "#f1e4d3" },
+      "receptacle": { "radius": 0.12, "height": 0.1, "color": "#7a9a4a" },
+      "stem": { "length": 2.0, "radius": 0.04, "color": "#6d6a3c" },
+      "whorls": [
+        { "part": "bract", "count": 3, "length": 1.6, "width": 1.0, "tiltDeg": 35, "height": 0, "color": "#d3267a" },
+        { "part": "petal", "count": 5, "length": 0.9, "width": 0.16, "tiltDeg": 12, "height": 0, "color": "#f3efd8" },
+        { "part": "petal", "count": 5, "length": 0.3, "width": 0.2, "tiltDeg": 70, "height": 0.85, "phaseDeg": 36, "color": "#f7f3e2" }
+      ],
+      "stamens": { "count": 6, "arrangement": "ring", "filamentLength": 0.75, "filamentRadius": 0.012, "ringRadius": 0.04, "spreadDeg": 5,
+        "antherLength": 0.06, "filamentColor": "#f2e9c0", "antherColor": "#e0c25a" },
+      "pistil": { "count": 1, "ringRadius": 0, "ovaryRadius": 0.05, "ovaryHeight": 0.08, "ovaryBelow": false, "ovuleCount": 1,
+        "styleLength": 0.7, "styleRadius": 0.012, "stigmaRadius": 0.025, "stigmaLobes": 1,
+        "ovaryColor": "#a7c46a", "ovuleColor": "#f5efc9", "styleColor": "#d8d0a8", "stigmaColor": "#b58d2b" },
+      "absent": []
+    },
+    {
+      "id": "pumpkin-male", "name": "Pumpkin (male flower)", "habitat": { "name": "Vegetable patch, soil and big leaves", "wash": "#ece4cf" },
+      "receptacle": { "radius": 0.3, "height": 0.2, "color": "#7aa43f" },
+      "stem": { "length": 2.3, "radius": 0.07, "color": "#6c9a3c" },
+      "whorls": [
+        { "part": "petal", "count": 5, "length": 1.5, "width": 1.0, "tiltDeg": 48, "height": 0, "color": "#f0a52a" },
+        { "part": "sepal", "count": 5, "length": 0.6, "width": 0.15, "tiltDeg": 85, "height": -0.1, "phaseDeg": 36, "color": "#6f9a3b" }
+      ],
+      "stamens": { "count": 9, "arrangement": "column", "filamentLength": 1.0, "filamentRadius": 0.05, "ringRadius": 0.14, "spreadDeg": 0,
+        "antherLength": 0.22, "filamentColor": "#e9c45c", "antherColor": "#e38a1c" },
+      "absent": ["pistil"]
+    },
+    {
+      "id": "pumpkin-female", "name": "Pumpkin (female flower)", "habitat": { "name": "Vegetable patch, soil and big leaves", "wash": "#ece4cf" },
+      "receptacle": { "radius": 0.3, "height": 0.2, "color": "#7aa43f" },
+      "stem": { "length": 2.0, "radius": 0.07, "color": "#6c9a3c" },
+      "whorls": [
+        { "part": "petal", "count": 5, "length": 1.5, "width": 1.0, "tiltDeg": 48, "height": 0, "color": "#f0a52a" },
+        { "part": "sepal", "count": 5, "length": 0.6, "width": 0.15, "tiltDeg": 85, "height": -0.1, "phaseDeg": 36, "color": "#6f9a3b" }
+      ],
+      "pistil": { "count": 1, "ringRadius": 0, "ovaryRadius": 0.42, "ovaryHeight": 0.7, "ovaryBelow": true, "ovuleCount": 12,
+        "styleLength": 0.7, "styleRadius": 0.08, "stigmaRadius": 0.16, "stigmaLobes": 3,
+        "ovaryColor": "#4f8a2a", "ovuleColor": "#f5efc9", "styleColor": "#e9c45c", "stigmaColor": "#e38a1c" },
+      "absent": ["stamen"]
+    },
+    {
+      "id": "neelakurinji", "name": "Neelakurinji", "habitat": { "name": "High hill grassland, misty and cool", "wash": "#dde6e3" },
+      "receptacle": { "radius": 0.14, "height": 0.1, "color": "#5f8a46" },
+      "stem": { "length": 2.2, "radius": 0.045, "color": "#557f3f" },
+      "whorls": [
+        { "part": "petal", "count": 5, "length": 1.1, "width": 0.5, "tiltDeg": 30, "height": 0, "color": "#7a6fc9" },
+        { "part": "sepal", "count": 5, "length": 0.5, "width": 0.12, "tiltDeg": 60, "height": -0.08, "phaseDeg": 36, "color": "#5f8a46" }
+      ],
+      "stamens": { "count": 4, "arrangement": "ring", "filamentLength": 0.9, "filamentRadius": 0.02, "ringRadius": 0.08, "spreadDeg": 8,
+        "antherLength": 0.1, "filamentColor": "#d8d2f0", "antherColor": "#5b4a9a" },
+      "pistil": { "count": 1, "ringRadius": 0, "ovaryRadius": 0.08, "ovaryHeight": 0.14, "ovaryBelow": false, "ovuleCount": 4,
+        "styleLength": 1.15, "styleRadius": 0.02, "stigmaRadius": 0.035, "stigmaLobes": 1,
+        "ovaryColor": "#8fb36a", "ovuleColor": "#f5efc9", "styleColor": "#cbb8ee", "stigmaColor": "#3e2f7a" },
+      "absent": []
+    }
+  ],
+  "defaultVariant": "hibiscus",
+  "predictions": [
+    {
+      "id": "both-parts",
+      "ask": "Look at all six flowers. Does every one have both the pollen-making parts and the seed-making parts?",
+      "options": [
+        { "id": "all", "text": "Yes, every flower has both" },
+        { "id": "some", "text": "No, some flowers have only one of the two" },
+        { "id": "none", "text": "No flower has both. It is always one or the other" }
+      ],
+      "resolver": "all-have-both"
+    },
+    {
+      "id": "seeds",
+      "ask": "Where are the seeds-to-be kept, before any seed grows?",
+      "options": [
+        { "id": "ovary", "text": "Inside the swollen base in the middle of the flower" },
+        { "id": "petal", "text": "Inside the petals" },
+        { "id": "anther", "text": "In the bags on top of the stamens" },
+        { "id": "nowhere", "text": "Nowhere. Seeds appear only after the flower dies" }
+      ],
+      "answer": "ovary"
+    },
+    {
+      "id": "most-petals",
+      "ask": "Which of these six flowers has the most petals?",
+      "options": [
+        { "id": "hibiscus", "text": "Hibiscus" },
+        { "id": "lotus", "text": "Lotus" },
+        { "id": "bougainvillea", "text": "Bougainvillea" },
+        { "id": "pumpkin-male", "text": "Pumpkin (male flower)" },
+        { "id": "pumpkin-female", "text": "Pumpkin (female flower)" },
+        { "id": "neelakurinji", "text": "Neelakurinji" }
+      ],
+      "resolver": "most-petals"
+    }
+  ],
+  "notice": [
+    "Turn the flower. Count the petals, then the sepals under them. Which is there more of?",
+    "Slide Open it up. What is hiding inside the swollen part at the bottom of the middle?",
+    "Pick Bougainvillea. Click the big bright parts. Are they petals, or something around a tiny flower?",
+    "Pick Pumpkin (male), then Pumpkin (female). Which parts does each one not have?",
+    "Pick Hibiscus. Follow the stalk in the middle. Does it pass through the stamens?"
+  ],
+  "revise": {
+    "parts": ["petal", "sepal", "bract", "stamen", "anther", "filament", "pistil", "stigma", "style", "ovary", "receptacle", "stem"],
+    "rounds": 8,
+    "seconds": 10
+  },
+  "explain": { "ask": "Was your guess right? Say in one line what you saw." },
+  "exaggerations": [
+    { "what": "Petal shapes", "shown": "smooth ovals", "real": "each flower has its own petal shape, frills and folds", "why": "the shapes are drawn by code from a few numbers" },
+    { "what": "How many of each part", "shown": "hibiscus 14 anthers; lotus 24 stamens and 10 pistils", "real": "hibiscus has dozens of anthers; a lotus hundreds of stamens and up to 30 pistils", "why": "so each one can be clicked" },
+    { "what": "Bougainvillea", "shown": "one true flower inside three bracts, its tube drawn as petals", "real": "three tiny flowers, one per bract", "why": "one is enough to find the parts" },
+    { "what": "Sizes", "shown": "all six flowers the same size", "real": "a lotus is a hand wide, a neelakurinji flower a thumb", "why": "so each fills the screen" },
+    { "what": "The place it grows", "shown": "a plain colour wash", "real": "a pond, a wall, a hillside", "why": "the ecosystem resource will show the place" }
+  ],
+  "wordBudget": { "popup": 45, "prompt": 24 },
+  "palette": { "highlight": "#fff3b0", "light": "#fff6e5" },
+  "zoomOut": { "label": "Zoom out · Explore the environment", "note": "Coming next: this will open the ecosystem resource for the place this flower grows." }
+}

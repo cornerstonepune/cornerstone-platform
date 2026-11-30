@@ -54,6 +54,18 @@
       ],
       "cwd": "prototypes/sun-earth-moon",
       "port": 5179
+    },
+    {
+      "name": "flower",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "vite",
+        "--port",
+        "5180",
+        "--strictPort"
+      ],
+      "cwd": "prototypes/flower",
+      "port": 5180
     }
   ]
 }

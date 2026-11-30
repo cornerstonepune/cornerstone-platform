@@ -94,6 +94,6 @@ export interface FlowerSpec {
   explain: { ask: string }
   exaggerations: Exaggeration[]
   wordBudget: { popup: number; prompt: number }
-  palette: { highlight: string; label: string } // scene art colours, data like the parts' colours
+  palette: { highlight: string; light: string } // scene art colours, data like the parts' colours: hover tint, lamp
   zoomOut: { label: string; note: string } // the stub button to the ecosystem resource
 }

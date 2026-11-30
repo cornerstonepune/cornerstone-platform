@@ -46,7 +46,7 @@ function whorl(w: Whorl, idx: number, v: Variant, explode: number): Placement[] 
       id: `${w.part}-${idx}-${k}`,
       part: w.part,
       shape: 'blade',
-      position: outward(centre, explode * (0.8 + w.length * 0.4), explode * 0.25),
+      position: outward(centre, explode * (0.45 + w.length * 0.25), explode * 0.2),
       rotation: face(tilt, theta),
       scale: [w.width / 2, w.length / 2, Math.max(0.03, w.width * 0.08)],
       color: w.color,
@@ -60,7 +60,7 @@ function stamens(v: Variant, explode: number): Placement[] {
   const s = v.stamens
   if (!s) return []
   const out: Placement[] = []
-  const top = v.pistil?.ovaryBelow ? 0 : 0 // stamens stand on the receptacle top in both cases
+  const top = 0 // stamens stand on the receptacle top
   if (s.arrangement === 'column') {
     out.push({
       id: 'filament-0', part: 'filament', shape: 'cylinder',
@@ -85,7 +85,7 @@ function stamens(v: Variant, explode: number): Placement[] {
     const theta = (TAU * k) / s.count + TAU / (2 * s.count)
     const d = lean(tilt, theta)
     const foot: Vec3 = [Math.cos(theta) * s.ringRadius, top, Math.sin(theta) * s.ringRadius]
-    const shift = explode * 0.9
+    const shift = explode * 0.6
     out.push({
       id: `filament-${k}`, part: 'filament', shape: 'cylinder',
       position: outward(add(foot, d, s.filamentLength / 2), shift), rotation: face(tilt, theta),

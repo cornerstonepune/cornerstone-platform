@@ -65,3 +65,16 @@ input[type='range'] { width: 100%; accent-color: var(--accent); }
   .app { grid-template-columns: 1fr; grid-template-rows: 55vh 1fr; }
   .panel { border-left: none; border-top: var(--border-hair); }
 }
+
+/* Flower additions: hover name, habitat line, revise banner, select. Tokens only. */
+.hover-label { position: absolute; top: 0; left: 0; pointer-events: none; opacity: 0; padding: var(--s-1) var(--s-2);
+  background: var(--ink); color: var(--paper-soft); border-radius: var(--r-pill); font-size: var(--t-caption); white-space: nowrap;
+  transition: opacity var(--dur-fast) var(--ease-out); }
+.hover-label.show { opacity: 1; }
+.habitat { position: absolute; top: var(--s-3); right: var(--s-3); padding: var(--s-1) var(--s-3); background: var(--paper-soft);
+  border-radius: var(--r-pill); color: var(--ink-2); box-shadow: var(--shadow-1); pointer-events: none; }
+.game-banner { position: absolute; left: var(--s-4); right: var(--s-4); bottom: var(--s-4); margin: 0 auto; max-width: 420px; gap: var(--s-2); }
+.game-banner .h2 { font-weight: 400; }
+.clock { height: var(--s-2); background: var(--paper-deep); border-radius: var(--r-pill); overflow: hidden; }
+.clock-fill { height: 100%; background: var(--accent); transition: width var(--dur-fast) linear; }
+.select { width: auto; cursor: pointer; }
