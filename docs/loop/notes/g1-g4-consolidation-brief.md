@@ -21,6 +21,13 @@ line in `source_text` (1,055 different lines), and their wording was rewritten b
 code-checked, 5% second-reviewed); 231 have no old line stored. 272 (`-N` codes) were made on 16 Nov with no school line. Of 1,385 rewrites in the seed
 (routines included) 8 cite a framework line. `docs/sources/register.json`: whether the September file was exported from the school's all-grade plan is unknown.
 So the raw material is the school's line and NCF, never the 16 Nov wording. A `-N` objective stays only if the grid needs it.
+**Where the lines are from (traced 30 Nov).** The school's own "Cornerstone School Syllabus - Grade N" tabs in the grade Planning Sheets (text
+blocks, unit then bullets; sampled, not fully matched). `academic_LOs_raw.csv` and "Cornerstone_Skill_Map_v1" (README: "drafted by Claude for council
+ratification", 14-15 Sep) are derived copies, not a source. The 231 rows with no old line came from 236 import rows with an empty line and a lesson
+cell (Title / Focus / Key Concepts) in the unit column: that cell is their source (236 in the seed: Global perspectives 147, Home Science 73, Visual Arts 16).
+**Grade 4 repeats Grade 3 in the import:** 301 of 400 G4 rows are G3 rows word for word (maths 88 of 89, the 89th is one typo; science 44 of 45;
+Hindi 0 of 75). On live 68 of the 75 G4 maths objectives come from a line G3 also has, and the 16 Nov rewriting gave the two different sentences, so
+the scoreboard's H10 (10) cannot see it. Whether the school's own tabs are the same is being checked; if so it is a question for the school, not the machine.
 **Past scores exist** (DECISIONS-LOG 17 Nov, tune cases): `learning-objective` v4 gold 0.933, clean 1.000, catch 0.306; `skill-link` v2 gold 0.842,
 clean 0.500. Section 10's "no score of any station" is wrong. Model calls run on the school's server: no key elsewhere.
 **Nimish, 30 Nov:** budget yes (the ₹5,000 asked for, to the end of the maths pilot); go for the gate 0 database change, once its checks pass.

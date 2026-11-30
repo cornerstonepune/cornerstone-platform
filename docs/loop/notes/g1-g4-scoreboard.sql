@@ -29,6 +29,9 @@ select * from (values
   ('H11', 'wording with a banned word',                     (select count(*) from lo where title ~*
             '\m(understands?|knows?|learns?|appreciates?|aware of|exposed to|develops?|encourages?|borrow(s|ing)?|teachers?)\M'), 0),
   ('H12', 'wording not starting "The child"',               (select count(*) from lo where title !~* '^the child'), 0),
+  ('H13', 'same school line behind objectives of two grades', (select count(*) from lo a where coalesce(a.source_text,'') <> '' and exists
+            (select 1 from lo b where b.band <> a.band and b.subject_code = a.subject_code
+              and lower(regexp_replace(b.source_text,'\W','','g')) = lower(regexp_replace(a.source_text,'\W','','g')))), 0),
   ('E1', 'evidence marks (must not fall)',                  (select count(*) from evidence_event), 1862),
   ('E2', 'evidence skill codes (each must map to one home)', (select count(distinct skill_code) from evidence_event), 12)
 ) as t(id, checks, today, target)
