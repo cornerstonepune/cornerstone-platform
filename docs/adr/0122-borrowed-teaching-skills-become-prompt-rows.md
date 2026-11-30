@@ -45,3 +45,11 @@ Only `retrieval-practice-generator` was opened in full so far; the rest were cho
   learning-objective, placement, skill-group, skill-link; about ₹888 for one scoring pass of all six). Five cannot be
   scored at all (behaviour, materials, question, rubric, topic: "no held cases yet"); they need a larger answer key first.
 - Only `placement` is active. No G1–G4 row changes until stations pass and the workflow's publish step exists (ADR 0119).
+
+## Correction, 30 Nov (after the files were read in full)
+Manning @ f1a496e012e9efe3fe2969d238b667d0bf710653, anything-to-course @ f11bbf21572a9864759929946c2c3da6857e1744. Of six files read
+for the three spine stations, four add nothing our SKILL.md does not have. Worth taking: for `skill-link`, a test that tells
+adjacent steps apart (learning-progression-builder); for `learning-objective`, the condition must not add a second skill
+(assessment-validity-checker). `topic`: nothing. The files for align, teaching card, activities and questions are unread.
+Found while reading: `skill-link` allows two homes (`max_choices: 2`, rule 2) and always picks the nearest (rule 6), which is
+how two-home rows are made, and its 32 gold cases choose objectives, not skills, so its score does not measure placing.
