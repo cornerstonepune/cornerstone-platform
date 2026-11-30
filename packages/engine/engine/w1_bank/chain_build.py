@@ -47,7 +47,8 @@ def estimate(conn: db.Conn, t: db.Id, unit: dict[str, Any], grade: str, subject:
     return round(
         spend.price(conn, sk[WRITE], False, retried)
         + spend.price(conn, sk[WRITE], True, retried)
-        + spend.price(conn, sk[PLACE], False, 4 * lines + len(unit["ncert"])),
+        + spend.price(conn, sk[PLACE], False, 4 * lines + len(unit["ncert"]))
+        + spend.price(conn, sk[PLACE], True, 4 * lines + len(unit["ncert"])),
         2,
     )
 
@@ -106,8 +107,8 @@ def _place(sk: dict[str, Any], ask: Ask, s: chain_sheet.Sheet, grade: str, subje
     r["objectives"].append({"code": chain_sources.code_of(grade, subject, [source], wording), "source": source,
         "wording": wording, "topic": topic.output["choice"][0], "competency": (comp.output["choice"] or [None])[0],
         "competency_reason": comp.output["reason"],
-        "maker": f"skill.{WRITE} v{sk[WRITE]['version']} {sk[WRITE]['writer_model']}",
-        "checker": f"skill.{WRITE}.validate v{sk[WRITE]['version']} {sk[WRITE]['validator_model']}",
+        "maker": "; ".join(f"skill.{n} v{sk[n]['version']} {sk[n]['writer_model']}" for n in (WRITE, PLACE)),
+        "checker": "; ".join(f"skill.{n}.validate v{sk[n]['version']} {sk[n]['validator_model']}" for n in (WRITE, PLACE)),
         "checked": "pass"})  # fmt: skip
 
 
@@ -116,7 +117,7 @@ def _pick(
 ) -> machines.Outcome:
     """CHOOSE with two attempts: a refusal is asked once more, then it stands."""
     for _ in range(2):
-        out = machines.choose(skill, inputs, options, ask, about=inputs["text"])
+        out = machines.choose(skill, inputs, options, ask, about=inputs["text"], second_reader=True)
         if out.status != "refused":
             break
     return out
