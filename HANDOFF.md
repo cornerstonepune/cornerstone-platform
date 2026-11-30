@@ -22,7 +22,8 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 - ANSWERED 30 Nov: goal and order "Yes, start gate 0" (running as `loop plan` in an isolated clone, branch plan/g1-g4-gate0); push gate 0 when ready:
   "yes push it" (that clean branch as a PR only; not this branch, no merge, nothing on live); he will mark examples himself, wants fewer than 240.
 - GATE 0: pass 1 let 8 of 10 bad-row probes through (scratchpad probe.py, container gate0-verify-pg on 54339); pass 2 running in the clone. Not pushed.
-- MODEL ACCEPTED (ADR 0126): topic = where (one home), NCF competency = the skill, 8 capabilities = how. Marking sheet dropped. Gate 0's PR waits for rework to this. NCERT outcomes PDF is in ~/cornerstone/learning-map-research/ncert (private).
+- MODEL ACCEPTED (ADR 0126): topic = where (one home), NCF competency = the skill, 8 capabilities = how. Marking sheet dropped. Gate 0's PR waits for rework.
+- EXAM KEY (G1-2 maths): 67 NCERT outcomes, ~/cornerstone/learning-map-research/ncert/README.md (private). Grades 3-5: no source found; PARAKH PDFs refused (403), left alone.
 - ANSWERED: budget ₹5,000 to the end of the maths pilot; go for the gate 0 database change once verified. Open: #956; navigation shape.
 ## Blocked / don't repeat
 - NOT PUSHED on purpose: the repository is PUBLIC, and local commit 97d5e237e has outside-framework wording counts kept private elsewhere.
