@@ -1,5 +1,24 @@
 # Grades 1–4 map: the context document
 
+## FINAL STRUCTURE (30 Nov 2026, end of day). Where anything below disagrees, this section wins.
+**Model (ADR 0126, accepted):** objective → one topic (where, its only home) + one NCF competency or "none, with reason" (the skill) +
+optionally one of 8 capabilities (how). Evidence stays on the codes it was recorded on. NCERT/NCF wording may be used (Nimish, 30 Nov).
+
+**Goal:** every academic Grade 1–4 objective has one topic, one competency or a reason, and is kept, fixed, merged, moved to activities or
+retired; made by a maker, passed by a different checker; scoreboard at target; no child's mark lost; no row made by hand.
+
+**Order, each step a gate:** 0 guards (reworked to this model; every probe refused; K1/K2 unchanged) → 1 topic list → 2 maths grid, topics by
+competencies, existing objectives dropped in, shown to Nimish → 3 placing exam on NCERT's own sorting → 4 pilot: addition and subtraction
+G1–G4 → 5 the rest of maths → 6 other subjects, one at a time.
+
+**The loop (steps 4–6), one topic per turn.** Parameters: subject, topic, rupee ceiling. Turn: gather → sort each objective (keep, fix,
+merge, activity, retire) → place (topic, competency) → code checks → checker → blind read of a sample → switch the topic's guards on.
+A turn ends DONE (the topic's scoreboard rows at target) or STOPPED (a list for a person). It never retries until it passes: one retry a row,
+three versions a station, the ceiling. Two STOPPED topics in a row end the loop. It may not edit answer keys, bars, guards or tests.
+
+**Changed from below:** no 45/240 marks; no home among 72 "skills"; recipes are tuned after the grid, not before; placing needs a new station
+(`skill-link` allows two homes, cannot say "none", and its key measures another task). Placing in a topic and in a competency are two questions.
+
 **Amended 30 Nov, accepted by Nimish:** (1) examples: 45 maths rows marked once, 30 shown and 15 held, not 240; wherever this file says 80 or
 240, read 45. (2) The pilot is addition and subtraction for **Grades 1–4** (about 39 objectives), not Grade 3 alone (about 6, too few for a 30-row
 blind read). (3) Guards are switched on topic by topic by a seeded row, off at first, because today's rows break them.

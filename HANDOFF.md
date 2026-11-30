@@ -6,8 +6,7 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 **Milestone:** none in PROJECT.md for this. Active work: Grades 1–4 consolidation.
 
 ## State
-- **Grades 1–4:** READ docs/loop/notes/g1-g4-consolidation-brief.md first (goal, live data, scoreboard, database plan, examples and stop
-  rules, gates). Scoreboard SQL beside it, run on live 30 Nov. ADR 0122 (borrowed skill files), ADR 0124 (examples, stops; direction only).
+- **Grades 1–4:** READ docs/loop/notes/g1-g4-consolidation-brief.md first, section FINAL STRUCTURE (model, goal, order, loop). Scoreboard SQL beside it, run on live 30 Nov. ADR 0122 (borrowed skill files), ADR 0124 (examples, stops; direction only).
   Nothing scored, tuned, migrated or changed on live. ADR 0119 and the workflow spec are on origin/plan/learning-map.
 - **Science:** both prototypes moved to cornerstonepune/cornerstone-science (ADR 0123); their state and next step are there. Nimish wants real
   photos / 3D models, not procedural art. Separate exercise: keep it out of Grades 1–4 work.
@@ -24,7 +23,6 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
   "yes push it" (that clean branch as a PR only; not this branch, no merge, nothing on live); he will mark examples himself, wants fewer than 240.
 - GATE 0: pass 1 let 8 of 10 bad-row probes through (scratchpad probe.py, container gate0-verify-pg on 54339); pass 2 running in the clone. Not pushed.
 - MODEL ACCEPTED (ADR 0126): topic = where (one home), NCF competency = the skill, 8 capabilities = how. Marking sheet dropped. Gate 0's PR waits for rework to this. NCERT outcomes PDF is in ~/cornerstone/learning-map-research/ncert (private).
-- `skill-link` must become one home with a "none fits" answer and a new answer key before it places anything (ADR 0122 correction).
 - Open: brief section 8 (two tables, money ceiling, #956). How many examples. Navigation shape.
 ## Blocked / don't repeat
 - NOT PUSHED on purpose: the repository is PUBLIC, and local commit 97d5e237e has outside-framework wording counts kept private elsewhere.
