@@ -1,32 +1,28 @@
 # HANDOFF
-
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
-**Updated:** 2026-11-30 (context full) · **By:** coordinator (Fable 5.2, then Opus 5.5) · **Branch:** plan/science-resources (no PR)
-**Milestone:** none in PROJECT.md for this. Active work: Grades 1–4 consolidation.
-
+**Updated:** 2026-11-30 ~10:30 IST · **By:** coordinator (Opus 5.5) · **Branch:** plan/science-resources (local; repository is PUBLIC, not pushed since 15d7c0d65)
+**Active:** Grades 1–4 consolidation. READ docs/loop/notes/g1-g4-consolidation-brief.md, section FINAL STRUCTURE (model, goal, order, loop, origin of the data).
 ## State
-- **Grades 1–4:** READ docs/loop/notes/g1-g4-consolidation-brief.md first, section FINAL STRUCTURE (model, goal, order, loop). Scoreboard SQL beside it, run on live 30 Nov. ADR 0122 (borrowed skill files), ADR 0124 (examples, stops; direction only).
-  Nothing scored, tuned, migrated or changed on live. ADR 0119 and the workflow spec are on origin/plan/learning-map.
-- **Science:** both prototypes moved to cornerstonepune/cornerstone-science (ADR 0123); their state and next step are there. Nimish wants real
-  photos / 3D models, not procedural art. Separate exercise: keep it out of Grades 1–4 work.
-- **My Day navigation:** docs/loop/notes/my-day-navigation-2026-11-30.md (4 causes, a shape, 4 draft tickets); not reproduced live.
-- **M7:** superseded. #958 is live data; ADR 0119 says no screen reads it. #954 closed 30 Nov by this session. #956 open and conflicting,
-  carries a second ADR 0117, and this branch contains its commits: renumber (0121 kept for it) before any PR from here.
+- MODEL accepted (ADR 0126): topic = where (one home), NCF competency = the skill or "none" with reason, 8 capabilities = how. Marking sheet dropped (ADR 0124).
+- GATE 0 (guards, ADR 0125): branch plan/g1-g4-gate0 in an isolated clone, scratchpad/gate0 of session 472000b7. Pass 1: own tests 7 passed, core 233 passed 2 skipped;
+  but 8 of 10 probes (scratchpad/probe.py) got a bad row in. Pass 2 running. Then rework to ADR 0126, re-run probes, PR.
+- ORIGIN of the objectives: school syllabus tabs in the grade Planning Sheets (30 of 33 sampled lines found). Sentences are Claude's (16 Nov, rule 7 bent).
+  In the import G4 repeats G3 (301 of 400; maths 88 of 89). Scoreboard H13 = 383. Being checked: whether the school's own tabs repeat too.
+- EXAM KEY, G1–2 maths: 67 NCERT outcomes in ~/cornerstone/learning-map-research/ncert (private README). Match competencies by title, not code. G3–5: none found.
+- PLACING: `skill-link` allows two homes, cannot say none, its key measures another task; build a new station. Checkers are weak (objective writer catch 0.306, 17 Nov).
+- ADR 0122 correction: borrowed files gave two small rules for the first three stations.
+- Science prototypes: cornerstonepune/cornerstone-science (ADR 0123), separate. My Day navigation: docs/loop/notes/my-day-navigation-2026-11-30.md, unanswered.
 ## Tests
-- `tests/test_promises.py` after ADR 0124: 5 passed. Nothing else run; CI on #956 not re-run.
+- tests/test_promises.py: 5 passed (last run after ADR 0126). Scoreboard H13 run on live; the rest of that file not re-run since it changed.
 ## Next step
-1. Nimish answers section 8 of the brief. Then, in a worktree off main (not this branch): goal file, gate 0 ADRs and migrations via `loop plan`.
-2. Navigation: Nimish yes/no → ADR 0120, redraw S2/S3/S6, tickets T-a..T-d.
+1. When gate 0 pass 2 ends: re-run probe.py on the container gate0-verify-pg (port 54339), read the diff, rework to ADR 0126, then PR.
+2. Topic list for maths; then the grid, each school line once with its grades; show Nimish.
+3. New placing station, scored on the server (model key only there), within ₹5,000 to the end of the maths pilot.
 ## Needs Nimish
-- ANSWERED 30 Nov: goal and order "Yes, start gate 0" (running as `loop plan` in an isolated clone, branch plan/g1-g4-gate0); push gate 0 when ready:
-  "yes push it" (that clean branch as a PR only; not this branch, no merge, nothing on live); he will mark examples himself, wants fewer than 240.
-- GATE 0: pass 1 let 8 of 10 bad-row probes through (scratchpad probe.py, container gate0-verify-pg on 54339); pass 2 running in the clone. Not pushed.
-- MODEL ACCEPTED (ADR 0126): topic = where (one home), NCF competency = the skill, 8 capabilities = how. Marking sheet dropped. Gate 0's PR waits for rework.
-- EXAM KEY (G1-2 maths): 67 NCERT outcomes, ~/cornerstone/learning-map-research/ncert/README.md (private). Grades 3-5: no source found; PARAKH PDFs refused (403), left alone.
-- ANSWERED: budget ₹5,000 to the end of the maths pilot; go for the gate 0 database change once verified. Open: #956; navigation shape.
+- Is Grade 4's syllabus meant to repeat Grade 3's (school's answer)? #956: close? Navigation shape.
+- Given: gate 0 PR push ("yes push it", that clean branch, no merge); go for gate 0's database change once verified; budget; NCERT/NCF wording may be used.
 ## Blocked / don't repeat
-- NOT PUSHED on purpose: the repository is PUBLIC, and local commit 97d5e237e has outside-framework wording counts kept private elsewhere.
-  Ask Nimish before any push of this branch; earlier commits (to 15d7c0d65) are already public, pushed by the flower session.
-- Query live (Supabase cornerstone-cloud, read-only) before calling a count unknown. Never edit gold, planted-bad, smoke, contract or bars.
-- Bars are not raised to 0.90. Don't touch plan/k1-pilot-offers. Next free ADR: 0127. The hook blocks Bash text quoting the approval command.
+- Unpushed commit 97d5e237e carries a licensing detail: ask before pushing this branch. Never push gate 0 until every probe is refused.
+- Query live before calling a count unknown. Port 54329 is shared: never restart it. Planning subsessions push by default: use the no-remote clone. Don't touch
+  plan/k1-pilot-offers. Next free ADR: 0127. ADR 0121 kept for the old #956 short route. The hook blocks Bash text quoting the approval command.
