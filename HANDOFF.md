@@ -8,15 +8,16 @@ Two threads live on this branch: science resources (ADR 0118) and the My Day nav
 
 ## State — science resources (ADR 0118)
 - Done: prototypes/sun-earth-moon/ (README there): 19/19 tests, tsc clean, browser walk-through. Launch "sun-earth-moon", port 5179.
-- Started: prototypes/flower/ ("Explore a Flower", concept note Example Topic 1 Resource 1). Vite react-ts scaffold, deps installed
-  (three, @react-three/fiber, drei, vitest), tokens.css/styles.css/main.tsx copied from the first prototype. Written, UNTESTED:
-  src/spec/types.ts (FlowerSpec: variants with whorls/stamens/pistil/absent, parts vocabulary with partOf groups, predictions
-  with answer|resolver 'all-have-both'|'most-petals', revise {parts,rounds,seconds}, exaggerations, wordBudget, palette, zoomOut stub)
-  and src/geometry/flower.ts (pure: layout(variant, explode) → placements; presentParts; countOf; petalCount). No spec JSON,
-  validator, tests, scene, App or README yet. .claude/launch.json has no "flower" entry yet (planned port 5180).
-- UNBLOCKED: .loop.json context_budget raised 150k → 300k (9478c49af, Nimish "Yes, raise it"), because in a desktop-app session
-  the MCP tool schemas alone are ~140k tokens. The flower side session was told to pull and continue; its report is pending.
-  Durable fix (measure conversation, not the system prompt) belongs in the loop plugin repo, not here.
+- Done: prototypes/flower/ ("Explore a flower", concept note Topic 1 Resource 1; README there lists 11 things it taught about the
+  spec format). Spec-first like the first: src/spec/flower.json|types.ts|resolve.ts|validate.ts, pure procedural geometry
+  src/geometry/flower.ts (no three.js), renderer src/scene/Flower.tsx, lesson flow + revise game + append-only evidence
+  src/App.tsx|evidence.ts (copied from the first prototype, not shared). 6 flowers, hover/click popups, open-it-up slider,
+  10 s click game scored by code, educator view (wrong→right count, most-missed part). Zoom-out button is a disabled stub.
+- Proven: `npm test` 21/21; tsc clean; oxlint clean; browser walk-through of every stage with screenshots (session 2026-11-30).
+  Launch: .claude/launch.json "flower", port 5180.
+- Not verified: no science educator has judged the botany; no child has used it; phone layout; the curated-3D-asset path.
+- Context-budget note: in a desktop-app session the system prompt alone is ~140k tokens, so .loop.json context_budget 150000
+  fires almost at once; Nimish said "carry on" for this build. Decide: raise the budget, or build prototypes from a lean CLI session.
 
 ## State — My Day navigation (docs/loop/notes/my-day-navigation-2026-11-30.md)
 - Rows open an in-place preview that draws nothing when the activity has no words; nothing links to /period/[id]. Note has
@@ -48,6 +49,9 @@ Two threads live on this branch: science resources (ADR 0118) and the My Day nav
 - anything-to-course (github lowwwbank, MIT, a markdown prompt, 39 stars): read 30 Nov. Nimish wants it used. Coordinator's advice,
   awaiting his pick: adopt its lesson rules as spec fields + validator checks (confidence before reveal, cause-of-error feedback,
   +1d/+7d return, method-not-named task), ADR 0122; do NOT install it as a generator (prompts are seeded rows; code computes answers).
+- lesson-builder (github ddtraveller, MIT, 0 stars, last push 17 Apr): English-language course generator needing Tavily, NotebookLM,
+  Replicate, HeyGen and saved Google cookies. Advice: do not install; its two ideas (build one unit and verify before the rest;
+  coded checks with pass/broken fixtures over generated pages) we already do (spec validator, prototype-first).
 - Don't re-run the science research threads. Don't move prototypes/ into apps/web without ADR + wireframes.
 - ADR 0118 is science, 0119 is the learning map (origin/plan/learning-map), 0120 navigation, 0121 the renumbered short route; next free: 0122. The loop hook blocks a Bash command whose text quotes the approval command.
 - Don't touch plan/k1-pilot-offers. Use database pg_profile on 54329 for M7 tests.
