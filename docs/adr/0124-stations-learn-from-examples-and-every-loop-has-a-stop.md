@@ -24,3 +24,8 @@ The database changes in section 5 of the brief. Each gets its own ADR and migrat
 Rule: live maths academic G1-G4, not retired, not addition/subtraction (keyword or NUM.OPS.01/02); pool 361; stratified by first skill x grade by md5(code||'g0-45'); 12/11/11/11 by grade; held = first 15 by md5(code||'split').
 Held: LO-G1-0023 LO-G1-0024 LO-G1-0056 LO-G1-0106 LO-G2-0494 LO-G2-0510 LO-G2-0538 LO-G2-N023 LO-G3-0945 LO-G4-1337 LO-G4-1345 LO-G4-1347 LO-G4-1372 LO-G4-1382 LO-G4-1391.
 The sheet asks wording and skill only; topic waits on whether the 72 skills are also the topics.
+
+## Changed 30 Nov (later the same day)
+Nimish ended the marking sheet: what counts as an objective is clear ("anything that has a learning outcome ... that the child should be able to"), and
+rows like naming Ramanujan should not be there. No marks will come from the sheet. The exam for placing must come from a published source instead
+(open). He also asked whether the 72 "skills" are topics; that is open and may change what "home" means in ADR 0119 and 0125.

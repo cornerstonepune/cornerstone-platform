@@ -25,7 +25,7 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 - MARKING SHEET (45 rows, private): https://claude.ai/artifact/PQJseefwEQ7xgGvoSAZRgE ; marks in its store, collection `objective_marks` (ArtifactData);
   real save tested. Held 15 (never shown to a maker): the codes in ADR 0124. Asked Nimish: are the 72 skills also the topics? (recommended yes)
 - GATE 0: pass 1 let 8 of 10 bad-row probes through (scratchpad probe.py, container gate0-verify-pg on 54339); pass 2 running in the clone. Not pushed.
-- Asked Nimish 30 Nov, unanswered: 33-row sheet or 45; rename M1 "Counting, sequences & patterns"; are the 72 skills the topics; where marks go when a skill splits.
+- MARKING SHEET DROPPED by Nimish (ADR 0124, end). OPEN, his question: the 72 are topics, not skills; proposal put to him: topic = where, NCF competency = skill, capability = how.
 - `skill-link` must become one home with a "none fits" answer and a new answer key before it places anything (ADR 0122 correction).
 - Open: brief section 8 (two tables, money ceiling, #956). How many examples. Navigation shape.
 ## Blocked / don't repeat
