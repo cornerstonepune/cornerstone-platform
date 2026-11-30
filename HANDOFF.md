@@ -22,14 +22,12 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 ## Needs Nimish
 - ANSWERED 30 Nov: goal and order "Yes, start gate 0" (running as `loop plan` in an isolated clone, branch plan/g1-g4-gate0); push gate 0 when ready:
   "yes push it" (that clean branch as a PR only; not this branch, no merge, nothing on live); he will mark examples himself, wants fewer than 240.
-- MARKING SHEET (45 rows, private): https://claude.ai/artifact/PQJseefwEQ7xgGvoSAZRgE ; marks in its store, collection `objective_marks` (ArtifactData);
-  real save tested. Held 15 (never shown to a maker): the codes in ADR 0124. Asked Nimish: are the 72 skills also the topics? (recommended yes)
 - GATE 0: pass 1 let 8 of 10 bad-row probes through (scratchpad probe.py, container gate0-verify-pg on 54339); pass 2 running in the clone. Not pushed.
-- MARKING SHEET DROPPED by Nimish (ADR 0124, end). OPEN, his question: the 72 are topics, not skills; proposal put to him: topic = where, NCF competency = skill, capability = how.
+- MODEL ACCEPTED (ADR 0126): topic = where (one home), NCF competency = the skill, 8 capabilities = how. Marking sheet dropped. Gate 0's PR waits for rework to this. NCERT outcomes PDF is in ~/cornerstone/learning-map-research/ncert (private).
 - `skill-link` must become one home with a "none fits" answer and a new answer key before it places anything (ADR 0122 correction).
 - Open: brief section 8 (two tables, money ceiling, #956). How many examples. Navigation shape.
 ## Blocked / don't repeat
 - NOT PUSHED on purpose: the repository is PUBLIC, and local commit 97d5e237e has outside-framework wording counts kept private elsewhere.
   Ask Nimish before any push of this branch; earlier commits (to 15d7c0d65) are already public, pushed by the flower session.
 - Query live (Supabase cornerstone-cloud, read-only) before calling a count unknown. Never edit gold, planted-bad, smoke, contract or bars.
-- Bars are not raised to 0.90. Don't touch plan/k1-pilot-offers. Next free ADR: 0125. The hook blocks Bash text quoting the approval command.
+- Bars are not raised to 0.90. Don't touch plan/k1-pilot-offers. Next free ADR: 0127. The hook blocks Bash text quoting the approval command.
