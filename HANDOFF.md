@@ -1,8 +1,8 @@
 # HANDOFF
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
-**Updated:** 2026-11-30 ~10:40 IST · **By:** coordinator (Opus 5.5) · **Branch:** plan/science-resources (local; repository is PUBLIC, not pushed since 15d7c0d65)
-**Active:** Grades 1–4 consolidation. READ docs/loop/notes/g1-g4-consolidation-brief.md, section FINAL STRUCTURE (model, goal, order, loop, origin of the data).
+**Updated:** 2026-11-30 ~11:10 IST · **By:** coordinator (Opus 5.5) · **Branch:** plan/science-resources (local; repository is PUBLIC, not pushed since 15d7c0d65)
+**Active:** Grades 1–4 consolidation. READ FIRST docs/loop/notes/curriculum-system-one-page.md (PROPOSED, waits for Nimish's yes → ADR 0128; he found the work chaotic: no hand sorting, no new model changes). Then the brief, section FINAL STRUCTURE.
 ## State
 - MODEL accepted (ADR 0126): topic = where (one home), NCF competency = the skill or "none" with reason, 8 capabilities = how. Marking sheet dropped (ADR 0124).
 - GATE 0 (guards, ADR 0125): branch plan/g1-g4-gate0 in an isolated clone, scratchpad/gate0 of session 472000b7. Pass 1: own tests 7 passed, core 233 passed 2 skipped;
