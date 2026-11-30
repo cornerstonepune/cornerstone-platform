@@ -22,6 +22,8 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 ## Needs Nimish
 - ANSWERED 30 Nov: goal and order "Yes, start gate 0" (running as `loop plan` in an isolated clone, branch plan/g1-g4-gate0); push gate 0 when ready:
   "yes push it" (that clean branch as a PR only; not this branch, no merge, nothing on live); he will mark examples himself, wants fewer than 240.
+- MARKING SHEET (45 rows, private): https://claude.ai/artifact/PQJseefwEQ7xgGvoSAZRgE ; marks in its store, collection `objective_marks` (ArtifactData);
+  real save tested. Held 15 (never shown to a maker): the codes in ADR 0124. Asked Nimish: are the 72 skills also the topics? (recommended yes)
 - Open: brief section 8 (two tables, money ceiling, #956). How many examples. Navigation shape.
 ## Blocked / don't repeat
 - NOT PUSHED on purpose: the repository is PUBLIC, and local commit 97d5e237e has outside-framework wording counts kept private elsewhere.
