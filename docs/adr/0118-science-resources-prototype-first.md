@@ -2,8 +2,9 @@
 
 Date: 2026-11-30. Status: accepted (Nimish, 30 Nov 2026: "go ahead and build one in this session itself; also feel free
 to not use the whole loop harness").
-Goal: `cd prototypes/sun-earth-moon && npm test` passes and `npm run dev` shows the lesson (predict → explore → explain →
-summary → educator view). Proved this session: 19 tests pass; the flow was walked in the browser.
+Goal: none — a prototype outside the loop (decision 1): its own check is `cd prototypes/sun-earth-moon && npm test` (19 passing
+this session) and a browser walk-through of predict → explore → explain → summary → educator view; a goal file comes with the
+ADR that moves it into the platform.
 
 ## Context
 The concept note (docs/research/science-resources/concept-note.md) asks for interconnected 3D/simulation resources, not
