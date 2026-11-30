@@ -46,9 +46,6 @@ Two threads live on this branch: science resources (ADR 0118) and the My Day nav
 - M7: should children's reports use the skill groups approved on 26 Nov (one ticket), or is the live data enough for now?
 
 ## Don't repeat
-- anything-to-course (github lowwwbank, MIT, a markdown prompt, 39 stars): read 30 Nov. Nimish wants it used. Coordinator's advice,
-  awaiting his pick: adopt its lesson rules as spec fields + validator checks (confidence before reveal, cause-of-error feedback,
-  +1d/+7d return, method-not-named task), ADR 0122; do NOT install it as a generator (prompts are seeded rows; code computes answers).
 - Outside course-skill repos read 30 Nov (Nimish wants them put to use; his pick pending). Install none as a generator: prompts are
   seeded rows, code computes answers. anything-to-course (MIT): adopt its lesson rules as spec fields + validator checks, ADR 0122.
   lesson-builder (English courses, 0 stars, 4 outside services): nothing to take. skills-for-course-creators: only a link list for a
