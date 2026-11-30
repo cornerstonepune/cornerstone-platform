@@ -42,6 +42,18 @@
         "127.0.0.1"
       ],
       "port": 8765
+    },
+    {
+      "name": "sun-earth-moon",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "vite",
+        "--port",
+        "5179",
+        "--strictPort"
+      ],
+      "cwd": "prototypes/sun-earth-moon",
+      "port": 5179
     }
   ]
 }

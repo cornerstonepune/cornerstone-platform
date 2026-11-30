@@ -34,3 +34,7 @@ M-D: Cross-links live (flower → ecosystem scene with toolbox), story/timeline 
 2. Who approves: one science educator per topic, or a council like the SchoolOS one?
 3. Budget per scene: generated assets cost ~$0.5 each but human checking costs hours; is a curated-only first year acceptable?
 4. Is the school's truth order NCERT/NCF (then seeds must be hand-extracted from PDFs) or may Oak/NGSS structure lead with NCERT mapped on top?
+
+## Addendum, 30 Nov 2026 — route chosen
+Nimish chose to build one example first and derive the workflow from it (ADR 0118). The Sun–Earth–Moon resource is built
+spec-first in `prototypes/sun-earth-moon/` (README there). The pipeline above stays a hypothesis until two prototypes exist.

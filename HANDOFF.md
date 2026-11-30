@@ -2,27 +2,31 @@
 
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
-**Updated:** 2026-11-30 (navigation assessment; context full at start) · **By:** coordinator (Fable 5.1) · **Branch:** plan/science-resources (no PR)
-**Milestone:** none. M7 (profile groups) UNCHANGED on plan/profile-tickets, PR #956 (its HANDOFF is in that branch, commit 5eb35440c).
+**Updated:** 2026-11-30 (science prototype built; context full) · **By:** coordinator (Fable 5.1) · **Branch:** plan/science-resources (no PR)
+**Milestone:** none in PROJECT.md yet — science resources run prototype-first (ADR 0118). M7 (profile groups) UNCHANGED on
+plan/profile-tickets, PR #956; see that branch's HANDOFF.md (commit 5eb35440c).
 
 ## State
-- Nimish reported: My Day lesson cards click dead / open to a flat list / no way to fill the rubric; Timetable periods likewise.
-  Assessment from code is in docs/loop/notes/my-day-navigation-2026-11-30.md (4 causes, proposed shape, 4 draft tickets).
-  Root cause in one line: My Day and Timetable rows open an in-place preview (`?open=lesson:`) that re-renders the whole page
-  and draws nothing when the activity has no words; neither surface links to `/period/[id]`, the only page with the marking grid.
-- NOT reproduced live: cornerstone-assessment.vercel.app now redirects to console.cornerstoneschool.in (sign-in). Not checked:
-  whether every K1 Gurukul lesson in F.N 10/11 has an activity (cornerstone-cloud DB ruznbyngtfjsaymuylhm).
-- Science-resources research (previous session) unchanged in docs/research/science-resources/; nothing decided, no ADR.
+- Research: docs/research/science-resources/ (concept note, three reports, design-v0 + addendum). Decision: ADR 0118.
+- Built: prototypes/sun-earth-moon/ — Vite + react-three-fiber. Spec-first (src/spec/sun-earth-moon.json, types.ts,
+  validate.ts), pure maths (src/physics/orbit.ts, scene.ts), renderer (src/scene/Scene.tsx), lesson flow + append-only
+  evidence (src/App.tsx, evidence.ts), tokens copied from ~/.claude/design/reference/tokens.css. README explains.
+- Proven: `npm test` 19/19; `npx tsc --noEmit` clean; browser walk-through of predict → explore (presets, 4 cameras,
+  hotspot popup, play) → explain → summary → educator view (code counted "wrong guess → right observation: 1").
+  Launch config: .claude/launch.json "sun-earth-moon" (port 5179).
+- Not verified: a science educator has not judged correctness; no child has used it; mobile layout only screenshot-checked.
 
 ## Next step
-1. Nimish says yes/no to the proposed shape in the note (rows are doors to /period/[id]; period page = Do → Mark → tabs).
-2. On yes: ADR 0118 (lesson navigation: one door, one page), update CP-69 spec, redraw S2/S3/S6 wireframes, Nimish approves
-   each, then loop-ticket T-a..T-d (the note has them). Reproduce live first with Nimish signed in, on a phone width too.
-3. Science resources: Nimish answers design-v0.md's 4 open questions (separate thread). M7: CI green on #956 → merge → close #954.
+1. Nimish opens it (`cd prototypes/sun-earth-moon && npm install && npm run dev`) and a science educator plays it; record
+   every wrong fact and every "I wanted to…" in docs/research/science-resources/trial-notes.md.
+2. Tune from that (spec words first, code second). Then the second prototype, "Parts of a flower" (tests 3D assets:
+   curated-first, see toolchain report §3–4). Then rewrite design-v0.md from the two.
+3. M7: unchanged — CI green on #956 → merge → close #954.
 
 ## Needs Nimish
-- Yes/no on the navigation shape. Sign-in to console.cornerstoneschool.in so the next session can reproduce.
+- Play the prototype; get an educator to judge it. Answer design-v0 open questions when ready (delivery surface, approver).
 
 ## Don't repeat
-- Don't re-run the science research threads; read the saved reports. Don't touch plan/k1-pilot-offers.
-- Next free ADR: 0118. Use database pg_profile on 54329 for M7 tests. `prototypes/` is Nimish's untracked folder: leave it.
+- Don't re-run the research threads; read the saved reports. Don't move prototypes/ into apps/web without an ADR + wireframes.
+- The loop hooks block a Bash command whose text contains the approval command phrase; don't quote it in heredocs.
+- Next free ADR: 0119. Use database pg_profile on 54329 for M7 tests.
