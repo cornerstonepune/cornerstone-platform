@@ -1,6 +1,6 @@
 # The curriculum workflow — spec and goal (for Nimish's yes)
 
-30 Nov 2026 · ADR 0119 · nothing is built from this note until Nimish says yes. After his yes it becomes a PROJECT.md
+30 Nov 2026 · ADR 0119 · approved by Nimish on 30 Nov 2026, goal and bars as written. After his yes it becomes a PROJECT.md
 milestone and tickets.
 
 ## What it is
