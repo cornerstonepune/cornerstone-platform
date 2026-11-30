@@ -20,10 +20,10 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 3. First real Grade 1 run is blocked by: no maths topic list (6 topics, none for money, shape, time, measure); NCERT list is a private file to load by hand. Estimate ~Rs 2,300 a Grade 1 run (unchecked) against Rs 5,000 for all maths: tell Nimish once --estimate gives the code's figure.
 ## Needs Nimish
 - GIVEN 30 Nov: "Yes, start building" (the one page + ADR 0128, Grade 1 maths first). Coordinator decides technical either/ors. Nothing goes to live without his go. SHEET made at his request (all 1,569 objectives as live; link in memory, not in the repo); he shares it himself; edits do not flow until ticket 7.
-- ANSWERED: Grade 4 has one child, taught with Grade 3, so the copy is a shared class (ADR 0127). Open: what side/cross edges mean; #956: close? Navigation shape.
 - Given: gate 0 PR push ("yes push it", that clean branch, no merge); go for gate 0's database change once verified; budget; NCERT/NCF wording may be used.
 ## Blocked / don't repeat
-- MAIN IS RED since 30 Nov 01:23 UTC with no code change since green on 26 Nov: apps/web/tests/u90-design-system.spec.ts:113 (/timetable, 58px card gaps) fails on main, #964 and #965. Not caused by those PRs; looks date-dependent. Diagnosis workflow wf_486894d1-4ac running; fix goes through a ticket, never by editing the test.
+- MAIN IS RED since 30 Nov 01:23 UTC with no code change since green on 26 Nov: apps/web/tests/u90-design-system.spec.ts:113 (/timetable, 58px card gaps) fails on main, #964 and #965. Cause known (K2 band cards); PARKED by Nimish.
 - Unpushed commit 97d5e237e carries a licensing detail: ask before pushing this branch. Never push gate 0 until every probe is refused.
 - Query live before calling a count unknown. Port 54329 is shared: never restart it. Planning subsessions push by default: use the no-remote clone. Don't touch
   plan/k1-pilot-offers. Next free ADR: 0129. ADR 0121 kept for the old #956 short route. The hook blocks Bash text quoting the approval command.
+- GOAL (Nimish yes, 30 Nov): sheet tab "G1 Addition & Subtraction", 7 of 7 school lines finished (source, topic, competency, version, checker), <=Rs 300, <=8 turns; nothing else. He adds an API key locally. Timetable/guards PARKED.
