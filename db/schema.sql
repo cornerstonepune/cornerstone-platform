@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict Ll9SSpIQBG8nRCk0Zp1MxWg13u9YJL9ocgfxCIx94qKtAg8Lr9DqSqEirjpiRVr
+\restrict lRG4Xam2dYgd1WhlRykyc0iMn9CKhsDq6WbbO9baDBBohhF5V7VYnqmbgkPgLkJ
 
 -- Dumped from database version 17.12 (Debian 17.12-1.pgdg13+1)
 -- Dumped by pg_dump version 17.12 (Debian 17.12-1.pgdg13+1)
@@ -3712,8 +3712,13 @@ CREATE TABLE public.learning_objective (
     retired boolean DEFAULT false NOT NULL,
     also_bands text[] DEFAULT '{}'::text[] NOT NULL,
     ord integer,
+    replaced_by text,
+    retire_reason text,
+    proposal_id uuid,
+    educator_seen_by uuid,
     CONSTRAINT learning_objective_also_bands_not_home CHECK (((band IS NULL) OR (NOT (band = ANY (also_bands))))),
     CONSTRAINT learning_objective_kind_check CHECK ((kind = ANY (ARRAY['academic'::text, 'character'::text, 'routine'::text]))),
+    CONSTRAINT learning_objective_retire_shape CHECK (((replaced_by IS DISTINCT FROM code) AND (btrim(retire_reason) <> ''::text))),
     CONSTRAINT learning_objective_source_check CHECK ((source = ANY (ARRAY['school'::text, 'machine'::text, 'person'::text])))
 );
 
@@ -3767,6 +3772,34 @@ COMMENT ON COLUMN public.learning_objective.also_bands IS 'The other grades this
 --
 
 COMMENT ON COLUMN public.learning_objective.ord IS 'Teaching order inside a grade and subject (CP-74). Seeded once from the source order (machine-made); a unit''s order is the smallest ord it holds.';
+
+
+--
+-- Name: COLUMN learning_objective.replaced_by; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.learning_objective.replaced_by IS 'ADR 0125: the objective a retired one moved to (its new home); null when it retired for a reason alone.';
+
+
+--
+-- Name: COLUMN learning_objective.retire_reason; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.learning_objective.retire_reason IS 'ADR 0125: why the objective retired, in words; with replaced_by, or alone when nothing replaces it.';
+
+
+--
+-- Name: COLUMN learning_objective.proposal_id; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.learning_objective.proposal_id IS 'ADR 0125: the proposal the row came from. Its proposer is the station version that made it, its validator the checker, its status whether the checker passed it.';
+
+
+--
+-- Name: COLUMN learning_objective.educator_seen_by; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.learning_objective.educator_seen_by IS 'ADR 0125: the last person who edited the row. Set by the database from the person making the change (app.changed_by, or who is signed in), never by the caller.';
 
 
 --
@@ -4146,6 +4179,7 @@ CREATE TABLE public.misconception (
     skill_code text,
     learned_rule jsonb,
     learned_from uuid,
+    mending_activity text,
     CONSTRAINT misconception_detectable_by_check CHECK ((detectable_by = ANY (ARRAY['answer_lookup'::text, 'working'::text, 'explanation'::text, 'teacher'::text]))),
     CONSTRAINT misconception_learned_check CHECK (((learned_rule IS NULL) = (learned_from IS NULL))),
     CONSTRAINT misconception_op_check CHECK ((op = ANY (ARRAY['+'::text, '-'::text, '×'::text, '÷'::text, 'any'::text]))),
@@ -4171,6 +4205,13 @@ COMMENT ON COLUMN public.misconception.learned_from IS 'the proposal (curriculum
 
 
 --
+-- Name: COLUMN misconception.mending_activity; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.misconception.mending_activity IS 'ADR 0125: the activity that mends this mistake.';
+
+
+--
 -- Name: objective_statement; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -4184,7 +4225,9 @@ CREATE TABLE public.objective_statement (
     proposal_id uuid,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
-    CONSTRAINT objective_statement_relation_check CHECK ((relation = ANY (ARRAY['meets'::text, 'partly_meets'::text, 'extends'::text, 'on_step'::text, 'counts_toward'::text, 'evidence_for'::text]))),
+    reason text,
+    CONSTRAINT objective_statement_none_says_why CHECK (((relation <> 'none'::text) OR (COALESCE(btrim(reason), ''::text) <> ''::text))),
+    CONSTRAINT objective_statement_relation_check CHECK ((relation = ANY (ARRAY['none'::text, 'prepares'::text, 'meets'::text, 'partly_meets'::text, 'extends'::text, 'on_step'::text, 'counts_toward'::text, 'evidence_for'::text]))),
     CONSTRAINT objective_statement_source_check CHECK ((source = ANY (ARRAY['school'::text, 'machine'::text, 'person'::text])))
 );
 
@@ -4196,6 +4239,13 @@ ALTER TABLE ONLY public.objective_statement FORCE ROW LEVEL SECURITY;
 --
 
 COMMENT ON TABLE public.objective_statement IS 'A learning objective held against a framework statement (CP-54): meets, partly meets or extends an outside statement; sits on a step of a progression; counts toward its one capability. source: school, machine or person (CP-48''s three words); a machine link is live, marked, until a person checks it.';
+
+
+--
+-- Name: COLUMN objective_statement.reason; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.objective_statement.reason IS 'ADR 0125: why, in words; required for relation none (the objective has no line under this statement).';
 
 
 --
@@ -4272,6 +4322,54 @@ UNION ALL
 --
 
 COMMENT ON VIEW public.objective_profile_group IS 'ADR 0115: each objective''s capability-profile groups, derived: from its skills'' approved groups (origin skill) or, failing that, its own counts_toward row (origin default).';
+
+
+--
+-- Name: one_table; Type: VIEW; Schema: public; Owner: -
+--
+
+CREATE VIEW public.one_table WITH (security_invoker='true') AS
+ SELECT lo.tenant_id,
+    lo.code AS lo_code,
+    lo.band,
+    lo.subject_code,
+    lo.topic_code,
+    lo.ord,
+    lo.title,
+    COALESCE(( SELECT array_agg(h.skill_code ORDER BY h.skill_code) AS array_agg
+           FROM public.learning_objective_skill h
+          WHERE ((h.tenant_id = lo.tenant_id) AND (h.lo_code = lo.code))), '{}'::text[]) AS skills,
+    COALESCE(( SELECT jsonb_agg(jsonb_build_object('framework', s.framework_code, 'statement', s.statement_code, 'relation', s.relation, 'reason', s.reason, 'source', s.source) ORDER BY s.framework_code, s.statement_code) AS jsonb_agg
+           FROM public.objective_statement s
+          WHERE ((s.tenant_id = lo.tenant_id) AND (s.lo_code = lo.code))), '[]'::jsonb) AS statements,
+    COALESCE(( SELECT array_agg(a.activity_code ORDER BY a.activity_code) AS array_agg
+           FROM public.activity_objective a
+          WHERE ((a.tenant_id = lo.tenant_id) AND (a.lo_code = lo.code))), '{}'::text[]) AS activities,
+    COALESCE(( SELECT array_agg(q.code ORDER BY q.code) AS array_agg
+           FROM public.skill q
+          WHERE ((q.tenant_id = lo.tenant_id) AND (q.lo_code = lo.code))), '{}'::text[]) AS question_sets,
+    COALESCE(( SELECT jsonb_agg(jsonb_build_object('mistake', m.code, 'op', m.op, 'mending_activity', m.mending_activity) ORDER BY m.code, m.op) AS jsonb_agg
+           FROM (public.misconception m
+             JOIN public.learning_objective_skill h ON (((h.tenant_id = m.tenant_id) AND (h.skill_code = m.skill_code))))
+          WHERE ((h.tenant_id = lo.tenant_id) AND (h.lo_code = lo.code))), '[]'::jsonb) AS mistakes,
+    lo.source,
+    lo.proposal_id,
+    p.proposer AS maker,
+    p.validator AS checker,
+    p.status AS checked,
+    lo.educator_seen_by
+   FROM (public.learning_objective lo
+     LEFT JOIN public.curriculum_proposal p ON ((p.id = lo.proposal_id)))
+  WHERE ((lo.kind = 'academic'::text) AND (NOT lo.retired) AND (EXISTS ( SELECT 1
+           FROM public.config b
+          WHERE ((b.tenant_id = lo.tenant_id) AND (b.key = 'rebuild.bands'::text) AND (b.value ? lo.band)))));
+
+
+--
+-- Name: VIEW one_table; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON VIEW public.one_table IS 'ADR 0125: the Grades 1-4 objective''s card, one row per live academic objective of a band in rebuild.bands; every fact is read from the table that owns it, nothing is copied.';
 
 
 --
@@ -4527,7 +4625,10 @@ CREATE TABLE public.registry_skill (
     authored_by text,
     domain_name text,
     milestones jsonb DEFAULT '{}'::jsonb NOT NULL,
-    CONSTRAINT registry_skill_milestones_check CHECK ((jsonb_typeof(milestones) = 'object'::text))
+    replaced_by text,
+    retire_reason text,
+    CONSTRAINT registry_skill_milestones_check CHECK ((jsonb_typeof(milestones) = 'object'::text)),
+    CONSTRAINT registry_skill_retire_shape CHECK (((replaced_by IS DISTINCT FROM code) AND (btrim(retire_reason) <> ''::text) AND ((replaced_by IS NULL) OR (retire_reason IS NOT NULL))))
 );
 
 ALTER TABLE ONLY public.registry_skill FORCE ROW LEVEL SECURITY;
@@ -4538,6 +4639,20 @@ ALTER TABLE ONLY public.registry_skill FORCE ROW LEVEL SECURITY;
 --
 
 COMMENT ON COLUMN public.registry_skill.milestones IS 'The skill''s milestones by band: {band: {descriptor, scale, source}} (CP-27 group 6: once the table milestone); a band is a grade''s code (engine load --check).';
+
+
+--
+-- Name: COLUMN registry_skill.replaced_by; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.registry_skill.replaced_by IS 'ADR 0125: the skill a retired one moved to; a child''s evidence on the old code is read through it. A skill with a pointer or a reason is retired.';
+
+
+--
+-- Name: COLUMN registry_skill.retire_reason; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.registry_skill.retire_reason IS 'ADR 0125: why the skill retired; a retirement always has one, and a pointer as well when evidence or another skill leads to it.';
 
 
 --
@@ -6880,6 +6995,13 @@ CREATE INDEX learning_objective_also_bands_idx ON public.learning_objective USIN
 
 
 --
+-- Name: learning_objective_replaced_by_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX learning_objective_replaced_by_idx ON public.learning_objective USING btree (tenant_id, replaced_by);
+
+
+--
 -- Name: learning_objective_subject_idx; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -7017,6 +7139,13 @@ CREATE INDEX read_correction_child_idx ON public.read_correction USING btree (te
 --
 
 CREATE INDEX read_correction_item_result_idx ON public.read_correction USING btree (item_result_id);
+
+
+--
+-- Name: registry_skill_replaced_by_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX registry_skill_replaced_by_idx ON public.registry_skill USING btree (tenant_id, replaced_by);
 
 
 --
@@ -7503,10 +7632,24 @@ CREATE TRIGGER learning_objective_change_kept AFTER UPDATE ON public.learning_ob
 
 
 --
+-- Name: learning_objective learning_objective_guard; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER learning_objective_guard BEFORE INSERT OR DELETE OR UPDATE ON public.learning_objective FOR EACH ROW EXECUTE FUNCTION internal.objective_guard();
+
+
+--
 -- Name: learning_objective_skill learning_objective_skill_change_kept; Type: TRIGGER; Schema: public; Owner: -
 --
 
 CREATE TRIGGER learning_objective_skill_change_kept AFTER INSERT OR DELETE OR UPDATE ON public.learning_objective_skill FOR EACH ROW EXECUTE FUNCTION internal.change_kept('lo_code', 'skill_code');
+
+
+--
+-- Name: learning_objective_skill learning_objective_skill_guard; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER learning_objective_skill_guard BEFORE INSERT OR UPDATE ON public.learning_objective_skill FOR EACH ROW EXECUTE FUNCTION internal.home_skill_guard();
 
 
 --
@@ -7556,6 +7699,13 @@ CREATE TRIGGER plan_entry_link_by_hand BEFORE UPDATE ON public.plan_entry FOR EA
 --
 
 CREATE TRIGGER plan_entry_link_on_insert BEFORE INSERT ON public.plan_entry FOR EACH ROW EXECUTE FUNCTION internal.plan_link_on_insert();
+
+
+--
+-- Name: registry_skill registry_skill_retire_guard; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER registry_skill_retire_guard BEFORE INSERT OR UPDATE OF replaced_by, retire_reason ON public.registry_skill FOR EACH ROW EXECUTE FUNCTION internal.skill_retire_guard();
 
 
 --
@@ -9222,6 +9372,30 @@ ALTER TABLE ONLY public.item
 
 
 --
+-- Name: learning_objective learning_objective_educator_seen_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.learning_objective
+    ADD CONSTRAINT learning_objective_educator_seen_by_fkey FOREIGN KEY (educator_seen_by) REFERENCES public.staff(id);
+
+
+--
+-- Name: learning_objective learning_objective_proposal_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.learning_objective
+    ADD CONSTRAINT learning_objective_proposal_id_fkey FOREIGN KEY (proposal_id) REFERENCES public.curriculum_proposal(id);
+
+
+--
+-- Name: learning_objective learning_objective_replaced_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.learning_objective
+    ADD CONSTRAINT learning_objective_replaced_by_fkey FOREIGN KEY (tenant_id, replaced_by) REFERENCES public.learning_objective(tenant_id, code);
+
+
+--
 -- Name: learning_objective_skill learning_objective_skill_proposal_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -9379,6 +9553,14 @@ ALTER TABLE ONLY public.materials_list
 
 ALTER TABLE ONLY public.misconception
     ADD CONSTRAINT misconception_learned_from_fkey FOREIGN KEY (learned_from) REFERENCES public.curriculum_proposal(id);
+
+
+--
+-- Name: misconception misconception_mending_activity_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.misconception
+    ADD CONSTRAINT misconception_mending_activity_fkey FOREIGN KEY (tenant_id, mending_activity) REFERENCES public.activity(tenant_id, code);
 
 
 --
@@ -9587,6 +9769,14 @@ ALTER TABLE ONLY public.read_correction
 
 ALTER TABLE ONLY public.read_correction
     ADD CONSTRAINT read_correction_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES public.tenant(id) ON DELETE CASCADE;
+
+
+--
+-- Name: registry_skill registry_skill_replaced_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.registry_skill
+    ADD CONSTRAINT registry_skill_replaced_by_fkey FOREIGN KEY (tenant_id, replaced_by) REFERENCES public.registry_skill(tenant_id, code);
 
 
 --
@@ -12653,5 +12843,5 @@ CREATE POLICY web_rule ON public.staff_role_grant TO app_web USING (((tenant_id 
 -- PostgreSQL database dump complete
 --
 
-\unrestrict Ll9SSpIQBG8nRCk0Zp1MxWg13u9YJL9ocgfxCIx94qKtAg8Lr9DqSqEirjpiRVr
+\unrestrict lRG4Xam2dYgd1WhlRykyc0iMn9CKhsDq6WbbO9baDBBohhF5V7VYnqmbgkPgLkJ
 

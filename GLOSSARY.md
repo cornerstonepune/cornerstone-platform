@@ -62,3 +62,9 @@ _Domain terms, one line each. Agents use these words exactly in code, tickets an
 | stock move | an append-only change in stock on hand | |
 | buy list | what to buy, from stock and materials lines | |
 | claim | a staff expense filed with its bill, approved then paid (`expense`) | |
+| home skill | the one skill a Grades 1–4 objective belongs to | a skill it only touches |
+| rebuilt topic | a grade's topic whose rows were remade through the stations; the map's rules hold for it alone (ADR 0125) | a topic still as it was |
+| retire / new home | an old objective or skill stops being used and names what replaced it, or why nothing did; never deleted | delete |
+| maker / checker | the station version that made a row, and the second check that passed it | a person's sign-off |
+| educator-seen | an objective a person has edited | machine-checked |
+| one table | the card that gathers each Grades 1–4 objective's facts from where they are kept | a copied sheet |
