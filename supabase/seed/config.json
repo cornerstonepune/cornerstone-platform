@@ -154,7 +154,7 @@
       "description": "The maths sheet of the curriculum chain (ADR 0129): the exam is the published lists a unit is measured against, by framework and level ({grade} is G1, {n} its number); rules and worked examples go to every station beside the core prompt; competencies are the NCF curricular goals per grade. Examples start empty: see HANDOFF.",
       "value": {
         "exam": [{"framework": "NCERT-FS-LO", "level": "{grade}", "area": "NUM"}, {"framework": "NCERT-LO-2017", "level": "Class {n}", "area": "math"}],
-        "rules": ["Say the number range the child works in (within 20, up to 99).", "Say 'exchange' or 'regroup', never 'borrow' or 'carry'."],
+        "rules": ["Say the number range the child works in (within 20, up to 99).", "Say 'exchange' or 'regroup', never 'borrow' or 'carry'.", "'Facts' means recalled: the child says the answer from memory.", "'Efficient' means without counting one by one.", "A 'simple' word problem is solved in one step."],
         "examples": [],
         "competencies": {"framework": "NCF-SE-2023", "goals": {"G1": ["ncf.fnd.F.CG-8"], "G2": ["ncf.fnd.F.CG-8"]}}
       }
