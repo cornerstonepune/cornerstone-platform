@@ -2,7 +2,7 @@
 
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
-**Updated:** 2026-11-30 09:05 IST (prototypes moved to cornerstonepune/cornerstone-science; M7 pull requests checked against main) · **By:** flower side session (Fable 5.1) + coordinator (Fable 5.2) · **Branch:** plan/science-resources (no PR)
+**Updated:** 2026-11-30 (ADR 0123 recorded; real-asset flower prototype briefed, awaiting Nimish) · **By:** coordinator (Fable 5.1), after the flower side session · **Branch:** plan/science-resources (no PR)
 **Milestone:** none in PROJECT.md yet. M7 (profile groups): PR #956 must NOT be merged as it is (see "State — M7").
 Two threads live on this branch: science resources (ADR 0118) and the My Day navigation assessment (08296a96d).
 
