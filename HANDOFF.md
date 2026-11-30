@@ -11,7 +11,6 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
   In the import G4 repeats G3 (301 of 400; maths 88 of 89). Scoreboard H13 = 383. The school's own G4 tab is a find-and-replaced copy of G3; the Parent planner tabs differ from it.
 - EXAM KEY, G1–2 maths: 67 NCERT outcomes in ~/cornerstone/learning-map-research/ncert (private README). Match competencies by title, not code. G3–5: none found.
 - PLACING: `skill-link` allows two homes, cannot say none, its key measures another task; build a new station. Checkers are weak (objective writer catch 0.306, 17 Nov).
-- ADR 0122 correction: borrowed files gave two small rules for the first three stations.
 - Science prototypes: separate repo (ADR 0123). My Day navigation note (docs/loop/notes/my-day-navigation-2026-11-30.md): unanswered.
 ## Tests
 - tests/test_promises.py: 5 passed (last run after ADR 0126). Scoreboard H13 run on live; the rest of that file not re-run since it changed.
