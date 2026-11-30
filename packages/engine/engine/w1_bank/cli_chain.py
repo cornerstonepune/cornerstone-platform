@@ -172,14 +172,19 @@ def chain_link(
         conn.commit()  # the answers, and the flow_run rows of what was spent
 
 
-def _kept(ask, path: Path):  # noqa: ANN001
+def _kept(ask, path: Path, versions: dict[str, int]):  # noqa: ANN001
     """`ask`, but a reply that came back whole is kept in `path` and given again to the same question: a rerun asks
-    nothing for a row it has finished."""
+    nothing for a row it has finished. The key holds the purpose's skill version, so a new version of a skill never
+    reuses its old replies while the other skill's replies are reused."""
     done = json.loads(path.read_text()) if path.exists() else {}
 
     def go(purpose: str, variables: dict, about: str) -> dict:
         key = hashlib.sha256(
-            json.dumps([purpose, variables], sort_keys=True, ensure_ascii=False).encode()
+            json.dumps(
+                [purpose, versions[purpose.removeprefix("skill.").removesuffix(".validate")], variables],
+                sort_keys=True,
+                ensure_ascii=False,
+            ).encode()
         ).hexdigest()
         if key not in done:
             reply = ask(purpose, variables, about)
@@ -227,15 +232,20 @@ def build_(
         if estimate_only:
             return
         skills = chain_build._skills()
-        if len({s["version"] for s in skills.values()}) != 1:
-            raise typer.BadParameter("the write and place skills are on different versions")
         if not unscored and not all(settings.numbers(conn, f"eval.skill.{n}.") for n in skills):
             raise typer.BadParameter(
                 "a skill has no recorded passing score: run its eval, or give --unscored"
             )
+        versions = {n: s["version"] for n, s in skills.items()}
+        asks = {
+            n: machines.model_ask(conn, v, stage) for n, v in versions.items()
+        }  # each skill at its own version
         ask = _kept(
-            machines.model_ask(conn, skills[chain_build.WRITE]["version"], stage),
+            lambda purpose, variables, about: asks[purpose.removeprefix("skill.").removesuffix(".validate")](
+                purpose, variables, about
+            ),
             out.with_name(out.name + ".calls.json"),
+            versions,
         )
         since = spend.started(conn)
         try:

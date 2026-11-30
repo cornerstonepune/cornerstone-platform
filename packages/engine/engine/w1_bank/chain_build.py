@@ -83,9 +83,9 @@ def _load(
 
 
 def _place(sk: dict[str, Any], ask: Ask, s: chain_sheet.Sheet, grade: str, subject: str, source: str, wording: str,
-           r: dict[str, Any]) -> None:  # fmt: skip
+           r: dict[str, Any], heading: str) -> None:  # fmt: skip
     """One written objective: its topic and its competency (or none, with the reason); held when either is refused."""
-    given = {"grade": grade, "subject": subject, "text": wording}
+    given = {"grade": grade, "subject": subject, "text": wording, "unit": heading, "line": source}
     topic = _pick(
         sk[PLACE],
         ask,
@@ -115,11 +115,11 @@ def _place(sk: dict[str, Any], ask: Ask, s: chain_sheet.Sheet, grade: str, subje
 def _pick(
     skill: dict[str, Any], ask: Ask, inputs: dict[str, Any], options: list[dict[str, str]]
 ) -> machines.Outcome:
-    """CHOOSE with two attempts: a refusal is asked once more, then it stands."""
-    for _ in range(2):
-        out = machines.choose(skill, inputs, options, ask, about=inputs["text"], second_reader=True)
-        if out.status != "refused":
-            break
+    """CHOOSE with two attempts: a refusal is asked once more, shown the faults found, then it stands."""
+    out = machines.choose(skill, inputs, options, ask, about=inputs["text"], second_reader=True)
+    if out.status == "refused":
+        again = {**inputs, "failures": "; ".join(out.faults)}
+        out = machines.choose(skill, again, options, ask, about=inputs["text"], second_reader=True)
     return out
 
 
@@ -162,8 +162,8 @@ def build(
         elif made.output["none"]:
             r["not_objectives"].append({"source": line["text"], "reason": made.output["none"]["reason"]})
         for o in made.output["objectives"] if made.output and made.status == "ok" else []:
-            _place(sk, asked, s, grade, subject, line["text"], o["text"], r)
-    options = [{"code": o["code"], "name": o["wording"], "what": ""} for o in r["objectives"]]
+            _place(sk, asked, s, grade, subject, line["text"], o["text"], r, line["sub_unit"])
+    options = [{"code": o["code"], "name": o["wording"], "what": o["source"]} for o in r["objectives"]]
     for n in unit["ncert"]:
         got = _pick(
             sk[PLACE],
