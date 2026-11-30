@@ -59,6 +59,9 @@ Two threads live on this branch: science resources (ADR 0118) and the My Day nav
   passes every bar. Never edit gold, planted-bad, smoke, contract or bars. Estimate: 6 stations scoreable (~₹888 a pass); 5 have
   no held cases (behaviour, materials, question, rubric, topic). Goal proposed to Nimish; no eval run, nothing tuned yet.
   Run it on its own branch off main in a worktree, not on this branch. #956: the learning-map handoff says close it; left open.
+- READ FIRST for any Grades 1–4 map work: docs/loop/notes/g1-g4-consolidation-brief.md (goal, live counts of 30 Nov, the faults,
+  database changes, six locks, stages, loop parameters). Live counts come from Supabase project cornerstone-cloud (read-only SQL).
+  Never tell Nimish a count is unknown before querying it.
 - Don't re-run the science research threads. Don't move prototypes/ into apps/web without ADR + wireframes.
 - ADR 0118 is science, 0119 is the learning map (origin/plan/learning-map), 0120 navigation, 0121 the renumbered short route, 0122 borrowed skills, 0123 the repo move; next free: 0124. The loop hook blocks a Bash command whose text quotes the approval command.
 - Don't touch plan/k1-pilot-offers. Use database pg_profile on 54329 for M7 tests.
