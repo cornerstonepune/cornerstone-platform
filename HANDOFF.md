@@ -1,7 +1,7 @@
 # HANDOFF
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
-**Updated:** 2026-11-30 ~13:15 IST · **By:** coordinator (Opus 5.5) · **Branch:** plan/science-resources (local; repository is PUBLIC, not pushed since 15d7c0d65)
+**Updated:** 2026-11-30 ~11:55 IST · **By:** coordinator (Opus 5.5) · **Branch:** plan/science-resources (local; repository is PUBLIC, not pushed since 15d7c0d65)
 **Active:** Grades 1–4 consolidation. READ FIRST docs/loop/notes/curriculum-system-one-page.md (PROPOSED, waits for Nimish's yes → ADR 0128; he found the work chaotic: no hand sorting, no new model changes). Then the brief, section FINAL STRUCTURE.
 ## State
 - MODEL accepted (ADR 0126): topic = where (one home), NCF competency = the skill or "none" with reason, 8 capabilities = how. Marking sheet dropped (ADR 0124).
@@ -16,9 +16,10 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 ## Tests
 - tests/test_promises.py: 5 passed (last run after ADR 0126). Scoreboard H13 run on live; the rest of that file not re-run since it changed.
 ## Next step
-1. Gate 0 pass 3 checked: tests hold, 5 of 37 probes got in (scratchpad/probe3.py: wording/topic not the checked one, two competencies, competency + none, kind not academic). Pass 4 running (job5.txt, clone gate0). Chain spec + tickets T1-T7 running (job4.txt, clone chain). Then verify.sh + probe3.py + triggers off; push one squashed commit without the brief.
+1. Gate 0 pass 4 running (clone scratchpad/gate0, job5.txt: 5 holes from probe3.py). When done: verify.sh, probe3.py, each trigger off; then one squashed commit without the brief on a branch from origin/main, PR, no merge.
+   CHAIN PLANNED (clone scratchpad/chain, branch plan/g1-g4-chain, ADR 0129, spec docs/loop/specs/g1g4-chain-g1-maths.md, tickets docs/loop/tickets/g1g4-1..7.md). Seeds plan/g1g4-1 (9 tests fail, checked) and plan/g1g4-2 (16 fail, stacked). Next: issues, build 1 then 2, loop plan for seeds 3-5.
 2. UNIT BY UNIT (ADR 0127), Nimish approves each: Grade 1 maths first: gathered, sorted in ~/cornerstone/learning-map-research/units/g1-maths/sort.md (96 school lines; 16 live events out; N001-N010 are second halves). Next: place (needs the new station). Then G2, then G3+G4.
-3. New placing station, scored on the server (model key only there), within ₹5,000 to the end of the maths pilot.
+3. First real Grade 1 run is blocked by: no maths topic list (6 topics, none for money, shape, time, measure); NCERT list is a private file to load by hand. Estimate ~Rs 2,300 a Grade 1 run (unchecked) against Rs 5,000 for all maths: tell Nimish once --estimate gives the code's figure.
 ## Needs Nimish
 - GIVEN 30 Nov: "Yes, start building" (the one page + ADR 0128, Grade 1 maths first). Coordinator decides technical either/ors. Nothing goes to live without his go.
 - ANSWERED: Grade 4 has one child, taught with Grade 3, so the copy is a shared class (ADR 0127). Open: what side/cross edges mean; #956: close? Navigation shape.
