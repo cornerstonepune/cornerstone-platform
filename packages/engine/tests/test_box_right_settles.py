@@ -44,6 +44,14 @@ def test_a_right_answer_read_in_boxes_may_still_be_drawn_for_the_spot_check():
     """The check that would show this decision wrong covers every kind, trusted or not."""
     status, _, _, read = marking.mark_read(SPEC, KEY, a_reading(), NOT_TRUSTED, spot=True)
     assert status == "needs_teacher" and read["why"].startswith("read as a right answer; spot-checked")
+    assert "trusted" not in read["why"], "its kind is not trusted, and the reason must not say so"
+
+
+def test_an_estimate_near_enough_is_not_the_right_answer_itself_and_waits():
+    """The box reader settles only a reading that is the key (ADR 0133 §1): near it, a misread has too many ways to pass."""
+    estimate = {"rid": "a", "answer": 1050, "tolerance": 10}
+    assert marking.mark_read({}, estimate, a_reading("1059"), NOT_TRUSTED)[0] == "needs_teacher"
+    assert marking.mark_read({}, estimate, a_reading("1050"), NOT_TRUSTED)[0] == "correct"
 
 
 @pytest.fixture
@@ -73,3 +81,13 @@ def test_a_region_answer_of_a_kind_not_trusted_is_not_touched(conn, none_trusted
     before = stored(conn, rid)
     again.trusted(conn)
     assert stored(conn, rid) == before
+
+
+def test_an_answer_waiting_that_is_drawn_for_the_spot_check_says_so(conn, none_trusted, monkeypatch):  # noqa: F811
+    """Its mark does not change, so its reason has to: it waits for the spot-check now, not for its kind's trust."""
+    monkeypatch.setattr(marking, "spot_rate", lambda _: 1)
+    _, rid = waits(conn)
+    again.trusted(conn)
+    status, now = stored(conn, rid)
+    assert status == "needs_teacher" and now["why"].startswith("read as a right answer; spot-checked")
+    assert again.trusted(conn) == 0, "the second time changes nothing"

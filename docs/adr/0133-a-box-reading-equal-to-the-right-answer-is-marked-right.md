@@ -32,6 +32,9 @@ checking sees the reading first, which can hide a misread. None of the 97 is und
 ## Decision
 
 1. **A right answer read in boxes settles whatever its kind's standing.** "Read in boxes" is a reading with `boxes` in it.
+   "Right" here is the key itself, one number (a thousands comma aside): an estimate inside its tolerance but not its key,
+   and a list, are still held until their kind is trusted. He was asked about a reading that equals the right answer; a
+   misread has many values near one to land on, and no estimate and no list read in boxes has been checked.
 2. **Everything else that makes a person look stays**: the confidence floor and every doubt of the reader, the notebook's
    holds (ADR 0132), a second reader that disagrees (ADR 0091), every wrong and every blank (ADR 0029), and the spot-check
    (`marking.spot_check_rate`, 15%), which now draws from every kind: it is what would show this decision wrong.
@@ -39,9 +42,13 @@ checking sees the reading first, which can hide a misread. None of the 97 is und
    The floor is asked when a page is read and when a notebook's hold is let go (ADR 0132); a reading already standing is not
    asked again if the school later raises `read.auto_confirm_above` (0.90 today), as for any reading of a trusted kind.
 4. **Answers already waiting are marked again** by `again.trusted` at the next check or sign-off anyone makes: it covers every
-   box reading, and the trusted kinds' other readings as before. No one's check is written over.
+   box reading, and the trusted kinds' other readings as before. No one's check is written over, nor one made while it runs:
+   each write asks again that the answer is unsigned and no person has read it.
 5. **`kind_trust` itself is unchanged**, and so are the kinds' stages. Right box answers that settle alone leave its window, as a trusted
    kind's do, so a kind read mostly in boxes earns trust more slowly; only its region readings need it.
+   They leave the child's notebook too, so its floor for the box reader is measured on what is left. Measured on live (the 415
+   box readings checked, the right ones that would settle alone taken out): of 25 children, 2 rise from 70 to 95, 1 falls
+   from 95 to 70, 22 stay. 13 of the 320 right readings are between 90 and 95. It errs towards a person looking.
 
 ## Rejected
 

@@ -114,3 +114,84 @@ def test_each_childs_held_answers_ask_that_childs_own_notebook_in_one_run(conn, 
     )
     again.trusted(conn)
     assert [stored(conn, rid)[0] for _, rid in held] == ["unreadable", "correct", "unreadable"]
+
+
+# ---------------------------------------------------------------- from the review of the first build
+
+
+@pytest.mark.parametrize("text", ["1059", "1040", "1060", "1049"])
+def test_an_estimate_near_its_key_still_waits_for_its_kind(text):
+    """Nimish was asked of a reading that EQUALS the right answer; a misread has many values near one to land on."""
+    key = {"rid": "a", "answer": 1050, "tolerance": 10, "kind": "digits"}
+    status, _, _, read = marking.mark_read({}, key, a_reading(text), NOT_TRUSTED)
+    assert status == "needs_teacher" and read["why"].startswith(
+        "read as a right answer; a person checks every"
+    )
+
+
+def test_an_estimate_read_as_its_very_key_settles():
+    key = {"rid": "a", "answer": 1050, "tolerance": 10, "kind": "digits"}
+    assert marking.mark_read({}, key, a_reading("1050"), NOT_TRUSTED)[0] == "correct"
+
+
+def test_an_estimate_of_a_trusted_kind_settles_as_before():
+    key = {"rid": "a", "answer": 1050, "tolerance": 10, "kind": "digits"}
+    sure = {"n": 50, "right": 50, "trusted": True}
+    assert marking.mark_read({}, key, a_reading("1059"), sure)[0] == "correct"
+
+
+def test_a_list_still_waits_for_its_kind():
+    """No list read in boxes has been checked, and it is not one reading."""
+    key = {"rid": "a", "answer": "2, 4, 6", "kind": "list"}
+    for text in ("2, 4, 6", "6, 4, 2"):
+        assert marking.mark({}, key, a_reading(text))[0] == "correct"
+        assert marking.mark_read({}, key, a_reading(text), NOT_TRUSTED)[0] == "needs_teacher"
+
+
+@pytest.mark.parametrize("text", ["1264", "1,264"])
+def test_a_thousands_comma_is_the_same_number(text):
+    key = {"rid": "a", "answer": 1264}
+    assert marking.mark_read(SPEC, key, a_reading(text), NOT_TRUSTED)[0] == "correct"
+
+
+def test_a_check_made_while_answers_are_marked_again_is_never_written_over(conn, none_trusted, monkeypatch):  # noqa: F811
+    """A person types what the child wrote between the moment the answers are listed and the moment one is written."""
+    _, rid = waits(conn)
+    mark_read, done = marking.mark_read, []
+
+    def meanwhile(*a, **k):
+        if not done:
+            done.append(1)
+            marking.correct(conn, rid, "45", "tester@example.org")
+        return mark_read(*a, **k)
+
+    monkeypatch.setattr(marking, "mark_read", meanwhile)
+    again.trusted(conn)
+    assert done and stored(conn, rid)[0] == "wrong"
+
+
+def test_a_sign_off_made_meanwhile_is_never_written_over(conn, none_trusted, monkeypatch):  # noqa: F811
+    _, rid = waits(conn)
+    mark_read, done = marking.mark_read, []
+
+    def meanwhile(*a, **k):
+        if not done:
+            done.append(1)
+            conn.execute("update item_result set status = 'wrong', state = 'confirmed' where id = %s", (rid,))
+        return mark_read(*a, **k)
+
+    monkeypatch.setattr(marking, "mark_read", meanwhile)
+    again.trusted(conn)
+    assert done and stored(conn, rid)[0] == "wrong"
+
+
+def test_a_superseded_reading_is_never_marked_again(conn, none_trusted):  # noqa: F811
+    _, rid = waits(conn)
+    other = a_read_paper(conn, [{"status": "correct", "read": "35"}])
+    conn.execute(
+        "update capture set superseded_by = %s where id = (select capture_id from item_result where id = %s)",
+        (other["capture"], rid),
+    )
+    before = stored(conn, rid)
+    again.trusted(conn)
+    assert stored(conn, rid) == before
