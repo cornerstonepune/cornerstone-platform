@@ -42,7 +42,8 @@ text, and the table falls back to the reader's guess only when there is no readi
 3. **Marking again asks the notebook again.** `again.remark` puts a notebook-held answer no person has touched through the
    child's notebook as it stands. Let go, it is marked as any other reading: a right answer settles where its kind is
    trusted (ADR 0032 §5) and is not spot-checked; a wrong one waits (ADR 0029). Where the second reader disagreed
-   (ADR 0091) it stays held. It only ever lets go: a reading that stands is never newly held by it.
+   (ADR 0091), or its confidence is under this child's floor for that reader as the floor stands today, it stays held:
+   the floor is asked when a page is read, so letting go must ask it again. It only ever lets go: a reading that stands is never newly held by it.
 4. **The Check table shows what the reader saw**: its reading, else its guess; "nothing" only where it saw nothing.
 
 ## Rejected

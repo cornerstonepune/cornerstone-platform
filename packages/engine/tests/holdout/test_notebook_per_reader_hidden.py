@@ -7,6 +7,7 @@ from engine.w3_read import again, marking, profiles
 from tests.rows import a_read_paper
 from tests.test_notebook_per_reader import (  # noqa: F401
     KIND,
+    floors,
     held,
     in_boxes,
     read,
@@ -118,3 +119,45 @@ def test_a_reading_that_stands_is_never_newly_held(conn, trusted):  # noqa: F811
     paper = a_read_paper(conn, [{"status": "correct", "read": "35"}])
     assert again.remark(conn, paper["child"]) == 0
     assert stored(conn, paper["results"][0])[0] == "correct"
+
+
+def by_region(conn, confidence):  # noqa: F811
+    """The same held answer, read by region: no boxes in its reading."""
+    child, rid = waiting(conn, "35", confidence=confidence)
+    conn.execute("update item_result set raw_read = (raw_read::jsonb - 'boxes')::text where id = %s", (rid,))
+    return child, rid
+
+
+def test_a_held_region_reading_asks_the_region_readers_floor(conn, trusted, monkeypatch):  # noqa: F811
+    floors(monkeypatch, floor=95)
+    child, rid = by_region(conn, 92.0)
+    before = stored(conn, rid)
+    assert again.remark(conn, child) == 0 and stored(conn, rid) == before
+    floors(monkeypatch, floor=90, box_floor=95)
+    assert again.remark(conn, child) == 1 and stored(conn, rid)[0] == "correct"
+
+
+def test_a_held_reading_with_no_confidence_is_under_every_floor(conn, trusted, monkeypatch):  # noqa: F811
+    floors(monkeypatch)
+    child, rid = waiting(conn, "35", confidence=None)
+    before = stored(conn, rid)
+    assert again.remark(conn, child) == 0 and stored(conn, rid) == before
+
+
+def test_a_childs_own_checks_raise_the_floor_that_holds(conn, trusted, monkeypatch):  # noqa: F811
+    """The case the review found: ten checks at 93, two wrong, put the box floor at 95; a held 92 must not settle."""
+    rows = record(8, 0, in_boxes=True, confidence=93.0)
+    rows += [
+        checked(fmt=KIND, model_read="8", human_read="61", in_boxes=True, confidence=93.0) for _ in range(2)
+    ]
+    notes = profiles.build(rows)
+    assert notes["box_floor"] == 95 and notes["route"] == []
+    monkeypatch.setattr(profiles, "current", lambda *_: notes)
+    child, rid = waiting(conn, "35", confidence=92.0)
+    before = stored(conn, rid)
+    assert again.remark(conn, child) == 0 and stored(conn, rid) == before
+
+
+def test_an_empty_notebook_has_no_floor():
+    r = {"child_answer": "", "answer_state": "illegible", "why": "this child's x", "guess": "35", "boxes": 2}
+    assert profiles.as_now(r, {}, KIND)["child_answer"] == "35"
