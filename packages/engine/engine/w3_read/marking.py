@@ -1,5 +1,5 @@
 """W3/N9 — an answer marked against its question's key. The engine's own reading (`mark_read`: right
-settles only once its kind is trusted, wrong and blank wait for a person — ADR 0029, 0032), a person's
+settles once its kind is trusted or a box read exactly the key; wrong and blank wait — ADR 0029, 0032, 0133), a person's
 reading (`correct`, a new `read_correction` row, the reader's own reading left untouched — rule 4).
 Marking every answer again when its rule or key changes is `again.py`; `legacy.py` reads papers in."""
 
@@ -137,7 +137,7 @@ HELD = {
 
 
 def spot_checked(capture_id, item_id, rate):
-    """Whether a trusted kind's right answer is one a person still checks (step 4, `marking.spot_check_rate`): a
+    """Whether a right answer the reader may settle is one a person still checks (step 4, `marking.spot_check_rate`): a
     fixed `rate` of them, chosen by the answer's own ids, so reading the same paper again picks the same ones."""
     h = hashlib.md5(f"{capture_id}/{item_id}".encode()).digest()
     return int.from_bytes(h[:8], "big") / 2**64 < rate
@@ -156,6 +156,8 @@ def mark_read(spec, response, read, gate=None, spot=False, learned=()):
     `profiles.kind_trust`): until the reader's readings of a kind have matched people 95% of the time
     over the last fifty checks, a right answer waits for a person too, its reading the one-click guess. Once it
     is trusted, a right answer `spot` checked (`spot_checked`) still waits: the check that keeps the trust honest.
+    A box reading that is exactly the key (one number, not an estimate inside its tolerance, not a list) is not held
+    by `gate`, whatever its kind's standing (ADR 0133); the spot-check still applies to it.
 
     A reading marked again starts from what the reader said: a hold an earlier marking put on it ("read as …", which a
     reader never writes — `profiles.doubted`) is not the reader's, so a hold lifted takes its reason and its guess with
@@ -163,13 +165,12 @@ def mark_read(spec, response, read, gate=None, spot=False, learned=()):
     if (read.get("why") or "").startswith("read as"):
         read = {**read, "why": "", "guess": ""}
     status, codes, working = mark(spec, response, read, learned)
-    if status == "correct" and gate and not gate["trusted"]:
+    is_key = "boxes" in read and normalise_answer(read.get("child_answer", "")) == str(response.get("answer"))
+    if status == "correct" and gate and not gate["trusted"] and not is_key:
         why = f"read as a right answer; a person checks every answer of this kind until the reader is trusted on it ({gate['right']} of the last {gate['n']} right)"
         return "needs_teacher", [], working, {**read, "why": why, "guess": read.get("child_answer", "")}
     if status == "correct" and spot:
-        why = (
-            "read as a right answer; spot-checked: a person checks a share of a trusted kind's right answers"
-        )
+        why = "read as a right answer; spot-checked: a person checks a share of the right answers the reader may settle"
         return "needs_teacher", [], working, {**read, "why": why, "guess": read.get("child_answer", "")}
     if status not in HELD:
         return status, codes, working, read
@@ -178,7 +179,8 @@ def mark_read(spec, response, read, gate=None, spot=False, learned=()):
 
 def verdicts(conn, capture_id):
     """`mark_read` for the readings of one capture: (item, reading) → (status, codes, working, reading), each held
-    to its kind's standing (ADR 0032) and, once trusted, to the spot-check sample (step 4, `spot_checked`)."""
+    to its kind's standing (ADR 0032, a box reading of exactly the key excepted) and to the spot-check sample (step 4,
+    `spot_checked`) where the reader may settle it."""
     trust, rate, learned = profiles.kind_trust(conn), spot_rate(conn), learned_mistakes.rules(conn)
 
     def judge(it, read):
