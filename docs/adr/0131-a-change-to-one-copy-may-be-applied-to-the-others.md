@@ -112,15 +112,18 @@ None needed: the group is read from `replaced_by` and the template's questions, 
 - Order and release: all tickets wait for #967 (it changes `edit_paper.py`) and for approval of S21 and S22.
   Engine changes need an engine redeploy; no migration.
 
-## After the reviews of 1 Dec 2026 (each has its test)
-- **One person at a time** (`w2_print/hold.py`). Changing and approving lock the children, then the copies, in id order,
-  from the check to the commit. Printing and giving lock the copies and read them again: a copy replaced meanwhile is
-  refused, naming the newer one, and a copy not approved is not printed. Whoever waits gives up after 15 s; a wait given
-  up or a deadlock is 409 in words, never 500, and kept nothing.
-- **A scan being read is never held up.** Its reading is one long transaction. Approving, printing and giving take a
-  lock it does not conflict with. An edit of a copy whose scan is being read is refused at once, never waited for.
-- **A stopped kind** never brings back a copy an edit replaced while it waited. Its locks are otherwise as before: two
-  people at the same moment can still meet there, and one is told to try again.
+## After the reviews of 1 Dec 2026
+- **One person at a time** (`w2_print/hold.py`). Changing and approving lock the children, then the copies, from the
+  check to the commit. Printing and giving lock the copies and read them again: a copy replaced meanwhile is refused,
+  naming the newer one, and a copy not approved is not printed. Whoever waits gives up after 15 s; a wait given up or a
+  deadlock is 409 in words, never 500, and kept nothing.
+- **The lock is a name, not the copy's row.** Reading a file of scans is one long transaction that updates the row of
+  every copy it meets. Two reviews showed that a lock on that row can end the whole reading, so printing and giving take
+  an advisory lock on the code, which a reading never touches. An edit also takes the rows it replaces, without waiting:
+  a copy whose scan is being read is refused at once, naming the child. Approving a pack is refused at once for the same
+  reason; approving one copy waits, as before.
+- **A stopped kind** never brings back a copy an edit replaced while it waited, nor says it did. It takes no part in the
+  order above, as before: two people at the same moment can still meet there, and one is told to try again.
 - **Every pack fetched from the pack's page, `engine week pack` or `engine week focus --make`** records the print, as
   `/papers/pack.pdf` did. A print from the browser's own menu, `handout` and `/week/render` record none, as before.
 - **Asked twice:** a named copy that already took this change is answered as made, not refused (decision 8).
