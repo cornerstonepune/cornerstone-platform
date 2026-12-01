@@ -36,3 +36,14 @@
   most 40, `exposure.days` 21. `_edit`'s "most" refusal counts the old paper (`len(p['item_ids'])`), not the new: fix in T1.
   `design/tokens.css` does not exist (README says `../tokens.css`): the drawings link it and also
   `apps/web/design-system/tokens.css`, whose names were checked.
+
+## Session 3 (1 Dec, Plan): wireframes only, stopped at context budget
+- **Done:** 390 check passes (scrollWidth 390 on both; cause was the long page title). Repeats folded to "⋯ as in state N",
+  phone frames show only what differs (state 17 / S21 state 8 stay whole), contents list split "look at these first"
+  (S21: 1, 4, 5; S22: 2, 3, 6, 10, 11, 12) / "the other states". Heights at 1280: S21 12,052, S22 30,357 (from 18,309 / 62,657).
+  Static checks clean (no hex/rgb, all var names in apps/web/design-system/tokens.css, labels on every control).
+- **Seen in pieces, not yet fixed (S22):** Subtract · Hard group still "3 questions" after Q7–9 removed (states 6, 9–13);
+  "4 skills and levels" should be 3 where 12 questions remain; state 15 header 15 vs rows 12; state 16 "0 questions · 4 skills";
+  state 18 key list touches the bar (add margin); "Show them" button needs a gap; state 10 Gus Goat note runs together;
+  built iframe renders blank in headless file:// (link works). Three other look-throughs (S21 all, S22-1280 1–10, S22-390) had not reported.
+- **Next:** fix the above, re-shoot into the job's shots/ dir, look only at changed pieces, get S22 under 30,000 and S21 under 12,000.
