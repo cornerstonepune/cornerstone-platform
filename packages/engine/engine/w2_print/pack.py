@@ -11,6 +11,7 @@ from pathlib import Path
 import pymupdf
 
 from engine.core import weeks
+from engine.w2_print import shelf
 
 # The papers in one pack. A paper handed out from the library, or a child's next paper, knows its own week,
 # class and purpose; a paper generated before step 7 is found, as it always was, through its template's week.
@@ -35,9 +36,13 @@ def approve(conn, section: str, week: str, kind: str = "practice", by: str = "")
         "update sheet_instance si set print_status = 'printed', printed_at = now(),"
         " approved_by = %(by)s, approved_at = now(), updated_at = now()"
         f" where si.print_status = 'new' and {_IN_PACK}"
-        " returning si.qr_code, si.child_id",
+        " returning si.qr_code, si.child_id, si.tenant_id,"
+        " (select t.item_ids from sheet_template t where t.id = si.sheet_template_id) as item_ids",
         {"by": by, "week": weeks.day(week), "section": section, "kind": kind},
     ).fetchall()
+    # each child is given their questions, as `edit_paper.approve` records for one copy; one order, so two packs wait
+    for r in sorted((r for r in rows if r["child_id"]), key=lambda r: str(r["child_id"])):
+        shelf.seen_by(conn, r["tenant_id"], r["child_id"], week, r["item_ids"])
     return {
         "section": section,
         "week": week,
