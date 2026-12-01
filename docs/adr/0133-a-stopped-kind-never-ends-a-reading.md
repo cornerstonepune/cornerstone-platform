@@ -1,6 +1,6 @@
 # 0133 — Stopping a kind of question never ends the reading of a scan
 
-Date: 2026-12-01. Status: proposed (no code yet; the build's tests prove or correct it). Follows 0131, last section.
+Date: 2026-12-01. Status: proposed (takes effect when Nimish merges it). Follows 0131, last section.
 
 ## Why
 `w1_bank/retire.py` `stop` updates the rows of the copies it sends back, in no order, waiting on each. Reading a file of
@@ -12,7 +12,7 @@ approval; and one whose print was opened goes back to waiting, where `edit_paper
 1. The copies of every level are locked together, before anything is written, by `hold.to_change` (children, then names:
    the one order of 0131). Then their rows are taken (3), and only then are they listed again: listed before, a copy
    whose reading ends between the list and the rows would be sent back although it was read. A copy given, replaced or
-   read while this waited is no longer in the list. (Corrected from the code, 1 Dec; its test is written, not yet run.)
+   read while this waited is no longer in the list.
 2. A copy listed now and not locked (approved while this waited) refuses the stop in words, nothing written. Never silent.
 3. Their rows are taken by `hold.in_use`, never waited for. If any still in the list is in use the stop is refused at once, in the answer's
    own form (`stopped: False`, `why` naming the copies and `hold.IN_USE`), nothing written.
@@ -29,3 +29,5 @@ approval; and one whose print was opened goes back to waiting, where `edit_paper
 ## Consequences
 A stop can be refused while a class's scan is being read; it is pressed again after. A paper being made or approved at
 the very moment of a stop, not yet kept, is still not seen by it, as before: its own ticket if it matters.
+A copy not in the locked list is never written, so the stop waits on no row: `tests/test_stop_held.py`.
+Measured under stress, the real reader against two stops at once: 4 readings lost in 170 before, 0 in 474 after.

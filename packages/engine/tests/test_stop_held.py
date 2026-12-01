@@ -167,3 +167,25 @@ def test_a_stop_at_every_level_takes_back_each_copy_once(two):
         (qrs[0], f"{k['code']} %"),
     )
     assert kept["n"] == 1
+
+
+def test_a_copy_approved_once_the_stop_has_looked_is_never_waited_for(two, scans, monkeypatch):
+    """Approved and met by the reader after the stop's last look: not held, so its row is not touched."""
+    a, b = two
+    first, late = (q for _, q in held._class(a, 2, approve=False)[1])
+    edit_paper.approve(a, first, BY)
+    a.commit()
+    k = _kind(a, first)
+    real = retire._tenant
+
+    def meanwhile(conn):
+        edit_paper.approve(b, late, BY)
+        b.commit()
+        scans(b, late)
+        return real(conn)
+
+    monkeypatch.setattr(retire, "_tenant", meanwhile)
+    a.execute("set lock_timeout = '3s'")
+    a.commit()
+    out = _stop(a, k)
+    assert first in out["withdrawn"] and late not in out["withdrawn"]
