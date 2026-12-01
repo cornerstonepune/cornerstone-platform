@@ -1,4 +1,4 @@
-"""Stopping a kind of question never ends the reading of a scan, and takes back no copy that left meanwhile (ADR 0133):
+"""Stopping a kind of question never ends the reading of a scan, and takes back no copy that left meanwhile (ADR 0135):
 two real connections. No stop here is committed."""
 
 import threading

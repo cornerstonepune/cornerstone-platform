@@ -9,7 +9,7 @@ paper keeps its questions and their meaning. An approved paper not yet given tha
 never changed silently, and is named. The level's approval is withdrawn, as any edit of it does. A restart clears it.
 Each stop and restart, with the papers it sent back, is a row of the one history log (CP-27 3C). `touches` says what a
 stop would touch before anything is written. A stop never waits for a copy whose scan is being read: it is refused, and
-the reading goes on (ADR 0133).
+the reading goes on (ADR 0135).
 """
 
 from typing import Any

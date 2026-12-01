@@ -204,7 +204,7 @@
     {"from": "engine/w2_print/handout.py", "to": "engine/w1_bank/question_types.py", "why": "A worksheet that cannot be printed says which level or question type waits (B2)."},
     {"from": "engine/w2_print/focus_paper.py", "to": "engine/w1_bank/inventory.py", "why": "A paper chosen from a child's graph is drawn from the bank's active questions, each read back as the question it is."},
     {"from": "engine/w1_bank/question.py", "to": "engine/w2_print/library.py", "why": "A question a person corrects or retires rebuilds the worksheets that held it."},
-    {"from": "engine/w1_bank/retire.py", "to": "engine/w2_print/hold.py", "why": "A stop sends approved copies back for approval, and holds each as edit, approve, print and give do, so that a scan being read is never ended (ADR 0133)."},
+    {"from": "engine/w1_bank/retire.py", "to": "engine/w2_print/hold.py", "why": "A stop sends approved copies back for approval, and holds each as edit, approve, print and give do, so that a scan being read is never ended (ADR 0135)."},
     {"from": "engine/w3_read/lesson_level.py", "to": "engine/w2_print/educator_gate.py", "why": "Who may mark a lesson is who records for its class or a coordinator who reads that class, as the timetable asks it once (CP-49)."},
     {"from": "engine/w1_bank/curriculum_edit.py", "to": "engine/w2_print/educator_gate.py", "why": "Who may edit the curriculum is a coordinator the school's list names, as the timetable and the confirm door ask it once; the edit asks it first, before it reads or writes anything (CP-70)."},
     {"from": "engine/w3_read/sorting.py", "to": "engine/w2_print/library.py", "why": "A scanned library worksheet is counted off in copies as long as the worksheet prints."},
