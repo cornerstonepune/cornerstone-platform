@@ -51,4 +51,10 @@
   state 7 drops Bea Badger (4 vs 5 others) unexplained; state 10 Medium group still 6 after an Add (16 held);
   split columns squeeze names (2fr/3fr: try table above panel); phone Approve/Show them not full width or 44 tall;
   state 11 phone "was approved" runs on; state 10 CODE-C9 splits. Laptop frames clipped at right in shots = scroll box, fine.
-- **Next:** fix the above, re-shoot into the job's shots/ dir, look only at changed pieces, get S22 under 30,000 and S21 under 12,000.
+- **Next (wireframes):** done per the coordinator on 1 Dec; another reviewer is looking at them. Not touched in session 4.
+
+## Session 4 (1 Dec, Plan): ADR, tickets, PR
+- **Done:** ADR 0131 (0131 free on every branch and open PR; 0130 is PR #969's). Tickets T1–T7 in
+  `docs/loop/tickets/paper-edit-many/`. Diff grep: no emails, no CS-style codes, no ids, no "teacher". PR #971 open, NOT merged.
+- **Verified in code:** every fact 1–9 above. Nuance: `maker.make` locks `child` rows in id order (`maker.py:120`), not papers.
+- **Next:** Nimish approves S21 and S22; #967 merges; then open T1–T7 as issues and cut seeds (order T1→T3→T2, T4→T6→T5, T7 any).
