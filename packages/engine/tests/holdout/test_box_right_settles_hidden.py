@@ -102,3 +102,15 @@ def test_kinds_given_still_narrow_the_region_readings(conn, none_trusted):  # no
     conn.execute("update item_result set raw_read = %s where id = %s", (raw, rid))
     again.trusted(conn)
     assert stored(conn, rid)[0] == "unreadable"
+
+
+def test_each_childs_held_answers_ask_that_childs_own_notebook_in_one_run(conn, none_trusted, monkeypatch):  # noqa: F811
+    """From the review of #978: one run over three children, and only the one whose notebook lets go has its answer marked."""
+    strict = {"floor": 70, "box_floor": 95, "routed": {}, "confusions": {}}
+    lenient = {**strict, "box_floor": 70}
+    held = [waiting(conn, "35", confidence=92.0) for _ in range(3)]
+    monkeypatch.setattr(
+        profiles, "current", lambda _, child: lenient if str(child) == str(held[1][0]) else strict
+    )
+    again.trusted(conn)
+    assert [stored(conn, rid)[0] for _, rid in held] == ["unreadable", "correct", "unreadable"]

@@ -36,6 +36,8 @@ checking sees the reading first, which can hide a misread. None of the 97 is und
    holds (ADR 0132), a second reader that disagrees (ADR 0091), every wrong and every blank (ADR 0029), and the spot-check
    (`marking.spot_check_rate`, 15%), which now draws from every kind: it is what would show this decision wrong.
 3. **A region reading still needs its kind trusted.**
+   The floor is asked when a page is read and when a notebook's hold is let go (ADR 0132); a reading already standing is not
+   asked again if the school later raises `read.auto_confirm_above` (0.90 today), as for any reading of a trusted kind.
 4. **Answers already waiting are marked again** by `again.trusted` at the next check or sign-off anyone makes: it covers every
    box reading, and the trusted kinds' other readings as before. No one's check is written over.
 5. **`kind_trust` itself is unchanged**, and so are the kinds' stages. Right box answers that settle alone leave its window, as a trusted
