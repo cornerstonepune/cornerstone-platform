@@ -70,7 +70,7 @@ export function RemoveForm({ parts, min, approved, hidden, children }: { parts: 
 function Remove({ n, off }: { n: number; off: boolean }) {
   const { pending } = useFormStatus();
   return (
-    <button type="submit" className="btn max-[700px]:w-full" data-remove-question="" data-ux="action" disabled={off || pending} aria-busy={pending}>
+    <button type="submit" className="btn max-md:w-full" data-remove-question="" data-ux="action" disabled={off || pending} aria-busy={pending}>
       {pending ? "Removing…" : n ? `Remove ${many(n, "question")}` : "Remove questions"}
     </button>
   );

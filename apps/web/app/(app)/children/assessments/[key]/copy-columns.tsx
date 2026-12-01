@@ -69,7 +69,7 @@ export const copyColumns = (grp: Group, c: CopyContext): Column<PaperListRow>[] 
       if (grp === "results") return <Link href={p.child_id ? `/growth/${p.child_id}` : "/children"} className="btn secondary" data-child-link="">The child</Link>;
       if (grp === "made")
         return mayEdit(c.kind, p) ? (
-          <Link href={`${paperHref(c.key, p.roll_no ?? "")}${c.twins.has(p.roll_no ?? "") ? `?copy=${p.qr}` : ""}`} className="btn secondary max-[700px]:w-full" data-edit-paper="">Edit this paper</Link>
+          <Link href={`${paperHref(c.key, p.roll_no ?? "")}${c.twins.has(p.roll_no ?? "") ? `?copy=${p.qr}` : ""}`} className="btn secondary max-md:w-full" data-edit-paper="">Edit this paper</Link>
         ) : EDITED.includes(c.kind) ? (
           <span className="b-muted">A library worksheet is not changed here. Change the level before print.</span>
         ) : (

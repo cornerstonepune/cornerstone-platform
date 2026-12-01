@@ -83,7 +83,7 @@ function ChangedWords({ o, r }: { o: Others; r: Review }) {
 function Unsure({ how, what, again }: { how: string; what: string; again: string }) {
   const others = what === "others";
   return (
-    <Notice tone="bamboo" alert>
+    <Notice tone={how === "slow" ? "bamboo" : "terracotta"} alert>
       <b>{how === "slow" ? "The engine is taking longer than usual." : "The engine is not answering."}</b>{" "}
       {how === "slow"
         ? `The change${others ? " to the others" : ""} may still be made. This page has not had its answer, so it does not say nothing changed.`
@@ -182,9 +182,9 @@ export async function EditPaper({ me, qr, assessment, roll, child, twin, copies,
         <span data-count-questions={n}>{many(n, "question")}</span>
         <span className="b-muted">{`${r.covers.length ? many(r.covers.length, "skill and level", "skills and levels") : "no skill or level"} · the fewest a paper keeps is ${r.min}, the most ${r.max}`}</span>
         {r.state === "waiting" && editable ? (
-          <form action={approveThisPaper} className="max-[700px]:w-full">
+          <form action={approveThisPaper} className="max-md:w-full">
             {hidden()}
-            <button className="btn secondary max-[700px]:w-full" type="submit" data-approve-paper="">{`Approve this ${kindWords}`}</button>
+            <button className="btn secondary max-md:w-full" type="submit" data-approve-paper="">{`Approve this ${kindWords}`}</button>
           </form>
         ) : null}
       </div>
@@ -194,13 +194,13 @@ export async function EditPaper({ me, qr, assessment, roll, child, twin, copies,
       {r.state === "approved" && editable ? (
         <p className="note">Approved by {(await staffList()).find((x) => x.email === r.approved_by)?.name ?? r.approved_by}. Changing it withdraws the approval: it then waits for approval again.</p>
       ) : null}
-      <div className={asking ? "grid grid-cols-[minmax(0,1fr)] items-start gap-[var(--space-3)] min-[1280px]:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]" : undefined}>
+      <div className={asking ? "grid grid-cols-[minmax(0,1fr)] items-start gap-[var(--space-3)] xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]" : undefined}>
         {asking && o ? (
-          <div className="min-[1280px]:col-start-2 min-[1280px]:row-start-1">
+          <div className="xl:col-start-2 xl:row-start-1">
             <AfterChange o={o} names={names} child={child} kind={r.kind} assessment={assessment} lost={lost ?? ""} of={Number(one(sp.of)) || 0} earlier={!!one(sp.earlier)} hidden={hidden(one(sp.earlier) ? { earlier: "1" } : {})} notNow={href({ done: "remove", later: "1" })} again={href({ done: "others", earlier: "1" })} focus={focus} />
           </div>
         ) : null}
-        <div className="min-w-0 min-[1280px]:row-start-1">
+        <div className="min-w-0 xl:row-start-1">
           {!n ? (
             <EmptyState>This paper holds no question.</EmptyState>
           ) : editable ? (

@@ -111,16 +111,3 @@ None needed: the group is read from `replaced_by` and the template's questions, 
   questions as new.
 - Order and release: all tickets wait for #967 (it changes `edit_paper.py`) and for approval of S21 and S22.
   Engine changes need an engine redeploy; no migration.
-
-## After the review of 1 Dec 2026 (a copy printed while it was changed, reproduced; each has its failing test)
-- **One person at a time** (`w2_print/hold.py`). Changing and approving (one copy, the others, a pack, a stopped kind
-  taking approvals back) lock the children, then the copies, in id order, from the check to the commit. Printing and
-  giving lock the copies and read them again: a copy replaced meanwhile is refused, naming the newer one, and a copy
-  not approved is not printed. A deadlock or lock given up is 409 in words, never 500.
-- **Every way a pack leaves the screen says so:** `/week/…/pack.pdf`, `engine week pack` and `engine week focus --make`
-  record the print as `/papers/pack.pdf` did. A pack already fetched cannot be changed.
-- **Asked twice:** a named copy that already took this change is answered as made, not refused (decision 8).
-- **A child who moved or left** keeps their copy as it is, with why; a changed copy keeps its own class.
-- **Given:** taking an approval back before the copy leaves the screen removes what that approval recorded as given
-  (`item_exposure` has no append-only rule; `evidence_event` is untouched), unless another approved copy holds it.
-- **A pack is one class's:** a generated paper belongs to the class it names, or its child's.

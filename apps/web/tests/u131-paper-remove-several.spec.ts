@@ -174,7 +174,7 @@ test("a slow engine: the page says the change may still be made and offers to re
 test("not answering: the page says it was not confirmed", async ({ page }) => {
   await page.goto(`${at.paper}?unsure=down&what=remove`);
   await expect(page.locator("[data-land]")).toContainText("The engine is not answering. Your change was not confirmed.");
-  await expect(page.locator("[data-land] [role=alert]")).toHaveClass(/state-wait-bg/);
+  await expect(page.locator("[data-land] [role=alert]")).toHaveClass(/bg-terracotta/);
   await expect(page.getByRole("link", { name: "Read the paper again" })).toBeVisible();
 });
 
