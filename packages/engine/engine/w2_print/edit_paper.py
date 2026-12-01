@@ -124,6 +124,9 @@ def review(conn, qr: str) -> dict:
         "min": low,
         "max": high,
         "pages": (p["key"] or {}).get("pages", 0),
+        "changed_by": (edit_of(conn, p) or {}).get(
+            "by"
+        ),  # who made the edit this copy is, for one that lost the race
     }
 
 
@@ -139,8 +142,9 @@ def _refuse_if_fixed(conn, p: dict) -> bool:
     return st == "approved"
 
 
-def _edit(conn, qr: str, by: str, ids: list, removed=(), added=(), at=None) -> dict:
-    """The paper made again with `ids`, the earlier copy void, the edit kept. Refused, nothing written, past a limit."""
+def _edit(conn, qr: str, by: str, ids: list, removed=(), added=(), at=None, follows=None, pw=None) -> dict:
+    """The paper made again with `ids`, the earlier copy void, the edit kept. Refused, nothing written, past a limit.
+    `follows`: the code whose own edit this one repeats on another child's copy (`edit_others`), one Playwright for all."""
     if not by.strip():
         raise ValueError("an edit is made in a person's name")
     p = _paper(conn, qr, lock=True)
@@ -151,13 +155,14 @@ def _edit(conn, qr: str, by: str, ids: list, removed=(), added=(), at=None) -> d
             f"A paper keeps at least {low} question{'s' * (low != 1)}: this would leave {len(ids)}."
         )
     if len(ids) > high:
-        raise ValueError(f"A paper holds at most {high} questions, and this one has {len(p['item_ids'])}.")
+        raise ValueError(f"A paper holds at most {high} questions, and this one would have {len(ids)}.")
     qs = questions(conn, ids)
     key = p["key"] or {}
     made = focus_paper.print_paper(
         conn, str(p["child_id"]), p["week"], by, p["kind"], {"areas": covers(qs)},
-        key.get("how") or focus_paper.HOW["custom"], ids=ids, waiting=True,
+        key.get("how") or focus_paper.HOW["custom"], pw, ids=ids, waiting=True,
     )  # fmt: skip
+    _keep_set(conn, p, made["qr"])
     conn.execute(
         "update sheet_instance set print_status = 'void', replaced_by = (select id from sheet_instance"
         " where tenant_id = %s and qr_code = %s), updated_at = now() where id = %s",
@@ -174,21 +179,54 @@ def _edit(conn, qr: str, by: str, ids: list, removed=(), added=(), at=None) -> d
             "added": [str(i) for i in added],
             "at_position": at,
             "withdrew_approval": withdrew,
+            **({"follows": follows} if follows else {}),
         },
         by.strip(),
     )
-    before = {(c["skill_set"], c["level"]): c for c in covers(questions(conn, p["item_ids"]))}
-    after = {(c["skill_set"], c["level"]) for c in covers(qs)}
-    gone = [f"{c['name']} · {c['level']}" for k, c in before.items() if k not in after]
+    gone = uncovered(conn, p["item_ids"], ids)
     return {"qr": made["qr"], "was": qr, "n": len(ids), "withdrew_approval": withdrew, "uncovered": gone}
 
 
-def remove(conn, qr: str, item_id: str, by: str) -> dict:
-    """`by` takes one question off the paper."""
+def uncovered(conn, before: list, after: list) -> list[str]:
+    """Each skill and level the questions `before` held and those `after` do not, in words."""
+    left = {(c["skill_set"], c["level"]) for c in covers(questions(conn, after))}
+    return [
+        f"{c['name']} · {c['level']}"
+        for c in covers(questions(conn, before))
+        if (c["skill_set"], c["level"]) not in left
+    ]
+
+
+def edit_of(conn, p: dict) -> dict | None:
+    """The edit that made this copy: the code it replaced, its questions, who, and the history row's own account of it."""
+    return conn.execute(
+        "select o.qr_code as was, t.item_ids as before, l.origin as by, l.after from sheet_instance o"
+        " join sheet_template t on t.id = o.sheet_template_id join change_log l on l.tenant_id = o.tenant_id"
+        " and l.table_name = 'sheet_instance' and l.row_id = o.qr_code and l.op = 'edit_paper'"
+        " where o.replaced_by = %s and l.after ->> 'qr' = %s",
+        (p["id"], p["qr"]),
+    ).fetchone()
+
+
+def _keep_set(conn, p: dict, new_qr: str) -> None:
+    """A class copy stays in the class practice or assessment it was made in, which the website names by its copies'
+    `key.areas` (`setKeySql`): the new copy keeps the replaced one's. Its printed words are what it now holds."""
+    if p["kind"] in ("practice", "assessment"):
+        conn.execute(
+            "update sheet_instance n set key = jsonb_set(n.key, '{areas}', o.key -> 'areas') from sheet_instance o"
+            " where o.id = %s and o.key ? 'areas' and n.tenant_id = o.tenant_id and n.qr_code = %s",
+            (p["id"], new_qr),
+        )
+
+
+def remove(conn, qr: str, item_ids: list[str] | str, by: str) -> dict:
+    """`by` takes these questions (or the one) off the paper, in one edit: all of them, or none."""
     ids = [str(i) for i in _paper(conn, qr)["item_ids"]]
-    if item_id not in ids:
+    ticked = {item_ids} if isinstance(item_ids, str) else set(item_ids)
+    if not ticked or not ticked <= set(ids):
         raise LookupError("That question is not on this paper.")
-    return _edit(conn, qr, by, [i for i in ids if i != item_id], removed=[item_id])
+    removed = [i for i in ids if i in ticked]
+    return _edit(conn, qr, by, [i for i in ids if i not in ticked], removed=removed)
 
 
 def add(conn, qr: str, item_id: str, by: str, at: int | None = None) -> dict:
