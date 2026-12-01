@@ -112,15 +112,20 @@ None needed: the group is read from `replaced_by` and the template's questions, 
 - Order and release: all tickets wait for #967 (it changes `edit_paper.py`) and for approval of S21 and S22.
   Engine changes need an engine redeploy; no migration.
 
-## After the review of 1 Dec 2026 (a copy printed while it was changed, reproduced; each has its failing test)
-- **One person at a time** (`w2_print/hold.py`). Changing and approving (one copy, the others, a pack, a stopped kind
-  taking approvals back) lock the children, then the copies, in id order, from the check to the commit. Printing and
-  giving lock the copies and read them again: a copy replaced meanwhile is refused, naming the newer one, and a copy
-  not approved is not printed. A deadlock or lock given up is 409 in words, never 500.
-- **Every way a pack leaves the screen says so:** `/week/…/pack.pdf`, `engine week pack` and `engine week focus --make`
-  record the print as `/papers/pack.pdf` did. A pack already fetched cannot be changed.
+## After the reviews of 1 Dec 2026 (each has its test)
+- **One person at a time** (`w2_print/hold.py`). Changing and approving lock the children, then the copies, in id order,
+  from the check to the commit. Printing and giving lock the copies and read them again: a copy replaced meanwhile is
+  refused, naming the newer one, and a copy not approved is not printed. Whoever waits gives up after 15 s; a wait given
+  up or a deadlock is 409 in words, never 500, and kept nothing.
+- **A scan being read is never held up.** Its reading is one long transaction. Approving, printing and giving take a
+  lock it does not conflict with. An edit of a copy whose scan is being read is refused at once, never waited for.
+- **A stopped kind** never brings back a copy an edit replaced while it waited. Its locks are otherwise as before: two
+  people at the same moment can still meet there, and one is told to try again.
+- **Every pack fetched from the pack's page, `engine week pack` or `engine week focus --make`** records the print, as
+  `/papers/pack.pdf` did. A print from the browser's own menu, `handout` and `/week/render` record none, as before.
 - **Asked twice:** a named copy that already took this change is answered as made, not refused (decision 8).
 - **A child who moved or left** keeps their copy as it is, with why; a changed copy keeps its own class.
-- **Given:** taking an approval back before the copy leaves the screen removes what that approval recorded as given
-  (`item_exposure` has no append-only rule; `evidence_event` is untouched), unless another approved copy holds it.
+- **Given stays given:** a question an approval recorded is not taken back when the approval is. A child is at worst
+  not offered a question they did not see for `exposure.days`. Deleting those rows was built and rejected: a copy can
+  leave the screen unrecorded, and the child would then be offered what they had already answered.
 - **A pack is one class's:** a generated paper belongs to the class it names, or its child's.
