@@ -1,9 +1,11 @@
 """Hidden tests for ADR 0133: only a right answer read in boxes settles alone, and nothing else that holds an answer is lifted."""
 
 import json
+import os
 
 import pytest
 
+from engine.core import db
 from engine.w3_read import again, marking, profiles
 from tests.rows import a_read_paper
 from tests.test_box_right_settles import (  # noqa: F401
@@ -195,3 +197,75 @@ def test_a_superseded_reading_is_never_marked_again(conn, none_trusted):  # noqa
     before = stored(conn, rid)
     again.trusted(conn)
     assert stored(conn, rid) == before
+
+
+TABLES = ["item_result", "item", "capture", "sheet_instance"]
+
+
+@pytest.fixture
+def two_people(conn, none_trusted):  # noqa: F811
+    """One answer waiting, in tables of this test's own (committed, so two connections see it; dropped after) → (a person
+    who checks, a person whose check marks again, the answer's id)."""
+    _, rid = waits(conn)
+    item, capture, sheet = conn.execute(
+        "select r.item_id, r.capture_id, c.sheet_instance_id from item_result r join capture c on c.id = r.capture_id"
+        " where r.id = %s",
+        (rid,),
+    ).fetchone().values()  # fmt: skip
+    rows = {
+        t: conn.execute(f"select to_jsonb(x) as x from {t} x where id = %s", (id_,)).fetchone()["x"]
+        for t, id_ in zip(TABLES, (rid, item, capture, sheet), strict=True)
+    }
+    name = f"u133_{os.getpid()}"
+    opened = [
+        db.Conn.connect(os.environ["TEST_DATABASE_URL"], row_factory=db.dict_row, autocommit=n == 0)
+        for n in range(3)
+    ]
+    setup, one, two = opened
+    try:
+        setup.execute(f"create schema {name}")
+        for t in [*TABLES, "read_correction"]:
+            setup.execute(f"create table {name}.{t} (like public.{t} including defaults)")
+        for t, row in rows.items():
+            cols = ", ".join(f'"{c}"' for c in row)
+            setup.execute(
+                f"insert into {name}.{t} ({cols}) select {cols} from jsonb_populate_record(null::{name}.{t}, %s::jsonb)",
+                (json.dumps(row),),
+            )
+        for c in (one, two):
+            c.execute(f"set search_path = {name}, public")
+            c.execute("set lock_timeout = '2s'")
+            c.commit()
+        yield one, two, rid
+    finally:
+        one.rollback(), two.rollback()
+        setup.execute(f"drop schema if exists {name} cascade")
+        for c in opened:
+            c.close()
+
+
+@pytest.mark.parametrize("saved", [True, False], ids=["saved already", "still being saved"])
+def test_two_people_at_once_never_lose_what_one_typed(two_people, monkeypatch, saved):
+    """The second person's check lists the answers; the first types one of them. Saved or still being saved when the
+    second would write it, what was typed stands, and neither waits for the other (a wait is how two checks deadlock)."""
+    one, two, rid = two_people
+    mark_read, done = marking.mark_read, []
+
+    def meanwhile(*a, **k):
+        if not done:
+            done.append(1)
+            marking.correct(one, rid, "45", "a@example.org")
+            if saved:
+                one.commit()
+        return mark_read(*a, **k)
+
+    monkeypatch.setattr(marking, "mark_read", meanwhile)
+    assert again.trusted(two) == 0
+    two.commit()
+    one.commit()
+    assert done and stored(one, rid)[0] == "wrong"
+
+
+def test_an_answer_nobody_else_is_saving_is_written(two_people):
+    _, two, rid = two_people
+    assert again.trusted(two) == 1 and stored(two, rid)[0] == "correct"

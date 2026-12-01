@@ -43,7 +43,8 @@ checking sees the reading first, which can hide a misread. None of the 97 is und
    asked again if the school later raises `read.auto_confirm_above` (0.90 today), as for any reading of a trusted kind.
 4. **Answers already waiting are marked again** by `again.trusted` at the next check or sign-off anyone makes: it covers every
    box reading, and the trusted kinds' other readings as before. No one's check is written over, nor one made while it runs:
-   each write asks again that the answer is unsigned and no person has read it.
+   an answer somebody is saving at that moment is left for the next check, and each write asks again that the answer is
+   unsigned and no person has read it.
 5. **`kind_trust` itself is unchanged**, and so are the kinds' stages. Right box answers that settle alone leave its window, as a trusted
    kind's do, so a kind read mostly in boxes earns trust more slowly; only its region readings need it.
    They leave the child's notebook too, so its floor for the box reader is measured on what is left. Measured on live (the 415
