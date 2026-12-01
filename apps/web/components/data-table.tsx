@@ -1,6 +1,7 @@
 import Link from "@/components/link";
 import { type Column, TABLE_ROW_LIMIT, alignOf, groupRows, pageOf, visibleColumns } from "@/lib/ux-rules";
 import { Card } from "@/components/cards";
+import { TableFold } from "@/components/table-fold";
 
 // How the rows past the limit are reached, required so a table that can outgrow the limit cannot be written without a way
 // to see the rest: grouped (a week, a class — one table each, the group's own rows capped, `href` to its rest) or paged.
@@ -19,6 +20,9 @@ export type Sort = { key: string; dir: "ascending" | "descending" | "other"; hre
 
 export type RowExtras<T> = { attrs?: (row: T) => Record<string, string>; expand?: (row: T) => React.ReactNode };
 
+/** The rows in groups inside the one table, each under a heading row; those past the limit start closed, with "Show them". */
+export type Folds<T> = readonly { key: string; head: React.ReactNode; open: boolean; rows: readonly T[] }[];
+
 // The one table of the site (rule 2): fixed column widths, text on the left, numbers on the right, a state in the middle,
 // a head that stays at the top while the rows scroll, a row that lights under the pointer; the same head, the same number alignment, the same empty-column hiding (rule 4), at
 // most `limit` rows (rule 3) and, on a phone, a list: each row a card, each cell labelled (rule 7, globals.css `table.list`).
@@ -34,6 +38,7 @@ export function DataTable<T>({
   sort,
   dense,
   counted,
+  folds,
 }: {
   label: string;
   columns: readonly Column<T>[];
@@ -47,6 +52,7 @@ export function DataTable<T>({
   dense?: boolean;
   /** A grouped table: each group's heading carries how many rows it holds (Class educator 4). */
   counted?: boolean;
+  folds?: Folds<T>;
 }) {
   const cols = visibleColumns(columns, rows);
   if ("by" in more) {
@@ -81,6 +87,7 @@ export function DataTable<T>({
       </div>
     );
   }
+  if (folds) return <div data-block="DataTable"><Grid label={label} cols={cols} rows={rows} folds={folds} rowKey={rowKey} extras={extras} sort={sort} dense={dense} /></div>;
   const p =
     "of" in more
       ? { rows: rows.slice(0, limit), page: Math.max(1, more.page), pages: Math.max(1, Math.ceil(more.of / limit)) }
@@ -102,11 +109,28 @@ export function DataTable<T>({
 /** The least width of a column with no fixed width, in rem: a question or a name, a few words a line. */
 const FREE_COLUMN_REM = 14;
 
-function Grid<T>({ label, cols, rows, rowKey, extras, sort, dense }: { label: string; cols: Column<T>[]; rows: readonly T[]; rowKey: (r: T) => string; extras?: RowExtras<T>; sort?: Sort; dense?: boolean }) {
+function Grid<T>({ label, cols, rows, folds, rowKey, extras, sort, dense }: { label: string; cols: Column<T>[]; rows: readonly T[]; folds?: Folds<T>; rowKey: (r: T) => string; extras?: RowExtras<T>; sort?: Sort; dense?: boolean }) {
   const cls = (c: Column<T>) => `a-${alignOf(c)}`;
   // never narrower than its fixed columns plus room for each free one (globals.css reads it from 768 px): narrower, a fixed layout gave
   // the free columns what was left, nothing beside a rail or panel, and a question's words stood one letter a line; now it scrolls in its box
   const free = cols.filter((c) => !c.width).length;
+  const line = (r: T) => {
+    const under = extras?.expand?.(r);
+    return [
+      <tr key={rowKey(r)} {...(extras?.attrs?.(r) ?? {})}>
+        {cols.map((c) => (
+          <td key={c.key} data-label={c.label} className={`${cls(c)}${c.num ? " num" : ""}`}>
+            {c.cell ? c.cell(r) : <Value v={c.value(r)} />}
+          </td>
+        ))}
+      </tr>,
+      under ? (
+        <tr key={`${rowKey(r)}|under`} className="under">
+          <td colSpan={cols.length}>{under}</td>
+        </tr>
+      ) : null,
+    ];
+  };
   const least = `calc(${[...cols.flatMap((c) => (c.width ? [c.width] : [])), `${free * FREE_COLUMN_REM}rem`].join(" + ")})`;
   return (
     // a box that scrolls sideways is reached by the keyboard too: tab to it, then the arrow keys (axe: scrollable-region-focusable)
@@ -134,25 +158,15 @@ function Grid<T>({ label, cols, rows, rowKey, extras, sort, dense }: { label: st
             ))}
           </tr>
         </thead>
-        <tbody>
-          {rows.flatMap((r) => {
-            const under = extras?.expand?.(r);
-            return [
-              <tr key={rowKey(r)} {...(extras?.attrs?.(r) ?? {})}>
-                {cols.map((c) => (
-                  <td key={c.key} data-label={c.label} className={`${cls(c)}${c.num ? " num" : ""}`}>
-                    {c.cell ? c.cell(r) : <Value v={c.value(r)} />}
-                  </td>
-                ))}
-              </tr>,
-              under ? (
-                <tr key={`${rowKey(r)}|under`} className="under">
-                  <td colSpan={cols.length}>{under}</td>
-                </tr>
-              ) : null,
-            ];
-          })}
-        </tbody>
+        {folds ? (
+          folds.map((f) => (
+            <TableFold key={f.key} head={f.head} open={f.open} span={cols.length}>
+              {f.rows.flatMap(line)}
+            </TableFold>
+          ))
+        ) : (
+          <tbody>{rows.flatMap(line)}</tbody>
+        )}
       </table>
       </div>
     </Card>

@@ -131,7 +131,7 @@
    "key": "marking.spot_check_rate",
    "value": 0.15,
    "unit": "proportion",
-   "description": "Of a trusted kind's right answers, the share a person still checks (step 4, goals/s20-routine-intake.yaml)"
+   "description": "Of the right answers the reader may settle alone, the share a person still checks (step 4, goals/s20-routine-intake.yaml; ADR 0133)"
   },
   {
    "key": "read.page_margin",

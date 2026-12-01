@@ -3,8 +3,9 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { deciding, mustSee } from "@/lib/decides";
-import { EngineDown, enginePost, engineSend } from "@/lib/engine";
-import { paperHref } from "@/lib/assessment-ui";
+import { requireStaff, type Session } from "@/lib/auth";
+import { ENGINE_SLOW, EngineDown, enginePost, engineSend } from "@/lib/engine";
+import { assessmentHref, paperHref } from "@/lib/assessment-ui";
 import { sql } from "@/lib/db";
 
 const UUID = /^[0-9a-f-]{36}$/;
@@ -35,43 +36,108 @@ export async function sayWhatWasWritten(f: FormData): Promise<void> {
   redirect(left?.status === "needs_teacher" ? `${here}?answer=${result}#a-${result}` : here);
 }
 
-// ---- a copy before it prints: a question taken off or put on, and the paper approved (the old review page's controls) ----
-// The engine holds every rule (`w2_print/edit_paper.py`): what may change, the limits, the new code and the edit's own row. An edit makes the paper
-// again with a new code; a copy is addressed by its Sr. No., so the address does not move. A home assessment's paper only (`home_papers`).
+// ---- a copy before it prints: questions taken off or one put on, the same change made on the other copies, and the paper approved ----
+// The engine holds every rule (`w2_print/edit_paper.py`, `edit_others.py`): what may change, the limits, the new code and the edit's own row. An
+// edit makes the paper again with a new code; a copy is addressed by its Sr. No., so the address does not move (ADR 0131).
 
 const QR = /^CS[0-9A-F]{6}$/;
 const ITEM = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const CLASS_KINDS = ["practice", "assessment"];
 
-const said = async (res: Response) => ((await res.json().catch(() => ({}))) as { detail?: string }).detail ?? `The engine answered ${res.status}.`;
-function backTo(f: FormData, q: Record<string, string | string[]>) {
-  const s = new URLSearchParams();
-  for (const [k, v] of Object.entries(q)) for (const x of [v].flat()) s.append(k, x);
+const OLD_PAGE = "This page was opened before an update. Reload it and try again.";
+/** The engine's own words for a refusal; a form it cannot read (a page left open across a release) asks for a reload, never "[object Object]". */
+const said = async (res: Response) => {
+  const { detail } = (await res.json().catch(() => ({}))) as { detail?: unknown };
+  return typeof detail === "string" ? detail : res.status === 422 ? OLD_PAGE : `The engine answered ${res.status}.`;
+};
+/** This paper's own address again, saying `q`; where a child holds two copies of one assessment it names the copy. */
+function backTo(f: FormData, q: Record<string, string>, qr = String(f.get("qr") ?? "")) {
+  const s = new URLSearchParams({ ...(f.get("copy") ? { copy: qr } : {}), ...q });
   return `${paperHref(String(f.get("key") ?? ""), String(f.get("roll") ?? ""))}?${s}`;
 }
 
-/** One question off this copy, or one from the bank onto it. A refusal stays here and says why. */
-export async function changeThisPaper(f: FormData): Promise<void> {
-  const me = await deciding("home_papers");
+/** The decision a change to these copies is, from the copies' own kind in the database and never from the form: class papers for a class
+ *  practice or class assessment, home papers for the rest. Copies of both at once are no one change. Every action here checks first that a
+ *  person is signed in. */
+async function decidingFor(qrs: string[]): Promise<Session> {
+  const kinds = await sql<{ kind: string | null }[]>`select distinct kind from sheet_instance where qr_code = any(${qrs})`;
+  const ofClass = new Set(kinds.map((k) => CLASS_KINDS.includes(k.kind ?? "")));
+  if (ofClass.size > 1) redirect("/children/assessments");
+  return deciding(ofClass.has(true) ? "class_papers" : "home_papers");
+}
+
+/** The one copy a form names, and the person, who may decide it and sees it; anything else goes back to the list with nothing sent. */
+async function thisCopy(f: FormData, others: string[] = []): Promise<{ me: Session; qr: string }> {
   const qr = String(f.get("qr") ?? "");
-  const item = String(f.get("item_id") ?? "");
-  const what = f.get("what") === "add" ? "add" : "remove";
-  const at = Number(f.get("at") ?? "") || null;
-  if (!QR.test(qr) || !ITEM.test(item) || !f.get("key") || !f.get("roll")) redirect("/children/assessments");
-  await mustSee(me, "papers", [{ qr }]);
-  const res = await engineSend(`/paper/${qr}/${what}`, { by: me.email, item_id: item, at });
-  if (!res.ok) redirect(backTo(f, { error: await said(res) }));
-  const out = (await res.json()) as { qr: string; n: number; withdrew_approval: boolean; uncovered: string[] };
+  const named = [qr, ...others];
+  if (!named.every((x) => QR.test(x)) || !f.get("key") || !f.get("roll")) redirect("/children/assessments");
+  const me = await decidingFor(named);
+  await mustSee(me, "papers", named.map((x) => ({ qr: x })));
+  return { me, qr };
+}
+
+/** What the engine answered, or back to the paper saying it did not answer: slow, the change may still be made, and an error part way is no
+ *  answer either, so never "nothing changed". */
+async function answered(f: FormData, what: string, call: () => Promise<Response>): Promise<Response> {
+  let res: Response;
+  try {
+    res = await call();
+  } catch (e) {
+    if (!(e instanceof EngineDown)) throw e;
+    redirect(backTo(f, { unsure: e.message === ENGINE_SLOW ? "slow" : "down", what }));
+  }
+  if (res.status >= 500) redirect(backTo(f, { unsure: "down", what }));
+  return res;
+}
+
+async function changed(f: FormData, what: "add" | "remove", res: Response): Promise<never> {
+  if (!res.ok) {
+    const error = await said(res);
+    // replaced while the educator was choosing: the copy they were looking at is shown (S22 state 5), from the newer one's address
+    const newer = /changed since: use (CS[0-9A-F]{6})/.exec(error)?.[1];
+    redirect(backTo(f, { error, what, ...(newer ? { old: String(f.get("qr")) } : {}) }, newer));
+  }
+  const out = (await res.json()) as { qr: string };
   revalidatePath(paperHref(String(f.get("key")), String(f.get("roll"))));
-  redirect(backTo(f, { done: what, n: String(out.n), ...(out.withdrew_approval ? { withdrew: "1" } : {}), gone: out.uncovered }));
+  return redirect(backTo(f, { done: what }, out.qr));
+}
+
+/** The ticked questions off this copy, all in one edit. A refusal stays here and says why. */
+export async function removeFromThisPaper(f: FormData): Promise<void> {
+  await requireStaff();
+  const ids = [...new Set(f.getAll("item_ids").map(String))];
+  if (f.has("item_id")) redirect(backTo(f, { error: OLD_PAGE, what: "remove" })); // the form before ADR 0131, one question at a time
+  if (!ids.length || ids.length > 40 || !ids.every((x) => ITEM.test(x))) redirect("/children/assessments");
+  const { me, qr } = await thisCopy(f);
+  await changed(f, "remove", await answered(f, "remove", () => engineSend(`/paper/${qr}/remove`, { by: me.email, item_ids: ids })));
+}
+
+/** One question from the bank onto this copy. */
+export async function addToThisPaper(f: FormData): Promise<void> {
+  await requireStaff();
+  const item = String(f.get("item_id") ?? "");
+  const at = Number(f.get("at") ?? "") || null;
+  if (!ITEM.test(item)) redirect("/children/assessments");
+  const { me, qr } = await thisCopy(f);
+  await changed(f, "add", await answered(f, "add", () => engineSend(`/paper/${qr}/add`, { by: me.email, item_id: item, at })));
+}
+
+/** The change just made to this copy, made on each ticked copy too: all of them, or none. The engine reads the change from its own history. */
+export async function applyToOthers(f: FormData): Promise<void> {
+  await requireStaff();
+  const qrs = [...new Set(f.getAll("qrs").map(String))];
+  if (!qrs.length) redirect(backTo(f, { done: "others" }));
+  const { me, qr } = await thisCopy(f, qrs);
+  const res = await answered(f, "others", () => engineSend(`/paper/${qr}/others`, { by: me.email, qrs }));
+  revalidatePath(assessmentHref(String(f.get("key"))));
+  redirect(backTo(f, { done: "others", ...(res.ok ? {} : { lost: (await said(res)).slice(0, 600), of: String(qrs.length), ...(f.get("earlier") ? { earlier: "1" } : {}) }) }));
 }
 
 /** This copy approved in the educator's name: from now on it may be printed. */
 export async function approveThisPaper(f: FormData): Promise<void> {
-  const me = await deciding("home_papers");
-  const qr = String(f.get("qr") ?? "");
-  if (!QR.test(qr) || !f.get("key") || !f.get("roll")) redirect("/children/assessments");
-  await mustSee(me, "papers", [{ qr }]);
-  const res = await engineSend(`/paper/${qr}/approve`, { by: me.email });
+  await requireStaff();
+  const { me, qr } = await thisCopy(f);
+  const res = await answered(f, "approve", () => engineSend(`/paper/${qr}/approve`, { by: me.email }));
   revalidatePath(paperHref(String(f.get("key")), String(f.get("roll"))));
   redirect(backTo(f, res.ok ? { done: "approved" } : { error: await said(res) }));
 }
