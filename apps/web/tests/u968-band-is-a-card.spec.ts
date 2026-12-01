@@ -1,5 +1,5 @@
 /**
- * U968 — a fixed part of the day is one card that keeps its padding, and the lessons around it stay on the scale (issue #968).
+ * U968 — a fixed part of the day is one card that keeps its padding, and the lessons around it stay on the scale (issue 968).
  * u90's two card rules (cardGaps, cardInsides) on the timetable went red on 30 Nov 2026 only because the calendar reached a
  * week with fixed parts of the day: the band was a card with no padding, 34 px tall, so the lessons above and below it sat 58 px
  * apart. This holds the same two rules on a named week (Fortnight 10, Monday 23 Nov 2026, loaded into the tests' K2 class), so
@@ -61,7 +61,7 @@ async function cardInsides(page: Page) {
       if (cs.display === "none" || r.width === 0) continue;
       const name = `${c.tagName.toLowerCase()}.${String(c.className).slice(0, 30)}`;
       const outer = c.parentElement?.closest(sel);
-      const line = !!outer && !framed(c) && cs.backgroundColor === "rgba(0, 0, 0, 0)";
+      const line = !!outer && !framed(c) && cs.backgroundColor === "rgba(0, 0, 0, 0)"; // what the browser reports for no background, not a colour we set: loop-allow-color
       if (!c.hasAttribute("data-flush") && !line && Math.min(parseFloat(cs.paddingLeft), parseFloat(cs.paddingRight), parseFloat(cs.paddingTop), parseFloat(cs.paddingBottom)) < 11.5) bad.push(`${name}: padding ${cs.padding}`);
       if (outer && !line) {
         const o = outer.getBoundingClientRect();
