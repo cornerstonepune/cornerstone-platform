@@ -142,3 +142,27 @@ def test_a_readers_own_doubt_is_never_let_go(conn, trusted):  # noqa: F811
     child, rid = waiting(conn, "35", why="under the confidence floor")
     before = stored(conn, rid)
     assert again.remark(conn, child) == 0 and stored(conn, rid) == before
+
+
+# ---------------------------------------------------------------- what is let go clears the child's floor as it stands
+
+
+def floors(monkeypatch, floor=70, box_floor=70):
+    """The child's notebook as it stands: nothing held, only a confidence floor for each reader."""
+    notes = {"floor": floor, "box_floor": box_floor, "routed": {}, "confusions": {}}
+    monkeypatch.setattr(profiles, "current", lambda *_: notes)
+
+
+def test_a_held_box_reading_under_the_childs_box_floor_stays_held(conn, trusted, monkeypatch):  # noqa: F811
+    """The floor is asked when a page is read; a hold let go later must ask it again, or a reading the child's own record
+    now says to doubt settles with no person."""
+    floors(monkeypatch, box_floor=95)
+    child, rid = waiting(conn, "35", confidence=92.0)
+    before = stored(conn, rid)
+    assert again.remark(conn, child) == 0 and stored(conn, rid) == before
+
+
+def test_a_held_box_reading_at_the_childs_box_floor_is_let_go(conn, trusted, monkeypatch):  # noqa: F811
+    floors(monkeypatch, floor=95, box_floor=90)  # the other reader's floor is no bar to it
+    child, rid = waiting(conn, "35", confidence=90.0)
+    assert again.remark(conn, child) == 1 and stored(conn, rid)[0] == "correct"
