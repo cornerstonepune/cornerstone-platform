@@ -187,8 +187,11 @@ def apply(readings, notes, fmt_of):
 
 def as_now(r, notes, fmt):
     """A stored reading the notebook held, held or let go by the notebook as it stands now (ADR 0132). One the second
-    reader disagreed with (ADR 0091), or the notebook did not hold, is returned as it is."""
+    reader disagreed with (ADR 0091), or the notebook did not hold, is returned as it is; so is one whose
+    confidence is below the child's floor for its reader today, which stays held."""
     if not held_by_notebook(r.get("why")) or "second_read" in r:
+        return r
+    if float(r.get("confidence") or 0) < ((notes or {}).get("box_floor" if "boxes" in r else "floor") or 0):
         return r
     was = {**r, "child_answer": r.get("guess") or "", "answer_state": "written", "why": "", "guess": ""}
     return apply({"": was}, notes, lambda _: fmt)[""]
