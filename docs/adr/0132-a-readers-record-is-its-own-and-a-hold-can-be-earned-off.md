@@ -7,7 +7,8 @@ and it's the right answer also. So ideally, it should have already marked those 
 
 ## Context
 
-On that paper the box reader read 10 of 12 answers right, 9 of them at 93 to 100 confidence, and all 9 were held: "this child's
+On that paper the box reader read 11 of 12 answers right. 10 of them, at 93 to 100 confidence, were held (one since typed by
+a person, 9 waiting); the other right one was under the floor and the twelfth was misread, so both wait rightly. The hold: "this child's
 equal_groups answers were read wrong 2 times in 7". Both wrong readings, and all seven, were the OTHER reader's: Amazon
 Textract by region, on an older paper, four days before. ADR 0035 already keeps a child's confidence floor apart for the
 two readers (`floor`, `box_floor`); the count that routes a kind to a person did not.
@@ -51,3 +52,9 @@ text, and the table falls back to the reader's guess only when there is no readi
   for 97 more answers. That is Nimish's decision, asked apart.
 - **Splitting `kind_trust` by reader.** The same decision, and a migration.
 - **Splitting digit confusions by reader.** One answer waits under that hold on live, and the one checked was misread.
+
+## What puts it right on live
+
+Merging marks nothing by itself: the deploy runs `legacy mark-again` (answers a person typed), not `remark`. The 9 answers
+settle at the next check anyone makes (`POST /capture/correct` or `/capture/trusted` runs `again.trusted`), while their kind is
+trusted (`equal_groups`, 48 of 50 on 1 Dec, the bar is 48). None of the 9 is in the spot-check sample.

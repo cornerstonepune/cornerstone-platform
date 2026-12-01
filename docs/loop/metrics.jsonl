@@ -6,3 +6,4 @@
 {"issue": 939, "size": "standard", "model": "sonnet", "attempts": 1, "result": "pr", "ts": "2026-11-24T20:48:23"}
 {"issue": 939, "size": "standard", "model": "sonnet", "attempts": 2, "result": "pr", "ts": "2026-11-25T01:25:18"}
 {"issue": 946, "size": "small", "model": "haiku", "attempts": 2, "result": "pr", "ts": "2026-11-25T07:49:49"}
+{"issue": 978, "size": "standard", "model": "sonnet", "attempts": 2, "result": "pr", "ts": "2026-12-01T17:23:24"}
