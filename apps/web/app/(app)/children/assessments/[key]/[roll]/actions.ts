@@ -52,9 +52,9 @@ function backTo(f: FormData, q: Record<string, string>, qr = String(f.get("qr") 
 }
 
 /** The decision a change to these copies is, from the copies' own kind in the database and never from the form: class papers for a class
- *  practice or class assessment, home papers for the rest. Copies of both at once are no one change. */
+ *  practice or class assessment, home papers for the rest. Copies of both at once are no one change. Every action here checks first that a
+ *  person is signed in. */
 async function decidingFor(qrs: string[]): Promise<Session> {
-  await requireStaff();
   const kinds = await sql<{ kind: string | null }[]>`select distinct kind from sheet_instance where qr_code = any(${qrs})`;
   const ofClass = new Set(kinds.map((k) => CLASS_KINDS.includes(k.kind ?? "")));
   if (ofClass.size > 1) redirect("/children/assessments");
@@ -90,6 +90,7 @@ async function changed(f: FormData, what: "add" | "remove", res: Response): Prom
 
 /** The ticked questions off this copy, all in one edit. A refusal stays here and says why. */
 export async function removeFromThisPaper(f: FormData): Promise<void> {
+  await requireStaff();
   const ids = [...new Set(f.getAll("item_ids").map(String))];
   if (!ids.length || ids.length > 40 || !ids.every((x) => ITEM.test(x))) redirect("/children/assessments");
   const { me, qr } = await thisCopy(f);
@@ -98,6 +99,7 @@ export async function removeFromThisPaper(f: FormData): Promise<void> {
 
 /** One question from the bank onto this copy. */
 export async function addToThisPaper(f: FormData): Promise<void> {
+  await requireStaff();
   const item = String(f.get("item_id") ?? "");
   const at = Number(f.get("at") ?? "") || null;
   if (!ITEM.test(item)) redirect("/children/assessments");
@@ -107,6 +109,7 @@ export async function addToThisPaper(f: FormData): Promise<void> {
 
 /** The change just made to this copy, made on each ticked copy too: all of them, or none. The engine reads the change from its own history. */
 export async function applyToOthers(f: FormData): Promise<void> {
+  await requireStaff();
   const qrs = [...new Set(f.getAll("qrs").map(String))];
   if (!qrs.length) redirect(backTo(f, { done: "others" }));
   const { me, qr } = await thisCopy(f, qrs);
@@ -117,6 +120,7 @@ export async function applyToOthers(f: FormData): Promise<void> {
 
 /** This copy approved in the educator's name: from now on it may be printed. */
 export async function approveThisPaper(f: FormData): Promise<void> {
+  await requireStaff();
   const { me, qr } = await thisCopy(f);
   const res = await answered(f, "approve", () => engineSend(`/paper/${qr}/approve`, { by: me.email }));
   revalidatePath(paperHref(String(f.get("key")), String(f.get("roll"))));

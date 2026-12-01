@@ -89,7 +89,7 @@ test("an educator removes a question from a home assessment, adds one through th
   // ten at most in a table, by skill and level; the rest one press away
   const rows = page.getByRole("group", { name: "The paper's questions" }).locator("tbody tr");
   await expect(rows.filter({ visible: true })).toHaveCount(10);
-  await expect(page.getByText("Show them", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("Show them", { exact: true }).filter({ visible: true })).toHaveCount(1); // the last two
 
   // ticked to come off an approved paper: the bar says before the click that the approval is withdrawn
   await rows.first().getByRole("checkbox", { name: "Remove question 1", exact: true }).check();
