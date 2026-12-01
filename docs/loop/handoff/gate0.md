@@ -3,7 +3,7 @@
 **30 Nov 2026 · coordinator · branch plan/g1-g4-gate0.** Merge only on Nimish's go: it changes the database.
 
 ## What it is
-Migration 20270223090000. Additive: new columns, guards, one view (`one_table`). It writes no curriculum row. The guards on objectives and their links are off
+Migration 20270225090000. Additive: new columns, guards, one view (`one_table`). It writes no curriculum row. The guards on objectives and their links are off
 until a (grade, topic) is listed in config `rebuild.topics`, which ships empty, so every write behaves as before. The skill-retirement guard is always on.
 
 ## Proved on a clean database (bin/testdb fresh, Postgres 17, 30 Nov)
@@ -17,3 +17,5 @@ until a (grade, topic) is listed in config `rebuild.topics`, which ships empty, 
 - Anyone holding the engine's or the website's database password is a door. A topic's own subject change is not guarded.
 - `no_source` is a claim the database cannot prove; the checker and the unit's approval do.
 - Before the first topic is switched on: live connects as app_web and app_engine (ADR 0046), and the publish step writes `proposal->'row'`.
+
+Merged main 1 Dec: the migration is now 20270225090000 (it was 0223), because main applied 0224 to live first and `db push` refuses an older number. Same SQL.

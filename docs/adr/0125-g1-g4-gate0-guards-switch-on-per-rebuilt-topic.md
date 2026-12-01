@@ -11,7 +11,7 @@ below (points 2, 4, 10 and Assumptions), same migration.
 Context: docs/loop/notes/curriculum-system-one-page.md; ADRs 0119, 0124, 0126, 0127, 0128.
 
 ## Decision
-Migration `20270223090000_g1_g4_gate0_structure.sql`. Additive only. It writes no curriculum row and loads no pointer.
+Migration `20270225090000_g1_g4_gate0_structure.sql`. Additive only. It writes no curriculum row and loads no pointer.
 
 1. **Columns.** `learning_objective.replaced_by` and `retire_reason`. `registry_skill.replaced_by` and `retire_reason`:
    a skill with a reason is retired. A pointer needs a reason too, so "retired" has one test. `objective_statement.reason`.

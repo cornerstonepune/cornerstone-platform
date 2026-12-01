@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict GvfQ0VyfOF9BaDZ7Ph87yoLXagdCpWuH65o6fa4DfxW0Q8FN11NImQN1CAPovjm
+\restrict tI45Q8PZR3nitk5bnbSWJ97tA52K7ivQjXh6OO4OdVIx8gK1nfArO0D4FytdsCJ
 
 -- Dumped from database version 17.12 (Debian 17.12-1.pgdg13+1)
 -- Dumped by pg_dump version 17.12 (Debian 17.12-1.pgdg13+1)
@@ -7003,6 +7003,13 @@ CREATE INDEX item_exposure_item_idx ON public.item_exposure USING btree (item_id
 
 
 --
+-- Name: item_generated_counts_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX item_generated_counts_idx ON public.item USING btree (skill_set_code, difficulty) WHERE ((status = 'active'::text) AND (source = 'generated'::text));
+
+
+--
 -- Name: item_result_capture_idx; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -12974,5 +12981,5 @@ CREATE POLICY web_rule ON public.staff_role_grant TO app_web USING (((tenant_id 
 -- PostgreSQL database dump complete
 --
 
-\unrestrict GvfQ0VyfOF9BaDZ7Ph87yoLXagdCpWuH65o6fa4DfxW0Q8FN11NImQN1CAPovjm
+\unrestrict tI45Q8PZR3nitk5bnbSWJ97tA52K7ivQjXh6OO4OdVIx8gK1nfArO0D4FytdsCJ
 

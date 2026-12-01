@@ -237,14 +237,15 @@ def bank(conn, qr: str, topic=None, skill=None, level=None, kind=None) -> dict:
     days ago the child was given it inside `exposure.days` (`days`, None if not). Only what a paper may draw now."""
     p = _paper(conn, qr)
     out: dict = {"topics": conn.execute(
-        "select distinct t.code, t.name, t.ord from drawable_item d join skill s on s.tenant_id = d.tenant_id"
-        " and s.code = d.skill_set_code join topic t on t.tenant_id = s.tenant_id and t.code = s.topic_code"
-        " order by t.ord, t.code"
+        "select t.code, t.name, t.ord from topic t where exists (select 1 from skill s join drawable_item d on"
+        " d.tenant_id = s.tenant_id and d.skill_set_code = s.code where s.tenant_id = t.tenant_id and s.topic_code"
+        " = t.code) order by t.ord, t.code"
     ).fetchall(), "skills": [], "levels": [], "kinds": [], "questions": []}  # fmt: skip
     if topic:
         out["skills"] = conn.execute(
-            "select distinct s.code, s.name, s.ladder_order from drawable_item d join skill s on s.tenant_id ="
-            " d.tenant_id and s.code = d.skill_set_code where s.topic_code = %s order by s.ladder_order, s.code",
+            "select s.code, s.name, s.ladder_order from skill s where s.topic_code = %s and exists (select 1 from"
+            " drawable_item d where d.tenant_id = s.tenant_id and d.skill_set_code = s.code)"
+            " order by s.ladder_order, s.code",
             (topic,),
         ).fetchall()
     if skill:

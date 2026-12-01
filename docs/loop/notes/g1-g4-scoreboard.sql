@@ -1,6 +1,6 @@
 -- The Grades 1–4 scoreboard (ADR 0125; an objective's home is its topic, ADR 0126). Read-only; run on live or a test copy.
 -- One row per check: id, what it counts, value today, target. Target 0 unless the row says otherwise.
--- E3 and V1 read what migration 20270223090000 (ADR 0125) adds; run them once it is applied.
+-- E3 and V1 read what migration 20270225090000 (ADR 0125) adds; run them once it is applied.
 -- "Academic" = kind 'academic': routines (96) and one character row are kept out of the map on purpose.
 with lo as (
   select * from learning_objective
