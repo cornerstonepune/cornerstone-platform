@@ -160,6 +160,11 @@ def apply(readings, notes, fmt_of):
     return out
 
 
+def as_now(r, notes, fmt):
+    """A stored reading the notebook held, held or let go by the notebook as it stands now (ADR 0132)."""
+    raise NotImplementedError
+
+
 # ---------------------------------------------------------------- the rows, and the table
 
 
