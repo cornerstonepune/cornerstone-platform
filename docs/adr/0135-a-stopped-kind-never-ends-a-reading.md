@@ -15,6 +15,8 @@ approval; and one whose print was opened goes back to waiting, where `edit_paper
    whose reading ends between the list and the rows would be sent back although it was read. A copy given, replaced or
    read while this waited is no longer in the list.
 2. A copy listed now and not locked (approved while this waited) refuses the stop in words, nothing written. Never silent.
+   One approved after that last look is as one approved just after the stop: it stays approved, as approving has always
+   allowed. A wait given up is refused in words too.
 3. Their rows are taken by `hold.in_use`, never waited for. If any still in the list is in use the stop is refused at once, in the answer's
    own form (`stopped: False`, `why` naming the copies and `hold.IN_USE`), nothing written.
 4. A copy whose print was opened (flow `printed`) is not sent back, as a given one is not: it has left the screen, and
