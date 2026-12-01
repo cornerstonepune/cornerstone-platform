@@ -82,10 +82,10 @@ function Week({ from, per, days, today, rows, dayHrefs, labelled }: { from: numb
         {mine.map((r, i) =>
           "band" in r ? (
             // a fixed part of the day: its start in the time ruler, its name on a quiet band across the days
-            <Card key={i} compact tone="quiet" className="b-band">
+            <div key={i} className="b-band">
               <span className="b-band-tm">{r.at ?? ""}</span>
-              <span className="b-band-body"><Icon name="break" size={ICON_SIZE.table} />{r.band}</span>
-            </Card>
+              <Card compact tone="quiet" className="b-band-body"><Icon name="break" size={ICON_SIZE.table} />{r.band}</Card>
+            </div>
           ) : (
             [
               <span key={`${i}t`} className="b-tm"><Time t={r.time} /></span>,
