@@ -104,7 +104,7 @@ export function ToTheOthers({ rows, take, hidden, notNow }: { rows: Row[]; take:
 function Apply({ n }: { n: number }) {
   const { pending } = useFormStatus();
   return (
-    <button type="submit" className="btn max-[700px]:w-full" data-apply-others="" data-ux="action" disabled={!n || pending} aria-busy={pending}>
+    <button type="submit" className="btn max-[700px]:w-full" data-apply-others="" disabled={!n || pending} aria-busy={pending}>
       {pending ? "Changing the copies…" : `Apply to ${many(n, "child", "children")}`}
     </button>
   );
