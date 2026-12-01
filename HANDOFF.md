@@ -2,14 +2,8 @@
 
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
-**Updated:** 2026-12-01 · **By:** Planner (loop plan, timetable bands) · **Model:** claude-opus-5-5
-**Lanes:** browser core red (#968 seeded) · M6 K1 pilot (G6.8 live) · profile mapping G1–G4 (live) · **Branch:** plan/t968
-
-## Browser core red since 30 Nov — #968 (state)
-- Cause: /timetable opens on today's week, now a K2 week with bands; a band is a Card with `padding: 0`, 34 px tall → u90 cardInsides + cardGaps (58 px) fail at 1440 and 400. No code change caused it.
-- Seed `plan/t968` pushed: visible `apps/web/tests/u968-band-is-a-card.spec.ts` (date-free, Mon 23 Nov 2026; red 4/4), hidden `packages/engine/tests/holdout/test_t968_band_card_hidden.py` (red 2/6). Fix proved green on a throwaway copy; details in `docs/loop/handoff/968.md`.
-- Next: `loop run-ticket 968` (size:small). Not @core: browser core is at 120/120.
-- Don't repeat: a 40 px band (lessons 64 px apart) is impossible with 12 px padding; ~46 px is the fix. Locally u90 `/children` and m1-09 "her menu marks" fail on untouched main too (unverified why; CI does not report them).
+**Updated:** 2026-11-26 (~13:25 IST) · **By:** Coordinator (loop:run, side session local_07a3d48e) · **Model:** claude-sonnet-5-5
+**Lanes:** M6 K1 pilot (G6.8 live) · profile mapping G1–G4 (live, #958 merged) · **Branch:** plan/handoff (PR #949)
 
 ## K1 pilot — state (verified 13:06 IST)
 - Live: K1-A 21 children, educator account, 99 slots (23 Nov-4 Dec). **17 of 45 teaching slots have a rubric** (rest: 14 Sports Day practice, 10 past 23-25 Nov, 4 with no activity attached). Voice key set. #952 and #957 released; Smelling Bottles rubric seen on the live site.
