@@ -170,13 +170,15 @@ def paper_absent(
 
 
 @router.get("/week/{section}/{week}/{kind}/pack.pdf")
-def pack_pdf(section: str, week: str, kind: str, conn=Depends(get_conn, scope="function")) -> FileResponse:
+def pack_pdf(
+    section: str, week: str, kind: str, by: str = "", conn=Depends(get_conn, scope="function")
+) -> FileResponse:
     """The approved pack as one PDF for the Papers page to hand on. Refused, in words, while it waits."""
     try:
-        out = pack.pdf(conn, section, week, kind, db.REPO_ROOT / "data" / "packs")
+        out = pack.pdf(conn, section, week, kind, db.REPO_ROOT / "data" / "packs", by)
     except LookupError as e:
         raise HTTPException(status_code=404, detail=str(e)) from e
-    except (PermissionError, FileNotFoundError) as e:
+    except (ValueError, PermissionError, FileNotFoundError) as e:
         raise HTTPException(status_code=409, detail=str(e)) from e
     return FileResponse(out, media_type="application/pdf", filename=out.name)
 
