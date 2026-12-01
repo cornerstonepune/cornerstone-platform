@@ -115,11 +115,14 @@ def stop(conn: db.Conn, code: str, kind: str, by: str, level: str | None = None)
     tenant, withdrawn = _tenant(conn), []
     for x in said["levels"]:
         back = _not_given(conn, _items(conn, code, kind, [x]))
-        conn.execute(
+        # not one an edit replaced while this waited, which is not told as withdrawn either
+        took = conn.execute(
             "update sheet_instance set print_status = 'new', printed_at = null, approved_by = null,"
-            " approved_at = null, updated_at = now() where qr_code = any(%s) and print_status <> 'void'",  # not one an edit replaced while this waited
+            " approved_at = null, updated_at = now() where qr_code = any(%s) and print_status <> 'void'"
+            " returning qr_code as qr",
             (back,),
-        )
+        ).fetchall()
+        back = [q for q in back if q in {t["qr"] for t in took}]
         _row(conn, tenant, code, x, kind, True, by, back)
         english_edit.withdraw(conn, code, x)
         withdrawn += back

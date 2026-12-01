@@ -46,7 +46,7 @@ def _paper(conn, qr: str, lock: bool = False) -> dict:
     """The paper; with `lock`, held to the end of the transaction, its child first, and read as it then stands."""
     if lock:
         hold.to_change(conn, [qr])
-    row = conn.execute(_PAPER, (qr,)).fetchone()
+    row = conn.execute(_PAPER + (" for update of si" if lock else ""), (qr,)).fetchone()
     if row is None:
         raise LookupError(f"{qr} is not a paper of this school")
     return row
@@ -150,7 +150,9 @@ def _edit(conn, qr: str, by: str, ids: list, removed=(), added=(), at=None, foll
     if not by.strip():
         raise ValueError("an edit is made in a person's name")
     hold.to_change(conn, [qr])
-    hold.not_being_scanned(conn, [qr])
+    p = _paper(conn, qr)
+    if hold.in_use(conn, [qr]):
+        raise PermissionError(hold.IN_USE)
     p = _paper(conn, qr)
     withdrew = _refuse_if_fixed(conn, p)
     low, high = limits(conn)

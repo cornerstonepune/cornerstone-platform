@@ -63,7 +63,7 @@ def given(conn, tenant, qrs: list[str], on: date, by: str) -> dict:
 def print_opened(conn, qrs: list[str], by: str) -> None:
     """The print PDF of these approved papers was fetched: from now on they are printed, and an edit is refused. Refused
     when one was replaced, or its approval taken back, since the PDF was asked for."""
-    waiting = [r["qr"] for r in hold.to_leave(conn, qrs) if r["print_status"] != "printed"]
+    waiting = [r["qr"] for r in hold.to_leave(conn, qrs) if r["print_status"] in ("new", "void")]
     if waiting:
         raise ValueError(f"not approved for print: {', '.join(waiting)}")
     tenant = db.one(conn, "select id from tenant where slug = %s", (db.tenant_slug(),))["id"]

@@ -1,11 +1,14 @@
 """W2/N7 — a child's copy is changed, approved, printed or given by one person at a time.
 
-One order everywhere, so that two people wait for each other and never block each other: the children first, in id order
-(as `maker.make` locks them), then the copies, in id order. Printing and giving lock the copies alone; changing and
-approving lock both, from the check to the commit. Whoever waited then reads the copy as it now stands.
+A lock named after each copy's code (advisory), never the copy's own row: reading a file of scans is one long transaction
+that updates the row of every copy it meets (`legacy.import_scan`), and whoever waited on that row, or had it waited on,
+could end the whole reading. One order everywhere, so that two people wait for each other and never block each other: the
+children first, in id order (as `maker.make` locks them), then the copies' names. Printing and giving lock the names
+alone; changing and approving lock both, from the check to the commit. Whoever waited then reads the copy as it stands.
 """
 
 WAIT = "15s"
+IN_USE = "Its scan is being read now: try again when it is done."
 
 
 def newer(conn, qr: str) -> str | None:
@@ -26,35 +29,42 @@ def _waits_at_most(conn) -> None:
     )
 
 
+def _names(conn, qrs: list[str]) -> None:
+    conn.execute(
+        "select pg_advisory_xact_lock(hashtext('sheet_instance'), h) from (select distinct hashtext(q) as h"
+        " from unnest(%s::text[]) q order by 1) x",
+        (list(qrs),),
+    )
+
+
 def to_change(conn, qrs: list[str]) -> None:
-    """Held to the end of the transaction: the children of these copies, then the copies. A scan being read is never
-    held up (`no key`): it is one long transaction, and a wait here could cost the whole reading."""
+    """Held to the end of the transaction: the children of these copies, then the copies."""
     _waits_at_most(conn)
     conn.execute(
         "select c.id from child c where c.id in (select child_id from sheet_instance where qr_code = any(%s))"
         " order by c.id for no key update of c",
         (list(qrs),),
     )
-    conn.execute(
-        "select id from sheet_instance where qr_code = any(%s) order by id for no key update", (list(qrs),)
-    )
+    _names(conn, qrs)
 
 
-def not_being_scanned(conn, qrs: list[str]) -> None:
-    """These copies, already held, are about to be replaced: refused at once, never waited for, while a scan of one is
-    being read; a scan that starts later waits for the change and then finds the copy replaced."""
-    conn.execute(
-        "select id from sheet_instance where qr_code = any(%s) order by id for update nowait", (list(qrs),)
-    )
+def in_use(conn, qrs: list[str]) -> list[str]:
+    """Of these copies, about to be replaced, those a scan being read (or anyone else) has hold of now: never waited for.
+    The rest are this transaction's: a scan that meets one waits for it, then finds it replaced."""
+    free = conn.execute(
+        "select qr_code as qr from sheet_instance where qr_code = any(%s) order by id for update skip locked",
+        (list(qrs),),
+    ).fetchall()
+    return [q for q in qrs if q not in {r["qr"] for r in free}]
 
 
 def to_leave(conn, qrs: list[str]) -> list[dict]:
     """Held to the end of the transaction: these copies, about to be printed or given. Refused, in words, for a copy
     replaced meanwhile. → each copy's code and status, as it now stands."""
     _waits_at_most(conn)
+    _names(conn, qrs)
     rows = conn.execute(
-        "select qr_code as qr, print_status from sheet_instance where qr_code = any(%s) order by id"
-        " for no key update",
+        "select qr_code as qr, print_status from sheet_instance where qr_code = any(%s) order by id",
         (list(qrs),),
     ).fetchall()
     for r in rows:

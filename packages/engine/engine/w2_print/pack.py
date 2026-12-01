@@ -40,6 +40,11 @@ def approve(conn, section: str, week: str, kind: str = "practice", by: str = "")
     seen = conn.execute(f"select si.qr_code as qr from sheet_instance si where {waiting}", pack).fetchall()
     # the copies as they stood when the educator asked: one changed while this waited is no longer the one they saw
     hold.to_change(conn, [r["qr"] for r in seen])
+    # no wait for a scan being read of one of them: refused (`api.app`), and the reading goes on
+    conn.execute(
+        "select 1 from sheet_instance where qr_code = any(%s) order by id for no key update nowait",
+        ([r["qr"] for r in seen],),
+    )
     rows = conn.execute(
         "update sheet_instance si set print_status = 'printed', printed_at = now(),"
         " approved_by = %(by)s, approved_at = now(), updated_at = now()"

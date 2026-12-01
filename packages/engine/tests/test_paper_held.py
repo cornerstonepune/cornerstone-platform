@@ -9,7 +9,8 @@ import pytest
 
 from engine.core import db, settings
 from engine.w1_bank import retire
-from engine.w2_print import edit_others, edit_paper, focus_paper, given, maker, pack
+from engine.w2_print import edit_others, edit_paper, focus_paper, given, hold, maker, pack
+from engine.w3_read import legacy
 from tests.rows import a_child_in
 from tests.test_edit_paper import ASK, BY, WEEK, _ids, _row
 from tests.test_edit_paper_many import _edits
@@ -207,49 +208,115 @@ def test_a_pack_approved_while_the_others_are_changed_waits_and_never_deadlocks(
     assert len(changed) <= 1, "a copy no one saw when they approved is not approved"
 
 
-def _reading(conn, qr):
-    """The scan of this copy being read: its capture inserted, the file's one transaction still open."""
-    conn.execute(
-        "insert into capture (tenant_id, path, pages, sheet_instance_id, status)"
-        " select tenant_id, 'held.pdf', 1, id, 'new' from sheet_instance where qr_code = %s",
-        (qr,),
-    )
+@pytest.fixture
+def scans(monkeypatch, tmp_path):
+    """The real reader (`legacy.import_scan`), in the one transaction that reads a file: only the picture and the model are
+    stood in for. It keeps every copy it has met until the file ends."""
+    monkeypatch.setattr(legacy, "render_pages", lambda p, pages=None: [b"jpeg"])
+    monkeypatch.setattr(legacy, "mask_name_band", lambda j, f: j)
+    monkeypatch.setattr(legacy.ocr, "client", lambda: None)
+    monkeypatch.setattr(legacy.reading, "read_pages", lambda *a: [])
+
+    def read(conn, qr):
+        f = tmp_path / f"{qr}.pdf"
+        f.write_bytes(qr.encode())
+        row = conn.execute(
+            "select t.id, t.tenant_id, si.child_id from sheet_instance si join sheet_template t"
+            " on t.id = si.sheet_template_id where si.qr_code = %s",
+            (qr,),
+        ).fetchone()
+        paper = {
+            "id": row["id"],
+            "tenant_id": row["tenant_id"],
+            "qr": qr,
+            "key": {"pages": []},
+            "paper_pages": [],
+        }
+        with conn.transaction():
+            legacy.import_scan(conn, f, qr, str(row["child_id"]), BY, rows=(paper, {}))
+
+    return read
 
 
-def test_a_copy_whose_scan_is_being_read_is_refused_at_once_and_the_reading_goes_on(two):
-    """The reading is one transaction: waiting for it, or it for this, could end the reading of the whole file."""
+def _after(conn, scans, qr, seconds=0.5):
+    """The scan of this copy met while someone else has asked: [] if the reading goes on, or what ended it."""
+    said = []
+
+    def run():
+        try:
+            scans(conn, qr)
+            conn.commit()
+        except Exception as e:
+            conn.rollback()
+            said.append(repr(e))
+
+    t = threading.Timer(seconds, run)
+    t.start()
+    return t, said
+
+
+@LEAVES
+def test_a_copy_is_printed_and_given_while_its_scan_is_being_read(two, scans, leave, flow):
+    a, b = two
+    _, kids = _class(a, 2)
+    b.execute("set lock_timeout = '1500ms'")
+    for _, qr in kids:
+        scans(b, qr)
+    a.execute("set lock_timeout = '1500ms'")
+    a.commit()
+    for _, qr in kids:
+        leave(a, qr)
+    a.commit()
+    b.commit()
+    assert _said(a, flow, kids[0][1]) == 1
+
+
+@pytest.mark.parametrize("met,next_", [(2, 1), (1, 2)])
+def test_a_change_of_several_never_ends_a_reading_and_names_the_child(two, scans, met, next_):
+    """Found by the third review: the reader holds one copy and meets another, whichever way round they are locked."""
     a, b = two
     _, kids = _class(a)
     qrs = [qr for _, qr in kids]
     first = edit_paper.remove(a, qrs[0], _ids(a, qrs[0])[4:], BY)["qr"]
     a.commit()
-    _reading(b, qrs[2])
-    with pytest.raises(psycopg.errors.LockNotAvailable):
-        edit_others.apply_to_others(a, first, qrs[1:], BY)
-    a.rollback()
-    with pytest.raises(psycopg.errors.LockNotAvailable):
-        edit_paper.remove(a, qrs[2], _ids(a, qrs[2])[4:], BY)
-    a.rollback()
-    _reading(b, qrs[1])
+    b.execute("set lock_timeout = '30s'")
     b.commit()
-    with pytest.raises(ValueError, match="roll"):
+    scans(b, qrs[met])
+    t, said = _after(b, scans, qrs[next_], 0.1)
+    with pytest.raises(ValueError, match=f"roll {met + 1}: Its scan is being read"):
         edit_others.apply_to_others(a, first, qrs[1:], BY)
+    a.rollback()
+    with pytest.raises(PermissionError, match="being read|already|answers"):
+        edit_paper.remove(a, qrs[met], _ids(a, qrs[met])[4:], BY)
+    a.rollback()
+    t.join(30)
+    assert said == []
 
 
-def test_approving_and_stopping_a_kind_never_hold_up_a_reading(two):
+def test_a_pack_is_refused_at_once_while_a_scan_is_being_read(two, scans):
     a, b = two
-    section, kids = _class(a, 2, approve=False)
+    section, kids = _class(a, 3, approve=False)
     qrs = [qr for _, qr in kids]
-    b.execute("set lock_timeout = '1500ms'")
-    pack.approve(a, section, WEEK, "practice", BY)
-    _reading(b, qrs[1])
-    k = a.execute(
-        "select skill_set_code as code, difficulty as level, question_type_of(fmt, template) as kind from item"
-        " where id = %s",
-        (_ids(a, qrs[0])[0],),
-    ).fetchone()
-    retire.stop(a, k["code"], k["kind"], BY, k["level"])
-    _reading(b, qrs[0])
+    b.execute("set lock_timeout = '30s'")
+    b.commit()
+    scans(b, qrs[2])
+    t, said = _after(b, scans, qrs[0], 0.1)
+    with pytest.raises(psycopg.errors.LockNotAvailable):
+        pack.approve(a, section, WEEK, "practice", BY)
+    a.rollback()
+    t.join(30)
+    assert said == []
+
+
+def test_whoever_waits_gives_up_after_fifteen_seconds(two):
+    a, _ = two
+    _, [(_, qr)] = _class(a, 1)
+    for took in (hold.to_change, hold.to_leave):
+        took(a, [qr])
+        assert a.execute("show lock_timeout").fetchone()["lock_timeout"] == "15s"
+        a.commit()
+        assert a.execute("show lock_timeout").fetchone()["lock_timeout"] == "0"
+        a.commit()
 
 
 def test_a_stopped_kind_never_brings_back_a_copy_replaced_while_it_waited(two):
@@ -263,13 +330,15 @@ def test_a_stopped_kind_never_brings_back_a_copy_replaced_while_it_waited(two):
     b.execute("set lock_timeout = '30s'")
     b.commit()
     edit_paper.remove(a, qr, _ids(a, qr)[4:], BY)
-    t = threading.Thread(target=lambda: retire.stop(b, k["code"], k["kind"], BY, k["level"]))
+    out = []
+    t = threading.Thread(target=lambda: out.append(retire.stop(b, k["code"], k["kind"], BY, k["level"])))
     t.start()
     t.join(1)
     assert t.is_alive(), "it waits for the copy being changed"
     a.commit()
     t.join(30)
     assert _row(b, qr)["print_status"] == "void"
+    assert out and qr not in out[0]["withdrawn"]
 
 
 def test_a_pack_approved_while_copies_are_changed_locks_them_in_the_one_order(two):
@@ -298,7 +367,7 @@ def test_a_pack_approved_while_copies_are_changed_locks_them_in_the_one_order(tw
             said.append(repr(e))
 
     with db.connect() as c:
-        c.execute("select 1 from sheet_instance where qr_code = %s for update", (first,))
+        hold.to_leave(c, [first])
         change = threading.Thread(
             target=run, args=(a, lambda: edit_others.apply_to_others(a, new, qrs[1:], BY))
         )
