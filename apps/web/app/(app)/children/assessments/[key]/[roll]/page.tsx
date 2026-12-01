@@ -71,11 +71,11 @@ export default async function PaperPage({ params, searchParams }: Props) {
   // one child can hold two copies of one assessment (an earlier paper done twice), and both then share this address: the copy that holds the
   // answer the address names is the one opened, so "Check this paper" on My day lands on that paper and not on its twin
   const [named] = mine.length > 1 && UUID.test(q.answer ?? "") ? await sql<{ id: string }[]>`select c.sheet_instance_id as id from item_result r join capture c on c.id = r.capture_id where r.id = ${q.answer!}::uuid` : [];
-  const sheet = mine.find((p) => p.id === named?.id) ?? mine.find((p) => p.stage !== "replaced") ?? mine[0];
+  const sheet = mine.find((p) => p.id === named?.id) ?? mine.find((p) => p.qr === q.copy) ?? mine.find((p) => p.stage !== "replaced") ?? mine[0];
   if (!sheet || !(await sees(me, [{ sheet: sheet.id }]))) notFound();
   const [header, answers, g] = await deadline(Promise.all([paperHeader(sheet.id, me.email), paperAnswers(sheet.id), grades()]));
-  // a home assessment's copy before it prints has no answers yet, and its questions are the page
-  const editing = kind === "focus" && (sheet.stage === "made" || sheet.stage === "printed") && answers.length === 0;
+  // a copy before it prints has no answers yet, and its questions are the page: a home assessment's, and a class copy drawn for its child
+  const editing = (kind === "focus" || (sheet.drawn && (kind === "practice" || kind === "assessment"))) && (sheet.stage === "made" || sheet.stage === "printed") && answers.length === 0;
   if (answers.length === 0 && !header && !editing) notFound();
   const scan = await deadline(scanFacts(sheet.id));
   const pick = answers.find((x) => x.id === q.answer) ?? answers.find((x) => markOf(x) === "judge");
@@ -182,7 +182,7 @@ export default async function PaperPage({ params, searchParams }: Props) {
           names={names}
         />
       ) : null}
-      {editing ? <EditPaper qr={sheet.qr} assessment={key} roll={roll} sp={q} /> : null}
+      {editing ? <EditPaper me={me} qr={sheet.qr} assessment={key} roll={roll} child={who ?? whoWords} twin={mine.length > 1} copies={all.rows.filter((p) => !p.spare && !p.extra && p.stage !== "replaced").length} sp={q} /> : null}
       {answers.length === 0 && !editing ? (
         <EmptyState>Nothing has been read from this paper yet. When the scan is read, each answer appears here.</EmptyState>
       ) : null}

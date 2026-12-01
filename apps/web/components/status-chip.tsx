@@ -50,6 +50,8 @@ export const STATES = {
   replaced: { tone: "quiet", words: "replaced by a newer one", icon: STATUS_ICONS.quiet },
   approved: { tone: "ok", words: "approved", icon: STATUS_ICONS.ok },
   printed: { tone: "ok", words: "printed", icon: STATUS_ICONS.ok },
+  // a copy that has left the screen, where nothing on it can be done any more (S22 state 4): grey
+  leftScreen: { tone: "quiet", words: "printed", icon: STATUS_ICONS.quiet },
   taught: { tone: "ok", words: "taught", icon: STATUS_ICONS.ok },
   notTaught: { tone: "quiet", words: "not taught yet", icon: STATUS_ICONS.quiet },
   doNow: { tone: "act", words: "do now", icon: STATUS_ICONS.act },
