@@ -31,7 +31,7 @@ export async function paperFacts(
     join child_now ch on ch.id = si.child_id
     cross join lateral (
       select array_agg(distinct s.topic_code) filter (where s.topic_code is not null) as topics, array_agg(distinct s.name) as skill_names
-      from (select array_agg(distinct i.skill_set_code) as codes from item i where i.id = any(t.item_ids)) x -- read once (ADR 0134)
+      from (select array_agg(distinct i.skill_set_code) as codes from item i where i.id = any(t.item_ids)) x -- then only its skills (ADR 0134)
       join skill s on s.tenant_id = t.tenant_id and (s.code = t.skill_set_code or s.code = any(x.codes))
     ) tk
     where si.id = any(${paperIds}::uuid[])`;

@@ -91,7 +91,7 @@ def test_the_subject_of_a_paper_is_the_old_one_for_every_shape_of_worksheet(conn
         got[name] = r["new"]
     assert got["no skill, no question"] is None and got["a question on no skill set"] is None
     assert got["questions only"] == two and got["questions of two subjects"] == min(one, two)
-    # and every worksheet the library holds
+    # and a sample of the library's own worksheets
     rows = conn.execute(
         "select id, sheet_subject(id) as new, pg_temp.old_sheet_subject(id) as old from"
         " (select id from sheet_template order by md5(id::text) limit 60) t"
@@ -108,7 +108,8 @@ def test_a_papers_questions_are_read_once_to_find_its_subject(conn):
         "explain (analyze, buffers, format json) select sheet_subject(%s)", (paper,)
     ).fetchone()["QUERY PLAN"][0]["Plan"]
     pages = plan["Shared Hit Blocks"] + plan["Shared Read Blocks"]
-    assert pages < 600, f"{pages} pages to find one paper's subject"
+    # about 90 with statistics, 600 without; the old body 3,800 and more
+    assert pages < 2000, f"{pages} pages to find one paper's subject"
 
 
 def test_no_list_of_papers_reads_the_questions_again_for_every_skill():

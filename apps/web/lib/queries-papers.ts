@@ -184,8 +184,8 @@ export const papersCte = () => sql`
     cross join lateral (
       select array_agg(distinct s.topic_code) filter (where s.topic_code is not null) as topics, array_agg(distinct s.name) as skill_names,
              min(tp.subject_code) as subject_code
-      -- its questions' skill sets are read once, before the skills: inside the skills' own condition they were read again
-      -- for every skill there is (ADR 0134)
+      -- its questions' skill sets first, then the skills by them: one lookup for topics, names and subject, and only the
+      -- paper's own skills are read, never every skill there is (ADR 0134)
       from (select array_agg(distinct i.skill_set_code) as codes from item i where i.id = any(t.item_ids)) x
       join skill s on s.tenant_id = t.tenant_id and (s.code = t.skill_set_code or s.code = any(x.codes))
       left join topic tp on tp.tenant_id = s.tenant_id and tp.code = s.topic_code
