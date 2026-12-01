@@ -19,6 +19,7 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 2. UNIT BY UNIT (ADR 0127), Nimish approves each: Grade 1 maths first: gathered, sorted in ~/cornerstone/learning-map-research/units/g1-maths/sort.md (96 school lines; 16 live events out; N001-N010 are second halves). Next: place (needs the new station). Then G2, then G3+G4.
 3. First real Grade 1 run is blocked by: no maths topic list (6 topics, none for money, shape, time, measure); NCERT list is a private file to load by hand. Estimate ~Rs 2,300 a Grade 1 run (unchecked) against Rs 5,000 for all maths: tell Nimish once --estimate gives the code's figure.
 ## Needs Nimish
+- 1 Dec: school's feedback on assessments diagnosed, nothing built: docs/loop/notes/assessment-feedback-2026-12-01.md (its last paragraph = what waits for him).
 - GIVEN 30 Nov: "Yes, start building" (the one page + ADR 0128, Grade 1 maths first). Coordinator decides technical either/ors. Nothing goes to live without his go. SHEET made at his request (all 1,569 objectives as live; link in memory, not in the repo); he shares it himself; edits do not flow until ticket 7.
 - Given: gate 0 PR push ("yes push it", that clean branch, no merge); go for gate 0's database change once verified; budget; NCERT/NCF wording may be used.
 ## Blocked / don't repeat
