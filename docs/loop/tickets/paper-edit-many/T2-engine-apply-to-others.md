@@ -61,7 +61,7 @@ Hidden cases:
   stop and write it under Blocked)
 - never approve a changed copy; never take the change from the request body
 - no new dependencies · no edits to existing tests
-Shares files: `edit_paper.py` with #967, T1, T3 · `paper_edit.py` with T1. Build after T1 and T3.
+- shares files: `edit_paper.py` with #967, T1, T3 · `paper_edit.py` with T1. Build after T1 and T3.
 
 ## Meta
 Budget: files<=2 lines<=200
