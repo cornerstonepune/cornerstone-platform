@@ -23,6 +23,8 @@
 .bd-pattern [data-cell]:disabled { cursor: not-allowed; }
 .bd-pattern :focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
 .bd-pattern .b-fgrid { grid-template-columns: 8rem repeat(var(--cols), minmax(132px, 1fr)); }
+/* the builder's read view keeps the strip it has (S7): the timetable's taller card is the timetable's alone */
+.bd-pattern .b-fgrid .b-band-body[data-card] { min-height: 32px; padding: 0 var(--space-2); }
 .bd-pattern .b-tm { display: grid; gap: var(--space-0); align-content: start; justify-items: start; }
 /* The grid with its panel (wireframe 2): the panel is one column beside the grid and folds to a strip. Folding is not animated. */
 .bd-work { display: grid; grid-template-columns: minmax(0, 1fr) 23rem; gap: var(--space-3); align-items: start; }
