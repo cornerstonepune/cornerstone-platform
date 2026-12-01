@@ -9,7 +9,7 @@ import { sql } from "@/lib/db";
 import { EngineDown, engineGet } from "@/lib/engine";
 import { staffList } from "@/lib/queries";
 import { childNames } from "@/lib/queries-children";
-import { seesSheet } from "@/lib/reach";
+import { sees, seesSheet } from "@/lib/reach";
 import { paperHref } from "@/lib/assessment-ui";
 import { AfterChange } from "./after-change";
 import { Land, LandOnTitle } from "./land";
@@ -30,7 +30,7 @@ type Bank = { topics: { code: string; name: string }[]; skills: { code: string; 
 const STATE: Record<Review["state"], [State, string]> = {
   waiting: ["toApprove", "waiting for approval"],
   approved: ["approved", "approved, not printed yet"],
-  printed: ["printed", "printed"],
+  printed: ["leftScreen", "printed"],
   replaced: ["replaced", "replaced by a newer one"],
 };
 
@@ -44,6 +44,9 @@ async function read<T>(path: Parameters<typeof engineGet>[0]): Promise<T | strin
   }
 }
 
+const QR = /^CS[0-9A-F]{6}$/;
+/** The engine's refusal of a paper that has left the screen, its reason before what to do (S22 state 4). */
+const whyFirst = (s: string) => s.replace(/^This paper is already printed\. Make a new one to change it\. (\w)(.*)\.$/, (_, a: string, rest: string) => `This paper is already printed: ${a.toLowerCase()}${rest}. Make a new one to change it.`);
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) || undefined;
 const short = (s: string) => (s.length > 70 ? `${s.slice(0, 68)}…` : s);
 
@@ -80,10 +83,11 @@ function ChangedWords({ o, r }: { o: Others; r: Review }) {
 function Unsure({ how, what, again }: { how: string; what: string; again: string }) {
   const others = what === "others";
   return (
-    <Notice tone="terracotta" alert>
+    <Notice tone="bamboo" alert>
+      <b>{how === "slow" ? "The engine is taking longer than usual." : "The engine is not answering."}</b>{" "}
       {how === "slow"
-        ? `The engine is taking longer than usual. The change${others ? " to the others" : ""} may still be made. This page has not had its answer, so it does not say nothing changed.`
-        : `The engine is not answering. Your change${others ? " to the others" : ""} was not confirmed. Read ${others ? "the copies" : "the paper"} again in a few minutes; if ${others ? "they are" : "it is"} unchanged, ask again.`}
+        ? `The change${others ? " to the others" : ""} may still be made. This page has not had its answer, so it does not say nothing changed.`
+        : `Your change${others ? " to the others" : ""} was not confirmed. Read ${others ? "the copies" : "the paper"} again in a few minutes; if ${others ? "they are" : "it is"} unchanged, ask again.`}
       <span className="mt-[var(--space-1)] block"><Link href={again} className="btn secondary" data-read-again="">{others ? "Read the copies again" : "Read the paper again"}</Link></span>
     </Notice>
   );
@@ -111,8 +115,14 @@ export async function EditPaper({ me, qr, assessment, roll, child, twin, copies,
     return s ? `${at}?${s}` : at;
   };
   const [topic, skill, level, kind, pick] = ["etopic", "eskill", "elevel", "ekind", "eq"].map((k) => one(sp[k]));
-  const r = await read<Review>(`/paper/${qr}/review`);
-  if (typeof r === "string") return <p className="note">{r}</p>;
+  const live = await read<Review>(`/paper/${qr}/review`);
+  if (typeof live === "string") return <p className="note">{live}</p>;
+  const mine = live.changed_by === me.email;
+  // the copy they were looking at, replaced by this one while they chose: shown once more, with nothing on it to press (S22 state 5)
+  const lostRace = /changed since/.test(one(sp.error) ?? "");
+  const old = lostRace ? one(sp.old) : undefined;
+  const before = old && QR.test(old) && !mine && (await sees(me, [{ qr: old }])) ? await read<Review>(`/paper/${old}/review`) : null;
+  const r = before && typeof before !== "string" && before.newer === qr ? before : live;
   const editable = !r.why_not;
   const query = new URLSearchParams(Object.entries({ topic, skill, level, kind }).filter((e): e is [string, string] => !!e[1]));
   const bank = editable ? await read<Bank>(`/paper/${qr}/bank?${query}`) : null;
@@ -137,7 +147,9 @@ export async function EditPaper({ me, qr, assessment, roll, child, twin, copies,
   const asking = !!o?.copies.length && !unsure && !one(sp.later);
   const names = o?.copies.length ? await childNames(o.copies.map((c) => c.child_id), me.email) : new Map<string, string>();
   const kindWords = KIND_WORDS[r.kind] ?? "paper";
-  const changedBy = error && /changed since/.test(error) ? ((await staffList()).find((x) => x.email === r.changed_by)?.name ?? "someone else") : "";
+  const changedBy = lostRace ? ((await staffList()).find((x) => x.email === live.changed_by)?.name ?? "someone else") : "";
+  // a click with no answer, read again and clicked once more: what "changed since" is their own earlier change
+  const ownEarlier = lostRace && mine;
   // what the page last said, so that focus lands on it once and only when it is new
   const focus = [qr, done, error, unsure, lost, one(sp.later)].join("|");
   const hidden = (extra: Record<string, string> = {}) =>
@@ -152,10 +164,14 @@ export async function EditPaper({ me, qr, assessment, roll, child, twin, copies,
     </Notice>
   ) : done === "approved" ? (
     <Notice tone="neem">Approved in your name: it may be printed now.</Notice>
+  ) : ownEarlier ? (
+    <Notice tone="bamboo" alert>
+      <b>Your own earlier change to this paper was made:</b> it holds {many(n, "question")} now, and its code is {r.qr}. This click {what === "add" ? "added" : "removed"} nothing more.
+    </Notice>
   ) : error ? (
     <Notice tone="terracotta" alert>
       {what === "remove" ? <b>Nothing was removed. </b> : what === "add" ? <b>Nothing was added. </b> : null}
-      {changedBy ? <>This paper was changed by {changedBy} while you were choosing. <Link href={href({})}>Open the newer copy</Link> and {what === "remove" ? "tick" : "choose"} again.</> : error}
+      {lostRace ? <>This paper was changed by {changedBy} while you were choosing. <Link href={href({})}>Open the newer copy</Link> and {what === "remove" ? "tick" : "choose"} again.</> : whyFirst(error)}
     </Notice>
   ) : null;
 
@@ -173,7 +189,7 @@ export async function EditPaper({ me, qr, assessment, roll, child, twin, copies,
         ) : null}
       </div>
       {notice ? (theirs ? notice : <Land on={focus}>{notice}</Land>) : Object.keys(sp).length === 0 ? <LandOnTitle /> : null}
-      {unsure ? <Land on={focus}><Unsure how={unsure} what={what ?? ""} again={href(what === "others" ? { done: "others" } : {})} /></Land> : null}
+      {unsure ? <Land on={focus}><Unsure how={unsure} what={what ?? ""} again={href(what === "others" ? { done: "others", earlier: "1" } : {})} /></Land> : null}
       {r.why_not && !error ? <Notice tone="terracotta">{r.why_not}</Notice> : null}
       {r.state === "approved" && editable ? (
         <p className="note">Approved by {(await staffList()).find((x) => x.email === r.approved_by)?.name ?? r.approved_by}. Changing it withdraws the approval: it then waits for approval again.</p>
@@ -181,7 +197,7 @@ export async function EditPaper({ me, qr, assessment, roll, child, twin, copies,
       <div className={asking ? "grid grid-cols-[minmax(0,1fr)] items-start gap-[var(--space-3)] min-[1280px]:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]" : undefined}>
         {asking && o ? (
           <div className="min-[1280px]:col-start-2 min-[1280px]:row-start-1">
-            <AfterChange o={o} names={names} child={child} kind={r.kind} assessment={assessment} lost={lost ?? ""} of={Number(one(sp.of)) || 0} hidden={hidden()} notNow={href({ done: "remove", later: "1" })} focus={focus} />
+            <AfterChange o={o} names={names} child={child} kind={r.kind} assessment={assessment} lost={lost ?? ""} of={Number(one(sp.of)) || 0} earlier={!!one(sp.earlier)} hidden={hidden(one(sp.earlier) ? { earlier: "1" } : {})} notNow={href({ done: "remove", later: "1" })} again={href({ done: "others", earlier: "1" })} focus={focus} />
           </div>
         ) : null}
         <div className="min-w-0 min-[1280px]:row-start-1">

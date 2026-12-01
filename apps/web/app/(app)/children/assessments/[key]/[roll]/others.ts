@@ -62,7 +62,7 @@ export function rowsOf(o: Others, names: ReadonlyMap<string, string>, lost: Read
       name: names.get(c.child_id) ?? `Roll ${c.roll_no ?? ""}`,
       roll: c.roll_no ?? "",
       can: c.can,
-      now: (c.state === "waiting" ? ["toApprove", "waiting for approval"] : c.state === "approved" ? ["approved", "approved, not printed yet"] : ["printed", LEFT[c.why]?.now ?? "printed"]) as [State, string],
+      now: (c.state === "waiting" ? ["toApprove", "waiting for approval"] : c.state === "approved" ? ["approved", "approved, not printed yet"] : ["leftScreen", LEFT[c.why]?.now ?? "printed"]) as [State, string],
       note: noteOf(c, o.change.removed.length, lost.has(c.roll_no ?? "")),
       given: c.can && c.given_days != null ? `given this question ${many(c.given_days, "day")} ago` : "",
       approved: c.state === "approved",
@@ -93,12 +93,12 @@ export function takeaway(o: Others, rows: Row[], lost: boolean): string {
 }
 
 /** All or none: which child's copy stopped it, in words. */
-export function lostWords(lost: string, of: number, rows: Row[], child: string): string {
+export function lostWords(lost: string, of: number, rows: Row[]): string {
   const refused = [...refusedRolls(lost)].map(([roll, why]) => {
     const name = rows.find((r) => r.roll === roll)?.name ?? `Roll ${roll}`;
     const did = LEFT[why]?.meanwhile ?? (why.startsWith("Changed since") ? "was changed" : "");
     return did ? `${name}'s copy ${did} while you were choosing` : `${name}'s copy can no longer take it (${why.replace(/\.$/, "")})`;
   });
   const none = of === 1 ? "so it was not changed" : `so none of the ${of} was changed`;
-  return `${refused.length ? `${refused.join("; ")}, ${none}.` : `${lost} None was changed.`} ${child}'s own change stands. Choose again:`;
+  return `${refused.length ? `${refused.join("; ")}, ${none}.` : `${lost} None was changed.`}`;
 }

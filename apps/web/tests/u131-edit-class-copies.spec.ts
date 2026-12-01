@@ -48,7 +48,13 @@ for (const [kind, words] of [["practice", "class practice"], ["assessment", "cla
     await expect(page.getByText("This page could not be found.")).toHaveCount(0);
     await approve(sql, made.Bea);
     await page.reload();
-    await expect(line(page)).toHaveText("1 of 3 copies waits for approval after an edit; 2 are approved.");
+    await expect(line(page)).toHaveText("1 of 3 copies waits for approval after an edit; 2 are approved and with the children.");
+    const notice = page.locator("[data-changed-line]");
+    if (kind === "focus") await expect(notice, "a home assessment is as it was (S21 state 3)").toHaveCount(0);
+    else {
+      await expect(notice).toHaveText(`Cal's copy was changed: it stays in this ${words} and waits for your approval.`);
+      await expect(page.getByRole("status").filter({ has: notice })).toHaveClass(/state-wait-bg/);
+    }
     await edit(page).click();
     await page.getByRole("button", { name: `Approve this ${words}` }).click();
     await expect(page.locator("[data-land]")).toContainText("Approved in your name");

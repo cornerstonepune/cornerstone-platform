@@ -6,7 +6,8 @@ import { createHmac } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 import postgres from "postgres";
 import { WEB_PORT } from "../playwright.config";
-import { approve, edits, forgetPapers, now, papers, printOpened, whereIs } from "./paper-edit-rows";
+import { TEST_STAFF } from "./global-setup";
+import { applyAs, approve, edits, forgetPapers, now, papers, printOpened, whereIs } from "./paper-edit-rows";
 import { aPerson, forgetPerson } from "./rows";
 
 test.use({ viewport: { width: 1280, height: 900 } });
@@ -62,6 +63,7 @@ test("the others who can take it are ticked, those who cannot come first with wh
     await expect(child(page, n)).not.toBeChecked();
   }
   await expect(row(page, "Finn")).toContainText("Printed: its print was opened.");
+  await expect(row(page, "Finn").locator("[data-block=StatusChip]").first(), "printed is grey").toHaveAttribute("data-tone", "quiet");
   await expect(row(page, "Gus")).toContainText("No longer holds the questions removed: it was changed on");
   for (const n of ["Alba", "Bea", "Eli"]) await expect(child(page, n)).toBeChecked();
   await expect(row(page, "Alba")).toContainText("Approved: will wait for approval again.");
@@ -187,6 +189,62 @@ test("a slow answer is never 'nothing changed': read again shows what became of 
   await expect(page.locator("[data-others-changed]")).toContainText("Changed 2 more copies");
   await page.goto(`${cal}?unsure=down&what=others`);
   await expect(page.getByText("Your change to the others was not confirmed.")).toBeVisible();
+});
+
+test("slow, read again before it was made, and Apply pressed again: the copies are made once and listed, and nothing denies them", async ({ page }) => {
+  test.setTimeout(120_000);
+  await fresh({}, ["Alba", "Bea", "Cal"]);
+  await removed(page);
+  let letGo = () => {};
+  const held = sql.begin(async (tx) => {
+    await tx`select 1 from sheet_instance where qr_code = ${made.Alba} for update`;
+    await new Promise<void>((r) => (letGo = r));
+  });
+  try {
+    await apply(page).click();
+    await expect(page.getByText("The change to the others may still be made.")).toBeVisible({ timeout: 45_000 });
+    await expect(page.locator("[data-land] [role=alert]")).toHaveClass(/state-wait-bg/);
+    await page.getByRole("link", { name: "Read the copies again" }).click();
+    await expect(apply(page)).toHaveText("Apply to 2 children");
+    await apply(page).click(); // both are waiting now, this one behind the first
+    await page.waitForTimeout(500);
+  } finally {
+    letGo();
+    await held;
+  }
+  await expect(page.locator("[data-others-changed]")).toContainText("Changed 2 more copies", { timeout: 45_000 });
+  await expect(page.getByText(/Nothing was changed for the others/)).toHaveCount(0);
+  const after = await now(sql, SECTION);
+  for (const roll of ["1", "2"]) await expect(page.locator("[data-others-changed]")).toContainText(after[roll].qr);
+  expect(await edits(sql, SECTION), "each copy changed once").toBe(3);
+});
+
+test("a click refused after an earlier one was made: the copies changed are listed with the refusal, never 'nothing was changed'", async ({ page }) => {
+  await fresh();
+  await removed(page);
+  await child(page, "Gus").uncheck();
+  applyAs(TEST_STAFF.email, (await now(sql, SECTION))["3"].qr, [made.Alba]); // the earlier click, answered too late to be read
+  await printOpened(sql, made.Bea);
+  await apply(page).click();
+  await expect(page.getByText("This click changed nobody. Bea's copy was printed while you were choosing")).toBeVisible();
+  await expect(page.locator("[data-others-changed]")).toContainText("Changed 1 more copy, each with a new code.");
+  await expect(page.locator("[data-others-changed]")).toContainText((await now(sql, SECTION))["1"].qr);
+  await expect(page.getByText("Nothing was changed for the others")).toHaveCount(0);
+});
+
+test("refused while an earlier click has no answer yet: this click changed nobody, and the earlier may still be made", async ({ page }) => {
+  await fresh({}, ["Alba", "Bea", "Cal"]);
+  await removed(page);
+  await page.goto(`${cal}?unsure=slow&what=others`);
+  await page.getByRole("link", { name: "Read the copies again" }).click();
+  await expect(apply(page)).toHaveText("Apply to 2 children");
+  await printOpened(sql, made.Bea);
+  await apply(page).click();
+  await expect(panel(page)).toContainText("This click changed nobody. Bea's copy was printed while you were choosing");
+  await expect(panel(page)).toContainText("The earlier one, which had no answer, may still be made.");
+  await expect(page.getByText("Nothing was changed for the others")).toHaveCount(0);
+  await panel(page).getByRole("link", { name: "Read the copies again" }).click();
+  await expect(apply(page)).toHaveText("Apply to 1 child");
 });
 
 test("a form changed by hand changes nobody: a copy of a class the person does not see, a copy of another paper, and what is no code", async ({ page, browser }) => {

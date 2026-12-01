@@ -86,10 +86,9 @@ test("an educator removes a question from a home assessment, adds one through th
   const summary = page.locator("[data-summary]");
   await expect(summary).toContainText("12 questions");
   await expect(summary).toContainText("approved, not printed yet");
-  // ten at most in a table, by skill and level; the rest one press away
-  const rows = page.getByRole("group", { name: "The paper's questions" }).locator("tbody tr");
-  await expect(rows.filter({ visible: true })).toHaveCount(10);
-  await expect(page.getByText("Show them", { exact: true }).filter({ visible: true })).toHaveCount(1); // the last two
+  const rows = page.getByRole("table", { name: "The paper's questions" }).locator("tbody tr[data-item]"); // a heading row to each skill and level
+  await expect(rows.filter({ visible: true })).toHaveCount(10); // ten at once; the rest one press away
+  await expect(page.getByRole("button", { name: "Show them" })).toHaveCount(1);
 
   // ticked to come off an approved paper: the bar says before the click that the approval is withdrawn
   await rows.first().getByRole("checkbox", { name: "Remove question 1", exact: true }).check();

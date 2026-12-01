@@ -6,6 +6,7 @@ import { DataTable } from "@/components/data-table";
 import { DetailPanel } from "@/components/detail-panel";
 import { EmptyState } from "@/components/empty-state";
 import { KindTile } from "@/components/kind-tile";
+import { Notice } from "@/components/parts";
 import { StackBar } from "@/components/stack-bar";
 import { Stepper } from "@/components/stepper";
 import { GROUPS, groupOf } from "@/lib/copy-groups";
@@ -29,7 +30,7 @@ import { assessmentKey } from "../assessment-key";
 import { assessmentPanel } from "../assessment-panel";
 import { approveThisPack, givenOnThis } from "./actions";
 import { copyColumns, mayEdit } from "./copy-columns";
-import { madeLine } from "./made-line";
+import { changedLine, madeLine } from "./made-line";
 import { childNames } from "@/lib/queries-children";
 import { Extras } from "./extras";
 import { RenameForm } from "../rename-form";
@@ -145,6 +146,7 @@ export default async function AssessmentPage({ params, searchParams }: Props) {
   const ctx = { key, kind, away, reasons, order: order.order, mainId, names, twins };
   const edited = new Set((await sql<{ id: string }[]>`select replaced_by as id from sheet_instance where replaced_by = any(${live.map((p) => p.id)}::uuid[])`).map((r) => r.id));
   const made = madeLine(kind, live, edited, names);
+  const changed = changedLine(kind, live, edited, names);
   const printHref = qrs.length ? `/api/papers/print?${qrs.map((x) => `qr=${x}`).join("&")}` : null;
   const firstPaper = shown.find((x) => x.p.roll_no && x.grp.key !== "replaced");
   // the pack's own acts (approve, print, the day it was given) and the pages it leads to: the panel's actions, above its tabs
@@ -261,6 +263,7 @@ export default async function AssessmentPage({ params, searchParams }: Props) {
             return (
               <section key={grp.key} aria-label={`${grp.label}, ${rows.length} copies`}>
                 <h3 className="mb-1">{grp.label} <span className="b-count b-num">{rows.length}</span></h3>
+                {grp.key === "made" && changed ? <Notice tone="bamboo"><span data-changed-line="">{changed}</span></Notice> : null}
                 {grp.key === "made" && made ? <p className="mb-1" data-made-line=""><b>{made}</b></p> : null}
                 <DataTable label={grp.label} columns={copyColumns(grp.key, ctx)} rows={rows} rowKey={(p) => p.id} more={{ page: 1, href: () => assessmentHref(key) }} />
               </section>

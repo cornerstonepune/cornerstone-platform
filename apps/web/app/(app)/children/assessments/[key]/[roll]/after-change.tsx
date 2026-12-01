@@ -11,18 +11,31 @@ import { ToTheOthers } from "./to-the-others";
 const and = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
 
 /** After an edit of one copy of one paper for all: the question to the others, or what was changed once it was answered. */
-export function AfterChange({ o, names, child, kind, assessment, lost, of, hidden, notNow, focus }: { o: Others; names: ReadonlyMap<string, string>; child: string; kind: string; assessment: string; lost: string; of: number; hidden: React.ReactNode; notNow: string; focus: string }) {
+export function AfterChange({ o, names, child, kind, assessment, lost, of, earlier, hidden, notNow, again, focus }: { o: Others; names: ReadonlyMap<string, string>; child: string; kind: string; assessment: string; lost: string; of: number; /** An earlier Apply had no answer, so it may still be made. */ earlier: boolean; hidden: React.ReactNode; notNow: string; again: string; focus: string }) {
   const took = o.copies.filter((c) => c.was);
-  if (took.length && !lost) return <Done copies={o.copies} took={took} names={names} kind={kind} assessment={assessment} focus={focus} />;
   const rows = rowsOf(o, names, refusedRolls(lost));
+  if (took.length)
+    return (
+      <>
+        {lost ? <Notice tone="terracotta" alert><b>This click changed nobody.</b> {lostWords(lost, of, rows)} An earlier change to the others was made: it is listed here.</Notice> : null}
+        <Done copies={o.copies} took={took} names={names} kind={kind} assessment={assessment} focus={focus} />
+      </>
+    );
   return (
     <Card as="section" tone="quiet" aria-labelledby="to-the-others" data-to-the-others="" className="grid grid-cols-[minmax(0,1fr)] content-start gap-[var(--space-2)]">
       <h2 id="to-the-others" className="text-body">Apply the same change to the others?</h2>
       {lost ? (
         <Land on={focus}>
-          <Notice tone="terracotta" alert>
-            <b>Nothing was changed for the others.</b> {lostWords(lost, of, rows, child)}
-          </Notice>
+          {earlier ? (
+            <Notice tone="bamboo" alert>
+              <b>This click changed nobody.</b> {lostWords(lost, of, rows)} {child}&rsquo;s own change stands. The earlier one, which had no answer, may still be made.
+              <span className="mt-[var(--space-1)] block"><Link href={again} className="btn secondary" data-read-again="">Read the copies again</Link></span>
+            </Notice>
+          ) : (
+            <Notice tone="terracotta" alert>
+              <b>Nothing was changed for the others.</b> {lostWords(lost, of, rows)} {`${child}'s`} own change stands. Choose again:
+            </Notice>
+          )}
         </Land>
       ) : null}
       <p>{changeWords(o)}</p>
@@ -57,7 +70,7 @@ function Done({ copies, took, names, kind, assessment, focus }: { copies: Copy[]
           { key: "child", label: "Child", width: "11rem", value: name },
           { key: "was", label: "Was", width: "8rem", value: (c) => c.was },
           { key: "now", label: "New code", width: "8rem", value: (c) => c.qr },
-          { key: "state", label: "Now", width: "16rem", value: () => "waits", cell: (c) => <><StatusChip state={c.state === "waiting" ? "toApprove" : c.state} words={c.state === "waiting" ? "waits for approval" : undefined} />{c.withdrew_approval ? <span className="b-muted"> was approved</span> : null}</> },
+          { key: "state", label: "Now", width: "16rem", value: () => "waits", cell: (c) => <><StatusChip state={c.state === "waiting" ? "toApprove" : c.state === "printed" ? "leftScreen" : c.state} words={c.state === "waiting" ? "waits for approval" : undefined} />{c.withdrew_approval ? <span className="b-muted"> was approved</span> : null}</> },
         ]}
       />
       <p><Link href={assessmentHref(assessment)} className="btn secondary">Back to the {KIND_WORDS[kind] ?? "assessment"} to approve</Link></p>

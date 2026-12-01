@@ -24,6 +24,24 @@ with db.connect() as conn:
     conn.commit()
 print(json.dumps(made["qrs"]))`;
 
+const EDIT = `
+import json, sys
+from engine.core import db
+from engine.w2_print import edit_others, edit_paper
+a = json.loads(sys.argv[1])
+with db.connect() as conn:
+    if a["n"]:
+        ids = [q["id"] for q in edit_paper.review(conn, a["qr"])["questions"]]
+        edit_paper.remove(conn, a["qr"], ids[a["n"] - 1], a["by"])
+    else:
+        edit_others.apply_to_others(conn, a["qr"], a["qrs"], a["by"])
+    conn.commit()`;
+const engineEdits = (a: { by: string; qr: string; n: number; qrs: string[] }) => execFileSync(path.join(ENGINE, ".venv/bin/python"), ["-c", EDIT, JSON.stringify(a)], { cwd: ENGINE });
+/** Question `n` of a copy removed by `by`, as another person (or an earlier click with no answer) would have. */
+export const removeAs = (by: string, qr: string, n: number) => void engineEdits({ by, qr, n, qrs: [] });
+/** The change that made `qr` made on these copies by `by`. */
+export const applyAs = (by: string, qr: string, qrs: string[]) => void engineEdits({ by, qr, n: 0, qrs });
+
 /** → each child's code, by name; the names are the roll order. */
 export async function papers(sql: postgres.Sql, section: string, names: string[], how: { kind?: string; way?: string; ask?: typeof ASK } = {}): Promise<Record<string, string>> {
   const kids = await aClass(sql, section, "G3", names);
