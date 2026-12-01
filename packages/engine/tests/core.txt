@@ -49,6 +49,7 @@ tests/test_migration_order.py
 tests/test_test_database.py
 tests/test_check_db_url.py
 tests/test_item_counts_index.py
+tests/test_drawable_skills_index.py::test_the_list_is_answered_from_the_index_never_from_the_bank_itself
 tests/test_rules.py::test_the_rules_kept_beside_the_engine_are_the_ones_the_migrations_make
 
 # 6. Spend limits: the cap and the --max-inr ceiling stop spending
