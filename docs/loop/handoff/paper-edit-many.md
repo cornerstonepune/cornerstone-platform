@@ -45,5 +45,6 @@
 - **Seen in pieces, not yet fixed (S22):** Subtract · Hard group still "3 questions" after Q7–9 removed (states 6, 9–13);
   "4 skills and levels" should be 3 where 12 questions remain; state 15 header 15 vs rows 12; state 16 "0 questions · 4 skills";
   state 18 key list touches the bar (add margin); "Show them" button needs a gap; state 10 Gus Goat note runs together;
-  built iframe renders blank in headless file:// (link works). Three other look-throughs (S21 all, S22-1280 1–10, S22-390) had not reported.
+  built iframe renders blank in headless file:// (link works). S21 (all 17 pieces looked at): state 8 says phone buttons are
+  full width but "Approve this pack"/"Edit this paper" are not (add .actions or width rule in the phone frame). S22-1280 1–10 and S22-390 had not reported.
 - **Next:** fix the above, re-shoot into the job's shots/ dir, look only at changed pieces, get S22 under 30,000 and S21 under 12,000.
