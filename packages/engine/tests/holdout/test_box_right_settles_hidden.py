@@ -1,0 +1,104 @@
+"""Hidden tests for ADR 0133: only a right answer read in boxes settles alone, and nothing else that holds an answer is lifted."""
+
+import json
+
+import pytest
+
+from engine.w3_read import again, marking, profiles
+from tests.rows import a_read_paper
+from tests.test_box_right_settles import (  # noqa: F401
+    KEY,
+    NOT_TRUSTED,
+    SPEC,
+    a_reading,
+    none_trusted,
+    waits,
+)
+from tests.test_notebook_per_reader import stored, waiting
+from tests.test_profiles import conn  # noqa: F401
+
+
+def test_a_reading_the_reader_doubted_is_not_settled_by_its_guess():
+    doubt = a_reading("", answer_state="illegible", why="under the confidence floor", guess="35")
+    assert marking.mark_read(SPEC, KEY, doubt, NOT_TRUSTED)[0] == "unreadable"
+
+
+def test_a_blank_read_in_boxes_still_waits():
+    blank = a_reading("", answer_state="blank")
+    status, _, _, read = marking.mark_read(SPEC, KEY, blank, NOT_TRUSTED)
+    assert (status, read["why"]) == ("needs_teacher", marking.HELD["blank"])
+
+
+def test_no_boxes_held_by_the_paper_is_still_a_box_reading():
+    """`boxes` in the reading says which reader read it; the number in it does not decide."""
+    assert marking.mark_read(SPEC, KEY, a_reading(boxes=0), NOT_TRUSTED)[0] == "correct"
+
+
+def test_what_the_notebook_holds_stays_held(conn, none_trusted, monkeypatch):  # noqa: F811
+    notes = {"routed": {True: {"column": {"stood_behind": 8, "overturned": 3}}}, "box_floor": 70, "floor": 70}
+    monkeypatch.setattr(profiles, "current", lambda *_: notes)
+    _, rid = waiting(conn, "35")
+    before = stored(conn, rid)
+    again.trusted(conn)
+    assert stored(conn, rid) == before
+
+
+def test_a_held_reading_under_the_childs_floor_stays_held(conn, none_trusted, monkeypatch):  # noqa: F811
+    notes = {"routed": {}, "confusions": {}, "floor": 70, "box_floor": 95}
+    monkeypatch.setattr(profiles, "current", lambda *_: notes)
+    _, rid = waiting(conn, "35", confidence=92.0)
+    before = stored(conn, rid)
+    again.trusted(conn)
+    assert stored(conn, rid) == before
+
+
+def test_where_the_second_reader_disagreed_it_stays_held(conn, none_trusted):  # noqa: F811
+    _, rid = waiting(conn, "35", second_read="85")
+    before = stored(conn, rid)
+    again.trusted(conn)
+    assert stored(conn, rid) == before
+
+
+def test_an_answer_drawn_for_the_spot_check_goes_on_waiting(conn, none_trusted, monkeypatch):  # noqa: F811
+    monkeypatch.setattr(marking, "spot_rate", lambda _: 1)
+    _, rid = waits(conn)
+    again.trusted(conn)
+    status, now = stored(conn, rid)
+    assert status == "needs_teacher" and now["child_answer"] == "35"
+
+
+@pytest.mark.parametrize("typed", ["45", "35"])
+def test_an_answer_a_person_typed_is_never_marked_from_the_reading(conn, none_trusted, typed):  # noqa: F811
+    _, rid = waits(conn)
+    marking.correct(conn, rid, typed, "tester@example.org")
+    before = stored(conn, rid)
+    again.trusted(conn)
+    assert stored(conn, rid) == before
+
+
+def test_an_answer_signed_off_is_never_touched(conn, none_trusted):  # noqa: F811
+    _, rid = waits(conn)
+    conn.execute("update item_result set status = 'wrong', state = 'confirmed' where id = %s", (rid,))
+    before = stored(conn, rid)
+    again.trusted(conn)
+    assert stored(conn, rid) == before
+
+
+def test_a_trusted_kinds_region_answer_still_leaves_the_queue_beside_the_box_ones(conn, monkeypatch):  # noqa: F811
+    sure = {"n": 50, "right": 50, "trusted": True, "to_trust": 0}
+    monkeypatch.setattr(profiles, "kind_trust", lambda _: {"column": sure})
+    monkeypatch.setattr(marking, "spot_rate", lambda _: 0)
+    _, region = waits(conn, boxed=False)
+    _, boxed = waits(conn)
+    again.trusted(conn)
+    assert stored(conn, region)[0] == stored(conn, boxed)[0] == "correct"
+
+
+def test_kinds_given_still_narrow_the_region_readings(conn, none_trusted):  # noqa: F811
+    """A region answer of a kind nobody named is not marked again: what it was stands, whatever the rule now says of it."""
+    paper = a_read_paper(conn, [{"status": "unreadable", "read": "45"}])
+    rid = paper["results"][0]
+    raw = json.dumps(a_reading("45", boxed=False))
+    conn.execute("update item_result set raw_read = %s where id = %s", (raw, rid))
+    again.trusted(conn)
+    assert stored(conn, rid)[0] == "unreadable"
