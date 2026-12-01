@@ -85,6 +85,8 @@ export type PaperListRow = {
   blank: number;
   /** Answers the reader found on it; none while a scan is in but not yet read. */
   answers: number;
+  /** Its questions were chosen for this child (a template of its own, not a library worksheet): it may be edited before print. */
+  drawn: boolean;
   /** A copy never handed back beside another copy of the same child's, which is read: said apart, not a second child. */
   extra: boolean;
 };
@@ -145,7 +147,7 @@ export const papersCte = () => sql`
            -- assessments and chosen papers for a week are one assessment, each child's drawn for them
            -- a class paper made in the maker is drawn for each child on a worksheet of its own: it is one assessment by
            -- its skills and levels, which every child's copy names (goals/ux5-papers-grouped.yaml) — it was a row a child
-           ${setKeySql("si", "t")} as set_key,
+           ${setKeySql("si", "t")} as set_key, t.source = 'focus' and si.child_id is not null as drawn,
            coalesce(ss.name, t.key ->> 'title', drawn.title, t.code, t.batch_id, si.qr_code) as set_name,
            -- the subject of its questions' topics (one of them, by code, where a paper spans two)
            (select min(tp.subject_code) from skill s join topic tp on tp.tenant_id = s.tenant_id and tp.code = s.topic_code
@@ -236,7 +238,7 @@ export async function paperList(
       where c.id in (select child_id from shown where child_id is not null)
     )
     select s.id, s.qr, s.kind, s.title, s.section, s.band, s.child_id, names.first_name as child, s.roll_no, s.level,
-           s.set_key as set, s.spare, s.extra, s.week, s.stage, s.waiting, s.right, s.scored, s.blank, s.answers
+           s.set_key as set, s.spare, s.extra, s.drawn, s.week, s.stage, s.waiting, s.right, s.scored, s.blank, s.answers
     from shown s left join names on names.id = s.child_id
     order by ${order === "roll" ? sql`s.roll_no is null, roll_order(s.roll_no), s.roll_no, s.qr` : sql`s.day desc nulls last, s.created_at desc, s.section, s.qr`}`;
   return { rows: rows.slice(0, LIMIT), more: rows.length > LIMIT };
