@@ -282,12 +282,12 @@ def test_a_change_of_several_never_ends_a_reading_and_names_the_child(two, scans
     b.execute("set lock_timeout = '30s'")
     b.commit()
     scans(b, qrs[met])
-    t, said = _after(b, scans, qrs[next_], 0.1)
-    with pytest.raises(ValueError, match=f"roll {met + 1}: Its scan is being read"):
-        edit_others.apply_to_others(a, first, qrs[1:], BY)
-    a.rollback()
-    with pytest.raises(PermissionError, match="being read|already|answers"):
+    with pytest.raises(PermissionError, match="It is in use now"):
         edit_paper.remove(a, qrs[met], _ids(a, qrs[met])[4:], BY)
+    a.rollback()
+    t, said = _after(b, scans, qrs[next_], 0.1)
+    with pytest.raises(ValueError, match=f"roll {met + 1}: It is in use now"):
+        edit_others.apply_to_others(a, first, qrs[1:], BY)
     a.rollback()
     t.join(30)
     assert said == []

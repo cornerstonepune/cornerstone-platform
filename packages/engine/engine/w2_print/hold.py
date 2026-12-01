@@ -8,7 +8,7 @@ alone; changing and approving lock both, from the check to the commit. Whoever w
 """
 
 WAIT = "15s"
-IN_USE = "Its scan is being read now: try again when it is done."
+IN_USE = "It is in use now (its scan may be being read): try again in a few minutes."
 
 
 def newer(conn, qr: str) -> str | None:
