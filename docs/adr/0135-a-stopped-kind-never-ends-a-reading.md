@@ -1,4 +1,4 @@
-# 0133 — Stopping a kind of question never ends the reading of a scan
+# 0135 — Stopping a kind of question never ends the reading of a scan
 
 Date: 2026-12-01. Status: proposed (takes effect when Nimish merges it). Follows 0131, last section.
 Goal: none — proved by `packages/engine/tests/test_stop_held.py` (PR 983).
