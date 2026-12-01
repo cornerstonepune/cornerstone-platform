@@ -173,7 +173,7 @@ export async function paperAnswers(id: string): Promise<CaptureAnswer[]> {
            (select ss.name from skill ss where ss.tenant_id = i.tenant_id and ss.code = i.skill_set_code) as set_name,
            operation_sign(i.spec ->> 'op') as op, i.mistake_skills,
            coalesce(i.spec ->> 'answer', result_response(i.responses, r.rid) ->> 'answer') as answer,
-           r.raw_read::jsonb ->> 'child_answer' as read,
+           nullif(r.raw_read::jsonb ->> 'child_answer', '') as read,
            r.raw_read::jsonb ->> 'answer_state' as answer_state,
            nullif(r.raw_read::jsonb ->> 'why', '') as why,
            nullif(r.raw_read::jsonb ->> 'guess_by', '') as guess_by,
