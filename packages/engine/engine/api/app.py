@@ -144,11 +144,11 @@ def in_progress(request: Request, exc: InProgress) -> JSONResponse:
 @app.exception_handler(LockNotAvailable)
 @app.exception_handler(DeadlockDetected)
 def at_the_same_moment(request: Request, exc: Exception) -> JSONResponse:
-    # two people changed the same rows at once and the database let one through: nothing of this one's was kept
+    # two people changed the same rows at once and the database let one through
     return JSONResponse(
         status_code=409,
         content={
-            "detail": "Someone else was changing this at the same moment. Nothing was changed: try again."
+            "detail": "Someone else was changing this, or its scan was being read, at the same moment. Read the page again before trying once more."
         },
     )
 

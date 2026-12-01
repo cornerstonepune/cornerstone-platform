@@ -197,7 +197,7 @@ export async function EditPaper({ me, qr, assessment, roll, child, twin, copies,
       <div className={asking ? "grid grid-cols-[minmax(0,1fr)] items-start gap-[var(--space-3)] xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]" : undefined}>
         {asking && o ? (
           <div className="xl:col-start-2 xl:row-start-1">
-            <AfterChange o={o} names={names} child={child} kind={r.kind} assessment={assessment} lost={lost ?? ""} of={Number(one(sp.of)) || 0} earlier={!!one(sp.earlier)} hidden={hidden(one(sp.earlier) ? { earlier: "1" } : {})} notNow={href({ done: "remove", later: "1" })} again={href({ done: "others", earlier: "1" })} focus={focus} />
+            <AfterChange o={o} names={names} child={child} kind={r.kind} assessment={assessment} lost={lost ?? ""} of={Number(one(sp.of)) || 0} earlier={!!one(sp.earlier)} hidden={hidden(one(sp.earlier) ? { earlier: "1" } : {})} notNow={href({ done: done === "add" ? "add" : "remove", later: "1" })} again={href({ done: "others", earlier: "1" })} focus={focus} />
           </div>
         ) : null}
         <div className="min-w-0 xl:row-start-1">

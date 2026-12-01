@@ -207,9 +207,52 @@ def test_a_pack_approved_while_the_others_are_changed_waits_and_never_deadlocks(
     assert len(changed) <= 1, "a copy no one saw when they approved is not approved"
 
 
-def test_a_kind_is_not_stopped_under_a_copy_being_given(two):
-    """Stopping a kind of question takes back the approval of papers not yet given: it waits for one being given, and
-    then leaves it. Nothing of it is kept here."""
+def _reading(conn, qr):
+    """The scan of this copy being read: its capture inserted, the file's one transaction still open."""
+    conn.execute(
+        "insert into capture (tenant_id, path, pages, sheet_instance_id, status)"
+        " select tenant_id, 'held.pdf', 1, id, 'new' from sheet_instance where qr_code = %s",
+        (qr,),
+    )
+
+
+def test_a_copy_whose_scan_is_being_read_is_refused_at_once_and_the_reading_goes_on(two):
+    """The reading is one transaction: waiting for it, or it for this, could end the reading of the whole file."""
+    a, b = two
+    _, kids = _class(a)
+    qrs = [qr for _, qr in kids]
+    first = edit_paper.remove(a, qrs[0], _ids(a, qrs[0])[4:], BY)["qr"]
+    a.commit()
+    _reading(b, qrs[2])
+    with pytest.raises(psycopg.errors.LockNotAvailable):
+        edit_others.apply_to_others(a, first, qrs[1:], BY)
+    a.rollback()
+    with pytest.raises(psycopg.errors.LockNotAvailable):
+        edit_paper.remove(a, qrs[2], _ids(a, qrs[2])[4:], BY)
+    a.rollback()
+    _reading(b, qrs[1])
+    b.commit()
+    with pytest.raises(ValueError, match="roll"):
+        edit_others.apply_to_others(a, first, qrs[1:], BY)
+
+
+def test_approving_and_stopping_a_kind_never_hold_up_a_reading(two):
+    a, b = two
+    section, kids = _class(a, 2, approve=False)
+    qrs = [qr for _, qr in kids]
+    b.execute("set lock_timeout = '1500ms'")
+    pack.approve(a, section, WEEK, "practice", BY)
+    _reading(b, qrs[1])
+    k = a.execute(
+        "select skill_set_code as code, difficulty as level, question_type_of(fmt, template) as kind from item"
+        " where id = %s",
+        (_ids(a, qrs[0])[0],),
+    ).fetchone()
+    retire.stop(a, k["code"], k["kind"], BY, k["level"])
+    _reading(b, qrs[0])
+
+
+def test_a_stopped_kind_never_brings_back_a_copy_replaced_while_it_waited(two):
     a, b = two
     _, [(_, qr)] = _class(a, 1)
     k = a.execute(
@@ -219,17 +262,14 @@ def test_a_kind_is_not_stopped_under_a_copy_being_given(two):
     ).fetchone()
     b.execute("set lock_timeout = '30s'")
     b.commit()
-    _give(a, qr)
-    out = []
-    t = threading.Thread(
-        target=lambda: out.append(retire.stop(b, k["code"], k["kind"], BY, k["level"])["withdrawn"])
-    )
+    edit_paper.remove(a, qr, _ids(a, qr)[4:], BY)
+    t = threading.Thread(target=lambda: retire.stop(b, k["code"], k["kind"], BY, k["level"]))
     t.start()
     t.join(1)
-    assert not out, "it waits for the copy being given"
+    assert t.is_alive(), "it waits for the copy being changed"
     a.commit()
     t.join(30)
-    assert qr not in out[0]
+    assert _row(b, qr)["print_status"] == "void"
 
 
 def test_a_pack_approved_while_copies_are_changed_locks_them_in_the_one_order(two):

@@ -149,7 +149,9 @@ def _edit(conn, qr: str, by: str, ids: list, removed=(), added=(), at=None, foll
     `follows`: the code whose own edit this one repeats on another child's copy (`edit_others`), one Playwright for all."""
     if not by.strip():
         raise ValueError("an edit is made in a person's name")
-    p = _paper(conn, qr, lock=True)
+    hold.to_change(conn, [qr])
+    hold.not_being_scanned(conn, [qr])
+    p = _paper(conn, qr)
     withdrew = _refuse_if_fixed(conn, p)
     low, high = limits(conn)
     if len(ids) < low:
@@ -170,8 +172,6 @@ def _edit(conn, qr: str, by: str, ids: list, removed=(), added=(), at=None, foll
         " where tenant_id = %s and qr_code = %s), updated_at = now() where id = %s",
         (p["tenant_id"], made["qr"], p["id"]),
     )
-    if withdrew:  # it waits again: what its approval recorded as given was given to no one
-        hold.unseen_by(conn, [qr])
     history.keep(
         conn,
         p["tenant_id"],

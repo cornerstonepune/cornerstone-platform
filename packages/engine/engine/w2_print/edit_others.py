@@ -143,6 +143,7 @@ def apply_to_others(conn, qr: str, qrs: list[str], by: str) -> dict:
     if not by.strip():
         raise ValueError("an edit is made in a person's name")
     hold.to_change(conn, qrs)
+    hold.not_being_scanned(conn, qrs)
     change, group = _copies(conn, qr)
     mine = {c["qr"]: c for c in group}
     strangers = [q for q in qrs if q not in mine]

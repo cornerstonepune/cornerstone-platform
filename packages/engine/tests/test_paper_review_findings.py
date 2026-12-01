@@ -9,8 +9,7 @@ from typer.testing import CliRunner
 from engine.api import deps
 from engine.api.app import app
 from engine.core import db, weeks
-from engine.w1_bank import retire
-from engine.w2_print import cli_week, edit_others, edit_paper, maker, pack
+from engine.w2_print import cli_week, edit_others, edit_paper, pack
 from tests import test_edit_paper
 from tests.rows import a_class
 from tests.test_edit_paper import BY, SECTION, WEEK, _another, _ids, _row
@@ -129,61 +128,11 @@ def test_the_new_copy_is_of_the_class_of_the_copy_it_replaces(conn, monkeypatch)
     assert row["section"] == SECTION
 
 
-# ---- what counts as given ---------------------------------------------------------------------------------------------
-
-
 def _given(conn, child):
     return {
         str(r["item_id"])
         for r in conn.execute("select item_id from item_exposure where child_id = %s", (child,))
     }
-
-
-def test_only_the_questions_on_the_copy_that_stands_count_as_given(conn):
-    made = _made(conn, rolls=["1", "2"])
-    pack.approve(conn, SECTION, WEEK, "practice", BY)
-    ids, child = _ids(conn, made["1"]), _child_of(conn, made["1"])
-    assert _given(conn, child) == set(ids)
-    out = edit_paper.remove(conn, made["1"], ids[4:], BY)
-    assert _given(conn, child) == set(), "it waits: given to no one"
-    pack.approve(conn, SECTION, WEEK, "practice", BY)
-    assert _given(conn, child) == set(ids[:4])
-    again = edit_paper.remove(conn, out["qr"], ids[3:4], BY)
-    edit_paper.approve(conn, again["qr"], BY)
-    assert _given(conn, child) == set(ids[:3])
-    assert _given(conn, _child_of(conn, made["2"])) == set(ids), "another child's are their own"
-
-
-def test_a_question_given_before_or_on_another_approved_copy_still_counts(conn):
-    made = _made(conn, rolls=["1"])
-    ids, child = _ids(conn, made["1"]), _child_of(conn, made["1"])
-    conn.execute(
-        "insert into item_exposure (tenant_id, child_id, item_id, week, created_at)"
-        " select tenant_id, id, %s, '2020-01-06', now() - interval '9 days' from child where id = %s",
-        (ids[5], child),
-    )
-    edit_paper.approve(conn, made["1"], BY)
-    # the same questions on another approved copy of the same child, in the same transaction's moment
-    other = maker.focus_paper.print_paper(
-        conn, str(child), WEEK, BY, "assessment", {"areas": edit_paper.covers(edit_paper.questions(conn, ids[:1]))},
-        "chosen", ids=ids[:1],
-    )  # fmt: skip
-    edit_paper.remove(conn, made["1"], ids[4:], BY)
-    assert _given(conn, child) == {ids[0], ids[5]}, other
-
-
-def test_questions_of_an_approval_a_stopped_kind_took_back_do_not_count_either(conn):
-    made = _made(conn, rolls=["1"])
-    edit_paper.approve(conn, made["1"], BY)
-    child = _child_of(conn, made["1"])
-    k = conn.execute(
-        "select skill_set_code as code, difficulty as level, question_type_of(fmt, template) as kind from item"
-        " where id = %s",
-        (_ids(conn, made["1"])[0],),
-    ).fetchone()
-    out = retire.stop(conn, k["code"], k["kind"], BY, k["level"])
-    assert made["1"] in out["withdrawn"]
-    assert _given(conn, child) == set()
 
 
 # ---- one class's pack -------------------------------------------------------------------------------------------------
