@@ -2,30 +2,22 @@
 
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
-**Updated:** 2026-12-01 · **By:** Plan · **Model:** claude-opus-5-5
-**Milestone:** speed of the assessment screens (part B) · **Branch:** plan/item-counts-index · **PR:** #969 (DO NOT MERGE without Nimish's go)
+**Updated:** 2026-11-26 (~13:25 IST) · **By:** Coordinator (loop:run, side session local_07a3d48e) · **Model:** claude-sonnet-5-5
+**Lanes:** M6 K1 pilot (G6.8 live) · profile mapping G1–G4 (live, #958 merged) · **Branch:** plan/handoff (PR #949)
 
-## State
-- Tests: `tests/test_item_counts_index.py` red without the index ("…(generic plan) read item as [('Bitmap Heap Scan', None)]…"), green with it, on own test db speed130. bin/check rc 0.
-- CI on #969 (commit 8cf0d8cb3): red only on u90-design-system.spec.ts /timetable (2 failed, parked on main, not ours); everything else passed. The HANDOFF-only commits after it rerun CI; not awaited.
-- Last thing done: PR #969 opened: migration 20270224090000 (item_generated_counts_idx), db/schema.sql, ADR 0130, core test, ENGINE_CORE_MAX 231 → 232.
-- Test db EXPLAIN: Seq Scan 6,015 pages → Index Only Scan 28 pages, Heap Fetches 0; 224 kB (live ≤ ~400 kB est.). Query unchanged.
-- Part A: ticket #967, seed plan/t967 (untouched this session, no PR).
+## K1 pilot — state (verified 13:06 IST)
+- Live: K1-A 21 children, educator account, 99 slots (23 Nov-4 Dec). **17 of 45 teaching slots have a rubric** (rest: 14 Sports Day practice, 10 past 23-25 Nov, 4 with no activity attached). Voice key set. #952 and #957 released; Smelling Bottles rubric seen on the live site.
+- Unproven: 0 K1 marks, 0 evidence; no mark on live has produced evidence_event; child summaries last computed 18 Nov; no website voice note tried; educator sign-in unchecked.
+- Next: (1) save one real mark; trace it to evidence_event and the child page. (2) Tick PROJECT.md G6.5-G6.8 as live proves; merge #949; `loop clean 955`; remove worktree scratchpad/g68.
+- Nimish to OK model-drafted level words of F001-F006. Tickets: educator picks activity on S3; later fortnights' load; voice confirm default; 30 s cap; silent voice failure; add test_k1_offer_only.py to tests/core.txt; `tt_edit.py:120` checks the old subject; #948 notes.
 
-## Next step
-Nimish decides on merging #969 (it applies the index to live). Before merging, if gate 0 (#965, 20270223…) is not yet merged, merge order decides renumbering: whichever of #965 lands after #969 must be renumbered past 20270224090000.
+## Profile mapping — state (from main, #958)
+- LIVE: 399 objective→skill links (G1–G4), 244 skill groups, approver Nimish; migration 20270222090000. View check: kind 130 (was 0); 1,666 of 1,667 objectives reach a word. Model-drafted, 67 groups unsure, no educator review.
+- 25 objectives have no fitting skill (new skills or Nimish's call). K1/K2 out of scope. PRs #954/#956 superseded: close them.
+- Nimish asked that this work run directly, without loop tickets/planner/builder sessions.
 
-## Blocked / open questions
-- Nimish: go for #969; whether to run `VACUUM item` on live (5,029 of 17,569 pages not all-visible) so the index-only scan skips the table.
-- Budget line conflicts with plan/t967's (231 → 233): whoever merges second rebases and adds its own +N.
-
-## Don't repeat
-- Test db: `TEST_DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:54329/speed130` (own db; never restart the container).
-- A local `supabase db push` to the container fails on TLS; the order rule is covered by tests/test_migration_order.py instead.
-- `explain` of a `$1` query through psycopg needs `ClientCursor` + `generic_plan` (extended protocol binds $1).
-
-## Files touched this session
-- supabase/migrations/20270224090000_item_generated_counts_index.sql — the index
-- db/schema.sql — ADR 0104 dump
-- docs/adr/0130-item-generated-counts-index.md — the decision and evidence
-- packages/engine/tests/test_item_counts_index.py, tests/core.txt, tests/test_core_budget.py — the core test and its budget
+## Don't repeat / blocked
+- One owner per PR. Long sessions stall on the context budget. `loop build` splits --allowedTools; a builder under a scratchpad worktree gets no shell: let `loop finish` run the checks.
+- An ADR Goal line naming a PROJECT.md goal must read `Goal: none — proved by …`.
+- Main checkout may be on another session's branch: use a worktree, never switch it. Separate test DB per job.
+- `nightly` on main failed 25 and 26 Nov. Never print child names; passwords/keys typed by Nimish only.

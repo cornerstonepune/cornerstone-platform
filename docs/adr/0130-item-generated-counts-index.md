@@ -1,6 +1,6 @@
 # 0130 — The maker's question counts come from their own partial index (`item_generated_counts_idx`)
 
-Date: 2026-12-01. Status: proposed — waits for Nimish's go, because merging applies it to live (written by Plan, unattended).
+Date: 2026-12-01. Status: accepted. Nimish gave the go for the index, and one plain VACUUM after it, on 2026-12-01; merging applies it to live.
 Goal: none — proved by `packages/engine/tests/test_item_counts_index.py` (core) and migration
 `supabase/migrations/20270224090000_item_generated_counts_index.sql`.
 
@@ -29,7 +29,7 @@ The item half of the query, word for word, the list filled with every skill's co
 | before | `Seq Scan on item (actual rows=28700)` | 6,015 (`shared hit=3896 read=2119`) |
 | after | `Index Only Scan using item_generated_counts_idx on item (actual rows=28700)`, `Heap Fetches: 0` | 28 (`shared hit=28`) |
 
-As a reusable plan (`explain (generic_plan)`, as the driver's prepared statement is): before, `Bitmap Heap Scan on item`
+As a reusable plan (`explain (generic_plan)`, a plan Postgres may reuse; the site itself sends `prepare: false`, so it normally plans each time, and that plan is the one in the table): before, `Bitmap Heap Scan on item`
 (through `item_skill_set_idx`, then the table); after, the same `Index Only Scan`.
 
 Size: 224 kB (28 pages) for 28,700 rows. Live's `item` has 51,635 rows; the index holds only its active generated ones,
@@ -43,17 +43,17 @@ so about 400 kB at most.
   reads 51,635 rows once (not timed). The repo never uses `CONCURRENTLY`, and `supabase db push`
   runs each migration in a transaction, where `CREATE INDEX CONCURRENTLY` is refused. `bin/push-migrations` puts
   `lock_timeout = '3s'` and `statement_timeout = '10min'` first in every migration: if a writer holds `item` the build
-  gives up after 3 s, its transaction rolls back whole, and the script tries again. So the worst case is a short retry,
-  never a queue of educators behind it. Acceptable.
+  gives up after 3 s, its transaction rolls back whole, and the script tries again, six times in all; if every try fails the
+  migration fails and the website's release waits for it. Writers wait only while it holds the lock. Acceptable.
 - **Live's visibility map.** On live, 5,029 of 17,569 `item` pages are not marked all-visible (last vacuum 12 Oct). An
   index-only scan still visits the table for rows on those pages until a `VACUUM` runs, so live will read more than 28
   pages, though far fewer than 17,721. With the planner told 71% of pages are visible, it still chose the index-only
-  scan; told 0%, it chose a bitmap scan on this index. No `VACUUM` was run on live: that is Nimish's decision.
+  scan; told 0%, it chose a bitmap scan on this index. The VACUUM follows the merge, outside class hours.
 
 ## Order with gate 0
 `20270223090000_g1_g4_gate0_structure.sql` (PR #965) is numbered before this. `supabase db push` refuses a local migration
 older than the newest one live has recorded, and `tests/test_migration_order.py` fails CI for the same reason (ci.yml).
-- Gate 0 merges first: nothing to do; this sorts after it.
+- Gate 0 merges first: this sorts after it, but `db/schema.sql` and the core budget line conflict and must be rebased.
 - This merges first: gate 0's migration must be renumbered later than `20270224090000` before it merges, or its CI fails
   and migrate live would refuse it.
 
@@ -62,3 +62,7 @@ older than the newest one live has recorded, and `tests/test_migration_order.py`
   rebuild on live for no gain to them.
 - Rewriting the query: not needed, the plan uses the index as the query stands.
 - `CREATE INDEX CONCURRENTLY`: refused inside `db push`'s transaction; not needed for a table this size.
+
+## Beside the index
+The merge changes `packages/engine` (the test), so it also runs the engine's usual release: settings, papers and the
+re-mark of typed answers (`deploy-engine.yml`). Marks are compared before and after.

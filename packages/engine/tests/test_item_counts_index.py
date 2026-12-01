@@ -3,8 +3,8 @@
 `countedSkillSets` (apps/web/lib/queries.ts) counts active generated questions per skill and level on every load of
 /children/assessments?make=. Live read 17,721 pages for it (mean 5.9 s, the page's 8 s passed); item_skill_set_idx
 does not know `source`, so each row was checked in the table. Migration 20270224090000 adds an index holding exactly
-those rows. This holds the plan of the query as the website sends it: one text[] parameter, planned generically, as a
-prepared statement reused by the driver is.
+those rows. This holds the plan of the query as the website sends it, one text[] parameter (`prepare: false`, so planned
+for its values), and the generic plan as well.
 """
 
 import psycopg
