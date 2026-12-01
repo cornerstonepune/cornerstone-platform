@@ -1,6 +1,6 @@
 """W3/N9 — every answer marked again when its rule or its key changes, with no page read again.
 - `remark` covers what the reader read and no person has seen; `trusted` runs it for the kinds the reader has earned
-  trust on, each time a person's check may have earned it.
+  trust on and for every box reading, each time a person's check may have earned it.
 - `mark_again` covers what a person typed the reading of (ADR 0044).
 - `by_new_key` covers, for one question whose right answer an educator changed (`keys.change`, ADR 0045), what was
   signed off as the reader read it; a person's own call and a judgement are never overwritten.
@@ -12,23 +12,27 @@ import json
 from engine.w1_bank import learned as learned_mistakes
 from engine.w3_read import marking, profiles
 
+SPOT = "read as a right answer; spot-checked"
+
 
 def remark(conn, child_id, item_id=None, kinds=None):
     """Mark every candidate again from what was read, without asking the model again — for when the marking rule
     improves after a page was read. `child_id`, `item_id` and `kinds` (the kinds of question, `item.fmt`) narrow it to
-    one child, one question, some kinds, or any of them together. Returns how many rows changed.
+    one child, one question, some kinds, or any of them together; a box reading (`boxes` in its reading) is covered
+    whenever `kinds` is given, whatever its kind, and `kinds=None` means every answer. Returns how many rows changed.
 
     An answer a person has settled — typed what the child wrote, or judged it — is never marked again
     from the reader's own reading: that would put back the very reading the person corrected. Nor is
     a reading a later read superseded: it is history, and nothing else reads it either. A wrong or a
-    blank the engine settled alone before ADR 0029 is held for a person here, its reading unchanged."""
+    blank the engine settled alone before ADR 0029 is held for a person here, its reading unchanged. A row a check or
+    a sign-off reached while this runs is left as it is, and one somebody is saving now waits for the next check."""
     rows = conn.execute(
         "select si.child_id, r.id, r.capture_id, r.item_id, r.raw_read, r.status, r.misconception_codes, r.working_shown, i.spec,"
         " i.responses, result_response(i.responses, r.rid) as response, i.fmt from item_result r"
         " join item i on i.id = r.item_id"
         " join capture c on c.id = r.capture_id join sheet_instance si on si.id = c.sheet_instance_id"
         " where (%(c)s::uuid is null or si.child_id = %(c)s) and (%(i)s::uuid is null or r.item_id = %(i)s)"
-        " and (%(k)s::text[] is null or i.fmt = any(%(k)s::text[]))"
+        " and (%(k)s::text[] is null or i.fmt = any(%(k)s::text[]) or r.raw_read::jsonb ? 'boxes')"
         " and r.state = 'candidate' and r.raw_read is not null and c.superseded_by is null"
         " and not exists (select 1 from read_correction rc where rc.item_result_id = r.id)",
         {"c": child_id, "i": item_id, "k": kinds},
@@ -47,13 +51,24 @@ def remark(conn, child_id, item_id=None, kinds=None):
             spot=marking.spot_checked(r["capture_id"], r["item_id"], rate),  # the same sample as when it was read
             learned=learned,
         )  # fmt: skip
-        if (status, codes, working) != (r["status"], list(r["misconception_codes"]), r["working_shown"]):
-            conn.execute(
+        waits = status == "needs_teacher" and (read.get("why") or "").startswith(SPOT)
+        new_spot = waits and not (json.loads(r["raw_read"]).get("why") or "").startswith(SPOT)
+        if new_spot or (status, codes, working) != (
+            r["status"],
+            list(r["misconception_codes"]),
+            r["working_shown"],
+        ):
+            if not conn.execute(
+                "select 1 from item_result where id = %s for update skip locked", (r["id"],)
+            ).fetchone():
+                continue  # somebody is saving this answer now; the next check gets it
+            written = conn.execute(
                 "update item_result set status = %s, misconception_codes = %s, working_shown = %s,"
-                " raw_read = %s where id = %s",
+                " raw_read = %s where id = %s and state = 'candidate'"
+                " and not exists (select 1 from read_correction rc where rc.item_result_id = item_result.id)",
                 (status, codes, working, json.dumps(read), r["id"]),
             )
-            changed += 1
+            changed += written.rowcount
     return changed
 
 
@@ -61,10 +76,10 @@ def trusted(conn):
     """Nimish, 2026-10-10: "the number of data points that we then need to validate becomes lower". Every answer of a kind
     the reader is trusted on now (`profiles.kind_trust`, ADR 0032) marked again from what was read: a right answer held
     only until its kind earned that trust settles and leaves the queue; a wrong or a blank still waits for a person (ADR
-    0029). A person's check is what earns the trust, so each one asks for this: a reading typed (`POST /capture/correct`)
-    and a paper signed off (`POST /capture/trusted`). Returns how many answers changed."""
-    kinds = [fmt for fmt, k in profiles.kind_trust(conn).items() if k["trusted"]]
-    return remark(conn, None, kinds=kinds) if kinds else 0
+    0029). A box reading is marked again whatever its kind (ADR 0133). A person's check is what earns the trust, so each
+    one asks for this: a reading typed (`POST /capture/correct`) and a paper signed off (`POST /capture/trusted`).
+    Returns how many answers changed."""
+    return remark(conn, None, kinds=[fmt for fmt, k in profiles.kind_trust(conn).items() if k["trusted"]])
 
 
 class _Held(Exception):
