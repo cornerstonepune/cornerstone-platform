@@ -19,7 +19,7 @@ WEB_TESTS = ENGINE.parent.parent / "apps" / "web" / "tests"
 
 # The budget: about 350 tests across the engine and the browser, and under 10 minutes of wall time on CI. The browser's
 # share is counted by tag: one `@core` per test title.
-ENGINE_CORE_MAX = 233  # +1 ADR 0111 (F.N 10 words), +1 ADR 0130, +1 ADR 0136 (item indexes): migrations that run on live
+ENGINE_CORE_MAX = 233  # +1 ADR 0111 (F.N 10 words), +2 ADRs 0130 and 0136: migrations that run on live
 BROWSER_CORE_MAX = 120
 CORE_MAX = 350
 
