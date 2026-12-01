@@ -2,6 +2,7 @@
 
 Date: 2026-12-01. Status: proposed (Plan, unattended; takes effect when Nimish approves S21-assessment and
 S22-check-answers). Covers items 3, 4 and 6 of the feedback of 1 Dec 2026. Tickets: `docs/loop/tickets/paper-edit-many/`.
+Goal: none — proved by the tickets' tests (T1–T7), written on their seed branches once the screens are approved and #967 merges.
 
 ## Why
 An educator made one paper for all for a class, then fixed it before print one copy at a time: 24 edits over about
