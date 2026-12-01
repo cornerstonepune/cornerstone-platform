@@ -9,8 +9,13 @@ import { awayThis, signOffPaper } from "./actions";
 import { LevelSelect } from "./level-select";
 
 /** What a copy's row needs to know of its assessment: its key and kind, the copies held away, each copy's reason, the school's levels in
- *  order, and which copy carries the page's one main action. */
-export type CopyContext = { key: string; kind: string; away: ReadonlySet<string>; reasons: ReadonlyMap<string, string>; order: readonly string[]; mainId: string | undefined; names?: ReadonlyMap<string, string> };
+ *  order, and which copy carries the page's one main action; `twins`, the children holding two copies of it, whose address names the copy. */
+export type CopyContext = { key: string; kind: string; away: ReadonlySet<string>; reasons: ReadonlyMap<string, string>; order: readonly string[]; mainId: string | undefined; names?: ReadonlyMap<string, string>; twins: ReadonlySet<string> };
+
+/** The kinds of paper an educator may edit before print, when the copy was drawn for its child (the engine refuses the rest). */
+const EDITED = ["focus", "practice", "assessment"];
+/** A copy waiting for approval that may be edited while it waits. */
+export const mayEdit = (kind: string, p: PaperListRow) => EDITED.includes(kind) && p.drawn && !!p.roll_no;
 
 /** The columns of a group of copies on the assessment's full page (its Copies tab): each copy its own row with its own action; there is no
  *  button over all of them. */
@@ -63,8 +68,10 @@ export const copyColumns = (grp: Group, c: CopyContext): Column<PaperListRow>[] 
         );
       if (grp === "results") return <Link href={p.child_id ? `/growth/${p.child_id}` : "/children"} className="btn secondary" data-child-link="">The child</Link>;
       if (grp === "made")
-        return c.kind === "focus" && p.roll_no ? (
-          <Link href={paperHref(c.key, p.roll_no)} className="btn secondary" data-edit-paper="">Edit this paper</Link>
+        return mayEdit(c.kind, p) ? (
+          <Link href={`${paperHref(c.key, p.roll_no ?? "")}${c.twins.has(p.roll_no ?? "") ? `?copy=${p.qr}` : ""}`} className="btn secondary max-[700px]:w-full" data-edit-paper="">Edit this paper</Link>
+        ) : EDITED.includes(c.kind) ? (
+          <span className="b-muted">A library worksheet is not changed here. Change the level before print.</span>
         ) : (
           <span className="b-muted">Change the level before print</span>
         );

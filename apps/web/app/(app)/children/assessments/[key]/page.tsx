@@ -28,7 +28,8 @@ import { countsOf } from "../step-counts";
 import { assessmentKey } from "../assessment-key";
 import { assessmentPanel } from "../assessment-panel";
 import { approveThisPack, givenOnThis } from "./actions";
-import { copyColumns } from "./copy-columns";
+import { copyColumns, mayEdit } from "./copy-columns";
+import { madeLine } from "./made-line";
 import { childNames } from "@/lib/queries-children";
 import { Extras } from "./extras";
 import { RenameForm } from "../rename-form";
@@ -132,13 +133,18 @@ export default async function AssessmentPage({ params, searchParams }: Props) {
 
   // the page of ten copies, grouped by where each stands; the group counts add up to the ten
   const page = Math.max(1, Math.floor(Number(q.page)) || 1);
-  const ordered = GROUPS.flatMap((grp) => copies.filter((p) => groupOf(p) === grp.key).map((p) => ({ p, grp })));
+  const ordered = GROUPS.flatMap((grp) => copies.filter((p) => groupOf(p) === grp.key).map((p) => ({ p, grp })).sort((x, y) => (grp.key === "made" ? Number(mayEdit(kind, x.p)) - Number(mayEdit(kind, y.p)) : 0)));
   const shown = ordered.slice((page - 1) * PAGE, page * PAGE);
   const later = ordered.length > page * PAGE;
   const mainId = toApprove ? "approve" : printed && qrs.length ? "print" : shown.find((s) => s.grp.key === "judge" || s.grp.key === "check" || s.grp.key === "signoff")?.p.id;
 
   const names = await deadline(childNames(copies.map((p) => p.child_id).filter((x): x is string => !!x), me.email));
-  const ctx = { key, kind, away, reasons, order: order.order, mainId, names };
+  // a child can hold two copies of one assessment (the pack made twice): their addresses name the copy
+  const rolls = live.map((p) => p.roll_no ?? "");
+  const twins = new Set(rolls.filter((x, i) => rolls.indexOf(x) !== i));
+  const ctx = { key, kind, away, reasons, order: order.order, mainId, names, twins };
+  const edited = new Set((await sql<{ id: string }[]>`select replaced_by as id from sheet_instance where replaced_by = any(${live.map((p) => p.id)}::uuid[])`).map((r) => r.id));
+  const made = madeLine(kind, live, edited, names);
   const printHref = qrs.length ? `/api/papers/print?${qrs.map((x) => `qr=${x}`).join("&")}` : null;
   const firstPaper = shown.find((x) => x.p.roll_no && x.grp.key !== "replaced");
   // the pack's own acts (approve, print, the day it was given) and the pages it leads to: the panel's actions, above its tabs
@@ -255,6 +261,7 @@ export default async function AssessmentPage({ params, searchParams }: Props) {
             return (
               <section key={grp.key} aria-label={`${grp.label}, ${rows.length} copies`}>
                 <h3 className="mb-1">{grp.label} <span className="b-count b-num">{rows.length}</span></h3>
+                {grp.key === "made" && made ? <p className="mb-1" data-made-line=""><b>{made}</b></p> : null}
                 <DataTable label={grp.label} columns={copyColumns(grp.key, ctx)} rows={rows} rowKey={(p) => p.id} more={{ page: 1, href: () => assessmentHref(key) }} />
               </section>
             );

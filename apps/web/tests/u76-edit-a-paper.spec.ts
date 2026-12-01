@@ -86,15 +86,16 @@ test("an educator removes a question from a home assessment, adds one through th
   const summary = page.locator("[data-summary]");
   await expect(summary).toContainText("12 questions");
   await expect(summary).toContainText("approved, not printed yet");
-  const rows = page.getByRole("table", { name: "The paper's questions" }).locator("tbody tr");
-  await expect(rows).toHaveCount(10); // ten a page; the rest on the next
-  await expect(page.getByRole("navigation", { name: "The paper's questions pages" })).toBeVisible();
+  // ten at most in a table, by skill and level; the rest one press away
+  const rows = page.getByRole("group", { name: "The paper's questions" }).locator("tbody tr");
+  await expect(rows.filter({ visible: true })).toHaveCount(10);
+  await expect(page.getByText("Show them", { exact: true }).first()).toBeVisible();
 
-  // removing from an approved paper asks once, and says the approval is withdrawn
-  await rows.first().getByRole("link", { name: "Remove" }).click();
-  await expect(rows.first()).toContainText("Its approval is withdrawn");
-  await rows.first().getByRole("button", { name: "Yes, remove it" }).click();
-  await expect(page.getByRole("status").first()).toContainText("Removed: the paper now holds 11 questions.");
+  // ticked to come off an approved paper: the bar says before the click that the approval is withdrawn
+  await rows.first().getByRole("checkbox", { name: "Remove question 1", exact: true }).check();
+  await expect(page.locator("[data-remove-bar]")).toContainText("Its approval is withdrawn");
+  await page.getByRole("button", { name: "Remove 1 question", exact: true }).click();
+  await expect(page.getByRole("status").first()).toContainText("Removed 1 question: the paper now holds 11.");
   await expect(page.getByRole("status").first()).toContainText("Its approval was withdrawn");
   await expect(summary).toContainText("11 questions");
   await expect(summary).toContainText("waiting for approval");
@@ -121,7 +122,7 @@ test("an educator removes a question from a home assessment, adds one through th
   const seeIt = page.getByRole("region", { name: "The chosen question" });
   await expect(seeIt).toBeVisible();
   await seeIt.getByRole("button", { name: "Add" }).click();
-  await expect(page.getByRole("status").first()).toContainText("Added: the paper now holds 12 questions.");
+  await expect(page.getByRole("status").first()).toContainText("as question 12: the paper now holds 12.");
   const third = (await current()).qr;
   // each edit a row of the one history log
   const edits = await sql<{ qr_before: string; qr_after: string; changed_by: string }[]>`
