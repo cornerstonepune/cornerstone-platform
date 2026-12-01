@@ -27,11 +27,11 @@ and level would be left with no question, before the click; one click makes one 
 - none new; the page's existing review read.
 
 ## Done when (each line is a visible case in `apps/web/tests/u131-paper-remove-several.spec.ts`)
-- [ ] nothing ticked: the bar's button is off and says "Tick the questions to remove" (state 1).
+- [ ] nothing ticked: the bar's button is off and reads "Tick the questions to remove. Nothing is ticked." (state 1).
 - [ ] three ticked: "Remove 3 questions", "9 stay of 12", and a warning tag (StatusChip, warning tone) naming each
       skill and level that would be left with no question; worst first (state 2).
 - [ ] below the fewest: button off, Notice says the fewest and how many would be left (state 3).
-- [ ] after the click: one status line "Removed 3: the paper now holds 9 questions." and the new code; an approved
+- [ ] after the click: one status line starting "Removed 3 questions:" with how many it now holds and the new code, as drawn; an approved
       copy says it waits for approval again.
 - [ ] no per-row Remove link or button anywhere (u76 lines 168–169 still hold).
 - [ ] `cd apps/web && npx playwright test tests/u131-paper-remove-several.spec.ts tests/u76-edit-a-paper.spec.ts`
