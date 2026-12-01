@@ -7,7 +7,7 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
 ## State
 - Tests: `tests/test_item_counts_index.py` red without the index ("…(generic plan) read item as [('Bitmap Heap Scan', None)]…"), green with it, on own test db speed130. bin/check rc 0.
-- CI on #969: red only on u90-design-system.spec.ts /timetable (2 failed, parked on main, not ours); everything else passed.
+- CI on #969 (commit 8cf0d8cb3): red only on u90-design-system.spec.ts /timetable (2 failed, parked on main, not ours); everything else passed. The HANDOFF-only commits after it rerun CI; not awaited.
 - Last thing done: PR #969 opened: migration 20270224090000 (item_generated_counts_idx), db/schema.sql, ADR 0130, core test, ENGINE_CORE_MAX 231 → 232.
 - Test db EXPLAIN: Seq Scan 6,015 pages → Index Only Scan 28 pages, Heap Fetches 0; 224 kB (live ≤ ~400 kB est.). Query unchanged.
 - Part A: ticket #967, seed plan/t967 (untouched this session, no PR).
