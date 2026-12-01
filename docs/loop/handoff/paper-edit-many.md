@@ -46,5 +46,9 @@
   "4 skills and levels" should be 3 where 12 questions remain; state 15 header 15 vs rows 12; state 16 "0 questions · 4 skills";
   state 18 key list touches the bar (add margin); "Show them" button needs a gap; state 10 Gus Goat note runs together;
   built iframe renders blank in headless file:// (link works). S21 (all 17 pieces looked at): state 8 says phone buttons are
-  full width but "Approve this pack"/"Edit this paper" are not (add .actions or width rule in the phone frame). S22-1280 1–10 and S22-390 had not reported.
+  full width but "Approve this pack"/"Edit this paper" are not (add .actions or width rule in the phone frame). S22 all pieces looked at, also to fix:
+  state 9 Alba/Eli unticked but Note says "will wait again"; state 6 "waits for approval again" for a copy never approved;
+  state 7 drops Bea Badger (4 vs 5 others) unexplained; state 10 Medium group still 6 after an Add (16 held);
+  split columns squeeze names (2fr/3fr: try table above panel); phone Approve/Show them not full width or 44 tall;
+  state 11 phone "was approved" runs on; state 10 CODE-C9 splits. Laptop frames clipped at right in shots = scroll box, fine.
 - **Next:** fix the above, re-shoot into the job's shots/ dir, look only at changed pieces, get S22 under 30,000 and S21 under 12,000.
