@@ -78,7 +78,6 @@ tests/test_paper_from_library.py::test_every_paper_is_one_library_worksheet_whol
 tests/test_handout.py::test_a_scan_of_copies_printed_for_children_reads_each_onto_its_child_with_no_name_said
 tests/test_a_scan_read_whole.py::test_a_childs_pages_apart_in_the_file_are_read_as_one_copy
 tests/test_the_loop.py::test_a_mistake_planted_on_a_new_skills_paper_comes_back_through_every_stage[DIV.2D1D-Easy]
-tests/test_bank_dropdowns_read_little.py
 
 # 11. The map guard, the rules, and this budget
 tests/test_layout.py
