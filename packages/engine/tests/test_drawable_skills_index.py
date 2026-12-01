@@ -87,6 +87,62 @@ def test_a_stopped_kind_is_out_at_its_level(conn):
     assert "TEST.ONLY" not in _same(conn)[q["skill_set_code"]][3]
 
 
+def _copy(conn, q, **changed):
+    """A question as `q`, but for `changed`, with a skill no other question uses."""
+    row = {k: q[k] for k in ("skill_set_code", "difficulty", "fmt", "template")} | changed
+    conn.execute(
+        "insert into item (tenant_id, item_key, template, rung_code, skill_codes, signal, fmt, stem, spec, responses,"
+        " tags, source, status, skill_set_code, difficulty, eval_type)"
+        " select tenant_id, 'TEST.TWIN', %(template)s, rung_code, array['TEST.ONLY'], signal, %(fmt)s, stem, spec,"
+        " responses, tags, source, status, %(skill_set_code)s, %(difficulty)s, eval_type from item where id = %(id)s",
+        row | {"id": q["id"]},
+    )
+    return row
+
+
+def _stop(conn, q, row, kind):
+    done = conn.execute(
+        "update skill_level_question_type set stopped_at = now(), stopped_by = 'placeholder@school.test'"
+        " where tenant_id = %s and skill_code = %s and difficulty = %s and question_type = %s",
+        (q["tenant_id"], row["skill_set_code"], row["difficulty"], kind),
+    )
+    assert done.rowcount == 1
+
+
+def test_a_twin_at_a_level_that_may_not_be_drawn_is_not_vouched_for_by_one_that_may(conn):
+    q = _a_place(conn)
+    other = conn.execute(
+        "select difficulty from skill_level where skill_code = %s and difficulty <> %s limit 1",
+        (q["skill_set_code"], q["difficulty"]),
+    ).fetchone()["difficulty"]
+    conn.execute(
+        "update skill_level set confirmed_at = null, confirmed_by = null where skill_code = %s and difficulty = %s",
+        (q["skill_set_code"], other),
+    )
+    _copy(conn, q, difficulty=other)
+    assert "TEST.ONLY" not in _same(conn)[q["skill_set_code"]][3]
+
+
+def test_a_twin_of_another_format_stopped_here_is_not_vouched_for(conn):
+    q = conn.execute(
+        "select * from drawable_item where question_type = fmt order by item_key limit 1"
+    ).fetchone()
+    kind = conn.execute(
+        "select code from question_type where code <> %s order by code limit 1", (q["fmt"],)
+    ).fetchone()["code"]
+    row = _copy(conn, q, fmt=kind)
+    _stop(conn, q, row, kind)
+    assert "TEST.ONLY" not in _same(conn)[q["skill_set_code"]][3]
+
+
+def test_a_twin_of_another_template_whose_kind_no_one_approved_is_not_vouched_for(conn):
+    q = conn.execute(
+        "select * from drawable_item where question_type = template and template <> fmt order by item_key limit 1"
+    ).fetchone()
+    _copy(conn, q, template="TEST.TEMPLATE")
+    assert "TEST.ONLY" not in _same(conn)[q["skill_set_code"]][3]
+
+
 def _scans_of_item(plan):
     own = [(plan["Node Type"], plan.get("Index Name"))] if plan.get("Relation Name") == "item" else []
     return own + [s for p in plan.get("Plans", []) for s in _scans_of_item(p)]
@@ -112,8 +168,8 @@ def test_the_list_is_answered_from_the_index_never_from_the_bank_itself(conn):
     assert scans == {("Index Only Scan", "item_drawable_skills_idx")}, scans
 
 
-def test_the_list_asks_of_each_sort_of_question_not_of_each_question(conn):
-    """Pages, not seconds: with the index alone the old list still asked `drawable_item` of every question."""
+def test_the_list_reads_less_than_half_of_what_the_old_one_does(conn):
+    """Pages, not seconds, both with the index: alone, it leaves the old list asking of every question."""
 
     def pages(q, p=None):
         plan = conn.execute("explain (analyze, buffers, format json) " + q, p).fetchone()["QUERY PLAN"][0]
