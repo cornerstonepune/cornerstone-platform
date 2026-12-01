@@ -55,13 +55,13 @@ export function PatternGrid({
           {pattern.periods.map((p) => {
             if (p.fixed)
               return (
-                <div key={p.id} className="b-band">
+                <Card key={p.id} compact tone="quiet" className="b-band">
                   <span className="b-band-tm">{p.starts_at}</span>
-                  <Card compact tone="quiet" className="b-band-body">
+                  <span className="b-band-body">
                     <Icon name="break" size={ICON_SIZE.table} />
                     {at.get(`${p.id}:1`)?.text || p.label}
-                  </Card>
-                </div>
+                  </span>
+                </Card>
               );
             return [
               <span key={`${p.id}t`} className="b-tm">

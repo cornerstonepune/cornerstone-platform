@@ -221,6 +221,8 @@
   .b-open { position: absolute; right: 8px; bottom: 6px; min-height: 44px; display: inline-flex; align-items: center; padding: 0 var(--space-2); border-radius: var(--radius-pill); background: var(--panel); border: 1px solid var(--line-control); color: var(--ink); font-size: var(--text-label); font-weight: 600; text-decoration: none; }
   .b-slot { place-items: center; align-content: center; min-height: 76px; padding: var(--space-2); font-size: var(--text-label); text-align: center; }
   .b-band { grid-column: 2 / -1; display: flex; align-items: center; gap: var(--space-2); min-height: 34px; --card-bg: var(--subject-fixed-bg); color: var(--subject-fixed); font-size: var(--text-label); }
+  /* the timetable's band is a row with one card in it: its icon and name in one line, on the band's own ground */
+  .b-band-body[data-card] { display: flex; align-items: center; gap: var(--space-2); flex: 1; color: inherit; font-size: inherit; }
 
   /* ---------- CaptureBar, DropZone, PageImage, EmptyState ---------- */
   .b-capture { display: flex; flex-wrap: wrap; gap: var(--space-2); }
