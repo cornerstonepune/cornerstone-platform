@@ -1,6 +1,7 @@
 # 0132 — A reader's record is its own, and a notebook's hold can be earned off (amends ADR 0032 §2 and §3)
 
 Date: 2026-12-01
+Goal: none — proved by `packages/engine/tests/test_notebook_per_reader.py`, its hidden tests (every PR) and `apps/web/tests/u132-system-read-shows-what-it-saw.spec.ts`.
 Status: accepted (Nimish, 2026-12-01, over a Grade 1 child's paper: "the system has identified the right numbers and text
 and it's the right answer also. So ideally, it should have already marked those questions as right … Check and correct.")
 
