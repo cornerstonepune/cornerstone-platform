@@ -6,7 +6,7 @@ from pathlib import Path
 import typer
 
 from engine.core import db, roster
-from engine.w2_print import assemble, focus_paper, pack, prescribe, shelf
+from engine.w2_print import assemble, focus_paper, given, pack, prescribe, shelf
 
 week_app = typer.Typer(help="W2 — the week's papers", no_args_is_help=True)
 
@@ -90,7 +90,7 @@ def week_approve(
 def week_pack(section: str, week: str, kind: str = typer.Option("practice", "--kind")) -> None:
     """The approved pack as one PDF, in handout order; refused while any paper in it waits for a teacher."""
     with db.connect() as conn:
-        out = pack.pdf(conn, section, week, kind, db.REPO_ROOT / "data" / "packs")
+        out = pack.pdf(conn, section, week, kind, db.REPO_ROOT / "data" / "packs", "engine week pack")
     typer.echo(f"  {out}")
 
 
@@ -115,6 +115,7 @@ def week_focus(
         if make:
             now = focus_paper.approved(conn, child, week)  # made again from here, it replaces the week's
             p = focus_paper.make(conn, child, week, by, replaces=now["qr"] if now else None)
+            given.print_opened(conn, [p["qr"]], by)  # the file is in the operator's hands
             conn.commit()
         else:
             p = focus_paper.plan(conn, child, week)

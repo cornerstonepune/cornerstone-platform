@@ -323,14 +323,16 @@ def make(
     return {**print_paper(conn, child_id, week, actor, kind, p, HOW[kind]), "areas": p["areas"]}
 
 
-def print_paper(conn, child_id, week, actor, kind, p, how, pw=None, ids=None, waiting=False) -> dict:
+def print_paper(conn, child_id, week, actor, kind, p, how, pw=None, ids=None, waiting=False, section=None):
     """One child's drawn paper `p`, approved by `actor`: a template of its own, the child's copy with its code, its
     kind, class and week, its questions recorded as seen, and the page rendered, saying `how` it was chosen. An edited
-    paper (`edit_paper`) passes its questions in order (`ids`) and `waiting`: made by `actor`, approved by no one yet."""
+    paper (`edit_paper`) passes its questions in order (`ids`), the class it was made for (`section`) and `waiting`:
+    made by `actor`, approved by no one yet."""
     ids = ids or [q["id"] for a in p["areas"] for q in a["questions"]]
     child = conn.execute(
         "select tenant_id, band, section from child_now where id = %s", (child_id,)
     ).fetchone()
+    section = section or child["section"]
     template = conn.execute(
         "insert into sheet_template (tenant_id, band, week, item_ids, source, child_id)"
         " values (%s,%s,%s,%s::uuid[],'focus',%s) returning id",
@@ -342,7 +344,7 @@ def print_paper(conn, child_id, week, actor, kind, p, how, pw=None, ids=None, wa
         "insert into sheet_instance (tenant_id, qr_code, sheet_template_id, child_id, week, section, kind,"
         " print_status, printed_at, approved_by, approved_at, created_at)"
         " values (%s,%s,%s,%s,%s,%s,%s,'printed',now(),%s,now(),clock_timestamp()) returning id",
-        (child["tenant_id"], qr, template, child_id, weeks.day(week), child["section"], kind, actor),
+        (child["tenant_id"], qr, template, child_id, weeks.day(week), section, kind, actor),
     ).fetchone()["id"]
     if waiting:  # made again by an edit (`edit_paper`): approved by no one yet, given to no one yet
         conn.execute(
