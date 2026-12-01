@@ -35,11 +35,8 @@ After an edit on one child's copy of one paper for all, the engine says which ot
   `maker.make` line 125). Any code not `can`, or not in the group → raise, nothing written for any (one transaction).
   Refusal text lists "roll N: why" per child, as `maker.make` does.
 
-## Pattern to copy
-- `maker.make` (lock, one Playwright, refusal text) · `_edit` and `add` in `edit_paper.py` · route `add` + `_said`.
-
-## Data
-- sheet_instance (qr_code, replaced_by, print_status, kind, section, week, child_id, approved_by),
+## Pattern to copy · Data
+- `maker.make` (lock, one Playwright, refusal text) · `_edit`, `add` · route `add` + `_said`. Data: sheet_instance,
   sheet_template.item_ids, the history log, drawable_item, capture, flow_run, settings `assessment.*_questions`.
 
 ## Done when
@@ -65,8 +62,7 @@ Hidden cases:
 - never approve a changed copy; never take the change from the request body
 - no new dependencies · no edits to existing tests
 
-## Shares files with
-- `edit_paper.py`: #967, T1, T3 · `paper_edit.py`: T1. Build after T1 and T3.
+Shares files: `edit_paper.py` with #967, T1, T3 · `paper_edit.py` with T1. Build after T1 and T3.
 
 ## Meta
 Budget: files<=2 lines<=200
