@@ -22,7 +22,7 @@ export async function ReaderPanel({ r, view, page, keep, base }: { r: ReaderRepo
         {first && latest && first !== latest
           ? ` On the first papers it read (${fmtDate(first.day)}) it was right on ${pct(first.right, first.stood_behind)}; on the latest (${fmtDate(latest.day)}), ${pct(latest.right, latest.stood_behind)}.`
           : ""}{" "}
-        Every check you make teaches it how that child writes; a kind of question is settled by the reader alone only once it has matched you{" "}
+        Every check you make teaches it how that child writes; an answer read in the boxes of a printed paper as exactly the right number is marked right by the reader alone; any other, only once its kind of question has matched you{" "}
         {Math.round(r.bar * 100)}% of the time over the last {r.window} checks. By kind of question says how many more right checks each still needs.
       </p>
       {r.days.length || r.kinds.length || r.bands.length ? <ReaderTable r={r} words={words} view={view} page={page} keep={keep} base={base} /> : null}

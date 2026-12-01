@@ -63,7 +63,7 @@ export function ReaderTable({ r, words, view, page, keep, base = "/children/asse
       status: true,
       width: "15rem",
       value: (k) => (k.trusted ? "trusted" : "a person checks"),
-      cell: (k) => (k.trusted ? <StatusChip state="trusted" words="trusted: settles alone" /> : <StatusChip state="waiting" words="a person checks every answer" />),
+      cell: (k) => (k.trusted ? <StatusChip state="trusted" words="trusted: settles alone" /> : <StatusChip state="waiting" words="a person checks every answer but an exact one in boxes" wrap />),
     },
     { key: "to", label: "Checks to trust", num: true, value: (k) => (k.to_trust === 0 ? "trusted" : `${k.to_trust} more`) },
   ];
