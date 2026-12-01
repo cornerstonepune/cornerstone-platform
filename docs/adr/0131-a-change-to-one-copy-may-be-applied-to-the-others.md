@@ -31,8 +31,8 @@ meant to be one. Three things made that happen (main f729d3f13):
    `edit_paper.py:166`: `removed`, `added`, `at_position`), never sent by the browser. The browser sends only the new
    code the first edit made and the codes ticked. Each other copy gets its own new code and its own history row,
    which names the edit it follows.
-4. **Where an added question goes on a copy whose order differs:** after the question it followed on the first copy;
-   if that copy does not hold that question, at the same number; past the end, at the end.
+4. **Where an added question goes on a copy whose order differs:** at the same number as on the first copy
+   (`at_position` of the edit's own history row); on a copy shorter than that, at the end.
 5. **All or none.** One request is one transaction (`api/deps.py:2`). The engine locks every ticked copy in id order
    (as `maker.make` locks children, `maker.py:120`), checks them all, then makes them all, rendering with one
    Playwright as `maker.make` does (`maker.py:125`). If any ticked copy can no longer take it (printed, given,
@@ -51,8 +51,10 @@ meant to be one. Three things made that happen (main f729d3f13):
 9. **How "one paper for all" is recognised, with no schema change.** `maker.make` drops `way` (`same`, `each`, `own`;
    `maker.py:29`), so no row says it. Copies are one paper for all when, each walked back through `replaced_by` to its
    first copy, those first copies held the same questions in the same order, with the same kind, class and week; one
-   copy a child, the newest that is not void. Children drawn their own (`each`, `own`) never share a list: the draw
-   keeps them apart (`taken`, `maker.py:90-102`). No question is asked for a copy with no such others.
+   copy a child, the newest that is not void. Children drawn their own (`each`, `own`) are kept apart by the draw
+   (`taken`, `maker.py:90-102`). Its limit: `_draw` takes another child's questions last when a level is nearly empty,
+   so two such papers could hold the very same list in the same order and be asked about. It only asks; nothing
+   changes by itself. No question is asked for a copy with no such others.
 10. **An edited class copy keeps its assessment (the trap in item 6).** The website names a class practice or
     assessment by `setKeySql` (`apps/web/lib/queries-papers.ts:105`): `'areas:'` plus the copy's `key.areas`, and
     `_edit` writes new areas from the questions left (`covers`, `edit_paper.py:158`; stored at
@@ -61,7 +63,8 @@ meant to be one. Three things made that happen (main f729d3f13):
     for `practice` and `assessment`, the new copy keeps the `key.areas` of the copy it replaces; the wording printed
     on the page still comes from what it now holds. Home assessments are safe (their set key is null).
 11. **Edit on class kinds (item 6).** Same Edit action on class practice and class assessment copies as on home
-    assessments, only where the copy was drawn for that child (template `source = 'focus'` and a child; the engine
+    assessments, only on a copy waiting for approval (where a home assessment's row shows it today; an approved
+    or printed copy's row keeps today's cell) that was drawn for that child (template `source = 'focus'` and a child; the engine
     already refuses others, `edit_paper.py:137`). Others keep "Change the level before print" or their reason. The
     approve button names the kind ("Approve this class practice / class assessment / home assessment"), not always
     "home assessment" as today (`[roll]/edit-paper.tsx:86`).

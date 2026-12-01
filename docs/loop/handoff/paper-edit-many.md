@@ -29,29 +29,18 @@
   pushed); tickets T1–T7 under `docs/loop/tickets/paper-edit-many/`; open the ONE PR. Do not merge.
 - **Decided while drawing:** the single per-row Remove goes (one way to remove; the bar says the cost before the click,
   the old button needed a second step). Existing u76 test clicks "Remove": its plan seed must change it. An added
-  question is placed on another copy after the question it followed on the first copy; without that question, at the
-  same number; past the end, at the end. A timeout says "may still be made, read again"; never "nothing changed".
+  question is placed on another copy at the same number (`at_position`); on a shorter copy, at the end. A timeout says "may still be made, read again"; never "nothing changed".
 - **Corrections to the facts above:** (6) `approveThisPack` picks home_papers for focus, class_papers otherwise.
   (4) maker's ways are `same` (one paper for all), `each`, `own`; `each` and `own` share `taken`. Limits seeded: fewest 1,
   most 40, `exposure.days` 21. `_edit`'s "most" refusal counts the old paper (`len(p['item_ids'])`), not the new: fix in T1.
   `design/tokens.css` does not exist (README says `../tokens.css`): the drawings link it and also
   `apps/web/design-system/tokens.css`, whose names were checked.
 
-## Session 3 (1 Dec, Plan): wireframes only, stopped at context budget
-- **Done:** 390 check passes (scrollWidth 390 on both; cause was the long page title). Repeats folded to "⋯ as in state N",
-  phone frames show only what differs (state 17 / S21 state 8 stay whole), contents list split "look at these first"
-  (S21: 1, 4, 5; S22: 2, 3, 6, 10, 11, 12) / "the other states". Heights at 1280: S21 12,052, S22 30,357 (from 18,309 / 62,657).
-  Static checks clean (no hex/rgb, all var names in apps/web/design-system/tokens.css, labels on every control).
-- **Seen in pieces, not yet fixed (S22):** Subtract · Hard group still "3 questions" after Q7–9 removed (states 6, 9–13);
-  "4 skills and levels" should be 3 where 12 questions remain; state 15 header 15 vs rows 12; state 16 "0 questions · 4 skills";
-  state 18 key list touches the bar (add margin); "Show them" button needs a gap; state 10 Gus Goat note runs together;
-  built iframe renders blank in headless file:// (link works). S21 (all 17 pieces looked at): state 8 says phone buttons are
-  full width but "Approve this pack"/"Edit this paper" are not (add .actions or width rule in the phone frame). S22 all pieces looked at, also to fix:
-  state 9 Alba/Eli unticked but Note says "will wait again"; state 6 "waits for approval again" for a copy never approved;
-  state 7 drops Bea Badger (4 vs 5 others) unexplained; state 10 Medium group still 6 after an Add (16 held);
-  split columns squeeze names (2fr/3fr: try table above panel); phone Approve/Show them not full width or 44 tall;
-  state 11 phone "was approved" runs on; state 10 CODE-C9 splits. Laptop frames clipped at right in shots = scroll box, fine.
-- **Next (wireframes):** done per the coordinator on 1 Dec; another reviewer is looking at them. Not touched in session 4.
+## Wireframes (1 Dec): done, looked at by the coordinator at laptop and phone width
+- 390 check passes on both; S21 11.8k and S22 30.1k tall. Corrected after looking: counts after a remove, the state 10
+  note, placement by number, state 9 notes, state 16 count, S21 Edit only on waiting copies, full-width phone buttons.
+- Cosmetic, left: state 18's list touches the bar; "Show them" sits close to the count; the built-page frame is blank
+  in a headless shot (its link works).
 
 ## Session 4 (1 Dec, Plan): ADR, tickets, PR
 - **Done:** ADR 0131 (0131 free on every branch and open PR; 0130 is PR #969's). Tickets T1–T7 in

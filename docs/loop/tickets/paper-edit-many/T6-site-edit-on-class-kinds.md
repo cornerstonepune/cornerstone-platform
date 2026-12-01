@@ -34,7 +34,8 @@ the paper's actions ask the permission that fits the copy's own kind; the approv
       reason instead (S21 state 1). Class assessment the same (state 2). Home assessment unchanged (state 3).
 - [ ] an edited class copy (a skill and level emptied) is still listed in the SAME class practice, waiting again,
       and its page opens (no 404) (state 4; needs T3).
-- [ ] printed, given out or uploaded copies: no Edit, the reason said (state 5). No copies: EmptyState (state 6).
+- [ ] approved, printed, given out or uploaded copies: no Edit, the cell a home assessment's row shows today
+      (state 5); the exact reason is on the copy's own page; no new query for it. No copies: EmptyState (state 6).
 - [ ] the approve button reads "Approve this class practice" on a practice copy and "Approve this class
       assessment" on an assessment copy (S22 state 15).
 - [ ] `cd apps/web && npx playwright test tests/u131-edit-class-copies.spec.ts tests/u76-edit-a-paper.spec.ts`

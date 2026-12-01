@@ -23,13 +23,13 @@ After an edit on one child's copy of one paper for all, the engine says which ot
   `qr`; never from the request. No such row → LookupError.
 - **The group:** walk each copy back through `replaced_by` to its first copy; others are copies whose first copy has
   the same `sheet_template.item_ids` in the same order, same `kind`, `section`, `week`; per child the newest copy not
-  void; never the first child. `each`/`own` copies never match (no shared list).
+  void; never the first child. `each`/`own` copies are kept apart by the draw (ADR 0131.9).
 - **why**, in this order, first that applies: `printed_why` words; "Changed since: use <code>." (not the newest);
   "No longer holds a question removed."; "Already holds the question added."; "Would fall below the fewest (N)." /
   "Would pass the most (N)."; "That question is no longer used." (not in `drawable_item`).
 - **given_days:** `_given_days` (line 276) for the added question; it does not untick (`can` stays true).
-- **Placement of an added question:** after the question it followed on the first copy; if this copy lacks that
-  question, at the same number; past the end, at the end; `at = 1` → first.
+- **Placement of an added question:** at the edit's own `at_position` (1 the first) on every copy; on a
+  copy shorter than that, at the end (as `add` already clamps).
 - **apply:** lock every named copy `order by id for update` (as `maker.make` line 120), check all, then `_edit` each
   with `follows=<qr>` in its history row and one shared Playwright (`with sync_playwright() as pw`, as
   `maker.make` line 125). Any code not `can`, or not in the group → raise, nothing written for any (one transaction).
@@ -51,7 +51,7 @@ Hidden cases:
   history row); its roll and "It was given out." / "Its print was opened." in the message.
 - a copy edited by another educator meanwhile → "Changed since", all refused.
 - `each`-made copies → `copies` empty. A child's own home paper → empty.
-- add placement: other copy in a different order; followed question present / absent / list shorter.
+- add placement: other copy in a different order; the same number; list shorter → at the end.
 - recently given (within `exposure.days`) → `can` true, `given_days` set.
 - **access:** a code of another class or not in the group among `qrs` → refused, nothing written to any.
 - the first child's copy is never in `copies` and never changed again.
