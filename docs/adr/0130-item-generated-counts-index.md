@@ -5,7 +5,7 @@ Goal: none — proved by `packages/engine/tests/test_item_counts_index.py` (core
 `supabase/migrations/20270224090000_item_generated_counts_index.sql`.
 
 ## Why
-"This page could not load" (DatabaseSlow, the website's 8 s) reached staff 10 times since 29 Nov while making and editing
+"This page could not load" (DatabaseSlow, the website's 8 s) reached staff 10 times in 7 days (last on 30 Nov) while making and editing
 assessments. One cause: `countedSkillSets` (`apps/web/lib/queries.ts`), which the maker (`/children/assessments?make=`)
 runs on every load. On live (read-only, `pg_stat_statements`): 22 calls, mean 5,910 ms, max 11,934 ms; its EXPLAIN read
 17,721 pages. `item_skill_set_idx` covers `(tenant_id, skill_set_code, difficulty) where status = 'active'`, but the query
@@ -44,7 +44,7 @@ so about 400 kB at most.
   runs each migration in a transaction, where `CREATE INDEX CONCURRENTLY` is refused. `bin/push-migrations` puts
   `lock_timeout = '3s'` and `statement_timeout = '10min'` first in every migration: if a writer holds `item` the build
   gives up after 3 s, its transaction rolls back whole, and the script tries again, six times in all; if every try fails the
-  migration fails and the website's release waits for it. Writers wait only while it holds the lock. Acceptable.
+  migration fails and the website's release waits for it. Writers wait while it holds the lock, and behind its request for it: up to 3 s on each of at most six tries. Acceptable.
 - **Live's visibility map.** On live, 5,029 of 17,569 `item` pages are not marked all-visible (last vacuum 12 Oct). An
   index-only scan still visits the table for rows on those pages until a `VACUUM` runs, so live will read more than 28
   pages, though far fewer than 17,721. With the planner told 71% of pages are visible, it still chose the index-only

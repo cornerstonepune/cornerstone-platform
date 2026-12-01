@@ -35,7 +35,7 @@ def test_the_makers_counts_are_answered_from_the_generated_counts_index(conn):
     codes = conn.execute("select coalesce(array_agg(code), '{}') as c from skill").fetchone()["c"]
     with psycopg.ClientCursor(conn) as cur:  # as text, so a generic plan's $1 stays unbound
         plans = {
-            # planned for any list, as the driver's reused prepared statement is
+            # planned for any list
             "generic": cur.execute(f"explain (generic_plan, format json) {COUNTS}").fetchone(),
             # planned for every skill's code, the longest list the maker sends
             "every skill": cur.execute(
