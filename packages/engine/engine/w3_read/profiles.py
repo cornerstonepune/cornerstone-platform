@@ -46,10 +46,22 @@ def never_read(why):
     return "not a number" in why
 
 
+def held_by_notebook(why):
+    """The notebook's own hold (a kind or a digit), which `apply` words "this child's …" (ADR 0132)."""
+    return (why or "").startswith("this child's")
+
+
 def build(rows, route_above=0.25):
     """The notebook, from every answer of one child a person has settled (`checked_rows`, oldest first)."""
     # a tick, a sentence or a sign the reader was never handed is not its reading, nor this child's handwriting
-    rows = [r for r in rows if not never_read(r.get("why") or "")]
+    # what the notebook held was read all the same: its guess is the reading, and a person's check of it is a check of the reader
+    rows = [
+        {**r, "model_read": r.get("guess"), "answer_state": "written", "why": ""}
+        if held_by_notebook(r.get("why"))
+        else r
+        for r in rows
+        if not never_read(r.get("why") or "")
+    ]
     notes = {
         "checked": len(rows),
         "right": 0,
@@ -59,6 +71,7 @@ def build(rows, route_above=0.25):
         "floor": FLOORS[0],
         "box_floor": FLOORS[0],
         "route": [],
+        "routed": {},
         "confusions": {},
         "samples": [],
     }
@@ -66,6 +79,7 @@ def build(rows, route_above=0.25):
     # or read in the boxes of a paper this system printed (the digit reader, ADR 0035), whose confidences are its own
     at = {boxed: {level: [0, 0] for level in FLOORS} for boxed in (False, True)}
     conf, confusions = Counter(), Counter()
+    own = {boxed: {} for boxed in (False, True)}  # each reader's stood_behind and overturned, by kind
     for r in rows:
         truth = _norm(r["human_read"])
         right = _norm(r["model_read"]) == truth
@@ -81,6 +95,9 @@ def build(rows, route_above=0.25):
         k["right"] += right
         k["stood_behind"] += 1
         k["overturned"] += not right
+        o = own[bool(r.get("in_boxes"))].setdefault(r["fmt"], {"stood_behind": 0, "overturned": 0})
+        o["stood_behind"] += 1
+        o["overturned"] += not right
         if r["answer_state"] != "written":
             continue
         c = float(r.get("confidence") or 0)
@@ -101,11 +118,7 @@ def build(rows, route_above=0.25):
         b: {"n": conf[(b, "n")], "right": conf[(b, "right")]} for b in ("90+", "80-89", "70-79", "<70")
     }
     notes["floor"], notes["box_floor"] = _floor(at[False]), _floor(at[True])
-    notes["route"] = sorted(
-        fmt
-        for fmt, k in notes["by_kind"].items()
-        if k["stood_behind"] >= MIN_STOOD and k["overturned"] / k["stood_behind"] > route_above
-    )
+    notes["routed"], notes["route"] = _routed(own, route_above)
     notes["confusions"] = dict(confusions)
     # The last few distinct things this child wrote, with the crop each was read from — what the child
     # wrote by a person's word, so a reading the reader got wrong is the most useful sample of all.
@@ -124,6 +137,19 @@ def build(rows, route_above=0.25):
     return notes
 
 
+def _routed(own, route_above):
+    """Each reader's own kinds routed to a person, with their counts, and every kind held for either (ADR 0132)."""
+    routed = {
+        boxed: {
+            fmt: k
+            for fmt, k in kinds.items()
+            if k["stood_behind"] >= MIN_STOOD and k["overturned"] / k["stood_behind"] > route_above
+        }
+        for boxed, kinds in own.items()
+    }
+    return routed, sorted(set(routed[False]) | set(routed[True]))
+
+
 def _floor(at):
     """The lowest level at which this child's readings were right 95% of the time over at least ten checks."""
     if at[FLOORS[0]][0] < MIN_CHECKS:
@@ -137,7 +163,7 @@ def apply(readings, notes, fmt_of):
     doubt the reader already had, and a blank, are left exactly as they are; nothing is overwritten."""
     if not notes:
         return readings
-    route = set(notes.get("route") or [])
+    routed = notes.get("routed") or {}
     confused = {
         k.split(">")[0]: k.split(">")[1] for k, n in (notes.get("confusions") or {}).items() if n >= CONFUSED
     }
@@ -149,8 +175,7 @@ def apply(readings, notes, fmt_of):
             continue
         fmt = fmt_of(slot)
         why = ""
-        if fmt in route:
-            k = notes["by_kind"][fmt]
+        if k := routed.get("boxes" in r, {}).get(fmt):  # the reader's own record: boxes or region
             why = f"this child's {KIND_WORDS.get(fmt, fmt)} answers were read wrong {k['overturned']} times in {k['stood_behind']}; a person checks them"
         elif d := next((d for d in text if d in confused), None):
             why = f"this child's {d} has been read for a {confused[d]} before"
@@ -161,8 +186,12 @@ def apply(readings, notes, fmt_of):
 
 
 def as_now(r, notes, fmt):
-    """A stored reading the notebook held, held or let go by the notebook as it stands now (ADR 0132)."""
-    raise NotImplementedError
+    """A stored reading the notebook held, held or let go by the notebook as it stands now (ADR 0132). One the second
+    reader disagreed with (ADR 0091), or the notebook did not hold, is returned as it is."""
+    if not held_by_notebook(r.get("why")) or "second_read" in r:
+        return r
+    was = {**r, "child_answer": r.get("guess") or "", "answer_state": "written", "why": "", "guess": ""}
+    return apply({"": was}, notes, lambda _: fmt)[""]
 
 
 # ---------------------------------------------------------------- the rows, and the table

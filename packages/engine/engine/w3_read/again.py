@@ -23,7 +23,7 @@ def remark(conn, child_id, item_id=None, kinds=None):
     a reading a later read superseded: it is history, and nothing else reads it either. A wrong or a
     blank the engine settled alone before ADR 0029 is held for a person here, its reading unchanged."""
     rows = conn.execute(
-        "select r.id, r.capture_id, r.item_id, r.raw_read, r.status, r.misconception_codes, r.working_shown, i.spec,"
+        "select si.child_id, r.id, r.capture_id, r.item_id, r.raw_read, r.status, r.misconception_codes, r.working_shown, i.spec,"
         " i.responses, result_response(i.responses, r.rid) as response, i.fmt from item_result r"
         " join item i on i.id = r.item_id"
         " join capture c on c.id = r.capture_id join sheet_instance si on si.id = c.sheet_instance_id"
@@ -35,9 +35,15 @@ def remark(conn, child_id, item_id=None, kinds=None):
     ).fetchall()
     changed = 0
     trust, rate, learned = profiles.kind_trust(conn), marking.spot_rate(conn), learned_mistakes.rules(conn)
+    books = {}
     for r in rows:
+        raw = json.loads(r["raw_read"])
+        if profiles.held_by_notebook(raw.get("why")):  # ask the notebook again, as it stands now
+            if r["child_id"] not in books:
+                books[r["child_id"]] = profiles.current(conn, r["child_id"])
+            raw = profiles.as_now(raw, books[r["child_id"]], r["fmt"])
         status, codes, working, read = marking.mark_read(
-            r["spec"], marking.response_of(r), json.loads(r["raw_read"]), trust.get(r["fmt"], marking.UNTRUSTED),
+            r["spec"], marking.response_of(r), raw, trust.get(r["fmt"], marking.UNTRUSTED),
             spot=marking.spot_checked(r["capture_id"], r["item_id"], rate),  # the same sample as when it was read
             learned=learned,
         )  # fmt: skip
