@@ -189,3 +189,16 @@ def test_a_copy_approved_once_the_stop_has_looked_is_never_waited_for(two, scans
     a.commit()
     out = _stop(a, k)
     assert first in out["withdrawn"] and late not in out["withdrawn"]
+
+
+def test_a_stop_that_waits_too_long_is_refused_in_words(two):
+    """The children of its copies are held, as while papers are made for them: the page shows `why`, and no 409."""
+    a, b = two  # `b` gives up after 1.5 s
+    qrs = [q for _, q in held._class(a, 2)[1]]
+    k = _kind(a, qrs[0])
+    was = _state(a, k, qrs)
+    a.commit()
+    hold.to_change(a, qrs)
+    out = _stop(b, k)
+    assert out["stopped"] is False and "try again in a few minutes" in out["why"]
+    assert _state(b, k, qrs) == was, "nothing written, and the request goes on"

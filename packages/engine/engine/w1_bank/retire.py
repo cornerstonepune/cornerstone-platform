@@ -14,6 +14,8 @@ the reading goes on (ADR 0135).
 
 from typing import Any
 
+from psycopg.errors import LockNotAvailable
+
 from engine.core import db, history, settings
 from engine.w1_bank import english_edit
 from engine.w2_print import hold
@@ -94,6 +96,23 @@ def touches(conn: db.Conn, code: str, kind: str, level: str | None = None) -> di
     return {"levels": levels, "questions": active, "papers": papers, "withdraw": _not_given(conn, items)}
 
 
+def _held(conn: db.Conn, code: str, kind: str, said: dict[str, Any]) -> tuple[list[str], str]:
+    """The copies a stop sends back, held to the end of the transaction, and why it is refused instead ("" when not)."""
+    try:
+        with conn.transaction():  # a savepoint: the request goes on after a wait given up
+            hold.to_change(conn, said["withdraw"])
+    except LockNotAvailable:
+        return [], "Papers that hold it are being made or changed now: try again in a few minutes."
+    busy = hold.in_use(conn, said["withdraw"])
+    # as they now stand, read once the rows are held: not one given, printed, replaced or read while this waited
+    now = _not_given(conn, _items(conn, code, kind, said["levels"]))
+    if late := sorted(set(now) - set(said["withdraw"])):
+        return [], f"{', '.join(late)}: approved at the same moment. Read the page again."
+    if busy := sorted(set(busy) & set(now)):
+        return [], f"{', '.join(busy)}: {hold.IN_USE}"
+    return now, ""
+
+
 def stop(conn: db.Conn, code: str, kind: str, by: str, level: str | None = None) -> dict[str, Any]:
     """`by` stops `kind` at `level`, or at every level of `code` that asks it. {stopped, why, levels, questions, papers,
     withdrawn}: refused in words, with nothing written, for no person, a kind not asked there, one already stopped,
@@ -115,14 +134,9 @@ def stop(conn: db.Conn, code: str, kind: str, by: str, level: str | None = None)
             return refuse(
                 f"A level keeps at least one kind of question in use; {x} has no other. Add one first."
             )
-    hold.to_change(conn, said["withdraw"])
-    busy = hold.in_use(conn, said["withdraw"])
-    # as they now stand, read once the rows are held: not one given, printed, replaced or read while this waited
-    now = _not_given(conn, _items(conn, code, kind, said["levels"]))
-    if late := sorted(set(now) - set(said["withdraw"])):
-        return refuse(f"{', '.join(late)}: approved at the same moment. Read the page again.")
-    if busy := sorted(set(busy) & set(now)):
-        return refuse(f"{', '.join(busy)}: {hold.IN_USE}")
+    now, why = _held(conn, code, kind, said)
+    if why:
+        return refuse(why)
     tenant, withdrawn = _tenant(conn), []
     for x in said["levels"]:
         back = [q for q in _not_given(conn, _items(conn, code, kind, [x])) if q in now]  # only those held

@@ -6,7 +6,7 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 **Lanes:** M6 K1 pilot (G6.8 live) · profile mapping G1–G4 (live, #958 merged) · **Branch:** plan/handoff (PR #949)
 
 **Also open (1 Dec 2026): a stop must not end a reading.** State: built, PR 983 (code) and PR 984 (ADR 0135), neither merged.
-Tests: 10 new pass, 8 of the first 9 fail on main; core 231 passed. Next: independent review, green checks, then ask Nimish.
+Tests: 11 new pass, 8 of the first 9 fail on main; core 231 passed. Reviewed: PASS. Next: green checks, then ask Nimish.
 Blocked: Nimish on ADR 0135 decision 4 and the merge (it releases). Don't repeat: an ADR on a build branch fails loop-guard.
 
 ## K1 pilot — state (verified 13:06 IST)
