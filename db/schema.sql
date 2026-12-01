@@ -6817,6 +6817,13 @@ CREATE INDEX item_corrected_from_idx ON public.item USING btree (corrected_from)
 
 
 --
+-- Name: item_drawable_skills_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX item_drawable_skills_idx ON public.item USING btree (skill_set_code, tenant_id, difficulty, fmt, template) INCLUDE (skill_codes) WHERE (status = 'active'::text);
+
+
+--
 -- Name: item_eval_type_idx; Type: INDEX; Schema: public; Owner: -
 --
 
