@@ -78,6 +78,7 @@ def test_the_others_are_listed_and_the_ticked_ones_changed_each_with_its_own_cod
 
 def test_each_copy_that_cannot_says_why(conn, five):
     ids = _ids(conn, five["1"])
+    edit_paper.approve(conn, five["2"], BY)  # only an approved copy is printed
     edit_paper.print_opened(conn, [five["2"]], BY)
     tenant = conn.execute("select tenant_id as t from sheet_instance where qr_code = %s", (five["3"],))
     given.given(conn, tenant.fetchone()["t"], [five["3"]], settings.school_today(conn), BY)
@@ -156,6 +157,7 @@ def test_one_ticked_copy_that_cannot_any_more_stops_the_whole_change(conn, five,
     first = edit_paper.remove(conn, five["1"], ids[4:], BY)
     ticked = [five[r] for r in ("2", "3", "4")]
     if cause == "printed":
+        edit_paper.approve(conn, five["3"], BY)  # only an approved copy is printed
         edit_paper.print_opened(conn, [five["3"]], BY)
     elif cause == "given":
         tenant = conn.execute("select id from tenant where slug = %s", (db.tenant_slug(),)).fetchone()["id"]

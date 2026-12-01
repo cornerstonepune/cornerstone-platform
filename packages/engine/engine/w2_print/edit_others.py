@@ -6,10 +6,12 @@ back through `replaced_by` to its first copy, those first copies held the same q
 same kind, class and week. Every copy changed gets its own code and its own history row naming the edit it follows.
 """
 
+from contextlib import nullcontext
+
 from playwright.sync_api import sync_playwright
 
 from engine.core import settings
-from engine.w2_print import edit_paper
+from engine.w2_print import edit_paper, hold
 from engine.w2_print.edit_paper import _edit, _given_days, _paper, limits, questions, state
 
 # every copy of the same kind, class and week drawn for a child, with its first copy's questions and the code it replaced
@@ -21,7 +23,7 @@ _COPIES = (
     " union all"
     "  select b.leaf, o.id, o.sheet_template_id, b.depth + 1 from back b join sheet_instance o on o.replaced_by = b.id)"
     " select si.id, si.qr_code as qr, si.child_id, si.print_status, si.approved_by, si.created_at, t.item_ids,"
-    f" (si.created_at at time zone {settings.ZONE_SQL})::date as made_on, c.roll_no, f.item_ids as first_ids, b.depth,"
+    f" (si.created_at at time zone {settings.ZONE_SQL})::date as made_on, c.roll_no, c.section as class_now, c.active, si.section, f.item_ids as first_ids, b.depth,"
     " (select o.qr_code from sheet_instance o where o.replaced_by = si.id) as was"
     " from back b join sheet_template f on f.id = b.sheet_template_id"
     " join sheet_instance si on si.id = b.leaf join sheet_template t on t.id = si.sheet_template_id"
@@ -52,6 +54,8 @@ def _why(conn, c: dict, change: dict, newest: dict, drawable: bool, low: int, hi
         return printed
     if newest["qr"] != c["qr"]:
         return f"Changed since: use {newest['qr']}."
+    if moved := hold.away(c["section"], c["class_now"], c["active"]):
+        return moved
     held = {str(i) for i in c["item_ids"]}
     if not held.issuperset(change["removed"]):
         return "No longer holds a question removed."
@@ -86,15 +90,7 @@ def others(conn, qr: str) -> dict:
     change, group = _copies(conn, qr)
     low, high = limits(conn)
     drawable = not change["added"] or _drawable(conn, change["added"])
-    follows = {
-        r["qr"]: r
-        for r in conn.execute(
-            "select after ->> 'qr' as qr, (after ->> 'withdrew_approval')::boolean as withdrew from change_log"
-            " where table_name = 'sheet_instance' and op = 'edit_paper' and row_id = any(%s)"
-            " and after ->> 'follows' = %s",
-            ([c["was"] for c in group if c["was"]], qr),
-        )
-    }
+    follows = {r["qr"]: r for r in _follows(conn, qr, [c["was"] for c in group if c["was"]])}
     copies = {}
     for c in group:
         if c["print_status"] == "void" or c["child_id"] in copies:
@@ -122,6 +118,16 @@ def others(conn, qr: str) -> dict:
     }
 
 
+def _follows(conn, qr: str, qrs: list[str]) -> list[dict]:
+    """Of these codes, those already replaced by a copy that took the change that made `qr`: `was`, and the copy's `qr`."""
+    return conn.execute(
+        "select row_id as was, after ->> 'qr' as qr, (after ->> 'withdrew_approval')::boolean as withdrew"
+        " from change_log where table_name = 'sheet_instance' and op = 'edit_paper' and row_id = any(%s)"
+        " and after ->> 'follows' = %s",
+        (qrs, qr),
+    ).fetchall()
+
+
 def _drawable(conn, ids: list[str]) -> bool:
     """Whether a paper may draw every one of these now."""
     return not conn.execute(
@@ -132,17 +138,19 @@ def _drawable(conn, ids: list[str]) -> bool:
 
 def apply_to_others(conn, qr: str, qrs: list[str], by: str) -> dict:
     """`by` makes the change that made `qr` on each of these copies: all of them, or none (one transaction). A changed
-    copy waits for approval, and each is approved by itself."""
+    copy waits for approval, and each is approved by itself. A copy that already took it (asked twice, the first answer
+    slow) is not changed again and is told as made."""
     if not by.strip():
         raise ValueError("an edit is made in a person's name")
-    # in id order, so that two people's changes wait for each other and never block each other
-    conn.execute("select id from sheet_instance where qr_code = any(%s) order by id for update", (qrs,))
+    hold.to_change(conn, qrs)
     change, group = _copies(conn, qr)
     mine = {c["qr"]: c for c in group}
     strangers = [q for q in qrs if q not in mine]
     if strangers or not qrs:
         raise LookupError(f"{', '.join(strangers) or 'nothing'} is not a copy of this paper for all")
-    chosen = [c for c in group if c["qr"] in set(qrs)]
+    took = {r["was"]: r for r in _follows(conn, qr, qrs)}
+    named = [c for c in group if c["qr"] in set(qrs)]
+    chosen = [c for c in named if c["qr"] not in took]
     low, high = limits(conn)
     drawable = not change["added"] or _drawable(conn, change["added"])
     cannot = [
@@ -152,14 +160,17 @@ def apply_to_others(conn, qr: str, qrs: list[str], by: str) -> dict:
     ]
     if cannot:
         raise ValueError("; ".join(f"roll {roll}: {why}" for roll, why in cannot))
-    made = []
-    with sync_playwright() as pw:
+    made = {was: {"was": was, "qr": r["qr"], "withdrew_approval": r["withdrew"]} for was, r in took.items()}
+    with sync_playwright() if chosen else nullcontext() as pw:
         for c in chosen:
             ids = [str(i) for i in c["item_ids"] if str(i) not in set(change["removed"])]
             at = None
             if change["added"]:  # at the same number; on a copy shorter than that, at the end
                 at = min(change["at"], len(ids) + 1)
                 ids[at - 1 : at - 1] = change["added"]
-            out = _edit(conn, c["qr"], by, ids, change["removed"], change["added"], at, follows=qr, pw=pw)
-            made.append({k: out[k] for k in ("was", "qr", "withdrew_approval")} | {"roll_no": c["roll_no"]})
-    return {"made": made}
+            try:
+                out = _edit(conn, c["qr"], by, ids, change["removed"], change["added"], at, follows=qr, pw=pw)
+            except (PermissionError, ValueError) as e:
+                raise ValueError(f"roll {c['roll_no']}: {e}") from e
+            made[c["qr"]] = {k: out[k] for k in ("was", "qr", "withdrew_approval")}
+    return {"made": [{**made[c["qr"]], "roll_no": c["roll_no"]} for c in named]}

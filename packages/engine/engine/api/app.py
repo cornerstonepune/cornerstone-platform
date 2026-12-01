@@ -10,6 +10,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from psycopg.errors import DeadlockDetected, LockNotAvailable
 
 from engine.api.idempotency import InProgress
 from engine.api.routes import (
@@ -138,6 +139,18 @@ def in_progress(request: Request, exc: InProgress) -> JSONResponse:
     # A genuine concurrent duplicate (the same Idempotency-Key arrived twice before the first
     # finished) is the caller's to retry, not this process's to guess at — 409, not 500.
     return JSONResponse(status_code=409, content={"detail": str(exc)})
+
+
+@app.exception_handler(LockNotAvailable)
+@app.exception_handler(DeadlockDetected)
+def at_the_same_moment(request: Request, exc: Exception) -> JSONResponse:
+    # two people changed the same rows at once and the database let one through: nothing of this one's was kept
+    return JSONResponse(
+        status_code=409,
+        content={
+            "detail": "Someone else was changing this at the same moment. Nothing was changed: try again."
+        },
+    )
 
 
 @app.exception_handler(NotAWeek)

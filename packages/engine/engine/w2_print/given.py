@@ -12,9 +12,10 @@ email only, never a name (rule 6).
 import json
 from datetime import date
 
-from engine.core import settings
+from engine.core import db, settings
+from engine.w2_print import hold
 
-GIVEN, ABSENT = "given", "absent"
+GIVEN, ABSENT, PRINTED = "given", "absent", "printed"
 
 
 def _papers(conn, qrs: list[str]) -> list[str]:
@@ -49,6 +50,7 @@ def given(conn, tenant, qrs: list[str], on: date, by: str) -> dict:
     # the school's own day, not the server's: just after midnight in Pune, a server on UTC is still on yesterday
     if on > conn.execute(f"select (now() at time zone {settings.ZONE_SQL})::date as d").fetchone()["d"]:
         raise ValueError(f"{on.isoformat()} is still to come: say the day the papers were given")
+    hold.to_leave(conn, qrs)
     papers = _papers(conn, qrs)
     if not papers:
         raise LookupError("none of these codes is a paper of this school")
@@ -56,6 +58,16 @@ def given(conn, tenant, qrs: list[str], on: date, by: str) -> dict:
         conn, tenant, GIVEN, by, f"given on {on.isoformat()}", {"qrs": papers, "on": on.isoformat(), "by": by}
     )
     return {"run": run, "papers": len(papers), "on": on.isoformat()}
+
+
+def print_opened(conn, qrs: list[str], by: str) -> None:
+    """The print PDF of these approved papers was fetched: from now on they are printed, and an edit is refused. Refused
+    when one was replaced, or its approval taken back, since the PDF was asked for."""
+    waiting = [r["qr"] for r in hold.to_leave(conn, qrs) if r["print_status"] != "printed"]
+    if waiting:
+        raise ValueError(f"not approved for print: {', '.join(waiting)}")
+    tenant = db.one(conn, "select id from tenant where slug = %s", (db.tenant_slug(),))["id"]
+    _keep(conn, tenant, PRINTED, by or "the website", "print opened", {"qrs": list(qrs), "by": by})
 
 
 def absent(conn, tenant, qr: str, away: bool, by: str) -> dict:

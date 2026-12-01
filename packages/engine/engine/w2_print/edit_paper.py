@@ -15,16 +15,21 @@ own menu is not seen; the new code is what keeps that copy right.
 """
 
 from engine.core import db, history, settings, who
-from engine.w2_print import focus_paper, given, shelf
+from engine.w2_print import focus_paper, given, hold, shelf
+from engine.w2_print.given import (  # noqa: F401  its callers say `edit_paper.print_opened`
+    PRINTED,
+    print_opened,
+)
+from engine.w2_print.hold import newer
 
-PRINTED = "printed"
 LIMITS = ("assessment.min_questions", "assessment.max_questions")
 MOST_OFFERED = 60  # questions listed in the last dropdown; the bank holds about fifty a skill and level
 _PAPER = (
     "select si.id, si.tenant_id, si.qr_code as qr, si.child_id, si.section, to_char(si.week, 'IYYY-\"W\"IW') as week,"
     " si.kind, si.print_status,"
-    " si.approved_by, si.approved_at, si.key, t.item_ids, t.source from sheet_instance si"
-    " join sheet_template t on t.id = si.sheet_template_id where si.qr_code = %s"
+    " si.approved_by, si.approved_at, si.key, t.item_ids, t.source, cn.section as class_now, cn.active"
+    " from sheet_instance si join sheet_template t on t.id = si.sheet_template_id"
+    " left join child_now cn on cn.id = si.child_id where si.qr_code = %s"
 )
 _QUESTIONS = (
     "select i.id, i.item_key, i.fmt, i.stem, i.spec, i.difficulty as level, i.skill_set_code as skill_set,"
@@ -38,7 +43,10 @@ _QUESTIONS = (
 
 
 def _paper(conn, qr: str, lock: bool = False) -> dict:
-    row = conn.execute(_PAPER + (" for update of si" if lock else ""), (qr,)).fetchone()
+    """The paper; with `lock`, held to the end of the transaction, its child first, and read as it then stands."""
+    if lock:
+        hold.to_change(conn, [qr])
+    row = conn.execute(_PAPER, (qr,)).fetchone()
     if row is None:
         raise LookupError(f"{qr} is not a paper of this school")
     return row
@@ -89,17 +97,6 @@ def covers(qs: list[dict]) -> list[dict]:
     return list(out.values())
 
 
-def newer(conn, qr: str) -> str | None:
-    """The code an edit replaced this paper with, following every later edit; None for a paper never edited."""
-    now = None
-    while row := conn.execute(
-        "select n.qr_code from sheet_instance s join sheet_instance n on n.id = s.replaced_by where s.qr_code = %s",
-        (now or qr,),
-    ).fetchone():
-        now = row["qr_code"]
-    return now
-
-
 def review(conn, qr: str) -> dict:
     """The paper as its review page shows it: its questions in order, what it covers, its state, the limits, and
     whether it can be changed (`why_not`)."""
@@ -110,9 +107,7 @@ def review(conn, qr: str) -> dict:
     why_not = {
         "replaced": "This paper was changed; the newer one is the one to use.",
         "printed": f"This paper is already printed. Make a new one to change it. {why}",
-    }.get(st) or (
-        "" if p["source"] == "focus" and p["child_id"] else "A library worksheet is not changed here."
-    )
+    }.get(st) or _not_changed_here(p)
     return {
         **{k: p[k] for k in ("qr", "section", "week", "kind", "approved_by", "approved_at")},
         "child_id": str(p["child_id"]) if p["child_id"] else None,
@@ -130,6 +125,13 @@ def review(conn, qr: str) -> dict:
     }
 
 
+def _not_changed_here(p: dict) -> str:
+    """Why a paper that has not left the screen is still not changed, in words; "" when it may be."""
+    if p["source"] != "focus" or not p["child_id"]:
+        return "A library worksheet is not changed here."
+    return hold.away(p["section"], p["class_now"], p["active"])
+
+
 def _refuse_if_fixed(conn, p: dict) -> bool:
     """Refuses a paper an edit may not change; True when the edit withdraws an approval."""
     st, why = state(conn, p)
@@ -137,8 +139,8 @@ def _refuse_if_fixed(conn, p: dict) -> bool:
         raise PermissionError(f"This paper is already printed. Make a new one to change it. {why}".strip())
     if st == "replaced":
         raise PermissionError(f"This paper was changed since: use {newer(conn, p['qr'])}.")
-    if p["source"] != "focus" or not p["child_id"]:
-        raise PermissionError("A library worksheet is not changed here.")
+    if why := _not_changed_here(p):
+        raise PermissionError(why)
     return st == "approved"
 
 
@@ -160,7 +162,7 @@ def _edit(conn, qr: str, by: str, ids: list, removed=(), added=(), at=None, foll
     key = p["key"] or {}
     made = focus_paper.print_paper(
         conn, str(p["child_id"]), p["week"], by, p["kind"], {"areas": covers(qs)},
-        key.get("how") or focus_paper.HOW["custom"], pw, ids=ids, waiting=True,
+        key.get("how") or focus_paper.HOW["custom"], pw, ids=ids, waiting=True, section=p["section"],
     )  # fmt: skip
     _keep_set(conn, p, made["qr"])
     conn.execute(
@@ -168,6 +170,8 @@ def _edit(conn, qr: str, by: str, ids: list, removed=(), added=(), at=None, foll
         " where tenant_id = %s and qr_code = %s), updated_at = now() where id = %s",
         (p["tenant_id"], made["qr"], p["id"]),
     )
+    if withdrew:  # it waits again: what its approval recorded as given was given to no one
+        hold.unseen_by(conn, [qr])
     history.keep(
         conn,
         p["tenant_id"],
@@ -261,12 +265,6 @@ def approve(conn, qr: str, by: str) -> dict:
     if p["child_id"]:
         shelf.seen_by(conn, p["tenant_id"], p["child_id"], p["week"], p["item_ids"])
     return {"qr": qr, "approved_by": by.strip()}
-
-
-def print_opened(conn, qrs: list[str], by: str) -> None:
-    """The print PDF of these approved papers was fetched: from now on they are printed, and an edit is refused."""
-    tenant = db.one(conn, "select id from tenant where slug = %s", (db.tenant_slug(),))["id"]
-    given._keep(conn, tenant, PRINTED, by or "the website", "print opened", {"qrs": list(qrs), "by": by})
 
 
 def bank(conn, qr: str, topic=None, skill=None, level=None, kind=None) -> dict:

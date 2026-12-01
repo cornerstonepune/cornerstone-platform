@@ -11,15 +11,18 @@ from pathlib import Path
 import pymupdf
 
 from engine.core import weeks
-from engine.w2_print import shelf
+from engine.w2_print import given, hold, shelf
 
 # The papers in one pack. A paper handed out from the library, or a child's next paper, knows its own week,
-# class and purpose; a paper generated before step 7 is found, as it always was, through its template's week.
+# class and purpose; a paper generated before step 7 is found, as it always was, through its template's week, and only
+# for the class it, or its child, is of: never another class's, whose spares and copies the template alone does not tell.
 _IN_PACK = (
     "((si.week = %(week)s and si.section = %(section)s and si.kind = %(kind)s)"
-    " or si.sheet_template_id in ("
+    " or (si.sheet_template_id in ("
     "   select st.id from sheet_template st left join child_now c on c.id = st.child_id"
-    "   where st.source = 'generated' and st.week = %(week)s and (c.section = %(section)s or st.child_id is null)))"
+    "   where st.source = 'generated' and st.week = %(week)s and (c.section = %(section)s or st.child_id is null))"
+    " and coalesce(si.kind, %(kind)s) = %(kind)s and coalesce(si.section, (select cn.section from child_now cn"
+    " where cn.id = si.child_id), %(section)s) = %(section)s))"
 )
 
 
@@ -32,13 +35,18 @@ def approve(conn, section: str, week: str, kind: str = "practice", by: str = "")
     """
     if not by:
         raise ValueError("an approval must name a person — that is the whole point of it")
+    pack = {"week": weeks.day(week), "section": section, "kind": kind}
+    waiting = f"si.print_status = 'new' and {_IN_PACK}"
+    seen = conn.execute(f"select si.qr_code as qr from sheet_instance si where {waiting}", pack).fetchall()
+    # the copies as they stood when the educator asked: one changed while this waited is no longer the one they saw
+    hold.to_change(conn, [r["qr"] for r in seen])
     rows = conn.execute(
         "update sheet_instance si set print_status = 'printed', printed_at = now(),"
         " approved_by = %(by)s, approved_at = now(), updated_at = now()"
-        f" where si.print_status = 'new' and {_IN_PACK}"
+        f" where {waiting} and si.qr_code = any(%(seen)s)"
         " returning si.qr_code, si.child_id, si.tenant_id,"
         " (select t.item_ids from sheet_template t where t.id = si.sheet_template_id) as item_ids",
-        {"by": by, "week": weeks.day(week), "section": section, "kind": kind},
+        {**pack, "by": by, "seen": [r["qr"] for r in seen]},
     ).fetchall()
     # each child is given their questions, as `edit_paper.approve` records for one copy; one order, so two packs wait
     for r in sorted((r for r in rows if r["child_id"]), key=lambda r: str(r["child_id"])):
@@ -67,9 +75,10 @@ def papers(conn, section: str, week: str, kind: str) -> list[dict]:
     ).fetchall()
 
 
-def pdf(conn, section: str, week: str, kind: str, outdir: Path) -> Path:
-    """The approved pack as one PDF. Refuses, in words, a pack still waiting for a teacher or one whose
-    papers were never rendered — a pack with a hole in it is not the pack."""
+def pdf(conn, section: str, week: str, kind: str, outdir: Path, by: str = "") -> Path:
+    """The approved pack as one PDF; from then on its papers are printed (`given.print_opened`), by `by`. Refuses, in
+    words, a pack still waiting for a teacher or one whose papers were never rendered — a pack with a hole in it is
+    not the pack."""
     rows = papers(conn, section, week, kind)
     if not rows:
         raise LookupError(f"no papers for {section} · {week} · {kind}")
@@ -78,7 +87,9 @@ def pdf(conn, section: str, week: str, kind: str, outdir: Path) -> Path:
         raise PermissionError(
             f"{len(waiting)} papers in this pack wait for a teacher's approval; nothing prints before"
         )
-    return merged(rows, Path(outdir) / f"{section}-{week}-{kind}.pdf")
+    out = merged(rows, Path(outdir) / f"{section}-{week}-{kind}.pdf")
+    given.print_opened(conn, [r["qr_code"] for r in rows], by)
+    return out
 
 
 def merged(rows, out: Path) -> Path:

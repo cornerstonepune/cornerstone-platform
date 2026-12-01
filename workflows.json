@@ -101,7 +101,7 @@
       "built": "partly",
       "takes": ["sheet_instance"],
       "gives": ["papers marked printed"],
-      "files": ["engine/w2_print/pack.py", "engine/w2_print/given.py", "engine/w2_print/edit_paper.py", "engine/w2_print/edit_others.py"],
+      "files": ["engine/w2_print/pack.py", "engine/w2_print/given.py", "engine/w2_print/edit_paper.py", "engine/w2_print/edit_others.py", "engine/w2_print/hold.py"],
       "commands": ["engine week approve", "engine week pack"],
       "screens": ["/children/assessments", "/my-day", "/growth/[id]"],
       "subject": {"any": true, "note": "Any subject. The WhatsApp tap to approve (n8n) is not built; approval is on the website."}
@@ -191,6 +191,7 @@
       "to": "engine/w3_read/voice_store.py",
       "why": "A refusal the website shows is W3's one Refused, with its words and its code (CP-19)."
     },
+    {"from": "engine/w1_bank/retire.py", "to": "engine/w2_print/hold.py", "why": "A stopped kind takes back the approval of papers not yet given: they are held as W2 holds a copy being changed, and what their approval recorded as given is taken back by W2's one rule (ADR 0131)."},
     {"from": "engine/w4_close/report.py", "to": "engine/w2_print/focus_paper.py", "why": "A report's next step is the area W2's home paper works on, and its examples print as W2 prints a question."},
     {"from": "engine/w4_close/cli_report.py", "to": "engine/w3_read/gold.py", "why": "The reports are read back against Aseem's transcribed findings, where W3 keeps them."},
     {"from": "engine/w4_close/card.py", "to": "engine/w2_print/focus_paper.py", "why": "The class card names each child's home area as W2 makes the home paper (`home_area`), never a second rule."},

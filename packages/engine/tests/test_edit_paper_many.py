@@ -83,6 +83,7 @@ def test_a_printed_or_replaced_copy_and_an_unknown_code_are_refused(conn, paper)
     edits = len(_edits(conn))
     with pytest.raises(PermissionError, match=out["qr"]):  # replaced meanwhile: the newer code is named
         edit_paper.remove(conn, paper, ids[2:4], BY)
+    edit_paper.approve(conn, out["qr"], BY)  # only an approved copy is printed
     edit_paper.print_opened(conn, [out["qr"]], BY)
     with pytest.raises(PermissionError, match="already printed"):
         edit_paper.remove(conn, out["qr"], ids[2:4], BY)

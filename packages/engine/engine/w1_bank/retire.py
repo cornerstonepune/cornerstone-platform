@@ -15,6 +15,7 @@ from typing import Any
 
 from engine.core import db, history, settings
 from engine.w1_bank import english_edit
+from engine.w2_print import hold
 
 # The papers a stop touches: of these questions, not void
 _PAPERS = (
@@ -113,8 +114,11 @@ def stop(conn: db.Conn, code: str, kind: str, by: str, level: str | None = None)
                 f"A level keeps at least one kind of question in use; {x} has no other. Add one first."
             )
     tenant, withdrawn = _tenant(conn), []
+    # all at once, then read again: a copy printed, given or changed while this waited is not withdrawn
+    hold.to_change(conn, _not_given(conn, _items(conn, code, kind, said["levels"])))
     for x in said["levels"]:
         back = _not_given(conn, _items(conn, code, kind, [x]))
+        hold.unseen_by(conn, back)
         conn.execute(
             "update sheet_instance set print_status = 'new', printed_at = null, approved_by = null,"
             " approved_at = null, updated_at = now() where qr_code = any(%s)",
