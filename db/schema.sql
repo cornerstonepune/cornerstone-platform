@@ -1283,8 +1283,8 @@ CREATE FUNCTION public.sheet_subject(p_template uuid) RETURNS text
     AS $$
   select min(tp.subject_code)
   from sheet_template t
-  join skill s on s.tenant_id = t.tenant_id
-    and (s.code = t.skill_set_code or s.code in (select i.skill_set_code from item i where i.id = any(t.item_ids)))
+  cross join lateral (select array_agg(distinct i.skill_set_code) as codes from item i where i.id = any(t.item_ids)) x
+  join skill s on s.tenant_id = t.tenant_id and (s.code = t.skill_set_code or s.code = any(x.codes))
   join topic tp on tp.tenant_id = s.tenant_id and tp.code = s.topic_code
   where t.id = p_template
 $$;

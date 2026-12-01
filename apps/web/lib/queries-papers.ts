@@ -150,9 +150,7 @@ export const papersCte = () => sql`
            ${setKeySql("si", "t")} as set_key, t.source = 'focus' and si.child_id is not null as drawn,
            coalesce(ss.name, t.key ->> 'title', drawn.title, t.code, t.batch_id, si.qr_code) as set_name,
            -- the subject of its questions' topics (one of them, by code, where a paper spans two)
-           (select min(tp.subject_code) from skill s join topic tp on tp.tenant_id = s.tenant_id and tp.code = s.topic_code
-             where s.tenant_id = t.tenant_id
-               and (s.code = t.skill_set_code or s.code in (select i.skill_set_code from item i where i.id = any(t.item_ids)))) as subject_code,
+           tk.subject_code,
            -- the topics its questions are on, and the skills' names: its skill set's, or each of its questions' own
            coalesce(tk.topics, '{}'::text[]) as topics, coalesce(tk.skill_names, '{}'::text[]) as skill_names
     from sheet_instance si
@@ -184,10 +182,13 @@ export const papersCte = () => sql`
       where k.sheet_instance_id = si.id and k.superseded_by is null
     ) a
     cross join lateral (
-      select array_agg(distinct s.topic_code) filter (where s.topic_code is not null) as topics, array_agg(distinct s.name) as skill_names
-      from skill s
-      where s.tenant_id = t.tenant_id
-        and (s.code = t.skill_set_code or s.code in (select i.skill_set_code from item i where i.id = any(t.item_ids)))
+      select array_agg(distinct s.topic_code) filter (where s.topic_code is not null) as topics, array_agg(distinct s.name) as skill_names,
+             min(tp.subject_code) as subject_code
+      -- its questions' skill sets are read once, before the skills: inside the skills' own condition they were read again
+      -- for every skill there is (ADR 0134)
+      from (select array_agg(distinct i.skill_set_code) as codes from item i where i.id = any(t.item_ids)) x
+      join skill s on s.tenant_id = t.tenant_id and (s.code = t.skill_set_code or s.code = any(x.codes))
+      left join topic tp on tp.tenant_id = s.tenant_id and tp.code = s.topic_code
     ) tk
     where si.print_status <> 'void'
   ),
