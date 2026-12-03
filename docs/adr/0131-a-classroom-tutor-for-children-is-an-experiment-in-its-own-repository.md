@@ -2,6 +2,7 @@
 
 Date: 2026-12-03. Status: decided by Nimish (2 Dec 2026: "if we develop this, let's develop this as an experiment. So we develop it as a
 separate repo within Cornerstone"). The product shape inside that experiment is proposed, not agreed.
+Goal: none — the work lives in a separate repository that does not exist yet; its goals are written there.
 
 ## Context
 Nimish asked for an independent view of the open-source DeepTutor project (and a Socratic tutoring skill) as the base of a product children
