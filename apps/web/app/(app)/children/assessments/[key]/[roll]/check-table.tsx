@@ -63,10 +63,11 @@ export function CheckTable({ items, rows, at, focus, off, shapes, onShape, isDir
       let next = e.currentTarget.closest("tr")?.nextElementSibling;
       while (next && !next.matches("tr[data-q]")) next = next.nextElementSibling;
       next?.querySelector<HTMLInputElement>("input[data-reading]:not(:disabled)")?.focus();
-    } else if ((e.key === "b" || e.key === "B") && !row.byHand && !q.signedOff && !e.altKey && !e.ctrlKey && !e.metaKey) {
-      // B is blank where the answer is a number and not yet signed off; in a sentence it is a letter
+    } else if ((e.key === "b" || e.key === "B") && !row.byHand && !e.altKey && !e.ctrlKey && !e.metaKey) {
+      // B is no digit, so a number's box never takes it as a letter (in a sentence it is one). It says blank only of an answer that waits,
+      // or of a signed-off one a person has opened to correct: on a settled answer, which shows no Blank, it does nothing.
       e.preventDefault();
-      onSave(q, "", true);
+      if (q.waits || row.unlocked) onSave(q, "", true);
     }
   };
   const cut = (q: Q) => {

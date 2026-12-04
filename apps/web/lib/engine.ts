@@ -65,11 +65,14 @@ const ENGINE_WAIT_MS = 30_000;
 
 export async function engineGet(path: GetPath): Promise<Response> {
   return reached(
-    fetch(`${base()}${path}`, {
-      headers: { "X-Engine-Key": key() },
-      cache: "no-store",
-      signal: AbortSignal.timeout(ENGINE_WAIT_MS),
-    }),
+    // noted like a POST (lib/test-hooks.ts), inside the call: a read a test refuses is the engine not answering
+    noteRead(`engine ${path}`).then(() =>
+      fetch(`${base()}${path}`, {
+        headers: { "X-Engine-Key": key() },
+        cache: "no-store",
+        signal: AbortSignal.timeout(ENGINE_WAIT_MS),
+      }),
+    ),
   );
 }
 

@@ -230,6 +230,16 @@ def test_a_word_said_once_is_written_once_however_often_it_is_sent(
     assert said() == 2, "a different word is a new fact"
     marking.correct(conn, rid, str(int(key) + 1), "test")
     assert said() == 3, "without `once` the same word again is a second fact"
+    # a reason, which code cannot mark: it still waits after a person's words, and the same person's same words are not said twice
+    why = rows[(ids[8], "why")]["id"]
+    words = lambda: conn.execute(  # noqa: E731
+        "select count(*) as n from read_correction where item_result_id = %s", (why,)
+    ).fetchone()["n"]
+    assert marking.correct(conn, why, "because it is big", "test", once=True)["status"] == "needs_teacher"
+    assert marking.correct(conn, why, "because it is big", "test", once=True)["status"] == "needs_teacher"
+    assert words() == 1, "the same person's same words on an answer that still waits: once"
+    marking.correct(conn, why, "because it is big", "another person", once=True)
+    assert words() == 2, "another person saying them is their own word"
 
 
 def test_marking_again_keeps_each_answer_on_its_own_key(

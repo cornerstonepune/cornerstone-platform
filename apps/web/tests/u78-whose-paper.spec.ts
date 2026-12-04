@@ -60,6 +60,12 @@ test.beforeAll(async () => {
     reads: [{ status: "correct", read: "7" }, unsure("7", 2), { status: "correct", read: "9" }],
   });
   await copy(1, "CSB00004", "CSB00004", alone.Devi, w2, [{ status: "correct", read: "7" }, { status: "correct", read: "7" }, { status: "wrong", read: "8", checkedBy: "rows.ts" }]);
+  // two more children, one scanned file of their own: Gauri's copy holds Farid's photograph, and every answer on it is settled
+  const two = await aClass(sql, "U78-SETTLED", "G1", ["Farid", "Gauri"]);
+  const w4 = await sheet("U78-D", "U78-SETTLED");
+  const done = [0, 1, 2].map((i) => ({ status: "correct", read: ["7", "7", "9"][i], checkedBy: "rows.ts" }));
+  for (const [k, qr, text, child] of [[1, "CSB00007", "CSB00007", two.Farid], [2, "CSB00008", "CSB00007", two.Gauri]] as const)
+    made[qr] = await aReadPaper(sql, { qr, child, template: w4.template, items: w4.items, reads: done, file: scan(path.join(SCANS, "scan-3", `copy0${k}-p1-${qr}.pdf`), text) });
   pagesTold(Object.values(made).map((m) => m.capture)); // as a read tells each page: its picture and printed code
   // writing the reader could not make out is `illegible`, as the reader leaves it (rows.ts calls an empty reading blank): so marked again,
   // as every box reading is each time a person checks an answer, it still waits as it did
@@ -157,7 +163,7 @@ test("a page that may be another child's is written on by no request: a row's sa
   await box.evaluate((el: HTMLInputElement) => el.removeAttribute("disabled"));
   await box.fill("7");
   await box.press("Enter");
-  await expect(page.locator(`tr[data-q="${locked.results[0]}"]`).getByRole("alert")).toHaveText("This page may be another child's: say whose page it is before anything is written on it.");
+  await expect(page.locator(`tr[data-q="${locked.results[0]}"]`).getByRole("alert")).toHaveText("Page 1 of this paper may be another child's: say whose page it is before anything is written on it.");
   expect(await written()).toBe(before);
   // the sign-off of Esha's copy as her page sends it, held back, and sent naming Bina's copy and its answers instead
   await page.goto(await paperAt({ qr: "CSB00005" }));
@@ -175,10 +181,31 @@ test("a page that may be another child's is written on by no request: a row's sa
   const body = own.results.reduce((b, id, i) => b.replaceAll(id, locked.results[i]), press!.body.replaceAll(own.sheet, locked.sheet));
   const headers = Object.fromEntries(Object.entries(press!.headers).filter(([k]) => !k.startsWith(":") && !["content-length", "host", "cookie", "connection"].includes(k)));
   const res = await page.request.post(press!.url, { headers, data: body });
-  expect(await res.text()).toContain("This page may be another child's");
+  expect(await res.text()).toContain("Page 1 of this paper may be another child's");
   expect(await written()).toBe(before);
   const [{ n }] = await sql<{ n: number }[]>`select count(*)::int as n from item_result where capture_id = ${locked.capture} and state = 'confirmed'`;
   expect(n).toBe(0);
+});
+
+// The page asks whose page it is of every page of the paper, as the server does: one whose answers are all settled is locked too, with the
+// way out on the page (second review, 4 Dec 2026).
+test("a page that may be another child's, with nothing waiting on it, still carries the notice and the way to choose", async ({ page }) => {
+  await page.goto(await paperAt({ qr: "CSB00008" }));
+  await expect(page.locator("[data-ready]")).toBeAttached();
+  await expect(page.locator("[data-part=standing]")).toContainText("nothing waits for you");
+  // the notice, the button off and saying why, and the link to where a person says whose page it is
+  const notice = page.getByRole("alert").filter({ hasText: "may be another child" });
+  await expect(notice).toBeVisible();
+  const sign = page.getByRole("button", { name: /^All correct: sign off/ });
+  await expect(sign).toBeDisabled();
+  await expect(page.locator("[data-part=sign-off]")).toContainText(/A page of this paper may be another child.s/);
+  await page.locator("[data-part=sign-off]").getByRole("link", { name: "say whose page it is" }).click();
+  await expect(page).toHaveURL(/answer=[0-9a-f-]{36}&more=1/);
+  const proof = more(page).getByLabel("Whose paper this page is");
+  await expect(proof.getByText(/same picture as a page of copy 1 in this file/)).toBeVisible();
+  await proof.getByRole("button", { name: "This page is this child’s" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "may be another child" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /^All correct: sign off/ })).toBeEnabled();
 });
 
 test("the same photograph on two children's copies is a plain red notice, and saving waits for a person", async ({ page }) => {

@@ -23,7 +23,7 @@ const db = stored(sql);
 
 const WORDS = "Which place did you regroup?";
 const OUT = ["CSU136D4", "CSU136E5"];
-let asha: Made, bina: Made, chitra: Made, gita: Made, hari: Made, kiran: Made, leela: Made;
+let asha: Made, bina: Made, chitra: Made, gita: Made, hari: Made, kiran: Made, leela: Made, mira: Made;
 
 test.beforeAll(async ({ browser }) => {
   const kids = await aClass(sql, "U136-ALL", "G2", ["Asha", "Bina", "Chitra", "Dev", "Esha"]);
@@ -41,7 +41,7 @@ test.beforeAll(async ({ browser }) => {
   }
   await sql`delete from flow_run where flow = 'absent' and request ->> 'qr' = any(${OUT})`;
 
-  const more = await aClass(sql, "U136-MIX", "G2", ["Gita", "Hari", "Kiran", "Leela"]);
+  const more = await aClass(sql, "U136-MIX", "G2", ["Gita", "Hari", "Kiran", "Leela", "Mira"]);
   const m = await aWorksheet(sql, { code: "U136-M", title: "U136 mixed paper", date: "2026-12-01", band: "G2", week: "U136-WEEK", items: [...SUM_ITEMS, { n: 7, page: 1, kind: "text", rung: "X1", question: WORDS }] });
   const asked = [...SUMS, WORDS];
   // Gita: a wrong answer read (74), two readings the reader was unsure of, three it settled, and a sentence, which only a person reads
@@ -53,6 +53,11 @@ test.beforeAll(async ({ browser }) => {
   hari = await aCopy(sql, browser, { qr: "CSU136H2", child: more.Hari, on: m, questions: asked, wrote: ["80", "58", "", ...all.slice(3)], reads: [wrong("80", 1), wrong("58", 2), blank(3), right, right, right] });
   kiran = await aCopy(sql, browser, { qr: "CSU136K3", child: more.Kiran, on: m, questions: asked, wrote: ["41", ...all.slice(1)], reads: [wrong("47", 1), right, right, right, right, right] });
   leela = await aCopy(sql, browser, { qr: "CSU136L4", child: more.Leela, on: m, questions: asked, wrote: ["80", "", ...all.slice(2)], reads: [wrong("80", 1), blank(2), right, right, right, right] });
+  // Mira: a sentence, which only a person reads and marks
+  mira = await aCopy(sql, browser, {
+    qr: "CSU136M5", child: more.Mira, on: m, questions: asked, wrote: [...all, "the ones"], states: { 6: "for_a_person" },
+    reads: [right, right, right, right, right, right, { status: "needs_teacher", why: "a tick or a sentence is a person's to read", ...box(7) }],
+  });
   await sql.unsafe("drop trigger if exists u136_refuse on read_correction");
 });
 
@@ -238,4 +243,27 @@ test("two presses at the same moment sign the paper off once: one word for each 
   expect(await db.said(leela.results[1])).toEqual([{ human_read: "", by: ME, judged: null }]);
   for (const id of leela.results.slice(2)) expect(await db.said(id)).toHaveLength(id === spot ? 1 : 0);
   expect(await db.evidence(leela.results)).toEqual(leela.results.map((id) => ({ id, n: 1, by: [ME] })));
+});
+
+test("Right or Wrong pressed on a page opened before another person's words is refused: nothing is judged, and the row is shown as it now stands", async ({ page }) => {
+  const OTHER = "another.educator@cornerstone.test";
+  const id = mira.results[6];
+  await open(page, mira); // A's page: the sentence has no words yet
+  await expect(reading(page, id)).toHaveValue("");
+  // B says what the child wrote: the answer still waits for its mark, with B's words on it
+  const res = await fetch(`http://127.0.0.1:${ENGINE_PORT}/capture/correct`, {
+    method: "POST", headers: { "X-Engine-Key": process.env.E2E_ENGINE_KEY!, "content-type": "application/json" },
+    body: JSON.stringify({ result_id: id, human_read: "the ones", by: OTHER }),
+  });
+  expect(res.ok).toBe(true);
+  // A presses Right for an answer A has not seen the words of: refused, and the row is drawn again with them
+  await row(page, id).getByRole("button", { name: "Right", exact: true }).click();
+  await expect(reading(page, id)).toHaveValue("the ones");
+  await expect(note(page, id)).toHaveText("changed since you opened this page: look again");
+  expect(await db.said(id)).toEqual([{ human_read: "the ones", by: OTHER, judged: null }]);
+  expect(await db.answer(id)).toMatchObject({ status: "needs_teacher", state: "candidate" });
+  // looked at again, the same press is taken
+  await row(page, id).getByRole("button", { name: "Right", exact: true }).click();
+  await expect(chip(page, id)).toHaveText("Right");
+  expect((await db.said(id)).map((r) => [r.by, r.judged])).toEqual([[OTHER, null], [ME, "correct"]]);
 });

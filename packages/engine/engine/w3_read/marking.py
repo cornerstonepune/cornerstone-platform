@@ -241,25 +241,29 @@ def correct(conn, result_id, human_read, by, once=False):
     20261015090000). A paper signed off by mistake is put right without editing a row.
 
     The answer's row is held while it is corrected, so two people saying a word of it at once say it one after the
-    other. `once` (a whole paper accepted in one press, ADR 0137): the same word again on an answer that no longer
-    waits is not a second fact, a double press or a retry, and nothing is written.
+    other. `once` (a whole paper accepted in one press, ADR 0137): the same word again is not a second fact, a double
+    press or a retry, and nothing is written: on an answer that no longer waits, whoever said it; on one that still waits
+    (words code cannot mark), where the same person said it.
     """
     # held first, in a statement of its own: the one that reads it then sees what whoever held it before has written
     conn.execute("select 1 from item_result where id = %s for update", (result_id,))
     row = conn.execute(
         "select r.id, r.tenant_id, r.raw_read, r.capture_id, r.state, r.status, r.misconception_codes, si.child_id,"
         " i.spec, i.responses, result_response(i.responses, r.rid) as response,"
-        " (select rc.human_read from read_correction rc where rc.item_result_id = r.id and rc.judged is null"
-        "   order by rc.created_at desc limit 1) as said"
+        " k.human_read as said, k.by as said_by"
         " from item_result r join item i on i.id = r.item_id"
         " join capture c on c.id = r.capture_id join sheet_instance si on si.id = c.sheet_instance_id"
+        " left join lateral (select rc.human_read, rc.by from read_correction rc where rc.item_result_id = r.id"
+        "   and rc.judged is null order by rc.created_at desc limit 1) k on true"
         " where r.id = %s and r.state in ('candidate', 'confirmed')",
         (result_id,),
     ).fetchone()
     if not row:
         raise ValueError(f"no answer with id {result_id}")
     read, text = _read(row), (human_read or "").strip()
-    if once and row["said"] == text and row["status"] not in ("unreadable", "needs_teacher"):
+    # the same word again: on an answer that no longer waits, whoever said it; on one that still waits, where this person did
+    waits = row["status"] in ("unreadable", "needs_teacher")
+    if once and row["said"] == text and (not waits or row["said_by"] == by):
         was = read.get("child_answer", "") or ""
         return {
             "status": row["status"],

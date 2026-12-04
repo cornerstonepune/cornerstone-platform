@@ -14,15 +14,19 @@ import { qLabel } from "./question-label";
 const UUID = /^[0-9a-f-]{36}$/;
 export type Mark = "right" | "wrong" | "working" | "blank";
 /** What a save answers: the mark the engine gave, and what is now stored of the answer (`shownOf`), which the page sends with its next save. */
-export type Saved = { ok: true; mark: Mark | "judge"; shown: string } | { ok: false; error: string; moved?: boolean };
+export type Saved = { ok: true; mark: Mark | "judge"; shown: string } | { ok: false; error: string; moved?: boolean; locked?: boolean };
 const STATUS = { right: "correct", wrong: "wrong", working: "wrong", blank: "blank" } as const;
 /** An answer's mark as its row stands: the three signals stay three (rule 5), and "judge" is an answer code has not marked. */
 const markOf = (r: { status: string; working_shown: string }): Mark | "judge" =>
   r.status === "correct" ? "right" : r.status === "blank" ? "blank" : r.status === "wrong" ? (r.working_shown !== "none" ? "working" : "wrong") : "judge";
 const waiting = (r: { status: string }) => r.status === "unreadable" || r.status === "needs_teacher";
+/** The very word is stored already: on an answer that no longer waits, whoever said it; on one that still waits (words code cannot mark),
+ *  where this person said it. Said again it is not a second fact, and nothing is written. */
+const saidAlready = (a: { status: string; human_read: string | null; corrected_by: string | null }, wrote: string, by: string) =>
+  a.human_read === wrote && (!waiting(a) || a.corrected_by === by);
 const MOVED_HERE = "another person has said what is written since this page was opened. Look again, then press.";
 const MOVED = "Another person has said what is written here since this page was opened. Look at it again.";
-const NOT_THEIRS = "This page may be another child's: say whose page it is before anything is written on it.";
+const CANNOT_CHECK = "Could not check whose page this is: nothing was saved; try again.";
 const REREAD = "This paper was read again since the page was opened: its answers are shown again.";
 
 type Stored = { id: string; status: string; state: string; working_shown: string; capture_id: string; file_page: number; human_read: string | null; corrected_by: string | null };
@@ -36,25 +40,32 @@ const stored = (paper: string, ids?: string[]) => sql<Stored[]>`
                      order by rc.created_at desc limit 1) k on true
   where c.sheet_instance_id = ${paper}::uuid and c.superseded_by is null and (${ids ?? null}::uuid[] is null or r.id = any(${ids ?? null}::uuid[]))`;
 /** A page the engine doubts is this child's (the same photograph on two copies, another child's code) is not written on until a person has
- *  said whose it is: held here, on the server, for every save (`GET /capture/{id}/proof`, w3_read/whose_paper.py). */
-async function notTheirs(rows: { capture_id: string; file_page: number }[]): Promise<boolean> {
+ *  said whose it is: held here, on the server, for every save (`GET /capture/{id}/proof`, w3_read/whose_paper.py). → why nothing may be
+ *  written, or null where every page is the child's. A page the engine could not be asked about is not a page that passed: that is a
+ *  refusal too, never a yes. */
+async function notTheirs(rows: { capture_id: string; file_page: number }[]): Promise<string | null> {
   const pages = [...new Map(rows.map((r) => [`${r.capture_id}/${r.file_page}`, r])).values()];
-  const proofs = await Promise.all(pages.map((r) => proofOf(r.capture_id, r.file_page)));
-  return proofs.some((p) => p && !p.may_confirm);
+  const proofs = await Promise.all(pages.map((r) => proofOf(r.capture_id, r.file_page).catch(() => undefined)));
+  if (proofs.some((p) => !p)) return CANNOT_CHECK;
+  const doubted = pages.find((_, i) => !proofs[i]!.may_confirm);
+  return doubted ? `Page ${doubted.file_page} of this paper may be another child's: say whose page it is before anything is written on it.` : null;
 }
 
 /** One answer settled by a press, with no page change, where code cannot mark it (a tick, a sentence): right, wrong, wrong with working, or
  *  blank. Wrong with working is a wrong answer whose working shows (`working_shown`), so the three signals stay three (rule 5). Only an
  *  answer still with the person is written; one already settled is left as it is and answered as it stands, so a double press saves once.
- *  Who judged it is a `read_correction` row beside the engine's read. */
-export async function markAnswer(input: { result: string; paper: string; mark: string }): Promise<Saved> {
+ *  Who judged it is a `read_correction` row beside the engine's read. `shown` is what the page showed of the answer: where its words or
+ *  its mark have changed since, it is not judged, and the page is told. */
+export async function markAnswer(input: { result: string; paper: string; mark: string; shown: string }): Promise<Saved> {
   const me = await deciding("answers");
   const { result, paper, mark } = input;
   if (!UUID.test(result) || !UUID.test(paper) || !(mark in STATUS)) return { ok: false, error: "That is not an answer to mark." };
   await mustSee(me, "answers", [{ result }, { sheet: paper }]);
   const [was] = await stored(paper, [result]);
   if (!was) return { ok: false, error: REREAD, moved: true };
-  if (await notTheirs([was])) return { ok: false, error: NOT_THEIRS };
+  const no = await notTheirs([was]);
+  if (no) return { ok: false, error: no, locked: true };
+  if (input.shown !== shownOf(was)) return { ok: false, error: MOVED, moved: true };
   const status = STATUS[mark as Mark];
   const working = mark === "working" ? "partial" : "none";
   await sql`
@@ -90,9 +101,9 @@ export async function tellWritten(input: { result: string; paper: string; wrote:
   await mustSee(me, "answers", [{ result }, { sheet: paper }]);
   const [was] = await stored(paper, [result]);
   if (!was) return { ok: false, error: REREAD, moved: true };
-  if (await notTheirs([was])) return { ok: false, error: NOT_THEIRS };
-  // the same word, already stored on an answer that no longer waits, is not said twice: whoever said it
-  if (was.human_read === wrote && !waiting(was)) return { ok: true, mark: markOf(was), shown: shownOf(was) };
+  const no = await notTheirs([was]);
+  if (no) return { ok: false, error: no, locked: true };
+  if (saidAlready(was, wrote, me.email)) return { ok: true, mark: markOf(was), shown: shownOf(was) };
   if (input.shown !== shownOf(was)) return { ok: false, error: MOVED, moved: true };
   if (was.state === "confirmed" && !input.correct) return { ok: false, error: "This answer is signed off. Press Correct this answer to change it." };
   try {
@@ -111,7 +122,7 @@ export async function tellWritten(input: { result: string; paper: string; wrote:
 type Marks = Record<string, Mark | "judge">;
 export type SignedOff =
   | { ok: true; marks: Marks; shown: Record<string, string> }
-  | { ok: false; error: string; at?: string; moved?: string[]; marks: Marks; shown: Record<string, string> };
+  | { ok: false; error: string; at?: string; moved?: string[]; locked?: boolean; marks: Marks; shown: Record<string, string> };
 
 /** "All correct": every row the reader stands behind is confirmed as the page shows it (its reading, in the person's name, marked by the
  *  engine as a reading typed is), and the paper is signed off by the one sign-off (`signPaperOff`).
@@ -128,17 +139,18 @@ export async function signOffAll(input: { paper: string; rows: { result: string;
   const { paper } = input;
   const rows = Array.isArray(input.rows) ? input.rows.slice(0, 200) : [];
   const shown = input.shown && typeof input.shown === "object" ? input.shown : {};
-  const no = (error: string, more: { at?: string; moved?: string[]; marks?: Marks; shown?: Record<string, string> } = {}): SignedOff => ({ ok: false, error, marks: {}, shown: {}, ...more });
+  const no = (error: string, more: { at?: string; moved?: string[]; locked?: boolean; marks?: Marks; shown?: Record<string, string> } = {}): SignedOff => ({ ok: false, error, marks: {}, shown: {}, ...more });
   if (!UUID.test(paper) || !rows.every((r) => UUID.test(r.result))) return no("That is not a paper to sign off.");
   await mustSee(me, "answers", [{ sheet: paper }, ...rows.map((r) => ({ result: r.result }))]);
   const answers = await paperAnswers(paper);
   const byId = new Map(answers.map((a) => [a.id, a]));
   const wrote = new Map(rows.map((r) => [r.result, r.blank ? "" : String(r.wrote ?? "").trim().slice(0, 40)]));
   if (!rows.every((r) => byId.has(r.result)) || answers.some((a) => !(a.id in shown))) return no(REREAD, { moved: answers.map((a) => a.id) });
-  if (await notTheirs(answers)) return no(NOT_THEIRS);
+  const theirs = await notTheirs(answers);
+  if (theirs) return no(theirs, { locked: true });
   // an answer said already, with the very word this press would say, is as the press leaves it: not moved, and not said again
-  const saidAlready = (id: string) => wrote.has(id) && byId.get(id)!.human_read === wrote.get(id) && !waiting(byId.get(id)!);
-  const moved = answers.filter((a) => shown[a.id] !== shownOf(a) && !saidAlready(a.id)).map((a) => a.id);
+  const said = (id: string) => wrote.has(id) && saidAlready(byId.get(id)!, wrote.get(id)!, me.email);
+  const moved = answers.filter((a) => shown[a.id] !== shownOf(a) && !said(a.id)).map((a) => a.id);
   if (moved.length) {
     const ns = moved.map((id) => qLabel(byId.get(id)!, answers.indexOf(byId.get(id)!)));
     return no(`Question${ns.length > 1 ? "s" : ""} ${ns.join(", ")}: ${MOVED_HERE}`, { at: moved[0], moved });
@@ -155,7 +167,7 @@ export async function signOffAll(input: { paper: string; rows: { result: string;
     return { marks: Object.fromEntries(rs.map((r) => [r.id, markOf(r)])), shown: Object.fromEntries(rs.map((r) => [r.id, shownOf(r)])) };
   };
   for (const r of rows) {
-    if (saidAlready(r.result) || byId.get(r.result)!.state === "confirmed") continue;
+    if (said(r.result) || byId.get(r.result)!.state === "confirmed") continue;
     try {
       await enginePost("/capture/correct", { result_id: r.result, human_read: wrote.get(r.result)!, by: me.email, once: true });
     } catch (e) {
@@ -167,9 +179,9 @@ export async function signOffAll(input: { paper: string; rows: { result: string;
   const now = { marks: Object.fromEntries(after.map((r) => [r.id, markOf(r)])), shown: Object.fromEntries(after.map((r) => [r.id, shownOf(r)])) };
   const left = after.find(waiting);
   if (left) return no("An answer still needs you: code could not mark what is written there. Nothing was signed off.", { at: left.id, ...now });
-  const said = await signPaperOff(me, paper);
-  if (said === "done") return { ok: true, ...now };
-  return no(said === "left" ? "Answers are still left to judge on this paper; nothing was signed off." : "This copy is no child's paper; nothing was signed off.", now);
+  const signed = await signPaperOff(me, paper);
+  if (signed === "done") return { ok: true, ...now };
+  return no(signed === "left" ? "Answers are still left to judge on this paper; nothing was signed off." : "This copy is no child's paper; nothing was signed off.", now);
 }
 
 /** The papers not back, each marked away (S22 C6): a paper held away does not hold the assessment back. The same two checks and the same

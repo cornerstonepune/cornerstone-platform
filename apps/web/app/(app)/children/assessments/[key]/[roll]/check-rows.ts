@@ -104,7 +104,8 @@ export function usePaperRows({ items, paper, next, onShow }: { items: Q[]; paper
       const r = await tellWritten({ result: q.id, paper, wrote, blank, shown: was.shown, correct: was.unlocked });
       if (!r.ok) {
         patch(q.id, { busy: false, dirty: true, error: r.error });
-        if (r.moved) router.refresh(); // another person's word, or the paper read again: the row is drawn again from what is stored
+        // another person's word, the paper read again, a page that may be another child's: the page is drawn again from what is stored
+        if (r.moved || r.locked) router.refresh();
         return false;
       }
       const now = blank ? "" : wrote;
@@ -139,9 +140,9 @@ export function usePaperRows({ items, paper, next, onShow }: { items: Q[]; paper
           if (!wrote) return patch(q.id, { busy: false, error: "Type what the child wrote first, then say Right or Wrong." });
           if (!(await saveNow(q, wrote)) || latest.current[q.id].mark !== "judge") return;
         }
-        const r = await markAnswer({ result: q.id, paper, mark: m });
+        const r = await markAnswer({ result: q.id, paper, mark: m, shown: latest.current[q.id].shown });
         patch(q.id, r.ok ? { busy: false, dirty: false, said: true, mark: r.mark, blank: r.mark === "blank", shown: r.shown, error: "" } : { busy: false, error: r.error });
-        if (!r.ok && r.moved) router.refresh();
+        if (!r.ok && (r.moved || r.locked)) router.refresh();
       } catch {
         patch(q.id, { busy: false, error: "Nothing was saved. Try again." });
       }

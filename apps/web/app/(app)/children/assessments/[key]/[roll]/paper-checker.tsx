@@ -190,7 +190,7 @@ export function PaperChecker({ items, paper, here, focus, lost, lostOn, side, pl
               <div className="min-w-0 flex-1 basis-80">
                 <p id="sign-off-says">
                   {place ? <b>{place.replace(" back", "")}. </b> : null}
-                  {locked ? "A page of this paper may be another child's: say whose page it is first." : why || "Signing off keeps every row as shown."}
+                  {locked ? <>A page of this paper may be another child&rsquo;s: <Link href={locked}>say whose page it is</Link> first.</> : why || "Signing off keeps every row as shown."}
                 </p>
                 <p className="b-caption">Keys: ↓ ↑ move between rows · Enter in a box keeps its reading and goes to the next row · B blank · to sign off, click the button, or press Enter or Space on it</p>
                 {refused ? <p role="alert" className="text-[var(--state-late)]" data-sign-error="">{refused}</p> : null}

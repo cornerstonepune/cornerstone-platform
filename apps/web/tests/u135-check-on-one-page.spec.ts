@@ -19,7 +19,7 @@ const sql = postgres(process.env.DATABASE_URL!, { max: 2 });
 test.afterAll(async () => sql.end());
 const db = stored(sql);
 
-let asha: Made, bina: Made, chitra: Made, gita: Made, hari: Made, indu: Made, jaya: Made;
+let asha: Made, bina: Made, chitra: Made, gita: Made, hari: Made, indu: Made, jaya: Made, kavi: Made;
 let again: () => Promise<Made>;
 const GUESS = "read_with_examples with 3 of the child's answers";
 
@@ -34,7 +34,7 @@ test.beforeAll(async ({ browser }) => {
   // Chitra: questions 1 and 2 were not found on the photograph
   chitra = await copy(w, "CSU135C3", kids.Chitra, ["", "", "95", "83", "82", "44"], [lost, lost, right, right, right, right]);
 
-  const more = await aClass(sql, "U135-MORE", "G2", ["Gita", "Hari", "Indu", "Jaya"]);
+  const more = await aClass(sql, "U135-MORE", "G2", ["Gita", "Hari", "Indu", "Jaya", "Kavi"]);
   const m = await aWorksheet(sql, { code: "U135-B", title: "U135 second paper", date: "2026-12-01", band: "G2", week: "U135-WEEK", items: SUM_ITEMS });
   // Gita: the first reader gave up on question 1 and the second reader, shown her own answers, guessed 47; 58 read where 85 is right
   gita = await copy(m, "CSU135G1", more.Gita, ["47", "58", "95", "83", "82", "44"], [{ ...unsure("47", 1), why: "3 numbers in the region for 1 answers" }, wrong("58", 2), right, right, right, right], { 0: { guess_by: GUESS } });
@@ -46,6 +46,8 @@ test.beforeAll(async ({ browser }) => {
   // Jaya: 80 read where 84 is right; her paper is read a second time while its page is open
   again = () => copy(m, "CSU135J4", more.Jaya, ["80", "85", "95", "83", "82", "44"], [wrong("80", 1), right, right, right, right, right]);
   jaya = await again();
+  // Kavi: two wrong answers the reader stands behind
+  kavi = await copy(m, "CSU135K5", more.Kavi, ["80", "58", "95", "83", "82", "44"], [wrong("80", 1), wrong("58", 2), right, right, right, right]);
 });
 
 test("the answers that wait come first, each with why; the settled ones are one folded line that opens, still to type over", async ({ page }) => {
@@ -82,6 +84,15 @@ test("the answers that wait come first, each with why; the settled ones are one 
   await fold.getByRole("button", { name: "Show them" }).click();
   await expect(chip(page, settled[0])).toHaveText("Right");
   await expect(reading(page, settled[0])).toBeEditable();
+  // B says blank only of an answer that waits: in the box of a settled one it writes nothing and changes nothing
+  const was = await reading(page, settled[0]).inputValue();
+  await reading(page, settled[0]).press("b");
+  await reading(page, settled[0]).press("Tab");
+  await page.waitForLoadState("networkidle"); // a save, had one been sent, has come back
+  await expect(reading(page, settled[0])).toHaveValue(was);
+  await expect(chip(page, settled[0])).toHaveText("Right");
+  expect(await db.said(settled[0])).toEqual([]);
+  expect(await db.answer(settled[0])).toMatchObject({ status: "correct", state: "candidate" });
   await row(page, asha.results[1]).locator("td").first().click();
   await shoot(page, "c-settled-unfolded");
 });
@@ -303,6 +314,21 @@ test("an answer the engine cannot mark is the person's to mark in its row, and a
   await expect(row(page, id).getByRole("alert")).toHaveText("Code cannot mark these words: say Right or Wrong.");
   await expect(signOff(page)).toBeDisabled();
   await expect(bar(page)).toContainText("Question 1 needs Right or Wrong from you: code cannot mark it.");
+  // the page opened again: the answer still waits with the person's "?" on it, so it is still theirs to mark, and the button still waits
+  await open(page, jaya);
+  await expect(row(page, id)).toContainText("yours to mark");
+  await expect(row(page, id).getByRole("button", { name: "Wrong", exact: true })).toBeVisible();
+  await expect(signOff(page)).toBeDisabled();
+  await expect(bar(page)).toContainText("Question 1 needs Right or Wrong from you: code cannot mark it.");
+  // said again as it stands, by Enter in its box and by the button's own request made by hand, it is not written a second time
+  await reading(page, id).press("Enter");
+  await expect(row(page, id).getByRole("alert")).toHaveText("Code cannot mark these words: say Right or Wrong.");
+  await open(page, indu);
+  const press = await heldPress(page, indu.sheet, () => signOff(page).click());
+  const byHand = [{ paper: jaya.sheet, rows: [{ result: id, wrote: "?", blank: false }], shown: Object.fromEntries(jaya.results.map((r) => [r, r === id ? `unreadable|?|${ME}` : "correct|\u2205|"])) }];
+  expect(await (await sendPress(page, press, JSON.stringify(byHand))).text()).toContain("An answer still needs you");
+  expect(await db.said(id)).toEqual([{ human_read: "?", by: ME, judged: null }]);
+  await open(page, jaya);
   await row(page, id).getByRole("button", { name: "Wrong", exact: true }).click();
   await expect(chip(page, id)).toHaveText("Wrong");
   await expect(signOff(page)).toBeEnabled();
@@ -323,4 +349,36 @@ test("an answer the engine cannot mark is the person's to mark in its row, and a
   await expect(note(page, second.results[0])).toHaveText("you confirmed 80");
   expect(faults).toEqual([]);
   expect((await Promise.all(second.results.map(db.answer))).map((r) => r.state)).toEqual(Array(6).fill("candidate"));
+});
+
+// A page nobody could check is not a page that passed (second review, 4 Dec 2026): with the engine not answering whose page it is, no
+// write goes through.
+test("when the engine cannot say whose page it is, nothing is written: not the sign-off, not a row's word, not a judgement", async ({ page }) => {
+  const [one, two] = kavi.results;
+  const CANNOT = "Could not check whose page this is: nothing was saved; try again.";
+  const refuse = (on: boolean) => page.request.post("/api/test-hooks", { data: { match: on ? "/proof?page=" : "", fail: on } });
+  await open(page, kavi);
+  try {
+    await refuse(true);
+    await signOff(page).click();
+    await expect(page.locator("[data-sign-error]")).toHaveText(CANNOT);
+    await reading(page, two).fill("85");
+    await reading(page, two).press("Tab");
+    await expect(row(page, two).getByRole("alert")).toHaveText(CANNOT);
+    expect(await db.said(one)).toEqual([]);
+    expect(await db.said(two)).toEqual([]);
+    expect((await Promise.all(kavi.results.map(db.answer))).map((r) => r.state)).toEqual(Array(6).fill("candidate"));
+    // a judgement: the words first, with the engine answering; then Wrong, with it silent again
+    await refuse(false);
+    await reading(page, one).fill("?");
+    await reading(page, one).press("Tab");
+    await expect(row(page, one).getByRole("button", { name: "Wrong", exact: true })).toBeVisible();
+    await refuse(true);
+    await row(page, one).getByRole("button", { name: "Wrong", exact: true }).click();
+    await expect(row(page, one).getByRole("alert")).toHaveText(CANNOT);
+    expect(await db.said(one)).toEqual([{ human_read: "?", by: ME, judged: null }]);
+    expect((await db.answer(one)).status).toBe("unreadable");
+  } finally {
+    await refuse(false);
+  }
 });
