@@ -152,6 +152,12 @@
    "description": "ADR 0137: the box reader's confidence at or above which a wrong answer, with ink in as many boxes as digits read, is the reason 'read as wrong, confident' and not 'read as wrong, any other'"
   },
   {
+   "key": "marking.reason_lookback",
+   "value": 5000,
+   "unit": "count",
+   "description": "ADR 0137: how many of the newest checks (readings a person typed, newest first by when they checked) a reason's standing is looked for in; a reason that cannot fill reason_window among them is not trusted. On 4 Dec live held about 1,900, in which the three reasons had 32, 53 and 56 checks; a trusted reason is checked only by spot-check, so its 50 newest reach back several months"
+  },
+  {
    "key": "read.page_margin",
    "value": 1.25,
    "unit": "ratio",

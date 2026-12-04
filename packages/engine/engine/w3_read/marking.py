@@ -170,6 +170,8 @@ def mark_read(spec, response, read, gate=None, spot=False, learned=(), reasons=N
     if (read.get("why") or "").startswith("read as"):
         read = {**read, "why": "", "guess": ""}
     status, codes, working = mark(spec, response, read, learned)
+    if status in ("correct", *HELD) and not profiles.stood(read):
+        status, codes = "needs_teacher", []  # whatever a doubted reading still carries, code settles none
     code = reasons and profiles.reason(read, status, reasons["sure"])
     if code:
         read = {**read, "reason": code}

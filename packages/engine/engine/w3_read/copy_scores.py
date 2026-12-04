@@ -11,15 +11,18 @@ from engine.w3_read import copies
 def tally(conn, capture_id) -> dict:
     """What the engine made of one copy's answers: settled right, and waiting for a person as read right,
     read wrong, read blank or not read at all — the reason each waits is its own (`marking.mark_read`). Each answer is
-    in one count: one read wrong or blank that a person judged right is right."""
+    in one count: one read wrong or blank that a person judged right is right, and one a reason's trust settled wrong
+    or blank (ADR 0137: no reason to wait is left on it) is wrong or blank, not unclear."""
     return conn.execute(
         "select count(*) filter (where status = 'correct') as right,"
-        " count(*) filter (where status <> 'correct' and raw_read::jsonb ->> 'why' like 'read as a right%%')"
+        " count(*) filter (where status <> 'correct' and w.why like 'read as a right%%')"
         "   as right_waiting,"
-        " count(*) filter (where status <> 'correct' and raw_read::jsonb ->> 'why' like 'read as a wrong%%') as wrong,"
-        " count(*) filter (where status <> 'correct' and raw_read::jsonb ->> 'why' like 'read as blank%%') as blank,"
+        " count(*) filter (where status <> 'correct' and (w.why like 'read as a wrong%%'"
+        "   or (status = 'wrong' and w.why = ''))) as wrong,"
+        " count(*) filter (where status <> 'correct' and (w.why like 'read as blank%%'"
+        "   or (status = 'blank' and w.why = ''))) as blank,"
         " count(*) filter (where status <> 'correct') as waiting"
-        " from item_result where capture_id = %s",
+        " from item_result, lateral (select coalesce(raw_read::jsonb ->> 'why', '') as why) w where capture_id = %s",
         (capture_id,),
     ).fetchone()
 

@@ -18,8 +18,9 @@ SPOT = "; spot-checked"  # in the reason of every answer drawn for the spot-chec
 def remark(conn, child_id, item_id=None, kinds=None, trust=None):
     """Mark every candidate again from what was read, without asking the model again — for when the marking rule
     improves after a page was read. `child_id`, `item_id` and `kinds` (the kinds of question, `item.fmt`) narrow it to
-    one child, one question, some kinds, or any of them together; a box reading (`boxes` in its reading) and an answer
-    marking itself holds ("read as …", which a reason's trust may settle, ADR 0137) are covered whenever `kinds` is
+    one child, one question, some kinds, or any of them together; a box reading (`boxes` in its reading), an answer
+    marking itself holds ("read as …", which a reason's trust may settle, ADR 0137) and a wrong or a blank a reason's
+    trust settled (it carries the reason, and waits again once that trust is lost) are covered whenever `kinds` is
     given, whatever their kind, and `kinds=None` means every answer. Returns how many rows changed.
 
     An answer a person has settled — typed what the child wrote, or judged it — is never marked again
@@ -34,7 +35,8 @@ def remark(conn, child_id, item_id=None, kinds=None, trust=None):
         " join capture c on c.id = r.capture_id join sheet_instance si on si.id = c.sheet_instance_id"
         " where (%(c)s::uuid is null or si.child_id = %(c)s) and (%(i)s::uuid is null or r.item_id = %(i)s)"
         " and (%(k)s::text[] is null or i.fmt = any(%(k)s::text[]) or r.raw_read::jsonb ? 'boxes'"
-        "  or r.raw_read::jsonb ->> 'why' like 'read as%%')"
+        "  or r.raw_read::jsonb ->> 'why' like 'read as%%'"
+        "  or (r.status in ('wrong', 'blank') and r.raw_read::jsonb ? 'reason'))"
         " and r.state = 'candidate' and r.raw_read is not null and c.superseded_by is null"
         " and not exists (select 1 from read_correction rc where rc.item_result_id = r.id)",
         {"c": child_id, "i": item_id, "k": kinds},

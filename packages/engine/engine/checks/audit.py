@@ -15,6 +15,7 @@ from engine.assess import misconceptions as M
 from engine.checks import chain_layers, complete
 from engine.core import db, levels, references, settings
 from engine.w1_bank import cases, inventory, labels, spec
+from engine.w3_read import reasons
 
 PREDICTOR_CODES = {c for table in (M.ADD_PREDICTORS, M.SUB_PREDICTORS, M.MULTI_PREDICTORS) for c in table}
 
@@ -159,14 +160,22 @@ def exactly_one_prompt_version_is_active_per_purpose(conn):
 def no_wrong_or_blank_stands_on_the_engines_reading_alone(conn):
     """ADR 0029: a wrong or a blank counts once a person has said what the child wrote, or signed the
     paper off. Anything else is the reader's word against a child's record — unless a reason the reader is trusted on
-    settled it (ADR 0137): only `marking.mark_read` does that, and it leaves the reason on the reading."""
-    n = conn.execute(
-        "select count(*) as n from item_result r join capture c on c.id = r.capture_id"
+    today settled it (ADR 0137, `reasons.standing`): the reason is on the reading, and one that is not trusted now, or
+    is none marking settles by, is said."""
+    rows = conn.execute(
+        "select r.raw_read::jsonb ->> 'reason' as reason, count(*) as n"
+        " from item_result r join capture c on c.id = r.capture_id"
         " where c.superseded_by is null and r.state = 'candidate' and r.status in ('wrong', 'blank')"
-        " and r.raw_read::jsonb ->> 'reason' is null"
         " and not exists (select 1 from read_correction rc where rc.item_result_id = r.id)"
-    ).fetchone()["n"]
-    return [f"{n} wrong or blank answers stand on the engine's reading alone"] if n else []
+        " group by 1 order by 1 nulls first"
+    ).fetchall()
+    trusted = {c for c, s in reasons.standing(conn).items() if s["trusted"]} if rows else set()
+    return [
+        f"{r['n']} wrong or blank answers stand on the engine's reading alone"
+        + (f" (their reason, {r['reason']}, is not trusted now)" if r["reason"] else "")
+        for r in rows
+        if r["reason"] not in trusted
+    ]
 
 
 def every_generated_item_says_what_made_it(conn):

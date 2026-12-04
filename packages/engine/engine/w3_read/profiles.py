@@ -51,28 +51,39 @@ def held_by_notebook(why):
     return (why or "").startswith("this child's")
 
 
+def _digits(text):
+    return sum(c.isdigit() for c in text or "")
+
+
+def stood(read):
+    """Whether the reader stood behind a reading: it read an answer or a blank and left no doubt of its own on it.
+    Only such a reading may be settled by code (`marking.mark_read`), whatever a doubted one still carries."""
+    doubt = doubted(read.get("why") or "") or "second_read" in read or read.get("guess_by")
+    return not doubt and read.get("answer_state") in ("written", "blank", None)
+
+
 def reason(read, status, sure):
     """The one reason a reading waits for, the unit trust is earned on (ADR 0137), from what the reader recorded.
     `status` is `mark`'s of the reading, `sure` the confidence a wrong answer is confident at
     (`marking.reason_confident`). None where no reason of the reader's holds it: a tick or a sentence, the child's
-    notebook, two readers disagreeing."""
-    why = read.get("why") or ""
+    notebook, two readers disagreeing. A doubt is never read as wrong, as blank or as right (`stood`)."""
+    why, state = read.get("why") or "", read.get("answer_state")
     if never_read(why) or held_by_notebook(why) or "second_read" in read:
         return None
+    if not stood(read):
+        # numbers not split: the one reason only the reader's words tell from other ink
+        if state == "not_found" or "numbers in the region for" in why:
+            return "not_found"
+        if state != "illegible":
+            return None
+        guess = 0 if read.get("guess_by") else _digits(read.get("guess"))
+        return "unsure" if guess and read.get("inked", guess) == guess else "ink"
     if status in ("correct", "blank"):
         return "right" if status == "correct" else "blank"
-    if status == "wrong":
-        digits = sum(c.isdigit() for c in read.get("child_answer") or "")
-        confident = float(read.get("confidence") or 0) >= sure
-        return "wrong_sure" if "boxes" in read and confident and read.get("inked") == digits else "wrong"
-    state = read.get("answer_state")
-    # numbers not split: the one reason only the reader's words tell from other ink
-    if state == "not_found" or "numbers in the region for" in why:
-        return "not_found"
-    if state != "illegible":
+    if status != "wrong":
         return None
-    guess = 0 if read.get("guess_by") else sum(c.isdigit() for c in read.get("guess") or "")
-    return "unsure" if guess and read.get("inked", guess) == guess else "ink"
+    confident = "boxes" in read and float(read.get("confidence") or 0) >= sure
+    return "wrong_sure" if confident and read.get("inked") == _digits(read.get("child_answer")) else "wrong"
 
 
 def build(rows, route_above=0.25):
