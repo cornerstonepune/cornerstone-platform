@@ -29,10 +29,10 @@
 
   <text x="30" y="158" class="lab">CURRICULUM</text>
   <rect x="30" y="168" width="148" height="58" rx="8" class="ok"/><text x="104" y="193" class="t">Grade</text><text x="104" y="211" class="s">14 grades</text>
-  <rect x="206" y="168" width="148" height="58" rx="8" class="half"/><text x="280" y="193" class="t">Subject</text><text x="280" y="211" class="s">timetable uses other words</text>
+  <rect x="206" y="168" width="148" height="58" rx="8" class="half"/><text x="280" y="193" class="t">Subject</text><text x="280" y="211" class="s">timetable differs</text>
   <rect x="382" y="168" width="148" height="58" rx="8" class="ok"/><text x="456" y="193" class="t">Topic</text><text x="456" y="211" class="s">14 topics</text>
   <rect x="558" y="168" width="148" height="58" rx="8" class="half"/><text x="632" y="193" class="t">Learning outcome</text><text x="632" y="211" class="s">3,427 outcomes</text>
-  <rect x="734" y="168" width="148" height="58" rx="8" class="half"/><text x="808" y="193" class="t">How of teaching</text><text x="808" y="211" class="s">3,921 activities, kind not set</text>
+  <rect x="734" y="168" width="148" height="58" rx="8" class="half"/><text x="808" y="193" class="t">How of teaching</text><text x="808" y="211" class="s">3,921 activities, no kind</text>
   <rect x="910" y="168" width="148" height="58" rx="8" class="ok"/><text x="984" y="193" class="t">Rubric</text><text x="984" y="211" class="s">4 levels on each activity</text>
   <rect x="1086" y="168" width="148" height="58" rx="8" class="half"/><text x="1160" y="193" class="t">Educator's marks</text><text x="1160" y="211" class="s">22 test rows, 0 notes</text>
   <path d="M178 197H204" class="aok"/><path d="M354 197H380" class="aok"/>
@@ -45,11 +45,11 @@
   <rect x="30" y="328" width="148" height="58" rx="8" class="ok"/><text x="104" y="353" class="t">Question bank</text><text x="104" y="371" class="s">51,635 questions</text>
   <rect x="206" y="328" width="148" height="58" rx="8" class="ok"/><text x="280" y="353" class="t">Paper per child</text><text x="280" y="371" class="s">522 QR papers</text>
   <rect x="382" y="328" width="148" height="58" rx="8" class="ok"/><text x="456" y="353" class="t">Scan and read</text><text x="456" y="371" class="s">1,066 scans</text>
-  <rect x="558" y="328" width="148" height="58" rx="8" class="ok"/><text x="632" y="353" class="t">Marks</text><text x="632" y="371" class="s">1,799 confirmed by a person</text>
+  <rect x="558" y="328" width="148" height="58" rx="8" class="ok"/><text x="632" y="353" class="t">Marks</text><text x="632" y="371" class="s">1,799 confirmed</text>
   <path d="M178 357H204" class="aok"/><path d="M354 357H380" class="aok"/><path d="M530 357H556" class="aok"/>
-  <text x="745" y="345" class="note">The real break: two skill lists. Questions use 155, evidence uses 244. Only 46 are joined.</text>
+  <text x="745" y="345" class="note">The real break: two skill lists. Questions use 155, evidence 244; 46 joined.</text>
   <text x="745" y="365" class="note">Grades 1 to 4: 0 of 1,312 activities are tied to a skill.</text>
-  <text x="745" y="385" class="note">Outcomes are tied to the 244 list (4,114 links), not to the 155 question skills.</text>
+  <text x="745" y="385" class="note">Outcomes are tied to the 244 list (4,114 links), not the 155.</text>
 
   <text x="30" y="478" class="lab">THE CHILD'S PICTURE</text>
   <path d="M632 386V486" class="aok"/>
