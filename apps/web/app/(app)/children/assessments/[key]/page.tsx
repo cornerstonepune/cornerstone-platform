@@ -61,6 +61,8 @@ export default async function AssessmentPage({ params, searchParams }: Props) {
   // the address arrives as it was written, percent-encoded where the key holds a character an address cannot
   const key = safeDecode((await params).key);
   const q = await searchParams;
+  // where a sign-off refused for a doubted page leads: the paper's Sr. No. and an answer on that page (`signOffPaper`)
+  const whose = /^([^~/]{1,20})~([0-9a-f-]{36})$/i.exec(q.whose ?? "");
   // the set can hold a "~" of its own (a paper made from chosen areas), so it is the rest of the key
   const [kind, section, week, ...rest] = key.split("~");
   const set = rest.join("~");
@@ -301,7 +303,13 @@ export default async function AssessmentPage({ params, searchParams }: Props) {
       // with nothing of its own to press, the one main action is the way back to the board, the assessment open on it
       action={mainId ? undefined : <Link href={`/children/assessments?open=assessment:${openIdOf(key)}`} className="btn">Back to the board</Link>}
     >
-      {q.said ? <p role="status" className="mb-3 p-3">{q.said}</p> : null}
+      {q.said ? (
+        <p role="status" className="mb-3 p-3">
+          {q.said}
+          {/* a sign-off refused for a page that may be another child's: the way to where a person says whose it is */}
+          {whose ? <> <Link href={`${paperHref(key, whose[1])}?answer=${whose[2]}&more=1#more-${whose[2]}`}>Say whose page it is</Link></> : null}
+        </p>
+      ) : null}
       <DetailPanel inline open={opened} summary={{ title: "", stats: [] }} />
     </Screen>
   );

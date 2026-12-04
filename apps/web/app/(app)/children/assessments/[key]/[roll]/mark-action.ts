@@ -8,7 +8,7 @@ import { EngineDown, enginePost, engineSend } from "@/lib/engine";
 import { paperAnswers, shownOf } from "@/lib/queries-read";
 import { waits } from "@/lib/reading-words";
 import { signPaperOff } from "@/lib/sign-off";
-import { proofOf } from "./answer-data";
+import { notTheirs } from "@/lib/whose-page";
 import { qLabel } from "./question-label";
 
 const UUID = /^[0-9a-f-]{36}$/;
@@ -26,7 +26,6 @@ const saidAlready = (a: { status: string; human_read: string | null; corrected_b
   a.human_read === wrote && (!waiting(a) || a.corrected_by === by);
 const MOVED_HERE = "another person has said what is written since this page was opened. Look again, then press.";
 const MOVED = "Another person has said what is written here since this page was opened. Look at it again.";
-const CANNOT_CHECK = "Could not check whose page this is: nothing was saved; try again.";
 const REREAD = "This paper was read again since the page was opened: its answers are shown again.";
 
 type Stored = { id: string; status: string; state: string; working_shown: string; capture_id: string; file_page: number; human_read: string | null; corrected_by: string | null };
@@ -39,18 +38,6 @@ const stored = (paper: string, ids?: string[]) => sql<Stored[]>`
   left join lateral (select rc.human_read, rc.by from read_correction rc where rc.item_result_id = r.id and rc.judged is null
                      order by rc.created_at desc limit 1) k on true
   where c.sheet_instance_id = ${paper}::uuid and c.superseded_by is null and (${ids ?? null}::uuid[] is null or r.id = any(${ids ?? null}::uuid[]))`;
-/** A page the engine doubts is this child's (the same photograph on two copies, another child's code) is not written on until a person has
- *  said whose it is: held here, on the server, for every save (`GET /capture/{id}/proof`, w3_read/whose_paper.py). → why nothing may be
- *  written, or null where every page is the child's. A page the engine could not be asked about is not a page that passed: that is a
- *  refusal too, never a yes. */
-async function notTheirs(rows: { capture_id: string; file_page: number }[]): Promise<string | null> {
-  const pages = [...new Map(rows.map((r) => [`${r.capture_id}/${r.file_page}`, r])).values()];
-  const proofs = await Promise.all(pages.map((r) => proofOf(r.capture_id, r.file_page).catch(() => undefined)));
-  if (proofs.some((p) => !p)) return CANNOT_CHECK;
-  const doubted = pages.find((_, i) => !proofs[i]!.may_confirm);
-  return doubted ? `Page ${doubted.file_page} of this paper may be another child's: say whose page it is before anything is written on it.` : null;
-}
-
 /** One answer settled by a press, with no page change, where code cannot mark it (a tick, a sentence): right, wrong, wrong with working, or
  *  blank. Wrong with working is a wrong answer whose working shows (`working_shown`), so the three signals stay three (rule 5). Only an
  *  answer still with the person is written; one already settled is left as it is and answered as it stands, so a double press saves once.
@@ -64,7 +51,7 @@ export async function markAnswer(input: { result: string; paper: string; mark: s
   const [was] = await stored(paper, [result]);
   if (!was) return { ok: false, error: REREAD, moved: true };
   const no = await notTheirs([was]);
-  if (no) return { ok: false, error: no, locked: true };
+  if (no) return { ok: false, error: no.said, locked: true };
   if (input.shown !== shownOf(was)) return { ok: false, error: MOVED, moved: true };
   const status = STATUS[mark as Mark];
   const working = mark === "working" ? "partial" : "none";
@@ -102,7 +89,7 @@ export async function tellWritten(input: { result: string; paper: string; wrote:
   const [was] = await stored(paper, [result]);
   if (!was) return { ok: false, error: REREAD, moved: true };
   const no = await notTheirs([was]);
-  if (no) return { ok: false, error: no, locked: true };
+  if (no) return { ok: false, error: no.said, locked: true };
   if (saidAlready(was, wrote, me.email)) return { ok: true, mark: markOf(was), shown: shownOf(was) };
   if (input.shown !== shownOf(was)) return { ok: false, error: MOVED, moved: true };
   if (was.state === "confirmed" && !input.correct) return { ok: false, error: "This answer is signed off. Press Correct this answer to change it." };
@@ -147,7 +134,7 @@ export async function signOffAll(input: { paper: string; rows: { result: string;
   const wrote = new Map(rows.map((r) => [r.result, r.blank ? "" : String(r.wrote ?? "").trim().slice(0, 40)]));
   if (!rows.every((r) => byId.has(r.result)) || answers.some((a) => !(a.id in shown))) return no(REREAD, { moved: answers.map((a) => a.id) });
   const theirs = await notTheirs(answers);
-  if (theirs) return no(theirs, { locked: true });
+  if (theirs) return no(theirs.said, { locked: true });
   // an answer said already, with the very word this press would say, is as the press leaves it: not moved, and not said again
   const said = (id: string) => wrote.has(id) && saidAlready(byId.get(id)!, wrote.get(id)!, me.email);
   const moved = answers.filter((a) => shown[a.id] !== shownOf(a) && !said(a.id)).map((a) => a.id);
@@ -180,8 +167,9 @@ export async function signOffAll(input: { paper: string; rows: { result: string;
   const left = after.find(waiting);
   if (left) return no("An answer still needs you: code could not mark what is written there. Nothing was signed off.", { at: left.id, ...now });
   const signed = await signPaperOff(me, paper);
-  if (signed === "done") return { ok: true, ...now };
-  return no(signed === "left" ? "Answers are still left to judge on this paper; nothing was signed off." : "This copy is no child's paper; nothing was signed off.", now);
+  if (signed.said === "done") return { ok: true, ...now };
+  if (signed.said === "page") return no(signed.why, { locked: true, ...now });
+  return no(signed.said === "left" ? "Answers are still left to judge on this paper; nothing was signed off." : "This copy is no child's paper; nothing was signed off.", now);
 }
 
 /** The papers not back, each marked away (S22 C6): a paper held away does not hold the assessment back. The same two checks and the same

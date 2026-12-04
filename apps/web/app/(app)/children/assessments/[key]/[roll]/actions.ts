@@ -7,6 +7,7 @@ import { requireStaff, type Session } from "@/lib/auth";
 import { ENGINE_SLOW, EngineDown, enginePost, engineSend } from "@/lib/engine";
 import { assessmentHref, paperHref } from "@/lib/assessment-ui";
 import { sql } from "@/lib/db";
+import { notTheirs, pagesOf } from "@/lib/whose-page";
 
 const UUID = /^[0-9a-f-]{36}$/;
 
@@ -157,6 +158,9 @@ export async function nameThisMistake(f: FormData): Promise<void> {
   const code = String(f.get("code") ?? "").slice(0, 80);
   if (!code) redirect(here(f, `answer=${result}&more=1`));
   await mustSee(me, "answers", [{ result }, { sheet: paper }]);
+  // a mistake is a word about the child's answer: not said of a page that may be another child's (or that could not be checked)
+  const doubt = await notTheirs((await pagesOf(paper)).filter((p) => p.id === result));
+  if (doubt) redirect(here(f, `answer=${result}&more=1&error=${encodeURIComponent(doubt.said.slice(0, 200))}`, result));
   let proposed: unknown[][] = [];
   try {
     const sent: unknown = JSON.parse(String(f.get("proposed") ?? "[]"));
@@ -185,6 +189,11 @@ export async function chooseThisPage(f: FormData): Promise<void> {
   const choice = String(f.get("choice") ?? "");
   if (!UUID.test(capture) || !Number.isInteger(page) || !["theirs", "not_theirs"].includes(choice)) redirect(here(f, `answer=${result}&more=1`));
   await mustSee(me, "answers", [{ result }]);
+  // the page chosen is one of this answer's own paper: a form cannot say whose page another paper's is
+  const [own] = await sql<{ ok: number }[]>`
+    select 1 as ok from item_result r join capture c on c.id = r.capture_id join capture k on k.sheet_instance_id = c.sheet_instance_id
+    where r.id = ${result}::uuid and k.id = ${capture}::uuid`;
+  if (!own) redirect(here(f, `answer=${result}&more=1&error=${encodeURIComponent("that page is not a page of this paper")}`, result));
   try {
     await enginePost("/paper/page-choice", { capture_id: capture, file_page: page, choice, by: me.email });
   } catch (e) {

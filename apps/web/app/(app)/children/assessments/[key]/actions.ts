@@ -73,10 +73,17 @@ export async function signOffPaper(f: FormData): Promise<void> {
   const paper = String(f.get("paper_id") ?? "");
   if (!UUID.test(paper)) redirect(assessmentHref(key));
   await mustSee(me, "papers", [{ sheet: paper }]);
-  const said = await signPaperOff(me, paper);
-  if (said === "no-paper") redirect("/refused?kind=papers&paper=1");
+  const signed = await signPaperOff(me, paper);
+  if (signed.said === "no-paper") redirect("/refused?kind=papers&paper=1");
   // never while an answer is left for a person to judge
-  if (said === "left") go(key, "Answers are still left to judge on that paper; nothing was signed off.");
+  if (signed.said === "left") go(key, "Answers are still left to judge on that paper; nothing was signed off.");
+  // nor while a page of it may be another child's: said with the paper and the page, and the way to where a person chooses (`whose`)
+  if (signed.said === "page") {
+    const paperSaid = signed.roll ? `Roll ${signed.roll}'s paper` : "That paper";
+    const said = signed.page ? `${paperSaid}: page ${signed.page} of it may be another child's, so nothing was signed off.` : `${paperSaid}: could not check whose page it is, so nothing was signed off; try again.`;
+    const whose = signed.roll && signed.answer ? `&whose=${encodeURIComponent(`${signed.roll}~${signed.answer}`)}` : "";
+    redirect(`${assessmentHref(key)}?said=${encodeURIComponent(said)}${whose}`);
+  }
   go(key);
 }
 

@@ -240,6 +240,21 @@ def test_a_word_said_once_is_written_once_however_often_it_is_sent(
     assert words() == 1, "the same person's same words on an answer that still waits: once"
     marking.correct(conn, why, "because it is big", "another person", once=True)
     assert words() == 2, "another person saying them is their own word"
+    # a number: "?" is nothing code can mark, so it still waits; another person's identical "?" is written too; and the first person
+    # changing their word to 56 is a new row, which is the word that stands
+    num = rows[(ids[1], "ans")]["id"]
+    told = lambda: [  # noqa: E731
+        (r["human_read"], r["by"])
+        for r in conn.execute(
+            "select human_read, by from read_correction where item_result_id = %s order by created_at", (num,)
+        ).fetchall()
+    ]
+    assert marking.correct(conn, num, "?", "test", once=True)["status"] in ("unreadable", "needs_teacher")
+    marking.correct(conn, num, "?", "another person", once=True)
+    assert told() == [("?", "test"), ("?", "another person")]
+    got = marking.correct(conn, num, "56", "test", once=True)
+    assert got["now"] == "56" and got["status"] not in ("unreadable", "needs_teacher")
+    assert told()[-1] == ("56", "test") and len(told()) == 3, "a changed word is a new row, and it stands"
 
 
 def test_marking_again_keeps_each_answer_on_its_own_key(

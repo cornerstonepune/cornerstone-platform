@@ -23,7 +23,7 @@ const db = stored(sql);
 
 const WORDS = "Which place did you regroup?";
 const OUT = ["CSU136D4", "CSU136E5"];
-let asha: Made, bina: Made, chitra: Made, gita: Made, hari: Made, kiran: Made, leela: Made, mira: Made;
+let asha: Made, bina: Made, chitra: Made, gita: Made, hari: Made, kiran: Made, leela: Made, mira: Made, nila: Made;
 
 test.beforeAll(async ({ browser }) => {
   const kids = await aClass(sql, "U136-ALL", "G2", ["Asha", "Bina", "Chitra", "Dev", "Esha"]);
@@ -41,7 +41,7 @@ test.beforeAll(async ({ browser }) => {
   }
   await sql`delete from flow_run where flow = 'absent' and request ->> 'qr' = any(${OUT})`;
 
-  const more = await aClass(sql, "U136-MIX", "G2", ["Gita", "Hari", "Kiran", "Leela", "Mira"]);
+  const more = await aClass(sql, "U136-MIX", "G2", ["Gita", "Hari", "Kiran", "Leela", "Mira", "Nila"]);
   const m = await aWorksheet(sql, { code: "U136-M", title: "U136 mixed paper", date: "2026-12-01", band: "G2", week: "U136-WEEK", items: [...SUM_ITEMS, { n: 7, page: 1, kind: "text", rung: "X1", question: WORDS }] });
   const asked = [...SUMS, WORDS];
   // Gita: a wrong answer read (74), two readings the reader was unsure of, three it settled, and a sentence, which only a person reads
@@ -58,6 +58,7 @@ test.beforeAll(async ({ browser }) => {
     qr: "CSU136M5", child: more.Mira, on: m, questions: asked, wrote: [...all, "the ones"], states: { 6: "for_a_person" },
     reads: [right, right, right, right, right, right, { status: "needs_teacher", why: "a tick or a sentence is a person's to read", ...box(7) }],
   });
+  nila = await aCopy(sql, browser, { qr: "CSU136N6", child: more.Nila, on: m, questions: asked, wrote: ["80", ...all.slice(1)], reads: [wrong("80", 1), right, right, right, right, right] });
   await sql.unsafe("drop trigger if exists u136_refuse on read_correction");
 });
 
@@ -243,6 +244,22 @@ test("two presses at the same moment sign the paper off once: one word for each 
   expect(await db.said(leela.results[1])).toEqual([{ human_read: "", by: ME, judged: null }]);
   for (const id of leela.results.slice(2)) expect(await db.said(id)).toHaveLength(id === spot ? 1 : 0);
   expect(await db.evidence(leela.results)).toEqual(leela.results.map((id) => ({ id, n: 1, by: [ME] })));
+
+  // and where the first of two is still signing (it holds the paper) when an answer is made to wait again, the second counts what is left
+  // only once the paper is its own: it finds that answer, and does not sign the paper off around it
+  await open(page, nila);
+  const second = await heldPress(page, nila.sheet, () => signOff(page).click());
+  const first = await sql.reserve();
+  await first`begin`;
+  await first`select pg_advisory_xact_lock(hashtextextended(${nila.sheet}::text, 0))`;
+  const answered = sendPress(page, second);
+  await expect.poll(async () => (await sql`select count(*)::int as n from pg_locks where locktype = 'advisory' and not granted`)[0].n, { timeout: 20_000 }).toBeGreaterThan(0);
+  await first`update item_result set status = 'needs_teacher' where id = ${nila.results[5]}`;
+  await first`commit`;
+  first.release();
+  expect(await (await answered).text()).toContain("Answers are still left to judge on this paper; nothing was signed off.");
+  expect(await states(nila)).toEqual(Array(6).fill("candidate"));
+  expect((await db.evidence(nila.results)).map((e) => e.n)).toEqual(Array(6).fill(0));
 });
 
 test("Right or Wrong pressed on a page opened before another person's words is refused: nothing is judged, and the row is shown as it now stands", async ({ page }) => {

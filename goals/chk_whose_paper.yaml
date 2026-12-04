@@ -25,6 +25,9 @@ criteria:
   - name: the screens, on the copy, at 1440 px, and the score after sign-off
     run: cd apps/web && npx playwright test tests/u78-whose-paper.spec.ts
     expect: "passed"
+  - name: a page that may be another child's is not confirmed in its row, named, or signed off (from the paper or from the assessment) until a person chooses
+    run: cd apps/web && npx playwright test tests/u78-whose-paper.spec.ts -g "may be another child"
+    expect: "passed"
   - name: the code sits where the map says; every promise has its command; lint
     run: bin/check
     expect: "passed"

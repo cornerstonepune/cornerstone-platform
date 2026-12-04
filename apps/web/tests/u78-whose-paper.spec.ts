@@ -63,7 +63,8 @@ test.beforeAll(async () => {
   // two more children, one scanned file of their own: Gauri's copy holds Farid's photograph, and every answer on it is settled
   const two = await aClass(sql, "U78-SETTLED", "G1", ["Farid", "Gauri"]);
   const w4 = await sheet("U78-D", "U78-SETTLED");
-  const done = [0, 1, 2].map((i) => ({ status: "correct", read: ["7", "7", "9"][i], checkedBy: "rows.ts" }));
+  // (the last answer wrong, 8 where 6 + 3 is 9: a wrong answer no named mistake explains)
+  const done = [0, 1, 2].map((i) => ({ status: i < 2 ? "correct" : "wrong", read: ["7", "7", "8"][i], checkedBy: "rows.ts" }));
   for (const [k, qr, text, child] of [[1, "CSB00007", "CSB00007", two.Farid], [2, "CSB00008", "CSB00007", two.Gauri]] as const)
     made[qr] = await aReadPaper(sql, { qr, child, template: w4.template, items: w4.items, reads: done, file: scan(path.join(SCANS, "scan-3", `copy0${k}-p1-${qr}.pdf`), text) });
   pagesTold(Object.values(made).map((m) => m.capture)); // as a read tells each page: its picture and printed code
@@ -185,6 +186,52 @@ test("a page that may be another child's is written on by no request: a row's sa
   expect(await written()).toBe(before);
   const [{ n }] = await sql<{ n: number }[]>`select count(*)::int as n from item_result where capture_id = ${locked.capture} and state = 'confirmed'`;
   expect(n).toBe(0);
+});
+
+// "cannot be confirmed or signed off until a person chooses" (goals/chk_whose_paper.yaml) holds at every door, not only on the paper's own
+// page (third review, 4 Dec 2026): the assessment's "Sign it off", naming a mistake, and the choice itself said of another paper's page.
+test("a page that may be another child's is not signed off from the assessment page: refused, saying which paper and page, with the way to choose", async ({ page }) => {
+  const doubted = made.CSB00008;
+  await page.goto((await paperAt({ qr: "CSB00008" })).replace(/\/[^/]+$/, ""));
+  await page.locator("tr", { hasText: "Gauri" }).getByRole("button", { name: "Sign it off" }).click();
+  const said = page.getByRole("status").filter({ hasText: "nothing was signed off" });
+  await expect(said).toContainText(/Roll 2.s paper: page 1 of it may be another child.s, so nothing was signed off\./);
+  await expect(said.getByRole("link", { name: "Say whose page it is" })).toHaveAttribute("href", /\/2\?answer=[0-9a-f-]{36}&more=1/);
+  const [{ confirmed, evidence }] = await sql<{ confirmed: number; evidence: number }[]>`
+    select count(*) filter (where r.state = 'confirmed')::int as confirmed,
+           (select count(*)::int from evidence_event e where e.item_result_id = any(${doubted.results})) as evidence
+    from item_result r where r.capture_id = ${doubted.capture}`;
+  expect({ confirmed, evidence }).toEqual({ confirmed: 0, evidence: 0 });
+});
+
+test("a page that may be another child's takes no named mistake, and another paper's page is not chosen from this one", async ({ page }) => {
+  const [doubted, bina] = [made.CSB00008, made.CSB00002];
+  const wrong = doubted.results[2];
+  // Gauri's wrong answer has no named mistake: naming it, on a page that may not be hers, is refused in words and nothing is kept
+  await page.goto(`${await paperAt({ qr: "CSB00008" })}?answer=${wrong}&more=1`);
+  const naming = more(page).getByLabel("Name the mistake for question 3");
+  await naming.getByRole("button", { name: "None of these" }).first().click();
+  await expect(page.getByText(/Nothing was changed: Page 1 of this paper may be another child.s/)).toBeVisible();
+  const [kept] = await sql<{ named: unknown; logged: number }[]>`
+    select named_mistakes as named, (select count(*)::int from change_log where table_name = 'item_result' and op = 'name_mistake' and row_id = r.id::text) as logged
+    from item_result r where r.id = ${wrong}`;
+  expect(kept).toEqual({ named: null, logged: 0 });
+  // on Bina's paper, "This page is this child's" sent naming Gauri's scan instead: refused, and Gauri's page is as doubted as it was
+  await page.goto(`${await paperAt({ qr: "CSB00002" })}?answer=${bina.results[0]}&more=1`);
+  await expect(page.locator("[data-ready]")).toBeAttached();
+  let sent = 0;
+  await page.route("**/*", async (route) => {
+    const body = route.request().method() === "POST" ? route.request().postData() : null;
+    if (!body?.includes(bina.capture)) return route.continue();
+    sent++;
+    await route.continue({ postData: body.replaceAll(bina.capture, doubted.capture) });
+  });
+  await more(page).locator("form:has(input[name=capture_id])").getByRole("button", { name: "This page is this child’s" }).click();
+  await expect(page.getByText("Nothing was changed: that page is not a page of this paper")).toBeVisible();
+  await page.unroute("**/*");
+  expect(sent).toBe(1);
+  const chosen = await sql<{ n: number }[]>`select count(*)::int as n from change_log where table_name = 'capture' and op = 'choose_page' and row_id = any(${[doubted.capture, bina.capture]})`;
+  expect(chosen[0].n).toBe(0);
 });
 
 // The page asks whose page it is of every page of the paper, as the server does: one whose answers are all settled is locked too, with the
