@@ -33,7 +33,7 @@ test("a held answer shows what the reader read; a blank, and one a person called
   await page.goto(href);
   // the reading stands in the box a person may type over (S22 C1): what the reader read, and nothing where nothing was read
   const saw = (n: number) => page.locator(`[data-q="${results[n]}"] input[data-reading]`);
-  const says = (n: number) => page.locator(`tr[data-q="${results[n]}"] + tr.under [data-sentence]`);
+  const says = (n: number) => page.locator(`tr[data-q="${results[n]}"] [data-sentence]`);
   await expect(saw(0)).toHaveValue("24");
   // and why the reader would not stand behind it is said whole, as text under the row
   await expect(says(0)).toHaveText(`Question 1: The reader read 24, but ${HOLD}.`);

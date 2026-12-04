@@ -134,7 +134,7 @@ test("what the child wrote is confirmed in the answer's own row, beside the sent
   const row = page.locator(`tr[data-q="${id}"]`);
   await expect(page.locator("[data-ready]")).toBeAttached();
   // the sentence is the row's own, directly under it, and the reading it asks about is in that row's box
-  const asks = page.locator(`tr[data-q="${id}"] + tr.under [data-sentence]`);
+  const asks = page.locator(`tr[data-q="${id}"] [data-sentence]`);
   await expect(asks).toBeVisible();
   await expect(asks).toContainText("Question 1:");
   await expect(row.locator("input[data-reading]")).toHaveValue("7");

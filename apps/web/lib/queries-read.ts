@@ -121,6 +121,10 @@ export type CaptureAnswer = {
   // the page of its copy's file the photograph is: the paper's page, unless the copy starts part-way
   file_page: number;
   question: string;
+  /** what this one box asks, as printed beside it ("8 × 438 =", "6 × 5 =", else the question's words); `paperAnswers` only */
+  asks?: string | null;
+  /** a letter for each box of a question with several ("a" to "d"), null for a question with one; `paperAnswers` only */
+  step?: string | null;
   // which of its question's answers this is ("answer 2 of 2 · exact"), null where the question asks for one
   part: string | null;
   kind: string;
@@ -175,6 +179,10 @@ export async function paperAnswers(id: string): Promise<CaptureAnswer[]> {
            coalesce((r.raw_read::jsonb ->> 'page')::int, (i.spec ->> 'page')::int, 1) as page,
            coalesce((r.raw_read::jsonb ->> 'file_page')::int, (r.raw_read::jsonb ->> 'page')::int, (i.spec ->> 'page')::int, 1) as file_page,
            coalesce(i.spec ->> 'question', i.stem) as question, result_part(i.responses, r.rid) as part,
+           regexp_replace(coalesce(nullif(result_response(i.responses, r.rid) ->> 'label', ''), i.spec ->> 'question', i.spec ->> 'text',
+             case when i.spec ? 'a' and i.spec ? 'b' and i.spec ? 'op' then concat_ws(' ', i.spec ->> 'a', i.spec ->> 'op', i.spec ->> 'b', '=') end,
+             nullif(i.stem, '')), '\s*□\s*$', '') as asks,
+           case when jsonb_array_length(i.responses) > 1 then chr(96 + result_order(i.responses, r.rid)) end as step,
            coalesce(i.spec ->> 'kind', 'bare') as kind, i.rung_code, i.skill_codes[1] as skill_code,
            (select ss.name from skill ss where ss.tenant_id = i.tenant_id and ss.code = i.skill_set_code) as set_name,
            operation_sign(i.spec ->> 'op') as op, i.mistake_skills,

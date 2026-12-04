@@ -133,6 +133,7 @@ export default async function PaperPage({ params, searchParams }: Props) {
       id: x.a.id,
       label: String(qLabel(x.a, i)),
       question: x.a.question,
+      asks: x.a.asks ?? x.a.question,
       // the engine's mark; for an answer it holds for a person, the mark its own reading earns, which its reason says ("read as a wrong answer")
       mark: x.m === "judge" ? (readAs(x.a) ?? (blank ? "blank" : "judge")) : x.m,
       waits: w,

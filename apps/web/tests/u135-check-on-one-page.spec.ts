@@ -196,7 +196,7 @@ test("an answer not found on the photo holds the sign-off back until it is given
   await expect(row(page, q1)).toContainText("not found on the photo");
   await expect(chip(page, q1)).toHaveText("no mark yet");
   await expect(row(page, q1).locator("[data-cut]")).toHaveCount(0);
-  await expect(page.locator("tr.under [data-sentence]").first()).toHaveText("Question 1: The reader could not find this question on the photograph.");
+  await expect(page.locator("[data-sentence]").first()).toHaveText("Question 1: The reader could not find this question on the photograph.");
   await expect(signOff(page)).toBeDisabled();
   await expect(bar(page)).toContainText("Questions 1, 2 still need a click from you: Right, Wrong or Blank.");
   await expect(outline(page)).toHaveCount(0); // the picture shows the whole page, nothing outlined
@@ -240,7 +240,7 @@ test("a second reader's guess is not written by the one button: the button is of
   await expect(row(page, guess)).toContainText("a guess");
   await expect(reading(page, guess)).toHaveValue("47");
   // why it waits is said whole, as text under its row
-  await expect(page.locator("tr.under [data-sentence]")).toHaveText(/^Question 1: The reader could not settle this \(3 numbers in the region for 1 answers\)\. A guess from the handwriting model, shown 3 of the child's own answers: 47\. Check the outlined box in the picture; if it is empty, choose Blank\.$/);
+  await expect(page.locator("[data-sentence]")).toHaveText(/^Question 1: The reader could not settle this \(3 numbers in the region for 1 answers\)\. A guess from the handwriting model, shown 3 of the child's own answers: 47\. Check the outlined box in the picture; if it is empty, choose Blank\.$/);
   await expect(signOff(page)).toBeDisabled();
   await expect(bar(page)).toContainText("Question 1 still needs a click from you: Right, Wrong or Blank.");
   await shoot(page, "g-a-guess-untouched-button-off");
