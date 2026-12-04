@@ -135,7 +135,7 @@
   },
   {
    "key": "marking.reason_gate",
-   "value": 0.98,
+   "value": 0.92,
    "unit": "proportion",
    "description": "ADR 0137: the share of a reason's newest checked answers on which the person kept the reader's reading, at or above which the answers held for that reason are marked by code without a person"
   },
