@@ -37,6 +37,7 @@ Targets marked * are my proposals for Nimish to set.
 
 | # | Goal | Check: today → target |
 |---|---|---|
+| first | The scoreboard (see `build-rules.md`) | One page shows every goal's check, run against live every day: no → yes. Each line shows live / built but not live / not designed |
 | 0 | Safe ground | Repository private: no → yes. Nightly full run green: 0 of last 14 nights → 7 in a row*. A restore from a real Supabase backup proven: no → yes. PyMuPDF licence decided in an ADR: no → yes |
 | 1 | Gates between blocks | Engine files that reach into another workflow: 19 → 0, or each through a named door. Site import loops: 6 → 0. A new crossing fails the build: no → yes. Tests live with their block and are deleted with it: rule written and enforced |
 

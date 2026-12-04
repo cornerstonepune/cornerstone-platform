@@ -1,0 +1,84 @@
+# Rules of the build
+
+**Status:** PROPOSED 4 Dec 2026, for Nimish to correct. Nothing is built until he agrees this page, the goal list (`goal-plan.md`) and one page per goal.
+
+## Why this page exists
+
+Four things have gone wrong before, in his words:
+1. We agree one document and build something else.
+2. Context gets lost between sessions.
+3. He is told "fixed", and weeks later it is not. On 4 Dec he was told a thing did not exist when it was agreed but not loaded.
+4. The frontend takes immense effort and the backend keeps breaking. The nightly test run was red 14 nights in a row and work carried on.
+
+One cause sits behind all four: the truth lived in words (a document, a chat, a claim). These rules move the truth into checks that run against the live system by themselves.
+
+## Rule 1: The scoreboard is the only source of "done"
+
+- One page shows every goal's check, run against the live system every day, with today's number and the target.
+- Each line shows one of three states: **live**, **built but not live**, **not designed**. Never just "missing".
+- Claude does not say "done", "fixed" or "works" about anything on the board. It points to the line. If a thing is not on the board, it is not claimed.
+- The scoreboard is the first thing built, before any feature. On day one it shows today's real numbers, most of them bad.
+
+## Rule 2: Red stops new work
+
+- If any line that was green turns red, or the nightly run fails, no new work starts until it is green again.
+- The only exception is Nimish saying, in writing, that a line may stay red, with a date.
+
+## Rule 3: The check comes before the build, and from someone else
+
+- A goal's checks are written before it is built, by a different session from the one that builds it.
+- Each check is also written as one plain-English sentence. Nimish approves the sentences. A goal with an unapproved check does not start.
+- A builder may never change a check to make it pass.
+- Changing a goal or its check needs his yes and is recorded as a decision.
+
+## Rule 4: One page per goal, and little else
+
+- Each goal has one self-contained page: outcome, checks, what it may touch, what it must not, hand-overs, screens, his decisions.
+- A session reads that page and the scoreboard. It does not rely on chat history or on what an earlier session said.
+- Standing documents are kept to: the product map, the goal plan, the goal pages, the decisions, this page. Older notes are retired once their content is on a goal page. The handoff shrinks to: which goal, what is red, what is next.
+
+## Rule 5: Walls inside one repo
+
+- One repo for what the school builds, in three wings: **Core** (children, staff, classes, the task rail), **Learning** (curriculum, questions, papers, scans, marks, the child's picture), **School** (parents, the day, gate and bus, staff, money and stock).
+- Learning and School may use Core. They never reach into each other.
+- Each wing has its own folders, tables, screens and tests. A change in one wing runs that wing's tests. Deleting a block deletes its tests.
+- The build fails if anything crosses a wall.
+- A separate repo only for: another product we adapt (the WhatsApp CRM for parents), an experiment, or something bought. Admissions stays apart and untouched.
+
+## Rule 6: Screens are proven on real data
+
+- No screen is built before its wireframe is approved.
+- The first screen of the running side is built to his full satisfaction. Every later screen is assembled from the same parts.
+- A screen counts only after he has seen it working on real data, on a phone and on a laptop.
+
+## Rule 7: Start with one goal
+
+- One goal at a time until a goal has gone from red to green on the board without him chasing it.
+- Only then do goals run side by side, and only when they touch different blocks.
+- Where one goal hands work to another, the hand-over is written first and tested end to end after each goal passes.
+
+## Rule 8: Honest reporting
+
+- Bad news first. Every report ends with what was not checked.
+- A count of zero or a "missing" claim is checked by a second reader before it reaches him.
+- Anything Claude could not verify is listed as unverified, never rounded up to done.
+
+## What Nimish does
+
+- Looks at the scoreboard.
+- Approves the plain-English checks, the wireframes, and going live.
+- Answers product questions.
+
+Nothing else should need him. If it does, that is a fault in the harness, to be written down and fixed.
+
+## What these rules cannot do
+
+- The board only catches what a check covers. A missing check is a blind spot.
+- Claude will still make mistakes. The board shows them the next day, not weeks later.
+- The scoreboard and the walls come before anything the school can see. That costs time up front.
+
+## Not yet decided
+
+- Where the scoreboard lives (a page in the site, or a page outside it) and who else can see it.
+- Whether the parent desk is its own copy of the CRM in its own repo (proposed) or a second desk inside admissions.
+- Which old notes are retired, and when.
