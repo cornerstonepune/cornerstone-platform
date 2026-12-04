@@ -79,8 +79,9 @@ export function CheckTable({ items, rows, at, focus, off, shapes, onShape, isDir
   const columns: Column<Q>[] = [
     { key: "q", label: "Q", num: true, width: "2.5rem", keep: true, value: (q) => q.label },
     {
-      key: "answer", label: "Right answer", width: "5.5rem", keep: true, value: (q) => q.answer ?? q.question,
-      cell: (q) => <><b>{q.answer ?? "yours to judge"}</b> <span className="b-caption">{q.question}</span></>,
+      key: "asks", label: "Question", width: "8rem", keep: true, value: (q) => q.asks,
+      // the box's own sum as printed, then the right answer after its "=": "8 × 438 = 3504"
+      cell: (q) => (q.answer == null ? <>{q.asks} <span className="b-caption">yours to judge</span></> : <>{q.asks}{q.asks.endsWith("=") ? " " : " · "}<span className="b-muted">{q.answer}</span></>),
     },
     { key: "cut", label: "Child wrote", width: "6rem", keep: true, value: () => null, cell: cut },
     {
@@ -136,12 +137,14 @@ export function CheckTable({ items, rows, at, focus, off, shapes, onShape, isDir
       },
     },
     {
-      key: "why", label: "Why it waits", width: "6.5rem", keep: true, value: (q) => q.waits?.words,
+      key: "why", label: "Why", width: "6.5rem", keep: true, value: (q) => q.waits?.words,
       cell: (q) => {
         const row = rows[q.id];
         return (
           <span className="grid justify-items-start gap-1" id={`said-${q.id}`}>
             {q.waits ? <span title={q.says} data-why=""><Tag of={q.waits.tone}>{q.waits.words}</Tag></span> : null}
+            {/* a row the reader only guessed at says why in full: on hover, and to a screen reader, not as a line breaking the table */}
+            {q.waits?.doubt ? <span className="b-vh" data-sentence="">Question {q.label}: {q.says}</span> : null}
             {row.busy ? <span className="b-caption">saving…</span> : null}
             {row.note ? <span className="b-caption" data-note="">{row.note}</span> : null}
             {row.error ? <span role="alert" className="text-[var(--state-late)]" data-mark-error="">{row.error}</span> : null}
@@ -166,8 +169,6 @@ export function CheckTable({ items, rows, at, focus, off, shapes, onShape, isDir
       ]}
       extras={{
         attrs: (q) => ({ "data-q": q.id, "data-mark": rows[q.id].mark, id: `a-${q.id}`, ...(q.id === at ? { "aria-current": "true", className: IN_FOCUS } : {}) }),
-        // a row the reader only guessed at says why in full, under it, where a phone and a keyboard read it too: it takes one act of its own
-        expand: (q) => (q.waits?.doubt ? <span className="b-caption" data-sentence="">Question {q.label}: {q.says}</span> : undefined),
       }}
     />
   );

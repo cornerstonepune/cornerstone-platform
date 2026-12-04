@@ -11,6 +11,8 @@ export type Q = {
   id: string;
   label: string;
   question: string;
+  /** what this box asks, as printed beside it ("8 × 438 =") */
+  asks: string;
   /** the engine's mark, or "judge" where it has given none yet */
   mark: Mark;
   /** why it waits for a person, in short words, and whether the reader only guessed at it (`doubt`); null for an answer the system settled */

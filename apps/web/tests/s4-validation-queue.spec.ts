@@ -25,7 +25,7 @@ test.afterAll(async () => sql.end());
 const row = (page: Page, answer: string) => page.locator(`tr[data-q="${answer}"]`);
 const box = (page: Page, answer: string) => row(page, answer).locator("input[data-reading]");
 const tag = (page: Page, answer: string) => row(page, answer).locator("[data-why]");
-const says = (page: Page, answer: string) => page.locator(`tr[data-q="${answer}"] + tr.under [data-sentence]`);
+const says = (page: Page, answer: string) => page.locator(`tr[data-q="${answer}"] [data-sentence]`);
 const focused = (page: Page) => page.locator("[data-says-focus]");
 /** The paper screen opened on one answer, as a row of What needs doing opens it: that answer's row is the one in focus. */
 async function onPaper(page: Page, answer: string) {
