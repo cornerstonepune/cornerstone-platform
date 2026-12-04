@@ -78,6 +78,8 @@ Staff answer parents in the CRM inbox. My Day shows the task with a link to the 
 
 ## Decisions only Nimish can make
 
+**Decided 4 Dec:** parents get a separate WhatsApp number; the product is first set up on a test number; admissions is not to be intermingled with this. Open: whether 'not intermingled' means a separate desk inside the admissions installation, or the parent desk's own copy of the CRM in its own repo with its own database (proposed: its own copy, forked from the original wacrm, so no admissions code or data is in it). Repo structure is to be agreed before any development.
+
 1. **One number or two?** A separate WhatsApp number for parents (my recommendation: admissions enquiries and parent matters stay with different people and never mix), or the admissions number for both.
 2. **Where are the 72 children's parent numbers today?** Creo, a sheet, or paper. That is what gets loaded.
 3. **Who answers a parent?** The class educator, the office, or the coordinator; and the reply time the school promises.
