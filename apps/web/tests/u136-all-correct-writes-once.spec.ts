@@ -12,7 +12,7 @@ import { expect, test } from "@playwright/test";
 import postgres from "postgres";
 import { aClass, aReadPaper, aWorksheet } from "./rows";
 import { paperAt } from "./paper-screen";
-import { ME, SUMS, SUM_ITEMS, aCopy, addressOf, bar, blank, box, chip, heldPress, note, open, reading, right, row, sendPress, shoot, signOff, stored, unsure, wrong, type Made } from "./check-page";
+import { ME, SUMS, SUM_ITEMS, aCopy, addressOf, bar, blank, box, chip, heldPress, mark, note, open, reading, right, row, sendPress, shoot, signOff, stored, unsure, wrong, type Made } from "./check-page";
 import { ENGINE_PORT } from "../playwright.config";
 
 // Not @core: the browser core is at its budget of 120. The nightly suite runs it.
@@ -131,9 +131,9 @@ test("All correct writes each answer once: its mark, who confirmed it, the words
   // the sentence is read by a person: until it has a word and a mark the button is off, and says which question
   await expect(row(page, sentence)).toContainText("yours to read");
   await expect(signOff(page)).toBeDisabled();
-  await expect(bar(page)).toContainText("Question 7 still needs a word from you");
+  await expect(bar(page)).toContainText("Question 7 still needs a click from you");
   await reading(page, sentence).fill("the tens");
-  await row(page, sentence).getByRole("button", { name: "Right", exact: true }).click();
+  await mark(page, sentence, "right").click();
   await expect(chip(page, sentence)).toHaveText("Right");
   await expect(signOff(page)).toBeEnabled();
   // the wrong answer is left exactly as the reader read it
@@ -279,13 +279,13 @@ test("Right or Wrong pressed on a page opened before another person's words is r
   });
   expect(res.ok).toBe(true);
   // A presses Right for an answer A has not seen the words of: refused, and the row is drawn again with them
-  await row(page, id).getByRole("button", { name: "Right", exact: true }).click();
+  await mark(page, id, "right").click();
   await expect(reading(page, id)).toHaveValue("the ones");
   await expect(note(page, id)).toHaveText("changed since you opened this page: look again");
   expect(await db.said(id)).toEqual([{ human_read: "the ones", by: OTHER, judged: null }]);
   expect(await db.answer(id)).toMatchObject({ status: "needs_teacher", state: "candidate" });
   // looked at again, the same press is taken
-  await row(page, id).getByRole("button", { name: "Right", exact: true }).click();
+  await mark(page, id, "right").click();
   await expect(chip(page, id)).toHaveText("Right");
   expect((await db.said(id)).map((r) => [r.by, r.judged])).toEqual([[OTHER, null], [ME, "correct"]]);
 });

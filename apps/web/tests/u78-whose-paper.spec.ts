@@ -127,7 +127,7 @@ test("a paper is walked answer by answer with the arrow keys: each row in focus 
 });
 
 // "It should be in that same box where we are asking whether it is what the child wrote" (goals/chk_whose_paper.yaml). The Yes button is
-// gone (ADR 0137): the sentence that asks stands under the answer's own row, and Enter in that row's box is the answer to it.
+// gone (ADR 0137): the sentence that asks stands under the answer's own row, and Enter in that row's box, or one of its buttons, answers it.
 test("what the child wrote is confirmed in the answer's own row, beside the sentence it answers", async ({ page }) => {
   await page.goto(await paperAt({ qr: "CSB00005" }));
   const id = made.CSB00005.results[0];
@@ -142,10 +142,10 @@ test("what the child wrote is confirmed in the answer's own row, beside the sent
   const [box, sentence] = [await row.locator("input[data-reading]").boundingBox(), await asks.boundingBox()];
   expect(sentence!.y).toBeGreaterThan(box!.y);
   expect(sentence!.y - (box!.y + box!.height)).toBeLessThan(40);
-  // no button apart from the row says yes, and none says right or wrong
-  await expect(page.getByRole("button", { name: /^Yes, the child wrote/ })).toHaveCount(0);
-  await expect(row.getByRole("button", { name: /^(Right|Wrong)/ })).toHaveCount(0);
-  // Enter in the box is the yes: said in the person's name, and the row says so
+  // the row's three buttons (4 Dec 2026) are in that row, and no such button stands anywhere else on the page
+  for (const m of ["right", "wrong", "blank"]) await expect(row.locator(`button[data-mark-btn=${m}]`)).toHaveCount(1);
+  expect(await page.locator("button[data-mark-btn]").count()).toBe(await page.locator("tr[data-q] button[data-mark-btn]").count());
+  // Enter in the box says the reading is what is written: it is said in the person's name, and the row says so
   await row.locator("input[data-reading]").press("Enter");
   await expect(row.locator("[data-note]")).toHaveText("you confirmed 7");
   expect([...(await sql`select human_read, by from read_correction where item_result_id = ${id}`)]).toEqual([{ human_read: "7", by: "e2e@cornerstone.test" }]);
@@ -269,7 +269,7 @@ test("the same photograph on two children's copies is a plain red notice, and sa
   await expect(boxes(page).first()).toBeEnabled();
   await expect(page.getByRole("alert").filter({ hasText: "may be another child" })).toHaveCount(0);
   // the paper can be signed off again, once the answer the reader was unsure of has its word
-  await expect(page.locator("[data-part=sign-off]")).toContainText("Question 1 still needs a word from you");
+  await expect(page.locator("[data-part=sign-off]")).toContainText("Question 1 still needs a click from you");
   await boxes(page).first().press("Enter");
   await expect(page.getByRole("button", { name: /^All correct: sign off/ })).toBeEnabled();
   // the choice stands on the page's own capture, and is kept as a row of the one history log (CP-27 3C)

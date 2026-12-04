@@ -163,8 +163,8 @@ export const held = (a: Pick<CaptureAnswer, "why" | "human_read">) =>
 /** What is stored of one answer, as a page that shows it was drawn from: its status and the newest word a person has said of what is
  *  written. A page sends it back with a save, and the save is refused where it no longer matches: another person has been here since
  *  (ADR 0137; a stale page never writes over a newer word). */
-export const shownOf = (a: { status: string; human_read: string | null; corrected_by: string | null }) =>
-  `${a.status}|${a.human_read ?? "\u2205"}|${a.corrected_by ?? ""}`;
+export const shownOf = (a: { status: string; working_shown: string; human_read: string | null; corrected_by: string | null }) =>
+  `${a.status}|${a.working_shown}|${a.human_read ?? "\u2205"}|${a.corrected_by ?? ""}`; // working: Wrong and Wrong-with-working differ
 
 // Every answer on one paper, in the order they sit on the page — which is the order a teacher
 // reads them in, with the photograph beside them.

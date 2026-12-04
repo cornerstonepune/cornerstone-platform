@@ -15,7 +15,7 @@ export const HELD = { wrong: "read as a wrong answer; a person checks every wron
 export const SUMS = ["46 + 38", "57 + 28", "68 + 27", "59 + 24", "35 + 47", "26 + 18"];
 export const SUM_ITEMS = SUMS.map((expr, i) => ({ n: i + 1, page: 1, expr, question: expr }));
 /** Each question's own printed box, down the page, as fractions of it. */
-export const at = (n: number) => [0.55, 0.1 * n, 0.9, 0.1 * n + 0.06];
+export const at = (n: number, of = 6) => (of <= 9 ? [0.55, 0.1 * n, 0.9, 0.1 * n + 0.06] : [0.55, 0.05 * n, 0.9, 0.05 * n + 0.035]);
 export const box = (n: number) => ({ box: at(n), boxes: 1 });
 /** An answer the reader settled alone (one of a paper's is its spot-check), and one a person has since looked at. */
 export const right: Read = { status: "correct", key: true };
@@ -35,8 +35,8 @@ export async function scan(browser: Browser, name: string, questions: string[], 
   const shot = await browser.newPage({ viewport: { width: W, height: H } });
   const rows = questions
     .map((q, i) => {
-      const [l, t, r, b] = at(i + 1);
-      const edge = "border:thin solid black;display:flex;align-items:center;justify-content:center;font:italic 64px cursive";
+      const [l, t, r, b] = at(i + 1, questions.length);
+      const edge = `border:thin solid black;display:flex;align-items:center;justify-content:center;font:italic ${questions.length <= 9 ? 64 : 44}px cursive`;
       return `<div style="position:absolute;left:${W * 0.08}px;top:${H * t}px;font:44px sans-serif;line-height:${H * (b - t)}px">${i + 1}. ${q}${q.includes("?") ? "" : " ="}</div>
         <div style="position:absolute;box-sizing:border-box;left:${W * l}px;top:${H * t}px;width:${W * (r - l)}px;height:${H * (b - t)}px;${edge}">${wrote[i] ?? ""}</div>`;
     })
@@ -68,7 +68,9 @@ export const shoot = async (page: Page, label: string, whole = true) => {
 };
 export const row = (page: Page, id: string) => page.locator(`tr[data-q="${id}"]`);
 export const reading = (page: Page, id: string) => row(page, id).locator("input[data-reading]");
-export const chip = (page: Page, id: string) => row(page, id).locator("[data-block=StatusChip]");
+/** The row's mark in words, as a screen reader is told it; and one of its buttons (Right, Wrong, Blank, Wrong with working), which is filled (`aria-pressed`) when it is the row's mark. */
+export const chip = (page: Page, id: string) => row(page, id).locator("[data-chip]");
+export const mark = (page: Page, id: string, m: "right" | "wrong" | "blank" | "working") => row(page, id).locator(`button[data-mark-btn=${m}]`);
 export const note = (page: Page, id: string) => row(page, id).locator("[data-note]");
 export const signOff = (page: Page) => page.getByRole("button", { name: /^All correct: sign off/ });
 export const bar = (page: Page) => page.locator("[data-part=sign-off]");

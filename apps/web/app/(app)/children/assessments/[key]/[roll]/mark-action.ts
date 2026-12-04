@@ -38,12 +38,14 @@ const stored = (paper: string, ids?: string[]) => sql<Stored[]>`
   left join lateral (select rc.human_read, rc.by from read_correction rc where rc.item_result_id = r.id and rc.judged is null
                      order by rc.created_at desc limit 1) k on true
   where c.sheet_instance_id = ${paper}::uuid and c.superseded_by is null and (${ids ?? null}::uuid[] is null or r.id = any(${ids ?? null}::uuid[]))`;
-/** One answer settled by a press, with no page change, where code cannot mark it (a tick, a sentence): right, wrong, wrong with working, or
- *  blank. Wrong with working is a wrong answer whose working shows (`working_shown`), so the three signals stay three (rule 5). Only an
- *  answer still with the person is written; one already settled is left as it is and answered as it stands, so a double press saves once.
- *  Who judged it is a `read_correction` row beside the engine's read. `shown` is what the page showed of the answer: where its words or
- *  its mark have changed since, it is not judged, and the page is told. */
-export async function markAnswer(input: { result: string; paper: string; mark: string; shown: string }): Promise<Saved> {
+/** One answer marked by a person's press on its row, with no page change: right, wrong, wrong with working, or blank. It is the person's
+ *  judgement, for where there is no word of the child's to say and have the engine mark: a tick or a sentence, which code cannot mark; a
+ *  number said wrong whose reading is the right answer, or is not there. Wrong with working is a wrong answer whose working shows
+ *  (`working_shown`), so the three signals stay three (rule 5); `keep` (a number said wrong) leaves the working the reader saw as it is.
+ *  Only an answer not signed off is written, and only where the press changes it, so a double press saves once. Who judged it is a
+ *  `read_correction` row beside the engine's read. `shown` is what the page showed of the answer: where its words or its mark have
+ *  changed since, it is not judged, and the page is told. */
+export async function markAnswer(input: { result: string; paper: string; mark: string; shown: string; keep?: boolean }): Promise<Saved> {
   const me = await deciding("answers");
   const { result, paper, mark } = input;
   if (!UUID.test(result) || !UUID.test(paper) || !(mark in STATUS)) return { ok: false, error: "That is not an answer to mark." };
@@ -53,15 +55,13 @@ export async function markAnswer(input: { result: string; paper: string; mark: s
   const no = await notTheirs([was]);
   if (no) return { ok: false, error: no.said, locked: true };
   if (input.shown !== shownOf(was)) return { ok: false, error: MOVED, moved: true };
+  if (was.state === "confirmed") return { ok: false, error: "This answer is signed off: to correct it, press Correct this answer and type what the child wrote in its box." };
   const status = STATUS[mark as Mark];
-  const working = mark === "working" ? "partial" : "none";
+  const working = mark === "working" ? "partial" : mark === "wrong" && input.keep === true ? was.working_shown : "none";
   await sql`
     with judged as (
       update item_result set status = ${status}, working_shown = ${working}, misconception_codes = '{}', updated_at = now()
-      where id = ${result}::uuid and state = 'candidate'
-        and (status = 'needs_teacher'
-             -- or what a person typed is something the engine cannot read as an answer (a "?" for a number): theirs to judge
-             or (status = 'unreadable' and exists (select 1 from read_correction rc where rc.item_result_id = ${result}::uuid and rc.judged is null)))
+      where id = ${result}::uuid and state = 'candidate' and (status <> ${status} or working_shown <> ${working})
       returning tenant_id, capture_id, coalesce(raw_read::jsonb ->> 'child_answer', '') as read
     )
     insert into read_correction (tenant_id, child_id, capture_id, item_result_id, model_read, human_read, by, judged)
@@ -70,7 +70,7 @@ export async function markAnswer(input: { result: string; paper: string; mark: s
   const [now] = await stored(paper, [result]);
   if (!now) return { ok: false, error: "That answer is not there." };
   const said = markOf(now);
-  return said !== "judge" ? { ok: true, mark: said, shown: shownOf(now) } : { ok: false, error: "The engine has not read this one yet, so it cannot be marked here." };
+  return said !== "judge" ? { ok: true, mark: said, shown: shownOf(now) } : { ok: false, error: "This answer could not be marked. Try again." };
 }
 
 /** What the child wrote for ONE answer, said by a person (`blank`: nothing, so blank and never wrong): the engine marks it (code does the
