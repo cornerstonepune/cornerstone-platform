@@ -72,6 +72,9 @@ export type Counts = {
   unread: number;
   /** A home assessment, made by the system for each child: it waits for an educator's approval. */
   home: boolean;
+  /** Of its printed copies, those an educator said are away, held for later (`flow_run` 'absent', the newest word): still
+   *  copies of it, but not waited for once another copy is back. */
+  away?: number;
 };
 
 export type Cell = { step: Step; reached: number; total: number; state: State; note?: string };
@@ -111,14 +114,17 @@ const STEP_OF: Record<Action["kind"], Step | null> = {
 };
 
 export function actionOf(c: Counts, waiting = 0): Action {
-  const { made, scanned, checked } = c.by;
-  const total = made + c.by.printed + scanned + checked + c.by["signed off"];
+  const { made, printed, scanned, checked } = c.by;
+  const back = scanned + checked + c.by["signed off"];
+  const total = made + printed + back;
   if (total === 0) return { kind: "none", label: "Replaced by a newer one" };
   if (c.home && made > 0) return { kind: "approve", label: "Approve" };
   if (waiting > 0) return { kind: "check", label: `Check ${waiting} answer${waiting === 1 ? "" : "s"}` };
   if (checked > 0) return { kind: "signoff", label: `Sign off ${checked} paper${checked === 1 ? "" : "s"}` };
   if (made > 0) return { kind: "print", label: "Print" };
-  if (c.by.printed > 0) return { kind: "upload", label: "Upload" };
+  // a copy held away (Nimish, 4 Dec 2026: an absent child kept an assessment "With the children" for ever) is not waited for
+  // once another copy is back; with none back, the papers are still with the children
+  if (printed > (c.away ?? 0) || (printed > 0 && back === 0)) return { kind: "upload", label: "Upload" };
   if (c.unread > 0) return { kind: "reading", label: "See reading" };
   if (scanned > 0) return { kind: "check", label: "Check" };
   return { kind: "results", label: "See results" };
@@ -126,26 +132,31 @@ export function actionOf(c: Counts, waiting = 0): Action {
 
 // --- the stage, said as a row's signature ---
 
-/** The eight facts `actionOf` reads, each as one digit: any copy made, printed, in, checked, signed off; any copy with no
- *  answer found yet; any answer waiting for a person; a home assessment. `actionOf` looks only at whether each is more than
- *  nothing, so a row's next step is known from this alone, and the database can group by it (`sigSql`) without a second copy
- *  of the rule. */
-export const sigOf = (c: Counts, waiting: number) =>
-  [c.by.made, c.by.printed, c.by.scanned, c.by.checked, c.by["signed off"], c.unread, waiting, c.home ? 1 : 0]
-    .map((n) => (n > 0 ? 1 : 0))
-    .join("");
+/** The eight facts `actionOf` reads, each as one digit: any copy made, printed (2 where every printed copy is held away),
+ *  in, checked, signed off; any copy with no answer found yet; any answer waiting for a person; a home assessment.
+ *  `actionOf` looks only at whether each is more than nothing, so a row's next step is known from this alone, and the
+ *  database can group by it (`sigSql`) without a second copy of the rule. */
+export const sigOf = (c: Counts, waiting: number) => {
+  const d: number[] = [c.by.made, c.by.printed, c.by.scanned, c.by.checked, c.by["signed off"], c.unread, waiting, c.home ? 1 : 0].map((n) => (n > 0 ? 1 : 0));
+  if (d[1] && c.by.printed <= (c.away ?? 0)) d[1] = 2;
+  return d.join("");
+};
 
 /** Every signature whose next step is `kind`, for the database to filter by. */
 export function sigsFor(kind: Action["kind"]): string[] {
   const out: string[] = [];
   for (let n = 0; n < 256; n++) {
     const bit = (i: number) => (n >> (7 - i)) & 1;
-    const counts: Counts = {
-      by: { made: bit(0), printed: bit(1), scanned: bit(2), checked: bit(3), "signed off": bit(4) },
-      unread: bit(5),
-      home: bit(7) === 1,
-    };
-    if (actionOf(counts, bit(6)).kind === kind) out.push(sigOf(counts, bit(6)));
+    // a printed copy is waited for, or every one is held away: a signature each
+    for (const away of bit(1) ? [0, 1] : [0]) {
+      const counts: Counts = {
+        by: { made: bit(0), printed: bit(1), scanned: bit(2), checked: bit(3), "signed off": bit(4) },
+        unread: bit(5),
+        home: bit(7) === 1,
+        away,
+      };
+      if (actionOf(counts, bit(6)).kind === kind) out.push(sigOf(counts, bit(6)));
+    }
   }
   return out;
 }
@@ -154,7 +165,7 @@ export function sigsFor(kind: Action["kind"]): string[] {
 export function actionOfSig(sig: string): Action["kind"] {
   const b = [...sig].map(Number);
   return actionOf(
-    { by: { made: b[0], printed: b[1], scanned: b[2], checked: b[3], "signed off": b[4] }, unread: b[5], home: b[7] === 1 },
+    { by: { made: b[0], printed: b[1] ? 1 : 0, scanned: b[2], checked: b[3], "signed off": b[4] }, unread: b[5], home: b[7] === 1, away: b[1] === 2 ? 1 : 0 },
     b[6],
   ).kind;
 }
