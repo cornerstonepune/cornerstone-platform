@@ -1,6 +1,6 @@
 # Rules of the build
 
-**Status:** PROPOSED 4 Dec 2026, for Nimish to correct. Nothing is built until he agrees this page, the goal list (`goal-plan.md`) and one page per goal.
+**Status:** the eight rules AGREED by Nimish 4 Dec 2026 (ADR 0138). The harness section below is PROPOSED. Nothing is built until he also agrees the goal list (`goal-plan.md`) and one page per goal.
 
 ## Why this page exists
 
@@ -62,6 +62,30 @@ One cause sits behind all four: the truth lived in words (a document, a chat, a 
 - Bad news first. Every report ends with what was not checked.
 - A count of zero or a "missing" claim is checked by a second reader before it reaches him.
 - Anything Claude could not verify is listed as unverified, never rounded up to done.
+
+## The harness (PROPOSED)
+
+The harness is the loop this repo already runs on, plus six additions. No second harness.
+
+What the loop already does, and stays:
+- The coordinator plans and never writes product code; builders build one ticket each; a reviewer with a fresh context passes or fails it.
+- Builders cannot see the hidden tests and may not edit any test.
+- Three failed attempts, one rescue, then back to planning.
+- No frontend before an approved wireframe; no raw colours or sizes.
+- Hooks and CI enforce the above; nobody can switch them off.
+
+What the loop does not do today, and must be added before goal 0:
+
+| # | Gap today | Addition | Rule |
+|---|---|---|---|
+| 1 | "Done" is a merge and a tick the coordinator writes itself | The scoreboard: each goal's check as a query against live, run daily, shown on one page | 1 |
+| 2 | The nightly run can be red and work carries on | A red board or red nightly blocks the start of any new ticket | 2 |
+| 3 | The loop checks tickets (tests pass), not goals (the number moved on live) | A goal file per goal holding its checks; a goal closes only when the board is green on live | 1, 3 |
+| 4 | Nimish approves wireframes only | His approval step also covers a goal's plain-English checks | 3 |
+| 5 | Tests only ever grow; none may be deleted | Tests live in their wing; a wing's change runs that wing's tests; retiring a block retires its tests, by a recorded decision | 5 |
+| 6 | The handoff has grown into a pile | The handoff is cut to: which goal, what is red, what is next | 4 |
+
+Additions 2, 4 and 5 change the loop plugin itself, not only this repo. That is work to plan and prove like any other goal, and it comes before goal 0.
 
 ## What Nimish does
 
