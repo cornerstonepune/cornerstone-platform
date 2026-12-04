@@ -14,7 +14,8 @@ export function reading(a: CaptureAnswer): string {
     return `Two readers disagree. The reader reads ${a.guess}; the second reader, shown the child's own answers, reads ${a.second_read || "nothing"}. Look at the photograph and say what the child wrote.`;
   if (reason.startsWith("this child's")) return `The reader read ${a.guess}, but ${reason}.`;
   if (a.guess && a.guess_by)
-    return `The reader could not settle this (${reason}). The second reader, shown ${a.guess_by.match(/with (\d+)/)?.[1] ?? "some"} of the child's own answers, reads it as ${a.guess}.`;
+    // A guess, not a reading: on an empty box the model has offered a number (6 of 21 such guesses were blank, Dec 2026).
+    return `The reader could not settle this (${reason}). A guess from the handwriting model, shown ${a.guess_by.match(/with (\d+)/)?.[1] ?? "some"} of the child's own answers: ${a.guess}. Check the outlined box in the picture; if it is empty, choose Blank.`;
   if (held(a))
     return a.answer_state === "blank"
       ? "The reader found nothing written here. Every blank is checked by a person before it counts."

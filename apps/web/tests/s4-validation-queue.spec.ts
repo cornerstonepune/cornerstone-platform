@@ -300,7 +300,7 @@ test("the second reader's guess is offered back as one click, on the paper", asy
     await onPaper(page, a.id);
     await expect(panel(page).getByRole("button", { name: "Yes, the child wrote 282" })).toBeVisible();
     const card = panel(page);
-    await expect(card.getByText(/The second reader, shown 3 of the child.s own answers, reads it as 282/)).toBeVisible();
+    await expect(card.getByText(/A guess from the handwriting model, shown 3 of the child.s own answers: 282\. Check the outlined box in the picture; if it is empty, choose Blank\./)).toBeVisible();
     await expect(card.locator("input[name=human_read]:not([type=hidden])")).toHaveValue("282");
   } finally {
     await sql`update item_result set raw_read = ${a.raw_read} where id = ${a.id}`;
