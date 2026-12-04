@@ -1,6 +1,11 @@
 # HANDOFF
 **Updated:** 2026-12-04 15:50 IST · **By:** coordinator (Fable 5.2) · **Branch:** plan/science-resources (local; repository is PUBLIC, NOT pushed since 15d7c0d65: see Blocked)
 **Active:** Grades 1–4 consolidation. READ FIRST docs/loop/notes/curriculum-system-one-page.md (PROPOSED, waits for Nimish's yes → ADR 0128; he found the work chaotic: no hand sorting, no new model changes). Then the brief, section FINAL STRUCTURE.
+## 4 Dec ~20:00: three buttons + 92% live
+- PR 995 (merged e95f54ba4): `marking.reason_gate` 0.92 on live (checked in config); ADR 0137 amended twice (gate; three buttons replace point 4).
+- PR 996 (merged a8cc91cbe): Right/Wrong/Blank on every row, sticky bar; review fix: `shownOf` carries `working_shown`. Seen live on a G3 W44 paper.
+- Already-held answers are released by `again.trusted`, which runs after the next person's save; not yet seen on live. Untested: the stale-page Wrong vs Wrong-with-working case has no test of its own.
+
 ## NEW 4 Dec: whole-school system blueprint (PROPOSED, no ADR yet)
 - Nimish wants the platform rethought as one school operating system (staff, leave, pay inputs, parents on WhatsApp replacing Creo, gate/bus), backend first, no piecemeal work. Page: docs/loop/notes/school-os-blueprint.md (live-database audit, drawers, workflow hand-on rule, repositories, bought-not-built, order). On his yes → ADR 0132 + PROJECT.md §1–3.
 - He decided in chat: payroll is bought from a vendor (Razorpay or cheaper), the platform only produces the month's pay inputs; payments stay outside. No open-source HR system.
