@@ -1,7 +1,8 @@
 """ADR 0137 — a person checks only the readings the reader has not earned trust on.
 
 Nimish, 2026-12-04: "statistically it makes no sense to put so many questions for validation"; asked about the
-98%-of-the-last-50 rule, "Yes, use that rule". Each reason for holding an answer has a standing, counted from the rows:
+98%-of-the-last-50 rule, "Yes, use that rule"; shown that no reason had reached 98% and that 92% frees only "wrong,
+sure" (47 of its newest 50), "Yes, use 92%". Each reason for holding an answer has a standing, counted from the rows:
 the share of its newest checked answers on which the person kept the reader's reading."""
 
 import json
@@ -231,7 +232,7 @@ def window_of_three(conn, monkeypatch):  # noqa: F811
 def test_every_number_of_the_rule_is_a_seeded_row_read_each_time(conn):  # noqa: F811
     rows = {r["key"]: r for r in settings.seed("thresholds.json", "thresholds")}
     seeded = [rows[f"marking.reason_{k}"] for k in ("gate", "window", "confident", "lookback")]
-    assert [r["value"] for r in seeded] == [0.98, 50, 99, 5000]
+    assert [r["value"] for r in seeded] == [0.92, 50, 99, 5000]
     assert all("ADR 0137" in r["description"] for r in seeded)
     settings.put(conn, "marking.reason_confident", 90)
     assert reasons.trust(conn)["sure"] == 90, "read from its row each time"
@@ -254,17 +255,18 @@ def test_a_reasons_standing_is_its_newest_checks_counted_from_the_rows(conn, win
     assert reasons.standing(conn)["wrong_sure"] == {"n": 2, "kept": 2, "trusted": True}, "earned again"
 
 
-def test_49_of_50_is_trust_and_48_of_50_or_49_of_49_is_not(conn):  # noqa: F811
-    """The seeded rule at its edge (0.98 of the newest 50), on exactly these checks: the lookback is set to them."""
-    assert [settings.threshold(conn, f"marking.reason_{k}", 0) for k in ("gate", "window")] == [0.98, 50]
-    checks(conn, 49)
+def test_46_of_50_is_trust_and_45_of_50_or_46_of_49_is_not(conn):  # noqa: F811
+    """The seeded rule at its edge (0.92 of the newest 50), on exactly these checks: the lookback is set to them."""
+    assert [settings.threshold(conn, f"marking.reason_{k}", 0) for k in ("gate", "window")] == [0.92, 50]
+    checks(conn, 46)
+    checks(conn, 3, typed="46", minutes=2)
     settings.put(conn, "marking.reason_lookback", 49)
-    assert reasons.standing(conn)["wrong_sure"] == {"n": 49, "kept": 49, "trusted": False}, "a short window"
-    checks(conn, 1, typed="46", minutes=2)
-    settings.put(conn, "marking.reason_lookback", 50)
-    assert reasons.standing(conn)["wrong_sure"] == {"n": 50, "kept": 49, "trusted": True}
+    assert reasons.standing(conn)["wrong_sure"] == {"n": 49, "kept": 46, "trusted": False}, "a short window"
     checks(conn, 1, typed="46", minutes=3)
-    assert reasons.standing(conn)["wrong_sure"] == {"n": 50, "kept": 48, "trusted": False}
+    settings.put(conn, "marking.reason_lookback", 50)
+    assert reasons.standing(conn)["wrong_sure"] == {"n": 50, "kept": 46, "trusted": True}
+    checks(conn, 1, typed="46", minutes=4)
+    assert reasons.standing(conn)["wrong_sure"] == {"n": 50, "kept": 45, "trusted": False}
 
 
 def test_a_missing_row_trusts_nobody(conn, window_of_three):  # noqa: F811

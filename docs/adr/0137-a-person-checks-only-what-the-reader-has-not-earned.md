@@ -32,7 +32,7 @@ child wrote X" saves the same reading again (December: 1.89 saves per answer), a
 
 1. **Trust is earned per reason, not only per kind.** Each reason the reader gives for holding an answer (the rows of the
    table above; the split of "read as wrong" is two reasons) has a standing: the share of its newest checked answers on
-   which the person kept the reader's reading. A reason whose standing is at or above `marking.reason_gate` (seeded, 0.98)
+   which the person kept the reader's reading. A reason whose standing is at or above `marking.reason_gate` (seeded 0.98; 0.92 from the amendment below)
    over `marking.reason_window` answers (seeded, 50) no longer sends its answers to a person: the reading is marked by code and
    stands. Below it, the answers wait as now. The standing is recomputed from the rows; it is never a constant in code.
 2. **A share of what the reader settles is still checked** (`marking.spot_check_rate`, the existing row, for every settled
@@ -56,3 +56,27 @@ child wrote X" saves the same reading again (December: 1.89 saves per answer), a
 - Blank, wrong and wrong-with-working stay three signals.
 - S22's approval is void until Nimish approves the new drawing; S22 pull requests wait for it.
 - Not decided here: lowering `marking.spot_check_rate`; ticks and sentences, which a person still reads.
+
+## Amendment (2026-12-04): the gate is 0.92
+
+On the live rows no reason had reached 0.98: "read as wrong, confident" stood at 47 of its newest 50, so every row still
+went to a person. Nimish: "98 IS TOO HIGH; SUGGEST ME THE BEST COURSE OF ACTION TO MAKE THIS PROCESS EFFICIENT". Shown
+that 0.92 frees only that reason and keeps blanks, unsure readings and not-found with a person, and asked "Should the
+trust bar also drop from 98% to 92%?", he answered "Yes, use 92%". `marking.reason_gate` is seeded 0.92; the window (50),
+the spot-check and the rule that a reason falling below the gate loses its trust are unchanged. On today's rows that is
+about 3 misreads in 50 of those answers counted without a person; each stays correctable on the page.
+
+## Amendment (2026-12-04): three buttons on every row (amends point 4)
+
+Educators could not act on a row the reader had settled or read clearly. Nimish: "shouldnt there be an actionable here ?
+just a drop down stating or a checkmark validating the action required on the question"; "ALL ACTIONS ARE AVAILABLE AT THE
+CLICK, THAT WAS THE WHOLE INTENT"; "HAVE THE RIGHT COLOUR CODING ON 3 BUTTONS". Point 4's "a person never presses Right or
+Wrong for a digit answer" is replaced by:
+
+- Every row not signed off shows three buttons, Right, Wrong and Blank, always visible; the one the engine chose is filled.
+  "Wrong, with working" stays where it exists today. A signed-off row stays behind "Correct this answer".
+- On a digit answer, Right saves the right answer as what the child wrote and Wrong of a different reading saves that
+  reading, so code still marks both. Wrong where the reading equals the right answer, or where there is no reading, is
+  the person's own mark, stored as a person's mark like a tick or sentence row; the working the reader saw is kept.
+- A doubted row still has no button filled and must be pressed; every press goes through the same whose-page, stale-page
+  and permission checks as before.
