@@ -2,9 +2,11 @@
 
 Date: 2026-12-04
 Goal: none yet — to be proved by engine tests of the rule and browser tests of the page when built.
-Status: proposed (Nimish, 2026-12-04: educators "are saying it was better to do it on pen and paper"; "checking every
+Status: accepted (Nimish, 2026-12-04: educators "are saying it was better to do it on pen and paper"; "checking every
 question shouldnt take more than 2-3 seconds"; "max 2 click process"; "statistically it makes no sense to put so many
-questions for validation". The rule below is put to him with the S22 drawing; nothing is built before his yes.)
+questions for validation". Shown the table below and the cost of 1 misread in 56, and asked "Do you agree to the
+98%-of-the-last-50 rule for sending fewer answers to a person?", he answered "Yes, use that rule". He approved the S22
+drawing, states C1 to C7, the same day.)
 
 ## Context
 
