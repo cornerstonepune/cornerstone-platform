@@ -131,13 +131,19 @@ test("Approve acts on this pack only, and the level can be changed until it is a
   expect(await state(code("O1"))).toEqual(["new"]);
 });
 
-test("a paper shows right, wrong, blank and for you to judge as separate chips, and sign-off waits for the judging (15, 17)", async ({ page }) => {
+// One page since ADR 0137 (S22 C1): each answer is a row with its mark as a chip. The reader was unsure of the fourth answer, so the one
+// button that signs the paper off is off, and says so, until a person has said what is written there.
+test("a paper shows right, wrong, blank and not yet marked as separate chips, and sign-off waits for the judging (15, 17)", async ({ page }) => {
   await page.goto(paperHref(KEY(), "1"));
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Check the answers");
-  const row = page.getByRole("table", { name: "The answers" }).locator("tbody tr");
-  expect(await row.count()).toBeGreaterThanOrEqual(3);
+  const table = page.getByRole("table", { name: "The answers on this paper" });
+  expect(await table.locator("tr[data-q]").count()).toBeGreaterThanOrEqual(3);
+  // the three signals stay three, and the answer the reader was unsure of is a fourth: no mark yet
+  for (const mark of ["right", "wrong", "blank", "judge"]) await expect(table.locator(`tr[data-q][data-mark=${mark}]`)).not.toHaveCount(0);
+  await expect(table.locator("tr[data-q][data-mark=judge]")).toContainText("no mark yet");
   await expect(page.getByRole("button", { name: "Sign this paper off" })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Say what the child wrote" })).toHaveCount(1);
+  await expect(page.getByRole("button", { name: /^All correct: sign off/ })).toBeDisabled();
+  await expect(page.getByRole("region", { name: "Sign off this paper" })).toContainText(/Question \S+ still needs a word from you/);
 });
 
 test("a person's answer is a new read_correction row and the engine's read stays (16)", async ({ page }) => {
@@ -145,8 +151,11 @@ test("a person's answer is a new read_correction row and the engine's read stays
   // the answer a person corrects is the one whose read must stay: the engine marks the answers again, and may say more about others
   const judged = paper.results[3];
   const before = await sql<{ raw: string }[]>`select raw_read as raw from item_result where id = ${judged}::uuid`;
-  await page.getByLabel(/What the child wrote for question/).fill("6");
-  await page.getByRole("button", { name: "Say what the child wrote" }).click();
+  // typed over the reading in the answer's own row, and saved where it stands (S22 C2)
+  const box = page.locator(`tr[data-q="${judged}"]`).getByLabel(/What the child wrote for question/);
+  await expect(page.locator("[data-ready]")).toBeAttached();
+  await box.fill("6");
+  await box.press("Enter");
   await expect.poll(async () => (await sql`select 1 from read_correction where item_result_id = any(${paper.results}::uuid[]) and human_read = '6'`).length).toBeGreaterThan(0);
   const after = await sql<{ raw: string }[]>`select raw_read as raw from item_result where id = ${judged}::uuid`;
   expect(after.map((r) => r.raw)).toEqual(before.map((r) => r.raw));

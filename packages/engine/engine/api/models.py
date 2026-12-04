@@ -65,6 +65,8 @@ class CorrectRequest(BaseModel):
     result_id: str
     human_read: str
     by: str
+    # the same word again on an answer that no longer waits writes nothing (`marking.correct`)
+    once: bool = False
 
 
 class NameMistakeRequest(BaseModel):

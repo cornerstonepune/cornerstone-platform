@@ -306,6 +306,10 @@
   .b-zoomin img { display: block; width: 100%; height: auto; user-select: none; -webkit-user-drag: none; }
   .b-zoomin .b-box { position: absolute; border: 2px solid var(--terracotta); border-radius: var(--radius-small); pointer-events: none; }
   .b-pagefig { margin: 0; display: grid; gap: var(--space-1); }
+  /* The child's writing for one answer, cut out of the page's photograph (S22 C1): a frame the answer's box fills, the page drawn behind it. */
+  .b-cut { position: relative; display: inline-block; overflow: hidden; vertical-align: middle; max-width: 100%; border: thin dashed var(--line-control); border-radius: var(--radius-small); background: var(--surface); }
+  .b-cut > span { position: absolute; left: 50%; top: 50%; overflow: hidden; }
+  .b-cut img { display: block; max-width: none; height: auto; transform-origin: 0 0; user-select: none; }
   .b-qstrip { display: flex; flex-wrap: wrap; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
   .b-q { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-0); min-width: var(--tap); min-height: var(--tap); padding: 0 var(--space-2); border: 2px solid var(--state-quiet); border-radius: var(--radius-control); background: var(--state-quiet-bg); color: var(--state-quiet); font-weight: 600; cursor: pointer; }
   .b-q[data-mark="right"] { border-color: var(--state-ok); background: var(--state-ok-bg); color: var(--state-ok); }
