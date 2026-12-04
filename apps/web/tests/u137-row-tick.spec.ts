@@ -12,7 +12,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import postgres from "postgres";
 import { aClass, aWorksheet } from "./rows";
-import { ME, SUMS, SUM_ITEMS, aCopy, at, blank, bar, box, chip, heldPress, lost, mark, note, open, reading, right, row, sendPress, shoot, signOff, stored, unsure, wrong, type Made } from "./check-page";
+import { ME, SUMS, SUM_ITEMS, aCopy, at, blank, bar, box, chip, heldPress, lost, mark, note, open, reading, right, row, sendPress, shoot, signOff, stored, unsure, wrong, type Made, type Press } from "./check-page";
 
 // Not @core: the browser core is at its budget of 120. The nightly suite runs it.
 test.describe.configure({ mode: "serial" });
@@ -62,8 +62,9 @@ const settledOf = async (p: Made, from = 9) => {
 };
 const unfold = (page: Page) => page.locator("tr[data-fold]").filter({ hasText: "read and marked by the system" }).getByRole("button", { name: "Show them" }).click();
 
-for (const [name, size, shot] of [["a laptop", { width: 1280, height: 900 }, "r-laptop"], ["a phone", { width: 390, height: 844 }, "r-phone"]] as const) {
-  test(`on ${name} the sign-off is in view on a paper of 18 rows without scrolling, and its count goes to the first row that needs a click`, async ({ page }) => {
+for (const [name, size, shot] of [["a laptop", { width: 1280, height: 900 }, "r2-laptop-1280"], ["a wide laptop", { width: 1440, height: 900 }, "r2-laptop-1440"], ["a phone", { width: 390, height: 844 }, "r2-phone"]] as const) {
+  test(`on ${name} the sign-off is in view on a paper of 18 rows without scrolling, its count goes to the first row that needs a click, and every row is one line`, async ({ page }) => {
+    const phone = size.width < 500;
     await page.setViewportSize(size);
     await open(page, paper);
     const [one, two] = paper.results;
@@ -71,11 +72,9 @@ for (const [name, size, shot] of [["a laptop", { width: 1280, height: 900 }, "r-
     await expect(count(page)).toBeInViewport({ ratio: 1 });
     await expect(count(page)).toHaveText("6 rows still need a click: Reading correct or Blank");
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
-    // a phone's bar is one line: the count and the button, no caption of keys
-    if (size.width < 500) {
-      expect((await bar(page).boundingBox())!.height).toBeLessThanOrEqual(72);
-      await expect(bar(page).getByText("Keys:")).toBeHidden();
-    }
+    // the bar is one line: the count and the button; the keys are a fold of their own on a laptop, and not there on a phone
+    expect((await bar(page).boundingBox())!.height).toBeLessThanOrEqual(72);
+    await expect(bar(page).locator("[data-keys]")).toBeVisible({ visible: !phone });
     // the count is pressed: the first row that needs a click is in view, the keyboard on its first button, and the bar does not lie over it
     await count(page).click();
     await expect(accept(page, one)).toBeFocused();
@@ -83,12 +82,26 @@ for (const [name, size, shot] of [["a laptop", { width: 1280, height: 900 }, "r-
     const [btn, foot] = [await accept(page, one).boundingBox(), await bar(page).boundingBox()];
     expect(btn!.y + btn!.height).toBeLessThanOrEqual(foot!.y);
     // every button is big enough for a thumb
-    for (const b of [accept(page, one), mark(page, one, "blank")]) expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(size.width < 500 ? 44 : 24);
+    for (const b of [accept(page, one), mark(page, one, "blank")]) expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(phone ? 44 : 24);
     // the live paper's row: the correct answer 3504, the child wrote 6672, and the result is Wrong, shown and not pressed
-    if (size.width < 500) await row(page, two).evaluate((el) => el.scrollIntoView({ block: "center" }));
     await expect(row(page, two)).toContainText("3504");
     await expect(reading(page, two)).toHaveValue("6672");
     await expect(chip(page, two)).toHaveText("Wrong");
+    await unfold(page);
+    if (!phone) {
+      // on a laptop the table fits its column (nothing to scroll sideways), every row is one line of the same height, and in a row the
+      // box and the buttons are one height, side by side
+      expect(await page.locator(".data-table").evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+      const heights = await page.locator("tr[data-q]").evaluateAll((trs) => trs.map((tr) => Math.round(tr.getBoundingClientRect().height)));
+      expect(heights).toHaveLength(18);
+      expect(Math.max(...heights) - Math.min(...heights)).toBeLessThanOrEqual(1);
+      expect(Math.max(...heights)).toBeLessThanOrEqual(60);
+      const [box, yes, no] = [await reading(page, one).boundingBox(), await accept(page, one).boundingBox(), await mark(page, one, "blank").boundingBox()];
+      expect([Math.round(yes!.height), Math.round(no!.height)]).toEqual([Math.round(box!.height), Math.round(box!.height)]);
+      expect(Math.abs(yes!.y - no!.y)).toBeLessThanOrEqual(1);
+    }
+    // a look at it: rows that wait (one not found), the fold, and settled rows with their "⋯"
+    await row(page, paper.results[phone ? 1 : 6]).evaluate((el) => el.scrollIntoView({ block: "center" }));
     await shoot(page, shot, false);
   });
 }
@@ -97,7 +110,7 @@ test("a number's row has the question, the correct answer, the reading, the resu
   await open(page, paper);
   const [one, two, three, , five] = paper.results;
   await expect(page.locator("[data-how]")).toHaveText("Is the system's reading what the child wrote? Press Reading correct, type over it, or press Blank. Code gives the result.");
-  await expect(page.locator("[data-block=PaperChecker] table thead")).toContainText(/Q\s*Question\s*Correct answer\s*Child wrote\s*System read\s*Result\s*Action\s*Why/);
+  await expect(page.locator("[data-block=PaperChecker] table thead")).toContainText(/Q\s*Question\s*Correct\s+answer\s*Child\s+wrote\s*System\s+read\s*Result\s*Action\s*Why/);
   // no number on the paper has a Right or a Wrong to press, folded rows too
   await unfold(page);
   await expect(page.locator("tr[data-q]")).toHaveCount(18);
@@ -108,7 +121,7 @@ test("a number's row has the question, the correct answer, the reading, the resu
     await expect(mark(page, id, "blank")).toHaveText(/Blank/);
   }
   await expect(accept(page, one)).toHaveAccessibleName("Reading correct for question 1");
-  await expect(chip(page, one)).toHaveText("no mark yet");
+  await expect(chip(page, one)).toHaveText("Not marked");
   await expect(chip(page, two)).toHaveText("Wrong");
   await expect(chip(page, five)).toHaveText("Blank");
   // nothing was read for question 3: there is no reading to call correct, and the row says what to do
@@ -213,7 +226,8 @@ test("a row the system settled is changed from its ⋯: the reading, or Blank; a
   expect(await db.answer(second)).toMatchObject({ status: "blank", state: "candidate" });
 });
 
-test("a sentence keeps Right, Wrong and Wrong with working, each the person's judgement; a stale page cannot change one unseen; a number is refused", async ({ page }) => {
+let pressed: Press; // a judgement as the page sends it, kept to be sent again by hand for a number
+test("a sentence keeps Right, Wrong and Wrong with working; a judgement carries the words in the box; a stale page, or an engine that cannot say whose page it is, judges nothing", async ({ page }) => {
   await open(page, words);
   const id = words.results[6];
   await expect(filled(page, id)).toHaveCount(0);
@@ -221,33 +235,80 @@ test("a sentence keeps Right, Wrong and Wrong with working, each the person's ju
   await expect(mark(page, id, "working")).toHaveAccessibleName("Wrong, with working for question 7");
   await expect(signOff(page)).toBeDisabled();
   await expect(bar(page)).toContainText("Question 7 still needs a click from you: Right or Wrong.");
-  // the press as the page sends it, kept to be sent again by hand for a number
-  const press = await heldPress(page, id, () => mark(page, id, "wrong").click());
+  // the child's words, typed: code cannot mark them
+  await reading(page, id).fill("the tens");
+  await reading(page, id).press("Tab");
+  await expect(row(page, id).getByRole("alert")).toHaveText("Code cannot mark these words: say Right or Wrong.");
+  pressed = await heldPress(page, id, () => mark(page, id, "wrong").click());
   await open(page, words);
   await mark(page, id, "wrong").click();
   await expect(filled(page, id)).toHaveAttribute("data-mark-btn", "wrong");
   await expect(chip(page, id)).toHaveText("Wrong");
-  expect((await db.said(id)).map(({ by, judged }) => ({ by, judged }))).toEqual([{ by: ME, judged: "wrong" }]);
+  // the judgement's row carries what the box showed when it was pressed, the person's words, not the reader's own reading
+  expect(await db.said(id)).toEqual([{ human_read: "the tens", by: ME, judged: null }, { human_read: "the tens", by: ME, judged: "wrong" }]);
   expect([(await db.answer(id)).status, await working(id)]).toEqual(["wrong", "none"]);
   await expect(signOff(page)).toBeEnabled();
+  // so the page opened again still shows them in the box
+  await open(page, words);
+  await unfold(page);
+  await expect(reading(page, id)).toHaveValue("the tens");
   // another person has since said the working shows: Right pressed on this page, which shows plain Wrong, is refused and nothing is judged
   await sql`update item_result set working_shown = 'partial' where id = ${id}`;
   await mark(page, id, "right").click();
   await expect(note(page, id)).toHaveText("changed since you opened this page: look again");
   await expect(chip(page, id)).toHaveText("Wrong, with working");
   expect([(await db.answer(id)).status, await working(id)]).toEqual(["wrong", "partial"]);
-  expect(await db.said(id)).toHaveLength(1);
+  expect(await db.said(id)).toHaveLength(2);
   // looked at again, the press is taken: each press is one more judgement
   await mark(page, id, "right").click();
   await expect(filled(page, id)).toHaveAttribute("data-mark-btn", "right");
-  expect((await db.said(id)).map(({ judged }) => judged)).toEqual(["wrong", "correct"]);
+  expect((await db.said(id)).map(({ human_read, judged }) => [human_read, judged])).toEqual([["the tens", null], ["the tens", "wrong"], ["the tens", "correct"]]);
   expect(await db.answer(id)).toMatchObject({ status: "correct", state: "candidate" });
-  // the same press sent for a number of this paper (a settled right answer): refused by the server, and nothing is written
-  const [digit] = await settledOf(words, 0);
-  const sent = JSON.parse(press.body) as { result: string; shown: string; mark: string }[];
-  const res = await sendPress(page, press, JSON.stringify([{ ...sent[0], result: digit, shown: "correct|none|\u2205|" }]));
-  expect(await res.text()).toContain("Code marks a number");
-  expect(await db.said(digit)).toEqual([]);
+  // with the engine not answering whose page it is, a judgement is not written
+  const refuse = (on: boolean) => page.request.post("/api/test-hooks", { data: { match: on ? "/proof?page=" : "", fail: on } });
+  try {
+    await refuse(true);
+    await mark(page, id, "wrong").click();
+    await expect(row(page, id).getByRole("alert")).toHaveText("Could not check whose page this is: nothing was saved; try again.");
+    expect(await db.said(id)).toHaveLength(3);
+    expect(await db.answer(id)).toMatchObject({ status: "correct", state: "candidate" });
+  } finally {
+    await refuse(false);
+  }
+});
+
+test("a number is never marked by a press: not a settled one, and not one of which something code cannot mark was typed", async ({ page }) => {
+  const send = async (result: string, shown: string) => (await sendPress(page, pressed, JSON.stringify([{ ...(JSON.parse(pressed.body) as object[])[0], result, shown }]))).text();
+  await open(page, words);
+  await unfold(page);
+  // two numbers the system settled (each has its "⋯"; the paper's spot-check waits, and has none)
+  const [digit, other] = await page.locator("tr[data-q]:has(details[data-menu])").evaluateAll((trs) => trs.map((tr) => (tr as HTMLElement).dataset.q!));
+  const key = ["84", "85", "95", "83", "82", "44"][words.results.indexOf(digit)];
+  // a "?" typed of a number: the engine cannot mark it, the row waits for a number, and there is no Right or Wrong to press
+  await menu(page, digit).click();
+  await row(page, digit).getByRole("button", { name: /^Change the reading/ }).click();
+  await reading(page, digit).fill("?");
+  await reading(page, digit).press("Enter");
+  await expect(row(page, digit).getByRole("alert")).toHaveText("Code cannot mark that: type the number the child wrote, or press Blank.");
+  await expect(chip(page, digit)).toHaveText("Not marked");
+  await expect(row(page, digit).locator("button[data-mark-btn=right], button[data-mark-btn=wrong], button[data-mark-btn=working]")).toHaveCount(0);
+  await expect(accept(page, digit)).toBeDisabled();
+  await expect(signOff(page)).toBeDisabled();
+  expect(await db.said(digit)).toEqual([{ human_read: "?", by: ME, judged: null }]);
+  expect(await db.answer(digit)).toMatchObject({ status: "unreadable", state: "candidate" });
+  // a judgement sent for it by hand, as the page would send one, is refused by the server: nothing is judged
+  expect(await send(digit, `unreadable|none|?|${ME}`)).toContain("Code marks a number");
+  expect(await db.said(digit)).toEqual([{ human_read: "?", by: ME, judged: null }]);
+  expect(await db.answer(digit)).toMatchObject({ status: "unreadable", state: "candidate" });
+  // the same for a settled right answer
+  expect(await send(other, "correct|none|\u2205|")).toContain("Code marks a number");
+  expect(await db.said(other)).toEqual([]);
+  expect(await db.answer(other)).toMatchObject({ status: "correct", state: "candidate" });
+  // the number typed: the engine marks it
+  await reading(page, digit).fill(key);
+  await reading(page, digit).press("Enter");
+  await expect(chip(page, digit)).toHaveText("Right");
+  expect(await db.said(digit)).toEqual([{ human_read: "?", by: ME, judged: null }, { human_read: key, by: ME, judged: null }]);
   expect(await db.answer(digit)).toMatchObject({ status: "correct", state: "candidate" });
 });
 
@@ -264,4 +325,21 @@ test("a signed-off row is opened from its ⋯ by Correct this answer", async ({ 
   await row(page, id).getByRole("button", { name: "Correct this answer (question 1)" }).click();
   await expect(reading(page, id)).toBeFocused();
   await expect(accept(page, id)).toBeVisible();
+});
+
+test("a signed-off sentence shows its mark and offers no correction that cannot be saved; a signed-off number beside it does", async ({ page }) => {
+  const id = words.results[6];
+  await open(page, words);
+  await signOff(page).click();
+  await expect.poll(async () => (await db.answer(id)).state).toBe("confirmed");
+  await open(page, words);
+  await unfold(page);
+  // its mark is evidence, and no press here writes evidence again: the buttons are shown, off, and nothing opens them
+  await expect(filled(page, id)).toHaveAttribute("data-mark-btn", "right");
+  for (const m of ["right", "wrong", "blank", "working"] as const) await expect(mark(page, id, m)).toBeDisabled();
+  await expect(reading(page, id)).toBeDisabled();
+  await expect(row(page, id).locator("details[data-menu], button[data-correct]")).toHaveCount(0);
+  // a number of the same paper is corrected as before
+  await menu(page, words.results[0]).click();
+  await expect(row(page, words.results[0]).getByRole("button", { name: "Correct this answer (question 1)" })).toBeVisible();
 });

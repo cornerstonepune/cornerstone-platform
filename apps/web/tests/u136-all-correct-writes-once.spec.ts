@@ -129,7 +129,7 @@ test("All correct writes each answer once: its mark, who confirmed it, the words
   await row(page, empty).getByRole("button", { name: "Blank for question 3" }).click();
   await expect(chip(page, empty)).toHaveText("Blank");
   // the sentence is read by a person: until it has a word and a mark the button is off, and says which question
-  await expect(row(page, sentence)).toContainText("yours to read");
+  await expect(row(page, sentence)).toContainText("To read");
   await expect(signOff(page)).toBeDisabled();
   await expect(bar(page)).toContainText("Question 7 still needs a click from you");
   await reading(page, sentence).fill("the tens");
@@ -166,8 +166,8 @@ test("All correct writes each answer once: its mark, who confirmed it, the words
   expect(await db.said(empty)).toEqual([{ human_read: "", by: ME, judged: null }]);
   for (const id of gita.results.slice(3, 6)) expect(await db.said(id), id === spot ? "the spot-check" : "a settled row").toHaveLength(id === spot ? 1 : 0);
   expect((await db.said(spot))[0]).toMatchObject({ by: ME, judged: null });
-  // the sentence: the words the person typed, then their judgement (a judgement's row keeps the reader's own reading, which was nothing)
-  expect(await db.said(sentence)).toEqual([{ human_read: "the tens", by: ME, judged: null }, { human_read: "", by: ME, judged: "correct" }]);
+  // the sentence: the words the person typed, then their judgement, whose row carries what the box showed when it was pressed (the words)
+  expect(await db.said(sentence)).toEqual([{ human_read: "the tens", by: ME, judged: null }, { human_read: "the tens", by: ME, judged: "correct" }]);
   // exactly one piece of evidence for each answer, in the signer's name
   expect(await db.evidence(gita.results)).toEqual(gita.results.map((id) => ({ id, n: 1, by: [ME] })));
 });

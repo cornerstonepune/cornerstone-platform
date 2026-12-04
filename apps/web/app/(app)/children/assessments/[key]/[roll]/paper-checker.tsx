@@ -136,7 +136,7 @@ export function PaperChecker({ items, paper, here, focus, lost, lostOn, side, pl
           <span className="block">{items.length} {items.length === 1 ? "answer" : "answers"} kept as shown: {tally(items, rows)}.{changed ? ` You changed ${changed} ${changed === 1 ? "reading" : "readings"}.` : ""}</span>
         </Notice>
       ) : null}
-      <div className="grid gap-[var(--space-3)] lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:items-start">
+      <div className="grid gap-[var(--space-3)] lg:grid-cols-[minmax(0,2fr)_minmax(0,7fr)] lg:items-start">
         <aside className="sticky top-0 z-10 grid min-w-0 gap-[var(--space-1)] bg-[var(--panel)] lg:top-[var(--space-2)] lg:max-h-[calc(100vh-var(--space-3))] lg:overflow-y-auto" data-view="paper" aria-label="The page as photographed">
           <h3 className="b-label max-lg:hidden">The page as photographed</h3>
           {pages.length > 1 ? (
@@ -198,23 +198,25 @@ export function PaperChecker({ items, paper, here, focus, lost, lostOn, side, pl
           ) : null}
           {signable && !done ? (
             // always in view (4 Dec 2026: it was below 18 rows): at the foot of the window on a laptop, above the tab bar on a phone. tone: a card inside a card has no ground of its own, and this one floats over rows
-            <Card as="section" tone="quiet" className="b-selbar flex flex-wrap items-center gap-[var(--space-2)] max-lg:flex-nowrap" aria-label="Sign off this paper" data-part="sign-off">
-              <div className="min-w-0 flex-1 basis-60 max-lg:basis-0">
-                <p>
-                  {place ? <b className="max-lg:hidden">{place.replace(" back", "")}. </b> : null}
-                  {todo.length ? (
-                    <button type="button" className="font-semibold underline" onClick={jump} data-left="">{todo.length} {todo.length === 1 ? "row still needs" : "rows still need"} a click<span className="max-lg:sr-only">: Reading correct or Blank</span></button>
-                  ) : (
-                    <b data-left="">All checked</b>
-                  )}
-                </p>
-                {/* a phone's bar is one line, the count and the button: the count says what waits, and these words stay for a screen reader */}
-                <p className="b-caption max-lg:sr-only" id="sign-off-says">
+            <Card as="section" tone="quiet" className="b-selbar flex flex-wrap lg:!py-[var(--space-2)] items-center gap-[var(--space-2)] max-lg:flex-nowrap" aria-label="Sign off this paper" data-part="sign-off">
+              {/* one line: what still waits (pressed, it goes there) and the button. What the button waits for, row by row, is said to a
+                  screen reader, which has no table beside it to see */}
+              <p className="min-w-0 flex-1">
+                {place ? <span className="b-vh">{place.replace(" back", "")}. </span> : null}
+                {todo.length ? (
+                  <button type="button" className="font-semibold underline" onClick={jump} data-left="">{todo.length} {todo.length === 1 ? "row still needs" : "rows still need"} a click<span className="b-vh">: Reading correct or Blank</span></button>
+                ) : (
+                  <b data-left="">All checked</b>
+                )}
+                <span className={locked ? "b-caption block" : "b-vh"} id="sign-off-says">
                   {locked ? <>A page of this paper may be another child&rsquo;s: <Link href={locked}>say whose page it is</Link> first.</> : why || "Signing off keeps every row as shown."}
-                </p>
-                <p className="b-caption max-lg:hidden">Keys: ↓ ↑ move between rows · Enter in a box keeps its reading and goes to the next row · B blank · to sign off, click the button, or press Enter or Space on it</p>
-                {refused ? <p role="alert" className="text-[var(--state-late)]" data-sign-error="">{refused}</p> : null}
-              </div>
+                </span>
+                {refused ? <span role="alert" className="block text-[var(--state-late)]" data-sign-error="">{refused}</span> : null}
+              </p>
+              <details className="b-caption open:order-last open:basis-full max-lg:hidden" data-keys="">
+                <summary className="cursor-pointer">Keys</summary>
+                ↓ ↑ move between rows · Enter in a box keeps its reading and goes to the next row · B blank · to sign off, click the button, or press Enter or Space on it
+              </details>
               <button type="button" className="btn shrink-0" data-ux="action" data-sign-off="" aria-describedby="sign-off-says" disabled={!!locked || !!why || signing} onClick={signOff}>
                 <span>All correct: sign off{next ? <span className="max-lg:sr-only"> and open the next child</span> : null}</span>
               </button>

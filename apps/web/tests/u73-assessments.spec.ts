@@ -140,7 +140,7 @@ test("a paper shows right, wrong, blank and not yet marked as separate chips, an
   expect(await table.locator("tr[data-q]").count()).toBeGreaterThanOrEqual(3);
   // the three signals stay three, and the answer the reader was unsure of is a fourth: no mark yet
   for (const mark of ["right", "wrong", "blank", "judge"]) await expect(table.locator(`tr[data-q][data-mark=${mark}]`)).not.toHaveCount(0);
-  await expect(table.locator("tr[data-q][data-mark=judge]")).toContainText("no mark yet");
+  await expect(table.locator("tr[data-q][data-mark=judge]")).toContainText("Not marked");
   await expect(page.getByRole("button", { name: "Sign this paper off" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: /^All correct: sign off/ })).toBeDisabled();
   await expect(page.getByRole("region", { name: "Sign off this paper" })).toContainText(/Question \S+ still needs a click from you/);

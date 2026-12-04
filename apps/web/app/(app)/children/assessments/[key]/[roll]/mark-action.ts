@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { assessmentHref } from "@/lib/assessment-ui";
 import { deciding, mustSee } from "@/lib/decides";
 import { sql } from "@/lib/db";
+import { keyedSql, lastWord } from "@/lib/own-box";
 import { EngineDown, enginePost, engineSend } from "@/lib/engine";
 import { paperAnswers, shownOf } from "@/lib/queries-read";
 import { waits } from "@/lib/reading-words";
@@ -28,25 +29,25 @@ const MOVED_HERE = "another person has said what is written since this page was 
 const MOVED = "Another person has said what is written here since this page was opened. Look at it again.";
 const REREAD = "This paper was read again since the page was opened: its answers are shown again.";
 
-type Stored = { id: string; status: string; state: string; working_shown: string; capture_id: string; file_page: number; human_read: string | null; corrected_by: string | null; by_hand: boolean };
-/** This paper's own live answers as they are stored now (all of them, or the ones named), each with the newest word a person said of it. */
+type Stored = { id: string; status: string; state: string; working_shown: string; capture_id: string; file_page: number; human_read: string | null; corrected_by: string | null; read: string; keyed: boolean };
+/** This paper's own live answers as they are stored now (all of them, or the ones named), each with the newest thing a person said of what
+ *  is written (`lastWord`, as the page reads it), what the reader read of it, and whether it is a number code marks (`keyedSql`). */
 const stored = (paper: string, ids?: string[]) => sql<Stored[]>`
   select r.id, r.status, r.state, r.working_shown, r.capture_id,
          coalesce((r.raw_read::jsonb ->> 'file_page')::int, (r.raw_read::jsonb ->> 'page')::int, (i.spec ->> 'page')::int, 1) as file_page,
-         k.human_read, k.by as corrected_by,
-         -- code cannot mark it (as the page's own byHand): a tick or a sentence, no right answer to compare with, or a person's words on an answer that still waits
-         (coalesce(i.spec ->> 'kind', 'bare') = 'text' or coalesce(i.spec ->> 'answer', result_response(i.responses, r.rid) ->> 'answer') is null
-          or r.raw_read::jsonb ->> 'answer_state' = 'for_a_person' or (k.human_read is not null and r.status in ('unreadable', 'needs_teacher'))) as by_hand
+         k.human_read, k.by as corrected_by, ${keyedSql()} as keyed,
+         coalesce(nullif(r.raw_read::jsonb ->> 'child_answer', ''), nullif(r.raw_read::jsonb ->> 'guess', ''), '') as read
   from item_result r join capture c on c.id = r.capture_id join item i on i.id = r.item_id
-  left join lateral (select rc.human_read, rc.by from read_correction rc where rc.item_result_id = r.id and rc.judged is null
-                     order by rc.created_at desc limit 1) k on true
+  left join lateral ${lastWord()} k on true
   where c.sheet_instance_id = ${paper}::uuid and c.superseded_by is null and (${ids ?? null}::uuid[] is null or r.id = any(${ids ?? null}::uuid[]))`;
 /** One answer marked by a person's press on its row, with no page change, where code cannot mark it (a tick, a sentence, words the engine
  *  cannot read as an answer): right, wrong, wrong with working, or blank. A number with a right answer to compare with is never marked
  *  here (ADR 0137: a person says what was written, code gives the result): it is refused. Wrong with working is a wrong answer whose
  *  working shows (`working_shown`), so the three signals stay three (rule 5). Only an answer not signed off is written, and only where the
- *  press changes it, so a double press saves once. Who judged it is a `read_correction` row beside the engine's read. `shown` is what the
- *  page showed of the answer: where its words or its mark have changed since, it is not judged, and the page is told. */
+ *  press changes it, so a double press saves once. Who judged it is a `read_correction` row beside the engine's read, which carries what
+ *  the row's box showed when it was pressed (the newest word a person said, else the reader's reading), so a judgement never puts an
+ *  older reading back in the box. `shown` is what the page showed of the answer: where its words or its mark have changed since, it is
+ *  not judged, and the page is told. A signed-off answer is not judged here: its evidence is not this action's to write again. */
 export async function markAnswer(input: { result: string; paper: string; mark: string; shown: string }): Promise<Saved> {
   const me = await deciding("answers");
   const { result, paper, mark } = input;
@@ -57,9 +58,9 @@ export async function markAnswer(input: { result: string; paper: string; mark: s
   const no = await notTheirs([was]);
   if (no) return { ok: false, error: no.said, locked: true };
   if (input.shown !== shownOf(was)) return { ok: false, error: MOVED, moved: true };
-  if (was.state === "confirmed") return { ok: false, error: "This answer is signed off: to correct it, press Correct this answer and type what the child wrote in its box." };
+  if (was.state === "confirmed") return { ok: false, error: "This answer is signed off: its mark cannot be changed here." };
   const status = STATUS[mark as Mark];
-  if (!was.by_hand) return { ok: false, error: "Code marks a number: say what the child wrote in its box, and the result follows." };
+  if (was.keyed) return { ok: false, error: "Code marks a number: type the number the child wrote in its box, or press Blank, and the result follows." };
   const working = mark === "working" ? "partial" : "none";
   await sql`
     with judged as (
@@ -68,7 +69,7 @@ export async function markAnswer(input: { result: string; paper: string; mark: s
       returning tenant_id, capture_id, coalesce(raw_read::jsonb ->> 'child_answer', '') as read
     )
     insert into read_correction (tenant_id, child_id, capture_id, item_result_id, model_read, human_read, by, judged)
-    select j.tenant_id, si.child_id, c.id, ${result}::uuid, j.read, j.read, ${me.email}, ${status}
+    select j.tenant_id, si.child_id, c.id, ${result}::uuid, j.read, ${was.human_read ?? was.read}, ${me.email}, ${status}
     from judged j join capture c on c.id = j.capture_id join sheet_instance si on si.id = c.sheet_instance_id`;
   const [now] = await stored(paper, [result]);
   if (!now) return { ok: false, error: "That answer is not there." };

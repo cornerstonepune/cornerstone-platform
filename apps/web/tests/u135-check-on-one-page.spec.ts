@@ -10,7 +10,7 @@
 import { expect, test } from "@playwright/test";
 import postgres from "postgres";
 import { aClass, aWorksheet } from "./rows";
-import { ME, SUMS, SUM_ITEMS, aCopy, bar, blank, chip, heldPress, lost, mark, note, open, outline, reading, right, row, seen, sendPress, shoot, signOff, stored, unsure, wrong, type Made } from "./check-page";
+import { ME, SUMS, SUM_ITEMS, aCopy, bar, blank, chip, heldPress, lost, note, open, outline, reading, right, row, seen, sendPress, shoot, signOff, stored, unsure, wrong, type Made } from "./check-page";
 
 // Not @core: the browser core is at its budget of 120. The nightly suite runs it.
 test.describe.configure({ mode: "serial" });
@@ -58,13 +58,13 @@ test("the answers that wait come first, each with why; the settled ones are one 
   await expect(page.locator("[data-part=standing]")).toContainText("Paper 1 of 3 back");
   // the three the reader did not settle, in page order, then the spot-check: each says why, and what code makes of the reader's own reading
   await expect(page.locator("tbody:not([hidden]) > tr[data-q]")).toHaveCount(4);
-  await expect(row(page, asha.results[0])).toContainText("reader unsure");
-  await expect(chip(page, asha.results[0])).toHaveText("no mark yet");
-  await expect(row(page, asha.results[1])).toContainText("read as wrong");
+  await expect(row(page, asha.results[0])).toContainText("Unsure");
+  await expect(chip(page, asha.results[0])).toHaveText("Not marked");
+  await expect(row(page, asha.results[1])).toContainText("Read as wrong");
   await expect(chip(page, asha.results[1])).toHaveText("Wrong");
-  await expect(row(page, asha.results[2])).toContainText("read as blank");
+  await expect(row(page, asha.results[2])).toContainText("Read as blank");
   await expect(chip(page, asha.results[2])).toHaveText("Blank");
-  await expect(row(page, spot)).toContainText("spot-check");
+  await expect(row(page, spot)).toContainText("Spot-check");
   await expect(reading(page, asha.results[0])).toHaveValue("84");
   await expect(reading(page, asha.results[2])).toHaveValue("");
   // every row that shows has Reading correct and Blank (ADR 0137 as amended 4 Dec 2026), and nothing in the table leads off the page
@@ -130,7 +130,7 @@ test("the row in focus is outlined on the picture, which moves to it; the arrow 
   await expect(reading(page, two)).toBeFocused();
   expect(await db.answer(one)).toMatchObject({ status: "correct", state: "candidate" });
   expect(await db.said(one)).toEqual([{ human_read: "84", by: ME, judged: null }]);
-  await expect(bar(page)).toContainText("Keys: ↓ ↑ move between rows · Enter in a box keeps its reading and goes to the next row · B blank · to sign off, click the button, or press Enter or Space on it");
+  await expect(bar(page)).toContainText("↓ ↑ move between rows · Enter in a box keeps its reading and goes to the next row · B blank · to sign off, click the button, or press Enter or Space on it");
   // the pointer over a row brings that one into focus; nothing opened, nothing loaded
   await row(page, asha.results[2]).hover();
   await expect(row(page, asha.results[2])).toHaveAttribute("aria-current", "true");
@@ -181,7 +181,7 @@ test("a reading that could not be saved says so on its row, and is saved when tr
   await reading(page, id).fill("99");
   await reading(page, id).press("Tab");
   await expect(row(page, id).getByRole("alert")).toHaveText("Nothing was saved. Try again.");
-  await expect(chip(page, id)).toHaveText("no mark yet");
+  await expect(chip(page, id)).toHaveText("Not marked");
   expect(await db.said(id)).toEqual([]);
   // tried again with the server back: 46 + 38 is not 99, and the engine says so
   await page.unroute("**/*");
@@ -195,8 +195,8 @@ test("a reading that could not be saved says so on its row, and is saved when tr
 test("an answer not found on the photo holds the sign-off back until it is given a word or Blank", async ({ page }) => {
   await open(page, chitra);
   const [q1, q2] = chitra.results;
-  await expect(row(page, q1)).toContainText("not found on the photo");
-  await expect(chip(page, q1)).toHaveText("no mark yet");
+  await expect(row(page, q1)).toContainText("Not found");
+  await expect(chip(page, q1)).toHaveText("Not marked");
   await expect(row(page, q1).locator("[data-cut]")).toHaveCount(0);
   await expect(page.locator("[data-sentence]").first()).toHaveText("Question 1: The reader could not find this question on the photograph.");
   await expect(signOff(page)).toBeDisabled();
@@ -239,7 +239,7 @@ test("a second reader's guess is not written by the one button: the button is of
   expect(await (await sendPress(page, press, JSON.stringify(byHand))).text()).toContain("needs a word from you on its own row first: the reader only guessed at it.");
   expect(await db.said(guess)).toEqual([]);
   await open(page, gita);
-  await expect(row(page, guess)).toContainText("a guess");
+  await expect(row(page, guess)).toContainText("Guess");
   await expect(reading(page, guess)).toHaveValue("47");
   // why it waits is said whole, as text under its row
   await expect(page.locator("[data-sentence]")).toHaveText(/^Question 1: The reader could not settle this \(3 numbers in the region for 1 answers\)\. A guess from the handwriting model, shown 3 of the child's own answers: 47\. Check the outlined box in the picture; if it is empty, choose Blank\.$/);
@@ -258,7 +258,7 @@ test("a second reader's guess is not written by the one button: the button is of
   await shoot(page, "h-the-guess-confirmed-button-on");
   await reading(page, guess).fill("4");
   await expect(note(page, guess)).toHaveCount(0);
-  await expect(chip(page, guess)).toHaveText("no mark yet");
+  await expect(chip(page, guess)).toHaveText("Not marked");
   await reading(page, guess).fill("47");
   await reading(page, guess).press("Tab");
   await expect(chip(page, guess)).toHaveText("Wrong");
@@ -305,38 +305,43 @@ test("a signed-off answer is read-only: the keys and the box write nothing, and 
   expect(now.slice(1)).toEqual(before.evidence.slice(1));
 });
 
-test("an answer the engine cannot mark is the person's to mark in its row, and a paper read again is drawn again", async ({ page }) => {
+test("something typed of a number that code cannot mark leaves it waiting for a number, never for Right or Wrong, and a paper read again is drawn again", async ({ page }) => {
   const faults: string[] = [];
   page.on("pageerror", (e) => void faults.push(String(e)));
   await open(page, jaya);
   const id = jaya.results[0];
-  // "?" is nothing the engine can mark: the row offers Right or Wrong, and the button says what it waits for
+  const CANNOT = "Code cannot mark that: type the number the child wrote, or press Blank.";
+  const noPress = () => expect(row(page, id).locator("button[data-mark-btn=right], button[data-mark-btn=wrong], button[data-mark-btn=working]")).toHaveCount(0);
+  // "?" is nothing the engine can mark, and a number is no one's to press right or wrong: the row waits for a number, and the button says so
   await reading(page, id).fill("?");
   await reading(page, id).press("Tab");
-  await expect(chip(page, id)).toHaveText("no mark yet");
-  await expect(row(page, id).getByRole("alert")).toHaveText("Code cannot mark these words: say Right or Wrong.");
+  await expect(chip(page, id)).toHaveText("Not marked");
+  await expect(row(page, id).getByRole("alert")).toHaveText(CANNOT);
+  await noPress();
   await expect(signOff(page)).toBeDisabled();
-  await expect(bar(page)).toContainText("Question 1 still needs a click from you: Right or Wrong.");
-  // the page opened again: the answer still waits with the person's "?" on it, so it is still theirs to mark, and the button still waits
+  await expect(bar(page)).toContainText("Question 1 still needs a click from you: Reading correct or Blank.");
+  // the page opened again: the answer still waits with the person's "?" on it, and still for a number
   await open(page, jaya);
-  await expect(row(page, id)).toContainText("yours to mark");
-  await expect(mark(page, id, "wrong")).toBeVisible();
+  await expect(row(page, id)).toContainText("Type a number");
+  await noPress();
+  await expect(row(page, id).locator("button[data-accept]")).toBeDisabled();
   await expect(signOff(page)).toBeDisabled();
-  await expect(bar(page)).toContainText("Question 1 still needs a click from you: Right or Wrong.");
+  await expect(bar(page)).toContainText("Question 1 still needs a click from you: Reading correct or Blank.");
   // said again as it stands, by Enter in its box and by the button's own request made by hand, it is not written a second time
   await reading(page, id).press("Enter");
-  await expect(row(page, id).getByRole("alert")).toHaveText("Code cannot mark these words: say Right or Wrong.");
+  await expect(row(page, id).getByRole("alert")).toHaveText(CANNOT);
   await open(page, indu);
   const press = await heldPress(page, indu.sheet, () => signOff(page).click());
   const byHand = [{ paper: jaya.sheet, rows: [{ result: id, wrote: "?", blank: false }], shown: Object.fromEntries(jaya.results.map((r) => [r, r === id ? `unreadable|none|?|${ME}` : "correct|none|\u2205|"])) }];
   expect(await (await sendPress(page, press, JSON.stringify(byHand))).text()).toContain("An answer still needs you");
   expect(await db.said(id)).toEqual([{ human_read: "?", by: ME, judged: null }]);
+  // the number typed over it (80, the reader's own reading): the engine marks it, and no judgement is stored
   await open(page, jaya);
-  await mark(page, id, "wrong").click();
+  await reading(page, id).fill("80");
+  await reading(page, id).press("Enter");
   await expect(chip(page, id)).toHaveText("Wrong");
   await expect(signOff(page)).toBeEnabled();
-  // the words typed, then the judgement (a judgement's row keeps the reader's own reading, 80)
-  expect(await db.said(id)).toEqual([{ human_read: "?", by: ME, judged: null }, { human_read: "80", by: ME, judged: "wrong" }]);
+  expect(await db.said(id)).toEqual([{ human_read: "?", by: ME, judged: null }, { human_read: "80", by: ME, judged: null }]);
   expect(await db.answer(id)).toMatchObject({ status: "wrong", state: "candidate" });
   // the scan is read a second time while the page is open: every answer has a new id
   const second = await again();
@@ -356,8 +361,8 @@ test("an answer the engine cannot mark is the person's to mark in its row, and a
 
 // A page nobody could check is not a page that passed (second review, 4 Dec 2026): with the engine not answering whose page it is, no
 // write goes through.
-test("when the engine cannot say whose page it is, nothing is written: not the sign-off, not a row's word, not a judgement", async ({ page }) => {
-  const [one, two] = kavi.results;
+test("when the engine cannot say whose page it is, nothing is written: not the sign-off, not a row's word", async ({ page }) => {
+  const [one, two] = kavi.results; // a judgement refused the same way: u137
   const CANNOT = "Could not check whose page this is: nothing was saved; try again.";
   const refuse = (on: boolean) => page.request.post("/api/test-hooks", { data: { match: on ? "/proof?page=" : "", fail: on } });
   await open(page, kavi);
@@ -371,16 +376,6 @@ test("when the engine cannot say whose page it is, nothing is written: not the s
     expect(await db.said(one)).toEqual([]);
     expect(await db.said(two)).toEqual([]);
     expect((await Promise.all(kavi.results.map(db.answer))).map((r) => r.state)).toEqual(Array(6).fill("candidate"));
-    // a judgement: the words first, with the engine answering; then Wrong, with it silent again
-    await refuse(false);
-    await reading(page, one).fill("?");
-    await reading(page, one).press("Tab");
-    await expect(row(page, one).getByRole("alert")).toHaveText("Code cannot mark these words: say Right or Wrong."); // the words are saved
-    await refuse(true);
-    await mark(page, one, "wrong").click();
-    await expect(row(page, one).getByRole("alert")).toHaveText(CANNOT);
-    expect(await db.said(one)).toEqual([{ human_read: "?", by: ME, judged: null }]);
-    expect((await db.answer(one)).status).toBe("unreadable");
   } finally {
     await refuse(false);
   }

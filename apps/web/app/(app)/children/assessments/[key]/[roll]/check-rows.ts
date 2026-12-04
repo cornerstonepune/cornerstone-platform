@@ -61,7 +61,9 @@ const many = (qs: Q[]) => `Question${qs.length > 1 ? "s" : ""} ${qs.map((q) => q
 export const needs = (items: Q[], rows: Rows): Q[] =>
   items.filter((q) => {
     const r = rows[q.id];
-    return !r.dirty && ((q.waits && !r.said && (q.waits.doubt || (!r.value.trim() && !r.blank))) || (r.byHand && r.mark === "judge" && (q.waits || r.said)));
+    // a row the reader only guessed at, not yet said; and any row with no mark that a person's word has not settled (a tick or a sentence
+    // not marked; a number of which something code cannot mark was typed)
+    return !r.dirty && ((q.waits && !r.said && (q.waits.doubt || (!r.value.trim() && !r.blank))) || (r.mark === "judge" && (r.said || (!!q.waits && !q.waits.doubt))));
   });
 /** The same in words, or "" where the button may be pressed. */
 export function waitsFor(items: Q[], rows: Rows): string {
@@ -118,11 +120,10 @@ export function usePaperRows({ items, paper, next, onShow }: { items: Q[]; paper
       const now = blank ? "" : wrote;
       patch(q.id, {
         busy: false, said: true, unlocked: false, value: now, mark: r.mark, blank: r.mark === "blank", shown: r.shown,
-        byHand: was.byHand || r.mark === "judge",
         note: q.signedOff
           ? `corrected: ${q.read || "blank"} is now ${now || "blank"}, as new evidence in your name`
           : now === q.read ? `you confirmed ${now || "blank"}` : `you changed ${q.read || "nothing"} to ${now || "blank"}`,
-        error: r.mark === "judge" ? "Code cannot mark these words: say Right or Wrong." : "",
+        error: r.mark !== "judge" ? "" : was.byHand ? "Code cannot mark these words: say Right or Wrong." : "Code cannot mark that: type the number the child wrote, or press Blank.",
       });
       return true;
     } catch {
@@ -183,7 +184,7 @@ export function usePaperRows({ items, paper, next, onShow }: { items: Q[]; paper
             // mark the engine gave, and one the engine could not mark is the person's to mark, in its row
             if (!sent.has(id) || !r.shown[id] || r.shown[id] === row.shown) return [id, row];
             const mark = r.marks[id] ?? row.mark;
-            return [id, { ...row, mark, blank: mark === "blank", shown: r.shown[id], said: true, byHand: row.byHand || mark === "judge", dirty: false, busy: false }];
+            return [id, { ...row, mark, blank: mark === "blank", shown: r.shown[id], said: true, dirty: false, busy: false }];
           })),
         );
         if (!r.ok) {

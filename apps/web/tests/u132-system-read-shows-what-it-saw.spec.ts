@@ -41,7 +41,7 @@ test("a held answer shows what the reader read; a blank, and one a person called
   await expect(saw(1)).toHaveValue("12");
   await expect(says(1)).toBeVisible();
   await expect(saw(2)).toHaveValue("");
-  await expect(page.locator(`[data-q="${results[2]}"]`)).toContainText("read as blank");
+  await expect(page.locator(`[data-q="${results[2]}"]`)).toContainText("Read as blank");
   await expect(page.locator(`[data-q="${results[2]}"] [data-chip]`)).toHaveText("Blank");
   // what a person said stands over what the reader saw, also when they said nothing is written there (a settled row: unfold them)
   await expect(page.locator("[data-ready]")).toBeAttached();

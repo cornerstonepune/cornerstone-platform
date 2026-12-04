@@ -195,7 +195,7 @@ test("each read paper is a card with what waits on it, and its Check tab opens t
   // the card's action opens the paper waiting for a person, Asha's, straight away (18 Nov)
   await page.waitForURL((u) => u.pathname === ashaAt);
   // her two answers wait at the top of the table (with them, where the paper has one, its spot-check)
-  await expect(page.locator("tbody:not([hidden]) > tr[data-q]").filter({ hasNotText: "spot-check" })).toHaveCount(2);
+  await expect(page.locator("tbody:not([hidden]) > tr[data-q]").filter({ hasNotText: "Spot-check" })).toHaveCount(2);
   // every paper of the class, by the panel of the card it is on: Asha's answers to judge, Bina's to sign off (nothing waits), Dev's signed off
   await page.goto("/children/assessments");
   const groups = new Map<string, string>();
