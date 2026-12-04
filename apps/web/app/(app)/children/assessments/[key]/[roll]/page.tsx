@@ -3,7 +3,9 @@ import { qLabel } from "./question-label";
 import Link from "@/components/link";
 import { Screen } from "@/components/app-frame";
 import { DetailPanel } from "@/components/detail-panel";
+import { Details } from "@/components/details";
 import { EmptyState } from "@/components/empty-state";
+import { Notice } from "@/components/parts";
 import type { State } from "@/components/status-chip";
 import { requireStaff } from "@/lib/auth";
 import { deadline } from "@/lib/deadline";
@@ -11,18 +13,19 @@ import { sees } from "@/lib/reach";
 import { grades } from "@/lib/queries";
 import { paperList } from "@/lib/queries-papers";
 import { fileLinks, paperScreensOf, scanFacts } from "@/lib/queries-assessment-extras";
-import { held, paperAnswers, paperHeader, sameChildPapers, type CaptureAnswer } from "@/lib/queries-read";
+import { paperAnswers, paperHeader, sameChildPapers, shownOf, type CaptureAnswer } from "@/lib/queries-read";
+import { assessmentCard, standing } from "@/lib/queries-card";
+import { readAs, reading, waits } from "@/lib/reading-words";
 import { sql } from "@/lib/db";
 import { childNames } from "@/lib/queries-children";
 import { misconceptionNames, setSkills } from "@/lib/queries";
 import { assessmentHref, openIdOf, paperHref } from "@/lib/assessment-ui";
 import { assessmentPanel } from "../../assessment-panel";
 import { dateWords } from "@/lib/week";
-import { signOffPaper } from "../actions";
 import { EditPaper } from "./edit-paper";
 import { AnswerPanel } from "./answer-panel";
 import { Lanes } from "./lanes";
-import { PaperChecker, type Q } from "./paper-checker";
+import { MarkAway, PaperChecker, type Q } from "./paper-checker";
 import { keysOn, pageLost, proofOf, unnamedOn } from "./answer-data";
 
 const safeDecode = (v: string) => {
@@ -51,11 +54,13 @@ const CHIP: Record<Mark, { state: State; words: string }> = {
   blank: { state: "blank", words: "Blank" },
   judge: { state: "judge", words: "For you to judge" },
 };
+const BACK = ["scanned", "checked", "signed off"];
 
 // One child's paper (page charter Part C: "a child's paper: become B6's panel; full-page address kept for links"): the board's assessment
-// panel opened full page on this paper, its Check tab open on it: the page as photographed beside each answer as the engine read it. Say
-// what the child wrote where it was unsure; the engine marks it. Sign the paper off only when nothing is left to judge. The other tabs
-// (Copies, Upload, Results) are the assessment's, as on the board.
+// panel opened full page on this paper, its Check tab open on it. Checking is one page (S22 C1 to C7, ADR 0137): the page as photographed
+// beside one table, the answers that wait for a person first, each with the child's writing cut out, its reading in a box to type over and
+// the mark the engine gives it; one button accepts the paper as shown, signs it off and opens the next child's. The other tabs (Copies,
+// Upload, Results) are the assessment's, as on the board.
 export default async function PaperPage({ params, searchParams }: Props) {
   const me = await requireStaff();
   const raw = await params;
@@ -78,22 +83,38 @@ export default async function PaperPage({ params, searchParams }: Props) {
   const editing = (kind === "focus" || (sheet.drawn && (kind === "practice" || kind === "assessment"))) && (sheet.stage === "made" || sheet.stage === "printed") && answers.length === 0;
   if (answers.length === 0 && !header && !editing) notFound();
   const scan = await deadline(scanFacts(sheet.id));
-  const pick = answers.find((x) => x.id === q.answer) ?? answers.find((x) => markOf(x) === "judge");
+  const ids = answers.map((a) => a.id);
+  // the answer the address names (as a row of What needs doing opens the paper): the row in focus, and the one "more about" is folded for
+  const pick = answers.find((x) => x.id === q.answer);
+  const open = (a: CaptureAnswer) => a.status === "unreadable" || a.status === "needs_teacher";
+  // its page's photograph is asked for alongside the rest: the answer named, else the first that waits, else the first
+  const seen = pick ?? answers.find(open) ?? answers[0];
+  // whose page each photograph is, for every page of the paper (the set the server checks before it writes): one the engine doubts is this
+  // child's is not written on, nor the paper signed off, until a person says
+  const doubt = [...new Map(answers.map((a) => [`${a.capture_id}/${a.file_page}`, a])).values()];
   const none = Promise.resolve(undefined);
-  // the answer in view is the one picked, else the first to judge, else the first: its page's photograph is asked for alongside the rest
-  const seen = pick ?? answers[0];
-  const [names, skills, siblings, unnamed, keys, proof, lost] = await deadline(
+  const [names, skills, siblings, unnamed, keys, proofs, lost, touched, [spot]] = await deadline(
     Promise.all([
       misconceptionNames(),
       setSkills(),
       sameChildPapers(sheet.id),
-      pick ? unnamedOn(pick.capture_id) : none,
+      // the wrong answers no named mistake explains: asked only where a wrong answer carries no mistake
+      Promise.all([...new Set(answers.filter((a) => a.status === "wrong" && !a.misconception_codes.length).map((a) => a.capture_id))].map(unnamedOn)),
       pick ? keysOn(pick.capture_id) : none,
-      pick ? proofOf(pick.capture_id, pick.file_page) : none,
+      Promise.all(doubt.map((a) => proofOf(a.capture_id, a.file_page))),
       seen ? pageLost(seen.capture_id, seen.page ?? 1) : none,
+      // the answers a person has already judged right, wrong or blank (a `read_correction` with its judgement)
+      ids.length ? sql<{ id: string }[]>`select distinct item_result_id::text as id from read_correction where judged is not null and item_result_id = any(${ids}::uuid[])` : [],
+      // the paper's one spot-check, as the list of answers to check counts it (`checkQueue`): the settled answer with the smallest md5 of its id
+      ids.length
+        ? sql<{ id: string }[]>`
+            select id::text as id from item_result where id = any(${ids}::uuid[]) and status in ('correct', 'wrong', 'blank')
+              and raw_read::jsonb ->> 'answer_state' = 'written' order by md5(id::text) limit 1`
+        : [],
     ]),
   );
   const marks = answers.map((a) => ({ a, m: markOf(a) }));
+  const judged = new Set(touched.map((r) => r.id));
   // the child's other papers, oldest first: this one's place among them, and the way to the paper before and after
   const at = siblings.findIndex((x) => x.id === sheet.id);
   const around = await deadline(paperScreensOf(siblings.filter((x) => x.id !== sheet.id).map((x) => x.id), me));
@@ -103,41 +124,56 @@ export default async function PaperPage({ params, searchParams }: Props) {
   const before = ways.slice(0, at).filter(Boolean).pop();
   const after = ways.slice(at + 1).find(Boolean);
   const skillName = Object.fromEntries(skills.map((x) => [x.code, x.name]));
-  const judging = marks.filter((x) => x.m === "judge");
-  // the answer in view: the one picked in the table, else the first for you to judge
-  const focus = marks.find((x) => x.a.id === q.answer) ?? judging[0];
   const level = sheet.level ?? "";
-  // the answers a person has already judged right, wrong or blank (a `read_correction` with its judgement): "6 of 10 judged" counts them with the ones still waiting
-  const touchedIds = new Set(answers.length ? (await sql<{ id: string }[]>`select distinct item_result_id::text as id from read_correction where judged is not null and item_result_id = any(${answers.map((a) => a.id)}::uuid[])`).map((r) => r.id) : []);
-  const items: Q[] = marks.map((x, at) => ({
-    id: x.a.id,
-    label: String(qLabel(x.a, at)),
-    question: x.a.question,
-    mark: x.m,
-    canJudge: x.a.status === "needs_teacher" && !held(x.a) && x.a.state === "candidate",
-    capture: x.a.capture_id,
-    page: x.a.file_page,
-    box: x.a.box,
-    outlined: x.a.box?.length === 4 && x.a.answer_state !== "not_found",
-    touched: touchedIds.has(x.a.id),
-    answer: x.a.answer,
-    read: x.a.human_read ?? x.a.read ?? x.a.guess,
-    href: `${paperHref(key, roll)}?answer=${x.a.id}#a-${x.a.id}`,
-    close: `${paperHref(key, roll)}#a-${x.a.id}`,
-  }));
+  const items: Q[] = marks.map((x, i) => {
+    // it waits while the engine has not settled it, and the spot-check while it is a candidate no person has looked at
+    const w = waits(x.a, x.a.id === spot?.id && x.a.state === "candidate" && x.a.human_read === null && !judged.has(x.a.id));
+    const blank = x.m === "judge" && w?.words === "read as blank";
+    return {
+      id: x.a.id,
+      label: String(qLabel(x.a, i)),
+      question: x.a.question,
+      // the engine's mark; for an answer it holds for a person, the mark its own reading earns, which its reason says ("read as a wrong answer")
+      mark: x.m === "judge" ? (readAs(x.a) ?? (blank ? "blank" : "judge")) : x.m,
+      waits: w,
+      says: reading(x.a),
+      signedOff: x.a.state === "confirmed",
+      shown: shownOf(x.a),
+      blank,
+      // a tick or a sentence; and a number a person has typed something of that the engine still cannot mark (a "?"): theirs to mark
+      byHand: x.a.kind === "text" || x.a.answer === null || x.a.answer_state === "for_a_person" || (x.a.human_read !== null && open(x.a)),
+      open: x.a.status === "needs_teacher" && x.a.state === "candidate",
+      capture: x.a.capture_id,
+      page: x.a.file_page,
+      box: x.a.box,
+      outlined: x.a.box?.length === 4 && x.a.answer_state !== "not_found",
+      answer: x.a.answer,
+      read: x.a.human_read ?? x.a.read ?? x.a.guess ?? "",
+    };
+  });
   const who = sheet.child_id ? (await deadline(childNames([sheet.child_id], me.email))).get(sheet.child_id) : undefined;
   const whoWords = who ? `${who} (Roll ${roll})` : `Roll ${roll}`;
-  const next = all.rows.find((p) => p.waiting > 0 && p.id !== sheet.id && p.roll_no);
+  // the papers of this assessment that are back, in roll order: this one's place among them, and the next one back and not signed off
+  const back = all.rows.filter((p) => !p.spare && !p.extra && p.roll_no && p.answers > 0 && BACK.includes(p.stage));
+  const place = back.findIndex((p) => p.id === sheet.id);
+  const todo = back.filter((p) => p.stage !== "signed off" && p.roll_no !== roll);
+  const next = todo.find((p) => back.indexOf(p) > place) ?? todo[0];
+  const nextAt = next ? { href: paperHref(key, next.roll_no ?? ""), words: `Paper ${back.indexOf(next) + 1} of ${back.length}` } : undefined;
 
-  // the answers still for you to judge, after the one in view, in the order they sit on the page: the way on, so a paper is walked answer by answer
-  const others = judging.filter((x) => marks.indexOf(x) > marks.findIndex((m) => m.a.id === focus?.a.id));
-  const nextJudge = others.length ? { href: `${paperHref(key, roll)}?answer=${others[0].a.id}#a-${others[0].a.id}`, left: others.length } : undefined;
-  const nothingLeft = judging.length === 0 && answers.length > 0;
   // a paper read and not yet signed off is signed off here; any other leads back to its assessment
-  const signable = sheet.stage === "checked" || sheet.stage === "scanned";
+  const signable = (sheet.stage === "checked" || sheet.stage === "scanned") && answers.length > 0;
+  // once this paper is signed off: how the assessment stands (S22 C6), by the card's own count (`standing`), and who is not back
+  const where = sheet.stage === "signed off" ? standing(await deadline(assessmentCard({ class: section, week, kind, set: set || undefined }, me.email, me))) : null;
+  const out = where && where.signed === where.inn ? where.out : [];
+  const outNames = out.length ? await deadline(childNames(out.flatMap((c) => (c.child_id ? [c.child_id] : [])), me.email)) : new Map<string, string>();
+  // the wrong answers no named mistake explains: named later, in the fold of their own; no sign-off waits for them (ADR 0137 point 5)
+  const unnamedIds = ids.filter((id) => unnamed.some((u) => u[id]));
+  const more = (id: string) => `${own}?answer=${id}&more=1#more-${id}`;
+  const proofOn = (a: CaptureAnswer) => proofs[doubt.findIndex((d) => d.capture_id === a.capture_id && d.file_page === a.file_page)];
+  const doubted = doubt.find((a) => proofOn(a) && !proofOn(a)!.may_confirm);
 
-  // this paper, as the Check tab of the assessment's panel opened full page shows it: its marks, the child's other papers, the page as
-  // photographed beside each answer, and the answer in view (or Sign this paper off once nothing is left to judge)
+  // this paper, as the Check tab of the assessment's panel opened full page shows it: whose it is among the child's papers and the scan, the
+  // page as photographed beside the one table, what the paper says by skill, and more about the answer the address names, folded
   const side = (
     <div className="grid gap-[var(--space-2)]" data-part="about-paper">
       {siblings.length > 1 ? (
@@ -163,18 +199,45 @@ export default async function PaperPage({ params, searchParams }: Props) {
         {sheet.child_id ? <Link href={`/growth/${sheet.child_id}`}>This child</Link> : null}
         {set ? <Link href={`/setup/skills/${encodeURIComponent(set)}`}>The skill</Link> : null}
         <Link href={assessmentHref(key)}>The assessment</Link>
-        {next ? <Link href={paperHref(key, next.roll_no ?? "")}>The next paper to check</Link> : null}
+        {nextAt ? <Link href={nextAt.href}>The next paper to check</Link> : null}
       </nav>
     </div>
   );
-  const toolsFor = focus && q.answer ? (
-    <div className="p-[var(--space-2)]" data-part="answer-tools">
-      <AnswerPanel a={focus.a} paperId={sheet.id} assessment={key} roll={roll} names={names} unnamed={unnamed?.[focus.a.id]} keyOf={keys?.[focus.a.id]} proof={proof} said={{ key: q.key, error: q.error }} nextJudge={nextJudge} at={marks.indexOf(focus)} />
-    </div>
-  ) : undefined;
   const checking = (
     <div className="grid gap-[var(--space-3)]" data-part="this-paper">
-      {items.length ? <PaperChecker items={items} paper={sheet.id} focus={focus?.a.id} lost={lost} side={side} panel={toolsFor} panelFor={toolsFor ? focus?.a.id : undefined} /> : null}
+      {where ? (
+        <Notice tone="neem">
+          <b>{where.signed} of {where.inn} papers back are signed off</b>{where.out.length ? ` · ${where.out.length} not back` : ""}
+          {out.length ? (
+            <>
+              <span className="block">Not back: {out.map((c) => outNames.get(c.child_id ?? "") ?? `Roll ${c.roll_no ?? c.qr}`).join(", ")}. A paper marked away does not hold the assessment back.</span>
+              <MarkAway assessment={key} qrs={out.map((c) => c.qr)} done={assessmentHref(key)} />
+            </>
+          ) : null}
+        </Notice>
+      ) : null}
+      {items.length ? (
+        <PaperChecker
+          key={sheet.id}
+          items={items}
+          paper={sheet.id}
+          here={own}
+          focus={pick?.id}
+          lost={lost}
+          lostOn={seen ? `${seen.capture_id}/${seen.file_page}` : undefined}
+          side={side}
+          place={place >= 0 ? `Paper ${place + 1} of ${back.length} back` : undefined}
+          next={nextAt}
+          signable={signable}
+          locked={doubted ? more(doubted.id) : undefined}
+          unnamed={unnamedIds.map((id) => ({ label: String(qLabel(answers.find((a) => a.id === id)!, ids.indexOf(id))), href: more(id) }))}
+        />
+      ) : null}
+      {pick ? (
+        <Details summary={`More about question ${qLabel(pick, answers.indexOf(pick))}: the right answer, the mistake, whose page`} open={!!(q.more || q.key || q.error || proofOn(pick)?.problem)} name="more">
+          <AnswerPanel a={pick} paperId={sheet.id} assessment={key} roll={roll} names={names} unnamed={unnamed.find((u) => u[pick.id])?.[pick.id]} keyOf={keys?.[pick.id]} proof={proofOn(pick)} said={{ key: q.key, error: q.error }} at={answers.indexOf(pick)} />
+        </Details>
+      ) : null}
       {answers.length > 0 ? (
         <Lanes
           marks={marks.map((x, at) => ({ a: x.a, at, mark: x.m, chip: CHIP[x.m] }))}
@@ -185,22 +248,6 @@ export default async function PaperPage({ params, searchParams }: Props) {
       {editing ? <EditPaper me={me} qr={sheet.qr} assessment={key} roll={roll} child={who ?? whoWords} twin={mine.length > 1} copies={all.rows.filter((p) => !p.spare && !p.extra && p.stage !== "replaced").length} sp={q} /> : null}
       {answers.length === 0 && !editing ? (
         <EmptyState>Nothing has been read from this paper yet. When the scan is read, each answer appears here.</EmptyState>
-      ) : null}
-      {nothingLeft ? (
-        <EmptyState
-          action={
-            signable ? (
-              <form action={signOffPaper}>
-                <input type="hidden" name="key" value={key} />
-                <input type="hidden" name="paper_id" value={sheet.id} />
-                <button type="submit" className="btn" data-ux="action">Sign this paper off</button>
-              </form>
-            ) : undefined
-          }
-        >
-          Nothing left to judge on this paper.
-          {signable ? null : <> <Link href={assessmentHref(key)} className="underline">Back to the assessment</Link></>}
-        </EmptyState>
       ) : null}
     </div>
   );
@@ -219,8 +266,8 @@ export default async function PaperPage({ params, searchParams }: Props) {
     <Screen
       stage={`${sheet.band ? g.name(sheet.band) : "Assessment"}${section ? ` · ${section}` : ""} · ${whoWords}${level ? ` · ${level}` : ""}`}
       title="Check the answers"
-      purpose="The page as photographed, and each answer as the engine read it. Say what the child wrote where it was unsure; the engine marks it."
-      next={nextJudge ? { href: nextJudge.href, label: "The next answer to judge" } : next ? { href: paperHref(key, next.roll_no ?? ""), label: "The next paper to check" } : { href: assessmentHref(key), label: "Back to the assessment" }}
+      purpose="Check what the system read from the photo: type over a reading that is not what the child wrote, then sign the paper off."
+      next={nextAt ? { href: nextAt.href, label: "The next paper to check" } : { href: assessmentHref(key), label: "Back to the assessment" }}
     >
       {q.said ? <p role="status" className="mb-3 p-3">{q.said}</p> : null}
       <DetailPanel inline open={opened} summary={{ title: "", stats: [] }} />
