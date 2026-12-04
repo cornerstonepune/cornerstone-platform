@@ -104,7 +104,7 @@ export function PaperChecker({ items, paper, here, focus, lost, lostOn, side, pl
     show(todo[0].id);
     const tr = wrap.current?.querySelector<HTMLElement>(`tr[data-q="${todo[0].id}"]`);
     tr?.scrollIntoView({ block: "center" });
-    tr?.querySelector<HTMLElement>("button[data-mark-btn]")?.focus({ preventScroll: true });
+    tr?.querySelector<HTMLElement>("button[data-accept]:not(:disabled), button[data-mark-btn]")?.focus({ preventScroll: true });
   };
   const changed = items.filter((q) => rows[q.id].note.startsWith("you changed")).length;
   const cur = items.find((q) => q.id === at);
@@ -164,7 +164,7 @@ export function PaperChecker({ items, paper, here, focus, lost, lostOn, side, pl
               ? `${waiting.length} ${waiting.length === 1 ? "answer needs" : "answers need"} your eye · ${settled.length} read and marked by the system`
               : `The system read all ${items.length} answers`}
           </p>
-          <p className="b-caption" data-how="">{"Press Right, Wrong or Blank on each row. A button already filled is what the system read: change it only where it is not so."}</p>
+          <p className="b-caption" data-how="">{"Is the system's reading what the child wrote? Press Reading correct, type over it, or press Blank. Code gives the result."}</p>
           {/* why the row in focus waits, said whole and in one place, so no row changes height as the focus moves (a row the reader only
               guessed at says it under itself, always: check-table.tsx) */}
           <p className="b-caption min-h-[2lh]" aria-live="polite" data-says-focus="">{cur?.waits && !cur.waits.doubt ? `Question ${cur.label}: ${cur.says}` : ""}</p>
@@ -203,7 +203,7 @@ export function PaperChecker({ items, paper, here, focus, lost, lostOn, side, pl
                 <p>
                   {place ? <b className="max-lg:hidden">{place.replace(" back", "")}. </b> : null}
                   {todo.length ? (
-                    <button type="button" className="font-semibold underline" onClick={jump} data-left="">{todo.length} {todo.length === 1 ? "row still needs" : "rows still need"} a click</button>
+                    <button type="button" className="font-semibold underline" onClick={jump} data-left="">{todo.length} {todo.length === 1 ? "row still needs" : "rows still need"} a click<span className="max-lg:sr-only">: Reading correct or Blank</span></button>
                   ) : (
                     <b data-left="">All checked</b>
                   )}

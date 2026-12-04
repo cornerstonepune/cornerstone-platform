@@ -28,24 +28,26 @@ const MOVED_HERE = "another person has said what is written since this page was 
 const MOVED = "Another person has said what is written here since this page was opened. Look at it again.";
 const REREAD = "This paper was read again since the page was opened: its answers are shown again.";
 
-type Stored = { id: string; status: string; state: string; working_shown: string; capture_id: string; file_page: number; human_read: string | null; corrected_by: string | null };
+type Stored = { id: string; status: string; state: string; working_shown: string; capture_id: string; file_page: number; human_read: string | null; corrected_by: string | null; by_hand: boolean };
 /** This paper's own live answers as they are stored now (all of them, or the ones named), each with the newest word a person said of it. */
 const stored = (paper: string, ids?: string[]) => sql<Stored[]>`
   select r.id, r.status, r.state, r.working_shown, r.capture_id,
          coalesce((r.raw_read::jsonb ->> 'file_page')::int, (r.raw_read::jsonb ->> 'page')::int, (i.spec ->> 'page')::int, 1) as file_page,
-         k.human_read, k.by as corrected_by
+         k.human_read, k.by as corrected_by,
+         -- code cannot mark it (as the page's own byHand): a tick or a sentence, no right answer to compare with, or a person's words on an answer that still waits
+         (coalesce(i.spec ->> 'kind', 'bare') = 'text' or coalesce(i.spec ->> 'answer', result_response(i.responses, r.rid) ->> 'answer') is null
+          or r.raw_read::jsonb ->> 'answer_state' = 'for_a_person' or (k.human_read is not null and r.status in ('unreadable', 'needs_teacher'))) as by_hand
   from item_result r join capture c on c.id = r.capture_id join item i on i.id = r.item_id
   left join lateral (select rc.human_read, rc.by from read_correction rc where rc.item_result_id = r.id and rc.judged is null
                      order by rc.created_at desc limit 1) k on true
   where c.sheet_instance_id = ${paper}::uuid and c.superseded_by is null and (${ids ?? null}::uuid[] is null or r.id = any(${ids ?? null}::uuid[]))`;
-/** One answer marked by a person's press on its row, with no page change: right, wrong, wrong with working, or blank. It is the person's
- *  judgement, for where there is no word of the child's to say and have the engine mark: a tick or a sentence, which code cannot mark; a
- *  number said wrong whose reading is the right answer, or is not there. Wrong with working is a wrong answer whose working shows
- *  (`working_shown`), so the three signals stay three (rule 5); `keep` (a number said wrong) leaves the working the reader saw as it is.
- *  Only an answer not signed off is written, and only where the press changes it, so a double press saves once. Who judged it is a
- *  `read_correction` row beside the engine's read. `shown` is what the page showed of the answer: where its words or its mark have
- *  changed since, it is not judged, and the page is told. */
-export async function markAnswer(input: { result: string; paper: string; mark: string; shown: string; keep?: boolean }): Promise<Saved> {
+/** One answer marked by a person's press on its row, with no page change, where code cannot mark it (a tick, a sentence, words the engine
+ *  cannot read as an answer): right, wrong, wrong with working, or blank. A number with a right answer to compare with is never marked
+ *  here (ADR 0137: a person says what was written, code gives the result): it is refused. Wrong with working is a wrong answer whose
+ *  working shows (`working_shown`), so the three signals stay three (rule 5). Only an answer not signed off is written, and only where the
+ *  press changes it, so a double press saves once. Who judged it is a `read_correction` row beside the engine's read. `shown` is what the
+ *  page showed of the answer: where its words or its mark have changed since, it is not judged, and the page is told. */
+export async function markAnswer(input: { result: string; paper: string; mark: string; shown: string }): Promise<Saved> {
   const me = await deciding("answers");
   const { result, paper, mark } = input;
   if (!UUID.test(result) || !UUID.test(paper) || !(mark in STATUS)) return { ok: false, error: "That is not an answer to mark." };
@@ -57,7 +59,8 @@ export async function markAnswer(input: { result: string; paper: string; mark: s
   if (input.shown !== shownOf(was)) return { ok: false, error: MOVED, moved: true };
   if (was.state === "confirmed") return { ok: false, error: "This answer is signed off: to correct it, press Correct this answer and type what the child wrote in its box." };
   const status = STATUS[mark as Mark];
-  const working = mark === "working" ? "partial" : mark === "wrong" && input.keep === true ? was.working_shown : "none";
+  if (!was.by_hand) return { ok: false, error: "Code marks a number: say what the child wrote in its box, and the result follows." };
+  const working = mark === "working" ? "partial" : "none";
   await sql`
     with judged as (
       update item_result set status = ${status}, working_shown = ${working}, misconception_codes = '{}', updated_at = now()

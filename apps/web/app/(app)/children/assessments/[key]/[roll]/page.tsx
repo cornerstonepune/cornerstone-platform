@@ -87,6 +87,8 @@ export default async function PaperPage({ params, searchParams }: Props) {
   // the answer the address names (as a row of What needs doing opens the paper): the row in focus, and the one "more about" is folded for
   const pick = answers.find((x) => x.id === q.answer);
   const open = (a: CaptureAnswer) => a.status === "unreadable" || a.status === "needs_teacher";
+  // a number with a right answer for code to compare with (not a tick, not a sentence)
+  const keyed = (a: CaptureAnswer) => a.kind !== "text" && a.answer !== null && a.answer_state !== "for_a_person";
   // its page's photograph is asked for alongside the rest: the answer named, else the first that waits, else the first
   const seen = pick ?? answers.find(open) ?? answers[0];
   // whose page each photograph is, for every page of the paper (the set the server checks before it writes): one the engine doubts is this
@@ -142,14 +144,16 @@ export default async function PaperPage({ params, searchParams }: Props) {
       shown: shownOf(x.a),
       blank,
       // a tick or a sentence; and a number a person has typed something of that the engine still cannot mark (a "?"): theirs to mark
-      byHand: x.a.kind === "text" || x.a.answer === null || x.a.answer_state === "for_a_person" || (x.a.human_read !== null && open(x.a)),
+      byHand: !keyed(x.a) || (x.a.human_read !== null && open(x.a)),
       open: x.a.status === "needs_teacher" && x.a.state === "candidate",
       capture: x.a.capture_id,
       page: x.a.file_page,
       box: x.a.box,
       outlined: x.a.box?.length === 4 && x.a.answer_state !== "not_found",
       answer: x.a.answer,
-      read: x.a.human_read ?? x.a.read ?? x.a.guess ?? "",
+      // the newest word of what is written: of a number, a judgement made after a word was said stands over that word (it was made of the
+      // reader's own reading, which it carries); of a tick or a sentence a judgement is of the words, which stay
+      read: (keyed(x.a) ? x.a.judged_read : null) ?? x.a.human_read ?? x.a.read ?? x.a.guess ?? "",
     };
   });
   const who = sheet.child_id ? (await deadline(childNames([sheet.child_id], me.email))).get(sheet.child_id) : undefined;

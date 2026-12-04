@@ -148,6 +148,8 @@ export type CaptureAnswer = {
   misconception_codes: string[];
   human_read: string | null;
   corrected_by: string | null;
+  /** the reading a person's judgement was made of, where that judgement is the newest thing said of the answer; `paperAnswers` only */
+  judged_read?: string | null;
   // What the reader thinks it saw where it would not stand behind a reading, and — ADR 0032 — who said
   // so: the first reader below its floor, or the second reader shown this child's own answers.
   guess: string | null;
@@ -196,6 +198,8 @@ export async function paperAnswers(id: string): Promise<CaptureAnswer[]> {
            ${ownBox()} as box,
            r.status, r.state, r.working_shown, r.misconception_codes,
            k.human_read, k.by as corrected_by,
+           (select case when rc.judged is not null then rc.human_read end from read_correction rc
+             where rc.item_result_id = r.id order by rc.created_at desc limit 1) as judged_read,
            nullif(r.raw_read::jsonb ->> 'guess', '') as guess
     from item_result r
     join capture c on c.id = r.capture_id
