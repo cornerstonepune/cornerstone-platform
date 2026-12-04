@@ -1,0 +1,501 @@
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>School OS Product Map</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,500;8..60,600&display=swap">
+<style>
+/* Layout: one column, six views behind a tab row. Each view opens with one takeaway line, then detail on demand.
+   Colours and type are the Cornerstone kit (paper, ink, four signals); state is always a coloured tag. */
+:root{
+  --paper:#F4F0E5;--paper-soft:#FCFAF5;--paper-deep:#EBE5D6;--rule:#D8CEB9;
+  --ink:#17140F;--ink-2:#3A332A;--ink-3:#59503F;
+  --pos:#1C4A29;--pos-fill:#2C6B41;--pos-soft:#DEE9DB;--pos-rule:#B2CCAA;
+  --warn:#6E5004;--warn-fill:#9A7008;--warn-soft:#F1E6C5;--warn-rule:#D7C37D;
+  --neg:#7A2C15;--neg-fill:#AB4425;--neg-soft:#F2DCD1;--neg-rule:#DDB2A0;
+  --info:#223648;--info-fill:#3A5872;--info-soft:#DAE1E9;--info-rule:#A8B9CA;
+  --accent:#25394A;--on-accent:#FCFAF5;
+  --serif:'Source Serif 4','Iowan Old Style',Charter,Georgia,serif;
+  --sans:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --paper:#171B1F;--paper-soft:#20262C;--paper-deep:#111417;--rule:#39424B;
+  --ink:#EDE8DC;--ink-2:#CFC8B8;--ink-3:#A49C8B;
+  --pos:#9AD0AB;--pos-fill:#4E9A66;--pos-soft:#1D3325;--pos-rule:#2F5A3D;
+  --warn:#E2C063;--warn-fill:#B8922A;--warn-soft:#3A3013;--warn-rule:#6A5620;
+  --neg:#EBA087;--neg-fill:#C4613F;--neg-soft:#3F211A;--neg-rule:#74402F;
+  --info:#A9C4DC;--info-fill:#5E86A8;--info-soft:#1F2D3A;--info-rule:#3A5872;
+  --accent:#C9D6E2;--on-accent:#171B1F;color-scheme:dark}}
+:root[data-theme="dark"]{
+  --paper:#171B1F;--paper-soft:#20262C;--paper-deep:#111417;--rule:#39424B;
+  --ink:#EDE8DC;--ink-2:#CFC8B8;--ink-3:#A49C8B;
+  --pos:#9AD0AB;--pos-fill:#4E9A66;--pos-soft:#1D3325;--pos-rule:#2F5A3D;
+  --warn:#E2C063;--warn-fill:#B8922A;--warn-soft:#3A3013;--warn-rule:#6A5620;
+  --neg:#EBA087;--neg-fill:#C4613F;--neg-soft:#3F211A;--neg-rule:#74402F;
+  --info:#A9C4DC;--info-fill:#5E86A8;--info-soft:#1F2D3A;--info-rule:#3A5872;
+  --accent:#C9D6E2;--on-accent:#171B1F;color-scheme:dark}
+
+body{background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.5}
+.wrap{max-width:1080px;margin:0 auto;padding-block:28px 56px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:22px}
+h1,h2{font-family:var(--serif);font-weight:600;text-wrap:balance;margin:0}
+h1{font-size:clamp(26px,5vw,36px);line-height:1.15}
+h2{font-size:22px;line-height:1.25}
+h3{font-size:15px;font-weight:600;margin:0}
+p{margin:0}
+.eyebrow{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3)}
+.lede{max-width:68ch;color:var(--ink-2);font-size:16px}
+header{display:flex;flex-direction:column;gap:12px}
+.take{font-family:var(--serif);font-size:18px;line-height:1.4;max-width:70ch}
+.muted{color:var(--ink-3);font-size:13px}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--info-fill);outline-offset:2px}
+
+/* state tags */
+.tag{display:inline-block;font-size:11.5px;font-weight:600;line-height:1.5;padding:1px 8px;border-radius:999px;border:1px solid;white-space:nowrap}
+.t-live{background:var(--pos-soft);color:var(--pos);border-color:var(--pos-rule)}
+.t-idle{background:var(--warn-soft);color:var(--warn);border-color:var(--warn-rule)}
+.t-new{background:var(--neg-soft);color:var(--neg);border-color:var(--neg-rule)}
+.t-buy{background:var(--info-soft);color:var(--info);border-color:var(--info-rule)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}
+.d-live{background:var(--pos-fill)}.d-idle{background:var(--warn-fill)}.d-new{background:var(--neg-fill)}.d-buy{background:var(--info-fill)}
+.mix{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:12px;color:var(--ink-2)}
+.mix span{white-space:nowrap}
+
+/* summary bar */
+.sum{display:flex;flex-direction:column;gap:8px}
+.bar{display:flex;height:14px;border-radius:4px;overflow:hidden;border:1px solid var(--rule)}
+.bar i{display:block}
+.b-live{background:var(--pos-fill)}.b-idle{background:var(--warn-fill)}.b-new{background:var(--neg-fill)}.b-buy{background:var(--info-fill)}
+
+/* tabs */
+.tabs{display:flex;flex-wrap:wrap;gap:6px;border-bottom:1px solid var(--rule);padding-bottom:12px}
+.tabs a{text-decoration:none;font-size:13.5px;font-weight:500;padding:6px 12px;border-radius:6px;border:1px solid var(--rule);background:var(--paper-soft);color:var(--ink-2)}
+.tabs a[aria-current="page"]{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+section{display:flex;flex-direction:column;gap:18px}
+
+/* the picture */
+.layer{display:flex;flex-direction:column;gap:8px}
+.layer-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}
+.layer-h b{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3)}
+.layer-h span{font-size:13px;color:var(--ink-3)}
+.grid{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.grid.five{grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr))}
+.box{display:flex;flex-direction:column;gap:5px;min-width:0;padding:10px 12px;border:1px solid var(--rule);border-radius:8px;background:var(--paper-soft);text-decoration:none}
+a.box:hover{border-color:var(--ink-3)}
+.box b{font-size:14px}
+.box small{font-size:12.5px;color:var(--ink-2);line-height:1.4}
+.box .tag{align-self:flex-start}
+.core .box{background:var(--paper-deep)}
+.pipe{text-align:center;font-size:12.5px;color:var(--ink-3)}
+.rules{display:grid;gap:10px 28px;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));border-top:1px solid var(--rule);padding-top:16px}
+.rules p{font-size:14px;color:var(--ink-2)}
+.rules b{display:block;color:var(--ink)}
+
+/* people */
+.filters{display:flex;flex-wrap:wrap;gap:6px}
+.filters button{font:inherit;font-size:13px;padding:4px 11px;border-radius:999px;border:1px solid var(--rule);background:var(--paper-soft);color:var(--ink-2);cursor:pointer}
+.filters button[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.people{display:grid;gap:22px 28px;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));align-items:start}
+.person{display:flex;flex-direction:column;gap:6px;min-width:0}
+.person h3{font-family:var(--serif);font-size:18px}
+.person ul{list-style:none;margin:4px 0 0;padding:0;display:flex;flex-direction:column}
+.person li{display:grid;grid-template-columns:104px 1fr;gap:10px;padding:8px 0;border-top:1px solid var(--rule);font-size:14px}
+.person li small{display:block;color:var(--ink-3);font-size:12.5px}
+
+/* flows */
+.legend{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;font-size:12.5px;color:var(--ink-3)}
+.chip{padding:3px 9px;border-radius:6px;border:1px solid var(--rule);font-size:12px;color:var(--ink-2)}
+.k-p{background:var(--paper-soft);border-color:var(--ink-3)}
+.k-c{background:var(--paper-deep);border-style:dashed;border-color:var(--ink-3)}
+.k-m{background:var(--warn-soft);border-color:var(--warn-rule)}
+.k-v{background:var(--info-soft);border-color:var(--info-rule)}
+.group{display:flex;flex-direction:column;gap:8px}
+.group h2{margin-top:6px}
+details{border:1px solid var(--rule);border-radius:8px;background:var(--paper-soft)}
+summary{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:10px 14px;cursor:pointer;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"+";font-weight:600;color:var(--ink-3);width:10px}
+details[open] summary::before{content:"–"}
+.fname{font-weight:600}
+.fwhy{color:var(--ink-2);font-size:13.5px;flex:1 1 240px;min-width:0}
+.fbody{display:flex;flex-direction:column;gap:10px;padding:2px 14px 14px;font-size:13.5px;color:var(--ink-2)}
+.fbody b{color:var(--ink)}
+.relay{list-style:none;margin:0;padding:0 0 0 20px;display:flex;flex-wrap:wrap;gap:8px 22px}
+.relay li{position:relative;flex:1 1 150px;max-width:240px;min-width:0;border:1px solid;border-radius:6px;padding:7px 10px;font-size:13px;color:var(--ink)}
+.relay li+li::before{content:"→";position:absolute;left:-18px;top:50%;transform:translateY(-50%);color:var(--ink-3)}
+.relay i{display:block;font-style:normal;font-size:10.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3)}
+.fnote{border-top:1px dashed var(--rule);padding-top:8px}
+.btn{align-self:flex-start;font:inherit;font-size:13px;padding:4px 11px;border-radius:6px;border:1px solid var(--rule);background:var(--paper-soft);color:var(--ink-2);cursor:pointer}
+
+/* day */
+.day{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.day li{display:grid;grid-template-columns:86px 104px 1fr;gap:6px 12px;padding:10px 0;border-top:1px solid var(--rule);align-items:start}
+.day time{font-variant-numeric:tabular-nums;font-weight:600;font-size:14px}
+.day .who{font-size:12px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-3);padding-top:2px}
+.day p{font-size:14.5px}
+.day .tag{margin-left:6px}
+.day .sep{grid-template-columns:1fr;padding:16px 0 6px;border-top:1px solid var(--ink-3)}
+@media (max-width:560px){.day li{grid-template-columns:70px 1fr}.day p{grid-column:1 / -1}.person li{grid-template-columns:1fr;gap:4px}}
+
+/* bought */
+.prices{display:grid;grid-template-columns:110px 1fr 76px;gap:8px 10px;align-items:center;font-size:14px;max-width:560px}
+.prices .pbar{height:14px;border-radius:3px;background:var(--info-fill)}
+.prices .pbar.out{background:var(--neg-fill)}
+.prices span:nth-child(3n){text-align:right;font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;font-size:14px;min-width:560px;width:100%}
+th,td{text-align:left;vertical-align:top;padding:9px 12px 9px 0;border-top:1px solid var(--rule)}
+th{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3);border-top:0}
+
+/* decisions */
+.qs{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;counter-reset:q}
+.qs li{display:grid;grid-template-columns:28px 1fr;gap:4px 8px;padding:12px 0;border-top:1px solid var(--rule);counter-increment:q}
+.qs li::before{content:counter(q);font-family:var(--serif);font-size:18px;color:var(--ink-3)}
+.qs b{display:block}
+.qs span{color:var(--ink-2);font-size:14px}
+</style>
+
+<div class="wrap">
+  <header>
+    <p class="eyebrow">Cornerstone · first stab · 4 Dec 2026 · a proposal, nothing here is decided or being built</p>
+    <h1>The whole school on one system</h1>
+    <p class="lede">Think of a hospital that keeps one file for each patient. Every department writes in that file, so nobody keeps a private notebook. Today the school keeps three notebooks: Creo for parents, attendance and the bus; this platform for curriculum and assessment; and whatever holds leave, pay and claims. The product is one file for each child, one for each adult and one calendar, with a door for each kind of person.</p>
+    <div class="sum">
+      <div class="bar" id="bar" role="img" aria-label="Share of capabilities in each state"></div>
+      <p id="sumline"></p>
+    </div>
+  </header>
+
+  <nav class="tabs" aria-label="Views">
+    <a href="#picture" data-v="picture">The whole thing</a>
+    <a href="#people" data-v="people">Who can do what</a>
+    <a href="#flows" data-v="flows">How work flows</a>
+    <a href="#day" data-v="day">A day at school</a>
+    <a href="#bought" data-v="bought">Bought, not built</a>
+    <a href="#decisions" data-v="decisions">Your decisions</a>
+  </nav>
+
+  <section id="v-picture">
+    <p class="take">Six doors lead into the same workflows, and every workflow writes in the same file. The learning part largely exists. Parents, the gate and staff leave are the new parts.</p>
+    <div class="layer">
+      <div class="layer-h"><b>Doors</b><span>who comes in, and where</span></div>
+      <div class="grid" id="doors"></div>
+    </div>
+    <p class="pipe">↓ each person starts or finishes a step of ↓</p>
+    <div class="layer">
+      <div class="layer-h"><b>Work that flows</b><span>each one has one start, one owner and one hand-over</span></div>
+      <div class="grid" id="groups"></div>
+    </div>
+    <p class="pipe">↓ every step reads and writes ↓</p>
+    <div class="layer core">
+      <div class="layer-h"><b>The file</b><span>one database; names kept in their own locked area</span></div>
+      <div class="grid">
+        <div class="box"><b>Child</b><small>72 on the roll</small><span class="tag t-live">Works today</span></div>
+        <div class="box"><b>Staff</b><small>9 can sign in. No joining date, pay scale or leave yet</small><span class="tag t-idle">Built, waiting</span></div>
+        <div class="box"><b>Parent</b><small>no record anywhere</small><span class="tag t-new">To build</span></div>
+        <div class="box"><b>Curriculum</b><small>grade → subject → topic → outcome → activity → rubric. 3,427 outcomes, 3,921 activities</small><span class="tag t-live">Works today</span></div>
+        <div class="box"><b>The child’s picture</b><small>2,230 pieces of evidence, written maths, 28 of 72 children</small><span class="tag t-live">Works today</span></div>
+        <div class="box"><b>Calendar and timetable</b><small>set for 2 of 6 classes</small><span class="tag t-idle">Built, waiting</span></div>
+        <div class="box"><b>Messages and notices</b><small>nothing yet</small><span class="tag t-new">To build</span></div>
+        <div class="box"><b>Money and stock</b><small>built, no rows</small><span class="tag t-idle">Built, waiting</span></div>
+        <div class="box"><b>Approvals and change log</b><small>every decision and every change is recorded</small><span class="tag t-live">Works today</span></div>
+      </div>
+    </div>
+    <div class="layer">
+      <div class="layer-h"><b>Machines inside</b><span>what the system can do on its own</span></div>
+      <div class="grid" id="engines"></div>
+    </div>
+    <div class="layer">
+      <div class="layer-h"><b>Outside</b><span>bought, or ours but kept separate</span></div>
+      <div class="grid five">
+        <div class="box"><b>WhatsApp</b><small>Meta’s own service, used directly</small><span class="tag t-buy">Bought</span></div>
+        <div class="box"><b>Payroll vendor</b><small>salary, PF, ESI, tax, payslips, payout</small><span class="tag t-buy">Bought</span></div>
+        <div class="box"><b>Admissions site</b><small>ours, separate; hands a confirmed seat to the roll</small><span class="tag t-live">Exists</span></div>
+        <div class="box"><b>Tutor and science</b><small>ours, separate experiments; plug in through the lab door</small><span class="tag t-idle">Experiments</span></div>
+        <div class="box"><b>Creo</b><small>parents, attendance and bus today; retires when the parent desk and gate work</small><span class="tag t-new">To retire</span></div>
+      </div>
+    </div>
+    <div class="rules">
+      <p><b>One door for evidence.</b>A checked paper, an educator’s mark, a note, later the tutor: all enter the same way and update one picture of the child.</p>
+      <p><b>Code works out every number.</b>A model only reads handwriting or words, and drafts words. A person approves anything a parent sees.</p>
+      <p><b>Each workflow stands alone.</b>It starts from one thing and ends by writing one row. The next one starts because that row appeared, so any one can be added or removed without touching the rest.</p>
+    </div>
+  </section>
+
+  <section id="v-people" hidden>
+    <p class="take" id="ptake"></p>
+    <div class="filters" id="filters" role="group" aria-label="Filter by state"></div>
+    <div class="people" id="plist"></div>
+  </section>
+
+  <section id="v-flows" hidden>
+    <p class="take">Work moves like a relay race. Each runner does one thing and hands on; the baton is a row in the file. Open any workflow to see who runs each leg.</p>
+    <div class="legend">Who runs a leg:
+      <span class="chip k-p">A person</span><span class="chip k-c">Code</span><span class="chip k-m">A model, words only</span><span class="chip k-v">A vendor</span>
+    </div>
+    <button class="btn" id="openall" type="button">Open all</button>
+    <div id="flist" class="group"></div>
+    <div class="rules">
+      <p><b>The clock and the doorbell (n8n).</b>It starts a workflow at a time or when something arrives, waits, and reminds. It never decides anything. Six are designed today: build the bank, print, read scans, nightly picture, voice clean-up, timetable. None runs in production yet.</p>
+      <p><b>What it would start in the whole product.</b>The morning check for missing children, Friday’s close, the month’s pay file, reminders for events and meetings, and every WhatsApp message that arrives.</p>
+    </div>
+  </section>
+
+  <section id="v-day" hidden>
+    <p class="take">One ordinary day, then the month, the term and the year. The tag on each line says whether that moment could happen today.</p>
+    <p class="muted">Times, counts and rupee amounts in this view are examples.</p>
+    <ol class="day" id="dlist"></ol>
+  </section>
+
+  <section id="v-bought" hidden>
+    <p class="take">Two things are bought: WhatsApp delivery and payroll. For 50 staff, Razorpay costs about 2.6 times what Zoho or greytHR do.</p>
+    <div class="prices" aria-label="Payroll price for 50 staff, per month before GST">
+      <span>Razorpay</span><div><div class="pbar out" style="width:100%"></div></div><span>₹6,499</span>
+      <span>Zoho Payroll</span><div><div class="pbar" style="width:38.5%"></div></div><span>₹2,500</span>
+      <span>greytHR</span><div><div class="pbar" style="width:38.4%"></div></div><span>₹2,495</span>
+    </div>
+    <p class="muted">Per month for 50 staff, before GST, from each vendor’s own pricing page on 4 Dec 2026. Zoho is free up to 10 staff.</p>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>What</th><th>Who does it</th><th>Our part</th><th>Not checked yet</th></tr></thead>
+        <tbody>
+          <tr><td><b>WhatsApp, out and in</b></td><td>Meta’s own service, used directly. The admissions site already does this.</td><td>Decide what each message says, who it goes to, and where a reply is sent.</td><td>Price per message.</td></tr>
+          <tr><td><b>Salary and payslips</b></td><td>A payroll vendor: salary, PF, ESI, professional tax, TDS, payslips, bank payout.</td><td>Hold staff, leave and attendance. Produce one file each month.</td><td>That the vendor accepts a monthly upload of leave and attendance.</td></tr>
+          <tr><td><b>Fees and the books</b></td><td>Your decision.</td><td>If in: reminders and receipts through the parent desk.</td><td>What keeps the books today.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="rules">
+      <p><b>Built by us, because nobody sells it.</b>The curriculum chain, the paper for each child, the child’s picture, and how a parent’s message finds the right person.</p>
+      <p><b>Dropped.</b>An open-source HR system: once payroll is bought, what is left (staff file, leave, attendance) is small enough to sit in the same file as everything else.</p>
+    </div>
+  </section>
+
+  <section id="v-decisions" hidden>
+    <p class="take">Nine answers change the shape of the product. Each has a suggestion; they are yours to make.</p>
+    <ol class="qs">
+      <li><div><b>Does a child ever sign in?</b><span>Suggestion: no. A child meets the system on paper and through the educator. The tutor experiment is the one place a child would touch a screen.</span></div></li>
+      <li><div><b>Parents: WhatsApp only, or WhatsApp and a page?</b><span>Suggestion: WhatsApp for everything said and asked. A simple page for the report and the picture, opened from a link with a code sent to the same number.</span></div></li>
+      <li><div><b>Who answers a parent first?</b><span>Suggestion: the front desk sees everything. Questions about learning go to the class educator. Complaints go to the coordinator with a deadline, and to the head if it passes.</span></div></li>
+      <li><div><b>How do staff mark their own attendance?</b><span>Suggestion: the same scan as the gate, so there is one way in for everyone. Tell me if a machine already exists.</span></div></li>
+      <li><div><b>Which languages do parents get?</b><span>No suggestion. It changes how much a model writes and how much a person must check.</span></div></li>
+      <li><div><b>Fees: in or out?</b><span>Suggestion: out for now. Reminders and receipts can join the parent desk later without changing the file.</span></div></li>
+      <li><div><b>What waits while this is built?</b><span>Suggestion: nothing. Finishing the Grades 1–4 curriculum and running the K1 pilot are the first two parts of this same product.</span></div></li>
+      <li><div><b>Which payroll vendor, and how many staff are on the payroll?</b><span>Suggestion: Zoho or greytHR, whichever confirms it takes the monthly file.</span></div></li>
+      <li><div><b>When does Creo renew?</b><span>That date is the deadline for the parent desk and the gate.</span></div></li>
+    </ol>
+  </section>
+</div>
+
+<script>
+const $=(s,r)=>(r||document).querySelector(s);
+const ST={live:"Works today",idle:"Built, waiting",new:"To build",buy:"Bought"};
+const SHORT={live:"work today",idle:"built, waiting",new:"to build",buy:"bought"};
+const tag=(s,t)=>`<span class="tag t-${s}">${t||ST[s]}</span>`;
+const count=(a,s)=>a.filter(x=>x===s).length;
+const mix=a=>`<span class="mix">${Object.keys(ST).filter(s=>count(a,s)).map(s=>`<span><i class="dot d-${s}"></i>${count(a,s)} ${SHORT[s]}</span>`).join("")}</span>`;
+
+const PEOPLE=[
+ {name:"Educator",door:"Phone and laptop. Home page: My Day.",caps:[
+  ["idle","See the day: periods, classes, who is absent","My Day is built. The timetable is set for 2 of 6 classes."],
+  ["new","Open a period and see what to teach: outcome, activity, steps, materials","The activities exist. A period cannot name its outcome yet, because the timetable and the curriculum use different words."],
+  ["live","Open any activity with its four-level rubric","Grades 1–4: 1,245 of 1,312 activities carry the four levels."],
+  ["idle","Mark each child on the rubric; add a typed or spoken note","Built. 22 trial marks, no notes. The K1 pilot is its first real use."],
+  ["live","Get a paper for each child at their own level, with their QR","522 papers made so far."],
+  ["live","Scan the papers; the system reads the handwriting; confirm what it doubts","1,066 scans read; 1,799 marks confirmed by a person."],
+  ["live","See each child’s picture and the class picture","Written maths only today: 28 of 72 children, 12 skills."],
+  ["idle","Take the class register","Last used 6 Nov, for 19 children."],
+  ["idle","Ask for the week’s materials","Built, never used."],
+  ["idle","Claim an expense","Built, never used."],
+  ["idle","Write the note that goes home","A September trial: 42 notes, 9 approved, none sent."],
+  ["new","Ask for leave; see who covers",""],
+  ["new","Mark own attendance",""],
+  ["new","See and answer a parent’s message about a child in the class",""],
+  ["buy","Payslip and tax papers","From the payroll vendor’s own page."]]},
+ {name:"Coordinator",door:"Laptop. The desk: approvals, classes, parents.",caps:[
+  ["live","Keep the curriculum: grade, subject, topic, outcome, activity, skill","3,427 outcomes, 3,921 activities. Topics for outcomes are agreed, not loaded yet."],
+  ["live","Approve what needs a second pair of eyes","One approvals list for questions, packs and reports."],
+  ["live","Plan an assessment for a class and sign off the packs",""],
+  ["live","See every class and every child’s picture","Written maths only today."],
+  ["live","Set up staff, classes and who sees what","9 staff, 6 classes."],
+  ["idle","Build the timetable from rules","Built. Set for 2 of 6 classes."],
+  ["idle","Approve and send reports home","“Send” only sets a flag today; nothing leaves."],
+  ["new","Approve leave and confirm cover",""],
+  ["new","Parent desk: every parent message, sorted, with an owner and a deadline",""],
+  ["new","Send a notice or event and count the replies",""],
+  ["new","Offer parent-meeting slots",""],
+  ["new","Move children up a year","Never run. Not checked whether any code exists."]]},
+ {name:"Parent",door:"WhatsApp. No app, no password.",caps:[
+  ["new","Hears when the child boards the bus, reaches school and leaves","Creo does this today."],
+  ["new","Tells the school the child is unwell or away","Creo does this today."],
+  ["new","Gets notices; replies yes or no to an event","Creo does this today."],
+  ["new","Raises a complaint or a question and gets an answer from a named person","Creo does this today."],
+  ["new","Picks a slot for a parent meeting",""],
+  ["new","Gives consent for photos and data","The consent table exists, empty. No parent record exists yet."],
+  ["idle","Gets the report and the child’s picture","Drafts exist and a parent view is designed. Nothing has been sent."]]},
+ {name:"Office",door:"Laptop, and a phone at the gate and on the bus.",caps:[
+  ["new","Staff file: joining date, role, pay scale, documents","Today the system only knows who can sign in."],
+  ["new","Leave balances and staff attendance for the month",""],
+  ["new","The month’s pay file for the vendor",""],
+  ["buy","Salary, PF, ESI, tax, payslips, bank payout","The vendor’s job."],
+  ["idle","Approve and pay claims","Built. Nobody holds the approving role yet."],
+  ["idle","Stock: catalogue, count, buy","Built, never used."],
+  ["new","Gate and bus: scan each child in and out","Creo does this today."],
+  ["new","A confirmed admission becomes a child on the roll, with parents","The admissions site exists separately."]]},
+ {name:"Head and founder",door:"One page, on a phone.",caps:[
+  ["new","The school on one page: who is in, open parent issues, staff on leave, money waiting, learning by class",""],
+  ["new","Any child’s whole file in one place","The learning picture exists. Attendance, notes and parent messages would join it."],
+  ["idle","Final yes on payments","Built. The role is not given to anyone yet."]]},
+ {name:"Child",door:"Paper with their own QR. No sign-in.",caps:[
+  ["live","Gets a paper made for their level",""],
+  ["live","A picture of what they can do that grows with every checked paper","The educator’s marks and notes will add to it."],
+  ["new","A tutor to practise with","An experiment kept separately. It plugs in through the lab door."]]}
+];
+
+const ENGINES=[
+ ["live","Reads handwriting on a scanned paper"],
+ ["live","Makes a paper for each child, with a QR"],
+ ["live","Keeps each child’s picture; updates on every confirmed mark"],
+ ["live","Decides who sees what, in the database"],
+ ["idle","Builds a timetable from rules"],
+ ["idle","Turns a spoken note into text (switched off)"],
+ ["idle","Clock and doorbell, n8n (designed, not running)"],
+ ["new","Sends and reads WhatsApp"],
+ ["new","Reads a QR card at the gate and on the bus"]
+];
+
+const GROUPS=[
+ ["Learning","The heart of the product, and the part that mostly exists."],
+ ["The day","Who is where, and who is teaching what."],
+ ["Parent desk","Everything a parent sends or receives, on WhatsApp."],
+ ["Staff and money","Leave, pay, claims and stock."],
+ ["The year","Joining the school and moving up."],
+ ["Lab","Experiments that can be added and removed."]
+];
+
+const FLOWS=[
+ {g:"Learning",name:"Keep the curriculum",st:"idle",why:"One list of what is taught, how, and how it is judged.",starts:"a coordinator proposes a change to an outcome, an activity or a skill.",
+  steps:[["p","Coordinator","proposes the change"],["c","Code","checks it against the rules and scores it"],["m","Model","writes the words for a new row, from a named source"],["p","Coordinator","approves"],["c","Code","publishes it; the sheet shows what the database holds"]],
+  hands:"Plan the week; Build the question bank.",note:"Runs for Grades 1–4. Still to finish: load the agreed topics, one skill list instead of two, tie Grades 1–4 activities to skills. Edits made in the sheet do not flow back yet."},
+ {g:"Learning",name:"Build the question bank",st:"live",why:"Checked questions at Easy, Medium, Hard and Advance for every skill.",starts:"a skill set is approved.",
+  steps:[["c","Code","drafts the ladder of skills"],["p","Coordinator","approves it"],["c","Code","writes the questions"],["m","Model","writes the sentences"],["p","A person","corrects any that are wrong"]],
+  hands:"Assemble and print.",note:"51,635 questions today. Grades 3 and 4 are thin: most of their skills have no questions yet."},
+ {g:"Learning",name:"Plan the week",st:"idle",why:"What each class will do next week, and what it needs.",starts:"Friday, for the week ahead.",
+  steps:[["c","Code","proposes the week from the timetable and where the class has reached"],["p","Educator","confirms or changes it"],["c","Code","lists the materials the week needs"]],
+  hands:"Teach and mark; Assemble and print; Materials and stock.",note:"Partly built. The missing piece: a period cannot name its outcome, because the timetable says “math” or “me time” and the curriculum has 13 subjects."},
+ {g:"Learning",name:"Teach and mark",st:"idle",why:"What the educator saw in class reaches the child’s picture.",starts:"a period ends.",
+  steps:[["p","Educator","opens the period: activity, steps, rubric"],["p","Educator","taps a level for each child watched"],["p","Educator","speaks or types a note"],["m","Model","turns speech into text"],["p","Educator","confirms the note"],["c","Code","adds it to the child’s picture"]],
+  hands:"Close the week and the term.",note:"Built, with 22 trial marks. Voice is switched off. First real use is the K1 pilot."},
+ {g:"Learning",name:"Assemble and print",st:"live",why:"Every child gets a paper at their own level.",starts:"the week is confirmed, or an educator asks for a paper.",
+  steps:[["c","Code","picks each child’s next paper from their picture"],["c","Code","makes the pack; every page carries the child’s QR"],["p","Educator","approves the pack"],["p","Office","prints it"]],
+  hands:"Read and check."},
+ {g:"Learning",name:"Read and check",st:"live",why:"A marked paper becomes evidence without typing.",starts:"the scanned papers are uploaded.",
+  steps:[["p","Educator or office","scans the stack"],["c","Code","reads each QR: which child, which paper"],["m","Model","reads the handwriting"],["c","Code","marks it: right, wrong, wrong with working, or blank"],["p","Educator","checks what the reader doubted"],["c","Code","updates the child’s picture"]],
+  hands:"Assemble and print (the next paper); Close the week and the term.",note:"Only marks a person confirmed count as evidence."},
+ {g:"Learning",name:"Close the week and the term",st:"idle",why:"The picture turns into something a parent can read.",starts:"Friday, and the end of each month.",
+  steps:[["c","Code","builds the class card and each child’s home sheet"],["m","Model","writes the sentences"],["p","Educator","confirms the note"],["p","Coordinator","approves the report"],["c","Code","sends it to the parent on WhatsApp"],["p","Parent","reads it; any reply goes to the parent desk"]],
+  hands:"Message in.",note:"Built up to approval. Nothing is sent today: no parent record exists, and “send” only sets a flag."},
+
+ {g:"The day",name:"Timetable",st:"idle",why:"Who teaches which class, when.",starts:"a term begins, or a rule changes.",
+  steps:[["p","Coordinator","sets the rules"],["c","Code","builds the timetable"],["p","Coordinator","adjusts and publishes"],["c","Code","fills every educator’s My Day"]],
+  hands:"Plan the week; Staff leave and cover.",note:"Built. Set for 2 of 6 classes."},
+ {g:"The day",name:"Morning register",st:"new",why:"By 8:30 the school knows who is in.",starts:"the gate opens.",
+  steps:[["c","Code","marks present every child scanned on the bus or at the gate"],["p","Educator","corrects the register for the class"],["c","Code","finds children who are neither in nor on leave"],["c","Code","asks those parents on WhatsApp"],["p","Front desk","calls anyone who has not replied"]],
+  hands:"Message in; the head’s page.",note:"A register exists, last used 6 Nov. Gate scans and the message to parents are new."},
+ {g:"The day",name:"A child is away",st:"new",why:"A parent says it once; everyone who needs to know, knows.",starts:"a parent writes on WhatsApp.",
+  steps:[["p","Parent","writes “fever, not coming tomorrow”"],["m","Model","reads it: which child, which days, why"],["c","Code","marks the absence"],["c","Code","confirms to the parent"],["p","Educator","sees it in My Day"]],
+  hands:"Morning register."},
+ {g:"The day",name:"Gate and bus",st:"new",why:"A parent knows where the child is without asking.",starts:"a child’s card is scanned.",
+  steps:[["p","Attendant","scans the card with a phone"],["c","Code","records in or out, the time and the stop"],["c","Code","tells the parent"],["c","Code","flags any child not scanned off at the end of a route"],["p","Front desk","follows up"]],
+  hands:"Morning register.",note:"Creo does this today."},
+ {g:"The day",name:"Staff leave and cover",st:"new",why:"No class is left without an educator, and leave is counted once.",starts:"an educator asks for leave.",
+  steps:[["p","Educator","asks: dates and reason"],["c","Code","checks the balance and the periods on those days"],["p","Coordinator","approves"],["c","Code","proposes who is free to cover each period"],["p","Coordinator","confirms the cover"],["c","Code","puts the period, with its activity, in the cover educator’s My Day"]],
+  hands:"The month’s pay."},
+
+ {g:"Parent desk",name:"Message in",st:"new",why:"No parent message is lost or answered twice.",starts:"a WhatsApp message arrives from a parent’s number.",
+  steps:[["c","Code","matches the number to the parent and the child"],["m","Model","sorts it: absence, complaint, question, reply to a notice"],["c","Code","gives it an owner and a deadline"],["p","Owner","answers; a model may draft, a person sends"],["c","Code","closes it, or raises it to the head when the deadline passes"]],
+  hands:"A child is away; Notice or event."},
+ {g:"Parent desk",name:"Notice or event",st:"new",why:"One message out, a count of replies back.",starts:"a coordinator writes a notice.",
+  steps:[["p","Coordinator","writes it and picks the classes"],["p","Head","approves anything that goes to every parent"],["c","Code","sends it to each parent"],["p","Parent","taps yes or no"],["c","Code","counts the replies and reminds once"]],
+  hands:"Message in."},
+ {g:"Parent desk",name:"Parent meeting",st:"new",why:"Slots booked without phone calls.",starts:"a coordinator opens meeting days.",
+  steps:[["p","Coordinator","sets days and slots for each educator"],["c","Code","offers each parent the free slots"],["p","Parent","picks one"],["c","Code","books it and reminds both sides the day before"],["p","Educator","records what was agreed on the child’s file"]],
+  hands:"The child’s file."},
+
+ {g:"Staff and money",name:"The month’s pay",st:"new",why:"The system counts; the vendor pays.",starts:"the last working day of the month.",
+  steps:[["c","Code","totals each person’s days worked and leave"],["p","Office","checks and locks the month"],["c","Code","writes the file in the vendor’s format"],["v","Payroll vendor","works out salary, PF, ESI and tax; pays; issues payslips"]],
+  hands:"Nothing. It ends here.",note:"Not confirmed: that the vendors accept a monthly upload of leave and attendance."},
+ {g:"Staff and money",name:"Expense claim",st:"idle",why:"Money spent for the school is paid back, with a trail.",starts:"an educator files a claim.",
+  steps:[["p","Educator","files the claim"],["c","Code","checks it against the rules"],["p","Operations or founder","approves, then marks it paid"]],
+  hands:"Nothing. It ends here.",note:"Built, never used. Nobody holds the operations or founder role yet."},
+ {g:"Staff and money",name:"Materials and stock",st:"idle",why:"The week’s activities have what they need.",starts:"the week is confirmed.",
+  steps:[["c","Code","lists what the week’s activities need"],["p","Educator","adjusts the request"],["p","Office","issues from stock, counts, buys"]],
+  hands:"Nothing. It ends here.",note:"Built, never used."},
+
+ {g:"The year",name:"Admission to first day",st:"new",why:"A new family is entered once.",starts:"a seat is confirmed on the admissions site.",
+  steps:[["c","Code","creates the child, the parents and their WhatsApp numbers"],["p","Parent","gives consent on WhatsApp"],["p","Coordinator","places the child in a class"],["p","Office","prints the child’s QR card"],["c","Code","adds the child to the register and to My Day"]],
+  hands:"Morning register; Plan the week.",note:"The admissions site exists separately and already uses WhatsApp."},
+ {g:"The year",name:"New year",st:"new",why:"Children move up; their picture moves with them.",starts:"once a year.",
+  steps:[["c","Code","proposes each child’s next class"],["p","Coordinator","reviews the exceptions and approves"],["c","Code","opens the new year’s classes and registers"]],
+  hands:"Timetable."},
+
+ {g:"Lab",name:"An experiment, such as the tutor",st:"new",why:"New ideas are tried without touching the core.",starts:"a child uses the experiment.",
+  steps:[["c","Experiment","reads the child’s picture through one read-only door"],["p","Child","works with it"],["c","Experiment","proposes evidence"],["p","Educator","confirms before it counts"],["c","Code","adds it to the picture, the same way as a checked paper"]],
+  hands:"The child’s picture.",note:"Lives in its own repository. Switching it off or deleting it changes nothing else."}
+];
+
+const DAY=[
+ ["7:20","Bus","The attendant scans each child’s card as they board. The parent gets “Boarded the bus, 7:21”.","new"],
+ ["8:00","Gate","Children walking in are scanned at the gate. The register fills itself.","new"],
+ ["8:05","Parent","Last night a parent wrote “fever, not coming tomorrow”. The register already shows that child as away, with the reason.","new"],
+ ["8:20","System","Two children are neither in nor on leave. Their parents get one message, and the front desk sees the list.","new"],
+ ["8:30","Educator","Opens My Day: four periods, two children away, and one period to cover for a colleague on leave.","idle"],
+ ["9:00","Educator","Grade 2 maths. The period shows the outcome, the activity, its steps and what to lay out.","new"],
+ ["9:40","Educator","Taps a level for the six children watched closely, and speaks a ten-second note about one of them.","idle"],
+ ["11:00","Educator","Hands out the week’s papers. Each child’s paper is at their own level and carries their QR.","live"],
+ ["12:30","Office","Scans the stack. The system reads the handwriting and marks each answer.","live"],
+ ["13:00","Educator","Checks the 14 answers the reader was unsure of. Each child’s picture updates.","live"],
+ ["13:30","Coordinator","Parent desk: one complaint about a bus stop, sent to transport and due tomorrow; three questions answered by educators; 41 of 60 replies in for Sports Day.","new"],
+ ["15:10","Bus","Each child is scanned off at their stop. The parent gets “Dropped at the stop, 3:42”. A child not scanned off is flagged at once.","new"],
+ ["15:30","Educator","Files a ₹450 claim for chart paper and asks for leave next Friday.","new"],
+ ["16:00","Coordinator","Approves the leave. The system proposes who covers each period.","new"],
+ ["Night","System","Tomorrow’s My Day is ready for every educator. Voice recordings older than 48 hours are deleted.","idle"],
+ ["","","The month, the term, the year",""],
+ ["Month end","Office","Checks each person’s days and leave, locks the month, sends the file to the payroll vendor. Payslips come from the vendor.","new"],
+ ["Term end","Coordinator","Approves each child’s report. It goes to the parent on WhatsApp, with a link to the child’s picture.","idle"],
+ ["April","Coordinator","Children move up a class. Their picture moves with them.","new"]
+];
+
+// header: counts are worked out from the list above, never typed
+const all=PEOPLE.flatMap(p=>p.caps.map(c=>c[0]));
+$("#bar").innerHTML=Object.keys(ST).map(s=>`<i class="b-${s}" style="flex:${count(all,s)}"></i>`).join("");
+$("#sumline").innerHTML=`Of <b>${all.length}</b> things people would do on it: `+mix(all).replace('class="mix"','class="mix" style="display:inline-flex;font-size:14px"');
+$("#ptake").textContent=`${count(all,"live")} of ${all.length} work today, ${count(all,"idle")} are built and waiting for first use, ${count(all,"new")} are still to build. The parent has the least: ${count(PEOPLE[2].caps.map(c=>c[0]),"live")} of ${PEOPLE[2].caps.length} work today.`;
+
+// the picture
+$("#doors").innerHTML=PEOPLE.map(p=>`<a class="box" href="#people"><b>${p.name}</b><small>${p.door}</small>${mix(p.caps.map(c=>c[0]))}</a>`).join("");
+$("#groups").innerHTML=GROUPS.map(g=>{const f=FLOWS.filter(x=>x.g===g[0]);return `<a class="box" href="#flows"><b>${g[0]}</b><small>${f.map(x=>x.name).join(" · ")}</small>${mix(f.map(x=>x.st))}</a>`}).join("");
+$("#engines").innerHTML=ENGINES.map(e=>`<div class="box"><small>${e[1]}</small>${tag(e[0])}</div>`).join("");
+
+// people, with a filter
+let filter="";
+function people(){
+ $("#filters").innerHTML=[["","All"]].concat(Object.entries(ST)).map(([s,t])=>`<button type="button" data-f="${s}" aria-pressed="${s===filter}">${t} ${s?count(all,s):all.length}</button>`).join("");
+ $("#plist").innerHTML=PEOPLE.map(p=>{const cs=p.caps.filter(c=>!filter||c[0]===filter);return cs.length?`<article class="person"><h3>${p.name}</h3><p class="muted">${p.door}</p><ul>${cs.map(c=>`<li><span>${tag(c[0])}</span><span>${c[1]}${c[2]?`<small>${c[2]}</small>`:""}</span></li>`).join("")}</ul></article>`:""}).join("");
+}
+$("#filters").addEventListener("click",e=>{const b=e.target.closest("button");if(b){filter=b.dataset.f;people()}});
+people();
+
+// flows
+$("#flist").innerHTML=GROUPS.map(g=>`<h2>${g[0]}</h2><p class="muted">${g[1]}</p>`+FLOWS.filter(f=>f.g===g[0]).map(f=>`<details${f.name==="A child is away"?" open":""}><summary><span class="fname">${f.name}</span>${tag(f.st)}<span class="fwhy">${f.why}</span></summary><div class="fbody"><p><b>Starts when</b> ${f.starts}</p><ol class="relay">${f.steps.map(s=>`<li class="k-${s[0]}"><i>${s[1]}</i>${s[2]}</li>`).join("")}</ol><p><b>Hands on to</b> ${f.hands}</p>${f.note?`<p class="fnote">${f.note}</p>`:""}</div></details>`).join("")).join("");
+$("#openall").addEventListener("click",e=>{const open=e.target.textContent==="Open all";document.querySelectorAll("#flist details").forEach(d=>d.open=open);e.target.textContent=open?"Close all":"Open all"});
+
+// the day
+$("#dlist").innerHTML=DAY.map(d=>d[0]?`<li><time>${d[0]}</time><span class="who">${d[1]}</span><p>${d[2]} ${tag(d[3])}</p></li>`:`<li class="sep"><h3>${d[2]}</h3></li>`).join("");
+
+// views follow the link's #name
+const VIEWS=["picture","people","flows","day","bought","decisions"];
+function show(){
+ const h=location.hash.slice(1),v=VIEWS.includes(h)?h:"picture";
+ VIEWS.forEach(x=>{$("#v-"+x).hidden=x!==v});
+ document.querySelectorAll(".tabs a").forEach(a=>a.setAttribute("aria-current",a.dataset.v===v?"page":"false"));
+}
+addEventListener("hashchange",show);show();
+</script>
