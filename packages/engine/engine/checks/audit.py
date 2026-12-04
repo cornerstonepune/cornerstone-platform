@@ -158,10 +158,12 @@ def exactly_one_prompt_version_is_active_per_purpose(conn):
 
 def no_wrong_or_blank_stands_on_the_engines_reading_alone(conn):
     """ADR 0029: a wrong or a blank counts once a person has said what the child wrote, or signed the
-    paper off. Anything else is the reader's word against a child's record."""
+    paper off. Anything else is the reader's word against a child's record — unless a reason the reader is trusted on
+    settled it (ADR 0137): only `marking.mark_read` does that, and it leaves the reason on the reading."""
     n = conn.execute(
         "select count(*) as n from item_result r join capture c on c.id = r.capture_id"
         " where c.superseded_by is null and r.state = 'candidate' and r.status in ('wrong', 'blank')"
+        " and r.raw_read::jsonb ->> 'reason' is null"
         " and not exists (select 1 from read_correction rc where rc.item_result_id = r.id)"
     ).fetchone()["n"]
     return [f"{n} wrong or blank answers stand on the engine's reading alone"] if n else []

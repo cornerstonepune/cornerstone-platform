@@ -51,6 +51,30 @@ def held_by_notebook(why):
     return (why or "").startswith("this child's")
 
 
+def reason(read, status, sure):
+    """The one reason a reading waits for, the unit trust is earned on (ADR 0137), from what the reader recorded.
+    `status` is `mark`'s of the reading, `sure` the confidence a wrong answer is confident at
+    (`marking.reason_confident`). None where no reason of the reader's holds it: a tick or a sentence, the child's
+    notebook, two readers disagreeing."""
+    why = read.get("why") or ""
+    if never_read(why) or held_by_notebook(why) or "second_read" in read:
+        return None
+    if status in ("correct", "blank"):
+        return "right" if status == "correct" else "blank"
+    if status == "wrong":
+        digits = sum(c.isdigit() for c in read.get("child_answer") or "")
+        confident = float(read.get("confidence") or 0) >= sure
+        return "wrong_sure" if "boxes" in read and confident and read.get("inked") == digits else "wrong"
+    state = read.get("answer_state")
+    # numbers not split: the one reason only the reader's words tell from other ink
+    if state == "not_found" or "numbers in the region for" in why:
+        return "not_found"
+    if state != "illegible":
+        return None
+    guess = 0 if read.get("guess_by") else sum(c.isdigit() for c in read.get("guess") or "")
+    return "unsure" if guess and read.get("inked", guess) == guess else "ink"
+
+
 def build(rows, route_above=0.25):
     """The notebook, from every answer of one child a person has settled (`checked_rows`, oldest first)."""
     # a tick, a sentence or a sign the reader was never handed is not its reading, nor this child's handwriting

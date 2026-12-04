@@ -131,7 +131,25 @@
    "key": "marking.spot_check_rate",
    "value": 0.15,
    "unit": "proportion",
-   "description": "Of the right answers the reader may settle alone, the share a person still checks (step 4, goals/s20-routine-intake.yaml; ADR 0133)"
+   "description": "Of the answers the reader may settle alone (a right one; a wrong or a blank one whose reason is trusted, ADR 0137), the share a person still checks (step 4, goals/s20-routine-intake.yaml; ADR 0133)"
+  },
+  {
+   "key": "marking.reason_gate",
+   "value": 0.98,
+   "unit": "proportion",
+   "description": "ADR 0137: the share of a reason's newest checked answers on which the person kept the reader's reading, at or above which the answers held for that reason are marked by code without a person"
+  },
+  {
+   "key": "marking.reason_window",
+   "value": 50,
+   "unit": "count",
+   "description": "ADR 0137: the newest answers a person checked of one reason for holding that its standing is measured over; trusted once there are this many and reason_gate of them kept the reader's reading"
+  },
+  {
+   "key": "marking.reason_confident",
+   "value": 99,
+   "unit": "confidence",
+   "description": "ADR 0137: the box reader's confidence at or above which a wrong answer, with ink in as many boxes as digits read, is the reason 'read as wrong, confident' and not 'read as wrong, any other'"
   },
   {
    "key": "read.page_margin",
