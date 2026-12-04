@@ -106,7 +106,11 @@ To stop hours lost on tight tests:
 - Two failures on the same test stops the builder. The planner then decides whether the code or the test is wrong, and may correct a wrong test with a recorded reason.
 - The existing 110,000 lines of tests get a one-time prune, by decision, when the walls go in.
 
-Merging: his ask is to use Claude's own pull-request skills. `/ship` commits, pushes, opens the pull request, reviews, fixes and watches it; `/steward` watches an open one. Only he can start them by typing, and neither merges: he merges, or asks for auto-merge when green. Not checked: whether the loop's hooks allow this in place of the loop's own reviewer and merge.
+Merging (4 Dec, he asked for the loop to be changed to use `/ship`). Read in the loop plugin (his repo `loop`, 0.8.4, `skills/loop-run/SKILL.md` steps 3 to 5): today `loop finish` pushes, opens the pull request and waits for the checks; an Opus reviewer subagent passes or fails it; the coordinator merges. `/ship` can only be started by Nimish typing it and never merges, so the loop cannot call it. Two routes, his choice pending:
+- **A, at the desk:** the loop stops when a ticket's tests pass; he types `/ship`; it opens, reviews, fixes and watches the pull request; he merges or asks for auto-merge.
+- **B, unattended (recommended default):** the loop keeps `loop finish` and its merge; the Opus reviewer subagent is replaced by Claude's built-in `code-review` skill, which the coordinator may start itself.
+
+Measured 4 Dec (last 200 runs): the `ci` check takes a median 8.8 minutes per pull request and failed 1 of 65; the `loop` rule check takes 8.3 minutes and failed 10 of 64; the nightly failed 4 of 4. Not measured: tokens and hours per ticket. `docs/loop/metrics.jsonl` holds 2 rows, so "most efficient" cannot be proven yet; the first goal must record attempts, minutes and tokens per ticket.
 
 ## What Nimish does
 
