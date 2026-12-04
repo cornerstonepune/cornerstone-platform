@@ -148,32 +148,6 @@ def spot_rate(conn):
     return settings.threshold(conn, "marking.spot_check_rate", 0.15)
 
 
-def reason_trust(conn):
-    """Each reason's standing (ADR 0137), counted from the rows every time: of its newest `marking.reason_window`
-    answers a person checked (`answer_checked`, newest first as `kind_trust` orders them), how many the person kept the
-    reader's reading of (`child_answer`, else its `guess`), and whether that is trust: a full window at
-    `marking.reason_gate`. → {"sure": `marking.reason_confident`, "by": {reason: {"n", "kept", "trusted"}}}."""
-    gate = settings.threshold(conn, "marking.reason_gate", 0.98)
-    size = int(settings.threshold(conn, "marking.reason_window", 50))
-    sure = settings.threshold(conn, "marking.reason_confident", 99)
-    by = {}
-    # shortcut: every school's checks count together, as `profiles.kind_trust` reads them; split by tenant with a second school
-    for r in conn.execute(
-        "select a.label, r.raw_read, i.spec, i.responses, result_response(i.responses, r.rid) as response"
-        " from answer_checked a join item_result r on r.id = a.item_result_id join item i on i.id = r.item_id"
-        " order by a.read_at desc, a.item_key desc, a.item_result_id desc"
-    ).fetchall():
-        raw = _read(r)
-        code = profiles.reason(raw, mark(r["spec"], response_of(r), raw)[0], sure)
-        s = by.setdefault(code, {"n": 0, "kept": 0})
-        if s["n"] < size:
-            s["n"] += 1
-            read = raw.get("child_answer") or raw.get("guess")
-            s["kept"] += profiles._norm(r["label"]) == profiles._norm(read)
-    standing = {c: {**s, "trusted": s["n"] >= size and s["kept"] / size >= gate} for c, s in by.items() if c}
-    return {"sure": sure, "by": standing}
-
-
 def mark_read(spec, response, read, gate=None, spot=False, learned=(), reasons=None):
     """`mark` for the ENGINE's own reading → (status, codes, working, read). A wrong or a blank waits for
     a person: the reading is kept, offered as the guess, and the reason is recorded where the queue
@@ -186,9 +160,9 @@ def mark_read(spec, response, read, gate=None, spot=False, learned=(), reasons=N
     A box reading that is exactly the key (one number, not an estimate inside its tolerance, not a list) is not held
     by `gate`, whatever its kind's standing (ADR 0133); the spot-check still applies to it.
 
-    `reasons` is every reason's standing (`reason_trust`, ADR 0137): a wrong or a blank whose reason (`profiles.reason`, kept on
-    the reading) is trusted is marked by code and stands, a `spot` checked one still waiting; without it every wrong
-    and blank waits. A reading the reader itself doubted waits whatever its reason's standing.
+    `reasons` is what the reasons have earned (`reasons.trust`, ADR 0137): a wrong or a blank whose reason
+    (`profiles.reason`, kept on the reading) is trusted is marked by code and stands, a `spot` checked one still
+    waiting; without it every wrong and blank waits. A reading the reader itself doubted waits whatever its standing.
 
     A reading marked again starts from what the reader said: a hold an earlier marking put on it ("read as …", which a
     reader never writes — `profiles.doubted`) is not the reader's, so a hold lifted takes its reason and its guess with
@@ -209,7 +183,7 @@ def mark_read(spec, response, read, gate=None, spot=False, learned=(), reasons=N
     if status not in HELD:
         return status, codes, working, read
     why = HELD[status]
-    if reasons and reasons["by"].get(code, {}).get("trusted"):
+    if reasons and reasons["trusted"](code):
         if not spot:
             return status, codes, working, read
         # "a person checks every": the words the website asks for a reading by, not a Right or Wrong (`queries-read.held`)
@@ -221,13 +195,15 @@ def verdicts(conn, capture_id):
     """`mark_read` for the readings of one capture: (item, reading) → (status, codes, working, reading), each held
     to its kind's standing (ADR 0032, a box reading of exactly the key excepted), to its reason's (ADR 0137) and to the
     spot-check sample (step 4, `spot_checked`) where the reader may settle it."""
+    from engine.w3_read import reasons  # here, not at the top: `reasons` reads its older rows with `mark`
+
     trust, rate, learned = profiles.kind_trust(conn), spot_rate(conn), learned_mistakes.rules(conn)
-    reasons = reason_trust(conn)
+    earned = reasons.trust(conn)
 
     def judge(it, read):
         spot = spot_checked(capture_id, it["id"], rate)
         gate = trust.get(it["fmt"], UNTRUSTED)
-        return mark_read(it["spec"], response_of(it), read, gate, spot=spot, learned=learned, reasons=reasons)
+        return mark_read(it["spec"], response_of(it), read, gate, spot=spot, learned=learned, reasons=earned)
 
     return judge
 

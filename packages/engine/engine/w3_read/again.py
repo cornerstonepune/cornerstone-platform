@@ -10,12 +10,12 @@ old one kept."""
 import json
 
 from engine.w1_bank import learned as learned_mistakes
-from engine.w3_read import marking, profiles
+from engine.w3_read import marking, profiles, reasons
 
 SPOT = "; spot-checked"  # in the reason of every answer drawn for the spot-check, right, wrong or blank
 
 
-def remark(conn, child_id, item_id=None, kinds=None):
+def remark(conn, child_id, item_id=None, kinds=None, trust=None):
     """Mark every candidate again from what was read, without asking the model again — for when the marking rule
     improves after a page was read. `child_id`, `item_id` and `kinds` (the kinds of question, `item.fmt`) narrow it to
     one child, one question, some kinds, or any of them together; a box reading (`boxes` in its reading) and an answer
@@ -40,8 +40,9 @@ def remark(conn, child_id, item_id=None, kinds=None):
         {"c": child_id, "i": item_id, "k": kinds},
     ).fetchall()
     changed = 0
-    trust, rate, learned = profiles.kind_trust(conn), marking.spot_rate(conn), learned_mistakes.rules(conn)
-    reasons, books = marking.reason_trust(conn), {}
+    trust = profiles.kind_trust(conn) if trust is None else trust  # `trusted` has read it already
+    rate, learned = marking.spot_rate(conn), learned_mistakes.rules(conn)
+    earned, books = reasons.trust(conn), {}
     for r in rows:
         raw = json.loads(r["raw_read"])
         if profiles.held_by_notebook(raw.get("why")):  # ask the notebook again, as it stands now
@@ -51,7 +52,7 @@ def remark(conn, child_id, item_id=None, kinds=None):
         status, codes, working, read = marking.mark_read(
             r["spec"], marking.response_of(r), raw, trust.get(r["fmt"], marking.UNTRUSTED),
             spot=marking.spot_checked(r["capture_id"], r["item_id"], rate),  # the same sample as when it was read
-            learned=learned, reasons=reasons,
+            learned=learned, reasons=earned,
         )  # fmt: skip
         waits = status == "needs_teacher" and SPOT in (read.get("why") or "")
         new_spot = waits and SPOT not in (json.loads(r["raw_read"]).get("why") or "")
@@ -78,11 +79,12 @@ def trusted(conn):
     """Nimish, 2026-10-10: "the number of data points that we then need to validate becomes lower". Every answer of a kind
     the reader is trusted on now (`profiles.kind_trust`, ADR 0032) marked again from what was read: a right answer held
     only until its kind earned that trust settles and leaves the queue; a wrong or a blank waits for a person (ADR
-    0029) until its reason is trusted (`marking.reason_trust`, ADR 0137), and waits again once it is not. A box reading
+    0029) until its reason is trusted (`reasons.trust`, ADR 0137), and waits again once it is not. A box reading
     is marked again whatever its kind (ADR 0133). A person's check is what earns the trust, so each
     one asks for this: a reading typed (`POST /capture/correct`) and a paper signed off (`POST /capture/trusted`).
     Returns how many answers changed."""
-    return remark(conn, None, kinds=[fmt for fmt, k in profiles.kind_trust(conn).items() if k["trusted"]])
+    trust = profiles.kind_trust(conn)
+    return remark(conn, None, kinds=[fmt for fmt, k in trust.items() if k["trusted"]], trust=trust)
 
 
 class _Held(Exception):
