@@ -10,7 +10,8 @@
  */
 import { expect, test } from "@playwright/test";
 import postgres from "postgres";
-import { aClass, aWorksheet } from "./rows";
+import { aClass, aReadPaper, aWorksheet } from "./rows";
+import { paperAt } from "./paper-screen";
 import { ME, SUMS, SUM_ITEMS, aCopy, addressOf, bar, blank, box, chip, heldPress, note, open, reading, right, row, sendPress, shoot, signOff, stored, unsure, wrong, type Made } from "./check-page";
 import { ENGINE_PORT } from "../playwright.config";
 
@@ -23,7 +24,8 @@ const db = stored(sql);
 
 const WORDS = "Which place did you regroup?";
 const OUT = ["CSU136D4", "CSU136E5"];
-let asha: Made, bina: Made, chitra: Made, gita: Made, hari: Made, kiran: Made, leela: Made, mira: Made, nila: Made;
+let asha: Made, bina: Made, chitra: Made, gita: Made, hari: Made, kiran: Made, leela: Made, mira: Made, nila: Made, omar: Made;
+let omarAgain: () => Promise<Made>;
 
 test.beforeAll(async ({ browser }) => {
   const kids = await aClass(sql, "U136-ALL", "G2", ["Asha", "Bina", "Chitra", "Dev", "Esha"]);
@@ -41,7 +43,7 @@ test.beforeAll(async ({ browser }) => {
   }
   await sql`delete from flow_run where flow = 'absent' and request ->> 'qr' = any(${OUT})`;
 
-  const more = await aClass(sql, "U136-MIX", "G2", ["Gita", "Hari", "Kiran", "Leela", "Mira", "Nila"]);
+  const more = await aClass(sql, "U136-MIX", "G2", ["Gita", "Hari", "Kiran", "Leela", "Mira", "Nila", "Omar"]);
   const m = await aWorksheet(sql, { code: "U136-M", title: "U136 mixed paper", date: "2026-12-01", band: "G2", week: "U136-WEEK", items: [...SUM_ITEMS, { n: 7, page: 1, kind: "text", rung: "X1", question: WORDS }] });
   const asked = [...SUMS, WORDS];
   // Gita: a wrong answer read (74), two readings the reader was unsure of, three it settled, and a sentence, which only a person reads
@@ -59,6 +61,9 @@ test.beforeAll(async ({ browser }) => {
     reads: [right, right, right, right, right, right, { status: "needs_teacher", why: "a tick or a sentence is a person's to read", ...box(7) }],
   });
   nila = await aCopy(sql, browser, { qr: "CSU136N6", child: more.Nila, on: m, questions: asked, wrote: ["80", ...all.slice(1)], reads: [wrong("80", 1), right, right, right, right, right] });
+  // Omar: every answer settled, the paper waiting only to be signed off; read a second time in the middle of a sign-off
+  omarAgain = () => aReadPaper(sql, { qr: "CSU136O7", child: more.Omar, template: m.template, items: m.items, reads: [right, right, right, right, right, right] });
+  omar = await omarAgain();
   await sql.unsafe("drop trigger if exists u136_refuse on read_correction");
 });
 
@@ -283,4 +288,49 @@ test("Right or Wrong pressed on a page opened before another person's words is r
   await row(page, id).getByRole("button", { name: "Right", exact: true }).click();
   await expect(chip(page, id)).toHaveText("Right");
   expect((await db.said(id)).map((r) => [r.by, r.judged])).toEqual([[OTHER, null], [ME, "correct"]]);
+});
+
+// The assessment's own "Sign it off" (the same sign-off, lib/sign-off.ts), where the paper changes hands in the middle of it.
+test("a sign-off does not confirm a scan it did not check, and does not wait behind another: each is refused and nothing is written", async ({ page }) => {
+  const signed = async (ids: string[]) => ({
+    confirmed: (await sql<{ n: number }[]>`select count(*)::int as n from item_result where id = any(${ids}) and state = 'confirmed'`)[0].n,
+    evidence: (await sql<{ n: number }[]>`select count(*)::int as n from evidence_event where item_result_id = any(${ids})`)[0].n,
+  });
+  const press = () => page.locator("tr", { hasText: "Omar" }).getByRole("button", { name: "Sign it off" }).click();
+  const hook = (data: object) => page.request.post("/api/test-hooks", { data });
+  const assessment = (await paperAt({ sheet: omar.sheet })).replace(/\/[^/]+$/, "");
+  await page.goto(assessment);
+  // the scan is read again after its pages were checked and before they are confirmed (the check is held up while it happens)
+  let second: Made;
+  try {
+    await hook({ match: "/proof?page=", delayMs: 6000 });
+    await page.request.get("/api/test-hooks"); // (the reads noted so far are set aside)
+    const pressed = press();
+    // once the sign-off is asking whose page it is, and held there, the scan is read again
+    await expect.poll(async () => ((await (await page.request.get("/api/test-hooks")).json()) as { log: string[] }).log.some((l) => l.includes("/proof?page=")), { timeout: 15_000 }).toBe(true);
+    second = await omarAgain();
+    await pressed;
+    await expect(page.getByRole("status").filter({ hasText: "nothing was signed off" })).toContainText("was read again while it was being signed off", { timeout: 20_000 });
+  } finally {
+    await hook({ match: "", delayMs: 0 });
+  }
+  expect(await signed([...omar.results, ...second.results])).toEqual({ confirmed: 0, evidence: 0 });
+  // another person is signing the same paper off (they hold it): this press does not wait long, and says so
+  const other = await sql.reserve();
+  await other`begin`;
+  try {
+    await other`select pg_advisory_xact_lock(hashtextextended(${omar.sheet}::text, 0))`;
+    await page.goto(assessment);
+    await press();
+    await expect(page.getByRole("status").filter({ hasText: "Someone else" })).toHaveText(/Someone else is signing this paper off: try again in a moment\./, { timeout: 20_000 });
+    expect(await signed(second.results)).toEqual({ confirmed: 0, evidence: 0 });
+  } finally {
+    await other`commit`;
+    other.release();
+  }
+  // left alone, the same press signs it off
+  await page.goto(assessment);
+  await press();
+  await expect.poll(async () => (await signed(second.results)).confirmed).toBe(6);
+  expect(await signed(omar.results)).toEqual({ confirmed: 0, evidence: 0 });
 });

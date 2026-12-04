@@ -7,7 +7,7 @@ import { sql } from "@/lib/db";
 import { EngineDown, enginePost, engineSend } from "@/lib/engine";
 import { paperAnswers, shownOf } from "@/lib/queries-read";
 import { waits } from "@/lib/reading-words";
-import { signPaperOff } from "@/lib/sign-off";
+import { SIGN_OFF_SAYS, signPaperOff } from "@/lib/sign-off";
 import { notTheirs } from "@/lib/whose-page";
 import { qLabel } from "./question-label";
 
@@ -169,6 +169,8 @@ export async function signOffAll(input: { paper: string; rows: { result: string;
   const signed = await signPaperOff(me, paper);
   if (signed.said === "done") return { ok: true, ...now };
   if (signed.said === "page") return no(signed.why, { locked: true, ...now });
+  if (signed.said === "busy") return no(SIGN_OFF_SAYS.busy, now);
+  if (signed.said === "reread") return no(`This paper ${SIGN_OFF_SAYS.reread}.`, now);
   return no(signed.said === "left" ? "Answers are still left to judge on this paper; nothing was signed off." : "This copy is no child's paper; nothing was signed off.", now);
 }
 

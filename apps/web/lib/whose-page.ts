@@ -42,8 +42,9 @@ export async function notTheirs(rows: Page[]): Promise<{ said: string; page?: Pa
   return page ? { said: `Page ${page.file_page} of this paper may be another child's: say whose page it is before anything is written on it.`, page } : null;
 }
 
-/** The page of its scan each live answer of a paper is on (its file's page: a copy can start part-way through a file). */
-export const pagesOf = (paper: string) => sql<(Page & { id: string })[]>`
+/** The page of its scan each live answer of a paper is on (its file's page: a copy can start part-way through a file). `on`: the
+ *  connection of a transaction already begun, where one is (lib/db.ts `together`). */
+export const pagesOf = (paper: string, on: typeof sql = sql) => on<(Page & { id: string })[]>`
   select r.id, r.capture_id,
          coalesce((r.raw_read::jsonb ->> 'file_page')::int, (r.raw_read::jsonb ->> 'page')::int, (i.spec ->> 'page')::int, 1) as file_page
   from item_result r join capture c on c.id = r.capture_id join item i on i.id = r.item_id
