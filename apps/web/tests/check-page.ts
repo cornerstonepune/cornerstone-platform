@@ -68,7 +68,9 @@ export const shoot = async (page: Page, label: string, whole = true) => {
 };
 export const row = (page: Page, id: string) => page.locator(`tr[data-q="${id}"]`);
 export const reading = (page: Page, id: string) => row(page, id).locator("input[data-reading]");
-export const chip = (page: Page, id: string) => row(page, id).locator("[data-block=StatusChip]");
+/** The row's mark in words, as a screen reader is told it; and one of its buttons (Right, Wrong, Blank, Wrong with working), which is filled (`aria-pressed`) when it is the row's mark. */
+export const chip = (page: Page, id: string) => row(page, id).locator("[data-chip]");
+export const mark = (page: Page, id: string, m: "right" | "wrong" | "blank" | "working") => row(page, id).locator(`button[data-mark-btn=${m}]`);
 export const note = (page: Page, id: string) => row(page, id).locator("[data-note]");
 export const signOff = (page: Page) => page.getByRole("button", { name: /^All correct: sign off/ });
 export const bar = (page: Page) => page.locator("[data-part=sign-off]");

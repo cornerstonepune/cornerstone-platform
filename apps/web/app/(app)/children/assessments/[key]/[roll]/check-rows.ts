@@ -5,7 +5,7 @@ import type { Waits } from "@/lib/reading-words";
 import { markAnswer, signOffAll, tellWritten, type Mark as Said } from "./mark-action";
 
 // What the Check table holds of each answer while a person works on the page, and the three things that write: a word said of one answer,
-// a judgement of one, and the whole paper accepted. Every write goes through the server, which marks; nothing here works out right or wrong.
+// a button pressed on one, and the whole paper accepted. Every write goes through the server, which marks; nothing here works out right or wrong.
 export type Mark = "right" | "wrong" | "working" | "blank" | "judge";
 export type Q = {
   id: string;
@@ -54,15 +54,17 @@ const fresh = (q: Q, moved: boolean): Row => ({
 const built = (items: Q[], was: Rows = {}): Rows => Object.fromEntries(items.map((q) => [q.id, was[q.id]?.shown === q.shown ? was[q.id] : fresh(q, !!was[q.id])]));
 const many = (qs: Q[]) => `Question${qs.length > 1 ? "s" : ""} ${qs.map((q) => q.label).join(", ")}`;
 
-/** What the one button still waits for, in words, or "" where it may be pressed. A guess is never accepted by the button: each row the
- *  reader only guessed at (or found nothing for) takes one act of its own first. */
+/** The rows the one button still waits for. A guess is never accepted by the button: each row the reader only guessed at (or found
+ *  nothing for) takes one press of its own first, and so does an answer code cannot mark. */
+export const needs = (items: Q[], rows: Rows): Q[] =>
+  items.filter((q) => {
+    const r = rows[q.id];
+    return !r.dirty && ((q.waits && !r.said && (q.waits.doubt || (!r.value.trim() && !r.blank))) || (r.byHand && r.mark === "judge" && (q.waits || r.said)));
+  });
+/** The same in words, or "" where the button may be pressed. */
 export function waitsFor(items: Q[], rows: Rows): string {
-  const word = items.filter((q) => q.waits && !rows[q.id].said && !rows[q.id].dirty && (q.waits.doubt || (!rows[q.id].value.trim() && !rows[q.id].blank)));
-  if (word.length)
-    return `${many(word)} still ${word.length > 1 ? "need" : "needs"} a word from you: press Enter in its box to keep what is shown, type what the child wrote, or press Blank.`;
-  const mark = items.filter((q) => rows[q.id].byHand && rows[q.id].mark === "judge" && !rows[q.id].dirty && (q.waits || rows[q.id].said));
-  if (mark.length) return `${many(mark)} ${mark.length > 1 ? "need" : "needs"} Right or Wrong from you: code cannot mark ${mark.length > 1 ? "them" : "it"}.`;
-  return "";
+  const n = needs(items, rows);
+  return n.length ? `${many(n)} still ${n.length > 1 ? "need" : "needs"} a click from you: Right, Wrong or Blank.` : "";
 }
 
 export function usePaperRows({ items, paper, next, onShow }: { items: Q[]; paper: string; next?: { href: string }; onShow: (id: string) => void }) {
@@ -127,20 +129,25 @@ export function usePaperRows({ items, paper, next, onShow }: { items: Q[]; paper
     patch(q.id, { busy: true, dirty: false, error: "" });
     enqueue(async () => void (await saveNow(q, wrote, blank)));
   };
-  /** Right or wrong, said by a person, for an answer code cannot mark. The engine judges only a reading it holds: where it holds none, the
-   *  words in the box are saved first. */
-  const judge = (q: Q, m: Said) => {
+  /** One of a row's buttons, pressed. Blank: the child wrote nothing. Of a number, Right says the child wrote the right answer, and Wrong
+   *  keeps the child's own number where the row holds one that is not the right answer: each is a word the engine marks. Where there is no
+   *  such word to say (a tick, a sentence; Wrong of a reading that is the right answer, or of none) it is the person's own judgement.
+   *  Nothing here works a mark out: the row shows the mark the server answers. */
+  const press = (q: Q, m: Said) => {
     patch(q.id, { busy: true, error: "" });
     enqueue(async () => {
       try {
         const row = latest.current[q.id];
         if (!row) return;
-        if (!(q.open || row.said) || row.dirty) {
-          const wrote = row.value.trim();
-          if (!wrote) return patch(q.id, { busy: false, error: "Type what the child wrote first, then say Right or Wrong." });
-          if (!(await saveNow(q, wrote)) || latest.current[q.id].mark !== "judge") return;
-        }
-        const r = await markAnswer({ result: q.id, paper, mark: m, shown: latest.current[q.id].shown });
+        const wrote = row.value.trim();
+        if (m === "blank") return void (await saveNow(q, "", true));
+        if (!row.byHand && q.answer !== null) {
+          // a reading the engine already marked right is kept as the child wrote it
+          if (m === "right") return void (await saveNow(q, row.mark === "right" && !row.dirty && wrote ? wrote : q.answer));
+          if (wrote && wrote !== q.answer && (!(await saveNow(q, wrote)) || ["wrong", "working"].includes(latest.current[q.id].mark))) return;
+        } else if (row.dirty && wrote && !(await saveNow(q, wrote))) return;
+        // `keep`: Wrong of a number never drops the working the reader saw (blank, wrong and wrong with working stay three signals)
+        const r = await markAnswer({ result: q.id, paper, mark: m, shown: latest.current[q.id].shown, keep: !row.byHand });
         patch(q.id, r.ok ? { busy: false, dirty: false, said: true, mark: r.mark, blank: r.mark === "blank", shown: r.shown, error: "" } : { busy: false, error: r.error });
         if (!r.ok && (r.moved || r.locked)) router.refresh();
       } catch {
@@ -163,7 +170,7 @@ export function usePaperRows({ items, paper, next, onShow }: { items: Q[]; paper
       try {
         for (const q of items) {
           const row = latest.current[q.id];
-          if (row?.dirty && !(row.value.trim() && (await saveNow(q, row.value.trim())))) return stop(`Question ${q.label} was not saved: type what the child wrote, or press Blank.`, q.id);
+          if (row?.dirty && !(row.value.trim() && (await saveNow(q, row.value.trim())))) return stop(`Question ${q.label} was not saved: press Right, Wrong or Blank on its row.`, q.id);
         }
         const now = latest.current;
         const still = waitsFor(items, now);
@@ -197,5 +204,5 @@ export function usePaperRows({ items, paper, next, onShow }: { items: Q[]; paper
     });
   };
   const isDirty = (id: string) => !!latest.current[id]?.dirty;
-  return { rows, patch, isDirty, save, judge, signOff, signing, done, refused, why: waitsFor(items, rows) };
+  return { rows, patch, isDirty, save, press, signOff, signing, done, refused, why: waitsFor(items, rows) };
 }

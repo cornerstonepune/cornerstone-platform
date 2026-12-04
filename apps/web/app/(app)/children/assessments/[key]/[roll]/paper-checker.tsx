@@ -6,7 +6,7 @@ import Link from "@/components/link";
 import { Notice } from "@/components/parts";
 import { StatusChip } from "@/components/status-chip";
 import { NO_PICTURE } from "@/lib/no-picture";
-import { usePaperRows, type Q } from "./check-rows";
+import { needs, usePaperRows, type Q } from "./check-rows";
 import { CheckTable, tally } from "./check-table";
 import { markAway } from "./mark-action";
 import { Zoom, type Shape } from "./paper-picture";
@@ -52,7 +52,7 @@ export function PaperChecker({ items, paper, here, focus, lost, lostOn, side, pl
     setAt(id);
     setPageAt(pageOf(q));
   };
-  const { rows, patch, isDirty, save, judge, signOff, signing, done, refused, why } = usePaperRows({ items, paper, next, onShow: show });
+  const { rows, patch, isDirty, save, press, signOff, signing, done, refused, why } = usePaperRows({ items, paper, next, onShow: show });
   const pages = [...new Set(items.map(pageOf))];
   const off = !!locked || (done && !!next);
   const shaped = (page: string, w: number, h: number, turn?: number) =>
@@ -95,15 +95,16 @@ export function PaperChecker({ items, paper, here, focus, lost, lostOn, side, pl
     return () => document.removeEventListener("keydown", key);
   }, []);
 
-  const todo = waiting.filter((q) => !rows[q.id].said || rows[q.id].mark === "judge");
-  const left = todo.length;
-  /** The first row still waiting, brought to the middle of the window (clear of the picture above and the bar below) with the keyboard in it. */
+  const left = waiting.filter((q) => !rows[q.id].said || rows[q.id].mark === "judge").length;
+  const todo = needs(items, rows);
+  /** The first row that still needs a click, brought to the middle of the window (clear of the picture above and the bar below), the
+   *  keyboard on its first button: on a phone a box in focus would raise the keyboard over it. */
   const jump = () => {
     if (!todo[0]) return;
     show(todo[0].id);
-    const box = wrap.current?.querySelector<HTMLInputElement>(`tr[data-q="${todo[0].id}"] input[data-reading]`);
-    box?.scrollIntoView({ block: "center" });
-    box?.focus({ preventScroll: true });
+    const tr = wrap.current?.querySelector<HTMLElement>(`tr[data-q="${todo[0].id}"]`);
+    tr?.scrollIntoView({ block: "center" });
+    tr?.querySelector<HTMLElement>("button[data-mark-btn]")?.focus({ preventScroll: true });
   };
   const changed = items.filter((q) => rows[q.id].note.startsWith("you changed")).length;
   const cur = items.find((q) => q.id === at);
@@ -157,13 +158,13 @@ export function PaperChecker({ items, paper, here, focus, lost, lostOn, side, pl
             </figure>
           )}
         </aside>
-        <div className="grid min-w-0 gap-[var(--space-2)] max-lg:pb-48" data-part="evaluate">
+        <div className="grid min-w-0 gap-[var(--space-2)] max-lg:pb-24" data-part="evaluate">
           <p className="font-semibold" data-take="">
             {waiting.length
               ? `${waiting.length} ${waiting.length === 1 ? "answer needs" : "answers need"} your eye · ${settled.length} read and marked by the system`
               : `The system read all ${items.length} answers`}
           </p>
-          <p className="b-caption" data-how="">{"Tick ✓ if the reading matches the child's writing. If not, type what they wrote."}</p>
+          <p className="b-caption" data-how="">{"Press Right, Wrong or Blank on each row. A button already filled is what the system read: change it only where it is not so."}</p>
           {/* why the row in focus waits, said whole and in one place, so no row changes height as the focus moves (a row the reader only
               guessed at says it under itself, always: check-table.tsx) */}
           <p className="b-caption min-h-[2lh]" aria-live="polite" data-says-focus="">{cur?.waits && !cur.waits.doubt ? `Question ${cur.label}: ${cur.says}` : ""}</p>
@@ -174,7 +175,7 @@ export function PaperChecker({ items, paper, here, focus, lost, lostOn, side, pl
               // a reading being typed has no mark yet: the engine gives it one when it is saved
               onType={(q, value) => patch(q.id, { value, dirty: true, blank: false, mark: "judge", note: "" })}
               onSave={save}
-              onJudge={judge}
+              onMark={press}
               onUnlock={(q) => {
                 patch(q.id, { unlocked: true });
                 requestAnimationFrame(() => wrap.current?.querySelector<HTMLInputElement>(`tr[data-q="${q.id}"] input[data-reading]`)?.focus());
@@ -197,24 +198,25 @@ export function PaperChecker({ items, paper, here, focus, lost, lostOn, side, pl
           ) : null}
           {signable && !done ? (
             // always in view (4 Dec 2026: it was below 18 rows): at the foot of the window on a laptop, above the tab bar on a phone. tone: a card inside a card has no ground of its own, and this one floats over rows
-            <Card as="section" tone="quiet" className="b-selbar flex flex-wrap items-center gap-[var(--space-2)]" aria-label="Sign off this paper" data-part="sign-off">
-              <div className="min-w-0 flex-1 basis-60">
+            <Card as="section" tone="quiet" className="b-selbar flex flex-wrap items-center gap-[var(--space-2)] max-lg:flex-nowrap" aria-label="Sign off this paper" data-part="sign-off">
+              <div className="min-w-0 flex-1 basis-60 max-lg:basis-0">
                 <p>
                   {place ? <b className="max-lg:hidden">{place.replace(" back", "")}. </b> : null}
-                  {left ? (
-                    <button type="button" className="font-semibold underline" onClick={jump} data-left="">{left} {left === 1 ? "row still needs" : "rows still need"} a tick</button>
+                  {todo.length ? (
+                    <button type="button" className="font-semibold underline" onClick={jump} data-left="">{todo.length} {todo.length === 1 ? "row still needs" : "rows still need"} a click</button>
                   ) : (
                     <b data-left="">All checked</b>
                   )}
                 </p>
-                <p className="b-caption" id="sign-off-says">
+                {/* a phone's bar is one line, the count and the button: the count says what waits, and these words stay for a screen reader */}
+                <p className="b-caption max-lg:sr-only" id="sign-off-says">
                   {locked ? <>A page of this paper may be another child&rsquo;s: <Link href={locked}>say whose page it is</Link> first.</> : why || "Signing off keeps every row as shown."}
                 </p>
                 <p className="b-caption max-lg:hidden">Keys: ↓ ↑ move between rows · Enter in a box keeps its reading and goes to the next row · B blank · to sign off, click the button, or press Enter or Space on it</p>
                 {refused ? <p role="alert" className="text-[var(--state-late)]" data-sign-error="">{refused}</p> : null}
               </div>
-              <button type="button" className="btn" data-ux="action" data-sign-off="" aria-describedby="sign-off-says" disabled={!!locked || !!why || signing} onClick={signOff}>
-                {next ? "All correct: sign off and open the next child" : "All correct: sign off"}
+              <button type="button" className="btn shrink-0" data-ux="action" data-sign-off="" aria-describedby="sign-off-says" disabled={!!locked || !!why || signing} onClick={signOff}>
+                <span>All correct: sign off{next ? <span className="max-lg:sr-only"> and open the next child</span> : null}</span>
               </button>
             </Card>
           ) : refused ? (

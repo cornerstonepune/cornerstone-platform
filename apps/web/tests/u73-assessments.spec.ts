@@ -143,7 +143,7 @@ test("a paper shows right, wrong, blank and not yet marked as separate chips, an
   await expect(table.locator("tr[data-q][data-mark=judge]")).toContainText("no mark yet");
   await expect(page.getByRole("button", { name: "Sign this paper off" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: /^All correct: sign off/ })).toBeDisabled();
-  await expect(page.getByRole("region", { name: "Sign off this paper" })).toContainText(/Question \S+ still needs a word from you/);
+  await expect(page.getByRole("region", { name: "Sign off this paper" })).toContainText(/Question \S+ still needs a click from you/);
 });
 
 test("a person's answer is a new read_correction row and the engine's read stays (16)", async ({ page }) => {

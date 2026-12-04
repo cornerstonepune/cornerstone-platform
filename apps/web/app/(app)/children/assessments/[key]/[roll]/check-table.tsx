@@ -1,7 +1,6 @@
 "use client";
 import { useState, type KeyboardEvent as RKeyboardEvent } from "react";
 import { DataTable } from "@/components/data-table";
-import { StatusChip, type State } from "@/components/status-chip";
 import type { Column } from "@/lib/ux-rules";
 import type { Mark as Said } from "./mark-action";
 import { CHANGED, type Mark, type Q, type Rows } from "./check-rows";
@@ -9,20 +8,17 @@ import { Cut, type Shape } from "./paper-picture";
 import { Tag } from "./tag";
 
 // The Check table (S22 C1): one row an answer. The answers that wait come first, in page order, the ones the system settled folded under one
-// line. A row shows the child's writing cut out of the photograph, the reading in a box a person may type over, the mark the engine gives
-// that reading, and why it waits. A row the reader only guessed at says so in a sentence under it, and takes one act of its own.
-const CHIP: Record<Mark, { state: State; words: string }> = {
-  right: { state: "right", words: "Right" },
-  wrong: { state: "wrong", words: "Wrong" },
-  working: { state: "wrong", words: "Wrong, with working" },
-  blank: { state: "blank", words: "Blank" },
-  judge: { state: "waiting", words: "no mark yet" },
-};
-const BUTTONS: { mark: Said; words: string }[] = [
-  { mark: "right", words: "Right" },
-  { mark: "wrong", words: "Wrong" },
-  { mark: "working", words: "Wrong with working" },
+// line. A row shows the child's writing cut out of the photograph, the reading in a box a person may type over, the three marks as
+// buttons (4 Dec 2026: "shouldnt there be an actionable here ?"), the one that holds filled, and why it waits. A row the reader only
+// guessed at has none filled, says so in a sentence under it, and takes one press of its own.
+const WORDS: Record<Mark, string> = { right: "Right", wrong: "Wrong", working: "Wrong, with working", blank: "Blank", judge: "no mark yet" };
+// each button is its colour always (the state colours of the kit, by `data-state`), a tint until it is the row's mark, then solid
+const BUTTONS: { mark: Said; state: "ok" | "late" | "quiet"; glyph: string; words: string }[] = [
+  { mark: "right", state: "ok", glyph: "✓", words: "Right" },
+  { mark: "wrong", state: "late", glyph: "✕", words: "Wrong" },
+  { mark: "blank", state: "quiet", glyph: "○", words: "Blank" },
 ];
+const BTN = "btn secondary whitespace-nowrap !gap-[var(--space-1)] !border-[var(--c)] !bg-[var(--cb)] !px-[var(--space-2)] !text-[var(--c)] aria-pressed:!bg-[var(--c)] aria-pressed:!text-[var(--panel)]";
 const IN_FOCUS = "!bg-[var(--highlight)] [&>td]:!bg-[var(--highlight)]";
 const pageOf = (q: Q) => `${q.capture}/${q.page}`;
 
@@ -34,7 +30,7 @@ export const tally = (qs: Q[], rows: Rows) =>
     .map(([n, words]) => `${n} ${words}`)
     .join(" · ");
 
-export function CheckTable({ items, rows, at, focus, off, shapes, onShape, isDirty, onType, onSave, onJudge, onUnlock }: {
+export function CheckTable({ items, rows, at, focus, off, shapes, onShape, isDirty, onType, onSave, onMark, onUnlock }: {
   items: Q[]; rows: Rows;
   /** the row in focus, and the answer the address named (its group opens) */
   at?: string; focus?: string;
@@ -43,7 +39,7 @@ export function CheckTable({ items, rows, at, focus, off, shapes, onShape, isDir
   shapes: Record<string, Shape>; onShape: (page: string, w: number, h: number) => void;
   /** whether a row holds a reading typed and not yet saved, as it stands this instant (a save just asked for has already taken it) */
   isDirty: (id: string) => boolean;
-  onType: (q: Q, value: string) => void; onSave: (q: Q, wrote: string, blank?: boolean) => void; onJudge: (q: Q, mark: Said) => void; onUnlock: (q: Q) => void;
+  onType: (q: Q, value: string) => void; onSave: (q: Q, wrote: string, blank?: boolean) => void; onMark: (q: Q, mark: Said) => void; onUnlock: (q: Q) => void;
 }) {
   const waiting = items.filter((q) => q.waits);
   const settled = items.filter((q) => !q.waits);
@@ -71,7 +67,7 @@ export function CheckTable({ items, rows, at, focus, off, shapes, onShape, isDir
       // B is no digit, so a number's box never takes it as a letter (in a sentence it is one). It says blank only of an answer that waits,
       // or of a signed-off one a person has opened to correct: on a settled answer, which shows no Blank, it does nothing.
       e.preventDefault();
-      if (q.waits || row.unlocked) onSave(q, "", true);
+      if (q.waits || row.unlocked) onMark(q, "blank");
     }
   };
   const cut = (q: Q) => {
@@ -83,19 +79,14 @@ export function CheckTable({ items, rows, at, focus, off, shapes, onShape, isDir
   const columns: Column<Q>[] = [
     { key: "q", label: "Q", num: true, width: "2.5rem", keep: true, value: (q) => q.label },
     {
-      key: "answer", label: "Right answer", width: "5rem", keep: true, value: (q) => q.answer ?? q.question,
+      key: "answer", label: "Right answer", width: "5.5rem", keep: true, value: (q) => q.answer ?? q.question,
       cell: (q) => <><b>{q.answer ?? "yours to judge"}</b> <span className="b-caption">{q.question}</span></>,
     },
-    { key: "cut", label: "Child wrote", width: "7rem", keep: true, value: () => null, cell: cut },
+    { key: "cut", label: "Child wrote", width: "6rem", keep: true, value: () => null, cell: cut },
     {
-      key: "read", label: "Reading", width: "12.5rem", keep: true, value: (q) => rows[q.id].value,
+      key: "read", label: "Reading", width: "5.5rem", keep: true, value: (q) => rows[q.id].value,
       cell: (q) => {
         const row = rows[q.id];
-        // the tick (4 Dec 2026: "shouldnt there be an actionable here ?") is Enter in the box, as a button: on every row that waits, until
-        // it is said; once said the row says Done, and typing over it brings the tick back for the new reading
-        const wrote = row.value.trim();
-        const ticks = !!q.waits && (!row.said || row.dirty);
-        const nothing = !wrote && !row.blank;
         return (
           <span className="flex flex-wrap items-center gap-1">
             <input
@@ -116,28 +107,6 @@ export function CheckTable({ items, rows, at, focus, off, shapes, onShape, isDir
               }}
               onKeyDown={typed(q)}
             />
-            {ticks ? (
-              <button
-                type="button"
-                className="btn shrink-0 whitespace-nowrap"
-                disabled={locked(q) || nothing}
-                aria-label={wrote ? `Yes, the child wrote ${wrote}` : nothing ? `Yes (type what the child wrote for question ${q.label} first)` : "Yes, the box is empty"}
-                onClick={(e) => {
-                  onSave(q, wrote, !wrote);
-                  goNext(e.currentTarget);
-                }}
-                data-tick=""
-              >
-                ✓ Yes
-              </button>
-            ) : null}
-            {q.waits && row.said && !row.dirty && row.mark !== "judge" ? <span className="whitespace-nowrap font-semibold text-[var(--state-ok)]" data-done="">✓ Done</span> : null}
-            {(q.waits && !row.blank) || (q.signedOff && row.unlocked) ? (
-              <button type="button" className="btn secondary shrink-0 whitespace-nowrap" disabled={locked(q)} onClick={() => onSave(q, "", true)} data-blank="">
-                Blank<span className="b-vh"> for question {q.label}</span>
-              </button>
-            ) : null}
-            {ticks && nothing && !locked(q) ? <span className="b-caption basis-full">Type what the child wrote, or press Blank</span> : null}
             {q.signedOff && !row.unlocked && !off ? (
               <button type="button" className="btn secondary whitespace-nowrap" onClick={() => onUnlock(q)} data-correct="">
                 Correct this answer<span className="b-vh"> (question {q.label})</span>
@@ -148,25 +117,26 @@ export function CheckTable({ items, rows, at, focus, off, shapes, onShape, isDir
       },
     },
     {
-      key: "mark", label: "Mark", status: true, width: "6.5rem", keep: true, value: (q) => rows[q.id].mark,
+      key: "mark", label: "Mark", status: true, width: "17rem", keep: true, value: (q) => rows[q.id].mark,
       cell: (q) => {
         const row = rows[q.id];
+        const button = (b: { mark: Said; state: string; glyph: string; words: string }, more = "") => (
+          <button key={b.mark} type="button" className={`${BTN} ${more}`} data-state={b.state} aria-pressed={row.mark === b.mark} disabled={locked(q)} onClick={() => onMark(q, b.mark)} data-mark-btn={b.mark}>
+            <span aria-hidden="true">{b.glyph}</span> {b.words}<span className="b-vh"> for question {q.label}</span>
+          </button>
+        );
         return (
-          <span className="grid justify-items-center gap-1" aria-live="polite" aria-busy={row.busy}>
-            <StatusChip state={CHIP[row.mark].state} words={CHIP[row.mark].words} round />
-            {row.byHand && row.mark === "judge" ? (
-              <span className="flex flex-wrap justify-center gap-1" role="group" aria-label={`Mark question ${q.label}`}>
-                {BUTTONS.map((b) => (
-                  <button key={b.mark} type="button" className="btn secondary" disabled={locked(q)} onClick={() => onJudge(q, b.mark)} data-mark-btn={b.mark}>{b.words}</button>
-                ))}
-              </span>
-            ) : null}
+          <span className="flex flex-wrap gap-1" role="group" aria-label={`Mark question ${q.label}`} aria-busy={row.busy}>
+            <span className="flex gap-1">{BUTTONS.map((b) => button(b))}</span>
+            {/* wrong with working is a person's to say only of an answer code cannot mark; of a number the engine keeps what the reader saw */}
+            {row.byHand || row.mark === "working" ? button({ mark: "working", state: "late", glyph: "✕", words: "Wrong, with working" }, "b-caption") : null}
+            <span className="b-vh" aria-live="polite" data-chip="">{WORDS[row.mark]}</span>
           </span>
         );
       },
     },
     {
-      key: "why", label: "Why it waits", width: "7.5rem", keep: true, value: (q) => q.waits?.words,
+      key: "why", label: "Why it waits", width: "6.5rem", keep: true, value: (q) => q.waits?.words,
       cell: (q) => {
         const row = rows[q.id];
         return (
