@@ -95,7 +95,16 @@ export function PaperChecker({ items, paper, here, focus, lost, lostOn, side, pl
     return () => document.removeEventListener("keydown", key);
   }, []);
 
-  const left = waiting.filter((q) => !rows[q.id].said || rows[q.id].mark === "judge").length;
+  const todo = waiting.filter((q) => !rows[q.id].said || rows[q.id].mark === "judge");
+  const left = todo.length;
+  /** The first row still waiting, brought to the middle of the window (clear of the picture above and the bar below) with the keyboard in it. */
+  const jump = () => {
+    if (!todo[0]) return;
+    show(todo[0].id);
+    const box = wrap.current?.querySelector<HTMLInputElement>(`tr[data-q="${todo[0].id}"] input[data-reading]`);
+    box?.scrollIntoView({ block: "center" });
+    box?.focus({ preventScroll: true });
+  };
   const changed = items.filter((q) => rows[q.id].note.startsWith("you changed")).length;
   const cur = items.find((q) => q.id === at);
   const about = cur ?? items[0];
@@ -148,12 +157,13 @@ export function PaperChecker({ items, paper, here, focus, lost, lostOn, side, pl
             </figure>
           )}
         </aside>
-        <div className="grid min-w-0 gap-[var(--space-2)]" data-part="evaluate">
+        <div className="grid min-w-0 gap-[var(--space-2)] max-lg:pb-48" data-part="evaluate">
           <p className="font-semibold" data-take="">
             {waiting.length
               ? `${waiting.length} ${waiting.length === 1 ? "answer needs" : "answers need"} your eye · ${settled.length} read and marked by the system`
               : `The system read all ${items.length} answers`}
           </p>
+          <p className="b-caption" data-how="">{"Tick ✓ if the reading matches the child's writing. If not, type what they wrote."}</p>
           {/* why the row in focus waits, said whole and in one place, so no row changes height as the focus moves (a row the reader only
               guessed at says it under itself, always: check-table.tsx) */}
           <p className="b-caption min-h-[2lh]" aria-live="polite" data-says-focus="">{cur?.waits && !cur.waits.doubt ? `Question ${cur.label}: ${cur.says}` : ""}</p>
@@ -186,13 +196,21 @@ export function PaperChecker({ items, paper, here, focus, lost, lostOn, side, pl
             </p>
           ) : null}
           {signable && !done ? (
-            <Card as="section" className="flex flex-wrap items-center gap-[var(--space-2)]" aria-label="Sign off this paper" data-part="sign-off">
-              <div className="min-w-0 flex-1 basis-80">
-                <p id="sign-off-says">
-                  {place ? <b>{place.replace(" back", "")}. </b> : null}
+            // always in view (4 Dec 2026: it was below 18 rows): at the foot of the window on a laptop, above the tab bar on a phone. tone: a card inside a card has no ground of its own, and this one floats over rows
+            <Card as="section" tone="quiet" className="b-selbar flex flex-wrap items-center gap-[var(--space-2)]" aria-label="Sign off this paper" data-part="sign-off">
+              <div className="min-w-0 flex-1 basis-60">
+                <p>
+                  {place ? <b className="max-lg:hidden">{place.replace(" back", "")}. </b> : null}
+                  {left ? (
+                    <button type="button" className="font-semibold underline" onClick={jump} data-left="">{left} {left === 1 ? "row still needs" : "rows still need"} a tick</button>
+                  ) : (
+                    <b data-left="">All checked</b>
+                  )}
+                </p>
+                <p className="b-caption" id="sign-off-says">
                   {locked ? <>A page of this paper may be another child&rsquo;s: <Link href={locked}>say whose page it is</Link> first.</> : why || "Signing off keeps every row as shown."}
                 </p>
-                <p className="b-caption">Keys: ↓ ↑ move between rows · Enter in a box keeps its reading and goes to the next row · B blank · to sign off, click the button, or press Enter or Space on it</p>
+                <p className="b-caption max-lg:hidden">Keys: ↓ ↑ move between rows · Enter in a box keeps its reading and goes to the next row · B blank · to sign off, click the button, or press Enter or Space on it</p>
                 {refused ? <p role="alert" className="text-[var(--state-late)]" data-sign-error="">{refused}</p> : null}
               </div>
               <button type="button" className="btn" data-ux="action" data-sign-off="" aria-describedby="sign-off-says" disabled={!!locked || !!why || signing} onClick={signOff}>

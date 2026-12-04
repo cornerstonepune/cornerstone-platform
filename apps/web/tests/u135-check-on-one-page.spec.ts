@@ -167,7 +167,7 @@ test("the paper checked on one page fits a phone, the picture staying at the top
   await open(page, asha);
   await shoot(page, "e-phone-top-of-page", false);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
-  await bar(page).scrollIntoViewIfNeeded();
+  await page.locator("tr[data-q]").last().scrollIntoViewIfNeeded(); // the sign-off bar is always in view now, so the last row is what is scrolled to
   expect(Math.abs((await page.locator("[data-view=paper]").boundingBox())!.y)).toBeLessThanOrEqual(1);
   await expect(signOff(page)).toBeVisible();
 });

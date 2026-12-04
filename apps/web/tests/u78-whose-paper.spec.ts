@@ -142,11 +142,13 @@ test("what the child wrote is confirmed in the answer's own row, beside the sent
   const [box, sentence] = [await row.locator("input[data-reading]").boundingBox(), await asks.boundingBox()];
   expect(sentence!.y).toBeGreaterThan(box!.y);
   expect(sentence!.y - (box!.y + box!.height)).toBeLessThan(40);
-  // no button apart from the row says yes, and none says right or wrong
-  await expect(page.getByRole("button", { name: /^Yes, the child wrote/ })).toHaveCount(0);
+  // the Yes is in that row, beside the box (and nowhere else on the page for this answer); nothing says right or wrong
+  await expect(row.getByRole("button", { name: "Yes, the child wrote 7" })).toBeVisible();
+  await expect(row.getByRole("button", { name: "Yes, the child wrote 7" })).toHaveCount(1);
+  expect(await page.locator("[data-tick]").count()).toBe(await page.locator("tr[data-q] [data-tick]").count());
   await expect(row.getByRole("button", { name: /^(Right|Wrong)/ })).toHaveCount(0);
-  // Enter in the box is the yes: said in the person's name, and the row says so
-  await row.locator("input[data-reading]").press("Enter");
+  // pressed, it is said in the person's name, and the row says so
+  await row.getByRole("button", { name: "Yes, the child wrote 7" }).click();
   await expect(row.locator("[data-note]")).toHaveText("you confirmed 7");
   expect([...(await sql`select human_read, by from read_correction where item_result_id = ${id}`)]).toEqual([{ human_read: "7", by: "e2e@cornerstone.test" }]);
 });

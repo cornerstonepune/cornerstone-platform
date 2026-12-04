@@ -52,6 +52,12 @@ export function CheckTable({ items, rows, at, focus, off, shapes, onShape, isDir
   if (!moved && settled.some((q) => rows[q.id].note === CHANGED)) setMoved(true);
   // a signed-off answer is read-only until a person presses Correct this answer on its row
   const locked = (q: Q) => off || (q.signedOff && !rows[q.id].unlocked);
+  /** The keyboard goes on to the next row of the same group (the next answer that waits), where there is one. */
+  const goNext = (from: HTMLElement) => {
+    let next = from.closest("tr")?.nextElementSibling;
+    while (next && !next.matches("tr[data-q]")) next = next.nextElementSibling;
+    next?.querySelector<HTMLInputElement>("input[data-reading]:not(:disabled)")?.focus();
+  };
   const typed = (q: Q) => (e: RKeyboardEvent<HTMLInputElement>) => {
     const row = rows[q.id];
     if (e.key === "Enter") {
@@ -60,9 +66,7 @@ export function CheckTable({ items, rows, at, focus, off, shapes, onShape, isDir
       const wrote = e.currentTarget.value.trim();
       if (wrote && (row.dirty || !row.said)) onSave(q, wrote);
       if (!wrote) return;
-      let next = e.currentTarget.closest("tr")?.nextElementSibling;
-      while (next && !next.matches("tr[data-q]")) next = next.nextElementSibling;
-      next?.querySelector<HTMLInputElement>("input[data-reading]:not(:disabled)")?.focus();
+      goNext(e.currentTarget);
     } else if ((e.key === "b" || e.key === "B") && !row.byHand && !e.altKey && !e.ctrlKey && !e.metaKey) {
       // B is no digit, so a number's box never takes it as a letter (in a sentence it is one). It says blank only of an answer that waits,
       // or of a signed-off one a person has opened to correct: on a settled answer, which shows no Blank, it does nothing.
@@ -79,18 +83,23 @@ export function CheckTable({ items, rows, at, focus, off, shapes, onShape, isDir
   const columns: Column<Q>[] = [
     { key: "q", label: "Q", num: true, width: "2.5rem", keep: true, value: (q) => q.label },
     {
-      key: "answer", label: "Right answer", width: "5.5rem", keep: true, value: (q) => q.answer ?? q.question,
+      key: "answer", label: "Right answer", width: "5rem", keep: true, value: (q) => q.answer ?? q.question,
       cell: (q) => <><b>{q.answer ?? "yours to judge"}</b> <span className="b-caption">{q.question}</span></>,
     },
-    { key: "cut", label: "Child wrote", width: "8.5rem", keep: true, value: () => null, cell: cut },
+    { key: "cut", label: "Child wrote", width: "7rem", keep: true, value: () => null, cell: cut },
     {
-      key: "read", label: "Reading", width: "9.5rem", keep: true, value: (q) => rows[q.id].value,
+      key: "read", label: "Reading", width: "12.5rem", keep: true, value: (q) => rows[q.id].value,
       cell: (q) => {
         const row = rows[q.id];
+        // the tick (4 Dec 2026: "shouldnt there be an actionable here ?") is Enter in the box, as a button: on every row that waits, until
+        // it is said; once said the row says Done, and typing over it brings the tick back for the new reading
+        const wrote = row.value.trim();
+        const ticks = !!q.waits && (!row.said || row.dirty);
+        const nothing = !wrote && !row.blank;
         return (
           <span className="flex flex-wrap items-center gap-1">
             <input
-              className={`input ${row.byHand ? "!w-full" : "!w-16"}`}
+              className={`input scroll-mb-48 max-lg:scroll-mt-[45vh] ${row.byHand ? "!w-full" : "!w-16"}`}
               type="text"
               inputMode={row.byHand ? "text" : "numeric"}
               maxLength={40}
@@ -107,11 +116,28 @@ export function CheckTable({ items, rows, at, focus, off, shapes, onShape, isDir
               }}
               onKeyDown={typed(q)}
             />
+            {ticks ? (
+              <button
+                type="button"
+                className="btn shrink-0 whitespace-nowrap"
+                disabled={locked(q) || nothing}
+                aria-label={wrote ? `Yes, the child wrote ${wrote}` : nothing ? `Yes (type what the child wrote for question ${q.label} first)` : "Yes, the box is empty"}
+                onClick={(e) => {
+                  onSave(q, wrote, !wrote);
+                  goNext(e.currentTarget);
+                }}
+                data-tick=""
+              >
+                ✓ Yes
+              </button>
+            ) : null}
+            {q.waits && row.said && !row.dirty && row.mark !== "judge" ? <span className="whitespace-nowrap font-semibold text-[var(--state-ok)]" data-done="">✓ Done</span> : null}
             {(q.waits && !row.blank) || (q.signedOff && row.unlocked) ? (
               <button type="button" className="btn secondary shrink-0 whitespace-nowrap" disabled={locked(q)} onClick={() => onSave(q, "", true)} data-blank="">
                 Blank<span className="b-vh"> for question {q.label}</span>
               </button>
             ) : null}
+            {ticks && nothing && !locked(q) ? <span className="b-caption basis-full">Type what the child wrote, or press Blank</span> : null}
             {q.signedOff && !row.unlocked && !off ? (
               <button type="button" className="btn secondary whitespace-nowrap" onClick={() => onUnlock(q)} data-correct="">
                 Correct this answer<span className="b-vh"> (question {q.label})</span>
@@ -122,7 +148,7 @@ export function CheckTable({ items, rows, at, focus, off, shapes, onShape, isDir
       },
     },
     {
-      key: "mark", label: "Mark", status: true, width: "7rem", keep: true, value: (q) => rows[q.id].mark,
+      key: "mark", label: "Mark", status: true, width: "6.5rem", keep: true, value: (q) => rows[q.id].mark,
       cell: (q) => {
         const row = rows[q.id];
         return (
@@ -140,7 +166,7 @@ export function CheckTable({ items, rows, at, focus, off, shapes, onShape, isDir
       },
     },
     {
-      key: "why", label: "Why it waits", width: "8.5rem", keep: true, value: (q) => q.waits?.words,
+      key: "why", label: "Why it waits", width: "7.5rem", keep: true, value: (q) => q.waits?.words,
       cell: (q) => {
         const row = rows[q.id];
         return (
