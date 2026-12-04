@@ -1,6 +1,13 @@
 # HANDOFF
-**Updated:** 2026-12-04 21:30 IST · **By:** coordinator (Fable 5.2) · **Branch:** plan/science-resources (local; repository is PUBLIC, NOT pushed since 15d7c0d65: see Blocked)
+**Updated:** 2026-12-05 · **By:** coordinator (Opus 5.5) · **Branch:** plan/science-resources (local; repository is PUBLIC, NOT pushed: see Blocked)
 **Active:** Grades 1–4 consolidation. READ FIRST docs/loop/notes/curriculum-system-one-page.md (PROPOSED, waits for Nimish's yes → ADR 0128; he found the work chaotic: no hand sorting, no new model changes). Then the brief, section FINAL STRUCTURE.
+## 5 Dec: check table tidy (ticket #999) — IN PROGRESS, next session finishes it
+- Nimish asked: smaller gap between Question and Correct answer; a thin light line between rows (a ruled table, not cards). Rows must be equal height.
+- Ticket #999 (seed plan/t999 = main). Builder (haiku) edited .loop/wt/999: `tableClass` prop in data-table.tsx; check-table.tsx widths Q 3 / Question 7 / Correct answer 6rem LEFT-aligned / Child wrote 5 / System read 5.5 / Result 6 / Action 14.75 / Why no width; globals.css rules scoped to `table.grid.check-table` (ink-16 row lines, no zebra, equal row height on desktop). UNCOMMITTED, NOT tested: the builder had no Bash.
+- Next: `loop finish 999` (commits, runs checks, opens the PR) → reviewer → merge on green → open the live G3 W44 roll 1 paper, measure that rows are equal height and 3504 sits next to "8 × 438 =", screenshot to Nimish.
+- 92% release checked on live: since the gate change, confident-wrong answers (`wrong_sure`) are trusted; 18 answers on 11 papers were released as Wrong by code, 2 held for spot-check. 314 held wrong/blank answers on Sept–Oct papers were never re-marked (they carry no reason; `again.trusted` only re-marks trusted kinds). Not raised with Nimish as a fix yet.
+- Don't repeat: a builder subagent outside `.loop/wt/<issue#>/` is blocked by the loop hook; open a ticket and `loop prep`. Paths with `(app)`/`[key]` don't match the ticket's file-list regex; list them anyway alongside a plain path.
+
 ## 4 Dec ~20:00: three buttons + 92% live
 - PR 995 (merged e95f54ba4): `marking.reason_gate` 0.92 on live (checked in config); ADR 0137 amended twice (gate; three buttons replace point 4).
 - PR 996 (merged a8cc91cbe): Right/Wrong/Blank on every row, sticky bar; review fix: `shownOf` carries `working_shown`. Seen live on a G3 W44 paper.
