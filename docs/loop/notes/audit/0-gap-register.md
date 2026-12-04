@@ -4,22 +4,26 @@
 
 Kinds of gap: **missing** · **half-built** · **built, not used** · **duplicated** · **unlinked** · **inconsistent**.
 
-## A. The learning chain is cut in eight places
+## A. The learning chain, link by link
 
-The chain the school runs on: grade → subject → topic → learning outcome → how of teaching → rubric → educator's marks and notes → assessments → the child's picture → the parent.
+**Corrected 4 Dec, after Nimish challenged the first version.** The first version said three links were cut that are not. It had checked that one column was empty, not where the link is actually kept, and it ignored what the Grades 1–4 brief already records. Every row below was re-run on live.
 
-| # | Where it breaks | Evidence | Kind |
+The chain: grade → subject → topic → learning outcome → how of teaching → rubric → educator's marks and notes → assessments → the child's picture → the parent.
+
+| # | Link | State on live | Evidence |
 |---|---|---|---|
-| A1 | Topic to learning outcome | 0 of 3,427 outcomes carry a topic (checked) | unlinked |
-| A2 | Learning outcome to skill | 0 of 155 skills carry an outcome (checked) | unlinked |
-| A3 | How of teaching | No such field exists; an activity has no type (reported) | missing |
-| A4 | Rubric for an activity | The 7 rubric rows are for marking English answers, not activities (reported) | missing |
-| A5 | Activity to skill, Grades 1–4 | 0 of 1,312 activities tied to a skill; Nursery to K2 are all tied (checked) | unlinked |
-| A6 | Educator's marks and notes to the picture | 22 observations, all from one moment; 0 educator notes; 0 of 2,218 evidence rows came from an observation (checked) | built, not used |
-| A7 | Two skill lists | Questions use one list (155), evidence and activities use another (244); 46 are joined, to only 13 on the other side (checked) | duplicated |
-| A8 | The picture to the parent | 42 report drafts, 0 sent; "send" only sets a flag; 0 consent rows (checked) | half-built |
+| A1 | Grade, subject, topic | In place | 14 topics (6 maths, 8 English); all 155 question skills carry one |
+| A2 | Outcome's topic | Agreed, not loaded | Model agreed (ADR 0126), sheet built, 9 Grade 1 add/sub outcomes approved 30 Nov. In the live table 0 of 3,427 outcomes carry a topic; the 9 sit in the sheet and a result file. Maths has no topic yet for money, shape, time, measure. Already listed in the brief as H1 |
+| A3 | Outcome to skill | Tied | 4,114 links; in Grades 1–4, 2,007 of 2,037 outcomes have at least one. They point at the 244 list (see A9) |
+| A4 | Outcome to activity | Tied for Grades 1–4 and K2 | Grades 1–4: 1,248 of 1,312 activities; K2: 976 of 977. K1, Nursery, Playgroup: 0 |
+| A5 | Rubric on an activity | In place, as four level descriptions on each activity | Grades 1–4: 1,245 of 1,312; K2: 872 of 977; Nursery: 686 of 738. K1: 53 of 640; Playgroup: 0 of 254 |
+| A6 | How of teaching (activity, project and so on) | Not found | An activity has steps (all of Grades 1–4) but no field for its kind. Not settled whether "capability = how" in ADR 0126 is meant to cover it; no live column holds a capability |
+| A7 | Activity to skill | Tied below Grade 1 only | K1, K2, Nursery, Playgroup: all tied. Grades 1–4: 0 of 1,312 (already in the brief) |
+| A8 | Educator's marks to the picture | Built, not yet used | 22 marks from one moment, 0 notes, 0 of 2,218 evidence rows from a mark. The K1 pilot (M6) is the first real use |
+| A9 | Two skill lists | The real break | Questions and papers use one list (155). Outcomes, activities and evidence use another (244). 46 are joined, to only 13 on the other side |
+| A10 | Picture to parent | Drafted, nothing sent | 42 report drafts, 0 sent; "send" only sets a flag; 0 consent rows |
 
-What does work: written maths answers. 2,218 pieces of evidence, all of the written kind, give a picture for 28 of the 72 children on 12 skills (checked). 109 skills have no questions, and 87% of marks are not yet confirmed by a person (reported).
+What feeds the child's picture today: written maths answers only. 2,218 pieces of evidence give a picture for 28 of the 72 children on 12 skills. 109 skills have no questions, and 87% of marks are not yet confirmed by a person (reported, not re-run).
 
 ## B. People
 
@@ -78,9 +82,9 @@ One approvals table, one change log, one record of every engine run, append-only
 |---|---|---|
 | 0. Safe ground | Private repository, tested restore, practice environment, checks green, voice deletion | E1–E6, C2 |
 | 1. People | One record per child, guardian and staff member; roles enforced; names out of public tables | B1–B6 |
-| 2. One curriculum chain | Grade to rubric with every joint a real link; one skill list; one subject list; how of teaching as a field | A1–A5, A7, C7 |
-| 3. One evidence door | Rubric marks, educator notes and assessments all feed the picture, for every child | A6, A8 (first half) |
-| 4. Parent desk | Consent, WhatsApp out (report, notice) and in (leave, complaint, RSVP) | A8, B1 |
+| 2. One curriculum chain | Finish the Grades 1–4 consolidation already agreed (ADR 0126, 0128), do not redesign it: load topics, one skill list, one subject list, settle how of teaching | A2, A4, A6, A7, A9, C7 |
+| 3. One evidence door | Rubric marks, educator notes and assessments all feed the picture, for every child | A8 |
+| 4. Parent desk | Consent, WhatsApp out (report, notice) and in (leave, complaint, RSVP) | A10, B1 |
 | 5. The day | Timetable, attendance, cover, gate and bus | C4, C5 |
 | 6. Staff | Leave, staff attendance, the month's pay inputs | new |
 | 7. Money and stock | Taken live | D |
