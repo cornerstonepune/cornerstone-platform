@@ -1,5 +1,6 @@
 """W3/N9 — an answer marked against its question's key. The engine's own reading (`mark_read`: right
-settles once its kind is trusted or a box read exactly the key; wrong and blank wait — ADR 0029, 0032, 0133), a person's
+settles once its kind is trusted or a box read exactly the key; wrong and blank wait until their reason is trusted — ADR
+0029, 0032, 0133, 0137), a person's
 reading (`correct`, a new `read_correction` row, the reader's own reading left untouched — rule 4).
 Marking every answer again when its rule or key changes is `again.py`; `legacy.py` reads papers in."""
 
@@ -137,7 +138,7 @@ HELD = {
 
 
 def spot_checked(capture_id, item_id, rate):
-    """Whether a right answer the reader may settle is one a person still checks (step 4, `marking.spot_check_rate`): a
+    """Whether an answer the reader may settle is one a person still checks (step 4, `marking.spot_check_rate`): a
     fixed `rate` of them, chosen by the answer's own ids, so reading the same paper again picks the same ones."""
     h = hashlib.md5(f"{capture_id}/{item_id}".encode()).digest()
     return int.from_bytes(h[:8], "big") / 2**64 < rate
@@ -147,7 +148,7 @@ def spot_rate(conn):
     return settings.threshold(conn, "marking.spot_check_rate", 0.15)
 
 
-def mark_read(spec, response, read, gate=None, spot=False, learned=()):
+def mark_read(spec, response, read, gate=None, spot=False, learned=(), reasons=None):
     """`mark` for the ENGINE's own reading → (status, codes, working, read). A wrong or a blank waits for
     a person: the reading is kept, offered as the guess, and the reason is recorded where the queue
     reads it. A person's reading goes through `mark` itself — what a person says was written stands.
@@ -159,12 +160,21 @@ def mark_read(spec, response, read, gate=None, spot=False, learned=()):
     A box reading that is exactly the key (one number, not an estimate inside its tolerance, not a list) is not held
     by `gate`, whatever its kind's standing (ADR 0133); the spot-check still applies to it.
 
+    `reasons` is what the reasons have earned (`reasons.trust`, ADR 0137): a wrong or a blank whose reason
+    (`profiles.reason`, kept on the reading) is trusted is marked by code and stands, a `spot` checked one still
+    waiting; without it every wrong and blank waits. A reading the reader itself doubted waits whatever its standing.
+
     A reading marked again starts from what the reader said: a hold an earlier marking put on it ("read as …", which a
     reader never writes — `profiles.doubted`) is not the reader's, so a hold lifted takes its reason and its guess with
     it, and the website stops showing the answer as waiting (`queries-read.held`)."""
     if (read.get("why") or "").startswith("read as"):
         read = {**read, "why": "", "guess": ""}
     status, codes, working = mark(spec, response, read, learned)
+    if status in ("correct", *HELD) and not profiles.stood(read):
+        status, codes = "needs_teacher", []  # whatever a doubted reading still carries, code settles none
+    code = reasons and profiles.reason(read, status, reasons["sure"])
+    if code:
+        read = {**read, "reason": code}
     is_key = "boxes" in read and normalise_answer(read.get("child_answer", "")) == str(response.get("answer"))
     if status == "correct" and gate and not gate["trusted"] and not is_key:
         why = f"read as a right answer; a person checks every answer of this kind until the reader is trusted on it ({gate['right']} of the last {gate['n']} right)"
@@ -174,19 +184,28 @@ def mark_read(spec, response, read, gate=None, spot=False, learned=()):
         return "needs_teacher", [], working, {**read, "why": why, "guess": read.get("child_answer", "")}
     if status not in HELD:
         return status, codes, working, read
-    return "needs_teacher", [], working, {**read, "why": HELD[status], "guess": read.get("child_answer", "")}
+    why = HELD[status]
+    if reasons and reasons["trusted"](code):
+        if not spot:
+            return status, codes, working, read
+        # "a person checks every": the words the website asks for a reading by, not a Right or Wrong (`queries-read.held`)
+        why = f"{why.split(';')[0]}; spot-checked: a person checks every answer drawn for the spot-check"
+    return "needs_teacher", [], working, {**read, "why": why, "guess": read.get("child_answer", "")}
 
 
 def verdicts(conn, capture_id):
     """`mark_read` for the readings of one capture: (item, reading) → (status, codes, working, reading), each held
-    to its kind's standing (ADR 0032, a box reading of exactly the key excepted) and to the spot-check sample (step 4,
-    `spot_checked`) where the reader may settle it."""
+    to its kind's standing (ADR 0032, a box reading of exactly the key excepted), to its reason's (ADR 0137) and to the
+    spot-check sample (step 4, `spot_checked`) where the reader may settle it."""
+    from engine.w3_read import reasons  # here, not at the top: `reasons` reads its older rows with `mark`
+
     trust, rate, learned = profiles.kind_trust(conn), spot_rate(conn), learned_mistakes.rules(conn)
+    earned = reasons.trust(conn)
 
     def judge(it, read):
         spot = spot_checked(capture_id, it["id"], rate)
         gate = trust.get(it["fmt"], UNTRUSTED)
-        return mark_read(it["spec"], response_of(it), read, gate, spot=spot, learned=learned)
+        return mark_read(it["spec"], response_of(it), read, gate, spot=spot, learned=learned, reasons=earned)
 
     return judge
 
