@@ -1,6 +1,6 @@
 # The whole school on one system: blueprint
 
-**Status:** ON HOLD 4 Dec 2026. Nimish was not convinced by its level of detail and asked for a full audit first: see `audit/0-gap-register.md`, which replaces §1 and corrects §3 (`workflows.json` does not yet declare a start, owner or approver per workflow). Nothing here is built or decided.
+**Status:** ON HOLD 4 Dec 2026. Nimish was not convinced by its level of detail and asked for a full audit first: see `audit/0-gap-register.md`, which replaces §1. For §3: `workflows.json` already declares, per step, who does it, what it takes and gives, its files and screens, and all 23 hand-overs with a reason; it does not declare what starts a step. §2 stands as first written (label existing tables, new blocks get their own schema); the later idea of moving every table rested on a misread. Nothing here is built or decided.
 
 ## 1. What the live database looks like today (read 4 Dec 2026)
 

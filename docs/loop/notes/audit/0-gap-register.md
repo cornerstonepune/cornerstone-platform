@@ -1,93 +1,103 @@
 # Gap register: what the system is today
 
-**Read on 4 Dec 2026** from the live database and the code, in five lanes. Full evidence is in the five files beside this one. "Checked" means the coordinator re-ran the count or read the line; "reported" means one lane found it and it was not re-checked.
+**Second check finished 4 Dec 2026.** Every row below was either re-run on the live database or the code by the coordinator, or tested by a second reader whose job was to disprove it (`6-second-check-code.md`). Rows still open say so.
 
-Kinds of gap: **missing** · **half-built** · **built, not used** · **duplicated** · **unlinked** · **inconsistent**.
+The first version of this page was wrong in nine places, listed at the end. They shared one fault: an empty column or one file was read as "missing", without finding where the thing is really kept or what the project's own notes already say.
 
-## A. The learning chain, link by link
+**States:** in place · built or agreed, not live · not designed · needs a decision.
 
-**Corrected 4 Dec, after Nimish challenged the first version.** The first version said three links were cut that are not. It had checked that one column was empty, not where the link is actually kept, and it ignored what the Grades 1–4 brief already records. Every row below was re-run on live.
+## A. The learning chain
 
-The chain: grade → subject → topic → learning outcome → how of teaching → rubric → educator's marks and notes → assessments → the child's picture → the parent.
+Grade → subject → topic → learning outcome → how of teaching → rubric → educator's marks and notes → assessments → the child's picture → the parent.
 
-| # | Link | State on live | Evidence |
+| # | Link | State | Evidence |
 |---|---|---|---|
 | A1 | Grade, subject, topic | In place | 14 topics (6 maths, 8 English); all 155 question skills carry one |
-| A2 | Outcome's topic | Agreed, not loaded | Model agreed (ADR 0126), sheet built, 9 Grade 1 add/sub outcomes approved 30 Nov. In the live table 0 of 3,427 outcomes carry a topic; the 9 sit in the sheet and a result file. Maths has no topic yet for money, shape, time, measure. Already listed in the brief as H1 |
-| A3 | Outcome to skill | Tied | 4,114 links; in Grades 1–4, 2,007 of 2,037 outcomes have at least one. They point at the 244 list (see A9) |
-| A4 | Outcome to activity | Tied for Grades 1–4 and K2 | Grades 1–4: 1,248 of 1,312 activities; K2: 976 of 977. K1, Nursery, Playgroup: 0 |
-| A5 | Rubric on an activity | In place, as four level descriptions on each activity | Grades 1–4: 1,245 of 1,312; K2: 872 of 977; Nursery: 686 of 738. K1: 53 of 640; Playgroup: 0 of 254 |
-| A6 | How of teaching (activity, project and so on) | Not found | An activity has steps (all of Grades 1–4) but no field for its kind. Not settled whether "capability = how" in ADR 0126 is meant to cover it; no live column holds a capability |
-| A7 | Activity to skill | Tied below Grade 1 only | K1, K2, Nursery, Playgroup: all tied. Grades 1–4: 0 of 1,312 (already in the brief) |
-| A8 | Educator's marks to the picture | Built, not yet used | 22 marks from one moment, 0 notes, 0 of 2,218 evidence rows from a mark. The K1 pilot (M6) is the first real use |
-| A9 | Two skill lists | The real break | Questions and papers use one list (155). Outcomes, activities and evidence use another (244). 46 are joined, to only 13 on the other side |
-| A10 | Picture to parent | Drafted, nothing sent | 42 report drafts, 0 sent; "send" only sets a flag; 0 consent rows |
+| A2 | Outcome's topic | Agreed, not live | ADR 0126; sheet built; 9 Grade 1 add/sub outcomes approved 30 Nov. On live 0 of 3,427 outcomes carry a topic. Maths has no topic for money, shape, time, measure. Brief: item H1 |
+| A3 | Outcome to skill | In place | 4,114 links; Grades 1–4: 2,007 of 2,037 outcomes have one. They use the 244 list (A9) |
+| A4 | Outcome to activity | In place for Grades 1–4 and K2 | Grades 1–4: 1,248 of 1,312 activities; K2: 976 of 977. K1, Nursery, Playgroup: 0 |
+| A5 | Rubric on an activity | In place | Four level descriptions on each activity. Grades 1–4: 1,245 of 1,312; K2: 872 of 977; Nursery: 686 of 738; K1: 53 of 640; Playgroup: 0 of 254 |
+| A6 | How of teaching (activity, project…) | Not designed | Steps exist on every Grades 1–4 activity; no field for the kind of class. Open: does "capability = how" (ADR 0126) cover it? |
+| A7 | Activity to skill | In place below Grade 1; not for Grades 1–4 | K1, K2, Nursery, Playgroup: all tied. Grades 1–4: 0 of 1,312 (in the brief) |
+| A8 | Educator's marks to the picture | Built, not live | 22 marks from one moment, 0 notes, no evidence from a mark. First real use is the K1 pilot (M6) |
+| A9 | Two skill lists | Needs a decision | Questions and papers: 155. Outcomes, activities, evidence: 244. 46 joined, to 13 on the other side |
+| A10 | Picture to parent | Built, not live | A September trial: 42 notes, 9 approved, 0 sent, none since 2 Oct. "Send" sets a flag only. 0 consent rows |
 
-What feeds the child's picture today: written maths answers only. 2,218 pieces of evidence give a picture for 28 of the 72 children on 12 skills. 109 skills have no questions, and 87% of marks are not yet confirmed by a person (reported, not re-run).
+**What feeds the picture today:** written maths. 2,230 pieces of evidence, every one from a mark a person confirmed (1,799 confirmed marks). The picture updates when a mark is confirmed; last update 4 Dec. It covers 28 of 72 children on 12 skills.
+
+**Still open:** 11,684 machine-read marks sit as candidates (4,103 read as correct, 2,971 unreadable, 2,227 wrong, 1,253 need a person, 1,130 blank). Backlog or old trial scans: not settled. Questions exist for every Grade 1 and 2 skill; 52 of 65 Grade 3 skills and 57 of 66 Grade 4 skills have none.
 
 ## B. People
 
-| # | Gap | Evidence | Kind |
+| # | Item | State | Evidence |
 |---|---|---|---|
-| B1 | No parent or guardian anywhere | No table, no column (reported; no guardian table in the live list, checked) | missing |
-| B2 | The real roll is 72 | 338 child rows; 266 are inactive Grade 2 records nothing points to (72 enrolled, checked) | inconsistent |
-| B3 | Roles are not enforced on the site | The permission check answers yes to all but two actions (checked, `apps/web/lib/access.ts`); the database has 15 roles | half-built |
-| B4 | Staff emails and names outside the private area | 531 approvals hold an email (checked); 1,562 mark confirmations (reported) | inconsistent |
-| B5 | "Who did it" is typed text | About 25 columns; decisions are logged in about 12 places (reported) | inconsistent |
-| B6 | Campus is half-modelled | Classes carry a campus; child, period and attendance do not (reported) | half-built |
+| B1 | Parent or guardian | Not designed | No table or column in any schema. PROJECT.md §1 ruled parents out of v1 |
+| B2 | The roll | In place | 72 enrolled (K1 21, K2 22, G1 13, G2 11, G3 4, G4 1). 266 inactive Grade 2 rows with nothing attached: leftover to clear |
+| B3 | Who sees what | In place, by decision | Row rules in the database and the engine (ADR 0101). The site shows every feature to all staff on Nimish's instruction of 22 Oct 2026 (`apps/web/lib/access.ts`). 15 roles defined, 6 in use. One hole: moving a child is checked on the site only |
+| B4 | Staff emails in public tables | Needs a decision | 531 approvals and 1,574 mark confirmations hold an email |
+| B5 | "Who did it" as typed text | Needs a decision | About 28 table columns |
+| B6 | Campus | In place for one campus | A child's campus comes through their class. Periods and attendance carry none, so a second campus with other timings needs a change |
+| B7 | Money roles | Built, not live | Nobody on live holds the operations or founder role, so no claim can be approved or paid (M4 not started) |
 
 ## C. Blocks and workflows
 
-| # | Gap | Evidence | Kind |
+| # | Item | State | Evidence |
 |---|---|---|---|
-| C1 | The site goes around the engine | 107 site files use the database helper, 63 use the engine (checked) | inconsistent |
-| C2 | The n8n flows do not run | No run on live was started by n8n (checked); production has no n8n (reported). The nightly picture rebuild last ran 18 Sep; old voice recordings are never deleted automatically | built, not used |
-| C3 | Workflows are not declared as blocks | `workflows.json` has no start, owner or approver per workflow (reported) | missing |
-| C4 | Money, stock, attendance and staff sit undeclared | About 3,000 lines in the shared `core` folder (reported) | inconsistent |
-| C5 | One step is not a block | Timetable, materials and fortnight are one step of 62 files, 9,946 lines (reported) | inconsistent |
-| C6 | Workflows lean on each other | 23 imports across workflows, including a loop between bank and print (reported) | inconsistent |
-| C7 | Two word-lists for subjects | 583 of 1,148 sessions match no subject (checked) | inconsistent |
-| C8 | Outside calls and prompts off the rails | Three outside calls outside the adapters folder; six prompt purposes with no scored eval (reported) | inconsistent |
+| C1 | Site reads the database directly | In place, by design | Its own database role and row rules (ADR 0046, 0101). 107 files read; 11 also write with their own SQL: is that allowed? Needs a decision |
+| C2 | n8n | Built, not live | Six flows designed; production runs only the engine and the web server; hosting is an open question in PROJECT.md §6. Effect today is small: the picture updates on confirm, voice recording is off and no voice notes exist. It matters before voice notes, WhatsApp or anything on a clock |
+| C3 | Workflows declared as blocks | Mostly in place | `workflows.json`: every step says who does it, what it takes, what it gives, its files, screens and whether it is live. Not declared: what starts a step |
+| C4 | Hand-overs between workflows | In place | 23, each written down with its reason and held by a test. One pair runs both ways: bank and print |
+| C5 | Money, stock, staff, attendance code | Needs a decision | About 2,700 lines in the shared folder, not named as workflows in the map |
+| C6 | Steps too big to be blocks | Needs a decision | N4: 62 files, 9,946 lines. N1: 54 files, 9,582. N9: 33 files, 6,026 |
+| C7 | Timetable and curriculum use different words | Not designed | Sessions exist for 2 classes. 565 fixed blocks carry no subject, by design. 583 use 22 day-block words (math, reading, me time, clean-up) that match none of the 13 subjects. No map between them; 0 of 1,148 sessions name an outcome |
+| C8 | Attendance | Built, not live | 1,809 rows for 19 children, June to 6 Nov; nothing since |
+| C9 | Outside calls and prompts | Mostly in place | Four outside calls sit outside the adapters folder. Three unused prompts are switched off. One prompt scored 63% against a 97% bar (ADR 0019) |
 
-## D. Built and not used
+## D. Built, waiting, or doubled
 
-- Money and stock: 0 rows; nobody on live holds the role to approve or pay (reported).
-- 26 of the 56 approved wireframes are placeholders (reported).
-- Two child pages and two question libraries do the same job (reported).
-- 15 hand-made tables beside the shared one; 79 one-off forms (reported).
+- Money and stock: built, 0 rows (M4, M5 not started).
+- 26 of 56 approved wireframes say "Built. Placeholder."
+- Two older pages (the first child page and the first library) are marked frozen in PROJECT.md; no date to retire them.
+- 15 hand-made tables beside the shared one; 79 one-off forms beside a shared form used twice.
 
 ## E. Safety and running
 
-| # | Gap | Evidence |
-|---|---|---|
-| E1 | The repository is public | `gh repo view` (reported; also in HANDOFF) |
-| E2 | Backups unconfirmed, restore never tested | `docs/backup.md` (reported) |
-| E3 | Children's data law (DPDP) | No delete or expiry routine, breach plan, grievance contact or processor list (reported) |
-| E4 | No practice environment; one server | (reported) |
-| E5 | Nightly checks failing since 26 Nov; 82 of about 3,400 tests run per change | (reported) |
-| E6 | Change files dated into the future | Up to 20 Feb 2027 (checked) |
-| E7 | PyMuPDF is AGPL and the engine imports it | (reported) |
+| # | Item | State | Evidence |
+|---|---|---|---|
+| E1 | Repository is public | Needs a decision | `gh repo view`: PUBLIC |
+| E2 | Backups | Partly confirmed | Log archiving confirmed. Daily backups and point-in-time recovery "not confirmed" (`docs/backup.md`). A restore drill ran 9 Nov on a test database, not from Supabase |
+| E3 | Children's data law (DPDP) | Partly in place | Consent table (0 rows), a data register of 9 rows (what, why, how long, who sees), 48-hour voice deletion rule. Not designed: deleting a child's data, a breach plan, a grievance contact |
+| E4 | Environments | Not designed | No practice site. The "standby" is a swap during release (ADR 0089), not a spare |
+| E5 | Checks | Failing | The nightly full suite (3,436 tests) has failed 14 nights running, 20 Nov to 3 Dec. Each change runs a list of 72 |
+| E6 | Change files dated ahead | Needs a decision | Up to 20 Feb 2027 |
+| E7 | PyMuPDF licence (AGPL) | Needs a decision | Imported in 12 engine files; no decision recorded. FET, also AGPL, has one |
 
 ## What is sound
 
-One approvals table, one change log, one record of every engine run, append-only evidence, names in their own area, access rules on all 88 tables, clean style checks, a deliberate release order with rollback.
+Evidence only from marks a person confirmed. The picture updates itself. Row rules on every table, applied by one function. Hand-overs written down and tested. One approvals table, one change log, one record of every engine run. Names in their own area. A data register. Clean style checks. A release order with rollback.
 
-## Correction to the blueprint page
+## What the first version got wrong
 
-`school-os-blueprint.md` read as if `workflows.json` already declared each workflow's start, owner and approver. It does not (C3). The blueprint's structure is on hold until the slices below are agreed.
+1. "No outcome has a topic": agreed and trialled, not loaded.
+2. "No skill is tied to an outcome": 4,114 links exist.
+3. "No rubric for activities": it is the four levels on each activity.
+4. "87% of marks unconfirmed" as a fault: evidence uses only confirmed marks.
+5. "Roles are barely enforced": the rules are in the database; the site's openness is Nimish's decision.
+6. "The site goes around the engine": direct reading is the design.
+7. "The picture is never rebuilt": it updates on confirm.
+8. "Voice recordings are never deleted": none exist; recording is off.
+9. "Workflows are not declared": they are, step by step, with hand-overs.
 
-## Proposed slices, repair before extend
+## Proposed slices
 
-| Slice | What it settles | Gaps it closes |
+| Slice | What it settles | Rows |
 |---|---|---|
-| 0. Safe ground | Private repository, tested restore, practice environment, checks green, voice deletion | E1–E6, C2 |
-| 1. People | One record per child, guardian and staff member; roles enforced; names out of public tables | B1–B6 |
-| 2. One curriculum chain | Finish the Grades 1–4 consolidation already agreed (ADR 0126, 0128), do not redesign it: load topics, one skill list, one subject list, settle how of teaching | A2, A4, A6, A7, A9, C7 |
-| 3. One evidence door | Rubric marks, educator notes and assessments all feed the picture, for every child | A8 |
-| 4. Parent desk | Consent, WhatsApp out (report, notice) and in (leave, complaint, RSVP) | A10, B1 |
-| 5. The day | Timetable, attendance, cover, gate and bus | C4, C5 |
-| 6. Staff | Leave, staff attendance, the month's pay inputs | new |
-| 7. Money and stock | Taken live | D |
+| 0. Safe ground | Private repository, backups confirmed, nightly green, licence, dated files | E1–E7 |
+| 1. One curriculum chain | Finish the agreed Grades 1–4 work: load topics, one skill list, tie activities to skills, settle how of teaching | A2, A6, A7, A9 |
+| 2. Educator's marks | The K1 pilot, then every grade: marks and notes feed the picture | A8 |
+| 3. Parent | Guardian record, consent, WhatsApp out and in | A10, B1 |
+| 4. The day | Day blocks mapped to subjects, attendance, cover, gate and bus | C7, C8 |
+| 5. Staff | Leave, staff attendance, the month's pay inputs | new |
+| 6. Money and stock | Roles granted, taken live | B7, D |
+| 7. Tidy | Who-did-it columns, emails, big steps, n8n hosting, site writes | B4, B5, C1, C2, C5, C6 |
 | 8. Lab door | How an experiment adds evidence without touching the core | new |
-
-Running through every slice: the engine becomes the only writer (C1), and each workflow is declared as a block (C3, C6).
