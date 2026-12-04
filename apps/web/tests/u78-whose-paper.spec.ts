@@ -11,7 +11,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { expect, test } from "@playwright/test";
 import postgres from "postgres";
-import { openPaper } from "./paper-screen";
+import { openPaper, paperAt } from "./paper-screen";
 import { aClass, aReadPaper, aWorksheet, pagesTold } from "./rows";
 
 test.describe.configure({ mode: "serial" });
@@ -64,43 +64,61 @@ test.beforeAll(async () => {
 });
 
 
-const panel = (page: import("@playwright/test").Page) => page.getByRole("region", { name: "Say what the child wrote" });
+// One page since ADR 0137 (S22 C1 to C7): what the child wrote is said in the paper's table; whose page a photograph is stands in "More about
+// this answer", folded under the table, at the paper's address with that answer named.
+type P = import("@playwright/test").Page;
+const more = (page: P) => page.getByRole("region", { name: "More about this answer" });
+const boxes = (page: P) => page.locator("input[data-reading]");
+/** A copy's paper screen with more about one of its answers unfolded. */
+async function openMore(page: P, qr: string, n = 0) {
+  const id = made[qr].results[n];
+  await page.goto(`${await paperAt({ qr })}?answer=${id}&more=1#more-${id}`);
+  await expect(page.getByRole("heading", { name: "Check the answers" })).toBeVisible();
+}
 
 test("beside the picture, the page's own proof: the crop outlined, the printed code, the copy and the page", async ({ page }) => {
-  await openPaper(page, "U78-TEST", "1", "U78-TEST");
-  const proof = panel(page).getByLabel("Whose paper this page is");
+  await openMore(page, "CSB00001");
+  const proof = more(page).getByLabel("Whose paper this page is");
   await expect(proof.getByText("CSB00001").first()).toBeVisible();
   await expect(proof.getByText("Copy 1 of 4 in this file · page 1 of 1")).toBeVisible();
   await expect(page.getByTestId("crop-outline")).toBeVisible();
   const photo = page.locator("figure[data-block=PageImage] img");
   await expect.poll(() => photo.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
   // a copy whose photograph is its own carries no notice
-  await openPaper(page, "U78-TEST", "4", "U78-TEST");
-  await expect(panel(page).getByLabel("Whose paper this page is").getByText("same picture")).toHaveCount(0);
+  await openMore(page, "CSB00005");
+  await expect(more(page).getByLabel("Whose paper this page is").getByText("same picture")).toHaveCount(0);
   await expect(page.getByText("Copy 4 of 4 in this file · page 1 of 1")).toBeVisible();
 });
 
-test("a paper is walked answer by answer: the next answer to judge, until none is left", async ({ page }) => {
-  await openPaper(page, "U78-TEST", "1", "U78-TEST");
-  // Mahishmati's copy has two answers for a person to judge
-  const next = page.locator("[data-next-answer]");
-  await expect(next).toContainText("Next answer to judge");
-  await expect(page.getByText("1 left on this paper after this one")).toBeVisible();
-  const first = await panel(page).getByRole("heading").innerText();
-  await next.click();
-  await expect(panel(page).getByRole("heading")).not.toHaveText(first);
-  await expect(page.locator("[data-next-answer]")).toHaveCount(0);
+test("a paper is walked answer by answer with the arrow keys: each row in focus is the one outlined", async ({ page }) => {
+  await page.goto(await paperAt({ qr: "CSB00001" }));
+  // Mahishmati's copy has two answers the reader was unsure of: the first is in focus as the page opens
+  const [one, two] = made.CSB00001.results;
+  const row = (id: string) => page.locator(`tr[data-q="${id}"]`);
+  await expect(row(one)).toHaveAttribute("aria-current", "true");
+  const first = await page.getByTestId("crop-outline").getAttribute("style");
+  await expect(page.locator("[data-ready]")).toBeAttached(); // the page's scripts have taken it over, and hear the keys
+  await page.keyboard.press("ArrowDown");
+  if (await row(one).locator("input[data-reading]").isEnabled()) await page.keyboard.press("ArrowDown"); // the first press takes the keyboard into the row in focus
+  await expect(row(two)).toHaveAttribute("aria-current", "true");
+  await expect.poll(() => page.getByTestId("crop-outline").getAttribute("style")).not.toBe(first);
+  // nothing opened and nothing loaded: the address is the paper's own
+  expect(page.url()).not.toContain("answer=");
 });
 
 test("the same photograph on two children's copies is a plain red notice, and saving waits for a person", async ({ page }) => {
-  await openPaper(page, "U78-TEST", "2", "U78-TEST");
-  const proof = panel(page).getByLabel("Whose paper this page is");
+  await openMore(page, "CSB00002");
+  const proof = more(page).getByLabel("Whose paper this page is");
   await expect(proof.getByText(/same picture as a page of copy 1 in this file/)).toBeVisible();
-  const save = panel(page).getByRole("button", { name: "Say what the child wrote" });
-  await expect(save).toBeDisabled();
+  // nothing is written on the page until a person says whose it is: the readings cannot be typed over, and the paper cannot be signed off
+  await expect(page.getByRole("alert").filter({ hasText: "may be another child" })).toBeVisible();
+  await expect(boxes(page).first()).toBeDisabled();
+  await expect(page.getByRole("button", { name: /^All correct: sign off/ })).toBeDisabled();
+  await expect(page.locator("[data-ready]")).toBeAttached();
   await proof.getByRole("button", { name: "This page is this child’s" }).click();
-  await expect(panel(page).getByLabel("Whose paper this page is").getByText("e2e@cornerstone.test said this page is this child’s.")).toBeVisible();
-  await expect(panel(page).getByRole("button", { name: "Say what the child wrote" })).toBeEnabled();
+  await expect(more(page).getByLabel("Whose paper this page is").getByText("e2e@cornerstone.test said this page is this child’s.")).toBeVisible();
+  await expect(boxes(page).first()).toBeEnabled();
+  await expect(page.getByRole("button", { name: /^All correct: sign off/ })).toBeEnabled();
   // the choice stands on the page's own capture, and is kept as a row of the one history log (CP-27 3C)
   const [{ n }] = await sql<{ n: number }[]>`select count(*)::int as n from change_log
     where table_name = 'capture' and row_id = ${made.CSB00002.capture}::text and op = 'choose_page'`;
@@ -123,15 +141,16 @@ test("a child's papers are walked from paper to paper, oldest first, and a paper
   await expect(page.getByLabel("This child's papers")).toContainText("Paper 2 of 2 for this child");
 });
 
-test("the Yes button is in the answer box, under the sentence it answers", async ({ page }) => {
-  await openPaper(page, "U78-TEST", "1", "U78-TEST");
-  const box = panel(page);
-  const yes = box.getByRole("button", { name: "Yes, the child wrote 7" });
-  await expect(yes).toBeVisible();
-  await expect(box.getByRole("button", { name: "Say what the child wrote" })).toBeVisible();
-  await expect(box.getByRole("button", { name: "Blank (the child wrote nothing)" })).toBeVisible();
-  const [said, button] = [await box.locator("p").first().boundingBox(), await yes.boundingBox()];
-  expect(button!.y).toBeGreaterThan(said!.y);
+// The Yes button is gone (ADR 0137: "Yes, the child wrote X" after "You said…" saved the same reading twice): the reader's guess stands in the
+// answer's own box, said why beside it, and is accepted there or with the whole paper.
+test("the reader's guess stands in the answer's own row, with why it waits and a Blank beside it", async ({ page }) => {
+  await page.goto(await paperAt({ qr: "CSB00001" }));
+  const row = page.locator(`tr[data-q="${made.CSB00001.results[0]}"]`);
+  await expect(row.locator("input[data-reading]")).toHaveValue("7");
+  await expect(row.locator("[data-why]")).toHaveText("reader unsure");
+  await expect(row.getByRole("button", { name: /^Blank for question/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Yes, the child wrote/ })).toHaveCount(0);
+  await expect(row.getByRole("button", { name: /^(Right|Wrong)/ })).toHaveCount(0);
 });
 
 test("signing a paper off settles its answers in the person's name, and the copy moves to Results in", async ({ page }) => {

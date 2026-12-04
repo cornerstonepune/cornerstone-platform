@@ -33,3 +33,32 @@ export function reading(a: CaptureAnswer): string {
   const why = a.why ? ` (${a.why})` : "";
   return `There is writing here that the reader could not make out.${why}`;
 }
+
+/** Why an answer waits for a person, in two or three words: the tag on its row of the Check table (S22 C1), where `reading` is the
+ *  sentence. Null for an answer that waits for no one. `spot`: the paper's one settled answer a person is asked to look at. */
+export type Waits = { words: string; tone: "wait" | "late" | "quiet" | "level" };
+export function waits(a: CaptureAnswer, spot = false): Waits | null {
+  const why = a.why ?? "";
+  if (a.status !== "unreadable" && a.status !== "needs_teacher") return spot ? { words: "spot-check", tone: "level" } : null;
+  // a person has said the words and code still cannot mark them (a sentence has no key)
+  if (a.human_read !== null) return { words: "yours to mark", tone: "wait" };
+  if (a.answer_state === "not_found") return { words: "not found on the photo", tone: "late" };
+  if (a.answer_state === "for_a_person") return { words: "yours to read", tone: "wait" };
+  if (why.includes("spot-checked")) return { words: "spot-check", tone: "level" };
+  if (why.includes("until the reader is trusted")) return { words: "not trusted yet", tone: "level" };
+  if (why.startsWith("read as blank")) return { words: "read as blank", tone: "quiet" };
+  if (why.startsWith("read as a wrong")) return { words: "read as wrong", tone: "wait" };
+  if (a.second_read !== null) return { words: "readers disagree", tone: "wait" };
+  if (a.guess && a.guess_by) return { words: "a guess", tone: "wait" };
+  if (a.guess || a.read) return { words: "reader unsure", tone: "wait" };
+  // nothing written, and no guess at anything: a blank the reader stands behind (one it could not make out is `unreadable`)
+  if (a.answer_state === "blank" && a.status === "needs_teacher") return { words: "read as blank", tone: "quiet" };
+  return { words: "ink unclear", tone: "wait" };
+}
+
+/** The mark the engine's own reading earns an answer it holds for a person (ADR 0029, 0032), read from the reason it gave ("read as a
+ *  wrong answer; …"): the page shows it, and never works a mark out itself. Null where the engine gave none. */
+export function readAs(a: Pick<CaptureAnswer, "why" | "human_read">): "right" | "wrong" | "blank" | null {
+  const why = a.human_read === null ? (a.why ?? "") : "";
+  return why.startsWith("read as a right") ? "right" : why.startsWith("read as a wrong") ? "wrong" : why.startsWith("read as blank") ? "blank" : null;
+}

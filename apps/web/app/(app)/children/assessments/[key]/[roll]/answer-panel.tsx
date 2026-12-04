@@ -1,24 +1,23 @@
 import { Card } from "@/components/cards";
-import Link from "@/components/link";
 import { KindTile } from "@/components/kind-tile";
 import { qLabel } from "./question-label";
 import { Notice } from "@/components/parts";
 import { mistakeName } from "@/lib/mistake-name";
-import { held, type CaptureAnswer } from "@/lib/queries-read";
+import type { CaptureAnswer } from "@/lib/queries-read";
 import { reading } from "@/lib/reading-words";
 import type { Key, Proof, Unnamed } from "./answer-data";
-import { changeThisKey, chooseThisPage, judgeThisOne, nameThisMistake, sayWhatWasWritten } from "./actions";
+import { changeThisKey, chooseThisPage, nameThisMistake } from "./actions";
 
-// The panel for ONE answer, under the table: what the engine read and why, the right answer it holds (and the way to change it for every child),
-// the mistake it matches or the way to name one, whose page the photograph is, and the one thing a person is asked — what the child wrote.
-// (The old Marking card, moved: every tool it had, for the answer picked in the table.)
+// More about ONE answer, folded under the Check table and off the checking path (S22 C7, ADR 0137 point 5): what the engine read and why, the
+// right answer it holds (and the way to change it for every child), the mistake it matches or the way to name one, and whose page the
+// photograph is. What the child wrote is said in the table itself; no sign-off waits for anything here.
 const JUDGED = "a person judges this one";
 
 export function AnswerPanel({
-  a, paperId, assessment, roll, names, unnamed, keyOf, proof, said, nextJudge, at,
+  a, paperId, assessment, roll, names, unnamed, keyOf, proof, said, at,
 }: {
   a: CaptureAnswer; paperId: string; assessment: string; roll: string; names: Record<string, string>;
-  unnamed?: Unnamed; keyOf?: Key; proof?: Proof; said?: { key?: string; error?: string }; nextJudge?: { href: string; left: number }; at?: number;
+  unnamed?: Unnamed; keyOf?: Key; proof?: Proof; said?: { key?: string; error?: string }; at?: number;
 }) {
   const hidden = (
     <>
@@ -31,34 +30,12 @@ export function AnswerPanel({
   const right = keyOf?.right ?? a.answer ?? JUDGED;
   const changeable = right !== JUDGED && !right.startsWith("any answer that makes");
   const signedOff = a.state === "confirmed";
-  // a page the engine doubts is this child's (the same photograph on two copies) is not written on until a person says whose it is
-  const locked = proof ? !proof.may_confirm : false;
-  const judged = a.status === "needs_teacher" && !held(a);
   const n = qLabel(a, at);
-  const value = a.human_read ?? (a.read || a.guess) ?? "";
   const [slot, now, changed, kept] = (said?.key ?? "").split("|");
   const listed = new Set((unnamed?.shortlist ?? []).map(([c]) => c));
   const label = (c: string) => (c === "NONE" ? "None of these" : mistakeName(names, c, a.op, a.mistake_skills?.[c] ?? a.skill_code));
-  // what the reader thinks the child wrote, offered back as one press: its guess where it was unsure, its reading where the engine was sure
-  // and a person is asked to confirm it (the paper's one spot-check)
-  const says = a.status === "correct" && a.state === "candidate" ? (a.read ?? "") : (a.guess ?? "");
-  const write = (
-    <form action={sayWhatWasWritten} className="grid gap-2">
-      {hidden}
-      <label className="field">
-        <span className="label">What the child wrote for question {n}</span>
-        <input className="input" name="human_read" inputMode="numeric" defaultValue={value || undefined} placeholder="Type the number you see" maxLength={40} />
-      </label>
-      <div className="flex flex-wrap gap-2">
-        <button className="btn" type="submit" disabled={locked} data-ux={signedOff ? undefined : "action"}>{signedOff ? "Save the correction" : "Say what the child wrote"}</button>
-        <button className="btn secondary" type="submit" name="blank" value="1" disabled={locked}>Blank (the child wrote nothing)</button>
-      </div>
-      {locked ? <span className="b-caption">Say whose page this is first.</span> : null}
-      <span className="b-caption">You say what was written; the engine marks it. Your answer is a new line beside the engine&rsquo;s read, never over it.</span>
-    </form>
-  );
   return (
-    <Card as="section" className="b-card my-4" data-kind="assessment" aria-label="Say what the child wrote" id={`a-${a.id}`}>
+    <Card as="section" className="b-card" data-kind="assessment" aria-label="More about this answer" id={`more-${a.id}`}>
       <h2 className="b-card-h"><KindTile kind="assessment" /> Question {n}: {a.question}</h2>
       {said?.error ? <Notice tone="terracotta">{said.error === "engine" ? "The engine is not answering; nothing was changed." : `Nothing was changed: ${said.error}`}</Notice> : null}
       {slot ? (
@@ -117,33 +94,6 @@ export function AnswerPanel({
           </form>
         </div>
       ) : null}
-      {!signedOff && says && a.status === "correct" ? <p className="mt-2">A spot-check: the engine was sure of this one.</p> : null}
-      {!signedOff && says ? (
-        <form action={sayWhatWasWritten} className="mt-3">
-          {hidden}
-          <input type="hidden" name="human_read" value={says} />
-          <button className="btn" type="submit" disabled={locked} title={locked ? "A person chooses first: see the notice about this page" : undefined} data-confirm-read="">Yes, the child wrote {says}</button>
-        </form>
-      ) : null}
-      <div className="mt-3">
-        {signedOff ? (
-          <div>
-            <p className="label">Signed off wrongly? Correct what the child wrote</p>
-            <div className="mt-2">{write}</div>
-          </div>
-        ) : (
-          write
-        )}
-      </div>
-      {judged && !signedOff ? (
-        <form action={judgeThisOne} className="mt-2 flex flex-wrap items-center gap-2">
-          {hidden}
-          <span className="b-caption">The engine cannot mark this one — only you can say:</span>
-          <button className="btn secondary" name="status" value="correct" type="submit" data-judge="">Right</button>
-          <button className="btn secondary" name="status" value="wrong" type="submit" data-judge="">Wrong</button>
-          <button className="btn secondary" name="status" value="blank" type="submit" data-judge="">Blank</button>
-        </form>
-      ) : null}
       {changeable ? (
         // An educator who finds the stored right answer wrong changes it here, for every child (ADR 0045). Code checks it first, and says why when it refuses.
         <div className="mt-3" aria-label="Is the right answer wrong?">
@@ -159,12 +109,6 @@ export function AnswerPanel({
           </form>
           <p className="b-caption mt-1">Every child&rsquo;s answer to question {n} is marked again with it, signed off or not; a signed-off answer gets new evidence and keeps the old.</p>
         </div>
-      ) : null}
-      {nextJudge ? (
-        <p className="mt-3">
-          <Link href={nextJudge.href} className="btn secondary" data-ux="next" data-next-answer="">Next answer to judge</Link>
-          <span className="b-muted"> · {nextJudge.left} left on this paper after this one</span>
-        </p>
       ) : null}
     </Card>
   );

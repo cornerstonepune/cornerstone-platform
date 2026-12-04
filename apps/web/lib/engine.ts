@@ -8,6 +8,7 @@
 import { createHmac } from "node:crypto";
 import type { EngineRoutes } from "./engine-routes";
 import tokens from "@/design-system/tokens.json";
+import { NO_PICTURE } from "./no-picture";
 import { noteRead } from "./test-hooks";
 
 // Read at call time, not at module load: the repo-root .env is loaded by `lib/db`, and which of
@@ -106,8 +107,8 @@ function said(headline: string, detail = ""): Response {
     const v = tokens.color.tokens.find((t) => t.name === name)?.value;
     return typeof v === "string" ? v : (v?.light ?? "currentColor");
   };
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="120" viewBox="0 0 640 120">
-  <rect width="640" height="120" fill="${c("surface")}" stroke="${c("line-control")}"/>
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${NO_PICTURE.w}" height="${NO_PICTURE.h}" viewBox="0 0 ${NO_PICTURE.w} ${NO_PICTURE.h}">
+  <rect width="${NO_PICTURE.w}" height="${NO_PICTURE.h}" fill="${c("surface")}" stroke="${c("line-control")}"/>
   <text x="20" y="48" font-family="Georgia, serif" font-size="20" fill="${c("ink")}">${esc(headline)}</text>
   <text x="20" y="80" font-family="system-ui, sans-serif" font-size="13" fill="${c("ink-muted")}">${esc(detail.slice(0, 90))}</text>
 </svg>`;

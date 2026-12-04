@@ -10,7 +10,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import postgres from "postgres";
-import { openAnswer, openPaper } from "./paper-screen";
+import { openAnswer, paperAt } from "./paper-screen";
 import { aChildIn } from "./rows";
 
 test.describe.configure({ mode: "serial" });
@@ -56,13 +56,13 @@ test.beforeAll(async () => {
 test.afterAll(async () => sql.end());
 
 test("every answer shows its right answer as the engine stores it", async ({ page }) => {
-  await openPaper(page, CODE, "1");
+  await page.goto(await paperAt({ qr: CODE }));
   await expect(await openAnswer(page, /48 \+ 35/)).toContainText("Right answer 83");
   await expect(await openAnswer(page, /number line/)).toContainText("Right answer 80");
 });
 
 test("an educator changes a right answer for every child, and code refuses one the sum contradicts", async ({ page }) => {
-  await openPaper(page, CODE, "1");
+  await page.goto(await paperAt({ qr: CODE }));
   const a = await openAnswer(page, /48 \+ 35/);
   await a.getByLabel("The right answer is").fill("78");
   await a.getByRole("button", { name: "Change it for every child" }).click();
@@ -78,7 +78,11 @@ test("an educator changes a right answer for every child, and code refuses one t
 });
 
 test("a wrong answer no named mistake explains is named by a person: one press, and the engine keeps it", async ({ page }) => {
-  await openPaper(page, CODE, "1");
+  await page.goto(await paperAt({ qr: CODE }));
+  // naming is off the checking path (S22 C7): one quiet line under the table counts the wrong answers with no named mistake and leads to it
+  const later = page.locator("[data-part=unnamed]");
+  await expect(later).toContainText(/^\d+ wrong answers? ha(s|ve) no named mistake/);
+  await expect(later.getByRole("link", { name: /^Name (it|them) later$/ })).toHaveAttribute("href", /answer=[0-9a-f-]{36}&more=1/);
   const b = await openAnswer(page, /52 - 17/);
   const naming = b.getByLabel("Name the mistake for question 5");
   await expect(naming).toContainText("No named mistake makes");

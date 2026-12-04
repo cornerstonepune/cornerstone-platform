@@ -12,14 +12,14 @@ export async function openPaper(page: Page, section: string, roll: string, week?
   await expect(page.getByRole("heading", { name: "Check the answers" })).toBeVisible();
 }
 
-/** The answer in the table whose question reads like this, opened in the panel under it (waits for the page that link goes to, not the one before). */
+/** More about the answer whose question reads like this (its right answer, its mistake, whose page), unfolded under the paper's table: the
+ *  paper's own address with that answer named, as the page's own links to it are (S22 C7: these are off the checking path). */
 export async function openAnswer(page: Page, text: string | RegExp) {
-  const link = page.getByRole("table", { name: "The answers" }).getByRole("link", { name: text }).first();
-  const id = (await link.getAttribute("href"))!.match(/answer=([0-9a-f-]+)/)![1];
-  await link.click();
-  await expect(page).toHaveURL(new RegExp(`answer=${id}(&|#|$)`));
-  const panel = page.getByRole("region", { name: "Say what the child wrote" });
-  await expect(panel).toHaveAttribute("id", `a-${id}`);
+  const row = page.getByRole("table", { name: "The answers on this paper" }).locator("tr[data-q]").filter({ hasText: text }).first();
+  const id = (await row.getAttribute("data-q"))!;
+  await page.goto(`${page.url().split(/[?#]/)[0]}?answer=${id}&more=1#more-${id}`);
+  const panel = page.getByRole("region", { name: "More about this answer" });
+  await expect(panel).toHaveAttribute("id", `more-${id}`);
   return panel;
 }
 

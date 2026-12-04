@@ -149,7 +149,8 @@ test("an educator of another class sees none of the paper, and its link and its 
   expect((await neha.request.get(`/api/scan/${mine.capture}/1`)).status(), "its scan").toBe(403);
   await open(neha, `/growth/${mine.child}`);
   await expect(neha.getByText("This child's class is not one of your classes")).toBeVisible();
-  // the sign-off: her own paper's form (offered once nothing is left to judge on it), sent with Achal's paper in it, is refused in words and changes nothing
+  // the sign-off: her own paper's "All correct" (one page since ADR 0137: a button, no form), sent with Achal's paper in it, is refused in
+  // words and changes nothing
   await sql`update item_result set status = 'wrong' where capture_id = ${hers.capture} and status = 'needs_teacher'`;
   try {
     // what the page says is wrong with itself, once its scripts have taken it over
@@ -158,19 +159,25 @@ test("an educator of another class sees none of the paper, and its link and its 
     neha.on("pageerror", (e) => void faults.push(String(e)));
     await open(neha, hers.screen);
     await neha.waitForLoadState("networkidle");
-    // the page React takes over is the page the server sent: the form sat inside a paragraph, the browser moved it out, and React drew the
-    // page again, dropping the form a person (or this test) had already touched. Her own paper was then what was sent and signed off, and
-    // no refusal was read (CI, 17 Nov 2026)
+    // the page React takes over is the page the server sent, not drawn again (a form inside a paragraph once was: CI, 17 Nov 2026)
     expect(faults, "the sign-off page is taken over as it was sent, not drawn again").toEqual([]);
-    const form = neha.locator("form:has(input[name=paper_id])").first();
-    // Achal's paper is put in as the form is sent (its `formdata` event), not written into the hidden field: React sets a hidden field back
-    // to the value the page was drawn with when it takes the page over
-    await form.evaluate((f, p) => {
-      f.addEventListener("formdata", (e) => (e as FormDataEvent).formData.set("paper_id", p.sheet));
-    }, mine);
-    await form.locator("button[type=submit]").click();
+    // Achal's paper is put in as the press is sent: the page names the paper to the server, and a page can be changed by hand
+    const signed = async () => (await sql<{ n: number }[]>`select count(*)::int as n from item_result where capture_id in (${mine.capture}, ${hers.capture}) and state = 'confirmed'`)[0].n;
+    const before = await signed();
+    let sent = 0;
+    await neha.route("**/*", async (route) => {
+      const body = route.request().method() === "POST" ? route.request().postData() : null;
+      if (!body?.includes(hers.sheet)) return route.continue();
+      sent++;
+      await route.continue({ postData: body.replaceAll(hers.sheet, mine.sheet) });
+    });
+    await expect(neha.locator("[data-ready]")).toBeAttached();
+    await neha.getByRole("button", { name: /^All correct: sign off/ }).click();
     await expect(neha.getByText(NOT_YOURS)).toBeVisible();
+    expect(sent, "the press reached the server naming Achal's paper").toBeGreaterThan(0);
+    expect(await signed(), "nothing was signed off").toBe(before);
   } finally {
+    await neha.unroute("**/*");
     await sql`update item_result set status = 'needs_teacher' where capture_id = ${hers.capture} and raw_read::jsonb ->> 'child_answer' = '7'`;
   }
   const [{ n }] = await sql<{ n: number }[]>`select count(*)::int as n from item_result where capture_id = ${mine.capture} and state = 'confirmed'`;

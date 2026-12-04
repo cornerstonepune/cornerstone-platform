@@ -55,7 +55,8 @@ test.beforeAll(async () => {
 test.afterAll(async () => sql.end());
 
 
-const paper = (page: Page) => page.getByRole("region", { name: "Say what the child wrote" });
+// why an answer waits, on its row of the paper's table (S22 C1): the tag, and the sentence the old panel showed as its title
+const why = (page: Page, id: string) => page.locator(`tr[data-q="${id}"] [data-why]`);
 
 test("the list says, for each assessment of the class, how many answers wait for a person", async ({ page }) => {
   await page.goto(`/children/assessments?class=${SECTION}&view=table`);
@@ -74,18 +75,13 @@ test("an assessment opens into its papers in roll order, and finishing a paper o
   await expect(copies.getByRole("row", { name: /^1 / })).toContainText("Check this paper");
   await expect(copies.getByRole("row", { name: /^2 / })).toContainText("Check this paper");
   await openPaper(page, SECTION, "1", "U79-A-WEEK");
-  // Asha's two answers, one after the other
-  for (let i = 0; i < 2; i++) {
-    await paper(page).getByRole("button", { name: /^Yes, the child wrote / }).click();
-    await expect.poll(async () => (await sql`select count(*)::int as n from item_result where id = any(${alpha.asha}) and status = 'needs_teacher'`)[0].n, { timeout: 15_000 }).toBe(1 - i);
-    // the panel moves on to the paper's next answer before the next press
-    if (i === 0) await expect(paper(page)).toContainText("Question 2");
-  }
-  // her paper is done, and the next paper to check is Bina's, of the same assessment
-  await page.goto(page.url());
-  const next = page.getByRole("navigation", { name: "Where this paper leads" }).getByRole("link", { name: /The next paper to check/ });
-  await expect(next).toBeVisible();
-  await next.click();
+  // Asha's two answers are accepted as the reader read them in one press (S22 C1), which signs her paper off and opens the next paper of the
+  // same assessment, Bina's: nothing to follow by hand
+  await expect(page.locator("[data-ready]")).toBeAttached();
+  await page.getByRole("button", { name: "All correct: sign off and open the next child" }).click();
+  await expect.poll(async () => (await sql`select count(*)::int as n from item_result where id = any(${alpha.asha}) and status = 'needs_teacher'`)[0].n, { timeout: 15_000 }).toBe(0);
+  expect((await sql`select count(*)::int as n from item_result where id = any(${alpha.asha}) and state = 'confirmed'`)[0].n).toBe(2);
+  await expect(page).toHaveURL(/\/2$/);
   await expect(page.getByRole("heading", { name: "Check the answers" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Sr. No. 2's paper" })).toBeVisible();
 });
@@ -94,8 +90,13 @@ test("the three signals stay three on the paper: a wrong and a blank the engine 
   // the paper screen with one answer in view, as the coordinator is sent to it
   const at = async (id: string) => `${(await paperAt({ result: id }))}?answer=${id}#a-${id}`;
   await page.goto(await at(beta[0]));
-  await expect(paper(page).getByText(/a wrong answer\. Every wrong answer is checked by a person before it counts\./)).toBeVisible();
+  await expect(why(page, beta[0])).toHaveText("read as wrong");
+  await expect(why(page, beta[0])).toHaveAttribute("title", /a wrong answer\. Every wrong answer is checked by a person before it counts\./);
+  await expect(page.locator(`tr[data-q="${beta[0]}"] [data-block=StatusChip]`)).toHaveText("Wrong");
   await page.goto(await at(beta[1]));
-  await expect(paper(page).getByText("The reader found nothing written here. Every blank is checked by a person before it counts.")).toBeVisible();
-  await expect(paper(page).getByRole("button", { name: "Blank (the child wrote nothing)" })).toBeVisible();
+  await expect(why(page, beta[1])).toHaveText("read as blank");
+  await expect(why(page, beta[1])).toHaveAttribute("title", "The reader found nothing written here. Every blank is checked by a person before it counts.");
+  // a blank is shown as a blank, its box empty: accepted as shown, it says the child wrote nothing
+  await expect(page.locator(`tr[data-q="${beta[1]}"] [data-block=StatusChip]`)).toHaveText("Blank");
+  await expect(page.locator(`tr[data-q="${beta[1]}"] input[data-reading]`)).toHaveValue("");
 });
