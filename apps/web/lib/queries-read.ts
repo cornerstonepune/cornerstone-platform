@@ -160,6 +160,12 @@ export type CaptureAnswer = {
 export const held = (a: Pick<CaptureAnswer, "why" | "human_read">) =>
   a.human_read === null && (a.why ?? "").includes("a person checks every");
 
+/** What is stored of one answer, as a page that shows it was drawn from: its status and the newest word a person has said of what is
+ *  written. A page sends it back with a save, and the save is refused where it no longer matches: another person has been here since
+ *  (ADR 0137; a stale page never writes over a newer word). */
+export const shownOf = (a: { status: string; human_read: string | null; corrected_by: string | null }) =>
+  `${a.status}|${a.human_read ?? "\u2205"}|${a.corrected_by ?? ""}`;
+
 // Every answer on one paper, in the order they sit on the page — which is the order a teacher
 // reads them in, with the photograph beside them.
 export async function paperAnswers(id: string): Promise<CaptureAnswer[]> {

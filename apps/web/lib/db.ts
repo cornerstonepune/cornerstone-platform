@@ -124,12 +124,12 @@ async function identity(): Promise<string | undefined> {
 // One connection is held for the whole of the request's query, and nothing is stacked on it: BEGIN, the setting, the
 // query, COMMIT, each awaited before the next. Under transaction pooling BEGIN pins one backend until COMMIT, so the
 // setting cannot reach another request's query, and `true` (transaction-local) means it cannot outlive this one.
-async function asking<T>(staff: string, run: (tx: Sql) => Promise<T>): Promise<T> {
+async function asking<T>(staff: string | undefined, run: (tx: Sql) => Promise<T>): Promise<T> {
   const tx = await rawSql.reserve();
   try {
     await tx`begin`;
     try {
-      await tx`select set_config('app.staff_id', ${staff}, true)`;
+      if (staff) await tx`select set_config('app.staff_id', ${staff}, true)`;
       const out = await run(tx as unknown as Sql);
       await tx`commit`;
       return out;
@@ -141,6 +141,21 @@ async function asking<T>(staff: string, run: (tx: Sql) => Promise<T>): Promise<T
     tx.release();
   }
 }
+
+/** Several statements that must land together, each awaited before the next, on one connection: BEGIN, the person's setting, the
+ *  statements, COMMIT. The way every signed-in query already runs, so it holds under the transaction pooler where `sql.begin` does not
+ *  (above). For the few writes that hold a lock across two statements (lib/sign-off.ts); `run` is given the connection. */
+export async function together<T>(run: (tx: Sql) => Promise<T>): Promise<T> {
+  return asking(await identity(), async (tx) => {
+    await tx`select set_config('lock_timeout', ${LOCK_WAIT}, true)`;
+    return run(tx);
+  });
+}
+/** How long a statement of `together` waits for a lock another person holds before it gives up (`heldByAnother`): long enough for a
+ *  sign-off in flight to finish, short enough that a person is told to try again and not left looking at a page that does not answer. */
+const LOCK_WAIT = "5s";
+/** The lock a statement of `together` asked for was not given in time: another person holds it. Nothing of the transaction is kept. */
+export const heldByAnother = (e: unknown) => (e as { code?: string } | null)?.code === "55P03";
 
 /** The pool every page, route and action reads and writes through. With a signed-in person each query runs carrying
  *  their id; with nobody it is the plain pool. Same tagged-template shape as postgres.js, so call sites do not change. */

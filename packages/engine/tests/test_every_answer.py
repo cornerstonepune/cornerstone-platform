@@ -208,6 +208,55 @@ def test_a_person_typing_one_answer_marks_it_against_that_answers_own_key(
     assert got["status"] == "correct"
 
 
+def test_a_word_said_once_is_written_once_however_often_it_is_sent(
+    conn, worksheet, tmp_path, monkeypatch, every_kind_trusted
+):
+    """The paper's "All correct" sends each waiting reading with `once`: sent again (a double press, a retry, a second
+    person pressing at the same moment, who waits for the first on the answer's row), the same word on an answer that
+    no longer waits writes nothing. Without `once` a second correction is a second fact, as ever."""
+    _, ids, _, _ = worksheet
+    _, rows, keys_ = _read_copy(conn, worksheet, tmp_path, monkeypatch)
+    rid, key = rows[(ids[0], "ans")]["id"], keys_[ids[0]]["ans"]["answer"]
+    said = lambda: conn.execute(  # noqa: E731
+        "select count(*) as n from read_correction where item_result_id = %s", (rid,)
+    ).fetchone()["n"]
+    first = marking.correct(conn, rid, key, "test", once=True)
+    assert first["status"] == "correct" and said() == 1
+    again_ = marking.correct(conn, rid, key, "another person", once=True)
+    assert again_["status"] == "correct" and again_["now"] == key and said() == 1, (
+        "the same word: not said twice"
+    )
+    assert marking.correct(conn, rid, str(int(key) + 1), "test", once=True)["status"] != "correct"
+    assert said() == 2, "a different word is a new fact"
+    marking.correct(conn, rid, str(int(key) + 1), "test")
+    assert said() == 3, "without `once` the same word again is a second fact"
+    # a reason, which code cannot mark: it still waits after a person's words, and the same person's same words are not said twice
+    why = rows[(ids[8], "why")]["id"]
+    words = lambda: conn.execute(  # noqa: E731
+        "select count(*) as n from read_correction where item_result_id = %s", (why,)
+    ).fetchone()["n"]
+    assert marking.correct(conn, why, "because it is big", "test", once=True)["status"] == "needs_teacher"
+    assert marking.correct(conn, why, "because it is big", "test", once=True)["status"] == "needs_teacher"
+    assert words() == 1, "the same person's same words on an answer that still waits: once"
+    marking.correct(conn, why, "because it is big", "another person", once=True)
+    assert words() == 2, "another person saying them is their own word"
+    # a number: "?" is nothing code can mark, so it still waits; another person's identical "?" is written too; and the first person
+    # changing their word to 56 is a new row, which is the word that stands
+    num = rows[(ids[1], "ans")]["id"]
+    told = lambda: [  # noqa: E731
+        (r["human_read"], r["by"])
+        for r in conn.execute(
+            "select human_read, by from read_correction where item_result_id = %s order by created_at", (num,)
+        ).fetchall()
+    ]
+    assert marking.correct(conn, num, "?", "test", once=True)["status"] in ("unreadable", "needs_teacher")
+    marking.correct(conn, num, "?", "another person", once=True)
+    assert told() == [("?", "test"), ("?", "another person")]
+    got = marking.correct(conn, num, "56", "test", once=True)
+    assert got["now"] == "56" and got["status"] not in ("unreadable", "needs_teacher")
+    assert told()[-1] == ("56", "test") and len(told()) == 3, "a changed word is a new row, and it stands"
+
+
 def test_marking_again_keeps_each_answer_on_its_own_key(
     conn, worksheet, tmp_path, monkeypatch, every_kind_trusted
 ):
