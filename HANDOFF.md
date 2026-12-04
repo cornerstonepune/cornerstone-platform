@@ -4,6 +4,7 @@
 ## 4 Dec ~20:00: three buttons + 92% live
 - PR 995 (merged e95f54ba4): `marking.reason_gate` 0.92 on live (checked in config); ADR 0137 amended twice (gate; three buttons replace point 4).
 - PR 996 (merged a8cc91cbe): Right/Wrong/Blank on every row, sticky bar; review fix: `shownOf` carries `working_shown`. Seen live on a G3 W44 paper.
+- PR 997 (merged a368d67be): check table shows each box's sum ("8 × 438 = 3504"), steps 4a–4d, no sentence lines; seen live on the G3 W44 paper.
 - Already-held answers are released by `again.trusted`, which runs after the next person's save; not yet seen on live. Untested: the stale-page Wrong vs Wrong-with-working case has no test of its own.
 
 ## NEW 4 Dec: whole-school system blueprint (PROPOSED, no ADR yet)
