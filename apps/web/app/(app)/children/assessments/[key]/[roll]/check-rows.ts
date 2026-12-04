@@ -41,7 +41,7 @@ export type Q = {
 };
 export type Row = {
   value: string; mark: Mark; blank: boolean; byHand: boolean; shown: string;
-  /** a person has said a word of it on this page; typed and not yet saved; being saved; a signed-off answer opened to be corrected */
+  /** a person has said a word of it on this page; typed and not yet saved; being saved; a signed-off or settled answer opened to be changed */
   said: boolean; dirty: boolean; busy: boolean; unlocked: boolean;
   error: string; note: string;
 };
@@ -61,12 +61,17 @@ const many = (qs: Q[]) => `Question${qs.length > 1 ? "s" : ""} ${qs.map((q) => q
 export const needs = (items: Q[], rows: Rows): Q[] =>
   items.filter((q) => {
     const r = rows[q.id];
-    return !r.dirty && ((q.waits && !r.said && (q.waits.doubt || (!r.value.trim() && !r.blank))) || (r.byHand && r.mark === "judge" && (q.waits || r.said)));
+    // a row the reader only guessed at, not yet said; and any row with no mark that a person's word has not settled (a tick or a sentence
+    // not marked; a number of which something code cannot mark was typed)
+    return !r.dirty && ((q.waits && !r.said && (q.waits.doubt || (!r.value.trim() && !r.blank))) || (r.mark === "judge" && (r.said || (!!q.waits && !q.waits.doubt))));
   });
 /** The same in words, or "" where the button may be pressed. */
 export function waitsFor(items: Q[], rows: Rows): string {
   const n = needs(items, rows);
-  return n.length ? `${many(n)} still ${n.length > 1 ? "need" : "needs"} a click from you: Right, Wrong or Blank.` : "";
+  if (!n.length) return "";
+  // a number's reading is confirmed or said blank; a tick or a sentence is marked by the person
+  const how = n.every((q) => rows[q.id].byHand) ? "Right or Wrong" : n.some((q) => rows[q.id].byHand) ? "Reading correct or Blank (Right or Wrong for a tick or a sentence)" : "Reading correct or Blank";
+  return `${many(n)} still ${n.length > 1 ? "need" : "needs"} a click from you: ${how}.`;
 }
 
 export function usePaperRows({ items, paper, next, onShow }: { items: Q[]; paper: string; next?: { href: string }; onShow: (id: string) => void }) {
@@ -115,11 +120,10 @@ export function usePaperRows({ items, paper, next, onShow }: { items: Q[]; paper
       const now = blank ? "" : wrote;
       patch(q.id, {
         busy: false, said: true, unlocked: false, value: now, mark: r.mark, blank: r.mark === "blank", shown: r.shown,
-        byHand: was.byHand || r.mark === "judge",
         note: q.signedOff
           ? `corrected: ${q.read || "blank"} is now ${now || "blank"}, as new evidence in your name`
           : now === q.read ? `you confirmed ${now || "blank"}` : `you changed ${q.read || "nothing"} to ${now || "blank"}`,
-        error: r.mark === "judge" ? "Code cannot mark these words: say Right or Wrong." : "",
+        error: r.mark !== "judge" ? "" : was.byHand ? "Code cannot mark these words: say Right or Wrong." : "Code cannot mark that: type the number the child wrote, or press Blank.",
       });
       return true;
     } catch {
@@ -131,25 +135,19 @@ export function usePaperRows({ items, paper, next, onShow }: { items: Q[]; paper
     patch(q.id, { busy: true, dirty: false, error: "" });
     enqueue(async () => void (await saveNow(q, wrote, blank)));
   };
-  /** One of a row's buttons, pressed. Blank: the child wrote nothing. Of a number, Right says the child wrote the right answer, and Wrong
-   *  keeps the child's own number where the row holds one that is not the right answer: each is a word the engine marks. Where there is no
-   *  such word to say (a tick, a sentence; Wrong of a reading that is the right answer, or of none) it is the person's own judgement.
-   *  Nothing here works a mark out: the row shows the mark the server answers. */
+  /** Blank (the child wrote nothing: a word the engine marks), or Right, Wrong or Wrong with working said by a person of an answer code
+   *  cannot mark (a tick, a sentence): words typed and not yet saved are saved first. A number is never marked here: the server refuses it. */
   const press = (q: Q, m: Said) => {
+    if (m === "blank") return save(q, "", true);
     patch(q.id, { busy: true, error: "" });
     enqueue(async () => {
       try {
         const row = latest.current[q.id];
         if (!row) return;
         const wrote = row.value.trim();
-        if (m === "blank") return void (await saveNow(q, "", true));
-        if (!row.byHand && q.answer !== null) {
-          // a reading the engine already marked right is kept as the child wrote it
-          if (m === "right") return void (await saveNow(q, row.mark === "right" && !row.dirty && wrote ? wrote : q.answer));
-          if (wrote && wrote !== q.answer && (!(await saveNow(q, wrote)) || ["wrong", "working"].includes(latest.current[q.id].mark))) return;
-        } else if (row.dirty && wrote && !(await saveNow(q, wrote))) return;
-        // `keep`: Wrong of a number never drops the working the reader saw (blank, wrong and wrong with working stay three signals)
-        const r = await markAnswer({ result: q.id, paper, mark: m, shown: latest.current[q.id].shown, keep: !row.byHand });
+        // words the engine marked by itself need no judgement
+        if (row.dirty && wrote && (!(await saveNow(q, wrote)) || latest.current[q.id].mark !== "judge")) return;
+        const r = await markAnswer({ result: q.id, paper, mark: m, shown: latest.current[q.id].shown });
         patch(q.id, r.ok ? { busy: false, dirty: false, said: true, mark: r.mark, blank: r.mark === "blank", shown: r.shown, error: "" } : { busy: false, error: r.error });
         if (!r.ok && (r.moved || r.locked)) router.refresh();
       } catch {
@@ -172,7 +170,7 @@ export function usePaperRows({ items, paper, next, onShow }: { items: Q[]; paper
       try {
         for (const q of items) {
           const row = latest.current[q.id];
-          if (row?.dirty && !(row.value.trim() && (await saveNow(q, row.value.trim())))) return stop(`Question ${q.label} was not saved: press Right, Wrong or Blank on its row.`, q.id);
+          if (row?.dirty && !(row.value.trim() && (await saveNow(q, row.value.trim())))) return stop(`Question ${q.label} was not saved: type what the child wrote, or press Blank.`, q.id);
         }
         const now = latest.current;
         const still = waitsFor(items, now);
@@ -186,7 +184,7 @@ export function usePaperRows({ items, paper, next, onShow }: { items: Q[]; paper
             // mark the engine gave, and one the engine could not mark is the person's to mark, in its row
             if (!sent.has(id) || !r.shown[id] || r.shown[id] === row.shown) return [id, row];
             const mark = r.marks[id] ?? row.mark;
-            return [id, { ...row, mark, blank: mark === "blank", shown: r.shown[id], said: true, byHand: row.byHand || mark === "judge", dirty: false, busy: false }];
+            return [id, { ...row, mark, blank: mark === "blank", shown: r.shown[id], said: true, dirty: false, busy: false }];
           })),
         );
         if (!r.ok) {

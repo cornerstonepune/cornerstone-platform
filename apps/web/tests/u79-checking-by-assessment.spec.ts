@@ -99,12 +99,12 @@ test("the three signals stay three on the paper: a wrong and a blank the engine 
   // the paper screen with one answer in view, as the coordinator is sent to it
   const at = async (id: string) => `${(await paperAt({ result: id }))}?answer=${id}#a-${id}`;
   await page.goto(await at(beta[0]));
-  await expect(why(page, beta[0])).toHaveText("read as wrong");
+  await expect(why(page, beta[0])).toHaveText("Read as wrong");
   await expect(focused(page)).toContainText("a wrong answer. Every wrong answer is checked by a person before it counts.");
   await expect(focused(page)).toBeVisible();
   await expect(page.locator(`tr[data-q="${beta[0]}"] [data-chip]`)).toHaveText("Wrong");
   await page.goto(await at(beta[1]));
-  await expect(why(page, beta[1])).toHaveText("read as blank");
+  await expect(why(page, beta[1])).toHaveText("Read as blank");
   await expect(focused(page)).toContainText("The reader found nothing written here. Every blank is checked by a person before it counts.");
   await expect(focused(page)).toBeVisible();
   // a blank is shown as a blank, its box empty: accepted as shown, it says the child wrote nothing

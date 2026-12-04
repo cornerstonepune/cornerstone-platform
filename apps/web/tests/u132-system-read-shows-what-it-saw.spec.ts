@@ -36,12 +36,12 @@ test("a held answer shows what the reader read; a blank, and one a person called
   const says = (n: number) => page.locator(`tr[data-q="${results[n]}"] [data-sentence]`);
   await expect(saw(0)).toHaveValue("24");
   // and why the reader would not stand behind it is said whole, as text under the row
-  await expect(says(0)).toHaveText(`Question 1: The reader read 24, but ${HOLD}.`);
+  await expect(says(0)).toHaveText(`Question 1a: The reader read 24, but ${HOLD}.`);
   await expect(says(0)).toBeVisible();
   await expect(saw(1)).toHaveValue("12");
   await expect(says(1)).toBeVisible();
   await expect(saw(2)).toHaveValue("");
-  await expect(page.locator(`[data-q="${results[2]}"]`)).toContainText("read as blank");
+  await expect(page.locator(`[data-q="${results[2]}"]`)).toContainText("Read as blank");
   await expect(page.locator(`[data-q="${results[2]}"] [data-chip]`)).toHaveText("Blank");
   // what a person said stands over what the reader saw, also when they said nothing is written there (a settled row: unfold them)
   await expect(page.locator("[data-ready]")).toBeAttached();

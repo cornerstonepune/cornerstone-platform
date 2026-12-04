@@ -142,9 +142,10 @@ test("what the child wrote is confirmed in the answer's own row, beside the sent
   const [box, sentence] = [await row.locator("input[data-reading]").boundingBox(), await asks.boundingBox()];
   expect(sentence!.y).toBeGreaterThan(box!.y);
   expect(sentence!.y - (box!.y + box!.height)).toBeLessThan(40);
-  // the row's three buttons (4 Dec 2026) are in that row, and no such button stands anywhere else on the page
-  for (const m of ["right", "wrong", "blank"]) await expect(row.locator(`button[data-mark-btn=${m}]`)).toHaveCount(1);
-  expect(await page.locator("button[data-mark-btn]").count()).toBe(await page.locator("tr[data-q] button[data-mark-btn]").count());
+  // Reading correct and Blank are in that row, never Right or Wrong, and no such button stands anywhere else on the page
+  for (const b of ["[data-accept]", "[data-mark-btn=blank]"]) await expect(row.locator(`button${b}`)).toHaveCount(1);
+  await expect(row.locator("button[data-mark-btn=right], button[data-mark-btn=wrong]")).toHaveCount(0);
+  expect(await page.locator("button[data-accept]").count()).toBe(await page.locator("tr[data-q] button[data-accept]").count());
   // Enter in the box says the reading is what is written: it is said in the person's name, and the row says so
   await row.locator("input[data-reading]").press("Enter");
   await expect(row.locator("[data-note]")).toHaveText("you confirmed 7");

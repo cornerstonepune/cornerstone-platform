@@ -7,7 +7,7 @@
  * off the paper either way.
  */
 import { sql } from "./db";
-import { ownBox } from "./own-box";
+import { lastWord, ownBox } from "./own-box";
 import { seesSheet, type Who } from "./reach";
 import { paperName, setKeySql, weekSql } from "./queries-papers";
 import { paperScreensOf } from "./queries-assessment-extras";
@@ -200,10 +200,7 @@ export async function paperAnswers(id: string): Promise<CaptureAnswer[]> {
     from item_result r
     join capture c on c.id = r.capture_id
     join item i on i.id = r.item_id
-    left join lateral (
-      select rc.human_read, rc.by from read_correction rc
-       where rc.item_result_id = r.id and rc.judged is null order by rc.created_at desc limit 1
-    ) k on true
+    left join lateral ${lastWord()} k on true
     where c.sheet_instance_id = ${id}::uuid and c.superseded_by is null
     order by page, n, slot, result_order(i.responses, r.rid)`;
 }

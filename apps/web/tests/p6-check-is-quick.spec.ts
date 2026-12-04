@@ -108,7 +108,7 @@ test("the paper screen opens on a paper of 7 answers waiting within its budget",
   });
   console.log(`p6 | where the time went | ${JSON.stringify({ ...nav, cpus: cpus().length, cpu: cpus()[0]?.model, load: loadavg().map((x) => x.toFixed(2)) })}`);
   // the seven the reader was unsure of wait, each saying why (and the paper's one spot-check with them)
-  await expect(page.locator("tr[data-q]").filter({ hasText: "reader unsure" })).toHaveCount(7);
+  await expect(page.locator("tr[data-q]").filter({ hasText: "Unsure" })).toHaveCount(7);
   expect(ms).toBeLessThan(BUDGET);
 });
 

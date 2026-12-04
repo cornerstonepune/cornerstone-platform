@@ -87,6 +87,8 @@ export default async function PaperPage({ params, searchParams }: Props) {
   // the answer the address names (as a row of What needs doing opens the paper): the row in focus, and the one "more about" is folded for
   const pick = answers.find((x) => x.id === q.answer);
   const open = (a: CaptureAnswer) => a.status === "unreadable" || a.status === "needs_teacher";
+  // a number with a right answer for code to compare with (not a tick, not a sentence): as `keyedSql`, which the server holds a press to
+  const keyed = (a: CaptureAnswer) => a.kind !== "text" && a.answer !== null && a.answer_state !== "for_a_person";
   // its page's photograph is asked for alongside the rest: the answer named, else the first that waits, else the first
   const seen = pick ?? answers.find(open) ?? answers[0];
   // whose page each photograph is, for every page of the paper (the set the server checks before it writes): one the engine doubts is this
@@ -141,8 +143,8 @@ export default async function PaperPage({ params, searchParams }: Props) {
       signedOff: x.a.state === "confirmed",
       shown: shownOf(x.a),
       blank,
-      // a tick or a sentence; and a number a person has typed something of that the engine still cannot mark (a "?"): theirs to mark
-      byHand: x.a.kind === "text" || x.a.answer === null || x.a.answer_state === "for_a_person" || (x.a.human_read !== null && open(x.a)),
+      // a tick or a sentence: no right answer for code to compare with, so a person marks it. A number never is, whatever was typed of it
+      byHand: !keyed(x.a),
       open: x.a.status === "needs_teacher" && x.a.state === "candidate",
       capture: x.a.capture_id,
       page: x.a.file_page,

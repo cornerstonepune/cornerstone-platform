@@ -100,7 +100,7 @@ test("the paper counts what the engine counts, and shows each answer with the ch
     ${LIVE} and r.status = 'unreadable' and r.state = 'candidate' order by r.id limit 1`;
   await onPaper(page, a.id);
   // every answer the engine could not settle is a row at the top of the table (the paper's spot-check, an answer it did settle, is with them)
-  await expect(page.locator("tbody:not([hidden]) > tr[data-q]").filter({ hasNotText: "spot-check" })).toHaveCount(a.n);
+  await expect(page.locator("tbody:not([hidden]) > tr[data-q]").filter({ hasNotText: "Spot-check" })).toHaveCount(a.n);
   const writing = page.locator("figure[data-block=PageImage] img").first(); // the page as photographed (S22 C1): the one picture the Check page draws
   await expect.poll(() => writing.evaluate((i: HTMLImageElement) => i.naturalWidth), { timeout: 15_000 }).toBeGreaterThan(0);
 });
@@ -146,7 +146,7 @@ test("typing what the child wrote marks it, and a blank is one press", async ({ 
   }
 });
 
-// A sentence is a person's to mark: code cannot (ADR 0137 point 4). Every row has Right, Wrong and Blank (4 Dec 2026); a number has no Wrong with working.
+// A sentence is a person's to mark: code cannot (ADR 0137 point 4). A number is never pressed right or wrong: its reading is confirmed, typed over, or said blank.
 test("judging one answer settles that answer only — nothing else on the paper is signed off", async ({ page }) => {
   const [a] = await sql<{ id: string; capture_id: string }[]>`
     select r.id, r.capture_id ${LIVE} and r.status = 'needs_teacher' and r.state = 'candidate' and not ${NUMBER}
@@ -160,9 +160,9 @@ test("judging one answer settles that answer only — nothing else on the paper 
   const signedBefore = await confirmed();
   try {
     await onPaper(page, a.id);
-    // a number waiting for a person has Right, Wrong and Blank, and no Wrong with working: the engine keeps what the reader saw of it
-    await expect(row(page, digits.id).locator("button[data-mark-btn]")).toHaveCount(3);
-    await expect(row(page, digits.id).locator("button[data-mark-btn=working]")).toHaveCount(0);
+    // a number waiting for a person has Reading correct and Blank, never Right or Wrong: what the child wrote is said, and code marks it
+    await expect(row(page, digits.id).locator("button[data-accept]")).toHaveCount(1);
+    await expect(row(page, digits.id).locator("button[data-mark-btn]:not([data-mark-btn=blank])")).toHaveCount(0);
     await box(page, a.id).fill("the tens place");
     await row(page, a.id).locator("button[data-mark-btn=wrong]").click();
     await expect.poll(async () => (await keep(a.id)).status, { timeout: 15_000 }).toBe("wrong");
@@ -178,8 +178,8 @@ test("judging one answer settles that answer only — nothing else on the paper 
 
 // ADR 0029: a wrong or a blank on the engine's reading alone waits for a person: a reading to confirm, settled in one click.
 for (const held of [
-  { kind: "wrong", tag: "read as wrong", why: "read as a wrong answer%", says: "a wrong answer. Every wrong answer is checked by a person before it counts.", status: "wrong" },
-  { kind: "blank", tag: "read as blank", why: "read as blank%", says: "The reader found nothing written here. Every blank is checked by a person before it counts.", status: "blank" },
+  { kind: "wrong", tag: "Read as wrong", why: "read as a wrong answer%", says: "a wrong answer. Every wrong answer is checked by a person before it counts.", status: "wrong" },
+  { kind: "blank", tag: "Read as blank", why: "read as blank%", says: "The reader found nothing written here. Every blank is checked by a person before it counts.", status: "blank" },
 ]) {
   test(`a ${held.kind} the engine read is held for a person and settles in one click`, async ({ page }) => {
     const [a] = await sql<{ id: string; guess: string }[]>`
@@ -191,8 +191,8 @@ for (const held of [
       await onPaper(page, a.id);
       await expect(tag(page, a.id)).toHaveText(held.tag);
       await expect(focused(page)).toContainText(held.says);
-      // the mark the engine's own reading earns is the button filled, and nothing is written by showing it
-      await expect(row(page, a.id).locator("button[data-mark-btn][aria-pressed=true]")).toHaveAttribute("data-mark-btn", held.kind);
+      // the mark the engine's own reading earns is the row's result, and nothing is written by showing it
+      await expect(row(page, a.id).locator("[data-chip]")).toHaveText(held.kind === "blank" ? "Blank" : "Wrong");
       expect(await sql`select 1 from read_correction where item_result_id = ${a.id}`).toHaveLength(0);
       // one press: Enter says the child wrote what the reader read, B that the child wrote nothing
       await expect(box(page, a.id)).toHaveValue(held.kind === "blank" ? "" : a.guess);
@@ -239,8 +239,8 @@ test("on its paper, a held answer asks what the child wrote with the reading fil
   await onPaper(page, a.id);
   await expect(focused(page)).toContainText(`The reader read ${a.read}, a wrong answer.`);
   await expect(box(page, a.id)).toHaveValue(a.read);
-  // its mark is shown as the engine's reading earns it, the Wrong button filled: nobody is asked to work it out
-  await expect(row(page, a.id).locator("button[data-mark-btn][aria-pressed=true]")).toHaveAttribute("data-mark-btn", "wrong");
+  // its result is shown as the engine's reading earns it: nobody is asked to work it out
+  await expect(row(page, a.id).locator("[data-chip]")).toHaveText("Wrong");
 });
 
 test("each paper has one spot-check, an answer the engine was sure of, asked the same way", async ({ page }) => {
@@ -255,9 +255,9 @@ test("each paper has one spot-check, an answer the engine was sure of, asked the
     where s.state = 'candidate' and not exists (select 1 from read_correction rc where rc.item_result_id = s.id)`;
   expect(spot, "Chitra's paper has its spot-check").toBeTruthy();
   await onPaper(page, spot.id);
-  await expect(tag(page, spot.id)).toHaveText("spot-check");
+  await expect(tag(page, spot.id)).toHaveText("Spot-check");
   await expect(box(page, spot.id)).toHaveValue(spot.read);
-  await expect(page.locator("tbody:not([hidden]) > tr[data-q]").filter({ hasText: "spot-check" })).toHaveCount(1);
+  await expect(page.locator("tbody:not([hidden]) > tr[data-q]").filter({ hasText: "Spot-check" })).toHaveCount(1);
 });
 
 // Nimish, 2026-09-22: "go student by student and within student — choose an assessment and then look at
@@ -303,9 +303,9 @@ test("a right answer of a kind the reader is not yet trusted on waits, and settl
     });
     await sql`update item_result set status = 'needs_teacher', raw_read = ${held} where id = ${a.id}`;
     await onPaper(page, a.id);
-    await expect(tag(page, a.id)).toHaveText("not trusted yet");
+    await expect(tag(page, a.id)).toHaveText("Not trusted");
     await expect(focused(page)).toContainText("This kind of question is not yet trusted (41 of the last 50 right)");
-    await expect(row(page, a.id).locator("button[data-mark-btn][aria-pressed=true]")).toHaveAttribute("data-mark-btn", "right");
+    await expect(row(page, a.id).locator("[data-chip]")).toHaveText("Right");
     await expect(box(page, a.id)).toHaveValue(a.read);
     await box(page, a.id).press("Enter");
     await expect.poll(async () => (await keep(a.id)).status, { timeout: 15_000 }).toBe("correct");
@@ -325,7 +325,7 @@ test("the second reader's guess is offered back as one click, on the paper", asy
     const guessed = JSON.stringify({ ...JSON.parse(a.raw_read), guess: "282", guess_by: "read_with_examples with 3 of the child's answers" });
     await sql`update item_result set raw_read = ${guessed} where id = ${a.id}`;
     await onPaper(page, a.id);
-    await expect(tag(page, a.id)).toHaveText("a guess");
+    await expect(tag(page, a.id)).toHaveText("Guess");
     await expect(says(page, a.id)).toHaveText(/A guess from the handwriting model, shown 3 of the child.s own answers: 282\. Check the outlined box in the picture; if it is empty, choose Blank\./);
     await expect(says(page, a.id)).toBeVisible();
     await expect(box(page, a.id)).toHaveValue("282");
@@ -346,7 +346,7 @@ test("where the two readers disagree, both readings are shown, on the paper", as
     const both = JSON.stringify({ ...JSON.parse(a.raw_read), why, guess: "47", second_read: "41", boxes: 2 });
     await sql`update item_result set raw_read = ${both} where id = ${a.id}`;
     await onPaper(page, a.id);
-    await expect(tag(page, a.id)).toHaveText("readers disagree");
+    await expect(tag(page, a.id)).toHaveText("Disagree");
     await expect(says(page, a.id)).toHaveText(/Two readers disagree\. The reader reads 47; the second reader, shown the child's own answers, reads 41/);
     await expect(says(page, a.id)).toBeVisible();
   } finally {

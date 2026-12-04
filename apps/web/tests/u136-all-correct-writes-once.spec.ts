@@ -129,7 +129,7 @@ test("All correct writes each answer once: its mark, who confirmed it, the words
   await row(page, empty).getByRole("button", { name: "Blank for question 3" }).click();
   await expect(chip(page, empty)).toHaveText("Blank");
   // the sentence is read by a person: until it has a word and a mark the button is off, and says which question
-  await expect(row(page, sentence)).toContainText("yours to read");
+  await expect(row(page, sentence)).toContainText("To read");
   await expect(signOff(page)).toBeDisabled();
   await expect(bar(page)).toContainText("Question 7 still needs a click from you");
   await reading(page, sentence).fill("the tens");
@@ -166,8 +166,8 @@ test("All correct writes each answer once: its mark, who confirmed it, the words
   expect(await db.said(empty)).toEqual([{ human_read: "", by: ME, judged: null }]);
   for (const id of gita.results.slice(3, 6)) expect(await db.said(id), id === spot ? "the spot-check" : "a settled row").toHaveLength(id === spot ? 1 : 0);
   expect((await db.said(spot))[0]).toMatchObject({ by: ME, judged: null });
-  // the sentence: the words the person typed, then their judgement (a judgement's row keeps the reader's own reading, which was nothing)
-  expect(await db.said(sentence)).toEqual([{ human_read: "the tens", by: ME, judged: null }, { human_read: "", by: ME, judged: "correct" }]);
+  // the sentence: the words the person typed, then their judgement, whose row carries what the box showed when it was pressed (the words)
+  expect(await db.said(sentence)).toEqual([{ human_read: "the tens", by: ME, judged: null }, { human_read: "the tens", by: ME, judged: "correct" }]);
   // exactly one piece of evidence for each answer, in the signer's name
   expect(await db.evidence(gita.results)).toEqual(gita.results.map((id) => ({ id, n: 1, by: [ME] })));
 });
@@ -230,6 +230,8 @@ test("a page opened before another person's word does not write over it: the sig
   // typing over it from a page as stale is refused the same way (the row's own save sends what the page was drawn from)
   await sql`insert into read_correction (tenant_id, child_id, capture_id, item_result_id, model_read, human_read, by)
             select r.tenant_id, si.child_id, c.id, r.id, '47', '14', ${OTHER} from item_result r join capture c on c.id = r.capture_id join sheet_instance si on si.id = c.sheet_instance_id where r.id = ${id}`;
+  await row(page, id).locator("details[data-menu] > summary").click(); // it no longer waits: its box is opened from its "⋯"
+  await row(page, id).getByRole("button", { name: /^Change the reading/ }).click();
   await reading(page, id).fill("47");
   await reading(page, id).press("Tab");
   await expect(note(page, id)).toHaveText("changed since you opened this page: look again");

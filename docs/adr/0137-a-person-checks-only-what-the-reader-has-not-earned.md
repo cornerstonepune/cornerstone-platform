@@ -80,3 +80,21 @@ Wrong for a digit answer" is replaced by:
   the person's own mark, stored as a person's mark like a tick or sentence row; the working the reader saw is kept.
 - A doubted row still has no button filled and must be pressed; every press goes through the same whose-page, stale-page
   and permission checks as before.
+
+## Amendment (2026-12-04, later): a person checks the reading; code gives the result (replaces "three buttons on every row")
+
+Using the three buttons on a live paper, Nimish found Right and Wrong ambiguous: "What is right? Is the answer right? Or if
+what the system has read, if that is right?" A press of Right on a number had saved the right answer (3504) as what the
+child wrote (6672). He chose: "Rebuild it like this only … columns will be question, correct answer, keep that as a
+separate column … child wrote, system read, result and action is fine … even certain things which are already corrected
+by the system, just make sure that there are three dots, just in case if something is amiss, the educator can actually
+change the system output also." So:
+
+- A number's row asks one thing: is the system's reading what the child wrote? Columns: Q, Question, Correct answer,
+  Child wrote (the cut-out), System read (a box a person may type over), Result, Action.
+- Result is the engine's mark of the reading against the correct answer, shown, never pressed. A person never presses
+  Right or Wrong for a number (point 4 as first accepted).
+- Action on a row that waits: "Reading correct" (keeps the reading as what was written) or "Blank"; typing a different
+  reading saves it and the engine marks it again. A row the system settled, or that is signed off, carries a "⋯" menu
+  that opens the same: change the reading, or Blank (a signed-off row through "Correct this answer", as before).
+- Ticks and sentences, which have no correct answer for code to compare, keep Right, Wrong and "Wrong, with working".
