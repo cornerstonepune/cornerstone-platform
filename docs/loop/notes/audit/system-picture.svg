@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 900" font-family="Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <title>Cornerstone today: what is connected, what is not</title>
+  <defs>
+    <style>
+      .ok{fill:#DEE9DB;stroke:#2C6B41;stroke-width:1.5}
+      .half{fill:#F1E6C5;stroke:#9A7008;stroke-width:1.5;stroke-dasharray:7 4}
+      .none{fill:#F2DCD1;stroke:#AB4425;stroke-width:1.5;stroke-dasharray:2 4}
+      .t{font-size:13.5px;font-weight:600;fill:#17140F;text-anchor:middle}
+      .s{font-size:11px;fill:#3A332A;text-anchor:middle}
+      .lab{font-size:11px;font-weight:600;letter-spacing:.08em;fill:#59503F}
+      .note{font-size:12px;fill:#7A2C15}
+      .aok{stroke:#2C6B41;stroke-width:2;fill:none;marker-end:url(#mok)}
+      .ahalf{stroke:#9A7008;stroke-width:2;fill:none;stroke-dasharray:7 4;marker-end:url(#mhalf)}
+      .anone{stroke:#AB4425;stroke-width:2;fill:none;stroke-dasharray:2 4;marker-end:url(#mnone)}
+    </style>
+    <marker id="mok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#2C6B41"/></marker>
+    <marker id="mhalf" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#9A7008"/></marker>
+    <marker id="mnone" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#AB4425"/></marker>
+  </defs>
+  <rect width="1280" height="900" fill="#F4F0E5"/>
+  <text x="30" y="30" font-size="20" font-weight="700" fill="#17140F">Cornerstone today: what is connected, what is not</text>
+  <text x="1250" y="30" font-size="12" fill="#59503F" text-anchor="end">Live database and code, read 4 December 2026</text>
+
+  <text x="30" y="56" class="lab">PEOPLE</text>
+  <rect x="60" y="64" width="230" height="54" rx="8" class="ok"/><text x="175" y="87" class="t">Child</text><text x="175" y="105" class="s">72 on the roll</text>
+  <rect x="370" y="64" width="230" height="54" rx="8" class="none"/><text x="485" y="87" class="t">Parent</text><text x="485" y="105" class="s">no record anywhere</text>
+  <rect x="680" y="64" width="230" height="54" rx="8" class="ok"/><text x="795" y="87" class="t">Educator</text><text x="795" y="105" class="s">9 staff can sign in</text>
+  <rect x="990" y="64" width="230" height="54" rx="8" class="half"/><text x="1105" y="87" class="t">Coordinator</text><text x="1105" y="105" class="s">site knows 2 of 15 roles</text>
+
+  <text x="30" y="158" class="lab">CURRICULUM</text>
+  <rect x="30" y="168" width="148" height="58" rx="8" class="ok"/><text x="104" y="193" class="t">Grade</text><text x="104" y="211" class="s">14 grades</text>
+  <rect x="206" y="168" width="148" height="58" rx="8" class="half"/><text x="280" y="193" class="t">Subject</text><text x="280" y="211" class="s">two word-lists in use</text>
+  <rect x="382" y="168" width="148" height="58" rx="8" class="ok"/><text x="456" y="193" class="t">Topic</text><text x="456" y="211" class="s">14 topics</text>
+  <rect x="558" y="168" width="148" height="58" rx="8" class="half"/><text x="632" y="193" class="t">Learning outcome</text><text x="632" y="211" class="s">3,427 outcomes</text>
+  <rect x="734" y="168" width="148" height="58" rx="8" class="half"/><text x="808" y="193" class="t">How of teaching</text><text x="808" y="211" class="s">3,921 activities, no type</text>
+  <rect x="910" y="168" width="148" height="58" rx="8" class="none"/><text x="984" y="193" class="t">Rubric</text><text x="984" y="211" class="s">none for activities</text>
+  <rect x="1086" y="168" width="148" height="58" rx="8" class="half"/><text x="1160" y="193" class="t">Educator's marks</text><text x="1160" y="211" class="s">22 test rows, 0 notes</text>
+  <path d="M178 197H204" class="aok"/><path d="M354 197H380" class="aok"/>
+  <path d="M530 197H556" class="anone"/><text x="544" y="244" class="note" text-anchor="middle">0 of 3,427 tied</text>
+  <path d="M706 197H732" class="aok"/>
+  <path d="M882 197H908" class="anone"/><text x="896" y="244" class="note" text-anchor="middle">missing</text>
+  <path d="M1058 197H1084" class="anone"/><text x="1072" y="244" class="note" text-anchor="middle">missing</text>
+
+  <text x="30" y="318" class="lab">ASSESSMENT</text>
+  <rect x="30" y="328" width="148" height="58" rx="8" class="ok"/><text x="104" y="353" class="t">Question bank</text><text x="104" y="371" class="s">51,635 questions</text>
+  <rect x="206" y="328" width="148" height="58" rx="8" class="ok"/><text x="280" y="353" class="t">Paper per child</text><text x="280" y="371" class="s">522 QR papers</text>
+  <rect x="382" y="328" width="148" height="58" rx="8" class="ok"/><text x="456" y="353" class="t">Scan and read</text><text x="456" y="371" class="s">1,066 scans</text>
+  <rect x="558" y="328" width="148" height="58" rx="8" class="half"/><text x="632" y="353" class="t">Marks</text><text x="632" y="371" class="s">87% not yet confirmed</text>
+  <path d="M178 357H204" class="aok"/><path d="M354 357H380" class="aok"/><path d="M530 357H556" class="aok"/>
+  <text x="745" y="345" class="note">Two skill lists: questions use 155, evidence uses 244. Only 46 are joined.</text>
+  <text x="745" y="365" class="note">Grades 1 to 4: 0 of 1,312 activities are tied to a skill.</text>
+  <text x="745" y="385" class="note">0 of 155 skills are tied to a learning outcome.</text>
+
+  <text x="30" y="478" class="lab">THE CHILD'S PICTURE</text>
+  <path d="M632 386V486" class="aok"/>
+  <path d="M1225 226V440H680V486" class="anone"/><text x="950" y="432" class="note" text-anchor="middle">Educator's marks and notes: 0 rows reach the picture</text>
+  <rect x="552" y="488" width="160" height="62" rx="8" class="ok"/><text x="632" y="514" class="t">Evidence door</text><text x="632" y="533" class="s">2,218 rows, written maths</text>
+  <rect x="760" y="488" width="200" height="62" rx="8" class="half"/><text x="860" y="514" class="t">Child's skill picture</text><text x="860" y="533" class="s">28 of 72 children, 12 skills</text>
+  <rect x="1008" y="488" width="120" height="62" rx="8" class="half"/><text x="1068" y="514" class="t">Parent report</text><text x="1068" y="533" class="s">42 drafts, 0 sent</text>
+  <rect x="1164" y="488" width="96" height="62" rx="8" class="none"/><text x="1212" y="514" class="t">Parent</text><text x="1212" y="533" class="s">nothing sent</text>
+  <path d="M712 519H758" class="aok"/><path d="M960 519H1006" class="ahalf"/><path d="M1128 519H1162" class="anone"/>
+
+  <text x="30" y="610" class="lab">THE REST OF THE SCHOOL</text>
+  <rect x="30" y="620" width="188" height="58" rx="8" class="ok"/><text x="124" y="645" class="t">The day</text><text x="124" y="663" class="s">timetable, attendance: in use</text>
+  <rect x="237" y="620" width="188" height="58" rx="8" class="half"/><text x="331" y="645" class="t">Money and stock</text><text x="331" y="663" class="s">built, 0 rows</text>
+  <rect x="444" y="620" width="188" height="58" rx="8" class="none"/><text x="538" y="645" class="t">Staff leave and pay</text><text x="538" y="663" class="s">nothing yet</text>
+  <rect x="651" y="620" width="188" height="58" rx="8" class="none"/><text x="745" y="645" class="t">Parent desk (WhatsApp)</text><text x="745" y="663" class="s">nothing yet</text>
+  <rect x="858" y="620" width="188" height="58" rx="8" class="none"/><text x="952" y="645" class="t">Gate and bus</text><text x="952" y="663" class="s">nothing yet (Creo today)</text>
+  <rect x="1065" y="620" width="188" height="58" rx="8" class="half"/><text x="1159" y="645" class="t">Lab: tutor</text><text x="1159" y="663" class="s">separate experiment</text>
+
+  <rect x="30" y="716" width="1223" height="50" rx="8" class="none"/>
+  <text x="46" y="737" font-size="13.5" font-weight="600" fill="#17140F">n8n flows (clock and doorbell jobs)</text>
+  <text x="46" y="755" font-size="12" fill="#3A332A">Six designed: build the bank, print, read scans, nightly picture, voice clean-up, timetable. None has run on live; production has no n8n.</text>
+  <rect x="30" y="780" width="1223" height="50" rx="8" class="half"/>
+  <text x="46" y="801" font-size="13.5" font-weight="600" fill="#17140F">The engine is meant to be the only door to the database</text>
+  <text x="46" y="819" font-size="12" fill="#3A332A">107 site files write or read the database directly; 63 go through the engine.</text>
+
+  <rect x="30" y="856" width="26" height="16" rx="4" class="ok"/><text x="64" y="869" font-size="12" fill="#17140F">works on live</text>
+  <rect x="190" y="856" width="26" height="16" rx="4" class="half"/><text x="224" y="869" font-size="12" fill="#17140F">built, but not connected or not used</text>
+  <rect x="480" y="856" width="26" height="16" rx="4" class="none"/><text x="514" y="869" font-size="12" fill="#17140F">missing</text>
+</svg>

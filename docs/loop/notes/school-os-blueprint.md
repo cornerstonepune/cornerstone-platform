@@ -1,6 +1,6 @@
 # The whole school on one system: blueprint
 
-**Status:** PROPOSED 4 Dec 2026. Waits for Nimish's yes, then becomes ADR 0132 and a rewrite of PROJECT.md §1–3. Nothing here is built or decided.
+**Status:** ON HOLD 4 Dec 2026. Nimish was not convinced by its level of detail and asked for a full audit first: see `audit/0-gap-register.md`, which replaces §1 and corrects §3 (`workflows.json` does not yet declare a start, owner or approver per workflow). Nothing here is built or decided.
 
 ## 1. What the live database looks like today (read 4 Dec 2026)
 
