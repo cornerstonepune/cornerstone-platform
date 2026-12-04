@@ -56,9 +56,10 @@ def remark(conn, child_id, item_id=None, kinds=None, trust=None):
             spot=marking.spot_checked(r["capture_id"], r["item_id"], rate),  # the same sample as when it was read
             learned=learned, reasons=earned,
         )  # fmt: skip
-        waits = status == "needs_teacher" and SPOT in (read.get("why") or "")
-        new_spot = waits and SPOT not in (json.loads(r["raw_read"]).get("why") or "")
-        if new_spot or (status, codes, working) != (
+        # an answer that waits either way says why as it stands now: a spot-check, or no longer one
+        was_spot = SPOT in (json.loads(r["raw_read"]).get("why") or "")
+        respot = status == "needs_teacher" and (SPOT in (read.get("why") or "")) != was_spot
+        if respot or (status, codes, working) != (
             r["status"],
             list(r["misconception_codes"]),
             r["working_shown"],

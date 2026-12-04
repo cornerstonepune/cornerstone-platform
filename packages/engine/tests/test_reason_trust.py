@@ -421,8 +421,13 @@ def test_a_copys_tally_counts_what_a_reason_settled_as_wrong_or_blank(conn):  # 
         ],
     )
     got = copy_scores.tally(conn, paper["capture"])
-    assert dict(got) == {"right": 1, "right_waiting": 1, "wrong": 2, "blank": 2, "waiting": 6}
-    assert got["waiting"] - got["right_waiting"] - got["wrong"] - got["blank"] == 1, "one unclear: the doubt"
+    assert dict(got) == {"right": 1, "right_waiting": 1, "wrong": 2, "blank": 2, "unclear": 1, "waiting": 4}
+    waits = (
+        "select count(*) as n from answer_standing where standing = 'waiting' and item_result_id = any(%s)"
+    )
+    assert got["waiting"] == conn.execute(waits, (paper["results"],)).fetchone()["n"], (
+        "no person has typed on these, so it is `answer_standing`'s count"
+    )
 
 
 def test_a_waiting_answer_drawn_for_the_spot_check_says_so(conn, window_of_three, monkeypatch):  # noqa: F811
@@ -433,6 +438,29 @@ def test_a_waiting_answer_drawn_for_the_spot_check_says_so(conn, window_of_three
     status, now = stored(conn, rid)
     assert (status, now["why"], now["guess"]) == ("needs_teacher", "read as a wrong answer" + SPOT, "45")
     assert again.trusted(conn) == 0, "the second time changes nothing"
+
+
+def test_a_spot_check_whose_reason_lost_its_trust_says_the_usual_reason(conn, window_of_three):  # noqa: F811
+    """The answer waits either way; only its sentence changes, and it must: it is no spot-check any more."""
+    rid = answer(conn, {**SURE_WRONG, "why": "read as a wrong answer" + SPOT})
+    checks(conn, 3, typed="46")  # the reason's newest checks: none kept
+    assert again.trusted(conn) == 1
+    status, now = stored(conn, rid)
+    assert (status, now["why"], now["guess"]) == ("needs_teacher", HELD_WRONG, "45")
+    assert again.trusted(conn) == 0, "the second time changes nothing"
+
+
+def test_what_was_settled_and_signed_off_takes_no_place_among_the_newest_checks(conn, window_of_three):  # noqa: F811
+    """Once a reason is trusted most of what is signed off was settled alone and shown to nobody: no check, so it
+    must not push the real checks out of `marking.reason_lookback`, or papers alone would take the trust away."""
+    checks(conn, 3)
+    settings.put(conn, "marking.reason_lookback", 4)
+    unseen = [{"status": "wrong", "read": "45", "state": "confirmed", "why": ""}] * 6
+    paper = a_read_paper(conn, unseen)
+    put(conn, paper["results"], {**SURE_WRONG, "why": "", "guess": "", "reason": "wrong_sure"})
+    newer = "update item_result set confirmed_at = now() + interval '9 minutes' where id = any(%s)"
+    conn.execute(newer, (paper["results"],))
+    assert reasons.standing(conn)["wrong_sure"] == {"n": 3, "kept": 3, "trusted": True}
 
 
 def test_a_spot_check_signed_off_is_a_check_and_a_settled_answer_signed_off_is_not(conn, window_of_three):  # noqa: F811

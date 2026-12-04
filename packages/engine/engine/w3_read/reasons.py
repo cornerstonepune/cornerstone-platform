@@ -26,6 +26,7 @@ _CHECKED = (
     " signed as (select r.id, null::text as human_read, null::text as judged, r.confirmed_at as at, false as typed"
     "   from item_result r"
     "   where r.state = 'confirmed' and r.status in ('wrong', 'blank')"
+    "     and coalesce(r.raw_read::jsonb ->> 'why', '') <> ''"  # it waited: one settled alone was shown to nobody
     "     and not exists (select 1 from read_correction rc where rc.item_result_id = r.id)"
     "   order by r.confirmed_at desc nulls last limit %(n)s)"
     " select k.typed, k.human_read, r.raw_read, i.spec, i.responses, result_response(i.responses, r.rid) as response"
@@ -54,8 +55,6 @@ def standing(conn):
     with conn.cursor(name="reason_standing") as rows:
         for r in rows.execute(_CHECKED, {"n": int(back)}):
             raw = marking._read(r)
-            if not (r["typed"] or raw.get("why")):
-                continue  # signed off with its paper and never shown to a person: no check (`answer_checked`)
             if "reason" in raw:
                 found = _FOUND.get(raw["reason"])
             else:
