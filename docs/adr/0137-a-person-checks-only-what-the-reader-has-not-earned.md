@@ -1,0 +1,56 @@
+# 0137 — A person checks only the readings the reader has not earned trust on, on one page (amends ADR 0029, ADR 0032)
+
+Date: 2026-12-04
+Goal: none yet — to be proved by engine tests of the rule and browser tests of the page when built.
+Status: proposed (Nimish, 2026-12-04: educators "are saying it was better to do it on pen and paper"; "checking every
+question shouldnt take more than 2-3 seconds"; "max 2 click process"; "statistically it makes no sense to put so many
+questions for validation". The rule below is put to him with the S22 drawing; nothing is built before his yes.)
+
+## Context
+
+ADR 0029 holds every wrong and every blank reading for a person; ADR 0032 holds a right one until its kind is trusted;
+ADR 0133 lets a box reading equal to the key stand. On live, October to 4 December 2026, 1,040 of 1,283 answers waited for a
+person (December: 84 of 112). Where a person then said what was written (`read_correction`), they changed the reader's reading:
+
+| Why the answer waited | Person said | Changed | Share |
+|---|---|---|---|
+| read as right (not trusted yet, or spot-checked) | 183 | 0 | 0% |
+| read as wrong, box reader, confidence 99 or more, ink in as many boxes as digits read | 56 | 1 | 1.8% |
+| read as wrong, any other | 32 | 9 | 28% |
+| read as blank | 53 | 12 | 23% (December: 0 of 10) |
+| reader unsure (under the confidence floor) | 49 | 7 | 14% |
+| ink in the box, no number or a different count | 63 | 11 | 17% |
+| question not found, or numbers not split | 24 | 21 | 88% |
+
+The page costs more than the rule: "Change" reloads the page for each answer, each save reloads it again, the picture does not
+move to the question, the step that names a mistake looks required and is not, "Yes, the child wrote X" after "You said the
+child wrote X" saves the same reading again (December: 1.89 saves per answer), and there is no way to accept a whole paper.
+
+## Decision
+
+1. **Trust is earned per reason, not only per kind.** Each reason the reader gives for holding an answer (the rows of the
+   table above; the split of "read as wrong" is two reasons) has a standing: the share of its newest checked answers on
+   which the person kept the reader's reading. A reason whose standing is at or above `marking.reason_gate` (seeded, 0.98)
+   over `marking.reason_window` answers (seeded, 50) no longer sends its answers to a person: the reading is marked by code and
+   stands. Below it, the answers wait as now. The standing is recomputed from the rows; it is never a constant in code.
+2. **A share of what the reader settles is still checked** (`marking.spot_check_rate`, the existing row, for every settled
+   reading and not only right ones), so a reason that stops deserving trust loses it.
+3. **On today's rows** this settles "read as wrong, confident, ink matches" (55 of 56) and keeps blanks, unsure readings,
+   unclear ink and not-found with a person. Blanks pass when the rows say so, not when someone edits a rule.
+4. **One page, one decision per paper** (S22). The picture and the table are side by side; the row in focus is outlined and
+   brought into view on the picture. A row shows the child's writing cut out, the reading in a box a person may type over,
+   and the mark code gives it. Rows that wait are shown first; settled rows are folded under one line. One button accepts
+   every row as shown, signs the paper off and opens the next child's paper. A person never presses Right or Wrong for a
+   digit answer: they say what was written, code marks it (rule: code computes every number).
+5. **Naming a mistake leaves the checking path.** What code can name it names; what it cannot waits on a list of its own
+   that no sign-off depends on.
+6. **A paper held away does not hold its assessment back** (built separately, no rule of marking changes).
+
+## Consequences
+
+- A wrong reading the reader was sure of can be counted without a person having seen it: on the rows above, about 1 in 56
+  such readings was a misread. The spot-check measures it from then on, and the row stays correctable on the page.
+- `evidence_event` stays append-only: a later correction is a new row that supersedes.
+- Blank, wrong and wrong-with-working stay three signals.
+- S22's approval is void until Nimish approves the new drawing; S22 pull requests wait for it.
+- Not decided here: lowering `marking.spot_check_rate`; ticks and sentences, which a person still reads.
