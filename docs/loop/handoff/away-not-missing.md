@@ -1,0 +1,7 @@
+# Handoff: a child away is not waited for
+**State (4 Dec 2026):** built and committed on `plan/away-not-missing` (cut from origin/main); PR 991, review PASS (the absent-words join reads every such row: 6 on live today; an index when it grows).
+**Why:** Nimish, 4 Dec 2026: an assessment with absent children stays With the children / Upload after the rest are signed off.
+**Change:** `lib/assessment-steps.ts` (`Counts.away`; `actionOf` asks for upload only while a printed copy not held away remains, or no copy is back; the signature's second digit is 2 where every printed copy is away), `lib/queries-papers.ts` (`papers.away` from the newest `flow_run` 'absent' word, `sigSql`, `AssessmentRow.away`), `step-counts.ts`, `lib/assessment-ui.ts` (words gain " · N away" past With the children). No new control, column or layout.
+**Tests (local Postgres copy):** `u62-assessment-steps` 15 passed (2 new), new `u134-away-not-missing` 3 passed; with the old rule its second case fails ("With the children. Upload."). `tsc --noEmit` exit 0, eslint exit 0.
+**Not verified:** CI, staging, live data; query time of the one added join on `flow_run` at live size.
+**Blocked / found, not fixed:** `s42-the-assessment-card:87` and `u76-assessment-controls:133` fail on unchanged main too: they look for a "Sr. No." cell the copies table no longer has (it says "name · Roll n"). Seven more assessment specs (u22:74, u37:104, u73:134, u78:69, u79:70, u87:97, u96:77) fail the same with and without this change on the local copy.

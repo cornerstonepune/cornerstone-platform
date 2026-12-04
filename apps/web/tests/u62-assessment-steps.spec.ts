@@ -3,6 +3,7 @@
  * assessment has been through and the one thing to do next, and a file listed against its assessment. No page is opened.
  */
 import { expect, test } from "@playwright/test";
+import { laneOf, waitsFor } from "../lib/assessment-ui";
 import {
   actionOf,
   actionOfSig,
@@ -171,4 +172,51 @@ test("a stage can be chosen in the database: the signature reads the same facts 
   const c = cls({ printed: 2, scanned: 1 });
   expect(sigsFor(actionOf(c, 1).kind)).toContain(sigOf(c, 1));
   expect(sigOf({ by: by({ made: 3 }), unread: 0, home: true }, 0)).toBe("10000001");
+});
+
+// Nimish, 4 Dec 2026: an assessment with absent children stayed "With the children" / Upload after the rest were signed off.
+test("a copy held away is not waited for once another copy is back; with none back the papers are still with the children", () => {
+  const held = (o: Partial<Counts["by"]>, away: number, unread = 0): Counts => ({ ...cls(o, unread), away });
+  // every paper back is signed off and one child was away: the results are in, and the words say how many are away
+  const done = held({ printed: 1, "signed off": 27 }, 1);
+  expect(actionOf(done, 0)).toEqual({ kind: "results", label: "See results" });
+  expect(waitsFor(done, 0)).toMatchObject({ state: "done", words: "Results in · 1 away" });
+  expect(laneOf(actionOf(done, 0).kind)?.key).toBe("results");
+  expect(stepCells(done).next).toBeNull();
+  // the away copy is still a copy of it: 27 of 28, never "Replaced by a newer one"
+  expect(stepCells(done).total).toBe(28);
+  expect(stepCells(done).cells.find((x) => x.step === "signedOff")).toMatchObject({ reached: 27, total: 28 });
+  // some checked and one away: sign off, as before
+  expect(actionOf(held({ printed: 1, checked: 2, "signed off": 3 }, 1), 0).kind).toBe("signoff");
+  // read and not yet checked, or not yet read, and two away: what the papers back say
+  expect(waitsFor(held({ printed: 2, scanned: 3 }, 2), 0)).toMatchObject({ words: "To check · 2 away", action: { kind: "check" } });
+  expect(actionOf(held({ printed: 2, scanned: 3 }, 2, 1), 0).kind).toBe("reading");
+  // none back: with the children, whether one child is away or all of them, and never "replaced"
+  expect(actionOf(held({ printed: 3 }, 1), 0).kind).toBe("upload");
+  expect(actionOf(held({ printed: 3 }, 3), 0).kind).toBe("upload");
+  expect(waitsFor(held({ printed: 3 }, 3), 0).words).toBe("With the children");
+  // a printed copy not held away is still waited for, whoever else is away or signed off
+  expect(actionOf(held({ printed: 2, "signed off": 5 }, 1), 0).kind).toBe("upload");
+  expect(actionOf(cls({ printed: 1, "signed off": 5 }), 0).kind).toBe("upload");
+  // a pack not yet printed is printed first
+  expect(actionOf(held({ made: 1, printed: 1, "signed off": 5 }, 1), 0).kind).toBe("print");
+});
+
+test("the signature carries the copies held away, so the database chooses the same stage", () => {
+  const done: Counts = { ...cls({ printed: 1, "signed off": 27 }), away: 1 };
+  // the second digit: 1 a printed copy is waited for, 2 every printed copy is held away
+  expect(sigOf(done, 0)).toBe("02001000");
+  expect(sigOf(cls({ printed: 1, "signed off": 27 }), 0)).toBe("01001000");
+  expect(sigOf({ ...cls({ printed: 2, "signed off": 27 }), away: 1 }, 0)).toBe("01001000");
+  expect(actionOfSig("02001000")).toBe("results");
+  expect(actionOfSig("01001000")).toBe("upload");
+  expect(actionOfSig("02000000")).toBe("upload");
+  expect(sigsFor("results")).toContain(sigOf(done, 0));
+  expect(sigsFor("upload")).not.toContain(sigOf(done, 0));
+  // every signature stands at one stage only, and at the stage its own facts say
+  const kinds = ["approve", "print", "upload", "reading", "check", "signoff", "results", "none"] as const;
+  const all = kinds.flatMap((k) => sigsFor(k).map((sig) => [sig, k] as const));
+  expect(new Set(all.map(([sig]) => sig)).size).toBe(all.length);
+  expect(all).toHaveLength(384);
+  for (const [sig, k] of all) expect(actionOfSig(sig)).toBe(k);
 });
