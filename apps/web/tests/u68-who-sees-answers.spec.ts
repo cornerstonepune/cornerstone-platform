@@ -161,21 +161,33 @@ test("an educator of another class sees none of the paper, and its link and its 
     await neha.waitForLoadState("networkidle");
     // the page React takes over is the page the server sent, not drawn again (a form inside a paragraph once was: CI, 17 Nov 2026)
     expect(faults, "the sign-off page is taken over as it was sent, not drawn again").toEqual([]);
-    // Achal's paper is put in as the press is sent: the page names the paper to the server, and a page can be changed by hand
-    const signed = async () => (await sql<{ n: number }[]>`select count(*)::int as n from item_result where capture_id in (${mine.capture}, ${hers.capture}) and state = 'confirmed'`)[0].n;
-    const before = await signed();
-    let sent = 0;
-    await neha.route("**/*", async (route) => {
-      const body = route.request().method() === "POST" ? route.request().postData() : null;
-      if (!body?.includes(hers.sheet)) return route.continue();
-      sent++;
-      await route.continue({ postData: body.replaceAll(hers.sheet, mine.sheet) });
+    // put in as the press is sent (the page names the paper and its answers to the server, and a page can be changed by hand): first
+    // Achal's paper in place of hers, then, on her own paper, Achal's answers in place of hers. Each is refused in words; nothing is written.
+    const written = async () => ({
+      signed: (await sql<{ n: number }[]>`select count(*)::int as n from item_result where capture_id in (${mine.capture}, ${hers.capture}) and state = 'confirmed'`)[0].n,
+      said: (await sql<{ n: number }[]>`select count(*)::int as n from read_correction where capture_id in (${mine.capture}, ${hers.capture})`)[0].n,
     });
-    await expect(neha.locator("[data-ready]")).toBeAttached();
-    await neha.getByRole("button", { name: /^All correct: sign off/ }).click();
-    await expect(neha.getByText(NOT_YOURS)).toBeVisible();
-    expect(sent, "the press reached the server naming Achal's paper").toBeGreaterThan(0);
-    expect(await signed(), "nothing was signed off").toBe(before);
+    const before = await written();
+    const tampers: ((body: string) => string)[] = [
+      (body) => body.replaceAll(hers.sheet, mine.sheet),
+      (body) => hers.results.reduce((b, id, i) => b.replaceAll(id, mine.results[i]), body),
+    ];
+    for (const tamper of tampers) {
+      await open(neha, hers.screen);
+      await expect(neha.locator("[data-ready]")).toBeAttached();
+      let sent = 0;
+      await neha.route("**/*", async (route) => {
+        const body = route.request().method() === "POST" ? route.request().postData() : null;
+        if (!body?.includes(hers.sheet)) return route.continue();
+        sent++;
+        await route.continue({ postData: tamper(body) });
+      });
+      await neha.getByRole("button", { name: /^All correct: sign off/ }).click();
+      await expect(neha.getByText(NOT_YOURS)).toBeVisible();
+      expect(sent, "the press reached the server, changed").toBeGreaterThan(0);
+      expect(await written(), "nothing was signed off, and no word was written").toEqual(before);
+      await neha.unroute("**/*");
+    }
   } finally {
     await neha.unroute("**/*");
     await sql`update item_result set status = 'needs_teacher' where capture_id = ${hers.capture} and raw_read::jsonb ->> 'child_answer' = '7'`;

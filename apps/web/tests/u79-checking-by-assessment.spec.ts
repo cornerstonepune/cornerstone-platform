@@ -55,8 +55,9 @@ test.beforeAll(async () => {
 test.afterAll(async () => sql.end());
 
 
-// why an answer waits, on its row of the paper's table (S22 C1): the tag, and the sentence the old panel showed as its title
+// why an answer waits, on its row of the paper's table (S22 C1): the tag, and for the row in focus the sentence, whole, above the table
 const why = (page: Page, id: string) => page.locator(`tr[data-q="${id}"] [data-why]`);
+const focused = (page: Page) => page.locator("[data-says-focus]");
 
 test("the list says, for each assessment of the class, how many answers wait for a person", async ({ page }) => {
   await page.goto(`/children/assessments?class=${SECTION}&view=table`);
@@ -75,13 +76,21 @@ test("an assessment opens into its papers in roll order, and finishing a paper o
   await expect(copies.getByRole("row", { name: /^1 / })).toContainText("Check this paper");
   await expect(copies.getByRole("row", { name: /^2 / })).toContainText("Check this paper");
   await openPaper(page, SECTION, "1", "U79-A-WEEK");
-  // Asha's two answers are accepted as the reader read them in one press (S22 C1), which signs her paper off and opens the next paper of the
-  // same assessment, Bina's: nothing to follow by hand
+  // Asha's two answers, one after the other: the reader was not sure of either, so each takes a word of its own (Enter keeps what is shown and
+  // goes on to the next), settled in the person's name
   await expect(page.locator("[data-ready]")).toBeAttached();
+  for (let i = 0; i < 2; i++) {
+    await page.locator(`tr[data-q="${alpha.asha[i]}"] input[data-reading]`).press("Enter");
+    await expect.poll(async () => (await sql`select count(*)::int as n from item_result where id = any(${alpha.asha}) and status = 'needs_teacher'`)[0].n, { timeout: 15_000 }).toBe(1 - i);
+    if (i === 0) await expect(page.locator(`tr[data-q="${alpha.asha[1]}"] input[data-reading]`)).toBeFocused();
+  }
+  expect([...(await sql`select human_read, by from read_correction where item_result_id = any(${alpha.asha}) order by created_at`)]).toEqual([
+    { human_read: "84", by: "e2e@cornerstone.test" }, { human_read: "85", by: "e2e@cornerstone.test" },
+  ]);
+  // her paper is done: the one button signs it off in the person's name and opens the next paper of the same assessment, Bina's
   await page.getByRole("button", { name: "All correct: sign off and open the next child" }).click();
-  await expect.poll(async () => (await sql`select count(*)::int as n from item_result where id = any(${alpha.asha}) and status = 'needs_teacher'`)[0].n, { timeout: 15_000 }).toBe(0);
-  expect((await sql`select count(*)::int as n from item_result where id = any(${alpha.asha}) and state = 'confirmed'`)[0].n).toBe(2);
   await expect(page).toHaveURL(/\/2$/);
+  expect([...(await sql`select state, confirmed_by from item_result where id = any(${alpha.asha})`)]).toEqual(Array(2).fill({ state: "confirmed", confirmed_by: "e2e@cornerstone.test" }));
   await expect(page.getByRole("heading", { name: "Check the answers" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Sr. No. 2's paper" })).toBeVisible();
 });
@@ -91,11 +100,13 @@ test("the three signals stay three on the paper: a wrong and a blank the engine 
   const at = async (id: string) => `${(await paperAt({ result: id }))}?answer=${id}#a-${id}`;
   await page.goto(await at(beta[0]));
   await expect(why(page, beta[0])).toHaveText("read as wrong");
-  await expect(why(page, beta[0])).toHaveAttribute("title", /a wrong answer\. Every wrong answer is checked by a person before it counts\./);
+  await expect(focused(page)).toContainText("a wrong answer. Every wrong answer is checked by a person before it counts.");
+  await expect(focused(page)).toBeVisible();
   await expect(page.locator(`tr[data-q="${beta[0]}"] [data-block=StatusChip]`)).toHaveText("Wrong");
   await page.goto(await at(beta[1]));
   await expect(why(page, beta[1])).toHaveText("read as blank");
-  await expect(why(page, beta[1])).toHaveAttribute("title", "The reader found nothing written here. Every blank is checked by a person before it counts.");
+  await expect(focused(page)).toContainText("The reader found nothing written here. Every blank is checked by a person before it counts.");
+  await expect(focused(page)).toBeVisible();
   // a blank is shown as a blank, its box empty: accepted as shown, it says the child wrote nothing
   await expect(page.locator(`tr[data-q="${beta[1]}"] [data-block=StatusChip]`)).toHaveText("Blank");
   await expect(page.locator(`tr[data-q="${beta[1]}"] input[data-reading]`)).toHaveValue("");

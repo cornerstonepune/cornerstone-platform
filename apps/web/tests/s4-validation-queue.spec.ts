@@ -20,11 +20,13 @@ const sql = postgres(process.env.DATABASE_URL!, { max: 2 });
 test.afterAll(async () => sql.end());
 
 // One page since ADR 0137 (S22 C1 to C7): an answer is checked in its own row of the paper's table. The reading stands in a box to type over,
-// Enter in the box says "the child wrote this", B (or Blank) says the child wrote nothing, and the engine marks it; the sentence the old panel
-// showed is the title of the row's "why it waits" tag.
+// Enter in the box says "the child wrote this", B (or Blank) says the child wrote nothing, and the engine marks it. The sentence the old panel
+// showed is text on the page: under the row, always, where the reader only guessed (`says`); above the table for the row in focus (`focused`).
 const row = (page: Page, answer: string) => page.locator(`tr[data-q="${answer}"]`);
 const box = (page: Page, answer: string) => row(page, answer).locator("input[data-reading]");
 const tag = (page: Page, answer: string) => row(page, answer).locator("[data-why]");
+const says = (page: Page, answer: string) => page.locator(`tr[data-q="${answer}"] + tr.under [data-sentence]`);
+const focused = (page: Page) => page.locator("[data-says-focus]");
 /** The paper screen opened on one answer, as a row of What needs doing opens it: that answer's row is the one in focus. */
 async function onPaper(page: Page, answer: string) {
   await page.goto(await answerAt(answer));
@@ -187,7 +189,7 @@ for (const held of [
     try {
       await onPaper(page, a.id);
       await expect(tag(page, a.id)).toHaveText(held.tag);
-      await expect(tag(page, a.id)).toHaveAttribute("title", new RegExp(held.says.replace(/\./g, "\\.")));
+      await expect(focused(page)).toContainText(held.says);
       await expect(row(page, a.id).getByRole("button", { name: "Right", exact: true })).toHaveCount(0);
       // one press: Enter says the child wrote what the reader read, B that the child wrote nothing
       await expect(box(page, a.id)).toHaveValue(held.kind === "blank" ? "" : a.guess);
@@ -232,7 +234,7 @@ test("on its paper, a held answer asks what the child wrote with the reading fil
     order by r.id limit 1`;
   expect(a, "a wrong answer held for a person").toBeTruthy();
   await onPaper(page, a.id);
-  await expect(tag(page, a.id)).toHaveAttribute("title", new RegExp(`The reader read ${a.read}, a wrong answer\\.`));
+  await expect(focused(page)).toContainText(`The reader read ${a.read}, a wrong answer.`);
   await expect(box(page, a.id)).toHaveValue(a.read);
   await expect(row(page, a.id).getByRole("button", { name: "Wrong", exact: true })).toHaveCount(0);
 });
@@ -298,7 +300,7 @@ test("a right answer of a kind the reader is not yet trusted on waits, and settl
     await sql`update item_result set status = 'needs_teacher', raw_read = ${held} where id = ${a.id}`;
     await onPaper(page, a.id);
     await expect(tag(page, a.id)).toHaveText("not trusted yet");
-    await expect(tag(page, a.id)).toHaveAttribute("title", /This kind of question is not yet trusted \(41 of the last 50 right\)/);
+    await expect(focused(page)).toContainText("This kind of question is not yet trusted (41 of the last 50 right)");
     await expect(row(page, a.id).getByRole("button", { name: "Right", exact: true })).toHaveCount(0);
     await expect(box(page, a.id)).toHaveValue(a.read);
     await box(page, a.id).press("Enter");
@@ -320,7 +322,8 @@ test("the second reader's guess is offered back as one click, on the paper", asy
     await sql`update item_result set raw_read = ${guessed} where id = ${a.id}`;
     await onPaper(page, a.id);
     await expect(tag(page, a.id)).toHaveText("a guess");
-    await expect(tag(page, a.id)).toHaveAttribute("title", /A guess from the handwriting model, shown 3 of the child.s own answers: 282\. Check the outlined box in the picture; if it is empty, choose Blank\./);
+    await expect(says(page, a.id)).toHaveText(/A guess from the handwriting model, shown 3 of the child.s own answers: 282\. Check the outlined box in the picture; if it is empty, choose Blank\./);
+    await expect(says(page, a.id)).toBeVisible();
     await expect(box(page, a.id)).toHaveValue("282");
   } finally {
     await sql`update item_result set raw_read = ${a.raw_read} where id = ${a.id}`;
@@ -340,7 +343,8 @@ test("where the two readers disagree, both readings are shown, on the paper", as
     await sql`update item_result set raw_read = ${both} where id = ${a.id}`;
     await onPaper(page, a.id);
     await expect(tag(page, a.id)).toHaveText("readers disagree");
-    await expect(tag(page, a.id)).toHaveAttribute("title", /Two readers disagree\. The reader reads 47; the second reader, shown the child's own answers, reads 41/);
+    await expect(says(page, a.id)).toHaveText(/Two readers disagree\. The reader reads 47; the second reader, shown the child's own answers, reads 41/);
+    await expect(says(page, a.id)).toBeVisible();
   } finally {
     await sql`update item_result set raw_read = ${a.raw_read} where id = ${a.id}`;
   }

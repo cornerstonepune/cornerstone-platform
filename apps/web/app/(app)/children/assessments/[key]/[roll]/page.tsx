@@ -13,7 +13,7 @@ import { sees } from "@/lib/reach";
 import { grades } from "@/lib/queries";
 import { paperList } from "@/lib/queries-papers";
 import { fileLinks, paperScreensOf, scanFacts } from "@/lib/queries-assessment-extras";
-import { paperAnswers, paperHeader, sameChildPapers, type CaptureAnswer } from "@/lib/queries-read";
+import { paperAnswers, paperHeader, sameChildPapers, shownOf, type CaptureAnswer } from "@/lib/queries-read";
 import { assessmentCard, standing } from "@/lib/queries-card";
 import { readAs, reading, waits } from "@/lib/reading-words";
 import { sql } from "@/lib/db";
@@ -136,6 +136,8 @@ export default async function PaperPage({ params, searchParams }: Props) {
       mark: x.m === "judge" ? (readAs(x.a) ?? (blank ? "blank" : "judge")) : x.m,
       waits: w,
       says: reading(x.a),
+      signedOff: x.a.state === "confirmed",
+      shown: shownOf(x.a),
       blank,
       byHand: x.a.kind === "text" || x.a.answer === null || x.a.answer_state === "for_a_person",
       open: x.a.status === "needs_teacher" && x.a.state === "candidate",

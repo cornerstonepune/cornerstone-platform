@@ -131,9 +131,9 @@ test("Approve acts on this pack only, and the level can be changed until it is a
   expect(await state(code("O1"))).toEqual(["new"]);
 });
 
-// One page since ADR 0137 (S22 C1): each answer is a row with its mark as a chip, and the paper is signed off by the one button that first
-// confirms every row that waits: there is no sign-off beside the judging any more.
-test("a paper shows right, wrong, blank and not yet marked as separate chips, and sign-off goes with the judging (15, 17)", async ({ page }) => {
+// One page since ADR 0137 (S22 C1): each answer is a row with its mark as a chip. The reader was unsure of the fourth answer, so the one
+// button that signs the paper off is off, and says so, until a person has said what is written there.
+test("a paper shows right, wrong, blank and not yet marked as separate chips, and sign-off waits for the judging (15, 17)", async ({ page }) => {
   await page.goto(paperHref(KEY(), "1"));
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Check the answers");
   const table = page.getByRole("table", { name: "The answers on this paper" });
@@ -142,8 +142,8 @@ test("a paper shows right, wrong, blank and not yet marked as separate chips, an
   for (const mark of ["right", "wrong", "blank", "judge"]) await expect(table.locator(`tr[data-q][data-mark=${mark}]`)).not.toHaveCount(0);
   await expect(table.locator("tr[data-q][data-mark=judge]")).toContainText("no mark yet");
   await expect(page.getByRole("button", { name: "Sign this paper off" })).toHaveCount(0);
-  await expect(page.getByRole("region", { name: "Sign off this paper" })).toContainText("Signing off keeps every row as shown.");
-  await expect(page.getByRole("button", { name: /^All correct: sign off/ })).toHaveCount(1);
+  await expect(page.getByRole("button", { name: /^All correct: sign off/ })).toBeDisabled();
+  await expect(page.getByRole("region", { name: "Sign off this paper" })).toContainText(/Question \S+ still needs a word from you/);
 });
 
 test("a person's answer is a new read_correction row and the engine's read stays (16)", async ({ page }) => {

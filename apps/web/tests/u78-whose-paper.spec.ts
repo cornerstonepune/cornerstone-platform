@@ -61,6 +61,10 @@ test.beforeAll(async () => {
   });
   await copy(1, "CSB00004", "CSB00004", alone.Devi, w2, [{ status: "correct", read: "7" }, { status: "correct", read: "7" }, { status: "wrong", read: "8", checkedBy: "rows.ts" }]);
   pagesTold(Object.values(made).map((m) => m.capture)); // as a read tells each page: its picture and printed code
+  // writing the reader could not make out is `illegible`, as the reader leaves it (rows.ts calls an empty reading blank): so marked again,
+  // as every box reading is each time a person checks an answer, it still waits as it did
+  await sql`update item_result set raw_read = (raw_read::jsonb || '{"answer_state": "illegible"}'::jsonb)::text
+            where status = 'unreadable' and capture_id = any(${Object.values(made).map((m) => m.capture)})`;
 });
 
 
@@ -96,19 +100,85 @@ test("beside the picture, the page's own proof: the crop outlined, the printed c
 });
 
 test("a paper is walked answer by answer with the arrow keys: each row in focus is the one outlined", async ({ page }) => {
-  await page.goto(await paperAt({ qr: "CSB00001" }));
-  // Mahishmati's copy has two answers the reader was unsure of: the first is in focus as the page opens
-  const [one, two] = made.CSB00001.results;
+  await page.goto(await paperAt({ qr: "CSB00005" }));
+  // Esha's copy: the answer the reader was unsure of is in focus as the page opens, outlined; her spot-check waits after it
+  const one = made.CSB00005.results[0];
   const row = (id: string) => page.locator(`tr[data-q="${id}"]`);
+  const waiting = page.locator("tbody:not([hidden]) > tr[data-q]");
+  await expect(waiting).toHaveCount(2);
   await expect(row(one)).toHaveAttribute("aria-current", "true");
-  const first = await page.getByTestId("crop-outline").getAttribute("style");
+  await expect(page.getByTestId("crop-outline")).toBeVisible();
   await expect(page.locator("[data-ready]")).toBeAttached(); // the page's scripts have taken it over, and hear the keys
-  await page.keyboard.press("ArrowDown");
-  if (await row(one).locator("input[data-reading]").isEnabled()) await page.keyboard.press("ArrowDown"); // the first press takes the keyboard into the row in focus
-  await expect(row(two)).toHaveAttribute("aria-current", "true");
-  await expect.poll(() => page.getByTestId("crop-outline").getAttribute("style")).not.toBe(first);
+  await page.keyboard.press("ArrowDown"); // the keyboard goes into the row in focus
+  await expect(row(one).locator("input[data-reading]")).toBeFocused();
+  await page.keyboard.press("ArrowDown"); // and on to the next answer that waits
+  await expect(waiting.nth(1)).toHaveAttribute("aria-current", "true");
+  await expect(waiting.nth(1).locator("input[data-reading]")).toBeFocused();
+  await expect(row(one)).not.toHaveAttribute("aria-current", "true");
   // nothing opened and nothing loaded: the address is the paper's own
   expect(page.url()).not.toContain("answer=");
+});
+
+// "It should be in that same box where we are asking whether it is what the child wrote" (goals/chk_whose_paper.yaml). The Yes button is
+// gone (ADR 0137): the sentence that asks stands under the answer's own row, and Enter in that row's box is the answer to it.
+test("what the child wrote is confirmed in the answer's own row, beside the sentence it answers", async ({ page }) => {
+  await page.goto(await paperAt({ qr: "CSB00005" }));
+  const id = made.CSB00005.results[0];
+  const row = page.locator(`tr[data-q="${id}"]`);
+  await expect(page.locator("[data-ready]")).toBeAttached();
+  // the sentence is the row's own, directly under it, and the reading it asks about is in that row's box
+  const asks = page.locator(`tr[data-q="${id}"] + tr.under [data-sentence]`);
+  await expect(asks).toBeVisible();
+  await expect(asks).toContainText("Question 1:");
+  await expect(row.locator("input[data-reading]")).toHaveValue("7");
+  await expect(row.getByRole("button", { name: /^Blank for question/ })).toBeVisible();
+  const [box, sentence] = [await row.locator("input[data-reading]").boundingBox(), await asks.boundingBox()];
+  expect(sentence!.y).toBeGreaterThan(box!.y);
+  expect(sentence!.y - (box!.y + box!.height)).toBeLessThan(40);
+  // no button apart from the row says yes, and none says right or wrong
+  await expect(page.getByRole("button", { name: /^Yes, the child wrote/ })).toHaveCount(0);
+  await expect(row.getByRole("button", { name: /^(Right|Wrong)/ })).toHaveCount(0);
+  // Enter in the box is the yes: said in the person's name, and the row says so
+  await row.locator("input[data-reading]").press("Enter");
+  await expect(row.locator("[data-note]")).toHaveText("you confirmed 7");
+  expect([...(await sql`select human_read, by from read_correction where item_result_id = ${id}`)]).toEqual([{ human_read: "7", by: "e2e@cornerstone.test" }]);
+});
+
+// The lock is the server's, not only a box greyed out in the browser (review of 4 Dec 2026): a request made by hand is refused too.
+test("a page that may be another child's is written on by no request: a row's save and the sign-off are refused by the server", async ({ page }) => {
+  const [locked, own] = [made.CSB00002, made.CSB00005];
+  const written = async () => (await sql`select count(*)::int as n from read_correction where capture_id = ${locked.capture}`)[0].n;
+  const before = await written();
+  // Bina's copy holds copy 1's photograph: its boxes are disabled. Enabled by hand, a word typed is sent, and refused
+  await page.goto(await paperAt({ qr: "CSB00002" }));
+  await expect(page.locator("[data-ready]")).toBeAttached();
+  const box = page.locator(`tr[data-q="${locked.results[0]}"] input[data-reading]`);
+  await expect(box).toBeDisabled();
+  await box.evaluate((el: HTMLInputElement) => el.removeAttribute("disabled"));
+  await box.fill("7");
+  await box.press("Enter");
+  await expect(page.locator(`tr[data-q="${locked.results[0]}"]`).getByRole("alert")).toHaveText("This page may be another child's: say whose page it is before anything is written on it.");
+  expect(await written()).toBe(before);
+  // the sign-off of Esha's copy as her page sends it, held back, and sent naming Bina's copy and its answers instead
+  await page.goto(await paperAt({ qr: "CSB00005" }));
+  await expect(page.locator("[data-ready]")).toBeAttached();
+  let press: { url: string; headers: Record<string, string>; body: string } | undefined;
+  await page.route("**/*", async (route) => {
+    const r = route.request();
+    if (r.method() !== "POST" || !r.postData()?.includes(own.sheet)) return route.continue();
+    press = { url: r.url(), headers: await r.allHeaders(), body: r.postData()! };
+    await route.abort();
+  });
+  await page.getByRole("button", { name: /^All correct: sign off/ }).click();
+  await expect.poll(() => press).toBeTruthy();
+  await page.unroute("**/*");
+  const body = own.results.reduce((b, id, i) => b.replaceAll(id, locked.results[i]), press!.body.replaceAll(own.sheet, locked.sheet));
+  const headers = Object.fromEntries(Object.entries(press!.headers).filter(([k]) => !k.startsWith(":") && !["content-length", "host", "cookie", "connection"].includes(k)));
+  const res = await page.request.post(press!.url, { headers, data: body });
+  expect(await res.text()).toContain("This page may be another child's");
+  expect(await written()).toBe(before);
+  const [{ n }] = await sql<{ n: number }[]>`select count(*)::int as n from item_result where capture_id = ${locked.capture} and state = 'confirmed'`;
+  expect(n).toBe(0);
 });
 
 test("the same photograph on two children's copies is a plain red notice, and saving waits for a person", async ({ page }) => {
@@ -123,6 +193,10 @@ test("the same photograph on two children's copies is a plain red notice, and sa
   await proof.getByRole("button", { name: "This page is this child’s" }).click();
   await expect(more(page).getByLabel("Whose paper this page is").getByText("e2e@cornerstone.test said this page is this child’s.")).toBeVisible();
   await expect(boxes(page).first()).toBeEnabled();
+  await expect(page.getByRole("alert").filter({ hasText: "may be another child" })).toHaveCount(0);
+  // the paper can be signed off again, once the answer the reader was unsure of has its word
+  await expect(page.locator("[data-part=sign-off]")).toContainText("Question 1 still needs a word from you");
+  await boxes(page).first().press("Enter");
   await expect(page.getByRole("button", { name: /^All correct: sign off/ })).toBeEnabled();
   // the choice stands on the page's own capture, and is kept as a row of the one history log (CP-27 3C)
   const [{ n }] = await sql<{ n: number }[]>`select count(*)::int as n from change_log
@@ -144,18 +218,6 @@ test("a child's papers are walked from paper to paper, oldest first, and a paper
   await expect(lane()).toContainText("3 of 3 right");
   await page.locator("[data-next-paper]").click();
   await expect(page.getByLabel("This child's papers")).toContainText("Paper 2 of 2 for this child");
-});
-
-// The Yes button is gone (ADR 0137: "Yes, the child wrote X" after "You said…" saved the same reading twice): the reader's guess stands in the
-// answer's own box, said why beside it, and is accepted there or with the whole paper.
-test("the reader's guess stands in the answer's own row, with why it waits and a Blank beside it", async ({ page }) => {
-  await page.goto(await paperAt({ qr: "CSB00001" }));
-  const row = page.locator(`tr[data-q="${made.CSB00001.results[0]}"]`);
-  await expect(row.locator("input[data-reading]")).toHaveValue("7");
-  await expect(row.locator("[data-why]")).toHaveText("reader unsure");
-  await expect(row.getByRole("button", { name: /^Blank for question/ })).toBeVisible();
-  await expect(page.getByRole("button", { name: /^Yes, the child wrote/ })).toHaveCount(0);
-  await expect(row.getByRole("button", { name: /^(Right|Wrong)/ })).toHaveCount(0);
 });
 
 test("signing a paper off settles its answers in the person's name, and the copy moves to Results in", async ({ page }) => {
