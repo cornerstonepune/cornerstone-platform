@@ -1,5 +1,5 @@
 # Handoff: a child away is not waited for
-**State (4 Dec 2026):** built and committed on `plan/away-not-missing` (cut from origin/main); not pushed, no PR.
+**State (4 Dec 2026):** built and committed on `plan/away-not-missing` (cut from origin/main); PR 991, review PASS (the absent-words join reads every such row: 6 on live today; an index when it grows).
 **Why:** Nimish, 4 Dec 2026: an assessment with absent children stays With the children / Upload after the rest are signed off.
 **Change:** `lib/assessment-steps.ts` (`Counts.away`; `actionOf` asks for upload only while a printed copy not held away remains, or no copy is back; the signature's second digit is 2 where every printed copy is away), `lib/queries-papers.ts` (`papers.away` from the newest `flow_run` 'absent' word, `sigSql`, `AssessmentRow.away`), `step-counts.ts`, `lib/assessment-ui.ts` (words gain " · N away" past With the children). No new control, column or layout.
 **Tests (local Postgres copy):** `u62-assessment-steps` 15 passed (2 new), new `u134-away-not-missing` 3 passed; with the old rule its second case fails ("With the children. Upload."). `tsc --noEmit` exit 0, eslint exit 0.
