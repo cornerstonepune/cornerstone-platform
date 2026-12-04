@@ -87,6 +87,27 @@ What the loop does not do today, and must be added before goal 0:
 
 Additions 2, 4 and 5 change the loop plugin itself, not only this repo. That is work to plan and prove like any other goal, and it comes before goal 0.
 
+## Fewest tests that still protect (PROPOSED 4 Dec, his ask: bare minimum, critical tests only, by type of change)
+
+| Type of change | What runs before merge |
+|---|---|
+| Notes, documents, wording | Nothing beyond the handoff check |
+| A screen's layout or words | Type check, design-token check, one "the page opens" test. He looks at it on real data |
+| A new feature slice | One test of the main path through the real database, plus one test per rule that must never break |
+| A database change | It applies on a fresh database; the invariant tests pass |
+| Engine maths (`assess/`) | Its own tests, kept thorough: they are fast and a wrong number reaches a child's picture |
+| Every change | The wall check and the tests of the wing it touched, nothing else |
+
+Never cut: privacy (names stay in `pii`), who may see what, money, append-only evidence, database changes, and the goal's check on live.
+
+To stop hours lost on tight tests:
+- Tests check what a person would see or a rule that must hold, never how the code is written inside.
+- Hidden tests move from every ticket to the goal: the goal's checks are the hidden test.
+- Two failures on the same test stops the builder. The planner then decides whether the code or the test is wrong, and may correct a wrong test with a recorded reason.
+- The existing 110,000 lines of tests get a one-time prune, by decision, when the walls go in.
+
+Merging: his ask is to use Claude's own pull-request skills. `/ship` commits, pushes, opens the pull request, reviews, fixes and watches it; `/steward` watches an open one. Only he can start them by typing, and neither merges: he merges, or asks for auto-merge when green. Not checked: whether the loop's hooks allow this in place of the loop's own reviewer and merge.
+
 ## What Nimish does
 
 - Looks at the scoreboard.
