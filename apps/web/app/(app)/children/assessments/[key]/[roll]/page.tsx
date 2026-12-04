@@ -217,7 +217,7 @@ export default async function PaperPage({ params, searchParams }: Props) {
           key={sheet.id}
           items={items}
           paper={sheet.id}
-          assessment={key}
+          here={own}
           focus={pick?.id}
           lost={lost}
           lostOn={seen ? `${seen.capture_id}/${seen.file_page}` : undefined}
@@ -226,7 +226,7 @@ export default async function PaperPage({ params, searchParams }: Props) {
           next={nextAt}
           signable={signable}
           locked={doubted ? more(doubted.id) : undefined}
-          unnamed={unnamedIds.length ? { n: unnamedIds.length, href: more(unnamedIds[0]) } : undefined}
+          unnamed={unnamedIds.map((id) => ({ label: String(qLabel(answers.find((a) => a.id === id)!, ids.indexOf(id))), href: more(id) }))}
         />
       ) : null}
       {pick ? (

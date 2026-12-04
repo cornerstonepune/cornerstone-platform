@@ -79,11 +79,13 @@ test("an educator changes a right answer for every child, and code refuses one t
 
 test("a wrong answer no named mistake explains is named by a person: one press, and the engine keeps it", async ({ page }) => {
   await page.goto(await paperAt({ qr: CODE }));
-  // naming is off the checking path (S22 C7): one quiet line under the table counts the wrong answers with no named mistake and leads to it
+  // naming is off the checking path (S22 C7): one quiet line under the table counts the wrong answers with no named mistake, says that no
+  // sign-off waits for them, and names each question as a link to where its mistake is named
   const later = page.locator("[data-part=unnamed]");
-  await expect(later).toContainText(/^\d+ wrong answers? ha(s|ve) no named mistake/);
-  await expect(later.getByRole("link", { name: /^Name (it|them) later$/ })).toHaveAttribute("href", /answer=[0-9a-f-]{36}&more=1/);
-  const b = await openAnswer(page, /52 - 17/);
+  await expect(later).toContainText(/^\d+ wrong answers? ha(s|ve) no named mistake; no sign-off waits for (it|them)\. Name the mistake of/);
+  await later.getByRole("link", { name: "question 5" }).click();
+  const b = page.getByRole("region", { name: "More about this answer" });
+  await expect(b.getByRole("heading")).toContainText("52 - 17");
   const naming = b.getByLabel("Name the mistake for question 5");
   await expect(naming).toContainText("No named mistake makes");
   await naming.getByRole("button", { name: "None of these" }).first().click();

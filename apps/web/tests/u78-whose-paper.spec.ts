@@ -69,11 +69,16 @@ test.beforeAll(async () => {
 type P = import("@playwright/test").Page;
 const more = (page: P) => page.getByRole("region", { name: "More about this answer" });
 const boxes = (page: P) => page.locator("input[data-reading]");
-/** A copy's paper screen with more about one of its answers unfolded. */
+/** A copy's paper screen with more about one of its answers unfolded, as an educator reaches it: the answer's row, then the one quiet link
+ *  under the table. */
 async function openMore(page: P, qr: string, n = 0) {
   const id = made[qr].results[n];
-  await page.goto(`${await paperAt({ qr })}?answer=${id}&more=1#more-${id}`);
+  await page.goto(await paperAt({ qr }));
   await expect(page.getByRole("heading", { name: "Check the answers" })).toBeVisible();
+  await expect(page.locator("[data-ready]")).toBeAttached();
+  await page.locator(`tr[data-q="${id}"] td`).first().click();
+  await page.getByRole("link", { name: /^A right answer is wrong, or a page is another child/ }).click();
+  await expect(page).toHaveURL(new RegExp(`answer=${id}&more=1`));
 }
 
 test("beside the picture, the page's own proof: the crop outlined, the printed code, the copy and the page", async ({ page }) => {

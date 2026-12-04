@@ -12,12 +12,19 @@ export async function openPaper(page: Page, section: string, roll: string, week?
   await expect(page.getByRole("heading", { name: "Check the answers" })).toBeVisible();
 }
 
-/** More about the answer whose question reads like this (its right answer, its mistake, whose page), unfolded under the paper's table: the
- *  paper's own address with that answer named, as the page's own links to it are (S22 C7: these are off the checking path). */
+/** More about the answer whose question reads like this (its right answer, its mistake, whose page), unfolded under the paper's table
+ *  (S22 C7: these are off the checking path), reached by clicking. */
 export async function openAnswer(page: Page, text: string | RegExp) {
-  const row = page.getByRole("table", { name: "The answers on this paper" }).locator("tr[data-q]").filter({ hasText: text }).first();
+  const table = page.getByRole("table", { name: "The answers on this paper" });
+  await expect(page.locator("[data-ready]")).toBeAttached();
+  const row = table.locator("tr[data-q]").filter({ hasText: text }).first();
   const id = (await row.getAttribute("data-q"))!;
-  await page.goto(`${page.url().split(/[?#]/)[0]}?answer=${id}&more=1#more-${id}`);
+  // as an educator reaches it: the answer's row (unfolded, where the system settled it), then the one quiet link under the table
+  if (!(await row.isVisible())) await table.getByRole("button", { name: "Show them" }).click();
+  await row.locator("td").first().click();
+  await expect(row).toHaveAttribute("aria-current", "true");
+  await page.getByRole("link", { name: /^A right answer is wrong, or a page is another child/ }).click();
+  await expect(page).toHaveURL(new RegExp(`answer=${id}&more=1`));
   const panel = page.getByRole("region", { name: "More about this answer" });
   await expect(panel).toHaveAttribute("id", `more-${id}`);
   return panel;

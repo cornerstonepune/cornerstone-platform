@@ -234,8 +234,10 @@ function Cut({ src, box, shape, label, onLoad }: { src: string; box: number[]; s
   );
 }
 
-export function PaperChecker({ items, paper, assessment, focus, lost, lostOn, side, place, next, signable, locked, unnamed }: {
-  items: Q[]; paper: string; assessment: string;
+export function PaperChecker({ items, paper, here, focus, lost, lostOn, side, place, next, signable, locked, unnamed }: {
+  items: Q[]; paper: string;
+  /** the paper's own address: more about one answer is that address with the answer named */
+  here: string;
   /** the answer the address names: the row in focus when the page opens */
   focus?: string;
   /** a page of the paper the scan holds no photograph of, in the engine's words, and which page that is */
@@ -248,8 +250,8 @@ export function PaperChecker({ items, paper, assessment, focus, lost, lostOn, si
   signable: boolean;
   /** a page of it may be another child's: where a person says whose it is, before anything is written on it */
   locked?: string;
-  /** its wrong answers no named mistake explains, and where they are named: off this page's path, and no sign-off waits for them */
-  unnamed?: { n: number; href: string };
+  /** its wrong answers no named mistake explains, each with where it is named: off this page's path, and no sign-off waits for them */
+  unnamed?: { label: string; href: string }[];
 }) {
   const router = useRouter();
   const [rows, setRows] = useState<Record<string, Row>>(() =>
@@ -348,7 +350,7 @@ export function PaperChecker({ items, paper, assessment, focus, lost, lostOn, si
       const now = latest.current;
       const send = unsent(now).map((q) => ({ result: q.id, wrote: now[q.id].value.trim(), blank: !now[q.id].value.trim() }));
       try {
-        const r = await signOffAll({ key: assessment, paper, rows: send });
+        const r = await signOffAll({ paper, rows: send });
         const sent = new Set(send.map((x) => x.result));
         change((rs) => Object.fromEntries(Object.entries(rs).map(([id, row]) => [id, r.marks[id] ? { ...row, mark: r.marks[id], blank: r.marks[id] === "blank", said: row.said || sent.has(id), dirty: false, busy: false } : row])));
         if (!r.ok) {
@@ -365,7 +367,8 @@ export function PaperChecker({ items, paper, assessment, focus, lost, lostOn, si
         else router.refresh();
       } catch {
         setSigning(false);
-        setRefused("Nothing was signed off. Try again.");
+        // the press may have reached the server and its answer been lost: pressed again, it writes nothing twice (`signOffAll`)
+        setRefused("No answer came back. Press again: nothing is written twice.");
       }
     });
   };
@@ -510,6 +513,7 @@ export function PaperChecker({ items, paper, assessment, focus, lost, lostOn, si
   ];
 
   const cur = items.find((q) => q.id === at);
+  const about = cur ?? items[0];
   const outline = cur && cur.outlined && pageAt === pageOf(cur) ? cur.box : null;
   const whole = `/api/scan/${pageAt}`;
   const says = !cur || pageAt !== pageOf(cur)
@@ -582,9 +586,18 @@ export function PaperChecker({ items, paper, assessment, focus, lost, lostOn, si
               extras={{ attrs: (q) => ({ "data-q": q.id, "data-mark": rows[q.id].mark, id: `a-${q.id}`, ...(q.id === at ? { "aria-current": "true", className: IN_FOCUS } : {}) }) }}
             />
           </div>
-          {unnamed ? (
+          {/* off the checking path (S22 C7), each a fold of its own under the table: what is rarely needed, one press away */}
+          {unnamed?.length ? (
             <p className="b-caption" data-part="unnamed">
-              {unnamed.n} wrong {unnamed.n === 1 ? "answer has" : "answers have"} no named mistake · <Link href={unnamed.href}>Name {unnamed.n === 1 ? "it" : "them"} later</Link>
+              {unnamed.length} wrong {unnamed.length === 1 ? "answer has" : "answers have"} no named mistake; no sign-off waits for {unnamed.length === 1 ? "it" : "them"}. Name the mistake of{" "}
+              {unnamed.map((u, i) => (
+                <span key={u.href}>{i ? ", " : ""}<Link href={u.href}>question {u.label}</Link></span>
+              ))}
+            </p>
+          ) : null}
+          {about ? (
+            <p className="b-caption" data-part="more">
+              <Link href={`${here}?answer=${about.id}&more=1#more-${about.id}`}>A right answer is wrong, or a page is another child&rsquo;s?</Link> Opens more about question {about.label}{cur ? ", the row in focus" : ""}.
             </p>
           ) : null}
           {signable && !done ? (
