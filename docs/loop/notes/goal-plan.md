@@ -29,6 +29,8 @@ Every goal is written in the same seven lines:
 
 ## 3. The goals
 
+**Order changed 4 Dec (Nimish):** the school's running side first (parents, the CRM, the day, gate and bus, staff, money), after the backend foundations. Everything on the curriculum chain comes last. Goals are renumbered in the new order.
+
 Targets marked * are my proposals for Nimish to set.
 
 ### Wave 0: foundations (before any feature)
@@ -38,42 +40,52 @@ Targets marked * are my proposals for Nimish to set.
 | 0 | Safe ground | Repository private: no → yes. Nightly full run green: 0 of last 14 nights → 7 in a row*. A restore from a real Supabase backup proven: no → yes. PyMuPDF licence decided in an ADR: no → yes |
 | 1 | Gates between blocks | Engine files that reach into another workflow: 19 → 0, or each through a named door. Site import loops: 6 → 0. A new crossing fails the build: no → yes. Tests live with their block and are deleted with it: rule written and enforced |
 
-### Wave 1: the two spines
+### Wave 1: the spine of the running side
 
 | # | Goal | Check: today → target |
 |---|---|---|
-| 2 | One curriculum chain | Grades 1–4 outcomes carrying a topic: 0 → all 2,037. Question skills joined to the one skill list: 46 of 155 → 155. Grades 1–4 activities tied to a skill: 0 of 1,312 → 1,248*. "How of teaching" decided and recorded |
-| 3 | One task rail | One task list exists. Each of the 23 declared hand-overs puts a task on it in a test: 0 → 23. My Day shows a person's tasks from that list only |
+| 2 | One task rail | One task list exists. Each declared hand-over on the running side puts a task on it in a test. My Day shows a person's tasks from that list only |
 
-Goals 2 and 3 touch different blocks and can run together.
-
-### Wave 2: the three loops people feel
+### Wave 2: parents, the day, money
 
 | # | Goal | Check: today → target |
 |---|---|---|
-| 4 | Educator's marks reach the picture (K1 pilot) | K1 children with evidence from an educator's mark: 0 of 21 → 21, over 10 school days* |
-| 5 | The day | Classes with a timetable: 2 of 6 → 6. Sessions that name a subject: 0 of 583 day-block sessions → all. Register taken for 72 of 72 children on 10 school days in a row* (today: 19 children, stopped 6 Nov) |
-| 6 | Parents, on the admissions WhatsApp CRM | Children with a parent record and a checked number: 0 of 72 → 72. Consent recorded: 0 → 72. A report delivered to every parent: 0 sent → 72. Incoming test messages matched to the right child: → 95%* |
+| 3 | Parents, on the admissions WhatsApp CRM | Children with a parent record and a checked number: 0 of 72 → 72. Consent recorded: 0 → 72. One notice delivered to every parent: 0 → 72. Incoming test messages matched to the right child: → 95%*. Detail: `goals/3-parents.md` |
+| 4 | The day | Classes with a timetable: 2 of 6 → 6. Register taken for 72 of 72 children on 10 school days in a row* (today: 19 children, stopped 6 Nov) |
+| 5 | Money and stock live | The approving roles held by named people: 0 → set. Ten real claims* filed, approved and paid end to end. One stock count that matches the shelf |
 
-Goal 4 needs 2. Goal 5 needs 2 and 3. Goal 6 needs 3.
+Goals 3, 4 and 5 each need goal 2. They touch different blocks and can run together.
 
 ### Wave 3: replacing what is outside today
 
 | # | Goal | Check: today → target |
 |---|---|---|
-| 7 | Gate and bus | Parent told within 60 seconds* of a scan. Ten school days* matching Creo's record child for child. Then Creo switched off |
-| 8 | Staff leave, attendance, cover, pay file | Every leave has a cover for each period before the day. One real month's file accepted by the payroll vendor and equal to a hand count, day for day |
-| 9 | Money and stock live | The approving roles held by named people: 0 → set. Ten real claims* filed, approved and paid end to end. One stock count that matches the shelf |
+| 6 | Gate and bus | Parent told within 60 seconds* of a scan. Ten school days* matching Creo's record child for child. Then Creo switched off |
+| 7 | Staff leave, attendance, cover, pay file | Every leave has a cover for each period before the day. One real month's file accepted by the payroll vendor and equal to a hand count, day for day |
 
-Goal 7 needs 5 and 6. Goal 8 needs 3 and 5. Goal 9 needs 3.
+Goal 6 needs 3 and 4. Goal 7 needs 2 and 4.
 
-### Wave 4: the top and the edges
+### Wave 4: the year and the top
 
 | # | Goal | Check: today → target |
 |---|---|---|
-| 10 | The head's page | Every number on it traces to a row; opens in under 2 seconds* |
-| 11 | Lab door | An experiment adds proposed evidence through one door; switching it off leaves every other check green |
-| 12 | The year | A confirmed admission appears on the roll with parents, with no retyping. A rehearsal of moving up a year on a copy: 72 of 72 placed, none lost |
+| 8 | The year | A confirmed admission appears on the roll with parents, with no retyping. A rehearsal of moving up a year on a copy: 72 of 72 placed, none lost |
+| 9 | The head's page (running side) | Every number on it traces to a row; opens in under 2 seconds* |
+
+### Wave 5: the curriculum chain (last)
+
+| # | Goal | Check: today → target |
+|---|---|---|
+| 10 | One curriculum chain | Grades 1–4 outcomes carrying a topic: 0 → all 2,037. Question skills joined to the one skill list: 46 of 155 → 155. Grades 1–4 activities tied to a skill: 0 of 1,312 → 1,248*. "How of teaching" decided and recorded |
+| 11 | Educator's marks reach the picture, and the report reaches the parent | K1 children with evidence from an educator's mark: 0 of 21 → 21, over 10 school days*. Timetable sessions that name a subject: 0 of 583 → all. A learning report delivered to every parent: 0 → 72 |
+| 12 | Lab door | An experiment adds proposed evidence through one door; switching it off leaves every other check green |
+
+### What moving the curriculum to the end costs
+
+- Parents get notices, attendance and gate messages first. The learning report to parents waits for wave 5 (42 drafts exist today, none sent).
+- The timetable in goal 4 places periods and people. Tying each period to a curriculum subject waits for wave 5.
+- My Day shows the running side's tasks first; teaching tasks join in wave 5.
+- The assessment loop that is live today (bank, papers, scans, marks) keeps running as it is. Nothing new is added to it until wave 5.
 
 ## 4. Before any goal starts
 
