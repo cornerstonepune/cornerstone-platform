@@ -121,14 +121,14 @@ test("one confirmed reading goes on to the next answer within its budget", async
     where c.path = ${copyFile(1)} and c.superseded_by is null and r.status = 'unreadable' order by r.created_at, r.id limit 1`;
   try {
     await page.goto(await answerAt(r.id));
-    const standing = page.locator("[data-part=standing]");
-    const n = Number(((await standing.innerText()).match(/(\d+) answers? waits? for you/) ?? [])[1]);
+    const standing = page.locator("[data-summary]");
+    const n = Number(((await standing.innerText()).match(/(\d+) waits? for the educator/) ?? [])[1]);
     const box = page.locator(`tr[data-q="${r.id}"] input[data-reading]`);
     await expect(box).toHaveValue("84");
     await expect(page.locator("[data-ready]")).toBeAttached(); // the page's scripts have taken it over: the box answers
     const ms = await measured("say the child wrote 84", async () => {
       await box.press("Enter");
-      await expect(standing).toContainText(new RegExp(`${n - 1} answers? waits? for you`));
+      await expect(standing).toContainText(new RegExp(`· ${n - 1} waits? for the educator`));
       // and the keyboard is in the next answer's box
       await expect(page.locator(`tr[data-q="${r.id}"] ~ tr[data-q] input[data-reading]`).first()).toBeFocused();
     });

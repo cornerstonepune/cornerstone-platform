@@ -1,0 +1,64 @@
+/**
+ * U141 hidden — section 3's line and the reason under each Result, at their edges (ADR 0138 "Ticket design" B): the tally counts blanks in
+ * its own place and follows a press, the person's own words replace the tag under the Result, a row the reader only guessed at says its
+ * sentence once (under its box), and the line never carries the "Paper x of y back" that section 1 holds. Its own papers (class U141-HID).
+ */
+import { expect, test, type Page } from "@playwright/test";
+import postgres from "postgres";
+import { aClass, aWorksheet } from "../rows";
+import { SUMS, SUM_ITEMS, aCopy, blank, note, open, right, row, unsure, wrong, type Made } from "../check-page";
+
+test.describe.configure({ mode: "serial" });
+test.use({ viewport: { width: 1280, height: 900 } });
+const sql = postgres(process.env.DATABASE_URL!, { max: 2 });
+test.afterAll(async () => sql.end());
+
+let uma: Made, veer: Made;
+
+test.beforeAll(async ({ browser }) => {
+  const kids = await aClass(sql, "U141-HID", "G2", ["Uma", "Veer"]);
+  const w = await aWorksheet(sql, { code: "U141-H1", title: "U141 hidden paper", date: "2026-12-01", band: "G2", week: "U141-HWEEK", items: SUM_ITEMS });
+  const copy = (qr: string, child: string, wrote: string[], reads: Parameters<typeof aCopy>[2]["reads"], more?: Record<number, object>) =>
+    aCopy(sql, browser, { qr, child, on: w, questions: SUMS, wrote, reads, more });
+  // Uma: 73 read where 85 is right, two blanks the reader stands behind, three it settled (one of them the spot-check)
+  uma = await copy("CSU141H1", kids.Uma, ["84", "73", "", "", "82", "44"], [right, wrong("73", 2), blank(3), blank(4), right, right]);
+  // Veer: a reading the reader only guessed at (another reader's guess), the rest settled
+  veer = await copy("CSU141H2", kids.Veer, ["84", "85", "95", "83", "82", "44"], [unsure("84", 1), right, right, right, right, right], { 0: { guess_by: "read_with_examples with 3 of the child's answers" } });
+});
+
+const summary = (page: Page) => page.locator("[data-summary]");
+
+test("the tally names blanks in their own place, and follows a press", async ({ page }) => {
+  await open(page, uma);
+  await expect(summary(page)).toHaveText(/^6 read: 3 right · 1 wrong · 2 blank · [34] wait for the educator: Reading correct or Blank on each$/);
+  const before = Number(((await summary(page).innerText()).match(/· (\d) wait/) ?? [])[1]);
+  // the wrong reading said to be blank: one fewer waits, and the tally moves it from wrong to blank
+  await row(page, uma.results[1]).locator("button[data-mark-btn=blank]").click();
+  await expect(summary(page)).toHaveText(new RegExp(`^6 read: 3 right · 3 blank · ${before - 1} waits? for the educator: Reading correct or Blank on (it|each)$`));
+  // what the person did replaces the tag in the line under the Result
+  await expect(note(page, uma.results[1])).toBeVisible();
+  await expect(row(page, uma.results[1]).locator("[data-reason] [data-note]")).toHaveCount(1);
+  await expect(row(page, uma.results[1]).locator("[data-why]")).toHaveCount(0);
+});
+
+test("the line holds the paper's answers only: no place among the papers back, no word for 'you'", async ({ page }) => {
+  await open(page, uma);
+  await expect(summary(page)).not.toContainText("back");
+  await expect(summary(page)).not.toContainText(/\byou\b/);
+  await expect(summary(page)).toHaveCount(1);
+});
+
+test("a row the reader only guessed at says its sentence once, under its box, and not again under its Result", async ({ page }) => {
+  await open(page, veer);
+  const id = veer.results[0];
+  await expect(row(page, id).locator("[data-reason] [data-why]")).toHaveText("Guess");
+  await expect(row(page, id).locator("[data-sentence]")).toHaveCount(1);
+  await expect(row(page, id).locator("[data-says]")).toHaveCount(0);
+  await expect(summary(page)).toHaveText(/^6 read: .+ · \d waits? for the educator: Reading correct or Blank on (it|each)$/);
+});
+
+test("every row that waits and is not a guess carries its sentence; a row that does not wait carries none", async ({ page }) => {
+  await open(page, uma);
+  for (const id of [uma.results[1], uma.results[2], uma.results[3]]) await expect(row(page, id).locator("[data-reason] [data-says]")).toHaveText(/^Question \d: .+/);
+  await expect(page.locator("tr[data-q]:not(:has([data-why])) [data-says]")).toHaveCount(0);
+});

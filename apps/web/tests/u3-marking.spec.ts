@@ -156,7 +156,7 @@ test("the class's answers waiting for a person are where the engine says they st
   // the card's action opens the first paper with answers waiting, straight away (18 Nov)
   await page.locator('[data-lane="check"] [data-card-next]').first().click();
   await page.waitForURL(/\/children\/assessments\/[^/?#]+\/[^/?#]+/);
-  await expect(page.locator("[data-take]")).toContainText(/^[1-9]\d* answers? needs? your eye/);
+  await expect(page.locator("[data-summary]")).toContainText(/ [1-9]\d* waits? for the educator/);
   expect(Object.keys(kids)).toHaveLength(2);
 });
 

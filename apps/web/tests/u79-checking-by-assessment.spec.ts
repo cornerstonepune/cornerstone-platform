@@ -55,9 +55,10 @@ test.beforeAll(async () => {
 test.afterAll(async () => sql.end());
 
 
-// why an answer waits, on its row of the paper's table (S22 C1): the tag, and for the row in focus the sentence, whole, above the table
+// why an answer waits, on its row of the paper's table (S22 C1; ADR 0138 B): the tag under its Result, the sentence whole in the tag's title
+// and said to a screen reader
 const why = (page: Page, id: string) => page.locator(`tr[data-q="${id}"] [data-why]`);
-const focused = (page: Page) => page.locator("[data-says-focus]");
+const focused = (page: Page) => page.locator('tr[data-q][aria-current="true"] [data-says]');
 
 test("the list says, for each assessment of the class, how many answers wait for a person", async ({ page }) => {
   await page.goto(`/children/assessments?class=${SECTION}&view=table`);
@@ -101,12 +102,12 @@ test("the three signals stay three on the paper: a wrong and a blank the engine 
   await page.goto(await at(beta[0]));
   await expect(why(page, beta[0])).toHaveText("Read as wrong");
   await expect(focused(page)).toContainText("a wrong answer. Every wrong answer is checked by a person before it counts.");
-  await expect(focused(page)).toBeVisible();
+  await expect(why(page, beta[0])).toHaveAttribute("title", /a wrong answer\. Every wrong answer is checked by a person before it counts\.$/);
   await expect(page.locator(`tr[data-q="${beta[0]}"] [data-chip]`)).toHaveText("Wrong");
   await page.goto(await at(beta[1]));
   await expect(why(page, beta[1])).toHaveText("Read as blank");
   await expect(focused(page)).toContainText("The reader found nothing written here. Every blank is checked by a person before it counts.");
-  await expect(focused(page)).toBeVisible();
+  await expect(why(page, beta[1])).toHaveAttribute("title", /The reader found nothing written here\. Every blank is checked by a person before it counts\.$/);
   // a blank is shown as a blank, its box empty: accepted as shown, it says the child wrote nothing
   await expect(page.locator(`tr[data-q="${beta[1]}"] [data-chip]`)).toHaveText("Blank");
   await expect(page.locator(`tr[data-q="${beta[1]}"] input[data-reading]`)).toHaveValue("");
