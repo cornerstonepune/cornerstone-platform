@@ -93,10 +93,11 @@ export function CheckTable({ items, rows, at, focus, off, shapes, onShape, isDir
   // and the box and every button of a row are one height
   const columns: Column<Q>[] = [
     { key: "q", label: "Q", num: true, width: "3rem", keep: true, value: (q) => q.label, cell: (q) => <span className="whitespace-nowrap">{q.label}</span> },
-    { key: "asks", label: "Question", width: "6.5rem", keep: true, value: (q) => q.asks, cell: (q) => <span className="block truncate" title={q.asks}>{q.asks}</span> },
+    { key: "asks", label: "Question", width: "7rem", keep: true, value: (q) => q.asks, cell: (q) => <span className="block truncate" title={q.asks}>{q.asks}</span> },
     {
-      key: "answer", label: "Correct\u00a0answer", num: true, width: "6.75rem", keep: true, value: (q) => q.answer,
-      cell: (q) => (q.answer == null ? <span className="b-caption whitespace-nowrap">yours to judge</span> : <b>{q.answer}</b>),
+      // left, not right: the answer finishes the question's sentence, so it sits next to the question's last word
+      key: "answer", label: "Correct\u00a0answer", width: "6rem", keep: true, value: (q) => q.answer,
+      cell: (q) => (q.answer == null ? <span className="b-caption whitespace-nowrap">yours to judge</span> : <b className="tabular-nums">{q.answer}</b>),
     },
     { key: "cut", label: "Child\u00a0wrote", width: "5rem", keep: true, value: () => null, cell: cut },
     {
@@ -197,7 +198,7 @@ export function CheckTable({ items, rows, at, focus, off, shapes, onShape, isDir
     {
       // one thing, on one line: what went wrong with a save (which may take the room it needs), else that it is being saved, else what the
       // person did (whole in its title), else why the row waits
-      key: "why", label: "Why", width: "7rem", keep: true, value: (q) => q.waits?.words,
+      key: "why", label: "Why", keep: true, value: (q) => q.waits?.words,
       cell: (q) => {
         const row = rows[q.id];
         // that another person changed it is said whole; what this person did is one line, whole in its title
@@ -226,6 +227,7 @@ export function CheckTable({ items, rows, at, focus, off, shapes, onShape, isDir
       rows={items}
       rowKey={(q) => q.id}
       dense
+      tableClass="check-table"
       more={{ page: 1, href: () => "" }}
       folds={[
         ...(waiting.length ? [{ key: "wait", open: true, rows: waiting, head: <><b>{waiting.length} need your eye</b> <span className="b-muted">in page order</span></> }] : []),
