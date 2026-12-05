@@ -39,6 +39,7 @@ export function DataTable<T>({
   dense,
   counted,
   folds,
+  tableClass,
 }: {
   label: string;
   columns: readonly Column<T>[];
@@ -53,6 +54,8 @@ export function DataTable<T>({
   /** A grouped table: each group's heading carries how many rows it holds (Class educator 4). */
   counted?: boolean;
   folds?: Folds<T>;
+  /** A class on the table itself, for a screen whose rows need their own layout (globals.css scopes it to that class). */
+  tableClass?: string;
 }) {
   const cols = visibleColumns(columns, rows);
   if ("by" in more) {
@@ -70,7 +73,7 @@ export function DataTable<T>({
                 </>
               ) : null}
             </h3>
-            <Grid label={`${label} · ${g.name}`} cols={cols} rows={g.rows.slice(0, limit)} rowKey={rowKey} extras={extras} sort={sort} dense={dense} />
+            <Grid label={`${label} · ${g.name}`} cols={cols} rows={g.rows.slice(0, limit)} rowKey={rowKey} extras={extras} sort={sort} dense={dense} tableClass={tableClass} />
             {g.rows.length > limit ? (
               <p className="note mt-1">
                 {g.rows.length - limit} more in {g.name}
@@ -87,14 +90,14 @@ export function DataTable<T>({
       </div>
     );
   }
-  if (folds) return <div data-block="DataTable"><Grid label={label} cols={cols} rows={rows} folds={folds} rowKey={rowKey} extras={extras} sort={sort} dense={dense} /></div>;
+  if (folds) return <div data-block="DataTable"><Grid label={label} cols={cols} rows={rows} folds={folds} rowKey={rowKey} extras={extras} sort={sort} dense={dense} tableClass={tableClass} /></div>;
   const p =
     "of" in more
       ? { rows: rows.slice(0, limit), page: Math.max(1, more.page), pages: Math.max(1, Math.ceil(more.of / limit)) }
       : pageOf(rows, more.page, limit);
   return (
     <div data-block="DataTable">
-      <Grid label={label} cols={cols} rows={p.rows} rowKey={rowKey} extras={extras} sort={sort} dense={dense} />
+      <Grid label={label} cols={cols} rows={p.rows} rowKey={rowKey} extras={extras} sort={sort} dense={dense} tableClass={tableClass} />
       {p.pages > 1 ? (
         <nav className="mt-2 flex items-center gap-3 text-[length:var(--text-label)]" aria-label={`${label} pages`}>
           {p.page > 1 ? <Link href={more.href(p.page - 1)} className="chip">← Earlier</Link> : null}
@@ -109,7 +112,7 @@ export function DataTable<T>({
 /** The least width of a column with no fixed width, in rem: a question or a name, a few words a line. */
 const FREE_COLUMN_REM = 14;
 
-function Grid<T>({ label, cols, rows, folds, rowKey, extras, sort, dense }: { label: string; cols: Column<T>[]; rows: readonly T[]; folds?: Folds<T>; rowKey: (r: T) => string; extras?: RowExtras<T>; sort?: Sort; dense?: boolean }) {
+function Grid<T>({ label, cols, rows, folds, rowKey, extras, sort, dense, tableClass }: { label: string; cols: Column<T>[]; rows: readonly T[]; folds?: Folds<T>; rowKey: (r: T) => string; extras?: RowExtras<T>; sort?: Sort; dense?: boolean; tableClass?: string }) {
   const cls = (c: Column<T>) => `a-${alignOf(c)}`;
   // never narrower than its fixed columns plus room for each free one (globals.css reads it from 768 px): narrower, a fixed layout gave
   // the free columns what was left, nothing beside a rail or panel, and a question's words stood one letter a line; now it scrolls in its box
@@ -136,7 +139,7 @@ function Grid<T>({ label, cols, rows, folds, rowKey, extras, sort, dense }: { la
     // a box that scrolls sideways is reached by the keyboard too: tab to it, then the arrow keys (axe: scrollable-region-focusable)
     <Card flush>
       <div className="data-table" tabIndex={0}>
-      <table className={`grid list steady${dense ? " dense" : ""}`} aria-label={label} style={{ "--table-least": least } as React.CSSProperties}>
+      <table className={`grid list steady${dense ? " dense" : ""}${tableClass ? ` ${tableClass}` : ""}`} aria-label={label} style={{ "--table-least": least } as React.CSSProperties}>
         <colgroup>
           {cols.map((c) => (
             <col key={c.key} style={c.width ? { width: c.width } : undefined} />
