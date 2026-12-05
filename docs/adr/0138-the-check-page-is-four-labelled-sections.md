@@ -2,7 +2,7 @@
 
 Date: 2026-12-05
 Goal: none yet — proved when built by browser tests of S22 R1–R5.
-Status: proposed (drawn at Nimish's request, 5 Dec; waits for his approval of the S22 drawing, states R1 to R5).
+Status: accepted (Nimish approved S22 R1 to R5 on 5 Dec 2026; design/approved.json hash b7456157274f2f10).
 
 ## Context
 
@@ -34,3 +34,18 @@ signed off" banner, the "nothing waits for you" chip and the "23 answers" line s
 S22's approval is void until Nimish approves R1–R5; the build ticket waits for it. The drawing keeps the live paper's
 questions and mix of results (23 answers: 12 right, 3 wrong, 8 blank); the roll, sheet code, scan time and every reading
 are made up, because the repository is public.
+
+## Build decisions (planner, 5 Dec 2026, unattended: recorded here instead of asked)
+
+- Five tickets, chained where they share a file: **A** section 1 Paper details (`page.tsx`); **B** answers summary line, no Why
+  column, reason under Result (`paper-checker.tsx`, `check-table.tsx`); **C** one-line photo tools (`paper-picture.tsx`,
+  `paper-checker.tsx`; after B); **E** rows grouped by page when nothing waits (`check-table.tsx`; after B); **D** section 4, by skill
+  then sign off (`page.tsx`, `paper-checker.tsx`, `lanes.tsx`; after A and C).
+- Section 1 facts, in order: Child, Assessment (band · `weekWords(week)` · `KIND_WORDS[kind]`; "The skill" a link on it when the paper
+  has a set), Sheet, QR, Scanned, Pages, This paper, **Signed off in this assessment** ("n of m papers back"; the drawing's two
+  wordings of this label settle on this one). The walk line keeps `aria-label="This child's papers"`, `data-prev-paper` and
+  `data-next-paper`, and reads "This child's other papers: N in all, ← previous (k of N), next (k of N) →, This child".
+- The reason line under Result shows the tag the Why column showed; the whole sentence stays in the tag's title and a screen-reader
+  span `[data-says]`. The `data-says-focus` line goes (it made the gap Nimish named). Settled rows show no reason (point 5: only rows
+  that have one), so R1's reason on signed-off row 2 is not built: today's data holds no reason for a settled answer.
+- The web Check specs are not `@core`, so PR CI does not run them: each ticket names the specs the coordinator runs before merge.
