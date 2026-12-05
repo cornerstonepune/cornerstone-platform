@@ -2,6 +2,10 @@ name: loop
 on:
   pull_request:
 
+# every uv call takes this Python, not the runner image's (packages/engine/tests/test_python_pin.py)
+env:
+  UV_PYTHON: "3.12"
+
 jobs:
   guard:
     name: loop-guard
