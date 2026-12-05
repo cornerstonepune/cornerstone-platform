@@ -10,7 +10,7 @@ import { Card } from "@/components/cards";
  *  the one open (a ring, and `aria-expanded` read with the panel beside it). `href`: where a plain click goes, the lesson's activity page (none when it has none: then the block is not a link and
  *  says nothing more). `pick`: the coordinator's click, choosing this block as the lesson to move or the one to swap it with; the activity link
  *  then sits on the block as its own small link. `picked`: this is the lesson chosen to move. `note`: the rule's words, when a clash is on it. */
-export type FCell = { subject: Exclude<Subject, "fixed">; activity: string; href?: string; pick?: string; picked?: boolean; chip?: State; now?: boolean; moved?: boolean; clash?: boolean; note?: string; openKey?: string; selected?: boolean; /** the lesson's activity was linked by the machine (CP-48): the block carries its one symbol */ machine?: boolean };
+export type FCell = { subject: Exclude<Subject, "fixed">; /** the subject's label as its row says it (#1004): the block's word, never a word in code */ label: string; activity: string; href?: string; pick?: string; picked?: boolean; chip?: State; now?: boolean; moved?: boolean; clash?: boolean; note?: string; openKey?: string; selected?: boolean; /** the lesson's activity was linked by the machine (CP-48): the block carries its one symbol */ machine?: boolean };
 /** A free slot (a lesson period with no lesson that day): offered only while a lesson is chosen to move, as a place to move it to. */
 export type FSlot = { slot: string; label: string };
 export type FRow = { band: string; /** its start, drawn in the time ruler like a lesson's */ at?: string } | { time: string; cells: readonly (FCell | FSlot | null)[] };
