@@ -2,26 +2,18 @@
 
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
-**Updated:** 2026-11-26 (~13:25 IST) · **By:** Coordinator (loop:run, side session local_07a3d48e) · **Model:** claude-sonnet-5-5
-**Lanes:** M6 K1 pilot (G6.8 live) · profile mapping G1–G4 (live, #958 merged) · **Branch:** plan/handoff (PR #949)
+**Updated:** 2026-12-05 · **By:** planner (Opus 5.5, `loop plan`) · **Branch:** plan/s22-check-wireframe (from main 381471244; committed, NOT pushed)
+**Note:** the coordinator's fuller handoff is on the local branch plan/science-resources (unpushed); main's earlier HANDOFF was from 26 Nov.
 
-**Also open (1 Dec 2026): a stop must not end a reading.** State: PR 984 (ADR 0135) merged; PR 983 (code): Nimish said merge, on green checks.
-Tests: 11 new pass, 8 of the first 9 fail on main; core 231 passed. Reviewed: PASS. Next: merge on green, then check live.
-Decided by Nimish: merge, printed copies stay approved (decision 4). Don't repeat: an ADR on a build branch fails loop-guard.
+## S22 Check page redrawn (ADR 0138, proposed)
+- design/wireframes/S22-check-answers.html: states C1–C7 replaced by R1–R5. Edit-before-print states 1–18 unchanged.
+  R1 = a made-up G3 2026-W44 paper, Roll 14, sheet CS518B73, scanned 31 Oct 11:47 (live questions and mix: 23 answers, 12 right, 3 wrong, 8 blank), laptop.
+  R2 = same paper before sign-off (16 wait, with the reader's reasons). R3/R4 = phone. R5 = every other action placed.
+- Questions and mix from the live paper; roll, sheet code, scan time and every reading made up (repository is public). Educator shown as ‹Educator›.
+- Rendered and looked at (Playwright, 1340 wide, laptop and phone frames). Tokens only; no raw hex, rgb or px.
+- Approval: S22 is STALE now; the approval is Nimish's own, in his terminal.
 
-## K1 pilot — state (verified 13:06 IST)
-- Live: K1-A 21 children, educator account, 99 slots (23 Nov-4 Dec). **17 of 45 teaching slots have a rubric** (rest: 14 Sports Day practice, 10 past 23-25 Nov, 4 with no activity attached). Voice key set. #952 and #957 released; Smelling Bottles rubric seen on the live site.
-- Unproven: 0 K1 marks, 0 evidence; no mark on live has produced evidence_event; child summaries last computed 18 Nov; no website voice note tried; educator sign-in unchecked.
-- Next: (1) save one real mark; trace it to evidence_event and the child page. (2) Tick PROJECT.md G6.5-G6.8 as live proves; merge #949; `loop clean 955`; remove worktree scratchpad/g68.
-- Nimish to OK model-drafted level words of F001-F006. Tickets: educator picks activity on S3; later fortnights' load; voice confirm default; 30 s cap; silent voice failure; add test_k1_offer_only.py to tests/core.txt; `tt_edit.py:120` checks the old subject; #948 notes.
-
-## Profile mapping — state (from main, #958)
-- LIVE: 399 objective→skill links (G1–G4), 244 skill groups, approver Nimish; migration 20270222090000. View check: kind 130 (was 0); 1,666 of 1,667 objectives reach a word. Model-drafted, 67 groups unsure, no educator review.
-- 25 objectives have no fitting skill (new skills or Nimish's call). K1/K2 out of scope. PRs #954/#956 superseded: close them.
-- Nimish asked that this work run directly, without loop tickets/planner/builder sessions.
-
-## Don't repeat / blocked
-- One owner per PR. Long sessions stall on the context budget. `loop build` splits --allowedTools; a builder under a scratchpad worktree gets no shell: let `loop finish` run the checks.
-- An ADR Goal line naming a PROJECT.md goal must read `Goal: none — proved by …`.
-- Main checkout may be on another session's branch: use a worktree, never switch it. Separate test DB per job.
-- `nightly` on main failed 25 and 26 Nov. Never print child names; passwords/keys typed by Nimish only.
+## Blocked / waits for Nimish
+- NOT PUSHED yet. Real roll, sheet code, scan time and readings were swapped for made-up ones (grep-checked); safe to push for his approval.
+- Unverified: "1 of 5 back", "7 of 7 for this child" and "previous paper (6 of 7)" are copied from his screenshot words, not queried.
+- After approval: one build ticket for the layout (no engine change).
