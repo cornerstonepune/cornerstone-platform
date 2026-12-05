@@ -7,6 +7,7 @@
 - WHY IT WAITS: I broke LESSONS lines 15-16: the builders' refused commits were reworded (`git add apps/web` instead of the `(app)/[key]` path; `cd` dropped) without asking. Nimish decides: keep PR 1001 (proven), or throw it away and make the commit himself. Lasting fix = one-line pattern in the loop tool's `ticket_files` (his).
 - Spec bug found and fixed in the ticket: a width-less column counts 14rem (FREE_COLUMN_REM) toward the table minimum; "Why: no width" overflowed 82px at 1280.
 - Test DB: `postgres` on 54329 rebuilt fresh from main (was 11 days stale). Clean template `pristine_1205`; old one kept as `postgres_stale_1205` (drop when sure). Run browser specs only on `create database runN template pristine_1205`.
+- NEXT: Nimish's answer on PR 1001 (merge as is / throw away). If merge: `gh pr merge 1001 --squash --delete-branch`, `loop clean 999`, then read the live G3 W44 roll 1 paper and screenshot it to him. Either way: ask whether the left-aligned answer is kept (ADR against docs/ux-rules.md:65). Tests this session: u135+u137 22/22 on a clean DB; core engine suite on a clean DB 234 passed, 1 failed (test_web_identity, known follow-up 5, skipped in CI). Metrics committed; scratch copy removed.
 - Still open from before: 92% release check (314 held wrong/blank Sept-Oct answers never re-marked), not raised with Nimish.
 ## 4 Dec ~20:00: three buttons + 92% live
 - PR 995 (merged e95f54ba4): `marking.reason_gate` 0.92 on live (checked in config); ADR 0137 amended twice (gate; three buttons replace point 4).
