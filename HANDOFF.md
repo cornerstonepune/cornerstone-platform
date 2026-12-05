@@ -7,7 +7,7 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 - A = issue #1010 (Paper details, page.tsx), seed plan/t1010. BUILT (commits 225d160c6, 58438cdee in .loop/wt/1010).
   PR 1013 opened; local checks pass; CI RED only on loop-guard "S22-check-answers: wireframe changed after approval" = the uncommitted approval below.
   After Nimish commits his approval and #1011 merges: `gh pr update-branch 1013`, `loop ci 1013`, reviewer, merge.
-- B: a `loop plan` job for ticket B (u141, paper-checker.tsx + check-table.tsx) was running; check `gh issue list` for it.
+- B = issue #1012 (answers line, u141), seeded; build after #1013 merges. PR #1011 has a newer handoff commit 074502e64: `loop ci 1011` before merging.
   C, E, D: not ticketed. Plan ONE ticket per `loop plan` call (a planner that reads all four S22 files hits its 150k budget before ticketing).
 - Plan PR #1011 (ADR 0138 ticket design + handoff, branch plan/s22-redraw-tickets): CI GREEN, not merged; merge it once the B planner is done pushing.
 
