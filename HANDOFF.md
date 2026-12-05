@@ -1,6 +1,10 @@
 # HANDOFF
 **Updated:** 2026-12-05 (night) · **By:** coordinator (Opus 5.5) · **Branch:** plan/handoff-1205
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
+## 5 Dec (night): S22 CHECK SCREEN REDRAW APPROVED, BUILD IT FIRST
+- Nimish ran the approve command for S22-check-answers (redraw of PR 1002, ADR 0138: four labelled sections, details on top, one-line photo tools, summary on the table, no Why column). It sits UNCOMMITTED in the main checkout's design file; the next `loop plan` commits it. Nobody discard it.
+- NEXT, before the nightly work below: `loop plan "Ticket and seed the S22 Check screen redraw (R1-R5, ADR 0138)"`, build, review, merge, release, check it live on the G3 Week 44 paper. This is the screen Nimish is waiting to see.
+
 ## 5 Dec (night): NIGHTLY SUITE RED, being fixed (Rule 14: fix before new work)
 - Nothing buildable without Nimish (no ready tickets; every open item waits on him), so this session took the nightly red, red every night since 18 Nov (issues 885…1000).
 - Run 47469315011 (5 Dec): engine 9 failed (test_gates u107-my-day.spec.ts:250 skips itself; test_capture_routes lambda 'once' kwarg; test_python_pin loop.yml no UV_PYTHON; test_states_and_subject fortnight-grid.tsx:18 'Music'; test_table_budget 88 tables/121 functions; test_guide 'Yes, the child wrote' gone since PR 998; test_asks x2; test_people D026 roles); proofs 1 ('6 new tables have a named owner and no staff name lands outside pii'); browser ~50 failed over 5 shards (timetable build u110-u113, assessments u73/u87/s42, curriculum u17/u42/u104/m1-13, paper u131/u137/u61, m4-the-maker, u12, u49, u53, u64, u76, u77, u93, s1, s3, s4, screens.spec.ts:125).
