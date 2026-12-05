@@ -10,7 +10,7 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
   that folder), old-spec edits per ADR 0138 (u76:116 region "Paper details" + full dt list; u78:285/291/295; s4:281-286). eslint clean.
 - Next (A): prove red on `plan/t1010`. A test DB was being built into a separate database `plan_t1010` on the container
   (`bin/testdb fresh postgresql://postgres:postgres@127.0.0.1:54329/plan_t1010`; the `postgres` DB is not empty, so `fresh` fails on it).
-  If it finished, in apps/web: `TEST_DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:54329/plan_t1010 npx playwright test
+  It finished (exit 0) after the stop. In apps/web: `TEST_DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:54329/plan_t1010 npx playwright test
   --project=steps u140-check-paper-details`. Expect every u140 test red on the missing "Paper details" region. If an assertion is red
   for a fixture reason instead, fix the spec on the seed. Web deps: `npm --prefix apps/web ci` (npm lockfile, not pnpm) was run.
 - Unproved guesses in the specs: band words "Grade 2"; legacy worksheet copies count as "back" with `Paper n of 3 back` (u135 shows
