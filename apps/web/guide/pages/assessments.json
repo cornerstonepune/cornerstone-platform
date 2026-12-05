@@ -148,12 +148,12 @@
       "id": "check",
       "title": "Check and sign off a child's paper",
       "steps": [
-        "Press the row's [[Check … answers]] button, or [[Check this paper]] on a child's row.",
-        "The child's page shows as photographed, with each answer as the engine read it.",
-        "If the engine read it right, press [[Yes, the child wrote …]].",
-        "If not, type what the child wrote and press [[Say what the child wrote]]. For an empty box, press [[Blank (the child wrote nothing)]].",
-        "For an answer only a person can mark, press [[Right]], [[Wrong]] or [[Blank]].",
-        "Press [[Next answer to judge]]. When nothing is left, press [[Sign this paper off]]."
+        "Press the card's [[Check … answers]] button, or [[Check this paper]] on a child's row.",
+        "The page shows the photographed paper, with each answer as the engine read it.",
+        "If the engine read it right, press [[Reading correct]] on that row.",
+        "If not, type what the child wrote in its box. For an empty box, press [[Blank]].",
+        "For an answer only a person can mark, press [[Right]], [[Wrong]], [[Wrong, with working]] or [[Blank]].",
+        "When every row is checked, press [[All correct: sign off]]. A row already signed off changes only with [[Correct this answer]]."
       ]
     },
     {
@@ -255,12 +255,12 @@
       "doesNot": "Other children keep their levels."
     },
     {
-      "label": "Say what the child wrote",
-      "does": "Records what the child wrote. The engine then marks it by the answer key.",
-      "doesNot": "The engine's own reading is kept beside yours, never written over."
+      "label": "Reading correct",
+      "does": "Keeps the engine's reading as what the child wrote, in your name. The engine then marks it by the answer key.",
+      "doesNot": "A tick or a sentence is not marked by the engine: press Right or Wrong for it."
     },
     {
-      "label": "Sign this paper off",
+      "label": "All correct: sign off",
       "does": "Signs off the paper's answers in your name. Only signed off answers count.",
       "doesNot": "A signed off answer is never edited afterwards. A correction is added as a new one."
     },
