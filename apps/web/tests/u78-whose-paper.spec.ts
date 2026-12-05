@@ -282,17 +282,17 @@ test("the same photograph on two children's copies is a plain red notice, and sa
 test("a child's papers are walked from paper to paper, oldest first, and a paper says what it says skill by skill", async ({ page }) => {
   // Chitra's later paper has an answer for a person to judge, so it is the one with a way in
   await openPaper(page, "U78-TEST", "3", "U78-NEXT");
-  await expect(page.getByLabel("This child's papers")).toContainText("Paper 2 of 2 for this child");
+  await expect(page.getByLabel("This child's papers")).toContainText("This child's other papers: 2 in all");
   await expect(page.locator("[data-next-paper]")).toHaveCount(0);
   // by skill: each lane counts the answers settled and what is still with the person; the three signals stay three
   const lane = () => page.getByRole("region", { name: "What this paper says, by skill" }).locator("[data-lane]").first();
   await expect(lane()).toContainText("still with you");
   await page.locator("[data-prev-paper]").click();
-  await expect(page.getByLabel("This child's papers")).toContainText("Paper 1 of 2 for this child");
+  await expect(page.getByLabel("This child's papers")).toContainText("This child's other papers: 2 in all");
   await expect(page.locator("[data-prev-paper]")).toHaveCount(0);
   await expect(lane()).toContainText("3 of 3 right");
   await page.locator("[data-next-paper]").click();
-  await expect(page.getByLabel("This child's papers")).toContainText("Paper 2 of 2 for this child");
+  await expect(page.getByLabel("This child's papers")).toContainText("This child's other papers: 2 in all");
 });
 
 test("signing a paper off settles its answers in the person's name, and the copy moves to Results in", async ({ page }) => {
