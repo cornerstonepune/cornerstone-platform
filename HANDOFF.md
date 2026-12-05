@@ -13,7 +13,7 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
   - Attempt 2: `loop finish` dropped 5 of the ticket's files because `ticket_files()` in the loop CLI rejects paths with `(` `)` `[` `]` (e.g. `app/(app)/my-day/…`); plus the builder was denied Bash and wrote a Blocked section.
   - Before attempt 3: fix the loop CLI (proposed session "Loop tool: bracket paths and builder shell denials", PR in nimishshah1989/loop), OR have `loop plan` rewrite #1004's file list without bracket paths if impossible. Add the "Shell note" (one simple command per call; `uv run --directory packages/engine pytest …`; single-line `git commit -m`) to the brief. Not yet the rescue.
 - #1005 (size:small, guide Check steps): attempt 1 BLOCKED on spec — test_guide also fails on the retired 'Say what the child wrote' in the page-level `buttons` list (~line 258 of apps/web/guide/pages/assessments.json), outside the allowed `check` section. NEXT: `loop plan "Fix #1005: allow the page-level buttons entry"`, then rebuild.
-- #1006: `loop plan` job started this session (output: scratchpad c31cb9a5/plan1006.log). Check `gh pr list` for its PR before rerunning.
+- #1006: DONE — PR 1008 merged (eb19d0ca8), u107 self-skipping test removed.
 - After those: a plan job for the ~50 browser failures (list in run 47469315011).
 
 ## Don't repeat
