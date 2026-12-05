@@ -27,6 +27,7 @@ WAITING = {
     "reports",
     "questions",
     "week",
+    "skill_groups",  # ADR 0115: a skill's profile group waits on the profile approver alone
 }
 needs_db = pytest.mark.skipif(not os.getenv("DATABASE_URL"), reason="needs DATABASE_URL (see .env.example)")
 
@@ -41,7 +42,7 @@ def _config(key):
 
 def _roles():
     """The staff list's own roles, as the row of who decides what names them."""
-    words = re.search(r"Roles on the staff list: ([a-z, ]+)\.", _config("people.decides")["description"])
+    words = re.search(r"Roles on the staff list: ([a-z_, ]+)\.", _config("people.decides")["description"])
     assert words, "the staff list names its roles"
     return {r.strip() for r in words[1].split(",")}
 
@@ -97,9 +98,11 @@ def test_achal_is_a_teacher_so_what_waits_on_him_is_an_educators():
     with the coordinator, whom the same workflow has ratify them (N1, "Aseem ratifies")."""
     assert {a["for_role"] for a in _asks()} == {"educator"}
     decides = _config("people.decides")["value"]
-    assert decides == {**dict.fromkeys(WAITING - {"skills"}, ["educator"]), "skills": ["coordinator"]}, (
-        decides
-    )
+    assert decides == {
+        **dict.fromkeys(WAITING - {"skills", "skill_groups"}, ["educator"]),
+        "skills": ["coordinator"],
+        "skill_groups": ["profile_approver"],  # ADR 0115: only Nimish approves a skill's group
+    }, decides
     workflow = (ROOT / "docs" / "sources" / "assessment-workflow-v1.md").read_text()
     for said in ("everything approved by the teacher", "Achal confirms", "Aseem ratifies"):
         assert said in workflow, said
