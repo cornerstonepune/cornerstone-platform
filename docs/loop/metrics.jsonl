@@ -1,2 +1,3 @@
 {"issue": 925, "size": "standard", "model": "sonnet", "attempts": 3, "result": "pr", "ts": "2026-11-24T13:58:39"}
 {"issue": 926, "size": "standard", "model": "sonnet", "attempts": 1, "result": "pr", "ts": "2026-11-24T16:35:51"}
+{"issue": 999, "size": "small", "model": "fable", "attempts": 4, "result": "pr", "ts": "2026-12-05T11:08:20"}
