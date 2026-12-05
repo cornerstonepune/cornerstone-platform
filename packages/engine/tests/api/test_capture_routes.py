@@ -252,7 +252,7 @@ def test_a_correction_and_a_sign_off_both_reach_the_notebook_with_nothing_to_reb
     monkeypatch.setattr(
         marking,
         "correct",
-        lambda conn, rid, read, by: {"status": "correct", "codes": [], "was": "4", "now": read},
+        lambda conn, rid, read, by, once=False: {"status": "correct", "codes": [], "was": "4", "now": read},
     )
     assert client.post("/capture/trusted", headers=HEADERS).json() == {"marked_again": 0}
     body = {"result_id": "r1", "human_read": "44", "by": "tester@example.org"}
