@@ -619,6 +619,25 @@ details[data-more-filters]:not([open]) > :not(summary) {
   }
 }
 
+/* The Check table (S22; Nimish, 5 Dec 2026: "a thin light colour line ... gives a feeling of table"): a hairline under each answer row,
+   no tint on alternate rows, and on a desktop every row one height, so the rows read as one table. The phone's cards are unchanged.
+   Scoped to `table.grid.check-table` (components/data-table.tsx's tableClass); the hover rule is restated so the pointer still lights a row. */
+@media (min-width: 768px) {
+  .data-table table.grid.check-table tbody tr[data-q] td {
+    border-bottom: 1px solid var(--ink-16);
+    background: none;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .data-table table.grid.check-table tbody tr[data-q]:hover td {
+      background: var(--highlight);
+    }
+    .data-table table.grid.check-table tbody tr[data-q] td {
+      height: var(--tap);
+      padding-block: 0;
+    }
+  }
+}
+
 /* One gap between the blocks of a page (CP-65): the column is a grid with the token gap, and a block's own margin never adds to it, so a
    notice, a filter bar, a table and a card are all one scale step apart whatever page they are on (tests/u90-design-system.spec.ts). */
 [data-column] > * {
