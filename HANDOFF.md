@@ -2,25 +2,28 @@
 
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
-**Updated:** 2026-12-05 · **By:** planner (Opus 5.5, `loop plan`) · **Branch:** plan/s22-redraw-tickets (from main eb19d0ca8)
+**Updated:** 2026-12-05 · **By:** planner (Opus 5.5, `loop plan`) · **Branch:** plan/s22-redraw-tickets
 
-## S22 Check redraw: ticket design done, no issues or seeds made yet (stopped at the context budget again)
-- Done: ADR 0138 now has a "Ticket design" section: chain A → B → C, E → D, every new spec's name and selectors, column widths, and the
-  exact old-spec lines each seed must update. Next planner: read only that section plus the files it names; do not re-derive the design.
-- Next: for each of A, B, C, E, D in that order: `gh issue create` (sections from `loop-ticket`; file paths in backticks, one per bullet;
-  the Shell note; "Blocked must read exactly None"; Budget; Screens: S22-check-answers), branch `plan/t<N>` from main, commit visible
-  spec + hidden spec (`apps/web/tests/holdout/`) + old-spec edits, prove red, push. A can be proved red now; B to D build on earlier
-  tickets' code, so prove each red once its predecessor is merged (or against main, naming which assertions are red by design).
-- Proving red: Postgres container `cornerstone-loop-pg` + `bin/testdb fresh postgresql://postgres:postgres@127.0.0.1:54329/postgres`,
-  a production build, then `pnpm exec playwright test <spec>` in apps/web.
-- **Blocked:** Nimish's S22 approval (design/approved.json, hash b7456157274f2f10) is still unsaved in the main checkout; the planner
-  may not commit it. Coordinator: have Nimish approve S22-check-answers again himself. Never revert it.
-- Builders' shell refuses `(` `)` `[` `]`: they edit bracketed paths with the Edit tool only (see #999).
+## S22 Check redraw: ticket A made (#1010), seed pushed, red NOT yet proved (stopped at the context budget)
+- Done: issue #1010 "Check page: section 1, Paper details (S22 redraw A)"; seed `plan/t1010` (89d7d763e, pushed): visible
+  `apps/web/tests/u140-check-paper-details.spec.ts`, hidden `apps/web/tests/holdout/u140-check-paper-details.spec.ts` (first file in
+  that folder), old-spec edits per ADR 0138 (u76:116 region "Paper details" + full dt list; u78:285/291/295; s4:281-286). eslint clean.
+- Next (A): prove red on `plan/t1010`. A test DB was being built into a separate database `plan_t1010` on the container
+  (`bin/testdb fresh postgresql://postgres:postgres@127.0.0.1:54329/plan_t1010`; the `postgres` DB is not empty, so `fresh` fails on it).
+  If it finished, in apps/web: `TEST_DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:54329/plan_t1010 npx playwright test
+  --project=steps u140-check-paper-details`. Expect every u140 test red on the missing "Paper details" region. If an assertion is red
+  for a fixture reason instead, fix the spec on the seed. Web deps: `npm --prefix apps/web ci` (npm lockfile, not pnpm) was run.
+- Unproved guesses in the specs: band words "Grade 2"; legacy worksheet copies count as "back" with `Paper n of 3 back` (u135 shows
+  this holds); `confirm_results` makes the stage "signed off".
+- Then B, C, E, D in that order, same recipe (ADR 0138 "Ticket design"). B–D build on earlier tickets' code.
+- **Blocked:** Nimish's S22 approval (design/approved.json) is still unsaved in the main checkout; the planner may not commit it.
+  Coordinator: have Nimish approve S22-check-answers again himself. Never revert it.
+- Builders' shell refuses `(` `)` `[` `]`: they edit bracketed paths with the Edit tool only (#999); #1010 says so.
 
 ## Tests
-- None run this session (only ADR and handoff text changed; design committed in 45dd0a341).
+- eslint on the 5 spec files: clean. Playwright: not run yet (DB build in progress at stop).
 
 ## Don't repeat
 - Don't commit design/approved.json from a planner session: the guard blocks it.
-- The S22 wireframe is ~71k tokens; its R1–R5 facts are in ADR 0138's Ticket design. Don't re-extract it.
+- Don't run `bin/testdb fresh` on the `postgres` database: it is not empty. Use a new database.
 - Don't read the Check page files whole again: the Ticket design names the lines that matter.
