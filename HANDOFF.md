@@ -15,7 +15,8 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
   for a fixture reason instead, fix the spec on the seed. Web deps: `npm --prefix apps/web ci` (npm lockfile, not pnpm) was run.
 - Unproved guesses in the specs: band words "Grade 2"; legacy worksheet copies count as "back" with `Paper n of 3 back` (u135 shows
   this holds); `confirm_results` makes the stage "signed off".
-- Plan PR #1011 (this branch) is open, not merged: `loop ci 1011`, merge when green.
+- Plan PR #1011 (this branch) is open, not merged: `loop ci 1011`, merge when green (checks were green before the last handoff push;
+  the re-run was not confirmed at the context stop).
 - B done: issue #1012 "Check page: section 3, the answers line" (blocked by #1010); seed `plan/t1012` (a3e296d92, pushed, from main):
   `apps/web/tests/u141-check-answers-line.spec.ts` + holdout twin; all 8 tests proved red on assertions against `plan_t1010` DB (none on
   fixtures). Old specs edited per ADR 0138 B, plus u135:122 (says-focus, missed by the ADR). Decisions in the ticket: `focused` helpers in
