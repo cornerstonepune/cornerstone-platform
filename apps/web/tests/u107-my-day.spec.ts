@@ -11,7 +11,6 @@
  */
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import postgres from "postgres";
-import path from "node:path";
 import { menu } from "./menu";
 import { FAKE_STAFF } from "./fake-names";
 import { sessionFor } from "./inventory-fixtures";
@@ -245,13 +244,3 @@ test("9. at 400 px the page does not scroll sideways, the columns swipe, the fil
 // 10. u90 (design system): held by tests/u90-design-system.spec.ts, which walks every page; My day joins its list of pages in phase 2.
 
 // None of these is @core: the browser core is at its budget of 120 (packages/engine/tests/test_core_budget.py); u107 runs in the nightly full suite.
-// The pictures of the pull request (docs/notes/img/cp69-*): taken only when asked, `CP69_SHOTS=1 npx playwright test tests/u107-my-day.spec.ts -g pictures`.
-test("pictures of My day at 1440 and 400 px for the pull request", async ({ browser }) => {
-  test.skip(!process.env.CP69_SHOTS, "only when asked");
-  for (const width of [1440, 400]) {
-    const page = await as(browser, TEACHER.email, width);
-    await page.goto(`/my-day?day=${MONDAY}&open=lesson:${ids.maths}`);
-    await expect(page.locator("[data-my-tasks]")).toBeVisible();
-    await page.screenshot({ path: path.resolve(__dirname, `../../../docs/notes/img/cp69-my-day-${width}.png`), fullPage: true });
-  }
-});

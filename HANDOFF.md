@@ -2,20 +2,16 @@
 
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
-**Updated:** 2026-12-05 · **By:** planner (Opus 5.5, `loop plan`) · **Branch:** plan/nightly-green (from main eca0c9ba6)
+**Updated:** 2026-12-05 · **By:** planner (Opus 5.5, `loop plan`) · **Branch:** plan/t1006-no-self-skip (from main 83bd41ae4)
 **Note:** the coordinator's fuller handoff is on the local branch plan/science-resources (unpushed).
 
-## Nightly engine shards + proofs (run 47469315011) — ADR 0139
-- All 9 engine failures and proof CP-1 #6 reproduced on main eca0c9ba6 against `bin/testdb fresh` (db `nightly_t` in cornerstone-loop-pg).
-- Fixed on this branch (stale tests / config, each traced to a deliberate change): capture stub takes `once` (ADR 0137);
-  loop.yml pins `UV_PYTHON` at the top; asks/people tests and the `people.decides` description follow ADR 0115's
-  `skill_groups` → `profile_approver`; table budget 88 with a CP-54/ADR 0115 raised_by line; workflows.json names owners
-  of expense, stock_move (core) and skill_profile_group (N1).
-- Proved locally: those 6 test files + test_layout + test_settings 53 passed; `specs/CP-1/checks.sh` pass=4 fail=0 box=2.
-- Tickets left: #1004 fortnight-grid names Music (Sonnet, seed plan/t1004), #1005 guide Check steps (size:small, seed
-  plan/t1005), #1006 delete u107's self-skipping pictures test (plan job, not a builder).
-- Unverified: the full nightly suite (only the listed failures were rerun); the browser shards were out of scope.
+## #1006 — u107's self-skipping pictures test removed (ADR 0106, ADR 0139)
+- Deleted `pictures of My day at 1440 and 400 px for the pull request` and its comment from
+  `apps/web/tests/u107-my-day.spec.ts`, plus the `node:path` import only it used. The pictures stay in `docs/notes/img/cp69-my-day-*.png`.
+- Proved: `tests/test_gates.py::test_no_browser_test_can_skip_itself` 1 passed; `tsc --noEmit` reports nothing for u107.
+- No ADR: PROJECT.md and the test lists are unchanged (one test removed inside a spec, as ADR 0139 planned).
+- Unverified: u107 itself was not run in a browser (the nightly runs it).
 
 ## Next
-- Coordinator: `loop run-ticket 1004`, `loop run-ticket 1005`; a plan job for #1006. Nightly is green only after all three.
-- #1004 touches S2/S6/S7 (approved). #1005 describes S22 as live now; ADR 0138's rebuild must update the guide again.
+- Coordinator: `loop run-ticket 1004`, `loop run-ticket 1005`. Nightly is green only after both and this PR.
+- Local main has an uncommitted wireframe-approvals change (S22 re-approval 2026-12-05) left untouched; it is Nimish's.
