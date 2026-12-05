@@ -107,23 +107,32 @@ test("the paper screen opens on a paper of 7 answers waiting within its budget",
     return { firstByte: Math.round(n.responseStart), lastByte: Math.round(n.responseEnd), domReady: Math.round(n.domContentLoadedEventEnd), loaded: Math.round(n.loadEventEnd) };
   });
   console.log(`p6 | where the time went | ${JSON.stringify({ ...nav, cpus: cpus().length, cpu: cpus()[0]?.model, load: loadavg().map((x) => x.toFixed(2)) })}`);
-  await expect(page.locator(".b-keyrow").first()).toHaveAttribute("aria-label", /7 for you to judge/);
+  // the seven the reader was unsure of wait, each saying why (and the paper's one spot-check with them)
+  await expect(page.locator("tr[data-q]").filter({ hasText: "Unsure" })).toHaveCount(7);
   expect(ms).toBeLessThan(BUDGET);
 });
 
-test("one click of Yes shows the next answer within its budget", async ({ page }) => {
+// One page since ADR 0137: the reading is confirmed in its own row (Enter in its box) and nothing loads again; what is held to the budget is the
+// same, the time from the person's word to the page showing one answer fewer waiting.
+test("one confirmed reading goes on to the next answer within its budget", async ({ page }) => {
   // the first answer waiting on the test's own first paper, put back afterwards as it was
   const [r] = await sql<{ id: string; status: string; state: string; misconception_codes: string[]; working_shown: string }[]>`
     select r.id, r.status, r.state, r.misconception_codes, r.working_shown from item_result r join capture c on c.id = r.capture_id
     where c.path = ${copyFile(1)} and c.superseded_by is null and r.status = 'unreadable' order by r.created_at, r.id limit 1`;
   try {
     await page.goto(await answerAt(r.id));
-    const keyrow = page.locator(".b-keyrow").first();
-    const n = Number(((await keyrow.getAttribute("aria-label")) ?? "").match(/(\d+) for you to judge/)?.[1]);
-    const ms = await measured("click Yes, the child wrote 84", async () => {
-      await page.getByRole("region", { name: "Say what the child wrote" }).getByRole("button", { name: "Yes, the child wrote 84" }).click();
-      await expect(page.locator(".b-keyrow").first()).toHaveAttribute("aria-label", new RegExp(`${n - 1} for you to judge`));
+    const standing = page.locator("[data-part=standing]");
+    const n = Number(((await standing.innerText()).match(/(\d+) answers? waits? for you/) ?? [])[1]);
+    const box = page.locator(`tr[data-q="${r.id}"] input[data-reading]`);
+    await expect(box).toHaveValue("84");
+    await expect(page.locator("[data-ready]")).toBeAttached(); // the page's scripts have taken it over: the box answers
+    const ms = await measured("say the child wrote 84", async () => {
+      await box.press("Enter");
+      await expect(standing).toContainText(new RegExp(`${n - 1} answers? waits? for you`));
+      // and the keyboard is in the next answer's box
+      await expect(page.locator(`tr[data-q="${r.id}"] ~ tr[data-q] input[data-reading]`).first()).toBeFocused();
     });
+    expect((await sql`select human_read, by from read_correction where item_result_id = ${r.id}`)[0]).toEqual({ human_read: "84", by: TEST_STAFF.email });
     expect(ms).toBeLessThan(BUDGET);
   } finally {
     await sql`delete from read_correction where item_result_id = ${r.id} and by = ${TEST_STAFF.email}`;

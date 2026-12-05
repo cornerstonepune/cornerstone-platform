@@ -32,6 +32,8 @@ export const laneOf = (kind: Action["kind"]) => LANES.find((l) => l.kinds.includ
 /** What an assessment waits for, said as a chip: the state and the words. The same words are the stepper's amber step. */
 export function waitsFor(c: Counts, waiting: number): { state: State; words: string; action: Action } {
   const action = actionOf(c, waiting);
+  // copies held away are said where they are what the stage no longer waits for: past "With the children"
+  const away = c.away ? ` · ${c.away} away` : "";
   switch (action.kind) {
     case "approve":
       return { state: "toApprove", words: "Waits for approval", action };
@@ -40,15 +42,15 @@ export function waitsFor(c: Counts, waiting: number): { state: State; words: str
     case "upload":
       return { state: "withChildren", words: "With the children", action };
     case "reading":
-      return { state: "reading", words: "Being read", action };
+      return { state: "reading", words: `Being read${away}`, action };
     case "check":
       return waiting > 0
         ? { state: "judge", words: `${waiting} answer${waiting === 1 ? "" : "s"} to judge`, action }
-        : { state: "toCheck", words: "To check", action };
+        : { state: "toCheck", words: `To check${away}`, action };
     case "signoff":
       return { state: "toSignOff", words: "To sign off", action };
     case "results":
-      return { state: "done", words: "Results in", action };
+      return { state: "done", words: `Results in${away}`, action };
     default:
       return { state: "replaced", words: "Replaced by a newer one", action };
   }

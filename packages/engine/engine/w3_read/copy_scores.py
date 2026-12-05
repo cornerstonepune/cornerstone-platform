@@ -9,17 +9,25 @@ from engine.w3_read import copies
 
 
 def tally(conn, capture_id) -> dict:
-    """What the engine made of one copy's answers: settled right, and waiting for a person as read right,
-    read wrong, read blank or not read at all — the reason each waits is its own (`marking.mark_read`). Each answer is
-    in one count: one read wrong or blank that a person judged right is right."""
+    """What the engine made of one copy's answers: right, read right and waiting, read wrong, read blank, or not
+    read at all (`unclear`) — the reason each waits is its own (`marking.mark_read`). Each answer is in one of those
+    counts: one read wrong or blank that a person judged right is right, and one a reason's trust settled wrong or
+    blank (ADR 0137: no reason to wait is left on it) is wrong or blank, not unclear. `waiting` is every answer not
+    right, less those settled ones, which no person is asked about; one a person has since typed wrong or blank is
+    still in it, as it always was (`tests/test_copies.py` holds that count), so it is not `answer_standing`'s."""
     return conn.execute(
         "select count(*) filter (where status = 'correct') as right,"
-        " count(*) filter (where status <> 'correct' and raw_read::jsonb ->> 'why' like 'read as a right%%')"
+        " count(*) filter (where status <> 'correct' and w.why like 'read as a right%%')"
         "   as right_waiting,"
-        " count(*) filter (where status <> 'correct' and raw_read::jsonb ->> 'why' like 'read as a wrong%%') as wrong,"
-        " count(*) filter (where status <> 'correct' and raw_read::jsonb ->> 'why' like 'read as blank%%') as blank,"
-        " count(*) filter (where status <> 'correct') as waiting"
-        " from item_result where capture_id = %s",
+        " count(*) filter (where status <> 'correct' and (w.why like 'read as a wrong%%'"
+        "   or (status = 'wrong' and w.why = ''))) as wrong,"
+        " count(*) filter (where status <> 'correct' and (w.why like 'read as blank%%'"
+        "   or (status = 'blank' and w.why = ''))) as blank,"
+        " count(*) filter (where status <> 'correct' and w.why not like 'read as%%'"
+        "   and not (status in ('wrong', 'blank') and w.why = '')) as unclear,"
+        " count(*) filter (where status <> 'correct' and not (status in ('wrong', 'blank') and w.why = ''))"
+        "   as waiting"
+        " from item_result, lateral (select coalesce(raw_read::jsonb ->> 'why', '') as why) w where capture_id = %s",
         (capture_id,),
     ).fetchone()
 
@@ -40,11 +48,10 @@ def of_scan(conn, name: str) -> list[dict]:
     out = []
     for r in rows:
         t = tally(conn, r["capture_id"])
-        unclear = t["waiting"] - t["right_waiting"] - t["wrong"] - t["blank"]
         out.append({"copy": Path(r["path"]).name.split("-")[0], "section": r["section"], "roll_no": r["roll_no"],
                     "code": r["code"], "capture_id": str(r["capture_id"]), "answers": r["answers"],
                     "right": t["right"] + t["right_waiting"], "wrong": t["wrong"], "blank": t["blank"],
-                    "unclear": max(0, unclear), "waiting": t["waiting"]})  # fmt: skip
+                    "unclear": t["unclear"], "waiting": t["waiting"]})  # fmt: skip
     return out
 
 

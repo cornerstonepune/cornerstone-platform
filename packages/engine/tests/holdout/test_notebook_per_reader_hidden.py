@@ -101,8 +101,9 @@ def test_one_childs_notebook_lets_go_only_that_childs_answers(conn, trusted):  #
 
 
 def test_a_right_answer_of_a_kind_not_trusted_waits_with_its_reading(conn, monkeypatch):  # noqa: F811
+    """A region reading's: one read in boxes settles whatever its kind's standing (ADR 0133, Nimish, 1 Dec)."""
     monkeypatch.setattr(profiles, "kind_trust", lambda _: {})
-    child, rid = waiting(conn, "35")
+    child, rid = by_region(conn, 99.0)
     again.remark(conn, child)
     status, now = stored(conn, rid)
     assert (status, now["child_answer"]) == ("needs_teacher", "35")

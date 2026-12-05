@@ -12,7 +12,7 @@ import { activityOpened, objectiveOpened } from "@/components/curriculum-panel";
 import { requireStaff } from "@/lib/auth";
 import { deadline } from "@/lib/deadline";
 import { curriculumRows, type CRow } from "@/lib/curriculum-rows";
-import { gap, gateFor, readOffers } from "@/lib/curriculum-screens";
+import { gateFor, readOffers } from "@/lib/curriculum-screens";
 import { approvalOf, pickApproval, pickOrigin, passes, ORIGIN_WORDS } from "@/lib/origin";
 import { grades as schoolGrades } from "@/lib/queries";
 import { asks } from "@/lib/queries-people";
@@ -61,7 +61,7 @@ export default async function Curriculum({ searchParams }: { searchParams: Promi
   if (view === "flow" && opened?.kind !== "skillset" && opened?.kind !== "skill") return <Flow me={me} q={q} />;
   const gate = await gateFor(me.email);
   const reviews = gate?.reviews ?? false;
-  const [school, offers, allAsks, fill, lessons] = await deadline(Promise.all([schoolGrades(), gate ? readOffers(me.email).catch(() => []) : Promise.resolve([]), asks(), gate ? gap() : Promise.resolve([]), gate ? lessonsToConfirm() : Promise.resolve([])]));
+  const [school, offers, allAsks, lessons] = await deadline(Promise.all([schoolGrades(), gate ? readOffers(me.email).catch(() => []) : Promise.resolve([]), asks(), gate ? lessonsToConfirm() : Promise.resolve([])]));
   const all = await deadline(curriculumRows(school, scopeOf(me), gate !== null));
 
   const pick = (v: string | undefined, ok: Iterable<string>) => (v && [...ok].includes(v) ? v : undefined);
@@ -175,7 +175,6 @@ export default async function Curriculum({ searchParams }: { searchParams: Promi
       panel = skillOpened(s, { key: q.open!, closeHref: shut, full: r.href, tab: q.tab, grade: r.grade, order, looks, untaught: untaught(r.band, r.code), say });
     }
   }
-  void fill;
   const stats = counts
     ? [
         { id: "objectives", n: counts.objectives, line: "objectives" },

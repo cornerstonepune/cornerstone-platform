@@ -6,7 +6,8 @@ import { deciding, mustBeMine, mustSee } from "@/lib/decides";
 import { requireStaff } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { seesSheet } from "@/lib/reach";
-import { EngineDown, engineSend, markWhatTrustSettles } from "@/lib/engine";
+import { EngineDown, engineSend } from "@/lib/engine";
+import { SIGN_OFF_SAYS, signPaperOff } from "@/lib/sign-off";
 import { levels } from "@/lib/levels";
 import { assessmentHref } from "@/lib/assessment-ui";
 import { prescriptionSection } from "@/lib/scope";
@@ -72,20 +73,19 @@ export async function signOffPaper(f: FormData): Promise<void> {
   const paper = String(f.get("paper_id") ?? "");
   if (!UUID.test(paper)) redirect(assessmentHref(key));
   await mustSee(me, "papers", [{ sheet: paper }]);
-  const [own] = await sql<{ child: string | null; left: number }[]>`
-    select si.child_id as child,
-           (select count(*)::int from item_result r join capture c on c.id = r.capture_id
-             where c.sheet_instance_id = si.id and c.superseded_by is null and r.status = 'needs_teacher') as left
-    from sheet_instance si where si.id = ${paper}::uuid`;
-  if (!own?.child) redirect("/refused?kind=papers&paper=1");
+  const signed = await signPaperOff(me, paper);
+  if (signed.said === "no-paper") redirect("/refused?kind=papers&paper=1");
   // never while an answer is left for a person to judge
-  if (own.left > 0) go(key, "Answers are still left to judge on that paper; nothing was signed off.");
-  await sql`
-    select coalesce(sum(confirm_results(${own.child}::uuid, ${me.email}, c.id)), 0)::int
-      from capture c where c.sheet_instance_id = ${paper}::uuid and c.superseded_by is null`;
-  await markWhatTrustSettles();
-  revalidatePath("/children/assessments");
-  revalidatePath(`/growth/${own.child}`);
+  if (signed.said === "left") go(key, "Answers are still left to judge on that paper; nothing was signed off.");
+  if (signed.said === "busy") go(key, SIGN_OFF_SAYS.busy);
+  if (signed.said === "reread") go(key, `That paper ${SIGN_OFF_SAYS.reread}.`);
+  // nor while a page of it may be another child's: said with the paper and the page, and the way to where a person chooses (`whose`)
+  if (signed.said === "page") {
+    const paperSaid = signed.roll ? `Roll ${signed.roll}'s paper` : "That paper";
+    const said = signed.page ? `${paperSaid}: page ${signed.page} of it may be another child's, so nothing was signed off.` : `${paperSaid}: could not check whose page it is, so nothing was signed off; try again.`;
+    const whose = signed.roll && signed.answer ? `&whose=${encodeURIComponent(`${signed.roll}~${signed.answer}`)}` : "";
+    redirect(`${assessmentHref(key)}?said=${encodeURIComponent(said)}${whose}`);
+  }
   go(key);
 }
 

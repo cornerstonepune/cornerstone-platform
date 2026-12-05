@@ -109,11 +109,13 @@ export const setKeySql = (si: string, t: string) => sql`
        when ${sql(t)}.skill_set_code is null and ${sql(si)}.key ? 'areas' then 'areas:' || (${sql(si)}.key -> 'areas')::text
        else coalesce(${sql(t)}.skill_set_code, ${sql(t)}.id::text) end`;
 
-/** A group of papers' signature, as `sigOf` (lib/assessment-steps.ts) writes it: the eight facts its next step is read from,
- *  so a stage can be chosen in the database. Used inside the grouped query over `papers`. */
+/** A group of papers' signature, as `sigOf` (lib/assessment-steps.ts) writes it: the eight facts its next step is read from
+ *  (the second is 2 where every printed copy is held away), so a stage can be chosen in the database. Used inside the
+ *  grouped query over `papers`. */
 export const sigSql = () => sql`
   concat((count(*) filter (where stage = 'made' and not spare and not extra) > 0)::int,
-         (count(*) filter (where stage = 'printed' and not spare and not extra) > 0)::int,
+         case when count(*) filter (where stage = 'printed' and not spare and not extra and not away) > 0 then 1
+              when count(*) filter (where stage = 'printed' and not spare and not extra) > 0 then 2 else 0 end,
          (count(*) filter (where stage = 'scanned') > 0)::int,
          (count(*) filter (where stage = 'checked') > 0)::int,
          (count(*) filter (where stage = 'signed off') > 0)::int,
@@ -142,6 +144,8 @@ export const papersCte = () => sql`
                 when a.candidate > 0 then 'checked'
                 else 'signed off' end as stage,
            a.waiting, a.right, a.scored, a.blank, a.n as answers,
+           -- not back, and the educator's newest word on it is "away": held for later (w2_print/given.py)
+           not a.read and coalesce(ab.away, false) as away,
            -- one assessment (goals/ui5-assessments-readable.yaml): a kind of paper given to a class in a week on one
            -- skill set (each child a worksheet of its own, the same skill) or on one worksheet; a class's home
            -- assessments and chosen papers for a week are one assessment, each child's drawn for them
@@ -160,6 +164,9 @@ export const papersCte = () => sql`
                from (select distinct tenant_id, section from child_now where active) k) cls
       on cls.tenant_id = si.tenant_id and cls.section = coalesce(si.section, ch.section)
     left join skill ss on ss.tenant_id = t.tenant_id and ss.code = t.skill_set_code
+    -- the newest word on each paper stands: away, or back (read once, not once a paper)
+    left join (select distinct on (request ->> 'qr') request ->> 'qr' as qr, (request ->> 'away')::boolean as away
+               from flow_run where flow = 'absent' order by request ->> 'qr', started_at desc, id desc) ab on ab.qr = si.qr_code
     -- a paper drawn for one child (a home assessment, a paper an educator chose) names no skill set of its own: its
     -- title is its questions' skill sets and levels, in the order they stand on the page
     left join lateral (
@@ -286,6 +293,8 @@ export type AssessmentRow = {
   extras: number;
   /** Its copies at each stage. */
   by: Record<Stage, number>;
+  /** Of its printed copies, those an educator said are away, held for later: not waited for once another copy is back. */
+  away: number;
   waiting: number;
   right: number;
   scored: number;
@@ -336,6 +345,7 @@ export async function assessmentList(
                               'checked', count(*) filter (where stage = 'checked'),
                               'signed off', count(*) filter (where stage = 'signed off'),
                               'replaced', count(*) filter (where stage = 'replaced')) as by,
+           count(*) filter (where stage = 'printed' and away and not spare and not extra)::int as away,
            sum(waiting)::int as waiting, count(*) filter (where stage = 'scanned' and answers = 0)::int as unread, max(day) as day,
            coalesce(array_agg(distinct level) filter (where level is not null and not spare), '{}') as levels,
            (array_agg(id order by roll_order(roll_no), qr) filter (where stage = 'checked'))[1] as "signId",

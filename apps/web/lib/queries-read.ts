@@ -7,7 +7,7 @@
  * off the paper either way.
  */
 import { sql } from "./db";
-import { ownBox } from "./own-box";
+import { lastWord, ownBox } from "./own-box";
 import { seesSheet, type Who } from "./reach";
 import { paperName, setKeySql, weekSql } from "./queries-papers";
 import { paperScreensOf } from "./queries-assessment-extras";
@@ -121,6 +121,10 @@ export type CaptureAnswer = {
   // the page of its copy's file the photograph is: the paper's page, unless the copy starts part-way
   file_page: number;
   question: string;
+  /** what this one box asks, as printed beside it ("8 × 438 =", "6 × 5 =", else the question's words); `paperAnswers` only */
+  asks?: string | null;
+  /** a letter for each box of a question with several ("a" to "d"), null for a question with one; `paperAnswers` only */
+  step?: string | null;
   // which of its question's answers this is ("answer 2 of 2 · exact"), null where the question asks for one
   part: string | null;
   kind: string;
@@ -160,6 +164,12 @@ export type CaptureAnswer = {
 export const held = (a: Pick<CaptureAnswer, "why" | "human_read">) =>
   a.human_read === null && (a.why ?? "").includes("a person checks every");
 
+/** What is stored of one answer, as a page that shows it was drawn from: its status and the newest word a person has said of what is
+ *  written. A page sends it back with a save, and the save is refused where it no longer matches: another person has been here since
+ *  (ADR 0137; a stale page never writes over a newer word). */
+export const shownOf = (a: { status: string; working_shown: string; human_read: string | null; corrected_by: string | null }) =>
+  `${a.status}|${a.working_shown}|${a.human_read ?? "\u2205"}|${a.corrected_by ?? ""}`; // working: Wrong and Wrong-with-working differ
+
 // Every answer on one paper, in the order they sit on the page — which is the order a teacher
 // reads them in, with the photograph beside them.
 export async function paperAnswers(id: string): Promise<CaptureAnswer[]> {
@@ -169,6 +179,10 @@ export async function paperAnswers(id: string): Promise<CaptureAnswer[]> {
            coalesce((r.raw_read::jsonb ->> 'page')::int, (i.spec ->> 'page')::int, 1) as page,
            coalesce((r.raw_read::jsonb ->> 'file_page')::int, (r.raw_read::jsonb ->> 'page')::int, (i.spec ->> 'page')::int, 1) as file_page,
            coalesce(i.spec ->> 'question', i.stem) as question, result_part(i.responses, r.rid) as part,
+           regexp_replace(coalesce(nullif(result_response(i.responses, r.rid) ->> 'label', ''), i.spec ->> 'question', i.spec ->> 'text',
+             case when i.spec ? 'a' and i.spec ? 'b' and i.spec ? 'op' then concat_ws(' ', i.spec ->> 'a', i.spec ->> 'op', i.spec ->> 'b', '=') end,
+             nullif(i.stem, '')), '\s*□\s*$', '') as asks,
+           case when jsonb_array_length(i.responses) > 1 then chr(96 + result_order(i.responses, r.rid)) end as step,
            coalesce(i.spec ->> 'kind', 'bare') as kind, i.rung_code, i.skill_codes[1] as skill_code,
            (select ss.name from skill ss where ss.tenant_id = i.tenant_id and ss.code = i.skill_set_code) as set_name,
            operation_sign(i.spec ->> 'op') as op, i.mistake_skills,
@@ -186,10 +200,7 @@ export async function paperAnswers(id: string): Promise<CaptureAnswer[]> {
     from item_result r
     join capture c on c.id = r.capture_id
     join item i on i.id = r.item_id
-    left join lateral (
-      select rc.human_read, rc.by from read_correction rc
-       where rc.item_result_id = r.id and rc.judged is null order by rc.created_at desc limit 1
-    ) k on true
+    left join lateral ${lastWord()} k on true
     where c.sheet_instance_id = ${id}::uuid and c.superseded_by is null
     order by page, n, slot, result_order(i.responses, r.rid)`;
 }

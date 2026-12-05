@@ -71,8 +71,15 @@ def _catalog(conn, section, every=False) -> list[dict]:
         # question a paper may draw (`drawable_item`), so no paper is drawn from a skill set with nothing in it
         " case when exists (select 1 from drawable_item i where i.skill_set_code = s.code)"
         "   then s.registry_codes[1] end as own,"
-        " (select coalesce(array_agg(distinct x), '{}') from drawable_item i, unnest(i.skill_codes) x"
-        "   where i.skill_set_code = s.code) as skills"
+        # every skill its drawable questions use, asked once of each sort of question, not of each question: the sorts
+        # and `drawable_item`'s word on each come from `item_drawable_skills_idx`, never the bank's own table (ADR 0136)
+        " (select coalesce(array_agg(distinct x), '{}')"
+        "   from (select distinct i.tenant_id, i.difficulty, i.fmt, i.template, i.skill_codes from item i"
+        "         where i.status = 'active' and i.skill_set_code = s.code) k"
+        "   cross join lateral (select 1 from drawable_item d where d.skill_set_code = s.code"
+        "     and d.tenant_id = k.tenant_id and d.difficulty = k.difficulty and d.fmt = k.fmt"
+        "     and d.template = k.template and d.skill_codes = k.skill_codes limit 1) d"
+        "   cross join unnest(k.skill_codes) x) as skills"
         " from skill s"
         " where %s or skill_taught_in(s.tenant_id, s.code, %s)",
         (every, section),

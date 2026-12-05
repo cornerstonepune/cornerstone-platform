@@ -108,13 +108,16 @@ export const gap = cache(async (): Promise<Gap[]> => {
   const rows = await sql<Gap[]>`
     with t as (
       select a.tenant_id, a.code, p.part, btrim(p.txt) as txt
-      from activity a cross join lateral (values ('objective', a.objective), ('materials', a.materials), ('steps', a.steps), ('thinking', a.thinking), ('level_0', a.level_0), ('level_1', a.level_1), ('level_2', a.level_2), ('level_3', a.level_3)) as p(part, txt) where a.band = ${band})
+      from activity a cross join lateral (values ('objective', a.objective), ('materials', a.materials), ('steps', a.steps), ('thinking', a.thinking), ('level_0', a.level_0), ('level_1', a.level_1), ('level_2', a.level_2), ('level_3', a.level_3)) as p(part, txt) where a.band = ${band}),
+    -- read once, then joined on all three columns: the view guesses it holds 5 marks (it holds 2,577), and joined straight the
+    -- planner sometimes matched every part to every mark of the school (20 million pairs, 7 s on live once, 1 Dec 2026)
+    s as materialized (select tenant_id, activity_code, part, source from activity_part_source)
     select t.part,
       count(*) filter (where t.txt <> '' and coalesce(s.source, 'school') = 'school')::int as school,
       count(*) filter (where t.txt <> '' and s.source = 'drafted')::int as drafted,
       count(*) filter (where t.txt <> '' and s.source = 'person')::int as person,
       count(*) filter (where t.txt = '')::int as empty
-    from t left join activity_part_source s on s.tenant_id = t.tenant_id and s.activity_code = t.code and s.part = t.part
+    from t left join s on s.tenant_id = t.tenant_id and s.activity_code = t.code and s.part = t.part
     group by t.part`;
   return PART_KEYS.map((p) => rows.find((r) => r.part === p) ?? { part: p, school: 0, drafted: 0, person: 0, empty: 0 });
 });
