@@ -18,7 +18,7 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 - Builders' shell refuses `(` `)` `[` `]`: they edit bracketed paths with the Edit tool only (see #999).
 
 ## Tests
-- None run this session (only ADR and handoff text changed).
+- None run this session (only ADR and handoff text changed; design committed in 45dd0a341).
 
 ## Don't repeat
 - Don't commit design/approved.json from a planner session: the guard blocks it.
