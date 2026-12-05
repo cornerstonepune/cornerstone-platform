@@ -1,6 +1,13 @@
 # HANDOFF
-
+**Updated:** 2026-12-05 (night) · **By:** coordinator (Opus 5.5) · **Branch:** plan/handoff-1205
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
+## 5 Dec (night): NIGHTLY SUITE RED, being fixed (Rule 14: fix before new work)
+- Nothing buildable without Nimish (no ready tickets; every open item waits on him), so this session took the nightly red, red every night since 18 Nov (issues 885…1000).
+- Run 47469315011 (5 Dec): engine 9 failed (test_gates u107-my-day.spec.ts:250 skips itself; test_capture_routes lambda 'once' kwarg; test_python_pin loop.yml no UV_PYTHON; test_states_and_subject fortnight-grid.tsx:18 'Music'; test_table_budget 88 tables/121 functions; test_guide 'Yes, the child wrote' gone since PR 998; test_asks x2; test_people D026 roles); proofs 1 ('6 new tables have a named owner and no staff name lands outside pii'); browser ~50 failed over 5 shards (timetable build u110-u113, assessments u73/u87/s42, curriculum u17/u42/u104/m1-13, paper u131/u137/u61, m4-the-maker, u12, u49, u53, u64, u76, u77, u93, s1, s3, s4, screens.spec.ts:125).
+- STARTED: `loop plan` job for the ENGINE + PROOFS failures only (stale test vs product bug each; stale ones fixed on a plan branch with PR; bugs become tickets; browser specs not touched). Output: scratchpad of session 11b6c14f, plan-nightly-engine.out. NEXT: read its result (`gh pr list`, new issues), build/merge per the loop; THEN a second `loop plan` job for the browser failures (list above; same rule).
+- Stop hook flagged tests/test_types.py (9 pyright errors, e.g. paper_edit.py:10 edit_others unknown); re-run directly on main: 3 passed. Cause unproven (stale pyright cache?). If it recurs, look before trusting it.
+- Old remote branch plan/handoff conflicts with main (metrics.jsonl) and has no PR: left alone; this note is on plan/handoff-1205.
+
 
 **Updated:** 2026-12-05 · **By:** planner (Opus 5.5, `loop plan`) · **Branch:** plan/s22-check-wireframe (from main 381471244; committed, NOT pushed)
 **Note:** the coordinator's fuller handoff is on the local branch plan/science-resources (unpushed); main's earlier HANDOFF was from 26 Nov.
