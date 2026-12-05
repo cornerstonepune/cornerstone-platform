@@ -198,7 +198,7 @@ export function CheckTable({ items, rows, at, focus, off, shapes, onShape, isDir
     {
       // one thing, on one line: what went wrong with a save (which may take the room it needs), else that it is being saved, else what the
       // person did (whole in its title), else why the row waits
-      key: "why", label: "Why", keep: true, value: (q) => q.waits?.words,
+      key: "why", label: "Why", width: "7.25rem", keep: true, value: (q) => q.waits?.words,
       cell: (q) => {
         const row = rows[q.id];
         // that another person changed it is said whole; what this person did is one line, whole in its title
