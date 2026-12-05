@@ -22,6 +22,9 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
   single-line commit message), say Blocked must read exactly `None`, and list file paths in backticks one per bullet. Builders' shell
   also refuses `(` `)` `[` `]`: they edit bracketed paths with the Edit tool only (see #999).
 
+## Tests
+- None run this session (no code or tests changed; nothing to prove yet).
+
 ## Don't repeat
 - Don't try to commit design/approved.json from a planner session: the guard blocks it.
 - The S22 wireframe is ~71k tokens; extract its text with a script (strip style/svg/tags) instead of reading it.
