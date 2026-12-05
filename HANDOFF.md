@@ -1,21 +1,29 @@
 # HANDOFF
-**Updated:** 2026-12-05 (late night) · **By:** coordinator (Opus 5.5, session c31cb9a5) · **Branch:** plan/handoff-1205
+**Updated:** 2026-12-05 (late night) · **By:** coordinator (Opus 5.5, session 0106d4df, S22 job) · **Branch:** plan/handoff-1205
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
-## FIRST: S22 Check screen redraw is approved — build it before anything else
-- Nimish approved S22-check-answers (ADR 0138, R1–R5). The approval sits UNCOMMITTED in the main checkout's design/approved.json; nobody discard it, the next `loop plan` commits it.
-- NEXT: `loop plan "Ticket and seed the S22 Check screen redraw (R1-R5, ADR 0138)"`, build, review, merge, release, check live on the G3 Week 44 paper. This session missed this and worked the nightly tickets instead.
+## ONE JOB: S22 Check screen redraw (ADR 0138), build and get it live. Nothing else.
+- Design: ADR 0138 "Ticket design" (lines 53-89) splits it into 5 tickets, a chain: A -> B -> C and E -> D.
+- A = issue #1010 (Paper details, page.tsx), seed plan/t1010. BUILT (commits 225d160c6, 58438cdee in .loop/wt/1010).
+  `loop finish 1010` was running in the background when this session stopped; check `gh pr list` for its PR.
+  If no PR: rerun `TEST_DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:54329/nightly_t loop finish 1010`.
+- B: a `loop plan` job for ticket B (u141, paper-checker.tsx + check-table.tsx) was running; check `gh issue list` for it.
+  C, E, D: not ticketed. Plan ONE ticket per `loop plan` call (a planner that reads all four S22 files hits its 150k budget before ticketing).
+- Plan PR #1011 (ADR 0138 ticket design + handoff, branch plan/s22-redraw-tickets): CI GREEN, not merged; merge it once the B planner is done pushing.
 
-## Nightly green (M1) — where the tickets stand
-- PR 1007 merged (ADR 0139). Full nightly not yet re-run on it.
-- #1004 (timetable 'Music' from subject row, Sonnet, seed plan/t1004): 2 of 3 attempts USED, both on harness problems, not code. Build folder .loop/wt/1004 holds the builder's edits (7 files, uncommitted).
-  - Attempt 1: local test DB `postgres` (port 54329) is stale — test_access_every_table + test_db_privileges fail on clean main too. `nightly_t` matches main (both pass). Use `TEST_DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:54329/nightly_t loop finish …`, or rebuild `postgres` (needs an empty db; `bin/testdb fresh` into a non-empty one fails at ring_a.sql "tenant already exists").
-  - Attempt 2: `loop finish` dropped 5 of the ticket's files because `ticket_files()` in the loop CLI rejects paths with `(` `)` `[` `]` (e.g. `app/(app)/my-day/…`); plus the builder was denied Bash and wrote a Blocked section.
-  - Before attempt 3: ticket body now lists all 7 files (added timetable/page.tsx) + shell note + "Blocked: None" rule. Loop CLI fix is nimishshah1989/loop PR 10 (tested on real tickets), NOT merged/installed: auto mode refused the merge + `install -m 0755 scripts/loop ~/.local/bin/loop` (from ~/code/loop main). Waiting on Nimish's OK. Then: `loop prep 1004`, `loop build 1004`, `TEST_DATABASE_URL=…/nightly_t loop finish 1004`.
-- #1005: DONE — PR 1009 merged. Reviewer PASS with 3 non-blocking guide wording notes (assessments.json:156 say "open the row's ⋯ menu"; :259 Reading correct keeps what the box shows; :260 restore "engine's reading kept beside yours" and name all four hand marks) — one size:small ticket later.
-- #1006: DONE — PR 1008 merged (eb19d0ca8), u107 self-skipping test removed.
-- After those: a plan job for the ~50 browser failures (list in run 47469315011).
+## BLOCKED ON NIMISH: his S22 approval is not in git
+- His `loop approve S22-check-answers` (5 Dec, hash b7456157274f2f10) is only in the main checkout's working copy of the approvals file.
+  The loop guard refuses any Claude commit carrying that file, so CI's Screens check will fail every S22 ticket PR until he commits it.
+- He runs, in his own terminal in cornerstone-platform (on branch plan/s22-redraw-tickets):
+  `git add design/approved.json && git commit -m "Nimish approves S22 redraw" && git push`. Never discard or stash it.
 
-## Don't repeat
-- Don't run two `loop plan` jobs at once: they share the main checkout.
-- Don't spend a builder attempt before confirming a failing test also fails on clean main.
+## Traps (don't repeat)
+- Local test DB `postgres` on 54329 is stale: run finish with TEST_DATABASE_URL=.../nightly_t.
+- loop 0.8.4 may drop ticket files with ( ) [ ] in their paths; if finish says "ignored files outside the ticket", stop:
+  nimishshah1989/loop PR 10 must be merged and installed (Nimish's OK needed).
+- Don't put the words "git commit" in a `loop plan` job text: the main-branch hook refuses the command.
+- Never two `loop plan` jobs at once (they share the main checkout).
+
+## After all five merge
+- `loop-release`: staging, Nimish's go, production; check the Check page live on the G3 Week 44 paper.
+- Nightly tickets (#1004 parked, #1000/#994/#988 nightly issues) are NOT part of this job.
