@@ -15,6 +15,7 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
   for a fixture reason instead, fix the spec on the seed. Web deps: `npm --prefix apps/web ci` (npm lockfile, not pnpm) was run.
 - Unproved guesses in the specs: band words "Grade 2"; legacy worksheet copies count as "back" with `Paper n of 3 back` (u135 shows
   this holds); `confirm_results` makes the stage "signed off".
+- Plan PR #1011 (this branch) is open, not merged: `loop ci 1011`, merge when green.
 - Then B, C, E, D in that order, same recipe (ADR 0138 "Ticket design"). B–D build on earlier tickets' code.
 - **Blocked:** Nimish's S22 approval (design/approved.json) is still unsaved in the main checkout; the planner may not commit it.
   Coordinator: have Nimish approve S22-check-answers again himself. Never revert it.
