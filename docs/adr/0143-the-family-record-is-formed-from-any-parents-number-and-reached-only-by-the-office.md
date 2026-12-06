@@ -60,3 +60,16 @@ Leavers (the file has none marked); sections for 2027-28; daycare's own design (
     goes to the older (`family.created_at`, then `id`), and the row is listed `two_families` for the office. Code never
     merges families. New reason in `pii.family_exception` (migration `20270225100000`); the Families page words it
     "Two families".
+
+## Added 2026-12-07 (review of #1024, PR 1037; planner, unattended, his to reverse)
+14. **The import reaches a child's name only through logged doors.** Live the engine runs as `app_engine`, which has
+    no rights on `pii.child` (migration `20261021090000`). Matching a child by name is `pii.match_child(school, first,
+    last, birthday, actor)` (active children only, logged `match_child`); a new child's name is written by
+    `pii.add_child(child, first, last, birthday, actor)` (logged `add_child`); a name for the `not_in_file` list is read
+    by `pii.read_child`. Migration `20270225110000`, add-only. The school's today is `settings.school_today`, not
+    `internal.school_day`, which the engine cannot call.
+15. **A child already in another family stays and is listed.** When a matched child is in family Y and the row's
+    numbers give family X, the child stays in Y (never moved) and the row is listed `two_families` with the child and
+    family X, so the office sees both.
+16. **Playgroup children can be under two.** A birthday reads for ages 1 to 10 (`AGE_YEARS` in `engine.core.people`,
+    was 2 to 10): a child of 18 months is a playgroup child, not a typing slip.
