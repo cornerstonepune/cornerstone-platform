@@ -1,5 +1,5 @@
 # HANDOFF
-**Updated:** 2026-12-05 (late night) · **By:** coordinator (Opus 5.5, session 0106d4df, S22 job) · **Branch:** plan/handoff-1205
+**Updated:** 2026-12-06 · **By:** coordinator (Opus 5.5, session c31cb9a5, S22 job) · **Branch:** plan/s22-redraw-tickets
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
 ## ONE JOB: S22 Check screen redraw (ADR 0138), build and get it live. Nothing else.
@@ -11,11 +11,10 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
   C, E, D: not ticketed. Plan ONE ticket per `loop plan` call (a planner that reads all four S22 files hits its 150k budget before ticketing).
 - Plan PR #1011 (ADR 0138 ticket design + handoff, branch plan/s22-redraw-tickets): CI GREEN, not merged; merge it once the B planner is done pushing.
 
-## BLOCKED ON NIMISH: his S22 approval is not in git
-- His `loop approve S22-check-answers` (5 Dec, hash b7456157274f2f10) is only in the main checkout's working copy of the approvals file.
-  The loop guard refuses any Claude commit carrying that file, so CI's Screens check will fail every S22 ticket PR until he commits it.
-- He runs, in his own terminal in cornerstone-platform (on branch plan/s22-redraw-tickets):
-  `git add design/approved.json && git commit -m "Nimish approves S22 redraw" && git push`. Never discard or stash it.
+## BLOCKED ON NIMISH: his S22 approval is committed but not pushed
+- He committed it himself: 648a1ab6c "Nimish approves S22 redraw" (design/approved.json only) on plan/s22-redraw-tickets.
+- Left: he runs `git push` in cornerstone-platform. Then `loop ci 1011` -> merge #1011 -> `gh pr update-branch 1013`, `loop ci 1013`, reviewer, merge.
+- Never push, amend, discard or stash his approval commit for him.
 
 ## Traps (don't repeat)
 - Local test DB `postgres` on 54329 is stale: run finish with TEST_DATABASE_URL=.../nightly_t.
