@@ -184,6 +184,18 @@ _Every milestone is a vertical slice Nimish can click through. Goals are yes/no;
   - [ ] G6.8 ACT-K1-0665, ACT-K1-F003, ACT-K1-0783 and ACT-K1-F002 are offered on their K1 lessons: a K1 lesson is offered a group its head does not teach, `timetable.offers` (ADRs 0113, 0117) — #955
 - **Depends on:** #939 (`enrol class --campus`: K1 is at Gurukul and Neev, ADR 0109, 0110); Nimish: the Children List CSV. No new wireframe (S3 covers marking).
 
+### M8 — Family record (School-OS; ADRs 0140–0142) · In progress
+- **Delivers:** every child has a family, a parent with a phone, linked siblings and next year's programme, on live from the real children file; screens `SO-families`, `SO-family`. Brief: `docs/loop/notes/school-os.md` §2.
+- **Goals:** the five sentences of slice `family-record` in `scoreboard.json`; done only when `loop scoreboard` shows them LIVE.
+
+### M9 — Fee account 2027-28 (School-OS; ADRs 0141, 0142) · Not started
+- **Delivers:** each family's account (owed, paid, balance), the fee rules from the fee sheets, the payments desk, the bank statement tally; screens `SO-fees`, `SO-fee-desk`, `SO-bank-tally`. Brief §3.
+- **Goals:** the ten sentences of slice `fee-account` in `scoreboard.json`. **Depends on:** M8.
+
+### M10 — The parent's page and what parents send (School-OS; ADR 0142) · Not started
+- **Delivers:** a parent signs in and sees their family's fees; absence, concern and grievance forms; the office's list; screens `SO-parent-home`, `SO-parent-request`, `SO-requests`. Brief §4, §5.
+- **Goals:** the seven sentences of slice `parent-desk` in `scoreboard.json`. **Depends on:** M8, M9.
+
 ## 6. Open questions (Plan resolves before the milestone they block)
 - Order: M1–M3 (proof) before M4 (money, dated 1 Dec Sports Day / 31 Dec)? The Sports Day date is 8 days away and slices G–L aren't started — blocks M4.
 - Is n8n hosted, and where? (SPEC §14 item 5) — blocks any notify step.

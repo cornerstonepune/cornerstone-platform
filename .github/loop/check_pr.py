@@ -8,6 +8,8 @@
    id is in design/approved.json with a hash matching the current wireframe.
 5. Design system: no raw colours / arbitrary Tailwind values in frontend code (use tokens);
    design/brand.css may only override the variables listed in brand_overridable.
+6. Coverage: every line of scoreboard.json has its sentence and a slice.
+7. Tests never measure layout (sizes, positions, computed styles, screenshots).
 Usage: check_pr.py <base-ref> <head-branch>   (PR body in env PR_BODY)
 """
 import fnmatch
@@ -26,6 +28,9 @@ DEFAULT_FRONTEND = ["app/**/*.tsx", "src/app/**", "src/components/**", "src/page
                     "components/**", "**/*.tsx", "**/*.jsx", "**/*.vue", "**/*.svelte", "**/*.css"]
 DEFAULT_BRAND = ["--accent", "--accent-2", "--accent-soft", "--accent-rule", "--wash-1", "--wash-2", "--wash-3", "--font-serif", "--font-sans"]
 LOCKED = ["PROJECT.md", "db/schema.sql", "prisma/schema.prisma", "**/schema.prisma"]
+LAYOUT_TEST = re.compile(r"boundingBox\(|getBoundingClientRect|getClientRects|getComputedStyle|toHaveCSS\(|toHaveStyle\(|"
+                         r"toHaveClass\(|toHaveScreenshot\(|toMatchImageSnapshot|\.screenshot\(|"
+                         r"\boffset(?:Width|Height|Top|Left)\b|\b(?:client|scroll)(?:Width|Height)\b")
 RAW_STYLE = re.compile(r"""(?:[:"'\s(=]#[0-9a-fA-F]{3}(?:[0-9a-fA-F]{3})?(?:[0-9a-fA-F]{2})?\b|\brgba?\(|\bhsla?\(|-\[#|-\[\d+(?:px|rem)\])""")
 
 
@@ -47,7 +52,7 @@ def wf_hash(sid):
 def main():
     base, head = sys.argv[1], sys.argv[2]
     cfg = json.load(open(".loop.json")) if os.path.exists(".loop.json") else {}
-    protected = cfg.get("protected", DEFAULT_PROTECTED) + [".github/loop/**"]
+    protected = cfg.get("protected", DEFAULT_PROTECTED) + [".github/loop/**", "scoreboard.json"]
     tests = cfg.get("tests", DEFAULT_TESTS)
     frontend = cfg.get("frontend", DEFAULT_FRONTEND)
     token_files = cfg.get("token_files", ["design/**", "**/tokens.css", "**/brand.css"])
@@ -63,7 +68,7 @@ def main():
     paths = {p for _, p in changes}
     errors = []
 
-    # Builder rules apply only to commits after Plan's seed (`Plan-base: <sha>` written by `loop run-ticket`).
+    # Builder rules apply only to commits after Plan's seed (`Plan-base: <sha>` written by `loop finish`).
     body = os.environ.get("PR_BODY", "")
     pb = re.search(r"^Plan-base:\s*([0-9a-f]{7,40})\s*$", body, re.M)
     bbase = base
@@ -92,7 +97,7 @@ def main():
             errors.append("Ticket PR without a handoff: write docs/loop/handoff/<ticket>.md.")
         if "HANDOFF.md" in {p for _, p in bchanges}:
             errors.append("Ticket PRs must not edit HANDOFF.md (parallel tickets conflict). Use docs/loop/handoff/<ticket>.md.")
-    elif "HANDOFF.md" not in paths and not ticket_handoff:
+    elif "HANDOFF.md" not in paths and not ticket_handoff and paths != {"design/approved.json"}:  # `loop approve` saves alone
         errors.append("HANDOFF.md was not updated. Every PR must leave a fresh handoff.")
     if any(matches(p, LOCKED) for p in paths) and not any(s == "A" and p.startswith("docs/adr/") for s, p in changes):
         errors.append("PROJECT.md or the schema changed without a new ADR in docs/adr/.")
@@ -103,17 +108,24 @@ def main():
             elif matches(p, tests) and s in ("M", "D"):
                 errors.append(f"{p}: existing test {'modified' if s == 'M' else 'deleted'} on a build branch.")
 
-    # 3b. ticket size budget (written into the PR body by `loop run-ticket` from the ticket)
+    # 3b. ticket size budget (written into the PR body by `loop finish` from the ticket)
     b = re.search(r"^Budget:\s*files\s*<=\s*(\d+)\s+lines\s*<=\s*(\d+)", body, re.M | re.I)
     if b and not head.startswith("plan/"):
         max_files, max_lines = int(b.group(1)), int(b.group(2))
-        skip = lambda p: p == "HANDOFF.md" or p.startswith("docs/loop/") or matches(p, tests) or p.endswith((".lock", "lock.json", "lock.yaml"))
+        extra = cfg.get("budget_exclude", ["changes/**", "CHANGELOG.md"])
+        skip = lambda p: (p == "HANDOFF.md" or p.startswith("docs/loop/") or matches(p, tests) or matches(p, extra)
+                          or p.endswith((".lock", "lock.json", "lock.yaml")))
         files = [p for s_, p in bchanges if not skip(p)]
         lines = 0
-        # shortcut: sums each builder commit's lines, so a line rewritten in two commits counts twice; fine while
-        # `loop finish` makes one builder commit per attempt, upgrade if budgets fail on multi-commit builds
-        numstat = (sh("git", "diff", "--numstat", f"{base}...HEAD") if bbase == base
-                   else sh("git", "log", "--no-merges", "--format=", "--numstat", *bcommits))
+        numstat = sh("git", "diff", "--numstat", f"{base}...HEAD") if bbase == base else ""
+        if bbase != base:
+            # what the branch would hold with no builder work: the seed merged with the base. A line rewritten
+            # on a retry counts once.
+            mt = subprocess.run(["git", "merge-tree", "--write-tree", bbase, base], capture_output=True, text=True)
+            if mt.returncode == 0 and files:
+                numstat = sh("git", "diff", "--numstat", mt.stdout.split()[0], "HEAD", "--", *files)
+            else:  # old git or a conflict: sum the builder's commits (a rewritten line counts twice)
+                numstat = sh("git", "log", "--no-merges", "--format=", "--numstat", *bcommits)
         for row in numstat.splitlines():
             a, d, p = (row.split("\t") + ["", "", ""])[:3]
             if a.isdigit() and d.isdigit() and not skip(p):
@@ -131,9 +143,15 @@ def main():
         approved = json.load(open("design/approved.json")).get("screens", {}) if os.path.exists("design/approved.json") else {}
         if not listed:
             errors.append(f"Frontend files changed ({len(fe)}) but the PR body has no `Screens: <id>, …` line.")
+        # Nimish's waiver (.loop.json `waived_screens`, id patterns): build to the drawing first, he approves after.
+        # The drawing must still exist; an approved screen keeps its hash rule.
+        waived = cfg.get("waived_screens", [])
         for sid in listed:
             a = approved.get(sid)
-            if not a:
+            if not a and any(fnmatch.fnmatch(sid, w) for w in waived):
+                if not wf_hash(sid):
+                    errors.append(f"Screen {sid} is waived but has no drawing at design/wireframes/{sid}.html. Draw it first.")
+            elif not a:
                 errors.append(f"Screen {sid} has no approval from Nimish (design/approved.json).")
             elif a.get("hash") != wf_hash(sid):
                 errors.append(f"Screen {sid}: wireframe changed after approval. Needs re-approval.")
@@ -154,6 +172,34 @@ def main():
         if extra:
             errors.append(f"design/brand.css overrides non-brand tokens: {', '.join(sorted(extra))}. "
                           f"Projects may only change: {', '.join(sorted(brand_ok))}.")
+
+    # 6. coverage: an agreed sentence with no slice is work nobody owns
+    if os.path.exists("scoreboard.json"):
+        try:
+            board = json.load(open("scoreboard.json"))["lines"]
+        except (ValueError, KeyError, TypeError) as e:
+            board = []
+            errors.append(f"scoreboard.json must be JSON with a `lines` list: {e!r}")
+        seen = set()
+        for i, l in enumerate(board, 1):
+            if l.get("says") in seen:
+                errors.append(f"scoreboard.json line {i} repeats a sentence: {l['says'][:80]}. One line per sentence.")
+            seen.add(l.get("says"))
+            if not l.get("says") or not l.get("slice"):
+                errors.append(f"scoreboard.json line {i} has no {'sentence' if not l.get('says') else 'slice'}. "
+                              "Every agreed sentence is assigned to a slice.")
+
+    # 7. tests check what a person sees or a rule that must hold, never the layout
+    for s, p in changes:
+        if s == "D" or not matches(p, tests):
+            continue
+        added = [l[1:].strip() for l in sh("git", "diff", "-U0", f"{base}...HEAD", "--", p).splitlines()
+                 if l.startswith("+") and not l.startswith("+++")]
+        bad = [l for l in added if LAYOUT_TEST.search(l) and "loop-allow-layout" not in l
+               and not l.startswith(("//", "#", "*", "/*")) and ".prototype." not in l]
+        if bad:
+            errors.append(f"{p}: a test measures layout, e.g. `{bad[0][:80]}`. A screen test checks that the page opens, "
+                          "the main action works, the right words and numbers show and a refusal refuses.")
 
     if errors:
         print("loop-guard FAILED:")

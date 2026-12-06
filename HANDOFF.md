@@ -1,35 +1,30 @@
 # HANDOFF
-**Updated:** 2026-12-06 · **By:** coordinator (Opus 5.5, S22 job) · **Branch:** plan/handoff
+**Updated:** 2026-12-06 (night) · **By:** coordinator (night brief) · **Branch:** plan/school-os-night
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
-## S22 Check screen redraw (ADR 0138): LIVE in production
-- Merged: A #1010 (PR 1013), B #1012 (PR 1019), C+D+E folded #1017 (PR 1021, merged by Nimish himself despite local spec reds).
-- Production: Vercel deploy of 002014d56 succeeded; https://console.cornerstoneschool.in. No migrations in this job.
-- Live check, G3 Week 44 paper (read-only, no answer marked or signed): rolls 1 (signed off) and 2 (18 waiting), at 1470px.
-  Works: sections 1-4 in order; Paper details incl. QR "belongs to this assessment", Previous/Next paper back; photo toolbar
-  pages · − 100% + Fit ↻ ⤢ (Page 2 swaps the picture, ↻ turns it); rows by page ("Page 1 · questions 1–4d") when nothing waits,
-  "18 need your eye" / "8 read and marked" when some wait; waiting count as a wait-coloured tag; reason under each waiting row;
-  section 4 by-skill bars, quiet line on a signed-off paper, links "The assessment" / "The next paper to check";
-  "All correct: sign off" disabled while answers wait; ⋯ on a signed-off row offers "Correct this answer".
+## THE JOB tonight: School-OS M8, M9, M10, whole vertical stack, screens included. Nothing else.
+Nimish is asleep. He wants to see it working on the real data in the morning. The whole brief is `docs/loop/notes/school-os.md`
+(read it first, every session; section 1 holds the hard rules) with ADR 0142. Do the first line not ticked; tick it here when merged and done.
+- [ ] 1. `loop plan "School-OS slice F1 Family record, per docs/loop/notes/school-os.md sections 1 and 2 and ADR 0142: add-only migration, GLOSSARY, the five scoreboard.json lines, the import command, drawings SO-families and SO-family, tickets with seeds (one screen, one ticket)."`
+- [ ] 2. Build every F1 ticket. Then on the local `schoolos` database (brief rule 10): `engine family import` dry run, then for real; counts only.
+- [ ] 3. `loop plan` slice F2 Fee account (sections 1 and 3: seeds from the two fee PDFs, ten lines, drawings SO-fees, SO-fee-desk, SO-bank-tally, tickets). Build them. Then raise the 2027-28 charges on `schoolos`.
+- [ ] 4. `loop plan` slice F3 parent's page and requests (sections 1 and 4: seven lines, drawings SO-parent-home, SO-parent-request, SO-requests, tickets). Build them.
+- [ ] 5. `loop plan "Write docs/loop/notes/parent-desk-setup.md per school-os.md section 5"`.
+- [ ] 6. `loop scoreboard`, `loop shots` of each SO- screen against `schoolos`, the live-load commands, and the five-line report in "For Nimish" below.
 
-## Next ticket candidates: specs red on PR 1021's head (fresh DB s22b, --workers=1; 107 passed, 14 failed, 3 known main reds)
-Not seen broken live, but each needs a writing or phone action I did not take on real data. Triage was stopped; layer unknown.
-1. u144:79 + holdout u144: after the last paper back is signed off, section 4 lacks "2 of 2 papers back are signed off · 1 not back".
-2. u136:98: after the last paper back, the next URL went to roll 2, expected roll 3.
-3. u141:80: one waiting row should read "1 waits for the educator: Reading correct or Blank on it" (and the "?"-typed case).
-4. u142:32: photo tools lacked "100%" in the test (live shows 100%: likely test-side). holdout u142: `[data-page-not-found]` not shown.
-5. u61:105/130: `a[data-page-full] img` gone (C changed the photo markup; live page tabs work): likely u61 is stale.
-6. u135:166 phone: picture stays at the top (777px off) vs #1017's "photo not sticky on a phone". Phone not checked live.
-7. u137:322: clicking ⋯ › Correct this answer timed out in the test (live menu opens; the click-through was not tried).
-8. u96:77: expects leads in the DetailPanel; #1017 moved them to section 4 by design: likely u96 is stale.
-- Known main reds, not S22: u78:282, s4:375 (stale /today route), u79:73. Log: scratchpad run1017.txt (gone after reboot).
+## Rules for tonight
+- Never stop for Nimish. A question only he can answer: take the careful, reversible answer, write it in an ADR, add a line under "For Nimish", carry on. End with NEEDS NIMISH only when no line above can move.
+- Two lanes at once where files do not overlap (a screen ticket beside a rules ticket). One `loop plan` at a time.
+- Leave alone: S22 follow-ups, nightly reds, Grades 1-4 (PR 965), PRs 956 and 1003, issue #1004, every screen that exists today.
+- loop 0.8.7 here: 2 tries then one rescue; `loop scoreboard` is the only "done"; screen tests never measure layout; `SO-*` screens are waived (drawing first, his approval after).
+
+## For Nimish (morning)
+- (sessions add: what is LIVE, where to click, what was not checked, what needs him)
 
 ## Traps (don't repeat)
-- Test DB: fresh per run (`create database X; bin/testdb fresh …/X`). Browser runs leave rows that make engine test_people's
-  `school` fixture wipe them and fail the leak check with negative counts: a finish right after a browser run flakes.
+- Test DB: fresh per run (`create database X; bin/testdb fresh …/X`). A finish right after a browser run flakes the leak check.
 - `loop ci` can say GREEN before a new push's checks register: check `gh pr checks` for pending before merging.
-- Builders have no node_modules: nothing browser-side is verified until the coordinator runs the non-core specs.
-- One screen change = one ticket (LESSONS 2026-12-06). Never two `loop plan` jobs at once.
+- `.env` `DATABASE_URL` is the LOCAL database. No session can reach live's data; a migration reaches live only through the merge (migrate.yml).
+- Next free ADR: 0143. Next migration: after `ls supabase/migrations | tail -1`.
 
-## Other lanes (not this job; see `git show 14c3b49f0:HANDOFF.md`)
-- Nightly #1004/#1005/#1006; Grades 1-4 curriculum chain (ADRs 0126-0129, Gate 0 PR 965 needs Nimish's go). Next free ADR: 0140.
+## Other lanes: `git show a6ee33e33:HANDOFF.md` (S22 live, 8 spec reds to triage; nightly; Grades 1-4).

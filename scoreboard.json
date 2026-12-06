@@ -1,0 +1,4 @@
+{
+  "how": "One line per sentence Nimish agreed. says = his sentence. slice = the slice that owns it (CI fails a line without one). check = a command that reads the LIVE system and exits 0; expect = text its output must contain. built = optional command that passes once it works before release. `loop scoreboard` runs the checks; nothing else decides done.",
+  "lines": []
+}
