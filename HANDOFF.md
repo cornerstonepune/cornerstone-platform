@@ -27,6 +27,12 @@ Nimish is asleep. He wants to see it working on the real data in the morning. Th
 - [ ] 5. `loop plan "Write docs/loop/notes/parent-desk-setup.md per school-os.md section 5"`.
 - [ ] 6. `loop scoreboard`, `loop shots` of each SO- screen against `schoolos`, the live-load commands, and the five-line report in "For Nimish" below.
 
+## State 7 Dec, late (coordinator)
+- F1 merged: plan #1028 #1031 #1039 #1044, #1026 SO-families (PR 1040), #1024 import (PR 1045). Scoreboard: 0 of 5 family-record lines live (nothing imported yet).
+- NEXT, in order: (a) `loop plan` ticket #1027 SO-family together with issue #1041 fixes (names read for every child on each view; summer-gap next-year null; takeaway text; tenant_id on update; keys) and issue #1046 (import follow-ups; ADR 0143 item 4 vs the PG->K1 test). Do not release SO-families before SO-family (links 404). (b) build #1027. (c) `engine family import` dry run, then real, on local `schoolos` (counts only). (d) F2, F3, parent-desk note per the list above.
+- Trap: `loop build N` cuts the build branch from main WITHOUT the seed tests when an old build branch was cleaned: add 'First step: git merge --no-edit plan/tN' to the issue (worked for #1026), delete stale t<N>-* branches (local and origin) before rebuilding. `gh pr close` closes its issue: reopen. Export TEST_DATABASE_URL/DATABASE_URL to a fresh local DB (f1_b on 54329, `bin/testdb fresh`) before `loop finish`.
+- Core browser test budget is 120; #1026 left it at 108.
+
 ## Rules for tonight
 - Never stop for Nimish. A question only he can answer: take the careful, reversible answer, write it in an ADR, add a line under "For Nimish", carry on. End with NEEDS NIMISH only when no line above can move.
 - Two lanes at once where files do not overlap (a screen ticket beside a rules ticket). One `loop plan` at a time.
