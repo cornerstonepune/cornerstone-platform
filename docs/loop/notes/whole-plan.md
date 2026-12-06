@@ -156,3 +156,9 @@ Memory, so nothing is lost between sessions:
 | His preferences | Claude's memory folder | Not in the repository |
 
 One slice per session. Past sessions: 1,241 transcripts on this Mac (1.4 GB). No GitHub tool for reviewing them met the reuse bar on 6 Dec (0 to 14 stars, or no licence and stale); Claude Code's own `/insights` command does this job and only he can type it.
+
+**Correction, same evening: what he means by "goal loop".** He means Claude Code's own `/goal` and `/loop` commands, not only the goal files. Read from the official docs on 6 Dec:
+- `/goal <condition>` keeps the session working turn after turn until a separate, fresh model judges the condition met (or impossible, or a turn errors). Only he can type it. The docs advise a measurable end state, a stated check, constraints and a turn limit.
+- `/loop` re-runs a prompt on a timer. It is for waiting and polling (a nightly run, a deploy), not for building.
+- PROPOSED fit: steps 6 to 9 of each slice run under one `/goal`, whose condition is the slice's goal file: "every criterion in goals/<slice>.yaml passes, the slice's line on the scoreboard is green on live, nothing outside the slice's files changed; stop after N turns". The judge is a model reading the session, so the condition must name commands whose printed result settles it; a sentence a model could wave through is not a condition. `/loop` watches the nightly run for goal 0.
+- Risk to guard: `/goal` will keep spending until the condition is met. The turn limit and the "two failures on one check stop the builder" rule are what keep it from burning hours.
