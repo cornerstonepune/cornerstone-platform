@@ -7,6 +7,7 @@ import { requireStaff } from "@/lib/auth";
 import { screenHref } from "@/lib/built";
 import { maySetMoneyRules } from "@/lib/money-rules";
 import { namesMayShow, setupCounts } from "@/lib/queries-coordinator";
+import { familyCounts } from "./families/data";
 import { changedLately, setupOverview } from "@/lib/setup-overview";
 
 const n = (x: number) => x.toLocaleString("en-IN");
@@ -19,10 +20,11 @@ const n = (x: number) => x.toLocaleString("en-IN");
 export default async function SetupPage() {
   const me = await requireStaff();
   const coordinator = await namesMayShow();
-  const [counts, o, changes, money] = await Promise.all([coordinator ? setupCounts() : null, setupOverview(me.email), coordinator ? changedLately() : [], maySetMoneyRules(me.email)]);
+  const [counts, o, changes, money, fam] = await Promise.all([coordinator ? setupCounts() : null, setupOverview(me.email), coordinator ? changedLately() : [], maySetMoneyRules(me.email), coordinator ? familyCounts(null) : null]);
   const cards = [
     { kind: "child" as const, title: "Staff", line: counts ? `${counts.staff} staff · ${counts.grantsOpen} grants open` : "", href: screenHref("staff") ?? "/setup/staff", link: "Open Staff", show: coordinator && counts !== null },
     { kind: "child" as const, title: "Classes", line: counts ? `${counts.classes} classes · ${n(counts.children)} children` : "", href: screenHref("classes") ?? "/setup/classes", link: "Open Classes", show: coordinator && counts !== null },
+    { kind: "child" as const, title: "Families", line: fam ? `${fam.families} families · ${fam.open} to fix` : "", href: "/setup/families", link: "Open Families", show: coordinator && counts !== null },
     { kind: "period" as const, title: "Timetable rules", line: "The rules the timetable keeps when a lesson is placed", href: "/timetable/rules", link: "Open Timetable rules", show: true },
     { kind: "period" as const, title: "Money rules", line: "The limits, approvals and categories the school's money follows", href: "/money/rules", link: "Open Money rules", show: money },
     { kind: "activity" as const, title: "Catalogue", line: "Every material the school uses, and the category each files under", href: "/setup/catalogue", link: "Open Catalogue", show: true },
