@@ -26,8 +26,8 @@ const REASON: Record<string, string> = {
   not_in_file: "Not in the file",
   two_families: "Two families",
 };
-const GRADE: Record<string, string> = { G1: "Grade 1", G2: "Grade 2", G3: "Grade 3", G4: "Grade 4", G5: "Grade 5", PG: "Playgroup", N: "Nursery" };
-const words = (grade: string | null, campus: string | null) => [grade ? (GRADE[grade] ?? grade) : null, campus].filter(Boolean).join(" ");
+// the grade's name comes from the `grade` table (data.ts), never written here
+const words = (grade: string | null, campus: string | null) => [grade, campus].filter(Boolean).join(" ");
 const person = (first: string | null, last: string | null) => [first, last].filter(Boolean).join(" ");
 
 // Families (docs/loop/notes/school-os.md §2, SO-families): who needs the office first, then every family. Office only: the 'everything' group.

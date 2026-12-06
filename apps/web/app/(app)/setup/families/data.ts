@@ -67,12 +67,14 @@ export async function familyList(q: string, next: Next | null, actor: string): P
     select f.id::text, fp.relation, fp.first_name as first, fp.last_name as last,
            case when fp.phone is null then null else left(fp.phone, 2) || 'xxxxxx' || right(fp.phone, 2) end as phone,
            exists (select 1 from pii.family_exception e where e.family_id = f.id and e.resolved_at is null) as open,
-           (select coalesce(json_agg(json_build_object('first', k.first_name, 'ng', a.grade_code, 'nc', ac.name, 'xg', b.grade_code, 'xc', bc.name, 'xs', b.set_by)
+           (select coalesce(json_agg(json_build_object('first', k.first_name, 'ng', ag.name, 'nc', ac.name, 'xg', bg.name, 'xc', bc.name, 'xs', b.set_by)
                                      order by k.first_name, k.child_id), '[]'::json)
             from kids k
             left join year_programme a on a.child_id = k.child_id and a.academic_year_id = (select id from this_year)
+            left join grade ag on ag.tenant_id = a.tenant_id and ag.code = a.grade_code
             left join campus ac on ac.id = a.campus_id
             left join year_programme b on b.child_id = k.child_id and b.academic_year_id = ${next?.id ?? null}::uuid
+            left join grade bg on bg.tenant_id = b.tenant_id and bg.code = b.grade_code
             left join campus bc on bc.id = b.campus_id
             where k.family_id = f.id) as kids
     from family f
