@@ -18,6 +18,7 @@ _School-OS planning lane. Other lanes (S22 Check page, Grades 1-4 chain): main's
 - Do NOT merge loop PR 10 (needs his OK); it fixes part of (b). Installed plugin on this Mac is still 0.8.4.
 
 ## Waiting on Nimish
+- PROPOSED 6 Dec, his question "which part owns delivery": ONE delivery owner = the coordinator, judged only by the scoreboard (read from live, it cannot edit it). Duties: says done only from the scoreboard; keeps a coverage table (each agreed plan sentence -> slice -> check, nothing unassigned); owns the whole-journey checks between slices; one fixed report to him after each slice; stops and escalates instead of building something different. A separate fresh session audits the scoreboard against live. Today's coordinator is judged by merged tickets, which is why merged was reported as done. Waits for his yes; then goes into whole-plan.md section 9 and the loop's coordinator instructions.
 - Yes or changes to: one goal per slice under /goal (section 9); slice order; database layout (no table moves, one owner wing per table).
 - DECIDED 6 Dec late (ADR 0141 addendum): Grade 5 pays the Grade 4 fee. Bus/travel is its own charge with its own invoice per child who opts in (design open). A PARENT PORTAL is wanted beside WhatsApp (fees owed, paid, balance; my reading: view only, no online payment, since no gateway: confirm with him).
 - Still open: the 10 daycare-only children; who records payments daily.
