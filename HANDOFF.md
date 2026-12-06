@@ -1,5 +1,5 @@
 # HANDOFF
-**Updated:** 2026-12-07 · **By:** planner (#1024 pii doors) · **Branch:** plan/t1024-pii-doors
+**Updated:** 2026-12-07 · **By:** planner (#1024 two_families spec) · **Branch:** plan/t1024-two-families-spec
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
 ## THE JOB tonight: School-OS M8, M9, M10, whole vertical stack, screens included. Nothing else.
@@ -18,6 +18,9 @@ Nimish is asleep. He wants to see it working on the real data in the morning. Th
   `pii.match_child` / `pii.add_child` (ADR 0143 items 14-16: also a child already in another family stays and is listed `two_families`;
   birthdays read for ages 1-10, `people.py` AGE_YEARS). Ticket #1024 rewritten (steps 4, 8, 8b, 9; files 4, budget 440). Seed `plan/t1024`:
   3 new hidden tests, red on PR 1037's code (permission denied / no line / dates_unread 1); 22 others pass on it.
+  #1024 CI (PRs 1042, 1043) failed `..._another_family_stays_and_is_listed` twice: the plan's fault. Step 6a sent a row with new numbers to its
+  child's old family (ADR item 10 is only for no readable mobile), so 8b never fired. Issue #1024: 6a narrowed, 8b has the exact insert. Test is right; seed `plan/t1024` rebased on main.
+  Next for #1024: one fresh build from `plan/t1024` (or the builder re-reads steps 6a/8b on its branch; the fix is in `importer.py` only).
   Next: coordinator closes PRs 1029/1030 and runs `loop build 1026` and `loop build 1024` fresh (#1026's escalated label removed). Then on the local `schoolos` database (brief rule 10): `engine family import` dry run, then for real; counts only.
 - [ ] 3. `loop plan` slice F2 Fee account (sections 1 and 3: seeds from the two fee PDFs, ten lines, drawings SO-fees, SO-fee-desk, SO-bank-tally, tickets). Build them. Then raise the 2027-28 charges on `schoolos`.
 - [ ] 4. `loop plan` slice F3 parent's page and requests (sections 1 and 4: seven lines, drawings SO-parent-home, SO-parent-request, SO-requests, tickets). Build them.
