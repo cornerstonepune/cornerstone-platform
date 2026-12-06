@@ -19,7 +19,7 @@ export const choices = cache(async (): Promise<Choices> => {
     sql<{ section: string; band: string }[]>`
       -- each class's grade once, not once per child: the distinct comes first (CI, 10 Nov 2026: 205 calls a page)
       select section, band from (select tenant_id, section, class_band(tenant_id, section) as band
-                                 from (select distinct tenant_id, section from child_now where active) d) k
+                                 from (select distinct tenant_id, section from child_now where active and section is not null) d) k
       order by grade_ord(tenant_id, band), section`,
     grades(),
   ]);
