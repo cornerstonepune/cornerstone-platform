@@ -10,7 +10,8 @@ _School-OS planning lane. Other lanes (S22 Check page, Grades 1-4 chain): main's
 - Change the loop plugin (repo nimishshah1989/loop, from a fresh worktree off origin/main, which is 0.8.5; ~/loop sits on builder-bash-rule, leave it):
   skills/loop-ticket/SKILL.md section 3: hidden tests only for money, privacy, access, database changes; add the screen-test rule of ADR 0141 item 8;
   agents/reviewer.md line 16 ("Name the missing test") must not ask for more screen tests; bump plugin.json to 0.8.6; PR, merge.
-- Do NOT merge loop PR 10 (needs his OK). Installed plugin on this Mac is still 0.8.4.
+- /insights report read 6 Dec (~/.claude/usage-data/report-2026-12-06-190401.html; 50 rated sessions: 3 fully, 21 mostly, 20 partly, 6 not achieved). Harness gaps it shows, to add in the SAME plugin change if he says yes: (a) preflight before a build: dependencies installed and checks runnable in the build folder, else stop; (b) a denied commit or push: stop, list the command, no retries; (c) two failures on one check stop the builder, a failure outside the ticket's files is recorded once; (d) unverified work is labelled "Verified: NO", never "done"; (e) planner makes the deliverable first and sends big reads to a helper, stops near 70% context; (f) the approvals file must be committable by the coordinator; (g) screens checked at 1280 px and phone width; (h) the handoff stop-hook must not need a touch of the file.
+- Do NOT merge loop PR 10 (needs his OK); it fixes part of (b). Installed plugin on this Mac is still 0.8.4.
 
 ## Waiting on Nimish
 - Yes or changes to: one goal per slice under /goal (section 9); slice order; database layout (no table moves, one owner wing per table).
