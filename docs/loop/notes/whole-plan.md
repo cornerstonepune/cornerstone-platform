@@ -101,14 +101,18 @@ A red scoreboard stops new work.
 1. The testing rule above: yes or changes.
 2. The six harness additions in `build-rules.md`.
 3. Parent messages: own copy of the WhatsApp tool, or a second desk inside admissions.
-4. Design language: AGREED 6 Dec: keep the school's colours and fonts. PROPOSED: build screens the Argus way (its `docs/design/v2/` UX-RULES, LANGUAGE and KIT pages): one rulebook, one kit of parts, every screen as three files (what it shows, how it is laid out, sample data), a gallery to approve screens on sample data, and a build check that fails a screen drawn outside the kit. Scope proposed: new School-wing screens first; today's 56 approved screens stay until the curriculum work reaches them. Argus is React with Vite and this site is Next.js, so kit parts are adapted, not copied; no part has been tried yet.
+4. Design language: AGREED 6 Dec: keep the school's colours and fonts. AGREED 6 Dec: build screens the Argus way (its `docs/design/v2/` UX-RULES, LANGUAGE and KIT pages): one rulebook, one kit of parts, every screen as three files (what it shows, how it is laid out, sample data), a gallery to approve screens on sample data, and a build check that fails a screen drawn outside the kit. Scope AGREED 6 Dec: new School-wing screens only; today's 56 approved screens stay until the curriculum work reaches them. Argus is React with Vite and this site is Next.js, so kit parts are adapted, not copied; no part has been tried yet.
 5. Fees: is the 5% sibling and pay-in-full benefit on the annual fee or on the instalments; is the late fee automatic or the office's call; how the switching benefit is proved; is cash ever taken; who matches payments each day.
 6. Daycare: who built the site and can past months be exported; what "travel requested" means; how parents are billed from it today.
 7. Next year's programme for each child, and who is continuing.
 
 ## 8. Not known
 
-- Whether a ready-made fee tool or a bank feature (an account number per family) would do goal 4 better than building it. To be checked before the fee page is written.
+- Reuse check for fees, done 6 Dec (web search only, about 5 minutes; nothing confirmed with a vendor). Three routes:
+  - **The school's own bank.** The fee sheet's account is with ICICI. ICICI's "eCollection" gives each payer a virtual account number and reports which payer each transfer came from. That would do the matching for transfers. Price, minimums and report format not known: Nimish to ask the bank. PROPOSED as the first choice.
+  - **A payment provider** (Razorpay Smart Collect): the same idea, an account number or UPI ID per family. Price for this product not found.
+  - **A ready-made school system** (OpenEduCat fees, LGPLv3, on Odoo): has heads, instalments and a ledger, but it is a whole second system with its own child list and its own technology. Not recommended: it breaks "one child, one family, everywhere". Its upkeep was not checked.
+  - Either way the fee account itself (charges, payments, balance) is small and is built here; cheques are still recorded at the desk. Without per-family numbers the fall-back is the uploaded bank statement with a match-by-hand list.
 - How long goals 0 to 2 take, so whether 20 March is reachable.
 - How many of the 84 tables are shared awkwardly between wings; the owner list is not written.
 - The daycare site's schedules, parent page and stored data were not seen.
