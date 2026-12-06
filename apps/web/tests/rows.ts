@@ -168,8 +168,8 @@ export async function aReadPaper(
         insert into sheet_instance (tenant_id, qr_code, sheet_template_id, child_id, print_status)
         values (${t}, ${p.qr}, ${p.template}, ${p.child}, 'returned') returning id`;
   const [{ id: capture }] = await sql<{ id: string }[]>`
-    insert into capture (tenant_id, path, pages, status, sheet_instance_id)
-    values (${t}, ${p.file ?? `${p.qr}.pdf`}, 1, 'processed', ${sheet}) returning id`;
+    insert into capture (tenant_id, path, pages, status, sheet_instance_id, qr_read)
+    values (${t}, ${p.file ?? `${p.qr}.pdf`}, 1, 'processed', ${sheet}, ${p.qr}) returning id`;
   await sql`update capture set superseded_by = ${capture} where sheet_instance_id = ${sheet} and id <> ${capture}
             and superseded_by is null`;
   const results: string[] = [];

@@ -63,3 +63,22 @@ test("on a signed-off paper the section still comes first, before the notice of 
   // the old scan region is gone: its facts live in section 1 only
   await expect(page.getByRole("region", { name: "This scan" })).toHaveCount(0);
 });
+
+// a child with two copies of one assessment back (an earlier paper done twice): both share the child's address, so the way through the papers
+// back skips the twin and never leads to the page already open (review of PR 1013)
+test("a twin copy at the same Sr. No. is never the way on or back", async ({ browser, page }) => {
+  const kids = await aClass(sql, "U140-TWN", "G2", ["Fay", "Gus"]);
+  const w = await aWorksheet(sql, { code: "U140-T1", title: "U140 twin paper", date: "2026-12-01", band: "G2", week: "U140-TWEEK", items: SUM_ITEMS });
+  const copy = (qr: string, child: string) => aCopy(sql, browser, { qr, child, on: w, questions: SUMS, wrote: ["84", "85", "95", "83", "82", "44"], reads: SUMS.map((_, i) => (i ? right : seen(1))) });
+  const fay = await copy("CSU140T1", kids.Fay);
+  await copy("CSU140T2", kids.Fay);
+  const gus = await copy("CSU140T3", kids.Gus);
+  await open(page, fay);
+  await expect(details(page)).toContainText(/Paper \d of 3 back/);
+  await expect(details(page).locator("[data-prev-back]")).toHaveCount(0);
+  await details(page).locator("[data-next-back]").click();
+  await expect(dd(page, "Sheet")).toHaveText("CSU140T3");
+  await open(page, gus);
+  await details(page).locator("[data-prev-back]").click();
+  await expect(dd(page, "Child")).toContainText("(Roll 1)");
+});
