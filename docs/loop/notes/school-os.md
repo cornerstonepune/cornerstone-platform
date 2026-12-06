@@ -1,42 +1,36 @@
-# School-OS: what is being built, and the two slices in hand
+# School-OS: the brief for the build (6 Dec 2026, night)
 
-**Status:** the wings, the order and items marked AGREED are Nimish's (ADRs 0140, 0141). The rest was decided by the coordinator on 6 Dec (night) after he said to build without waiting on him (ADR 0142); he can reverse any of it.
-**This repository is public.** No rupee amount from the fee sheet, no count of children, no name and no phone number goes into git: not in code, seeds, tests, ADRs or handoffs. Rules are built and tested on made-up bands ("Band A", "Band B") and made-up amounts. The real fee sheet and the real children are loaded on live later, on his go.
+**Who decided what.** The wings, the order and the fee rules are Nimish's (ADRs 0140, 0141). On 6 Dec (night) he said: build the whole vertical stack, screens included, from the real children file and the real fee sheets, without waiting on him; then the parent portal and the parent forms. The coordinator's own choices are in ADR 0142 and are his to reverse.
 
-## 1. One product, three wings (AGREED, ADR 0140)
-| Wing | Holds | May use |
-|---|---|---|
-| Core | children, families and parents, staff, classes, the year, the task list | nothing else |
-| School | fees, daycare and after-school, parent messages, the day, gate and bus, staff | Core |
-| Learning | curriculum, question bank, papers, scans, marks | Core |
+**What he should see in the morning, on live:** the school's real families and children, each family's fee account for 2027-28 with the right amounts, a payments desk, the bank statement tally, a parent's own page with fees and three forms, and the office's list of what parents sent.
 
-School and Learning never import each other. New School and Core code must not import `w1_bank`, `w2_print`, `w3_read` or `assess`, and those must not import it.
+## 1. Hard rules (every session, every ticket)
+1. **No personal detail in git, ever.** The repository is public. Names, phones, emails, addresses, birthdays live only in the `pii` schema of the database. Tests and seeds use made-up people. Fee amounts from the fee sheets may be in git (his permission, 6 Dec).
+2. **No model reads the children file's rows.** It is at `/Users/nimishshah/cornerstone/private/children-details.csv` (heading row is row 5; 29 columns; the xlsx is beside it). Code reads it. A session may look at the heading row and at counts, nothing else. The import prints counts and row numbers, never a name or a number.
+3. **Nothing is sent to any parent.** No email, no WhatsApp, no sign-in link, by any session. Parent sign-in is built and tested with made-up parents only.
+4. **A merge deploys to live and applies migrations.** Migrations only add new tables, indexes and policies. No existing table is altered, dropped or written. Row level security on every new table.
+5. **Money is never edited.** A correction is a new line that reverses the old one. Balance is charges minus payments, worked out by code. Amounts, percentages, caps, dates and fractions are seeded rows, never code.
+6. **Wings.** Core (family, parent, enrolment) uses nothing else; School (fees, parent requests) uses Core. Neither imports `w1_bank`, `w2_print`, `w3_read` or `assess`, and those do not import them. Change `workflows.json` first (CLAUDE.md).
+7. **Screens.** Ids start `SO-`. Each has a drawing at `design/wireframes/<id>.html` before its ticket; Nimish waived approval-before-code for `SO-*` only (`.loop.json` `waived_screens`; no session adds to that list). Use the site's existing frame, components and tokens (`apps/web/components`, the school's colours and fonts); no new kit tonight. Laptop and phone. Every table says what to notice: a one-line takeaway, worst first, a yardstick on every key number, coloured tags, detail on demand. One screen, one ticket. At most three checks a screen, never layout.
+8. **Who may open what.** Office screens open only for the role that today manages Setup; an educator is refused. A parent sees only their own family. Access and money get hidden tests.
+9. **Small code.** Reuse what exists (auth, frame, tables, forms, the upload path) before writing anything. Say in each ticket what it reuses.
 
-## 2. Order (AGREED: running side first)
-Goals 0 to 2 (safe ground, walls, one task list) are not built yet and do not block the records below. In hand now: **goal 3 Family record**, then **goal 4 Fee account 2027-28**. Next: goal 5 Daycare and after-school.
-
-## 3. Rules that hold for every record
-- One child, one family, one staff member everywhere: new tables point at Core's ids, never a name or free text.
-- Names, phones, emails, addresses live only in the `pii` schema.
-- Money is never edited. A correction is a new line that reverses the old one. Balance is always charges minus payments, worked out by code.
-- Nothing structural in code: bands, heads, instalments, due dates, percentages, caps and fractions are seeded rows.
-
-## 4. Slice F1: Family record (Core), records and rules
-**Says (these become scoreboard lines, slice `family-record`):**
+## 2. Slice F1: Family record (Core). Scoreboard slice `family-record`
+**Says:**
 1. Every child in the school belongs to exactly one family.
 2. Every family has at least one parent with a phone number.
 3. Brothers and sisters are linked through their family.
-4. Every child has a programme for next year, proposed as the next grade up, which the office can correct.
-5. A child the rule cannot place (top grade, daycare only, leaver) is on a list for the office, never guessed.
+4. Every child has a programme for 2027-28, proposed as the next grade up, which the office can correct.
+5. A child the rule cannot place (top grade, daycare only, leaver, a programme text it does not know) is on a list for the office, never guessed.
 
-**Records:** family; parent (belongs to a family; name and contacts in `pii`; consent for messages); child in family; enrolment for a year (child, year, programme, joining date, new or continuing).
-**Rules:** an import reads the children-sheet export (CSV) and groups children into families by the first parent's mobile number; a row it cannot place goes on the exceptions list. Next year's programme is the next grade up. The grade above the last fee band pays the last band's fee (ADR 0141 item 10).
-**Not in this slice:** screens (section 6), loading real children on live.
+**Records:** family; parent (belongs to a family; name and contacts in `pii`; consent for messages); child in family; enrolment for a year (child, year, programme, campus, joining date, new or continuing). The 72 children already in the system keep their ids: the import matches them, it never makes a second child.
+**Import:** `engine family import <csv> [--dry-run]`. Families are formed by the first parent's mobile number. The "Programs" column holds class, campus and daycare in one text in 29 spellings: a seeded table maps each spelling; an unmapped one goes on the exceptions list. Run it on live after the tickets merge: dry run first, then for real, then check the counts against the file (143 children).
+**Screens:** `SO-families` (all families; the exceptions to fix first), `SO-family` (one family: parents, children, next year's programme, correct it).
 
-## 5. Slice F2: Fee account 2027-28 (School), rules and tally
-**Says (slice `fee-account`):**
+## 3. Slice F2: Fee account 2027-28 (School). Scoreboard slice `fee-account`
+**Says:**
 1. Each family's account shows what is owed, what is paid and the balance.
-2. The worked examples on the fee sheet come out to the rupee. (Live check, after the real sheet is loaded; tests use made-up bands.)
+2. The worked examples on the fee sheets come out to the rupee.
 3. A new joiner is charged the one-time fee once.
 4. The sibling benefit goes to the younger child, on the annual fee.
 5. The pay-in-full benefit is on the annual fee.
@@ -46,15 +40,28 @@ Goals 0 to 2 (safe ground, walls, one task list) are not built yet and do not bl
 9. Every line on an uploaded bank statement is matched to a recorded payment or listed for a person; every recorded transfer with no bank line is listed too.
 10. A cheque is recorded at the desk and marked cleared or bounced; a bounced cheque puts the amount back on the balance.
 
-**Records:** fee plan (year, band, heads, instalments, due dates) and fee rules, as seeded rows; charge (one line owed by a family for a child: instalment, one-time fee, late fee, benefit as a minus, reversal); payment (amount, date, route: transfer, cheque or cash; proof); bank line (one row of an uploaded statement: matched or waiting); cheque.
-**Decided by the coordinator (ADR 0142):** the late fee is worked out and proposed, and becomes a charge only when the office confirms it; cash is a route like cheque, with a receipt number; the switching benefit and the referral benefit are entered by the office with a note, as minus lines; the younger child is the one born later; pay-in-full applies when the whole year is paid by the first instalment's due date; the part-year fee is a seeded table (month of joining to a fraction of the annual fee); matching proposes a pair when amount and date agree and a person confirms it.
-**Not in this slice:** screens, the parent portal, receipts on WhatsApp, daycare charges (goal 5 writes them into the same charge table), loading the real fee sheet.
+**The fee sheets:** `/Users/nimishshah/cornerstone/cornerstone-admissions/Cornerstone-Gurukul-Fee-Structure-AY2027-28-Existing-Students.pdf` and `…-New-Admissions.pdf`. Read both; seed the bands, heads, three payments and their due dates, the one-time fee and every rule value from them. Their worked examples are the tests for line 2. The grade above the last band pays the last band's fee.
+**Records:** fee plan and fee rules (seeded); charge (one line owed by a family for a child: instalment, one-time fee, late fee, benefit as a minus, reversal); payment (amount, date, route: transfer, cheque or cash; proof); bank line; cheque.
+**Coordinator's choices (ADR 0142):** late fee is proposed, a charge only when the office confirms; cash is a route with a receipt number; switching and referral benefits are entered by the office with a note; the younger child is the one born later; pay-in-full means the whole year paid by the first instalment's due date; the part-year fee is a seeded table read from the sheet; a match is proposed when amount and date agree and a person confirms.
+**On live after merge:** raise the 2027-28 charges for every enrolled child. No payment is invented.
+**Screens:** `SO-fees` (one family's account), `SO-fee-desk` (all families: who owes what, overdue first; record a payment), `SO-bank-tally` (upload a statement, confirm matches, the unmatched on both sides).
 
-## 6. Screens, drawn for Nimish to approve (no site code before he approves each)
-Family list with the exceptions to fix; one family's page; one family's fee account; record a payment; bank statement match list. Laptop and phone. The school's colours and fonts. They are built the Argus way once approved (ADR 0141 item 7).
+## 4. Slice F3: The parent's page and what parents send (School). Scoreboard slice `parent-desk`
+**Says:**
+1. A parent signs in with the email the school holds for them and sees only their own family.
+2. The parent sees each child, the fees owed, paid and the balance.
+3. A parent can tell the school a child will be absent, with the dates and a reason.
+4. A parent can raise a concern or a grievance.
+5. Everything a parent sends lands on one list for the office, with who sent it, about which child, and whether it is answered.
+6. The office answers and closes each one; the parent sees the answer on their page.
+7. A grievance is seen only by the roles named for it, never by an educator.
 
-## 7. Safety on live
-A merge to main deploys the site and applies its migrations to the live database. So:
-- A migration in these slices only **adds** new tables, indexes and policies. It never alters, drops or writes rows in a table that exists today.
-- Every new table has row level security on, with no access for a role the slice does not name.
-- No real child, family, parent or fee data is loaded on live by any session. That waits for Nimish.
+**Records:** parent request (family, child, kind: absence, concern, grievance; text; dates for an absence; status; the answer). Sign-in reuses the site's existing email sign-in; a parent is a new role bound to one family.
+**Built so WhatsApp can feed it later:** one server route takes a request from outside (kind, the parent's phone, text) and files it the same way. Nothing calls it yet.
+**Screens:** `SO-parent-home`, `SO-parent-request` (the three forms), `SO-requests` (the office's list; unanswered and oldest first).
+
+## 5. Slice F4: the parent desk on WhatsApp, made ready (no code here)
+The desk is its own copy of the admissions tool (`cornerstonepune/cornerstone-admissions`, a fork of wacrm) with its own number (ADR 0141 item 6). A session writes `docs/loop/notes/parent-desk-setup.md`: the exact steps for the morning (copy the repository, its own database and deployment, the test number, the three message flows for absence, concern and grievance, and the route in section 4 it posts to). It creates no account, no repository and no deployment.
+
+## 6. Not tonight
+Daycare; receipts and reminders; the task list; goals 0 to 2; any message to a parent; payroll.

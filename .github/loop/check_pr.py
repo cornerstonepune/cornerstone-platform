@@ -143,9 +143,15 @@ def main():
         approved = json.load(open("design/approved.json")).get("screens", {}) if os.path.exists("design/approved.json") else {}
         if not listed:
             errors.append(f"Frontend files changed ({len(fe)}) but the PR body has no `Screens: <id>, …` line.")
+        # Nimish's waiver (.loop.json `waived_screens`, id patterns): build to the drawing first, he approves after.
+        # The drawing must still exist; an approved screen keeps its hash rule.
+        waived = cfg.get("waived_screens", [])
         for sid in listed:
             a = approved.get(sid)
-            if not a:
+            if not a and any(fnmatch.fnmatch(sid, w) for w in waived):
+                if not wf_hash(sid):
+                    errors.append(f"Screen {sid} is waived but has no drawing at design/wireframes/{sid}.html. Draw it first.")
+            elif not a:
                 errors.append(f"Screen {sid} has no approval from Nimish (design/approved.json).")
             elif a.get("hash") != wf_hash(sid):
                 errors.append(f"Screen {sid}: wireframe changed after approval. Needs re-approval.")

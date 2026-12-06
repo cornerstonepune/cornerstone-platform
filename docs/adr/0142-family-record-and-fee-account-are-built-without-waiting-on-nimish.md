@@ -1,29 +1,26 @@
-# 0142 — Family record and fee account are built without waiting on Nimish
+# 0142 — Family record, fee account and the parent's page are built in one night, screens included
 
-Date: 2026-12-06 (night). Status: decided by the coordinator on Nimish's instruction ("develop through the night; why so much dependency on me"). Each line below is his to reverse.
-Goal: PROJECT.md M8 (Family record) and M9 (Fee account 2027-28). The page: `docs/loop/notes/school-os.md`.
+Date: 2026-12-06 (night). Status: items 1 to 5 decided by Nimish in chat; items 6 to 9 decided by the coordinator and his to reverse.
+Goal: PROJECT.md M8 (Family record), M9 (Fee account 2027-28), M10 (Parent's page and requests). The brief: `docs/loop/notes/school-os.md`.
 
 ## Context
-ADR 0141 left the slice order and the database layout as "proposed", and five fee questions open. Nimish asked for substantial building overnight and said the plan was clear enough. Two limits stay: he approves each screen by eye before site code (the build enforces it), and this repository is public.
+ADR 0141 left the slice order and the database layout as "proposed". On 6 Dec (night) Nimish asked for substantial building overnight: "build the whole vertical stack for me to actually see tomorrow", from the children file and the fee sheets, then the parent portal and the parent forms (absence, concern, grievance), reusing the admissions WhatsApp tool for the parent desk.
 
-## Decision
-1. The order of slices and the records in `school-os.md` sections 4 and 5 are taken as written for goals 3 and 4. Goals 0 to 2 do not block them.
-2. Built first: records, rules and the engine's commands, with their checks. Screens are drawn for his approval and built after it.
-3. No rupee amount from the fee sheet, no count of children and no personal detail enters git. Rules are tested on made-up bands and amounts. Every amount, percentage, cap and fraction is a seeded row, loaded from the real sheet on live on his go.
-4. Migrations in these slices only add. No existing table is altered, dropped or written. No real data is loaded on live by a session.
-5. Fees, the open questions, answered the careful way:
-   - Late fee: worked out and proposed; a charge only when the office confirms it.
-   - Cash: a route like cheque, with a receipt number.
-   - Switching and referral benefits: entered by the office with a note, as minus lines.
-   - Younger child: the one born later.
-   - Pay-in-full: the whole year paid by the first instalment's due date.
-   - Part-year fee: a seeded table, month of joining to a fraction of the annual fee.
-   - Matching a bank line to a payment: proposed when amount and date agree; a person confirms.
-6. Families are formed from the children-sheet export by the first parent's mobile number. A row that cannot be placed is listed for the office, never guessed.
-7. This repository moves to loop 0.8.6's rules in the same change: 2 tries, `scoreboard.json`, no layout-measuring tests (ADR 0141 items 8, 13, 14).
+## Decided by Nimish
+1. Build without waiting on him. The repository stays public until it is live.
+2. The real children file and the real fee sheets are used to make the database. Fee amounts may be in git.
+3. Screens are built tonight. Asked how to handle his own rule (no screen code before he approves the drawing), he chose: waive it for the new School-OS screens only; the drawing still comes first; his approval comes after. Recorded as `.loop.json` `waived_screens: ["SO-*"]` (loop 0.8.7). No session widens that list.
+4. The parent's page and the parent forms are in scope tonight; the WhatsApp desk is made ready for a test number in the morning.
+5. This repository moves to loop 0.8.7's rules: 2 tries, `scoreboard.json`, no layout-measuring tests (ADR 0141 items 8, 13, 14).
+
+## Decided by the coordinator
+6. Personal details never enter git even though the repository is public: database only (`pii`). No model reads the children file's rows; code does.
+7. Nothing is sent to any parent by a session. Parent sign-in uses the email on the family record through the site's existing email sign-in; it is tested with made-up parents.
+8. Migrations only add. Real families, enrolments and 2027-28 charges are loaded on live by the import and the fee command; no payment is invented.
+9. Fees, the open questions, answered the careful way: late fee proposed and confirmed by the office; cash is a route with a receipt number; switching and referral benefits entered by the office with a note; the younger child is the one born later; pay-in-full means the whole year paid by the first instalment's due date; the part-year fee is a seeded table from the sheet; a bank match is proposed and a person confirms. New screens use the site's existing kit tonight; the Argus way (ADR 0141 item 7) is not started.
 
 ## Why
-The careful answer to each open question costs him nothing to reverse: a confirm step can be removed, a seeded row can be changed. Waiting costs a night against a first instalment due on 20 March 2027.
+Each careful answer costs nothing to reverse: a confirm step can be removed, a seeded row changed, a screen redrawn. Waiting costs a night against a first instalment due on 20 March 2027.
 
 ## Not decided here
-Whether the portal takes payment; the parent desk; daycare's design; goals 0 to 2; loading real data.
+Whether the portal takes payment; daycare's design; goals 0 to 2; when parents are first told about the page.

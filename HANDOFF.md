@@ -2,29 +2,29 @@
 **Updated:** 2026-12-06 (night) · **By:** coordinator (night brief) · **Branch:** plan/school-os-night
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
-## THE JOB: build School-OS M8 Family record, then M9 Fee account. Nothing else tonight.
-Nimish is asleep and asked for substantial building, not fixes. Read `docs/loop/notes/school-os.md` (the whole brief) and ADR 0142.
-Do the first line below that is not done; tick it here when its PR is merged.
-- [ ] 1. `loop plan "School-OS slice F1 Family record, records and rules only, no screens. Brief: docs/loop/notes/school-os.md sections 3, 4, 7 and ADRs 0140-0142. Write the migration (add-only), GLOSSARY terms, the five scoreboard.json lines for slice family-record, and tickets with seeds."`
-- [ ] 2. Build every F1 ticket (build, finish, review, merge).
-- [ ] 3. `loop plan` slice F2 Fee account the same way (sections 3, 5, 7; ten lines, slice fee-account), then build its tickets.
-- [ ] 4. `loop plan "Draw wireframes for the five School-OS screens in school-os.md section 6, laptop and phone, for Nimish's approval"`. Merge the drawings; never approve them.
-- [ ] 5. Only if 1 to 4 are done: slice F3 Daycare records (activity, booking, the month's charge into the fee account), same rules.
+## THE JOB tonight: School-OS M8, M9, M10, whole vertical stack, screens included. Nothing else.
+Nimish is asleep. He wants to open live in the morning and see it working on the real data. The whole brief is `docs/loop/notes/school-os.md`
+(read it first, every session; section 1 holds the hard rules) with ADR 0142. Do the first line not ticked; tick it here when merged and done.
+- [ ] 1. `loop plan "School-OS slice F1 Family record, per docs/loop/notes/school-os.md sections 1 and 2 and ADR 0142: add-only migration, GLOSSARY, the five scoreboard.json lines, the import command, drawings SO-families and SO-family, tickets with seeds (one screen, one ticket)."`
+- [ ] 2. Build every F1 ticket. Then on live: `engine family import` dry run, then for real; counts only.
+- [ ] 3. `loop plan` slice F2 Fee account (sections 1 and 3: seeds from the two fee PDFs, ten lines, drawings SO-fees, SO-fee-desk, SO-bank-tally, tickets). Build them. Then raise the 2027-28 charges on live.
+- [ ] 4. `loop plan` slice F3 parent's page and requests (sections 1 and 4: seven lines, drawings SO-parent-home, SO-parent-request, SO-requests, tickets). Build them.
+- [ ] 5. `loop plan "Write docs/loop/notes/parent-desk-setup.md per school-os.md section 5"`.
+- [ ] 6. `loop scoreboard`, `loop shots` of each SO- screen on live, and the five-line report in "For Nimish" below.
 
 ## Rules for tonight
-- Never stop for Nimish. A question only he can answer: take the careful, reversible answer, record it in an ADR, add one line under "For Nimish" below, carry on. End with NEEDS NIMISH only when no line above can move.
-- PUBLIC repository: no rupee amount from the fee sheet, no count of children, no name or phone in git. Made-up bands and amounts in tests and seeds.
-- A merge deploys to live and applies migrations. Add-only migrations; row level security on; no real data loaded on live.
-- No site code for these slices until Nimish approves the wireframes. One `loop plan` at a time.
-- Leave alone: S22 follow-ups, nightly reds, Grades 1-4 (PR 965), PRs 956 and 1003, issue #1004.
-- This repo is on loop 0.8.6 from this change: 2 tries, `loop scoreboard` is the only "done", screen tests never measure layout.
+- Never stop for Nimish. A question only he can answer: take the careful, reversible answer, write it in an ADR, add a line under "For Nimish", carry on. End with NEEDS NIMISH only when no line above can move.
+- Two lanes at once where files do not overlap (a screen ticket beside a rules ticket). One `loop plan` at a time.
+- Leave alone: S22 follow-ups, nightly reds, Grades 1-4 (PR 965), PRs 956 and 1003, issue #1004, every screen that exists today.
+- loop 0.8.7 here: 2 tries then one rescue; `loop scoreboard` is the only "done"; screen tests never measure layout; `SO-*` screens are waived (drawing first, his approval after).
 
 ## For Nimish (morning)
-- Approve or change the drawings from line 4. Say go to load the real children sheet and fee sheet on live. Reverse anything in ADR 0142.
+- (sessions add: what is LIVE, where to click, what was not checked, what needs him)
 
 ## Traps (don't repeat)
 - Test DB: fresh per run (`create database X; bin/testdb fresh …/X`). A finish right after a browser run flakes the leak check.
 - `loop ci` can say GREEN before a new push's checks register: check `gh pr checks` for pending before merging.
-- Next free ADR: 0143. Next migration number: read `ls supabase/migrations | tail -1`.
+- Live is `DATABASE_URL` in `.env`; a migration reaches live only through the merge (migrate.yml), never by hand.
+- Next free ADR: 0143. Next migration: after `ls supabase/migrations | tail -1`.
 
 ## Other lanes: `git show a6ee33e33:HANDOFF.md` (S22 live, 8 spec reds to triage; nightly; Grades 1-4).
