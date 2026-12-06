@@ -65,7 +65,7 @@ export const SECTIONS: readonly Section[] = [
     label: "Setup",
     icon: "setup",
     pages: [
-      { href: "/setup", label: "Setup", match: ["/setup", "/setup/staff", "/setup/classes", "/timetable/rules", "/setup/how-it-works"] },
+      { href: "/setup", label: "Setup", match: ["/setup", "/setup/staff", "/setup/families", "/setup/classes", "/timetable/rules", "/setup/how-it-works"] },
       { href: "/setup/catalogue", label: "Catalogue", match: ["/setup/catalogue"] },
     ],
   },

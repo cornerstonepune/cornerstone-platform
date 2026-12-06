@@ -40,7 +40,7 @@ export const skillTaughtFor = (scope: Scope, tenant: Fragment, skill: Fragment) 
 /** The classes a scope shows, in order: an educator's own, or every class with a child on the roll. */
 export async function classesOf(scope: Scope): Promise<string[]> {
   if (scope.classes) return [...scope.classes].sort();
-  const rows = await sql<{ section: string }[]>`select distinct section from child_now where active order by section`;
+  const rows = await sql<{ section: string }[]>`select distinct section from child_now where active and section is not null order by section`;
   return rows.map((r) => r.section);
 }
 
@@ -51,7 +51,7 @@ export async function taughtByGrade(scope: Scope): Promise<(band: string, skill:
     sql<{ band: string; skill: string; taught: boolean }[]>`
       select k.band, s.code as skill, bool_or(skill_taught_in(s.tenant_id, s.code, k.section)) as taught
       from skill s
-      cross join (select distinct section, band from child_now where active and ${inScope(scope, sql`section`)}) k
+      cross join (select distinct section, band from child_now where active and section is not null and ${inScope(scope, sql`section`)}) k
       group by 1, 2`,
     sql<{ code: string; taught: boolean }[]>`select code, skill_taught_in(tenant_id, code, null) as taught from skill`,
   ]);
@@ -66,7 +66,7 @@ export async function untaughtByGrade(scope: Scope): Promise<(band: string, skil
   const rows = await sql<{ band: string; skill: string; sections: string[] }[]>`
     select k.band, s.code as skill, array_agg(k.section order by k.section) as sections
     from skill s
-    cross join (select distinct section, band from child_now where active and ${inScope(scope, sql`section`)}) k
+    cross join (select distinct section, band from child_now where active and section is not null and ${inScope(scope, sql`section`)}) k
     where not skill_taught_in(s.tenant_id, s.code, k.section)
     group by 1, 2`;
   const by = new Map(rows.map((r) => [`${r.band}|${r.skill}`, r.sections]));

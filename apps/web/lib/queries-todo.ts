@@ -70,7 +70,7 @@ export const tasksFor = cache(async (me: Session): Promise<Task[]> => {
       with cls as (${classWords()})
       select t.code as topic, t.name as topic_name, t.subject_code as subject, k.section
       from topic t
-      cross join (select distinct section from child_now where active and ${inScope(scope, sql`section`)}) k
+      cross join (select distinct section from child_now where active and section is not null and ${inScope(scope, sql`section`)}) k
       left join cls on cls.tenant_id = t.tenant_id and cls.section = k.section
       where exists (select 1 from skill s where s.tenant_id = t.tenant_id and s.topic_code = t.code and ${skillIsTaught()})
         and not exists (
