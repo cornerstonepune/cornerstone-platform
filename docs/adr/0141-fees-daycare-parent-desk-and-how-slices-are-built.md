@@ -1,0 +1,22 @@
+# 0141 — Fees, daycare, the parent desk, and how slices are built
+
+Date: 2026-12-06. Status: decided by Nimish in chat on 6 Dec 2026, except lines marked PROPOSED.
+Goal: none yet. The page is `docs/loop/notes/whole-plan.md`; PROJECT.md does not change with this ADR.
+
+## Decided
+1. Fees are a core part of the product. The system handles fees from 2027-28 only; 2026-27 stays as it is; every family starts at zero.
+2. No bank-side integration and no payment gateway. Fees are a simple tally: the office records each payment against a family; a bank statement downloaded by hand is uploaded and ticked off; unmatched lines on either side go to a person.
+3. The 5% sibling and pay-in-full benefits are on the annual fee, capped at ₹10,000 a child a year.
+4. A child's programme next year is the next grade up from the children sheet; the office corrects exceptions.
+5. The daycare and after-school site (built by Aseem, a Firebase app) becomes one module here that writes its monthly charge to the fee account.
+6. The parent desk has its own WhatsApp number and its own copy of the admissions WhatsApp tool. Admissions is not touched. WhatsApp is the channel for class, grade and personal messages.
+7. The school's colours and fonts stay. New School-wing screens are built the Argus way (one rulebook, one kit, three files a screen, a gallery, a build check). Today's screens stay until the curriculum work reaches them.
+8. Harness changes apply to every repository on the loop. Front-end tests must not be intricate. He said "Yes, change it" to this rule for the loop plugin: a screen test checks only that the page opens for the right role, the main action works, the right words and numbers show, and a refusal refuses; never sizes, positions, gaps, colours or page structure; at most three checks a screen ticket; hidden tests only for money, privacy, access and database changes. NOT YET DONE in the plugin.
+9. By "goal loop" he means Claude Code's `/goal` and `/loop`.
+
+## Proposed, not agreed
+- One goal per slice run under `/goal`, the nine steps and the memory table (whole-plan.md section 9).
+- The order of slices (section 3) and the database layout (section 5).
+
+## Why
+He wants the running side of the school first, the least code, no fees to a gateway, and a build that does not burn hours on tests. Evidence for item 8: 44 of 257 site test files measure pixel positions; the loop's ticket skill sets no limit on screen tests.
