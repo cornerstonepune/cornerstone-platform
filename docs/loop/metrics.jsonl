@@ -12,3 +12,5 @@
 {"issue": 981, "size": "standard", "model": "sonnet", "attempts": 1, "result": "pr", "ts": "2026-12-01T21:30:43"}
 {"issue": 1005, "size": "small", "model": "haiku", "attempts": 2, "result": "pr", "ts": "2026-12-05T17:49:08"}
 {"issue": 1010, "size": "standard", "model": "sonnet", "attempts": 1, "result": "pr", "ts": "2026-12-05T19:36:59"}
+{"issue": 1012, "size": "standard", "model": "sonnet", "attempts": 2, "result": "pr", "ts": "2026-12-06T10:40:38"}
+{"issue": 1017, "size": "standard", "model": "sonnet", "attempts": 3, "result": "pr", "ts": "2026-12-06T12:05:58"}
