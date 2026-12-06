@@ -6,7 +6,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import postgres from "postgres";
 import { aClass, aWorksheet } from "../rows";
-import { SUMS, SUM_ITEMS, aCopy, blank, note, open, right, row, unsure, wrong, type Made } from "../check-page";
+import { SUMS, SUM_ITEMS, aCopy, blank, mark, note, open, reading, right, row, unsure, wrong, type Made } from "../check-page";
 
 test.describe.configure({ mode: "serial" });
 test.use({ viewport: { width: 1280, height: 900 } });
@@ -59,6 +59,20 @@ test("a row the reader only guessed at says its sentence once, under its box, an
 
 test("every row that waits and is not a guess carries its sentence; a row that does not wait carries none", async ({ page }) => {
   await open(page, uma);
-  for (const id of [uma.results[1], uma.results[2], uma.results[3]]) await expect(row(page, id).locator("[data-reason] [data-says]")).toHaveText(/^Question \d: .+/);
+  // results[1] was said blank by the first test (serial), so it no longer waits; the two blanks still do
+  for (const id of [uma.results[2], uma.results[3]]) await expect(row(page, id).locator("[data-reason] [data-says]")).toHaveText(/^Question \d: .+/);
   await expect(page.locator("tr[data-q]:not(:has([data-why])) [data-says]")).toHaveCount(0);
+});
+
+test("a guessed row keeps its sentence under its box and never a second one under its Result, after a press too", async ({ page }) => {
+  await open(page, veer);
+  const id = veer.results[0];
+  const sentence = row(page, id).locator("[data-sentence]");
+  await expect(sentence).toHaveAttribute("id", `says-${id}`);
+  await expect(sentence).toHaveText(/^Question 1: .+/);
+  await expect(reading(page, id)).toHaveAttribute("aria-describedby", new RegExp(`\\bsays-${id}\\b`));
+  await mark(page, id, "blank").click();
+  await expect(note(page, id)).toBeVisible();
+  await expect(sentence).toHaveCount(1);
+  await expect(row(page, id).locator("[data-says]")).toHaveCount(0);
 });
