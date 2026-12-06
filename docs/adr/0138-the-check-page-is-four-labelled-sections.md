@@ -34,3 +34,10 @@ signed off" banner, the "nothing waits for you" chip and the "23 answers" line s
 S22's approval is void until Nimish approves R1–R5; the build ticket waits for it. The drawing keeps the live paper's
 questions and mix of results (23 answers: 12 right, 3 wrong, 8 blank); the roll, sheet code, scan time and every reading
 are made up, because the repository is public.
+
+## Ticket C, measured (planner, 6 Dec 2026; unattended)
+
+- At 1280 the photo's column is 256px (the answers 897px, which ticket B's 54.5rem table needs), so the wireframe's 32px tools (~285px+)
+  do not fit on one line. Decision: laptop tools are `calc(var(--space-3) + var(--space-1))` (26px, above WCAG 2.2's 24px), gaps
+  `--space-0`, no visible "Page" word (the group keeps its name "Pages of this paper"); phones keep `--tap`. A paper with many pages scrolls
+  its tabs inside the line rather than wrapping. The grid stays 2fr:7fr. Ticket #1015, specs u142 (visible + holdout).
