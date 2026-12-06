@@ -215,11 +215,11 @@ test("an answer not found on the photo holds the sign-off back until it is given
   expect(await db.answer(q2)).toMatchObject({ status: "blank", state: "candidate" });
 });
 
-test("nothing waits: the table is one folded line, the whole page shows, and the button may be pressed", async ({ page }) => {
+test("nothing waits: the rows show under their page's heading, the whole page shows, and the button may be pressed", async ({ page }) => {
   await open(page, indu);
   await expect(page.locator("[data-summary]")).toHaveText("6 read: 6 right · nothing waits for the educator");
-  await expect(page.locator("tbody:not([hidden]) > tr[data-q]")).toHaveCount(0);
-  await expect(page.locator("tr[data-fold]")).toContainText("6 read and marked by the system");
+  await expect(page.locator("tbody:not([hidden]) > tr[data-q]")).toHaveCount(6);
+  await expect(page.locator("tr[data-fold]")).toHaveText("Page 1 · questions 1–6");
   await expect(outline(page)).toHaveCount(0);
   await expect(signOff(page)).toBeEnabled();
   await shoot(page, "d-nothing-waits");
@@ -271,7 +271,6 @@ test("a second reader's guess is not written by the one button: the button is of
 test("a signed-off answer is read-only: the keys and the box write nothing, and correcting it is a press of its own", async ({ page }) => {
   await open(page, hari);
   const id = hari.results[0];
-  await page.getByRole("button", { name: "Show them" }).click();
   await expect(reading(page, id)).toBeDisabled();
   await expect(row(page, id).locator("button[data-accept], button[data-mark-btn]")).toHaveCount(0); // shown, with nothing to press but its "⋯"
   await shoot(page, "i-signed-off-rows-locked");
