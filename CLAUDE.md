@@ -22,7 +22,7 @@ Every session here is the loop. Nimish asks for something (or types `/loop:run`)
 | `builder` subagent | Sonnet | Builds one ticket in `.loop/wt/<N>/` until its tests pass |
 | `builder-small` subagent | Haiku | Same, for tickets labelled `size:small` |
 | `reviewer` subagent | Opus (fresh context) | PASS/FAIL review of a ticket PR |
-| `rescuer` subagent | Fable | One last try after 3 failed attempts, then escalate |
+| `rescuer` subagent | Fable | One last try after 2 failed attempts, then escalate |
 
 Build folders have no `tests/holdout/` (hidden tests); CI runs them. Hooks keep each role in its lane.
 
@@ -34,10 +34,11 @@ Build folders have no `tests/holdout/` (hidden tests); CI runs them. Hooks keep 
 
 ## 4. Building rules
 - One ticket = one seed branch `plan/t<N>` (skeleton + tests, by the orchestrator) → one build branch → one PR, opened by `loop finish` with the ticket's `Budget:` and `Screens:` lines. CI fails PRs >20% over budget.
-- Never edit or delete a test to make it pass. 3 failed attempts → one Fable rescue → `escalated`, back to plan.
+- Never edit or delete a test to make it pass. 2 failed attempts → one Fable rescue → `escalated`, back to plan.
 - UI uses design tokens only (`var(--…)` / the Tailwind preset). No raw hex, rgb, or arbitrary `[..px]` values; CI rejects them.
 - Spec looks wrong mid-build → stop, write it under "Blocked" in `docs/loop/handoff/<N>.md`. Never quietly build something different.
-- Review passes and CI is green → the orchestrator merges and ticks the goal in PROJECT.md.
+- Review passes and CI is green → the orchestrator merges. Merged is not done: a goal is done when its line is LIVE on `loop scoreboard` (`scoreboard.json`: every agreed sentence, its slice, its live check). No session ticks a goal.
+- A screen test checks only that the page opens for the right role, the main action works, the right words and numbers show, a refusal refuses. Never layout. Hidden tests only for money, privacy, access and database changes.
 
 ## 5. Nothing important lives only in chat
 - A decision made in conversation becomes an ADR in the same session. A new term goes in GLOSSARY.md. Progress goes in HANDOFF.md. If it isn't in a file, assume the next session won't know it.

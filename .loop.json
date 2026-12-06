@@ -73,7 +73,7 @@
     "--font-serif",
     "--font-sans"
   ],
-  "max_attempts": 3,
+  "max_attempts": 2,
   "default_budget": {
     "files": 3,
     "lines": 200
@@ -91,5 +91,9 @@
     "prod_deploy": "",
     "prod_smoke": "",
     "require_go": true
-  }
+  },
+  "screenshot_widths": [
+    1280,
+    390
+  ]
 }

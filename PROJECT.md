@@ -184,6 +184,16 @@ _Every milestone is a vertical slice Nimish can click through. Goals are yes/no;
   - [ ] G6.8 ACT-K1-0665, ACT-K1-F003, ACT-K1-0783 and ACT-K1-F002 are offered on their K1 lessons: a K1 lesson is offered a group its head does not teach, `timetable.offers` (ADRs 0113, 0117) — #955
 - **Depends on:** #939 (`enrol class --campus`: K1 is at Gurukul and Neev, ADR 0109, 0110); Nimish: the Children List CSV. No new wireframe (S3 covers marking).
 
+### M8 — Family record (School-OS goal 3; ADRs 0140–0142) · In progress
+- **Delivers:** every child has a family, a parent with a phone, linked siblings and next year's programme. Page: `docs/loop/notes/school-os.md` §4.
+- **Goals:** the five sentences of slice `family-record` as lines in `scoreboard.json`; done only when `loop scoreboard` shows them LIVE.
+- **Depends on:** nothing. Screens wait for Nimish's approval of their wireframes; real children are loaded on his go.
+
+### M9 — Fee account 2027-28 (School-OS goal 4; ADRs 0141, 0142) · Not started
+- **Delivers:** each family's account: owed, paid, balance; the fee rules; the bank statement tally. Page: `docs/loop/notes/school-os.md` §5.
+- **Goals:** the ten sentences of slice `fee-account` as lines in `scoreboard.json`.
+- **Depends on:** M8.
+
 ## 6. Open questions (Plan resolves before the milestone they block)
 - Order: M1–M3 (proof) before M4 (money, dated 1 Dec Sports Day / 31 Dec)? The Sports Day date is 8 days away and slices G–L aren't started — blocks M4.
 - Is n8n hosted, and where? (SPEC §14 item 5) — blocks any notify step.
