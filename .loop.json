@@ -82,7 +82,7 @@
     "tests/holdout/**",
     "**/holdout/**"
   ],
-  "context_budget": 150000,
+  "context_budget": 300000,
   "release": {
     "staging_migrate": "",
     "staging_deploy": "",

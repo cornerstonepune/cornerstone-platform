@@ -2,7 +2,7 @@
 
 Date: 2026-12-05
 Goal: none yet — proved when built by browser tests of S22 R1–R5.
-Status: proposed (drawn at Nimish's request, 5 Dec; waits for his approval of the S22 drawing, states R1 to R5).
+Status: accepted (Nimish approved S22 R1 to R5 on 5 Dec 2026; design/approved.json hash b7456157274f2f10).
 
 ## Context
 
@@ -35,9 +35,55 @@ S22's approval is void until Nimish approves R1–R5; the build ticket waits for
 questions and mix of results (23 answers: 12 right, 3 wrong, 8 blank); the roll, sheet code, scan time and every reading
 are made up, because the repository is public.
 
-## Ticket C, measured (planner, 6 Dec 2026; unattended)
+## Build decisions (planner, 5 Dec 2026, unattended: recorded here instead of asked)
 
-- At 1280 the photo's column is 256px (the answers 897px, which ticket B's 54.5rem table needs), so the wireframe's 32px tools (~285px+)
-  do not fit on one line. Decision: laptop tools are `calc(var(--space-3) + var(--space-1))` (26px, above WCAG 2.2's 24px), gaps
-  `--space-0`, no visible "Page" word (the group keeps its name "Pages of this paper"); phones keep `--tap`. A paper with many pages scrolls
-  its tabs inside the line rather than wrapping. The grid stays 2fr:7fr. Ticket #1015, specs u142 (visible + holdout).
+- Five tickets, chained where they share a file: **A** section 1 Paper details (`page.tsx`); **B** answers summary line, no Why
+  column, reason under Result (`paper-checker.tsx`, `check-table.tsx`); **C** one-line photo tools (`paper-picture.tsx`,
+  `paper-checker.tsx`; after B); **E** rows grouped by page when nothing waits (`check-table.tsx`; after B); **D** section 4, by skill
+  then sign off (`page.tsx`, `paper-checker.tsx`, `lanes.tsx`; after A and C).
+- Section 1 facts, in order: Child, Assessment (band · `weekWords(week)` · `KIND_WORDS[kind]`; "The skill" a link on it when the paper
+  has a set), Sheet, QR, Scanned, Pages, This paper, **Signed off in this assessment** ("n of m papers back"; the drawing's two
+  wordings of this label settle on this one). The walk line keeps `aria-label="This child's papers"`, `data-prev-paper` and
+  `data-next-paper`, and reads "This child's other papers: N in all, ← previous (k of N), next (k of N) →, This child".
+- The reason line under Result shows the tag the Why column showed; the whole sentence stays in the tag's title and a screen-reader
+  span `[data-says]`. The `data-says-focus` line goes (it made the gap Nimish named). Settled rows show no reason (point 5: only rows
+  that have one), so R1's reason on signed-off row 2 is not built: today's data holds no reason for a settled answer.
+- The web Check specs are not `@core`, so PR CI does not run them: each ticket names the specs the coordinator runs before merge.
+
+## Ticket design (planner, 5 Dec 2026, second session; unattended)
+
+- Order is a chain, since the tickets share files: **A**, then **B** (B moves "Paper x of y back" checks to section 1, so it needs A),
+  then **C** and **E** (both after B), then **D** (after A and C). New specs: `apps/web/tests/u140-check-paper-details.spec.ts` (A),
+  `u141-check-answers-line` (B), `u142-check-photo-tools` (C), `u143-check-rows-by-page` (E), `u144-check-by-skill-sign-off` (D); hidden
+  twins under `apps/web/tests/holdout/` (same names; the "steps" project's regex `[sumpe]\d+-` matches them; not @core, so the coordinator
+  runs them before merge). Fixtures: `tests/check-page.ts` (`aCopy`, `open`, `seen`, `unsure`…); a page-2 answer is `more: {i: {page: 2,
+  file_page: 2}}` (paperAnswers reads `file_page` from raw_read). Check-page papers have a capture, so `scanFacts` is never null there.
+- **A** (`page.tsx`): `<section aria-label="Paper details" data-section="details">`, h2 "1 · Paper details", first in `checking`. Its `dl`'s
+  `dt`s, in order: Child, Assessment, Sheet, QR, Scanned, Pages (QR/Scanned/Pages only with a scan), This paper ("Signed off" / "Not signed
+  off"), Signed off in this assessment ("n of m papers back", n = signed-off papers in `back`, m = `back.length`), then "← Previous"
+  (`data-prev-back`, back[place−1]) · "Paper p of m back" · "Next paper back →" (`data-next-back`, back[place+1]). Assessment dd = band ·
+  `weekWords(week)` · `KIND_WORDS[kind]` (lib/queries-papers.ts), "The skill" link when `set`. Walk line `aria-label="This child's papers"`
+  always when child_id; "This child's other papers: N in all, ← previous (k of N), next (k of N) →" only when siblings > 1, then "This
+  child". `side` keeps only the leads nav, minus This child and The skill. Old specs: u76-no-paper-and-spares:116 region "This scan" →
+  "Paper details"; u78-whose-paper:285/291/295 → "This child's other papers: 2 in all"; s4:281-286 link names → /← previous \(\d+ of \d+\)/,
+  /next \(\d+ of \d+\) →/.
+- **B** (`paper-checker.tsx`, `check-table.tsx`): drop `[data-part=standing]`, `[data-take]`, `[data-how]`, `[data-says-focus]`; add h2
+  "3 · The answers" and `[data-summary]` straight on the table: "{N} read: {tally(items, rows)} · {left} wait(s) for the educator: Reading
+  correct or Blank on each|it" or "… · nothing waits for the educator". Why column goes; under Result a second line `[data-reason]`
+  (`id="said-{id}"`): error > saving… > note > waits tag `[data-why]` (title = says), plus b-vh `[data-says]` sentence on waiting rows.
+  Widths: Q 3, Question 10, Correct answer 6, Child wrote 5, System read 5.5, Result 10.25, Action 14.75 (= 54.5rem, fits 1280). Old specs:
+  u135:56-58,164,221-222; u136:84 (→ `[data-section=details]`),124; u137:112-113 (no Why); u3-marking:159; p6:124-131 and s4:39 (regex →
+  /(\d+) waits? for the educator/); u78:243; s4:29,193,240,307 and u79:60,103-109 (says-focus → `tr[data-q] [data-says]`).
+- **C** (`paper-picture.tsx`, `paper-checker.tsx`): h2 "2 · The page as photographed" on every width; one bar `[data-part=photo-tools]`:
+  page buttons (group "Pages of this paper", names "Page 1"…) passed into `Zoom` as a leading slot, then − % + Fit (hidden below lg), ↻
+  (aria "Turn the page a quarter") and ⤢ (link name "Open full size", keep `data-page-open`; u50:122 keeps passing). Proof: one row at 1280
+  (all controls' tops within 4px), ↻ and ⤢ visible and zoom buttons hidden at 390.
+- **E** (`check-table.tsx`): with nothing waiting, one open fold per page, head "Page {p} · questions {first}–{last}" ("question {x}" for
+  one); with rows waiting, unchanged (waits fold + "read and marked by the system" fold). Old specs: u135:219-224 (Indu now 6 rows shown),
+  u135:276 and u136:178 (no "Show them" click for Hari).
+- **D** (`page.tsx`, `paper-checker.tsx`, `lanes.tsx`): PaperChecker renders `<section aria-label="By skill, then sign off">` (h2 "4 · By
+  skill, then sign off") after the photo/answers grid, from new slots `bySkill`, `finished`, `leads` (replacing `side`) and `more` (the
+  More-about fold, rendered in section 3 under the table). Lanes' details open by default. The "papers back are signed off" Notice shows
+  only when the last paper back is signed off and some are not back (R5); the Signed-off press notice moves into section 4; a paper loaded
+  signed off shows the quiet line "A signed-off answer is changed with ⋯ › Correct this answer on its row: a new line of evidence, the old
+  kept." Keep `data-part=leads` and its link words (u96:89 passes). Hidden: Hari's (not last) signed-off paper shows no such banner.

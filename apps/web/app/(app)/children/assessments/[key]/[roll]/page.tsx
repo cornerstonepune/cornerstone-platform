@@ -11,7 +11,7 @@ import { requireStaff } from "@/lib/auth";
 import { deadline } from "@/lib/deadline";
 import { sees } from "@/lib/reach";
 import { grades } from "@/lib/queries";
-import { paperList } from "@/lib/queries-papers";
+import { KIND_WORDS, paperList } from "@/lib/queries-papers";
 import { fileLinks, paperScreensOf, scanFacts } from "@/lib/queries-assessment-extras";
 import { paperAnswers, paperHeader, sameChildPapers, shownOf, type CaptureAnswer } from "@/lib/queries-read";
 import { assessmentCard, standing } from "@/lib/queries-card";
@@ -21,7 +21,7 @@ import { childNames } from "@/lib/queries-children";
 import { misconceptionNames, setSkills } from "@/lib/queries";
 import { assessmentHref, openIdOf, paperHref } from "@/lib/assessment-ui";
 import { assessmentPanel } from "../../assessment-panel";
-import { dateWords } from "@/lib/week";
+import { dateWords, weekWords } from "@/lib/week";
 import { EditPaper } from "./edit-paper";
 import { AnswerPanel } from "./answer-panel";
 import { Lanes } from "./lanes";
@@ -179,28 +179,7 @@ export default async function PaperPage({ params, searchParams }: Props) {
   // page as photographed beside the one table, what the paper says by skill, and more about the answer the address names, folded
   const side = (
     <div className="grid gap-[var(--space-2)]" data-part="about-paper">
-      {siblings.length > 1 ? (
-        <p className="flex flex-wrap items-center gap-2" aria-label="This child's papers">
-          {before ? <Link href={before} className="btn secondary" data-prev-paper="">← Previous paper</Link> : null}
-          <span className="b-muted">Paper {at + 1} of {siblings.length} for this child</span>
-          {after ? <Link href={after} className="btn secondary" data-next-paper="">Next paper →</Link> : null}
-        </p>
-      ) : null}
-
-      {scan ? (
-        <section aria-label="This scan" data-part="scan">
-          <h3 className="b-label b-muted">This scan</h3>
-          <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
-            <dt className="b-muted">Sheet</dt><dd>{sheet.qr}</dd>
-            <dt className="b-muted">QR</dt><dd>{scan.own ? "read, and it belongs to this assessment" : "read, but it is another copy's"}</dd>
-            <dt className="b-muted">Scanned</dt><dd>{dateWords(scan.on.slice(0, 10))}, {scan.on.slice(11)}</dd>
-            <dt className="b-muted">Pages</dt><dd>{scan.pages}</dd>
-          </dl>
-        </section>
-      ) : null}
       <nav aria-label="Where this paper leads" className="flex flex-wrap gap-x-[var(--space-3)] gap-y-1" data-part="leads">
-        {sheet.child_id ? <Link href={`/growth/${sheet.child_id}`}>This child</Link> : null}
-        {set ? <Link href={`/setup/skills/${encodeURIComponent(set)}`}>The skill</Link> : null}
         <Link href={assessmentHref(key)}>The assessment</Link>
         {nextAt ? <Link href={nextAt.href}>The next paper to check</Link> : null}
       </nav>
@@ -208,6 +187,46 @@ export default async function PaperPage({ params, searchParams }: Props) {
   );
   const checking = (
     <div className="grid gap-[var(--space-3)]" data-part="this-paper">
+      <section aria-label="Paper details" data-section="details" className="grid gap-[var(--space-2)]">
+        <h2>1 · Paper details</h2>
+        <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+          <dt className="b-muted">Child</dt><dd>{whoWords}</dd>
+          <dt className="b-muted">Assessment</dt>
+          <dd>
+            {[sheet.band ? g.name(sheet.band) : null, weekWords(week), KIND_WORDS[kind]].join(" · ")}
+            {set ? <> · <Link href={`/setup/skills/${encodeURIComponent(set)}`}>The skill</Link></> : null}
+          </dd>
+          {scan ? (
+            <>
+              <dt className="b-muted">Sheet</dt><dd>{sheet.qr}</dd>
+              <dt className="b-muted">QR</dt><dd>{scan.own ? "read, and it belongs to this assessment" : "read, but it is another copy's"}</dd>
+              <dt className="b-muted">Scanned</dt><dd>{dateWords(scan.on.slice(0, 10))}, {scan.on.slice(11)}</dd>
+              <dt className="b-muted">Pages</dt><dd>{scan.pages}</dd>
+            </>
+          ) : null}
+          <dt className="b-muted">This paper</dt><dd>{sheet.stage === "signed off" ? "Signed off" : "Not signed off"}</dd>
+          <dt className="b-muted">Signed off in this assessment</dt><dd>{back.filter((p) => p.stage === "signed off").length} of {back.length} papers back</dd>
+        </dl>
+        {place >= 0 ? (
+          <p className="flex flex-wrap items-center gap-2">
+            {place > 0 ? <Link href={paperHref(key, back[place - 1].roll_no ?? "")} className="btn secondary" data-prev-back="">← Previous</Link> : null}
+            <span className="b-muted">Paper {place + 1} of {back.length} back</span>
+            {place < back.length - 1 ? <Link href={paperHref(key, back[place + 1].roll_no ?? "")} className="btn secondary" data-next-back="">Next paper back →</Link> : null}
+          </p>
+        ) : null}
+        {sheet.child_id ? (
+          <p className="flex flex-wrap items-center gap-2" aria-label="This child's papers">
+            {siblings.length > 1 ? (
+              <>
+                <span className="b-muted">This child&apos;s other papers: {siblings.length} in all</span>
+                {before ? <Link href={before} className="btn secondary" data-prev-paper="">← previous ({ways.indexOf(before) + 1} of {siblings.length})</Link> : null}
+                {after ? <Link href={after} className="btn secondary" data-next-paper="">next ({ways.indexOf(after) + 1} of {siblings.length}) →</Link> : null}
+              </>
+            ) : null}
+            <Link href={`/growth/${sheet.child_id}`}>This child</Link>
+          </p>
+        ) : null}
+      </section>
       {where ? (
         <Notice tone="neem">
           <b>{where.signed} of {where.inn} papers back are signed off</b>{where.out.length ? ` · ${where.out.length} not back` : ""}

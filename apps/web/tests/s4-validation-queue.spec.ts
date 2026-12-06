@@ -279,12 +279,12 @@ test("a child's papers open from their page, and each steps to the child's next 
   await page.locator(`a[href="${await paperAt({ sheet: c.first })}"]`).first().click();
   await expect(page.getByRole("heading", { name: "Check the answers" })).toBeVisible();
   const walk = page.getByLabel("This child's papers");
-  await expect(walk).toContainText(/Paper \d+ of \d+ for this child/);
-  await expect(page.getByRole("link", { name: "← Previous paper" })).toHaveCount(0);
+  await expect(walk).toContainText(/This child's other papers: \d+ in all/);
+  await expect(walk.getByRole("link", { name: /← previous \(\d+ of \d+\)/ })).toHaveCount(0);
   const here = page.url();
-  await page.getByRole("link", { name: "Next paper →" }).click();
+  await walk.getByRole("link", { name: /next \(\d+ of \d+\) →/ }).click();
   await expect(page).not.toHaveURL(here);
-  await expect(page.getByRole("link", { name: "← Previous paper" })).toBeVisible();
+  await expect(page.getByLabel("This child's papers").getByRole("link", { name: /← previous \(\d+ of \d+\)/ })).toBeVisible();
 });
 
 // ADR 0032: until the reader has earned 95% on a kind of question, a right answer waits too (its reading the one-click guess) and the queue

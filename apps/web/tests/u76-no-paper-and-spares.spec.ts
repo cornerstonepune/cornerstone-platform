@@ -113,7 +113,8 @@ test("what it asks says how many children sit each level", async ({ page }) => {
 
 test("a read paper says which scan it came from", async ({ page }) => {
   await page.goto(paperHref(key, "2"));
-  const scan = page.getByRole("region", { name: "This scan" });
+  // the scan's facts are in section 1 of the Check page (ADR 0138 A), between the assessment and the paper's sign-off
+  const scan = page.getByRole("region", { name: "Paper details" });
   await expect(scan).toContainText(QR.bina);
-  await expect(scan.locator("dt")).toHaveText(["Sheet", "QR", "Scanned", "Pages"]);
+  await expect(scan.locator("dt")).toHaveText(["Child", "Assessment", "Sheet", "QR", "Scanned", "Pages", "This paper", "Signed off in this assessment"]);
 });
