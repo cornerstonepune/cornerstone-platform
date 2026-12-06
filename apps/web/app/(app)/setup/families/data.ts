@@ -40,9 +40,11 @@ export async function familyList(q: string, next: string | null, actor: string):
            coalesce((
              select jsonb_agg(jsonb_build_object(
                'first', k.first_name,
-               'now', (select jsonb_build_object('grade', y.grade_code, 'campus', c.name) from year_programme y join campus c on c.id = y.campus_id
+               'now', (select jsonb_build_object('grade', g.name, 'campus', c.name) from year_programme y join campus c on c.id = y.campus_id
+                       join grade g on g.tenant_id = y.tenant_id and g.code = y.grade_code
                        where y.child_id = k.child_id and y.academic_year_id = (select id from cur)),
-               'next', (select jsonb_build_object('grade', y.grade_code, 'campus', c.name, 'setBy', y.set_by) from year_programme y join campus c on c.id = y.campus_id
+               'next', (select jsonb_build_object('grade', g.name, 'campus', c.name, 'setBy', y.set_by) from year_programme y join campus c on c.id = y.campus_id
+                        join grade g on g.tenant_id = y.tenant_id and g.code = y.grade_code
                         where y.child_id = k.child_id and y.academic_year_id = ${next}::uuid)
              ) order by k.first_name nulls last, k.child_id)
              from kids k where k.family_id = f.id), '[]') as kids

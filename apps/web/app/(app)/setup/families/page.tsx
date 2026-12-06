@@ -27,8 +27,7 @@ const REASONS: Record<string, string> = {
   not_in_file: "Not in the file",
   two_families: "Two families",
 };
-const GRADES: Record<string, string> = { G1: "Grade 1", G2: "Grade 2", G3: "Grade 3", G4: "Grade 4", G5: "Grade 5", PG: "Playgroup", N: "Nursery" };
-const words = (p: Programme) => `${GRADES[p.grade] ?? p.grade} ${p.campus}`;
+const words = (p: Programme) => `${p.grade} ${p.campus}`; // `grade` is the grade row's own name
 const TAG = { rule: "proposed", office: "set by office" } as Record<string, string>;
 const full = (first: string | null, last: string | null) => [first, last].filter(Boolean).join(" ") || "—";
 
