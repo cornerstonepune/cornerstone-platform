@@ -95,3 +95,20 @@ are made up, because the repository is public.
   do not fit on one line. Decision: laptop tools are `calc(var(--space-3) + var(--space-1))` (26px, above WCAG 2.2's 24px), gaps
   `--space-0`, no visible "Page" word (the group keeps its name "Pages of this paper"); phones keep `--tap`. A paper with many pages scrolls
   its tabs inside the line rather than wrapping. The grid stays 2fr:7fr. Now part of #1017; specs u142 (visible + holdout).
+
+## Ticket B, measured (planner, 6 Dec 2026; unattended)
+
+- **A row that waits is two lines; a settled row is one.** R1 and R2 draw the reason as `.why { display: block }` under the Result chip,
+  and decision 5 says the second line shows "only on rows that have one". So rows are not all one height: at 1280, waiting rows measure
+  49px (chip + one reason line), settled rows 44px. The reason is not moved inline beside the chip (the Result column, 10.25rem, cannot
+  hold "✕ Wrong" and "Read as wrong" side by side without wrapping). u137's rule changes from "every row one height" to: rows of one kind
+  (waiting / settled) are one height within 1px, every row ≤ 60px, and every reason line is one height (nothing wraps).
+- **The waiting count is a tag in the waiting tone**, as R2's `chip wait`: in `[data-summary]`, the part "{n} wait(s) for the educator: …"
+  is a `Tag of="wait"` inside `<span data-waits>`. R2's "◷" glyph is not drawn (the line's text is matched whole by several specs; the
+  tone carries the state). "nothing waits for the educator" stays plain text. R1's per-mark chips on the tally are not built (not raised).
+- **The line names what each waiting row needs.** A waiting row whose tag says "Type a number" (something code cannot mark was typed)
+  cannot take Reading correct, so the line no longer tells the educator to press it: of the `left` rows, k need a number. k = 0 →
+  "Reading correct or Blank on it|each"; k = left → "type the number or press Blank on it|each"; otherwise "Reading correct or Blank on
+  {left − k}, type the number or press Blank on {k}". The predicate is the table's own (`unmarked`), exported, never written twice.
+- Specs: u137:66 (rule above), u141 visible (tone tag; "type the number"), u141 hidden (mixed counts; a guessed row keeps `[data-sentence]`
+  and never gets `[data-says]`, after a press too; the old :60 case read a row the first serial test had already said blank). In #1017.
