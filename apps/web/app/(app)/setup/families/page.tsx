@@ -23,16 +23,17 @@ const REASONS: Record<string, string> = {
   no_campus: "No campus",
   name_matches_two: "Matches two children",
   not_in_file: "Not in the file",
+  two_families: "Two families",
 };
 
 // Families (SO-families, School-OS F1, ADR 0143): the office's list of households. The children the rule could not place come first,
 // worst reason first in the takeaway; a line is marked dealt with only with a note. Phones are masked in the database.
 export default async function FamiliesPage({ searchParams }: Props) {
-  await requireStaff();
+  const me = await requireStaff();
   if (!(await namesMayShow())) return <NotYours what="Families" />;
   const q = await searchParams;
   const next = await nextYear();
-  const [fix, families, counts] = await Promise.all([openExceptions(), familyList(q.q, next?.id ?? null), familyCounts(next?.id ?? null)]);
+  const [fix, families, counts] = await Promise.all([openExceptions(), familyList(q.q, next?.id ?? null, me.email), familyCounts(next?.id ?? null)]);
   const byReason = [...Map.groupBy(fix, (e) => e.reason)].sort((a, b) => b[1].length - a[1].length);
   const parts = byReason.map(([r, rows]) => `${rows.length} ${(REASONS[r] ?? r).toLowerCase()}`).join(", ");
   const takeaway = fix.length ? `${fix.length} children need the office before next year is set: ${parts}.` : "Nothing to fix: every child has a family and next year's programme.";
@@ -47,11 +48,11 @@ export default async function FamiliesPage({ searchParams }: Props) {
       key: "family",
       label: "Family",
       keep: true,
-      value: (e) => e.family,
+      value: (e) => e.family ?? "",
       cell: (e) => (e.familyId ? <Link href={`${HERE}/${e.familyId}`}>{e.family}</Link> : null),
     },
     { key: "why", label: "Why", keep: true, value: (e) => REASONS[e.reason] ?? e.reason, cell: (e) => <StatusChip state="fixThis" words={REASONS[e.reason] ?? e.reason} /> },
-    { key: "programme", label: "Programme text", keep: true, value: (e) => e.programme },
+    { key: "programme", label: "Programme text", keep: true, value: (e) => e.programme ?? "" },
     {
       key: "action",
       label: "What to do",
@@ -94,7 +95,7 @@ export default async function FamiliesPage({ searchParams }: Props) {
       key: "next",
       label: next?.label ?? "Next year",
       keep: true,
-      value: (f) => f.children.map((c) => c.next).join(" "),
+      value: (f) => f.children.map((c) => c.next ?? "").join(" "),
       cell: (f) =>
         f.children.map((c, i) => (
           <div key={i}>{c.next ? <>{c.next} {tag(c.nextBy)}</> : <StatusChip state="fixThis" words="to fix" compact />}</div>
