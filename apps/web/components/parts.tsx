@@ -81,9 +81,11 @@ export function Bar({ tone, share, width }: { tone: Tone; share: number; width: 
   );
 }
 
-export function Notice({ tone, children, alert }: { tone: "neem" | "terracotta"; children: ReactNode; alert?: boolean }) {
+const NOTICE = { neem: "bg-neem/10", bamboo: "bg-[var(--state-wait-bg)]", terracotta: "bg-terracotta/10" };
+/** Said back after a click: done (green), to confirm or waiting (amber), refused (red). */
+export function Notice({ tone, children, alert }: { tone: keyof typeof NOTICE; children: ReactNode; alert?: boolean }) {
   return (
-    <Card as="p" tone="quiet" compact className={`mb-4 block text-label ${tone === "neem" ? "bg-neem/10" : "bg-terracotta/10"}`} role={alert ? "alert" : "status"}>
+    <Card as="p" tone="quiet" compact className={`mb-4 block text-label ${NOTICE[tone]}`} role={alert ? "alert" : "status"}>
       {children}
     </Card>
   );

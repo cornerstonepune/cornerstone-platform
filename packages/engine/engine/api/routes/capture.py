@@ -126,7 +126,7 @@ def correct(body: CorrectRequest, conn=Depends(get_conn, scope="function")) -> d
     in the same transaction (`again.trusted`); the child's notebook is built from the checks when it is next read.
     """
     try:
-        out = marking.correct(conn, body.result_id, body.human_read, body.by)
+        out = marking.correct(conn, body.result_id, body.human_read, body.by, once=body.once)
     except ValueError as why:
         raise HTTPException(status_code=409, detail=str(why)) from why
     again.trusted(conn)

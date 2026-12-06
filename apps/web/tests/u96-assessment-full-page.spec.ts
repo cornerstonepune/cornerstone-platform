@@ -79,8 +79,10 @@ test("a child's paper is the same panel opened full page, its Check tab open on 
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Check the answers");
   await expect(panel(page).getByRole("tab")).toHaveText(TABS);
   await expect(panel(page).getByRole("tab", { name: "Check" })).toHaveAttribute("aria-selected", "true");
-  await expect(panel(page).getByRole("table", { name: "The answers" })).toBeVisible();
-  await expect(panel(page).getByRole("button", { name: "Say what the child wrote" })).toBeVisible();
+  // checking is one page (S22 C1): the answers in one table, each reading in a box to type over, and the one button that signs the paper off
+  await expect(panel(page).getByRole("table", { name: "The answers on this paper" })).toBeVisible();
+  await expect(panel(page).getByLabel(/What the child wrote for question/).first()).toBeVisible();
+  await expect(panel(page).getByRole("button", { name: /^All correct: sign off/ })).toBeVisible();
   // the assessment's other tabs are there too, and where the paper leads
   await panel(page).getByRole("tab", { name: "Copies" }).click();
   await expect(panel(page).locator("[data-copies]")).toBeVisible();

@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict Ll9SSpIQBG8nRCk0Zp1MxWg13u9YJL9ocgfxCIx94qKtAg8Lr9DqSqEirjpiRVr
+\restrict tI45Q8PZR3nitk5bnbSWJ97tA52K7ivQjXh6OO4OdVIx8gK1nfArO0D4FytdsCJ
 
 -- Dumped from database version 17.12 (Debian 17.12-1.pgdg13+1)
 -- Dumped by pg_dump version 17.12 (Debian 17.12-1.pgdg13+1)
@@ -1283,8 +1283,8 @@ CREATE FUNCTION public.sheet_subject(p_template uuid) RETURNS text
     AS $$
   select min(tp.subject_code)
   from sheet_template t
-  join skill s on s.tenant_id = t.tenant_id
-    and (s.code = t.skill_set_code or s.code in (select i.skill_set_code from item i where i.id = any(t.item_ids)))
+  cross join lateral (select array_agg(distinct i.skill_set_code) as codes from item i where i.id = any(t.item_ids)) x
+  join skill s on s.tenant_id = t.tenant_id and (s.code = t.skill_set_code or s.code = any(x.codes))
   join topic tp on tp.tenant_id = s.tenant_id and tp.code = s.topic_code
   where t.id = p_template
 $$;
@@ -6817,6 +6817,13 @@ CREATE INDEX item_corrected_from_idx ON public.item USING btree (corrected_from)
 
 
 --
+-- Name: item_drawable_skills_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX item_drawable_skills_idx ON public.item USING btree (skill_set_code, tenant_id, difficulty, fmt, template) INCLUDE (skill_codes) WHERE (status = 'active'::text);
+
+
+--
 -- Name: item_eval_type_idx; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -6835,6 +6842,13 @@ CREATE INDEX item_exposure_child_idx ON public.item_exposure USING btree (child_
 --
 
 CREATE INDEX item_exposure_item_idx ON public.item_exposure USING btree (item_id);
+
+
+--
+-- Name: item_generated_counts_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX item_generated_counts_idx ON public.item USING btree (skill_set_code, difficulty) WHERE ((status = 'active'::text) AND (source = 'generated'::text));
 
 
 --
@@ -12653,5 +12667,5 @@ CREATE POLICY web_rule ON public.staff_role_grant TO app_web USING (((tenant_id 
 -- PostgreSQL database dump complete
 --
 
-\unrestrict Ll9SSpIQBG8nRCk0Zp1MxWg13u9YJL9ocgfxCIx94qKtAg8Lr9DqSqEirjpiRVr
+\unrestrict tI45Q8PZR3nitk5bnbSWJ97tA52K7ivQjXh6OO4OdVIx8gK1nfArO0D4FytdsCJ
 

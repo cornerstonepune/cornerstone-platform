@@ -1,23 +1,35 @@
 # HANDOFF
-
+**Updated:** 2026-12-06 · **By:** coordinator (Opus 5.5, S22 job) · **Branch:** plan/handoff
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
-**Updated:** 2026-11-26 (~13:25 IST) · **By:** Coordinator (loop:run, side session local_07a3d48e) · **Model:** claude-sonnet-5-5
-**Lanes:** M6 K1 pilot (G6.8 live) · profile mapping G1–G4 (live, #958 merged) · **Branch:** plan/handoff (PR #949)
+## S22 Check screen redraw (ADR 0138): LIVE in production
+- Merged: A #1010 (PR 1013), B #1012 (PR 1019), C+D+E folded #1017 (PR 1021, merged by Nimish himself despite local spec reds).
+- Production: Vercel deploy of 002014d56 succeeded; https://console.cornerstoneschool.in. No migrations in this job.
+- Live check, G3 Week 44 paper (read-only, no answer marked or signed): rolls 1 (signed off) and 2 (18 waiting), at 1470px.
+  Works: sections 1-4 in order; Paper details incl. QR "belongs to this assessment", Previous/Next paper back; photo toolbar
+  pages · − 100% + Fit ↻ ⤢ (Page 2 swaps the picture, ↻ turns it); rows by page ("Page 1 · questions 1–4d") when nothing waits,
+  "18 need your eye" / "8 read and marked" when some wait; waiting count as a wait-coloured tag; reason under each waiting row;
+  section 4 by-skill bars, quiet line on a signed-off paper, links "The assessment" / "The next paper to check";
+  "All correct: sign off" disabled while answers wait; ⋯ on a signed-off row offers "Correct this answer".
 
-## K1 pilot — state (verified 13:06 IST)
-- Live: K1-A 21 children, educator account, 99 slots (23 Nov-4 Dec). **17 of 45 teaching slots have a rubric** (rest: 14 Sports Day practice, 10 past 23-25 Nov, 4 with no activity attached). Voice key set. #952 and #957 released; Smelling Bottles rubric seen on the live site.
-- Unproven: 0 K1 marks, 0 evidence; no mark on live has produced evidence_event; child summaries last computed 18 Nov; no website voice note tried; educator sign-in unchecked.
-- Next: (1) save one real mark; trace it to evidence_event and the child page. (2) Tick PROJECT.md G6.5-G6.8 as live proves; merge #949; `loop clean 955`; remove worktree scratchpad/g68.
-- Nimish to OK model-drafted level words of F001-F006. Tickets: educator picks activity on S3; later fortnights' load; voice confirm default; 30 s cap; silent voice failure; add test_k1_offer_only.py to tests/core.txt; `tt_edit.py:120` checks the old subject; #948 notes.
+## Next ticket candidates: specs red on PR 1021's head (fresh DB s22b, --workers=1; 107 passed, 14 failed, 3 known main reds)
+Not seen broken live, but each needs a writing or phone action I did not take on real data. Triage was stopped; layer unknown.
+1. u144:79 + holdout u144: after the last paper back is signed off, section 4 lacks "2 of 2 papers back are signed off · 1 not back".
+2. u136:98: after the last paper back, the next URL went to roll 2, expected roll 3.
+3. u141:80: one waiting row should read "1 waits for the educator: Reading correct or Blank on it" (and the "?"-typed case).
+4. u142:32: photo tools lacked "100%" in the test (live shows 100%: likely test-side). holdout u142: `[data-page-not-found]` not shown.
+5. u61:105/130: `a[data-page-full] img` gone (C changed the photo markup; live page tabs work): likely u61 is stale.
+6. u135:166 phone: picture stays at the top (777px off) vs #1017's "photo not sticky on a phone". Phone not checked live.
+7. u137:322: clicking ⋯ › Correct this answer timed out in the test (live menu opens; the click-through was not tried).
+8. u96:77: expects leads in the DetailPanel; #1017 moved them to section 4 by design: likely u96 is stale.
+- Known main reds, not S22: u78:282, s4:375 (stale /today route), u79:73. Log: scratchpad run1017.txt (gone after reboot).
 
-## Profile mapping — state (from main, #958)
-- LIVE: 399 objective→skill links (G1–G4), 244 skill groups, approver Nimish; migration 20270222090000. View check: kind 130 (was 0); 1,666 of 1,667 objectives reach a word. Model-drafted, 67 groups unsure, no educator review.
-- 25 objectives have no fitting skill (new skills or Nimish's call). K1/K2 out of scope. PRs #954/#956 superseded: close them.
-- Nimish asked that this work run directly, without loop tickets/planner/builder sessions.
+## Traps (don't repeat)
+- Test DB: fresh per run (`create database X; bin/testdb fresh …/X`). Browser runs leave rows that make engine test_people's
+  `school` fixture wipe them and fail the leak check with negative counts: a finish right after a browser run flakes.
+- `loop ci` can say GREEN before a new push's checks register: check `gh pr checks` for pending before merging.
+- Builders have no node_modules: nothing browser-side is verified until the coordinator runs the non-core specs.
+- One screen change = one ticket (LESSONS 2026-12-06). Never two `loop plan` jobs at once.
 
-## Don't repeat / blocked
-- One owner per PR. Long sessions stall on the context budget. `loop build` splits --allowedTools; a builder under a scratchpad worktree gets no shell: let `loop finish` run the checks.
-- An ADR Goal line naming a PROJECT.md goal must read `Goal: none — proved by …`.
-- Main checkout may be on another session's branch: use a worktree, never switch it. Separate test DB per job.
-- `nightly` on main failed 25 and 26 Nov. Never print child names; passwords/keys typed by Nimish only.
+## Other lanes (not this job; see `git show 14c3b49f0:HANDOFF.md`)
+- Nightly #1004/#1005/#1006; Grades 1-4 curriculum chain (ADRs 0126-0129, Gate 0 PR 965 needs Nimish's go). Next free ADR: 0140.

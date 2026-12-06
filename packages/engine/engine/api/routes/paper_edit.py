@@ -1,11 +1,13 @@
 """A child's paper reviewed, a question removed or added, and the paper approved, over HTTP
 (goals/paper_review_add_remove.yaml). Thin: the rules are `w2_print.edit_paper`."""
 
+from typing import Annotated, Any
+
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 from engine.api.deps import get_conn, require_engine_key
-from engine.w2_print import edit_paper
+from engine.w2_print import edit_others, edit_paper
 
 router = APIRouter(dependencies=[Depends(require_engine_key)])
 
@@ -14,6 +16,34 @@ class Edit(BaseModel):
     by: str
     item_id: str = Field(pattern=r"^[0-9a-f-]{36}$")
     at: int | None = None  # where an added question goes, 1 the first; the end when not said
+
+
+def _once(v: list[str]) -> list[str]:
+    if len(set(v)) != len(v):
+        raise ValueError("each one is named once")
+    return v
+
+
+class Remove(BaseModel):
+    by: str
+    item_ids: list[Annotated[str, Field(pattern=r"^[0-9a-f-]{36}$")]] = Field(min_length=1, max_length=40)
+
+    once = field_validator("item_ids")(_once)
+
+    @model_validator(mode="before")
+    @classmethod
+    def one_is_a_list_of_one(cls, v: Any) -> Any:
+        """The website of before sends `item_id`: read as a list of it while the two are released one after the other."""
+        if isinstance(v, dict) and "item_id" in v and "item_ids" not in v:
+            return {**v, "item_ids": [v["item_id"]]}
+        return v
+
+
+class Others(BaseModel):
+    by: str
+    qrs: list[Annotated[str, Field(pattern=r"^CS[0-9A-F]{6}$")]] = Field(min_length=1)
+
+    once = field_validator("qrs")(_once)
 
 
 class By(BaseModel):
@@ -53,8 +83,20 @@ def paper_bank(
 
 
 @router.post("/paper/{qr}/remove")
-def paper_remove(qr: str, body: Edit, conn=Depends(get_conn, scope="function")) -> dict:
-    return _said(lambda: edit_paper.remove(conn, qr, body.item_id, body.by))
+def paper_remove(qr: str, body: Remove, conn=Depends(get_conn, scope="function")) -> dict:
+    return _said(lambda: edit_paper.remove(conn, qr, body.item_ids, body.by))
+
+
+@router.get("/paper/{qr}/others")
+def paper_others(qr: str, conn=Depends(get_conn, scope="function")) -> dict:
+    """The change the edit that made this copy was, and the other children's copies that can take it. Writes nothing."""
+    return _said(lambda: edit_others.others(conn, qr))
+
+
+@router.post("/paper/{qr}/others")
+def paper_apply_to_others(qr: str, body: Others, conn=Depends(get_conn, scope="function")) -> dict:
+    """The same change on each copy named: all of them, or none."""
+    return _said(lambda: edit_others.apply_to_others(conn, qr, body.qrs, body.by))
 
 
 @router.post("/paper/{qr}/add")

@@ -19,6 +19,7 @@ export type EngineRoutes = {
   "GET /curriculum/gold-sheet.csv": null;
   "GET /health": null;
   "GET /paper/{qr}/bank": null;
+  "GET /paper/{qr}/others": null;
   "GET /paper/{qr}/review": null;
   "GET /papers/pack.pdf": null;
   "GET /read/run/{run_id}/page/{page_no}.jpg": null;
@@ -42,7 +43,7 @@ export type EngineRoutes = {
   "POST /bank/proposal/{proposal_id}/decide": { verdict: "remove" | "keep" | "adopt" | "reject"; by: string; note?: string };
   "POST /bank/review": { skill_set: string; difficulty: string; reviewer: "pedagogy_review" | "language_review" };
   "POST /bank/story/shape": { story: string };
-  "POST /capture/correct": { result_id: string; human_read: string; by: string };
+  "POST /capture/correct": { result_id: string; human_read: string; by: string; once?: boolean };
   "POST /capture/mistake": { result_id: string; code: string; by: string; proposed?: unknown[][] };
   "POST /capture/trusted": null;
   "POST /card/{section}/{week}/confirm": { by: string };
@@ -135,7 +136,8 @@ export type EngineRoutes = {
   "POST /paper/page-choice": { capture_id: string; file_page: number; choice: string; by: string };
   "POST /paper/{qr}/add": { by: string; item_id: string; at?: number | null };
   "POST /paper/{qr}/approve": { by: string };
-  "POST /paper/{qr}/remove": { by: string; item_id: string; at?: number | null };
+  "POST /paper/{qr}/others": { by: string; qrs: string[] };
+  "POST /paper/{qr}/remove": { by: string; item_ids: string[] };
   "POST /papers/absent": { qr: string; away: boolean; by: string };
   "POST /papers/given": { qrs: string[]; on: string; by: string };
   "POST /papers/make": { section: string; week: string; kind: string; way: string; children: string[]; areas?: { skill_set: string; level: string; n: number }[]; changed?: Record<string, { skill_set: string; level: string; n?: number | null }[]>; draw?: number; by: string; once: string; seen: string; approve?: boolean };

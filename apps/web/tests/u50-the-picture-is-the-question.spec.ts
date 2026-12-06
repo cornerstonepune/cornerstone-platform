@@ -70,7 +70,7 @@ test.beforeAll(async ({ browser }) => {
 const open = async (page: Page, n: number) => {
   // the answer on its paper's screen, opened on that answer (the screen the old check queue's address became)
   const at = (await paperScreenOf({ result: id[n] }, COORDINATOR))!;
-  await page.goto(`${at.href}?answer=${id[n]}#a-${id[n]}`);
+  await page.goto(`${at.href}?answer=${id[n]}&more=1#a-${id[n]}`);
   // the question's number is said under the picture and over the answer
   await expect(page.locator("figure")).toContainText(new RegExp(`question ${n}`, "i"));
 };
@@ -86,14 +86,14 @@ const shoot = async (page: Page, label: string) => {
 
 test("the question's own number and printed words head the picture", async ({ page }) => {
   await open(page, 8);
-  await expect(page.getByRole("region", { name: "Say what the child wrote" }).getByRole("heading")).toContainText(`Question 8: ${WORDS}`);
+  await expect(page.getByRole("region", { name: "More about this answer" }).getByRole("heading")).toContainText(`Question 8: ${WORDS}`);
 });
 
 test("an answer cut from its own printed boxes has its part of the page outlined, the whole page shown", async ({ page }) => {
   await open(page, 4);
   await shoot(page, "own-box-q4");
   await expect(outline(page)).toBeVisible();
-  await expect(page.locator("figure")).toContainText("Question 4 is outlined");
+  await expect(page.locator("figure")).toContainText("Brought to question 4, the row in focus");
   await expect.poll(async () => (await natural(page))[1]).toBeGreaterThanOrEqual(H);
   await expect(shown(page)).not.toHaveAttribute("src", /box=/);
 });
@@ -103,7 +103,7 @@ test("a box another question shares is not outlined: the page and the plain line
     await open(page, n);
     if (n === 8) await shoot(page, "shared-box-q8");
     await expect(outline(page)).toHaveCount(0);
-    await expect(page.locator("figure")).toContainText(`We could not find question ${n} on this page: it is somewhere on this page`);
+    await expect(page.locator("figure")).toContainText(`The whole page: question ${n} has no box of its own on it.`);
   }
 });
 
@@ -111,7 +111,7 @@ test("a region found by words, here another question's, is never outlined as thi
   await open(page, 2);
   await shoot(page, "words-region-q2");
   await expect(outline(page)).toHaveCount(0);
-  await expect(page.locator("figure")).toContainText("We could not find question 2 on this page");
+  await expect(page.locator("figure")).toContainText("The whole page: question 2 has no box of its own on it.");
 });
 
 test("an answer with no box shows the whole page, and a click opens it to full size", async ({ page }) => {
@@ -119,7 +119,7 @@ test("an answer with no box shows the whole page, and a click opens it to full s
   await shoot(page, "whole-page-q3");
   await expect.poll(async () => (await natural(page))[1]).toBeGreaterThanOrEqual(H);
   await expect(outline(page)).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "Open the page at full size" })).toHaveAttribute("href", /^\/api\/scan\/[0-9a-f-]{36}\/1$/);
+  await expect(page.getByRole("link", { name: "Open full size" })).toHaveAttribute("href", /^\/api\/scan\/[0-9a-f-]{36}\/1$/);
 });
 
 test("no two answers of a page are outlined in the same part of it", async ({ page }) => {
