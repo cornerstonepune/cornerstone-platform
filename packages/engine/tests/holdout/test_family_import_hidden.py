@@ -2,6 +2,8 @@
 """Hidden: the family import's edges (ADR 0143): it never guesses a child, never overwrites the office, never prints a
 person, and stops before writing on a file it cannot read. Made-up people, rolled back."""
 
+from datetime import date, timedelta
+
 import pytest
 
 from engine.family import importer
@@ -239,3 +241,75 @@ def test_an_inactive_child_is_never_matched(school):
     assert (
         c.execute("select count(*) as n from family_child where child_id = %s", (tara,)).fetchone()["n"] == 0
     )
+
+
+# From the review of PR 1037 (ADR 0143 items 14-16).
+
+
+def test_the_engine_role_runs_the_import_and_every_child_it_touches_is_logged(school):
+    """Live the engine is `app_engine`, which may not read or write `pii.child` itself (ADR 0143 item 14)."""
+    c, t = school["c"], school["t"]
+    c.execute("set role app_engine")
+    try:
+        got = importer.load(c, school["path"], by="a test")
+    finally:
+        c.execute("reset role")
+    assert (got["children_matched"], got["children_new"]) == (1, 2)
+    logged = {
+        r["action"]
+        for r in c.execute(
+            "select action from access_log where tenant_id = %s and child_id = %s and actor = 'a test'",
+            (t, school["kept"]["Tara"]),
+        ).fetchall()
+    }
+    assert logged, "matching Tara by name is a read of her name, logged"
+    asha = c.execute(
+        "select l.action from access_log l join pii.child p on p.child_id = l.child_id"
+        " where l.tenant_id = %s and p.first_name = 'Asha' and l.actor = 'a test'",
+        (t,),
+    ).fetchall()
+    assert asha, "the child the import made is logged as written"
+
+
+def test_a_child_already_in_another_family_stays_and_is_listed(school):
+    """Tara is in family Y; row 10's numbers make family X. She stays in Y and is listed two_families (item 15)."""
+    c, t = school["c"], school["t"]
+    tara = school["kept"]["Tara"]
+    y = c.execute("insert into family (tenant_id) values (%s) returning id", (t,)).fetchone()["id"]
+    c.execute("insert into family_child (tenant_id, family_id, child_id) values (%s, %s, %s)", (t, y, tara))
+    got = importer.load(c, school["path"], by="a test")
+    assert (
+        c.execute("select family_id from family_child where child_id = %s", (tara,)).fetchone()["family_id"]
+        == y
+    )
+    line = c.execute(
+        "select source_row, family_id from pii.family_exception where tenant_id = %s and reason = 'two_families'"
+        " and child_id = %s",
+        (t, tara),
+    ).fetchall()
+    assert [r["source_row"] for r in line] == [10] and line[0]["family_id"] != y
+    assert got["exceptions"].get("two_families") == 1 and 10 in got["exception_rows"]
+
+
+def test_a_playgroup_childs_birthday_under_two_is_kept(school, tmp_path):
+    """A child of 18 months is a playgroup child, not a typing slip (item 16)."""
+    c, t = school["c"], school["t"]
+    born = date.today() - timedelta(days=548)
+    path = _file(
+        tmp_path / "small.csv",
+        [
+            _row(
+                "Pia",
+                "Small",
+                "Grade 1",
+                ("Ana", "Small", "9000000091", "Mother"),
+                birthday=born.strftime("%d-%m-%Y"),
+            )
+        ],
+    )
+    got = importer.load(c, path, by="a test")
+    assert got["dates_unread"] == 0
+    held = c.execute(
+        "select birthday from pii.child where tenant_id = %s and first_name = 'Pia'", (t,)
+    ).fetchone()
+    assert held["birthday"] == born
