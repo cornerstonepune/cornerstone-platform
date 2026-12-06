@@ -1,0 +1,115 @@
+# The whole plan, on one page
+
+**Status: PROPOSED, 6 Dec 2026.** Parts marked AGREED were decided by Nimish in chat. Everything else is a proposal. Nothing is built until he agrees this page, then one page per goal. This page replaces `goal-plan.md` section 3 as the order of work; the detail pages it points to still hold.
+
+## 1. What we are building
+
+One product for the whole school, in one repository, in three wings (AGREED 4 Dec, ADR 0140).
+
+| Wing | Holds | May use |
+|---|---|---|
+| **Core** | Children, families and parents, staff, classes, the year, the one task list | nothing else |
+| **School** | Fees, daycare and after-school, parent messages, the day (timetable, register), gate and bus, staff leave and cover, staff claims and stock | Core |
+| **Learning** | Curriculum, question bank, papers, scans, marks, the child's picture | Core |
+
+School and Learning never reach into each other. They pass work through the task list. The build fails if one wing crosses into another.
+
+Outside this repository: the admissions WhatsApp tool (left untouched), a copy of it for parent messages (own number, a test number first, AGREED 4 Dec), payroll (bought, AGREED 4 Dec).
+
+## 2. What is decided
+
+- AGREED: one repository, three wings; no separate front-end repository.
+- AGREED: the eight rules of the build (`build-rules.md`). The scoreboard alone says "done"; three states: live, built but not live, not designed.
+- AGREED: running side first, curriculum last (4 Dec).
+- AGREED: fees are a core part. The system handles fees from 2027-28 only; this year stays as it is. Every family starts at zero (6 Dec).
+- AGREED: the daycare and after-school site becomes one module here and feeds the fee account (6 Dec).
+- AGREED: the loop's reviewer uses Claude's built-in code review (route B, loop 0.8.5). Built, not proven on a ticket.
+
+## 3. The order of work
+
+One goal at a time until one goes red to green without chasing.
+
+| # | Goal | Done when (checked on live) |
+|---|---|---|
+| first | Scoreboard | One page shows every goal below as red or green, read from live data |
+| 0 | Safe ground | Repository private; nightly run green 7 nights in a row; a real backup restored once |
+| 1 | Walls | A crossing between wings fails the build; today's 19 engine crossings and 6 site loops are 0 or named |
+| 2 | One task list | Every hand-over between people lands as a task on My Day |
+| 3 | Family record | Every child in the school has a family, at least one parent with a phone, and next year's programme; siblings linked |
+| 4 | Fee account 2027-28 | Each family's page shows owed, paid and balance; the worked examples on the fee sheet come out to the rupee |
+| 5 | Daycare and after-school | A parent books a month; the month's charge lands on the family's fee page; the old site is switched off |
+| 6 | Parent messages | Notices, receipts and balance reminders go out on WhatsApp; a parent's reply becomes a task |
+| 7 | The day | Timetable for all classes; register for every child |
+| 8 | Staff claims and stock | Live |
+| 9 | Gate and bus | Needs 6 and 7 |
+| 10 | Staff | Leave, attendance, cover, the month's pay file |
+| 11, 12 | The year; the head's page | |
+| 13 to 15 | Curriculum chain; educator's marks and learning report; lab door | Last |
+
+**Dates that are real.** Seat confirmation of ₹25,000 is due 15 Dec 2026, before any of this exists: the office keeps a list (family, child, amount, date, transfer or cheque) and those become the first lines. The first instalment is due 20 March 2027: goals 3 and 4 must be live and trusted before then. Whether that is reachable is not known until goals 0 to 2 are sized.
+
+## 4. What the data showed (6 Dec)
+
+- The children sheet: 143 children in 131 families, 12 families with two children. The system has 72 children: Playgroup, Nursery and daycare-only children were never in it.
+- Filled: child name, gender, parent 1 name and mobile (143 of 143), birthday (142), address (137), parent 2 (137).
+- Gaps: no usable child number (6 of 143); date of joining 21 of 143; class, campus and daycare mixed in one text column in 29 spellings; no daycare hours; this year's class only, not next year's.
+- Fee sheets 2027-28: five bands, four heads, three payments (seat confirmation, 20 March, 20 November). New joiners add ₹11,000 one-time. Rules: sibling 5% on the younger child, pay-in-full 5%, discounts capped at ₹10,000 a child, late fee ₹100 a day, referral ₹5,000, switching benefit for 3 months, part-year fee for mid-year joiners. Daycare is monthly, per daily hour, by age.
+- Daycare site: parents book hours and activities by month with an access code; admin confirms after a cutoff day; five activities at ₹1,500 to ₹1,800 a month; 139 children typed in separately. Its Schedules screen did not load. Anyone can look up a child's access code by name.
+
+## 5. The database
+
+- **No tables move.** The 84 working tables stay where they are. Each gets one owner wing in one list, and the build checks that a wing touches only its own tables and Core's. (PROPOSED)
+- **One child, one staff member, one family, everywhere.** Every new table points at Core's numbers, never at a name or free text.
+- **Names, phones, emails and addresses live only in the private vault** (`pii`).
+- **Money is never edited.** A correction is a new line that reverses the old one.
+
+New records, in plain words:
+
+| Wing | Record | What it holds |
+|---|---|---|
+| Core | Family | One per household; the fee page hangs off it |
+| Core | Parent | Belongs to a family; name and contacts in the vault; consent for messages |
+| Core | Child in family | Links each child to a family; this is how siblings are known |
+| Core | Enrolment for a year | Child, year, programme, joining date, new or continuing |
+| School | Fee plan | Year, programme, heads, instalments and due dates, as seeded rows |
+| School | Charge | One line of money owed by a family for a child (instalment, one-time fee, daycare month, late fee, discount as a minus) |
+| School | Payment | One line of money received: amount, date, route, and proof (bank line or cheque) |
+| School | Bank line | One row of an uploaded bank statement; matched to a payment or waiting for a person |
+| School | Cheque | Recorded at the desk; cleared or bounced against a bank line |
+| School | Activity | An after-school class: days, times, monthly fee |
+| School | Booking | A child's daycare hours and activities for a month; confirmed, then locked |
+
+Balance is always charges minus payments, worked out by code.
+
+## 6. How we build, so it stays systematic
+
+For every goal, in this order:
+
+1. **One page**: what it is for, the screens, the records, and its checks as plain-English sentences. Nimish approves the page.
+2. **Wireframes** for its screens. Nimish approves each.
+3. **Checks written first**, by a different session from the builder. The builder may not change them.
+4. **Build in tickets**, one screen per ticket.
+5. **Review** by Claude's built-in review plus the loop's "does it match the ticket" check.
+6. **Live**: the goal turns green on the scoreboard only when its checks pass on the live system, on phone and laptop, with real data.
+
+A red scoreboard stops new work.
+
+**Testing (PROPOSED, the main thing still to agree).** The checks are the worked examples Nimish approves, about a dozen per goal, and little else. For fees: Nursery existing child 25,000 + 42,500 + 42,500 = 1,10,000; Grade 3 new joiner 1,76,000; joining in December at 1,50,000 a year pays 75,000; two discounts together never exceed 10,000. Always kept, whatever the change: privacy, who may see what, money, database changes, the wall check. Screen wording and layout get one "page opens" check. Two failures on the same check stop the builder and come back to the planner. Old tests are pruned once, by wing.
+
+## 7. Still open with Nimish
+
+1. The testing rule above: yes or changes.
+2. The six harness additions in `build-rules.md`.
+3. Parent messages: own copy of the WhatsApp tool, or a second desk inside admissions.
+4. Design language: keep the school's brand, move to the house look used in Argus, or keep the brand and borrow Argus's layout habits. A full move redraws 56 approved wireframes.
+5. Fees: is the 5% sibling and pay-in-full benefit on the annual fee or on the instalments; is the late fee automatic or the office's call; how the switching benefit is proved; is cash ever taken; who matches payments each day.
+6. Daycare: who built the site and can past months be exported; what "travel requested" means; how parents are billed from it today.
+7. Next year's programme for each child, and who is continuing.
+
+## 8. Not known
+
+- Whether a ready-made fee tool or a bank feature (an account number per family) would do goal 4 better than building it. To be checked before the fee page is written.
+- How long goals 0 to 2 take, so whether 20 March is reachable.
+- How many of the 84 tables are shared awkwardly between wings; the owner list is not written.
+- The daycare site's schedules, parent page and stored data were not seen.
+- Loop 0.8.5 on a real ticket.

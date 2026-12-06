@@ -1,4 +1,4 @@
-# 0138 — The scoreboard is the only source of "done", and seven other rules of the build
+# 0140 — The scoreboard is the only source of "done", and seven other rules of the build
 
 Date: 2026-12-04. Status: decided by Nimish (4 Dec 2026: "Yes, agreed" to the eight rules; earlier the same day "okay, we will go ahead with this" to one repo with three wings).
 Goal: none yet. The goal list in `docs/loop/notes/goal-plan.md` is proposed, not agreed; PROJECT.md does not change with this ADR.

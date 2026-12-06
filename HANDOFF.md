@@ -1,6 +1,13 @@
 # HANDOFF
-**Updated:** 2026-12-05 (evening) · **By:** coordinator (Opus 5.5) · **Branch:** plan/science-resources (local; repository is PUBLIC, NOT pushed: see Blocked)
+**Updated:** 2026-12-06 (evening) · **By:** coordinator (Fable 5.2) · **Branch:** plan/science-resources (local; repository is PUBLIC, NOT pushed: see Blocked)
 **Active:** Grades 1–4 consolidation. READ FIRST docs/loop/notes/curriculum-system-one-page.md (PROPOSED, waits for Nimish's yes → ADR 0128; he found the work chaotic: no hand sorting, no new model changes). Then the brief, section FINAL STRUCTURE.
+## 6 Dec: WHOLE PLAN on one page (PROPOSED) = docs/loop/notes/whole-plan.md. READ IT FIRST for the school-OS work. NO development.
+- Nimish decided 6 Dec: fees are a core part, from 2027-28 only (this year untouched, every family starts at zero); the daycare and after-school site (a Firebase app, buggy) becomes ONE module here that feeds the fee account. New order: scoreboard, safe ground, walls, task list, family record, fee account, daycare, parent messages, the day, then the rest; curriculum last.
+- Real dates: seat confirmation 25,000 due 15 Dec 2026 (office keeps a list, entered later as first lines); first instalment 20 March 2027.
+- Read 6 Dec: both 2027-28 fee sheets (in cornerstone-admissions, PDFs); the children sheet in his Downloads (headings and counts only: 143 children, 131 families, 12 sibling pairs; system has 72); the daycare site's admin screens (Schedules never loaded; parent page not opened). No names or numbers copied anywhere.
+- ADR renumbered: the eight rules are now ADR 0140 (main took 0138 and 0139). Next free ADR: 0141.
+- OPEN with him (whole-plan.md section 7): the testing rule (worked examples are the tests), six harness additions, parent desk own CRM copy, design language (school brand vs the Argus house look: 5 of ~135 token names shared, 56 wireframes to redraw), fee and daycare questions, next year's programme per child.
+- NOT DONE: reuse check for a ready-made fee tool; goal pages for family record, fees, daycare; goal-plan.md section 3 still shows the old order; whole-product.html still the old drawing. This worktree is .loop/wt/plan-notes.
 ## 5 Dec (later): #999 check table tidy = PR 1001, MERGED AND LIVE
 - Nimish said "Yes, merge it" (accepting the reworded commits). Merged 3814712, production deploy success, issue closed, `loop clean 999` done.
 - LIVE CHECK (console.cornerstoneschool.in, G3 2026-W44 roll 1, 1470 px, measured in the page): 23 rows, heights 44-45 px, no sideways scroll, 1px ink-16 line under each row, no tint, Correct answer left-aligned. Gap from the end of "8 × 438 =" to 3504: 84 px (was ~150). Screenshot sent to him.

@@ -1,6 +1,6 @@
 # Rules of the build
 
-**Status:** the eight rules AGREED by Nimish 4 Dec 2026 (ADR 0138). The harness section below is PROPOSED. Nothing is built until he also agrees the goal list (`goal-plan.md`) and one page per goal.
+**Status:** the eight rules AGREED by Nimish 4 Dec 2026 (ADR 0140). The harness section below is PROPOSED. Nothing is built until he also agrees the goal list (`goal-plan.md`) and one page per goal.
 
 ## Why this page exists
 
