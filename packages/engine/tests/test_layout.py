@@ -105,6 +105,21 @@ def test_a_workflow_reaches_another_only_through_a_declared_hand_over():
     assert declared == used, f"hand-overs declared but never made: {sorted(declared - used)}"
 
 
+def test_the_family_record_stands_on_the_base_alone():
+    """School-OS wings (ADR 0142 rule 6, ADR 0143): Core (`engine/family`) imports only `engine/core`, and nothing of
+    the assessment engine imports it."""
+    for f in engine_files():
+        kind, code = part_of(f)
+        for g in imports(f):
+            gcode = part_of(g)[1]
+            if code == "family":
+                assert gcode in {"family", "core"}, (
+                    f"{f} (family) reaches {g}: Core stands on engine/core alone"
+                )
+            elif gcode == "family":
+                assert f == "engine/cli.py", f"{f} reaches {g}: only the command line opens the family record"
+
+
 def web_files():
     """The website's own code — pages, components, queries, browser tests, its config — as `apps/web/…`; never
     what a build or a test run writes."""

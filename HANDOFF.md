@@ -1,12 +1,13 @@
 # HANDOFF
-**Updated:** 2026-12-06 (night) · **By:** coordinator (night brief) · **Branch:** plan/school-os-night
+**Updated:** 2026-12-07 (night) · **By:** planner (F1) · **Branch:** plan/school-os-f1
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
 ## THE JOB tonight: School-OS M8, M9, M10, whole vertical stack, screens included. Nothing else.
 Nimish is asleep. He wants to see it working on the real data in the morning. The whole brief is `docs/loop/notes/school-os.md`
 (read it first, every session; section 1 holds the hard rules) with ADR 0142. Do the first line not ticked; tick it here when merged and done.
-- [ ] 1. `loop plan "School-OS slice F1 Family record, per docs/loop/notes/school-os.md sections 1 and 2 and ADR 0142: add-only migration, GLOSSARY, the five scoreboard.json lines, the import command, drawings SO-families and SO-family, tickets with seeds (one screen, one ticket)."`
-- [ ] 2. Build every F1 ticket. Then on the local `schoolos` database (brief rule 10): `engine family import` dry run, then for real; counts only.
+- [x] 1. (plan/school-os-f1, ADR 0143) `loop plan "School-OS slice F1 Family record, per docs/loop/notes/school-os.md sections 1 and 2 and ADR 0142: add-only migration, GLOSSARY, the five scoreboard.json lines, the import command, drawings SO-families and SO-family, tickets with seeds (one screen, one ticket)."`
+- [ ] 2. Build every F1 ticket: #1024 import (rule + import) and #1025 checks (engine, parallel); #1026 SO-families and #1027 SO-family
+  (web, parallel; seeds `plan/t<N>`, shared rows `apps/web/tests/family-rows.ts`). Then on the local `schoolos` database (brief rule 10): `engine family import` dry run, then for real; counts only.
 - [ ] 3. `loop plan` slice F2 Fee account (sections 1 and 3: seeds from the two fee PDFs, ten lines, drawings SO-fees, SO-fee-desk, SO-bank-tally, tickets). Build them. Then raise the 2027-28 charges on `schoolos`.
 - [ ] 4. `loop plan` slice F3 parent's page and requests (sections 1 and 4: seven lines, drawings SO-parent-home, SO-parent-request, SO-requests, tickets). Build them.
 - [ ] 5. `loop plan "Write docs/loop/notes/parent-desk-setup.md per school-os.md section 5"`.
@@ -20,11 +21,17 @@ Nimish is asleep. He wants to see it working on the real data in the morning. Th
 
 ## For Nimish (morning)
 - (sessions add: what is LIVE, where to click, what was not checked, what needs him)
+- F1 (ADR 0143, his to reverse): families joined by ANY parent's mobile (131, not the brief's 135: 4 sibling pairs list parents
+  in the other order); a daycare-only child is on the exceptions list, not made a child; the office = Setup's 'everything' group.
+- Unverified: the file's date format. The import reads 5 formats; the dry run's `dates_unread` says if it misses (then a fix ticket).
 
 ## Traps (don't repeat)
 - Test DB: fresh per run (`create database X; bin/testdb fresh …/X`). A finish right after a browser run flakes the leak check.
 - `loop ci` can say GREEN before a new push's checks register: check `gh pr checks` for pending before merging.
 - `.env` `DATABASE_URL` is the LOCAL database. No session can reach live's data; a migration reaches live only through the merge (migrate.yml).
-- Next free ADR: 0143. Next migration: after `ls supabase/migrations | tail -1`.
+- Next free ADR: 0144.
+- A new table: `bin/engine live rules --write` (rules.json) and, if the website writes it, `WEB_WRITES` in test_roles.py. A plan PR touching
+  `apps/web` needs a `Screens:` line. A new FK to `campus` must cascade (hidden tests delete campuses). A browser test never deletes a `child` (evidence is append-only): it sets `active = false`.
+- F1 seeds branch from plan/school-os-f1: after #1028 merges, rebase each `plan/t1024…t1027` onto main. Merge #1026 before #1027. Next migration: after `ls supabase/migrations | tail -1`.
 
 ## Other lanes: `git show a6ee33e33:HANDOFF.md` (S22 live, 8 spec reds to triage; nightly; Grades 1-4).

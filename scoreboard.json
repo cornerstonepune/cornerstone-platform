@@ -1,4 +1,40 @@
 {
   "how": "One line per sentence Nimish agreed. says = his sentence. slice = the slice that owns it (CI fails a line without one). check = a command that reads the LIVE system and exits 0; expect = text its output must contain. built = optional command that passes once it works before release. `loop scoreboard` runs the checks; nothing else decides done.",
-  "lines": []
+  "lines": [
+    {
+      "says": "Every child in the school belongs to exactly one family.",
+      "slice": "family-record",
+      "check": "bin/engine family check one-family --live",
+      "expect": "PASS one-family",
+      "built": "bin/engine family check one-family --db postgresql://postgres:postgres@127.0.0.1:54329/schoolos"
+    },
+    {
+      "says": "Every family has at least one parent with a phone number.",
+      "slice": "family-record",
+      "check": "bin/engine family check parent-phone --live",
+      "expect": "PASS parent-phone",
+      "built": "bin/engine family check parent-phone --db postgresql://postgres:postgres@127.0.0.1:54329/schoolos"
+    },
+    {
+      "says": "Brothers and sisters are linked through their family.",
+      "slice": "family-record",
+      "check": "bin/engine family check siblings-linked --live",
+      "expect": "PASS siblings-linked",
+      "built": "bin/engine family check siblings-linked --db postgresql://postgres:postgres@127.0.0.1:54329/schoolos"
+    },
+    {
+      "says": "Every child has a programme for 2027-28, proposed as the next grade up, which the office can correct.",
+      "slice": "family-record",
+      "check": "bin/engine family check next-year --live",
+      "expect": "PASS next-year",
+      "built": "bin/engine family check next-year --db postgresql://postgres:postgres@127.0.0.1:54329/schoolos"
+    },
+    {
+      "says": "A child the rule cannot place (top grade, daycare only, leaver, a programme text it does not know) is on a list for the office, never guessed.",
+      "slice": "family-record",
+      "check": "bin/engine family check exceptions-listed --live",
+      "expect": "PASS exceptions-listed",
+      "built": "bin/engine family check exceptions-listed --db postgresql://postgres:postgres@127.0.0.1:54329/schoolos"
+    }
+  ]
 }

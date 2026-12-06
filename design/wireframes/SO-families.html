@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wireframe: SO-families · /setup/families</title></head>
+<!-- School-OS F1 (docs/loop/notes/school-os.md §2, ADR 0143). Low fidelity: greyscale, content and order only; the site's
+     frame (Screen, DataTable, FilterBar, Notice, tags) holds the look. Office only: the 'everything' group (who sees Setup's
+     names); an educator gets the site's "not yours" page. Names are made up. Laptop and phone: on a phone the table
+     becomes the site's stacked rows, the takeaway and the exceptions stay first. -->
+<body style="font-family:system-ui,sans-serif;margin:16px;max-width:1100px">
+<p><small>SO-families · Families · /setup/families · office (coordinator, head, ops) · laptop 1280 and phone 390 · in the site's frame, under Setup</small></p>
+
+<h1>Families</h1>
+<p><strong>8 children need the office before next year is set: 6 cannot be placed, 2 match two children.</strong>
+  131 families · 143 children · 12 families with brothers or sisters · 2027-28 proposed for 135 of 143.</p>
+
+<h2>To fix first <small>(8, oldest file row first)</small></h2>
+<table style="border-collapse:collapse;width:100%" border="1" cellpadding="6">
+  <thead><tr><th>Child</th><th>Family</th><th>Why</th><th>Programme text</th><th>What to do</th></tr></thead>
+  <tbody>
+    <tr><td>Aarav Mehta <small>(row 14)</small></td><td>Mehta</td><td>[tag: Daycare only]</td><td>Daycare</td><td>[button: Mark dealt with] + note</td></tr>
+    <tr><td>Diya Kulkarni <small>(row 31)</small></td><td>Kulkarni</td><td>[tag: Matches two children]</td><td>K2</td><td>[button: Mark dealt with] + note</td></tr>
+    <tr><td>Kabir Joshi</td><td><a href="#">Joshi</a></td><td>[tag: Top grade]</td><td>Grade 5</td><td><a href="#">Open family to set next year</a></td></tr>
+    <tr><td>Meera Rao</td><td><a href="#">Rao</a></td><td>[tag: Not in the file]</td><td>—</td><td>[button: Mark dealt with] + note</td></tr>
+  </tbody>
+</table>
+<p><small>Empty state: "Nothing to fix: every child has a family and next year's programme."</small></p>
+
+<h2>All families <small>(131)</small></h2>
+<p>[filter: search a parent or child name · campus: All / Gurukul / Neev · only families with brothers or sisters]</p>
+<table style="border-collapse:collapse;width:100%" border="1" cellpadding="6">
+  <thead><tr><th>Family (first parent)</th><th>Phone</th><th>Children now</th><th>2027-28</th></tr></thead>
+  <tbody>
+    <tr><td><a href="#">Priya Shah</a> <small>Mother</small></td><td>98xxxxxx12</td><td>Riya · K1 Neev<br>Arjun · Grade 2 Gurukul</td><td>K2 Gurukul [tag: proposed]<br>Grade 3 Gurukul [tag: proposed]</td></tr>
+    <tr><td><a href="#">Rahul Iyer</a> <small>Father</small></td><td>97xxxxxx40</td><td>Anaya · Nursery Gurukul</td><td>K1 Gurukul [tag: set by office]</td></tr>
+    <tr><td><a href="#">Sneha Patil</a> <small>Mother</small></td><td>99xxxxxx07</td><td>Vihaan · Playgroup</td><td>[tag: to fix] see above</td></tr>
+  </tbody>
+</table>
+<p><small>Each family opens SO-family. Loading: the site's skeleton rows. Error: the site's notice "The family record could not be read; nothing was changed."</small></p>
+</body></html>

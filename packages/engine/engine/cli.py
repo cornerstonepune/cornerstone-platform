@@ -17,6 +17,7 @@ from engine.checks.levels import levels_app
 from engine.core import asks, db, levels, loaders, references
 from engine.core.cli_frameworks import frameworks_app
 from engine.core.cli_staff import register as register_staff
+from engine.family.cli import family_app
 from engine.w1_bank import (
     bank,
     cli_chain,  # noqa: F401 — registers `curriculum chain-draft`
@@ -85,6 +86,7 @@ app.add_typer(types_app, name="types")
 app.add_typer(levels_app, name="levels")
 app.add_typer(frameworks_app, name="frameworks")
 app.add_typer(skill_app, name="skill")
+app.add_typer(family_app, name="family")
 register_staff(app)
 register_materials(app)
 register_checks(app)
@@ -394,7 +396,3 @@ def contract() -> None:
 
     routes.OUT.write_text(routes.written(routes.spec()))
     typer.echo(f"  wrote {routes.OUT.relative_to(db.REPO_ROOT)}: {len(routes.routes(routes.spec()))} routes")
-
-
-if __name__ == "__main__":
-    app()

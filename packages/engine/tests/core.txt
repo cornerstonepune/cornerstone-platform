@@ -99,3 +99,6 @@ tests/test_tt_check.py::test_a_must_problem_is_allowed_only_by_the_coordinators_
 tests/test_tt_publish.py::test_publish_writes_one_lesson_per_cell_per_school_day_and_none_on_a_holiday
 tests/test_tt_publish.py::test_a_must_problem_refuses_publish_with_its_sentence_until_it_is_allowed_and_a_try_to_never_does
 tests/test_tt_publish.py::test_only_the_coordinators_publish
+
+# School-OS F1, the family record (ADR 0143)
+tests/test_family_access.py

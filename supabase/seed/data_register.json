@@ -18,6 +18,14 @@
       "tables": ["public.child", "public.enrolment", "public.staff_role_grant"]
     },
     {
+      "code": "family",
+      "what": "Your family: the parents' names, phone numbers and emails, which children are brothers and sisters, and each child's class and campus for this year and next.",
+      "why": "So the school office knows whom to contact for each child and can plan next year's classes. Names, phone numbers and emails are kept apart from everything else.",
+      "how_long": "While a child of the family is at the school. How long after they leave is for the school to decide.",
+      "who_sees": "The school's coordinator and office, never a child's educators.",
+      "tables": ["public.family_child", "public.year_programme", "pii.family_exception", "public.family", "public.parent", "pii.parent"]
+    },
+    {
       "code": "attendance",
       "what": "Whether your child was present, absent or on leave each school day, and the times they came in and left.",
       "why": "So your child's educators and the school can see how often your child is in school and notice a change early.",
