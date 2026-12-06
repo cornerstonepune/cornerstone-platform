@@ -93,7 +93,7 @@ export function CheckTable({ items, rows, at, focus, off, shapes, onShape, isDir
   // and the box and every button of a row are one height
   const columns: Column<Q>[] = [
     { key: "q", label: "Q", num: true, width: "3rem", keep: true, value: (q) => q.label, cell: (q) => <span className="whitespace-nowrap">{q.label}</span> },
-    { key: "asks", label: "Question", width: "7rem", keep: true, value: (q) => q.asks, cell: (q) => <span className="block truncate" title={q.asks}>{q.asks}</span> },
+    { key: "asks", label: "Question", width: "10rem", keep: true, value: (q) => q.asks, cell: (q) => <span className="block truncate" title={q.asks}>{q.asks}</span> },
     {
       // left, not right: the answer finishes the question's sentence, so it sits next to the question's last word
       key: "answer", label: "Correct\u00a0answer", width: "6rem", keep: true, value: (q) => q.answer,
@@ -132,13 +132,31 @@ export function CheckTable({ items, rows, at, focus, off, shapes, onShape, isDir
     },
     {
       // the engine's mark of the reading against the correct answer: shown, never pressed, and never worked out here
-      key: "result", label: "Result", status: true, width: "6rem", keep: true, value: (q) => rows[q.id].mark,
+      key: "result", label: "Result", status: true, width: "10.25rem", keep: true, value: (q) => rows[q.id].mark,
       cell: (q) => {
         const row = rows[q.id];
+        // that another person changed it is said whole; what this person did is one line, whole in its title
+        const whole = row.note === CHANGED;
+        const why = q.waits ? (unmarked(q) ? "Type a number" : (WHY[q.waits.words] ?? q.waits.words)) : "";
         return (
-          <span className="whitespace-nowrap" title={WORDS[row.mark]} aria-live="polite" aria-busy={row.busy}>
-            <Tag of={RESULT[row.mark].of}><span aria-hidden="true">{RESULT[row.mark].shows}</span><span className="b-vh" data-chip="">{WORDS[row.mark]}</span></Tag>
-          </span>
+          <>
+            <span className="whitespace-nowrap" title={WORDS[row.mark]} aria-live="polite" aria-busy={row.busy}>
+              <Tag of={RESULT[row.mark].of}><span aria-hidden="true">{RESULT[row.mark].shows}</span><span className="b-vh" data-chip="">{WORDS[row.mark]}</span></Tag>
+            </span>
+            {/* one line under the chip: what went wrong with a save, else that it is being saved, else what the person did, else why the row waits */}
+            <span className="block" id={`said-${q.id}`} data-reason="">
+              {row.error ? (
+                <span role="alert" className="text-[var(--state-late)]" data-mark-error="">{row.error}</span>
+              ) : row.busy ? (
+                <span className="b-caption">saving…</span>
+              ) : row.note ? (
+                <span className={`b-caption block${whole ? "" : " truncate"}`} title={row.note} data-note="">{row.note}</span>
+              ) : q.waits ? (
+                <span className="whitespace-nowrap" title={q.says} data-why=""><Tag of={q.waits.tone}>{why}</Tag></span>
+              ) : null}
+              {q.waits && !q.waits.doubt ? <span className="b-vh" data-says="">Question {q.label}: {q.says}</span> : null}
+            </span>
+          </>
         );
       },
     },
@@ -191,30 +209,6 @@ export function CheckTable({ items, rows, at, focus, off, shapes, onShape, isDir
             <button type="button" className={BTN} data-state="quiet" aria-pressed={row.said && !row.dirty && row.blank} disabled={off} onClick={() => onMark(q, "blank")} data-mark-btn="blank">
               <span aria-hidden="true">○</span> Blank{forQ}
             </button>
-          </span>
-        );
-      },
-    },
-    {
-      // one thing, on one line: what went wrong with a save (which may take the room it needs), else that it is being saved, else what the
-      // person did (whole in its title), else why the row waits
-      key: "why", label: "Why", width: "7.25rem", keep: true, value: (q) => q.waits?.words,
-      cell: (q) => {
-        const row = rows[q.id];
-        // that another person changed it is said whole; what this person did is one line, whole in its title
-        const whole = row.note === CHANGED;
-        const why = q.waits ? (unmarked(q) ? "Type a number" : (WHY[q.waits.words] ?? q.waits.words)) : "";
-        return (
-          <span className="block" id={`said-${q.id}`}>
-            {row.error ? (
-              <span role="alert" className="text-[var(--state-late)]" data-mark-error="">{row.error}</span>
-            ) : row.busy ? (
-              <span className="b-caption">saving…</span>
-            ) : row.note ? (
-              <span className={`b-caption block${whole ? "" : " truncate"}`} title={row.note} data-note="">{row.note}</span>
-            ) : q.waits ? (
-              <span className="whitespace-nowrap" title={q.says} data-why=""><Tag of={q.waits.tone}>{why}</Tag></span>
-            ) : null}
           </span>
         );
       },
