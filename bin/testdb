@@ -31,6 +31,8 @@ schema() {
   echo "applied $n migrations"
   # every table has an owner: one with no row in access_table makes this raise, naming it (CP-4)
   psql "$url" -q -v ON_ERROR_STOP=1 -c "select internal.apply_conventions()" >/dev/null
+  # the copy's own logins for the website and the engine, as CI's (apps/web/playwright.config.ts runs them as these)
+  psql "$url" -q -v ON_ERROR_STOP=1 -c "alter role app_web password 'ci-web'" -c "alter role app_engine password 'ci-engine'"
   export DATABASE_URL="$url"
   "$REPO/bin/engine" load
 }
