@@ -4,6 +4,8 @@
  *     ends, its children now and next year's programme
  *   2 Mark dealt with, with a note, takes the line off "To fix first" and records who and why
  *   3 an educator is refused and sees no family
+ * Test 1 also opens the coordinator's Today: these made-up children have no class yet (ADR 0143 item 5), and on PR 1034 such a
+ * child broke Today (`null.localeCompare`); it must open and name no "null" class. Folded here to hold the browser core budget.
  * Its own made-up family (tests/family-rows.ts); the office is the signed-in coordinator (the 'everything' group).
  */
 import { expect, test } from "@playwright/test";
@@ -25,7 +27,7 @@ test.afterAll(async () => {
   await sql.end();
 });
 
-test("1. the office sees what to fix first, then every family with its children now and next year @core", async ({ page }) => {
+test("1. the office sees what to fix first, then every family with its children now and next year; Today still opens @core", async ({ page }) => {
   await page.goto(`/setup/families?q=${TAG}`);
   await expect(page.getByRole("heading", { level: 1, name: "Families" })).toBeVisible();
   await expect(page.getByText(/need the office before next year is set/)).toBeVisible();
@@ -43,6 +45,12 @@ test("1. the office sees what to fix first, then every family with its children 
   await expect(row).toContainText("K2 Gurukul");
   await expect(row).toContainText("Grade 3 Gurukul");
   await expect(row.getByRole("link", { name: `Priya${TAG} Testfamily` })).toHaveAttribute("href", `/setup/families/${f.family}`);
+  // a child with no class is not a class: Today still opens
+  const res = await page.goto("/my-day");
+  expect(res?.status()).toBe(200);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("My day");
+  await expect(page.getByText("This page could not load")).toHaveCount(0);
+  await expect(page.getByText(/\bnull\b/)).toHaveCount(0);
 });
 
 test("2. Mark dealt with, with the office's note, takes the line off the list and records who and why @core", async ({ page }) => {
