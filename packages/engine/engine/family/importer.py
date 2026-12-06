@@ -82,6 +82,7 @@ class _Run:
         self.this, self.next_id = self._years()
         self.unread = self.families_new = self.parents_new = self.matched = self.made = 0
         self.touched: set[Any] = set()
+        self.dates: dict[int, tuple[date | None, date | None]] = {}
 
     def _years(self) -> tuple[dict[str, Any], Any]:
         this = self.conn.execute(
@@ -146,37 +147,80 @@ class _Run:
             (self.t, child, year, p.grade, self.campus[p.campus], p.daycare, joined, intake, set_by, self.by),
         )
 
-    def families(self, rows: list[Row]) -> tuple[list[Any], int]:
-        """Each row's family (any parent's number joins rows; a number already on file names the family) and the count."""
+    def _named(self, first: str, last: str, born: date | None) -> list[Any]:
+        """The school's active children with this name (and birthday, when both have one)."""
+        return [
+            r["id"]
+            for r in self.conn.execute(
+                "select c.id from child c join pii.child p on p.child_id = c.id where c.tenant_id = %s and c.active"
+                " and lower(btrim(p.first_name)) = %s and lower(btrim(p.last_name)) = %s"
+                " and (%s::date is null or p.birthday is null or p.birthday = %s) order by c.id",
+                (self.t, first.lower(), last.lower(), born, born),
+            )
+        ]
+
+    def _family_by_children(self, rows: list[Row], group: list[int]) -> Any:
+        """A group with no number on file: the family its children (or exception names) already have, else None."""
+        for i in group:
+            n, c = rows[i]
+            first, last = c["Child First Name"], c["Child Last Name"]
+            kids = self._named(first, last, self.dates[n][0])
+            found = (
+                self.conn.execute(
+                    "select family_id from family_child where child_id = any(%s) order by family_id limit 1",
+                    (kids,),
+                ).fetchone()
+                or self.conn.execute(
+                    "select family_id from pii.family_exception where tenant_id = %s and family_id is not null"
+                    " and lower(btrim(first_name)) = %s and lower(btrim(last_name)) = %s order by family_id limit 1",
+                    (self.t, first.lower(), last.lower()),
+                ).fetchone()
+            )
+            if found:
+                return found["family_id"]
+        return None
+
+    def families(self, rows: list[Row]) -> tuple[list[Any], list[bool], int]:
+        """Each row's family, whether its numbers span two families, and the family count."""
+        self.dates = {n: (self.when(c["Birthday"]), self.when(c["Date of Joining"])) for n, c in rows}
         numbers = [[programme.phone(c[f"{p} Mobile"]) for p in PARENTS] for _, c in rows]
         groups = programme.families(numbers)
         family_of: list[Any] = [None] * len(rows)
+        two: list[bool] = [False] * len(rows)
         for group in groups:
             known = [n for i in group for n in numbers[i] if n]
-            found = (
-                self.conn.execute(
-                    "select p.family_id from parent p join pii.parent pp on pp.parent_id = p.id"
-                    " where pp.tenant_id = %s and pp.phone = any(%s) limit 1",
-                    (self.t, known),
-                ).fetchone()
-                if known
-                else None
-            )
-            if found:
-                fid = found["family_id"]
-            else:
+            held = self.conn.execute(
+                "select distinct f.id, f.created_at from family f join parent p on p.family_id = f.id"
+                " join pii.parent pp on pp.parent_id = p.id where pp.tenant_id = %s and pp.phone = any(%s)"
+                " order by f.created_at, f.id",
+                (self.t, known),
+            ).fetchall()
+            fid = held[0]["id"] if held else self._family_by_children(rows, group)
+            if fid is None:
                 fid = db.one(self.conn, "insert into family (tenant_id) values (%s) returning id", (self.t,))[
                     "id"
                 ]
                 self.families_new += 1
             for i in group:
-                family_of[i] = fid
-        return family_of, len(groups)
+                family_of[i], two[i] = fid, len(held) > 1
+        return family_of, two, len(groups)
 
     def parents(self, c: dict[str, str], fam: Any) -> None:
         for p in PARENTS:
             first, last, ph = c[f"{p} First Name"], c[f"{p} Last Name"], programme.phone(c[f"{p} Mobile"])
-            if first and not self._parent_found(fam, first, last, ph):
+            if not first:
+                continue
+            if ph:
+                holder = self.conn.execute(
+                    "select lower(btrim(first_name)) as f, lower(btrim(last_name)) as l from pii.parent"
+                    " where tenant_id = %s and phone = %s",
+                    (self.t, ph),
+                ).fetchone()
+                if holder and (holder["f"], holder["l"]) == (first.lower(), last.lower()):
+                    continue
+                if holder:  # a household mobile: another person, who gets no number
+                    ph = None
+            if not self._parent_found(fam, first, last):
                 email = c[f"{p} Email"].lower()
                 pid = db.one(
                     self.conn,
@@ -190,36 +234,41 @@ class _Run:
                 )
                 self.parents_new += 1
 
-    def _parent_found(self, fam: Any, first: str, last: str, ph: str | None) -> bool:
-        if ph:
-            cur = self.conn.execute(
-                "select 1 from pii.parent where tenant_id = %s and phone = %s", (self.t, ph)
-            )
-        else:
-            cur = self.conn.execute(
+    def _parent_found(self, fam: Any, first: str, last: str) -> bool:
+        return (
+            self.conn.execute(
                 "select 1 from pii.parent pp join parent p on p.id = pp.parent_id"
-                " where p.family_id = %s and lower(pp.first_name) = %s and lower(pp.last_name) = %s",
+                " where p.family_id = %s and lower(btrim(pp.first_name)) = %s and lower(btrim(pp.last_name)) = %s",
                 (fam, first.lower(), last.lower()),
-            )
-        return cur.fetchone() is not None
+            ).fetchone()
+            is not None
+        )
 
-    def child(self, n: int, c: dict[str, str], fam: Any) -> None:
+    def child(self, n: int, c: dict[str, str], fam: Any, two: bool) -> None:
         first, last, text = c["Child First Name"], c["Child Last Name"], c["Programs"]
-        born, joined = self.when(c["Birthday"]), self.when(c["Date of Joining"])
+        born, joined = self.dates[n]
         now = programme.read(text, self.words)
+        same = self._named(first, last, born)
+        self.touched.update(
+            same
+        )  # every active child a row names counts as named, whatever happens to the row
+        child = None
         if isinstance(now, programme.Unplaced):
-            return self.exception(now.reason, row=n, family=fam, first=first, last=last, text=text)
-        same = self.conn.execute(
-            "select c.id from child c join pii.child p on p.child_id = c.id where c.tenant_id = %s"
-            " and lower(btrim(p.first_name)) = %s and lower(btrim(p.last_name)) = %s"
-            " and (%s::date is null or p.birthday is null or p.birthday = %s)",
-            (self.t, first.lower(), last.lower(), born, born),
-        ).fetchall()
-        if len(same) > 1:
-            return self.exception("name_matches_two", row=n, first=first, last=last, text=text)
-        child = same[0]["id"] if same else self._make(now.grade, first, last, born)
-        self.matched += bool(same)
-        self.touched.add(child)
+            self.exception(now.reason, row=n, family=fam, first=first, last=last, text=text)
+        elif len(same) > 1:
+            self.exception("name_matches_two", row=n, first=first, last=last, text=text)
+        else:
+            child = same[0] if same else self._make(now.grade, first, last, born)
+            self.matched += bool(same)
+            self.touched.add(child)
+            self._place(n, c, fam, child, now, joined)
+        if two:
+            self.exception("two_families", row=n, family=fam, child=child, first=first, last=last, text=text)
+
+    def _place(
+        self, n: int, c: dict[str, str], fam: Any, child: Any, now: programme.Placed, joined: Any
+    ) -> None:
+        first, last, text = c["Child First Name"], c["Child Last Name"], c["Programs"]
         self.conn.execute(
             "insert into family_child (child_id, tenant_id, family_id) values (%s, %s, %s)"
             " on conflict (child_id) do nothing",
@@ -294,10 +343,10 @@ def load(conn: db.Conn, path: Path, *, by: str, dry_run: bool = False) -> Counts
     rows = _read_rows(path)
     with conn.transaction() as tx:
         run = _Run(conn, by)
-        family_of, families = run.families(rows)
-        for (n, c), fam in zip(rows, family_of, strict=True):
+        family_of, two, families = run.families(rows)
+        for (n, c), fam, both in zip(rows, family_of, two, strict=True):
             run.parents(c, fam)
-            run.child(n, c, fam)
+            run.child(n, c, fam, both)
         run.not_in_file()
         counts = run.counts(len(rows), families)
         if dry_run:
