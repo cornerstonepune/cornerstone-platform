@@ -102,3 +102,5 @@ tests/test_tt_publish.py::test_only_the_coordinators_publish
 
 # School-OS F1, the family record (ADR 0143)
 tests/test_family_access.py
+tests/test_family_programme.py
+tests/test_family_import.py
