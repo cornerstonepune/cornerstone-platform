@@ -54,12 +54,14 @@ def read(text: str, words: Mapping[str, Word]) -> Placed | Unplaced:
 
 
 def next_year(now: Placed, order: Mapping[str, int], words: Mapping[str, Word]) -> Placed | Unplaced:
-    """Next year's programme for a child in `now`: the grade whose order is one more than `now.grade`'s. The campuses
-    that offer it are the campuses of the words naming that grade. None (or no grade with that order) → TOP_GRADE.
+    """Next year's programme for a child in `now`: the next grade up, i.e. the lowest grade in `order` above `now.grade`'s
+    that a word offers. The campuses that offer it are the campuses of the words naming that grade. None → TOP_GRADE.
     `now.campus` among them → that campus; else exactly one → that one; else NO_CAMPUS. Daycare is carried as it is."""
-    up = next((g for g, o in order.items() if o == order.get(now.grade, -2) + 1), None)
-    if up is None:
+    offered = {w.grade for w in words.values() if w.grade in order}
+    above = [g for g in offered if order[g] > order.get(now.grade, -1)]
+    if not above:
         return Unplaced(TOP_GRADE)
+    up = min(above, key=order.__getitem__)
     campuses = {w.campus for w in words.values() if w.grade == up and w.campus}
     if now.campus in campuses:
         return Placed(up, now.campus, now.daycare)
