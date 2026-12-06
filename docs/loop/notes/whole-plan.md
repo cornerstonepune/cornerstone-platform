@@ -117,3 +117,42 @@ A red scoreboard stops new work.
 - How many of the 84 tables are shared awkwardly between wings; the owner list is not written.
 - The daycare site's schedules, parent page and stored data were not seen.
 - Loop 0.8.5 on a real ticket.
+
+## 9. How each slice is built: the goal loop (PROPOSED 6 Dec, he asked for vertical slices in goal loops)
+
+A slice is one thing a person can do end to end on live: its screen, its rules, its records and its checks. The repository already has the goal-file format (`goals/*.yaml`: his words under `says`, each `proved_by` a named check, and `criteria` as commands with an expected result). 300 such files exist for the old work; the new work gets ONE goal file per slice with about a dozen `says`, plus a `live` criterion read by the scoreboard.
+
+Steps for every slice, with the skill used:
+
+| Step | What happens | Skill | His part |
+|---|---|---|---|
+| 1 Grill | Every open decision of the slice is asked until none is left | `grill-with-docs` (Matt Pocock, vendored in the loop) | answers |
+| 2 Words and decisions | New terms into GLOSSARY, decisions into ADRs | `domain-modeling` | none |
+| 3 Slice page and goal file | One page; the goal file with worked examples as `says` | `to-spec` | approves the sentences |
+| 4 Reuse check | Five minutes: is there something to use instead of building | `research` | none |
+| 5 Screens | Wireframes from the kit, shown in the gallery on sample data | `impeccable` | approves each screen |
+| 6 Tickets | One ticket per screen, checks written first by the planner | `loop-ticket` | none |
+| 7 Build | Builder works until the checks pass; two failures on one check stop it | `tdd`, `diagnosing-bugs` | none |
+| 8 Review | Claude's built-in review, then "does it match the ticket" | `code-review` | none |
+| 9 Live | Staging, his go, production, the goal's live check turns green | `loop-release` | says go |
+
+Why the sum of the slices is the product, and where it could still fail:
+- Every capability sits in exactly one slice (section 3). Anything in no slice is not built: the list must be complete, and he signs it.
+- Every hand-over between slices is a `says` line in the later slice's goal file (fees read the family record; daycare writes a charge to the fee account; a parent's reply becomes a task).
+- Five whole-journey checks run on live after the slices they touch: a new child joins in December; a family with two children pays one instalment by cheque and one by transfer; a daycare month is booked, charged and paid; a parent's question is answered and closed; a child's day from gate to pickup.
+- What this does not prove: that the school likes using it. Only people using it on real data shows that.
+
+Memory, so nothing is lost between sessions:
+
+| What | Where | Rule |
+|---|---|---|
+| Is it done | The scoreboard, read from live | The only source of "done" |
+| The plan | This page | One page |
+| A slice | Its page and its goal file | A session reads only these two |
+| A decision | `docs/adr/` | Same session it is made |
+| Where we stopped | `HANDOFF.md` | Under 30 lines |
+| A mistake | `LESSONS.md` | Each with the guard that stops a repeat |
+| A word | `GLOSSARY.md` | Used exactly |
+| His preferences | Claude's memory folder | Not in the repository |
+
+One slice per session. Past sessions: 1,241 transcripts on this Mac (1.4 GB). No GitHub tool for reviewing them met the reuse bar on 6 Dec (0 to 14 stars, or no licence and stale); Claude Code's own `/insights` command does this job and only he can type it.
