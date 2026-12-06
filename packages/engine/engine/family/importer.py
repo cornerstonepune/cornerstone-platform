@@ -279,6 +279,8 @@ class _Run:
             self.matched_ids.add(child)
             self.touched.add(child)
             self._place(n, c, fam, child, now, joined)
+        if len(same) == 1 and isinstance(now, programme.Unplaced):  # placed rows check in _place
+            self._elsewhere(n, c, fam, same[0])
         if two:
             self.exception("two_families", row=n, family=fam, child=child, first=first, last=last, text=text)
 
@@ -291,9 +293,7 @@ class _Run:
             " on conflict (child_id) do nothing",
             (child, self.t, fam),
         )
-        held = db.one(self.conn, "select family_id from family_child where child_id = %s", (child,))
-        if held["family_id"] != fam:  # already in another family: it stays there, the office decides
-            self.exception("two_families", row=n, family=fam, child=child, first=first, last=last, text=text)
+        self._elsewhere(n, c, fam, child)
         in_year = joined is not None and self.this["starts_on"] <= joined <= self.this["ends_on"]
         self.year(child, self.this["id"], now, joined, "new" if in_year else "continuing", "file")
         later = programme.next_year(now, self.order, self.words)
@@ -301,6 +301,22 @@ class _Run:
             self.exception(later.reason, row=n, family=fam, child=child, first=first, last=last, text=text)
         else:
             self.year(child, self.next_id, later, joined, "continuing", "rule")
+
+    def _elsewhere(self, n: int, c: dict[str, str], fam: Any, child: Any) -> None:
+        """A child already in another family stays there; the row is listed `two_families` for the office."""
+        held = self.conn.execute(
+            "select family_id from family_child where child_id = %s", (child,)
+        ).fetchone()
+        if held and held["family_id"] != fam:
+            self.exception(
+                "two_families",
+                row=n,
+                family=fam,
+                child=child,
+                first=c["Child First Name"],
+                last=c["Child Last Name"],
+                text=c["Programs"],
+            )
 
     def _make(self, grade: str, first: str, last: str, born: date | None) -> Any:
         child = db.one(
