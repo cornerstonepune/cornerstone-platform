@@ -7,7 +7,14 @@ _Domain terms, one line each. Agents use these words exactly in code, tickets an
 | educator | a member of staff who teaches a class | "teacher" (never in anything a parent sees) |
 | coordinator | staff who approve skills, timetables and reports, and see all classes | |
 | staff | anyone on `pii.staff`; the only people who sign in | parents (never sign in) |
-| campus | Gurukul (K2–G4) or Neev (PG–K1) | |
+| family | the household a child belongs to: every child joined by a shared parent's mobile number; brothers and sisters are the children of one family | a class |
+| parent | an adult of a family (father, mother or guardian) the school contacts; their name and contacts are personal data | staff, educator |
+| programme | what a child is in for a school year: a grade at a campus, with or without daycare | a class (a grade's section) |
+| programme word | one word of the children file's "Programs" text: a grade at a campus, or daycare | |
+| next year's programme | the next grade up at the same campus (or the one campus that has it), proposed by the rule and corrected by the office | |
+| exceptions list | the children the rule cannot place (daycare only, an unknown programme, a name that matches two children, not in the file), for the office to deal with; never guessed | |
+| office | the staff who see Setup's names (coordinators, heads, ops); they keep the family record | educator |
+| campus | Gurukul (Nursery–G5) or Neev (PG–K1); Nursery and K1 run at both | |
 | acting as | a coordinator viewing as another role; changes the view, never the permission | a permission grant |
 | skill | one thing a child can do, with its registry id as issued (`NUM.OPS.01`) | learning objective |
 | skill set | a skill described at its four levels | |

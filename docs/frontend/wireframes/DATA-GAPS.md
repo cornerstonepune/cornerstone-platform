@@ -102,3 +102,9 @@ New asks for the backend. None needs a new table; the wireframes mark each with 
   §5). `picture.done_when`, `picture.phone` and `skill.phone` in `screens.json` say so.
 - Revision 1's spacing scale moved into `tokens.json` on 13 Nov 2026, when the site adopted it (DESIGN.md §1).
 - `specs/CP-27/target-tables.md` says 77, and the first version of this file said 75: 77 is right.
+
+## Added by School-OS F1 (6 Dec 2026, ADR 0143)
+
+| Screen | What the screens ask | Why it is a gap | Backend must answer |
+|---|---|---|---|
+| `today-coordinator` | "parent reports" (the word `parent` in the screen's data). | Not a gap: the words mean `parent_note`. The table `parent` (a family's parent, School-OS F1) now exists and the check reads the word as it. | none |

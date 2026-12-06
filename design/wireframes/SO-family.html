@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wireframe: SO-family · /setup/families/[id]</title></head>
+<!-- School-OS F1 (docs/loop/notes/school-os.md §2, ADR 0143). Low fidelity: greyscale, content and order only; the site's
+     frame and components hold the look. Office only; an educator gets the site's "not yours" page. Names are made up.
+     Laptop and phone: on a phone the two blocks stack, children first. -->
+<body style="font-family:system-ui,sans-serif;margin:16px;max-width:1100px">
+<p><small>SO-family · One family · /setup/families/[id] · office (coordinator, head, ops) · laptop 1280 and phone 390 · back link: Families</small></p>
+
+<h1>Shah family</h1>
+<p><strong>2 children; next year proposed for both, nothing to fix.</strong> 2 parents, both with a phone.</p>
+
+<h2>Children</h2>
+<table style="border-collapse:collapse;width:100%" border="1" cellpadding="6">
+  <thead><tr><th>Child</th><th>2026-27</th><th>Joined</th><th>2027-28</th><th></th></tr></thead>
+  <tbody>
+    <tr><td>Riya Shah</td><td>K1 · Neev · daycare</td><td>12 Jun 2025 [tag: continuing]</td><td>K2 · Gurukul · daycare [tag: proposed by the rule]</td><td>[button: Correct]</td></tr>
+    <tr><td>Arjun Shah</td><td>Grade 2 · Gurukul</td><td>—</td><td>Grade 3 · Gurukul [tag: set by office: "repeating Grade 2 was discussed, stays with class"]</td><td>[button: Correct]</td></tr>
+  </tbody>
+</table>
+
+<h3>Correct next year's programme (opens under the row)</h3>
+<p>Grade [select: PG · Nursery · K1 · K2 · Grade 1 … Grade 5] · Campus [select: Gurukul · Neev] · [checkbox: daycare]<br>
+  Why [text, required: "the office's reason"] · [button: Save] [link: Cancel]</p>
+<p><small>Refused (the grade is not offered at that campus, or no reason): the site's notice says which, and nothing changes.
+  Saved: the row shows [tag: set by office] with the reason; a matching line on the exceptions list is marked dealt with.</small></p>
+
+<h2>Parents</h2>
+<table style="border-collapse:collapse;width:100%" border="1" cellpadding="6">
+  <thead><tr><th>Parent</th><th>Relation</th><th>Phone</th><th>Email</th><th>Messages</th></tr></thead>
+  <tbody>
+    <tr><td>Priya Shah</td><td>Mother</td><td>98xxxxxx12</td><td>priya@example.com</td><td>[tag: not asked yet]</td></tr>
+    <tr><td>Nikhil Shah</td><td>Father</td><td>98xxxxxx55</td><td>—</td><td>[tag: not asked yet]</td></tr>
+  </tbody>
+</table>
+<p><small>Not found or not the office: the site's "not yours" page. Nothing on this page sends anything to a parent.</small></p>
+</body></html>
