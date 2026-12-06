@@ -13,10 +13,10 @@ test.use({ viewport: { width: 1280, height: 900 } });
 const sql = postgres(process.env.DATABASE_URL!, { max: 2 });
 test.afterAll(async () => sql.end());
 
-let uma: Made, veer: Made;
+let uma: Made, veer: Made, wren: Made;
 
 test.beforeAll(async ({ browser }) => {
-  const kids = await aClass(sql, "U141-HID", "G2", ["Uma", "Veer"]);
+  const kids = await aClass(sql, "U141-HID", "G2", ["Uma", "Veer", "Wren"]);
   const w = await aWorksheet(sql, { code: "U141-H1", title: "U141 hidden paper", date: "2026-12-01", band: "G2", week: "U141-HWEEK", items: SUM_ITEMS });
   const copy = (qr: string, child: string, wrote: string[], reads: Parameters<typeof aCopy>[2]["reads"], more?: Record<number, object>) =>
     aCopy(sql, browser, { qr, child, on: w, questions: SUMS, wrote, reads, more });
@@ -24,6 +24,8 @@ test.beforeAll(async ({ browser }) => {
   uma = await copy("CSU141H1", kids.Uma, ["84", "73", "", "", "82", "44"], [right, wrong("73", 2), blank(3), blank(4), right, right]);
   // Veer: a reading the reader only guessed at (another reader's guess), the rest settled
   veer = await copy("CSU141H2", kids.Veer, ["84", "85", "95", "83", "82", "44"], [unsure("84", 1), right, right, right, right, right], { 0: { guess_by: "read_with_examples with 3 of the child's answers" } });
+  // Wren: 73 read where 84 is right, and a blank; the rest settled. The test gives the first a "?", which code cannot mark
+  wren = await copy("CSU141H3", kids.Wren, ["73", "", "95", "83", "82", "44"], [wrong("73", 1), blank(2), right, right, right, right]);
 });
 
 const summary = (page: Page) => page.locator("[data-summary]");
@@ -75,4 +77,20 @@ test("a guessed row keeps its sentence under its box and never a second one unde
   await expect(note(page, id)).toBeVisible();
   await expect(sentence).toHaveCount(1);
   await expect(row(page, id).locator("[data-says]")).toHaveCount(0);
+});
+
+test("some rows wait for Reading correct and some for a number: the line says how many of each", async ({ page }) => {
+  await open(page, wren);
+  const id = wren.results[0];
+  await reading(page, id).fill("?");
+  await reading(page, id).press("Tab");
+  await expect(row(page, id).locator("[data-mark-error]")).toBeVisible();
+  // the blank, the "?" and perhaps the spot-check wait: every one but the "?" can take Reading correct
+  const tail = /· ([23]) wait for the educator: Reading correct or Blank on ([12]), type the number or press Blank on 1$/;
+  await expect(summary(page)).toHaveText(tail);
+  const [, all, press] = (await summary(page).innerText()).match(tail)!;
+  expect(Number(press)).toBe(Number(all) - 1);
+  await expect(summary(page).locator("[data-waits]")).toHaveText(new RegExp(`^${all} wait for the educator: `));
+  await open(page, wren);
+  await expect(summary(page)).toHaveText(tail);
 });

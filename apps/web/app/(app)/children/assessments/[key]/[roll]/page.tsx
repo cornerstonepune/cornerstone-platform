@@ -177,14 +177,14 @@ export default async function PaperPage({ params, searchParams }: Props) {
 
   // this paper, as the Check tab of the assessment's panel opened full page shows it: whose it is among the child's papers and the scan, the
   // page as photographed beside the one table, what the paper says by skill, and more about the answer the address names, folded
-  const side = (
-    <div className="grid gap-[var(--space-2)]" data-part="about-paper">
-      <nav aria-label="Where this paper leads" className="flex flex-wrap gap-x-[var(--space-3)] gap-y-1" data-part="leads">
-        <Link href={assessmentHref(key)}>The assessment</Link>
-        {nextAt ? <Link href={nextAt.href}>The next paper to check</Link> : null}
-      </nav>
-    </div>
+  const leads = (
+    <nav aria-label="Where this paper leads" className="flex flex-wrap gap-x-[var(--space-3)] gap-y-1" data-part="leads">
+      <Link href={assessmentHref(key)}>The assessment</Link>
+      {nextAt ? <Link href={nextAt.href}>The next paper to check</Link> : null}
+    </nav>
   );
+  const prevBack = back.slice(0, place).filter((p) => p.roll_no !== roll).pop();
+  const nextBack = back.slice(place + 1).find((p) => p.roll_no !== roll);
   const checking = (
     <div className="grid gap-[var(--space-3)]" data-part="this-paper">
       <section aria-label="Paper details" data-section="details" className="grid gap-[var(--space-2)]">
@@ -193,7 +193,7 @@ export default async function PaperPage({ params, searchParams }: Props) {
           <dt className="b-muted">Child</dt><dd>{whoWords}</dd>
           <dt className="b-muted">Assessment</dt>
           <dd>
-            {[sheet.band ? g.name(sheet.band) : null, weekWords(week), KIND_WORDS[kind]].join(" · ")}
+            {[sheet.band ? g.name(sheet.band) : null, weekWords(week), KIND_WORDS[kind]].filter(Boolean).join(" · ")}
             {set ? <> · <Link href={`/setup/skills/${encodeURIComponent(set)}`}>The skill</Link></> : null}
           </dd>
           {scan ? (
@@ -209,9 +209,9 @@ export default async function PaperPage({ params, searchParams }: Props) {
         </dl>
         {place >= 0 ? (
           <p className="flex flex-wrap items-center gap-2">
-            {place > 0 ? <Link href={paperHref(key, back[place - 1].roll_no ?? "")} className="btn secondary" data-prev-back="">← Previous</Link> : null}
+            {prevBack ? <Link href={paperHref(key, prevBack.roll_no ?? "")} className="btn secondary" data-prev-back="">← Previous</Link> : null}
             <span className="b-muted">Paper {place + 1} of {back.length} back</span>
-            {place < back.length - 1 ? <Link href={paperHref(key, back[place + 1].roll_no ?? "")} className="btn secondary" data-next-back="">Next paper back →</Link> : null}
+            {nextBack ? <Link href={paperHref(key, nextBack.roll_no ?? "")} className="btn secondary" data-next-back="">Next paper back →</Link> : null}
           </p>
         ) : null}
         {sheet.child_id ? (
@@ -227,17 +227,6 @@ export default async function PaperPage({ params, searchParams }: Props) {
           </p>
         ) : null}
       </section>
-      {where ? (
-        <Notice tone="neem">
-          <b>{where.signed} of {where.inn} papers back are signed off</b>{where.out.length ? ` · ${where.out.length} not back` : ""}
-          {out.length ? (
-            <>
-              <span className="block">Not back: {out.map((c) => outNames.get(c.child_id ?? "") ?? `Roll ${c.roll_no ?? c.qr}`).join(", ")}. A paper marked away does not hold the assessment back.</span>
-              <MarkAway assessment={key} qrs={out.map((c) => c.qr)} done={assessmentHref(key)} />
-            </>
-          ) : null}
-        </Notice>
-      ) : null}
       {items.length ? (
         <PaperChecker
           key={sheet.id}
@@ -247,24 +236,31 @@ export default async function PaperPage({ params, searchParams }: Props) {
           focus={pick?.id}
           lost={lost}
           lostOn={seen ? `${seen.capture_id}/${seen.file_page}` : undefined}
-          side={side}
+          bySkill={answers.length > 0 ? (
+            <Lanes
+              marks={marks.map((x, at) => ({ a: x.a, at, mark: x.m, chip: CHIP[x.m] }))}
+              lane={(a) => a.set_name ?? skillName[a.skill_code] ?? a.skill_code}
+              names={names}
+            />
+          ) : null}
+          finished={where && out.length > 0 ? (
+            <Notice tone="neem">
+              <b>{where.signed} of {where.inn} papers back are signed off</b> · {where.out.length} not back
+              <span className="block">Not back: {out.map((c) => outNames.get(c.child_id ?? "") ?? `Roll ${c.roll_no ?? c.qr}`).join(", ")}. A paper marked away does not hold the assessment back.</span>
+              <MarkAway assessment={key} qrs={out.map((c) => c.qr)} done={assessmentHref(key)} />
+            </Notice>
+          ) : null}
+          leads={leads}
+          more={pick ? (
+            <Details summary={`More about question ${qLabel(pick, answers.indexOf(pick))}: the right answer, the mistake, whose page`} open={!!(q.more || q.key || q.error || proofOn(pick)?.problem)} name="more">
+              <AnswerPanel a={pick} paperId={sheet.id} assessment={key} roll={roll} names={names} unnamed={unnamed.find((u) => u[pick.id])?.[pick.id]} keyOf={keys?.[pick.id]} proof={proofOn(pick)} said={{ key: q.key, error: q.error }} at={answers.indexOf(pick)} />
+            </Details>
+          ) : null}
           place={place >= 0 ? `Paper ${place + 1} of ${back.length} back` : undefined}
           next={nextAt}
           signable={signable}
           locked={doubted ? more(doubted.id) : undefined}
           unnamed={unnamedIds.map((id) => ({ label: String(qLabel(answers.find((a) => a.id === id)!, ids.indexOf(id))), href: more(id) }))}
-        />
-      ) : null}
-      {pick ? (
-        <Details summary={`More about question ${qLabel(pick, answers.indexOf(pick))}: the right answer, the mistake, whose page`} open={!!(q.more || q.key || q.error || proofOn(pick)?.problem)} name="more">
-          <AnswerPanel a={pick} paperId={sheet.id} assessment={key} roll={roll} names={names} unnamed={unnamed.find((u) => u[pick.id])?.[pick.id]} keyOf={keys?.[pick.id]} proof={proofOn(pick)} said={{ key: q.key, error: q.error }} at={answers.indexOf(pick)} />
-        </Details>
-      ) : null}
-      {answers.length > 0 ? (
-        <Lanes
-          marks={marks.map((x, at) => ({ a: x.a, at, mark: x.m, chip: CHIP[x.m] }))}
-          lane={(a) => a.set_name ?? skillName[a.skill_code] ?? a.skill_code}
-          names={names}
         />
       ) : null}
       {editing ? <EditPaper me={me} qr={sheet.qr} assessment={key} roll={roll} child={who ?? whoWords} twin={mine.length > 1} copies={all.rows.filter((p) => !p.spare && !p.extra && p.stage !== "replaced").length} sp={q} /> : null}

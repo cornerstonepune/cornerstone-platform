@@ -8,7 +8,7 @@ import { Cut, type Shape } from "./paper-picture";
 import { Tag } from "./tag";
 
 // The Check table (S22 C1; ADR 0137 as amended 4 Dec 2026): one row an answer. The answers that wait come first, in page order, the ones
-// the system settled folded under one line. A number's row asks one thing, is the system's reading what the child wrote: the question,
+// the system settled folded under one line; with nothing waiting, the rows show by page, each page under its own open heading. A number's row asks one thing, is the system's reading what the child wrote: the question,
 // the correct answer, the child's writing cut out of the photograph, the reading in a box a person may type over, the result code gives
 // that reading (shown, never pressed), and the action: Reading correct or Blank on a row that waits, a "⋯" menu on one that does not.
 // Only a tick or a sentence, which code cannot mark, has Right, Wrong and Wrong with working.
@@ -32,6 +32,9 @@ const BUTTONS: { mark: Said; state: "ok" | "late" | "quiet"; glyph: string; word
 const BTN = "btn secondary whitespace-nowrap !gap-[var(--space-1)] !border-[var(--c)] !bg-[var(--cb)] !px-[var(--space-2)] !text-[var(--c)] aria-pressed:!bg-[var(--c)] aria-pressed:!text-[var(--panel)]";
 const IN_FOCUS = "!bg-[var(--highlight)] [&>td]:!bg-[var(--highlight)]";
 const pageOf = (q: Q) => `${q.capture}/${q.page}`;
+
+/** A number of which a person typed something code cannot mark (a "?"): it waits for a number, never for Right or Wrong. */
+export const unmarked = (q: Q, rows: Rows) => !rows[q.id].byHand && rows[q.id].mark === "judge" && !rows[q.id].dirty && (rows[q.id].said || q.waits?.words === "yours to mark");
 
 /** "5 right · 2 wrong": how a group of rows stands by the marks they hold now. */
 export const tally = (qs: Q[], rows: Rows) =>
@@ -57,10 +60,8 @@ export function CheckTable({ items, rows, at, focus, off, shapes, onShape, isDir
   // a settled answer another person has since said something of is not left folded away: its group opens, and stays open
   const [moved, setMoved] = useState(false);
   if (!moved && settled.some((q) => rows[q.id].note === CHANGED)) setMoved(true);
-  // a number of which a person typed something code cannot mark (a "?"): it waits for a number, never for Right or Wrong
-  const unmarked = (q: Q) => !rows[q.id].byHand && rows[q.id].mark === "judge" && !rows[q.id].dirty && (rows[q.id].said || q.waits?.words === "yours to mark");
   // a signed-off answer, and a number the system settled, are read-only until a person opens them from the row's "⋯"
-  const locked = (q: Q) => off || ((q.signedOff || (!q.waits && !rows[q.id].byHand && !unmarked(q))) && !rows[q.id].unlocked);
+  const locked = (q: Q) => off || ((q.signedOff || (!q.waits && !rows[q.id].byHand && !unmarked(q, rows))) && !rows[q.id].unlocked);
   /** The keyboard goes on to the next row of the same group (the next answer that waits), where there is one. */
   const goNext = (from: HTMLElement) => {
     let next = from.closest("tr")?.nextElementSibling;
@@ -137,7 +138,7 @@ export function CheckTable({ items, rows, at, focus, off, shapes, onShape, isDir
         const row = rows[q.id];
         // that another person changed it is said whole; what this person did is one line, whole in its title
         const whole = row.note === CHANGED;
-        const why = q.waits ? (unmarked(q) ? "Type a number" : (WHY[q.waits.words] ?? q.waits.words)) : "";
+        const why = q.waits ? (unmarked(q, rows) ? "Type a number" : (WHY[q.waits.words] ?? q.waits.words)) : "";
         return (
           <>
             <span className="whitespace-nowrap" title={WORDS[row.mark]} aria-live="polite" aria-busy={row.busy}>
@@ -199,8 +200,8 @@ export function CheckTable({ items, rows, at, focus, off, shapes, onShape, isDir
             </details>
           );
         // nothing read and nothing typed, or something typed that code cannot mark: there is no reading to call correct
-        const none = (!wrote && !row.blank) || unmarked(q);
-        const first = unmarked(q) ? "Type the number the child wrote, or press Blank" : "Type what the child wrote, or press Blank";
+        const none = (!wrote && !row.blank) || unmarked(q, rows);
+        const first = unmarked(q, rows) ? "Type the number the child wrote, or press Blank" : "Type what the child wrote, or press Blank";
         return (
           <span className="flex gap-1" role="group" aria-label={`Question ${q.label}`}>
             <button type="button" className={BTN} data-state="quiet" aria-pressed={row.said && !row.dirty && !row.blank && !none} disabled={off || none} title={none ? first : undefined} onClick={() => onSave(q, wrote, !wrote)} data-accept="">
@@ -223,12 +224,19 @@ export function CheckTable({ items, rows, at, focus, off, shapes, onShape, isDir
       dense
       tableClass="check-table"
       more={{ page: 1, href: () => "" }}
-      folds={[
-        ...(waiting.length ? [{ key: "wait", open: true, rows: waiting, head: <><b>{waiting.length} need your eye</b> <span className="b-muted">in page order</span></> }] : []),
-        ...(settled.length
-          ? [{ key: moved ? "settled, one changed" : "settled", open: moved || settled.some((q) => q.id === focus), rows: settled, head: <><b>{settled.length} read and marked by the system</b> <span className="b-muted">{tally(settled, rows)}</span></> }]
-          : []),
-      ]}
+      folds={
+        waiting.length
+          ? [
+              { key: "wait", open: true, rows: waiting, head: <><b>{waiting.length} need your eye</b> <span className="b-muted">in page order</span></> },
+              ...(settled.length
+                ? [{ key: moved ? "settled, one changed" : "settled", open: moved || settled.some((q) => q.id === focus), rows: settled, head: <><b>{settled.length} read and marked by the system</b> <span className="b-muted">{tally(settled, rows)}</span></> }]
+                : []),
+            ]
+          : [...new Set(items.map((q) => q.page))].sort((a, b) => a - b).map((p) => {
+              const qs = items.filter((q) => q.page === p);
+              return { key: `page ${p}`, open: true, rows: qs, head: <b>{qs.length === 1 ? `Page ${p} · question ${qs[0].label}` : `Page ${p} · questions ${qs[0].label}–${qs[qs.length - 1].label}`}</b> };
+            })
+      }
       extras={{
         attrs: (q) => ({ "data-q": q.id, "data-mark": rows[q.id].mark, id: `a-${q.id}`, ...(q.id === at ? { "aria-current": "true", className: IN_FOCUS } : {}) }),
       }}

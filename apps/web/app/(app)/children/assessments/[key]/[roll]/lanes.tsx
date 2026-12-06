@@ -27,15 +27,15 @@ export function Lanes({ marks, lane, names }: { marks: Marked[]; lane: (a: Captu
   const line = lanes.map((l) => `${l.name}: ${l.settled ? `${l.right} of ${l.settled} right` : "none settled"}${l.open ? `, ${l.open} to judge` : ""}`).join(" · ");
   return (
     <section aria-label="What this paper says, by skill" className="my-4">
-    <Card as="details" className="b-card" data-part="by-skill">
+    <Card as="details" open className="b-card" data-part="by-skill">
       <summary className="b-summary-line">
-        <h2 className="b-card-h inline">What this paper says, by skill</h2> <span className="b-muted">{line}</span>
+        <h3 className="b-card-h inline">What this paper says, by skill</h3> <span className="b-muted">{line}</span>
       </summary>
       <ol className="mt-2 grid gap-3">
         {lanes.map((l) => (
           <li key={l.name} data-lane={l.name}>
             <div className="flex flex-wrap items-baseline gap-x-3">
-              <h3>{l.name}</h3>
+              <h4>{l.name}</h4>
               <span className="b-muted">
                 {l.settled ? `${l.right} of ${l.settled} right` : "nothing settled yet"}
                 {l.open ? ` · ${l.open} still with you` : ""}

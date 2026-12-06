@@ -6,9 +6,10 @@ import Link from "@/components/link";
 import { Notice } from "@/components/parts";
 import { NO_PICTURE } from "@/lib/no-picture";
 import { needs, usePaperRows, type Q } from "./check-rows";
-import { CheckTable, tally } from "./check-table";
+import { CheckTable, tally, unmarked } from "./check-table";
 import { markAway } from "./mark-action";
 import { Zoom, type Shape } from "./paper-picture";
+import { Tag } from "./tag";
 
 export type { Q } from "./check-rows";
 
@@ -19,7 +20,7 @@ export type { Q } from "./check-rows";
 const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
 const pageOf = (q: Q) => `${q.capture}/${q.page}`;
 
-export function PaperChecker({ items, paper, here, focus, lost, lostOn, side, place, next, signable, locked, unnamed }: {
+export function PaperChecker({ items, paper, here, focus, lost, lostOn, bySkill, finished, leads, more, place, next, signable, locked, unnamed }: {
   items: Q[]; paper: string;
   /** the paper's own address: more about one answer is that address with the answer named */
   here: string;
@@ -27,8 +28,8 @@ export function PaperChecker({ items, paper, here, focus, lost, lostOn, side, pl
   focus?: string;
   /** a page of the paper the scan holds no photograph of, in the engine's words, and which page that is */
   lost?: string; lostOn?: string;
-  /** what stands under the table: the child's other papers, the scan, where the paper leads */
-  side?: React.ReactNode;
+  /** section 4's slots: the lanes, the banner of the papers back, where the paper leads; and the More-about fold, which opens under the table */
+  bySkill?: React.ReactNode; finished?: React.ReactNode; leads?: React.ReactNode; more?: React.ReactNode;
   /** "Paper 3 of 12 back", and the next paper back that is not signed off */
   place?: string; next?: { href: string; words: string };
   /** the paper is read and not yet signed off */
@@ -93,7 +94,18 @@ export function PaperChecker({ items, paper, here, focus, lost, lostOn, side, pl
     return () => document.removeEventListener("keydown", key);
   }, []);
 
-  const left = waiting.filter((q) => !rows[q.id].said || rows[q.id].mark === "judge").length;
+  const owing = waiting.filter((q) => !rows[q.id].said || rows[q.id].mark === "judge");
+  const left = owing.length;
+  // k of them are numbers someone typed something unmarkable into: they wait for a number, not for Reading correct
+  const k = owing.filter((q) => unmarked(q, rows)).length;
+  const how = k === 0 ? `Reading correct or Blank on ${left === 1 ? "it" : "each"}` : k === left ? `type the number or press Blank on ${left === 1 ? "it" : "each"}` : `Reading correct or Blank on ${left - k}, type the number or press Blank on ${k}`;
+  const pageTabs = pages.length > 1 ? (
+    <span className="b-zoomseg" role="group" aria-label="Pages of this paper">
+      {pages.map((p, i) => (
+        <button key={p} type="button" className="b-tool" aria-label={`Page ${i + 1}`} aria-pressed={p === pageAt} onClick={() => setPageAt(p)}>{i + 1}</button>
+      ))}
+    </span>
+  ) : null;
   const todo = needs(items, rows);
   /** The first row that still needs a click, brought to the middle of the window (clear of the picture above and the bar below), the
    *  keyboard on its first button: on a phone a box in focus would raise the keyboard over it. */
@@ -123,30 +135,20 @@ export function PaperChecker({ items, paper, here, focus, lost, lostOn, side, pl
           A page of this paper may be another child&rsquo;s, so nothing is written on it yet. <Link href={locked}>Say whose page it is</Link>
         </Notice>
       ) : null}
-      {done ? (
-        <Notice tone="neem">
-          <b>Signed off</b>{next ? ` · opening ${next.words}` : ""}
-          <span className="block">{items.length} {items.length === 1 ? "answer" : "answers"} kept as shown: {tally(items, rows)}.{changed ? ` You changed ${changed} ${changed === 1 ? "reading" : "readings"}.` : ""}</span>
-        </Notice>
-      ) : null}
       <div className="grid gap-[var(--space-3)] lg:grid-cols-[minmax(0,2fr)_minmax(0,7fr)] lg:items-start">
-        <aside className="sticky top-0 z-10 grid min-w-0 gap-[var(--space-1)] bg-[var(--panel)] lg:top-[var(--space-2)] lg:max-h-[calc(100vh-var(--space-3))] lg:overflow-y-auto" data-view="paper" aria-label="The page as photographed">
-          <h3 className="b-label max-lg:hidden">The page as photographed</h3>
-          {pages.length > 1 ? (
-            <p className="flex flex-wrap items-center gap-2" role="group" aria-label="Pages of this paper">
-              {pages.map((p, i) => (
-                <button key={p} type="button" className="btn secondary" aria-pressed={p === pageAt} onClick={() => setPageAt(p)}>Page {i + 1}</button>
-              ))}
-            </p>
-          ) : null}
+        <aside className="grid min-w-0 gap-[var(--space-1)] bg-[var(--panel)] lg:sticky lg:top-[var(--space-2)] lg:z-10 lg:max-h-[calc(100vh-var(--space-3))] lg:overflow-y-auto" data-view="paper" aria-label="The page as photographed">
+          <h2>2 · The page as photographed</h2>
           {lost && lostOn === pageAt ? (
+            <>
+              {pageTabs ? <div className="b-zoombar" role="toolbar" aria-label="The picture" data-part="photo-tools">{pageTabs}</div> : null}
             <Card as="figure" data-page-not-found={pageAt.split("/")[1]} className="b-card">
               <p>{lost}</p>
               <figcaption className="b-muted">Its answers wait for you. Scan the page again and send it to be read.</figcaption>
             </Card>
+            </>
           ) : (
             <figure data-block="PageImage" className="b-pagefig">
-              <Zoom key={whole} src={whole} alt="The child's page as uploaded" outline={outline} shape={shapes[pageAt]} onShape={(w, h, turn) => shaped(pageAt, w, h, turn)} />
+              <Zoom key={whole} src={whole} alt="The child's page as uploaded" outline={outline} shape={shapes[pageAt]} onShape={(w, h, turn) => shaped(pageAt, w, h, turn)} lead={pageTabs} />
               <figcaption className="b-caption max-lg:sr-only" aria-live="polite">{says}</figcaption>
             </figure>
           )}
@@ -154,7 +156,7 @@ export function PaperChecker({ items, paper, here, focus, lost, lostOn, side, pl
         <div className="grid min-w-0 gap-[var(--space-2)] max-lg:pb-24" data-part="evaluate">
           <h2>3 · The answers</h2>
           <p data-summary="">
-            {items.length} read: {tally(items, rows)} · {left > 0 ? `${left} ${left === 1 ? "waits" : "wait"} for the educator: Reading correct or Blank on ${left === 1 ? "it" : "each"}` : "nothing waits for the educator"}
+            {items.length} read: {tally(items, rows)} · {left > 0 ? <span data-waits=""><Tag of="wait">{left} {left === 1 ? "waits" : "wait"} for the educator: {how}</Tag></span> : "nothing waits for the educator"}
           </p>
           {/* the pointer moved onto a row, not a row that slid under a resting pointer: a move is the person's, a shift of the page is not */}
           <div ref={wrap} onMouseMove={pointed} onClick={pointed} onFocus={pointed}>
@@ -179,6 +181,7 @@ export function PaperChecker({ items, paper, here, focus, lost, lostOn, side, pl
               ))}
             </p>
           ) : null}
+          {more}
           {about ? (
             <p className="b-caption" data-part="more">
               <Link href={`${here}?answer=${about.id}&more=1#more-${about.id}`}>A right answer is wrong, or a page is another child&rsquo;s?</Link> Opens more about question {about.label}{cur ? ", the row in focus" : ""}.
@@ -212,9 +215,23 @@ export function PaperChecker({ items, paper, here, focus, lost, lostOn, side, pl
           ) : refused ? (
             <p role="alert" className="text-[var(--state-late)]" data-sign-error="">{refused}</p>
           ) : null}
-          {side}
         </div>
       </div>
+      <section aria-label="By skill, then sign off" data-section="sign-off-4" className="grid gap-[var(--space-2)]">
+        <h2>4 · By skill, then sign off</h2>
+        {bySkill}
+        {done ? (
+          <Notice tone="neem">
+            <b>Signed off</b>{next ? ` · opening ${next.words}` : ""}
+            <span className="block">{items.length} {items.length === 1 ? "answer" : "answers"} kept as shown: {tally(items, rows)}.{changed ? ` You changed ${changed} ${changed === 1 ? "reading" : "readings"}.` : ""}</span>
+          </Notice>
+        ) : null}
+        {finished}
+        {done || items.every((q) => q.signedOff) ? (
+          <p className="b-caption">A signed-off answer is changed with ⋯ › Correct this answer on its row: a new line of evidence, the old kept.</p>
+        ) : null}
+        {leads}
+      </section>
     </section>
   );
 }

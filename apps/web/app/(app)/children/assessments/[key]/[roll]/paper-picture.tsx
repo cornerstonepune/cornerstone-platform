@@ -1,6 +1,6 @@
 "use client";
 /* eslint-disable @next/next/no-img-element */
-import { useCallback, useEffect, useRef, useState, type PointerEvent as RPointerEvent, type SyntheticEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type PointerEvent as RPointerEvent, type ReactNode, type SyntheticEvent } from "react";
 import { Card } from "@/components/cards";
 
 // The page as photographed, beside the Check table (S22 C1): the picture that moves by itself to the answer in focus, and the child's
@@ -17,7 +17,7 @@ const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n
 /** A picture to look at closely: zoom buttons, the wheel, a pinch, and a drag to move about it. A page photographed sideways is turned upright
  *  (a landscape photograph of a portrait page is a quarter turn out), and Rotate turns it by hand where that guess is wrong. The answer in focus
  *  (`outline`) is outlined, and the picture moves and zooms to it by itself each time it changes. */
-export function Zoom({ src, alt, outline, shape, onShape }: { src: string; alt: string; outline?: number[] | null; shape?: Shape; onShape: (w: number, h: number, turn?: number) => void }) {
+export function Zoom({ src, alt, outline, shape, onShape, lead }: { src: string; alt: string; outline?: number[] | null; shape?: Shape; onShape: (w: number, h: number, turn?: number) => void; lead?: ReactNode }) {
   const [view, setView] = useState({ s: 1, x: 0, y: 0 });
   const [size, setSize] = useState<{ w: number; h: number } | null>(shape ? { w: shape.w, h: shape.h } : null);
   const [turn, setTurn] = useState<number | null>(shape?.turn ?? null);
@@ -109,13 +109,17 @@ export function Zoom({ src, alt, outline, shape, onShape }: { src: string; alt: 
   const ratio = side ? h / w : w / h;
   return (
     <div className="b-zoomwrap">
-      <div className="b-zoombar max-lg:hidden" role="group" aria-label="Zoom the picture">
-        <button type="button" className="btn secondary" aria-label="Zoom out" onClick={() => to(view.s / 1.4, centre().x, centre().y)} data-zoom-out="">−</button>
-        <button type="button" className="btn secondary" aria-label="Zoom in" onClick={() => to(view.s * 1.4, centre().x, centre().y)} data-zoom-in="">+</button>
-        <button type="button" className="btn secondary" aria-label="Fit the picture" onClick={() => setView({ s: 1, x: 0, y: 0 })} data-zoom-fit="">Fit</button>
+      <div className="b-zoombar" role="toolbar" aria-label="The picture" data-part="photo-tools">
+        {lead}
+        <span className="b-zoomgrp max-lg:hidden" role="group" aria-label="Zoom the picture">
+          <button type="button" className="b-tool" aria-label="Zoom out" onClick={() => to(view.s / 1.4, centre().x, centre().y)} data-zoom-out="">−</button>
+          <output aria-live="polite">{Math.round(view.s * 100)}%</output>
+          <button type="button" className="b-tool" aria-label="Zoom in" onClick={() => to(view.s * 1.4, centre().x, centre().y)} data-zoom-in="">+</button>
+          <button type="button" className="b-tool" aria-label="Fit the picture" onClick={() => setView({ s: 1, x: 0, y: 0 })} data-zoom-fit="">Fit</button>
+        </span>
         <button
           type="button"
-          className="btn secondary"
+          className="b-tool"
           aria-label="Turn the page a quarter"
           onClick={() => {
             const next = (deg + 90) % 360;
@@ -125,13 +129,12 @@ export function Zoom({ src, alt, outline, shape, onShape }: { src: string; alt: 
           }}
           data-rotate=""
         >
-          Rotate ↻
+          ↻
         </button>
-        <a href={src} target="_blank" rel="noreferrer" className="btn secondary" data-page-open="">Open full size</a>
-        <span className="b-muted" aria-live="polite">{Math.round(view.s * 100)}%</span>
+        <a href={src} target="_blank" rel="noreferrer" className="b-tool" aria-label="Open full size" data-page-open="">⤢</a>
       </div>
       {/* the frame is as tall as the page may stand: most of a laptop's window, a little over a third of a phone's, where it alone stays at the top
-          (the buttons are a laptop's: a phone pinches and drags) */}
+          (the zoom buttons are a laptop's: a phone pinches and drags; ↻ and ⤢ show on a phone too) */}
       <Card flush ref={box} className="b-zoom max-h-[var(--zoom-h)] [--zoom-h:38vh] lg:[--zoom-h:70vh]" data-zoom={view.s.toFixed(2)} data-turn={deg} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
         <div ref={inner} className="b-zoomin" style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.s})` }}>
           <div className="relative mx-auto" style={{ aspectRatio: `${ratio}`, width: `min(100%, calc(var(--zoom-h) * ${ratio}))` }}>
