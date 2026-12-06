@@ -9,7 +9,9 @@ Nimish is asleep. He wants to see it working on the real data in the morning. Th
 - [ ] 2. Build every F1 ticket: #1024 import (rule + import) and #1025 checks (engine, parallel); #1026 SO-families and #1027 SO-family
   (web, parallel; seeds `plan/t<N>`, shared rows `apps/web/tests/family-rows.ts`).
   7 Dec fixes (plan/school-os-f1-fixes): #1026 failed CI only because the page read `pii.child` (site runs as `app_web`); ticket now says `pii.read_child`, and local
-  Playwright runs the site as `app_web` too. #1024 failed review: ADR 0143 items 10-13 (+ reason `two_families`), five hidden tests on `plan/t1024`. Both re-build from their seeds. Then on the local `schoolos` database (brief rule 10): `engine family import` dry run, then for real; counts only.
+  Playwright runs the site as `app_web` too. #1024 failed review: ADR 0143 items 10-13 (+ reason `two_families`), five hidden tests on `plan/t1024`. Both re-build from their seeds.
+  Seeds: `plan/t1024` has 6 new hidden tests (PR 1030's code: 16 old pass, 6 new fail), rebased on main after #1031 merges; `plan/t1026` tests unchanged, rebased too.
+  Next: coordinator closes PRs 1029/1030 and runs `loop build 1026` and `loop build 1024` fresh (#1026's escalated label removed). Then on the local `schoolos` database (brief rule 10): `engine family import` dry run, then for real; counts only.
 - [ ] 3. `loop plan` slice F2 Fee account (sections 1 and 3: seeds from the two fee PDFs, ten lines, drawings SO-fees, SO-fee-desk, SO-bank-tally, tickets). Build them. Then raise the 2027-28 charges on `schoolos`.
 - [ ] 4. `loop plan` slice F3 parent's page and requests (sections 1 and 4: seven lines, drawings SO-parent-home, SO-parent-request, SO-requests, tickets). Build them.
 - [ ] 5. `loop plan "Write docs/loop/notes/parent-desk-setup.md per school-os.md section 5"`.
