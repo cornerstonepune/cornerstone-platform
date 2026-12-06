@@ -14,7 +14,8 @@ _School-OS planning lane. Other lanes (S22 Check page, Grades 1-4 chain): main's
 
 ## Waiting on Nimish
 - Yes or changes to: one goal per slice under /goal (section 9); slice order; database layout (no table moves, one owner wing per table).
-- Grade 5 fee for the 1 child now in Grade 4; the 10 daycare-only children; who records payments daily.
+- DECIDED 6 Dec late (ADR 0141 addendum): Grade 5 pays the Grade 4 fee. Bus/travel is its own charge with its own invoice per child who opts in (design open). A PARENT PORTAL is wanted beside WhatsApp (fees owed, paid, balance; my reading: view only, no online payment, since no gateway: confirm with him).
+- Still open: the 10 daycare-only children; who records payments daily.
 - Daycare: what "travel requested" means; how parents are billed today; carry past months or start clean.
 - He should type /insights in a terminal claude (review of past sessions); change the daycare admin password (it was shared in chat).
 - Seat payments due 15 Dec 2026 arrive before any system: office keeps a list. First instalment 20 March 2027.

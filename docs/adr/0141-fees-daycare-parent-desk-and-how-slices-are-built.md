@@ -13,6 +13,9 @@ Goal: none yet. The page is `docs/loop/notes/whole-plan.md`; PROJECT.md does not
 7. The school's colours and fonts stay. New School-wing screens are built the Argus way (one rulebook, one kit, three files a screen, a gallery, a build check). Today's screens stay until the curriculum work reaches them.
 8. Harness changes apply to every repository on the loop. Front-end tests must not be intricate. He said "Yes, change it" to this rule for the loop plugin: a screen test checks only that the page opens for the right role, the main action works, the right words and numbers show, and a refusal refuses; never sizes, positions, gaps, colours or page structure; at most three checks a screen ticket; hidden tests only for money, privacy, access and database changes. NOT YET DONE in the plugin.
 9. By "goal loop" he means Claude Code's `/goal` and `/loop`.
+10. Grade 5 pays the Grade 4 fee (₹1,65,000 band).
+11. Bus or travel is a separate charge with its own invoice for each child who opts in. How it works is not designed.
+12. Parents get a portal as well as WhatsApp, showing fees and balance. Whether it takes online payment is not settled; item 2 (no gateway) stands until he says otherwise.
 
 ## Proposed, not agreed
 - One goal per slice run under `/goal`, the nine steps and the memory table (whole-plan.md section 9).
