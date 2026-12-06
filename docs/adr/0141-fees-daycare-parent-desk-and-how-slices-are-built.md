@@ -16,6 +16,8 @@ Goal: none yet. The page is `docs/loop/notes/whole-plan.md`; PROJECT.md does not
 10. Grade 5 pays the Grade 4 fee (₹1,65,000 band).
 11. Bus or travel is a separate charge with its own invoice for each child who opts in. How it works is not designed.
 12. Parents get a portal as well as WhatsApp, showing fees and balance. Whether it takes online payment is not settled; item 2 (no gateway) stands until he says otherwise.
+13. The harness gets five repairs made in the tool itself (build folder ready to run; builder starts in its folder; builder checked only on its ticket's files with a retry limit of 2; his approval command saves the approval; the handoff hook reads the last commit). No band-aid instructions. A harness change goes in only if it removes a cause, removes a step or a failure path, and can be measured.
+14. One delivery owner: the coordinator, judged only by a scoreboard computed from the live system that no session can edit, with a coverage table and an independent audit. This lives in the harness so every project on the loop starts this way.
 
 ## Proposed, not agreed
 - One goal per slice run under `/goal`, the nine steps and the memory table (whole-plan.md section 9).
