@@ -12,7 +12,7 @@ from typing import Any, TypedDict
 
 import psycopg
 
-from engine.core import db
+from engine.core import db, people
 from engine.family import programme
 
 HEADING_ROW = 5  # the export puts four lines of title above the headings
@@ -21,7 +21,7 @@ CHILD = ("Child First Name", "Child Last Name", "Birthday", "Programs", "Date of
 # each parent's headings: "<p> First Name", "<p> Last Name", "<p> Email", "<p> Mobile", "<p> Relation"
 PARENTS = ("Parent1", "Parent2", "Guardian")
 PARENT_FIELDS = ("First Name", "Last Name", "Email", "Mobile", "Relation")
-DATE_FORMATS = ("%d-%m-%Y", "%d/%m/%Y", "%Y-%m-%d", "%d-%b-%Y", "%d %b %Y")
+MONTH_DASH = re.compile(r"^(\d{1,2})-([A-Za-z]{3,9})-")
 EMAIL = re.compile(r".+@.+\..+")  # the shape pii.parent.email's check accepts
 
 Row = tuple[int, dict[str, str]]  # the file row number and its cells by heading
@@ -82,6 +82,8 @@ class _Run:
         self.this, self.next_id = self._years()
         self.unread = self.families_new = self.parents_new = self.matched = self.made = 0
         self.touched: set[Any] = set()
+        self.created: set[Any] = set()  # children made in this run
+        self.counted: set[Any] = set()  # existing children already counted as matched
         self.dates: dict[int, tuple[date | None, date | None]] = {}
 
     def _years(self) -> tuple[dict[str, Any], Any]:
@@ -104,12 +106,19 @@ class _Run:
         )
         return this, nxt["id"]
 
-    def when(self, text: str) -> date | None:
-        for fmt in DATE_FORMATS:
-            try:
-                return datetime.strptime(text, fmt).date()
-            except ValueError:
-                pass
+    def when(self, text: str, birthday: bool = False) -> date | None:
+        """The date as the school writes it, else None (counted unread unless blank)."""
+        text = MONTH_DASH.sub(r"\1 \2 ", text.strip())  # 05-Jun-2018 → 05 Jun 2018, which people.py reads
+        try:
+            if birthday:
+                return people.parse_birthday(text, date.today())
+            for fmt in people.DATE_FORMATS:
+                try:
+                    return datetime.strptime(text, fmt).date()
+                except ValueError:
+                    pass
+        except ValueError:
+            pass
         self.unread += bool(text)
         return None
 
@@ -182,7 +191,7 @@ class _Run:
 
     def families(self, rows: list[Row]) -> tuple[list[Any], list[bool], int]:
         """Each row's family, whether its numbers span two families, and the family count."""
-        self.dates = {n: (self.when(c["Birthday"]), self.when(c["Date of Joining"])) for n, c in rows}
+        self.dates = {n: (self.when(c["Birthday"], True), self.when(c["Date of Joining"])) for n, c in rows}
         numbers = [[programme.phone(c[f"{p} Mobile"]) for p in PARENTS] for _, c in rows]
         groups = programme.families(numbers)
         family_of: list[Any] = [None] * len(rows)
@@ -220,7 +229,13 @@ class _Run:
                     continue
                 if holder:  # a household mobile: another person, who gets no number
                     ph = None
-            if not self._parent_found(fam, first, last):
+            found = self._parent_found(fam, first, last)
+            if found and ph:  # known by name, no number yet: save the file's mobile
+                self.conn.execute(
+                    "update pii.parent set phone = %s where parent_id = any(%s) and phone is null",
+                    (ph, found),
+                )
+            if not found:
                 email = c[f"{p} Email"].lower()
                 pid = db.one(
                     self.conn,
@@ -234,15 +249,15 @@ class _Run:
                 )
                 self.parents_new += 1
 
-    def _parent_found(self, fam: Any, first: str, last: str) -> bool:
-        return (
-            self.conn.execute(
-                "select 1 from pii.parent pp join parent p on p.id = pp.parent_id"
+    def _parent_found(self, fam: Any, first: str, last: str) -> list[Any]:
+        return [
+            r["parent_id"]
+            for r in self.conn.execute(
+                "select pp.parent_id from pii.parent pp join parent p on p.id = pp.parent_id"
                 " where p.family_id = %s and lower(btrim(pp.first_name)) = %s and lower(btrim(pp.last_name)) = %s",
                 (fam, first.lower(), last.lower()),
-            ).fetchone()
-            is not None
-        )
+            )
+        ]
 
     def child(self, n: int, c: dict[str, str], fam: Any, two: bool) -> None:
         first, last, text = c["Child First Name"], c["Child Last Name"], c["Programs"]
@@ -256,10 +271,15 @@ class _Run:
         if isinstance(now, programme.Unplaced):
             self.exception(now.reason, row=n, family=fam, first=first, last=last, text=text)
         elif len(same) > 1:
-            self.exception("name_matches_two", row=n, first=first, last=last, text=text)
+            self.exception("name_matches_two", row=n, family=fam, first=first, last=last, text=text)
         else:
-            child = same[0] if same else self._make(now.grade, first, last, born)
-            self.matched += bool(same)
+            if same:
+                child = same[0]
+                self.matched += child not in self.created and child not in self.counted
+                self.counted.add(child)
+            else:
+                child = self._make(now.grade, first, last, born)
+                self.created.add(child)
             self.touched.add(child)
             self._place(n, c, fam, child, now, joined)
         if two:
