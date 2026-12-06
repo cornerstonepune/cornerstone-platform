@@ -47,13 +47,15 @@ export async function familyList(q: string | undefined, next: string | null): Pr
     select f.id::text, fp.first_name as first, fp.last_name as last, fp.relation,
            case when fp.phone is null then null else left(fp.phone, 2) || 'xxxxxx' || right(fp.phone, 2) end as phone,
            exists (select 1 from pii.family_exception e where e.family_id = f.id and e.resolved_at is null) as open,
-           (select coalesce(json_agg(json_build_object('first', pc.first_name, 'now', cur.grade_code || ' ' || cc.name, 'next', nx.grade_code || ' ' || nc.name, 'nextBy', nx.set_by) order by pc.first_name), '[]'::json)
+           (select coalesce(json_agg(json_build_object('first', pc.first_name, 'now', cg.name || ' ' || cc.name, 'next', ng.name || ' ' || nc.name, 'nextBy', nx.set_by) order by pc.first_name), '[]'::json)
               from family_child fc
               join pii.child pc on pc.child_id = fc.child_id
               left join year_programme cur on cur.child_id = fc.child_id and cur.academic_year_id = (select id from academic_year where tenant_id = ${school()} and ${today()} between starts_on and ends_on limit 1)
               left join campus cc on cc.id = cur.campus_id
+              left join grade cg on cg.tenant_id = cur.tenant_id and cg.code = cur.grade_code
               left join year_programme nx on nx.child_id = fc.child_id and nx.academic_year_id = ${next}::uuid
               left join campus nc on nc.id = nx.campus_id
+              left join grade ng on ng.tenant_id = nx.tenant_id and ng.code = nx.grade_code
              where fc.family_id = f.id) as children
     from family f
     join lateral (select p.relation, pp.first_name, pp.last_name, pp.phone from parent p join pii.parent pp on pp.parent_id = p.id where p.family_id = f.id order by p.created_at limit 1) fp on true

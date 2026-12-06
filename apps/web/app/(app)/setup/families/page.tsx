@@ -24,12 +24,6 @@ const REASONS: Record<string, string> = {
   name_matches_two: "Matches two children",
   not_in_file: "Not in the file",
 };
-const GRADES: Record<string, string> = { G1: "Grade 1", G2: "Grade 2", G3: "Grade 3", G4: "Grade 4", G5: "Grade 5", PG: "Playgroup", N: "Nursery" };
-// a programme as "{grade code} {campus}": the grade in the school's words
-const words = (p: string) => {
-  const [code, ...campus] = p.split(" ");
-  return [GRADES[code] ?? code, ...campus].join(" ");
-};
 
 // Families (SO-families, School-OS F1, ADR 0143): the office's list of households. The children the rule could not place come first,
 // worst reason first in the takeaway; a line is marked dealt with only with a note. Phones are masked in the database.
@@ -94,7 +88,7 @@ export default async function FamiliesPage({ searchParams }: Props) {
       label: "Children now",
       keep: true,
       value: (f) => f.children.map((c) => c.first).join(" "),
-      cell: (f) => f.children.map((c, i) => <div key={i}>{c.now ? `${c.first} · ${words(c.now)}` : c.first}</div>),
+      cell: (f) => f.children.map((c, i) => <div key={i}>{c.now ? `${c.first} · ${c.now}` : c.first}</div>),
     },
     {
       key: "next",
@@ -103,7 +97,7 @@ export default async function FamiliesPage({ searchParams }: Props) {
       value: (f) => f.children.map((c) => c.next).join(" "),
       cell: (f) =>
         f.children.map((c, i) => (
-          <div key={i}>{c.next ? <>{words(c.next)} {tag(c.nextBy)}</> : <StatusChip state="fixThis" words="to fix" compact />}</div>
+          <div key={i}>{c.next ? <>{c.next} {tag(c.nextBy)}</> : <StatusChip state="fixThis" words="to fix" compact />}</div>
         )),
     },
   ];
