@@ -1,0 +1,76 @@
+/**
+ * U141 — section 3 of the Check page, the answers (ADR 0138 "Ticket design" B): a heading "3 · The answers" and one line straight on the
+ * table that says how the paper stands and what waits for the educator. The three lines that stood above the table are gone, and so is the
+ * Why column: why a row waits is a second line under its Result. Its own papers (class U141-CHK), so it runs alone.
+ */
+import { expect, test, type Page } from "@playwright/test";
+import postgres from "postgres";
+import { aClass, aWorksheet } from "./rows";
+import { SUMS, SUM_ITEMS, aCopy, blank, open, right, row, seen, unsure, wrong, type Made } from "./check-page";
+
+test.describe.configure({ mode: "serial" });
+test.use({ viewport: { width: 1280, height: 900 } });
+const sql = postgres(process.env.DATABASE_URL!, { max: 2 });
+test.afterAll(async () => sql.end());
+
+let ravi: Made, sona: Made;
+
+test.beforeAll(async ({ browser }) => {
+  const kids = await aClass(sql, "U141-CHK", "G2", ["Ravi", "Sona"]);
+  const w = await aWorksheet(sql, { code: "U141-A", title: "U141 paper", date: "2026-12-01", band: "G2", week: "U141-WEEK", items: SUM_ITEMS });
+  const copy = (qr: string, child: string, wrote: string[], reads: Parameters<typeof aCopy>[2]["reads"]) =>
+    aCopy(sql, browser, { qr, child, on: w, questions: SUMS, wrote, reads });
+  // Ravi: the reader unsure of 84, 73 read where the child wrote 85, a blank, and three it settled (one of them the spot-check): 4 wait
+  ravi = await copy("CSU141R1", kids.Ravi, ["84", "85", "", "83", "82", "44"], [unsure("84", 1), wrong("73", 2), blank(3), right, right, right]);
+  // Sona: 73 read where 84 is right; the other five looked at by a person, so only that one waits
+  sona = await copy("CSU141S2", kids.Sona, ["73", "85", "95", "83", "82", "44"], [wrong("73", 1), seen(2), seen(3), seen(4), seen(5), seen(6)]);
+});
+
+const summary = (page: Page) => page.locator("[data-summary]");
+
+test("section 3 is a heading and one line straight on the table; the lines that stood above it are gone", async ({ page }) => {
+  await open(page, ravi);
+  await expect(page.getByRole("heading", { level: 2, name: "3 · The answers" })).toBeVisible();
+  await expect(summary(page)).toHaveText(/^6 read: .+ · 4 wait for the educator: Reading correct or Blank on each$/);
+  await expect(page.locator("[data-part=standing], [data-take], [data-how], [data-says-focus]")).toHaveCount(0);
+  // heading, then the line, then the table: nothing between the line and the table it speaks of
+  const order = await page.evaluate(() => {
+    const h = [...document.querySelectorAll("h2")].find((e) => e.textContent === "3 · The answers")!;
+    const s = document.querySelector("[data-summary]")!;
+    const t = document.querySelector("[data-block=PaperChecker] table")!;
+    const before = (a: Node, b: Node) => !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+    return before(h, s) && before(s, t);
+  });
+  expect(order).toBe(true);
+});
+
+test("one answer waits: the line says it in the singular, and Reading correct brings it to nothing", async ({ page }) => {
+  await open(page, sona);
+  await expect(summary(page)).toHaveText("6 read: 5 right · 1 wrong · 1 waits for the educator: Reading correct or Blank on it");
+  await row(page, sona.results[0]).locator("button[data-accept]").click();
+  await expect(summary(page)).toHaveText("6 read: 5 right · 1 wrong · nothing waits for the educator");
+});
+
+test("no Why column: why a row waits is the second line under its Result", async ({ page }) => {
+  await open(page, ravi);
+  const head = page.locator("[data-block=PaperChecker] table thead");
+  await expect(head).toContainText(/Q\s*Question\s*Correct\s+answer\s*Child\s+wrote\s*System\s+read\s*Result\s*Action/);
+  await expect(head).not.toContainText("Why");
+  const id = ravi.results[1];
+  // the reason sits in the same cell as the result's chip, under it, and keeps the id the box is described by
+  const result = row(page, id).locator("td", { has: page.locator("[data-chip]") });
+  await expect(result.locator("[data-reason]")).toHaveAttribute("id", `said-${id}`);
+  await expect(result.locator("[data-reason] [data-why]")).toHaveText("Read as wrong");
+  await expect(result.locator("[data-reason] [data-why]")).toHaveAttribute("title", /a wrong answer\. Every wrong answer is checked by a person before it counts\.$/);
+  await expect(result.locator("[data-reason] [data-says]")).toHaveText("Question 2: The reader read 73, a wrong answer. Every wrong answer is checked by a person before it counts.");
+  const [chipBox, reasonBox] = [await result.locator("[data-chip]").locator("..").boundingBox(), await result.locator("[data-reason]").boundingBox()];
+  expect(reasonBox!.y).toBeGreaterThanOrEqual(chipBox!.y + chipBox!.height - 1);
+});
+
+test("the columns take the widths that fit a 1280 window", async ({ page }) => {
+  await open(page, ravi);
+  const widths = await page.locator("[data-block=PaperChecker] table colgroup col").evaluateAll((cols) => cols.map((c) => (c as HTMLElement).style.width));
+  expect(widths).toEqual(["3rem", "10rem", "6rem", "5rem", "5.5rem", "10.25rem", "14.75rem"]);
+  const fits = await page.locator("[data-block=PaperChecker] table").evaluate((t) => t.scrollWidth <= t.parentElement!.clientWidth + 1);
+  expect(fits).toBe(true);
+});

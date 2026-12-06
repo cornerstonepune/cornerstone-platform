@@ -21,12 +21,13 @@ test.afterAll(async () => sql.end());
 
 // One page since ADR 0137 (S22 C1 to C7): an answer is checked in its own row of the paper's table. The reading stands in a box to type over,
 // Enter in the box says "the child wrote this", B (or Blank) says the child wrote nothing, and the engine marks it. The sentence the old panel
-// showed is text on the page: under the row, always, where the reader only guessed (`says`); above the table for the row in focus (`focused`).
+// showed is text on the page: under the row, always, where the reader only guessed (`says`); under the Result of every other row that waits,
+// read here for the row in focus (`focused`).
 const row = (page: Page, answer: string) => page.locator(`tr[data-q="${answer}"]`);
 const box = (page: Page, answer: string) => row(page, answer).locator("input[data-reading]");
 const tag = (page: Page, answer: string) => row(page, answer).locator("[data-why]");
 const says = (page: Page, answer: string) => page.locator(`tr[data-q="${answer}"] [data-sentence]`);
-const focused = (page: Page) => page.locator("[data-says-focus]");
+const focused = (page: Page) => page.locator('tr[data-q][aria-current="true"] [data-says]');
 /** The paper screen opened on one answer, as a row of What needs doing opens it: that answer's row is the one in focus. */
 async function onPaper(page: Page, answer: string) {
   await page.goto(await answerAt(answer));
@@ -36,7 +37,7 @@ async function onPaper(page: Page, answer: string) {
   await expect(page.locator("[data-ready]")).toBeAttached(); // the page's scripts have taken it over: the boxes answer
 }
 /** The answers the page says still wait for the person (the paper's spot-check among them). */
-const judging = async (page: Page) => Number(((await page.locator("[data-part=standing]").innerText()).match(/(\d+) answers? waits? for you/) ?? [])[1] ?? 0);
+const judging = async (page: Page) => Number(((await page.locator("[data-summary]").innerText()).match(/(\d+) waits? for the educator/) ?? [])[1] ?? 0);
 
 const ME = "e2e@cornerstone.test";
 const HELD = { wrong: "read as a wrong answer; a person checks every wrong answer before it counts", blank: "read as blank; a person checks every blank before it counts" };

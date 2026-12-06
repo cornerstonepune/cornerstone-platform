@@ -81,7 +81,7 @@ test("All correct confirms every row the reader stands behind in the person's na
   await signOff(page).click();
   // Bina's paper takes this one's place
   await expect(page).toHaveURL(await addressOf(bina));
-  await expect(page.locator("[data-part=standing]")).toContainText("Paper 2 of 3 back");
+  await expect(page.locator("[data-section=details]")).toContainText("Paper 2 of 3 back");
   // each row is said as it stood, by this person: the guess she confirmed, the wrong reading, the blank, the spot-check
   expect(await words(asha.results[0])).toEqual([{ human_read: "84", by: ME }]);
   expect(await words(asha.results[1])).toEqual([{ human_read: "73", by: ME }]);
@@ -121,7 +121,7 @@ test("All correct writes each answer once: its mark, who confirmed it, the words
   const [held, typed, empty, , , , sentence] = gita.results;
   const spot = await db.spotOf(gita);
   await open(page, gita);
-  await expect(page.locator("[data-take]")).toHaveText("5 answers need your eye · 2 read and marked by the system");
+  await expect(page.locator("[data-summary]")).toHaveText(/^7 read: .+ · 5 wait for the educator: Reading correct or Blank on each$/);
   // typed over: the reader guessed 35, the child wrote 85. Blank: the reader guessed 9, the box is empty.
   await reading(page, typed).fill("85");
   await reading(page, typed).press("Enter");

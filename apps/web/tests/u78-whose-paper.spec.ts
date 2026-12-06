@@ -240,7 +240,7 @@ test("a page that may be another child's takes no named mistake, and another pap
 test("a page that may be another child's, with nothing waiting on it, still carries the notice and the way to choose", async ({ page }) => {
   await page.goto(await paperAt({ qr: "CSB00008" }));
   await expect(page.locator("[data-ready]")).toBeAttached();
-  await expect(page.locator("[data-part=standing]")).toContainText("nothing waits for you");
+  await expect(page.locator("[data-summary]")).toContainText("nothing waits for the educator");
   // the notice, the button off and saying why, and the link to where a person says whose page it is
   const notice = page.getByRole("alert").filter({ hasText: "may be another child" });
   await expect(notice).toBeVisible();

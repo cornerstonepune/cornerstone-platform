@@ -109,8 +109,8 @@ for (const [name, size, shot] of [["a laptop", { width: 1280, height: 900 }, "r2
 test("a number's row has the question, the correct answer, the reading, the result and an action: never Right or Wrong", async ({ page }) => {
   await open(page, paper);
   const [one, two, three, , five] = paper.results;
-  await expect(page.locator("[data-how]")).toHaveText("Is the system's reading what the child wrote? Press Reading correct, type over it, or press Blank. Code gives the result.");
-  await expect(page.locator("[data-block=PaperChecker] table thead")).toContainText(/Q\s*Question\s*Correct\s+answer\s*Child\s+wrote\s*System\s+read\s*Result\s*Action\s*Why/);
+  await expect(page.locator("[data-block=PaperChecker] table thead")).toContainText(/Q\s*Question\s*Correct\s+answer\s*Child\s+wrote\s*System\s+read\s*Result\s*Action/);
+  await expect(page.locator("[data-block=PaperChecker] table thead")).not.toContainText("Why");
   // no number on the paper has a Right or a Wrong to press, folded rows too
   await unfold(page);
   await expect(page.locator("tr[data-q]")).toHaveCount(18);

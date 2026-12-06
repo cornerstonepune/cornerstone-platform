@@ -4,7 +4,6 @@ import { useRouter } from "next/navigation";
 import { Card } from "@/components/cards";
 import Link from "@/components/link";
 import { Notice } from "@/components/parts";
-import { StatusChip } from "@/components/status-chip";
 import { NO_PICTURE } from "@/lib/no-picture";
 import { needs, usePaperRows, type Q } from "./check-rows";
 import { CheckTable, tally } from "./check-table";
@@ -40,7 +39,6 @@ export function PaperChecker({ items, paper, here, focus, lost, lostOn, side, pl
   unnamed?: { label: string; href: string }[];
 }) {
   const waiting = items.filter((q) => q.waits);
-  const settled = items.filter((q) => !q.waits);
   const first = items.find((q) => q.id === focus) ?? waiting[0];
   const [at, setAt] = useState<string | undefined>(first?.id);
   const [pageAt, setPageAt] = useState(first ? pageOf(first) : items[0] ? pageOf(items[0]) : "");
@@ -120,11 +118,6 @@ export function PaperChecker({ items, paper, here, focus, lost, lostOn, side, pl
         : `The whole page: question ${cur.label} has no box of its own on it.`;
   return (
     <section className="grid gap-[var(--space-3)]" aria-label="Check this paper" data-block="PaperChecker">
-      <p className="flex flex-wrap items-center gap-[var(--space-2)]" data-part="standing">
-        <StatusChip state={left ? "waiting" : "done"} words={left ? `${left} ${left === 1 ? "answer waits" : "answers wait"} for you` : "nothing waits for you"} />
-        <span>{items.length} {items.length === 1 ? "answer" : "answers"}</span>
-        <span className="b-caption">{place ? `${place} · ` : ""}code marks every answer from its reading</span>
-      </p>
       {locked ? (
         <Notice tone="terracotta" alert>
           A page of this paper may be another child&rsquo;s, so nothing is written on it yet. <Link href={locked}>Say whose page it is</Link>
@@ -159,15 +152,10 @@ export function PaperChecker({ items, paper, here, focus, lost, lostOn, side, pl
           )}
         </aside>
         <div className="grid min-w-0 gap-[var(--space-2)] max-lg:pb-24" data-part="evaluate">
-          <p className="font-semibold" data-take="">
-            {waiting.length
-              ? `${waiting.length} ${waiting.length === 1 ? "answer needs" : "answers need"} your eye · ${settled.length} read and marked by the system`
-              : `The system read all ${items.length} answers`}
+          <h2>3 · The answers</h2>
+          <p data-summary="">
+            {items.length} read: {tally(items, rows)} · {left > 0 ? `${left} ${left === 1 ? "waits" : "wait"} for the educator: Reading correct or Blank on ${left === 1 ? "it" : "each"}` : "nothing waits for the educator"}
           </p>
-          <p className="b-caption" data-how="">{"Is the system's reading what the child wrote? Press Reading correct, type over it, or press Blank. Code gives the result."}</p>
-          {/* why the row in focus waits, said whole and in one place, so no row changes height as the focus moves (a row the reader only
-              guessed at says it under itself, always: check-table.tsx) */}
-          <p className="b-caption min-h-[2lh]" aria-live="polite" data-says-focus="">{cur?.waits && !cur.waits.doubt ? `Question ${cur.label}: ${cur.says}` : ""}</p>
           {/* the pointer moved onto a row, not a row that slid under a resting pointer: a move is the person's, a shift of the page is not */}
           <div ref={wrap} onMouseMove={pointed} onClick={pointed} onFocus={pointed}>
             <CheckTable

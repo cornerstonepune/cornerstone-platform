@@ -53,9 +53,8 @@ test.beforeAll(async ({ browser }) => {
 test("the answers that wait come first, each with why; the settled ones are one folded line that opens, still to type over", async ({ page }) => {
   await open(page, asha);
   const spot = await db.spotOf(asha);
-  await expect(page.locator("[data-take]")).toHaveText("4 answers need your eye · 2 read and marked by the system");
-  await expect(page.locator("[data-part=standing]")).toContainText("4 answers wait for you");
-  await expect(page.locator("[data-part=standing]")).toContainText("Paper 1 of 3 back");
+  await expect(page.locator("[data-summary]")).toHaveText(/^6 read: .+ · 4 wait for the educator: Reading correct or Blank on each$/);
+  await expect(page.locator("[data-section=details]")).toContainText("Paper 1 of 3 back");
   // the three the reader did not settle, in page order, then the spot-check: each says why, and what code makes of the reader's own reading
   await expect(page.locator("tbody:not([hidden]) > tr[data-q]")).toHaveCount(4);
   await expect(row(page, asha.results[0])).toContainText("Unsure");
@@ -119,7 +118,7 @@ test("the row in focus is outlined on the picture, which moves to it; the arrow 
   expect(ring!.y).toBeGreaterThanOrEqual(frame!.y - 1);
   expect(ring!.y + ring!.height).toBeLessThanOrEqual(frame!.y + frame!.height + 1);
   // the row in focus says why it waits, whole, as text on the page
-  await expect(page.locator("[data-says-focus]")).toHaveText("Question 2: The reader read 73, a wrong answer. Every wrong answer is checked by a person before it counts.");
+  await expect(row(page, two).locator("[data-says]")).toHaveText("Question 2: The reader read 73, a wrong answer. Every wrong answer is checked by a person before it counts.");
   await shoot(page, "a-waiting-first-row-2-in-focus");
   // up; Enter says "84 is what is written" of question 1 and goes on to question 2: it does not sign the paper off
   await page.keyboard.press("ArrowUp");
@@ -161,7 +160,7 @@ test("a reading typed over is saved in place, with no navigation, and the row sh
   expect(await db.said(id)).toEqual([{ human_read: "85", by: ME, judged: null }]);
   expect(await db.answer(id)).toMatchObject({ status: "correct", state: "candidate" });
   expect((await sql<{ read: string }[]>`select raw_read::jsonb ->> 'child_answer' as read from item_result where id = ${id}`)[0].read).toBe("73");
-  await expect(page.locator("[data-part=standing]")).toContainText("2 answers wait for you");
+  await expect(page.locator("[data-summary]")).toContainText("· 2 wait for the educator");
 });
 
 test("the paper checked on one page fits a phone, the picture staying at the top", async ({ page }) => {
@@ -218,8 +217,7 @@ test("an answer not found on the photo holds the sign-off back until it is given
 
 test("nothing waits: the table is one folded line, the whole page shows, and the button may be pressed", async ({ page }) => {
   await open(page, indu);
-  await expect(page.locator("[data-take]")).toHaveText("The system read all 6 answers");
-  await expect(page.locator("[data-part=standing]")).toContainText("nothing waits for you");
+  await expect(page.locator("[data-summary]")).toHaveText("6 read: 6 right · nothing waits for the educator");
   await expect(page.locator("tbody:not([hidden]) > tr[data-q]")).toHaveCount(0);
   await expect(page.locator("tr[data-fold]")).toContainText("6 read and marked by the system");
   await expect(outline(page)).toHaveCount(0);
