@@ -43,3 +43,20 @@ rule to change.
 
 ## Not decided here
 Leavers (the file has none marked); sections for 2027-28; daycare's own design (not tonight).
+
+## Added 2026-12-07 (review of #1024, PR 1030; planner, unattended, his to reverse)
+10. **A row with no readable mobile finds its family through its child**, not by making one: a child the row matches
+    who is already in `family_child` brings that family; else an exception of the school with the same first and last
+    name and a `family_id` brings it. Only when neither exists is a family made. A second run of the same file makes
+    no family and no parent.
+11. **A number is one person's.** When a parent's number is already held (in the record, or earlier in this run) by a
+    parent of another first or last name (spaces and case aside), this is a different person sharing a household
+    mobile: the number still joins the family (item 1), but this parent is recorded with no phone and found again by
+    family and name. The unique phone per school (`pii_parent_phone_idx`) stays.
+12. **Matching a child needs an active child.** An inactive child of the same name is not matched. Every active child
+    a row names, placed or not (daycare only, unknown, two grades, or a name matching two children), counts as named
+    by the file: none of them is listed `not_in_file`.
+13. **Two families by their numbers**: when a row's numbers belong to two families already in the record, the row
+    goes to the older (`family.created_at`, then `id`), and the row is listed `two_families` for the office. Code never
+    merges families. New reason in `pii.family_exception` (migration `20270225100000`); the Families page words it
+    "Two families".

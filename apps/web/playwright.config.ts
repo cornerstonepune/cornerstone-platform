@@ -14,8 +14,16 @@ if (existsSync(path.join(root, ".env"))) process.loadEnvFile(path.join(root, ".e
 const COPY = process.env.TEST_DATABASE_URL ?? "";
 // The website and the engine reach the copy as their own roles when given them (CI does: goals/p1-the-roles-hold.yaml),
 // so a grant too narrow for a page or a route fails here; a spec's own rows are written as the owner, as a migration's.
-const AS_WEB = process.env.TEST_WEB_DATABASE_URL ?? COPY;
-const AS_ENGINE = process.env.TEST_ENGINE_DATABASE_URL ?? COPY;
+// Off CI too, with the passwords bin/testdb gives them: a page reading a table its role may not passed here as the owner
+// and failed only in CI (#1026, `pii.child`).
+const as = (role: string, password: string) => {
+  const u = new URL(COPY);
+  u.username = role;
+  u.password = password;
+  return u.toString();
+};
+const AS_WEB = process.env.TEST_WEB_DATABASE_URL ?? (COPY && as("app_web", "ci-web"));
+const AS_ENGINE = process.env.TEST_ENGINE_DATABASE_URL ?? (COPY && as("app_engine", "ci-engine"));
 for (const url of [COPY, AS_WEB, AS_ENGINE]) {
   if (!["127.0.0.1", "localhost"].includes(url ? new URL(url).hostname : "")) {
     throw new Error("TEST_DATABASE_URL must name the local copy (bin/testdb) — refusing to test against any other database");
