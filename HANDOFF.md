@@ -1,5 +1,5 @@
 # HANDOFF
-**Updated:** 2026-12-07 · **By:** planner (F1 fixes) · **Branch:** plan/school-os-f1-fixes
+**Updated:** 2026-12-07 · **By:** planner (browser core budget) · **Branch:** plan/core-budget
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
 ## THE JOB tonight: School-OS M8, M9, M10, whole vertical stack, screens included. Nothing else.
@@ -11,6 +11,9 @@ Nimish is asleep. He wants to see it working on the real data in the morning. Th
   7 Dec fixes (plan/school-os-f1-fixes): #1026 failed CI only because the page read `pii.child` (site runs as `app_web`); ticket now says `pii.read_child`, and local
   Playwright runs the site as `app_web` too. #1024 failed review: ADR 0143 items 10-13 (+ reason `two_families`), five hidden tests on `plan/t1024`. Both re-build from their seeds.
   Seeds: `plan/t1024` has 6 new hidden tests (PR 1030's code: 16 old pass, 6 new fail), rebased on main after #1031 merges; `plan/t1026` tests unchanged, rebased too.
+  Core budget (7 Dec): main's browser core is 120/120, so PR 1035 failed at 124. Seed `plan/t1026` now takes u90's 15 colour-only checks
+  out of @core (still in the full suite) and folds u145-no-class into u145-families test 1: 108. #1027 (+3) must build after #1026 merges: 111.
+  Coordinator: merge `plan/t1026` into the build branch of PR 1035 (or rebuild); the builder's tick lines changed (issue #1026).
   Next: coordinator closes PRs 1029/1030 and runs `loop build 1026` and `loop build 1024` fresh (#1026's escalated label removed). Then on the local `schoolos` database (brief rule 10): `engine family import` dry run, then for real; counts only.
 - [ ] 3. `loop plan` slice F2 Fee account (sections 1 and 3: seeds from the two fee PDFs, ten lines, drawings SO-fees, SO-fee-desk, SO-bank-tally, tickets). Build them. Then raise the 2027-28 charges on `schoolos`.
 - [ ] 4. `loop plan` slice F3 parent's page and requests (sections 1 and 4: seven lines, drawings SO-parent-home, SO-parent-request, SO-requests, tickets). Build them.
