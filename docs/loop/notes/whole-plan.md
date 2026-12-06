@@ -101,7 +101,7 @@ A red scoreboard stops new work.
 1. The testing rule above: yes or changes.
 2. The six harness additions in `build-rules.md`.
 3. Parent messages: own copy of the WhatsApp tool, or a second desk inside admissions.
-4. Design language: keep the school's brand, move to the house look used in Argus, or keep the brand and borrow Argus's layout habits. A full move redraws 56 approved wireframes.
+4. Design language: AGREED 6 Dec: keep the school's colours and fonts. PROPOSED: build screens the Argus way (its `docs/design/v2/` UX-RULES, LANGUAGE and KIT pages): one rulebook, one kit of parts, every screen as three files (what it shows, how it is laid out, sample data), a gallery to approve screens on sample data, and a build check that fails a screen drawn outside the kit. Scope proposed: new School-wing screens first; today's 56 approved screens stay until the curriculum work reaches them. Argus is React with Vite and this site is Next.js, so kit parts are adapted, not copied; no part has been tried yet.
 5. Fees: is the 5% sibling and pay-in-full benefit on the annual fee or on the instalments; is the late fee automatic or the office's call; how the switching benefit is proved; is cash ever taken; who matches payments each day.
 6. Daycare: who built the site and can past months be exported; what "travel requested" means; how parents are billed from it today.
 7. Next year's programme for each child, and who is continuing.
