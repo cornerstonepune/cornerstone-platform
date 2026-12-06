@@ -89,3 +89,153 @@ def test_a_file_without_a_heading_it_reads_stops_before_anything_is_written(scho
     with pytest.raises(ValueError, match="Child Last Name"):
         importer.load(c, path, by="a test")
     assert c.execute("select count(*) as n from family where tenant_id = %s", (t,)).fetchone()["n"] == 0
+
+
+# From the review of PR 1030 (ADR 0143 items 10-13).
+
+
+def _parents(c, t, last):
+    return [
+        (r["first_name"], r["phone"])
+        for r in c.execute(
+            "select first_name, phone from pii.parent where tenant_id = %s and last_name = %s order by first_name",
+            (t, last),
+        ).fetchall()
+    ]
+
+
+def test_a_row_with_no_mobile_makes_its_family_once(school, tmp_path):
+    c = school["c"]
+    path = _file(
+        tmp_path / "nomobile.csv",
+        [
+            _row(
+                "Kiran", "Nophone", "Grade 2", ("Lata", "Nophone", "", "Mother")
+            ),  # placed: found again by its child
+            _row(
+                "Pia", "Nocall", "Daycare", ("Gita", "Nocall", "not given", "Mother")
+            ),  # unplaced: by its exception
+        ],
+    )
+    first = importer.load(c, path, by="a test")
+    assert (first["families_new"], first["parents_new"]) == (2, 2)
+    again = importer.load(c, path, by="a test")
+    assert (again["families_new"], again["parents_new"]) == (0, 0), (
+        "a second run makes no family and no parent"
+    )
+
+
+def test_a_shared_mobile_under_another_name_is_a_second_parent_with_no_phone(school, tmp_path):
+    c, t = school["c"], school["t"]
+    shared = "9000000071"
+    path = _file(
+        tmp_path / "shared.csv",
+        [
+            _row(
+                "Om",
+                "Share",
+                "Grade 2",
+                ("Ana", "Share", shared, "Mother"),
+                ("Dev", "Share", shared, "Father"),
+            )
+        ],
+    )
+    got = importer.load(c, path, by="a test")
+    assert got["parents_new"] == 2 and got["families_new"] == 1
+    assert _parents(c, t, "Share") == [("Ana", shared), ("Dev", None)]
+    assert importer.load(c, path, by="a test")["parents_new"] == 0
+    # the number already in the record, a parent of another name: the same family, a new parent, no phone
+    later = _file(
+        tmp_path / "later.csv", [_row("Ela", "Other", "Grade 1", ("Bela", "Other", shared, "Mother"))]
+    )
+    got = importer.load(c, later, by="a test")
+    assert (got["families_new"], got["parents_new"]) == (0, 1)
+    assert _parents(c, t, "Other") == [("Bela", None)]
+
+
+def test_a_child_named_on_a_row_that_cannot_be_placed_is_not_listed_as_missing(school, tmp_path):
+    c, t = school["c"], school["t"]
+    path = _file(
+        tmp_path / "daycare.csv",
+        [_row("Tara", "Existing", "Daycare", ("Ila", "Existing", "9000000041", "Mother"))],
+    )
+    importer.load(c, path, by="a test")
+    missing = c.execute(
+        "select child_id from pii.family_exception where tenant_id = %s and reason = 'not_in_file'", (t,)
+    ).fetchall()
+    assert [r["child_id"] for r in missing] == [school["kept"]["Lost"]], (
+        "Tara is named by the file; only Lost is not"
+    )
+
+
+def test_children_a_name_matches_twice_are_not_listed_as_missing(school):
+    c, t = school["c"], school["t"]
+    twin = c.execute("insert into child (tenant_id, band) values (%s, 'G3') returning id", (t,)).fetchone()[
+        "id"
+    ]
+    c.execute(
+        "insert into pii.child (tenant_id, child_id, first_name, last_name) values (%s, %s, 'Tara', 'Existing')",
+        (t, twin),
+    )
+    importer.load(c, school["path"], by="a test")
+    n = c.execute(
+        "select count(*) as n from pii.family_exception where tenant_id = %s and reason = 'not_in_file'"
+        " and child_id in (%s, %s)",
+        (t, twin, school["kept"]["Tara"]),
+    ).fetchone()["n"]
+    assert n == 0
+
+
+def test_numbers_of_two_families_go_to_the_older_and_are_listed(school, tmp_path):
+    c, t = school["c"], school["t"]
+    fams = {}
+    for name, number, age in (("Old", "9000000081", "2 days"), ("New", "9000000082", "1 day")):
+        fams[name] = c.execute(
+            "insert into family (tenant_id, created_at) values (%s, now() - %s::interval) returning id",
+            (t, age),
+        ).fetchone()["id"]
+        p = c.execute(
+            "insert into parent (tenant_id, family_id, relation) values (%s, %s, 'Mother') returning id",
+            (t, fams[name]),
+        ).fetchone()["id"]
+        c.execute(
+            "insert into pii.parent (tenant_id, parent_id, first_name, last_name, phone) values (%s, %s, %s, 'Two', %s)",
+            (t, p, name, number),
+        )
+    path = _file(
+        tmp_path / "two.csv",
+        [
+            _row(
+                "Juhi",
+                "Two",
+                "Grade 2",
+                ("New", "Two", "9000000082", "Mother"),
+                ("Old", "Two", "9000000081", "Father"),
+            )
+        ],
+    )
+    got = importer.load(c, path, by="a test")
+    assert got["families_new"] == 0
+    assert got["exceptions"].get("two_families") == 1 and 6 in got["exception_rows"]
+    kid = c.execute(
+        "select child_id from pii.child where tenant_id = %s and first_name = 'Juhi'", (t,)
+    ).fetchone()
+    linked = c.execute(
+        "select family_id from family_child where child_id = %s", (kid["child_id"],)
+    ).fetchone()
+    assert linked["family_id"] == fams["Old"], "the older family, whichever number comes first"
+    line = c.execute(
+        "select family_id from pii.family_exception where tenant_id = %s and reason = 'two_families'", (t,)
+    ).fetchone()
+    assert line["family_id"] == fams["Old"]
+
+
+def test_an_inactive_child_is_never_matched(school):
+    c = school["c"]
+    tara = school["kept"]["Tara"]
+    c.execute("update child set active = false where id = %s", (tara,))
+    got = importer.load(c, school["path"], by="a test")
+    assert got["children_matched"] == 0
+    assert (
+        c.execute("select count(*) as n from family_child where child_id = %s", (tara,)).fetchone()["n"] == 0
+    )
