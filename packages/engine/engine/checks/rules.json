@@ -402,7 +402,7 @@
  "prescription.prescription_sheet_instance_id_fkey": "FOREIGN KEY (sheet_instance_id) REFERENCES sheet_instance(id)",
  "prescription.prescription_tenant_id_difficulty_fkey": "FOREIGN KEY (tenant_id, difficulty) REFERENCES difficulty(tenant_id, code)",
  "prescription.prescription_tenant_id_fkey": "FOREIGN KEY (tenant_id) REFERENCES tenant(id) ON DELETE CASCADE",
- "programme_word.programme_word_campus_id_fkey": "FOREIGN KEY (campus_id) REFERENCES campus(id)",
+ "programme_word.programme_word_campus_id_fkey": "FOREIGN KEY (campus_id) REFERENCES campus(id) ON DELETE CASCADE",
  "programme_word.programme_word_check": "CHECK ((((grade_code IS NOT NULL) AND (campus_id IS NOT NULL) AND (NOT daycare)) OR ((grade_code IS NULL) AND daycare)))",
  "programme_word.programme_word_pkey": "PRIMARY KEY (tenant_id, word)",
  "programme_word.programme_word_tenant_id_fkey": "FOREIGN KEY (tenant_id) REFERENCES tenant(id) ON DELETE CASCADE",

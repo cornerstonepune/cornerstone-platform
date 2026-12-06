@@ -67,7 +67,7 @@ create table if not exists programme_word (
   tenant_id  uuid not null references tenant(id) on delete cascade,
   word       text not null check (btrim(word) = word and word <> ''),
   grade_code text,
-  campus_id  uuid references campus(id),
+  campus_id  uuid references campus(id) on delete cascade,  -- a word goes with its campus
   daycare    boolean not null default false,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
