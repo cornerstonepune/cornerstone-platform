@@ -63,7 +63,7 @@ const settledOf = async (p: Made, from = 9) => {
 const unfold = (page: Page) => page.locator("tr[data-fold]").filter({ hasText: "read and marked by the system" }).getByRole("button", { name: "Show them" }).click();
 
 for (const [name, size, shot] of [["a laptop", { width: 1280, height: 900 }, "r2-laptop-1280"], ["a wide laptop", { width: 1440, height: 900 }, "r2-laptop-1440"], ["a phone", { width: 390, height: 844 }, "r2-phone"]] as const) {
-  test(`on ${name} the sign-off is in view on a paper of 18 rows without scrolling, its count goes to the first row that needs a click, and every row is one line`, async ({ page }) => {
+  test(`on ${name} the sign-off is in view on a paper of 18 rows without scrolling, its count goes to the first row that needs a click, and a row is one line, with one line of reason under the Result of a row that waits`, async ({ page }) => {
     const phone = size.width < 500;
     await page.setViewportSize(size);
     await open(page, paper);
@@ -89,13 +89,20 @@ for (const [name, size, shot] of [["a laptop", { width: 1280, height: 900 }, "r2
     await expect(chip(page, two)).toHaveText("Wrong");
     await unfold(page);
     if (!phone) {
-      // on a laptop the table fits its column (nothing to scroll sideways), every row is one line of the same height, and in a row the
-      // box and the buttons are one height, side by side
+      // on a laptop the table fits its column (nothing to scroll sideways); a settled row is one line, a row that waits is that line and
+      // one line of reason under its Result (S22 R1/R2; ADR 0138 "Ticket B, measured"), so each kind is one height, and nothing wraps;
+      // in a row the box and the buttons are one height, side by side
       expect(await page.locator(".data-table").evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
-      const heights = await page.locator("tr[data-q]").evaluateAll((trs) => trs.map((tr) => Math.round(tr.getBoundingClientRect().height)));
-      expect(heights).toHaveLength(18);
-      expect(Math.max(...heights) - Math.min(...heights)).toBeLessThanOrEqual(1);
-      expect(Math.max(...heights)).toBeLessThanOrEqual(60);
+      const rows = await page.locator("tr[data-q]").evaluateAll((trs) => trs.map((tr) => ({ waits: !!tr.querySelector("[data-why]"), h: Math.round(tr.getBoundingClientRect().height) })));
+      expect(rows).toHaveLength(18);
+      for (const kind of [true, false]) {
+        const heights = rows.filter((r) => r.waits === kind).map((r) => r.h);
+        expect(heights.length).toBeGreaterThan(0);
+        expect(Math.max(...heights) - Math.min(...heights)).toBeLessThanOrEqual(1);
+      }
+      expect(Math.max(...rows.map((r) => r.h))).toBeLessThanOrEqual(60);
+      const reasons = await page.locator("tr[data-q] [data-reason]:has([data-why])").evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().height)));
+      expect(Math.max(...reasons) - Math.min(...reasons)).toBeLessThanOrEqual(1);
       const [box, yes, no] = [await reading(page, one).boundingBox(), await accept(page, one).boundingBox(), await mark(page, one, "blank").boundingBox()];
       expect([Math.round(yes!.height), Math.round(no!.height)]).toEqual([Math.round(box!.height), Math.round(box!.height)]);
       expect(Math.abs(yes!.y - no!.y)).toBeLessThanOrEqual(1);
