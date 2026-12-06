@@ -299,8 +299,16 @@
   .b-copyrow [data-says="judge"] { color: var(--ink); font-weight: 600; }
   /* Checking a paper in one flow (CP-62): the picture with zoom, a strip of numbered questions coloured by where each stands, four large marks. */
   .b-zoomwrap { display: grid; gap: var(--space-1); }
-  .b-zoombar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); }
-  .b-zoombar .btn { min-width: var(--tap); }
+  .b-zoombar { display: flex; flex-wrap: nowrap; align-items: center; gap: var(--space-0); font-size: var(--text-caption); }
+  .b-tool { display: inline-flex; align-items: center; justify-content: center; min-width: calc(var(--space-3) + var(--space-1)); min-height: calc(var(--space-3) + var(--space-1)); padding: 0 var(--space-0); border: 1px solid var(--line-control); border-radius: var(--radius-control); background: var(--panel); color: var(--ink); font: inherit; line-height: 1; text-decoration: none; cursor: pointer; flex-shrink: 0; }
+  @media (max-width: 63.99rem) { .b-tool { min-width: var(--tap); min-height: var(--tap); } }
+  .b-zoomgrp, .b-zoomseg { display: inline-flex; align-items: center; }
+  .b-zoomgrp > *, .b-zoomseg > * { border-radius: 0; }
+  .b-zoomgrp > :first-child, .b-zoomseg > :first-child { border-radius: var(--radius-control) 0 0 var(--radius-control); }
+  .b-zoomgrp > :last-child, .b-zoomseg > :last-child { border-radius: 0 var(--radius-control) var(--radius-control) 0; }
+  .b-zoomgrp output { align-self: stretch; display: inline-flex; align-items: center; justify-content: center; min-width: 4ch; padding: 0 var(--space-0); border-block: 1px solid var(--line-control); }
+  .b-zoomseg { min-width: 0; overflow-x: auto; }
+  .b-zoomseg .b-tool[aria-pressed="true"] { background: var(--action); color: var(--action-ink); border-color: var(--action); }
   .b-zoom { position: relative; max-height: 70vh; touch-action: none; cursor: grab; --card-bg: var(--surface); }
   .b-zoomin { position: relative; transform-origin: 0 0; }
   .b-zoomin img { display: block; width: 100%; height: auto; user-select: none; -webkit-user-drag: none; }
