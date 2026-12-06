@@ -58,10 +58,9 @@ def next_year(now: Placed, order: Mapping[str, int], words: Mapping[str, Word]) 
     that offer it are the campuses of the words naming that grade. None (or no grade with that order) → TOP_GRADE.
     `now.campus` among them → that campus; else exactly one → that one; else NO_CAMPUS. Daycare is carried as it is."""
     # the next grade the school offers (a grade with no word is not offered); none → the top
-    offered = {w.grade for w in words.values() if w.grade in order}
-    above = [
-        g for g in offered if order[g] > order.get(now.grade, len(order) + max(order.values(), default=0))
-    ]
+    here = order.get(now.grade)
+    offered = {w.grade for w in words.values() if w.grade and w.grade in order}
+    above = [g for g in offered if here is not None and order[g] > here]
     if not above:
         return Unplaced(TOP_GRADE)
     up = min(above, key=order.__getitem__)
