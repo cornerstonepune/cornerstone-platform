@@ -1,5 +1,5 @@
 # HANDOFF
-**Updated:** 2026-12-07 · **By:** planner (browser core budget) · **Branch:** plan/core-budget
+**Updated:** 2026-12-07 · **By:** planner (#1024 pii doors) · **Branch:** plan/t1024-pii-doors
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
 ## THE JOB tonight: School-OS M8, M9, M10, whole vertical stack, screens included. Nothing else.
@@ -14,6 +14,10 @@ Nimish is asleep. He wants to see it working on the real data in the morning. Th
   Core budget (7 Dec): main's browser core is 120/120, so PR 1035 failed at 124. Seed `plan/t1026` now takes u90's 15 colour-only checks
   out of @core (still in the full suite) and folds u145-no-class into u145-families test 1: 108. #1027 (+3) must build after #1026 merges: 111.
   Coordinator: merge `plan/t1026` into the build branch of PR 1035 (or rebuild); the builder's tick lines changed (issue #1026).
+  #1024 second review (PR 1037): the import read/wrote `pii.child` directly; live `app_engine` can't. Migration 20270225110000 adds logged
+  `pii.match_child` / `pii.add_child` (ADR 0143 items 14-16: also a child already in another family stays and is listed `two_families`;
+  birthdays read for ages 1-10, `people.py` AGE_YEARS). Ticket #1024 rewritten (steps 4, 8, 8b, 9; files 4, budget 440). Seed `plan/t1024`:
+  3 new hidden tests, red on PR 1037's code (permission denied / no line / dates_unread 1); 22 others pass on it.
   Next: coordinator closes PRs 1029/1030 and runs `loop build 1026` and `loop build 1024` fresh (#1026's escalated label removed). Then on the local `schoolos` database (brief rule 10): `engine family import` dry run, then for real; counts only.
 - [ ] 3. `loop plan` slice F2 Fee account (sections 1 and 3: seeds from the two fee PDFs, ten lines, drawings SO-fees, SO-fee-desk, SO-bank-tally, tickets). Build them. Then raise the 2027-28 charges on `schoolos`.
 - [ ] 4. `loop plan` slice F3 parent's page and requests (sections 1 and 4: seven lines, drawings SO-parent-home, SO-parent-request, SO-requests, tickets). Build them.
