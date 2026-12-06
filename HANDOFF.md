@@ -26,3 +26,6 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 ## After all five merge
 - `loop-release`: staging, Nimish's go, production; check the Check page live on the G3 Week 44 paper.
 - Nightly tickets (#1004 parked, #1000/#994/#988 nightly issues) are NOT part of this job.
+
+## Other lanes (not this job; see `git show 14c3b49f0:HANDOFF.md`)
+- Nightly #1004/#1005/#1006; Grades 1-4 curriculum chain (ADRs 0126-0129, Gate 0 PR 965 needs Nimish's go). Next free ADR: 0140.
