@@ -57,7 +57,7 @@ def next_year(now: Placed, order: Mapping[str, int], words: Mapping[str, Word]) 
     """Next year's programme for a child in `now`: the next grade up, i.e. the lowest grade in `order` above `now.grade`'s
     that a word offers. The campuses that offer it are the campuses of the words naming that grade. None → TOP_GRADE.
     `now.campus` among them → that campus; else exactly one → that one; else NO_CAMPUS. Daycare is carried as it is."""
-    offered = {w.grade for w in words.values() if w.grade in order}
+    offered = {w.grade for w in words.values() if w.grade and w.grade in order}
     above = [g for g in offered if order[g] > order.get(now.grade, -1)]
     if not above:
         return Unplaced(TOP_GRADE)
