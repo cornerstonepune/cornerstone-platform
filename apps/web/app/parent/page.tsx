@@ -106,7 +106,10 @@ export default async function ParentHomePage({ searchParams }: Props) {
         <ul>
           {children.map((c) => (
             <li key={c.child_id}>
-              {c.first_name} {c.last_name}
+              {c.first_name} {c.last_name} ·{" "}
+              <Link href="/parent/care/clubs" className="underline">
+                Clubs
+              </Link>
             </li>
           ))}
         </ul>
