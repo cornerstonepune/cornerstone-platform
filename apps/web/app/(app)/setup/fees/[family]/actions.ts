@@ -1,0 +1,77 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { requireStaff } from "@/lib/auth";
+import { sql } from "@/lib/db";
+import { namesMayShow, school, today } from "@/lib/queries-coordinator";
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const text = (form: FormData, name: string) => String(form.get(name) ?? "").trim();
+
+// Money is never edited: every action adds one line, and the database refuses the rest (a second reversal, a second mark on a cheque).
+// Checked here, on the server, first: hiding the button is not the check.
+async function start(form: FormData) {
+  const me = await requireStaff();
+  const family = text(form, "family");
+  const id = text(form, "id");
+  if (!(await namesMayShow()) || !UUID.test(family)) redirect("/setup/fees");
+  const back = `/setup/fees/${family}`;
+  if (!UUID.test(id)) redirect(back);
+  return { me, id, back };
+}
+
+/** Add the insert; a refusal by the database (already reversed, already marked) comes back as `refused=done`. */
+async function finish(back: string, add: () => PromiseLike<unknown>, said: string): Promise<never> {
+  try {
+    await add();
+  } catch {
+    redirect(`${back}?refused=done`);
+  }
+  revalidatePath("/setup/fees", "layout");
+  return redirect(`${back}?${said}`);
+}
+
+/** The office reverses a payment, with a note saying why. */
+export async function reversePayment(form: FormData): Promise<void> {
+  const { me, id, back } = await start(form);
+  const note = text(form, "note");
+  if (!note) redirect(`${back}?refused=note`);
+  await finish(
+    back,
+    () => sql`
+      insert into fee_payment (tenant_id, family_id, amount, paid_on, route, reference, bank, reverses, note, recorded_by)
+      select tenant_id, family_id, -amount, ${today()}, route, reference, bank, id, ${note}::text, ${me.email}::text
+      from fee_payment where id = ${id} and tenant_id = ${school()}`,
+    "done=reversed",
+  );
+}
+
+/** The office reverses a charge, with a note saying why. */
+export async function reverseCharge(form: FormData): Promise<void> {
+  const { me, id, back } = await start(form);
+  const note = text(form, "note");
+  if (!note) redirect(`${back}?refused=note`);
+  await finish(
+    back,
+    () => sql`
+      insert into fee_charge (tenant_id, plan_id, family_id, child_id, kind, label, amount, due_on, reverses, note, recorded_by)
+      select tenant_id, plan_id, family_id, child_id, 'reversal', 'Reversal: ' || label, -amount, due_on, id, ${note}::text, ${me.email}::text
+      from fee_charge where id = ${id} and tenant_id = ${school()}`,
+    "done=reversed",
+  );
+}
+
+/** The office marks a cheque cleared or bounced. A bounce is reversed in the database, so the amount is read here first to say it. */
+export async function markCheque(form: FormData): Promise<void> {
+  const { me, id, back } = await start(form);
+  const event = text(form, "event");
+  if (event !== "cleared" && event !== "bounced") redirect(back);
+  const [p] = await sql<{ amount: string }[]>`select amount::text from fee_payment where id = ${id} and tenant_id = ${school()} and route = 'cheque'`;
+  if (!p) redirect(back);
+  await finish(
+    back,
+    () => sql`insert into fee_cheque_event (tenant_id, payment_id, event, on_date, recorded_by) values (${school()}, ${id}, ${event}, ${today()}, ${me.email})`,
+    event === "bounced" ? `done=bounced&amount=${encodeURIComponent(p.amount)}` : "done=cleared",
+  );
+}
