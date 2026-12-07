@@ -4,9 +4,11 @@ recorded payment each line is (ADR 0142: proposed when amount and date agree; a 
 A line's narration carries payers' names: lines live in `pii.fee_bank_line` and are never printed or logged. A
 standing payment: not a reversal and no reversal points at it."""
 
+import csv
+import io
 from dataclasses import dataclass
-from datetime import date
-from decimal import Decimal
+from datetime import date, datetime
+from decimal import Decimal, InvalidOperation
 from typing import TypedDict
 
 from engine.core import db
@@ -53,7 +55,61 @@ def read_statement(text: str) -> tuple[list[BankLine], int]:
     Below it, a row whose credit cell is blank or reads 0 is skipped (a withdrawal). Else the amount is the cell
     without commas, spaces or '₹' (`Decimal`, must be > 0) and the date reads with one of DATES; when either does not
     read, the row is unread (counted, not kept)."""
-    raise NotImplementedError
+    rows = list(csv.reader(io.StringIO(text)))
+    for at, row in enumerate(rows):
+        head = [_norm(cell) for cell in row]
+        d, c = _first(DATE, head), _first(CREDIT, head)
+        if d is not None and c is not None:
+            break
+    else:
+        raise ValueError(
+            "the statement has no date and money-in columns; it needs one of: "
+            + ", ".join(DATE)
+            + ", and one of: "
+            + ", ".join(CREDIT)
+        )
+    n, r = _first(NARRATION, head), _first(REFERENCE, head)
+    lines: list[BankLine] = []
+    unread = 0
+    for row in rows[at + 1 :]:
+        cells = [x.strip() for x in row] + [""] * (len(head) - len(row))
+        raw = cells[c].replace(",", "").replace("₹", "").replace(" ", "")
+        if raw == "":
+            continue
+        try:
+            amount = Decimal(raw)
+        except InvalidOperation:
+            amount = None
+        if amount is not None and amount.is_finite() and amount == 0:
+            continue
+        line_on = _read_date(cells[d])
+        if amount is None or not amount.is_finite() or amount < 0 or line_on is None:
+            unread += 1
+            continue
+        lines.append(
+            BankLine(line_on, amount, cells[n] if n is not None else "", cells[r] if r is not None else "")
+        )
+    return lines, unread
+
+
+def _norm(cell: str) -> str:
+    return " ".join(cell.split()).lower()
+
+
+def _first(names: tuple[str, ...], head: list[str]) -> int | None:
+    for name in names:
+        if _norm(name) in head:
+            return head.index(_norm(name))
+    return None
+
+
+def _read_date(text: str) -> date | None:
+    for form in DATES:
+        try:
+            return datetime.strptime(text, form).date()
+        except ValueError:
+            continue
+    return None
 
 
 def load(conn: db.Conn, file_name: str, text: str, *, by: str) -> Loaded:
@@ -61,7 +117,43 @@ def load(conn: db.Conn, file_name: str, text: str, *, by: str) -> Loaded:
     `read_statement(text)`; a `fee_bank_statement` row (file_name, from_on/to_on = the first and last line dates,
     loaded_by = `by`); each line into `pii.fee_bank_line` with `on conflict (tenant_id, line_on, amount, narration,
     reference) do nothing` (`already` when it was there). Then `propose(conn, tenant)`."""
-    raise NotImplementedError
+    lines, unread = read_statement(text)
+    new = 0
+    with conn.transaction():
+        tenant = db.one(conn, "select id from tenant where slug = %s", (db.tenant_slug(),))["id"]
+        dates = [x.line_on for x in lines]
+        statement = db.one(
+            conn,
+            "insert into fee_bank_statement (tenant_id, file_name, from_on, to_on, loaded_by)"
+            " values (%s, %s, %s, %s, %s) returning id",
+            (tenant, file_name, min(dates, default=None), max(dates, default=None), by),
+        )["id"]
+        for x in lines:
+            got = conn.execute(
+                "insert into pii.fee_bank_line (tenant_id, statement_id, line_on, amount, narration, reference)"
+                " values (%s, %s, %s, %s, %s, %s)"
+                " on conflict (tenant_id, line_on, amount, narration, reference) do nothing returning id",
+                (tenant, statement, x.line_on, x.amount, x.narration, x.reference),
+            ).fetchone()
+            new += got is not None
+        propose(conn, tenant)
+        row = db.one(
+            conn,
+            "select count(*) filter (where proposed_payment_id is not null) as proposed,"
+            " count(*) filter (where proposed_payment_id is null) as open"
+            " from pii.fee_bank_line l where tenant_id = %s"
+            " and not exists (select 1 from fee_bank_match m where m.line_id = l.id)",
+            (tenant,),
+        )
+    return {
+        "statement_id": str(statement),
+        "lines": len(lines),
+        "new": new,
+        "already": len(lines) - new,
+        "unread": unread,
+        "proposed": row["proposed"],
+        "open": row["open"],
+    }
 
 
 def propose(conn: db.Conn, tenant: db.Id) -> int:
@@ -69,7 +161,33 @@ def propose(conn: db.Conn, tenant: db.Id) -> int:
     candidates are standing payments by 'transfer' or 'cheque' of the same amount, with `abs(paid_on - line_on) <=
     match_days` (the school's newest `fee_plan` by `starts_on`), in no `fee_bank_match` and proposed for no other line.
     Exactly one candidate: set `proposed_payment_id`. None or two: leave it for a person. → lines proposed now."""
-    raise NotImplementedError
+    days = db.one(
+        conn,
+        "select match_days from fee_plan where tenant_id = %s order by starts_on desc, id limit 1",
+        (tenant,),
+    )["match_days"]
+    open_lines = conn.execute(
+        "select id, line_on, amount from pii.fee_bank_line l where tenant_id = %s and proposed_payment_id is null"
+        " and not exists (select 1 from fee_bank_match m where m.line_id = l.id) order by line_on, id",
+        (tenant,),
+    ).fetchall()
+    proposed = 0
+    for line in open_lines:
+        found = conn.execute(
+            "select p.id from fee_payment p where p.tenant_id = %s and p.route in ('transfer', 'cheque')"
+            " and p.reverses is null and not exists (select 1 from fee_payment r where r.reverses = p.id)"
+            " and p.amount = %s and abs(p.paid_on - %s) <= %s"
+            " and not exists (select 1 from fee_bank_match m where m.payment_id = p.id)"
+            " and not exists (select 1 from pii.fee_bank_line o where o.proposed_payment_id = p.id and o.id <> %s)",
+            (tenant, line["amount"], line["line_on"], days, line["id"]),
+        ).fetchall()
+        if len(found) == 1:
+            conn.execute(
+                "update pii.fee_bank_line set proposed_payment_id = %s where id = %s",
+                (found[0]["id"], line["id"]),
+            )
+            proposed += 1
+    return proposed
 
 
 def check_bank(conn: db.Conn, tenant: db.Id) -> tuple[bool, str]:
@@ -78,4 +196,31 @@ def check_bank(conn: db.Conn, tenant: db.Id) -> tuple[bool, str]:
     dated on or before the last statement's `to_on` with no bank line are counted (listed there too). → `PASS
     bank-tally: <n> lines: <m> matched, <s> set aside, <o> open for a person; <t> recorded transfers with no bank line,
     listed` or FAIL with the count that breaks it."""
-    raise NotImplementedError
+    r = db.one(
+        conn,
+        "select (select count(*) from pii.fee_bank_line where tenant_id = %(t)s) as n,"
+        " (select count(*) from fee_bank_match where tenant_id = %(t)s and payment_id is not null) as matched,"
+        " (select count(*) from fee_bank_match where tenant_id = %(t)s and payment_id is null) as aside,"
+        " (select count(*) from pii.fee_bank_line l where tenant_id = %(t)s"
+        "   and not exists (select 1 from fee_bank_match m where m.line_id = l.id)) as open,"
+        " (select count(*) from fee_bank_match m join pii.fee_bank_line l on l.id = m.line_id"
+        "   join fee_payment p on p.id = m.payment_id where m.tenant_id = %(t)s and p.amount <> l.amount) as unequal,"
+        " (select count(*) from (select payment_id from fee_bank_match where tenant_id = %(t)s"
+        "   group by payment_id having count(*) > 1 and payment_id is not null) d) as twice,"
+        " (select count(*) from fee_payment p where p.tenant_id = %(t)s and p.route in ('transfer', 'cheque')"
+        "   and p.reverses is null and not exists (select 1 from fee_payment r where r.reverses = p.id)"
+        "   and p.paid_on <= (select max(to_on) from fee_bank_statement where tenant_id = %(t)s)"
+        "   and not exists (select 1 from fee_bank_match m where m.payment_id = p.id)"
+        "   and not exists (select 1 from pii.fee_bank_line o where o.proposed_payment_id = p.id)) as unlisted",
+        {"t": tenant},
+    )
+    broken = r["unequal"] + r["twice"]
+    if broken:
+        return (
+            False,
+            f"FAIL bank-tally: {r['unequal']} matches of unequal amounts, {r['twice']} payments matched twice",
+        )
+    return True, (
+        f"PASS bank-tally: {r['n']} lines: {r['matched']} matched, {r['aside']} set aside, {r['open']} open for a"
+        f" person; {r['unlisted']} recorded transfers with no bank line, listed"
+    )
