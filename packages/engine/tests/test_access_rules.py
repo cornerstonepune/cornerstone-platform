@@ -69,4 +69,6 @@ def test_a_rule_asks_for_the_reach_as_one_yes_or_no_the_planner_can_use(conn):
     ).fetchall()
     assert rules, "no web_rule policy was found at all"
     outside = [r["t"] for r in rules if "AS my_reach) = " in r["rule"]]
-    assert outside == [], f"these rules compare the reach outside their sub-select, so their tables plan as one row: {outside}"
+    assert outside == [], (
+        f"these rules compare the reach outside their sub-select, so their tables plan as one row: {outside}"
+    )
