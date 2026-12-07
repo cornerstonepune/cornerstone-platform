@@ -3,7 +3,8 @@
 Date: 2026-12-07
 Goal: none — a screen change, proved by the updated browser tests of S22 (u135, u136, u137, u141, u153) when built.
 Status: accepted (Nimish, 7 Dec 2026, 21:57 IST, on the drawing S22-R8-fixed-v2: "okay approved with the recommended change for blank,
-continue to build and get it live"). Supersedes ADR 0149 items on the editable System read box and the Reading correct button.
+continue to build and get it live"). Supersedes ADR 0149 items on the editable System read box and the Reading correct button, and ADR 0137's rule that a
+guess takes one press of its own before sign-off (Nimish chose "sign-off confirms everything you left alone" over "unsure rows need a look").
 
 ## Context
 On the live Check page (R6, ADR 0149) Nimish typed 6300 over a misread 300 and could not tell whether he was done: a green Right
@@ -26,4 +27,7 @@ the teacher puts in the value… you compare that, and you simply give that as a
 ## Consequences
 One web ticket (check-table, check-rows, paper-checker). Tests that press Reading correct or type into the System read box move to
 Fix reading and to sign-off. Sign-off now writes the educator's word for every unsaid row (the "All correct" path already does).
+Risk, follow-up ticket: a guess confirmed only by sign-off is counted as the educator's word, so it raises the reader's earned trust
+(ADR 0137) without anyone having looked at that row. The follow-up records such rows as confirmed at sign-off and leaves them out
+of the trust count.
 Not in this change: leaving a question out of the marks (Nimish, same day) — its own ADR and drawing.
