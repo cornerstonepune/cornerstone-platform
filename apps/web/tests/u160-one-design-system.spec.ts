@@ -17,12 +17,15 @@ const walk = (d: string): string[] =>
     return statSync(p).isDirectory() ? walk(p) : /\.(tsx?|css)$/.test(p) ? [p] : [];
   });
 const rel = (p: string) => path.relative(web, p).split(path.sep).join("/");
+const APP_CSS = walk(path.join(web, "app")).filter((p) => p.endsWith(".css") && !p.endsWith(path.join("app", "globals.css"))).map(rel);
+const RAW_CSS = /#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3})\b(?![\w-])|\b(?:rgba?|hsla?|oklch|oklab|lab|lch)\(/;
 const APP = walk(path.join(web, "app")).filter((p) => p.endsWith(".tsx")).map(rel);
+const KIT = [...walk(path.join(web, "components")), path.join(web, "app", "globals.css")].map(rel);
 const KIT_AND_APP = [...walk(path.join(web, "app")), ...walk(path.join(web, "components"))].map(rel);
 const src = (f: string) => readFileSync(path.join(web, f), "utf8");
 
 // Custom properties a part sets for itself at run time (a grid's column count, a bar's share), not tokens.
-const RUNTIME = new Set(["--cols", "--h", "--n", "--table-least", "--token", "--lanes", "--share"]);
+const RUNTIME = new Set(["--cols", "--h", "--n", "--table-least", "--token", "--lanes", "--share", "--zoom-h"]);
 // Names that are neither a token nor set anywhere: each is a bug to fix in its file. Only shrinks.
 const UNKNOWN_TODAY = new Set(["--text-h2", "--surface-2"]);
 // Pages that draw their own <table> instead of DataTable. Only shrinks.
@@ -36,11 +39,26 @@ const OWN_TABLE_TODAY = new Set([
   "app/(app)/worksheets/[qr]/page.tsx",
   "app/(app)/worksheets/taxonomy/page.tsx",
 ]);
+// A typed length in a class (w-[312px]): pages that held one on 7 Dec 2026. Only shrinks.
+const LENGTH_TODAY = new Set([
+  "app/(app)/money/claim-queue.tsx",
+  "app/(app)/money/page.tsx",
+  "app/(app)/money/new/claim-form.tsx",
+  "app/(app)/voice/record/recorder.tsx",
+  "app/(app)/my-day/my-day-board.tsx",
+  "app/(app)/setup/curriculum/to-approve/skill-panel.tsx",
+  "app/(app)/setup/catalogue/teach-word.tsx",
+  "app/(app)/period/[id]/record.tsx",
+  "app/(app)/stock/page.tsx",
+  "app/(app)/stock/stock-in-any.tsx",
+  "app/(app)/stock/stock-form.tsx",
+  "app/(app)/stock/count/count-form.tsx",
+]);
 // An inline colour or size computed from data (the skill map's fill). Only shrinks.
 const INLINE_TODAY = new Set(["app/(app)/growth/[id]/report/skill-map.tsx"]);
 
-test("every var(--…) in the site names a token of tokens.json or a property the part sets itself", () => {
-  const defined = new Set(KIT_AND_APP.flatMap((f) => [...src(f).matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1])));
+test("every var(--…) in the site names a token of tokens.json or a property the part sets itself", { tag: "@core" }, () => {
+  const defined = new Set(KIT.flatMap((f) => [...src(f).matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1])));
   const unknown: string[] = [];
   for (const f of KIT_AND_APP)
     for (const [, name] of src(f).matchAll(/var\((--[\w-]+)/g))
@@ -48,39 +66,44 @@ test("every var(--…) in the site names a token of tokens.json or a property th
   expect(unknown, "a token that does not exist: add it to docs/frontend/tokens.json (ADR 0153) or use an existing one").toEqual([]);
 });
 
-test("no page draws its own table: DataTable is the one table", () => {
+test("no page draws its own table: DataTable is the one table", { tag: "@core" }, () => {
   const own = APP.filter((f) => /<table[\s>]/.test(src(f)) && !OWN_TABLE_TODAY.has(f));
   expect(own, "use DataTable (components/data-table.tsx)").toEqual([]);
 });
 
-test("no page sets a colour, size, weight, radius or shadow inline, or uses a Tailwind colour or size", () => {
+test("no page sets a colour, size, weight, radius or shadow inline, or uses a Tailwind colour or size", { tag: "@core" }, () => {
   const INLINE = /style=\{\{[^}]*\b(?:color|background|backgroundColor|fontSize|fontWeight|fontFamily|boxShadow|borderRadius)\s*:\s*(?!["'`]?var\()["'`]?[#\d\w]/;
   const TAILWIND = /\b(?:text|bg|border|shadow|rounded|font)-(?:\[(?!(?:length:|color:)?var)[^\]]+\]|(?:red|green|blue|gray|grey|slate|zinc|neutral|stone|amber|yellow|orange|emerald|teal|sky|indigo|violet|purple|pink|rose|white|black)(?:-\d+)?\b|(?:bold|extrabold|xs|sm|base|lg|xl|2xl|3xl|4xl)\b)/;
-  const RAW = /(?<!href=["'`][^"'`]*)#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3})\b(?![\w-])|\brgba?\(\s*\d/;
+  const RAW = /(?<!href=["'`][^"'`]*)#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3})\b(?![\w-])|\b(?:rgba?|hsla?|oklch|oklab|lab|lch)\(\s*\d/;
+  // any utility with a typed length: p-[13px], gap-[7px], w-[312px]; a length is a token (--space-N, --tap, …)
+  const LENGTH = /\b[a-z][\w-]*-\[-?\d*\.?\d+(?:px|rem|em)\]/;
   const bad: string[] = [];
   for (const f of APP) {
     const s = src(f).replace(/\/\/.*$/gm, "").replace(/\/\*[\s\S]*?\*\//g, "");
     if (INLINE.test(s) && !INLINE_TODAY.has(f)) bad.push(`${f}: an inline style`);
     if (TAILWIND.test(s)) bad.push(`${f}: a Tailwind colour or size`);
     if (RAW.test(s)) bad.push(`${f}: a raw colour`);
+    if (LENGTH.test(s) && !LENGTH_TODAY.has(f)) bad.push(`${f}: a typed length in a class`);
   }
+  // a page's own style sheet holds no raw colour either
+  for (const f of APP_CSS) if (RAW_CSS.test(src(f).replace(/\/\*[\s\S]*?\*\//g, ""))) bad.push(`${f}: a raw colour`);
   expect(bad, "use a token through the kit (docs/frontend/DESIGN.md §0)").toEqual([]);
 });
-test("the summary is compact: a stat's figure is the largest type on a page, and the scale has four sizes", () => {
+test("the summary is compact: a stat's figure is the largest type on a page, and the scale has four sizes", { tag: "@core" }, () => {
   const px = (v: string) => parseFloat(v);
   const sizes = new Set(Object.keys(T).filter((k) => k.startsWith("--text-")).map((k) => px(T[k])));
   expect([...sizes].sort((a, b) => a - b)).toEqual([12, 13, 14, 20]);
   expect(px(T["--text-figure"])).toBe(Math.max(...sizes));
 });
 
-test("glass is only for what floats, and the Uptimo accent is the one action", () => {
+test("glass is only for what floats, and the Uptimo accent is the one action", { tag: "@core" }, () => {
   expect(T["--glass"]).toMatch(/rgb\(255 255 255 \/ 0\.78\)/);
   expect(T["--glass-blur"]).toMatch(/^blur\(/);
   expect(T["--action"]).toBe("#25394a"); // loop-allow-color
   expect(T["--ground"]).toBe("#ffffff"); // loop-allow-color
 });
 
-test("a school system, never bland: every colour family has its own colours, and every grade has its stage (meanings in tokens.json)", () => {
+test("a school system, never bland: every colour family has its own colours, and every grade has its stage (meanings in tokens.json)", { tag: "@core" }, () => {
   const J = JSON.parse(readFileSync(path.join(web, "design-system/tokens.json"), "utf8"));
   const M = J.meanings;
   const families = ["state", "kind", "subject", "stage"];

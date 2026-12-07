@@ -2,7 +2,7 @@
 
 Date: 2026-12-07
 Goal: none — a look and a rule, proved by `m1-09-tokens.spec.ts` (the scale, the fonts, every text pair 4.5:1),
-`apps/web/scripts/contrast.mjs --check`, `tokens.mjs --check`, the new `kit-only.spec.ts`, and loop-guard rule 5 on every PR.
+`apps/web/scripts/contrast.mjs --check`, `tokens.mjs --check`, the new `u160-one-design-system.spec.ts` (@core), and loop-guard rule 5 on every PR.
 Status: accepted (Nimish, 7 Dec 2026, in the project thread: "whatever design language and themes … we are now finally aligning on,
 can we create a design system out of it which I can then refer to at any place? And we are not again scouting for different things
 … How do we achieve that consistency across the platform now?" Then, on the decision card "Switch every existing screen to Uptimo at
@@ -61,7 +61,7 @@ site ends up with every screen scouting its own look.
    difficulty) are an icon and a word. No colour value carries two meanings (u160 checks). Claude's reason for three stages rather
    than a colour per grade: fourteen grade hues beside 4 states, 7 kinds and 9 subjects cannot be told apart, and a colour that
    cannot be told apart is decoration, which Uptimo forbids.
-7. **Enforced.** loop-guard rule 5 (no raw colour or size in a PR) stays. New `kit-only.spec.ts`: no file under `apps/web/app` draws
+7. **Enforced.** loop-guard rule 5 (no raw colour or size in a PR) stays. New `u160-one-design-system.spec.ts` (@core, every PR): no file under `apps/web/app` draws
    its own `<table>`, `<button>` or `<input>` element, or sets a colour, font size or font weight; the files that do today are listed
    in it and the list only shrinks. CLAUDE.md and the builder's brief say: use the kit, never scout another look.
 

@@ -9,7 +9,7 @@ in `tokens.json` and nowhere else; this file says what they mean and how to use 
 ## 0. The rules (read these first)
 
 1. **Tokens by name, never by value.** `var(--state-late)`, never a hex, `rgb()`, a pixel size or a Tailwind colour. loop-guard
-   rule 5 refuses it in a PR; `kit-only.spec.ts` refuses it in `apps/web/app`.
+   rule 5 refuses it in a PR; `u160-one-design-system.spec.ts` refuses it in `apps/web/app` (a page's own `<table>`, inline colour or size, typed length, raw colour).
 2. **Compose the kit; never draw a part in a page.** A page uses the parts below. A look the kit lacks is added to the kit in its
    own ticket (with its test), then used. No page writes its own `<table>`, `<button>`, `<input>`, colour, font size or weight.
 3. **Answer first, compact summary, space to the content (Nimish, 7 Dec 2026).** A page opens with its title, one verdict line
