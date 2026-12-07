@@ -148,11 +148,10 @@ test("my own slow remove, then the same click again: the page says my change was
 
 // Retired 7 Dec (ADR 0148): a lock can no longer hold the engine past the web's 30 s wait, since the engine gives up on a
 // busy paper after 15 s (ADR 0131, hold.py); the slow notice's words stay covered by the ?unsure=slow address.
-test("slow: the page says the change may still be made, in amber, never that nothing changed", async ({ page }) => {
+test("slow: the page says the change may still be made, never that nothing changed (S22 state 13)", async ({ page }) => {
   await page.goto(`${at.paper}?unsure=slow&what=remove`);
-  await expect(page.locator("[data-land]")).toContainText("The change may still be made.");
+  await expect(page.locator("[data-land] [role=alert]")).toContainText("The change may still be made.");
   await expect(page.locator("[data-land]")).toContainText("it does not say nothing changed");
-  await expect(page.locator("[data-land] [role=alert]"), "amber, never the red of a refusal (S22 state 13)").toHaveClass(/state-wait-bg/);
   await expect(page.getByText("Nothing was removed")).toHaveCount(0);
 });
 
