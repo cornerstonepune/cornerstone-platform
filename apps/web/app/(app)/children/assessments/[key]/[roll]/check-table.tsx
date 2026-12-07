@@ -75,7 +75,7 @@ export function CheckTable({ items, rows, at, focus, off, shapes, onShape, isDir
   /** A fix typed and left (Enter or leaving the box) is saved; a fix cleared puts the system's reading back. Returns whether the row is settled. */
   const settle = (q: Q, wrote: string): boolean => {
     if (wrote) onSave(q, wrote);
-    else if (q.system.trim() || rows[q.id].blank) onSave(q, q.system.trim(), !q.system.trim());
+    else if (!couldNot(q)) onSave(q, q.system.trim(), !q.system.trim());
     else return false;
     return true;
   };

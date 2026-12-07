@@ -7,6 +7,7 @@ import { sql } from "@/lib/db";
 import { keyedSql, lastWord } from "@/lib/own-box";
 import { EngineDown, enginePost, engineSend } from "@/lib/engine";
 import { paperAnswers, shownOf } from "@/lib/queries-read";
+import { waits } from "@/lib/reading-words";
 import { SIGN_OFF_SAYS, signPaperOff } from "@/lib/sign-off";
 import { notTheirs } from "@/lib/whose-page";
 import { qLabel } from "./question-label";
@@ -149,6 +150,8 @@ export async function signOffAll(input: { paper: string; rows: { result: string;
     const a = byId.get(r.result)!;
     const n = qLabel(a, answers.indexOf(a));
     if (!wrote.get(r.result) && !r.blank) return no(`Question ${n} has no reading: type what the child wrote, or press Blank.`, { at: a.id });
+    // a box the system had no reading of (not found, ink unclear, a tick or a sentence) is blank only if a person said so, never by this press
+    if (!wrote.get(r.result) && waiting(a) && waits(a)?.doubt && !(a.read ?? a.guess)) return no(`Question ${n} could not be read by the system: type what the child wrote, or B for blank.`, { at: a.id });
   }
   // the paper as it is stored after what this press wrote, for the page to show
   const standing = async () => {

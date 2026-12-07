@@ -40,6 +40,8 @@ export type Q = {
   read: string;
   /** the reader's own reading, before anything a person said: what a fix is compared with, and what a box left alone keeps */
   system: string;
+  /** the system had no reading of this box (not found, ink it could not make out, a tick or a sentence), whatever a person has said of it since */
+  none: boolean;
 };
 export type Row = {
   /** the Fix reading box: empty unless a person's reading differs from the system's */
@@ -57,16 +59,16 @@ export type Rows = Record<string, Row>;
 
 export const CHANGED = "changed since you opened this page: look again";
 const fresh = (q: Q, moved: boolean): Row => ({
-  value: q.read === q.system ? "" : q.read, mark: q.mark, kept: q.read === q.system ? "" : q.read, keptMark: q.mark, keptNote: moved ? CHANGED : "", misread: q.read !== q.system, blank: q.blank, byHand: q.byHand, shown: q.shown, said: false, dirty: false, busy: false, unlocked: false, error: "", note: moved ? CHANGED : "",
+  value: q.read === q.system ? "" : q.read, mark: q.mark, kept: q.read === q.system ? "" : q.read, keptMark: q.mark, keptNote: moved ? CHANGED : "", misread: q.read !== q.system || (q.none && !q.waits?.doubt), blank: q.blank, byHand: q.byHand, shown: q.shown, said: false, dirty: false, busy: false, unlocked: false, error: "", note: moved ? CHANGED : "",
 });
 /** A row for each answer the server sent: kept as the person left it where what is stored is what the row was drawn from or last saved;
  *  built again where the answer is new (the paper read again) or another person has since said something of it. */
 const built = (items: Q[], was: Rows = {}): Rows => Object.fromEntries(items.map((q) => [q.id, was[q.id]?.shown === q.shown ? was[q.id] : fresh(q, !!was[q.id])]));
 
 /** The system found nothing to read in a box that has writing in it (not found on the photo, ink it could not make out). */
-export const couldNot = (q: Q) => !q.system.trim() && !!q.waits?.doubt;
+export const couldNot = (q: Q) => q.none;
 /** A box nobody has read yet: the system could not, it was not read as blank, and no one has typed or said anything. */
-export const noReading = (q: Q, r: Row) => couldNot(q) && !r.said && !r.value.trim() && !r.blank;
+export const noReading = (q: Q, r: Row) => couldNot(q) && !!q.waits?.doubt && !r.said && !r.value.trim() && !r.blank;
 
 /** The rows the one button still waits for (ADR 0160): a box with no reading at all, a word code cannot mark, a tick or a sentence not yet
  *  marked. A guess the system made needs nothing: sign-off stands behind every reading left alone. */
@@ -129,7 +131,7 @@ export function usePaperRows({ items, paper, next, onShow }: { items: Q[]; paper
       const said = blank ? "" : wrote;
       const now = said === q.system ? "" : said;
       patch(q.id, {
-        busy: false, said: true, unlocked: false, value: now, kept: now, keptMark: r.mark, keptNote: "", misread: said !== q.system, mark: r.mark, blank: r.mark === "blank", shown: r.shown,
+        busy: false, said: true, unlocked: false, value: now, kept: now, keptMark: r.mark, keptNote: "", misread: said !== q.system || q.none, mark: r.mark, blank: r.mark === "blank", shown: r.shown,
         note: "",
         error: r.mark !== "judge" ? "" : was.byHand ? "Code cannot mark these words: say Right or Wrong." : "Code cannot mark that: type the number the child wrote.",
       });
@@ -180,7 +182,8 @@ export function usePaperRows({ items, paper, next, onShow }: { items: Q[]; paper
           const row = latest.current[q.id];
           // a fix cleared and not saved puts the system's reading back
           const wrote = row?.value.trim() || q.system.trim();
-          if (row?.dirty && !(wrote && (await saveNow(q, wrote)))) return stop(`Question ${q.label} was not saved: type what the child wrote, or B for blank.`, q.id);
+          // a box the system read as blank is saved as blank; one it could not read at all needs a reading
+          if (row?.dirty && !(wrote ? await saveNow(q, wrote) : !couldNot(q) && (await saveNow(q, "", true)))) return stop(`Question ${q.label} was not saved: type what the child wrote, or B for blank.`, q.id);
         }
         const now = latest.current;
         const still = waitsFor(items, now);
