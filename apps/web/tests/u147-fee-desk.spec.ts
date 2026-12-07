@@ -1,5 +1,5 @@
 /**
- * U147 — SO-fee-desk v2, /fees (ADR 0150; was /setup/fees, ADR 0144). Four checks, never layout:
+ * U147 — SO-fee-desk v2, /fees (ADR 0151; was /setup/fees, ADR 0144). Four checks, never layout:
  *   1 the office opens it: every column's heading shows, the family's owed, paid and balance show as the fee rows state them,
  *     and each of the four status tags is the one its charges and payments call for; the Overdue chip keeps only the overdue family
  *   2 recording a payment from the family's row (its drawer) moves paid and balance; a cheque with no number is refused, nothing recorded
