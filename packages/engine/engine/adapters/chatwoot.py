@@ -163,18 +163,34 @@ class Chatwoot:
         `status` not in STATUSES → ValueError before any call. GET …/conversations with params `status`, `inbox_id`
         (always self.inbox_id), `page` (1, 2, …) and, when `label` is given, `labels[]` = label. Each answer's
         `data.payload` is one page. Stop after a page of fewer than PAGE chats (an empty one too) or after MAX_PAGES."""
-        raise NotImplementedError
+        if status not in STATUSES:
+            raise ValueError("status is not one of STATUSES")
+        out: list[dict] = []
+        for page in range(1, MAX_PAGES + 1):
+            params: dict = {"status": status, "inbox_id": self.inbox_id, "page": page}
+            if label is not None:
+                params["labels[]"] = label
+            got = self._call("GET", "/conversations", "listing chats", params=params)["data"]["payload"]
+            out.extend(got)
+            if len(got) < PAGE:
+                break
+        return out
 
     def chat(self, conversation: int) -> dict:
         """GET …/conversations/{conversation} → the whole answer, raw (labels, status, can_reply, meta.sender, …)."""
-        raise NotImplementedError
+        return self._call("GET", f"/conversations/{conversation}", "reading a chat")
 
     def messages(self, conversation: int) -> list[dict]:
         """GET …/conversations/{conversation}/messages (page 1, no `before=`) → its `payload`, oldest first by
         (`created_at`, `id`)."""
-        raise NotImplementedError
+        got = self._call("GET", f"/conversations/{conversation}/messages", "reading messages")["payload"]
+        return sorted(got, key=lambda m: (m["created_at"], m["id"]))
 
     def set_status(self, conversation: int, status: str) -> None:
         """`status` not in SETTABLE → ValueError before any call. POST …/conversations/{conversation}/toggle_status,
         body {"status": status}."""
-        raise NotImplementedError
+        if status not in SETTABLE:
+            raise ValueError("status is not one of SETTABLE")
+        self._call(
+            "POST", f"/conversations/{conversation}/toggle_status", "the status", json={"status": status}
+        )
