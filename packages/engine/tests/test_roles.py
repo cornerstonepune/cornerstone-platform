@@ -90,6 +90,9 @@ WEB_CALLS = {
     "parent_book_care",
     "parent_claim_payment",
     "payment_claim_decide",
+    # the morning register (ADR 0162): the one door that writes it, and the day read with the parents' absence notices
+    "register_save",
+    "register_day",
     "find_children",  # the Families search: children found by name inside the database, each logged (ADR 0143 item 18)
     "result_response",
     "result_part",
