@@ -115,7 +115,9 @@ test("Publish counts first, then writes a lesson for each of the pattern's lesso
   await expect(page.locator('[data-ux="action"]')).toHaveCount(1);
   await expect(page.locator("[data-publish-yes]")).toBeVisible(); // the second press is on screen before the picture is taken
   log.push(`${since()} the second press is on screen`);
-  await page.screenshot({ path: path.join(SHOTS, "cp71-build-publish-1440.png"), fullPage: true });
+  // the screen as it is, never fullPage: a full-page picture briefly shrinks the page below 701 px wide, the builder falls back
+  // to read-only for that moment and Publish starts again at its first press (seen 7 Dec 2026, LESSONS.md)
+  await page.screenshot({ path: path.join(SHOTS, "cp71-build-publish-1440.png") });
   log.push(`${since()} the picture is taken`);
   const none = await sql`select count(*)::int as n from session s join school_day d on d.id = s.school_day_id where s.school_class_id = ${ready}`;
   expect(none[0].n).toBe(0); // counting wrote nothing

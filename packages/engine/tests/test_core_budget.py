@@ -21,7 +21,8 @@ WEB_TESTS = ENGINE.parent.parent / "apps" / "web" / "tests"
 # share is counted by tag: one `@core` per test title.
 # +1 ADR 0111 (F.N 10 words), +2 ADRs 0130 and 0136: migrations that run on live, +2 ADR 0137: wrong answers settled alone
 # +25 ADR 0143: the family record (School-OS F1): who reaches it, the rule, the import, the live checks
-ENGINE_CORE_MAX = 260
+# +2 ADR 0149: the access rule's shape, which decided every page's plan (the two that keep it are cheap and structural)
+ENGINE_CORE_MAX = 262
 BROWSER_CORE_MAX = 120
 CORE_MAX = 350
 
