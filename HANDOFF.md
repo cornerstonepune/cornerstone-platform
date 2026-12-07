@@ -1,24 +1,26 @@
 # HANDOFF
-**Updated:** 2026-12-07 · **By:** loop 0.9 session (context full) · **Branch:** plan/loop-0-9
+**Updated:** 2026-12-07 · **By:** planner (loop 0.9 switch, finish) · **Branch:** plan/loop-0-9-finish
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
 ## State
-- loop 0.9.0 merged (nimishshah1989/loop PR 13, CI 37 tests OK). Installed for this repo's project scope only; user scope and ~/.local/bin/loop still 0.8.7.
-- `loop board --live`: 0 of 15 live. family-record 5 BROKEN, fee-account 10 BROKEN (NotImplementedError in the check commands).
-- Labels on GitHub: slice:family-record, slice:fee-account, slice:parent-desk; `checks` on #1025 #1049 #1050 #1051 #1062.
-- This branch: .loop.json plan_check=bin/check, live_env=~/cornerstone/private/live.env. No PR yet.
+- loop 0.9.0 installed for all projects; `~/.local/bin/loop` is 0.9.0. Board agent `com.loop.board` rebuilds
+  `~/cornerstone/private/board.html` every 5 minutes (`loop board --live`). The board is the queue.
+- This branch (ADR 0146): `.loop.json` gains `live_env` and `plan_check`; `engine.core.db.connect` opens read-only in
+  SQL when PGOPTIONS asks (the Supabase pooler drops PGOPTIONS). Test `tests/test_live_read_only.py` (core).
+- Proven on live through the real pooler: plain connection `off`; `db.connect` `on`, an update refused.
 
 ## Tests
-- loop repo: 13 new gate tests fail on 0.8.7, pass on 0.9.0. Nothing in this repo was tested by this session.
+- `uv run pytest tests/test_live_read_only.py tests/test_core_budget.py`: 8 passed. Without the db.py change the write
+  test fails (1 failed, 3 passed).
 
-## Next step (full list: side-session note loop-0.9-handover.md)
-1. `claude plugin update loop@loop --scope user`; copy the installed scripts/loop to ~/.local/bin/loop; run its self-tests.
-2. `launchctl load ~/Library/LaunchAgents/com.loop.board.plist`; open ~/cornerstone/private/board.html in its own window; prove one refresh.
-3. Plan PR from this branch: re-run /loop:init, ADR for loop 0.9 adoption, merge when green. Then fold this into plan/handoff (PR 1058).
+## Next step
+1. Merge this plan PR when green, then merge main into `plan/handoff` (PR 1058) and record the state there.
+2. Fee account (#1048–#1054) and parent desk start as their own sessions. Seeds made before 0.9 need `loop prove <N>`.
+   family-record and fee-account stay BROKEN until their `checks` tickets merge (#1025 = PR 1061, not reviewed).
 
 ## Blocked
-- Live read-only not enforced: the Supabase pooler ignores PGOPTIONS. Needs a read-only DB user or read-only connections in the checks.
+- None. Not done: a read-only database role for `LIVE_DATABASE_URL` (the lock; this change is a guard).
 
 ## Don't repeat
-- Every seed made before 0.9 is unproven: `loop build` refuses it until `loop prove <N>` passes.
 - Do not merge PR 1068 (parent desk, written before Nimish's decisions).
+- Re-running loop init changes nothing here: `check_pr.py` already matches 0.9.0; `loop.yml` keeps this repo's Postgres.
