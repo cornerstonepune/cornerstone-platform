@@ -61,7 +61,7 @@ class Counts(TypedDict):
     loaded: int  # children given lines by this run
     lines: int  # fee_charge rows added
     checks: int  # fee_check rows opened
-    already: int  # children who already have a live line or an open check in the plan: left as they are
+    already: int  # children who already have any charge or check in the plan: left as they are
     nothing_owed: int  # rows whose amounts are all 0: nothing written
     refused: int  # rows not loaded (see the refusals)
     owed: int  # the rupees added by this run
@@ -261,11 +261,11 @@ def _find(conn: db.Conn, t: db.Id, student: str, by: str) -> tuple[Any, str]:
 
 
 def _has_lines(conn: db.Conn, plan: db.Id, child: Any) -> bool:
+    """Any charge (live, reversed or a reversal) or any check (open or settled) of the child in the plan."""
     return bool(
         conn.execute(
-            "select 1 from fee_charge c where c.plan_id = %s and c.child_id = %s and c.kind <> 'reversal'"
-            " and not exists (select 1 from fee_charge r where r.reverses = c.id)"
-            " union all select 1 from fee_check k where k.plan_id = %s and k.child_id = %s and k.settled_at is null",
+            "select 1 from fee_charge where plan_id = %s and child_id = %s"
+            " union all select 1 from fee_check where plan_id = %s and child_id = %s",
             (plan, child, plan, child),
         ).fetchone()
     )
