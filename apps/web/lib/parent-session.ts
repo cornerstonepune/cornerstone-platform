@@ -8,7 +8,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { sql, TENANT_SLUG } from "./db";
 import { tokenHash } from "./password-links";
-import { PARENT_COOKIE, SESSION_DAYS, sessionEmail, sessionValue } from "./session-cookie";
+import { PARENT_COOKIE, parentNamed, parentValue, SESSION_DAYS } from "./session-cookie";
 
 export { PARENT_COOKIE };
 
@@ -49,7 +49,7 @@ export async function openWaLink(token: string): Promise<Parent | null> {
 export async function currentParent(): Promise<Parent | null> {
   let named: string | null = null;
   try {
-    named = sessionEmail((await cookies()).get(PARENT_COOKIE)?.value);
+    named = parentNamed((await cookies()).get(PARENT_COOKIE)?.value);
   } catch {
     return null; // no AUTH_SECRET: nobody can be signed in
   }
@@ -71,7 +71,7 @@ export async function requireParent(): Promise<Parent> {
 
 /** Sets the `cs_parent` cookie for this parent, its value `parentValue(parentIdentity(p))` (httpOnly, sameSite lax, path "/", `SESSION_DAYS` long, secure in production). */
 export async function startParentSession(p: Parent): Promise<void> {
-  (await cookies()).set(PARENT_COOKIE, sessionValue(parentIdentity(p)), {
+  (await cookies()).set(PARENT_COOKIE, parentValue(parentIdentity(p)), {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
