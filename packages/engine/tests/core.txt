@@ -106,3 +106,4 @@ tests/test_family_access.py
 tests/test_fee_ledger_rules.py
 # School-OS F3, the parent desk (ADR 0145)
 tests/test_parent_desk_access.py
+tests/test_desk.py
