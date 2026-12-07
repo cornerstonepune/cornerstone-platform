@@ -114,8 +114,8 @@ def test_unpaid_lines_are_charged_in_the_copied_plan_and_transport_is_a_service(
         183200,
     )
     assert _lines(c, s["arjun"]) == [
-        ("instalment", "Seat token", 25000, date(2026, 4, 15)),
         ("one_time", "One-time fee", 11000, date(2026, 4, 15)),
+        ("instalment", "Seat token", 25000, date(2026, 4, 15)),
         ("instalment", "1st instalment", 75000, date(2026, 6, 15)),
         ("service", "Transport 2026-27", 22200, date(2026, 7, 1)),
         ("instalment", "2nd instalment", 50000, date(2026, 11, 15)),
