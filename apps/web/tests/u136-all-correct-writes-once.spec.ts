@@ -230,8 +230,7 @@ test("a page opened before another person's word does not write over it: the sig
   // typing over it from a page as stale is refused the same way (the row's own save sends what the page was drawn from)
   await sql`insert into read_correction (tenant_id, child_id, capture_id, item_result_id, model_read, human_read, by)
             select r.tenant_id, si.child_id, c.id, r.id, '47', '14', ${OTHER} from item_result r join capture c on c.id = r.capture_id join sheet_instance si on si.id = c.sheet_instance_id where r.id = ${id}`;
-  await row(page, id).locator("details[data-menu] > summary").click(); // it no longer waits: its box is opened from its "⋯"
-  await row(page, id).getByRole("button", { name: /^Change the reading/ }).click();
+  // it no longer waits, and its box is open all the same: a misread is typed over straight away (ADR 0149)
   await reading(page, id).fill("47");
   await reading(page, id).press("Tab");
   await expect(note(page, id)).toHaveText("changed since you opened this page: look again");
