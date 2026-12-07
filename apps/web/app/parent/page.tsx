@@ -18,10 +18,7 @@ const plain = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-G
 /** An absence's days in "What you sent" (ticket item 8): "absent 11 Jan" for one day (from = to), "absent 11 Jan–12 Jan"
  *  for more, each day by `plain`. */
 function absentWords(from: string, to: string): string {
-  void from;
-  void to;
-  void plain;
-  throw new Error("not implemented");
+  return from === to ? `absent ${plain(from)}` : `absent ${plain(from)}–${plain(to)}`;
 }
 
 const SENT: Column<SentRequest>[] = [
@@ -78,9 +75,9 @@ export default async function ParentHomePage({ searchParams }: Props) {
             <dd className="text-right">{rupees(account.owed)}</dd>
             <dt>Paid</dt>
             <dd className="text-right">{rupees(account.paid)}</dd>
-            <dt>Balance</dt>
+            <dt>{balance < 0 ? "In credit" : "Balance"}</dt>
             <dd className="text-right">
-              {rupees(account.balance)}
+              {rupees(balance < 0 ? -balance : balance)}
               {dueNow > 0 ? (
                 <>
                   {" "}

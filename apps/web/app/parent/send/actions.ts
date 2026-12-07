@@ -13,8 +13,10 @@ type Refusal = "child" | "days" | "words" | "failed";
  *  `code` (postgres.js `PostgresError`): 42501 a child not the parent's, 23514 a failed check, 22P02 a bad uuid → "failed";
  *  22007, 22008 a bad or impossible date → "days". Never logs the error or the parent's words. */
 function refusalOf(e: unknown): Refusal | null {
-  void e;
-  throw new Error("not implemented");
+  const code = typeof e === "object" && e !== null ? (e as { code?: unknown }).code : undefined;
+  if (code === "42501" || code === "23514" || code === "22P02") return "failed";
+  if (code === "22007" || code === "22008") return "days";
+  return null;
 }
 
 /** Files the form for the signed-in parent through `pii.file_parent_request(<parent id>, child, kind, words, from, to, 'page')`,
@@ -31,19 +33,19 @@ export async function sendRequest(form: FormData): Promise<void> {
   const absence = kind === "absence";
   const from = absence ? text("from") || null : null;
   const to = absence ? text("to") || null : null;
-  const refuse = (words: string): never => redirect(`/parent/send?kind=${kind}&refused=${encodeURIComponent(words)}`);
+  const refuse = (code: Refusal): never => redirect(`/parent/send?kind=${kind}&refused=${code}`);
 
-  if (absence && !child) refuse("Say which child will be absent: nothing was sent.");
-  if (absence && (!from || !to || to < from)) refuse("Give the first and last day of the absence: nothing was sent.");
-  if (!body) refuse("Write what you would like to tell us: nothing was sent.");
+  if (absence && !child) refuse("child");
+  if (absence && (!from || !to || to < from)) refuse("days");
+  if (!body) refuse("words");
 
-  let filed = false;
+  let refused: Refusal | null = null;
   try {
     await sql`select pii.file_parent_request(${me.id}, ${child}, ${kind}, ${body}, ${from}::date, ${to}::date, 'page')`;
-    filed = true;
   } catch (e) {
-    if (!refusalOf(e)) throw e;
+    refused = refusalOf(e);
+    if (!refused) throw e;
   }
-  if (!filed) refuse("That could not be sent: nothing was sent.");
+  if (refused) refuse(refused);
   redirect("/parent?sent=1");
 }

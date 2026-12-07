@@ -25,9 +25,7 @@ const REFUSED = {
 /** `?refused=` → its fixed sentence from REFUSED, or null for anything else (an own key only: "constructor" or
  *  "toString" is not a code; use `Object.hasOwn`). The address's text itself is never shown. */
 function refusal(code: string | undefined): string | null {
-  void code;
-  void REFUSED;
-  throw new Error("not implemented");
+  return code !== undefined && Object.hasOwn(REFUSED, code) ? REFUSED[code as keyof typeof REFUSED] : null;
 }
 
 // SO-parent-request, /parent/send (drawing design/wireframes/SO-parent-request.html; ADR 0145, ADR 0147 items 3, 5, 12):
@@ -47,14 +45,16 @@ export default async function ParentSendPage({ searchParams }: Props) {
   const q = await searchParams;
   const me = await requireParent();
   const children = await sql<{ child_id: string; first_name: string; last_name: string }[]>`select child_id, first_name, last_name from pii.parent_children(${me.id})`;
-  const kind = KINDS.some(([k]) => k === q.kind) ? q.kind : "absence";
+  const kind = KINDS.find(([k]) => k === q.kind)?.[0] ?? "absence";
+  const refused = refusal(q.refused);
+  const absence = kind === "absence";
 
   return (
     <BareFrame>
       <h1 className="text-[length:var(--text-title-page)] leading-tight">Tell the school</h1>
-      {refusal(q.refused) ? (
+      {refused ? (
         <Notice tone="terracotta" alert>
-          {refusal(q.refused)}
+          {refused}
         </Notice>
       ) : null}
       <form data-block="Form" className="b-form" action={sendRequest}>
@@ -62,32 +62,43 @@ export default async function ParentSendPage({ searchParams }: Props) {
           <legend>What is it?</legend>
           {KINDS.map(([k, words]) => (
             <div key={k}>
-              <label>
-                <input type="radio" name="kind" value={k} defaultChecked={k === kind} /> {words}
-              </label>
+              <Link href={`/parent/send?kind=${k}`} className="underline" aria-current={k === kind ? "page" : undefined}>
+                {words}
+              </Link>
             </div>
           ))}
         </fieldset>
-        <p className="text-[length:var(--text-label)] text-[var(--ink-muted)]">A grievance is a formal complaint. It is read by your child&apos;s educator, the coordinator and the principal.</p>
-        <div className="b-field">
-          <label htmlFor="f-child">Which child?</label>
-          <select id="f-child" name="child" defaultValue={children.length === 1 ? children[0].child_id : ""}>
-            {children.map((c) => (
-              <option key={c.child_id} value={c.child_id}>
-                {c.first_name} {c.last_name}
-              </option>
-            ))}
-            <option value="">The whole family</option>
-          </select>
-        </div>
-        <div className="b-field">
-          <label htmlFor="f-from">From</label>
-          <input id="f-from" name="from" type="date" />
-        </div>
-        <div className="b-field">
-          <label htmlFor="f-to">To</label>
-          <input id="f-to" name="to" type="date" />
-        </div>
+        <input type="hidden" name="kind" value={kind} />
+        {kind === "grievance" ? (
+          <p className="text-[length:var(--text-label)] text-[var(--ink-muted)]">A grievance is a formal complaint. It is read by your child&apos;s educator, the coordinator and the principal.</p>
+        ) : null}
+        {absence && children.length === 1 ? (
+          <input type="hidden" name="child" value={children[0].child_id} />
+        ) : (
+          <div className="b-field">
+            <label htmlFor="f-child">Which child?</label>
+            <select id="f-child" name="child" defaultValue="">
+              <option value="">{absence ? "Choose a child" : "The whole family"}</option>
+              {children.map((c) => (
+                <option key={c.child_id} value={c.child_id}>
+                  {c.first_name} {c.last_name}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+        {absence ? (
+          <>
+            <div className="b-field">
+              <label htmlFor="f-from">From</label>
+              <input id="f-from" name="from" type="date" />
+            </div>
+            <div className="b-field">
+              <label htmlFor="f-to">To</label>
+              <input id="f-to" name="to" type="date" />
+            </div>
+          </>
+        ) : null}
         <div className="b-field">
           <label htmlFor="f-body">What would you like to tell us?</label>
           <textarea id="f-body" name="body" maxLength={2000} rows={5} />
