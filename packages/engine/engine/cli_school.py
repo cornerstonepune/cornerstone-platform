@@ -33,4 +33,7 @@ def relay_(
     Opens `db.connect(url)`; the school is the one `db.tenant_slug()` names; `desk_relay.relay(conn, tenant,
     relay_chat(), conn.commit)` → prints exactly `relay: <posted> posted, <waiting> waiting for a chat` and nothing
     else (no name, no phone, no words). Lives here, a door, because engine/desk may not import an adapter."""
-    raise NotImplementedError
+    with db.connect(url) as conn:
+        tenant = db.one(conn, "select id from tenant where slug = %s", (db.tenant_slug(),))["id"]
+        posted, still = desk_relay.relay(conn, tenant, relay_chat(), conn.commit)
+    typer.echo(f"relay: {posted} posted, {still} waiting for a chat")
