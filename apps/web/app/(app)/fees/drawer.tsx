@@ -3,9 +3,8 @@ import { DetailPanel } from "@/components/detail-panel";
 import { Notice } from "@/components/parts";
 import { StatusChip, type State } from "@/components/status-chip";
 import { Button } from "@/components/ui/button";
-import { rupees } from "@/lib/money-format";
 import { recordPayment } from "./actions";
-import { dmy, type Option, type Recorded, type Year } from "./data";
+import { dmy, rs, type Option, type Recorded, type Year } from "./data";
 import { oneAccount } from "./[family]/data";
 
 const WHY: Record<string, string> = {
@@ -42,13 +41,13 @@ export async function FeeDrawer({ id, plan, families, actor, keep, closeHref, da
   const form = (
     <>
       {refused ? <Notice tone="terracotta" alert>{WHY[refused] ?? WHY.other} Nothing was recorded.</Notice> : null}
-      {done ? <Notice tone="neem">{rupees(done.amount)} recorded for the {done.last ?? "unnamed"} family. Balance now {rupees(done.balance)}.</Notice> : null}
+      {done ? <Notice tone="neem">{rs(done.amount)} recorded for the {done.last ?? "unnamed"} family. Balance now {rs(done.balance)}.</Notice> : null}
       {a ? (
         <dl className="mb-[var(--space-3)] flex gap-[var(--space-4)]">
           {([["Owed", a.owed], ["Paid", a.paid], ["Balance", a.balance]] as const).map(([k, v]) => (
             <div key={k}>
               <dt className={MUTED}>{k}</dt>
-              <dd className="num">{rupees(v)}</dd>
+              <dd className="num">{rs(v)}</dd>
             </div>
           ))}
         </dl>
@@ -56,9 +55,9 @@ export async function FeeDrawer({ id, plan, families, actor, keep, closeHref, da
       <section aria-label="Record a payment">
         <form action={recordPayment} className="grid gap-[var(--space-2)]">
           {id === "new" ? (
-            <label className="grid gap-[var(--space-0)]">
+            <label className="b-field">
               Family
-              <select name="family" aria-label="Family" required className="b-field">
+              <select name="family" aria-label="Family" required>
                 {families.map((f) => (
                   <option key={f.id} value={f.id}>{f.name}</option>
                 ))}
@@ -68,13 +67,13 @@ export async function FeeDrawer({ id, plan, families, actor, keep, closeHref, da
             <input type="hidden" name="family" value={id} />
           )}
           {(["q", "status", "year"] as const).map((k) => <input key={k} type="hidden" name={k} value={keep[k] ?? ""} />)}
-          <label className="grid gap-[var(--space-0)]">
+          <label className="b-field">
             Amount (₹)
-            <input name="amount" inputMode="decimal" required className="b-field" />
+            <input name="amount" inputMode="decimal" required />
           </label>
-          <label className="grid gap-[var(--space-0)]">
+          <label className="b-field">
             Paid on
-            <input name="paid_on" type="date" defaultValue={day} required className="b-field" />
+            <input name="paid_on" type="date" defaultValue={day} required />
           </label>
           <fieldset className="flex flex-wrap items-center gap-[var(--space-3)]">
             <legend className={MUTED}>Mode</legend>
@@ -85,13 +84,13 @@ export async function FeeDrawer({ id, plan, families, actor, keep, closeHref, da
               </label>
             ))}
           </fieldset>
-          <label className="grid gap-[var(--space-0)]">
+          <label className="b-field">
             Reference (UTR, cheque or receipt no.)
-            <input name="reference" className="b-field" />
+            <input name="reference" />
           </label>
-          <label className="grid gap-[var(--space-0)]">
+          <label className="b-field">
             Bank (optional)
-            <input name="bank" className="b-field" />
+            <input name="bank" />
           </label>
           <div>
             <Button type="submit" icon="confirm">Save payment</Button>
@@ -108,7 +107,7 @@ export async function FeeDrawer({ id, plan, families, actor, keep, closeHref, da
           {steps.map((s) => (
             <li key={s.on} className="flex flex-wrap items-center justify-between gap-[var(--space-2)]">
               <span>{s.label}<span className={`${MUTED} block`}>{dmy(s.on)}</span></span>
-              <span className="num">{rupees(s.amount)}</span>
+              <span className="num">{rs(s.amount)}</span>
               <StatusChip state={s.state[0]} words={s.state[1]} />
             </li>
           ))}
@@ -119,7 +118,7 @@ export async function FeeDrawer({ id, plan, families, actor, keep, closeHref, da
           {a.payments.map((p) => (
             <li key={p.id} className="flex flex-wrap justify-between gap-[var(--space-2)]">
               <span>{dmy(p.paidOn)} · {p.route}{p.reference ? ` · ${p.reference}` : ""}</span>
-              <span className="num">{rupees(p.amount)}</span>
+              <span className="num">{rs(p.amount)}</span>
             </li>
           ))}
         </ul>

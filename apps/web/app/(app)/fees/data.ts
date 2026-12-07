@@ -28,6 +28,14 @@ export async function planYears(): Promise<string[]> {
   return (await sql<{ y: string }[]>`select year_label as y from fee_plan where tenant_id = ${school()} order by starts_on desc`).map((r) => r.y);
 }
 
+/** Money for this section (DESIGN.md rule 7): whole rupees with Indian grouping and no paise, paise only when the amount is not whole. */
+export const rs = (amount: string | number): string => {
+  const n = Number(amount);
+  if (!Number.isFinite(n)) return "₹0";
+  const whole = Math.round(n * 100) % 100 === 0;
+  return `${n < 0 ? "−" : ""}₹${Math.abs(n).toLocaleString("en-IN", { minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: whole ? 0 : 2 })}`;
+};
+
 /** An ISO date as DD-Mon-YYYY. */
 export const dmy = (iso: string): string => {
   const [y, m, d] = iso.split("-");

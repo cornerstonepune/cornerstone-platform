@@ -4,15 +4,13 @@ import { EmptyState } from "@/components/empty-state";
 import { FilterBar } from "@/components/filter-bar";
 import Link from "@/components/link";
 import { NotYours } from "@/components/not-yours";
-import { StatTiles } from "@/components/stat-tile";
 import { StatusChip, type State } from "@/components/status-chip";
 import { Button } from "@/components/ui/button";
 import { requireStaff } from "@/lib/auth";
 import { Icon } from "@/lib/icons";
-import { rupees } from "@/lib/money-format";
 import { namesMayShow } from "@/lib/queries-coordinator";
 import type { Column } from "@/lib/ux-rules";
-import { feeFamilies, feeLines, feeSummary, needCheck, newestPlan, planYears, dmy, recorded, todayText, type FeeLine, type Status } from "./data";
+import { feeFamilies, feeLines, feeSummary, needCheck, newestPlan, planYears, dmy, recorded, rs, todayText, type FeeLine, type Status } from "./data";
 import { FeeDrawer } from "./drawer";
 
 type Props = { searchParams: Promise<Record<string, string | undefined>> };
@@ -55,16 +53,16 @@ export default async function FeesPage({ searchParams }: Props) {
   const rows = list.slice((page - 1) * 10, page * 10);
 
   const verdict = all.late
-    ? `${families(all.late)} ${all.late === 1 ? "is" : "are"} overdue: ${rupees(all.lateSum)} past its date.`
+    ? `${families(all.late)} ${all.late === 1 ? "is" : "are"} overdue: ${rs(all.lateSum)} past its date.`
     : all.soon && all.soonOn
-      ? `No family is overdue. ${families(all.soon)} owe${all.soon === 1 ? "s" : ""} ${rupees(all.soonSum)} by ${dmy(all.soonOn)}.`
+      ? `No family is overdue. ${families(all.soon)} owe${all.soon === 1 ? "s" : ""} ${rs(all.soonSum)} by ${dmy(all.soonOn)}.`
       : "No family is overdue.";
   const keep = { q: q.q, status, year };
   const open = (id: string) => href({ ...keep, drawer: id });
 
   const columns: Column<FeeLine>[] = [
     {
-      key: "family", label: "Family", keep: true, value: (f) => person(f.first, f.last),
+      key: "family", width: "14rem", label: "Family", keep: true, value: (f) => person(f.first, f.last),
       cell: (f) => (
         <Link href={open(f.id)}>
           {f.last ?? "Unnamed"} family
@@ -72,9 +70,9 @@ export default async function FeesPage({ searchParams }: Props) {
         </Link>
       ),
     },
-    { key: "kids", label: "Children", keep: true, value: (f) => f.kids.join(", ") },
+    { key: "kids", width: "13rem", label: "Children", keep: true, value: (f) => f.kids.join(", ") },
     {
-      key: "status", label: "Status", keep: true, status: true, value: (f) => f.status,
+      key: "status", width: "9.5rem", label: "Status", keep: true, value: (f) => f.status,
       cell: (f) => {
         const [state, words]: [State, string | undefined] =
           f.status === "overdue" ? ["feeOverdue", undefined]
@@ -85,50 +83,62 @@ export default async function FeesPage({ searchParams }: Props) {
       },
     },
     {
-      key: "next", label: "Next due", keep: true, value: (f) => f.nextOn,
+      key: "next", width: "13rem", label: "Next due", keep: true, value: (f) => f.nextOn,
       cell: (f) =>
         f.nextOn ? (
           <>
             {f.nextLabel ?? "Instalment"} · {dmy(f.nextOn)}
-            <span className={`${MUTED} block num`}>{rupees(f.nextAmt ?? "0")}</span>
+            <span className={`${MUTED} block num`}>{rs(f.nextAmt ?? "0")}</span>
           </>
         ) : (
           <span className={MUTED}>Nothing due</span>
         ),
     },
-    { key: "owed", label: "Owed", keep: true, num: true, value: (f) => f.owed, cell: (f) => rupees(f.owed) },
-    { key: "paid", label: "Paid", keep: true, num: true, value: (f) => f.paid, cell: (f) => rupees(f.paid) },
-    { key: "balance", label: "Balance", keep: true, num: true, value: (f) => f.balance, cell: (f) => rupees(f.balance) },
+    { key: "owed", width: "7.5rem", label: "Owed", keep: true, num: true, value: (f) => f.owed, cell: (f) => rs(f.owed) },
+    { key: "paid", width: "7.5rem", label: "Paid", keep: true, num: true, value: (f) => f.paid, cell: (f) => rs(f.paid) },
+    { key: "balance", width: "7.5rem", label: "Balance", keep: true, num: true, value: (f) => f.balance, cell: (f) => rs(f.balance) },
   ];
 
   return (
     <Screen
-      stage="Fees"
+      stage={`Fees ${plan.label}`}
+      trail={<></>}
       title={`Fees ${plan.label}`}
       purpose={verdict}
       panel={drawer ? <FeeDrawer id={drawer} plan={plan} families={fams} actor={me.email} keep={keep} closeHref={href(keep)} day={day} refused={q.refused} done={done} /> : undefined}
       action={
         <>
-          {years.length > 1 ? (
-            <nav aria-label="Year" className="flex items-center gap-[var(--space-2)]">
-              {years.map((y) => (y === plan.label ? <strong key={y} aria-current="page">{y}</strong> : <Link key={y} href={href({ ...keep, year: y, status: undefined, drawer: undefined })}>{y}</Link>))}
-            </nav>
-          ) : null}
           <Button asChild variant="outline"><Link href="/fees/bank">Bank tally</Link></Button>
           <Button asChild variant="outline"><Link href="/fees/upload">Upload payments</Link></Button>
           <Button asChild><Link href={open("new")}><Icon name="money" size={16} />Record a payment</Link></Button>
+          {years.length > 1 ? (
+            <nav aria-label="Year" className={`${MUTED} ml-auto flex items-center gap-[var(--space-2)]`}>
+              {years.map((y) => (y === plan.label ? <strong key={y} aria-current="page" className="text-[var(--ink)]">{y}</strong> : <Link key={y} href={href({ ...keep, year: y, status: undefined, drawer: undefined })}>{y}</Link>))}
+            </nav>
+          ) : null}
         </>
       }
     >
-      <StatTiles
-        label="Fees summary"
-        stats={[
-          { n: all.families, line: "Owed for the year", value: short(all.owed), icon: "money", id: "owed" },
-          { n: all.payers, line: "Collected", value: short(all.paid), icon: "done", tone: "ok", id: "paid" },
-          { n: all.late, line: "Past due", value: short(all.lateSum), tone: all.late ? "act" : undefined, icon: "late", href: href({ ...keep, status: "overdue", drawer: undefined }), id: "late" },
-          { n: all.soon, line: `Due in the next ${plan.soon} days`, value: short(all.soonSum), tone: all.soon ? "wait" : undefined, icon: "to-confirm", href: href({ ...keep, status: "soon", drawer: undefined }), id: "soon" },
-        ]}
-      />
+      <ul aria-label="Fees summary" data-block="StatTiles" className="card b-stats">
+        {([
+          { id: "owed", line: `Owed for the year · ${families(all.families)}`, value: all.owed, icon: "money", tone: undefined, to: undefined },
+          { id: "paid", line: `Collected · ${families(all.payers)}`, value: all.paid, icon: "done", tone: "ok", to: undefined },
+          { id: "late", line: `Past due · ${families(all.late)}`, value: all.lateSum, icon: "late", tone: all.late ? "late" : undefined, to: href({ ...keep, status: "overdue", drawer: undefined }) },
+          { id: "soon", line: `Due in the next ${plan.soon} days · ${families(all.soon)}`, value: all.soonSum, icon: "to-confirm", tone: all.soon ? "wait" : undefined, to: href({ ...keep, status: "soon", drawer: undefined }) },
+        ] as const).map((t) => {
+          const body = (
+            <>
+              <span className="b-stat-i" aria-hidden="true"><Icon name={t.icon} size={16} /></span>
+              <span className="b-stat-t">
+                <span className="b-stat-l">{t.line}</span>
+                <b className="b-stat-n">{short(t.value)}</b>
+              </span>
+            </>
+          );
+          const attrs = { "data-stat": t.id, "data-state": t.tone, className: "b-stat" };
+          return <li key={t.id}>{t.to ? <Link href={t.to} data-block="StatTile" {...attrs}>{body}</Link> : <div data-block="StatTile" {...attrs}>{body}</div>}</li>;
+        })}
+      </ul>
       {checks.length ? (
         <section aria-label="Needs check">
           <p className="mb-1">

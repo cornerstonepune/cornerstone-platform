@@ -74,7 +74,7 @@ export default async function BankTallyPage({ searchParams }: Props) {
       cell: (r) => (
         <form action={setAside} className="flex flex-wrap gap-2">
           <input type="hidden" name="line" value={r.id} />
-          <input name="note" aria-label="Note" placeholder="Note" className="b-field" />
+          <div className="b-field"><input name="note" aria-label="Note" placeholder="Note" /></div>
           <button type="submit" className="b-btn">
             Set aside
           </button>
@@ -117,7 +117,7 @@ export default async function BankTallyPage({ searchParams }: Props) {
       <form action={uploadStatement} className="mb-6 flex flex-wrap items-end gap-2">
         <label className="flex flex-col gap-1">
           Bank statement (CSV)
-          <input type="file" name="statement" accept=".csv,text/csv" className="b-field" />
+          <div className="b-field"><input type="file" name="statement" accept=".csv,text/csv" /></div>
         </label>
         <button type="submit" className="b-btn">
           Upload statement
