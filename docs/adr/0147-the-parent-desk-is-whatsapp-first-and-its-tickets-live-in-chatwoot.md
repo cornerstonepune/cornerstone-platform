@@ -41,6 +41,17 @@ nothing uses it yet, so it stays and is reconciled in the slice, not reverted (N
    sees and answers only their class's tickets on a platform page that reads and writes Chatwoot through its API.
    Paying for roles later is a switch, not a rebuild.
 
+10. **A desk chat is seen by its class label, never by the parent's phone** (review of PR 1074, 7 Dec). One parent's
+    phone can carry a sibling's chat in another class, or a grievance about no child. The router labels a new chat
+    with the class of the parent's one active child; a parent with children in more than one class, or none, is left
+    unlabelled for the office to label. An educator's page shows only chats labelled with a class of
+    `pii.my_ticket_classes()`; the 'everything' reach sees all.
+11. **Numbers:** the desk sends `+91` and spaces; the platform keeps ten digits. The Chatwoot router (the engine's
+    only reader of desk numbers) turns an Indian number (`+91`/`91` + ten digits, or ten digits) into ten digits and
+    leaves any other number for the office; `POST /desk/requests` takes ten digits only, as built.
+12. **A form opened from the WhatsApp link files with channel `page`** (it is the parent's page); `outside` is only
+    what the desk itself files through `POST /desk/requests`.
+
 ## Open (Nimish)
 - The school's WhatsApp number and its Meta verification; where Chatwoot is hosted.
 

@@ -9,6 +9,9 @@
 --   * `pii.my_ticket_parents(actor)`: for the signed-in member of staff, the parents whose tickets they may see, with
 --     the phone (to find their Chatwoot chats) and the child; each child row read is logged (`read_ticket_parents`).
 --   * `pii.parent_class(parent)`: the classes of a parent's active children today, for routing a new chat. No names.
+--   * `pii.my_ticket_classes()`: the classes whose chats the signed-in member of staff may see on the desk. A chat is
+--     shown by its class label, never by the parent's phone: one parent's phone can carry a sibling's chat in another
+--     class, or a grievance about no child. `all_classes` is true for the 'everything' reach.
 --
 -- ADDITIVE ONLY: two new tables, functions and access rows. PR 1068's tables, the grievance readers and the office's
 -- doors stay as they are and are no longer used by any screen (ADR 0147). Written to run twice.
@@ -85,13 +88,23 @@ language sql stable security definer set search_path = pii, public, pg_temp as $
   order by fc.child_id
 $$;
 
-revoke all on function pii.may_see_ticket(uuid), pii.my_ticket_parents(text), pii.parent_class(uuid) from public;
+-- The classes whose chats the signed-in member of staff may see on the desk (a chat is shown by its class label, set by
+-- the router). → one row: all_classes (the 'everything' reach of `children`), and the own classes for the 'own' reach.
+create or replace function pii.my_ticket_classes() returns table (all_classes boolean, class_ids uuid[])
+language sql stable security definer set search_path = pii, public, pg_temp as $$
+  select public.my_reach('children') = 'all',
+         case when public.my_reach('children') = 'own' then public.my_ids('children', 'class') else '{}'::uuid[] end
+$$;
+
+revoke all on function pii.may_see_ticket(uuid), pii.my_ticket_parents(text), pii.parent_class(uuid),
+  pii.my_ticket_classes() from public;
 
 do $$ begin
   if exists (select from pg_roles where rolname = 'app_web') then
     grant select, update on parent_wa_link to app_web;
     grant select, insert on parent_request_chat to app_web;
-    grant execute on function pii.parent_by_phone(uuid, text), pii.my_ticket_parents(text) to app_web;
+    grant execute on function pii.parent_by_phone(uuid, text), pii.my_ticket_parents(text), pii.my_ticket_classes()
+      to app_web;
   end if;
   if exists (select from pg_roles where rolname = 'app_engine') then
     grant select, insert on parent_wa_link to app_engine;
