@@ -2,6 +2,10 @@
 **Updated:** 2026-12-07 · **By:** parent desk thread (desk settings on deploy), incident thread, loop 0.9 switch, S22 R6 + R7 threads, nightly thread (levels) · **Branch:** plan/desk-migration-order
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
+## Core budget back to 350 (daycare thread, 7 Dec night, plan/core-350)
+#1161 (ServiceChip, +3 @core) and #1154 (fee years) merged side by side: core 351 > CORE_MAX 350, so engine core failed on main and every PR.
+Two chip tests (label override, icons unique) moved to nightly; one chip test stays @core. Same change is on plan/t1135 and plan/t1136.
+
 ## Parent desk hardening (thread "Harden the parent desk before real parents", 7 Dec night, ADR 0164)
 Review follow-ups of ADR 0147 as tickets: #1155 router (bad signature 401, replay routes once via flow_run), #1156 parent form dates +
 resend once (home "Nothing is due now" already settled by #1100). Next: relay (one failure doesn't block; child logged only when posted; migration) and
