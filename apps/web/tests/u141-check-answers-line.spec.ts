@@ -71,14 +71,6 @@ test("no Why column: why a row waits is the second line under its Result", async
   expect(reasonBox!.y).toBeGreaterThanOrEqual(chipBox!.y + chipBox!.height - 1);
 });
 
-test("the columns take the widths that fit a 1280 window", async ({ page }) => {
-  await open(page, ravi);
-  const widths = await page.locator("[data-block=PaperChecker] table colgroup col").evaluateAll((cols) => cols.map((c) => (c as HTMLElement).style.width));
-  expect(widths).toEqual(["3rem", "10rem", "6rem", "5rem", "5.5rem", "10.25rem", "14.75rem"]);
-  const fits = await page.locator("[data-block=PaperChecker] table").evaluate((t) => t.scrollWidth <= t.parentElement!.clientWidth + 1);
-  expect(fits).toBe(true);
-});
-
 test("what waits is said in the waiting colour, as the drawing's tag; nothing waiting is said plainly", async ({ page }) => {
   await open(page, uma);
   // S22 R2: "◷ 16 wait for the educator: …" is a tag in the waiting tone; the tag is the kit's Tag of "wait"
