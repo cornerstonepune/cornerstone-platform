@@ -37,6 +37,15 @@ Nimish is asleep. He wants to see it working on the real data in the morning. Th
 - Traps new: `loop finish` fails with 'port 8932 already used' if an earlier killed run left a server: `lsof -ti tcp:8932 | xargs kill`, rerun (not an attempt). Hidden web specs are NOT run by CI on ticket PRs (browser shards skip): run `npx playwright test --project=steps <visible> holdout/<hidden>` yourself before merge (needs real copy of node_modules + venv link in a worktree). A PR goes BEHIND when main moves: `gh pr update-branch`, wait CI, merge at once (no auto-merge).
 - Run `loop plan` / `loop finish` with background + wait for notification; the 10 min tool limit kills them.
 
+## Desktop coordinator, 7 Dec 08:10 (context full; a fresh session takes over)
+- Scoreboard: `loop scoreboard` reads 0 live, 0 built. #1025 (the family check commands) was skipped overnight; built 7 Dec, PR 1061: merge when green, then lines 1-5 should read BUILT against local `schoolos`.
+- Fees (track A, the runner `~/cornerstone/private/night-run.sh` in the terminal): #1048 merged; #1051 PR 1060; #1049 and #1050 building; screens #1052-#1054 not started.
+- F3 parent's page: a planner was started 07:45 (plan/school-os-f3). ON HOLD for building: Nimish wants to discuss the parent desk first. Read `docs/loop/notes/parent-desk-discussion.md` (his words, the WhatsApp tool survey, the proposal, open questions). Do not build F3 tickets until he agrees; line 4 of the queue waits.
+- Nimish asked for a finer scoreboard: each slice as a milestone with sub-milestones (plan, back end, screens, data, live), computed, not typed. Not built; needs a loop change. Until then report it by hand from ticket states.
+- Trap: `loop plan` run from `.loop/wt/<anything>` works in the MAIN checkout (loop `root()`), so a planner and the runner share one folder. A real second track needs its own clone.
+- Live has no family or fee data: this Mac cannot reach the live database. Needs Nimish.
+- He does not want analogies when a failure is reported. Plain facts, scoreboard first.
+
 ## Rules for tonight
 - Never stop for Nimish. A question only he can answer: take the careful, reversible answer, write it in an ADR, add a line under "For Nimish", carry on. End with NEEDS NIMISH only when no line above can move.
 - Two lanes at once where files do not overlap (a screen ticket beside a rules ticket). One `loop plan` at a time.
