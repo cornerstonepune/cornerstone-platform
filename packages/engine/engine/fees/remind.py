@@ -90,7 +90,32 @@ def message(parent_first_name: str, children: list[str], lines: list[Line], due:
 
     Lines joined with '\\n'. No other words: no 'paid so far' (the 2026-27 load holds unpaid lines only, ADR 0158;
     Nimish 7 Dec 2026); never the word 'teacher'."""
-    raise NotImplementedError
+    if not children:
+        about = "your fees."
+    else:
+        joined = children[0] if len(children) == 1 else f"{', '.join(children[:-1])} and {children[-1]}"
+        about = f"the fees for {joined}."
+    rows = [
+        f"- {ln.child}: {ln.label} {rupees(ln.amount)}" if ln.child else f"- {ln.label} {rupees(ln.amount)}"
+        for ln in lines
+    ]
+    tail = [f"- Balance due: {rupees(due)}"]
+    if lines:
+        tail.append(f"- Due date: {_day(min(ln.due_on for ln in lines))}")
+    return "\n".join(
+        [
+            f"Hello {parent_first_name},",
+            f"Greetings from Cornerstone School. This is a gentle reminder about {about}",
+            "",
+            *rows,
+            *tail,
+            "",
+            "Please pay the balance at the earliest. If anything is unclear or you need help, just reply here and we "
+            "will be glad to help.",
+            "Warm regards,",
+            "Cornerstone School office",
+        ]
+    )
 
 
 def reminders(conn: db.Conn, *, by: str) -> tuple[list[Reminder], Counts]:
@@ -113,7 +138,6 @@ def reminders(conn: db.Conn, *, by: str) -> tuple[list[Reminder], Counts]:
     rows = conn.execute(
         "select f.id, coalesce((select sum(c.amount) from fee_charge c where c.family_id = f.id and c.due_on <= %(d)s), 0)"
         " - coalesce((select sum(p.amount) from fee_payment p where p.family_id = f.id), 0) as due,"
-        " coalesce((select sum(p.amount) from fee_payment p where p.family_id = f.id), 0) as paid,"
         " exists (select 1 from fee_check k where k.family_id = f.id and k.settled_at is null) as held"
         " from family f where f.tenant_id = %(t)s and exists (select 1 from fee_charge c where c.family_id = f.id)",
         {"d": today, "t": tenant},
@@ -129,7 +153,7 @@ def reminders(conn: db.Conn, *, by: str) -> tuple[list[Reminder], Counts]:
         if r["held"]:
             counts["held"] += 1
             continue
-        made = _family_reminders(conn, str(r["id"]), due, Decimal(r["paid"]), today, by)
+        made = _family_reminders(conn, str(r["id"]), due, today, by)
         if not made:
             counts["no_phone"] += 1
             continue
@@ -141,9 +165,7 @@ def reminders(conn: db.Conn, *, by: str) -> tuple[list[Reminder], Counts]:
     return [m for _, _, made in out for m in made], counts
 
 
-def _family_reminders(
-    conn: db.Conn, family: str, due: Decimal, paid: Decimal, today: date, by: str
-) -> list[Reminder]:
+def _family_reminders(conn: db.Conn, family: str, due: Decimal, today: date, by: str) -> list[Reminder]:
     parents = conn.execute(
         "select pp.first_name, pp.phone from parent p join pii.parent pp on pp.parent_id = p.id"
         " where p.family_id = %s and pp.phone is not null and pp.phone <> '' order by p.created_at, p.id",
@@ -157,7 +179,7 @@ def _family_reminders(
     ]
     made = []
     for p in parents:
-        text = message(p["first_name"], children, lines, paid, due, today)
+        text = message(p["first_name"], children, lines, due)
         link = f"https://wa.me/{COUNTRY}{p['phone']}?text={quote(text, safe='')}"
         made.append(Reminder(family, p["first_name"], p["phone"], due, text, link))
     return made
