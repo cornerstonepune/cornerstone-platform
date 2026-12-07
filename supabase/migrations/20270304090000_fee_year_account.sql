@@ -9,7 +9,7 @@
 --      benefits included, so a reversed line nets to 0 on its own date).
 --   2. A date whose net is below 0 is credit for its year, taken off that year's earliest positive steps, so every step is
 --      >= 0 and a year's steps add up to greatest(0, the year's net).
---   3. A payment the office marked for a year (`fee_payment.plan_id`, new, nullable; a reversal follows its original)
+--   3. A payment the office marked for a year (`fee_payment.plan_id`, new, nullable; a reversed payment counts for none)
 --      fills that year's steps first, oldest first. Every other payment, and what a marked one left over, fills the
 --      steps in order of due date, then the year's start, then plan id: the oldest charge first, whatever year.
 --   4. What is paid beyond every step sits on the family's last step (latest due date) as credit (`paid > amount`).
@@ -22,10 +22,12 @@
 
 alter table fee_payment add column if not exists plan_id uuid references fee_plan(id);
 comment on column fee_payment.plan_id is
-  'the year the office says the payment is for (ADR 0161 item 5); null = the oldest charge first. A reversal follows its original.';
+  'the year the office says the payment is for (ADR 0161 item 5); null = the oldest charge first.';
 
--- The split as of a day: payments dated on or before `p_upto` (infinity = all), for one family or (null) every family.
-create or replace function fee_due_steps(p_upto date, p_family uuid default null)
+-- The split as of a day: standing payments (not a reversal, never reversed) dated on or before `p_upto` (infinity =
+-- all; with every payment the reversals cancel out the same), for one family or (null) every family. `p_plan`, for
+-- pay-in-full: another year's steps due after `p_upto` wait behind that year's, as they were not owed by the day.
+create or replace function fee_due_steps(p_upto date, p_family uuid default null, p_plan uuid default null)
 returns table (tenant_id uuid, family_id uuid, plan_id uuid, due_on date, amount numeric, paid numeric)
 language sql stable security invoker set search_path = public, pg_temp as $$
 with b as (
@@ -43,10 +45,10 @@ with b as (
          greatest(0, y.pos_cum - y.credit) - greatest(0, y.pos_cum - greatest(y.net, 0) - y.credit) as amount
   from y
 ), pays as (
-  -- a reversal is for the year its original was for
-  select p.family_id, coalesce(o.plan_id, p.plan_id) as plan_id, p.amount
-  from fee_payment p left join fee_payment o on o.id = p.reverses
-  where p.paid_on <= p_upto and (p_family is null or p.family_id = p_family)
+  select p.family_id, p.plan_id, p.amount
+  from fee_payment p
+  where p.reverses is null and not exists (select 1 from fee_payment r where r.reverses = p.id)
+    and p.paid_on <= p_upto and (p_family is null or p.family_id = p_family)
 ), directed as (
   select family_id, plan_id, sum(amount) as d from pays where plan_id is not null group by family_id, plan_id
 ), d as (
@@ -63,12 +65,15 @@ with b as (
     select x.family_id, x.d - coalesce((select sum(d.dpaid) from d where d.family_id = x.family_id and d.plan_id = x.plan_id), 0)
     from directed x
   ) f group by f.family_id
+), k as (
+  select d.*, (p_plan is not null and d.plan_id <> p_plan and d.due_on > p_upto) as later from d
 ), g as (
-  select d.*,
-         coalesce(sum(d.amount - d.dpaid) over (partition by d.family_id order by d.due_on, d.starts_on, d.plan_id
+  select k.*,
+         coalesce(sum(k.amount - k.dpaid) over (partition by k.family_id order by k.later, k.due_on, k.starts_on, k.plan_id
                   rows between unbounded preceding and 1 preceding), 0) as before,
-         row_number() over (partition by d.family_id order by d.due_on desc, d.starts_on desc, d.plan_id desc) = 1 as last
-  from d
+         row_number() over (partition by k.family_id
+                            order by k.later desc, k.due_on desc, k.starts_on desc, k.plan_id desc) = 1 as last
+  from k
 )
 -- 3. the rest fills every year's steps by due date, then the year's start; what is left is credit on the last step
 select g.tenant_id, g.family_id, g.plan_id, g.due_on,
@@ -79,7 +84,7 @@ from g left join pool on pool.family_id = g.family_id
 where g.amount > 0 or g.last
 $$;
 
-revoke execute on function fee_due_steps(date, uuid) from public;
+revoke execute on function fee_due_steps(date, uuid, uuid) from public;
 
 create or replace view fee_due_step with (security_invoker = true) as
 select * from fee_due_steps('infinity');
@@ -96,10 +101,10 @@ left join (select family_id, plan_id, sum(paid) as paid from fee_due_step group 
 do $$ begin
   if exists (select from pg_roles where rolname = 'app_engine') then
     grant select on fee_due_step, fee_year_account to app_engine;
-    grant execute on function fee_due_steps(date, uuid) to app_engine;
+    grant execute on function fee_due_steps(date, uuid, uuid) to app_engine;
   end if;
   if exists (select from pg_roles where rolname = 'app_web') then
     grant select on fee_due_step, fee_year_account to app_web;
-    grant execute on function fee_due_steps(date, uuid) to app_web;
+    grant execute on function fee_due_steps(date, uuid, uuid) to app_web;
   end if;
 end $$;

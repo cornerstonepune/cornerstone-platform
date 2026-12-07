@@ -24,13 +24,14 @@ Goal: none yet — a scoreboard line `year-balance` is proposed with the slice.
    credit on the family's last step. `fee_year_account` (family, year): owed, paid, balance. A family's year balances add
    up to its `fee_account.balance`; `engine fees check year-balance` says so or fails.
 3. `engine fees pay-in-full <year>`: a family qualifies when the split as of the 1st instalment's date
-   (`fee_due_steps(due1, family)`: only payments dated on or before it) gives the year at least its charges less the
+   (`fee_due_steps(due1, family, plan)`: standing payments dated on or before it; another year's steps due after
+   it wait behind this year's) gives the year at least its charges less the
    benefit. An unmarked payment pays a 2026-27 debt before 2027-28 can earn the benefit; one marked for 2027-28 counts.
 4. Every screen that shows a year's paid, balance, overdue or next-due amount reads these views (the desk's switch is a
    follow-up ticket once the /fees rework, #1104, is merged). `fee_account` stays the family total.
 5. **A payment may be marked for a year** (Nimish, 7 Dec 2026 17:43 UTC, decision card: "Yes, add a 'for year'
    choice"). `fee_payment.plan_id`, nullable: a marked payment fills that year's steps first, oldest first; what it leaves
-   over, and every unmarked payment, goes oldest charge first (item 1). A reversal follows its original's year. So a
+   over, and every unmarked payment, goes oldest charge first (item 1). A reversed payment counts for no year. So a
    parent's Rs 25,000 for the 15 Dec seat booking pays the advance even while 2026-27 is owed. The office picks the year
    when recording (fee desk follow-up); unmarked stays the default.
 6. Correcting a 2027-28 line (`fee_correct_charge`) leaves its sibling benefit as it was. By design: the benefit is a
