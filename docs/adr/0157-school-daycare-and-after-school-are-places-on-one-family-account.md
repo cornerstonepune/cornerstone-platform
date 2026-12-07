@@ -9,7 +9,9 @@ Goal: none — proposed; a scoreboard line is added when Nimish agrees.
 Nimish, 7 Dec 2026: "there'll be some parents who are just in daycare, some will be school plus daycare, some will be in only school
 ... we need to be very careful of how we are designing the database ... we can't be building like bandit stuff."
 
-Today daycare and after-school run on Aseem's booking app (Firebase). Its monthly export (Google Sheet "Cornerstone'S AS/DC Program",
+Today daycare and after-school run on Aseem's booking app (Firebase). Karthik (call, 7 Dec 2026): parents fill the form around
+the 25th of the month before, pay, and send a screenshot; after the 3rd he downloads the app's sheet and notes beside each child, in
+a separate rough sheet, whether the money came. After-school is collected before the month starts. Its monthly export (Google Sheet "Cornerstone'S AS/DC Program",
 one tab per month) has one row per child per month per booking period: month status (open, confirmed), period from/to, a weekly
 daycare schedule per campus (Neev, Gurukul) as text ("Mon 12:30 PM-5:30 PM, ..."), after-school activities as text
 ("Chess (5+ yrs) (Mon 3:00 PM-4:00 PM, Fri ...)"), transport yes/no, hours a week, hours in the month, daycare fee, after-school fee,
@@ -44,7 +46,8 @@ One rule: **a child holds places; every place charges the one family account; ev
 - School stays as it is: `year_programme` + class `enrolment`. Its `daycare` column is no longer read or written by new code; it
   becomes the children file's hint only ("this family uses daycare"), shown to the office when it creates the first daycare booking.
   No column is dropped (additive-only migrations).
-- `care_booking`: one child, one campus, one calendar month, a status (`draft` by the parent, `confirmed` by the office, `cancelled`),
+- `care_booking`: one child, one campus, one calendar month, paid in advance (the month's charge is due on its 1st; the booking
+  window closes on a seeded day, today the 25th), a status (`draft` by the parent, `confirmed` by the office, `cancelled`),
   `version` (a change after confirmation is a new version that supersedes; the old row is kept).
 - `care_booking_slot`: the booking's weekly pattern for a date range inside the month: weekday, start time, end time, from date,
   to date. A mid-month change is a second date range, not a second booking. Hours = the slots laid over `school_day` for that campus

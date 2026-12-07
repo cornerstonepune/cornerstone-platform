@@ -14,17 +14,29 @@ platform holds 2027-28 only (raised on live 7 Dec). From December a family can o
 The sheet has totals per instalment but no payment dates, routes or references. Its adjustments are case by case and do not follow
 the 2027-28 rules (sibling percent, cap).
 
+How the office reads it (Karthik, call with Nimish, 7 Dec 2026, transcript PDF in the project thread):
+- An instalment amount in **red font is unpaid**, in black it is paid. A **whole row highlighted** means the year is settled.
+  "Whether the color coding is fully up to date—not quite for the most recent transactions."
+- When a parent asks, he quotes the red amount, **plus any pending transport**, as one total.
+- "OTF" is the one-time fee for a new joiner. Columns W onward ("P ...") are what was paid; "Pending" is the sheet's own sum.
+- Transport 2026-27 is its own tab (fee by distance, two instalments), kept filtered to the few children who still owe. A filter only
+  hides rows on screen: the import reads every row and uses the same red-font rule.
+- Daycare and after-school are not in this workbook (ADR 0157).
+
 ## Decision (proposed)
 1. A `fee_plan` for 2026-27 holds the year's dates only; its charges are **copied amounts**, never computed by the 2027-28 rules.
 2. Per child, only the **unpaid** lines become `fee_charge` rows (seat token, one-time fee, 1st, 2nd instalment), each with its
    original due date and a note naming the sheet row. Paid lines are kept in the import's log, not as `fee_payment` rows:
    an invented payment with no date or reference would poison the bank tally.
-3. The import refuses a child whose unpaid lines do not add up to the sheet's Pending, a row with #N/A, and a row with no grade, and
+3. An instalment is unpaid when its amount cell is in red font. The import reads that and the sheet's paid columns, and lists every
+   child where the two disagree (red but a paid amount filled in, or black with nothing paid) for the office to settle by hand.
+   Pending transport instalments (Transport 26-27, same red rule) become `kind = 'service'`, `service = transport` charges (ADR 0157).
+4. The import refuses a child whose unpaid lines do not add up to the sheet's Pending, a row with #N/A, and a row with no grade, and
    lists them for the office. Children are matched to the family record by a list Nimish and the office tick; no match on a guess.
-4. Dry run first on a copy of the database; the live load is the paste-block route of 7 Dec, after Nimish's go.
-5. From the day of the load, every 2026-27 payment is recorded on /fees; the sheet stops being the record.
-6. The 2026-27 daycare and after-school months in the same sheet are not part of this import (ADR 0157).
+5. Dry run first on a copy of the database; the live load is the paste-block route of 7 Dec, after Nimish's go.
+6. From the day of the load, every 2026-27 payment is recorded on /fees; the sheet stops being the record.
+7. The 2026-27 daycare and after-school months in the same sheet are not part of this import (ADR 0157).
 
 ## Open
-- The office confirms the sheet as of a date before the load (many 2nd instalments look unrecorded rather than unpaid).
+- Karthik brings the colours up to date (his words: recent payments are not yet marked) and confirms the sheet as of a date.
 - A negative Pending (money owed back to a family) is a credit: recorded as a charge reversal with a note, or left to the office.
