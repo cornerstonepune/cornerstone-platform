@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wireframe: SO-fee-upload · /fees/upload</title></head>
+<!-- New, ADR 0151 item 6. Approved by Nimish 7 Dec 2026 as the drawing "Fees: new desk and bulk upload" (claude.ai artifact
+     Gb6KjXAsg2UtauQUk5yDBD, artboard "/fees/upload: bulk payments"), which holds the look (Uptimo v2 through the design system, ADR 0153).
+     This file is the content and order. Names and amounts are made up. Office only. -->
+<body style="font-family:system-ui,sans-serif;margin:16px;max-width:1280px">
+<p><small>SO-fee-upload · /fees/upload · office · laptop 1280 and phone 390</small></p>
+<p>[link: ← Fees 2027-28]</p>
+<h1>Upload payments</h1>
+<p>One row per payment. You see every row checked before anything is saved.</p>
+
+<h2>1. Fill the template</h2>
+<p>[link: Download template (.csv)]</p>
+<table border="1" cellpadding="4"><tr><th>Column</th><th>Needed</th><th>Example</th></tr>
+<tr><td>family</td><td>Yes</td><td>Mehta</td></tr><tr><td>amount</td><td>Yes</td><td>25000</td></tr>
+<tr><td>paid_on</td><td>Yes</td><td>02-12-2026</td></tr><tr><td>child</td><td>If two families share a name</td><td>Kabir</td></tr>
+<tr><td>mode</td><td>No (transfer if blank)</td><td>transfer / cheque / cash</td></tr>
+<tr><td>reference</td><td>For cheque and cash</td><td>HDFCN52026120245</td></tr><tr><td>bank</td><td>No</td><td>HDFC Bank</td></tr></table>
+
+<h2>2. Choose the file</h2>
+<p>[file input: "Payments file (.csv)" · Drop a .csv here or choose a file · Excel: Save As → CSV. Up to 500 rows.] [button: Check the file]</p>
+<p><small>Refused before any check: "This is not a CSV with the columns family, amount and paid_on." · "More than 500 rows: split the file."</small></p>
+
+<h2>3. Check and save</h2>
+<p><strong>36 of 42 rows are ready, ₹9,25,000.</strong> 3 need you to pick a family; 3 can't be saved as written.</p>
+<p>One slim row of four numbers (each filters the table): [Rows in the file 42 · ₹10,75,000] [Ready to save 36 · ₹9,25,000]
+  [Need your choice 3] [Can't be saved 3]</p>
+<section aria-label="Rows in the file">
+<table style="border-collapse:collapse;width:100%" border="1" cellpadding="6">
+<thead><tr><th>Row</th><th>In the file</th><th>Amount</th><th>Paid on</th><th>Mode · reference</th><th>Check</th><th>Goes to</th></tr></thead>
+<tbody>
+<tr><td>2</td><td>Mehta</td><td>₹50,000</td><td>02-Dec-2026</td><td>Transfer HDFCN52026120245</td><td>[green ✓ Ready] Matched by family name</td><td>Mehta family · Kabir, Myra</td></tr>
+<tr><td>4</td><td>Shah</td><td>₹25,000</td><td>03-Dec-2026</td><td>Transfer ICIC0000338812</td><td>[amber ? Pick the family] Two Shah families; no child given</td><td>[select: Pick the family… / Shah family · Aanya (K1) / Shah family · Vivaan (G3)]</td></tr>
+<tr><td>6</td><td>Joshi</td><td>₹25,000</td><td>28-Nov-2026</td><td>Transfer UTIBN0920113</td><td>[amber ? Already recorded?] Same amount, date and reference saved on 29-Nov</td><td>Joshi family · Tara [checkbox: Save anyway]</td></tr>
+<tr><td>7</td><td>Sawant</td><td>₹25,000</td><td>04-Dec-2026</td><td>Transfer</td><td>[red ! Can't be saved] No family or child called Sawant</td><td>—</td></tr>
+<tr><td>8</td><td>Iyer</td><td>2500O</td><td>05-Dec-2026</td><td>Transfer</td><td>[red ! Can't be saved] The amount is not a number</td><td>—</td></tr>
+<tr><td>9</td><td>Rao</td><td>₹25,000</td><td>05-Dec-2026</td><td>Cash</td><td>[red ! Can't be saved] Cash needs its receipt number</td><td>—</td></tr>
+</tbody></table>
+</section>
+<p>Nothing is saved until you press Save. Rows that can't be saved stay out; [link: download them as .csv] to fix and upload again.
+  [Cancel] [primary: Save 36 payments · ₹9,25,000]</p>
+<p>Done: "36 payments saved, ₹9,25,000." with a link back to /fees. Refused at save (a row changed or a family is no longer
+  reachable): "Nothing was saved: row 4 no longer matches one family. Check the file again."</p>
+</body></html>

@@ -48,7 +48,7 @@ test("21 · a coordinator may change a level's sentence and sees each earlier on
   await edu.close();
   await page.goto(url);
   await expect(page.locator("[data-fold=change-words]")).toHaveCount(2);
-  await page.locator("[data-fold=levels] > summary").click();
+  // the levels are in the page's "What it is" card, not behind a fold
   const level = page.locator("[data-level-words=Easy]");
   await level.locator("[data-fold=change-words] summary").click();
   await level.locator("textarea[name=words]").fill("Sorts three things by size.");
@@ -79,7 +79,7 @@ test("23 · an empty sentence is refused and nothing is written", async ({ page 
   const words = () => sql<{ w: string }[]>`select difficulty -> 'Hard' ->> 'words' as w from skill where code = ${SET}`.then((r) => r[0].w);
   const was = await words();
   await page.goto(url);
-  await page.locator("[data-fold=levels] > summary").click();
+  // the levels are in the page's "What it is" card, not behind a fold
   const level = page.locator("[data-level-words=Hard]");
   await level.locator("[data-fold=change-words] summary").click();
   const field = level.locator("textarea[name=words]");

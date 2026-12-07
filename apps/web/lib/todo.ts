@@ -74,7 +74,9 @@ export function buildTasks(src: Sources, subjectLabel: (code: string | null) => 
     out.push({
       id: `${kind}:${id}`,
       kind,
-      sections,
+      // a child in no class (no open enrolment) has no section: the task is of no class, as a school-wide one is, and
+      // never a class called null — which sorted the Today filter's class list and took the whole page down (7 Dec 2026)
+      sections: sections.filter(Boolean),
       shows,
       state: KINDS[kind].state,
       what: KINDS[kind].what,

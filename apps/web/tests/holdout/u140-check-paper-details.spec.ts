@@ -80,5 +80,5 @@ test("a twin copy at the same Sr. No. is never the way on or back", async ({ bro
   await expect(dd(page, "Sheet")).toHaveText("CSU140T3");
   await open(page, gus);
   await details(page).locator("[data-prev-back]").click();
-  await expect(dd(page, "Child")).toContainText("(Roll 1)");
+  await expect(dd(page, "Child")).toContainText("Roll 1"); // the roll is a chip beside the name (S22 R7, ADR 0155)
 });
