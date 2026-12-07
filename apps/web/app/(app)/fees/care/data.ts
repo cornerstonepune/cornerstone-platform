@@ -1,5 +1,5 @@
 import { sql } from "@/lib/db";
-import { engineGet } from "@/lib/engine";
+import { engineGet, EngineDown } from "@/lib/engine";
 import { school } from "@/lib/queries-coordinator";
 
 // SO-care, the office's desk (/fees/care, frames 8–9; ADRs 0157, 0159; ticket #1137). Reads only: every number is the
@@ -29,11 +29,58 @@ export type Booking = {
   week: string;
   hoursADay: string;
   fee: string;
+  slots: { weekday: number; start: string; end: string }[]; // the standing booking's days and times (care_booking_slot)
+  fromOn: string | null; // the start date when the booking begins part-way through the month
   payment: "Paid" | "Checking" | "Not paid";
 };
 
 export type Rate = { id: string; fromMonths: number; toMonths: number | null; rupees: string; from: string };
 export type BookingWindow = { opens_on_day: number; closes_on_day: number; opens_at: string; closes_at: string; step_minutes: number };
+
+/** The sentences a refusal may show: `?refused=` carries one of these keys, never free text. */
+export const REFUSED: Record<string, string> = {
+  note: "Say why: nothing was changed.",
+  done: "That was already done: nothing was changed.",
+  gone: "That claim was not found: nothing was changed.",
+  amount: "The amount must be a number above 0: nothing was changed.",
+  month: "A month is YYYY-MM. Nothing was changed.",
+  child: "That child or campus was not found. Nothing was changed.",
+  inactive: "That child is no longer on the roll; nothing was changed.",
+  choose: "Choose the days and a start before the end. Nothing was changed.",
+  hours: "Those times are outside the opening hours, the booking steps, or overlap. Nothing was changed.",
+  start: "A booking starts inside its month and runs to its end. Nothing was changed.",
+  plan: "No fee plan covers that month: add the school year first. Nothing was changed.",
+  birthday: "The child has no birthday on record, so no age band. Nothing was changed.",
+  norate: "No daycare rate fits this child's age in that month. Nothing was changed.",
+  nobooking: "There is no booking to cancel. Nothing was changed.",
+  closed: "The booking window does not allow that change. Nothing was changed.",
+  toolarge: "That rate is too large. Nothing was changed.",
+  window: "The window opens and closes on days 1 to 28, opening first. Nothing was changed.",
+  opening: "Opening hours must start before they end. Nothing was changed.",
+  step: "A time is booked in 5, 10, 15, 30 or 60 minutes. Nothing was changed.",
+  ages: "Ages are whole months, the upper one above the lower. Nothing was changed.",
+  rate: "The rate must be a number above 0. Nothing was changed.",
+  later: "A new rate starts from a month after this one. Nothing was changed.",
+  other: "The database refused that change. Nothing was changed.",
+};
+
+/** A database refusal (a rule, a permission, a value out of range) as a REFUSED key; null for anything else (an outage), which the caller rethrows. */
+export function refusalOf(e: unknown): string | null {
+  const code = (e as { code?: string })?.code ?? "";
+  if (!/^(P0|22|23|42)/.test(code)) return null;
+  const words = String((e as { message?: string })?.message ?? "");
+  if (code === "42501") return "inactive";
+  if (code === "22003") return "toolarge";
+  if (code === "23505") return "done";
+  if (/no booking to cancel/.test(words)) return "nobooking";
+  if (/no fee plan/.test(words)) return "plan";
+  if (/no birthday/.test(words)) return "birthday";
+  if (/no daycare rate/.test(words)) return "norate";
+  if (/closed on|open on/.test(words)) return "closed";
+  if (/daycare is open|minute steps|time range|overlap|Monday to Friday/.test(words)) return "hours";
+  if (/starts inside|start date|early end/.test(words)) return "start";
+  return "other";
+}
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -73,7 +120,7 @@ type EngineRow = { child_id: string; campus: string; week: string; hours_a_day: 
 /** The month's bookings (`month` is YYYY-MM): the engine's rows with names; and the children not rebooked. */
 export async function bookings(month: string, actor: string): Promise<{ rows: Booking[]; notRebooked: string[] }> {
   const res = await engineGet(`/fees/care/${month}?actor=${encodeURIComponent(actor)}`);
-  if (!res.ok) return { rows: [], notRebooked: [] };
+  if (!res.ok) throw new EngineDown("The engine could not give this month's bookings. Try again in a minute.");
   const m = (await res.json()) as { rows: EngineRow[]; not_rebooked: string[] };
   const ids = [...new Set([...m.rows.map((r) => r.child_id), ...m.not_rebooked])].filter((i) => UUID.test(i));
   const names = new Map(
@@ -86,8 +133,26 @@ export async function bookings(month: string, actor: string): Promise<{ rows: Bo
         ).map((r) => [r.id, r.name])
       : [],
   );
+  const kept = m.rows.filter((r) => names.has(r.child_id));
+  // each child's standing booking: the latest version of this month that is not superseded, with its slots
+  const slots = new Map<string, { slots: Booking["slots"]; fromOn: string | null }>();
+  if (kept.length) {
+    const found = await sql<{ child: string; weekday: number; start: string; end: string; from_on: string; first: string }[]>`
+      select b.child_id::text as child, s.weekday, to_char(s.starts_at, 'HH24:MI') as start, to_char(s.ends_at, 'HH24:MI') as "end",
+             s.from_on::text
+      from care_booking b join care_booking_slot s on s.booking_id = b.id and s.tenant_id = b.tenant_id
+      where b.tenant_id = ${school()} and b.month = ${month + "-01"}::date and b.status = 'booked'
+        and b.child_id in ${sql(kept.map((r) => r.child_id))}
+        and not exists (select 1 from care_booking n where n.supersedes = b.id)
+      order by s.weekday`;
+    for (const f of found) {
+      const e = slots.get(f.child) ?? { slots: [], fromOn: f.from_on === `${month}-01` ? null : f.from_on };
+      e.slots.push({ weekday: f.weekday, start: f.start, end: f.end });
+      slots.set(f.child, e);
+    }
+  }
   return {
-    rows: m.rows.flatMap((r) => (names.has(r.child_id) ? [{ childId: r.child_id, name: names.get(r.child_id)!, campus: r.campus, week: r.week, hoursADay: String(r.hours_a_day), fee: String(r.fee), payment: r.payment }] : [])),
+    rows: kept.map((r) => ({ childId: r.child_id, name: names.get(r.child_id)!, campus: r.campus, week: r.week, hoursADay: String(r.hours_a_day), fee: String(r.fee), slots: slots.get(r.child_id)?.slots ?? [], fromOn: slots.get(r.child_id)?.fromOn ?? null, payment: r.payment })),
     notRebooked: m.not_rebooked.flatMap((i) => (names.has(i) ? [names.get(i)!] : [])),
   };
 }

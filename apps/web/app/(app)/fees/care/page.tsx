@@ -5,7 +5,7 @@ import { EmptyState } from "@/components/empty-state";
 import Link from "@/components/link";
 import { NotYours } from "@/components/not-yours";
 import { Notice } from "@/components/parts";
-import { StatTiles } from "@/components/stat-tile";
+import { StatTiles, type Stat } from "@/components/stat-tile";
 import { StatusChip } from "@/components/status-chip";
 import { Button } from "@/components/ui/button";
 import { requireStaff } from "@/lib/auth";
@@ -15,7 +15,7 @@ import { namesMayShow } from "@/lib/queries-coordinator";
 import type { Column } from "@/lib/ux-rules";
 import { rs } from "../data";
 import { changeBooking, decideClaim, saveRates } from "./actions";
-import { bookings, claim, claimsToCheck, nextMonth, rates, type Booking, type Claim, type Rate } from "./data";
+import { bookings, claim, claimsToCheck, nextMonth, rates, REFUSED, type Booking, type Claim, type Rate } from "./data";
 
 type Props = { searchParams: Promise<Record<string, string | undefined>> };
 const HERE = "/fees/care";
@@ -30,12 +30,6 @@ const shift = (m: string, by: number) => {
 };
 const hours = (h: string) => String(Number(h));
 const SAID: Record<string, string> = { accepted: "Accepted.", rejected: "Rejected.", booked: "Booking changed.", cancelled: "Booking cancelled.", rate: "Rate added.", window: "Booking window saved." };
-const REFUSED: Record<string, string> = {
-  note: "Say why: nothing was changed.",
-  done: "That was already done: nothing was changed.",
-  gone: "That claim was not found: nothing was changed.",
-  amount: "The amount must be a number above 0: nothing was changed.",
-};
 
 // SO-care, the office's desk (/fees/care, frames 8–9; ticket #1137): payments to check, the month's bookings, rates and
 // the booking window. Office only: the 'everything' group, as the fee desk. Every number is the database's or the engine's.
@@ -48,14 +42,17 @@ export default async function CarePage({ searchParams }: Props) {
   const [queue, open, card] = await Promise.all([claimsToCheck(), q.claim ? claim(q.claim) : null, show === "rates" ? rates() : null]);
   let month_: Awaited<ReturnType<typeof bookings>> | null = null;
   let down: string | null = null;
-  try {
-    month_ = await bookings(month, me.email);
-  } catch (e) {
-    if (!(e instanceof EngineDown)) throw e;
-    down = ENGINE_RESTARTING;
+  if (show === "bookings") {
+    try {
+      month_ = await bookings(month, me.email);
+    } catch (e) {
+      if (!(e instanceof EngineDown)) throw e;
+      down = e.message || ENGINE_RESTARTING;
+    }
   }
   const said = q.said ? SAID[q.said] : undefined;
-  const refused = q.refused ? (REFUSED[q.refused] ?? q.refused) : undefined;
+  const refused = q.refused ? REFUSED[q.refused] : undefined;
+  const page = Math.max(1, Number(q.page) || 1);
   const keep = (extra: Record<string, string | undefined>) => {
     const s = new URLSearchParams(Object.entries(extra).flatMap(([k, v]) => (v ? [[k, v]] : [])));
     return s.size ? `${HERE}?${s}` : HERE;
@@ -104,22 +101,23 @@ export default async function CarePage({ searchParams }: Props) {
             <input type="hidden" name="child" value={r.childId} />
             <input type="hidden" name="campus" value={r.campus} />
             <input type="hidden" name="month" value={month} />
+            {r.fromOn ? <input type="hidden" name="from_on" value={r.fromOn} /> : null}
             <fieldset className="flex gap-[var(--space-2)]">
               <legend className={MUTED}>Days</legend>
               {["Mon", "Tue", "Wed", "Thu", "Fri"].map((d, i) => (
                 <label key={d} className="flex items-center gap-[var(--space-1)]">
-                  <input type="checkbox" name="days" value={i + 1} defaultChecked />
+                  <input type="checkbox" name="days" value={i + 1} defaultChecked={r.slots.some((s) => s.weekday === i + 1)} />
                   {d}
                 </label>
               ))}
             </fieldset>
             <label className="flex flex-col">
               <span className={MUTED}>Start</span>
-              <input type="time" name="starts_at" step="900" required />
+              <input type="time" name="starts_at" step="900" required defaultValue={r.slots[0]?.start} />
             </label>
             <label className="flex flex-col">
               <span className={MUTED}>End</span>
-              <input type="time" name="ends_at" step="900" required />
+              <input type="time" name="ends_at" step="900" required defaultValue={r.slots[0]?.end} />
             </label>
             <Button type="submit" variant="outline" aria-label={`Change booking of ${r.name}`}>Change</Button>
           </form>
@@ -164,13 +162,18 @@ export default async function CarePage({ searchParams }: Props) {
     >
       {said ? <Notice tone="neem">{said}</Notice> : null}
       {refused ? <Notice tone="terracotta" alert>{refused}</Notice> : null}
+      {down ? <Notice tone="terracotta" alert>{down}</Notice> : null}
       <StatTiles
         label="Daycare summary"
         stats={[
           { id: "check", line: "To check", n: queue.length, icon: "to-confirm", tone: queue.length ? "wait" : "quiet" },
-          { id: "booked", line: "Booked", n: rows.length, icon: "done", tone: "quiet" },
-          { id: "unpaid", line: "Not paid", n: rows.filter((r) => r.payment === "Not paid").length, icon: "late", tone: "quiet" },
-          { id: "not-rebooked", line: "Not rebooked", n: month_?.notRebooked.length ?? 0, icon: "fix-this", tone: "quiet" },
+          ...(month_
+            ? ([
+                { id: "booked", line: "Booked", n: rows.length, icon: "done", tone: "quiet" },
+                { id: "unpaid", line: "Not paid", n: rows.filter((r) => r.payment === "Not paid").length, icon: "late", tone: "quiet" },
+                { id: "not-rebooked", line: "Not rebooked", n: month_.notRebooked.length, icon: "fix-this", tone: "quiet" },
+              ] satisfies Stat[])
+            : []),
         ]}
       />
       <nav aria-label="Daycare" className="b-tabs my-[var(--space-3)]">
@@ -180,7 +183,7 @@ export default async function CarePage({ searchParams }: Props) {
       {show === "claims" ? (
         <>
           <section aria-label="Payments to check" className="mb-[var(--space-4)]">
-            {queue.length ? <DataTable label="Payments to check" columns={claimColumns} rows={queue} rowKey={(r) => r.id} more={{ page: 1, href: () => HERE }} /> : <EmptyState>No payments wait to be checked.</EmptyState>}
+            {queue.length ? <DataTable label="Payments to check" columns={claimColumns} rows={queue} rowKey={(r) => r.id} more={{ page, href: (n: number) => keep({ claim: q.claim, page: String(n) }) }} /> : <EmptyState>No payments wait to be checked.</EmptyState>}
           </section>
           {q.claim ? (
             <section aria-label="Claim" className="mb-[var(--space-4)]">
@@ -231,8 +234,7 @@ export default async function CarePage({ searchParams }: Props) {
             <strong aria-current="page" className="text-[var(--ink)]">{monthWords(month)}</strong>
             <Link href={keep({ show: "bookings", month: shift(month, 1) })}>Next month</Link>
           </nav>
-          {down ? <Notice tone="terracotta" alert>{down}</Notice> : null}
-          {rows.length ? <DataTable label="Bookings" columns={bookingColumns} rows={rows} rowKey={(r) => r.childId} more={{ page: 1, href: () => HERE }} /> : down ? null : <EmptyState>No booking for {monthWords(month)}.</EmptyState>}
+          {rows.length ? <DataTable label="Bookings" columns={bookingColumns} rows={rows} rowKey={(r) => r.childId} more={{ page, href: (n: number) => keep({ show: "bookings", month, page: String(n) }) }} /> : down ? null : <EmptyState>No booking for {monthWords(month)}.</EmptyState>}
           {month_?.notRebooked.length ? (
             <ul className="mt-[var(--space-3)]">
               {month_.notRebooked.map((n) => (
@@ -245,7 +247,7 @@ export default async function CarePage({ searchParams }: Props) {
 
       {show === "rates" && card ? (
         <section aria-label="Rates" className="mb-[var(--space-4)]">
-          {card.rates.length ? <DataTable label="Rates" columns={rateColumns} rows={card.rates} rowKey={(r) => r.id} more={{ page: 1, href: () => HERE }} /> : <EmptyState>No rate is set.</EmptyState>}
+          {card.rates.length ? <DataTable label="Rates" columns={rateColumns} rows={card.rates} rowKey={(r) => r.id} more={{ page, href: (n: number) => keep({ show: "rates", page: String(n) }) }} /> : <EmptyState>No rate is set.</EmptyState>}
           <form action={saveRates} aria-label="Add a rate" className="mt-[var(--space-4)] flex flex-wrap items-end gap-[var(--space-2)]">
             <h2 className="w-full text-body">Add a rate</h2>
             <input type="hidden" name="what" value="rate" />
