@@ -47,7 +47,7 @@ Nimish is asleep. He wants to see it working on the real data in the morning. Th
 - He does not want analogies when a failure is reported. Plain facts, scoreboard first.
 
 ## Nimish, 7 Dec ~08:30: decisions (full text: docs/loop/notes/parent-desk-discussion.md, last section)
-- GO for LIVE: load the real families and parents' numbers on live; build everything at console.cornerstoneschool.in; nothing left only on this Mac; test on live data. Blocked until he puts `LIVE_DATABASE_URL` in `~/cornerstone/private/live.env`.
+- GO for LIVE: load the real families and parents' numbers on live; build everything at console.cornerstoneschool.in; nothing left only on this Mac; test on live data. UNBLOCKED 7 Dec: `~/cornerstone/private/live.env` holds `LIVE_DATABASE_URL` (session pooler); a read-only test connected (197 migrations, newest 20270226090000, family table present). Load it with `set -a; . ~/cornerstone/private/live.env; set +a`; never print it.
 - Parent tickets: seen and answered by educator, coordinator, principal (grievances too); assignable; topics open-ended. Do NOT build ticketing: reuse check for an open-source one first. F3's tickets (plan/school-os-f3) must be re-read against this before any build; scoreboard line 22 changes.
 - Sending follows access: educator to own class, coordinator to their sections, whole school by whole-school access.
 
