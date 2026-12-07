@@ -12,6 +12,10 @@
 --   * `pii.my_ticket_classes()`: the classes whose chats the signed-in member of staff may see on the desk. A chat is
 --     shown by its class label, never by the parent's phone: one parent's phone can carry a sibling's chat in another
 --     class, or a grievance about no child. `all_classes` is true for the 'everything' reach.
+--   * `pii.requests_to_relay(tenant, since)`: for the engine's relay, the requests sent from a parent's page that are
+--     not yet in a chat, with the parent's phone, the child's first name and the child's class today. The engine has
+--     no grant on `pii.child` (names go only through logged functions), so this is its one door; each child named is
+--     logged (`relay_request`, actor 'desk relay').
 --
 -- ADDITIVE ONLY: two new tables, functions and access rows. PR 1068's tables, the grievance readers and the office's
 -- doors stay as they are and are no longer used by any screen (ADR 0147). Written to run twice.
@@ -96,8 +100,34 @@ language sql stable security definer set search_path = pii, public, pg_temp as $
          case when public.my_reach('children') = 'own' then public.my_ids('children', 'class') else '{}'::uuid[] end
 $$;
 
+-- The requests sent from a parent's page since `p_since` that no chat holds yet, oldest first, for the engine's relay:
+-- the words, the parent's phone, the child's first name and the grade and section of the child's class today (null
+-- when the request names no child, or the child is in no class). Each child named is logged.
+create or replace function pii.requests_to_relay(p_tenant uuid, p_since timestamptz)
+returns table (id uuid, kind text, body text, absent_from date, absent_to date, phone text, child_first_name text,
+               grade_code text, section text)
+language plpgsql security definer set search_path = pii, public, pg_temp as $$
+begin
+  return query
+  with todo as (
+    select r.* from pii.parent_request r
+    where r.tenant_id = p_tenant and r.channel = 'page' and r.created_at >= p_since
+      and not exists (select 1 from public.parent_request_chat x where x.request_id = r.id)
+  ), logged as (
+    insert into public.access_log (tenant_id, actor, child_id, action)
+    select t.tenant_id, 'desk relay', t.child_id, 'relay_request' from todo t where t.child_id is not null
+  )
+  select t.id, t.kind, t.body, t.absent_from, t.absent_to, pp.phone, pc.first_name, sc.grade_code, sc.section
+  from todo t
+  join pii.parent pp on pp.parent_id = t.parent_id
+  left join pii.child pc on pc.child_id = t.child_id
+  left join public.enrolment e on e.child_id = t.child_id and e.to_date is null
+  left join public.school_class sc on sc.id = e.class_id
+  order by t.created_at, t.id;
+end $$;
+
 revoke all on function pii.may_see_ticket(uuid), pii.my_ticket_parents(text), pii.parent_class(uuid),
-  pii.my_ticket_classes() from public;
+  pii.my_ticket_classes(), pii.requests_to_relay(uuid, timestamptz) from public;
 
 do $$ begin
   if exists (select from pg_roles where rolname = 'app_web') then
@@ -109,7 +139,7 @@ do $$ begin
   if exists (select from pg_roles where rolname = 'app_engine') then
     grant select, insert on parent_wa_link to app_engine;
     grant select, insert on parent_request_chat to app_engine;
-    grant execute on function pii.parent_class(uuid) to app_engine;
+    grant execute on function pii.parent_class(uuid), pii.requests_to_relay(uuid, timestamptz) to app_engine;
   end if;
 end $$;
 

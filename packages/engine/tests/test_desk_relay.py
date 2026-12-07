@@ -15,19 +15,31 @@ pytestmark = pytest.mark.skipif(not os.getenv("DATABASE_URL"), reason="needs DAT
 
 
 class FakeChat:
-    """Chatwoot as the relay sees it: `chats` maps a ten-digit phone to its chat; every call kept."""
+    """Chatwoot as the relay sees it: `chats` maps a ten-digit phone to its chat, `tags` a chat to its labels; every
+    call kept, in order, in `calls`."""
 
-    def __init__(self, chats: dict[str, int]):
+    def __init__(self, chats: dict[str, int], tags: dict[int, list[str]] | None = None):
         self.chats = chats
+        self.tags = tags or {}
         self.asked: list[str] = []
         self.sent: list[tuple[int, str, bool]] = []
+        self.calls: list[tuple] = []
 
     def find_conversation(self, phone):
         self.asked.append(phone)
         return self.chats.get(phone)
 
     def send(self, conversation, text, *, private):
+        self.calls.append(("send", conversation))
         self.sent.append((conversation, text, private))
+
+    def labels(self, conversation):
+        self.calls.append(("labels", conversation))
+        return list(self.tags.get(conversation, []))
+
+    def set_labels(self, conversation, labels):
+        self.calls.append(("set_labels", conversation, list(labels)))
+        self.tags[conversation] = list(labels)
 
 
 @pytest.fixture
@@ -37,6 +49,24 @@ def school(monkeypatch):
         monkeypatch.setenv("TENANT_SLUG", s["slug"])
         yield s
         c.rollback()
+
+
+def sibling(s, family: str = "a"):
+    """A second made-up child in family `family`, in a class of its own → (child id, its Chatwoot class label)."""
+    c, t = s["c"], s["tenant"]
+    kid = c.execute("insert into child (tenant_id, band, active) values (%s, 'K2', true) returning id", (t,))
+    kid = kid.fetchone()["id"]
+    c.execute(
+        "insert into pii.child (tenant_id, child_id, first_name, last_name) values (%s, %s, 'Sib', 'Testfamily')",
+        (t, kid),
+    )
+    c.execute(
+        "insert into family_child (child_id, tenant_id, family_id) values (%s, %s, %s)",
+        (kid, t, s[family]["family"]),
+    )
+    cls = desk.enrol(s, kid)
+    row = c.execute("select grade_code, section from school_class where id = %s", (cls,)).fetchone()
+    return kid, "class-" + row["grade_code"].lower() + "-" + row["section"].lower()
 
 
 def chats_of(s):
@@ -84,3 +114,22 @@ def test_a_parent_with_no_chat_yet_waits_and_nothing_is_recorded(school):
     chat = FakeChat({})
     assert relay.relay(school["c"], school["tenant"], chat) == (0, 1)
     assert chat.sent == [] and chats_of(school) == []
+
+
+def test_a_chat_labelled_with_the_childs_own_class_is_posted_into_as_it_stands(school):
+    a = school["a"]
+    desk.file(school, a["parent"], "concern", a["child"], "Made-up words")
+    chat = FakeChat({"9000000101": 5}, {5: ["class-k2-f"]})
+    assert relay.relay(school["c"], school["tenant"], chat) == (1, 0)
+    assert chat.tags == {5: ["class-k2-f"]}
+    assert chat.sent == [(5, "From the parent's page: Concern, AChild.\nMade-up words", True)]
+
+
+def test_a_note_about_a_sibling_in_another_class_takes_the_class_label_off_first(school):
+    a = school["a"]
+    kid, _ = sibling(school)
+    desk.file(school, a["parent"], "concern", kid, "Made-up words")
+    chat = FakeChat({"9000000101": 5}, {5: ["class-k2-f"]})
+    assert relay.relay(school["c"], school["tenant"], chat) == (1, 0)
+    assert chat.tags == {5: []}
+    assert chat.calls == [("labels", 5), ("set_labels", 5, []), ("send", 5)]

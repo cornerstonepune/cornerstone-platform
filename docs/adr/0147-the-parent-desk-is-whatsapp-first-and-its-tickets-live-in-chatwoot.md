@@ -53,6 +53,16 @@ nothing uses it yet, so it stays and is reconciled in the slice, not reverted (N
 12. **A form opened from the WhatsApp link files with channel `page`** (it is the parent's page); `outside` is only
     what the desk itself files through `POST /desk/requests`.
 
+13. **A note about one child never lands in another class's chat** (review of PR 1087, 7 Dec). The relay posts a
+    form into the parent's chat only as it stands when the chat's class labels are none, or exactly the class of
+    the form's child. Otherwise (a sibling's class, or a form about no child in a class-labelled chat) it first
+    takes the class labels off, so the chat falls to the office (item 10), then posts. The relay reads the
+    child's name only through `pii.requests_to_relay`, which logs it: the engine has no grant on `pii.child`.
+14. **The sign-in link is spent by a press, not by opening it** (review of PR 1088, 7 Dec). WhatsApp and scanners
+    may fetch a link for a preview. Opening the link moves the token into a short httpOnly cookie and shows one
+    button, "Open my family's page"; pressing it spends the link (as the staff's emailed links do). No link is sent
+    to a real parent before this is built.
+
 ## Open (Nimish)
 - The school's WhatsApp number and its Meta verification; where Chatwoot is hosted.
 
