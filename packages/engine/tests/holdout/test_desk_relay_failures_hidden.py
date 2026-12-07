@@ -3,6 +3,7 @@ stops the others, and a child is logged once, when a note about them is posted. 
 
 import os
 
+import psycopg
 import pytest
 
 from engine.desk import relay
@@ -28,12 +29,15 @@ def logged(s, child):
     return got.fetchone()["n"]
 
 
-def test_chatwoot_down_posts_nothing_records_nothing_and_commits_nothing(school):
+def test_chatwoot_down_stops_the_run_posts_nothing_records_nothing_and_commits_nothing(school):
     desk.file(school, school["a"]["parent"], "concern", body="One")
     desk.file(school, school["b"]["parent"], "concern", body="Two")
-    called = []
-    assert relay.relay(school["c"], school["tenant"], Down({}), lambda: called.append(1)) == (0, 2)
-    assert chats_of(school) == [] and called == []
+    called, failures = [], []
+    with pytest.raises(RuntimeError):
+        relay.relay(
+            school["c"], school["tenant"], Down({}), lambda: called.append(1), lambda: failures.append(1)
+        )
+    assert chats_of(school) == [] and called == [] and failures == []
 
 
 def test_the_middle_of_three_failing_leaves_the_first_and_last_posted(school):
@@ -82,8 +86,49 @@ def test_the_doors_are_the_engines_alone(school):
         got = (
             school["c"]
             .execute(
-                "select has_function_privilege(%s, 'pii.relay_request(uuid)', 'execute') as yes", (role,)
+                "select has_function_privilege(%s, 'pii.relay_request(uuid, uuid)', 'execute') as yes",
+                (role,),
             )
             .fetchone()
         )
         assert got["yes"] is False
+
+
+def test_the_engine_can_no_longer_run_the_old_door(school):
+    got = (
+        school["c"]
+        .execute(
+            "select has_function_privilege('app_engine', 'pii.requests_to_relay(uuid, timestamptz)', 'execute') as yes"
+        )
+        .fetchone()
+    )
+    assert got["yes"] is False
+
+
+def test_another_schools_request_is_not_read_and_its_child_not_logged(school):
+    a = school["a"]
+    request = desk.file(school, a["parent"], "concern", a["child"])
+    other = school["c"].execute("select gen_random_uuid() as id").fetchone()["id"]
+    with pytest.raises(LookupError):
+        relay.details(school["c"], other, request)
+    assert logged(school, a["child"]) == 0
+    assert relay.details(school["c"], school["tenant"], request)["kind"] == "concern"
+
+
+class LostDb(FakeChat):
+    def labels(self, conversation):
+        raise psycopg.OperationalError("the connection is gone")
+
+
+def test_a_lost_database_stops_the_run(school):
+    desk.file(school, school["a"]["parent"], "concern", body="One")
+    desk.file(school, school["b"]["parent"], "concern", body="Two")
+    failures = []
+    with pytest.raises(psycopg.OperationalError):
+        relay.relay(
+            school["c"],
+            school["tenant"],
+            LostDb({"9000000101": 5, "9000000201": 6}),
+            failed=lambda: failures.append(1),
+        )
+    assert failures == []

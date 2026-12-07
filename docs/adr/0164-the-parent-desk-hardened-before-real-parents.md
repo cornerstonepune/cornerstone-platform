@@ -43,6 +43,19 @@ Goal: none new — the lines of slice `parent-desk` must stay true once real par
    `pii.parent_request (id, tenant_id)` (a composite key, as other tenant tables), so a chat row cannot name another
    school's request. Same migration as item 8.
 
+10. **A Chatwoot outage stops the relay and says so** (review of item 3). Asking Chatwoot for a parent's chat
+    (`find_conversation`) is account-wide: when it fails, Chatwoot is down or refuses the token, so every request
+    would fail the same way. The relay then stops (the exception goes up; requests already posted stay recorded) and
+    `engine desk relay` prints `relay stopped: <Chatwoot's error>` and exits 1, so n8n or cron sees a failure, not
+    "waiting". A database connection lost (`psycopg.OperationalError`) stops it too. A failure inside one found chat
+    (labels, the note, the record) still leaves that request waiting and the run going on (item 3), but it is
+    counted: the command adds the line `relay: <n> could not be posted` and exits 1. Neither line names anyone.
+11. **The relay's door takes the school.** `pii.relay_request(tenant, request)` returns nothing for another school's
+    request (the relay then counts it as failed). Same migration as item 4, amended before it merged.
+12. **The engine loses the old relay door.** `pii.requests_to_relay` has no caller; app_engine's execute on it is
+    revoked in the same migration, so the only way the engine reads a child for the relay is the logged one-at-a-time
+    door. The function stays (additive) for its tests.
+
 ## Not now
 - `DESK_SEND` stays off. Moving Chatwoot to the school's own server and the real number are Nimish's (ADR 0147).
-- Items 4, 8 and 9 change the live database: their PRs merge only on Nimish's go.
+- Items 4, 8, 9, 11 and 12 change the live database: their PRs merge only on Nimish's go.

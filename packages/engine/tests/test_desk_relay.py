@@ -167,3 +167,36 @@ def test_a_parent_with_no_chat_yet_is_waited_for_without_naming_the_child(school
         (school["tenant"],),
     )
     assert got.fetchone()["n"] == 0
+
+
+class DownFor(FakeChat):
+    """Chatwoot that stops answering when asked for any phone in `down` (ADR 0164 item 10)."""
+
+    def __init__(self, chats, down, tags=None):
+        super().__init__(chats, tags)
+        self.down = set(down)
+
+    def find_conversation(self, phone):
+        if phone in self.down:
+            raise RuntimeError("Chatwoot is not answering")
+        return super().find_conversation(phone)
+
+
+def test_chatwoot_not_answering_stops_the_run_and_keeps_what_was_posted(school):
+    first = desk.file(school, school["a"]["parent"], "concern", body="Older")
+    desk.file(school, school["b"]["parent"], "concern", body="Newer")
+    called = []
+    chat = DownFor({"9000000101": 5}, down={"9000000201"})
+    with pytest.raises(RuntimeError):
+        relay.relay(school["c"], school["tenant"], chat, lambda: called.append(1))
+    assert [r["request_id"] for r in chats_of(school)] == [first]
+    assert called == [1]
+
+
+def test_a_request_that_fails_to_post_is_counted_as_failed(school):
+    desk.file(school, school["a"]["parent"], "concern", body="Older")
+    desk.file(school, school["b"]["parent"], "concern", body="Newer")
+    failures = []
+    chat = Flaky({"9000000101": 5, "9000000201": 6}, broken={5})
+    assert relay.relay(school["c"], school["tenant"], chat, failed=lambda: failures.append(1)) == (1, 1)
+    assert failures == [1]

@@ -39,20 +39,16 @@ def waiting(conn: db.Conn, tenant: db.Id) -> list[dict[str, Any]]:
     `select id, phone from pii.relay_waiting(%s, %s::timestamptz)` with (tenant, CHAT_SINCE). Each row: id, phone (may
     be null). No child, no name, nothing logged (ADR 0164 item 4): a request whose parent has no chat yet is read every
     run without naming anyone."""
-    return conn.execute(
-        "select id, phone from pii.relay_waiting(%s, %s::timestamptz)", (tenant, CHAT_SINCE)
-    ).fetchall()
+    raise NotImplementedError("#1165")
 
 
-def details(conn: db.Conn, request: db.Id) -> dict[str, Any]:
-    """One request's note fields, read only when it is about to be posted: the one row of
-    `select * from pii.relay_request(%s)` with (request,): id, kind, body, absent_from, absent_to, child_first_name,
-    grade_code, section (each of the last three null when the request names no child; the last two null when the child
-    is in no class). The door logs the child it names (`relay_request`); this reads nothing else."""
-    row = conn.execute("select * from pii.relay_request(%s)", (request,)).fetchone()
-    if row is None:
-        raise LookupError("request not found")
-    return row
+def details(conn: db.Conn, tenant: db.Id, request: db.Id) -> dict[str, Any]:
+    """One of the school's requests' note fields, read only when it is about to be posted: the one row of
+    `select * from pii.relay_request(%s, %s)` with (tenant, request): id, kind, body, absent_from, absent_to,
+    child_first_name, grade_code, section (each of the last three null when the request names no child; the last two
+    null when the child is in no class). No row (another school's request, or none) → LookupError("request not
+    found"). The door logs the child it names (`relay_request`); this reads nothing else (ADR 0164 items 4, 11)."""
+    raise NotImplementedError
 
 
 def note_for(row: dict[str, Any]) -> str:
@@ -69,15 +65,21 @@ def note_for(row: dict[str, Any]) -> str:
 
 
 def relay(
-    conn: db.Conn, tenant: db.Id, chat: Chat, done: Callable[[], None] = lambda: None
+    conn: db.Conn,
+    tenant: db.Id,
+    chat: Chat,
+    done: Callable[[], None] = lambda: None,
+    failed: Callable[[], None] = lambda: None,
 ) -> tuple[int, int]:
     """Posts every `waiting` request → (posted, waiting).
 
-    For each row: no phone → counted as waiting, Chatwoot not asked. Else `chat.find_conversation(phone)`; None →
-    counted as waiting (the parent has no chat in the school's inbox yet; the next run tries again). Else, ALL of the
-    following inside one savepoint (`with conn.transaction():`), so one request that fails never stops the newer ones
-    (ADR 0164 item 3):
-    1. `row = details(conn, id)` (the child is read, and logged, only now).
+    For each row: no phone → counted as waiting, Chatwoot not asked. Else `chat.find_conversation(phone)`, OUTSIDE any
+    catch: when it raises, the run stops and the exception goes up unchanged (ADR 0164 item 10: the ask is
+    account-wide, so Chatwoot is down or refusing the token; requests posted before it stay recorded, `done()` having
+    run for each). None → counted as waiting (the parent has no chat in the school's inbox yet; the next run tries
+    again). Else, ALL of the following inside one savepoint (`with conn.transaction():`), so one request that fails
+    never stops the newer ones (ADR 0164 item 3):
+    1. `row = details(conn, tenant, id)` (the child is read, and logged, only now).
     2. `want = class_label(grade_code, section)` when both are present, else None (no child, or a child in no class).
     3. `have = chat.labels(conversation)`; `classes = [l for l in have if l.startswith("class-")]`. If `classes` is
        non-empty and `classes != [want]` → `chat.set_labels(conversation, [l for l in have if not
@@ -85,38 +87,10 @@ def relay(
        office. A chat with no class label, or labelled exactly `want`, is left alone; the relay never adds a label.
     4. `chat.send(conversation, note_for(row), private=True)` (ALWAYS private), then `insert into parent_request_chat
        (request_id, tenant_id, conversation) values (…)`.
-    Any exception from `find_conversation` or from steps 1-4 (Chatwoot not answering, a refused call, the record
-    refused) → that request is counted as waiting (its savepoint rolled back, nothing recorded, tried again next run)
-    and the loop goes on to the next; nothing about it is printed or logged. After a request is posted and recorded,
-    `done()` (the command line passes `conn.commit`, so a request posted is recorded before the next is tried; tests
-    pass nothing). → `posted` counts the recorded ones, `waiting` every other row."""
-    posted = still = 0
-    for row in waiting(conn, tenant):
-        if not row["phone"]:
-            still += 1
-            continue
-        try:
-            with conn.transaction():
-                conversation = chat.find_conversation(row["phone"])
-                if conversation is None:
-                    still += 1
-                    continue
-                info = details(conn, row["id"])
-                want = None
-                if info["grade_code"] and info["section"]:
-                    want = class_label(info["grade_code"], info["section"])
-                have = chat.labels(conversation)
-                classes = [lb for lb in have if lb.startswith("class-")]
-                if classes and classes != [want]:
-                    chat.set_labels(conversation, [lb for lb in have if not lb.startswith("class-")])
-                chat.send(conversation, note_for(info), private=True)
-                conn.execute(
-                    "insert into parent_request_chat (request_id, tenant_id, conversation) values (%s, %s, %s)",
-                    (row["id"], tenant, conversation),
-                )
-        except Exception:  # one request's failure never blocks the newer ones; nothing is printed or logged
-            still += 1
-            continue
-        done()
-        posted += 1
-    return posted, still
+    A `psycopg.OperationalError` from steps 1-4 (the database connection lost) goes up too: the run stops. Any other
+    exception from steps 1-4 (a refused label or note, the record refused, a LookupError) → that request is counted as
+    waiting (its savepoint rolled back, nothing recorded, tried again next run), `failed()` is called once for it, and
+    the loop goes on; nothing about it is printed or logged here. After a request is posted and recorded, `done()`
+    (the command line passes `conn.commit`, so a request posted is recorded before the next is tried; tests pass
+    nothing). → `posted` counts the recorded ones, `waiting` every other row (those that failed included)."""
+    raise NotImplementedError
