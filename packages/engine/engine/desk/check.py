@@ -213,20 +213,23 @@ def check_routed(conn: db.Conn, tenant: db.Id) -> tuple[bool, str]:
 
 
 def check_ticket_readers(conn: db.Conn, tenant: db.Id) -> tuple[bool, str]:
-    """Line 7. Inside `conn.transaction(force_rollback=True)` (`pii.my_ticket_parents` logs each child row it reads),
-    each active member of staff of the school is signed in the way the website does it (`set local role app_web`;
-    `set_config('app.staff_id', <their staff id>, true)`), each in a savepoint of its own:
-    - a class educator (`my_reach('children')` is 'own' and `my_ids('children', 'class')` is not empty): the child ids
-      `pii.my_ticket_parents('desk check')` returns all lie in `my_ids('children', 'child')`, so no educator sees a
-      ticket of another class's child;
-    - a member with the whole school's reach (`my_reach('children')` is 'all': coordinator, principal, office): the
-      parent ids it returns are exactly the school's parents with a phone (`pii.parent.phone`) whose family has an
-      active child.
-    PASS when the rule held for every educator tried (0 tried passes: an empty school breaks nothing) and at least one
-    member with the whole school's reach was tried and saw every parent. FAIL otherwise; nobody with the whole
-    school's reach is a FAIL (a ticket must reach the coordinator and the principal).
-    → `PASS ticket-readers: <e> class educators tried, each saw only their own class's children; <w> with the whole school's reach saw all <p> parents`
-    (FAIL: the same counts, `<b> educators saw another class's child; <m> with the whole school's reach missed a parent`)."""
+    """Line 7 (ADR 0147 items 10 and 15: a desk chat is seen by its class label, never by a parent's phone). Inside
+    `conn.transaction(force_rollback=True)`, each active member of staff of the school is signed in the way the website
+    does it (`set local role app_web`; `set_config('app.staff_id', <their staff id>, true)`), each in a savepoint of
+    its own, and read: `my_reach('children')`, `my_ids('children', 'class')` and the one row
+    `(all_classes, class_ids)` of `pii.my_ticket_classes()`.
+    - a member with the whole school's reach (`my_reach` is 'all': coordinator, principal, office) is tried: it holds
+      when `all_classes` is true, else it is "missed" (a chat must reach the coordinator and the principal);
+    - a class educator (`my_reach` is 'own' and `my_ids('children', 'class')` is not empty) is tried: it holds when
+      `all_classes` is false, `class_ids` is not empty and every id in it is in `my_ids('children', 'class')`, else it
+      is "other" (sees another class's chats, or all of them);
+    - anyone else is not tried.
+    PASS when no educator is "other", nobody is "missed" and at least one member with the whole school's reach was
+    tried (0 educators tried passes: an empty school breaks nothing). No parent, phone or name is read, and nothing is
+    written to `access_log`.
+    → `PASS ticket-readers: <e> class educators tried, each sees only their own classes' chats; <w> with the whole school's reach see every class`
+    (FAIL: `FAIL ticket-readers: ` and the same words and counts, then
+    ` (<b> educators see another class's chats; <m> with the whole school's reach do not see every class)`)."""
     with conn.transaction(force_rollback=True):
         everyone = {
             r["parent_id"]
