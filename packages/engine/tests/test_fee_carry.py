@@ -176,6 +176,28 @@ def test_a_second_run_adds_nothing_and_a_dry_run_writes_nothing(school):
     assert len(_lines(c, s["arjun"])) == 1
 
 
+def test_a_second_run_never_charges_again_what_the_office_reversed(school):
+    c, s = school
+    text = _csv('6,Arjun Up,11000,0,75000,0,86000,0,"flag"')
+    _load(c, text)
+    for line in c.execute("select id from fee_charge where child_id = %s", (s["arjun"],)).fetchall():
+        c.execute(
+            "insert into fee_charge (tenant_id, plan_id, family_id, child_id, kind, label, amount, due_on, reverses, note,"
+            " recorded_by) select tenant_id, plan_id, family_id, child_id, 'reversal', 'Reversal: ' || label, -amount,"
+            " due_on, id, 'paid in cash', 'karthik' from fee_charge where id = %s",
+            (line["id"],),
+        )
+    c.execute(
+        "update fee_check set settled_at = now(), settled_by = 'karthik', settle_note = 'paid' where child_id = %s",
+        (s["arjun"],),
+    )
+    again, _ = _load(c, text)
+    assert (again["loaded"], again["lines"], again["checks"], again["already"]) == (0, 0, 0, 1)
+    assert (
+        c.execute("select owed from fee_account where family_id = %s", (s["family"],)).fetchone()["owed"] == 0
+    )
+
+
 def test_a_name_that_finds_no_child_or_two_is_refused(school):
     c, s = school
     other = fee_rows.a_family(c, s)
