@@ -97,3 +97,23 @@ export async function forgetFees(sql: Sql, f: FeeRows): Promise<void> {
   // a child is never deleted, and money never is: the made-up children leave the school instead
   await sql`update child set active = false where id in ${sql([f.riya, f.arjun])}`;
 }
+
+/**
+ * ADR 0151 (SO-fee-desk v2): a made-up family with one charge of `amount` due `days` from the school's today (negative = already
+ * past), and `paid` recorded as one transfer, so the desk's status tag can be proved without depending on the calendar.
+ */
+export async function aFamilyDue(sql: Sql, tag: string, days: number, amount: number, paid: number): Promise<FeeRows> {
+  const family = await aFamily(sql, tag);
+  const [{ tenant, plan }] = await sql<{ tenant: string; plan: string }[]>`
+    select f.tenant_id as tenant, p.id as plan from family f join fee_plan p on p.tenant_id = f.tenant_id and p.year_label = '2027-28'
+    where f.id = ${family.family}`;
+  const [{ today, due }] = await sql<{ today: string; due: string }[]>`
+    with d as (select (now() at time zone (select value #>> '{}' from config where key = 'school.time_zone'))::date as d)
+    select d::text as today, (d + ${days}::int)::text as due from d`;
+  await sql`
+    insert into fee_charge (tenant_id, plan_id, family_id, child_id, kind, instalment_seq, label, amount, due_on, recorded_by)
+    values (${tenant}, ${plan}, ${family.family}, ${family.arjun}, 'instalment', 1, 'Seat confirmation', ${amount}, ${due}, 'a browser test')`;
+  const f: FeeRows = { ...family, tenant, plan, transfer: "", cheque: "", owed: amount, paid, balance: amount - paid };
+  if (paid > 0) f.transfer = await aPayment(sql, f, paid, "transfer", `UTR${tag}`, today);
+  return f;
+}
