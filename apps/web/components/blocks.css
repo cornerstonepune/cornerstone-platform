@@ -406,7 +406,9 @@
   .b-summary { display: flex; flex-wrap: wrap; flex: 1 1 32rem; gap: var(--space-2); min-width: 0; }
   .b-summary-more { display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); align-items: start; }
   .b-summary-more:empty { display: none; }
-  .b-dpanel { gap: var(--space-3); background: var(--glass); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: var(--shadow-pop); }
+  /* Glass only on what floats (DESIGN.md §0): the panel in the page's column is solid; the open panel over a phone's page is glass. A backdrop
+     filter makes a box the frame of every fixed child, so the solid one keeps a fixed sign-off bar on the screen. */
+  .b-dpanel { gap: var(--space-3); background: var(--panel); box-shadow: var(--shadow-pop); }
   .b-dpanel-eyebrow { font-size: var(--text-eyebrow); color: var(--ink-faint); }
   .b-dpanel-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--space-2); align-items: start; }
   .b-dpanel-title { font-family: var(--font-sans); font-size: var(--text-title-page); font-weight: 600; line-height: var(--lh-title-page); overflow-wrap: anywhere; }
@@ -443,7 +445,7 @@
     .b-selbar .b-level span { display: block; white-space: nowrap; text-overflow: ellipsis; }
   }
   @media (min-width: 1000px) { .b-dpanel:not([data-inline]) { position: sticky; top: var(--space-3); max-height: calc(100dvh - var(--space-5)); overflow-y: auto; } }
-  @media (max-width: 999px) { .b-dpanel[data-panel="open"]:not([data-inline]) { position: fixed; inset: 0; z-index: 50; overflow-y: auto; border-radius: 0; } }
+  @media (max-width: 999px) { .b-dpanel[data-panel="open"]:not([data-inline]) { position: fixed; inset: 0; z-index: 50; overflow-y: auto; border-radius: 0; background: var(--glass); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); } }
 
   /* ---------- Today's sections (CP-65): a boxed, collapsible block each; the lesson strip across the top ---------- */
   /* a section of the page, not a box (CP-68): its head is a line across the column, and the cards inside it are the only boxes */
