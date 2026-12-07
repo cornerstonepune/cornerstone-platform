@@ -125,7 +125,7 @@ export default async function FeesPage({ searchParams }: Props) {
       trail={<></>}
       title={`Fees ${plan.label}`}
       purpose={verdict}
-      panel={drawer ? <FeeDrawer id={drawer} plan={plan} families={fams} actor={me.email} keep={keep} closeHref={href(keep)} here={open(drawer)} day={day} refused={q.refused} said={q.done} done={done} /> : undefined}
+      panel={drawer ? <FeeDrawer id={drawer} plan={plan} families={fams} years={years} actor={me.email} keep={keep} closeHref={href(keep)} here={open(drawer)} day={day} refused={q.refused} said={q.done} done={done} /> : undefined}
       action={
         <>
           <Button asChild variant="outline"><Link href="/fees/bank">Bank tally</Link></Button>
