@@ -16,7 +16,7 @@ Engine .env and GitHub LIVE_DATABASE_URL updated 09:55; Vercel must be on :6543.
 ## S22 R7, a tidy Check page top (ADR 0155)
 - Nimish called the live Check page's top "shabby" after R6 shipped; approved draft /mnt/project-files/wireframes-draft/S22-R7-tidy.html ("ok").
 - R7a/R7b added to design/wireframes/S22-check-answers.html; approved by Nimish (`loop approve`, 6fa637629).
-- Ticket #1112, seed plan/t1112, build PR 1115 (review PASS; chip is the kit's StatusChip). Merge after this PR. Colours come from the design-system thread (ADR 0153), not here.
+- Ticket #1112, seed plan/t1112, build PR 1115 (review PASS; chip is the kit's StatusChip); plan PR 1111 merged fe39f19. Colours come from the design-system thread (ADR 0153), not here.
 
 ## S22 R6, fix a misread (thread "Let teachers correct a wrong reading", 7 Dec)
 Nimish approved drawing S22 R6 in chat (ADR 0149): the System read box is the correction on every row not signed off; no new button.
