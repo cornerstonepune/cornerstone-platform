@@ -189,14 +189,14 @@ export default async function PaperPage({ params, searchParams }: Props) {
   const nextBack = back.slice(place + 1).find((p) => p.roll_no !== roll);
   const checking = (
     <div className="grid gap-[var(--space-3)]" data-part="this-paper">
-      <section aria-label="Paper details" data-section="details" className="grid gap-[var(--space-2)] rounded-[var(--radius-control)] border border-[var(--ink-16)] p-[var(--space-3)]">
+      <section aria-label="Paper details" data-section="details" className="card">
         <h2 className="b-vh">1 · Paper details</h2>
-        <div className="flex flex-wrap items-start justify-between gap-x-[var(--space-3)] gap-y-[var(--space-2)] border-b border-[var(--ink-16)] pb-[var(--space-2)]">
+        <div className="flex flex-wrap items-start justify-between gap-x-[var(--space-3)] gap-y-[var(--space-2)] border-b border-[var(--line)] pb-[var(--space-2)]">
           <dl className="flex flex-wrap items-center gap-x-2 gap-y-1" data-part="who">
             <dt className="b-vh">Child</dt>
             <dd className="font-bold">{who ? <>{who} <Tag of="quiet">Roll {roll}</Tag></> : `Roll ${roll}`}</dd>
             <dt className="b-vh">This paper</dt>
-            <dd><Tag of={sheet.stage === "signed off" ? "ok" : "wait"}>{sheet.stage === "signed off" ? "Signed off" : "Not signed off"}</Tag></dd>
+            <dd><Tag of={sheet.stage === "signed off" ? "ok" : "wait"}>{sheet.stage === "signed off" ? <span className="before:me-1 before:content-['✓']">Signed off</span> : <span className="before:me-1 before:content-['◷']">Not signed off</span>}</Tag></dd>
             <dt className="b-vh">Assessment</dt>
             <dd className="b-muted basis-full">
               {[sheet.band ? g.name(sheet.band) : null, weekWords(week), KIND_WORDS[kind]].filter(Boolean).join(" · ")}
