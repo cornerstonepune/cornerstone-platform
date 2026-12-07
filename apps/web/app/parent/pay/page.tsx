@@ -15,6 +15,7 @@ export default async function ParentPayPage() {
   const pay = await parentPay(me.id);
   const lines = pay?.lines ?? [];
   const to = pay?.pay_to ?? null;
+  const bank = to?.account_name && to.account_number && to.ifsc ? to : null; // config may hold only UPI, or only the bank
   const due = Math.round(lines.reduce((sum, l) => sum + Math.round(l.amount * 100), 0)) / 100;
   const newest = pay?.claims[0];
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
@@ -49,16 +50,13 @@ export default async function ParentPayPage() {
             <strong>{`Due now ${rupees(due).replace(/\.00$/, "")}`}</strong>
           </p>
           <h2 className="text-title-section">Pay to</h2>
-          {to ? (
-            <>
-              <p>UPI {to.upi}</p>
-              <p>
-                Net banking: {to.account_name} · a/c {to.account_number} · IFSC {to.ifsc}
-              </p>
-            </>
-          ) : (
-            <p>Ask the office where to pay.</p>
-          )}
+          {to?.upi ? <p>UPI {to.upi}</p> : null}
+          {bank ? (
+            <p>
+              Net banking: {bank.account_name} · a/c {bank.account_number} · IFSC {bank.ifsc}
+            </p>
+          ) : null}
+          {!to?.upi && !bank ? <p>Ask the office where to pay.</p> : null}
           <h2 className="text-title-section">After you pay</h2>
           <ClaimForm due={due} today={today} />
           <p className="b-muted b-label">The office checks this against the bank. Until then it shows “Checking”.</p>

@@ -7,7 +7,7 @@ import { readBill } from "@/lib/bill-file";
 import { rupees } from "@/lib/money-format";
 import { claimPayment, type ClaimSaid } from "./actions";
 
-const MOST = 5 * 2 ** 20; // "one image, under 5 MB"
+const MOST = 5 * 2 ** 20; // a photo the browser makes smaller may start this large; a PDF must be under 2.5 MB (ADR 0169 item 4)
 
 /** "After you pay" (SO-care frame 6): the amount, the day, the reference and one screenshot, sent to the office. The claim
  *  moves no balance; the lines read "Checking" once it is sent. */
@@ -17,6 +17,7 @@ export function ClaimForm({ due, today }: { due: number; today: string }) {
   const [paidOn, setPaidOn] = useState(today);
   const [reference, setReference] = useState("");
   const [file, setFile] = useState<File | null>(null);
+  const [round, setRound] = useState(0); // a new file box after each send, so it never shows a file that is no longer chosen
   const [said, setSaid] = useState<ClaimSaid | null>(null);
   const [pending, send] = useTransition();
 
@@ -26,12 +27,13 @@ export function ClaimForm({ due, today }: { due: number; today: string }) {
     if (file.size > MOST) return setSaid({ error: "Not sent. The screenshot must be under 5 MB." });
     send(async () => {
       try {
-        const got = await readBill(file, MOST);
+        const got = await readBill(file, "Take a screenshot of the payment instead.");
         if ("error" in got) return setSaid({ error: `Not sent. ${got.error}` });
         const result = await claimPayment({ amount, paid_on: paidOn, reference, screenshot: { b64: got.b64, ext: got.ext } });
         setSaid(result);
         if ("sent" in result) {
           setFile(null);
+          setRound((n) => n + 1);
           setReference("");
           router.refresh();
         }
@@ -69,8 +71,8 @@ export function ClaimForm({ due, today }: { due: number; today: string }) {
         </div>
         <div className="b-field">
           <label htmlFor="pay-shot">Screenshot</label>
-          <input id="pay-shot" name="screenshot" type="file" accept="image/*,application/pdf" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
-          <p className="b-muted b-label">one image, under 5 MB</p>
+          <input key={round} id="pay-shot" name="screenshot" type="file" accept="image/*,application/pdf" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+          <p className="b-muted b-label">a screenshot or photo; a PDF under 2.5 MB</p>
         </div>
         <div>
           <button type="submit" className="btn w-full" disabled={pending} data-ux="action">

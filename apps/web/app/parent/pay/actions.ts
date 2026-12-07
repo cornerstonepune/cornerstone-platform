@@ -13,6 +13,7 @@ export type ClaimInput = { amount: string; paid_on: string; reference: string; s
 export type ClaimSaid = { error: string } | { sent: { amount: number; reference: string }; kept: boolean };
 
 const MOST = 5 * 2 ** 20; // "one image, under 5 MB"
+const HEIC = new Set(["heic", "heix", "mif1", "msf1"]); // the brand after `ftyp`: an MP4 or MOV also starts with ftyp
 const ENDINGS = new Set([".jpg", ".jpeg", ".png", ".webp", ".heic", ".pdf"]);
 
 /** The school's day today ("YYYY-MM-DD", India). */
@@ -21,7 +22,7 @@ const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kol
 /** A photo or a PDF by its first bytes (as the engine's `claim_files.is_photo_or_pdf`). */
 function isPhotoOrPdf(b: Buffer): boolean {
   const at = (i: number, s: string) => b.subarray(i, i + s.length).toString("latin1") === s;
-  return (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) || at(0, "\x89PNG\r\n\x1a\n") || (at(0, "RIFF") && at(8, "WEBP")) || at(4, "ftyp") || at(0, "%PDF-");
+  return (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) || at(0, "\x89PNG\r\n\x1a\n") || (at(0, "RIFF") && at(8, "WEBP")) || (at(4, "ftyp") && HEIC.has(b.subarray(8, 12).toString("latin1"))) || at(0, "%PDF-");
 }
 
 /** Files one payment claim for the signed-in parent's own family (`pii.parent_claim_payment`; it moves no balance), then
