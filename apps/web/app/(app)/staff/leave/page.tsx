@@ -160,7 +160,7 @@ async function deciding(me: string, on: string | null): Promise<{ takeaway: stri
   const gapsOn = (d: string) => all.filter((x) => x.on === d).length;
   const days = day && !strip.includes(day) ? [...strip, day].sort() : strip;
   const uncovered = strip.reduce((n, d) => n + open(d), 0);
-  const takeaway = `${waiting.length ? `${waiting.length} ${waiting.length === 1 ? "request waits" : "requests wait"} for you.` : "Nothing waits for you."} ${uncovered} ${uncovered === 1 ? "class has" : "classes have"} no cover in the next 10 school days.`;
+  const takeaway = `${waiting.length ? `${waiting.length} ${waiting.length === 1 ? "request waits" : "requests wait"} for you.` : "Nothing waits for you."} ${uncovered ? `${uncovered} ${uncovered === 1 ? "class has" : "classes have"} no cover in the next 10 school days.` : "Every class has its educator or a cover in the next 10 school days."}`;
   const people: Column<Request>[] = [
     { key: "who", label: "Person", keep: true, value: (x) => who.get(x.staff_id) ?? "", cell: (x) => <Link href={`${HERE}?r=${x.id}`}>{who.get(x.staff_id) ?? "Someone"}</Link> },
     { key: "dates", label: "Dates", keep: true, value: dates },
@@ -201,7 +201,7 @@ async function deciding(me: string, on: string | null): Promise<{ takeaway: stri
       <Panel title="To decide" label="To decide">
         {waiting.length ? <DataTable label="To decide" columns={people} rows={waiting} rowKey={(x) => x.id} more={{ page: 1, href: () => HERE }} /> : <EmptyState>Nothing to decide.</EmptyState>}
       </Panel>
-      <Panel title="Cover" label="Cover" aside={day ? SHORT(day) : undefined}>
+      <Panel title="Cover" label="Cover">
         <nav aria-label="Days" className="mb-[var(--space-2)] flex flex-wrap gap-[var(--space-1)]">
           {days.map((d) => (
             <Link key={d} href={`${HERE}?on=${d}`} className={d === day ? "chip on" : "chip"} aria-current={d === day ? "date" : undefined}>

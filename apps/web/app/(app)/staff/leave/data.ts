@@ -22,9 +22,9 @@ export const myRequests = (me: string) => REQUEST(sql`r.staff_id = ${me}::uuid`)
 export async function oneRequest(id: string): Promise<Request | null> {
   return (await REQUEST(sql`r.id = ${id}::uuid`))[0] ?? null;
 }
-/** Waiting requests of others, oldest first. */
+/** Waiting requests of others, soonest first (from_on). */
 export async function waitingOthers(me: string): Promise<Request[]> {
-  return (await REQUEST(sql`r.status = 'waiting' and r.staff_id <> ${me}::uuid`)).reverse();
+  return (await REQUEST(sql`r.status = 'waiting' and r.staff_id <> ${me}::uuid`)).sort((a, b) => a.from_on.localeCompare(b.from_on));
 }
 
 /** As `leave_decide` reads it: the person's own role, or a grant of one of the four in force today. */
