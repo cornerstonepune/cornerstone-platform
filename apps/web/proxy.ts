@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { devBypass, PARENT_COOKIE, SESSION_COOKIE, sessionEmail } from "./lib/session-cookie";
+import { devBypass, parentNamed, PARENT_COOKIE, SESSION_COOKIE, sessionEmail } from "./lib/session-cookie";
 
 // Before any route renders, a request with no good staff session goes to sign-in, and an API route answers 401.
 // The check is optimistic: the cookie's signature and expiry, never the staff list. Every page, route and action
@@ -11,7 +11,7 @@ export function proxy(request: NextRequest) {
   if (path === "/parent" || path.startsWith("/parent/")) {
     let parent: string | null = null;
     try {
-      parent = sessionEmail(request.cookies.get(PARENT_COOKIE)?.value);
+      parent = parentNamed(request.cookies.get(PARENT_COOKIE)?.value);
     } catch {
       // no AUTH_SECRET: nobody can be signed in
     }
