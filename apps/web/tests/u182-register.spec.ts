@@ -29,7 +29,7 @@ let kids: Record<string, string>;
 let classId: string;
 let otherId: string;
 let today: string;
-let families: string[] = [];
+const families: string[] = [];
 let silentPhone: string;
 
 /** A made-up family for one child: the mother (with a made-up number "90……02") and the child → the mother's parent id. */
