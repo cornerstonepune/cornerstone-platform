@@ -1,4 +1,5 @@
 import { Screen } from "@/components/app-frame";
+import { Crumbs } from "@/components/crumbs";
 import { DataTable } from "@/components/data-table";
 import { EmptyState } from "@/components/empty-state";
 import { Fold } from "@/components/fold";
@@ -12,7 +13,7 @@ import { dayWords } from "@/lib/money-claims";
 import { namesMayShow } from "@/lib/queries-coordinator";
 import type { Column } from "@/lib/ux-rules";
 import { confirmMatch, setAside, uploadStatement } from "./actions";
-import { matched, noPayment, notInBank, proposed, tally, type Matched, type NoPayment, type NotInBank, type Proposed } from "./data";
+import { matched, matchedCount, noPayment, notInBank, proposed, tally, type Matched, type NoPayment, type NotInBank, type Proposed } from "./data";
 
 type Props = { searchParams: Promise<Record<string, string | undefined>> };
 const MUTED = "text-[length:var(--text-label)] text-[var(--ink-muted)]";
@@ -23,7 +24,7 @@ export default async function BankTallyPage({ searchParams }: Props) {
   await requireStaff();
   if (!(await namesMayShow())) return <NotYours what="Bank tally" />;
   const q = await searchParams;
-  const [t, prop, none, notIn, done] = await Promise.all([tally(), proposed(), noPayment(), notInBank(), matched()]);
+  const [t, prop, none, notIn, done, doneN] = await Promise.all([tally(), proposed(), noPayment(), notInBank(), matched(), matchedCount()]);
   const waiting = t.proposed + t.noPayment;
   const takeaway = waiting
     ? `${waiting} bank lines wait for a person: ${t.proposed} proposed to confirm, ${t.noPayment} with no payment. ${t.transfers} recorded transfers have no bank line.`
@@ -31,6 +32,7 @@ export default async function BankTallyPage({ searchParams }: Props) {
       ? `Every bank line is matched or set aside. ${t.transfers} recorded transfers have no bank line.`
       : "Every bank line is matched or set aside.";
   const pct = t.lines ? Math.round((t.matched / t.lines) * 100) : 0;
+  const page = Math.max(1, Number(q.page) || 1);
   const read = q.read?.split(",").map(Number);
 
   const proposedColumns: Column<Proposed>[] = [
@@ -91,13 +93,14 @@ export default async function BankTallyPage({ searchParams }: Props) {
   ];
 
   const table = <T,>(label: string, columns: Column<T>[], rows: T[], key: (r: T) => string, empty: string) =>
-    rows.length ? <DataTable label={label} columns={columns} rows={rows} rowKey={key} limit={Math.max(1, rows.length)} more={{ page: 1, href: () => "/setup/fees/bank" }} /> : <EmptyState>{empty}</EmptyState>;
+    rows.length ? <DataTable label={label} columns={columns} rows={rows} rowKey={key} more={{ page, href: (n: number) => `/setup/fees/bank?page=${n}` }} /> : <EmptyState>{empty}</EmptyState>;
 
   return (
-    <Screen stage="Bank tally" title="Bank tally" purpose="The bank's lines against the transfers the office recorded.">
+    <Screen trail={<Crumbs parts={[{ label: "Setup", href: "/setup" }, { label: "Fees", href: "/setup/fees" }]} here="Bank tally" />} stage="Bank tally" title="Bank tally" purpose="The bank's lines against the transfers the office recorded.">
       {read && read.length === 4 ? <Notice tone="neem">Statement read: {read[0]} money-in lines, {read[1]} new ({read[2]} were already here), {read[3]} proposed.</Notice> : null}
       {q.said ? <Notice tone="terracotta" alert>{q.said}</Notice> : null}
       {q.refused === "note" ? <Notice tone="terracotta" alert>Say why: nothing was changed.</Notice> : null}
+      {q.refused === "match" ? <Notice tone="terracotta" alert>The database refused that match: nothing was changed.</Notice> : null}
       {q.refused === "done" ? <Notice tone="terracotta" alert>That was already done: nothing was changed.</Notice> : null}
       <p className="mb-1">
         <strong>{takeaway}</strong>
@@ -115,18 +118,21 @@ export default async function BankTallyPage({ searchParams }: Props) {
         </button>
       </form>
       <section aria-label="Proposed: confirm" className="mb-6">
-        <h2 className="mb-2 text-body">Proposed: confirm</h2>
+        <h2 className="mb-2 text-body">Proposed: confirm ({prop.length}, oldest first)</h2>
         {table("Proposed: confirm", proposedColumns, prop, (r) => r.id, "Nothing proposed.")}
       </section>
       <section aria-label="Bank lines with no payment" className="mb-6">
-        <h2 className="mb-2 text-body">Bank lines with no payment</h2>
+        <h2 className="mb-2 text-body">Bank lines with no payment ({none.length})</h2>
         {table("Bank lines with no payment", noneColumns, none, (r) => r.id, "Every bank line has a payment or is set aside.")}
       </section>
       <section aria-label="Recorded transfers with no bank line" className="mb-6">
-        <h2 className="mb-2 text-body">Recorded transfers with no bank line</h2>
+        <h2 className="mb-2 text-body">Recorded transfers with no bank line ({notIn.length})</h2>
         {table("Recorded transfers with no bank line", notInColumns, notIn, (r) => r.id, "Every recorded transfer is in the bank.")}
       </section>
-      <Fold summary={`Matched (${done.length})`}>{table("Matched", matchedColumns, done, (r) => r.id, "Nothing matched yet.")}</Fold>
+      <Fold summary={`Matched (${doneN})`}>
+        {doneN > done.length ? <p className={`${MUTED} mb-2`}>Showing the newest {done.length} of {doneN}.</p> : null}
+        {table("Matched", matchedColumns, done, (r) => r.id, "Nothing matched yet.")}
+      </Fold>
     </Screen>
   );
 }

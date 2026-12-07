@@ -24,7 +24,10 @@ export async function uploadStatement(form: FormData): Promise<void> {
   try {
     const res = await engineSend("/fees/statement", { actor: me.email, file_name: file.name, text });
     if (res.ok) counts = (await res.json()) as Counts;
-    else words = `${await said(res)} Nothing was changed.`;
+    else {
+      words = await said(res);
+      if (!/nothing was changed\.?$/i.test(words.trim())) words += " Nothing was changed.";
+    }
   } catch (e) {
     if (!(e instanceof EngineDown)) throw e;
     words = e.message;
@@ -33,10 +36,12 @@ export async function uploadStatement(form: FormData): Promise<void> {
   redirect(counts ? `${HERE}?read=${[counts.lines, counts.new, counts.already, counts.proposed].join(",")}` : `${HERE}?said=${encodeURIComponent(words)}`);
 }
 
-/** A database refusal (a check, a trigger) is "already done"; anything else is a fault and goes up. */
-const refusal = (e: unknown) => {
+/** 23505 (already matched) is "already done"; P0001 (a trigger: other amount, reversed, cash) is a refused match; anything else is a fault and goes up. */
+const refusal = (e: unknown): "done" | "match" => {
   const code = (e as { code?: string })?.code ?? "";
-  return code.startsWith("23") || code === "P0001";
+  if (code === "23505") return "done";
+  if (code === "P0001") return "match";
+  throw e;
 };
 
 export async function confirmMatch(form: FormData): Promise<void> {
@@ -45,6 +50,7 @@ export async function confirmMatch(form: FormData): Promise<void> {
   const line = String(form.get("line") ?? "");
   if (!UUID.test(line)) redirect(`${HERE}?refused=done`);
   let done = false;
+  let why = "done";
   try {
     const r = await sql`
       insert into fee_bank_match (tenant_id, line_id, payment_id, matched_by)
@@ -52,10 +58,10 @@ export async function confirmMatch(form: FormData): Promise<void> {
       where id = ${line} and tenant_id = ${school()} and proposed_payment_id is not null`;
     done = r.count === 1;
   } catch (e) {
-    if (!refusal(e)) throw e;
+    why = refusal(e);
   }
   revalidatePath(HERE);
-  redirect(done ? HERE : `${HERE}?refused=done`);
+  redirect(done ? HERE : `${HERE}?refused=${why}`);
 }
 
 export async function setAside(form: FormData): Promise<void> {
@@ -66,14 +72,15 @@ export async function setAside(form: FormData): Promise<void> {
   if (!note) redirect(`${HERE}?refused=note`);
   if (!UUID.test(line)) redirect(`${HERE}?refused=done`);
   let done = false;
+  let why = "done";
   try {
     const r = await sql`
       insert into fee_bank_match (tenant_id, line_id, payment_id, note, matched_by)
       select tenant_id, id, null, ${note}, ${me.email} from pii.fee_bank_line where id = ${line} and tenant_id = ${school()}`;
     done = r.count === 1;
   } catch (e) {
-    if (!refusal(e)) throw e;
+    why = refusal(e);
   }
   revalidatePath(HERE);
-  redirect(done ? HERE : `${HERE}?refused=done`);
+  redirect(done ? HERE : `${HERE}?refused=${why}`);
 }
