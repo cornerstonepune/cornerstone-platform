@@ -46,7 +46,7 @@ export async function weekNote(scope: Scope, subject: string): Promise<WeekNote>
              count(*) filter (where status in ('unreadable', 'needs_teacher'))::int as waiting
       from answers`,
     sql<{ children: number; secure: number; practising: number; help: number; help_twice: number }[]>`
-      with kids as (select id from child_now where active and ${inScope(scope, sql`section`)}),
+      with kids as (select id from child_now where active and band is not null and ${inScope(scope, sql`section`)}),
       states as (
         select s.child_id, s.rung_code, cs.colour
         from child_skill_state s join child_state cs on cs.tenant_id = s.tenant_id and cs.code = s.state

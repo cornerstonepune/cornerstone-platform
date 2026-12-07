@@ -252,9 +252,10 @@ async function childRows(actor: string, where: ReturnType<typeof inScope>): Prom
     order by c.section, roll_order(c.roll_no), c.roll_no`;
 }
 
-/** The children on the roll of the classes a person sees, each name read in their name. */
+/** The children on the roll of the classes a person sees, each name read in their name. A daycare-only child (no grade,
+ *  ADR 0159 item 7) is on no class's roll. */
 export async function childrenOnRoll(actor: string, scope: Scope): Promise<ChildRow[]> {
-  return childRows(actor, inScope(scope, sql`c.section`));
+  return childRows(actor, sql`c.band is not null and ${inScope(scope, sql`c.section`)}`);
 }
 
 /** One child on the roll, the only name read. */
