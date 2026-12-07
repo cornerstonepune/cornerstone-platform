@@ -60,6 +60,7 @@ WEB_CALLS = {
     "resolve_result",
     "roll_order",
     "read_child",
+    "find_children",  # the Families search: children found by name inside the database, each logged (ADR 0143 item 18)
     "result_response",
     "result_part",
     "result_slot",
