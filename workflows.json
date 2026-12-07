@@ -185,7 +185,7 @@
     {
       "code": "desk",
       "name": "The parent desk (School-OS School wing)",
-      "does": "Requests parents send (absence, concern, grievance) filed from outside the site by the parent's phone (the route `POST /desk/requests` the WhatsApp desk will call) and the live checks of the parent-desk sentences (`engine desk check`). The parent's page and the office's list are the website's, through the database's `pii` doors. Imports only engine/core and engine/family; no workflow imports it (ADRs 0142, 0145).",
+      "does": "Requests parents send (absence, concern, grievance) filed from outside the site by the parent's phone (the route `POST /desk/requests` the WhatsApp desk will call), the educators' parent tickets of the classes they teach (`desk/inbox.py`, the routes `/desk/chats…`, reading and writing Chatwoot only through the adapter the route passes in; ADR 0150) and the live checks of the parent-desk sentences (`engine desk check`). The parent's page and the office's list are the website's, through the database's `pii` doors. Imports only engine/core and engine/family; no workflow imports it (ADRs 0142, 0145).",
       "folder": "engine/desk",
       "subject": {"any": true, "note": ""}
     },
