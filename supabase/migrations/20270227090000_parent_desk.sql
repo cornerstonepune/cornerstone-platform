@@ -19,6 +19,7 @@ create table if not exists parent_link (
   id         uuid primary key default gen_random_uuid(),
   tenant_id  uuid not null references tenant(id) on delete cascade,
   parent_id  uuid not null references parent(id) on delete cascade,
+  email      text not null,                              -- the address it was sent to; opening it checks it is still this parent's
   token_hash text not null unique,                       -- sha-256 of the emailed token, never the token
   expires_at timestamptz not null,
   used_at    timestamptz,
