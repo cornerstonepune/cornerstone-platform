@@ -182,14 +182,13 @@ export const papersCte = () => sql`
     cross join lateral (
       select exists (select 1 from capture k where k.sheet_instance_id = si.id and k.superseded_by is null) as read,
              count(r.id)::int as n,
-             -- a question left out of the marks (ADR 0168) is in none of these counts
-             count(*) filter (where r.status in ('unreadable', 'needs_teacher') and not exists (select 1 from answer_left_out x where x.item_result_id = r.id))::int as waiting,
-             count(*) filter (where r.state = 'candidate' and not exists (select 1 from answer_left_out x where x.item_result_id = r.id))::int as candidate,
-             count(*) filter (where r.status = 'correct' and not exists (select 1 from answer_left_out x where x.item_result_id = r.id))::int as right,
-             count(*) filter (where r.status in ('correct', 'wrong', 'blank') and not exists (select 1 from answer_left_out x where x.item_result_id = r.id))::int as scored,
-             count(*) filter (where r.status = 'blank' and not exists (select 1 from answer_left_out x where x.item_result_id = r.id))::int as blank,
-             count(*) filter (where exists (select 1 from answer_left_out x where x.item_result_id = r.id))::int as left_out
-      from capture k join item_result r on r.capture_id = k.id
+             count(*) filter (where r.status in ('unreadable', 'needs_teacher') and lo.item_result_id is null)::int as waiting,
+             count(*) filter (where r.state = 'candidate' and lo.item_result_id is null)::int as candidate,
+             count(*) filter (where r.status = 'correct' and lo.item_result_id is null)::int as right,
+             count(*) filter (where r.status in ('correct', 'wrong', 'blank') and lo.item_result_id is null)::int as scored,
+             count(*) filter (where r.status = 'blank' and lo.item_result_id is null)::int as blank,
+             count(*) filter (where lo.item_result_id is not null)::int as left_out
+      from capture k join item_result r on r.capture_id = k.id left join answer_left_out lo on lo.item_result_id = r.id
       where k.sheet_instance_id = si.id and k.superseded_by is null
     ) a
     cross join lateral (
