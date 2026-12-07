@@ -14,8 +14,9 @@ import datetime as dt
 import json
 import os
 import time
-from collections.abc import Callable, Iterator
+from collections.abc import Callable
 
+import psycopg
 from fastapi import APIRouter, Depends, Header, HTTPException, Request
 from pydantic import BaseModel
 
@@ -97,17 +98,24 @@ def first_names(conn: db.Conn, tenant: db.Id, phone: str, labels: list[str] | No
     return [r["first_name"] for r in conn.execute(CHILDREN, (tenant, phone, ids)).fetchall()]
 
 
-def get_kids() -> Iterator[inbox.Kids | None]:
+def get_kids() -> inbox.Kids | None:
     """The child's-first-name door for one request: DATABASE_URL unset or empty → None (no child is named; the page
-    still works). Else one connection (`db.connect()`) held for the request, the school `db.tenant_slug()` names, and
-    `lambda phone, labels: first_names(conn, tenant, phone, labels)`; what the door logs is committed with it.
+    still works). Else `lambda phone, labels: …`, which opens a connection (`db.connect()`) only for that one call of
+    the door, for the school `db.tenant_slug()` names, and commits what the door logs. The database not answering or
+    the school not found → [] (no `child`, the rest of the inbox unharmed); nothing is logged, so no phone or words.
     Tests override this."""
     if not os.environ.get("DATABASE_URL"):
-        yield None
-        return
-    with db.connect() as conn:
-        tenant = db.one(conn, "select id from tenant where slug = %s", (db.tenant_slug(),))["id"]
-        yield lambda phone, labels: first_names(conn, tenant, phone, labels)
+        return None
+
+    def kids(phone: str, labels: list[str] | None) -> list[str]:
+        try:
+            with db.connect() as conn:
+                tenant = db.one(conn, "select id from tenant where slug = %s", (db.tenant_slug(),))["id"]
+                return first_names(conn, tenant, phone, labels)
+        except (psycopg.Error, LookupError):
+            return []
+
+    return kids
 
 
 def _run[T](work: Callable[[], T]) -> T:
