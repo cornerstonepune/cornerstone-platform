@@ -48,6 +48,10 @@ export async function FeeDrawer({ id, plan, families, actor, keep, closeHref, he
         return { on, label: [...new Set(g.map((c) => c.label))].join(", "), amount: sum(g), state };
       })
     : [];
+  const [hereBase, hereQuery] = here.split("?");
+  const inYear = (y: string) => { const u = new URLSearchParams(hereQuery); u.set("year", y); return `${hereBase}?${u}`; };
+  const elsewhere = a ? cents(a.elsewhere.reduce((t, e) => t + e.balance, 0)) : 0;
+  const cleared = a ? cents(a.payments.reduce((t, p) => t + p.amount, 0) - a.paid) : 0;
   const hidden = (k: string, v: string) => <input type="hidden" name={k} value={v} />;
   const notices = (
     <>
@@ -115,6 +119,7 @@ export async function FeeDrawer({ id, plan, families, actor, keep, closeHref, he
           ))}
         </ul>
       ) : <p className={MUTED}>No payment yet.</p>}
+      {cleared > 0 ? <p className={ROW}><span>Cleared to other years</span><span className="num">{rs(cleared)}</span></p> : null}
       <p className={ROW}><strong>Paid</strong><strong className="num">{rs(a.paid)}</strong></p>
       <p className={ROW}><strong>Balance</strong><strong className="num">{rs(a.balance)}</strong></p>
       <p className={ROW}>
@@ -124,6 +129,15 @@ export async function FeeDrawer({ id, plan, families, actor, keep, closeHref, he
           {a.overdue > 0 ? <StatusChip state="feeOverdue" words={a.since ? `Overdue since ${dmy(a.since)}` : undefined} /> : <StatusChip state={a.balance <= 0 ? "feePaid" : "feeUpToDate"} />}
         </span>
       </p>
+      {elsewhere ? (
+        <p className={ROW}>
+          <span>Balance in other years</span>
+          <span className="flex items-center gap-[var(--space-2)]">
+            <span className="num">{rs(elsewhere)}</span>
+            {a?.elsewhere.map((e) => <Link key={e.year} href={inYear(e.year)}>{e.year}</Link>)}
+          </span>
+        </p>
+      ) : null}
       {steps.length ? <h3 className={MUTED}>Instalments</h3> : null}
       {steps.length ? (
         <ul aria-label="Instalments" className="grid gap-[var(--space-2)]">
