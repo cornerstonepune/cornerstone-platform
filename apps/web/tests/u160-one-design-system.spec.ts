@@ -76,8 +76,8 @@ test("the summary is compact: a stat's figure is the largest type on a page, and
 test("glass is only for what floats, and the Uptimo accent is the one action", () => {
   expect(T["--glass"]).toMatch(/rgb\(255 255 255 \/ 0\.78\)/);
   expect(T["--glass-blur"]).toMatch(/^blur\(/);
-  expect(T["--action"]).toBe("#25394a");
-  expect(T["--ground"]).toBe("#ffffff");
+  expect(T["--action"]).toBe("#25394a"); // loop-allow-color
+  expect(T["--ground"]).toBe("#ffffff"); // loop-allow-color
 });
 
 test("a school system, never bland: every colour family has its own colours, and every grade has its stage (meanings in tokens.json)", () => {

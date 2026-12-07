@@ -177,7 +177,7 @@ for (const route of ROUTES)
         .filter((e) => e.getClientRects().length > 0 && !(e as HTMLButtonElement).disabled)
         .map((e) => ({ bg: getComputedStyle(e).backgroundColor, text: (e.textContent ?? "").trim().slice(0, 30) })),
     );
-    expect(primary.filter((f) => f.bg !== rgb(T["--action"])), "a main action that is not the filled accent").toEqual([]);
+    expect(primary.filter((f) => f.bg !== rgb(T["--action"])), "a main action that is not the filled accent").toEqual([]); // loop-allow-color
   });
 
 test("3. the kinds keep their own colours, kept apart from every subject by the contrast table", { tag: "@core" }, async ({ page }) => {
@@ -283,7 +283,7 @@ test("8. motion comes from the tokens: 160 to 220 ms, eased out, and nothing mov
         for (const d of getComputedStyle(e).transitionDuration.split(",")) max = Math.max(max, parseFloat(d) * (d.trim().endsWith("ms") ? 1 : 1000));
       return max;
     });
-    expect(longest, "nothing eases for longer than the base").toBeLessThanOrEqual(200);
+    expect(longest, "nothing eases for longer than the base").toBeLessThanOrEqual(parseFloat(T["--motion-base"]));
     // a period row lifts under the pointer; under reduced motion it stays where it is
     const row = page.locator("a.b-prow:not([data-subject=fixed])").first();
     if (await row.count()) {
