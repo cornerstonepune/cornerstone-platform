@@ -1,7 +1,7 @@
 # 0149 — A misread is fixed by typing over the system's reading, on every row not signed off (amends ADR 0137 point 4 and ADR 0138)
 
 Date: 2026-12-07
-Goal: none yet. Proved when built by browser test u153 and the updated u135, u136, u137 and u141.
+Goal: none — a screen change, proved by browser test u153 and the updated u135, u136, u137 and u141 when built.
 Status: accepted (Nimish, 7 Dec 2026, on the live Check page: "How does a teacher correct the reading if the system has not read it
 right?"; then "i have another idea; the system read column itself can be editable, if a teacher changes the system input - then we know
 system read it wrong - just solve for this in the easieest way for educators". Shown drawing S22 R6 (v2: no new button), he answered
