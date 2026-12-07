@@ -24,8 +24,9 @@ function refusalOf(e: unknown): Refusal | null {
  *  "12027-01-01", "" → false. Two such days compare as dates when compared as text. Not exported: a "use server" module
  *  exports only async doors. */
 function isDay(s: string): boolean {
-  void s;
-  throw new Error("not built: #1156");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+  const d = new Date(s + "T00:00:00Z");
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s;
 }
 
 /** A resend (ADR 0164 item 5): true when the newest row of `pii.parent_requests(parent)` (newest first, the door the home
@@ -40,8 +41,15 @@ async function sentJustNow(
   from: string | null,
   to: string | null,
 ): Promise<boolean> {
-  void [parent, kind, child, body, from, to, sql];
-  throw new Error("not built: #1156");
+  const [row] = await sql<{ same: boolean }[]>`
+    select (kind = ${kind}
+      and child_id is not distinct from ${child}::uuid
+      and body = ${body}
+      and absent_from is not distinct from ${from}::date
+      and absent_to is not distinct from ${to}::date
+      and created_at > now() - interval '2 minutes') as same
+    from (select * from pii.parent_requests(${parent}) order by created_at desc limit 1) newest`;
+  return row?.same === true;
 }
 
 /** Files the form for the signed-in parent through `pii.file_parent_request(<parent id>, child, kind, words, from, to, 'page')`,
