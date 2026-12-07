@@ -11,7 +11,7 @@ from engine.fees import charges, ledger, plan, tally
 
 __all__ = ["CHECKS", "LIVE_ENV", "NAMES", "run", "url"]
 
-# name → the check, in the order of the ten sentences. The names are scoreboard.json's.
+# name → the check, in the order of the sentences. The names are scoreboard.json's.
 CHECKS: dict[str, Callable[[db.Conn, db.Id], tuple[bool, str]]] = {
     "account-balance": ledger.check_balance,
     "worked-examples": plan.check_examples,
@@ -23,6 +23,7 @@ CHECKS: dict[str, Callable[[db.Conn, db.Id], tuple[bool, str]]] = {
     "payments-never-changed": ledger.check_never_changed,
     "bank-tally": tally.check_bank,
     "cheques": ledger.check_cheques,
+    "year-balance": ledger.check_year_balance,
 }
 NAMES = tuple(CHECKS)
 
