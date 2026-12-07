@@ -20,10 +20,8 @@ const SHOTS = path.resolve(__dirname, "../../../docs/screens/m1-13");
 const DESKTOP = { width: 1280, height: 900 };
 const PHONE = { width: 390, height: 844 };
 let skills: string[];
-let taps = 0;
 
 async function tap(target: Locator) {
-  taps++;
   await target.click();
 }
 async function shoot(page: Page, name: string) {
