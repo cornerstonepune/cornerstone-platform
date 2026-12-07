@@ -41,7 +41,7 @@ async function correct(page: Page, grade: string, campus: string, why: string) {
 }
 
 test("a grade the campus does not offer is refused and nothing changes", async ({ page }) => {
-  await correct(page, "Playgroup", "Gurukul", "a try");
+  await correct(page, "PG", "Gurukul", "a try"); // Playgroup runs at Neev only
   await expect(page.getByRole("status").or(page.getByRole("alert")).filter({ hasText: /not offered/i })).toBeVisible();
   expect(await next(f.riya)).toEqual({ grade_code: "K2", campus: "Gurukul", set_by: "rule" });
 });
