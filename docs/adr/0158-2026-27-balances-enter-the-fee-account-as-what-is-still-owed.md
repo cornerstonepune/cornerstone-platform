@@ -4,7 +4,7 @@ Date: 2026-12-07
 Status: PROPOSED. Nimish asked for it on 7 Dec 2026 ("I want us to embed this year fees also ... how this can then be used to track
 the parents for this year in terms of the remainder fees"; year confirmed as 2026-27, the "AY 26-27" tab). Reverses ADR 0141 item 1
 ("2026-27 stays as it is; every family starts at zero").
-Goal: none yet.
+Goal: none — proposed; a scoreboard line is added when Nimish agrees.
 
 ## Context
 The school's 2026-27 fees live in the office's fee tracker sheet (tab "AY 26-27"): per child the applicable fee after adjustments,

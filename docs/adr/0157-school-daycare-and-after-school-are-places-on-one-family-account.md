@@ -2,7 +2,7 @@
 
 Date: 2026-12-07
 Status: PROPOSED (not yet agreed by Nimish). Amends ADR 0141 item 5 (how the daycare module writes its charge) and ADR 0143/0144 (what a family record and a fee charge can hold).
-Goal: none yet. A goal line is added to `scoreboard.json` when Nimish agrees.
+Goal: none — proposed; a scoreboard line is added when Nimish agrees.
 
 ## Context
 
