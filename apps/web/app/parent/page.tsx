@@ -15,12 +15,18 @@ const day = (iso: string, opts: Intl.DateTimeFormatOptions) => new Date(iso).toL
 // absent_from / absent_to are plain dates ("YYYY-MM-DD"): read them as UTC so the zone cannot move the day
 const plain = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
 
+/** An absence's days in "What you sent" (ticket item 8): "absent 11 Jan" for one day (from = to), "absent 11 Jan–12 Jan"
+ *  for more, each day by `plain`. */
+function absentWords(from: string, to: string): string {
+  return from === to ? `absent ${plain(from)}` : `absent ${plain(from)}–${plain(to)}`;
+}
+
 const SENT: Column<SentRequest>[] = [
   { key: "sent", label: "Sent", value: (r) => r.created_at, cell: (r) => day(r.created_at, { day: "numeric", month: "short" }) },
   {
     key: "about",
     label: "About",
-    value: (r) => (r.child_first_name ?? "The family") + (r.kind === "absence" && r.absent_from && r.absent_to ? ` absent ${plain(r.absent_from)}–${plain(r.absent_to)}` : ""),
+    value: (r) => (r.child_first_name ?? "The family") + (r.kind === "absence" && r.absent_from && r.absent_to ? ` ${absentWords(r.absent_from, r.absent_to)}` : ""),
   },
   { key: "what", label: "What", value: (r) => r.body, cell: (r) => <span className="whitespace-pre-line">{r.body}</span> },
 ];
@@ -33,6 +39,10 @@ const SEND = [
 
 // SO-parent-home, /parent (drawing design/wireframes/SO-parent-home.html; ADR 0145, ADR 0147): the signed-in parent's own
 // family only: the takeaway, Fees, Your children, Tell the school, What you sent. Phone first; no staff menu (BareFrame).
+// Fees (ticket item 7): a balance below nought is the family's credit: that row reads "In credit" (in place of "Balance")
+// with `rupees(-balance)`, never a negative amount; the "paid up" chip stays. `signOutParent` is left as it is.
+// The Balance row's chip (#1100, Nimish 7 Dec), exactly one of: due now > 0 → "<rupees(dueNow)> due now" (toCheck);
+// else balance > 0 → "not due yet" (a grey `quiet` state of STATES, with `words`); else → "paid up" (approved).
 export default async function ParentHomePage({ searchParams }: Props) {
   const q = await searchParams;
   const me = await requireParent();
@@ -67,20 +77,25 @@ export default async function ParentHomePage({ searchParams }: Props) {
             <dd className="text-right">{rupees(account.owed)}</dd>
             <dt>Paid</dt>
             <dd className="text-right">{rupees(account.paid)}</dd>
-            <dt>Balance</dt>
+            <dt>{balance < 0 ? "In credit" : "Balance"}</dt>
             <dd className="text-right">
-              {rupees(account.balance)}
+              {rupees(balance < 0 ? -balance : balance)}
               {dueNow > 0 ? (
                 <>
                   {" "}
                   <StatusChip state="toCheck" words={`${rupees(dueNow)} due now`} compact />
                 </>
-              ) : balance <= 0 ? (
+              ) : balance > 0 ? (
+                <>
+                  {" "}
+                  <StatusChip state="notYet" words="not due yet" compact />
+                </>
+              ) : (
                 <>
                   {" "}
                   <StatusChip state="approved" words="paid up" compact />
                 </>
-              ) : null}
+              )}
             </dd>
           </dl>
         </section>

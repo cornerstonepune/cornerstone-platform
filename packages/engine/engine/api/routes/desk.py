@@ -1,12 +1,12 @@
 """The parent desk's doors.
 
-- `POST /desk/requests` (ADR 0145 item 8), with the engine's key: the WhatsApp desk posts what a parent sends here.
+- `POST /desk/requests` (ADR 0145 item 8): the WhatsApp desk posts what a parent sends here, with the engine's key.
   Only wiring: finding the parent and filing is `desk/requests.py`'s.
-- `POST /desk/chatwoot` (ADR 0147 item 6): Chatwoot's webhook, signed by Chatwoot instead of the engine's key. Routing
+- `POST /desk/chatwoot` (ADR 0147 item 6): Chatwoot's webhook, signed by Chatwoot instead of the engine's key; routing
   is `desk/router.py`'s.
-- `/desk/chats…` (ADR 0150 items 3-5, #1108), with the engine's key: the educators' parent tickets page (SO-class-desk).
-  The website passes the caller's class labels (or `every` for the coordinator and head); who may see which chat, and
-  what is said, is `desk/inbox.py`'s. Chatwoot is reached through `get_chat`, the one place the adapter is built.
+- `/desk/chats…` (ADR 0150 items 3-5, #1108): the educators' parent tickets page (SO-class-desk), with the engine's
+  key. The website passes the caller's class labels (or `every` for the coordinator and head); who may see which chat,
+  and what is said, is `desk/inbox.py`'s. Chatwoot is reached through `get_chat`, the one place the adapter is built.
   Nothing here logs a phone, a label list or a parent's words.
 """
 
@@ -192,7 +192,7 @@ def chatwoot_event(
     x_chatwoot_signature: str | None = Header(None),
     x_chatwoot_timestamp: str | None = Header(None),
     conn=Depends(get_conn, scope="function"),
-    chat: router.Chat = Depends(get_chat),
+    chat: Chatwoot = Depends(get_chat),
 ) -> dict:
     """One Chatwoot event → {"routed": "class" | "office" | "unknown" | "ignored"}. Nothing else is answered: no name,
     no phone.
