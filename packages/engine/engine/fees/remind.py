@@ -8,10 +8,13 @@ the message only and never printed or logged; the command prints counts."""
 
 from dataclasses import dataclass
 from datetime import date
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
+from html import escape
 from typing import TypedDict
+from urllib.parse import quote
 
-from engine.core import db
+from engine.core import db, settings
+from engine.fees.charges import LIVE
 
 COUNTRY = (
     "91"  # the school's parents' numbers are stored as ten digits (pii.parent.phone); wa.me needs the country
@@ -49,10 +52,23 @@ class Counts(TypedDict):
     asked: int  # the rupees asked, once per family
 
 
+def _day(d: date) -> str:
+    return f"{d.day} {d:%b} {d.year}"
+
+
 def rupees(amount: Decimal) -> str:
     """Indian grouping, whole rupees: 1250000 → '₹12,50,000'; 75000 → '₹75,000'; 500 → '₹500'; a negative keeps its
     sign: -6500 → '-₹6,500'. Fractions are rounded half up."""
-    raise NotImplementedError
+    whole = int(amount.quantize(Decimal(1), rounding=ROUND_HALF_UP))
+    digits = str(abs(whole))
+    head, tail = digits[:-3], digits[-3:]
+    groups = []
+    while len(head) > 2:
+        groups.insert(0, head[-2:])
+        head = head[:-2]
+    if head:
+        groups.insert(0, head)
+    return ("-" if whole < 0 else "") + "₹" + ",".join([*groups, tail])
 
 
 def message(
@@ -70,7 +86,19 @@ def message(
         Cornerstone School office
 
     Lines joined with '\\n'. No other words; never the word 'teacher'."""
-    raise NotImplementedError
+    names = ", ".join(children[:-1]) + " and " + children[-1] if len(children) > 1 else "".join(children)
+    out = [f"Dear {parent_first_name},", f"Fees due for {names} as of {_day(day)}:"]
+    for ln in lines:
+        who = f"{ln.child}: " if ln.child else ""
+        out.append(f"- {who}{ln.label} {rupees(ln.amount)} (due {_day(ln.due_on)})")
+    if paid > 0:
+        out.append(f"Paid so far: {rupees(paid)}")
+    out += [
+        f"Balance due now: {rupees(due)}",
+        "Please pay by bank transfer or at the school office, and reply here with the payment reference.",
+        "Cornerstone School office",
+    ]
+    return "\n".join(out)
 
 
 def reminders(conn: db.Conn, *, by: str) -> tuple[list[Reminder], Counts]:
@@ -88,7 +116,70 @@ def reminders(conn: db.Conn, *, by: str) -> tuple[list[Reminder], Counts]:
        payments (sum of fee_payment.amount), wa_link = `https://wa.me/<COUNTRY><phone>?text=<urllib.parse.quote(text, safe='')>` (the shape of
        `w2_print.materials_text.whatsapp_link`, which this wing may not import).
     Writes nothing. Reminders ordered by due (largest first), then family id, then the parents' order."""
-    raise NotImplementedError
+    tenant = db.one(conn, "select id from tenant where slug = %s", (db.tenant_slug(),))["id"]
+    today = settings.school_today(conn)
+    rows = conn.execute(
+        "select f.id, coalesce((select sum(c.amount) from fee_charge c where c.family_id = f.id and c.due_on <= %(d)s), 0)"
+        " - coalesce((select sum(p.amount) from fee_payment p where p.family_id = f.id), 0) as due,"
+        " coalesce((select sum(p.amount) from fee_payment p where p.family_id = f.id), 0) as paid,"
+        " exists (select 1 from fee_check k where k.family_id = f.id and k.settled_at is null) as held"
+        " from family f where f.tenant_id = %(t)s and exists (select 1 from fee_charge c where c.family_id = f.id)",
+        {"d": today, "t": tenant},
+    ).fetchall()
+    counts = Counts(families=len(rows), due=0, held=0, no_phone=0, messages=0, asked=0)
+    out: list[tuple[Decimal, str, list[Reminder]]] = []
+    for r in rows:
+        due = max(Decimal(r["due"]), Decimal(0))
+        if due == 0:
+            continue
+        counts["due"] += 1
+        if r["held"]:
+            counts["held"] += 1
+            continue
+        made = _family_reminders(conn, str(r["id"]), due, Decimal(r["paid"]), today, by)
+        if not made:
+            counts["no_phone"] += 1
+            continue
+        counts["messages"] += len(made)
+        counts["asked"] += int(due)
+        out.append((due, str(r["id"]), made))
+    out.sort(key=lambda t: (-t[0], t[1]))
+    return [m for _, _, made in out for m in made], counts
+
+
+def _family_reminders(
+    conn: db.Conn, family: str, due: Decimal, paid: Decimal, today: date, by: str
+) -> list[Reminder]:
+    parents = conn.execute(
+        "select pp.first_name, pp.phone from parent p join pii.parent pp on pp.parent_id = p.id"
+        " where p.family_id = %s and pp.phone is not null and pp.phone <> '' order by p.created_at, p.id",
+        (family,),
+    ).fetchall()
+    if not parents:
+        return []
+    lines = _lines(conn, family, today, by)
+    children = list(dict.fromkeys(ln.child for ln in lines if ln.child))
+    made = []
+    for p in parents:
+        text = message(p["first_name"], children, lines, paid, due, today)
+        link = f"https://wa.me/{COUNTRY}{p['phone']}?text={quote(text, safe='')}"
+        made.append(Reminder(family, p["first_name"], p["phone"], due, text, link))
+    return made
+
+
+def _lines(conn: db.Conn, family: str, today: date, by: str) -> list[Line]:
+    got = conn.execute(
+        "select c.child_id, c.label, c.amount, c.due_on from fee_charge c"
+        " where c.family_id = %s and c.due_on <= %s" + LIVE,
+        (family, today),
+    ).fetchall()
+    first: dict[object, str] = {}
+    for g in got:
+        cid = g["child_id"]
+        if cid is not None and cid not in first:
+            first[cid] = db.one(conn, "select * from pii.read_child(%s, %s)", (cid, by))["first_name"]
+    lines = [Line(first.get(g["child_id"], ""), g["label"], g["amount"], g["due_on"]) for g in got]
+    return sorted(lines, key=lambda ln: (ln.child, ln.due_on, ln.label))
 
 
 def click_list(items: list[Reminder], day: date) -> str:
@@ -96,4 +187,13 @@ def click_list(items: list[Reminder], day: date) -> str:
     8 Dec 2026>': one table row per reminder, in the given order, with the parent's first name, the phone, the amount
     due (`rupees`) and an 'Open WhatsApp' link (`href` = wa_link, `target="_blank"`). Every text is HTML-escaped. The
     page is for the office's computer only; it is written outside the repository and never logged."""
-    raise NotImplementedError
+    rows = "".join(
+        f"<tr><td>{escape(r.parent_first_name)}</td><td>{escape(r.phone)}</td><td>{rupees(r.due)}</td>"
+        f'<td><a href="{escape(r.wa_link)}" target="_blank">Open WhatsApp</a></td></tr>'
+        for r in items
+    )
+    title = f"Fee reminders, {_day(day)}"
+    return (
+        f'<!doctype html><html lang="en"><head><meta charset="utf-8"><title>{title}</title></head><body>'
+        f"<h1>{title}</h1><table><tr><th>Parent</th><th>Phone</th><th>Due</th><th></th></tr>{rows}</table></body></html>"
+    )
