@@ -1,6 +1,7 @@
 /**
  * #1144 (DESIGN.md §0 rules 3a and 11, ADR 0153): the kit's Avatar and GradeChip. A grade wears its stage (tokens.json
- * meanings.stage.grades), never a constant in code; a child's avatar wears its grade's stage, an adult's is neutral.
+ * meanings.stage.grades), never a constant in code; its words are the grade row's name, passed in (test_grades.py: no grade
+ * name in code); a child's avatar wears its grade's stage, an adult's is neutral.
  * Static: rendered to markup, no browser, no database.
  */
 import { test, expect } from "@playwright/test";
@@ -13,9 +14,9 @@ import { Avatar } from "../components/avatar";
 const html = (el: Parameters<typeof renderToStaticMarkup>[0]) => renderToStaticMarkup(el);
 const T = readTokens();
 
-test("a grade chip shows the school's label and wears its stage from tokens.json", { tag: "@core" }, () => {
-  for (const [grade, stage, label] of [["PG", "early", "Playgroup"], ["N", "early", "Nursery"], ["K2", "kg", "K2"], ["G3", "primary", "Grade 3"], ["G10", "primary", "Grade 10"]] as const) {
-    const h = html(createElement(GradeChip, { grade }));
+test("a grade chip shows the grade row's name and wears its stage from tokens.json", { tag: "@core" }, () => {
+  for (const [grade, stage, label] of [["PG", "early", "PG"], ["N", "early", "Nursery"], ["K2", "kg", "K2"], ["G3", "primary", "Grade 3"], ["G10", "primary", "Grade 10"]] as const) {
+    const h = html(createElement(GradeChip, { grade, label }));
     expect(h, grade).toContain('data-block="GradeChip"');
     expect(h, grade).toContain(`data-stage="${stage}"`);
     expect(h, grade).toContain(`>${label}<`);
@@ -23,8 +24,8 @@ test("a grade chip shows the school's label and wears its stage from tokens.json
   }
 });
 
-test("a grade the map does not know is a neutral chip with its code, and claims no stage", { tag: "@core" }, () => {
-  const h = html(createElement(GradeChip, { grade: "X9" }));
+test("a grade the map does not know is a neutral chip with its name, and claims no stage", { tag: "@core" }, () => {
+  const h = html(createElement(GradeChip, { grade: "X9", label: "X9" }));
   expect(h).toContain(">X9<");
   expect(h).not.toContain("data-stage");
 });
