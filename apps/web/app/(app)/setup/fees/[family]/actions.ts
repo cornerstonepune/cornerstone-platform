@@ -17,23 +17,27 @@ async function start(form: FormData, me: Awaited<ReturnType<typeof requireStaff>
   if (!(await namesMayShow()) || !UUID.test(family)) redirect("/setup/fees");
   const back = `/setup/fees/${family}`;
   if (!UUID.test(id)) redirect(back);
-  return { me, id, back };
+  return { me, id, back, family };
 }
 
-/** Add the insert; a refusal by the database (already reversed, already marked) comes back as `refused=done`. */
-async function finish(back: string, add: () => PromiseLike<unknown>, said: string): Promise<never> {
+/** Add the insert; a refusal by the database (already reversed, already marked) comes back as `refused=done`, a line that is not this family's as `refused=gone`. */
+async function finish(back: string, add: () => PromiseLike<{ count: number }>, said: string): Promise<never> {
+  let added = 0;
   try {
-    await add();
-  } catch {
-    redirect(`${back}?refused=done`);
+    added = (await add()).count;
+  } catch (e) {
+    const code = (e as { code?: unknown } | null)?.code;
+    if (typeof code === "string" && (code.startsWith("23") || code === "P0001")) redirect(`${back}?refused=done`);
+    throw e;
   }
+  if (added === 0) redirect(`${back}?refused=gone`);
   revalidatePath("/setup/fees", "layout");
   return redirect(`${back}?${said}`);
 }
 
 /** The office reverses a payment, with a note saying why. */
 export async function reversePayment(form: FormData): Promise<void> {
-  const { me, id, back } = await start(form, await requireStaff());
+  const { me, id, back, family } = await start(form, await requireStaff());
   const note = text(form, "note");
   if (!note) redirect(`${back}?refused=note`);
   await finish(
@@ -41,14 +45,14 @@ export async function reversePayment(form: FormData): Promise<void> {
     () => sql`
       insert into fee_payment (tenant_id, family_id, amount, paid_on, route, reference, bank, reverses, note, recorded_by)
       select tenant_id, family_id, -amount, ${today()}, route, reference, bank, id, ${note}::text, ${me.email}::text
-      from fee_payment where id = ${id} and tenant_id = ${school()}`,
+      from fee_payment where id = ${id} and tenant_id = ${school()} and family_id = ${family}`,
     "done=reversed",
   );
 }
 
 /** The office reverses a charge, with a note saying why. */
 export async function reverseCharge(form: FormData): Promise<void> {
-  const { me, id, back } = await start(form, await requireStaff());
+  const { me, id, back, family } = await start(form, await requireStaff());
   const note = text(form, "note");
   if (!note) redirect(`${back}?refused=note`);
   await finish(
@@ -56,17 +60,17 @@ export async function reverseCharge(form: FormData): Promise<void> {
     () => sql`
       insert into fee_charge (tenant_id, plan_id, family_id, child_id, kind, label, amount, due_on, reverses, note, recorded_by)
       select tenant_id, plan_id, family_id, child_id, 'reversal', 'Reversal: ' || label, -amount, due_on, id, ${note}::text, ${me.email}::text
-      from fee_charge where id = ${id} and tenant_id = ${school()}`,
+      from fee_charge where id = ${id} and tenant_id = ${school()} and family_id = ${family}`,
     "done=reversed",
   );
 }
 
 /** The office marks a cheque cleared or bounced. A bounce is reversed in the database, so the amount is read here first to say it. */
 export async function markCheque(form: FormData): Promise<void> {
-  const { me, id, back } = await start(form, await requireStaff());
+  const { me, id, back, family } = await start(form, await requireStaff());
   const event = text(form, "event");
   if (event !== "cleared" && event !== "bounced") redirect(back);
-  const [p] = await sql<{ amount: string }[]>`select amount::text from fee_payment where id = ${id} and tenant_id = ${school()} and route = 'cheque'`;
+  const [p] = await sql<{ amount: string }[]>`select amount::text from fee_payment where id = ${id} and tenant_id = ${school()} and family_id = ${family} and route = 'cheque'`;
   if (!p) redirect(back);
   await finish(
     back,

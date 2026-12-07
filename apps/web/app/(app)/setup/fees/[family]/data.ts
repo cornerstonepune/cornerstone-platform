@@ -55,10 +55,11 @@ export async function oneAccount(id: string, actor: string): Promise<Account | n
   const day = acc?.today ?? "";
   let due = 0;
   let since: string | null = null;
-  for (const c of [...charges].sort((a, b) => a.dueOn.localeCompare(b.dueOn))) {
-    if (c.dueOn > day) break;
-    due += c.amount;
-    if (since === null && due > paid) since = c.dueOn;
+  const byDay = new Map<string, number>();
+  for (const c of [...charges].sort((a, b) => a.dueOn.localeCompare(b.dueOn))) if (c.dueOn <= day) byDay.set(c.dueOn, (byDay.get(c.dueOn) ?? 0) + c.amount);
+  for (const [d, total] of byDay) {
+    due += total;
+    if (since === null && due > paid) since = d;
   }
   return {
     last: who?.last ?? "", year: plan?.year ?? "", owed: Number(acc?.owed ?? 0), paid, balance: Number(acc?.balance ?? 0), today: day,
