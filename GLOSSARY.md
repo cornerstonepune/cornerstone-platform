@@ -6,7 +6,7 @@ _Domain terms, one line each. Agents use these words exactly in code, tickets an
 |---|---|---|
 | educator | a member of staff who teaches a class | "teacher" (never in anything a parent sees) |
 | coordinator | staff who approve skills, timetables and reports, and see all classes | |
-| staff | anyone on `pii.staff`; the only people who sign in | parents (never sign in) |
+| staff | anyone on `pii.staff`; they sign in to the school's pages | a parent (signs in only to their own parent's page) |
 | family | the household a child belongs to: every child joined by a shared parent's mobile number; brothers and sisters are the children of one family | a class |
 | parent | an adult of a family (father, mother or guardian) the school contacts; their name and contacts are personal data | staff, educator |
 | programme | what a child is in for a school year: a grade at a campus, with or without daycare | a class (a grade's section) |
@@ -27,6 +27,13 @@ _Domain terms, one line each. Agents use these words exactly in code, tickets an
 | reversal | a new line that is the exact opposite of a wrong charge or payment; money is never edited | a correction by editing |
 | balance | what a family owes: its charges minus its payments | |
 | bank line | one money-in line of a bank statement the office uploads | a payment |
+| parent's page | what a signed-in parent sees: their family's children, the fees owed, paid and the balance, and what they sent with its answer; one family only | the office's pages |
+| sign-in link | a one-time link emailed to the address the school holds for a parent; it opens their parent's page | a password |
+| request | what a parent sends the school: an absence, a concern or a grievance; it waits on one list for the office until answered | a claim |
+| absence | a request saying a child will be away, with the first and last day and a reason | |
+| concern | a request raising something the parent wants the school to look at | a grievance |
+| grievance | a formal complaint; seen only by the roles named for it (head, founder, coordinators), never by an educator | a concern |
+| answer | the office's one reply to a request; it closes the request and shows on the parent's page | |
 | tally | matching each bank line to a recorded payment, or setting it aside with a note; what is left on either side is for a person | |
 | campus | Gurukul (Nursery–G5) or Neev (PG–K1); Nursery and K1 run at both | |
 | acting as | a coordinator viewing as another role; changes the view, never the permission | a permission grant |
