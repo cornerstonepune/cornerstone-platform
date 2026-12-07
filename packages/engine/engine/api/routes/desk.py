@@ -14,7 +14,7 @@ import datetime as dt
 import json
 import os
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request
 from pydantic import BaseModel
@@ -74,6 +74,28 @@ def get_chat() -> Chatwoot:
         return Chatwoot.from_env()
     except ChatwootError:
         raise HTTPException(status_code=503, detail=NOT_SET_UP) from None
+
+
+CHILDREN = "select first_name from pii.desk_children(%s, %s, %s)"  # the logged door (ADR 0150 item 7)
+
+
+def first_names(conn: db.Conn, tenant: db.Id, phone: str, labels: list[str] | None) -> list[str]:
+    """The first names `pii.desk_children` gives for the parent whose ten-digit phone is `phone`, in its order.
+
+    The classes are found here, by label: the tenant's `school_class` rows whose `router.class_label(grade_code,
+    section)` is one of `labels` (several years may share a label: all their ids are passed; the door keeps only the
+    class each child sits in today). `labels` None → every `school_class` id of the tenant. No class found (or
+    `labels` == []) → [] with no call of the door. Never logs or returns the phone."""
+    raise NotImplementedError
+
+
+def get_kids() -> Iterator[inbox.Kids | None]:
+    """The child's-first-name door for one request: DATABASE_URL unset or empty → None (no child is named; the page
+    still works). Else one connection (`db.connect()`) held for the request, the school `db.tenant_slug()` names, and
+    `lambda phone, labels: first_names(conn, tenant, phone, labels)`; what the door logs is committed with it.
+    Tests override this."""
+    raise NotImplementedError
+    yield None
 
 
 def _run[T](work: Callable[[], T]) -> T:
