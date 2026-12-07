@@ -112,11 +112,17 @@ def test_a_whatsapp_link_holds_a_ten_digit_phone_and_lives_ten_minutes_at_most(s
                 c.execute(insert, (school["tenant"], a["parent"], phone, f"h-{phone}-{ttl}", ttl))
 
 
+CLASSES = "select all_classes, class_ids from pii.my_ticket_classes()"
+
+
+def _seen(school, who):
+    row = desk.as_web(school, who, CLASSES)[0]
+    return (row["all_classes"], row["class_ids"])
+
+
 def test_desk_chats_are_seen_by_class_never_by_a_parents_phone(school):
-    got = {
-        who: desk.as_web(school, who, "select all_classes, class_ids from pii.my_ticket_classes()")[0]
-        for who in ("office", "teacher", None)
-    }
+    """ADR 0147 items 10 and 17: the coordinator (a reader) sees every class; the class educator their own class; the
+    special educator, whose role reads every child elsewhere but teaches no class, no chat; nobody signed in none."""
     cls = (
         school["c"]
         .execute(
@@ -124,9 +130,47 @@ def test_desk_chats_are_seen_by_class_never_by_a_parents_phone(school):
         )
         .fetchone()["class_id"]
     )
-    assert (got["office"]["all_classes"], got["office"]["class_ids"]) == (True, [])
-    assert (got["teacher"]["all_classes"], got["teacher"]["class_ids"]) == (False, [cls])
-    assert (got[None]["all_classes"], got[None]["class_ids"]) == (False, [])
+    assert _seen(school, "office") == (True, [])
+    assert _seen(school, "teacher") == (False, [cls])
+    assert _seen(school, "special") == (False, [])
+    assert _seen(school, None) == (False, [])
+
+
+def test_who_sees_every_class_is_the_schools_rows_coordinator_and_head(school):
+    """Nimish, 7 Dec: "Coordinator and principal only". A new school starts with the coordinator and the head as its
+    readers; a role is a reader by its row and by nothing else, and only while its grant holds today."""
+    c, t = school["c"], school["tenant"]
+    roles = {
+        r["role_code"] for r in c.execute("select role_code from desk_reader where tenant_id = %s", (t,))
+    }
+    assert roles == {"coordinator", "head"}
+    c.execute("delete from desk_reader where tenant_id = %s and role_code = 'coordinator'", (t,))
+    assert _seen(school, "office") == (False, [])  # the coordinator teaches no class: no reader row, no chat
+    c.execute("insert into desk_reader (tenant_id, role_code) values (%s, 'special_educator')", (t,))
+    assert _seen(school, "special") == (True, [])
+    c.execute(
+        "update staff_role_grant set valid_from = current_date - 30, valid_to = current_date - 1"
+        " where tenant_id = %s and role_code = 'special_educator'",
+        (t,),
+    )
+    assert _seen(school, "special") == (False, [])  # a grant that ended is no reader
+
+
+def test_the_website_cannot_change_who_reads_every_class(school):
+    """Who reads every class is changed by a migration or the engine, never from a page."""
+    c = school["c"]
+    for what in ("INSERT", "UPDATE", "DELETE", "TRUNCATE"):
+        ok = c.execute(
+            "select has_table_privilege('app_web', 'public.desk_reader', %s) as ok", (what,)
+        ).fetchone()
+        assert not ok["ok"], what
+    with pytest.raises(psycopg.errors.InsufficientPrivilege):
+        desk.as_web(
+            school,
+            "special",
+            "insert into desk_reader (tenant_id, role_code) values (%s, 'special_educator') returning role_code",
+            (school["tenant"],),
+        )
 
 
 def test_the_relay_reads_names_only_through_its_logged_door_as_the_engine(school):
