@@ -18,6 +18,10 @@ APP = WEB / "app"
 # `deciding(kind)` (lib/decides.ts, goals/f1c-who-decides-what.yaml) is a check because its first line is `requireStaff()`;
 # a test below holds it to that
 CHECKS = re.compile(r"\b(?:requireStaff|currentStaff|deciding)\(")
+# A parent's pages (ADR 0147 item 16): everything under app/parent is a parent's, never a member of staff's, and checks
+# the parent's own session (`requireParent`, lib/parent-session.ts). A staff check does not open a parent's page.
+PARENT = "app/parent/"
+PARENT_CHECKS = re.compile(r"\brequireParent\(")
 # The doors a person with no session must be able to open: signing in, and setting a password they have forgotten
 # (goals/auth-email-password.yaml). Each of the last four is held by the link it is given instead of a session — a
 # token only its owner's email carried, checked by `emailFor` — and a signed-in person must still be able to finish a
@@ -34,6 +38,13 @@ OPEN_ACTIONS = {
 }
 # what makes a door that is open to anyone safe to open: the token its link carried
 BY_LINK = re.compile(r"\bemailFor\(")
+# A parent's doors with no session (ADR 0147 items 2 and 14): the page that shows one button, the route that takes the
+# token off the address, the press that spends the link, and signing out (it only forgets the caller's own cookie).
+# What holds them is the WhatsApp link, spent in one statement by `openWaLink` (lib/parent-session.ts).
+PARENT_OPEN_PAGES = {"app/login/parent/page.tsx"}
+PARENT_OPEN_ROUTES = {"app/login/parent/open/route.ts"}
+PARENT_OPEN_ACTIONS = {"app/login/parent/actions.ts::openParentPage", "app/parent/actions.ts::signOutParent"}
+BY_WA_LINK = re.compile(r"\bopenWaLink\(")
 
 pytestmark = pytest.mark.skipif(not WEB.exists(), reason="the website is not beside the engine here")
 
@@ -42,20 +53,25 @@ def _rel(p):
     return str(p.relative_to(WEB))
 
 
+def _checks(rel):
+    """The check a file must make: a parent's page the parent's, every other the staff's."""
+    return PARENT_CHECKS if rel.startswith(PARENT) else CHECKS
+
+
 def _unchecked(name, open_ones):
     return [
         _rel(p)
         for p in sorted(APP.rglob(name))
-        if _rel(p) not in open_ones and not CHECKS.search(p.read_text())
+        if _rel(p) not in open_ones and not _checks(_rel(p)).search(p.read_text())
     ]
 
 
 def test_every_page_checks_who_is_asking():
-    assert _unchecked("page.tsx", OPEN_PAGES) == []
+    assert _unchecked("page.tsx", OPEN_PAGES | PARENT_OPEN_PAGES) == []
 
 
 def test_every_route_checks_who_is_asking():
-    assert _unchecked("route.ts", OPEN_ROUTES | {HEALTH_ROUTE}) == []
+    assert _unchecked("route.ts", OPEN_ROUTES | PARENT_OPEN_ROUTES | {HEALTH_ROUTE}) == []
 
 
 def test_every_server_action_checks_who_is_asking():
@@ -66,7 +82,8 @@ def test_every_server_action_checks_who_is_asking():
             continue
         for name, body in re.findall(r"^export async function (\w+)\((.*?)(?=^export |\Z)", src, re.M | re.S):
             seen += 1
-            if f"{_rel(p)}::{name}" not in OPEN_ACTIONS and not CHECKS.search(body):
+            open_one = f"{_rel(p)}::{name}" in OPEN_ACTIONS | PARENT_OPEN_ACTIONS
+            if not open_one and not _checks(_rel(p)).search(body):
                 unchecked.append(f"{_rel(p)}::{name}")
     assert seen > 20, "found too few server actions; the search reads nothing"
     assert unchecked == []
@@ -80,6 +97,20 @@ def test_a_door_open_to_anyone_for_a_forgotten_password_is_held_by_its_link():
     src = (WEB / "lib" / "password-actions.ts").read_text()
     (body,) = re.findall(r"^export async function setNewPassword\((.*?)(?=^export |\Z)", src, re.M | re.S)
     assert BY_LINK.search(body), "setNewPassword sets a password without checking the link"
+
+
+def test_a_parents_door_open_to_anyone_is_held_by_the_whatsapp_link():
+    """A parent's sign-in pages open nothing by themselves: only spending the WhatsApp link (`openWaLink`) starts a
+    parent's session, and `requireParent` is what every parent's page asks (ADR 0147 items 2, 14, 16)."""
+    doors = APP / "login" / "parent"
+    if not doors.exists():
+        pytest.skip("the parent's sign-in is not built here yet")
+    assert any(BY_WA_LINK.search(f.read_text()) for f in sorted(doors.rglob("*.ts*"))), (
+        "no door of the parent's sign-in spends the WhatsApp link"
+    )
+    session = (WEB / "lib" / "parent-session.ts").read_text()
+    (body,) = re.findall(r"^export async function requireParent\(.*?\{\n(.*?)^\}", session, re.M | re.S)
+    assert "currentParent(" in body and "redirect(" in body, "requireParent no longer turns a stranger away"
 
 
 @pytest.mark.parametrize("file, name", [("decides.ts", "deciding")])
