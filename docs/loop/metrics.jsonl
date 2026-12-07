@@ -16,3 +16,7 @@
 {"issue": 1017, "size": "standard", "model": "sonnet", "attempts": 3, "result": "pr", "ts": "2026-12-06T12:05:58"}
 {"issue": 1024, "size": "standard", "model": "fable", "attempts": 3, "result": "pr", "minutes": 13, "tokens": 5738883, "cost_usd": 5.33, "ts": "2026-12-07T04:47:34"}
 {"issue": 1027, "size": "standard", "model": "sonnet", "attempts": 4, "result": "pr", "minutes": 7, "tokens": 4396625, "cost_usd": 1.62, "ts": "2026-12-07T06:46:22"}
+{"issue": 1048, "size": "standard", "model": "sonnet", "attempts": 3, "result": "pr", "minutes": 3, "tokens": 1628797, "cost_usd": 0.54, "ts": "2026-12-07T07:41:49"}
+{"issue": 1051, "size": "standard", "model": "sonnet", "attempts": 1, "result": "pr", "minutes": 3, "tokens": 968144, "cost_usd": 0.45, "ts": "2026-12-07T07:52:51"}
+{"issue": 1025, "size": "standard", "model": "sonnet", "attempts": 1, "result": "pr", "minutes": 3, "tokens": 1597514, "cost_usd": 0.58, "ts": "2026-12-07T08:03:20"}
+{"issue": 1049, "size": "standard", "model": "sonnet", "attempts": 1, "result": "pr", "minutes": 5, "tokens": 1845487, "cost_usd": 0.65, "ts": "2026-12-07T08:09:59"}
