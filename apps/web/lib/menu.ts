@@ -52,7 +52,7 @@ export const SECTIONS: readonly Section[] = [
     key: "money",
     label: "Money",
     icon: "money",
-    pages: [{ href: "/money", label: "Money", match: ["/money"] }],
+    pages: [{ href: "/money", label: "Money", match: ["/money", "/fees/receipts"] }],
   },
   {
     key: "stock",
