@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireStaff } from "@/lib/auth";
 import { sql } from "@/lib/db";
-import { namesMayShow } from "@/lib/queries-coordinator";
+import { namesMayShow, school } from "@/lib/queries-coordinator";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -20,7 +20,7 @@ export async function markDealtWith(form: FormData): Promise<void> {
   if (!note) redirect(`${back}${q ? "&" : "?"}refused=note`);
   await sql`
     update pii.family_exception set resolved_at = now(), resolved_by = ${me.email}, resolved_note = ${note}, updated_at = now()
-    where id = ${id} and resolved_at is null`;
+    where id = ${id} and tenant_id = ${school()} and resolved_at is null`;
   revalidatePath("/setup/families");
   redirect(back);
 }
