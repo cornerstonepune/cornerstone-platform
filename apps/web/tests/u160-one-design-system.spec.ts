@@ -7,7 +7,7 @@
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import { expect, test } from "@playwright/test";
-import { readTokens } from "./tokens-file";
+import { contrast, readTokens } from "./tokens-file";
 
 const web = path.resolve(__dirname, "..");
 const T = readTokens();
@@ -78,4 +78,27 @@ test("glass is only for what floats, and the Uptimo accent is the one action", (
   expect(T["--glass-blur"]).toMatch(/^blur\(/);
   expect(T["--action"]).toBe("#25394a");
   expect(T["--ground"]).toBe("#ffffff");
+});
+
+test("a school system, never bland: every colour family has its own colours, and every grade has its stage (meanings in tokens.json)", () => {
+  const J = JSON.parse(readFileSync(path.join(web, "design-system/tokens.json"), "utf8"));
+  const M = J.meanings;
+  const families = ["state", "kind", "subject", "stage"];
+  const owner = new Map<string, string>();
+  for (const fam of families)
+    for (const [member, token] of Object.entries(M[fam].members as Record<string, string>)) {
+      const value = T[`--${token}`];
+      expect(value, `${fam}.${member}: --${token} is a token`).toBeDefined();
+      const was = owner.get(value);
+      // a colour means one thing: no value is worn by two members, in one family or across them
+      expect(was, `${value} is both ${was} and ${fam}.${member}`).toBeUndefined();
+      owner.set(value, `${fam}.${member}`);
+    }
+  // every grade of the school's vocabulary has a stage, and the stage's chip reads (4.5:1 on its tint)
+  const grades = ["PG", "N", "K1", "K2", "G1", "G2", "G3", "G4", "G5", "G6", "G7", "G8", "G9", "G10"];
+  for (const g of grades) expect(M.stage.members[M.stage.grades[g]], `grade ${g} has a stage`).toBeDefined();
+  for (const st of Object.values(M.stage.members as Record<string, string>))
+    expect(contrast(T[`--${st}`], T[`--${st}-bg`]), `${st} on its tint`).toBeGreaterThanOrEqual(4.5);
+  // the families too many to colour are carried by an icon and a word, never a colour of their own
+  for (const fam of ["service", "ticket", "difficulty"]) expect(M[fam].carrier).not.toMatch(/colour/);
 });
