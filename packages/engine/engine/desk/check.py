@@ -75,23 +75,25 @@ def check_routed(conn: db.Conn, tenant: db.Id) -> tuple[bool, str]:
 
 
 def check_ticket_readers(conn: db.Conn, tenant: db.Id) -> tuple[bool, str]:
-    """Line 7 (ADR 0147 items 10 and 15: a desk chat is seen by its class label, never by a parent's phone). Inside
-    `conn.transaction(force_rollback=True)`, each active member of staff of the school is signed in the way the website
-    does it (`set local role app_web`; `set_config('app.staff_id', <their staff id>, true)`), each in a savepoint of
-    its own, and read: `my_reach('children')`, `my_ids('children', 'class')` and the one row
-    `(all_classes, class_ids)` of `pii.my_ticket_classes()`.
-    - a member with the whole school's reach (`my_reach` is 'all': coordinator, principal, office) is tried: it holds
-      when `all_classes` is true, else it is "missed" (a chat must reach the coordinator and the principal);
-    - a class educator (`my_reach` is 'own' and `my_ids('children', 'class')` is not empty) is tried: it holds when
-      `all_classes` is false, `class_ids` is not empty and every id in it is in `my_ids('children', 'class')`, else it
-      is "other" (sees another class's chats, or all of them);
-    - anyone else is not tried.
-    PASS when no educator is "other", nobody is "missed" and at least one member with the whole school's reach was
-    tried (0 educators tried passes: an empty school breaks nothing). No parent, phone or name is read, and nothing is
-    written to `access_log`.
-    → `PASS ticket-readers: <e> class educators tried, each sees only their own classes' chats; <w> with the whole school's reach see every class`
+    """Line 7 (ADR 0147 items 10, 15 and 17: a desk chat is seen by its class label, never by a parent's phone, and
+    only a reader sees every class). Inside `conn.transaction(force_rollback=True)`:
+    - the school's readers, read as the engine before anyone is signed in: the active members of staff of the school
+      holding, on the school's day, a grant (`staff_role_grant`) of a role listed in `desk_reader` for the school. The
+      school's day is `(now() at time zone <the school's config 'school.time_zone', a JSON string>)::date`, as
+      `internal.school_day` reads it; a grant holds when `valid_from <= day` and (`valid_to` is null or `valid_to > day`).
+    - then each active member of staff of the school is signed in the way the website does it (`set local role
+      app_web`; `set_config('app.staff_id', <their staff id>, true)`), each in a savepoint of its own, and reads
+      `my_ids('children', 'class')` (the classes they teach) and the one row `(all_classes, class_ids)` of
+      `pii.my_ticket_classes()`:
+      - a reader holds when `all_classes` is true, else it is "missed" (a chat must reach the coordinator and the
+        principal);
+      - anyone else holds when `all_classes` is false and `class_ids`, as a set, is exactly the classes they teach;
+        else it is "other" (sees every class, or a class they do not teach, or misses one of theirs).
+    PASS when nobody is "missed" or "other" and at least one reader was tried. No parent, phone or name is read, and
+    nothing is written to `access_log`.
+    → `PASS ticket-readers: <r> readers tried, each sees every class; <e> others tried, each sees only the classes they teach`
     (FAIL: `FAIL ticket-readers: ` and the same words and counts, then
-    ` (<b> educators see another class's chats; <m> with the whole school's reach do not see every class)`)."""
+    ` (<m> readers do not see every class; <b> others see a class they do not teach or miss one of theirs)`)."""
     raise NotImplementedError
 
 
