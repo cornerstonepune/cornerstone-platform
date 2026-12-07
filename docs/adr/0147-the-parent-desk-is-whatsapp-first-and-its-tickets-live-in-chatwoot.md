@@ -62,9 +62,20 @@ nothing uses it yet, so it stays and is reconciled in the slice, not reverted (N
     may fetch a link for a preview. Opening the link moves the token into a short httpOnly cookie and shows one
     button, "Open my family's page"; pressing it spends the link (as the staff's emailed links do). No link is sent
     to a real parent before this is built.
+15. **The website is given no parents' phones to find chats by, and may only mark a sign-in link used**
+    (independent review of the migration, 7 Dec). The planned door `pii.my_ticket_parents` is not built: item 10
+    replaced it, and it would have shown an educator the phones of parents outside their class (a child whose
+    paper they once uploaded counts as "theirs" in `my_ids`). The website's grant on `parent_wa_link` is
+    `update (used_at)` only, as `password_link`, so a fault on the site cannot point a link at another family.
+    A child's class is read on the school's day (`from_date <= day < to_date`), as `my_ids` reads it.
 
 ## Open (Nimish)
 - The school's WhatsApp number and its Meta verification; where Chatwoot is hosted.
+- Who is "everything" for tickets. Today the roles special educator, mentor, ops and curriculum team hold the
+  'everything' reach of `children`, so on the educators' page they would see every class's chats, grievances
+  included. Item 5 names only the educator, the coordinator and the principal. To settle before that page is built.
+- Later, not blocking: `parent_wa_link.phone` is a phone number outside `pii` (as `parent_link.email` is); keep a
+  hash instead. `parent_request_chat.tenant_id` is not tied to the request's tenant.
 
 ## Consequences
 - Tickets #1063, #1064, #1065 are re-planned: #1063 becomes sign-in by WhatsApp link plus the parent's page;
