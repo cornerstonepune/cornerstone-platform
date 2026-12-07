@@ -1,0 +1,45 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { requireStaff } from "@/lib/auth";
+import { sql } from "@/lib/db";
+import type { Said } from "@/lib/grants";
+import { namesMayShow, school } from "@/lib/queries-coordinator";
+import { nextYear } from "../data";
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const text = (form: FormData, name: string) => String(form.get(name) ?? "").trim();
+const no = (said: string): Said => ({ ok: false, said });
+
+/** The office corrects a child's programme for next year, with the reason. Checked here, on the server, first: hiding the button is not the check.
+ *  The correction is the office's, and the child's open line on the exceptions list is dealt with by it. */
+export async function correctNextYear(_before: Said, form: FormData): Promise<Said> {
+  const me = await requireStaff();
+  if (!(await namesMayShow())) return no("Only the office can correct a programme.");
+  const child = text(form, "child");
+  const grade = text(form, "grade");
+  const campus = text(form, "campus");
+  const why = text(form, "why");
+  const daycare = form.get("daycare") === "on";
+  if (!why) return no("Say the reason: the office's correction always has one.");
+  if (!UUID.test(child) || !UUID.test(campus)) return no("This child has no programme for next year yet.");
+  const [offered] = await sql<{ grade: string; campus: string; ok: boolean }[]>`
+    select (select name from grade where tenant_id = ${school()} and code = ${grade}) as grade, (select name from campus where tenant_id = ${school()} and id = ${campus}) as campus,
+           exists (select 1 from programme_word where tenant_id = ${school()} and grade_code = ${grade} and campus_id = ${campus}) as ok`;
+  if (!offered.ok) return no(`${offered.grade ?? grade} is not offered at ${offered.campus ?? "that campus"}.`);
+  const next = await nextYear();
+  if (!next) return no("This child has no programme for next year yet.");
+  const done = await sql.begin(async (tx) => {
+    const set = await tx`
+      update year_programme set grade_code = ${grade}, campus_id = ${campus}, daycare = ${daycare}, set_by = 'office', note = ${why}, recorded_by = ${me.email}, updated_at = now()
+      where tenant_id = ${school()} and child_id = ${child} and academic_year_id = ${next.id}`;
+    if (set.count !== 1) return false;
+    await tx`
+      update pii.family_exception set resolved_at = now(), resolved_by = ${me.email}, resolved_note = ${why}, updated_at = now()
+      where tenant_id = ${school()} and child_id = ${child} and resolved_at is null`;
+    return true;
+  });
+  if (!done) return no("This child has no programme for next year yet.");
+  revalidatePath("/setup/families", "layout");
+  return { ok: true, said: "Saved as the office's." };
+}

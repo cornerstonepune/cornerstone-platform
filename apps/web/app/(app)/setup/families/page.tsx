@@ -39,7 +39,11 @@ export default async function FamiliesPage({ searchParams }: Props) {
   const [open, stats, families] = await Promise.all([openExceptions(), familyStats(next), familyList(q.q ?? "", next, me.email)]);
   const label = next?.label ?? "Next year";
   const parts = [...Map.groupBy(open, (e) => e.reason)].sort((a, b) => b[1].length - a[1].length).map(([r, rows]) => `${rows.length} ${(REASON[r] ?? r).toLowerCase()}`);
-  const takeaway = open.length ? `${open.length} children need the office before next year is set: ${parts.join(", ")}.` : "Nothing to fix: every child has a family and next year's programme.";
+  const takeaway = open.length
+    ? `${open.length} children need the office before next year is set: ${parts.join(", ")}.`
+    : stats.placed === stats.children
+      ? "Nothing to fix: every child has a family and next year's programme."
+      : `Nothing on the list, but ${stats.children - stats.placed} children have no programme for ${label} yet.`;
 
   const fixColumns: Column<Exception>[] = [
     { key: "child", label: "Child", keep: true, value: (e) => person(e.first, e.last), cell: (e) => `${person(e.first, e.last)}${e.sourceRow ? ` (row ${e.sourceRow})` : ""}` },
@@ -70,13 +74,13 @@ export default async function FamiliesPage({ searchParams }: Props) {
     },
   ];
 
-  const nextLine = (k: Kid) =>
+  const nextLine = (k: Kid, i: number) =>
     k.xg ? (
-      <div key={`${k.first}${k.xg}`}>
+      <div key={i}>
         {words(k.xg, k.xc)} <StatusChip state={k.xs === "office" ? "approved" : "spot"} words={k.xs === "office" ? "set by office" : "proposed"} compact />
       </div>
     ) : (
-      <div key={`${k.first}-fix`}>
+      <div key={i}>
         <StatusChip state="toCheck" words="to fix" compact />
       </div>
     );
@@ -101,7 +105,7 @@ export default async function FamiliesPage({ searchParams }: Props) {
       value: (f) => f.kids.map((k) => k.first).join(" "),
       cell: (f) => f.kids.map((k, i) => <div key={i}>{[k.first, words(k.ng, k.nc)].filter(Boolean).join(" · ")}</div>),
     },
-    { key: "next", label: label, keep: true, value: (f) => f.kids.map((k) => k.xg).join(" "), cell: (f) => f.kids.map(nextLine) },
+    { key: "next", label: label, keep: true, value: (f) => f.kids.map((k) => k.xg).join(" "), cell: (f) => f.kids.map((k, i) => nextLine(k, i)) },
   ];
 
   return (
@@ -118,7 +122,7 @@ export default async function FamiliesPage({ searchParams }: Props) {
         {open.length ? (
           <DataTable label="To fix first" columns={fixColumns} rows={open} rowKey={(e) => e.id} limit={Math.max(1, open.length)} more={{ page: 1, href: () => HERE }} />
         ) : (
-          <EmptyState>Nothing to fix: every child has a family and next year&rsquo;s programme.</EmptyState>
+          <EmptyState>Nothing on the list.</EmptyState>
         )}
       </section>
       <section aria-label="All families">
