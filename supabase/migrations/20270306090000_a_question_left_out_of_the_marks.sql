@@ -10,7 +10,7 @@
 --
 --   * `paper_assessment`: which assessment each paper is, by the very key the website builds (assessment-key.ts, and
 --     weekSql/setKeySql in lib/queries-papers.ts): kind~class~week~set. One definition in SQL, so a view can match on it;
---     ticket 9a holds a test that it equals the website's key for every paper.
+--     ticket 9b holds a test that it equals the website's key for every paper.
 --   * `question_left_out`: the questions left out now (the newest word on each is `leave_out`). A question is named by
 --     its number on the page (`slot`, as `result_slot` gives it), its box (`rid`) and its kind of question
 --     (`item.template`), so a paper drawn for each child (each its own item rows) is matched by the same question at
