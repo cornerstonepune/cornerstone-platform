@@ -68,6 +68,37 @@ test.afterAll(async () => {
   await sql.end();
 });
 
+// What the browser did, printed when a test fails: this test failed twice in each of two nightly runs on 7 Dec 2026 at the second
+// press, with the button gone, while the same shard in the same order passes on another machine. The log shows a navigation
+// (and what redirected it), a response of 300 or more, a page error, and whether the page still answers.
+let log: string[] = [];
+let t0 = Date.now();
+const at = () => `${((Date.now() - t0) / 1000).toFixed(1)}s`;
+test.beforeEach(({ page }) => {
+  log = [];
+  t0 = Date.now();
+  page.on("request", (r) => {
+    if (r.isNavigationRequest()) log.push(`${at()} navigation ${r.method()} ${r.url()}${r.redirectedFrom() ? ` (redirected from ${r.redirectedFrom()!.url()})` : ""}`);
+  });
+  page.on("response", (r) => {
+    if (r.status() >= 300) log.push(`${at()} ${r.status()} ${r.request().method()} ${r.url()}`);
+  });
+  page.on("console", (m) => {
+    if (m.type() === "error" || m.type() === "warning") log.push(`${at()} console.${m.type()} ${m.text().slice(0, 300)}`);
+  });
+  page.on("pageerror", (e) => log.push(`${at()} pageerror ${e.message.slice(0, 300)}`));
+  page.on("crash", () => log.push(`${at()} the page crashed`));
+  page.on("close", () => log.push(`${at()} the page closed`));
+});
+test.afterEach(async ({ page }, info) => {
+  if (info.status === info.expectedStatus) return;
+  const answer = await Promise.race([
+    page.evaluate(() => `${location.href}\n${document.body.innerText.slice(0, 800)}`).catch((e: unknown) => `evaluate failed: ${String(e).slice(0, 200)}`),
+    new Promise<string>((r) => setTimeout(() => r("the page did not answer in 5 s"), 5000)),
+  ]);
+  console.log(`[u112 on failure, ${at()}]\n${log.join("\n")}\n--- the page now ---\n${answer}`);
+});
+
 const at = (k: string) => `/timetable/build?class=${k}&from=${START}`;
 
 test("Publish counts first, then writes a lesson for each of the pattern's lessons on each school day, none on the holiday (Done when 8)", async ({ page }) => {
@@ -83,7 +114,9 @@ test("Publish counts first, then writes a lesson for each of the pattern's lesso
   await expect(sure).toContainText("gets 18 lessons, none on 1 holiday"); // nine school days, Assembly and P1 on each
   await expect(page.locator('[data-ux="action"]')).toHaveCount(1);
   await expect(page.locator("[data-publish-yes]")).toBeVisible(); // the second press is on screen before the picture is taken
+  log.push(`${at()} the second press is on screen`);
   await page.screenshot({ path: path.join(SHOTS, "cp71-build-publish-1440.png"), fullPage: true });
+  log.push(`${at()} the picture is taken`);
   const none = await sql`select count(*)::int as n from session s join school_day d on d.id = s.school_day_id where s.school_class_id = ${ready}`;
   expect(none[0].n).toBe(0); // counting wrote nothing
   await page.locator("[data-publish-yes]").click();
