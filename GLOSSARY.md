@@ -28,12 +28,14 @@ _Domain terms, one line each. Agents use these words exactly in code, tickets an
 | balance | what a family owes: its charges minus its payments | |
 | bank line | one money-in line of a bank statement the office uploads | a payment |
 | parent's page | what a signed-in parent sees: their family's children, the fees owed, paid and the balance, and what they sent with its answer; one family only | the office's pages |
-| sign-in link | a one-time link emailed to the address the school holds for a parent; it opens their parent's page | a password |
-| request | what a parent sends the school: an absence, a concern or a grievance; it waits on one list for the office until answered | a claim |
+| sign-in link | a one-time link sent to a parent in WhatsApp, tied to their number; it opens their parent's page (ADR 0147). An emailed link comes later, only for parents who need it | a password |
+| request | what a parent sends from their page: an absence, a concern or a grievance; it is kept in the platform and posted into the parent's chat on the desk | a claim |
 | absence | a request saying a child will be away, with the first and last day and a reason | |
 | concern | a request raising something the parent wants the school to look at | a grievance |
-| grievance | a formal complaint; seen only by the roles named for it (head, founder, coordinators), never by an educator | a concern |
-| answer | the office's one reply to a request; it closes the request and shows on the parent's page | |
+| grievance | a formal complaint; seen, like every ticket, by whoever sees the child: the child's educator, the coordinator, the principal (ADR 0147) | a concern |
+| answer | the school's reply to a ticket, given in the parent's chat on the desk | |
+| desk | the school's WhatsApp number and its inbox, run in Chatwoot (ADR 0147) | the platform |
+| ticket | one parent's conversation on the desk, labelled with the child's class and topic, assigned to a person | a request |
 | tally | matching each bank line to a recorded payment, or setting it aside with a note; what is left on either side is for a person | |
 | campus | Gurukul (Nursery–G5) or Neev (PG–K1); Nursery and K1 run at both | |
 | acting as | a coordinator viewing as another role; changes the view, never the permission | a permission grant |
