@@ -31,6 +31,8 @@ function Menu({ label, className, children, onKeyDown, onToggle, ...props }: Omi
       p.style.bottom = above ? `${view.clientHeight - s.top}px` : "auto"
     }
     place()
+    const shown = panel.current
+    if (shown) shown.style.visibility = "visible" // `invisible` until placed, so it never paints at its old spot
     const away = (e: PointerEvent) => {
       if (!box.current?.contains(e.target as Node)) close()
     }
@@ -41,6 +43,7 @@ function Menu({ label, className, children, onKeyDown, onToggle, ...props }: Omi
     window.addEventListener("scroll", scroll, true)
     window.addEventListener("resize", close)
     return () => {
+      if (shown) shown.style.visibility = ""
       document.removeEventListener("pointerdown", away)
       window.removeEventListener("scroll", scroll, true)
       window.removeEventListener("resize", close)
@@ -73,7 +76,7 @@ function Menu({ label, className, children, onKeyDown, onToggle, ...props }: Omi
       </summary>
       <div
         ref={panel}
-        className="fixed z-40 my-[var(--space-1)] flex flex-col items-stretch gap-[var(--space-1)] rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--panel)] p-[var(--space-2)] whitespace-nowrap shadow-[var(--shadow-pop)]"
+        className="invisible fixed z-40 my-[var(--space-1)] flex flex-col items-stretch gap-[var(--space-1)] rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--panel)] p-[var(--space-2)] whitespace-nowrap shadow-[var(--shadow-pop)]"
       >
         {children}
       </div>

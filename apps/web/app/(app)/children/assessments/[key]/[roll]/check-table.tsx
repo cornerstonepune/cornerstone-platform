@@ -136,7 +136,7 @@ export function CheckTable({ items, rows, at, focus, off, leave, shapes, onShape
             {q.leftOut ? `Put question ${q.label} back in the marks` : `Leave question ${q.label} out of the marks…`}
           </Button>
         ) : null}
-        {canCorrect(q) ? <Button type="button" variant="secondary" onClick={() => onUnlock(q)} data-correct="">Correct this answer<span className="b-vh"> (question {q.label})</span></Button> : null}
+        {canCorrect(q) ? <Button type="button" variant="secondary" onClick={(e) => { e.currentTarget.closest("details")!.open = false; onUnlock(q); }} data-correct="">Correct this answer<span className="b-vh"> (question {q.label})</span></Button> : null}
       </Menu>
     ) : null;
   const columns: Column<Q>[] = [
