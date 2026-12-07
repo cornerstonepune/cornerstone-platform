@@ -7,7 +7,8 @@ what is left, so the lines always add up to the fee."""
 
 from dataclasses import dataclass
 from datetime import date
-from decimal import Decimal
+from decimal import ROUND_FLOOR, ROUND_HALF_UP, Decimal
+from typing import Any, LiteralString
 
 from engine.core import db
 
@@ -73,14 +74,55 @@ class Line:
 def load(conn: db.Conn, tenant: db.Id, year_label: str) -> Plan:
     """The school's plan for `year_label` ('2027-28') with its bands, grades, instalments, one-time fees and part-year
     months. No plan for that year: LookupError naming the year."""
-    raise NotImplementedError
+    head = conn.execute(
+        "select * from fee_plan where tenant_id = %s and year_label = %s", (tenant, year_label)
+    ).fetchone()
+    if head is None:
+        raise LookupError(f"no fee plan for {year_label}")
+    p = head["id"]
+
+    def rows(sql: LiteralString) -> list[dict[str, Any]]:
+        return conn.execute(sql, (p,)).fetchall()
+
+    return Plan(
+        id=str(p),
+        year_label=head["year_label"],
+        starts_on=head["starts_on"],
+        ends_on=head["ends_on"],
+        sibling_percent=head["sibling_percent"],
+        pay_in_full_percent=head["pay_in_full_percent"],
+        benefit_cap=head["benefit_cap"],
+        band_of={
+            r["grade_code"]: r["band_code"] for r in rows("select * from fee_band_grade where plan_id = %s")
+        },
+        annual={r["code"]: r["annual_fee"] for r in rows("select * from fee_band where plan_id = %s")},
+        instalments=tuple(
+            Instalment(r["seq"], r["name"], r["new_name"], r["due_on"], r["fixed_amount"], r["share"])
+            for r in rows("select * from fee_instalment where plan_id = %s order by seq")
+        ),
+        one_time=tuple(
+            OneTime(r["code"], r["name"], r["amount"])
+            for r in rows("select * from fee_one_time where plan_id = %s order by amount")
+        ),
+        part_year={r["month"]: r["months"] for r in rows("select * from fee_part_year where plan_id = %s")},
+    )
+
+
+def _rupees(value: Decimal, rounding: str = ROUND_HALF_UP) -> Decimal:
+    return value.quantize(Decimal("1"), rounding=rounding)
 
 
 def annual_fee(plan: Plan, grade: str, joined_on: date | None) -> Decimal | None:
     """The child's annual fee: their grade's band's fee (None when the grade has no band). A child who joins part-way,
     `plan.starts_on < joined_on <= plan.ends_on`, pays `annual * part_year[joined_on.month] / 12`, rounded half up to
     the rupee (sheet note 6: joining in December at 1,50,000 = 6 months = 75,000)."""
-    raise NotImplementedError
+    band = plan.band_of.get(grade)
+    if band is None:
+        return None
+    annual = plan.annual[band]
+    if joined_on is not None and plan.starts_on < joined_on <= plan.ends_on:
+        return _rupees(annual * plan.part_year[joined_on.month] / 12)
+    return annual
 
 
 def schedule(plan: Plan, grade: str, intake: str, joined_on: date | None, raised_on: date) -> list[Line]:
@@ -94,18 +136,60 @@ def schedule(plan: Plan, grade: str, intake: str, joined_on: date | None, raised
        `rest * share / (sum of kept shares)` rounded down to the rupee; the last kept one takes what is left. Label
        its `name`, due its `due_on`. None kept: one line of the whole rest, with the last share instalment's `seq` and
        `name`, due `joined_on`."""
-    raise NotImplementedError
+    fee = annual_fee(plan, grade, joined_on)
+    if fee is None:
+        return []
+    new = intake == NEW
+    lines = (
+        [Line(ONE_TIME, o.name, o.amount, raised_on, one_time_code=o.code) for o in plan.one_time]
+        if new
+        else []
+    )
+    left = fee
+    for i in plan.instalments:
+        if i.fixed_amount is None:
+            continue
+        amount = min(i.fixed_amount, left)
+        left -= amount
+        lines.append(
+            Line(INSTALMENT, i.new_name if new else i.name, amount, raised_on if new else i.due_on, i.seq)
+        )
+    lines += _shared(plan, left, joined_on)
+    return [x for x in lines if x.amount]
+
+
+def _shared(plan: Plan, rest: Decimal, joined_on: date | None) -> list[Line]:
+    shares = [i for i in plan.instalments if i.share is not None]
+    part_way = joined_on is not None and joined_on > plan.starts_on
+    kept = [i for i in shares if joined_on is None or not part_way or i.due_on >= joined_on]
+    if not kept:
+        return (
+            [Line(INSTALMENT, shares[-1].name, rest, joined_on, shares[-1].seq)]
+            if shares and joined_on
+            else []
+        )
+    total = sum((i.share for i in kept if i.share is not None), Decimal(0))
+    lines: list[Line] = []
+    for i in kept[:-1]:
+        amount = _rupees(rest * (i.share or 0) / total, ROUND_FLOOR)
+        lines.append(Line(INSTALMENT, i.name, amount, i.due_on, i.seq))
+    last = kept[-1]
+    lines.append(
+        Line(INSTALMENT, last.name, rest - sum((x.amount for x in lines), Decimal(0)), last.due_on, last.seq)
+    )
+    return lines
 
 
 def benefit(fee: Decimal, percent: Decimal) -> Decimal:
     """`percent` of `fee`, rounded half up to the rupee, as a positive amount (5% of 1,65,000 = 8,250)."""
-    raise NotImplementedError
+    return _rupees(fee * percent / 100)
 
 
 def capped(cap: Decimal, sibling: Decimal, pay_in_full: Decimal) -> tuple[Decimal, Decimal]:
     """A child's two benefits (positive amounts) held to the cap together: the sibling benefit first, held to `cap`;
     the pay-in-full benefit then gets at most what the cap leaves (8,250 + 8,250 at a cap of 10,000 → 8,250 + 1,750)."""
-    raise NotImplementedError
+    s = min(sibling, cap)
+    return s, min(pay_in_full, cap - s)
 
 
 def check_examples(conn: db.Conn, tenant: db.Id) -> tuple[bool, str]:
@@ -114,4 +198,36 @@ def check_examples(conn: db.Conn, tenant: db.Id) -> tuple[bool, str]:
     `second` = the share instalments' lines in `seq` order; `total` = all lines (a null example column is not compared).
     → (all match, `PASS worked-examples: 11 of 11 to the rupee` or `FAIL worked-examples: <n> of 11 to the rupee;
     wrong: <example names>`)."""
-    raise NotImplementedError
+    plans: dict[str, Plan] = {}
+    wrong: list[str] = []
+    examples = conn.execute(
+        "select e.*, p.year_label from fee_example e join fee_plan p on p.id = e.plan_id"
+        " where p.tenant_id = %s order by p.year_label, e.name",
+        (tenant,),
+    ).fetchall()
+    for e in examples:
+        plan = plans.get(e["year_label"]) or plans.setdefault(
+            e["year_label"], load(conn, tenant, e["year_label"])
+        )
+        if not _matches(plan, e):
+            wrong.append(e["name"])
+    n, ok = len(examples), len(examples) - len(wrong)
+    if wrong:
+        return False, f"FAIL worked-examples: {ok} of {n} to the rupee; wrong: {', '.join(wrong)}"
+    return True, f"PASS worked-examples: {ok} of {n} to the rupee"
+
+
+def _matches(plan: Plan, e: dict[str, Any]) -> bool:
+    lines = schedule(plan, e["grade_code"], e["intake"], e["joined_on"], plan.starts_on)
+    fixed = {i.seq for i in plan.instalments if i.fixed_amount is not None}
+    shared = [x.amount for x in lines if x.kind == INSTALMENT and x.instalment_seq not in fixed]
+    got = {
+        "annual_fee": annual_fee(plan, e["grade_code"], e["joined_on"]),
+        "at_start": sum(
+            (x.amount for x in lines if x.kind == ONE_TIME or x.instalment_seq in fixed), Decimal(0)
+        ),
+        "first": shared[0] if shared else Decimal(0),
+        "second": shared[1] if len(shared) > 1 else Decimal(0),
+        "total": sum((x.amount for x in lines), Decimal(0)),
+    }
+    return all(e[k] is None or e[k] == v for k, v in got.items())
