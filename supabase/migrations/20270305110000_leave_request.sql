@@ -1,4 +1,4 @@
--- Leave and cover (SO-leave, ADR 0163).
+-- Leave and cover (SO-leave, ADR 0167).
 --
 --   * `leave_request`: a member of staff asks for days away (whole days, or the first or second half of one day), of a
 --     kind, with a note. Decided once: approved or declined by a coordinator (never by the person asking), or withdrawn
@@ -33,7 +33,7 @@ create table if not exists leave_request (
 );
 create index if not exists leave_request_staff_idx on leave_request (staff_id, from_on);
 create index if not exists leave_request_days_idx on leave_request (tenant_id, from_on, to_on) where status = 'approved';
-comment on table leave_request is 'A member of staff''s request for days away (ADR 0163): decided once by a coordinator, or withdrawn while waiting. Gaps and covers are not stored here: gaps are worked out from approved requests, class-educator grants and the timetable; a cover is a one-day cover_educator grant.';
+comment on table leave_request is 'A member of staff''s request for days away (ADR 0167): decided once by a coordinator, or withdrawn while waiting. Gaps and covers are not stored here: gaps are worked out from approved requests, class-educator grants and the timetable; a cover is a one-day cover_educator grant.';
 
 -- The person asks. Refused: a day already in another waiting or approved request of theirs.
 create or replace function leave_ask(p_staff uuid, p_from date, p_to date, p_part text, p_kind text, p_note text)

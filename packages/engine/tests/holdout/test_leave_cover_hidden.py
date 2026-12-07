@@ -1,4 +1,4 @@
-"""Leave and cover (SO-leave, ADR 0163): the rules the database holds. Hidden: access (who decides), staff data and the
+"""Leave and cover (SO-leave, ADR 0167): the rules the database holds. Hidden: access (who decides), staff data and the
 database's own refusals. Every person is made up; rolled back."""
 
 import os

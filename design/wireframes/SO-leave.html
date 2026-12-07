@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SO-leave · leave and cover</title>
 <meta name="claude:search" content="Screen drawing SO-leave for a school system: laptop and phone frames of the screen, its states and refusals, with the rules it follows. A wireframe for approval.">
-<!-- SO-leave (ADR 0163). Drawn on the DS-kit head (tokens, kit CSS, icons). Names and numbers are made up. -->
+<!-- SO-leave (ADR 0167). Drawn on the DS-kit head (tokens, kit CSS, icons). Names and numbers are made up. -->
 <style>
 @font-face{font-family:'Inter';font-style:normal;font-display:swap;font-weight:100 900;src:url('../../docs/frontend/ds-kit/fonts/inter-latin-wght-normal.woff2') format('woff2-variations');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
 @font-face{font-family:'Inter';font-style:normal;font-display:swap;font-weight:100 900;src:url('../../docs/frontend/ds-kit/fonts/inter-latin-ext-wght-normal.woff2') format('woff2-variations');unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+20A0-20AB, U+20AD-20C0, U+2113}
@@ -625,7 +625,7 @@ tbody tr[aria-selected=true]{background:var(--highlight)}
 <header><p class="eyebrow">School-OS · staff · drawing for approval</p><h1>SO-leave · educators ask for leave, the coordinator approves and covers</h1></header>
 <div class="brief">
 <p><b>What changes for people.</b> An educator asks for leave from their phone in four fields instead of a message on WhatsApp. The coordinator sees every request with what it leaves uncovered (their class, their lessons from the timetable), approves or declines with a reason, and fills each gap with someone free. The educator sees the answer. Everyone sees who is away, so nobody walks into an empty class.</p>
-<p><b>Screen.</b> <code>/staff/leave</code>, by role: an educator sees their own requests and the form (phone); the coordinator sees everyone's, the decision and cover (laptop). ADR 0163.</p>
+<p><b>Screen.</b> <code>/staff/leave</code>, by role: an educator sees their own requests and the form (phone); the coordinator sees everyone's, the decision and cover (laptop). ADR 0167.</p>
 <ul class="rules2">
 <li><b>A request is decided once</b>, by a coordinator, never by the person asking. A change of dates is a new request; the educator can withdraw one that is still waiting.</li>
 <li><b>Gaps come from the data</b>: the class an educator is class educator of, for each day away, and their timetable lessons on those days. A class with no timetable is one all-day gap.</li>

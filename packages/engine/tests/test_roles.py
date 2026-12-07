@@ -90,7 +90,7 @@ WEB_CALLS = {
     "parent_book_care",
     "parent_claim_payment",
     "payment_claim_decide",
-    # leave and cover (ADR 0163): each rule one door, called by the person's phone and the coordinator's page
+    # leave and cover (ADR 0167): each rule one door, called by the person's phone and the coordinator's page
     "leave_ask",
     "leave_decide",
     "leave_gaps",

@@ -1,4 +1,4 @@
-# 0163 — Leave is decided once by a coordinator, and a cover is a one-day grant
+# 0167 — Leave is decided once by a coordinator, and a cover is a one-day grant
 
 Date: 2026-12-07
 Status: PROPOSED (drawn unattended on 7 Dec night by the "next slices" thread at the coordinator's request; Nimish

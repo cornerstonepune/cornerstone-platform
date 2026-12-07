@@ -1,6 +1,6 @@
 # Handoff: SO-leave plan (leave requests and cover)
 
-Date: 2026-12-07 (night). Plan only: drawing, ADR 0163, one additive migration, hidden tests.
+Date: 2026-12-07 (night). Plan only: drawing, ADR 0167, one additive migration, hidden tests.
 
 ## Done
 - design/wireframes/SO-leave.html (educator asks and gets the answer on a phone; coordinator decides and covers on a
@@ -16,4 +16,4 @@ Date: 2026-12-07 (night). Plan only: drawing, ADR 0163, one additive migration, 
 3. Engine read for the cover picker's "free" list if the page cannot do it in one query.
 
 ## Blocked
-- ADR 0163 open questions 1-5.
+- ADR 0167 open questions 1-5.
