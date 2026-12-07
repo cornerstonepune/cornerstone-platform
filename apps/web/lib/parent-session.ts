@@ -42,13 +42,13 @@ export async function openWaLink(token: string): Promise<Parent | null> {
   return row ? { id: row.parent_id, phone: row.phone } : null;
 }
 
-/** The last four digits of the number a WhatsApp sign-in link is for, read WITHOUT spending it (ADR 0164 item 7):
- *  `select pii.wa_link_number_end(<token's sha-256>) as n` → that text, or null for no token or a link that is unknown,
- *  used, run out, or whose number is now nobody's or someone else's. Never more than four digits; never logged. */
-export async function linkNumberEnd(token: string): Promise<string | null> {
-  if (!token) return null;
-  const [row] = await sql<{ n: string | null }[]>`select pii.wa_link_number_end(${tokenHash(token)}) as n`;
-  return row?.n ?? null;
+/** Who a WhatsApp sign-in link is for, read WITHOUT spending it (ADR 0164 item 7):
+ *  `select parent_id, number_end from pii.wa_link_number_end(<token's sha-256>)` → `{ parent: parent_id, end: number_end }`,
+ *  or null for no token, no row (a link that is unknown, used, run out, or whose number is now nobody's or someone
+ *  else's). `end` is never more than four digits; nothing is logged. */
+export async function linkFor(token: string): Promise<{ parent: string; end: string } | null> {
+  void [token, sql, tokenHash];
+  throw new Error("not built: #1171");
 }
 
 /** The signed-in parent (the cookie read with `parentNamed`, never `sessionEmail`): the cookie's "<id>:<phone>", kept only while `pii.parent_by_phone(<tenant>, phone)` is that id;

@@ -77,3 +77,25 @@ test("pressing from another family's browser signs in as the link's parent (the 
   expect(await unused(token)).toBe(false);
   await theirs.close();
 });
+
+test("a browser signed in as another parent whose number ends alike is still warned", async ({ browser }) => {
+  const end = d.phone.slice(-4);
+  const twin = (d.phone[0] === "8" ? "7" : "8") + d.phone.slice(1);
+  const [{ phone: was }] = await sql<{ phone: string | null }[]>`select phone from pii.parent where parent_id = ${d.father}`;
+  await sql`update pii.parent set phone = ${twin} where parent_id = ${d.father}`;
+  try {
+    const token = await aWaLink(sql, d.tenant, d.mother, d.phone);
+    const context = await parentSignedIn(browser, d.father, twin);
+    const page = await context.newPage();
+    await page.goto(`/login/parent/open?token=${token}`);
+    await expect(
+      page.getByText(`You are signed in for another number that also ends ${end}. Pressing opens the page for this link's number instead.`),
+    ).toBeVisible();
+    await expect(page.getByRole("button", { name: OPEN })).toBeVisible();
+    expect(await page.content()).not.toContain(twin);
+    expect(await unused(token)).toBe(true);
+    await context.close();
+  } finally {
+    await sql`update pii.parent set phone = ${was} where parent_id = ${d.father}`;
+  }
+});

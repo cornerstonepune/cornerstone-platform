@@ -8,6 +8,7 @@
  *   3 a link works once: opening it again says how to get a new one, with no button
  *   5 before the press the page names the number the link is for (four digits), and warns a browser signed in for
  *     another number (ADR 0164 item 7: someone else's link)
+ *   6 a link opened on two phones: pressing on one spends it; pressing on the other signs nobody in and says it ran out
  *   4 without a parent's sign-in (a staff sign-in is not one) /parent goes to /login/parent
  * Made-up rows only (tests/parent-desk-rows.ts); the test makes its own link row, nothing is sent in WhatsApp.
  */
@@ -113,4 +114,21 @@ test("5. the press page names the number the link is for, and warns another fami
   await expect(other.getByRole("button", { name: OPEN })).toBeVisible();
   expect(await used(token)).toBe(false);
   await theirs.close();
+});
+
+test("6. a link opened on two phones: pressed on one, it cannot be pressed on the other", async ({ browser }) => {
+  const token = await aWaLink(sql, d.tenant, d.mother, d.phone);
+  const one = await signedOut(browser);
+  const two = await signedOut(browser);
+  const first = await one.newPage();
+  const second = await two.newPage();
+  await first.goto(`/login/parent/open?token=${token}`);
+  await second.goto(`/login/parent/open?token=${token}`);
+  await first.getByRole("button", { name: OPEN }).click();
+  await expect(first).toHaveURL(/\/parent$/);
+  await second.getByRole("button", { name: OPEN }).click();
+  await expect(second.getByText(RUN_OUT)).toBeVisible();
+  expect((await two.cookies()).some((c) => c.name === "cs_parent")).toBe(false);
+  await one.close();
+  await two.close();
 });
