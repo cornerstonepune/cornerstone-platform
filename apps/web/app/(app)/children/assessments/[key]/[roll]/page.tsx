@@ -6,7 +6,7 @@ import { DetailPanel } from "@/components/detail-panel";
 import { Details } from "@/components/details";
 import { EmptyState } from "@/components/empty-state";
 import { Notice } from "@/components/parts";
-import type { State } from "@/components/status-chip";
+import { StatusChip, type State } from "@/components/status-chip";
 import { requireStaff } from "@/lib/auth";
 import { deadline } from "@/lib/deadline";
 import { sees } from "@/lib/reach";
@@ -196,7 +196,7 @@ export default async function PaperPage({ params, searchParams }: Props) {
             <dt className="b-vh">Child</dt>
             <dd>{who ? <><b>{who}</b> <Tag of="quiet">Roll {roll}</Tag></> : <b>{`Roll ${roll}`}</b>}</dd>
             <dt className="b-vh">This paper</dt>
-            <dd><Tag of={sheet.stage === "signed off" ? "ok" : "wait"}>{sheet.stage === "signed off" ? <span className="before:me-1 before:content-['✓']">Signed off</span> : <span className="before:me-1 before:content-['◷']">Not signed off</span>}</Tag></dd>
+            <dd>{sheet.stage === "signed off" ? <StatusChip state="done" words="Signed off" /> : <StatusChip state="toSignOff" words="Not signed off" />}</dd>
             <dt className="b-vh">Assessment</dt>
             <dd className="b-muted basis-full">
               {[sheet.band ? g.name(sheet.band) : null, weekWords(week), KIND_WORDS[kind]].filter(Boolean).join(" · ")}
