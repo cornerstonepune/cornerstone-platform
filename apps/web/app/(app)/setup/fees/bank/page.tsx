@@ -18,6 +18,7 @@ import { matched, matchedCount, noPayment, notInBank, proposed, tally, type Matc
 type Props = { searchParams: Promise<Record<string, string | undefined>> };
 const MUTED = "text-[length:var(--text-label)] text-[var(--ink-muted)]";
 const day = (iso: string) => dayWords(iso);
+const TABLES = ["prop", "none", "notin", "done"] as const;
 
 // Bank tally (docs/loop/notes/school-os.md §3, SO-bank-tally): the bank's lines against the recorded transfers. Office only: the 'everything' group.
 export default async function BankTallyPage({ searchParams }: Props) {
@@ -32,7 +33,12 @@ export default async function BankTallyPage({ searchParams }: Props) {
       ? `Every bank line is matched or set aside. ${t.transfers} recorded transfers have no bank line.`
       : "Every bank line is matched or set aside.";
   const pct = t.lines ? Math.round((t.matched / t.lines) * 100) : 0;
-  const page = Math.max(1, Number(q.page) || 1);
+  // Each table pages on its own search parameter; a link carries the other three as they are (1 is left out) and no notice.
+  const at = (k: string) => Math.max(1, Math.floor(Number(q[k])) || 1);
+  const more = (own: (typeof TABLES)[number]) => ({
+    page: at(own),
+    href: (n: number) => `/setup/fees/bank?${TABLES.map((k) => [k, k === own ? n : at(k)] as const).filter(([, v]) => v > 1).map(([k, v]) => `${k}=${v}`).join("&")}`.replace(/\?$/, ""),
+  });
   const read = q.read?.split(",").map(Number);
 
   const proposedColumns: Column<Proposed>[] = [
@@ -92,8 +98,8 @@ export default async function BankTallyPage({ searchParams }: Props) {
     { key: "by", label: "Confirmed by", keep: true, value: (r) => r.by },
   ];
 
-  const table = <T,>(label: string, columns: Column<T>[], rows: T[], key: (r: T) => string, empty: string) =>
-    rows.length ? <DataTable label={label} columns={columns} rows={rows} rowKey={key} more={{ page, href: (n: number) => `/setup/fees/bank?page=${n}` }} /> : <EmptyState>{empty}</EmptyState>;
+  const table = <T,>(own: (typeof TABLES)[number], label: string, columns: Column<T>[], rows: T[], key: (r: T) => string, empty: string) =>
+    rows.length ? <DataTable label={label} columns={columns} rows={rows} rowKey={key} more={more(own)} /> : <EmptyState>{empty}</EmptyState>;
 
   return (
     <Screen trail={<Crumbs parts={[{ label: "Setup", href: "/setup" }, { label: "Fees", href: "/setup/fees" }]} here="Bank tally" />} stage="Bank tally" title="Bank tally" purpose="The bank's lines against the transfers the office recorded.">
@@ -119,19 +125,19 @@ export default async function BankTallyPage({ searchParams }: Props) {
       </form>
       <section aria-label="Proposed: confirm" className="mb-6">
         <h2 className="mb-2 text-body">Proposed: confirm ({prop.length}, oldest first)</h2>
-        {table("Proposed: confirm", proposedColumns, prop, (r) => r.id, "Nothing proposed.")}
+        {table("prop", "Proposed: confirm", proposedColumns, prop, (r) => r.id, "Nothing proposed.")}
       </section>
       <section aria-label="Bank lines with no payment" className="mb-6">
         <h2 className="mb-2 text-body">Bank lines with no payment ({none.length})</h2>
-        {table("Bank lines with no payment", noneColumns, none, (r) => r.id, "Every bank line has a payment or is set aside.")}
+        {table("none", "Bank lines with no payment", noneColumns, none, (r) => r.id, "Every bank line has a payment or is set aside.")}
       </section>
       <section aria-label="Recorded transfers with no bank line" className="mb-6">
         <h2 className="mb-2 text-body">Recorded transfers with no bank line ({notIn.length})</h2>
-        {table("Recorded transfers with no bank line", notInColumns, notIn, (r) => r.id, "Every recorded transfer is in the bank.")}
+        {table("notin", "Recorded transfers with no bank line", notInColumns, notIn, (r) => r.id, "Every recorded transfer is in the bank.")}
       </section>
-      <Fold summary={`Matched (${doneN})`}>
+      <Fold summary={`Matched (${doneN})`} open={at("done") > 1}>
         {doneN > done.length ? <p className={`${MUTED} mb-2`}>Showing the newest {done.length} of {doneN}.</p> : null}
-        {table("Matched", matchedColumns, done, (r) => r.id, "Nothing matched yet.")}
+        {table("done", "Matched", matchedColumns, done, (r) => r.id, "Nothing matched yet.")}
       </Fold>
     </Screen>
   );

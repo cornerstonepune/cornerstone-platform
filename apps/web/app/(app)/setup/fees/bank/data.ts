@@ -69,7 +69,7 @@ export async function matched(): Promise<Matched[]> {
     from fee_bank_match m join pii.fee_bank_line l on l.id = m.line_id
     left join fee_payment p on p.id = m.payment_id left join family f on f.id = p.family_id
     where m.tenant_id = ${school()}
-    order by l.line_on desc, m.created_at desc, m.id limit 50`;
+    order by m.created_at desc, m.id desc limit 50`;
 }
 
 export async function matchedCount(): Promise<number> {
