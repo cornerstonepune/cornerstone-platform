@@ -37,7 +37,8 @@ an ADR, one migration, hidden money tests, tickets. Nothing on live; no secret t
   club plus daycare hours); a club hour is never daycare (only booked slots count); Karthik (office) runs the desk and
   checks payments. `care_book` changed (start date = slots' `from_on`; part-month refusal removed; early end still
   refused). Hidden tests +8 (19): red first (4 failed: mid-month refused, rounding, born on the 1st at 18 and 36
-  months), green after. `origin/main` merged again: `design/approved.json` union (SO-care + DS-kit, SO-class-desk).
+  months), green after. `origin/main` merged twice more: `design/approved.json` union (SO-care + DS-kit, SO-class-desk); table-budget 123 / 159
+  (main + pii.desk_children + care), both raised_by lines.
   GLOSSARY: mid-month start. #1137 body: Karthik is the desk user.
 
 ## Next
