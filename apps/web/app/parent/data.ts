@@ -29,3 +29,37 @@ export async function parentHome(parent: string): Promise<ParentHome> {
   ]);
   return { children: [...children], account: accounts[0] ?? null, sent: [...sent] };
 }
+
+/** One row of `pii.parent_care(parent, month)` (supabase/migrations/20270304090000_parent_care.sql), one per active child
+ *  of the parent's own family: the month's booking window, the rate row for the child's age that month (null without a
+ *  birthday), the live booking (nulls when none) with its week, and its daycare line's state, worked out, never stored.
+ *  Dates "YYYY-MM-DD", times "HH:MM", money strings with two decimals. */
+export type CareSlot = { weekday: number; starts_at: string; ends_at: string; from_on: string };
+export type CareMonth = {
+  child_id: string;
+  opens_on: string;
+  closes_on: string;
+  open: boolean;
+  opens_at: string;
+  closes_at: string;
+  step_minutes: number;
+  rate: string | null;
+  rate_from_months: number | null;
+  rate_to_months: number | null;
+  booking_id: string | null;
+  status: "booked" | "cancelled" | null;
+  campus_id: string | null;
+  hours_a_day: string | null;
+  fee: string | null;
+  slots: CareSlot[];
+  paid: "paid" | "checking" | "not_paid" | null;
+};
+
+/** `pii.parent_care(parent, <month>)` for `month` = "YYYY-MM-01", passed `parent` = `requireParent()`'s id. The home page
+ *  reads next month's (the "Book <Month>" / "Change <Month>" link while `open`); the booking page this month's and the
+ *  one before ("Same as <Month>"). */
+export async function parentCare(parent: string, month: string): Promise<CareMonth[]> {
+  void parent;
+  void month;
+  throw new Error("not implemented");
+}
