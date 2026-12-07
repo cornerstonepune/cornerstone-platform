@@ -1,0 +1,65 @@
+# 0153 — One design system: the Uptimo look on the existing token names, for every screen at once (supersedes ADR 0150 §2)
+
+Date: 2026-12-07
+Goal: none — a look and a rule, proved by `m1-09-tokens.spec.ts` (the scale, the fonts, every text pair 4.5:1),
+`apps/web/scripts/contrast.mjs --check`, `tokens.mjs --check`, the new `kit-only.spec.ts`, and loop-guard rule 5 on every PR.
+Status: accepted (Nimish, 7 Dec 2026, in the project thread: "whatever design language and themes … we are now finally aligning on,
+can we create a design system out of it which I can then refer to at any place? And we are not again scouting for different things
+… How do we achieve that consistency across the platform now?" Then, on the decision card "Switch every existing screen to Uptimo at
+once, or only new ones?", he chose **All screens at once**.)
+
+## Context
+
+The platform already had one token pipeline: `docs/frontend/tokens.json` → `apps/web/design-system/tokens.css` (and the wireframe
+`kit.css`), and loop-guard rule 5 already refuses raw colours and sizes in a PR. No page under `apps/web/app` types a hex. What it did
+not have was one *answer*: `apps/web/design-system/PRINCIPLES.md` still described the lime-wash and terracotta brand-book look,
+`docs/design-tokens.md` the D-073 palette, `docs/frontend/DESIGN.md` the "B rich" look, and on 7 Dec Nimish asked for the Uptimo look
+(his argus repo: `docs/design/v2/LANGUAGE.md`, `UX-RULES.md`, `apps/web/src/ui/tokens.css`). Two threads that morning began adding
+a parallel `u-*` token set for their own screens (ADR 0150 §2, PRs 1103 and 1107). Three descriptions plus a fourth namespace is how a
+site ends up with every screen scouting its own look.
+
+## Decision
+
+1. **The token names stay; their values become Uptimo's.** Every page already names tokens, so changing `tokens.json` once moves all
+   56 screens, the parent pages included. No `u-*` or `v2-*` namespace: ADR 0150 §2 ("fees only", "two looks side by side") is
+   superseded. Mapping (light; dark from Uptimo's dark block):
+   | Token | Uptimo | Value |
+   |---|---|---|
+   | `ground`, `panel` | page, panel | `#ffffff` |
+   | `surface` | subtle | `#f7f8fa` |
+   | `ink` / `ink-muted` / `ink-faint` (new) | ink / ink-2 / ink-3 | `#14171f` / `#4a5160` / `#646b78` |
+   | `line` | line | `#eceef2` |
+   | `line-control` | control-line | `#8a909c` (Uptimo's `#d5d9e0` is 1.4:1; a control's edge needs 3:1) |
+   | `action` (+ `-ink`, `-hover`, `-soft`) | accent | `#25394a` slate |
+   | `focus` | focus | `#2563eb` |
+   | `link` | plan | `#1e40af` |
+   | `scrim` (new) | scrim | `rgb(16 24 40 / 0.4)` |
+   | `state-ok` / `-wait` / `-late` / `-quiet` (+ `-bg`) | gain / risk / loss / neutral | `#11673f` / `#b45309` / `#b91c1c` / `#4a5160` |
+   | `menu*`, `bar*` | rail, header | white with a hairline; the active item is the accent |
+   Kinds and subjects keep their colours (the school's own categories; Uptimo's `cat-1..5` play the same part). The brand materials
+   (`brand-*`) stay, for the logo only.
+2. **Type.** Inter for every word, Geist for every number (tabular figures), self-hosted, no serif. Five sizes only: 12 (labels, tags,
+   column heads, captions), 13 (secondary), 14 (body, table cells, card titles), 20 (the page's h1, a drawer's title), 24 (a stat's
+   figure). Weights 400 / 500 / 600; never 700. `--font-serif` remains as an alias of Inter until no file names it.
+3. **Spacing, radius, shadow, motion** are Uptimo's: 16 px between cards and inside a card's edge, 12 px between things in a card
+   (scale 4 / 6 / 12 / 16 / 20 / 24 / 32 / 48); radius 14 card, 10 control, 6 small, pill; one shadow scale of three steps (card, lift,
+   pop); 160 ms / 220 ms on `cubic-bezier(0.22, 1, 0.36, 1)`, press to 0.97.
+4. **Compact summaries (Nimish, 7 Dec 2026).** A page's summary is one slim row of stats (`StatTiles`), never a grid of big cards;
+   the space goes to the table and the content. A stat is a label and a figure on one tile no taller than 72 px; four at most.
+5. **One kit, named.** Screens compose the parts in `apps/web/components` listed in DESIGN.md §0 (`PageHeader`, `StatTiles`,
+   `StatusChip`, `DataTable`, `FilterBar`, `Button`, `Form`, `DetailPanel`, `Card`, `EmptyState`, `Notice`). A look a screen needs and
+   the kit lacks is added to the kit, in its own ticket, never drawn in the page.
+6. **One description.** `docs/frontend/DESIGN.md` is the only design document; its §0 is the rules. `PRINCIPLES.md` and
+   `docs/design-tokens.md` are deleted. The reference page (DS-kit) shows every token and part and is published for Nimish.
+7. **Enforced.** loop-guard rule 5 (no raw colour or size in a PR) stays. New `kit-only.spec.ts`: no file under `apps/web/app` draws
+   its own `<table>`, `<button>` or `<input>` element, or sets a colour, font size or font weight; the files that do today are listed
+   in it and the list only shrinks. CLAUDE.md and the builder's brief say: use the kit, never scout another look.
+
+## Consequences
+
+- Every screen changes look in one release. Some pages tuned to 16 px type and the dark basalt bar may need touch-ups; those are
+  fixed in the kit (blocks.css, components) slice by slice, never with a page-local style.
+- Existing tests that pinned the old scale and fonts (`m1-09-tokens`, `m1-09-calendar`) are changed in this plan to the new values,
+  because the spec changed; nothing else in them is loosened.
+- Threads drawing in `u-*` (PRs 1103, 1107, and S22 R7) move to these names; the mapping is in the table above.
+- Uptimo's machine-specific parts (plant map, Pareto, machine chips) are not ported.

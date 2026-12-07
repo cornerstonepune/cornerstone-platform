@@ -1,42 +1,78 @@
-# Cornerstone School OS: the design language
+# Cornerstone School OS: the design system
 
-One file that a wireframer and a builder both follow. It restates nothing that has a home elsewhere: values live in
-`tokens.json`, rules in `SPEC.md` §2–§5, screens in `screens.json`. Where this file and those disagree, those win and
-this file is wrong, with one named exception: the spacing scale of §1, which revision 1 (issue 546) moved ahead of
-`tokens.json` into `spacing.json` until the site adopts it. The look is "B rich" (`docs/decisions/2026-11-09-the-look-rich.md`).
+**The one design document of the platform** (ADR 0153). Every screen, every wireframe, every builder follows it; nobody scouts
+another look. The look is Uptimo's (Nimish's argus repo, `docs/design/v2/`), carried on this platform's own token names. Values live
+in `tokens.json` and nowhere else; this file says what they mean and how to use them. The reference page is `design/wireframes/DS-kit.html`
+(published for Nimish: see `HANDOFF.md`). Retired and deleted: `PRINCIPLES.md` (brand-book look), `docs/design-tokens.md` (D-073),
+"B rich" (`docs/decisions/2026-11-09-the-look-rich.md`, history only).
 
-## 1. Tokens: by name, never by value
+## 0. The rules (read these first)
 
-Every colour, size, radius, shadow and motion is a token in `docs/frontend/tokens.json`. Code and wireframes name the
-token (`var(--state-ok)`); nobody types a hex. `wireframes/kit.mjs` writes them as CSS custom properties into
-`wireframes/kit.css`, light and dark; the site's build copies the same file to `apps/web/design-system/tokens.json`.
+1. **Tokens by name, never by value.** `var(--state-late)`, never a hex, `rgb()`, a pixel size or a Tailwind colour. loop-guard
+   rule 5 refuses it in a PR; `kit-only.spec.ts` refuses it in `apps/web/app`.
+2. **Compose the kit; never draw a part in a page.** A page uses the parts below. A look the kit lacks is added to the kit in its
+   own ticket (with its test), then used. No page writes its own `<table>`, `<button>`, `<input>`, colour, font size or weight.
+3. **Answer first, compact summary, space to the content (Nimish, 7 Dec 2026).** A page opens with its title, one verdict line
+   (`lead`), and at most one slim row of 2–4 stats (`StatTiles`, no tile taller than 72 px). Everything else is the table or
+   the work. Never a grid of big cards.
+4. **One primary action per page** (`Button` default = `action` slate). Everything else is a quiet button or a row's action.
+5. **A status is a tag**: icon + word + tint (`StatusChip`), never colour alone. Green done/paid, amber waiting/due soon, red
+   overdue/do now (work and money only; a child is never red), grey nothing to do. Red is rare.
+6. **Tables** (`DataTable`): sticky header; text left, numbers right in Geist with tabular figures; at most 10 rows before paging
+   ("1–10 of 131") or grouping; search and 2–4 filter chips (`FilterBar`) when the rows are many; a row opens its detail in the
+   right panel (`DetailPanel`, in the URL); every column shows, a wide table scrolls inside its card, never off the page.
+7. **Numbers**: Indian grouping (₹ 1,83,44,500; lakh and crore compact in a stat, exact in the table); dates DD-Mon-YYYY;
+   changes signed. Code computes every figure; the page prints it.
+8. **Detail on demand**: summary → right panel → full page, three levels at most. Empty, loading and error states are designed.
+9. **Words**: the school's words (educator, never teacher, where a parent reads it; exchange / regroup; Easy / Medium / Hard /
+   Advance). Never an id, an enum or raw JSON on screen.
+10. **When Nimish corrects a look, it becomes a rule here or a check**, so it is never corrected twice.
+
+| Need | Part (`apps/web/components`) |
+|---|---|
+| The page's eyebrow, h1, verdict line and its one action | `PageHeader` (`parts.tsx`) |
+| A compact summary of 2–4 figures | `StatTiles` / `StatTile` (`stat-tile.tsx`) |
+| A status | `StatusChip` (`status-chip.tsx`); add a state to its `STATES` table before a page uses it |
+| Rows: sticky head, paging, grouping, sort | `DataTable` (`data-table.tsx`) + `FilterBar` (`filter-bar.tsx`) |
+| A button | `Button` (`ui/button.tsx`): default is the one primary; `outline` / `ghost` for the rest |
+| A form and its fields | `Form` (`form.tsx`) |
+| A thing opened on the right, in the URL | `DetailPanel` (`detail-panel.tsx`) |
+| A titled box | `Card` (`cards.tsx`) |
+| Nothing to show, a refusal, a notice | `EmptyState`, `NotYours`, `Notice` |
+| Tabs | `ui/tabs.tsx` |
+| An icon | `Icon` (`lib/icons.tsx`), one set, one stroke |
+
+## 1. Tokens
+
+Every colour, size, radius, shadow and motion is a token in `docs/frontend/tokens.json`. `apps/web/scripts/tokens.mjs` writes
+`apps/web/design-system/tokens.css` (light, and dark under the system setting); `wireframes/kit.mjs` writes `wireframes/kit.css`
+from the same file. `contrast.mjs` holds every text pair to 4.5:1 and every edge to 3:1 in both themes.
 
 | Family | Tokens | Meaning |
 |---|---|---|
-| Neutrals | `ground` `surface` `panel` `ink` `ink-muted` `line` `line-control` `link` `focus` `highlight` | the page, a sunken box, a card, text, hairlines, a control's edge, links (always underlined) |
-| Main action | `action` `action-ink` | the one filled button on a page; the "now" outline; today's column |
-| Brand | `brand-clay` (+ materials) | the mark and the lit door's underline only; never a state, never on a child |
-| Work states | `state-ok` `state-wait` `state-late` `state-quiet`, each with `-bg` | green, amber, red, grey; always with icon and word. The one state scale of a child's standing (page charter A3: secure green, practising amber, needs help red, not seen grey) and a rubric's levels 0–3 (grey, red, amber, green) use the same four (`apps/web/lib/state-scale.ts`) |
-| Kinds | `kind-period` `-child` `-activity` `-objective` `-skill` `-assessment` `-note`, each with `-bg` | which kind of thing a tile, card header or rail link is |
-| Subjects | `subject-numeracy` `-language` `-arts` (+ `-arts-ink`) `-fixed`, each with `-bg` | the top edge, icon and word of a period or cell |
+| Neutrals | `ground` `surface` `panel` `ink` `ink-muted` `ink-faint` `line` `line-control` `link` `focus` `highlight` `scrim` | white page and card, the quiet `#f7f8fa` strip (table head, hover), text in three steps, hairlines, a control's 3:1 edge, links (underlined), the focus ring, a selected row, behind a drawer |
+| Accent | `action` `action-ink` `action-hover` `action-soft` `action-soft-ink` | Uptimo slate `#25394a`: the one primary button, a chosen chip or tab |
+| Frame | `menu*` `bar*` | the rail and header: white with a hairline; the current page in the accent |
+| States | `state-ok` `state-wait` `state-late` `state-quiet`, each with `-bg` (`state-wait-fill` for a bar) | green / amber / red / grey, always with icon and word |
+| Kinds | `kind-*` (+ `-bg`) | which kind of thing a tile or card header is |
+| Subjects | `subject-*` (+ `-bg`) | a lesson's edge, icon and word |
+| Brand | `brand-*` | the logo only; never a state, never the accent |
 
-**Type** (`--type-<name>`, used as `font: var(--type-body)`): `title-page` 32 serif (the one h1), `title-section` 24,
-`title-small` 20, `lead` 18 (the purpose line), `body` 16, `label` 14, `eyebrow` 14 caps with `--type-eyebrow-ls`,
-`caption` 12 (timestamps and sources only, never a status or action). Source Serif 4 for titles, Source Sans 3 for the
-rest, loaded by next/font on the site; wireframes fall back to Georgia and the system sans (no font host, ever).
-Tabular figures (`.num`) in every column of numbers.
+**Type** (`--text-<name>`, `--lh-<name>`, `--weight-<name>`, `--font-<name>`): Inter (`--font-sans`) for words, Geist
+(`--font-num`, class `.num`) for every number with tabular figures. Five sizes: `title-page` 20 (the one h1, a drawer's title),
+`figure` 24 (a stat's value), `body` / `lead` / `title-section` / `title-small` 14, `secondary` 13, `label` / `eyebrow` /
+`caption` 12. Weights 400 text, 500 numbers, 600 titles and labels; never 700.
 
-**Spacing** (revision 1, Nimish, 9 Nov 2026, issue #546: "more spacing"; on the site since 13 Nov 2026): `--space-0`…`--space-7` = 4 / 6 / 12 / 20 / 32 / 48 / 64 / 96, in
-`tokens.json`; `--tap` 44 (least size of anything tappable). `space-0` is the hairline inside a chart or a
-strip (the segments of a bar, the days of a week); `space-1` between an icon and its word; `space-2` between rows and
-chips; `space-3` inside a card and the phone gutter; `space-4` between blocks, between groups of children and the main
-column's padding; `space-5` above a section and between the main column and the rail; `space-6` under the title block;
-`space-7` page bottom. **Every gap, padding and margin in the kit is one of these tokens (or 0 or auto): `check.mjs` fails
-a typed length in `components.css`.** The site and the kit read the same scale from `tokens.json` (13 Nov 2026; `spacing.json` is gone).
-**Radii** `--radius-card` 14 (cards, rows, cells, squares, the rail box), `--radius-control` 10 (buttons, inputs, tiles),
-`--radius-pill` (chips, the badge). **Shadow** `--shadow-card`, the one elevation, replacing a card's border; never on a
-chip, text, a tinted square or the logo. **Motion** `.press`: scale `--press-scale` in `--press-transition` on `:active`;
-nothing else moves; removed under reduced motion.
+**Spacing** `--space-0`…`--space-7` = 4 / 6 / 12 / 16 / 20 / 24 / 32 / 48; `--space-card` 16, `--space-card-tight` 12; `--tap` 44
+(the least size of anything tappable). 16 between cards and inside a card's edge, 12 between things in a card.
+**Radii** `--radius-card` 14, `--radius-control` 10, `--radius-small` 6, `--radius-pill`. **Shadow** `--shadow-card` (hairline +
+resting shadow), `--shadow-lift` (a clickable card under the pointer, a popover), `--shadow-pop` (a drawer, a sheet).
+**Glass** `--glass` + `--glass-blur`: only what floats (the header, the right drawer, a chart's tooltip, a popover, a toast); never a
+card that holds data (Uptimo rule 3). **Charts** `--series-1`…`--series-8` in order (no state hue; a state is said by a tag),
+`--chart-axis`, `--chart-grid`; one idea per chart, direct labels, a tooltip with the exact value, a source line; small charts are the kit's
+own SVG (`Spark`, `Trend`, `StackBar`, `HeatGrid`); a big trend chart library comes with the first screen that needs one, through the kit.
+**Motion** 160 ms fast, 220 ms base, one ease-out `cubic-bezier(0.22, 1, 0.36, 1)`; a press scales to 0.97; nothing fades in on
+load; under reduced motion nothing moves.
 
 ## 2. The frame (AppFrame)
 

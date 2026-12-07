@@ -2,6 +2,12 @@
 **Updated:** 2026-12-07 · **By:** incident thread, loop 0.9 switch, S22 R6 thread · **Branch:** plan/loop-0-9-finish
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
+## One design system (thread "Set up one design system", 7 Dec, plan/design-system, ADR 0153)
+Nimish chose (card) ALL screens at once: existing token names, Uptimo values (slate #25394a, white, Inter/Geist, 12/13/14/20/24, 16 px grid,
+glass only on what floats). DESIGN.md §0 = the rules; PRINCIPLES.md and docs/design-tokens.md deleted; u160 guard test; DS-kit reference page
+(`node docs/frontend/ds-kit/ds-kit.mjs`; published claude.ai/artifact/Rq3NfGvuLpX8SQApfUA6ao), approval asked on a card.
+Next: ticket "restyle the kit to Uptimo" (fonts, rail/bar, StatTiles compact, chips, table, buttons, charts on series tokens). ADR 0150 §2 (u-*) superseded.
+
 ## Live outage 7 Dec (plan/live-guards): fixed; guards added
 Live DB password reset by hand 08:15 IST; engine + Vercel kept the old one, then Vercel's DATABASE_URL was re-pasted on :5432 (session pool, 15) and filled it.
 Engine .env and GitHub LIVE_DATABASE_URL updated 09:55; Vercel must be on :6543. This PR: Vercel prod build stops on a wrong port/password,
