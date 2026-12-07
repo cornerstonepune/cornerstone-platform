@@ -2,6 +2,7 @@
 
 import os
 from datetime import date
+from decimal import Decimal
 
 import pytest
 from typer.testing import CliRunner
@@ -64,4 +65,23 @@ def test_the_message_never_says_teacher_and_writes_nothing(school):
     assert (
         c.execute("select count(*) as n from fee_charge where family_id = %s", (s["family"],)).fetchone()["n"]
         == before
+    )
+
+
+def test_a_payment_lowers_the_balance_but_is_never_spelled_out(school):
+    c, s = school
+    fee_rows.a_payment(c, s, s["family"], 5000, date(2026, 11, 1))
+    items, _ = remind.reminders(c, by="a test")
+    text = items[0].text
+    assert "paid" not in text.lower().replace("pay the balance", "")
+    assert "- Balance due: ₹70,000" in text and text.startswith(
+        "Hello Meera,\nGreetings from Cornerstone School."
+    )
+    family_line = remind.message(
+        "Meera", [], [remind.Line("", "One-time fee", Decimal(11000), date(2026, 11, 30))], Decimal(11000)
+    )
+    assert (
+        "the fees." not in family_line
+        and "about your fees." in family_line
+        and "\n- One-time fee ₹11,000\n" in family_line
     )

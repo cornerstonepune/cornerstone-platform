@@ -2615,6 +2615,24 @@
       "key": "materials.category_role",
       "description": "CP-84: the lowest role on the money ladder (`money.rules`) that may set or change the category of a catalogue item; it and every role above it may. Anyone who may add an item to a list gives a new item its category when adding it.",
       "value": "coordinator"
+    },
+    {
+      "key": "care.booking_window",
+      "seed_once": true,
+      "description": "Daycare booking (ADR 0159): a month's booking opens on opens_on_day of the month before and closes at the end of closes_on_day (or that month's last day); daycare opening hours and the minutes a time is booked in. After it closes only the office changes a booking. The office edits it; the migration 20270303090000 writes the same for every school.",
+      "value": {"opens_on_day": 1, "closes_on_day": 25, "opens_at": "09:00", "closes_at": "18:00", "step_minutes": 15}
+    },
+    {
+      "key": "care.late_fee_per_day",
+      "seed_once": true,
+      "description": "Daycare: rupees a day after the 25th of the month before (Fee Structure 2027-28). Not charged by anything yet (ADR 0159).",
+      "value": 100
+    },
+    {
+      "key": "fees.pay_to",
+      "seed_once": true,
+      "description": "Where parents pay the school (Fee Structure 2027-28), shown on the parent's Pay page (ADR 0159). The office edits it.",
+      "value": {"upi": "creducationtechnologies@icici", "account_name": "Creducation Technologies Pvt Ltd", "account_number": "098505005611", "ifsc": "ICIC0000985"}
     }
   ]
 }
