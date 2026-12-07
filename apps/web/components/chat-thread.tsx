@@ -4,6 +4,7 @@
 // and a form the parent sent from their page. Each bubble has a who + time line above its words. Tokens only (rule 1);
 // a page passes the messages and never draws a bubble itself (rule 2).
 import type { ReactNode } from "react";
+import { ICON_SIZE, Icon } from "@/lib/icons";
 
 export type ChatKind = "parent" | "school" | "note" | "form";
 /** One message. `when` is already said the school's way by the page (e.g. "6 Dec 15:20"); `text` is shown as written,
@@ -24,8 +25,24 @@ export const CHAT_KIND_WORDS = { note: "Note for staff", form: "From the parent'
  * No messages → `empty` (default "No messages yet.") in a `<p>`, and no list.
  */
 export function ChatThread({ messages, label, empty }: { messages: readonly ChatMessage[]; label: string; empty?: ReactNode }): ReactNode {
-  void messages;
-  void label;
-  void empty;
-  throw new Error("not implemented");
+  if (messages.length === 0) return <p data-block="ChatThread" className="text-[color:var(--ink-muted)]">{empty ?? "No messages yet."}</p>;
+  return (
+    <ol data-block="ChatThread" aria-label={label} className="m-0 flex list-none flex-col gap-[var(--space-2)] p-0">
+      {messages.map((m, i) => {
+        const words = m.kind === "note" || m.kind === "form" ? `${CHAT_KIND_WORDS[m.kind]} · ` : "";
+        const mine = m.kind === "parent" || m.kind === "form" ? "self-start" : "self-end";
+        const edge = m.kind === "note" ? "border-dashed border-[var(--line-control)] bg-[var(--surface)]" : "border-solid border-[var(--line)] " + (m.kind === "school" ? "bg-[var(--action-soft)]" : "bg-[var(--panel)]");
+        return (
+          <li key={i} data-kind={m.kind} className={`flex max-w-full flex-col gap-[var(--space-0)] border px-[var(--space-3)] py-[var(--space-2)] rounded-[var(--radius-card)] ${mine} ${edge}`}>
+            <p className="m-0 flex items-center gap-[var(--space-0)] text-[length:var(--text-caption)] text-[color:var(--ink-muted)]">
+              {m.kind === "form" ? <Icon name="form" size={ICON_SIZE.table} /> : null}
+              {words}{m.who} · {m.when}
+            </p>
+            <p className="m-0 whitespace-pre-line text-[color:var(--ink)]">{m.text}</p>
+            {m.kind === "note" ? <p className="m-0 text-[length:var(--text-caption)] text-[color:var(--ink-muted)]">Not shown to the parent</p> : null}
+          </li>
+        );
+      })}
+    </ol>
+  );
 }
