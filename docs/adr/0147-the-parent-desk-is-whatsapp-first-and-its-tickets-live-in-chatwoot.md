@@ -2,6 +2,7 @@
 
 Date: 2026-12-07. Status: decided by Nimish in the project thread "Build the WhatsApp parent desk" (cards and messages,
 7 Dec morning) and in `docs/loop/notes/parent-desk-discussion.md` (branch `plan/handoff`, "Decided by Nimish, 7 Dec").
+Goal: none — the goals are the seven lines of slice `parent-desk` in `scoreboard.json` (PROJECT.md M10), four of them rewritten here.
 Supersedes ADR 0145 items 1, 6 and 7 and the scoreboard sentence "A grievance is seen only by the roles named for it,
 never by an educator". ADR 0145 items 2, 3, 4, 5 and 8 stay. Brief: `docs/loop/notes/school-os.md` §4–5.
 
