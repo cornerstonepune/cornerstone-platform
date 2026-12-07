@@ -167,7 +167,7 @@ test("a fix is saved in place, with no navigation, and the row shows the mark th
   expect(page.url()).toBe(here);
   expect(loads).toEqual([]);
   expect(await page.evaluate(() => (window as unknown as { stays?: boolean }).stays)).toBe(true);
-  await expect(page.locator("tbody:not([hidden]) > tr[data-q]").first()).toHaveAttribute("data-q", id);
+  await expect(page.locator(`tbody:not([hidden]) > tr[data-q="${id}"]`)).toHaveCount(1);
   // the person's word is a new row beside the reader's own reading, which stays; the answer is marked and not yet signed off
   expect(await db.said(id)).toEqual([{ human_read: "85", by: ME, judged: null }]);
   expect(await db.answer(id)).toMatchObject({ status: "correct", state: "candidate" });
