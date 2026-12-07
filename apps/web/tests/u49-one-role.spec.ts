@@ -146,6 +146,8 @@ test.describe("an educator reaches every page and every action the coordinator d
       // what the school's access rule keeps from an educator by name: consent is the coordinator's alone to see (CP-3: the educators'
       // group has reach "none" on consent), so the Reports screen draws its Consent column for the coordinator only
       const KEPT_BY_ACCESS_RULE = at === "/children/reports" ? new Set(["column: Consent"]) : new Set<string>();
+      // Stock is in the menu only for a person who keeps a store (CP-82, lib/menu.ts keepsStore): a coordinator keeps every campus's, an educator none
+      KEPT_BY_ACCESS_RULE.add("link: /stock");
       // Today's Notes block is drawn only where the person's own notes read answered (a figure is never guessed); when an educator's read is down the block is
       // absent for that person, and so is its one link: the same block, not a different offer
       if (at === "/" && !mine.actions.includes("button: Notes to confirm")) for (const k of ["button: Notes to confirm", "link: /notes"]) KEPT_BY_ACCESS_RULE.add(k);

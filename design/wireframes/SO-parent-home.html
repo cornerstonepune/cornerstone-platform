@@ -1,12 +1,14 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Wireframe: SO-parent-home · /parent</title></head>
-<!-- School-OS F3 (docs/loop/notes/school-os.md §4, ADR 0145). Low fidelity: greyscale, content and order only; the site's
+<!-- School-OS F3 (docs/loop/notes/school-os.md §4, ADR 0145; words changed by ADR 0147: WhatsApp first). Low fidelity: greyscale, content and order only; the site's
      kit (Screen, DataTable, Notice, StatusChip tags, Form) holds the look, in the school's colours. A signed-in parent
-     only (cookie cs_parent); a staff cookie or none goes to the parent sign-in. One family only: theirs. Phone first
+     only (cookie cs_parent, from a one-time link the school's WhatsApp sends); a staff cookie or none goes to /login/parent. One family only: theirs. Phone first
      (390), laptop 1280. Words a parent reads: "educator", never "teacher". Names and amounts are made up. -->
 <body style="font-family:system-ui,sans-serif;margin:16px;max-width:720px">
-<p><small>SO-parent-home · the parent's page · /parent · a parent · phone 390 and laptop 1280 · no staff menu: the school's name, "Signed in as Priya Shah" and [Sign out]</small></p>
+<p><small>SO-parent-home · the parent's page · /parent · a parent · phone 390 and laptop 1280 · no staff menu: the school's name, "Signed in as ••••••0101" (the phone, masked) and [Sign out]</small></p>
+<p><small>/login/parent (no form): "Your family's page" · "Send 'hi' to the school's WhatsApp. You get a link that opens this page; it works once, for 10 minutes." · a used, unknown or run-out link: "This link has run out. Send 'hi' to the school's WhatsApp for a new one."</small></p>
+<p><small>After sending a form (?sent=1): "Sent. The school will answer you on WhatsApp."</small></p>
 
 <h1>Shah family</h1>
 <p><strong>₹25,000 is due now.</strong> The next payment, ₹70,000, is due on 20 March 2027.</p>
@@ -33,11 +35,11 @@
 
 <h2>What you sent</h2>
 <table style="border-collapse:collapse;width:100%" border="1" cellpadding="6">
-  <thead><tr><th>Sent</th><th>About</th><th>What</th><th>Answer</th></tr></thead>
+  <thead><tr><th>Sent</th><th>About</th><th>What</th></tr></thead>
   <tbody>
-    <tr><td>6 Dec</td><td>Arjun · absent 9–10 Dec</td><td>"Family wedding in Nashik."</td><td>[tag: waiting] The office has not answered yet.</td></tr>
-    <tr><td>2 Dec</td><td>Riya · concern</td><td>"Riya says the bus leaves before …" [more]</td><td>[tag: answered 3 Dec] "We have spoken to the bus team …"</td></tr>
+    <tr><td>6 Dec</td><td>Arjun · absent 9–10 Dec</td><td>"Family wedding in Nashik."</td></tr>
+    <tr><td>2 Dec</td><td>Riya · concern</td><td>"Riya says the bus leaves before …" [more]</td></tr>
   </tbody>
 </table>
-<p><small>Newest first. Only what this parent sent. Empty: "You have not sent anything yet."</small></p>
+<p><small>Newest first. Only what this parent sent from this page. No answer column: the school answers in WhatsApp (ADR 0147 item 4). Empty: "You have not sent anything yet."</small></p>
 </body></html>

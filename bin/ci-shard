@@ -156,9 +156,17 @@ def pw_collect(list_json):
 
 def pw_args(ids):
     """→ the patterns `playwright test` takes for the spec files in `ids`, each file once: a regex on the path, anchored at the end
-    and after a slash, so `gate.spec.ts` never matches `gate-password.spec.ts`."""
-    files = dict.fromkeys(re.sub(r"^(\.{1,2}/)+", "", i.split("::")[0]) for i in ids)  # a project's folder above tests/ is named `../e2e/x`
-    return [r"[/\\]" + re.escape(f) + "$" for f in files]
+    and after a slash, so `gate.spec.ts` never matches `gate-password.spec.ts`.
+
+    The path carries the folder it is in, not the file alone: `tests/u140-x.spec.ts` and `tests/holdout/u140-x.spec.ts`
+    are two files of the same name, and a pattern ending `/u140-x.spec.ts$` matched both, so each ran on its own shard
+    and on the other's as well (`check` then said it ran twice: every browser run from 18 Nov 2026). A test id names its
+    file inside its project's own folder (`steps` is apps/web/tests, `journey` is apps/web/e2e, written `../e2e/x`)."""
+    def path(i):
+        f = re.sub(r"^(\.{1,2}/)+", "", i.split("::")[0])
+        return f if f.startswith("e2e/") else "tests/" + f
+    files = dict.fromkeys(path(i) for i in ids)
+    return [r"[/\\]" + re.escape(f).replace("/", r"[/\\]") + "$" for f in files]
 
 
 def pw_durations(reports):

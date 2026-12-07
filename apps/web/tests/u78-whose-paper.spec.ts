@@ -299,7 +299,7 @@ test("signing a paper off settles its answers in the person's name, and the copy
   // Devi's copy, alone in a class of her own: every answer settled, nothing to judge
   await page.goto(`/children/assessments?class=U78-ALONE&view=table`);
   await page.locator("a[data-assessment-row]").first().click();
-  const copy = page.locator("tr", { has: page.locator("td", { hasText: /^1$/ }) });
+  const copy = page.locator("tr", { has: page.locator('td[data-label="Child"]', { hasText: /Roll 1$/ }) });
   await copy.getByRole("button", { name: "Sign it off" }).click();
   await expect(page.getByRole("region", { name: /^Results in/ })).toBeVisible();
   const [{ n }] = await sql<{ n: number }[]>`

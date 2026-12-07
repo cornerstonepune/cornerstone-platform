@@ -44,6 +44,6 @@ test("School shows each class with its grade, its children and who teaches it", 
   await expect(row).toContainText("Grade 3");
   await expect(row).toContainText("Ayush Test");
   await expect(row.locator("td").nth(2)).toHaveText("2");
-  // Staff is a page Setup holds: the menu keeps Setup lit on it
-  await expect((await menu(page)).locator("[aria-current=page]")).toHaveText(/^Setup/);
+  // Setup is in the person's menu, not the bar (lib/menu.ts BAR_KEYS): no bar link is lit on a Setup page
+  await expect((await menu(page)).locator("[aria-current=page]")).toHaveCount(0);
 });
