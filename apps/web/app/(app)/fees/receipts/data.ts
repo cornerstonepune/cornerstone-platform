@@ -6,9 +6,10 @@ import { school, today } from "@/lib/queries-coordinator";
 // wrote when the payment was recorded; nothing is worked out here and nothing is written. Names: parents from `pii.parent`,
 // a child's first name only through `pii.read_child` (it logs who asked).
 export const PER_PAGE = 20;
-export type Row = { no: string; paidOn: string; family: string; amount: number; route: string; status: string };
+export type Row = { no: string; paidOn: string; family: string; amount: number; route: string; bank: string | null; status: string; familyId: string };
 
-const lastName = (family: unknown) => sql`(select pp.last_name from parent p join pii.parent pp on pp.parent_id = p.id where p.family_id = ${family as string} order by p.created_at, p.id limit 1)`;
+// the first parent's last name (a family with none on file falls back to a child's, read through `pii.read_child`, below)
+const lastName = (family: unknown) => sql`(select nullif(pp.last_name, '') from parent p join pii.parent pp on pp.parent_id = p.id where p.family_id = ${family as string} order by p.created_at, p.id limit 1)`;
 
 /** Whether the `fees.receipts` setting exists (receipts are switched on). */
 export async function receiptsOn(): Promise<boolean> {
@@ -26,17 +27,33 @@ export async function yearTotals(): Promise<{ n: number; sum: number }> {
   return { n: r?.n ?? 0, sum: r?.sum ?? 0 };
 }
 
+/** This financial year's cancelled receipts and the cheques not yet cleared (the strip's other two figures). */
+export async function yearOther(): Promise<{ cancelled: number; waiting: number }> {
+  const [r] = await sql<{ cancelled: number; waiting: number }[]>`
+    select count(*) filter (where status = 'cancelled')::int as cancelled, count(*) filter (where status = 'cheque_waiting')::int as waiting from fee_receipt
+    where tenant_id = ${school()}
+      and receipt_fy = (select to_char(y % 100, 'FM00') || '-' || to_char((y + 1) % 100, 'FM00')
+                        from (select extract(year from ${today()})::int - case when extract(month from ${today()}) < 4 then 1 else 0 end as y) s)`;
+  return { cancelled: r?.cancelled ?? 0, waiting: r?.waiting ?? 0 };
+}
+
 /** One page of the list, newest first; `q` matches a receipt number or a parent's last name. `of`: how many match. */
-export async function list(q: string, page: number): Promise<{ rows: Row[]; of: number }> {
+export async function list(q: string, page: number, actor: string): Promise<{ rows: Row[]; of: number }> {
   const match = q
     ? sql`and (strpos(lower(r.receipt_no), lower(${q})) > 0 or exists (
         select 1 from parent p join pii.parent pp on pp.parent_id = p.id where p.family_id = r.family_id and strpos(lower(pp.last_name), lower(${q})) > 0))`
     : sql``;
   const [{ of }] = await sql<{ of: number }[]>`select count(*)::int as of from fee_receipt r where r.tenant_id = ${school()} ${match}`;
   const rows = await sql<Row[]>`
-    select r.receipt_no as no, r.paid_on::text as "paidOn", coalesce(${lastName(sql`r.family_id`)}, '') as family, r.amount::float8 as amount, r.route, r.status
+    select r.receipt_no as no, r.paid_on::text as "paidOn", coalesce(${lastName(sql`r.family_id`)}, '') as family, r.amount::float8 as amount, r.route, r.bank, r.status, r.family_id::text as "familyId"
     from fee_receipt r where r.tenant_id = ${school()} ${match}
     order by r.issued_at desc, r.receipt_seq desc limit ${PER_PAGE} offset ${(page - 1) * PER_PAGE}`;
+  for (const r of rows.filter((x) => !x.family)) {
+    const [c] = await sql<{ last: string }[]>`
+      select n.last_name as last from family_child fc cross join lateral pii.read_child(fc.child_id, ${actor}) n
+      where fc.family_id = ${r.familyId} and n.last_name <> '' order by fc.child_id limit 1`;
+    r.family = c?.last ?? "";
+  }
   return { rows, of };
 }
 

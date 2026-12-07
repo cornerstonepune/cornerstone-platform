@@ -18,36 +18,55 @@ export function modeWords(r: Pick<Receipt, "route" | "reference" | "bank" | "sta
 }
 
 export function Receipt({ r }: { r: Receipt }) {
+  const rule = "border-[var(--ink)]";
   return (
-    <article data-receipt className="grid gap-[var(--space-2)] border border-[var(--ink)] bg-[var(--panel)] p-[var(--space-3)] text-[var(--ink)]">
-      <header>
-        <h2 className="m-0">{r.school}</h2>
-        <p className="m-0">Receipt {r.no}</p>
-        <p className="m-0">{dateWords(r.paidOn)}</p>
-      </header>
-      {r.status === "cancelled" ? (
-        <p className="m-0 border-2 border-[var(--ink)] p-[var(--space-1)] font-[500]">
-          CANCELLED · {r.why === "bounced" ? "cheque bounced" : "reversed"} {dateWords(r.on)}
+    <article data-receipt className={`relative grid gap-[var(--space-3)] border ${rule} bg-[var(--panel)] p-[var(--space-4)] text-[var(--ink)]`}>
+      <header className={`flex items-start justify-between gap-[var(--space-2)] border-b ${rule} pb-[var(--space-2)]`}>
+        <div>
+          <h2 className="m-0">{r.school}</h2>
+          <p className="m-0 font-[600]">RECEIPT</p>
+        </div>
+        <p className="m-0 shrink-0 text-right">
+          <span>Receipt {r.no}</span>
+          <br />
+          <span>{dateWords(r.paidOn)}</span>
         </p>
-      ) : null}
+      </header>
       <p className="m-0">
         Received from {list(r.from)}
         {r.kids.length ? ` for ${list(r.kids)}` : ""}
       </p>
-      <p className="m-0">
-        <strong>{rupees(r.amount)}</strong>
-      </p>
-      <p className="m-0">{r.words}</p>
+      <div className={`border-2 ${rule} p-[var(--space-2)]`}>
+        <p className="m-0 text-[length:var(--text-title-section)] font-[600]">{rupees(r.amount)}</p>
+        <p className="m-0">{r.words}</p>
+      </div>
       <p className="m-0">{modeWords(r)}</p>
-      <ul className="m-0 grid list-none gap-[var(--space-0)] p-0">
-        {r.applied.map((a, i) => (
-          <li key={i} className="flex justify-between gap-[var(--space-2)]">
-            <span>{a.label}</span>
-            <span>{rupees(a.amount)}</span>
-          </li>
-        ))}
-      </ul>
+      <table className="w-full border-collapse">
+        <tbody>
+          {r.applied.map((a, i) => (
+            <tr key={i}>
+              <td className="py-[var(--space-0)]">{a.label}</td>
+              <td className="py-[var(--space-0)] text-right">{rupees(a.amount)}</td>
+            </tr>
+          ))}
+          <tr className={`border-t ${rule} font-[600]`}>
+            <td className="pt-[var(--space-1)]">Total</td>
+            <td className="pt-[var(--space-1)] text-right">{rupees(r.amount)}</td>
+          </tr>
+        </tbody>
+      </table>
       <p className="m-0">Balance after this payment: {rupees(r.balanceAfter)}</p>
+      <footer className="mt-[var(--space-4)] grid justify-items-end gap-[var(--space-1)]">
+        <p className={`m-0 border-t ${rule} pt-[var(--space-1)]`}>For Cornerstone School</p>
+        <p className="m-0 text-[length:var(--text-secondary)]">This is a computer-made receipt.</p>
+      </footer>
+      {r.status === "cancelled" ? (
+        <p
+          className={`pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 -rotate-12 m-0 whitespace-nowrap border-4 ${rule} bg-[var(--panel)] px-[var(--space-3)] py-[var(--space-1)] text-[length:var(--text-title-section)] font-[700]`}
+        >
+          CANCELLED · {r.why === "bounced" ? "cheque bounced" : "reversed"} {dateWords(r.on)}
+        </p>
+      ) : null}
     </article>
   );
 }
