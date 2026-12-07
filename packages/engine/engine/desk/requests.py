@@ -56,13 +56,15 @@ def file_from_outside(
 
 def _the_child(conn: db.Conn, parent: uuid.UUID, kind: str, name: str | None) -> uuid.UUID | None:
     """The child the request is about: the one named, or an absence's only child, or none for a concern or grievance."""
+    nameless = name is None or not name.strip()
+    if nameless and kind != "absence":
+        return None
     kids = conn.execute("select child_id, first_name from pii.parent_children(%s)", (parent,)).fetchall()
-    if name is None or not name.strip():
-        if kind != "absence":
-            return None
+    if nameless:
         if len(kids) != 1:
             raise ValueError("say which child")
         return kids[0]["child_id"]
+    assert name is not None
     want = "".join(name.split()).casefold()
     found = [k["child_id"] for k in kids if "".join(k["first_name"].split()).casefold() == want]
     if len(found) != 1:

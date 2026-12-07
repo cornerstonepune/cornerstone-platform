@@ -105,7 +105,6 @@ def check_absence_dates(conn: db.Conn, tenant: db.Id) -> tuple[bool, str]:
         ).fetchone()
         if who is None:
             return False, "FAIL absence-dates: no parent to try"
-        filed = _tries(conn, who["parent_id"], who["child_id"])
         bad = db.one(
             conn,
             "select count(*) as n from pii.parent_request where tenant_id = %s and kind = 'absence'"
@@ -117,6 +116,7 @@ def check_absence_dates(conn: db.Conn, tenant: db.Id) -> tuple[bool, str]:
             "select count(*) as n from pii.parent_request where tenant_id = %s and kind = 'absence'",
             (tenant,),
         )["n"]
+        filed = _tries(conn, who["parent_id"], who["child_id"])
     ok = filed[0] and filed[1] == 3 and bad == 0
     return ok, (
         f"{_word(ok)} absence-dates: {'filed' if filed[0] else 'not filed'} with dates; {filed[1]} of 3 without them"
