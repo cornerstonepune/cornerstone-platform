@@ -21,8 +21,9 @@ language sql stable security definer set search_path = pii, public, pg_temp as $
   ), paid as (
     select coalesce((select a.paid from public.fee_account a, me where a.family_id = me.family_id), 0) as total
   ), counted as (
+           -- a benefit (negative line) counts first, so the lines shown always add up to due_now (uuid order never decides)
     select c.id, c.kind, c.service, c.label, c.child_id, c.due_on, c.created_at, c.amount,
-           sum(c.amount) over (order by c.due_on, c.created_at, c.id) as running
+           sum(c.amount) over (order by (c.amount < 0) desc, c.due_on, c.created_at, c.id) as running
     from public.fee_charge c, me
     where c.family_id = me.family_id and c.due_on <= me.today
       and c.reverses is null and not exists (select 1 from public.fee_charge y where y.reverses = c.id)
