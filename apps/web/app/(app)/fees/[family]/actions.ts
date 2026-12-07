@@ -17,8 +17,11 @@ async function start(form: FormData, me: Awaited<ReturnType<typeof requireStaff>
   if (!(await namesMayShow()) || !UUID.test(family)) redirect("/fees");
   // the desk's drawer sends its own address as `from`, so the answer comes back to the drawer; only a /fees query is taken
   const from = text(form, "from");
-  const back = /^\/fees\?[\w=&%.~+-]*$/.test(from) ? from : `/fees/${family}`;
-  if (!UUID.test(id)) redirect(back);
+  if (!UUID.test(id)) redirect(/^\/fees\?[\w=&%.~+-]*$/.test(from) ? from : `/fees/${family}`);
+  // the family page comes back on the year of the line acted on, not the newest year
+  const [line] = await sql<{ year: string }[]>`
+    select p.year_label as year from fee_charge c join fee_plan p on p.id = c.plan_id where c.id = ${id} and c.family_id = ${family} and c.tenant_id = ${school()}`;
+  const back = /^\/fees\?[\w=&%.~+-]*$/.test(from) ? from : `/fees/${family}${line ? `?year=${encodeURIComponent(line.year)}` : ""}`;
   return { me, id, back, family };
 }
 
@@ -89,7 +92,7 @@ export async function correctCharge(form: FormData): Promise<void> {
   const note = text(form, "note");
   if (!note) redirect(to(back, "refused=note"));
   const amount = text(form, "amount").replace(/[,\s]/g, "");
-  if (!/^\d+(\.\d{1,2})?$/.test(amount) || Number(amount) <= 0) redirect(to(back, "refused=newamount"));
+  if (!/^\d{1,8}(\.\d{1,2})?$/.test(amount) || Number(amount) <= 0) redirect(to(back, "refused=newamount"));
   await finish(
     back,
     async () => {
