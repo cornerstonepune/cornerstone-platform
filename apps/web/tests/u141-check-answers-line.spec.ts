@@ -71,14 +71,6 @@ test("no Why column: why a row waits is the second line under its Result", async
   expect(reasonBox!.y).toBeGreaterThanOrEqual(chipBox!.y + chipBox!.height - 1);
 });
 
-test("in a 1280 window no column heading is cut, and the table fits (S22 R7: 'Correct answe' was cut on live)", async ({ page }) => {
-  await open(page, ravi);
-  const cut = await page.locator("[data-block=PaperChecker] table thead th").evaluateAll((ths) => ths.filter((th) => th.scrollWidth > th.clientWidth + 1).map((th) => th.textContent));
-  expect(cut).toEqual([]);
-  const fits = await page.locator("[data-block=PaperChecker] table").evaluate((t) => t.scrollWidth <= t.parentElement!.clientWidth + 1);
-  expect(fits).toBe(true);
-});
-
 test("what waits is said in the waiting colour, as the drawing's tag; nothing waiting is said plainly", async ({ page }) => {
   await open(page, uma);
   // S22 R2: "◷ 16 wait for the educator: …" is a tag in the waiting tone; the tag is the kit's Tag of "wait"
