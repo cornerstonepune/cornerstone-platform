@@ -60,8 +60,8 @@ export function CheckTable({ items, rows, at, focus, off, shapes, onShape, isDir
   // a settled answer another person has since said something of is not left folded away: its group opens, and stays open
   const [moved, setMoved] = useState(false);
   if (!moved && settled.some((q) => rows[q.id].note === CHANGED)) setMoved(true);
-  // a signed-off answer, and a number the system settled, are read-only until a person opens them from the row's "⋯"
-  const locked = (q: Q) => off || ((q.signedOff || (!q.waits && !rows[q.id].byHand && !unmarked(q, rows))) && !rows[q.id].unlocked);
+  // only a signed-off answer is read-only, until a person opens it from the row's "⋯"; every other number's box is open to be typed in
+  const locked = (q: Q) => off || (q.signedOff && !rows[q.id].unlocked);
   /** The keyboard goes on to the next row of the same group (the next answer that waits), where there is one. */
   const goNext = (from: HTMLElement) => {
     let next = from.closest("tr")?.nextElementSibling;
@@ -74,14 +74,18 @@ export function CheckTable({ items, rows, at, focus, off, shapes, onShape, isDir
       // Enter says "this is what is written" of this row, and goes on to the next row: it never signs the paper off
       e.preventDefault();
       const wrote = e.currentTarget.value.trim();
-      if (wrote && (row.dirty || !row.said)) onSave(q, wrote);
+      // an untouched settled box saves nothing: Enter only walks on
+      if (wrote && (row.dirty || (q.waits && !row.said))) onSave(q, wrote);
       if (!wrote) return;
       goNext(e.currentTarget);
+    } else if (e.key === "Escape") {
+      // the box goes back to what it held; nothing is saved
+      if (row.dirty) onType(q, row.kept);
     } else if ((e.key === "b" || e.key === "B") && !row.byHand && !e.altKey && !e.ctrlKey && !e.metaKey) {
       // B is no digit, so a number's box never takes it as a letter (in a sentence it is one). It says blank only of an answer that waits,
-      // or of one a person has opened to change.
+      // or of any open box.
       e.preventDefault();
-      if (q.waits || row.unlocked) onMark(q, "blank");
+      if (!locked(q)) onMark(q, "blank");
     }
   };
   const cut = (q: Q) => {
@@ -102,13 +106,15 @@ export function CheckTable({ items, rows, at, focus, off, shapes, onShape, isDir
     },
     { key: "cut", label: "Child\u00a0wrote", width: "5rem", keep: true, value: () => null, cell: cut },
     {
-      key: "read", label: "System\u00a0read", num: true, width: "5.5rem", keep: true, value: (q) => rows[q.id].value,
+      key: "read", label: "System read · type to fix", num: true, width: "5.5rem", keep: true, value: (q) => rows[q.id].value,
       cell: (q) => {
         const row = rows[q.id];
         return (
           <>
-            <input
-              className={`input scroll-mb-48 tabular-nums max-lg:scroll-mt-[45vh] lg:!h-8 lg:!py-0 ${row.byHand ? "!w-full" : "!w-16 text-right"}`}
+            <span className="relative inline-block">
+              {locked(q) ? null : <span className="b-muted pointer-events-none absolute left-1 top-1/2 -translate-y-1/2" aria-hidden="true">✎</span>}
+              <input
+              className={`input scroll-mb-48 tabular-nums max-lg:scroll-mt-[45vh] lg:!h-8 lg:!py-0 ${row.byHand ? "!w-full" : "!w-16 !pl-5 text-right"}`}
               type="text"
               inputMode={row.byHand ? "text" : "numeric"}
               maxLength={40}
@@ -124,7 +130,9 @@ export function CheckTable({ items, rows, at, focus, off, shapes, onShape, isDir
                 if (isDirty(q.id) && wrote) onSave(q, wrote);
               }}
               onKeyDown={typed(q)}
-            />
+              />
+            </span>
+            {row.dirty && !locked(q) ? <div className="b-caption whitespace-nowrap" data-hint="">Enter saves · Esc puts back {row.kept || "nothing"}</div> : null}
             {/* a row the reader only guessed at says why in full, under the box it asks about: to a screen reader, not as a line breaking the table */}
             {q.waits?.doubt ? <div className="b-vh" id={`says-${q.id}`} data-sentence="">Question {q.label}: {q.says}</div> : null}
           </>
@@ -151,7 +159,10 @@ export function CheckTable({ items, rows, at, focus, off, shapes, onShape, isDir
               ) : row.busy ? (
                 <span className="b-caption">saving…</span>
               ) : row.note ? (
-                <span className={`b-caption block${whole ? "" : " truncate"}`} title={row.note} data-note="">{row.note}</span>
+                <>
+                  {row.misread && !whole ? <span data-misread=""><Tag of="late">Misread</Tag> </span> : null}
+                  <span className={`b-caption block${whole ? "" : " truncate"}`} title={row.note} data-note="">{row.note}</span>
+                </>
               ) : q.waits ? (
                 <span className="whitespace-nowrap" title={q.says} data-why=""><Tag of={q.waits.tone}>{why}</Tag></span>
               ) : null}
@@ -182,8 +193,8 @@ export function CheckTable({ items, rows, at, focus, off, shapes, onShape, isDir
             </span>
           );
         }
-        // a row that does not wait is changed from its "⋯": a signed-off one by Correct this answer, as new evidence
-        if (locked(q) && !off)
+        // a signed-off row is changed from its "⋯" by Correct this answer, as new evidence; a settled one has Blank there
+        if (!off && (q.signedOff ? locked(q) : !q.waits && !unmarked(q, rows)))
           return (
             <details data-menu="">
               <summary className="btn secondary list-none [&::-webkit-details-marker]:hidden" aria-label={`Change question ${q.label}`}>⋯</summary>
@@ -191,10 +202,7 @@ export function CheckTable({ items, rows, at, focus, off, shapes, onShape, isDir
                 {q.signedOff ? (
                   <button type="button" className="btn secondary whitespace-nowrap" onClick={() => onUnlock(q)} data-correct="">Correct this answer<span className="b-vh"> (question {q.label})</span></button>
                 ) : (
-                  <>
-                    <button type="button" className="btn secondary whitespace-nowrap" onClick={() => onUnlock(q)} data-change="">Change the reading{forQ}</button>
-                    <button type="button" className={BTN} data-state="quiet" onClick={(e) => { shut(e); onMark(q, "blank"); }} data-mark-btn="blank"><span aria-hidden="true">○</span> Blank{forQ}</button>
-                  </>
+                  <button type="button" className={BTN} data-state="quiet" onClick={(e) => { shut(e); onMark(q, "blank"); }} data-mark-btn="blank"><span aria-hidden="true">○</span> Blank{forQ}</button>
                 )}
               </span>
             </details>

@@ -38,9 +38,16 @@ export type Q = {
   answer: string | null;
   /** the reading as it stands: a person's word, else the engine's reading, else its guess */
   read: string;
+  /** the reader's own reading, before anything a person said: what a typed reading is compared with */
+  system: string;
 };
 export type Row = {
-  value: string; mark: Mark; blank: boolean; byHand: boolean; shown: string;
+  value: string; mark: Mark;
+  /** what the box holds when put back (Esc): the last saved or shown value, and the mark it had */
+  kept: string; keptMark: Mark;
+  /** the saved reading is not the system's own */
+  misread: boolean;
+  blank: boolean; byHand: boolean; shown: string;
   /** a person has said a word of it on this page; typed and not yet saved; being saved; a signed-off or settled answer opened to be changed */
   said: boolean; dirty: boolean; busy: boolean; unlocked: boolean;
   error: string; note: string;
@@ -49,7 +56,7 @@ export type Rows = Record<string, Row>;
 
 export const CHANGED = "changed since you opened this page: look again";
 const fresh = (q: Q, moved: boolean): Row => ({
-  value: q.read, mark: q.mark, blank: q.blank, byHand: q.byHand, shown: q.shown, said: false, dirty: false, busy: false, unlocked: false, error: "", note: moved ? CHANGED : "",
+  value: q.read, mark: q.mark, kept: q.read, keptMark: q.mark, misread: q.read !== q.system, blank: q.blank, byHand: q.byHand, shown: q.shown, said: false, dirty: false, busy: false, unlocked: false, error: "", note: moved ? CHANGED : "",
 });
 /** A row for each answer the server sent: kept as the person left it where what is stored is what the row was drawn from or last saved;
  *  built again where the answer is new (the paper read again) or another person has since said something of it. */
@@ -119,10 +126,10 @@ export function usePaperRows({ items, paper, next, onShow }: { items: Q[]; paper
       }
       const now = blank ? "" : wrote;
       patch(q.id, {
-        busy: false, said: true, unlocked: false, value: now, mark: r.mark, blank: r.mark === "blank", shown: r.shown,
+        busy: false, said: true, unlocked: false, value: now, kept: now, keptMark: r.mark, misread: now !== q.system, mark: r.mark, blank: r.mark === "blank", shown: r.shown,
         note: q.signedOff
           ? `corrected: ${q.read || "blank"} is now ${now || "blank"}, as new evidence in your name`
-          : now === q.read ? `you confirmed ${now || "blank"}` : `you changed ${q.read || "nothing"} to ${now || "blank"}`,
+          : now === q.system ? `you confirmed ${now || "blank"}` : `system read ${q.system || "nothing"}, you ${now ? `typed ${now}` : "said blank"}`,
         error: r.mark !== "judge" ? "" : was.byHand ? "Code cannot mark these words: say Right or Wrong." : "Code cannot mark that: type the number the child wrote, or press Blank.",
       });
       return true;
