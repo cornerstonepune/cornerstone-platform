@@ -22,7 +22,9 @@ class will be without its educator. The platform already holds who is class educ
    of lessons). A class with no timetable shows only through its class educator.
 4. **A cover is a `staff_role_grant`** of the existing role `cover_educator` for that class, valid that one day
    (`cover_name`). No new table; the cover educator reaches that class's children that day through the usual access
-   rules. Refused for someone on approved leave that day, or a day that has gone. Changing a cover is a second grant
+   rules. Only a person who decides leave names a cover (the door checks who asks, as `leave_decide` does: a cover
+   grant opens a class's children, so the website's own check is not the only one). Refused for someone who is not
+   active staff of the school, someone on approved leave that day, or a day that has gone. Changing a cover is a second grant
    (a grant is never edited, CP-27).
 5. **No leave balance.** The school's leave rules (how many days, of which kind) are not written anywhere the platform
    can read; the page counts days taken, nothing more. Payroll is a later slice.
