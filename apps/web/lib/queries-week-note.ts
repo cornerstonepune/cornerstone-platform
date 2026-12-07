@@ -30,7 +30,7 @@ export async function weekNote(scope: Scope, subject: string): Promise<WeekNote>
   const [[read], [stand], [mistake]] = await Promise.all([
     sql<{ papers: number; answers: number; checked: number; waiting: number }[]>`
       with answers as (
-        select k.id as capture, r.id, r.status
+        select k.id as capture, r.id, r.status, lo.item_result_id is not null as left_out
         from capture k
         join sheet_instance si on si.id = k.sheet_instance_id
         left join child_now ch on ch.id = si.child_id
@@ -38,12 +38,13 @@ export async function weekNote(scope: Scope, subject: string): Promise<WeekNote>
         join item i on i.id = r.item_id
         join skill ss on ss.tenant_id = i.tenant_id and ss.code = i.skill_set_code
         join topic t on t.tenant_id = ss.tenant_id and t.code = ss.topic_code
+        left join answer_left_out lo on lo.item_result_id = r.id
         where k.superseded_by is null and k.created_at >= date_trunc('week', now()) and t.subject_code = ${subject}
           and ${inScope(scope, sql`coalesce(si.section, ch.section)`)}
       )
       select count(distinct capture)::int as papers, count(*)::int as answers,
              (select count(distinct c.item_result_id)::int from read_correction c where c.item_result_id in (select id from answers)) as checked,
-             count(*) filter (where status in ('unreadable', 'needs_teacher'))::int as waiting
+             count(*) filter (where status in ('unreadable', 'needs_teacher') and not left_out)::int as waiting
       from answers`,
     sql<{ children: number; secure: number; practising: number; help: number; help_twice: number }[]>`
       with kids as (select id from child_now where active and band is not null and ${inScope(scope, sql`section`)}),

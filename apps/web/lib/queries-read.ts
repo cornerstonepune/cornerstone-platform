@@ -58,24 +58,11 @@ const paperRows = (where: ReturnType<typeof sql>, actor: string) => sql<PaperRow
            where c.sheet_instance_id = si.id and c.superseded_by is null) as files,
          (select count(*)::int from item_result r join capture c on c.id = r.capture_id
            where c.sheet_instance_id = si.id and c.superseded_by is null) as n_results,
-         (select count(*)::int from item_result r join capture c on c.id = r.capture_id
-           where c.sheet_instance_id = si.id and c.superseded_by is null
-             and r.state = 'candidate' and r.status in ('unreadable', 'needs_teacher')
-             and not exists (select 1 from answer_left_out x where x.item_result_id = r.id)) as n_flagged,
-         (select count(*)::int from item_result r join capture c on c.id = r.capture_id
-           where c.sheet_instance_id = si.id and c.superseded_by is null and r.state = 'candidate'
-             and not exists (select 1 from answer_left_out x where x.item_result_id = r.id)) as n_candidate,
+         a.n_flagged, a.n_candidate, a.n_right, a.n_scored, a.n_left_out,
          (select count(*)::int from item_result r join capture c on c.id = r.capture_id
            where c.sheet_instance_id = si.id and c.superseded_by is null and r.state = 'confirmed') as n_confirmed,
          (select count(*)::int from read_correction rc join capture c on c.id = rc.capture_id
            where c.sheet_instance_id = si.id and c.superseded_by is null) as n_corrected,
-         (select count(*)::int from item_result r join capture c on c.id = r.capture_id
-           where c.sheet_instance_id = si.id and c.superseded_by is null and r.status = 'correct'
-             and not exists (select 1 from answer_left_out x where x.item_result_id = r.id)) as n_right,
-         (select count(*)::int from item_result r join capture c on c.id = r.capture_id
-           where c.sheet_instance_id = si.id and c.superseded_by is null
-             and r.status in ('correct', 'wrong', 'blank') and not exists (select 1 from answer_left_out x where x.item_result_id = r.id)) as n_scored,
-         (select count(*)::int from answer_left_out x where x.sheet_instance_id = si.id) as n_left_out,
          (select count(*)::int from answer_standing s where s.sheet_instance_id = si.id and s.standing = 'engine') as n_engine,
          (select count(*)::int from answer_standing s where s.sheet_instance_id = si.id and s.standing = 'person') as n_person,
          (select count(*)::int from answer_standing s where s.sheet_instance_id = si.id and s.standing = 'waiting'
@@ -84,6 +71,16 @@ const paperRows = (where: ReturnType<typeof sql>, actor: string) => sql<PaperRow
   from sheet_instance si
   join sheet_template t on t.id = si.sheet_template_id
   join child_now ch on ch.id = si.child_id, lateral pii.read_child(si.child_id, ${actor}) p
+  cross join lateral (
+    -- a question left out of the marks (ADR 0168) is in none of these counts but its own
+    select count(*) filter (where r.state = 'candidate' and r.status in ('unreadable', 'needs_teacher') and lo.item_result_id is null)::int as n_flagged,
+           count(*) filter (where r.state = 'candidate' and lo.item_result_id is null)::int as n_candidate,
+           count(*) filter (where r.status = 'correct' and lo.item_result_id is null)::int as n_right,
+           count(*) filter (where r.status in ('correct', 'wrong', 'blank') and lo.item_result_id is null)::int as n_scored,
+           count(*) filter (where lo.item_result_id is not null)::int as n_left_out
+    from item_result r join capture c on c.id = r.capture_id left join answer_left_out lo on lo.item_result_id = r.id
+    where c.sheet_instance_id = si.id and c.superseded_by is null
+  ) a
   where ${where}
   order by t.key ->> 'date' desc nulls last, p.first_name`;
 
@@ -351,7 +348,6 @@ export async function checkQueue(me: Who): Promise<QueueEntry[]> {
       from item_result r join capture c on c.id = r.capture_id
       join sheet_instance vs on vs.id = c.sheet_instance_id and vs.print_status <> 'void' -- a voided copy's answers wait for no one
       where c.superseded_by is null
-        and not exists (select 1 from answer_left_out x where x.item_result_id = r.id)
     ),
     spot as (
       select distinct on (l.sheet_instance_id) l.id, l.state
@@ -361,6 +357,7 @@ export async function checkQueue(me: Who): Promise<QueueEntry[]> {
     ),
     q as (
       select l.id, false as spot from live l where l.status in ('unreadable', 'needs_teacher')
+        and not exists (select 1 from answer_left_out x where x.item_result_id = l.id) -- a left-out answer that waits is not queued (ADR 0168)
       union all
       select s.id, true from spot s
       where s.state = 'candidate' and not exists (select 1 from read_correction rc where rc.item_result_id = s.id)
