@@ -22,7 +22,7 @@ export async function recordPayment(form: FormData): Promise<void> {
   const reference = String(form.get("reference") ?? "").trim();
   const bank = String(form.get("bank") ?? "").trim();
   if (!UUID.test(family)) back("refused=family");
-  if (!/^\d+(\.\d{1,2})?$/.test(amount) || Number(amount) <= 0) back("refused=amount");
+  if (!/^\d{1,8}(\.\d{1,2})?$/.test(amount) || Number(amount) <= 0) back("refused=amount");
   if (!/^\d{4}-\d{2}-\d{2}$/.test(paidOn)) back("refused=date");
   if (!["transfer", "cheque", "cash"].includes(route)) back("refused=route");
   if (route === "cheque" && !reference) back("refused=cheque");
