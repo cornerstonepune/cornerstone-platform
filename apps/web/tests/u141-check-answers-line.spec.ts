@@ -71,10 +71,10 @@ test("no Why column: why a row waits is the second line under its Result", async
   expect(reasonBox!.y).toBeGreaterThanOrEqual(chipBox!.y + chipBox!.height - 1);
 });
 
-test("the columns take the widths that fit a 1280 window", async ({ page }) => {
+test("in a 1280 window no column heading is cut, and the table fits (S22 R7: 'Correct answe' was cut on live)", async ({ page }) => {
   await open(page, ravi);
-  const widths = await page.locator("[data-block=PaperChecker] table colgroup col").evaluateAll((cols) => cols.map((c) => (c as HTMLElement).style.width));
-  expect(widths).toEqual(["3rem", "10rem", "6rem", "5rem", "5.5rem", "10.25rem", "14.75rem"]);
+  const cut = await page.locator("[data-block=PaperChecker] table thead th").evaluateAll((ths) => ths.filter((th) => th.scrollWidth > th.clientWidth + 1).map((th) => th.textContent));
+  expect(cut).toEqual([]);
   const fits = await page.locator("[data-block=PaperChecker] table").evaluate((t) => t.scrollWidth <= t.parentElement!.clientWidth + 1);
   expect(fits).toBe(true);
 });
