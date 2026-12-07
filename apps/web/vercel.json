@@ -1,8 +1,10 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "nextjs",
-  "regions": ["bom1"],
+  "regions": [
+    "bom1"
+  ],
   "installCommand": "npm install",
-  "buildCommand": "next build",
+  "buildCommand": "node scripts/check-live-env.mjs && next build",
   "outputDirectory": ".next"
 }

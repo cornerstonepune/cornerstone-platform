@@ -40,6 +40,9 @@ jobs:
             [ "$code" = 200 ] || echo "the engine's public address answered $code, not 200" >> problems.txt
             code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$WEB/login" || true)
             [ "$code" = 200 ] || echo "the website's sign-in page answered $code, not 200" >> problems.txt
+            # /login answers without the database; /health asks it through the website's own connection (2026-12-07)
+            code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$WEB/health" || true)
+            [ "$code" = 200 ] || echo "the website could not reach the database: /health answered $code, not 200" >> problems.txt
           }
           look
           if [ -s problems.txt ]; then sleep 60; look; fi
