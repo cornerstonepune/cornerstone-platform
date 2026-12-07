@@ -1,60 +1,24 @@
 # HANDOFF
-**Updated:** 2026-12-07 · **By:** planner (#1027 re-ticket) · **Branch:** plan/f1-family-page-groundwork
+**Updated:** 2026-12-07 · **By:** loop 0.9 session (context full) · **Branch:** plan/loop-0-9
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
-## THE JOB tonight: School-OS M8, M9, M10, whole vertical stack, screens included. Nothing else.
-Nimish is asleep. He wants to see it working on the real data in the morning. The whole brief is `docs/loop/notes/school-os.md`
-(read it first, every session; section 1 holds the hard rules) with ADR 0142. Do the first line not ticked; tick it here when merged and done.
-- [x] 1. (plan/school-os-f1, ADR 0143) `loop plan "School-OS slice F1 Family record, per docs/loop/notes/school-os.md sections 1 and 2 and ADR 0142: add-only migration, GLOSSARY, the five scoreboard.json lines, the import command, drawings SO-families and SO-family, tickets with seeds (one screen, one ticket)."`
-- [ ] 2. Build every F1 ticket: #1024 import (rule + import) and #1025 checks (engine, parallel); #1026 SO-families and #1027 SO-family
-  (web, parallel; seeds `plan/t<N>`, shared rows `apps/web/tests/family-rows.ts`).
-  7 Dec fixes (plan/school-os-f1-fixes): #1026 failed CI only because the page read `pii.child` (site runs as `app_web`); ticket now says `pii.read_child`, and local
-  Playwright runs the site as `app_web` too. #1024 failed review: ADR 0143 items 10-13 (+ reason `two_families`), five hidden tests on `plan/t1024`. Both re-build from their seeds.
-  Seeds: `plan/t1024` has 6 new hidden tests (PR 1030's code: 16 old pass, 6 new fail), rebased on main after #1031 merges; `plan/t1026` tests unchanged, rebased too.
-  Core budget (7 Dec): main's browser core is 120/120, so PR 1035 failed at 124. Seed `plan/t1026` now takes u90's 15 colour-only checks
-  out of @core (still in the full suite) and folds u145-no-class into u145-families test 1: 108. #1027 (+3) must build after #1026 merges: 111.
-  Coordinator: merge `plan/t1026` into the build branch of PR 1035 (or rebuild); the builder's tick lines changed (issue #1026).
-  #1024 second review (PR 1037): the import read/wrote `pii.child` directly; live `app_engine` can't. Migration 20270225110000 adds logged
-  `pii.match_child` / `pii.add_child` (ADR 0143 items 14-16: also a child already in another family stays and is listed `two_families`;
-  birthdays read for ages 1-10, `people.py` AGE_YEARS). Ticket #1024 rewritten (steps 4, 8, 8b, 9; files 4, budget 440). Seed `plan/t1024`:
-  3 new hidden tests, red on PR 1037's code (permission denied / no line / dates_unread 1); 22 others pass on it.
-  #1024 CI (PRs 1042, 1043) failed `..._another_family_stays_and_is_listed` twice: the plan's fault. Step 6a sent a row with new numbers to its
-  child's old family (ADR item 10 is only for no readable mobile), so 8b never fired. Issue #1024: 6a narrowed, 8b has the exact insert. Test is right; seed `plan/t1024` rebased on main.
-  Next for #1024: one fresh build from `plan/t1024` (or the builder re-reads steps 6a/8b on its branch; the fix is in `importer.py` only).
-  Next: coordinator closes PRs 1029/1030 and runs `loop build 1026` and `loop build 1024` fresh (#1026's escalated label removed). Then on the local `schoolos` database (brief rule 10): `engine family import` dry run, then for real; counts only.
-- [ ] 3. F2 Fee account PLANNED and SEEDED (ADR 0144). All seven seeds proven 7 Dec: red on the skeleton/main, green on a throwaway reference not committed: `plan/t1048` fee maths 16, `plan/t1049` raise charges 14 (fixed `fee_rows.lines()` order; no-school-year test), `plan/t1050` pay-in-full + account checks 18, `plan/t1051` bank tally 9, `plan/t1052` SO-fee-desk 3, `plan/t1053` SO-fees 3, `plan/t1054` SO-bank-tally 3 (one @core a screen: browser core 108 -> 111, 114 with #1027). BUILD ORDER: `loop build 1048` and `1051`, `1052` and `1053` now (parallel) -> after #1048 merges `1049` and `1050` (parallel) -> after #1051 merges `1054`. Each issue's first step is `git merge --no-edit plan/t<N>`; issues carry builder traps (complexity map: split into helpers; `db.one`; no `required` on note fields). Then on `schoolos` after the F1 import: `bin/engine fees raise 2027-28 --dry-run`, then for real; counts only; no payment invented.
-- [ ] 4. `loop plan` slice F3 parent's page and requests (sections 1 and 4: seven lines, drawings SO-parent-home, SO-parent-request, SO-requests, tickets). Build them.
-- [ ] 5. `loop plan "Write docs/loop/notes/parent-desk-setup.md per school-os.md section 5"`.
-- [ ] 6. `loop scoreboard`, `loop shots` of each SO- screen against `schoolos`, the live-load commands, and the five-line report in "For Nimish" below.
+## State
+- loop 0.9.0 merged (nimishshah1989/loop PR 13, CI 37 tests OK). Installed for this repo's project scope only; user scope and ~/.local/bin/loop still 0.8.7.
+- `loop board --live`: 0 of 15 live. family-record 5 BROKEN, fee-account 10 BROKEN (NotImplementedError in the check commands).
+- Labels on GitHub: slice:family-record, slice:fee-account, slice:parent-desk; `checks` on #1025 #1049 #1050 #1051 #1062.
+- This branch: .loop.json plan_check=bin/check, live_env=~/cornerstone/private/live.env. No PR yet.
 
-## State 7 Dec, late (coordinator)
-- F1 merged: plan #1028 #1031 #1039 #1044, #1026 SO-families (PR 1040), #1024 import (PR 1045). Scoreboard: 0 of 5 family-record lines live (nothing imported yet).
-- Planned (7 Dec, this PR): ADR 0143 items 17 (next year exactly one grade up; settles #1046 item 2) and 18 (`pii.find_children`, migration
-  20270225120000; "this year" = latest started year). Issue #1027 rewritten: SO-family + #1041 items 1-3, 5, 6 (7 files, 460 lines); seed
-  `plan/t1027` rebased on main, +hidden `u145-families-search` (red: another family's names read). #1041 item 7 left open; #1046 stays its own engine ticket (seed `plan/t1046`, issue body not yet in ticket form).
-- NEXT, in order: (a) `loop build 1027` after this PR merges. (b) re-ticket #1046 body from its seed, then build. (c) `engine family import` dry run, then real, on local `schoolos` (counts only). (d) F2, F3, parent-desk note. Do not release SO-families before SO-family.
-- Trap: `loop build N` cuts the build branch from main WITHOUT the seed tests when an old build branch was cleaned: add 'First step: git merge --no-edit plan/tN' to the issue (worked for #1026), delete stale t<N>-* branches (local and origin) before rebuilding. `gh pr close` closes its issue: reopen. Export TEST_DATABASE_URL/DATABASE_URL to a fresh local DB (f1_b on 54329, `bin/testdb fresh`) before `loop finish`.
-- Core browser test budget is 120; #1026 left it at 108.
+## Tests
+- loop repo: 13 new gate tests fail on 0.8.7, pass on 0.9.0. Nothing in this repo was tested by this session.
 
-## Rules for tonight
-- Never stop for Nimish. A question only he can answer: take the careful, reversible answer, write it in an ADR, add a line under "For Nimish", carry on. End with NEEDS NIMISH only when no line above can move.
-- Two lanes at once where files do not overlap (a screen ticket beside a rules ticket). One `loop plan` at a time.
-- Leave alone: S22 follow-ups, nightly reds, Grades 1-4 (PR 965), PRs 956 and 1003, issue #1004, every screen that exists today.
-- loop 0.8.7 here: 2 tries then one rescue; `loop scoreboard` is the only "done"; screen tests never measure layout; `SO-*` screens are waived (drawing first, his approval after).
+## Next step (full list: side-session note loop-0.9-handover.md)
+1. `claude plugin update loop@loop --scope user`; copy the installed scripts/loop to ~/.local/bin/loop; run its self-tests.
+2. `launchctl load ~/Library/LaunchAgents/com.loop.board.plist`; open ~/cornerstone/private/board.html in its own window; prove one refresh.
+3. Plan PR from this branch: re-run /loop:init, ADR for loop 0.9 adoption, merge when green. Then fold this into plan/handoff (PR 1058).
 
-## For Nimish (morning)
-- (sessions add: what is LIVE, where to click, what was not checked, what needs him)
-- F1 (ADR 0143, his to reverse): families joined by ANY parent's mobile (131, not the brief's 135: 4 sibling pairs list parents
-  in the other order); a daycare-only child is on the exceptions list, not made a child; the office = Setup's 'everything' group.
-- Unverified: the file's date format. The import reads 5 formats; the dry run's `dates_unread` says if it misses (then a fix ticket).
+## Blocked
+- Live read-only not enforced: the Supabase pooler ignores PGOPTIONS. Needs a read-only DB user or read-only connections in the checks.
 
-## Traps (don't repeat)
-- Test DB: fresh per run (`create database X; bin/testdb fresh …/X`). A finish right after a browser run flakes the leak check.
-- `loop ci` can say GREEN before a new push's checks register: check `gh pr checks` for pending before merging.
-- `.env` `DATABASE_URL` is the LOCAL database. No session can reach live's data; a migration reaches live only through the merge (migrate.yml).
-- Next free ADR: 0144. Next migration after 20270225120000. Local Playwright now logs in as `app_web`/`app_engine` (passwords ci-web/ci-engine, set by `bin/testdb`); a DB built before 7 Dec needs `alter role … password`.
-- A new table: `bin/engine live rules --write` (rules.json) and, if the website writes it, `WEB_WRITES` in test_roles.py; a function granted to `app_web`, `WEB_CALLS` there. A plan PR touching
-  `apps/web` needs a `Screens:` line. A new FK to `campus` must cascade (hidden tests delete campuses). A browser test never deletes a `child` (evidence is append-only): it sets `active = false`.
-- F1 seeds branch from plan/school-os-f1: after #1028 merges, rebase each `plan/t1024…t1027` onto main. Merge #1026 before #1027. Next migration: after `ls supabase/migrations | tail -1`.
-
-## Other lanes: `git show a6ee33e33:HANDOFF.md` (S22 live, 8 spec reds to triage; nightly; Grades 1-4).
+## Don't repeat
+- Every seed made before 0.9 is unproven: `loop build` refuses it until `loop prove <N>` passes.
+- Do not merge PR 1068 (parent desk, written before Nimish's decisions).
