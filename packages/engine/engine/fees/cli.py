@@ -94,6 +94,7 @@ def carry_(
     rows, refused = carry.read(path.read_text(encoding="utf-8-sig"))
     with db.connect() as conn:
         counts, more = carry.carry(conn, rows, year, due, by=by, dry_run=not load)
+    counts["refused"] += len(refused)  # the rows read() refused, before any database read
     _echo(dict(counts), not load)
     for sheet_row, reason in sorted(refused + more):
         typer.echo(f"  refused: sheet row {sheet_row}: {reason}")
