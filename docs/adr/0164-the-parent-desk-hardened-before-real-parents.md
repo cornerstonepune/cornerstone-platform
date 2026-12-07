@@ -2,8 +2,7 @@
 
 Date: 2026-12-07. Status: decided by the orchestrator from the review follow-ups of ADR 0147's PRs (recorded under
 "Follow-ups" in the parent-desk handoff), at Nimish's ask that the desk be safe before `DESK_SEND` is turned on (thread
-"Harden the parent desk before real parents"). No new screen. Items 6 and 7 change what a parent sees: item 6 only
-makes the page match its approved drawing; item 7 waits for Nimish's approval of a drawing.
+"Harden the parent desk before real parents"). No new screen. Only item 7 changes what a parent sees; it waits for Nimish's approval of a drawing.
 Goal: none new — the lines of slice `parent-desk` must stay true once real parents write.
 
 ## Decided
@@ -26,9 +25,9 @@ Goal: none new — the lines of slice `parent-desk` must stay true once real par
    (`infinity`, `2027-02-30`, a five-digit year → "days"); the two days are compared as dates, not text. A second
    identical send (same kind, child, days and words) within two minutes of the first, from another tab or a retry,
    files nothing and shows "Sent" (the button already stops a double press in one page, #1094).
-6. **The home page's first sentence matches its drawing.** "Nothing is due now. Thank you." shows only when nothing is
-   owed (balance at or below nought), as `SO-parent-home` draws it. Money owed but not due: only "The next payment,
-   ₹…, is due on …" (no "Nothing is due now" beside a large Balance). No new words.
+6. **The home page's "Nothing is due now. Thank you." stays.** The follow-up (the sentence beside a large Balance) was
+   settled by #1100 (Nimish, 7 Dec): the Balance carries "not due yet", so the sentence never sits beside a bare
+   balance, and `u152` test 1b holds it. Nothing to change.
 7. **Signing in from someone else's link (login CSRF) — waits for Nimish.** Anyone can send a parent their own valid
    link; pressing it signs the parent in as the sender's family, and what they then send goes to the sender's chat.
    Proposed: the press page names the number the link is for ("for the number ending 5601"), and a browser already
