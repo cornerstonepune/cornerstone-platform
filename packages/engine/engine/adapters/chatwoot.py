@@ -12,9 +12,21 @@ Checked against Chatwoot's Application API reference, 7 Dec 2026:
 - find a contact: https://developers.chatwoot.com/api-reference/contacts/search-contacts
 - their chats:    https://developers.chatwoot.com/api-reference/contacts/contact-conversations
 - open a chat:    https://developers.chatwoot.com/api-reference/conversations/create-new-conversation
+Read from the same reference, 7 Dec 2026 (pages: Conversations › list, details, toggle status; Messages › list):
+- list chats:     GET …/conversations ?status=all|open|resolved|pending|snoozed &inbox_id= &labels[]= &page=
+  → data.payload[], data.meta.all_count; a chat: id, labels[], status, inbox_id, can_reply, timestamp,
+  last_activity_at, waiting_since, last_non_activity_message{content, message_type, created_at, private},
+  meta.sender{name, phone_number, …}
+- one chat:       GET …/conversations/{id} → the chat as above (`can_reply` in it: UNVERIFIED)
+- its messages:   GET …/conversations/{id}/messages → payload[]: id, content, message_type, private, created_at
+  (unix s), sender_type (Contact|User|AgentBot|…), sender{name}; meta.labels
+- open / resolve: POST …/conversations/{id}/toggle_status body {"status"} → payload.current_status
 Auth: header `api_access_token` (every version; `Authorization: Bearer` exists only from v4.19).
 Not verified against a running Chatwoot: that search by digits finds a WhatsApp contact, and that a WhatsApp contact's
-`phone_number` is `+91…`.
+`phone_number` is `+91…`; that a page of chats holds 25 (so a shorter page is the last); whether `labels[]` with
+several labels means any or all of them (so the desk asks for one label at a time and re-checks each chat's labels);
+that message_type is 0 incoming, 1 outgoing, 2 activity, 3 template; that `messages` without `before=` returns the
+latest page, oldest first.
 """
 
 import os
@@ -23,6 +35,10 @@ from dataclasses import dataclass
 import httpx
 
 TIMEOUT_S = 15
+PAGE = 25  # chats per page of the list (UNVERIFIED): a shorter page is the last
+MAX_PAGES = 20  # never more pages than this in one list
+STATUSES = ("all", "open", "resolved", "pending", "snoozed")  # what the list may filter by
+SETTABLE = ("open", "resolved")  # what the desk may set a chat to
 ENV = ("CHATWOOT_URL", "CHATWOOT_ACCOUNT_ID", "CHATWOOT_API_TOKEN", "CHATWOOT_INBOX_ID")
 
 
@@ -140,3 +156,41 @@ class Chatwoot:
             json={"source_id": source, "inbox_id": self.inbox_id, "contact_id": contact["id"]},
         )
         return made["id"]
+
+    def chats(self, label: str | None, status: str) -> list[dict]:
+        """The chats of the school's inbox, raw, every page in order (#1106, ADR 0150 item 4).
+
+        `status` not in STATUSES → ValueError before any call. GET …/conversations with params `status`, `inbox_id`
+        (always self.inbox_id), `page` (1, 2, …) and, when `label` is given, `labels[]` = label. Each answer's
+        `data.payload` is one page. Stop after a page of fewer than PAGE chats (an empty one too) or after MAX_PAGES."""
+        if status not in STATUSES:
+            raise ValueError("status is not one of STATUSES")
+        out: list[dict] = []
+        for page in range(1, MAX_PAGES + 1):
+            params: dict = {"status": status, "inbox_id": self.inbox_id, "page": page}
+            if label is not None:
+                params["labels[]"] = label
+            got = self._call("GET", "/conversations", "listing chats", params=params)["data"]["payload"]
+            out.extend(got)
+            if len(got) < PAGE:
+                break
+        return out
+
+    def chat(self, conversation: int) -> dict:
+        """GET …/conversations/{conversation} → the whole answer, raw (labels, status, can_reply, meta.sender, …)."""
+        return self._call("GET", f"/conversations/{conversation}", "reading a chat")
+
+    def messages(self, conversation: int) -> list[dict]:
+        """GET …/conversations/{conversation}/messages (page 1, no `before=`) → its `payload`, oldest first by
+        (`created_at`, `id`)."""
+        got = self._call("GET", f"/conversations/{conversation}/messages", "reading messages")["payload"]
+        return sorted(got, key=lambda m: (m["created_at"], m["id"]))
+
+    def set_status(self, conversation: int, status: str) -> None:
+        """`status` not in SETTABLE → ValueError before any call. POST …/conversations/{conversation}/toggle_status,
+        body {"status": status}."""
+        if status not in SETTABLE:
+            raise ValueError("status is not one of SETTABLE")
+        self._call(
+            "POST", f"/conversations/{conversation}/toggle_status", "the status", json={"status": status}
+        )
