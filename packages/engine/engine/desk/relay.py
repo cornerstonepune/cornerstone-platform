@@ -6,6 +6,11 @@ A private note is seen only by the school's agents, never by the parent, so the 
 item 8 holds: nothing here reaches a parent). Chatwoot is reached only through the `chat` passed in
 (engine/adapters/chatwoot.py's `Chatwoot`, built by the command line); the desk wing never imports an adapter. Nothing
 here prints or logs a name, a phone or a parent's words.
+
+A note about one child never lands in a chat labelled with another class (ADR 0147 item 13): before posting, a chat
+whose class labels are not exactly the form's child's class loses its class labels, so it falls to the office. The
+child's name and class are read only through `pii.requests_to_relay`, which logs each child named; the engine's role
+(app_engine) has no grant on `pii.child`, so no other read of a `pii` table belongs here.
 """
 
 from collections.abc import Callable
@@ -13,6 +18,7 @@ from typing import Any, Protocol
 
 from engine.core import db
 from engine.desk.check import CHAT_SINCE  # noqa: F401  (`waiting` counts from it)
+from engine.desk.router import class_label  # noqa: F401  (`relay` labels by it)
 
 KIND_WORDS = {"absence": "Absence", "concern": "Concern", "grievance": "Grievance"}
 
@@ -22,13 +28,16 @@ class Chat(Protocol):
 
     def find_conversation(self, phone: str) -> int | None: ...
     def send(self, conversation: int, text: str, *, private: bool) -> None: ...
+    def labels(self, conversation: int) -> list[str]: ...
+    def set_labels(self, conversation: int, labels: list[str]) -> None: ...  # overwrites the whole list
 
 
 def waiting(conn: db.Conn, tenant: db.Id) -> list[dict[str, Any]]:
-    """The school's requests still to post, oldest first (`created_at`, then `id`): `pii.parent_request` r with
-    `r.tenant_id = tenant`, `r.channel = 'page'`, `r.created_at >= CHAT_SINCE::timestamptz` and no
-    `parent_request_chat` row for `r.id`. Each row: id, kind, body, absent_from, absent_to, phone (`pii.parent.phone`
-    of `r.parent_id`, may be null), child_first_name (`pii.child.first_name` of `r.child_id`, null when no child)."""
+    """The school's requests still to post, oldest first: exactly the rows of
+    `select * from pii.requests_to_relay(%s, %s::timestamptz)` with (tenant, CHAT_SINCE). Each row: id, kind, body,
+    absent_from, absent_to, phone (may be null), child_first_name, grade_code, section (each null when the request
+    names no child; the last two null when the child is in no class). The function filters (channel 'page', since
+    CHAT_SINCE, no `parent_request_chat` row yet), orders and logs; this reads nothing else."""
     raise NotImplementedError
 
 
@@ -46,8 +55,13 @@ def relay(
     """Posts every `waiting` request → (posted, waiting for a chat).
 
     For each row: no phone → counted as waiting, Chatwoot not asked. Else `chat.find_conversation(phone)`; None →
-    counted as waiting (the parent has no chat in the school's inbox yet; the next run tries again). Else
-    `chat.send(conversation, note_for(row), private=True)` (ALWAYS private), then `insert into parent_request_chat
-    (request_id, tenant_id, conversation) values (…)`, then `done()` (the command line passes `conn.commit`, so a
-    request posted is recorded before the next is tried; tests pass nothing)."""
+    counted as waiting (the parent has no chat in the school's inbox yet; the next run tries again). Else:
+    1. `want = class_label(grade_code, section)` when both are present, else None (no child, or a child in no class).
+    2. `have = chat.labels(conversation)`; `classes = [l for l in have if l.startswith("class-")]`. If `classes` is
+       non-empty and `classes != [want]` → `chat.set_labels(conversation, [l for l in have if not
+       l.startswith("class-")])` (other labels kept, in order), BEFORE the note is posted: the chat falls to the
+       office. A chat with no class label, or labelled exactly `want`, is left alone; the relay never adds a label.
+    3. `chat.send(conversation, note_for(row), private=True)` (ALWAYS private), then `insert into parent_request_chat
+       (request_id, tenant_id, conversation) values (…)`, then `done()` (the command line passes `conn.commit`, so a
+       request posted is recorded before the next is tried; tests pass nothing)."""
     raise NotImplementedError
