@@ -51,7 +51,7 @@
   .b-btn-text { background: transparent; color: var(--ink); border-color: transparent; padding: 0 var(--space-2); box-shadow: none; }
   @media (hover: hover) and (pointer: fine) {
     .b-btn:hover { background: var(--surface); color: var(--ink); }
-    .b-btn-main:hover { background: var(--action-hover); color: var(--action-ink); }
+    .b-btn-main:hover { background: var(--action-hover); border-color: var(--action-hover); color: var(--action-ink); }
     .b-btn-text:hover { background: var(--surface); color: var(--ink); }
   }
   .b-btn-capture { color: var(--kind-note); flex: 1; white-space: nowrap; padding: 0 var(--space-2); }

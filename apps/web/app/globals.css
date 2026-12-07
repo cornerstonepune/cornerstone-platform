@@ -250,7 +250,7 @@ body {
   font-variant-numeric: tabular-nums lining-nums;
 }
 /* A number is Geist in tabular figures at 500 (ADR 0153). */
-.num {
+.num:not(th) {
   font-family: var(--font-num);
   font-variant-numeric: tabular-nums;
   font-weight: 500;
@@ -447,15 +447,18 @@ table.grid.steady tr.under td {
 @media (hover: hover) and (pointer: fine) {
   .btn:hover {
     background: var(--action-hover);
+    border-color: var(--action-hover);
     color: var(--action-ink);
   }
   .chip:hover,
   .btn.secondary:hover {
     background: var(--surface);
+    border-color: transparent;
     color: var(--ink);
   }
   .btn.tertiary:hover {
     background: var(--surface);
+    border-color: transparent;
     color: var(--ink);
   }
   .chip.on:hover {
