@@ -19,7 +19,7 @@ import { namesMayShow } from "@/lib/queries-coordinator";
 import { schoolToday, schoolZone } from "@/lib/school-clock";
 import type { Column } from "@/lib/ux-rules";
 import { saveRegister } from "./actions";
-import { firstParents, registerDay, type ClassDay, type Silent } from "./data";
+import { firstParents, realDate, registerDay, type ClassDay, type Silent } from "./data";
 import { Marks } from "./marks";
 
 type Q = Record<string, string | undefined>;
@@ -47,7 +47,7 @@ export default async function Register({ searchParams }: { searchParams: Promise
   const wanted = UUID.test(q.class ?? "") ? q.class! : null;
   let body: ReactNode;
   if (office) {
-    const on = /^\d{4}-\d\d-\d\d$/.test(q.on ?? "") && q.on! <= today ? q.on! : today;
+    const on = realDate(q.on ?? "") && q.on! <= today ? q.on! : today;
     body = await officeView(await registerDay(on, null, wanted ? new Set([wanted]) : null, me.email, zone), on, wanted, today, q);
   } else if (!desk.classes.length) {
     body = <EmptyState>You teach no class today, so there is no register for you to take.</EmptyState>;
@@ -99,7 +99,7 @@ async function officeView(days: ClassDay[], on: string, open: string | null, tod
   const page = (key: string) => Math.max(1, Number(q[key]) || 1);
   const at = (to: Q) => {
     const p = new URLSearchParams();
-    for (const [k, v] of Object.entries({ on: on === today ? undefined : on, ...to })) if (v) p.set(k, v);
+    for (const [k, v] of Object.entries({ on: on === today ? undefined : on, class: q.class, ap: q.ap, cp: q.cp, ...to })) if (v) p.set(k, v);
     return p.size ? `${HERE}?${p}` : HERE;
   };
   const stats = [
@@ -117,8 +117,7 @@ async function officeView(days: ClassDay[], on: string, open: string | null, tod
       label: "Parent",
       value: (r) => r.parent,
       cell: (r) => {
-        const digits = (r.phone ?? "").replace(/\D/g, "");
-        return digits ? <a href={`https://wa.me/${digits.length === 10 ? "91" : ""}${digits}`} target="_blank" rel="noreferrer">WhatsApp {r.parent}</a> : "No phone on file";
+        return r.phone ? <a href={`https://wa.me/${r.phone}`} target="_blank" rel="noreferrer">WhatsApp {r.parent}</a> : "No phone on file";
       },
     },
   ];

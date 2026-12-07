@@ -26,11 +26,11 @@ export function Marks({ rows, action, classId, on }: { rows: Row[]; action: (for
               <b aria-hidden="true">{r.name}</b>
               {r.words ? <small className="text-[length:var(--text-label)] text-[color:var(--ink-muted)]"><span className="font-semibold">parent told us</span>: {r.words}</small> : null}
             </span>
-            <span className="inline-flex shrink-0 gap-[var(--space-0)] rounded-[var(--radius-control)] bg-[var(--surface)] p-[var(--space-0)]">
+            <span className="b-seg shrink-0">
               {CHOICES.map(([m, label]) => (
                 <label key={m} className="inline-flex">
                   <input type="radio" className="peer sr-only" name={`mark-${r.id}`} value={m} checked={marks[r.id] === m} onChange={() => setMarks({ ...marks, [r.id]: m })} />
-                  <span className="inline-flex min-h-[var(--tap)] min-w-[var(--tap)] cursor-pointer items-center justify-center rounded-[var(--radius-control)] px-[var(--space-2)] text-[length:var(--text-secondary)] text-[color:var(--ink-muted)] peer-checked:bg-[var(--action)] peer-checked:text-[color:var(--action-ink)] peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-[var(--focus)]">{label}</span>
+                  <span className="inline-flex min-h-[var(--tap)] min-w-[var(--tap)] cursor-pointer items-center justify-center rounded-[var(--radius-control)] px-[var(--space-2)] text-[length:var(--text-secondary)] text-[color:var(--ink-muted)] peer-checked:bg-[var(--panel)] peer-checked:font-semibold peer-checked:text-[color:var(--ink)] peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-[var(--focus)]">{label}</span>
                 </label>
               ))}
             </span>

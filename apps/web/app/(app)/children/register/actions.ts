@@ -9,6 +9,7 @@ import { requireStaff } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { myDesk } from "@/lib/desk";
 import { namesMayShow } from "@/lib/queries-coordinator";
+import { realDate } from "./data";
 import { schoolToday } from "@/lib/school-clock";
 
 const HERE = "/children/register";
@@ -21,7 +22,7 @@ export async function saveRegister(form: FormData): Promise<void> {
   const [desk, office, today] = await Promise.all([myDesk(), namesMayShow(), schoolToday()]);
   const cls = String(form.get("class") ?? "");
   const on = String(form.get("on") ?? "");
-  if (!UUID.test(cls) || !/^\d{4}-\d\d-\d\d$/.test(on)) redirect(HERE);
+  if (!UUID.test(cls) || !realDate(on)) redirect(HERE);
   const back = (what: string): never => redirect(`${HERE}?class=${cls}${office && on !== today ? `&on=${on}` : ""}&${what}`);
   if (!office && !desk.classes.some((c) => c.id === cls)) return back("refused=class");
   if (on > today) return back("refused=ahead");
