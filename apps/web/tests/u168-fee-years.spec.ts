@@ -1,7 +1,7 @@
 /**
  * U168 — a payment clears the oldest charge first, across fee years (ADR 0161, ticket #1180). Three checks, never layout:
  *   1 one family owes 50,000 on 2026-27 (due 30 Nov 2026) and the 2027-28 year of tests/fee-rows.ts (2,88,500); its 77,500 of
- *     payments clear 2026-27 first: 2027-28 reads owed 2,88,500 / paid 27,500 / balance 2,61,000, 2026-27 owed = paid = 50,000
+ *     payments clear 2026-27 first: 2027-28 reads owed 2,88,500 / paid 27,500 / balance 2,61,000, 2026-27 owed = paid = 50,000 ("Paid up.")
  *   2 the desk's row for the family on 2027-28 reads the same year's paid and balance
  *   3 a corrected amount longer than 8 digits before the point is refused, and nothing changes
  * Money is never deleted: each run leaves its tagged family behind; `forgetFees` takes the made-up children out.
@@ -40,7 +40,7 @@ test("1. each year shows only the payments that cleared it, the older year first
   await expect(page.getByText("Balance ₹2,61,000.00")).toBeVisible();
   await page.goto(`/fees/${f.family}?year=2026-27`);
   await expect(page.getByText("Owed ₹50,000.00 · paid ₹50,000.00")).toBeVisible();
-  await expect(page.getByText("Balance ₹0.00")).toBeVisible();
+  await expect(page.getByText("Paid up.")).toBeVisible();
 });
 
 test("2. the desk's row for the year reads that year's paid and balance", async ({ page }) => {
