@@ -71,8 +71,8 @@ def raise_year(conn: db.Conn, year_label: str, *, by: str, dry_run: bool = False
     )
     with conn.transaction() as tx:
         families = _charge_children(conn, t, fp, year["id"], raised_on, by, counts)
-        for kids in families.values():
-            _sibling_benefit(conn, t, fp, kids, by, counts)
+        for family, kids in families.items():
+            _sibling_benefit(conn, t, fp, family, kids, by, counts)
         if dry_run:
             raise psycopg.Rollback(tx)
     return counts
@@ -154,7 +154,7 @@ def _birthdays(conn: db.Conn, kids: list[Kid], actor: str) -> dict[Any, date] | 
 
 
 def _sibling_benefit(
-    conn: db.Conn, t: db.Id, fp: plan.Plan, kids: list[Kid], by: str, counts: Counts
+    conn: db.Conn, t: db.Id, fp: plan.Plan, family: Any, kids: list[Kid], by: str, counts: Counts
 ) -> None:
     if len(kids) < 2:
         return
@@ -167,15 +167,15 @@ def _sibling_benefit(
             continue
         row = db.one(
             conn,
-            "select c.family_id, max(c.due_on) as due_on from fee_charge c where c.plan_id = %s and c.child_id = %s"
-            " and c.kind = 'instalment'" + LIVE + " group by c.family_id",
+            "select max(c.due_on) as due_on from fee_charge c where c.plan_id = %s and c.child_id = %s"
+            " and c.kind = 'instalment'" + LIVE,
             (fp.id, child),
         )
         amount = -_sibling_amount(fp, fee)
         conn.execute(
             "insert into fee_charge (tenant_id, plan_id, family_id, child_id, kind, benefit, label, amount, due_on,"
             " recorded_by) values (%s, %s, %s, %s, 'benefit', 'sibling', 'Sibling benefit', %s, %s, %s)",
-            (t, fp.id, row["family_id"], child, amount, row["due_on"], by),
+            (t, fp.id, family, child, amount, row["due_on"], by),
         )
         counts["siblings"] += 1
         counts["lines"] += 1
@@ -220,7 +220,7 @@ def check_one_time(conn: db.Conn, tenant: db.Id) -> tuple[bool, str]:
 def check_sibling(conn: db.Conn, tenant: db.Id) -> tuple[bool, str]:
     """Scoreboard line 4: in every family of two or more charged children whose birthdays are known (read through
     `pii.child_birthday`, actor 'engine fees check'), every child but the eldest has one live sibling line equal to
-    `-min(benefit(annual fee, sibling_percent), benefit_cap)`, and the eldest none. → `PASS sibling-younger: <n>
+    `-min(benefit(annual fee, sibling_percent), benefit_cap)`, and no other child (eldest, only child, unread family) has one. → `PASS sibling-younger: <n>
     families, <m> younger children, <u> families with a birthday not known` or FAIL with the counts."""
     rows, plans = _charged(conn, tenant)
     sibling: dict[tuple[str, str], list[Decimal]] = {}
@@ -234,6 +234,7 @@ def check_sibling(conn: db.Conn, tenant: db.Id) -> tuple[bool, str]:
     for r in rows:
         by_family.setdefault((str(r["plan_id"]), str(r["family_id"])), []).append(r)
     families = younger = unread = wrong = 0
+    allowed: set[tuple[str, str]] = set()
     for (pid, _), kids in by_family.items():
         if len(kids) < 2:
             continue
@@ -243,12 +244,13 @@ def check_sibling(conn: db.Conn, tenant: db.Id) -> tuple[bool, str]:
             continue
         families += 1
         order = sorted(kids, key=lambda k, b=born: (b[k["child_id"]], str(k["child_id"])))
-        wrong += bool(sibling.get((pid, str(order[0]["child_id"]))))
         for k in order[1:]:
             younger += 1
+            allowed.add((pid, str(k["child_id"])))
             fp = plans[k["year_label"]]
             want = -_sibling_amount(fp, plan.annual_fee(fp, k["grade_code"], k["joined_on"]) or Decimal(0))
             wrong += sibling.get((pid, str(k["child_id"])), []) != [want]
+    wrong += sum(bool(v) for key, v in sibling.items() if key not in allowed)
     if wrong:
         return False, f"FAIL sibling-younger: {wrong} children wrong in {families} families"
     return (
