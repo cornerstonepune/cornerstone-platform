@@ -152,6 +152,7 @@ export default async function PaperPage({ params, searchParams }: Props) {
       outlined: x.a.box?.length === 4 && x.a.answer_state !== "not_found",
       answer: x.a.answer,
       read: x.a.human_read ?? x.a.read ?? x.a.guess ?? "",
+      system: x.a.read ?? x.a.guess ?? "",
     };
   });
   const who = sheet.child_id ? (await deadline(childNames([sheet.child_id], me.email))).get(sheet.child_id) : undefined;
