@@ -130,3 +130,30 @@ def test_a_classs_children_are_found_from_the_class_not_by_reading_every_childs_
     assert plan["Actual Rows"] == 10
     open_read = _rows_read(plan, "enrolment") - _rows_read(_plan_analyzed(conn, "select 1"), "enrolment")
     assert open_read <= 10 + 1, "only the class's own enrolments are read, never one per child in the school"
+
+
+def test_a_guarded_table_is_planned_at_its_own_size_not_at_one_row(conn):
+    """The website's own rule is on every row of a guarded table. Written so the planner cannot use it (ADR 0149) it
+    estimated one row per table whatever it held, and a page's joins became nested loops that re-read the whole roll
+    once per row: the paper list 2.4 s, My day's counts 3.5 s on CI's own data."""
+    tenant = conn.execute("select id from tenant limit 1").fetchone()["id"]
+    child = a_child_in(conn, "PLAN-R", "G2", "1", tenant)
+    rung = conn.execute("select rung_code from skill where rung_code is not null limit 1").fetchone()[
+        "rung_code"
+    ]
+    skill = conn.execute("select code from registry_skill limit 1").fetchone()["code"]
+    conn.execute(
+        "insert into evidence_event (tenant_id, child_id, skill_code, rung_code, correct, channel, observed_at,"
+        " confirmed_by) select %s, %s, %s, %s, true, 'item', now(), 'plan test' from generate_series(1, 500)",
+        (tenant, child, skill, rung),
+    )
+    conn.execute("analyze evidence_event")
+    rows = conn.execute("select count(*)::int as n from evidence_event").fetchone()["n"]
+    conn.execute("set local role app_web")
+    try:
+        guess = _plan(conn, "select id from evidence_event")["Plan Rows"]
+    finally:
+        conn.execute("reset role")
+    assert guess >= rows / 10, (
+        f"the planner expects {guess} of {rows} rows: the website's rule has collapsed the estimate again (ADR 0149)"
+    )
