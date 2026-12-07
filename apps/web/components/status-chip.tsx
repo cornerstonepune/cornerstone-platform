@@ -42,6 +42,11 @@ export const STATES = {
   standingGrey: { tone: "quiet", words: "grey", icon: STATUS_ICONS.quiet },
   notAssessed: { tone: "quiet", words: "not assessed yet", icon: STATUS_ICONS.quiet },
   fine: { tone: "ok", words: "doing well", icon: STATUS_ICONS.ok },
+  // the fee upload (SO-fee-upload): a row of a payments file
+  ready: { tone: "ok", words: "Ready", icon: STATUS_ICONS.ok },
+  pickFamily: { tone: "wait", words: "Pick the family", icon: STATUS_ICONS.wait },
+  alreadyRecorded: { tone: "wait", words: "Already recorded?", icon: STATUS_ICONS.wait },
+  cantSave: { tone: "act", words: "Can't be saved", icon: STATUS_ICONS.act },
   up: { tone: "ok", words: "better", icon: STATUS_ICONS.ok },
   down: { tone: "act", words: "worse", icon: STATUS_ICONS.act },
   trusted: { tone: "ok", words: "trusted", icon: STATUS_ICONS.ok },

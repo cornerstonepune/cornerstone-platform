@@ -1,0 +1,84 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { requireStaff } from "@/lib/auth";
+import { sql } from "@/lib/db";
+import { rupees } from "@/lib/money-format";
+import { namesMayShow, school, today } from "@/lib/queries-coordinator";
+import { COLUMNS, judge, keyOf, markRepeats, readFile, type Cells, type Checked, type Fam, type Raw } from "./rows";
+
+export type CheckState = { id: string; notice?: string; rows?: Checked[] } | null;
+export type SaveState = { notice?: string; saved?: { k: number; total: string } } | null;
+type Chosen = { row: number; to: string; again: boolean } & Cells;
+
+const REFUSED = "Fees are not one of your classes: nothing was read.";
+const cents = (a: string) => Math.round(Number(a) * 100);
+
+/** Everything a check needs: the families with a charge in the newest plan (children through pii.read_child, which logs who asked), the payments they have, and the school's today. */
+async function load(actor: string) {
+  const [fams, paid, [t]] = await Promise.all([
+    sql<Fam[]>`
+      select f.id::text as id,
+        coalesce((select json_agg(json_build_object('first', pp.first_name, 'last', pp.last_name) order by p.created_at, p.id)
+                  from parent p join pii.parent pp on pp.parent_id = p.id where p.family_id = f.id), '[]') as parents,
+        coalesce((select json_agg(json_build_object('first', n.first_name, 'last', n.last_name, 'grade', c.band) order by n.first_name)
+                  from family_child fc join child c on c.id = fc.child_id cross join lateral pii.read_child(fc.child_id, ${actor}) n
+                  where fc.family_id = f.id), '[]') as kids
+      from family f
+      where f.tenant_id = ${school()} and exists (
+        select 1 from fee_charge c where c.family_id = f.id
+          and c.plan_id = (select id from fee_plan where tenant_id = ${school()} order by starts_on desc limit 1))`,
+    sql<{ family: string; amount: string; on: string; reference: string | null }[]>`
+      select family_id::text as family, amount::text, paid_on::text as on, reference from fee_payment where tenant_id = ${school()}`,
+    sql<{ d: string }[]>`select ${today()}::text as d`,
+  ]);
+  const recorded = new Set(paid.map((p) => keyOf(p.family, { amount: p.amount, paidOn: p.on, reference: p.reference ?? "" })));
+  return { fams, recorded, today: t.d };
+}
+
+/** Reads the file in memory (never kept, never logged) and says what each row would be. Nothing is written. */
+export async function checkFile(_prev: CheckState, form: FormData): Promise<CheckState> {
+  const me = await requireStaff();
+  const id = crypto.randomUUID();
+  if (!(await namesMayShow())) return { id, notice: REFUSED };
+  const file = form.get("file");
+  if (!(file instanceof File) || file.size === 0) return { id, notice: "Choose the payments file first." };
+  const read = readFile(await file.text());
+  if ("refused" in read) return { id, notice: read.refused };
+  const { fams, recorded, today: day } = await load(me.email);
+  return { id, rows: markRepeats(read.rows.map((r) => judge(r, fams, day)), recorded) };
+}
+
+/** Checks every chosen row again, exactly as checkFile does; one that no longer passes means nothing is written. Then one insert saves them all together. */
+export async function savePayments(_prev: SaveState, form: FormData): Promise<SaveState> {
+  const me = await requireStaff();
+  if (!(await namesMayShow())) return { notice: REFUSED };
+  let chosen: Chosen[] = [];
+  try {
+    chosen = JSON.parse(String(form.get("rows") ?? "[]"));
+  } catch {}
+  const text = (c: unknown) => String(c ?? "");
+  chosen = (Array.isArray(chosen) ? chosen : []).slice(0, 500).map((c) => ({ ...(Object.fromEntries(COLUMNS.map((k) => [k, text(c?.[k]).trim()])) as Cells), row: Number(c?.row), to: text(c?.to), again: c?.again === true }));
+  if (!chosen.length) return { notice: "Nothing was saved: no row was chosen. Check the file again." };
+  const { fams, recorded, today: day } = await load(me.email);
+  const seen = new Set<string>();
+  const rows: { family: string; amount: string; paid_on: string; route: string; reference: string | null; bank: string | null }[] = [];
+  for (const c of chosen) {
+    const j = judge(c as Raw, fams, day);
+    const no = (why: string) => ({ notice: `Nothing was saved: row ${c.row} ${why}. Check the file again.` });
+    if (j.kind === "no") return no(`can't be saved (${j.why})`);
+    if (!j.options.some((o) => o.id === c.to)) return no("does not go to a family it matched");
+    const k = keyOf(c.to, { amount: j.amount!, paidOn: j.paidOn!, reference: c.reference });
+    if (!c.again && (recorded.has(k) || seen.has(k))) return no("is already recorded");
+    seen.add(k);
+    rows.push({ family: c.to, amount: j.amount!, paid_on: j.paidOn!, route: j.route!, reference: c.reference || null, bank: c.bank || null });
+  }
+  const done = await sql`
+    insert into fee_payment (tenant_id, family_id, amount, paid_on, route, reference, bank, recorded_by)
+    select ${school()}, f.id, x.amount, x.paid_on, x.route, x.reference, x.bank, ${me.email}
+    from jsonb_to_recordset(${JSON.stringify(rows)}::text::jsonb) as x(family text, amount numeric, paid_on date, route text, reference text, bank text)
+    join family f on f.id = x.family::uuid and f.tenant_id = ${school()}`;
+  if (done.count !== rows.length) throw new Error("fee upload: a family went missing between the check and the save");
+  revalidatePath("/fees");
+  return { saved: { k: rows.length, total: rupees(rows.reduce((s, r) => s + cents(r.amount), 0) / 100) } };
+}
