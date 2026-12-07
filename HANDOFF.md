@@ -27,6 +27,9 @@ Nimish is asleep. He wants to see it working on the real data in the morning. Th
 - [ ] 5. `loop plan "Write docs/loop/notes/parent-desk-setup.md per school-os.md section 5"`.
 - [ ] 6. `loop scoreboard`, `loop shots` of each SO- screen against `schoolos`, the live-load commands, and the five-line report in "For Nimish" below.
 
+## M1 nightly green (7 Dec, claude/project-thread-rnyq6t)
+Engine: budget 109/134 with F1/F2 lines, `fees` in the data register, every new table owned in workflows.json; budget + register tests now core. #1004 built (subject words from rows). Browser: 41 stale tests follow today's screens, layout asserts dropped (CLAUDE.md §4), u74 date-rot grant, #1077 Card keeps `data-card`. Open: u131 two slow-engine tests (unreachable since ADR 0131's 15s lock cap; Nimish to decide), s1-site-answers flaky only in a parallel run. Proof: nightly dispatched on the branch.
+
 ## State 7 Dec, late (coordinator)
 - F1 merged: plan #1028 #1031 #1039 #1044, #1026 SO-families (PR 1040), #1024 import (PR 1045). Scoreboard: 0 of 5 family-record lines live (nothing imported yet).
 - Planned (7 Dec, this PR): ADR 0143 items 17 (next year exactly one grade up; settles #1046 item 2) and 18 (`pii.find_children`, migration
