@@ -25,6 +25,7 @@ type ClubRow = {
   no_birthday: boolean;
   is_full: boolean;
   place_id: string | null;
+  to_month: string | null;
   stop_month: string | null;
 };
 
@@ -73,6 +74,7 @@ function actionCell(r: ClubRow): ReactNode {
       <ClubButton>{words}</ClubButton>
     </form>
   );
+  if (r.place_id && r.to_month) return <StatusChip state="approved" words={`In it to ${monthName(r.to_month)}`} compact />;
   if (r.place_id) {
     const stop = r.stop_month ?? r.join_month;
     return (
@@ -111,7 +113,7 @@ export default async function ParentClubsPage({ searchParams }: Props) {
   const me = await requireParent();
   const [children, rows] = await Promise.all([
     sql<{ child_id: string; first_name: string; last_name: string }[]>`select child_id, first_name, last_name from pii.parent_children(${me.id})`,
-    sql<ClubRow[]>`select child_id, club_id, club, min_age_months, monthly_fee::text, sessions, join_month::text, old_enough, no_birthday, is_full, place_id, stop_month::text from pii.parent_clubs(${me.id})`,
+    sql<ClubRow[]>`select child_id, club_id, club, min_age_months, monthly_fee::text, sessions, join_month::text, old_enough, no_birthday, is_full, place_id, to_month::text, stop_month::text from pii.parent_clubs(${me.id})`,
   ]);
   const refused = refusal(q);
 
