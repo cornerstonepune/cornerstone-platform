@@ -133,9 +133,9 @@ export function CheckTable({ items, rows, at, focus, off, leave, shapes, onShape
         <summary className="btn secondary list-none [&::-webkit-details-marker]:hidden" aria-label={`More for question ${q.label}`}>⋯</summary>
         <span className="mt-1 flex flex-col gap-1">
           {leave ? (
-            <button type="button" className="btn secondary whitespace-nowrap" onClick={(e) => { e.currentTarget.closest("details")!.open = false; if (q.leftOut) void putIt(q); else setDialog(q); }}>
+            <Button type="button" variant="secondary" onClick={(e) => { e.currentTarget.closest("details")!.open = false; if (q.leftOut) void putIt(q); else setDialog(q); }}>
               {q.leftOut ? `Put question ${q.label} back in the marks` : `Leave question ${q.label} out of the marks…`}
-            </button>
+            </Button>
           ) : null}
           {canCorrect(q) ? <button type="button" className="btn secondary whitespace-nowrap" onClick={() => onUnlock(q)} data-correct="">Correct this answer<span className="b-vh"> (question {q.label})</span></button> : null}
         </span>
@@ -270,7 +270,7 @@ export function CheckTable({ items, rows, at, focus, off, leave, shapes, onShape
           ? [
               { key: "wait", open: true, rows: waiting, head: <><b>{waiting.length} need your eye</b> <span className="b-muted">in page order</span></> },
               ...(settled.length
-                ? [{ key: moved ? "settled, one changed" : "settled", open: moved || settled.some((q) => q.id === focus || q.leftOut), rows: settled, head: <><b>{settled.length} read and marked by the system</b> <span className="b-muted">{tally(settled, rows)}</span></> }]
+                ? [{ key: moved ? "settled, one changed" : "settled", open: moved || settled.some((q) => q.id === focus || q.leftOut), rows: settled, head: <><b>{settled.filter((q) => !q.leftOut).length} read and marked by the system</b> <span className="b-muted">{tally(settled, rows)}</span></> }]
                 : []),
             ]
           : [...new Set(items.map((q) => q.page))].sort((a, b) => a - b).map((p) => {

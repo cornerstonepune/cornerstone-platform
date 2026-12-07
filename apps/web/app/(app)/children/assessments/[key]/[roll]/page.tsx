@@ -125,7 +125,6 @@ export default async function PaperPage({ params, searchParams }: Props) {
       decidable(me).then((may) => (may("papers") ? childrenIfAll(me, key) : null)),
     ]),
   );
-  // whoever may sign off papers may leave a question out of the marks of every paper of the assessment, and put it back: the whole of it in their reach
   const marks = answers.map((a) => ({ a, m: markOf(a) }));
   const judged = new Set(touched.map((r) => r.id));
   // the child's other papers, oldest first: this one's place among them, and the way to the paper before and after

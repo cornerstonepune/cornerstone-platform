@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { Card } from "@/components/cards";
+import { Button } from "@/components/ui/button";
 import { leaveOut } from "./leave-action";
 import type { Q } from "./check-rows";
 
@@ -58,8 +59,8 @@ export function LeaveOut({ q, assessment, words, count, paper, onClose }: { q: Q
       ) : null}
       {error ? <p role="alert" className="text-[var(--state-late)]">{error}</p> : null}
       <div className="flex flex-wrap justify-end gap-[var(--space-2)]">
-        <button type="button" className="btn secondary" onClick={() => dialog.current?.close()}>Cancel</button>
-        <button type="button" className="btn" data-ux="action" disabled={busy || !reason} onClick={press}>{n > 1 ? `Leave out ${n} questions` : `Leave out question ${q.label}`}</button>
+        <Button type="button" variant="secondary" onClick={() => dialog.current?.close()}>Cancel</Button>
+        <Button type="button" data-ux="action" disabled={busy || !reason} onClick={press}>{n > 1 ? `Leave out ${n} questions` : `Leave out question ${q.label}`}</Button>
       </div>
     </Card>
   );
