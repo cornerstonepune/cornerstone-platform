@@ -153,3 +153,42 @@ def test_the_year_balance_check_passes_and_is_on_the_fee_checks(school):
         True,
         "PASS year-balance: 1 families over 2 years, each year's balance from the oldest charge first",
     )
+
+
+def a_payment_for(c, s, family, amount, paid_on, plan):
+    """A payment the office marked for one year (ADR 0161 item 5)."""
+    return c.execute(
+        "insert into fee_payment (tenant_id, family_id, amount, paid_on, route, reference, recorded_by, plan_id)"
+        " values (%s, %s, %s, %s, 'transfer', 'UTR', 'a test', %s) returning id",
+        (s["tenant"], family, amount, paid_on, plan),
+    ).fetchone()["id"]
+
+
+def test_a_payment_marked_for_this_year_pays_the_advance_though_last_year_is_owed(school):
+    c, s = school
+    a_payment_for(c, s, s["family"], 25000, date(2026, 12, 10), s["plan"])
+    assert years(c, s["family"]) == {"2026-27": (50000, 0, 50000), YEAR: (165000, 25000, 140000)}
+
+
+def test_what_a_marked_payment_leaves_over_goes_to_the_oldest_charge(school):
+    c, s = school
+    a_payment_for(c, s, s["family"], 5000, date(2026, 12, 10), s["old"])
+    fee_rows.a_payment(c, s, s["family"], 10000, date(2026, 12, 10))
+    a_payment_for(c, s, s["family"], 200000, date(2026, 12, 11), s["plan"])
+    settled = {"2026-27": (50000, 50000, 0), YEAR: (165000, 165000, 0)}
+    assert years(c, s["family"]) == settled
+    marked = a_payment_for(c, s, s["family"], 1000, date(2026, 12, 12), s["old"])
+    c.execute(
+        "insert into fee_payment (tenant_id, family_id, amount, paid_on, route, reference, reverses, note, recorded_by)"
+        " values (%s, %s, -1000, '2026-12-13', 'transfer', 'UTR', %s, 'typed wrong', 'a test')",
+        (s["tenant"], s["family"], marked),
+    )
+    assert years(c, s["family"]) == settled
+
+
+def test_pay_in_full_counts_a_payment_marked_for_the_year(school):
+    c, s = school
+    a_payment_for(c, s, s["family"], 156750, DUE1, s["plan"])
+    counts = ledger.pay_in_full(c, YEAR, by="a test")
+    assert (counts["granted"], counts["not_paid"]) == (1, 0)
+    assert ledger.check_pay_in_full(c, s["tenant"])[0]

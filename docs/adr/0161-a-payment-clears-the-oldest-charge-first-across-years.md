@@ -2,7 +2,7 @@
 
 Date: 2026-12-07
 Status: PROPOSED (coordinator brief for Nimish, 7 Dec 2026 17:27 UTC: "a payment must reduce only the right year's
-balance, oldest charge first within a family"). Item 5 is open for Nimish.
+balance, oldest charge first within a family"). Item 5 ACCEPTED by Nimish, 7 Dec 2026 17:43 UTC.
 Goal: none yet — a scoreboard line `year-balance` is proposed with the slice.
 
 ## Context
@@ -23,15 +23,16 @@ Goal: none yet — a scoreboard line `year-balance` is proposed with the slice.
    nets below 0 is credit taken off the year's earliest steps), and how much of it the payments cover. What is paid beyond every step is
    credit on the family's last step. `fee_year_account` (family, year): owed, paid, balance. A family's year balances add
    up to its `fee_account.balance`; `engine fees check year-balance` says so or fails.
-3. `engine fees pay-in-full <year>`: a family qualifies when its standing payments dated on or before the 1st
-   instalment, less what its other years' steps due on or before that date need first, cover the year's charges less
-   the benefit. A 2026-27 debt is paid before 2027-28 earns the benefit.
+3. `engine fees pay-in-full <year>`: a family qualifies when the split as of the 1st instalment's date
+   (`fee_due_steps(due1, family)`: only payments dated on or before it) gives the year at least its charges less the
+   benefit. An unmarked payment pays a 2026-27 debt before 2027-28 can earn the benefit; one marked for 2027-28 counts.
 4. Every screen that shows a year's paid, balance, overdue or next-due amount reads these views (the desk's switch is a
    follow-up ticket once the /fees rework, #1104, is merged). `fee_account` stays the family total.
-5. **Open (Nimish):** a parent who pays "the Rs 25,000 seat booking" while still owing 2026-27 sees it go to 2026-27
-   under item 1, and 2027-28's advance stays due. If the office must be able to say "this payment is for 2027-28", that
-   is a nullable `fee_payment.plan_id` the office picks when recording, filled first, the rest oldest first. Not built
-   until he says so.
+5. **A payment may be marked for a year** (Nimish, 7 Dec 2026 17:43 UTC, decision card: "Yes, add a 'for year'
+   choice"). `fee_payment.plan_id`, nullable: a marked payment fills that year's steps first, oldest first; what it leaves
+   over, and every unmarked payment, goes oldest charge first (item 1). A reversal follows its original's year. So a
+   parent's Rs 25,000 for the 15 Dec seat booking pays the advance even while 2026-27 is owed. The office picks the year
+   when recording (fee desk follow-up); unmarked stays the default.
 6. Correcting a 2027-28 line (`fee_correct_charge`) leaves its sibling benefit as it was. By design: the benefit is a
    percent of the band's annual fee (ADR 0144), not of the charged lines, and `engine fees check sibling-younger`
    checks it against the band. A negotiated fee is a correction; a different band is a different programme.
