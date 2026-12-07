@@ -1,6 +1,6 @@
 # Handoff: SO-register plan (the morning register)
 
-Date: 2026-12-07 (night). Plan only: drawing, ADR 0162, one additive migration, hidden tests. Nothing on live changes
+Date: 2026-12-07 (night). Plan only: drawing, ADR 0166, one additive migration, hidden tests. Nothing on live changes
 for people until the page is built.
 
 ## Done
@@ -16,4 +16,4 @@ for people until the page is built.
 3. Office view on the same route (laptop): away-not-told list with wa.me button, classes table, child's month panel.
 
 ## Blocked
-- ADR 0162 open questions 1-5 (times, daycare, report vs register, holidays, who checks).
+- ADR 0166 open questions 1-5 (times, daycare, report vs register, holidays, who checks).

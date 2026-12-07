@@ -1,4 +1,4 @@
--- The morning register (SO-register, ADR 0162).
+-- The morning register (SO-register, ADR 0166).
 --
 --   * `register_mark`: one mark a class educator (or the office) makes for one child on one school day: here, away or
 --     late, with who and when. Never edited: a change is a new mark, and the newest mark is the child's mark that day.
@@ -28,7 +28,7 @@ create table if not exists register_mark (
 );
 create index if not exists register_mark_day_idx on register_mark (tenant_id, on_date, class_id);
 create index if not exists register_mark_child_idx on register_mark (child_id, on_date);
-comment on table register_mark is 'The morning register (ADR 0162): one mark a person makes for a child on a school day. Never edited; the newest mark of a child on a day is that day''s mark. "Told" is read from the parent''s absence notices, never stored here.';
+comment on table register_mark is 'The morning register (ADR 0166): one mark a person makes for a child on a school day. Never edited; the newest mark of a child on a day is that day''s mark. "Told" is read from the parent''s absence notices, never stored here.';
 
 drop trigger if exists register_mark_append_only on register_mark;
 create trigger register_mark_append_only before update or delete on register_mark

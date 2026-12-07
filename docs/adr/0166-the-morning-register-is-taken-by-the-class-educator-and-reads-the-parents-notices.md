@@ -1,4 +1,4 @@
-# 0162 — The morning register is taken by the class educator and reads the parents' absence notices
+# 0166 — The morning register is taken by the class educator and reads the parents' absence notices
 
 Date: 2026-12-07
 Status: PROPOSED (drawn unattended on 7 Dec night by the "next slices" thread at the coordinator's request; Nimish

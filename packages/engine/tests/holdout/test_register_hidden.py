@@ -1,4 +1,4 @@
-"""The morning register (SO-register, ADR 0162): the rules the database holds, so the educator's phone, the office's
+"""The morning register (SO-register, ADR 0166): the rules the database holds, so the educator's phone, the office's
 page and the engine read and write it one way. Hidden: children's data, privacy and the database's own refusals. Every
 person is made up; rolled back."""
 
