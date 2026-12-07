@@ -327,3 +327,46 @@ def test_the_monthly_run_skips_inactive_clubs_and_children_who_left(school):
     )
     assert club_lines(c, riya) == [("service", JAN, 1500)]
     assert club_lines(c, kabir) == [("service", JAN, 1500)]
+
+
+def test_a_stopped_place_still_shows_in_its_last_month_and_is_not_offered_again(school):
+    # the reviewer's case (PR #1198, second review): "Stop after January" leaves January charged; the read must still
+    # show the January place (with its last month, and no stop), never "Join from January" (refused club_already_in)
+    c, s = school
+    window(c, s, 31)
+    nxt = next_month()
+    riya = fee_rows.a_child(c, s, s["family"], "N", birthday=date(2021, 5, 1))
+    chess = a_club(c, s, "Chess (test)", 1800)
+    place = parent_sets(c, s["parent"], riya, chess, nxt)
+    assert parent_sets(c, s["parent"], riya, chess, add_months(nxt, 1), join=False) == place
+
+    def read():
+        return c.execute(
+            "select join_month, place_id, to_month, last_charged, stop_month from pii.parent_clubs(%s)"
+            " where child_id = %s and club_id = %s",
+            (s["parent"], riya, chess),
+        ).fetchall()
+
+    assert [tuple(r.values()) for r in read()] == [(nxt, place, nxt, nxt, None)]
+    with pytest.raises(psycopg.errors.RaiseException) as e:
+        c.execute("savepoint again")
+        parent_sets(c, s["parent"], riya, chess, nxt)
+    assert e.value.diag.message_hint == "club_already_in"
+    c.execute("rollback to savepoint again")
+    assert club_lines(c, riya) == [("service", nxt, 1800)]
+    # a place the office opens for a later month does not double the row: the month's own place shows
+    later = office_sets(c, s, riya, chess, add_months(nxt, 2))
+    assert later != place
+    assert [tuple(r.values()) for r in read()] == [(nxt, place, nxt, nxt, None)]
+
+
+def test_what_a_parent_cannot_cause_is_refused_by_a_hint_too(school):
+    c, s = school
+    window(c, s, 31)
+    riya = fee_rows.a_child(c, s, s["family"], "N", birthday=date(2021, 5, 1))
+    gone = a_club(c, s, "Gymnastics (test)", 1500)
+    c.execute("update club set active = false where id = %s", (gone,))
+    with pytest.raises(psycopg.errors.RaiseException) as e:
+        parent_sets(c, s["parent"], riya, gone, next_month())
+    assert e.value.diag.message_hint == "club_not_found"
+    c.rollback()
