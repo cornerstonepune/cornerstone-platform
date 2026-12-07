@@ -38,7 +38,9 @@ def waiting(conn: db.Conn, tenant: db.Id) -> list[dict[str, Any]]:
     absent_from, absent_to, phone (may be null), child_first_name, grade_code, section (each null when the request
     names no child; the last two null when the child is in no class). The function filters (channel 'page', since
     CHAT_SINCE, no `parent_request_chat` row yet), orders and logs; this reads nothing else."""
-    raise NotImplementedError
+    return conn.execute(
+        "select * from pii.requests_to_relay(%s, %s::timestamptz)", (tenant, CHAT_SINCE)
+    ).fetchall()
 
 
 def note_for(row: dict[str, Any]) -> str:
@@ -46,7 +48,12 @@ def note_for(row: dict[str, Any]) -> str:
     there is a child, then ", absent <absent_from> to <absent_to>" (ISO dates) for an absence, then "."; a newline;
     then the parent's words (`body`) as sent. E.g. "From the parent's page: Absence, Asha, absent 2027-01-04 to
     2027-01-05.\\nFever." / "From the parent's page: Grievance.\\nThe bus was late."."""
-    raise NotImplementedError
+    head = f"From the parent's page: {KIND_WORDS[row['kind']]}"
+    if row["child_first_name"]:
+        head += f", {row['child_first_name']}"
+    if row["kind"] == "absence":
+        head += f", absent {row['absent_from'].isoformat()} to {row['absent_to'].isoformat()}"
+    return f"{head}.\n{row['body']}"
 
 
 def relay(
@@ -64,4 +71,24 @@ def relay(
     3. `chat.send(conversation, note_for(row), private=True)` (ALWAYS private), then `insert into parent_request_chat
        (request_id, tenant_id, conversation) values (…)`, then `done()` (the command line passes `conn.commit`, so a
        request posted is recorded before the next is tried; tests pass nothing)."""
-    raise NotImplementedError
+    posted = still = 0
+    for row in waiting(conn, tenant):
+        conversation = chat.find_conversation(row["phone"]) if row["phone"] else None
+        if conversation is None:
+            still += 1
+            continue
+        want = None
+        if row["grade_code"] and row["section"]:
+            want = class_label(row["grade_code"], row["section"])
+        have = chat.labels(conversation)
+        classes = [lb for lb in have if lb.startswith("class-")]
+        if classes and classes != [want]:
+            chat.set_labels(conversation, [lb for lb in have if not lb.startswith("class-")])
+        chat.send(conversation, note_for(row), private=True)
+        conn.execute(
+            "insert into parent_request_chat (request_id, tenant_id, conversation) values (%s, %s, %s)",
+            (row["id"], tenant, conversation),
+        )
+        done()
+        posted += 1
+    return posted, still
