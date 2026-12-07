@@ -6,6 +6,7 @@ import { stageOf } from "./grade-chip";
 export function Avatar({ name, grade }: { name: string; grade?: string }) {
   const words = name.trim().split(/\s+/).filter(Boolean);
   const initials = [words[0], words.length > 1 ? words[words.length - 1] : ""].map((w) => w?.[0] ?? "").join("").toUpperCase();
+  if (!initials) return null;
   return (
     <i data-block="Avatar" data-stage={stageOf(grade)} aria-hidden="true" className="b-avatar">
       {initials}
