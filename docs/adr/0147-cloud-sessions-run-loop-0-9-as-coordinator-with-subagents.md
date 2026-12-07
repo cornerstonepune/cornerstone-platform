@@ -1,6 +1,7 @@
 # 0147: Cloud sessions run loop 0.9 as the coordinator, with the plugin's subagents
 
 Date: 2026-12-07. Status: proposed (plan PR; Nimish merges).
+Goal: none — this records how a cloud session runs the loop; loop-guard on every PR is the check.
 
 ## Context
 Loop 0.9.0 is installed (`.github/loop/check_pr.py` is byte-identical to the plugin's; `.claude/settings.json` enables `loop@loop`;
