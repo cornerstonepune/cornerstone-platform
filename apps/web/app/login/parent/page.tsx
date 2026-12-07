@@ -2,7 +2,7 @@ import { BareFrame } from "@/components/app-frame";
 import { cookies } from "next/headers";
 import { Form } from "@/components/form";
 import { Notice } from "@/components/parts";
-import { PARENT_LINK_COOKIE, currentParent, linkNumberEnd } from "@/lib/parent-session";
+import { PARENT_LINK_COOKIE, currentParent, linkFor } from "@/lib/parent-session";
 import { openParentPage } from "./actions";
 
 type Props = { searchParams: Promise<Record<string, string | undefined>> };
@@ -25,10 +25,11 @@ type Props = { searchParams: Promise<Record<string, string | undefined>> };
 export default async function ParentSignIn({ searchParams }: Props) {
   const q = await searchParams;
   const token = q.view === "open" ? (await cookies()).get(PARENT_LINK_COOKIE)?.value : undefined;
-  const end = token ? await linkNumberEnd(token) : null;
-  const press = Boolean(token) && end !== null;
-  const gone = Boolean(q.gone) || (Boolean(token) && end === null);
-  const me = press ? await currentParent() : null;
+  const link = token ? await linkFor(token) : null;
+  const end = link?.end ?? null;
+  const press = link !== null;
+  const gone = Boolean(q.gone) || (Boolean(token) && link === null);
+  const me = link ? await currentParent() : null;
   const mine = me ? me.phone.slice(-4) : null;
   return (
     <BareFrame>
@@ -43,10 +44,12 @@ export default async function ParentSignIn({ searchParams }: Props) {
           <p className="mb-4 text-[length:var(--text-label)] text-[var(--ink-muted)]">
             This link is for the number ending {end}. If that is not your number, do not press it: send &apos;hi&apos; to the school&apos;s WhatsApp from your own phone.
           </p>
-          {mine && mine !== end ? (
+          {me && link && me.id !== link.parent ? (
             <div className="mb-4">
               <Notice tone="bamboo">
-                You are signed in for the number ending {mine}. Pressing opens the page for the number ending {end} instead.
+                {mine === end
+                  ? `You are signed in for another number that also ends ${end}. Pressing opens the page for this link's number instead.`
+                  : `You are signed in for the number ending ${mine}. Pressing opens the page for the number ending ${end} instead.`}
               </Notice>
             </div>
           ) : null}
