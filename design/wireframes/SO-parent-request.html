@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Wireframe: SO-parent-request · /parent/send</title></head>
-<!-- School-OS F3 (docs/loop/notes/school-os.md §4, ADR 0145). Low fidelity: greyscale, content and order only; the site's
+<!-- School-OS F3 (docs/loop/notes/school-os.md §4, ADR 0145; words changed by ADR 0147 items 3, 5, 12). Low fidelity: greyscale, content and order only; the site's
      Form (FormRow, FormActions, Notice) holds the look. A signed-in parent only. One form, three kinds; the kind comes
      from the parent's page (?kind=absence|concern|grievance) and can be changed here. Phone first. Made-up names. -->
 <body style="font-family:system-ui,sans-serif;margin:16px;max-width:720px">
@@ -10,7 +10,7 @@
 <h1>Tell the school</h1>
 
 <p>What is it? (•) A child will be absent  ( ) A concern  ( ) A grievance</p>
-<p><small>A grievance is a formal complaint. It is read only by the head and the coordinators.</small></p>
+<p><small>A grievance is a formal complaint. It is read by your child's educator, the coordinator and the principal.</small></p>
 
 <p>Which child? [select: Arjun Shah ▾] <small>(needed for an absence; "The whole family" for a concern or grievance)</small></p>
 
@@ -23,7 +23,7 @@ From [date: 9 Dec 2026]  To [date: 10 Dec 2026]</p>
 <p>[button: Send]  <a href="#">Cancel</a></p>
 
 <h2>After Send</h2>
-<p>Back on the parent's page with: <strong>"Sent. The office will answer here."</strong> The request is first in "What you sent", [tag: waiting].</p>
+<p>Back on the parent's page with: <strong>"Sent. The school will answer you on WhatsApp."</strong> The request is first in "What you sent" (filed with channel 'page').</p>
 
 <h2>Refused (nothing is sent)</h2>
 <ul>
