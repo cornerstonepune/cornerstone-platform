@@ -90,6 +90,7 @@ export type State = keyof typeof STATES;
 /** A state's row, whether it is one of STATES or one of the outcomes (components/outcome-states.ts). */
 export const rowOf = (state: State | OutcomeState): StateRow => (state in OUTCOME_STATES ? OUTCOME_STATES[state as OutcomeState] : STATES[state as State]);
 
+// The chip is the state's tint with the state's ink and no edge (a tinted pill, as DS-kit); `unseen` and `onTint` draw the ring.
 const GREEN = "text-[var(--state-ok)] bg-[var(--state-ok-bg)] border-[var(--state-ok)]";
 const AMBER = "text-[var(--state-wait)] bg-[var(--state-wait-bg)] border-[var(--state-wait)]";
 const RED = "text-[var(--state-late)] bg-[var(--state-late-bg)] border-[var(--state-late)]";
@@ -114,7 +115,7 @@ export function StatusChip({ state, note, words, compact, round, onTint, wrap }:
       data-tone={s.tone}
       data-state={unseen ? "unseen" : LOOK[s.tone]}
       data-on-tint={onTint ? "" : undefined}
-      className={`inline-flex items-center border py-0.5 ${wrap ? "max-w-full whitespace-normal [overflow-wrap:anywhere] " : "whitespace-nowrap "}${round ? (wrap ? "rounded-[var(--radius-control)]" : "rounded-full") : ""} ${unseen ? "border-dashed" : ""} ${fill} ${compact ? "gap-1 px-1.5 text-label" : "gap-1.5 px-2 text-[length:var(--text-caption)]"} ${TONE_CLASS[s.tone]}`}
+      className={`inline-flex items-center font-semibold ${wrap ? "min-h-[22px] max-w-full whitespace-normal py-[var(--space-0)] [overflow-wrap:anywhere] " : "h-[22px] whitespace-nowrap "}${wrap && round ? "rounded-[var(--radius-control)]" : "rounded-[var(--radius-pill)]"} ${unseen || onTint ? `border ${unseen ? "border-dashed" : ""}` : "border-0"} ${fill} ${compact ? "gap-[var(--space-0)] px-[var(--space-1)] text-[length:var(--text-label)]" : "gap-[var(--space-0)] pl-[var(--space-1)] pr-[var(--space-1)] text-[length:var(--text-label)]"} ${TONE_CLASS[s.tone]}`}
     >
       <Icon name={s.icon} size={ICON_SIZE.table} />
       {words ?? s.words}

@@ -4,17 +4,17 @@ import { cn } from "@/lib/utils"
 import { Slot } from "radix-ui"
 
 const buttonVariants = cva(
-  "group/button inline-flex shrink-0 items-center justify-center rounded-[var(--radius-control)] border border-transparent bg-clip-padding text-[length:var(--text-label)] leading-[var(--lh-label)] font-[var(--weight-label)] whitespace-nowrap outline-none select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)] disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-[var(--state-late)] [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "group/button inline-flex shrink-0 items-center justify-center rounded-[var(--radius-control)] border border-transparent bg-clip-padding text-[length:var(--text-body)] leading-[var(--lh-body)] font-semibold whitespace-nowrap outline-none select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)] disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-[var(--state-late)] [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
         default: "bg-[var(--action)] text-[var(--action-ink)] hover:bg-[var(--action-hover)]",
         outline:
-          "border-[var(--line-control)] bg-[var(--panel)] text-[var(--ink)] hover:border-[var(--ink-muted)] hover:bg-[var(--surface)] aria-expanded:bg-[var(--surface)]",
+          "border-[var(--line-control)] bg-[var(--panel)] text-[var(--ink)] shadow-[var(--shadow-card)] hover:bg-[var(--surface)] aria-expanded:bg-[var(--surface)]",
         secondary:
-          "border-[var(--line-control)] bg-[var(--panel)] text-[var(--ink)] hover:border-[var(--ink-muted)] hover:bg-[var(--surface)] aria-expanded:bg-[var(--surface)]",
+          "border-[var(--line-control)] bg-[var(--panel)] text-[var(--ink)] shadow-[var(--shadow-card)] hover:bg-[var(--surface)] aria-expanded:bg-[var(--surface)]",
         ghost:
-          "text-[var(--link)] hover:bg-[var(--highlight)] aria-expanded:bg-[var(--highlight)]",
+          "text-[var(--ink)] hover:bg-[var(--surface)] aria-expanded:bg-[var(--surface)]",
         destructive:
           "bg-[var(--state-late-bg)] text-[var(--state-late)] border-[var(--state-late)] hover:bg-[color-mix(in_srgb,var(--state-late-bg)_80%,var(--state-late))]",
         link: "text-[var(--link)] underline underline-offset-4",

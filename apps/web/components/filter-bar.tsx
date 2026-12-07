@@ -65,14 +65,14 @@ export function FilterBar({
   // One slim bar (13 Nov 2026, "the filters look crowded"): each filter a pill chip with its label inside it, the search at the end of the
   // same bar, and the space below it a block's gap, so the list under it never touches it.
   const chip =
-    "inline-flex max-w-full min-w-0 items-center gap-[var(--space-1)] rounded-[var(--radius-pill)] bg-[var(--ground)] pl-[var(--space-3)] pr-[var(--space-1)] text-[length:var(--text-label)] text-[var(--ink-muted)] shadow-[inset_0_0_0_1px_var(--line)] transition-shadow duration-[var(--motion-fast)] ease-[var(--motion-ease)] hover:shadow-[inset_0_0_0_1px_var(--line-control)]";
+    "inline-flex max-w-full min-w-0 items-center gap-[var(--space-1)] rounded-[var(--radius-pill)] bg-[var(--ground)] pl-[var(--space-3)] pr-[var(--space-1)] text-[length:var(--text-secondary)] text-[var(--ink-muted)] has-[select[data-chosen]]:bg-[var(--action-soft)] has-[select[data-chosen]]:text-[var(--action-soft-ink)] shadow-[inset_0_0_0_1px_var(--line)] transition-shadow duration-[var(--motion-fast)] ease-[var(--motion-ease)] hover:shadow-[inset_0_0_0_1px_var(--line-control)]";
   const bare =
-    "min-h-[var(--tap)] min-w-0 max-w-48 text-ellipsis cursor-pointer rounded-[var(--radius-pill)] border-0 bg-transparent pr-[var(--space-1)] text-[length:var(--text-body)] font-semibold text-[var(--ink)] outline-offset-2 focus-visible:outline-2 focus-visible:outline-[var(--focus)]";
+    "min-h-[var(--tap)] min-w-0 max-w-48 text-ellipsis cursor-pointer rounded-[var(--radius-pill)] border-0 bg-transparent pr-[var(--space-1)] text-[length:var(--text-secondary)] font-semibold text-[var(--ink)] outline-offset-2 focus-visible:outline-2 focus-visible:outline-[var(--focus)]";
   const moreOn = filters.slice(shown).filter((f) => f.value && !f.required && !f.starting).length;
   const drop = (f: Filter) => (
     <label key={f.name} className={chip}>
       <span className="whitespace-nowrap">{f.label}</span>
-      <select data-filter="" name={f.name} defaultValue={f.value ?? ""} onChange={() => form.current?.requestSubmit()} className={bare}>
+      <select data-filter="" data-chosen={f.value ? "" : undefined} name={f.name} defaultValue={f.value ?? ""} onChange={() => form.current?.requestSubmit()} className={bare}>
         {f.required ? null : <option value="">{f.all}</option>}
         {f.groups
           ? [
@@ -169,7 +169,7 @@ export function FilterBar({
                 href={href([a.name])}
                 data-chip
                 aria-label={`Remove filter ${a.label}`}
-                className="inline-flex min-h-8 items-center gap-[var(--space-1)] rounded-[var(--radius-pill)] border border-[var(--line)] bg-[var(--surface)] px-[var(--space-2)] text-[var(--ink)] no-underline hover:border-[var(--ink)]"
+                className="inline-flex min-h-8 items-center gap-[var(--space-1)] rounded-[var(--radius-pill)] bg-[var(--action-soft)] px-[var(--space-2)] font-semibold text-[var(--action-soft-ink)] no-underline hover:bg-[var(--highlight)]"
               >
                 {a.label}
                 <span aria-hidden="true">×</span>

@@ -102,7 +102,7 @@ export function TabBar() {
       aria-label="Menu"
       data-menu
       data-tabbar
-      className="fixed inset-x-0 bottom-0 z-30 border-t border-[var(--line)] bg-[var(--panel)] pb-[env(safe-area-inset-bottom)] min-[901px]:hidden print:hidden"
+      className="fixed inset-x-0 bottom-0 z-30 border-t border-[var(--line)] bg-[var(--glass)] [-webkit-backdrop-filter:var(--glass-blur)] [backdrop-filter:var(--glass-blur)] pb-[env(safe-area-inset-bottom)] min-[901px]:hidden print:hidden"
     >
       {/* each tab as wide as its label plus an equal share of what is left: five equal columns clipped "Assessments" at 400 px */}
       <ul className="flex">
