@@ -78,7 +78,7 @@ test("2. Same as last month fills the week; a time that ends before it starts is
   await page.getByLabel("Monday from", { exact: true }).fill("17:30");
   await page.getByLabel("Monday to", { exact: true }).fill("13:30");
   await page.getByRole("button", { name: `Book ${monthName(d.nextMonth)}` }).click();
-  await expect(page.getByRole("alert")).toContainText("A time ends before it starts.");
+  await expect(page.getByRole("main").getByRole("alert")).toContainText("A time ends before it starts.");
   expect(await liveBooking(sql, d.arjun, d.nextMonth)).toBeNull();
   await context.close();
 });
