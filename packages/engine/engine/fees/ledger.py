@@ -41,9 +41,10 @@ def pay_in_full(conn: db.Conn, year_label: str, *, by: str, dry_run: bool = Fals
     - a family with a live pay-in-full line is `already`;
     - each charged child's `pif` = `capped(cap, sibling, benefit(annual fee, pay_in_full_percent))[1]`, where `sibling`
       is minus the child's live sibling line (0 when none);
-    - the family qualifies when the sum of its standing payments with `paid_on <= due1`, less the `fee_due_step`
-      amounts of its steps in other plans with `due_on <= due1` (a payment clears the oldest charge first, across
-      years: ADR 0161), is at least the sum of its live charges in the plan minus the sum of the `pif`s;
+    - the family qualifies when the plan's share of its payments as of `due1` (`fee_due_steps(due1, family, plan)`:
+      standing payments dated on or before `due1`; one marked for a year fills it first, the rest the oldest charge
+      first, another year's steps due after `due1` waiting; ADR 0161) is at least the sum of its live charges in the
+      plan minus the sum of the `pif`s;
     - qualifying: one line per child with `pif > 0`: kind 'benefit', benefit 'pay_in_full', label 'Pay-in-full
       benefit', amount `-pif`, due `due1`, recorded_by `by`. Else `not_paid += 1`.
     Prints nothing."""
