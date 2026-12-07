@@ -57,7 +57,7 @@ export function Receipt({ r }: { r: Receipt }) {
       </table>
       <p className="m-0">Balance after this payment: {rupees(r.balanceAfter)}</p>
       <footer className="mt-[var(--space-4)] grid justify-items-end gap-[var(--space-1)]">
-        <p className={`m-0 border-t ${rule} pt-[var(--space-1)]`}>For Cornerstone School</p>
+        <p className={`m-0 border-t ${rule} pt-[var(--space-1)]`}>For {r.school}</p>
         <p className="m-0 text-[length:var(--text-secondary)]">This is a computer-made receipt.</p>
       </footer>
       {r.status === "cancelled" ? (
