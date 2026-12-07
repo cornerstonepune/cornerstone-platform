@@ -56,7 +56,8 @@ test("the Build home has one h1 and one main action, a card for each class, and 
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/timetable/build");
   await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
-  await expect(page.locator('[data-ux="action"]')).toHaveCount(1);
+  // the one main action is Continue with the class that has a day (page.tsx: the Screen's action, a link)
+  await expect(page.getByRole("link", { name: /^Continue / })).toHaveCount(1);
   await expect(page.locator("[data-class-card]")).toHaveCount(2);
   await expect(page.locator(`[data-class-card="${noDay}"]`)).toContainText("Not started");
   await page.screenshot({ path: path.join(SHOTS, "cp71-build-home-1440.png"), fullPage: true });

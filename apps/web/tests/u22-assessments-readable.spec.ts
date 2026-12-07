@@ -100,8 +100,8 @@ test("a topic keeps the assessments on its skills, and an assessment opens its c
   await page.goto((await open.getAttribute("href"))!);
   const copies = page.locator('section[aria-label$=" copies"]:not([data-spares]) tbody tr');
   await expect(copies).toHaveCount(3);
-  expect(await copies.locator('td[data-label="Sr. No."]').allInnerTexts()).toEqual(["1", "2", "3"]);
-  await expect(page.getByRole("table", { name: "Answers to judge" }).locator('td[data-label="Sr. No."]')).toHaveText("1");
-  await expect(page.getByRole("table", { name: "With the children" }).locator('td[data-label="Sr. No."]')).toHaveText("2");
-  await expect(page.getByRole("table", { name: "Not printed yet" }).locator('td[data-label="Sr. No."]')).toHaveText("3");
+  expect((await copies.locator('td[data-label="Child"]').allInnerTexts()).map((t) => t.trim().replace(/^.*Roll /, ""))).toEqual(["1", "2", "3"]);
+  await expect(page.getByRole("table", { name: "Answers to judge" }).locator('td[data-label="Child"]')).toHaveText(/Roll 1$/);
+  await expect(page.getByRole("table", { name: "With the children" }).locator('td[data-label="Child"]')).toHaveText(/Roll 2$/);
+  await expect(page.getByRole("table", { name: "Not printed yet" }).locator('td[data-label="Child"]')).toHaveText(/Roll 3$/);
 });
