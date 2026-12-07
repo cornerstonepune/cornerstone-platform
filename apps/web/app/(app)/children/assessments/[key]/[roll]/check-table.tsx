@@ -84,10 +84,9 @@ export function CheckTable({ items, rows, at, focus, off, shapes, onShape, isDir
       // the box goes back to what it held; nothing is saved
       if (row.dirty) onType(q, row.kept);
     } else if ((e.key === "b" || e.key === "B") && !row.byHand && !e.altKey && !e.ctrlKey && !e.metaKey) {
-      // B is no digit, so a number's box never takes it as a letter (in a sentence it is one). It says blank only of an answer that waits,
-      // or of any open box.
+      // B is no digit, so a number's box never takes it as a letter (in a sentence it is one). It says blank only of an answer that waits.
       e.preventDefault();
-      if (!locked(q)) onMark(q, "blank");
+      if (q.waits || row.unlocked) onMark(q, "blank");
     }
   };
   const cut = (q: Q) => {

@@ -56,7 +56,7 @@ export type Rows = Record<string, Row>;
 
 export const CHANGED = "changed since you opened this page: look again";
 const fresh = (q: Q, moved: boolean): Row => ({
-  value: q.read, mark: q.mark, kept: q.read, keptMark: q.mark, keptNote: moved ? CHANGED : "", misread: q.read !== q.system, blank: q.blank, byHand: q.byHand, shown: q.shown, said: false, dirty: false, busy: false, unlocked: false, error: "", note: moved ? CHANGED : "",
+  value: q.read, mark: q.mark, kept: q.read, keptMark: q.mark, keptNote: moved ? CHANGED : "", misread: false, blank: q.blank, byHand: q.byHand, shown: q.shown, said: false, dirty: false, busy: false, unlocked: false, error: "", note: moved ? CHANGED : "",
 });
 /** A row for each answer the server sent: kept as the person left it where what is stored is what the row was drawn from or last saved;
  *  built again where the answer is new (the paper read again) or another person has since said something of it. */
