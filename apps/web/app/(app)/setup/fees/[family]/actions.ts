@@ -84,7 +84,7 @@ export async function correctCharge(form: FormData): Promise<void> {
   const { me, id, back, family } = await start(form, await requireStaff());
   const note = text(form, "note");
   if (!note) redirect(`${back}?refused=note`);
-  const amount = text(form, "amount");
+  const amount = text(form, "amount").replace(/[,\s]/g, "");
   if (!/^\d+(\.\d{1,2})?$/.test(amount) || Number(amount) <= 0) redirect(`${back}?refused=amount`);
   await finish(
     back,

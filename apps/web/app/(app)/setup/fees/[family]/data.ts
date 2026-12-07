@@ -63,9 +63,10 @@ export async function oneAccount(id: string, actor: string, year?: string): Prom
   const day = acc?.today ?? "";
   let due = 0;
   let since: string | null = null;
-  const byDay = new Map<string, number>();
-  for (const c of [...charges].sort((a, b) => a.dueOn.localeCompare(b.dueOn))) if (c.dueOn <= day) byDay.set(c.dueOn, (byDay.get(c.dueOn) ?? 0) + c.amount);
-  for (const [d, total] of byDay) {
+  const days = await sql<{ d: string; total: number }[]>`
+    select due_on::text as d, sum(amount)::float8 as total from fee_charge
+    where family_id = ${id} and tenant_id = ${school()} and due_on <= ${day}::date group by due_on order by due_on`;
+  for (const { d, total } of days) {
     due += total;
     if (since === null && due > paid) since = d;
   }

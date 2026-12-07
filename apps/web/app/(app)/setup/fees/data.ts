@@ -131,7 +131,7 @@ export async function feeCounts(): Promise<{ families: number; overdue: number }
       from fee_charge c where c.tenant_id = ${school()} group by c.family_id, c.due_on
     )
     select (select count(distinct family_id)::int from steps) as families,
-           (select count(*)::int from fee_account a where a.tenant_id = ${school()}
+           (select count(*)::int from fee_account a where a.tenant_id = ${school()} and exists (select 1 from steps s where s.family_id = a.family_id)
               and coalesce((select max(s.cum) from due s where s.family_id = a.family_id and s.due_on <= ${today()}), 0) > a.paid) as overdue`;
   return r;
 }
