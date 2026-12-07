@@ -16,18 +16,21 @@ def tally(conn, capture_id) -> dict:
     right, less those settled ones, which no person is asked about; one a person has since typed wrong or blank is
     still in it, as it always was (`tests/test_copies.py` holds that count), so it is not `answer_standing`'s."""
     return conn.execute(
-        "select count(*) filter (where status = 'correct') as right,"
-        " count(*) filter (where status <> 'correct' and w.why like 'read as a right%%')"
+        "select count(*) filter (where status = 'correct' and not o) as right,"
+        " count(*) filter (where status <> 'correct' and not o and w.why like 'read as a right%%')"
         "   as right_waiting,"
-        " count(*) filter (where status <> 'correct' and (w.why like 'read as a wrong%%'"
+        " count(*) filter (where status <> 'correct' and not o and (w.why like 'read as a wrong%%'"
         "   or (status = 'wrong' and w.why = ''))) as wrong,"
-        " count(*) filter (where status <> 'correct' and (w.why like 'read as blank%%'"
+        " count(*) filter (where status <> 'correct' and not o and (w.why like 'read as blank%%'"
         "   or (status = 'blank' and w.why = ''))) as blank,"
-        " count(*) filter (where status <> 'correct' and w.why not like 'read as%%'"
+        " count(*) filter (where status <> 'correct' and not o and w.why not like 'read as%%'"
         "   and not (status in ('wrong', 'blank') and w.why = '')) as unclear,"
-        " count(*) filter (where status <> 'correct' and not (status in ('wrong', 'blank') and w.why = ''))"
-        "   as waiting"
-        " from item_result, lateral (select coalesce(raw_read::jsonb ->> 'why', '') as why) w where capture_id = %s",
+        " count(*) filter (where status <> 'correct' and not o and not (status in ('wrong', 'blank') and w.why = ''))"
+        "   as waiting,"
+        " count(*) filter (where o) as left_out"
+        " from item_result, lateral (select coalesce(raw_read::jsonb ->> 'why', '') as why) w,"
+        " lateral (select exists (select 1 from answer_left_out x where x.item_result_id = item_result.id) as o) l(o)"
+        " where capture_id = %s",
         (capture_id,),
     ).fetchone()
 
@@ -51,7 +54,7 @@ def of_scan(conn, name: str) -> list[dict]:
         out.append({"copy": Path(r["path"]).name.split("-")[0], "section": r["section"], "roll_no": r["roll_no"],
                     "code": r["code"], "capture_id": str(r["capture_id"]), "answers": r["answers"],
                     "right": t["right"] + t["right_waiting"], "wrong": t["wrong"], "blank": t["blank"],
-                    "unclear": t["unclear"], "waiting": t["waiting"]})  # fmt: skip
+                    "unclear": t["unclear"], "waiting": t["waiting"], "left_out": t["left_out"]})  # fmt: skip
     return out
 
 
