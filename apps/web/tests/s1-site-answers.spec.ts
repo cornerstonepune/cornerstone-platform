@@ -33,10 +33,10 @@ async function menu(page: Page, label: string) {
 }
 
 test("a click shows the page is loading at once, and a database that does not answer is said in words within 12 s", async ({ page }) => {
-  // Setup (UI-5) does not read the skills; the Curriculum page, one click on in the sidebar, does (it reads no question since
-  // CP-55, so the skills are what is locked)
+  // The Curriculum page, one click on from Setup, asks who is asking (the staff check reads config).
+  // Its tree is kept (CP-72, lib/curriculum-cache.ts) so a locked skill table no longer stops it: config is what is locked
   await page.goto("/setup", { waitUntil: "networkidle" });
-  await whileLocked("skill", async () => {
+  await whileLocked("config", async () => {
     const clicked = Date.now();
     await (await theMenu(page)).getByRole("link", { name: "Curriculum", exact: true }).click();
     await expect(page.getByRole("status", { name: "Loading this page" })).toBeVisible({ timeout: 1_500 });

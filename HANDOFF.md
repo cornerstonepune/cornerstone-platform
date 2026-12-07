@@ -1,5 +1,5 @@
 # HANDOFF
-**Updated:** 2026-12-07 · **By:** incident thread, loop 0.9 switch, S22 R6 thread · **Branch:** plan/loop-0-9-finish
+**Updated:** 2026-12-07 · **By:** incident thread, loop 0.9 switch, S22 R6 thread, nightly thread (levels) · **Branch:** plan/loop-0-9-finish
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
 ## Live outage 7 Dec (plan/live-guards): fixed; guards added
@@ -42,6 +42,18 @@ Nimish is asleep. He wants to see it working on the real data in the morning. Th
 - [ ] 4. F3 parent desk RE-PLANNED (ADR 0147, Nimish 7 Dec, supersedes ADR 0145 items 1, 6, 7): WhatsApp first; sign-in by a one-time WhatsApp link (not email); tickets in self-hosted Chatwoot (free; office, coordinators, principal are agents); educators answer their class's tickets on a platform page via Chatwoot's API; no own ticket list. PR 1068 merged and kept. Seed plan/t1063 (email) retired; #1065 dropped; #1062 (outside route) stays, seed rebased locally on main (squash of 1068 conflicts the old seed). Next: re-ticket #1063/#1064, new tickets for the Chatwoot router and the educator page. Loop in cloud: gh porcelain is blocked (shim), nested `claude -p` unsigned (builders via Agent).
 - [ ] 5. `loop plan "Write docs/loop/notes/parent-desk-setup.md per school-os.md section 5"`.
 - [ ] 6. `loop scoreboard`, `loop shots` of each SO- screen against `schoolos`, the live-load commands, and the five-line report in "For Nimish" below.
+
+## M1 nightly green: DONE (PR 1095 merged c942b58, 7 Dec; nightly #11 run 47801643645 the first green since 18 Nov)
+Root cause ADR 0149 (row rule planned as one row). migrate live + deploy engine green after the merge. Budgets now in
+the core caught main's WhatsApp desk the same hour (115/150, core 264). OPEN: specs' order dependence (a spec must seed
+what it reads and restore every switch it flips); `db/schema.sql` stale on main and unchecked.
+
+## Levels page #1102 (branch plan/levels-window, ADR 0156, migration 20270301090000)
+`graph_level_window()` used correlated sub-selects over every answer per output row: square growth (3,600 answers 5.0 s).
+Rewritten as one pass (windows + one grouping; the repeating code rides in as a row, no CTE-to-CTE join): 0.18 s, ~3 s
+at 90,000 answers. Same rows as the old body on 9 generated sets. `test_db_plans::test_a_levels_window_reads_each_answer_once`
+(red on the old body). 130 related engine tests + CP-13 proofs pass. Next if a year of answers is still slow: the kept
+per-child table the issue proposed; u66's "records the number" branch goes once a nightly shows the page under 1 s.
 
 ## State 7 Dec, late (coordinator)
 - F1 merged: plan #1028 #1031 #1039 #1044, #1026 SO-families (PR 1040), #1024 import (PR 1045). Scoreboard: 0 of 5 family-record lines live (nothing imported yet).

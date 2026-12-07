@@ -83,8 +83,8 @@ test("a child's paper is the same panel opened full page, its Check tab open on 
   await expect(panel(page).getByRole("table", { name: "The answers on this paper" })).toBeVisible();
   await expect(panel(page).getByLabel(/What the child wrote for question/).first()).toBeVisible();
   await expect(panel(page).getByRole("button", { name: /^All correct: sign off/ })).toBeVisible();
-  // the assessment's other tabs are there too, and where the paper leads
+  // where the paper leads is in the Check tab's section 4 (#1021), and the assessment's other tabs are there too
+  await expect(panel(page).locator("[data-part=leads]").getByRole("link", { name: "The assessment" })).toHaveAttribute("href", assessmentHref(key));
   await panel(page).getByRole("tab", { name: "Copies" }).click();
   await expect(panel(page).locator("[data-copies]")).toBeVisible();
-  await expect(panel(page).locator("[data-part=leads]").getByRole("link", { name: "The assessment" })).toHaveAttribute("href", assessmentHref(key));
 });
