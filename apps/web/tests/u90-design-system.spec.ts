@@ -156,8 +156,9 @@ test("1. on a phone the tab bar is white and the active tab is terracotta", { ta
   expect(await tabs.locator("a[aria-current=page]").evaluate((e) => getComputedStyle(e).color)).toBe(rgb(T["--action"]));
 });
 
+// colour only, so out of the PR core (Nimish: core never checks colours); the full browser suite still runs it
 for (const route of ROUTES)
-  test(`2. ${route}: no black slab; a filled button is terracotta`, { tag: "@core" }, async ({ page }) => {
+  test(`2. ${route}: no black slab; a filled button is terracotta`, async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(route);
     const fills = await page.evaluate(() =>

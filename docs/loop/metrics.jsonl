@@ -14,3 +14,5 @@
 {"issue": 1010, "size": "standard", "model": "sonnet", "attempts": 1, "result": "pr", "ts": "2026-12-05T19:36:59"}
 {"issue": 1012, "size": "standard", "model": "sonnet", "attempts": 2, "result": "pr", "ts": "2026-12-06T10:40:38"}
 {"issue": 1017, "size": "standard", "model": "sonnet", "attempts": 3, "result": "pr", "ts": "2026-12-06T12:05:58"}
+{"issue": 1024, "size": "standard", "model": "fable", "attempts": 3, "result": "pr", "minutes": 13, "tokens": 5738883, "cost_usd": 5.33, "ts": "2026-12-07T04:47:34"}
+{"issue": 1027, "size": "standard", "model": "sonnet", "attempts": 4, "result": "pr", "minutes": 7, "tokens": 4396625, "cost_usd": 1.62, "ts": "2026-12-07T06:46:22"}

@@ -44,6 +44,12 @@ WEB_WRITES = {
     "public.approval": {"INSERT"},
     # the office corrects a child's programme for next year, with a reason (School-OS F1, ADR 0143); it adds none
     "public.year_programme": {"UPDATE"},
+    # the office records a payment, reverses a payment or a charge (a new line, never an edit), marks a cheque cleared or
+    # bounced, and confirms a bank line as a payment (School-OS F2, ADR 0144)
+    "public.fee_charge": {"INSERT"},
+    "public.fee_payment": {"INSERT"},
+    "public.fee_cheque_event": {"INSERT"},
+    "public.fee_bank_match": {"INSERT"},
     # a class's word on a skill is said through `say_taught` (goals/t1-topics-are-operations.yaml), never written
 }
 # Every function of ours the website calls: signing a paper off, settling one answer, a roll in its order, a name, a
@@ -54,6 +60,7 @@ WEB_CALLS = {
     "resolve_result",
     "roll_order",
     "read_child",
+    "find_children",  # the Families search: children found by name inside the database, each logged (ADR 0143 item 18)
     "result_response",
     "result_part",
     "result_slot",

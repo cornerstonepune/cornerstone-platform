@@ -43,3 +43,46 @@ rule to change.
 
 ## Not decided here
 Leavers (the file has none marked); sections for 2027-28; daycare's own design (not tonight).
+
+## Added 2026-12-07 (review of #1024, PR 1030; planner, unattended, his to reverse)
+10. **A row with no readable mobile finds its family through its child**, not by making one: a child the row matches
+    who is already in `family_child` brings that family; else an exception of the school with the same first and last
+    name and a `family_id` brings it. Only when neither exists is a family made. A second run of the same file makes
+    no family and no parent.
+11. **A number is one person's.** When a parent's number is already held (in the record, or earlier in this run) by a
+    parent of another first or last name (spaces and case aside), this is a different person sharing a household
+    mobile: the number still joins the family (item 1), but this parent is recorded with no phone and found again by
+    family and name. The unique phone per school (`pii_parent_phone_idx`) stays.
+12. **Matching a child needs an active child.** An inactive child of the same name is not matched. Every active child
+    a row names, placed or not (daycare only, unknown, two grades, or a name matching two children), counts as named
+    by the file: none of them is listed `not_in_file`.
+13. **Two families by their numbers**: when a row's numbers belong to two families already in the record, the row
+    goes to the older (`family.created_at`, then `id`), and the row is listed `two_families` for the office. Code never
+    merges families. New reason in `pii.family_exception` (migration `20270225100000`); the Families page words it
+    "Two families".
+
+## Added 2026-12-07 (review of #1024, PR 1037; planner, unattended, his to reverse)
+14. **The import reaches a child's name only through logged doors.** Live the engine runs as `app_engine`, which has
+    no rights on `pii.child` (migration `20261021090000`). Matching a child by name is `pii.match_child(school, first,
+    last, birthday, actor)` (active children only, logged `match_child`); a new child's name is written by
+    `pii.add_child(child, first, last, birthday, actor)` (logged `add_child`); a name for the `not_in_file` list is read
+    by `pii.read_child`. Migration `20270225110000`, add-only. The school's today is `settings.school_today`, not
+    `internal.school_day`, which the engine cannot call.
+15. **A child already in another family stays and is listed.** When a matched child is in family Y and the row's
+    numbers give family X, the child stays in Y (never moved) and the row is listed `two_families` with the child and
+    family X, so the office sees both.
+16. **Playgroup children can be under two.** A birthday reads for ages 1 to 10 (`AGE_YEARS` in `engine.core.people`,
+    was 2 to 10): a child of 18 months is a playgroup child, not a typing slip.
+
+## Added 2026-12-07 (reviews of PR 1040 and PR 1045, issues #1041 and #1046; planner, unattended, his to reverse)
+17. **Next year is exactly one grade up** (item 4 as written): the grade whose `grade.ord` is one more. A grade no
+    `programme_word` offers is never skipped: no campus offers it, so the child is listed `no_campus` for the office.
+    PR 1045's `programme.next_year` took the lowest offered grade above, because #1024's visible test expected
+    Playgroup → K1 when no word offers Nursery; that test was wrong and is replaced on `plan/t1046`. On the real seed
+    every grade up to Grade 5 has a word, so both readings place every child the same way.
+18. **The Families search reads only what it finds.** The website reaches a child's name only through `pii.read_child`
+    (logged). Searching by reading every child's name logged reads of names the office never saw. The search goes
+    through `pii.find_children(school, text, actor)`: it compares inside the database and logs `find_child` for each
+    child it finds; the page then reads names (`pii.read_child`) only for the children of the families it shows.
+    Migration `20270225120000`, add-only. "This year" on both family pages is the school's latest year that has
+    started (`starts_on <= today`), so in the summer gap next year is still the one after it, never none.
