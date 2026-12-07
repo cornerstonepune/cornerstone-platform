@@ -140,7 +140,7 @@ ol.keys{margin:0;padding-left:var(--space-3)}
 <div class="three">
 <p><b>What it is.</b> An educator sees and answers the WhatsApp tickets of the parents of the classes they teach today, on the platform. The tickets themselves live in Chatwoot (ADR 0147 items 4, 9); this page reads and writes them through the engine. Nothing else is built: no ticket list of our own, no status of our own.</p>
 <p><b>Who sees what.</b> Everyone who teaches the class today (class, assistant, cover, specialist, subject educator; Nimish, 7 Dec) sees the tickets labelled with that class, grievances included. The coordinator and the head see every class's tickets and the ones with no class yet (ADR 0147 item 17). Nobody on this page ever sees a parent's phone number (item 15).</p>
-<p><b>Look.</b> Uptimo's desk grammar (Argus S28/S29): one takeaway sentence with a yardstick, one slim row of counts that filter (Nimish 7 Dec: space goes to the table, not to cards), the queue on the left and the open ticket on the right, the action bar under the reply. Drawn in the site's own tokens; no new kit. Names and numbers are made up.</p>
+<p><b>Look.</b> Uptimo's desk grammar (Argus S28/S29): one takeaway sentence with a yardstick, one slim row of counts that filter (Nimish 7 Dec: space goes to the table, not to cards), the queue on the left and the open ticket on the right, the action bar under the reply. Built only from the shared kit (docs/frontend/DESIGN.md §0, ADR 0153): PageHeader, StatTiles, FilterBar + DataTable, DetailPanel (in the URL), StatusChip, Form, Button (Send is the one primary), Notice, EmptyState. The chat bubbles are a new kit part (ChatThread), added to the kit in its own ticket, not drawn in the page. Names and numbers are made up.</p>
 </div>
 <ol class="toc">
 <li><a href="#a">A. Laptop, a class educator, one ticket open</a></li>
@@ -183,11 +183,11 @@ ol.keys{margin:0;padding-left:var(--space-3)}
 <tr><td data-l="Waited"><span class="chip wait">40 min</span></td><td data-l="Topic"><span class="tag">concern</span></td><td data-l="From">R Iyer<br><span class="small muted">Meera's father</span></td><td data-l="Class">Grade 3 B</td><td data-l="Last message">"Meera says the class reading…"</td><td data-l="State"><span class="chip wait">waiting on us</span></td></tr>
 <tr class="off"><td data-l="Waited">5 Dec</td><td data-l="Topic"><span class="tag">events</span></td><td data-l="From">Kavita Mehta<br><span class="small muted">Ishaan's mother</span></td><td data-l="Class">K2 F</td><td data-l="Last message">You: "Yes, parents are welcome from 9…"</td><td data-l="State"><span class="chip ok">answered</span></td></tr>
 </tbody></table>
-<p class="wf"><b>Queue.</b> Waiting on us first, longest wait first; then answered, newest first. "Waiting on us" = the parent wrote last and the chat is open in Chatwoot. "From" is the name Chatwoot holds and the child's first name from the family record (see E2); never a phone number. Tapping a row opens it on the right; the address carries the ticket (<code>?t=4127</code>) so a link to it can be shared with a colleague who also teaches the class.</p>
+<p class="wf"><b>Queue.</b> Waiting on us first, longest wait first; then answered, newest first. "Waiting on us" = the parent wrote last and the chat is open in Chatwoot. "From" is the name Chatwoot holds and the child's first name from the family record (see E2); never a phone number. Tapping a row opens it on the right; the address carries the ticket (<code>?t=…</code>, never shown on screen) so a link to it can be shared with a colleague who also teaches the class.</p>
 </div>
 
 <div class="panel">
-<p class="trail">Ticket 4127 · K2 F · opened 6 Dec 14:10</p>
+<p class="trail">K2 F · opened 06-Dec-2026 14:10</p>
 <h3>Priya Shah · Arjun's mother</h3>
 <div class="row"><span class="tag wait">absence</span><span class="chip late">waiting 1 d 2 h</span><span class="chip quiet">assigned: K2 F team</span></div>
 <div class="chat">
@@ -249,7 +249,7 @@ ol.keys{margin:0;padding-left:var(--space-3)}
 <div class="frame phone"><div class="pg">
 <p class="trail">‹ Parents' tickets</p>
 <h1>Priya Shah</h1>
-<p class="small muted">Arjun's mother · K2 F · ticket 4127</p>
+<p class="small muted">Arjun's mother · K2 F</p>
 <div class="row"><span class="tag wait">absence</span><span class="chip late">waiting 1 d 2 h</span></div>
 <div class="chat">
 <div class="msg form"><span class="who">From her page · 6 Dec</span><b>Absence</b> · 9–10 Dec · "Family wedding in Nashik."</div>
