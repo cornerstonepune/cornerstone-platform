@@ -104,3 +104,7 @@ tests/test_tt_publish.py::test_only_the_coordinators_publish
 tests/test_family_access.py
 # School-OS F2, the fee account (ADR 0144)
 tests/test_fee_ledger_rules.py
+
+# 9. The schema's budget and the data register: both ran only at night, so F1 and F2 shipped 21 tables past them (7 Dec)
+tests/test_table_budget.py::test_the_schema_matches_its_budget
+tests/test_data_register.py::test_every_table_that_holds_a_childs_data_is_in_the_register

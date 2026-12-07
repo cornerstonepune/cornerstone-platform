@@ -171,14 +171,14 @@
     {
       "code": "family",
       "name": "The family record (School-OS Core)",
-      "does": "Families, parents (names and contacts in pii.parent), each child's one family and programme for a school year, and the exceptions list: the import of the children file (`engine family import`) and the live checks of the family-record sentences (`engine family check`). Imports only engine/core; no workflow imports it (ADRs 0142, 0143).",
+      "does": "Families, parents (names and contacts in pii.parent), each child's one family and programme for a school year, and the exceptions list (the tables family, parent, pii.parent, family_child, year_programme, programme_word, pii.family_exception): the import of the children file (`engine family import`) and the live checks of the family-record sentences (`engine family check`). Imports only engine/core; no workflow imports it (ADRs 0142, 0143).",
       "folder": "engine/family",
       "subject": {"any": true, "note": ""}
     },
     {
       "code": "fees",
       "name": "The fee account (School-OS School wing)",
-      "does": "The fee plan's maths from the seeded 2027-28 fee sheets, a year's charges with the sibling benefit (`engine fees raise`), the pay-in-full benefit (`engine fees pay-in-full`), the bank statement tally (`engine fees statement`, and the route SO-bank-tally calls) and the live checks of the fee-account sentences (`engine fees check`). Imports only engine/core and engine/family; no workflow imports it (ADRs 0142, 0144).",
+      "does": "The fee plan's maths from the seeded 2027-28 fee sheets, a year's charges with the sibling benefit (`engine fees raise`), the pay-in-full benefit (`engine fees pay-in-full`), the bank statement tally (`engine fees statement`, and the route SO-bank-tally calls) and the live checks of the fee-account sentences (`engine fees check`). Its tables: the plan (fee_plan, fee_band, fee_head, fee_band_grade, fee_instalment, fee_one_time, fee_part_year, fee_example), the account (fee_charge, fee_payment, fee_cheque_event) and the tally (fee_bank_statement, pii.fee_bank_line, fee_bank_match). Imports only engine/core and engine/family; no workflow imports it (ADRs 0142, 0144).",
       "folder": "engine/fees",
       "subject": {"any": true, "note": ""}
     },
