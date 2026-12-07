@@ -4,6 +4,9 @@
 # conftest.py marks each `core`; test_core_budget.py fails if an entry names no test, or the core grows past its budget.
 # Keep one or two cases per rule. A many-variant case (every division level, every story) belongs to the nightly run.
 
+# School-OS F1, the family record's live checks (ADR 0143)
+tests/test_family_check.py
+
 # 1. Marking and the three signals: blank, wrong and wrong-with-working stay distinct
 tests/test_evidence_every_kind.py::test_three_signals_never_two
 tests/test_chain_picture.py::test_blank_wrong_and_wrong_with_working_stay_three_counts_at_every_level
@@ -104,6 +107,8 @@ tests/test_tt_publish.py::test_only_the_coordinators_publish
 tests/test_family_access.py
 # School-OS F2, the fee account (ADR 0144)
 tests/test_fee_ledger_rules.py
+# School-OS F3, the parent desk (ADR 0145)
+tests/test_parent_desk_access.py
 
 # 9. The schema's budget and the data register: both ran only at night, so F1 and F2 shipped 21 tables past them (7 Dec)
 tests/test_table_budget.py::test_the_schema_matches_its_budget

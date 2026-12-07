@@ -34,6 +34,14 @@
       "tables": ["public.fee_charge", "public.fee_payment", "public.fee_cheque_event"]
     },
     {
+      "code": "requests",
+      "what": "What you send the school from your parent page: an absence for your child with its dates, a concern, or a grievance, in your own words, and the school's one answer to it.",
+      "why": "So the school knows your child will be away, and so a concern or a grievance reaches the people meant to read it and gets an answer you can see.",
+      "how_long": "While a child of the family is at the school. How long after they leave is for the school to decide.",
+      "who_sees": "You, never the other parent of your family. At the school: the office sees absences and concerns; a grievance only the head, the founder and the coordinators. Never your child's educators.",
+      "tables": ["pii.parent_request"]
+    },
+    {
       "code": "attendance",
       "what": "Whether your child was present, absent or on leave each school day, and the times they came in and left.",
       "why": "So your child's educators and the school can see how often your child is in school and notice a change early.",

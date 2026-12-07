@@ -171,7 +171,7 @@
     {
       "code": "family",
       "name": "The family record (School-OS Core)",
-      "does": "Families, parents (names and contacts in pii.parent), each child's one family and programme for a school year, and the exceptions list (the tables family, parent, pii.parent, family_child, year_programme, programme_word, pii.family_exception): the import of the children file (`engine family import`) and the live checks of the family-record sentences (`engine family check`). Imports only engine/core; no workflow imports it (ADRs 0142, 0143).",
+      "does": "Families, parents (names and contacts in pii.parent), each child's one family and programme for a school year, and the exceptions list (the tables family, parent, pii.parent, family_child, year_programme, programme_word, pii.family_exception), and the parent desk's sign-in links and who may read a grievance (parent_link, parent_request_reader; a request itself is pii.parent_request, ADR 0145): the import of the children file (`engine family import`) and the live checks of the family-record sentences (`engine family check`). Imports only engine/core; no workflow imports it (ADRs 0142, 0143).",
       "folder": "engine/family",
       "subject": {"any": true, "note": ""}
     },

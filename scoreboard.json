@@ -105,6 +105,55 @@
       "check": "bin/engine fees check cheques --live",
       "expect": "PASS cheques",
       "built": "bin/engine fees check cheques --db postgresql://postgres:postgres@127.0.0.1:54329/schoolos"
+    },
+    {
+      "says": "A parent signs in with the email the school holds for them and sees only their own family.",
+      "slice": "parent-desk",
+      "check": "bin/engine desk check own-family --live",
+      "expect": "PASS own-family",
+      "built": "bin/engine desk check own-family --db postgresql://postgres:postgres@127.0.0.1:54329/schoolos"
+    },
+    {
+      "says": "The parent sees each child, the fees owed, paid and the balance.",
+      "slice": "parent-desk",
+      "check": "bin/engine desk check parent-account --live",
+      "expect": "PASS parent-account",
+      "built": "bin/engine desk check parent-account --db postgresql://postgres:postgres@127.0.0.1:54329/schoolos"
+    },
+    {
+      "says": "A parent can tell the school a child will be absent, with the dates and a reason.",
+      "slice": "parent-desk",
+      "check": "bin/engine desk check absence-dates --live",
+      "expect": "PASS absence-dates",
+      "built": "bin/engine desk check absence-dates --db postgresql://postgres:postgres@127.0.0.1:54329/schoolos"
+    },
+    {
+      "says": "A parent can raise a concern or a grievance.",
+      "slice": "parent-desk",
+      "check": "bin/engine desk check concern-grievance --live",
+      "expect": "PASS concern-grievance",
+      "built": "bin/engine desk check concern-grievance --db postgresql://postgres:postgres@127.0.0.1:54329/schoolos"
+    },
+    {
+      "says": "Everything a parent sends lands on one list for the office, with who sent it, about which child, and whether it is answered.",
+      "slice": "parent-desk",
+      "check": "bin/engine desk check one-list --live",
+      "expect": "PASS one-list",
+      "built": "bin/engine desk check one-list --db postgresql://postgres:postgres@127.0.0.1:54329/schoolos"
+    },
+    {
+      "says": "The office answers and closes each one; the parent sees the answer on their page.",
+      "slice": "parent-desk",
+      "check": "bin/engine desk check answer-shows --live",
+      "expect": "PASS answer-shows",
+      "built": "bin/engine desk check answer-shows --db postgresql://postgres:postgres@127.0.0.1:54329/schoolos"
+    },
+    {
+      "says": "A grievance is seen only by the roles named for it, never by an educator.",
+      "slice": "parent-desk",
+      "check": "bin/engine desk check grievance-readers --live",
+      "expect": "PASS grievance-readers",
+      "built": "bin/engine desk check grievance-readers --db postgresql://postgres:postgres@127.0.0.1:54329/schoolos"
     }
   ]
 }
