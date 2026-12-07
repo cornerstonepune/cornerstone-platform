@@ -24,6 +24,11 @@ def next_month():
     return date(today.year + (today.month == 12), today.month % 12 + 1, 1)
 
 
+def add_months(m, n):
+    k = m.year * 12 + m.month - 1 + n
+    return date(k // 12, k % 12 + 1, 1)
+
+
 def window(c, s, closes_on_day):
     # 31 holds next month's window open all this month; 0 closes it (it closed on the last day of last month)
     c.execute(
@@ -83,7 +88,8 @@ def school(monkeypatch):
     """A school of its own, with fee plans covering January to March 2027 and next month."""
     with db.connect() as c:
         s = fee_rows.a_fee_school(c, monkeypatch)
-        for m in (JAN, date.today().replace(day=1), next_month()):
+        this = date.today().replace(day=1)
+        for m in (JAN, add_months(this, -1), this, next_month()):
             if not c.execute(
                 "select 1 from fee_plan where tenant_id = %s and %s between starts_on and ends_on",
                 (s["tenant"], m),
@@ -181,8 +187,9 @@ def test_a_parent_is_refused_after_the_window_closes_in_words_that_send_them_to_
     window(c, s, 0)
     riya = fee_rows.a_child(c, s, s["family"], "N", birthday=date(2021, 5, 1))
     club = a_club(c, s, "Taekwondo (test)", 1500)
-    with pytest.raises(psycopg.errors.RaiseException, match="message the school on WhatsApp"):
+    with pytest.raises(psycopg.errors.RaiseException, match="message the school on WhatsApp") as e:
         parent_sets(c, s["parent"], riya, club, next_month())
+    assert e.value.diag.message_hint == "club_window_closed"
     c.rollback()
 
 
@@ -194,8 +201,9 @@ def test_under_the_minimum_age_or_full_is_refused(school):
         c, s, s["family"], "N", birthday=date(next_month().year - 5, next_month().month, 1)
     )
     chess = a_club(c, s, "Chess (test)", 1800, min_age_months=60)
-    with pytest.raises(psycopg.errors.RaiseException, match="from age 5"):
+    with pytest.raises(psycopg.errors.RaiseException, match="from age 5") as e:
         office_sets(c, s, young, chess, next_month())
+    assert e.value.diag.message_hint == "club_too_young"
     c.rollback()
 
 
@@ -205,8 +213,9 @@ def test_a_full_club_is_refused(school):
     b = fee_rows.a_child(c, s, s["family"], "N", birthday=date(2021, 5, 1))
     vocals = a_club(c, s, "Vocals (test)", 1500, capacity=1)
     office_sets(c, s, a, vocals, JAN)
-    with pytest.raises(psycopg.errors.RaiseException, match="full for January"):
+    with pytest.raises(psycopg.errors.RaiseException, match="full for January") as e:
         office_sets(c, s, b, vocals, JAN)
+    assert e.value.diag.message_hint == "club_full"
     c.rollback()
 
 
@@ -232,3 +241,84 @@ def test_a_club_hour_is_not_charged_as_daycare(school):
         (riya, JAN),
     ).fetchall()
     assert [(r["service"], r["amount"]) for r in lines] == [("after_school", 1500), ("daycare", 7200)]
+
+
+def test_a_parent_stops_a_place_after_its_first_month_with_the_month_their_read_offers(school):
+    # the reviewer's case (PR #1198): the office put Riya in last month; this month and next were charged by the run.
+    # Last month's and this month's windows have closed: the read offers next month, the first month still open.
+    c, s = school
+    window(c, s, 31)
+    this = date.today().replace(day=1)
+    last = add_months(this, -1)
+    riya = fee_rows.a_child(c, s, s["family"], "N", birthday=date(2021, 5, 1))
+    club = a_club(c, s, "Taekwondo (test)", 1500)
+    place = office_sets(c, s, riya, club, last)
+    for m in (this, next_month()):
+        c.execute("select club_charge(%s, %s, null, 'the run')", (s["tenant"], m))
+    row = c.execute(
+        "select place_id, last_charged, stop_month from pii.parent_clubs(%s) where child_id = %s and club_id = %s",
+        (s["parent"], riya, club),
+    ).fetchone()
+    assert (row["place_id"], row["last_charged"], row["stop_month"]) == (place, next_month(), next_month())
+    assert parent_sets(c, s["parent"], riya, club, row["stop_month"], join=False) == place
+    assert c.execute("select to_month from club_place where id = %s", (place,)).fetchone()["to_month"] == this
+    assert club_lines(c, riya) == [
+        ("service", last, 1500),
+        ("service", this, 1500),
+        ("service", next_month(), 1500),
+        ("reversal", next_month(), -1500),
+    ]
+    # a club of no fee joined for next month: nothing charged, and the stop it offers is the month after its first
+    free = a_club(c, s, "Story club (test)", 0)
+    kabir = fee_rows.a_child(c, s, s["family"], "N", birthday=date(2021, 5, 1))
+    first = parent_sets(c, s["parent"], kabir, free, next_month())
+    row = c.execute(
+        "select last_charged, stop_month from pii.parent_clubs(%s) where child_id = %s and club_id = %s",
+        (s["parent"], kabir, free),
+    ).fetchone()
+    assert (row["last_charged"], row["stop_month"]) == (None, add_months(next_month(), 1))
+    assert parent_sets(c, s["parent"], kabir, free, row["stop_month"], join=False) == first
+    assert c.execute("select to_month from club_place where id = %s", (first,)).fetchone()["to_month"] == next_month()
+
+
+def test_a_stop_in_the_first_month_is_refused_by_its_hint(school):
+    c, s = school
+    window(c, s, 31)
+    riya = fee_rows.a_child(c, s, s["family"], "N", birthday=date(2021, 5, 1))
+    club = a_club(c, s, "Taekwondo (test)", 1500)
+    parent_sets(c, s["parent"], riya, club, next_month())
+    with pytest.raises(psycopg.errors.RaiseException) as e:
+        parent_sets(c, s["parent"], riya, club, next_month(), join=False)
+    assert e.value.diag.message_hint == "club_first_month"
+    c.rollback()
+
+
+def test_the_read_names_a_child_with_no_birthday_on_record(school):
+    c, s = school
+    window(c, s, 31)
+    nobody = fee_rows.a_child(c, s, s["family"], "N", birthday=None)
+    chess = a_club(c, s, "Chess (test)", 1800, min_age_months=60)
+    row = c.execute(
+        "select old_enough, no_birthday from pii.parent_clubs(%s) where child_id = %s and club_id = %s",
+        (s["parent"], nobody, chess),
+    ).fetchone()
+    assert (row["old_enough"], row["no_birthday"]) == (False, True)
+    with pytest.raises(psycopg.errors.RaiseException) as e:
+        parent_sets(c, s["parent"], nobody, chess, next_month())
+    assert e.value.diag.message_hint == "club_no_birthday"
+    c.rollback()
+
+
+def test_the_monthly_run_skips_inactive_clubs_and_children_who_left(school):
+    c, s = school
+    riya = fee_rows.a_child(c, s, s["family"], "N", birthday=date(2021, 5, 1))
+    kabir = fee_rows.a_child(c, s, s["family"], "N", birthday=date(2021, 5, 1))
+    closed = a_club(c, s, "Gymnastics (test)", 1500)
+    open_ = a_club(c, s, "Skating (test)", 1500)
+    office_sets(c, s, riya, closed, JAN)
+    office_sets(c, s, kabir, open_, JAN)
+    c.execute("update club set active = false where id = %s", (closed,))
+    c.execute("update child set active = false where id = %s", (kabir,))
+    assert c.execute("select club_charge(%s, %s, null, 'the run') as n", (s["tenant"], FEB)).fetchone()["n"] == 0
+    assert club_lines(c, riya) == [("service", JAN, 1500)]
+    assert club_lines(c, kabir) == [("service", JAN, 1500)]

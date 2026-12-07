@@ -16,13 +16,12 @@ function isDay(s: string): boolean {
  *  named by its hint and carries the close date in `detail`; the database's own words never travel in the address. */
 function refusalOf(e: unknown): { code: string; on?: string } | null {
   if (typeof e !== "object" || e === null) return null;
-  const { code, hint, detail, message } = e as { code?: string; hint?: string; detail?: string; message?: string };
+  const { code, hint, detail } = e as { code?: string; hint?: string; detail?: string };
   if (hint === "club_window_closed") return { code: "closed", on: detail };
-  if (code === "42501" || code === "22P02" || code === "23514" || code === "23505") return { code: "failed" };
-  if (code === "P0001") {
-    const words = message ?? "";
-    return { code: words.includes("from age") ? "age" : words.includes("is full") ? "full" : "failed" };
-  }
+  if (hint === "club_too_young") return { code: "age" };
+  if (hint === "club_full") return { code: "full" };
+  if (hint === "club_no_birthday") return { code: "birthday" };
+  if (hint?.startsWith("club_") || code === "42501" || code === "22P02" || code === "23514") return { code: "failed" };
   return null;
 }
 

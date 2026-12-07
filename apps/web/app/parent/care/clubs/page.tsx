@@ -22,9 +22,10 @@ type ClubRow = {
   sessions: Session[];
   join_month: string;
   old_enough: boolean;
+  no_birthday: boolean;
   is_full: boolean;
   place_id: string | null;
-  last_charged: string | null;
+  stop_month: string | null;
 };
 
 const DAYS = ["", "Mon", "Tue", "Wed", "Thu", "Fri"];
@@ -47,6 +48,7 @@ function whenWords(sessions: Session[]): string {
 
 const REFUSED = {
   age: "That club is for older children: nothing was changed.",
+  birthday: "The school has no birthday on record for your child, so a club cannot be joined yet. Please message the school on WhatsApp.",
   full: "That club is full: nothing was changed.",
   failed: "That could not be done: nothing was changed.",
 } as const;
@@ -72,14 +74,15 @@ function actionCell(r: ClubRow): ReactNode {
     </form>
   );
   if (r.place_id) {
-    const last = r.last_charged ?? monthAfter(r.join_month, -1);
+    const stop = r.stop_month ?? r.join_month;
     return (
       <>
-        <StatusChip state="approved" words="In it" compact /> {form(r.child_id, monthAfter(last, 1), false, `Stop after ${monthName(last)}`)}
+        <StatusChip state="approved" words="In it" compact /> {form(r.child_id, stop, false, `Stop after ${monthName(monthAfter(stop, -1))}`)}
       </>
     );
   }
-  if (!r.old_enough) return <span className="text-[var(--ink-muted)]">From age {r.min_age_months / 12}</span>;
+  if (!r.old_enough && r.no_birthday) return <span className="text-[var(--ink-muted)]">Birthday not on record</span>;
+  if (!r.old_enough) return <span className="text-[var(--ink-muted)]">From age {Math.floor(r.min_age_months / 12)}</span>;
   if (r.is_full) return <span className="text-[var(--ink-muted)]">Full for {monthName(r.join_month)}</span>;
   return form(r.child_id, r.join_month, true, `Join from ${monthName(r.join_month)}`);
 }
@@ -108,7 +111,7 @@ export default async function ParentClubsPage({ searchParams }: Props) {
   const me = await requireParent();
   const [children, rows] = await Promise.all([
     sql<{ child_id: string; first_name: string; last_name: string }[]>`select child_id, first_name, last_name from pii.parent_children(${me.id})`,
-    sql<ClubRow[]>`select child_id, club_id, club, min_age_months, monthly_fee::text, sessions, join_month::text, old_enough, is_full, place_id, last_charged::text from pii.parent_clubs(${me.id})`,
+    sql<ClubRow[]>`select child_id, club_id, club, min_age_months, monthly_fee::text, sessions, join_month::text, old_enough, no_birthday, is_full, place_id, stop_month::text from pii.parent_clubs(${me.id})`,
   ]);
   const refused = refusal(q);
 
@@ -130,7 +133,7 @@ export default async function ParentClubsPage({ searchParams }: Props) {
                 <h2 className="mb-1 text-[length:var(--text-label)]">
                   {c.first_name} {c.last_name}
                 </h2>
-                <DataTable label={`Clubs for ${c.first_name}`} columns={COLUMNS} rows={mine} rowKey={(r) => r.club_id} more={{ page: 1, href: () => "/parent/care/clubs" }} />
+                <DataTable label={`Clubs for ${c.first_name}`} columns={COLUMNS} rows={mine} rowKey={(r) => r.club_id} limit={mine.length} more={{ page: 1, href: () => "/parent/care/clubs" }} />
               </section>
             );
           })}

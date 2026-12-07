@@ -7,7 +7,8 @@
 --     `month` (or only `place`, when given) the club's `monthly_fee` as it stands, once: a place with a live (not
 --     reversed) club line for that month is skipped. One `fee_charge` line, `service = 'after_school'`, with its
 --     `club_place_id` and `service_month`, in the fee plan that covers the month, due on the month's booking-window close
---     (`care.booking_window`, the 25th of the month before). A club whose fee is 0 is not charged. → lines charged.
+--     (`care.booking_window`, the 25th of the month before). A club whose fee is 0, a club no longer active and a child
+--     no longer active are not charged. → lines charged.
 --     The joining door calls it for the first month; each later month is charged by calling it once its window opens
 --     (the 1st of the month before; ADR 0170 item 3: the monthly run is a follow-up, not this file).
 --   * `club_place_set(tenant, child, club, month, join, actor, office)`: joins (`join` true: the place runs from `month`,
@@ -15,12 +16,15 @@
 --     already charged before it stay; a live line for `month` or later is reversed) one child's place in one club.
 --     Joining twice is the same place and one charge. Joining is refused for a child under the club's minimum age (in
 --     whole months on the day before the 1st, as daycare reads it) and for a club full in that month. A parent's call
---     (`office` false) is refused once that month's window has closed, in words that send them to WhatsApp.
+--     (`office` false) is refused once that month's window has closed, in words that send them to WhatsApp. Every
+--     refusal carries a hint the page maps (club_window_closed, club_too_young, club_full, club_no_birthday,
+--     club_first_month, club_already_in, club_not_in); the page never reads the words.
 --   * `pii.parent_clubs(parent)`: the parent's read (club_place is the family record's kind: the site reads it only
 --     here): one row per active child of their own family and active club of the school, with the month a join would
 --     start (the first month whose window has not closed: after the 25th, the month after next), whether the child is
---     old enough then, whether the club is full then, and the child's open place with the last month already charged.
---     Logs each birthday read against the parent.
+--     old enough then (and whether no birthday is on record), whether the club is full then, and the child's open place
+--     with the last month already charged and `stop_month`: the month a stop sends (the later of the join month and the
+--     month after the place's first), so the page labels it "Stop after <the month before>". Logs each birthday read.
 --   * `pii.parent_club(parent, child, club, month, join)`: the parent's door: a child of their own family only.
 --
 -- A club hour inside a daycare day is not daycare (ADR 0159 item 13): `care_book` never reads `club_session`; nothing
@@ -57,9 +61,10 @@ begin
     from club_place p
     join club k on k.id = p.club_id
     join family_child fc on fc.child_id = p.child_id and fc.tenant_id = p.tenant_id
+    join child ch on ch.id = p.child_id and ch.active
     where p.tenant_id = p_tenant and (p_place is null or p.id = p_place)
       and p.from_month <= p_month and (p.to_month is null or p.to_month >= p_month)
-      and k.monthly_fee > 0
+      and k.active and k.monthly_fee > 0
     order by p.id
     for update of p
   loop
@@ -112,32 +117,35 @@ begin
       using hint = 'club_window_closed', detail = closes::text;
   end if;
 
-  select * into pl from club_place where club_id = p_club and child_id = p_child and to_month is null;
+  -- locked: a stop and a charge of the same place wait for each other, so no live charge outlives the stop
+  select * into pl from club_place where club_id = p_club and child_id = p_child and to_month is null for update;
 
   if p_join then
     if pl.id is not null then
       return pl.id;  -- already in it: the same place, charged once
     end if;
     if exists (select 1 from club_place p where p.club_id = p_club and p.child_id = p_child and p.to_month >= p_month) then
-      raise exception 'the child is already in % in %', k.name, to_char(p_month, 'FMMonth');
+      raise exception 'the child is already in % in %', k.name, to_char(p_month, 'FMMonth')
+      using hint = 'club_already_in';
     end if;
     insert into access_log (tenant_id, actor, child_id, action) values (p_tenant, p_actor, p_child, 'read_birthday');
     select birthday into bday from pii.child where child_id = p_child;
     if k.min_age_months > 0 then
       if bday is null then
-        raise exception 'the child has no birthday on record: the office adds it first';
+        raise exception 'the child has no birthday on record: the office adds it first' using hint = 'club_no_birthday';
       end if;
       age_months := (extract(year from age(p_month - 1, bday)) * 12 + extract(month from age(p_month - 1, bday)))::int;
       if age_months < k.min_age_months then
         raise exception '% is from age %', k.name,
           case when k.min_age_months % 12 = 0 then (k.min_age_months / 12)::text
-               else (k.min_age_months / 12)::text || ' years ' || (k.min_age_months % 12)::text || ' months' end;
+               else (k.min_age_months / 12)::text || ' years ' || (k.min_age_months % 12)::text || ' months' end
+          using hint = 'club_too_young';
       end if;
     end if;
     if k.capacity is not null and (select count(*) from club_place p where p.club_id = p_club
                                      and p.from_month <= p_month and (p.to_month is null or p.to_month >= p_month))
                                   >= k.capacity then
-      raise exception '% is full for %', k.name, to_char(p_month, 'FMMonth');
+      raise exception '% is full for %', k.name, to_char(p_month, 'FMMonth') using hint = 'club_full';
     end if;
     insert into club_place (tenant_id, club_id, child_id, from_month, joined_by)
     values (p_tenant, p_club, p_child, p_month, p_actor)
@@ -147,10 +155,10 @@ begin
   end if;
 
   if pl.id is null then
-    raise exception 'the child is not in %', k.name;
+    raise exception 'the child is not in %', k.name using hint = 'club_not_in';
   elsif p_month <= pl.from_month then
     raise exception 'a place is stopped after its first month (%): message the school on WhatsApp',
-      to_char(pl.from_month, 'FMMonth');
+      to_char(pl.from_month, 'FMMonth') using hint = 'club_first_month';
   end if;
   -- a month already charged from `p_month` on is reversed (fee_charge is append-only)
   for live in
@@ -170,10 +178,12 @@ end $$;
 revoke execute on function club_place_set(uuid, uuid, uuid, date, boolean, text, boolean) from public;
 
 -- The parent's read: their own children against the school's active clubs. Logs each birthday read.
-create or replace function pii.parent_clubs(p_parent uuid)
+-- (dropped first: its columns grew while unmerged, and `create or replace` cannot change a function's columns)
+drop function if exists pii.parent_clubs(uuid);
+create function pii.parent_clubs(p_parent uuid)
 returns table (child_id uuid, club_id uuid, club text, min_age_months integer, monthly_fee numeric, sessions jsonb,
-               join_month date, closes_on date, old_enough boolean, is_full boolean, place_id uuid, from_month date,
-               last_charged date)
+               join_month date, closes_on date, old_enough boolean, no_birthday boolean, is_full boolean, place_id uuid,
+               from_month date, last_charged date, stop_month date)
 language plpgsql security definer set search_path = pii, public, pg_temp as $$
 #variable_conflict use_column
 declare me public.parent; win jsonb; today date; nxt date; m date; c date;
@@ -203,7 +213,7 @@ begin
 
   return query
   with kids as (
-    select fc.child_id,
+    select fc.child_id, pc.birthday is null as no_birthday,
            (extract(year from age(m - 1, pc.birthday)) * 12 + extract(month from age(m - 1, pc.birthday)))::int as months
     from public.family_child fc
     join public.child ch on ch.id = fc.child_id and ch.active
@@ -217,12 +227,15 @@ begin
           from public.club_session s where s.club_id = cl.id),
          m, c,
          cl.min_age_months = 0 or coalesce(k.months >= cl.min_age_months, false),
+         k.no_birthday,
          cl.capacity is not null and (select count(*) from public.club_place q where q.club_id = cl.id
                                         and q.from_month <= m and (q.to_month is null or q.to_month >= m)) >= cl.capacity,
          p.id, p.from_month,
          (select max(f.service_month) from public.fee_charge f
           where f.club_place_id = p.id and f.kind = 'service'
-            and not exists (select 1 from public.fee_charge x where x.reverses = f.id))
+            and not exists (select 1 from public.fee_charge x where x.reverses = f.id)),
+         -- the first month a stop can take: a month whose window is open, and never the place's first month
+         case when p.id is not null then greatest(m, (p.from_month + interval '1 month')::date) end
   from kids k
   cross join public.club cl
   left join public.club_place p on p.club_id = cl.id and p.child_id = k.child_id and p.to_month is null
