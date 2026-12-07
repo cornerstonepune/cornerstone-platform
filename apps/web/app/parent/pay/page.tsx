@@ -1,14 +1,69 @@
 import { BareFrame } from "@/components/app-frame";
+import { Notice } from "@/components/parts";
+import { StatusChip } from "@/components/status-chip";
+import { rupees } from "@/lib/money-format";
 import { requireParent } from "@/lib/parent-session";
+import { parentPay } from "../data";
+import { ClaimForm } from "./claim-form";
 
-// SO-care frame 6, /parent/pay (drawing design/wireframes/SO-care.html#p6; ticket #1136; ADR 0159 item 6, ADR 0169).
-// SKELETON (seed): the builder writes it from docs/loop/handoff/1136.md's brief. Reads `parentPay(me.id)` (../data.ts);
-// the form is ./claim-form.tsx, which calls `claimPayment` (./actions.ts).
+// SO-care frame 6, /parent/pay (drawing design/wireframes/SO-care.html#p6; ticket #1136; ADR 0159 item 6, ADR 0169): what is due now,
+// where to pay (config fees.pay_to), and "After you pay": the claim with its screenshot. A claim moves no balance.
+const SERVICE = { school: "School", daycare: "Daycare", after_school: "Club", transport: "Transport" } as const;
+
 export default async function ParentPayPage() {
-  await requireParent();
+  const me = await requireParent();
+  const pay = await parentPay(me.id);
+  const lines = pay?.lines ?? [];
+  const to = pay?.pay_to ?? null;
+  const due = lines.reduce((sum, l) => sum + l.amount, 0);
+  const newest = pay?.claims[0];
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+
   return (
     <BareFrame>
       <h1 className="text-[length:var(--text-title-page)] leading-tight">Pay the school</h1>
+      <p className="b-muted">No payment gateway: pay in your own UPI or bank app, then send the screenshot here.</p>
+      {newest?.status === "rejected" ? (
+        <Notice tone="terracotta">
+          The office could not accept your payment of {rupees(newest.amount).replace(/\.00$/, "")}. “{newest.reason}” Send it again with the right reference, or message the school on WhatsApp.
+        </Notice>
+      ) : null}
+      {lines.length === 0 ? (
+        <p>Nothing is due now. Thank you.</p>
+      ) : (
+        <>
+          <h2 className="text-title-section">Due now</h2>
+          <ul className="flex flex-col gap-[var(--space-2)]">
+            {lines.map((l) => (
+              <li key={l.charge_id} className="flex flex-wrap items-center justify-between gap-[var(--space-1)]">
+                <span>
+                  {SERVICE[l.service]} · {l.label}
+                  {l.child_first_name ? ` · ${l.child_first_name}` : ""}
+                </span>
+                <span>{rupees(l.amount).replace(/\.00$/, "")}</span>
+                {l.state === "checking" ? <StatusChip state="waiting" words="Checking" /> : <StatusChip state="feeOverdue" words="Not paid" />}
+              </li>
+            ))}
+          </ul>
+          <p>
+            <strong>{`Due now ${rupees(due).replace(/\.00$/, "")}`}</strong>
+          </p>
+          <h2 className="text-title-section">Pay to</h2>
+          {to ? (
+            <>
+              <p>UPI {to.upi}</p>
+              <p>
+                Net banking: {to.account_name} · a/c {to.account_number} · IFSC {to.ifsc}
+              </p>
+            </>
+          ) : (
+            <p>Ask the office where to pay.</p>
+          )}
+          <h2 className="text-title-section">After you pay</h2>
+          <ClaimForm due={due} today={today} />
+          <p className="b-muted b-label">The office checks this against the bank. Until then it shows “Checking”.</p>
+        </>
+      )}
     </BareFrame>
   );
 }
