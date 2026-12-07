@@ -87,7 +87,8 @@ export type CareStatus = {
 /** `pii.parent_care_status(parent, <month>)` for `month` = "YYYY-MM-01", passed `parent` = `requireParent()`'s id. The
  *  home page reads this month's and next month's. */
 export async function parentCareStatus(parent: string, month: string): Promise<CareStatus[]> {
-  void parent;
-  void month;
-  throw new Error("not implemented");
+  const rows = await sql<CareStatus[]>`
+    select child_id, grade, open, closes_on::text, status, campus, hours_a_day::text, fee::text, paid
+    from pii.parent_care_status(${parent}, ${month}::date)`;
+  return [...rows];
 }

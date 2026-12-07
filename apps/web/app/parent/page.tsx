@@ -2,12 +2,13 @@ import Link from "@/components/link";
 import { BareFrame } from "@/components/app-frame";
 import { DataTable } from "@/components/data-table";
 import { Notice } from "@/components/parts";
+import { ServiceChip } from "@/components/service-chip";
 import { StatusChip } from "@/components/status-chip";
 import { rupees } from "@/lib/money-format";
 import { maskedPhone, requireParent } from "@/lib/parent-session";
 import type { Column } from "@/lib/ux-rules";
 import { signOutParent } from "./actions";
-import { parentCare, parentHome, type SentRequest } from "./data";
+import { parentCareStatus, parentHome, type CareStatus, type SentRequest } from "./data";
 
 type Props = { searchParams: Promise<Record<string, string | undefined>> };
 
@@ -52,7 +53,14 @@ export default async function ParentHomePage({ searchParams }: Props) {
   const next = new Date(Date.UTC(y, m, 1));
   const nextYm = next.toISOString().slice(0, 7);
   const nextName = next.toLocaleDateString("en-GB", { month: "long", timeZone: "UTC" });
-  const care = new Map((await parentCare(me.id, `${nextYm}-01`)).map((c) => [c.child_id, c]));
+  const thisYm = `${y}-${String(m).padStart(2, "0")}`;
+  const thisName = new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString("en-GB", { month: "long", timeZone: "UTC" });
+  const byChild = (rows: CareStatus[]) => new Map(rows.map((c) => [c.child_id, c]));
+  const [thisCare, nextCare] = [byChild(await parentCareStatus(me.id, `${thisYm}-01`)), byChild(await parentCareStatus(me.id, `${nextYm}-01`))];
+  const live = (c?: CareStatus) => c?.status === "booked";
+  const familyBooks = [...thisCare.values(), ...nextCare.values()].some(live);
+  const closes = [...nextCare.values()].find((c) => c.open)?.closes_on;
+  const PAID = { paid: ["approved", "Paid"], checking: ["waiting", "Checking"], not_paid: ["feeOverdue", "Not paid"] } as const;
   const dueNow = Number(account?.due_now ?? 0);
   const balance = Number(account?.balance ?? 0);
 
@@ -109,21 +117,63 @@ export default async function ParentHomePage({ searchParams }: Props) {
 
       <section aria-label="Your children" className="mb-4">
         <h2 className="mb-1 text-[length:var(--text-label)]">Your children</h2>
-        <ul>
-          {children.map((c) => (
-            <li key={c.child_id}>
-              {c.first_name} {c.last_name}
-              {care.get(c.child_id)?.open ? (
-                <>
-                  {" "}
-                  <Link href={`/parent/care/${nextYm}/${c.child_id}`} className="underline">
-                    {care.get(c.child_id)?.status === "booked" ? "Change" : "Book"} {nextName}
-                  </Link>
-                </>
-              ) : null}
-            </li>
-          ))}
-        </ul>
+        <div className="grid gap-3">
+          {children.map((c) => {
+            const [t, n] = [thisCare.get(c.child_id), nextCare.get(c.child_id)];
+            const books = live(t) || live(n);
+            const notPaid = [t, n].some((x) => live(x) && x?.paid === "not_paid");
+            return (
+              <section key={c.child_id} aria-label={`${c.first_name} ${c.last_name}`}>
+                <h3>
+                  {c.first_name} {c.last_name}
+                  {t?.grade ?? n?.grade ? (
+                    <>
+                      {" "}
+                      <ServiceChip service="school" label={(t?.grade ?? n?.grade) as string} />
+                    </>
+                  ) : null}
+                </h3>
+                {books ? (
+                  <ul className="grid gap-1">
+                    {(
+                      [
+                        [thisName, t],
+                        [nextName, n],
+                      ] as const
+                    ).map(([name, x]) => {
+                      const [state, words] = live(x) && x?.paid ? PAID[x.paid] : (["notYet", "Not booked"] as const);
+                      return (
+                        <li key={name}>
+                          <ServiceChip service="daycare" /> {name}
+                          {live(x) ? ` ${x?.campus} · ${Number(x?.hours_a_day)} h a day · ${rupees(Number(x?.fee))}` : ""} <StatusChip state={state} words={words} compact />
+                        </li>
+                      );
+                    })}
+                  </ul>
+                ) : familyBooks ? (
+                  <p className="text-[var(--ink-muted)]">No daycare.</p>
+                ) : n?.open ? (
+                  <p className="text-[var(--ink-muted)]">Daycare and after-school clubs are open for {nextName}.</p>
+                ) : null}
+                {notPaid ? (
+                  <p>
+                    <Link href="/parent/pay" className="underline">
+                      Pay
+                    </Link>
+                  </p>
+                ) : null}
+                {n?.open ? (
+                  <p>
+                    <Link href={`/parent/care/${nextYm}/${c.child_id}`} className="underline">
+                      {live(n) ? "Change" : "Book"} {nextName}
+                    </Link>
+                  </p>
+                ) : null}
+              </section>
+            );
+          })}
+        </div>
+        {closes ? <p className="mt-2 text-[var(--ink-muted)]">{nextName} bookings close on {plain(closes)}.</p> : null}
       </section>
 
       <section aria-label="Tell the school" className="mb-4">
