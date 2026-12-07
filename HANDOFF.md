@@ -1,5 +1,5 @@
 # HANDOFF
-**Updated:** 2026-12-07 · **By:** planner (#1024 two_families spec) · **Branch:** plan/t1024-two-families-spec
+**Updated:** 2026-12-07 · **By:** planner (#1027 re-ticket) · **Branch:** plan/f1-family-page-groundwork
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
 ## THE JOB tonight: School-OS M8, M9, M10, whole vertical stack, screens included. Nothing else.
@@ -29,7 +29,10 @@ Nimish is asleep. He wants to see it working on the real data in the morning. Th
 
 ## State 7 Dec, late (coordinator)
 - F1 merged: plan #1028 #1031 #1039 #1044, #1026 SO-families (PR 1040), #1024 import (PR 1045). Scoreboard: 0 of 5 family-record lines live (nothing imported yet).
-- NEXT, in order: (a) `loop plan` ticket #1027 SO-family together with issue #1041 fixes (names read for every child on each view; summer-gap next-year null; takeaway text; tenant_id on update; keys) and issue #1046 (import follow-ups; ADR 0143 item 4 vs the PG->K1 test). Do not release SO-families before SO-family (links 404). (b) build #1027. (c) `engine family import` dry run, then real, on local `schoolos` (counts only). (d) F2, F3, parent-desk note per the list above.
+- Planned (7 Dec, this PR): ADR 0143 items 17 (next year exactly one grade up; settles #1046 item 2) and 18 (`pii.find_children`, migration
+  20270225120000; "this year" = latest started year). Issue #1027 rewritten: SO-family + #1041 items 1-3, 5, 6 (7 files, 460 lines); seed
+  `plan/t1027` rebased on main, +hidden `u145-families-search` (red: another family's names read). #1041 item 7 left open; #1046 stays its own engine ticket (seed `plan/t1046`, issue body not yet in ticket form).
+- NEXT, in order: (a) `loop build 1027` after this PR merges. (b) re-ticket #1046 body from its seed, then build. (c) `engine family import` dry run, then real, on local `schoolos` (counts only). (d) F2, F3, parent-desk note. Do not release SO-families before SO-family.
 - Trap: `loop build N` cuts the build branch from main WITHOUT the seed tests when an old build branch was cleaned: add 'First step: git merge --no-edit plan/tN' to the issue (worked for #1026), delete stale t<N>-* branches (local and origin) before rebuilding. `gh pr close` closes its issue: reopen. Export TEST_DATABASE_URL/DATABASE_URL to a fresh local DB (f1_b on 54329, `bin/testdb fresh`) before `loop finish`.
 - Core browser test budget is 120; #1026 left it at 108.
 
@@ -49,7 +52,7 @@ Nimish is asleep. He wants to see it working on the real data in the morning. Th
 - Test DB: fresh per run (`create database X; bin/testdb fresh …/X`). A finish right after a browser run flakes the leak check.
 - `loop ci` can say GREEN before a new push's checks register: check `gh pr checks` for pending before merging.
 - `.env` `DATABASE_URL` is the LOCAL database. No session can reach live's data; a migration reaches live only through the merge (migrate.yml).
-- Next free ADR: 0144. Local Playwright now logs in as `app_web`/`app_engine` (passwords ci-web/ci-engine, set by `bin/testdb`); a DB built before 7 Dec needs `alter role … password`.
+- Next free ADR: 0144. Next migration after 20270225120000. Local Playwright now logs in as `app_web`/`app_engine` (passwords ci-web/ci-engine, set by `bin/testdb`); a DB built before 7 Dec needs `alter role … password`.
 - A new table: `bin/engine live rules --write` (rules.json) and, if the website writes it, `WEB_WRITES` in test_roles.py. A plan PR touching
   `apps/web` needs a `Screens:` line. A new FK to `campus` must cascade (hidden tests delete campuses). A browser test never deletes a `child` (evidence is append-only): it sets `active = false`.
 - F1 seeds branch from plan/school-os-f1: after #1028 merges, rebase each `plan/t1024…t1027` onto main. Merge #1026 before #1027. Next migration: after `ls supabase/migrations | tail -1`.

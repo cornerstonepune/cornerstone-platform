@@ -73,3 +73,16 @@ Leavers (the file has none marked); sections for 2027-28; daycare's own design (
     family X, so the office sees both.
 16. **Playgroup children can be under two.** A birthday reads for ages 1 to 10 (`AGE_YEARS` in `engine.core.people`,
     was 2 to 10): a child of 18 months is a playgroup child, not a typing slip.
+
+## Added 2026-12-07 (reviews of PR 1040 and PR 1045, issues #1041 and #1046; planner, unattended, his to reverse)
+17. **Next year is exactly one grade up** (item 4 as written): the grade whose `grade.ord` is one more. A grade no
+    `programme_word` offers is never skipped: no campus offers it, so the child is listed `no_campus` for the office.
+    PR 1045's `programme.next_year` took the lowest offered grade above, because #1024's visible test expected
+    Playgroup → K1 when no word offers Nursery; that test was wrong and is replaced on `plan/t1046`. On the real seed
+    every grade up to Grade 5 has a word, so both readings place every child the same way.
+18. **The Families search reads only what it finds.** The website reaches a child's name only through `pii.read_child`
+    (logged). Searching by reading every child's name logged reads of names the office never saw. The search goes
+    through `pii.find_children(school, text, actor)`: it compares inside the database and logs `find_child` for each
+    child it finds; the page then reads names (`pii.read_child`) only for the children of the families it shows.
+    Migration `20270225120000`, add-only. "This year" on both family pages is the school's latest year that has
+    started (`starts_on <= today`), so in the summer gap next year is still the one after it, never none.
