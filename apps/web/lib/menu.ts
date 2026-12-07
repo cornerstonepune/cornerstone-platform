@@ -22,7 +22,7 @@ export const SECTIONS: readonly Section[] = [
     key: "today",
     label: "My day",
     icon: "today",
-    pages: [{ href: "/my-day", label: "My day", match: ["/my-day", "/period", "/notes"] }],
+    pages: [{ href: "/my-day", label: "My day", match: ["/my-day", "/period", "/notes", "/staff"] }],
   },
   {
     key: "timetable",
