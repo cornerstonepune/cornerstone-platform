@@ -18,6 +18,11 @@ _Domain terms, one line each. Agents use these words exactly in code, tickets an
 | fee band | an annual fee shared by grades (Playgroup; Nursery; Junior KG & Senior KG; Grade 1; Grade 2, 3 & 4; Grade 5 pays Grade 4's) | band (a grade band G1–G4) |
 | seat confirmation / seat booking advance | the first, fixed payment of the year's annual fee: "seat confirmation" for a child who continues, "seat booking advance" for a new joiner | a one-time fee |
 | one-time fee | the registration and admission fees, charged once to a new joiner | the seat booking advance (part of the annual fee) |
+| place | something a child holds that the family is charged for: a class (school), a month of daycare (a booking) or a club; every place charges the one family account (ADR 0157) | a seat (the seat confirmation payment) |
+| club | an after-school activity a child joins month to month (Chess, Taekwondo...); `club` in the database (ADR 0157) | an activity (the curriculum's learning activity) |
+| hours a day | a daycare booking's week of hours divided by 5; the month's fee is hours a day x the rate for the child's age (ADR 0159) | hours in the month (not used: holidays do not change the fee) |
+| booking window | the days a parent may book or change next month's daycare: from the 1st to the 25th of the month before (a setting); after it only the office changes a booking | the due date (also the 25th) |
+| payment claim | a parent's word, with a screenshot and reference, that they paid the school; it never moves a balance until the office accepts it and records the payment | a payment (`fee_payment`, recorded by the office) |
 | part-year fee | the annual fee of a child who joins part-way: only the months left, the joining month included | |
 | sibling benefit | 5% off the younger child's annual fee; every child of a family but the eldest | |
 | pay-in-full benefit | 5% off the annual fee when the whole year is paid by the 1st instalment's date | |

@@ -57,6 +57,12 @@ WEB_WRITES = {
     # a parent's WhatsApp sign-in link (ADR 0147) is marked used by the website: one column, so no table-wide UPDATE
     # and it does not show here; which column exactly is tests/holdout/test_parent_desk_tickets.py
     "public.parent_request_chat": {"INSERT"},  # the Chatwoot chat a form was posted into (ADR 0147)
+    # the office edits the daycare rates and the clubs, and a child joins a club (ADRs 0157, 0159); a place is stopped
+    # in two columns, so no table-wide UPDATE shows for club_place. Bookings and claims go through the functions below.
+    "public.care_rate": {"INSERT", "UPDATE"},
+    "public.club": {"INSERT", "UPDATE"},
+    "public.club_session": {"INSERT", "UPDATE"},
+    "public.club_place": {"INSERT"},
     # a class's word on a skill is said through `say_taught` (goals/t1-topics-are-operations.yaml), never written
 }
 # Every function of ours the website calls: signing a paper off, settling one answer, a roll in its order, a name, a
@@ -78,6 +84,11 @@ WEB_CALLS = {
     # the parent desk made WhatsApp first (ADR 0147): a link's phone finds its parent
     "parent_by_phone",
     "my_ticket_classes",  # the classes whose desk chats a member of staff may see (ADR 0147)
+    # daycare and payment claims (ADR 0159): one rule each, called by the parent's page and the office's desk alike
+    "care_book",
+    "parent_book_care",
+    "parent_claim_payment",
+    "payment_claim_decide",
     "find_children",  # the Families search: children found by name inside the database, each logged (ADR 0143 item 18)
     "result_response",
     "result_part",
