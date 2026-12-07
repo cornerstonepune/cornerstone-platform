@@ -82,9 +82,9 @@ export default async function CarePage({ searchParams }: Props) {
   const bookingColumns: Column<Booking>[] = [
     { key: "child", label: "Child", keep: true, value: (r) => r.name },
     { key: "campus", width: "7rem", label: "Campus", keep: true, value: (r) => r.campus },
-    { key: "week", label: "Week", keep: true, value: (r) => r.week },
-    { key: "hours", width: "6rem", label: "Hours a day", keep: true, num: true, value: (r) => hours(r.hoursADay) },
-    { key: "fee", width: "7rem", label: "Daycare", keep: true, num: true, value: (r) => r.fee, cell: (r) => rs(r.fee) },
+    { key: "week", width: "10rem", label: "Week", keep: true, value: (r) => r.week },
+    { key: "hours", width: "5rem", label: "Hours a day", keep: true, num: true, value: (r) => hours(r.hoursADay) },
+    { key: "fee", width: "6rem", label: "Daycare", keep: true, num: true, value: (r) => r.fee, cell: (r) => rs(r.fee) },
     {
       key: "payment",
       width: "8rem",
