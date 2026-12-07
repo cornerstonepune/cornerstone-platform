@@ -88,7 +88,10 @@ def test_the_four_checks_pass_on_a_raised_year(school):
     assert charges.check_part_year(c, t)[1].startswith("PASS part-year:")
 
 
-def test_no_school_year_of_that_label_is_refused(school):
+def test_no_school_year_of_that_label_is_refused(school, monkeypatch):
     c, _ = school
-    with pytest.raises(RuntimeError, match="no school year 2031-32"):
-        charges.raise_year(c, "2031-32", by="a test")
+    slug = "f2-no-year"  # a school with its fee plan (seeded on creation) but no 2027-28 school year yet
+    c.execute("insert into tenant (slug, name) values (%s, 'F2 no year')", (slug,))
+    monkeypatch.setenv("TENANT_SLUG", slug)
+    with pytest.raises(RuntimeError, match="no school year 2027-28"):
+        charges.raise_year(c, YEAR, by="a test")
