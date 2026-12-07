@@ -11,8 +11,7 @@ const text = (form: FormData, name: string) => String(form.get(name) ?? "").trim
 
 // Money is never edited: every action adds one line, and the database refuses the rest (a second reversal, a second mark on a cheque).
 // Checked here, on the server, first: hiding the button is not the check.
-async function start(form: FormData) {
-  const me = await requireStaff();
+async function start(form: FormData, me: Awaited<ReturnType<typeof requireStaff>>) {
   const family = text(form, "family");
   const id = text(form, "id");
   if (!(await namesMayShow()) || !UUID.test(family)) redirect("/setup/fees");
@@ -34,7 +33,7 @@ async function finish(back: string, add: () => PromiseLike<unknown>, said: strin
 
 /** The office reverses a payment, with a note saying why. */
 export async function reversePayment(form: FormData): Promise<void> {
-  const { me, id, back } = await start(form);
+  const { me, id, back } = await start(form, await requireStaff());
   const note = text(form, "note");
   if (!note) redirect(`${back}?refused=note`);
   await finish(
@@ -49,7 +48,7 @@ export async function reversePayment(form: FormData): Promise<void> {
 
 /** The office reverses a charge, with a note saying why. */
 export async function reverseCharge(form: FormData): Promise<void> {
-  const { me, id, back } = await start(form);
+  const { me, id, back } = await start(form, await requireStaff());
   const note = text(form, "note");
   if (!note) redirect(`${back}?refused=note`);
   await finish(
@@ -64,7 +63,7 @@ export async function reverseCharge(form: FormData): Promise<void> {
 
 /** The office marks a cheque cleared or bounced. A bounce is reversed in the database, so the amount is read here first to say it. */
 export async function markCheque(form: FormData): Promise<void> {
-  const { me, id, back } = await start(form);
+  const { me, id, back } = await start(form, await requireStaff());
   const event = text(form, "event");
   if (event !== "cleared" && event !== "bounced") redirect(back);
   const [p] = await sql<{ amount: string }[]>`select amount::text from fee_payment where id = ${id} and tenant_id = ${school()} and route = 'cheque'`;
