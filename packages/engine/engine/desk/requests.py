@@ -26,10 +26,12 @@ def file_from_outside(
     """Files one request for the parent whose ten-digit number is `phone` → the new request's id.
 
     - The parent: `select pii.parent_by_phone(tenant, phone)`; none → raise LookupError("not a parent's number").
-    - The child: `child` is a first name. Read the family's children with `select child_id, first_name from
+    - The child: `child` is a first name. A concern or grievance with no name is about no child (None), and reads no
+      child: `pii.parent_children` logs a read of each child it returns (`access_log`), so it is called only when a
+      child is wanted. Otherwise read the family's children with `select child_id, first_name from
       pii.parent_children(parent)`. A name given: exactly one child whose first name equals it (spaces and case aside),
-      else raise ValueError (none, or two). No name: for an absence, the family's only child (else ValueError: "say
-      which child"); for a concern or grievance, no child (None).
+      else raise ValueError (none, or two). No name, for an absence: the family's only child (else ValueError: "say
+      which child").
     - A kind not in KINDS → ValueError.
     - File: `select pii.file_parent_request(parent, child, kind, text, first_day, last_day, 'outside') as id`. The
       database refuses an absence without both days or with the last before the first, and empty words
@@ -54,13 +56,15 @@ def file_from_outside(
 
 def _the_child(conn: db.Conn, parent: uuid.UUID, kind: str, name: str | None) -> uuid.UUID | None:
     """The child the request is about: the one named, or an absence's only child, or none for a concern or grievance."""
+    nameless = name is None or not name.strip()
+    if nameless and kind != "absence":
+        return None
     kids = conn.execute("select child_id, first_name from pii.parent_children(%s)", (parent,)).fetchall()
-    if name is None or not name.strip():
-        if kind != "absence":
-            return None
+    if nameless:
         if len(kids) != 1:
             raise ValueError("say which child")
         return kids[0]["child_id"]
+    assert name is not None
     want = "".join(name.split()).casefold()
     found = [k["child_id"] for k in kids if "".join(k["first_name"].split()).casefold() == want]
     if len(found) != 1:
