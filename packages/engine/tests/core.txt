@@ -107,10 +107,6 @@ tests/test_tt_publish.py::test_only_the_coordinators_publish
 tests/test_family_access.py
 # School-OS F2, the fee account (ADR 0144)
 tests/test_fee_ledger_rules.py
-<<<<<<< HEAD
-tests/test_fee_carry.py
-=======
->>>>>>> plan/t1123
 # School-OS F3, the parent desk (ADR 0145)
 tests/test_parent_desk_access.py
 
