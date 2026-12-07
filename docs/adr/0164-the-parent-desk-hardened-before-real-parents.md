@@ -37,7 +37,7 @@ Goal: none new — the lines of slice `parent-desk` must stay true once real par
    ten-digit number is reversed by trying all 10^10 numbers in minutes: a hash is not protection. Instead
    `parent_wa_link.phone` is dropped. Opening a link goes through one door, `pii.open_wa_link(token_hash)` → parent id
    and that parent's phone today, spending the link in the same statement, only when the parent still has a phone that
-   `pii.parent_by_phone` gives back to them. The website loses its grants on `parent_wa_link` (it needs only the door).
+   `pii.parent_by_phone` gives back to them. The website keeps reading `parent_wa_link` as it reads every table, but no longer writes it.
    A link lives 10 minutes, so a number changed inside those minutes signs the parent in with the new number: accepted.
 9. **A request's chat belongs to the request's school.** `parent_request_chat (request_id, tenant_id)` references
    `pii.parent_request (id, tenant_id)` (a composite key, as other tenant tables), so a chat row cannot name another
