@@ -184,7 +184,10 @@ class DownFor(FakeChat):
 
 def test_chatwoot_not_answering_stops_the_run_and_keeps_what_was_posted(school):
     first = desk.file(school, school["a"]["parent"], "concern", body="Older")
-    desk.file(school, school["b"]["parent"], "concern", body="Newer")
+    newer = desk.file(school, school["b"]["parent"], "concern", body="Newer")
+    school["c"].execute(  # one transaction gives both the same now(): make the order certain
+        "update pii.parent_request set created_at = created_at + interval '1 second' where id = %s", (newer,)
+    )
     called = []
     chat = DownFor({"9000000101": 5}, down={"9000000201"})
     with pytest.raises(RuntimeError):
