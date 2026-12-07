@@ -75,8 +75,10 @@ export function CheckTable({ items, rows, at, focus, off, shapes, onShape, isDir
       e.preventDefault();
       const wrote = e.currentTarget.value.trim();
       // an untouched settled box saves nothing: Enter only walks on
-      if (wrote && (row.dirty || (q.waits && !row.said))) onSave(q, wrote);
-      if (!wrote) return;
+      const owes = row.dirty || (q.waits && !row.said);
+      if (wrote && owes) onSave(q, wrote);
+      // an empty box that is being typed in or waits stays: it needs a reading or Blank
+      if (!wrote && owes) return;
       goNext(e.currentTarget);
     } else if (e.key === "Escape") {
       // the box goes back to what it held; nothing is saved
@@ -111,8 +113,8 @@ export function CheckTable({ items, rows, at, focus, off, shapes, onShape, isDir
         const row = rows[q.id];
         return (
           <>
-            <span className="relative inline-block">
-              {locked(q) ? null : <span className="b-muted pointer-events-none absolute left-1 top-1/2 -translate-y-1/2" aria-hidden="true">✎</span>}
+            <span className={row.byHand ? "relative block" : "relative inline-block"}>
+              {locked(q) || row.byHand ? null : <span className="b-muted pointer-events-none absolute left-1 top-1/2 -translate-y-1/2" aria-hidden="true">✎</span>}
               <input
               className={`input scroll-mb-48 tabular-nums max-lg:scroll-mt-[45vh] lg:!h-8 lg:!py-0 ${row.byHand ? "!w-full" : "!w-16 !pl-5 text-right"}`}
               type="text"
