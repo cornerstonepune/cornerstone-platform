@@ -26,9 +26,7 @@ def test_a_parent_sees_only_their_own_familys_children_and_account(school):
     kids = desk.as_web(school, None, "select child_id from pii.parent_children(%s)", (a["parent"],))
     assert [k["child_id"] for k in kids] == [a["child"]]
     mine = desk.as_web(school, None, "select * from pii.parent_account(%s)", (a["parent"],))
-    theirs = desk.as_web(
-        school, None, "select * from pii.parent_account(%s)", (b["parent"],)
-    )
+    theirs = desk.as_web(school, None, "select * from pii.parent_account(%s)", (b["parent"],))
     assert (mine[0]["owed"], mine[0]["paid"], mine[0]["due_now"], mine[0]["next_amount"]) == (
         17000,
         0,
