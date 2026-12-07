@@ -2,7 +2,8 @@
 
 Date: 2026-12-07. Status: decided by the orchestrator while seeding ticket #1136 (SO-care frame 6, /parent/pay), which
 named the private store as the one decision needed before the seed. Builds on ADR 0159 item 6 (a claim never moves a
-balance). Goal: SO-care's claim sentence (a parent's claim, with its screenshot, waits for the office as "Checking").
+balance).
+Goal: none yet — the scoreboard line is added with the SO-care slice (a parent's claim, with its screenshot, waits for the office as "Checking").
 
 ## Context
 `pii.payment_claim.screenshot_id` (migration 20270303090000) names "the file's name in the private store", and the
