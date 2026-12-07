@@ -40,6 +40,15 @@ How the office reads it (Karthik, call with Nimish, 7 Dec 2026, transcript PDF i
 5. Dry run first on a copy of the database; the live load is the paste-block route of 7 Dec, after Nimish's go.
 6. From the day of the load, every 2026-27 payment is recorded on /fees; the sheet stops being the record.
 7. The 2026-27 daycare and after-school months in the same sheet are not part of this import (ADR 0157).
+8. (Nimish, 7 Dec 2026 12:19 UTC: Karthik fixes the doubtful rows in the portal, not in a file.) A row where the sheet
+   disagrees with itself (its red marks and its Pending differ, or the office flagged it) is still loaded, with an open
+   `fee_check` (reason in amounts and sheet row, never a name). A family with an open check gets no balance reminder.
+   On the fee desk the office corrects a line with `fee_correct_charge` (one SQL function, the web and the engine both
+   call it: the live line reversed, the same line charged at the new amount, a note saying why) and settles the check
+   once with a comment; a check is never deleted. The 2026-27 lines are: seat token (instalment 1), 1st and 2nd
+   (instalments 2, 3), the one-time fee (one_time 'admission'; corrected by reversing it only, since a one-time fee is
+   charged once, ever) and pending transport (`kind = 'service'`, `service = 'transport'`). Due dates are Nimish's,
+   given at the load; the sheet has none.
 
 ## Open
 - Karthik brings the colours up to date (his words: recent payments are not yet marked) and confirms the sheet as of a date.
