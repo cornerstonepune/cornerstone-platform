@@ -27,9 +27,12 @@ export async function feeSummary(plan: string): Promise<Summary> {
     with steps as (
       select c.family_id, c.due_on, sum(sum(c.amount)) over (partition by c.family_id order by c.due_on) as cum
       from fee_charge c where c.tenant_id = ${school()} and c.plan_id = ${plan} group by c.family_id, c.due_on
+    ), due as (
+      select c.family_id, c.due_on, sum(sum(c.amount)) over (partition by c.family_id order by c.due_on) as cum
+      from fee_charge c where c.tenant_id = ${school()} group by c.family_id, c.due_on
     ), acc as (
       select a.family_id, a.owed, a.paid, a.balance,
-             greatest(0, coalesce((select max(s.cum) from steps s where s.family_id = a.family_id and s.due_on <= ${today()}), 0) - a.paid) as overdue
+             greatest(0, coalesce((select max(s.cum) from due s where s.family_id = a.family_id and s.due_on <= ${today()}), 0) - a.paid) as overdue
       from fee_account a where a.tenant_id = ${school()} and exists (select 1 from steps s where s.family_id = a.family_id)
     ), worst as (select family_id, overdue from acc where overdue > 0 order by overdue desc, balance desc, family_id limit 1)
     select count(*)::int as families, coalesce(sum(owed), 0)::text as owed, coalesce(sum(paid), 0)::text as paid, coalesce(sum(balance), 0)::text as balance,
@@ -53,6 +56,9 @@ export async function feeLines(plan: string, q: string, actor: string): Promise<
     ), steps as (
       select c.family_id, c.due_on, sum(c.amount) as amt, sum(sum(c.amount)) over (partition by c.family_id order by c.due_on) as cum
       from fee_charge c where c.tenant_id = ${school()} and c.plan_id = ${plan} group by c.family_id, c.due_on
+    ), due as (
+      select c.family_id, c.due_on, sum(sum(c.amount)) over (partition by c.family_id order by c.due_on) as cum
+      from fee_charge c where c.tenant_id = ${school()} group by c.family_id, c.due_on
     ), shown as (
       select a.family_id from fee_account a
       where a.tenant_id = ${school()} and exists (select 1 from steps s where s.family_id = a.family_id)
@@ -62,8 +68,8 @@ export async function feeLines(plan: string, q: string, actor: string): Promise<
           or exists (select 1 from family_child fc where fc.family_id = a.family_id and fc.child_id in (select c from found)))
     ), rows as (
       select a.family_id, a.owed, a.paid, a.balance,
-             greatest(0, coalesce((select max(s.cum) from steps s where s.family_id = a.family_id and s.due_on <= ${today()}), 0) - a.paid) as overdue,
-             (select min(s.due_on) from steps s where s.family_id = a.family_id and s.due_on <= ${today()} and s.cum > a.paid) as since,
+             greatest(0, coalesce((select max(s.cum) from due s where s.family_id = a.family_id and s.due_on <= ${today()}), 0) - a.paid) as overdue,
+             (select min(s.due_on) from due s where s.family_id = a.family_id and s.due_on <= ${today()} and s.cum > a.paid) as since,
              nx.due_on as next_on, least(nx.cum - a.paid, nx.amt) as next_amt
       from fee_account a join shown on shown.family_id = a.family_id
       left join lateral (
@@ -120,10 +126,13 @@ export async function feeCounts(): Promise<{ families: number; overdue: number }
     with steps as (
       select c.family_id, c.due_on, sum(sum(c.amount)) over (partition by c.family_id order by c.due_on) as cum
       from fee_charge c where c.tenant_id = ${school()} and c.plan_id = ${plan.id} group by c.family_id, c.due_on
+    ), due as (
+      select c.family_id, c.due_on, sum(sum(c.amount)) over (partition by c.family_id order by c.due_on) as cum
+      from fee_charge c where c.tenant_id = ${school()} group by c.family_id, c.due_on
     )
     select (select count(distinct family_id)::int from steps) as families,
            (select count(*)::int from fee_account a where a.tenant_id = ${school()}
-              and coalesce((select max(s.cum) from steps s where s.family_id = a.family_id and s.due_on <= ${today()}), 0) > a.paid) as overdue`;
+              and coalesce((select max(s.cum) from due s where s.family_id = a.family_id and s.due_on <= ${today()}), 0) > a.paid) as overdue`;
   return r;
 }
 
