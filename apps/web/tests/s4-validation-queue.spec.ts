@@ -19,10 +19,8 @@ test.describe.configure({ mode: "serial" });
 const sql = postgres(process.env.DATABASE_URL!, { max: 2 });
 test.afterAll(async () => sql.end());
 
-// One page since ADR 0137 (S22 C1 to C7; R8, ADR 0160): an answer is checked in its own row of the paper's table. What the system read is
-// shown, never typed in; a fix typed in Fix reading says "the child wrote this", B in it says the child wrote nothing, and the engine marks it. The sentence the old panel
-// showed is text on the page: under the row, always, where the reader only guessed (`says`); under the Result of every other row that waits,
-// read here for the row in focus (`focused`).
+// One page since ADR 0137 and R8 (ADR 0160): an answer is checked in its own row. What the system read is shown, never typed in; a fix in
+// Fix reading says "the child wrote this", B says nothing written, and the engine marks it. The reader's sentence is under the row (`says`/`focused`).
 const row = (page: Page, answer: string) => page.locator(`tr[data-q="${answer}"]`);
 const box = (page: Page, answer: string) => row(page, answer).locator("input[data-fix]");
 const read = (page: Page, answer: string) => row(page, answer).locator("[data-system-read]");
