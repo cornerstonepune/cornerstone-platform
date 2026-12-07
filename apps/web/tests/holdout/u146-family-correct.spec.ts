@@ -5,6 +5,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import postgres from "postgres";
 import { aFamily, forgetFamily, type FamilyRows } from "../family-rows";
+import { inventoryRows } from "../inventory-fixtures";
 
 test.describe.configure({ mode: "serial" });
 const sql = postgres(process.env.DATABASE_URL!, { max: 1 });
@@ -12,6 +13,7 @@ const TAG = `U146H${Math.random().toString(36).slice(2, 5).toUpperCase()}`;
 let f: FamilyRows;
 
 test.beforeAll(async () => {
+  await inventoryRows(sql); // this year and the school's rows, whichever spec runs first
   f = await aFamily(sql, TAG);
 });
 test.afterAll(async () => {
