@@ -101,7 +101,7 @@ for (const [name, size, shot] of [["a laptop", { width: 1280, height: 900 }, "r2
 test("a number's row has the question, the correct answer, the reading, the result and an action: never Right or Wrong", async ({ page }) => {
   await open(page, paper);
   const [one, two, three, , five] = paper.results;
-  await expect(page.locator("[data-block=PaperChecker] table thead")).toContainText(/Q\s*Question\s*Correct\s+answer\s*Child\s+wrote\s*System\s+read\s*Result\s*Action/);
+  await expect(page.locator("[data-block=PaperChecker] table thead")).toContainText(/Q\s*Question\s*Correct\s+answer\s*Child\s+wrote\s*System\s+read\s*·\s*type\s+to\s+fix\s*Result\s*Action/);
   await expect(page.locator("[data-block=PaperChecker] table thead")).not.toContainText("Why");
   // no number on the paper has a Right or a Wrong to press, folded rows too
   await unfold(page);
@@ -119,10 +119,10 @@ test("a number's row has the question, the correct answer, the reading, the resu
   // nothing was read for question 3: there is no reading to call correct, and the row says what to do
   await expect(accept(page, three)).toBeDisabled();
   await expect(row(page, three)).toContainText("Type what the child wrote, or press Blank");
-  // a settled row: its box is shut, and a "⋯" opens what may be done to it
+  // a settled row: its box is open to be typed over (ADR 0149), and a "⋯" holds Blank
   const [settled] = await settledOf(paper);
   await expect(chip(page, settled)).toHaveText("Right");
-  await expect(reading(page, settled)).toBeDisabled();
+  await expect(reading(page, settled)).toBeEnabled();
   await expect(accept(page, settled)).toHaveCount(0);
   await expect(menu(page, settled)).toHaveAccessibleName(`Change question ${paper.results.indexOf(settled) + 1}`);
   await expect(signOff(page)).toBeDisabled();
@@ -161,7 +161,7 @@ test("a different number typed over the reading is saved and marked again; Blank
   // a guess of 5 where the child wrote the right answer: typed over, the engine marks it right
   await reading(page, four).fill(answer(3));
   await reading(page, four).press("Enter");
-  await expect(note(page, four)).toHaveText(`you changed 5 to ${answer(3)}`);
+  await expect(note(page, four)).toHaveText(`system read 5, you typed ${answer(3)}`);
   await expect(chip(page, four)).toHaveText("Right");
   expect(await db.said(four)).toEqual([{ human_read: answer(3), by: ME, judged: null }]);
   expect(await db.answer(four)).toMatchObject({ status: "correct", state: "candidate" });
@@ -186,7 +186,7 @@ test("a different number typed over the reading is saved and marked again; Blank
   expect([(await db.answer(six)).status, await working(six)]).toEqual(["wrong", "partial"]);
 });
 
-test("a row the system settled is changed from its ⋯: the reading, or Blank; and the box shows the newest thing said of a number", async ({ page }) => {
+test("a row the system settled is typed over in its box, or made Blank from its ⋯; and the box shows the newest thing said of a number", async ({ page }) => {
   const [first, second, third] = await settledOf(paper);
   // before this page: someone pressed Right (saving the key as the child's word) and then Wrong on a reading of 99, as the three buttons allowed
   const OTHER = "another.educator@cornerstone.test";
@@ -200,14 +200,11 @@ test("a row the system settled is changed from its ⋯: the reading, or Blank; a
   // the judgement was made of 99, after the key was said: 99 is what the box shows, not the stale key
   await expect(reading(page, third)).toHaveValue("99");
   await expect(chip(page, third)).toHaveText("Wrong");
-  // Change the reading opens the box, with the keyboard in it; the new number is saved and marked, and the box shuts again
-  await menu(page, first).click();
-  await row(page, first).getByRole("button", { name: /^Change the reading/ }).click();
-  await expect(reading(page, first)).toBeFocused();
+  // its box is open (ADR 0149): the new number is saved and marked, and the box stays open
   await reading(page, first).fill("1");
   await reading(page, first).press("Enter");
   await expect(chip(page, first)).toHaveText("Wrong");
-  await expect(reading(page, first)).toBeDisabled();
+  await expect(reading(page, first)).toBeEnabled();
   expect(await db.said(first)).toEqual([{ human_read: "1", by: ME, judged: null }]);
   expect(await db.answer(first)).toMatchObject({ status: "wrong", state: "candidate" });
   // Blank from the menu
@@ -277,8 +274,6 @@ test("a number is never marked by a press: not a settled one, and not one of whi
   const [digit, other] = await page.locator("tr[data-q]:has(details[data-menu])").evaluateAll((trs) => trs.map((tr) => (tr as HTMLElement).dataset.q!));
   const key = ["84", "85", "95", "83", "82", "44"][words.results.indexOf(digit)];
   // a "?" typed of a number: the engine cannot mark it, the row waits for a number, and there is no Right or Wrong to press
-  await menu(page, digit).click();
-  await row(page, digit).getByRole("button", { name: /^Change the reading/ }).click();
   await reading(page, digit).fill("?");
   await reading(page, digit).press("Enter");
   await expect(row(page, digit).getByRole("alert")).toHaveText("Code cannot mark that: type the number the child wrote, or press Blank.");

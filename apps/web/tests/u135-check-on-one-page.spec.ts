@@ -83,7 +83,7 @@ test("the answers that wait come first, each with why; the settled ones are one 
   await expect(row(page, settled[0])).toBeHidden();
   await fold.getByRole("button", { name: "Show them" }).click();
   await expect(chip(page, settled[0])).toHaveText("Right");
-  await expect(reading(page, settled[0])).toBeDisabled(); // shut until it is opened from its "⋯"
+  await expect(reading(page, settled[0])).toBeEnabled(); // open: a misread is typed over straight away (ADR 0149)
   // B says blank only of an answer that waits: with a settled one's row in focus it writes nothing and changes nothing
   const was = await reading(page, settled[0]).inputValue();
   await row(page, settled[0]).locator("td").first().click();
@@ -148,7 +148,7 @@ test("a reading typed over is saved in place, with no navigation, and the row sh
   await reading(page, id).press("Tab");
   // 57 + 28 is 85: the engine says right, and the row says what was changed
   await expect(chip(page, id)).toHaveText("Right");
-  await expect(note(page, id)).toHaveText("you changed 73 to 85");
+  await expect(note(page, id)).toHaveText("system read 73, you typed 85");
   await row(page, id).locator("td").first().click();
   await shoot(page, "b-reading-typed-over");
   // the same page: not loaded again, not moved, the row where it was
@@ -186,7 +186,7 @@ test("a reading that could not be saved says so on its row, and is saved when tr
   await reading(page, id).press("Enter");
   await expect(chip(page, id)).toHaveText("Wrong");
   await expect(row(page, id).getByRole("alert")).toHaveCount(0);
-  await expect(note(page, id)).toHaveText("you changed 84 to 99");
+  await expect(note(page, id)).toHaveText("system read 84, you typed 99");
   expect(await db.said(id)).toEqual([{ human_read: "99", by: ME, judged: null }]);
 });
 

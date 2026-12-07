@@ -54,6 +54,9 @@ WEB_WRITES = {
         "INSERT",
         "UPDATE",
     },  # a parent's emailed sign-in link, as password_link (ADR 0145)
+    # a parent's WhatsApp sign-in link (ADR 0147) is marked used by the website: one column, so no table-wide UPDATE
+    # and it does not show here; which column exactly is tests/holdout/test_parent_desk_tickets.py
+    "public.parent_request_chat": {"INSERT"},  # the Chatwoot chat a form was posted into (ADR 0147)
     # a class's word on a skill is said through `say_taught` (goals/t1-topics-are-operations.yaml), never written
 }
 # Every function of ours the website calls: signing a paper off, settling one answer, a roll in its order, a name, a
@@ -72,6 +75,9 @@ WEB_CALLS = {
     "file_parent_request",
     "office_requests",
     "answer_parent_request",
+    # the parent desk made WhatsApp first (ADR 0147): a link's phone finds its parent
+    "parent_by_phone",
+    "my_ticket_classes",  # the classes whose desk chats a member of staff may see (ADR 0147)
     "find_children",  # the Families search: children found by name inside the database, each logged (ADR 0143 item 18)
     "result_response",
     "result_part",

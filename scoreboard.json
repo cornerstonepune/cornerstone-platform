@@ -107,7 +107,7 @@
       "built": "bin/engine fees check cheques --db postgresql://postgres:postgres@127.0.0.1:54329/schoolos"
     },
     {
-      "says": "A parent signs in with the email the school holds for them and sees only their own family.",
+      "says": "A parent who messages the school's WhatsApp gets a one-time link that opens their own family's page, and no other family's.",
       "slice": "parent-desk",
       "check": "bin/engine desk check own-family --live",
       "expect": "PASS own-family",
@@ -135,25 +135,25 @@
       "built": "bin/engine desk check concern-grievance --db postgresql://postgres:postgres@127.0.0.1:54329/schoolos"
     },
     {
-      "says": "Everything a parent sends lands on one list for the office, with who sent it, about which child, and whether it is answered.",
+      "says": "Everything a parent sends from their page lands in their own chat on the school's WhatsApp desk.",
       "slice": "parent-desk",
-      "check": "bin/engine desk check one-list --live",
-      "expect": "PASS one-list",
-      "built": "bin/engine desk check one-list --db postgresql://postgres:postgres@127.0.0.1:54329/schoolos"
+      "check": "bin/engine desk check chat-linked --live",
+      "expect": "PASS chat-linked",
+      "built": "bin/engine desk check chat-linked --db postgresql://postgres:postgres@127.0.0.1:54329/schoolos"
     },
     {
-      "says": "The office answers and closes each one; the parent sees the answer on their page.",
+      "says": "Every parent's chat on the desk is labelled with the child's class and goes to the people who see that child.",
       "slice": "parent-desk",
-      "check": "bin/engine desk check answer-shows --live",
-      "expect": "PASS answer-shows",
-      "built": "bin/engine desk check answer-shows --db postgresql://postgres:postgres@127.0.0.1:54329/schoolos"
+      "check": "bin/engine desk check routed --live",
+      "expect": "PASS routed",
+      "built": "bin/engine desk check routed --db postgresql://postgres:postgres@127.0.0.1:54329/schoolos"
     },
     {
-      "says": "A grievance is seen only by the roles named for it, never by an educator.",
+      "says": "A ticket, a grievance included, is seen by the child's educator, the coordinator and the principal, and by no educator of another class.",
       "slice": "parent-desk",
-      "check": "bin/engine desk check grievance-readers --live",
-      "expect": "PASS grievance-readers",
-      "built": "bin/engine desk check grievance-readers --db postgresql://postgres:postgres@127.0.0.1:54329/schoolos"
+      "check": "bin/engine desk check ticket-readers --live",
+      "expect": "PASS ticket-readers",
+      "built": "bin/engine desk check ticket-readers --db postgresql://postgres:postgres@127.0.0.1:54329/schoolos"
     }
   ]
 }
