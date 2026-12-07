@@ -9,17 +9,17 @@ import { StatusChip, type State } from "@/components/status-chip";
 import { Button } from "@/components/ui/button";
 import { rupees } from "@/lib/money-format";
 import type { Column } from "@/lib/ux-rules";
-import { checkFile, savePayments } from "./actions";
-import type { Checked, Kind } from "./rows";
+import { checkFile, savePayments, type SaveState } from "./actions";
+import { csvCell, keyOf, type Checked, type Kind } from "./rows";
 
 const CHIP: Record<Kind, State> = { ready: "ready", pick: "pickFamily", already: "alreadyRecorded", no: "cantSave" };
 const MUTED = "text-[length:var(--text-label)] text-[var(--ink-muted)]";
 const cents = (rows: Checked[]) => rows.reduce((s, r) => s + Math.round(Number(r.amount) * 100), 0) / 100;
-const quote = (s: string) => `"${s.replace(/"/g, '""')}"`;
 
 export function UploadForm() {
   const [checked, check, checking] = useActionState(checkFile, null);
-  const [saved, save, saving] = useActionState(savePayments, null);
+  // The save notice belongs to the check it was made for: a new check clears it.
+  const [saved, save, saving] = useActionState(async (prev: (SaveState & { of?: string }) | null, form: FormData) => ({ ...(await savePayments(prev, form)), of: String(form.get("check")) }), null);
   if (saved?.saved)
     return (
       <p role="status">
@@ -38,24 +38,38 @@ export function UploadForm() {
         </Button>
       </form>
       {checked?.notice ? <Notice tone="terracotta" alert>{checked.notice}</Notice> : null}
-      {saved?.notice ? <Notice tone="terracotta" alert>{saved.notice}</Notice> : null}
-      {checked?.rows ? <Preview key={checked.id} rows={checked.rows} save={save} saving={saving} /> : null}
+      {saved?.notice && saved.of === checked?.id ? <Notice tone="terracotta" alert>{saved.notice}</Notice> : null}
+      {checked?.rows ? <Preview key={checked.id} id={checked.id} rows={checked.rows} recorded={checked.recorded ?? []} save={save} saving={saving} /> : null}
     </>
   );
 }
 
-function Preview({ rows, save, saving }: { rows: Checked[]; save: (form: FormData) => void; saving: boolean }) {
+function Preview({ id, rows, recorded, save, saving }: { id: string; rows: Checked[]; recorded: string[]; save: (form: FormData) => void; saving: boolean }) {
   const [pick, setPick] = useState<Record<number, string>>({});
   const [again, setAgain] = useState<Record<number, boolean>>({});
+  const [show, setShow] = useState<"all" | Kind | "asked">("all");
   const kind = (k: Kind) => rows.filter((r) => r.kind === k);
-  const go = rows.filter((r) => r.kind === "ready" || (r.kind === "pick" && pick[r.row]) || (r.kind === "already" && again[r.row]));
+  // A picked family gets the same repeat check as a one-family row: against the payments recorded and every earlier row.
+  const old = new Set(recorded);
+  const earlier = new Set<string>();
+  const repeats = new Set<number>();
+  for (const r of rows) {
+    const to = r.kind === "pick" ? pick[r.row] : r.options.length === 1 ? r.options[0].id : "";
+    if (!to || !r.amount) continue;
+    const key = keyOf(to, { amount: r.amount, paidOn: r.paidOn!, reference: r.cells.reference });
+    if ((r.kind === "pick" || r.kind === "ready") && (old.has(key) || earlier.has(key))) repeats.add(r.row);
+    earlier.add(key);
+  }
+  const go = rows.filter((r) => ((r.kind === "ready" || (r.kind === "pick" && pick[r.row])) && (!repeats.has(r.row) || again[r.row])) || (r.kind === "already" && again[r.row]));
   const k = go.length;
-  const sendable = JSON.stringify(go.map((r) => ({ ...r.cells, row: r.row, to: r.kind === "pick" ? pick[r.row] : r.options[0].id, again: r.kind === "already" })));
+  const sendable = JSON.stringify(go.map((r) => ({ ...r.cells, row: r.row, to: r.kind === "pick" ? pick[r.row] : r.options[0].id, again: r.kind === "already" || repeats.has(r.row) })));
   const ready = kind("ready");
   const asked = kind("pick").length + kind("already").length;
   const no = kind("no");
   const sentence = `${ready.length} of ${rows.length} rows are ready, ${rupees(cents(ready))}.${asked ? ` ${asked} need your choice.` : ""}${no.length ? ` ${no.length} can't be saved.` : ""}`;
-  const failed = `family,amount,paid_on,child,mode,reference,bank,why\n${no.map((r) => [r.cells.family, r.cells.amount, r.cells.paid_on, r.cells.child, r.cells.mode, r.cells.reference, r.cells.bank, r.why].map((c) => quote(c ?? "")).join(",")).join("\n")}\n`;
+  const failed = `family,amount,paid_on,child,mode,reference,bank,why\n${no.map((r) => [r.cells.family, r.cells.amount, r.cells.paid_on, r.cells.child, r.cells.mode, r.cells.reference, r.cells.bank, r.why].map((c) => csvCell(c ?? "")).join(",")).join("\n")}\n`;
+
+  const shown = rows.filter((r) => show === "all" || r.kind === show || (show === "asked" && (r.kind === "pick" || r.kind === "already")));
 
   const columns: Column<Checked>[] = [
     { key: "row", label: "Row", keep: true, num: true, value: (r) => r.row },
@@ -70,9 +84,10 @@ function Preview({ rows, save, saving }: { rows: Checked[]; save: (form: FormDat
       value: (r) => r.kind,
       cell: (r) => (
         <>
-          <StatusChip state={CHIP[r.kind]} />
+          <StatusChip state={repeats.has(r.row) ? "alreadyRecorded" : CHIP[r.kind]} />
           {r.why ? <span className={`block ${MUTED}`}>{r.why}</span> : null}
-          {r.kind === "already" ? (
+          {repeats.has(r.row) ? <span className={`block ${MUTED}`}>Same amount, date and reference as a payment already recorded or an earlier row</span> : null}
+          {r.kind === "already" || repeats.has(r.row) ? (
             <label className="flex items-center gap-1">
               <input type="checkbox" checked={again[r.row] ?? false} onChange={(e) => setAgain({ ...again, [r.row]: e.target.checked })} />
               Save anyway
@@ -105,6 +120,7 @@ function Preview({ rows, save, saving }: { rows: Checked[]; save: (form: FormDat
   return (
     <form action={save}>
       <input type="hidden" name="rows" value={sendable} />
+      <input type="hidden" name="check" value={id} />
       <p className="mb-2">
         <strong>{sentence}</strong>
       </p>
@@ -117,6 +133,20 @@ function Preview({ rows, save, saving }: { rows: Checked[]; save: (form: FormDat
           { n: no.length, line: "Can't be saved", tone: "act" },
         ]}
       />
+      <div role="group" aria-label="Show rows" className="my-2 flex flex-wrap gap-2">
+        {(
+          [
+            ["all", "All rows", rows.length],
+            ["ready", "Ready to save", ready.length],
+            ["asked", "Need your choice", asked],
+            ["no", "Can't be saved", no.length],
+          ] as const
+        ).map(([key, name, n]) => (
+          <Button key={key} type="button" size="sm" variant={show === key ? "default" : "outline"} aria-pressed={show === key} onClick={() => setShow(key)}>
+            {`${name} (${n})`}
+          </Button>
+        ))}
+      </div>
       {no.length ? (
         <p className={`${MUTED} my-2`}>
           <a href={`data:text/csv;charset=utf-8,${encodeURIComponent(failed)}`} download="rows-not-saved.csv">
@@ -125,7 +155,7 @@ function Preview({ rows, save, saving }: { rows: Checked[]; save: (form: FormDat
         </p>
       ) : null}
       <section aria-label="Rows in the file" className="my-4">
-        <DataTable label="Rows" columns={columns} rows={rows} rowKey={(r) => String(r.row)} limit={Math.max(1, rows.length)} more={{ page: 1, href: () => "/fees/upload" }} />
+        <DataTable label="Rows" columns={columns} rows={shown} rowKey={(r) => String(r.row)} limit={Math.max(1, shown.length)} more={{ page: 1, href: () => "/fees/upload" }} />
       </section>
       <Button type="submit" icon="confirm" disabled={k === 0 || saving}>
         {`Save ${k} ${k === 1 ? "payment" : "payments"} · ${rupees(cents(go))}`}

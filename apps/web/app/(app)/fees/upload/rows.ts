@@ -79,7 +79,7 @@ export function matching(fams: Fam[], family: string, child: string): Fam[] {
 /** "25,000", "₹ 25000.5" → "25000.50"; null when it is not a number above 0. */
 export function amountOf(s: string): string | null {
   const t = s.replace(/[₹,\s]/g, "");
-  return /^\d+(\.\d{1,2})?$/.test(t) && Number(t) > 0 ? Number(t).toFixed(2) : null;
+  return /^\d{1,10}(\.\d{1,2})?$/.test(t) && Number(t) > 0 ? Number(t).toFixed(2) : null;
 }
 
 /** DD-MM-YYYY, DD/MM/YYYY or YYYY-MM-DD → ISO; or why not. `today` is the school's today, ISO. */
@@ -87,7 +87,8 @@ export function dateOf(s: string, today: string): { iso: string } | { why: strin
   const m = /^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/.exec(s.trim());
   const [y, mo, d] = m ? [m[3], m[2], m[1]] : (/^(\d{4})-(\d{2})-(\d{2})$/.exec(s.trim()) ?? []).slice(1);
   const iso = y ? `${y}-${mo.padStart(2, "0")}-${d.padStart(2, "0")}` : "";
-  if (!iso || new Date(`${iso}T00:00:00Z`).toISOString().slice(0, 10) !== iso) return { why: "The date is not a date" };
+  const at = new Date(`${iso}T00:00:00Z`);
+  if (!iso || isNaN(at.getTime()) || at.toISOString().slice(0, 10) !== iso) return { why: "The date is not a date" };
   return iso > today ? { why: "The date is after today" } : { iso };
 }
 
@@ -121,6 +122,9 @@ export function judge(r: Raw, fams: Fam[], today: string): Checked {
 }
 
 export const keyOf = (family: string, c: { amount: string; paidOn: string; reference: string }) => [family, c.amount, c.paidOn, c.reference].join("|");
+
+/** A cell that a spreadsheet would run as a formula gets a single quote in front; then it is quoted for CSV. */
+export const csvCell = (s: string) => `"${(/^[=+\-@\t\r]/.test(s) ? `'${s}` : s).replace(/"/g, '""')}"`;
 
 /** A one-family row with the same amount, date and reference as a recorded payment (`recorded`, as `keyOf`) or an earlier row becomes "Already recorded?". */
 export function markRepeats(rows: Checked[], recorded: Set<string>): Checked[] {
