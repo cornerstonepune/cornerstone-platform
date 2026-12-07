@@ -28,7 +28,7 @@ Nimish is asleep. He wants to see it working on the real data in the morning. Th
 - [ ] 6. `loop scoreboard`, `loop shots` of each SO- screen against `schoolos`, the live-load commands, and the five-line report in "For Nimish" below.
 
 ## M1 nightly green (7 Dec, claude/project-thread-rnyq6t)
-Engine: budget 109/134 with F1/F2 lines, `fees` in the data register, every new table owned in workflows.json; budget + register tests now core. #1004 built (subject words from rows). Browser: 41 stale tests follow today's screens, layout asserts dropped (CLAUDE.md §4), u74 date-rot grant, #1077 Card keeps `data-card`. Open: u131 two slow-engine tests (unreachable since ADR 0131's 15s lock cap; Nimish to decide), s1-site-answers flaky only in a parallel run. Proof: nightly dispatched on the branch.
+Engine: budget 109/134 with F1/F2 lines, `fees` in the data register, every new table owned in workflows.json; budget + register tests now core. #1004 built (subject words from rows). Browser: 41 stale tests follow today's screens, layout asserts dropped (CLAUDE.md §4), u74 date-rot grant, #1077 Card keeps `data-card`. Three lock-held slow-engine tests retired (ADR 0148, Nimish's choice). Branch nightly #1 found 8 more: 7 stale (u73 Setup in the person's menu, e2e My day, Child column in paper-screen/u78/u79, u60 pixel checks, u110 Continue link), 1 engine bug #1082 (a period with no end crashed the clash check). Proof: nightly #2 on the branch.
 
 ## State 7 Dec, late (coordinator)
 - F1 merged: plan #1028 #1031 #1039 #1044, #1026 SO-families (PR 1040), #1024 import (PR 1045). Scoreboard: 0 of 5 family-record lines live (nothing imported yet).
