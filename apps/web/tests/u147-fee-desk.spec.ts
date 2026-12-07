@@ -88,11 +88,11 @@ test("2. a payment recorded from the family's row moves paid and balance; a cheq
 
 test("3. the old addresses under Setup lead to the new ones", async ({ page }) => {
   await page.goto(`/setup/fees?q=${TAG}`);
-  await expect(page).toHaveURL(/\/fees(\?|$)/);
+  await expect(page).toHaveURL(/^https?:\/\/[^/]+\/fees(\?|$)/);
   await page.goto("/setup/fees/bank");
-  await expect(page).toHaveURL(/\/fees\/bank$/);
+  await expect(page).toHaveURL(/^https?:\/\/[^/]+\/fees\/bank$/);
   await page.goto(`/setup/fees/${f.family}`);
-  await expect(page).toHaveURL(new RegExp(`/fees/${f.family}$`));
+  await expect(page).toHaveURL(new RegExp(`^https?://[^/]+/fees/${f.family}$`));
 });
 
 test("4. an educator is refused and sees no family @core", async ({ browser }) => {
