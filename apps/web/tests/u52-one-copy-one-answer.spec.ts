@@ -117,7 +117,7 @@ async function shoot(page: Page, name: string) {
   await page.screenshot({ path: path.join(process.env.SHOTS, `${name}.png`), fullPage: true });
 }
 
-/** The assessment screen of the class's one assessment: its copies are rows by Sr. No., grouped by what each waits for. */
+/** The assessment screen of the class's one assessment: its copies are rows by Roll, grouped by what each waits for. */
 const opened = async (page: Page) => {
   await page.goto(`/children/assessments?class=${SECTION}&view=table`);
   await page.locator("a[data-assessment-row]").first().click();
@@ -125,17 +125,17 @@ const opened = async (page: Page) => {
   // the address changes at the click, while the page still shows its loading screen (app/(app)/children/assessments/loading.tsx):
   // the copies are read once the page itself has arrived
   await expect(page.getByRole("status", { name: "Loading this page" })).toHaveCount(0);
-  await expect(page.locator('main td[data-label="Sr. No."]').first()).toBeVisible();
+  await expect(page.locator('main td[data-label="Child"]').first()).toBeVisible();
   return page.locator("main");
 };
-const row = (main: Locator, roll: string) => main.locator("tr").filter({ has: main.page().locator('td[data-label="Sr. No."]', { hasText: new RegExp(`^${roll}$`) }) });
+const row = (main: Locator, roll: string) => main.locator("tr").filter({ has: main.page().locator('td[data-label="Child"]', { hasText: new RegExp(`Roll ${roll}$`) }) });
 
 test("an assessment shows each child once; a copy never handed back beside a read one is said in words, not listed as a second child", async ({ browser }) => {
   const page = await asEducator(browser);
   const main = await opened(page);
   await shoot(page, "papers-assessment");
-  const rolls = await main.locator('td[data-label="Sr. No."]').allInnerTexts();
-  expect(rolls.map((r) => r.trim()).sort(), "each child once, by Sr. No.").toEqual(["1", "2", "3", "4"]);
+  const rolls = (await main.locator('td[data-label="Child"]').allInnerTexts()).map((t) => t.replace(/^.*Roll /, ""));
+  expect(rolls.map((r) => r.trim()).sort(), "each child once, by Roll").toEqual(["1", "2", "3", "4"]);
   // roll 1's read copy is the one listed, with its score; her second copy is said under the table
   await expect(row(main, "1").locator('td[data-label="Score"]')).toContainText("3 of 3");
   await expect(page.locator("[data-extras]")).toHaveText(/1 extra copy of a child who has already handed theirs in, not read:\s*CS520A02/);

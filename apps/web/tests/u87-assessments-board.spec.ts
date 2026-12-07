@@ -112,10 +112,10 @@ test("B6 compact cards: title is what it assesses, one muted line class · date 
   const text = (await item.innerText()).replace(/\s+/g, " ");
   expect(text.match(/answer to judge/g)).toHaveLength(1);
   expect(text).not.toContain("Next:");
-  // the next action opens the panel at the tab of the step it is
+  // checking happens on a child's paper itself: the card's action lands on the first paper waiting for a person (?go=check)
   await next.click();
-  await expect(page).toHaveURL(/open=assessment%3A[0-9a-f]{8}|open=assessment:[0-9a-f]{8}/);
-  await expect(panel(page).getByRole("tab", { name: "Check" })).toHaveAttribute("aria-selected", "true");
+  await expect(page).toHaveURL(/\/children\/assessments\/[^/]+\/[^/?#]+/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Check the answers");
 });
 
 test("B6 filters: one row of Class · Subject · Week, and More filters for the rest", async ({ page }) => {

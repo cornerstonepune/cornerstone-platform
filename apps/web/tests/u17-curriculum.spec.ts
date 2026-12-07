@@ -148,7 +148,9 @@ test("every page says the tab it is under, above its title, and the menu marks t
   for (const [path, tab] of pages) {
     await page.goto(path);
     // the eyebrow says the tab; where the title already says it, the eyebrow is not drawn (#690: no line that repeats the title)
-    await expect(page.locator("[data-testid=stage], h1").first(), path).toHaveText(new RegExp(`^${tab}\\b`));
+    // a skill group's page names what it is ("Skill group · Grade 2") and carries the tab in its trail
+    const eyebrow = path.startsWith("/setup/skill-sets/") ? "Skill group" : tab;
+    await expect(page.locator("[data-testid=stage], h1").first(), path).toHaveText(new RegExp(`^${eyebrow}\\b`));
     await expect(litSection(page), path).toHaveText(group[tab]);
     await expect((await menu(page)).locator("[aria-current=page]"), path).toHaveText(new RegExp(`^${group[tab]}\\b`));
   }

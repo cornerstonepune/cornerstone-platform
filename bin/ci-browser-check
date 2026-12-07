@@ -6,7 +6,7 @@ The standard library only; CI's browser job calls it (.github/workflows/ci.yml, 
                                                suite; each SHARD.json is one runner's report. Every listed test ran
                                                in exactly one shard, none was skipped, and none failed twice.
 
-A test is named by its project, file, line and title, so the same spec in two projects counts twice, as Playwright
+A test is named by its project, file, line, the describe blocks it sits in and its title, so the same spec in two projects counts twice, as Playwright
 runs it twice.
 """
 
@@ -18,16 +18,19 @@ def tests(report):
     """(id, status) for every test in a Playwright JSON report; status is None in a --list report."""
     out = []
 
-    def walk(suite):
+    # The describe blocks a test sits in are part of its name: u90 writes one test in a loop of two `describe("at
+    # 1440px")` / `describe("at 400px")`, so file, line and title alone named two tests as one, and the check said
+    # each had run twice in the same shard (every nightly from 18 Nov 2026, with no test failing).
+    def walk(suite, within):
         for spec in suite.get("specs", []):
             for t in spec.get("tests", []):
-                tid = (t.get("projectName", ""), spec.get("file", ""), spec.get("line", 0), spec.get("title", ""))
+                tid = (t.get("projectName", ""), spec.get("file", ""), spec.get("line", 0), *within, spec.get("title", ""))
                 out.append((tid, t.get("status") if t.get("results") else None))
         for child in suite.get("suites", []):
-            walk(child)
+            walk(child, (*within, child.get("title", "")))
 
     for suite in report.get("suites", []):
-        walk(suite)
+        walk(suite, ())
     return out
 
 
