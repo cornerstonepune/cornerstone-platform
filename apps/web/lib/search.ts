@@ -30,7 +30,7 @@ export async function suggest(me: Session, typed: string): Promise<Hit[]> {
     sql<{ id: string; name: string; band: string; section: string; roll_no: string }[]>`
       select c.id, n.first_name as name, class_band(c.tenant_id, c.section) as band, c.section, c.roll_no
       from child_now c, lateral pii.read_child(c.id, ${me.email}) n
-      where c.active and ${seesClass(me, sql`c.section`)} and (${/^\d+$/.test(q)} and c.roll_no = ${q}
+      where c.active and c.band is not null and ${seesClass(me, sql`c.section`)} and (${/^\d+$/.test(q)} and c.roll_no = ${q}
                           or position(lower(${q}) in lower(n.first_name || ' ' || n.last_name)) > 0)
       order by c.section, roll_order(c.roll_no), c.roll_no limit ${MOST_SUGGESTIONS}`,
     // an assessment — a class paper given in a week — by the skill or the title it tests, as Assessments lists it

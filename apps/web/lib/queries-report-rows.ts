@@ -56,7 +56,7 @@ export async function reportsRows(actor: string, scope: Scope): Promise<ReportsR
                       and a.seq > coalesce((select max(w.seq) from approval w where w.kind = 'report_line' and w.target = a.target and w.decision = 'withdrawn'), 0)) as k
             from jsonb_array_elements(coalesce(nn.lines, '[]'::jsonb)) l) per
     ) ln on true
-    where c.active and ${inScope(scope, sql`c.section`)}
+    where c.active and c.band is not null and ${inScope(scope, sql`c.section`)}
     order by grade_ord(c.tenant_id, c.band), c.section, roll_order(c.roll_no), c.roll_no`;
   return rows.map(({ consent, draft, drafted, educator, coordinator, ...r }) => ({
     ...r,
