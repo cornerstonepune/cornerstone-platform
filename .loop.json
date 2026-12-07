@@ -98,5 +98,7 @@
   ],
   "waived_screens": [
     "SO-*"
-  ]
+  ],
+  "plan_check": "bin/check",
+  "live_env": "~/cornerstone/private/live.env"
 }
