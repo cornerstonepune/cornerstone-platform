@@ -37,6 +37,8 @@ def _find(conn, key: str, answer: str) -> dict:
 
 def _label(row: dict, rid: str) -> str:
     boxes = [r["rid"] for r in row["responses"]]
+    if rid not in boxes:
+        raise ValueError("this answer is not one of its question's boxes")
     return row["slot"] + (chr(96 + boxes.index(rid) + 1) if len(boxes) > 1 else "")
 
 
@@ -50,12 +52,13 @@ def _out(conn, row: dict, key: str, rid: str) -> bool:
     )
 
 
-def _rebuild(conn, key: str) -> int:
+def _rebuild(conn, key: str, tenant) -> int:
     kids = [
         r["child_id"]
         for r in conn.execute(
-            "select distinct child_id from paper_assessment where assessment_key = %s and child_id is not null",
-            (key,),
+            "select distinct child_id from paper_assessment where assessment_key = %s and tenant_id = %s"
+            " and child_id is not null order by child_id",
+            (key, tenant),
         )
     ]
     for child in kids:
@@ -66,6 +69,9 @@ def _rebuild(conn, key: str) -> int:
 def _person(conn, by: str, row: dict):
     person = who.who(conn, by, row["tenant_id"])
     if person.staff_id is None:
+        raise ValueError("this is not a member of staff")
+    home = conn.execute("select tenant_id from staff where id = %s", (person.staff_id,)).fetchone()
+    if not home or home["tenant_id"] != row["tenant_id"]:
         raise ValueError("this is not a member of staff")
     return person
 
@@ -106,12 +112,12 @@ def leave_out(conn, key: str, answer: str, also: list[str], why: str, words: str
                 "why": why,
                 "item_id": str(row["item_id"]),
             },
-            person.origin or by,
+            f"staff:{person.staff_id}",
             reason=words,
             staff=person.staff_id,
         )
         written.append(label)
-    return {"key": key, "left_out": written, "children": _rebuild(conn, key)}
+    return {"key": key, "left_out": written, "children": _rebuild(conn, key, row["tenant_id"])}
 
 
 def put_back(conn, key: str, answer: str, by: str) -> dict:
@@ -128,8 +134,8 @@ def put_back(conn, key: str, answer: str, by: str) -> dict:
             ("assessment", key, "put_back"),
             None,
             {"slot": row["slot"], "rid": row["rid"], "template": row["template"], "label": label},
-            person.origin or by,
+            f"staff:{person.staff_id}",
             staff=person.staff_id,
         )
         back.append(label)
-    return {"key": key, "put_back": back, "children": _rebuild(conn, key)}
+    return {"key": key, "put_back": back, "children": _rebuild(conn, key, row["tenant_id"])}

@@ -10,8 +10,8 @@ from engine.w3_read import copies
 
 def tally(conn, capture_id) -> dict:
     """What the engine made of one copy's answers: right, read right and waiting, read wrong, read blank, or not
-    read at all (`unclear`) — the reason each waits is its own (`marking.mark_read`). Each answer is in one of those
-    counts: one read wrong or blank that a person judged right is right, and one a reason's trust settled wrong or
+    read at all (`unclear`) — the reason each waits is its own (`marking.mark_read`). Each answer not `left_out` (an
+    educator took its question out of the marks) is in one of those counts: one read wrong or blank that a person judged right is right, and one a reason's trust settled wrong or
     blank (ADR 0137: no reason to wait is left on it) is wrong or blank, not unclear. `waiting` is every answer not
     right, less those settled ones, which no person is asked about; one a person has since typed wrong or blank is
     still in it, as it always was (`tests/test_copies.py` holds that count), so it is not `answer_standing`'s."""
