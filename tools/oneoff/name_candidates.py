@@ -7,6 +7,7 @@ read logged). Writes two files next to the input (names stay on this Mac) and pr
 Out: name-fixes.csv (sheet row, sheet name, suggestion, other candidates) for you/Karthik to tick, and
 dues-2026-27-fixed.csv (the dues list with each single, sure suggestion written into Student)."""
 import csv, os, re, sys
+from difflib import SequenceMatcher
 from pathlib import Path
 
 import psycopg
@@ -45,9 +46,18 @@ with psycopg.connect(os.environ["DATABASE_URL"], row_factory=dict_row) as db:
         def fits(c):
             n = norm(full(c)).split()
             return n and n[0] == first and all(w in n for w in want.split()[1:] if len(w) > 1)
-        best = [c for c in cands if fits(c)]
+        words = {w for w in want.split() if len(w) > 1}
+        # 1. record's first AND last name both on the sheet, any order (middle names, surname first)
+        best = [c for c in cands if set(norm(full(c)).split()) and set(norm(full(c)).split()) <= words]
+        if len(best) != 1:
+            best = [c for c in cands if fits(c)]
         if len(best) != 1:
             best = [c for c in cands if norm(full(c)).split()[:1] == [first]]
+        if len(best) != 1 and cands:
+            # 2. spelling variants: the clearly closest full name
+            score = sorted(((SequenceMatcher(None, want, norm(full(c))).ratio(), c) for c in cands), reverse=True)
+            if score[0][0] >= 0.8 and (len(score) == 1 or score[0][0] - score[1][0] >= 0.1):
+                best = [score[0][1]]
         others = sorted(full(c) for c in cands if c not in best[:1])
         if len(best) == 1:
             sure += 1
