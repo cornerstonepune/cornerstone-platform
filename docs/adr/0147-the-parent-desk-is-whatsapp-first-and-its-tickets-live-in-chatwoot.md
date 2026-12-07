@@ -1,0 +1,52 @@
+# 0147 — The parent desk is WhatsApp first, and its tickets live in Chatwoot
+
+Date: 2026-12-07. Status: decided by Nimish in the project thread "Build the WhatsApp parent desk" (cards and messages,
+7 Dec morning) and in `docs/loop/notes/parent-desk-discussion.md` (branch `plan/handoff`, "Decided by Nimish, 7 Dec").
+Supersedes ADR 0145 items 1, 6 and 7 and the scoreboard sentence "A grievance is seen only by the roles named for it,
+never by an educator". ADR 0145 items 2, 3, 4, 5 and 8 stay. Brief: `docs/loop/notes/school-os.md` §4–5.
+
+## Context
+ADR 0145 (planned unattended, merged as PR 1068) built a web page with email sign-in and the platform's own request
+list. Nimish's decisions the same morning reverse three of its rules: WhatsApp is the parents' main channel, the school
+does not build its own ticketing, and a ticket is seen by the child's educator too. PR 1068's migration is add-only and
+nothing uses it yet, so it stays and is reconciled in the slice, not reverted (Nimish, 7 Dec).
+
+## Decided
+1. **WhatsApp first.** A parent's main way to reach the school is the school's WhatsApp number. The parent's page
+   (fees, children, raise a ticket) is the second surface, opened from WhatsApp.
+2. **Sign-in is a one-time link sent in WhatsApp**, tied to the parent's phone (`pii.parent_by_phone`), swapped on
+   opening for the `cs_parent` cookie (ADR 0145 item 2). Pattern: Jhaveri Instinct's "Open menu" link
+   (single use, 10 minutes, only hashes stored). The emailed link (ADR 0145 item 1) is not built now; email is
+   captured later, only for parents who need it. Seed `plan/t1063` (email sign-in) is retired.
+3. **No WhatsApp Flows.** Forms are small platform pages opened from a WhatsApp link, pre-filled from the number
+   (as admissions and Instinct do). Instinct dropped Flows after Meta blocked them for the account's trust tier.
+4. **Tickets live in Chatwoot, self-hosted** (MIT core). Reuse check, 7 Dec: Zammad rejected (AGPL; its WhatsApp
+   channel cannot send templates, so no reply after 24 hours); FreeScout rejected (AGPL; WhatsApp is a paid module).
+   Chatwoot owns the school's WhatsApp number, the inbox, assignment and reassignment, labels, notes and templates.
+   The platform builds no ticket list, status or answer flow of its own.
+5. **Who sees a ticket:** the child's educator, the coordinator and the principal, and any of them can answer,
+   a grievance included. Topics are open (absence, concern, grievance, admissions, transport, events, other), as
+   Chatwoot labels; a ticket can be assigned and reassigned to a person.
+6. **The platform is the record and the router.** It knows family, child and class; on a new conversation it finds
+   the parent by phone and assigns the ticket in Chatwoot (team or agents for the child's class). A form with
+   structured data (an absence's days) is also kept in the platform (`pii.parent_request`, channel `outside`) so it
+   can show on the educator's day.
+7. **Who may send** follows access: an educator to their own class; a coordinator to their sections; the whole
+   school only for whole-school access.
+8. **Nothing is sent to a real parent** until Nimish says so (brief rule 3 stands).
+
+9. **Educators answer on the platform; Chatwoot stays free** (Nimish, 7 Dec card). Free Chatwoot shows every agent
+   the whole inbox; the role limiting an agent to their own conversations is paid (about $19 an agent a month by a
+   third-party review, unverified). So the office, coordinators and principal are Chatwoot agents; each educator
+   sees and answers only their class's tickets on a platform page that reads and writes Chatwoot through its API.
+   Paying for roles later is a switch, not a rebuild.
+
+## Open (Nimish)
+- The school's WhatsApp number and its Meta verification; where Chatwoot is hosted.
+
+## Consequences
+- Tickets #1063, #1064, #1065 are re-planned: #1063 becomes sign-in by WhatsApp link plus the parent's page;
+  #1064 the forms opened from WhatsApp; #1065 (office list, answer and close) is dropped for Chatwoot.
+- #1062's outside route stays and is what the Chatwoot webhook (or the WhatsApp side) posts to.
+- `parent_request_reader` and the grievance-only rule in PR 1068's functions are replaced by the class rule in a new
+  add-only migration in the slice.
