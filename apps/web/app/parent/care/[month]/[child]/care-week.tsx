@@ -31,9 +31,13 @@ const weekOf = (slots: WeekSlot[]): Range[][] =>
 /** at most one decimal: 3.6, 3 */
 const say = (n: number) => String(Math.round(n * 10) / 10);
 
+/** up to two decimals, so the fee's factor reads true: 3.55, 3.6 */
+const ord = (n: number) => `${n + 1}${["th", "st", "nd", "rd"][n + 1] ?? "th"}`;
+const say2 = (n: number) => String(Math.round(n * 100) / 100);
+
 /** The week of SO-care frame 4: campus, Monday to Friday, the hours and the fee as typed, Book / Cancel. */
 export function CareWeek(p: Props) {
-  const [campus, setCampus] = useState(p.campusId ?? "");
+  const [campus, setCampus] = useState(p.campusId ?? (p.campuses.length === 1 ? p.campuses[0].id : ""));
   const [week, setWeek] = useState(() => weekOf(p.slots));
   const set = (d: number, n: number, key: keyof Range, value: string) =>
     setWeek(week.map((day, i) => (i === d ? day.map((r, j) => (j === n ? { ...r, [key]: value } : r)) : day)));
@@ -50,7 +54,7 @@ export function CareWeek(p: Props) {
         {p.campuses.map((c) => (
           <div key={c.id}>
             <label>
-              <input type="radio" name="campus" value={c.id} checked={campus === c.id} onChange={() => setCampus(c.id)} /> {c.name}
+              <input type="radio" name="campus" value={c.id} required checked={campus === c.id} onChange={() => setCampus(c.id)} /> {c.name}
             </label>
           </div>
         ))}
@@ -77,9 +81,9 @@ export function CareWeek(p: Props) {
           <legend>{DAYS[d]}</legend>
           {day.map((r, n) => (
             <div key={n} className="b-field">
-              <label htmlFor={`f-from-${d}-${n}`}>{`${DAYS[d]} from${n ? ", 2nd" : ""}`}</label>
+              <label htmlFor={`f-from-${d}-${n}`}>{`${DAYS[d]} from${n ? `, ${ord(n)}` : ""}`}</label>
               <input id={`f-from-${d}-${n}`} name={`from-${d + 1}-${n + 1}`} type="time" step={p.step * 60} min={p.opensAt} max={p.closesAt} value={r.from} onChange={(e) => set(d, n, "from", e.target.value)} />
-              <label htmlFor={`f-to-${d}-${n}`}>{`${DAYS[d]} to${n ? ", 2nd" : ""}`}</label>
+              <label htmlFor={`f-to-${d}-${n}`}>{`${DAYS[d]} to${n ? `, ${ord(n)}` : ""}`}</label>
               <input id={`f-to-${d}-${n}`} name={`to-${d + 1}-${n + 1}`} type="time" step={p.step * 60} min={p.opensAt} max={p.closesAt} value={r.to} onChange={(e) => set(d, n, "to", e.target.value)} />
             </div>
           ))}
@@ -97,7 +101,7 @@ export function CareWeek(p: Props) {
       ) : null}
       {weekly > 0 && p.rate !== null ? (
         <p>
-          ₹{Math.round(daily * p.rate).toLocaleString("en-IN")} = {say(daily)} × ₹{p.rate.toLocaleString("en-IN")}
+          ₹{Math.round(daily * p.rate).toLocaleString("en-IN")} = {say2(daily)} × ₹{p.rate.toLocaleString("en-IN")}
         </p>
       ) : null}
       <p className="text-[length:var(--text-label)] text-[var(--ink-muted)]">{p.rateWords}</p>

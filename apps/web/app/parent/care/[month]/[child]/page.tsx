@@ -33,6 +33,7 @@ import { BareFrame } from "@/components/app-frame";
 import { Notice } from "@/components/parts";
 import { StatusChip } from "@/components/status-chip";
 import { sql } from "@/lib/db";
+import { school } from "@/lib/queries-coordinator";
 import { requireParent } from "@/lib/parent-session";
 import { parentCare } from "../../../data";
 import type { Refusal } from "./actions";
@@ -51,15 +52,15 @@ export default async function BookCarePage({ params, searchParams }: Props) {
   const q = await searchParams;
   const valid = /^\d{4}-(0[1-9]|1[0-2])$/.test(month);
   const row = valid ? (await parentCare(me.id, `${month}-01`)).find((r) => r.child_id === child) : undefined;
-  if (!valid || !row) {
+  const [kid] = row ? await sql<{ first_name: string; last_name: string }[]>`select first_name, last_name from pii.parent_children(${me.id}) where child_id = ${child}` : [];
+  if (!valid || !row || !kid) {
     return (
       <BareFrame>
         <p>This child is not on your family&apos;s record.</p>
       </BareFrame>
     );
   }
-  const [kid] = await sql<{ first_name: string; last_name: string }[]>`select first_name, last_name from pii.parent_children(${me.id}) where child_id = ${child}`;
-  const campuses = await sql<{ id: string; name: string }[]>`select id, name from campus order by name`;
+  const campuses = await sql<{ id: string; name: string }[]>`select id, name from campus where tenant_id = ${school()} order by name`;
   const name = monthOf(month);
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
   const live = row.status === "booked";

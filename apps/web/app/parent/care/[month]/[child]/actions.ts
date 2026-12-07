@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { sql } from "@/lib/db";
 import { requireParent } from "@/lib/parent-session";
+import { parentCare } from "../../../data";
 
 // SO-care frame 4's one action (ticket #1135; ADR 0159 items 3, 7): the parent books, changes or cancels one child's daycare
 // for one month. It writes only through `pii.parent_book_care` (own child, inside the window, the fee and the version are the
@@ -19,7 +20,7 @@ import { requireParent } from "@/lib/parent-session";
 export type Refusal = "closed" | "order" | "hours" | "steps" | "overlap" | "failed";
 
 /** form: `month` ("YYYY-MM"), `child` (the child's id), `campus` (a campus id), and the week: for weekday d = 1..5 (Monday..
- *  Friday) and range n = 1..2, `from-<d>-<n>` and `to-<d>-<n>` ("HH:MM"; a range with both empty is left out; one of the two
+ *  Friday) and range n = 1.. (as many as posted), `from-<d>-<n>` and `to-<d>-<n>` ("HH:MM"; a range with both empty is left out; one of the two
  *  empty → "order"). `cancel` present → the empty week (a cancellation).
  *  Calls `select pii.parent_book_care(<requireParent().id>, child, campus, <month>-01, <slots>::jsonb)` with slots
  *  [{"weekday": d, "starts_at": "13:30", "ends_at": "17:30"}, ...] (no `from_on`: a parent books from the 1st). The
@@ -35,10 +36,11 @@ export async function bookCare(form: FormData): Promise<void> {
   const back = (q: string): never => redirect(`/parent/care/${month}/${child}?${q}`);
   const refuse = (code: Refusal): never => back(`refused=${code}`);
   const cancel = form.has("cancel");
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) refuse("failed");
 
   const slots: { weekday: number; starts_at: string; ends_at: string }[] = [];
   for (let d = 1; d <= 5 && !cancel; d++) {
-    for (let n = 1; n <= 2; n++) {
+    for (let n = 1; form.has(`from-${d}-${n}`) || form.has(`to-${d}-${n}`); n++) {
       const from = text(`from-${d}-${n}`);
       const to = text(`to-${d}-${n}`);
       if (!from && !to) continue;
@@ -47,13 +49,17 @@ export async function bookCare(form: FormData): Promise<void> {
     }
   }
 
+  // an office booking that starts after the 1st would be rebooked from the 1st at full fee: only the office changes it
+  const now = (await parentCare(me.id, `${month}-01`)).find((r) => r.child_id === child);
+  if (now?.slots.some((s) => s.from_on > `${month}-01`)) refuse("closed");
+
   let refused: Refusal | null = null;
   try {
     await sql`select pii.parent_book_care(${me.id}, ${child}, ${text("campus") || null}, ${`${month}-01`}::date, ${sql.json(slots)})`;
   } catch (e) {
     const err = e as { code?: string; message?: string };
     const says = (err.message ?? "").toLowerCase();
-    if (err.code === "42501") refused = "failed";
+    if (err.code === "42501" || err.code === "23505" || err.code === "22007" || err.code === "22008") refused = "failed";
     else if (says.includes("closed") || says.includes("open on")) refused = "closed";
     else if (says.includes("ends after it starts")) refused = "order";
     else if (says.includes("daycare is open")) refused = "hours";
