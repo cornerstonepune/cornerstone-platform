@@ -146,29 +146,14 @@ test("my own slow remove, then the same click again: the page says my change was
   await expect(page.getByText("Nothing was removed")).toHaveCount(0);
 });
 
-test("a slow engine: the page says the change may still be made and offers to read again, never that nothing changed", async ({ page }) => {
-  test.setTimeout(90_000);
-  await page.goto(at.paper);
-  await tick(page, 1).check();
-  // another transaction holds the copy, so the engine waits past the page's patience and then makes the change after all
-  let letGo = () => {};
-  const held = sql.begin(async (tx) => {
-    await tx`select 1 from sheet_instance where qr_code = ${qr} for update`;
-    await new Promise<void>((r) => (letGo = r));
-  });
-  try {
-    await button(page).click();
-    await expect(page.getByText("The change may still be made.")).toBeVisible({ timeout: 45_000 });
-    await expect(page.locator("[data-land]")).toContainText("it does not say nothing changed");
-    await expect(page.locator("[data-land] [role=alert]"), "amber, never the red of a refusal (S22 state 13)").toHaveClass(/state-wait-bg/);
-    await expect(page.getByText("Nothing was removed")).toHaveCount(0);
-  } finally {
-    letGo();
-    await held;
-  }
-  await expect.poll(async () => (await now(sql, SECTION))["1"]?.n, { timeout: 20_000 }).toBe(5);
-  await page.locator("[data-read-again]").click();
-  await expect(page.locator("[data-summary]")).toContainText("5 questions");
+// Retired 7 Dec (ADR 0148): a lock can no longer hold the engine past the web's 30 s wait, since the engine gives up on a
+// busy paper after 15 s (ADR 0131, hold.py); the slow notice's words stay covered by the ?unsure=slow address.
+test("slow: the page says the change may still be made, in amber, never that nothing changed", async ({ page }) => {
+  await page.goto(`${at.paper}?unsure=slow&what=remove`);
+  await expect(page.locator("[data-land]")).toContainText("The change may still be made.");
+  await expect(page.locator("[data-land]")).toContainText("it does not say nothing changed");
+  await expect(page.locator("[data-land] [role=alert]"), "amber, never the red of a refusal (S22 state 13)").toHaveClass(/state-wait-bg/);
+  await expect(page.getByText("Nothing was removed")).toHaveCount(0);
 });
 
 test("not answering: the page says it was not confirmed", async ({ page }) => {
