@@ -6,7 +6,8 @@ import { paperScreenOf } from "../lib/queries-assessment-extras";
 export async function openPaper(page: Page, section: string, roll: string, week?: string) {
   await page.goto(`/children/assessments?class=${encodeURIComponent(section)}&view=table${week ? `&week=${encodeURIComponent(week)}` : ""}`);
   await page.locator("a[data-assessment-row]").first().click();
-  const copy = page.locator("tr", { has: page.locator("td", { hasText: new RegExp(`^${roll}$`) }) }).locator("[data-check-paper]");
+  // the Child column says "<name> · Roll n", or "Roll n" with no name (copy-columns.tsx, since #961; it was Sr. No.)
+  const copy = page.locator("tr", { has: page.locator('td[data-label="Child"]', { hasText: new RegExp(`Roll ${roll}$`) }) }).locator("[data-check-paper]");
   await expect(copy).toHaveCount(1);
   await copy.click();
   await expect(page.getByRole("heading", { name: "Check the answers" })).toBeVisible();

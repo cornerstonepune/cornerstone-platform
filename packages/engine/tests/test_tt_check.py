@@ -165,3 +165,27 @@ def test_the_pure_checker_needs_no_database():
         labels={"NUM": "Maths"},
     )  # fmt: skip
     assert tt_check.check(w) == [] and tt_check_fix.with_fixes(w, []) == []
+
+
+def test_a_period_with_no_end_is_a_moment_that_clashes_only_with_a_lesson_across_it():
+    """`period.ends_at` is nullable (the seed's "Boarding the bus" has a start and no end): the check never fails on it. A
+    period with no end lasts no time, so it clashes with a lesson that spans its start and with nothing else (issue #1082)."""
+    periods = {
+        "bus": {"label": "Bus", "start": "13:25", "end": None, "ord": 9, "fixed": False},
+        "p1": {"label": "P1", "start": "13:00", "end": "14:00", "ord": 1, "fixed": False},
+        "p2": {"label": "P2", "start": "14:00", "end": "14:40", "ord": 2, "fixed": False},
+    }
+    one = {("a", "NUM", "subject"): "s1", ("b", "NUM", "subject"): "s1"}
+    across = tt_check.World(
+        {"a": "G2 A", "b": "G3 B"}, periods, {"a": ["p1"], "b": ["bus"]},
+        {("a", "p1", "A", 1): {"cell": "subject", "subject_code": "NUM", "text": "Maths"},
+         ("b", "bus", "A", 1): {"cell": "subject", "subject_code": "NUM", "text": "Maths"}}, one, labels={"NUM": "Maths"},
+    )  # fmt: skip
+    found = tt_check.check(across)
+    assert [p for p in found if p["key"].startswith("educator:")], "a lesson across the bus's start is a clash"
+    apart = tt_check.World(
+        {"a": "G2 A", "b": "G3 B"}, periods, {"a": ["p2"], "b": ["bus"]},
+        {("a", "p2", "A", 1): {"cell": "subject", "subject_code": "NUM", "text": "Maths"},
+         ("b", "bus", "A", 1): {"cell": "subject", "subject_code": "NUM", "text": "Maths"}}, one, labels={"NUM": "Maths"},
+    )  # fmt: skip
+    assert [p for p in tt_check.check(apart) if p["key"].startswith("educator:")] == []
