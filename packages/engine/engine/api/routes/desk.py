@@ -227,8 +227,11 @@ def chatwoot_event(
        every call, never accept one); `router.signed(secret, x_chatwoot_timestamp, body, x_chatwoot_signature,
        time.time())` False → 401 "not signed by the school's Chatwoot". Both before anything is read or written.
     2. `json.loads(body)`; not a dict, or `event` != "conversation_created", or `id` not an int → {"routed": "ignored"}.
-    3. The school is the one `db.tenant_slug()` names; `router.route(conn, tenant, chat, event["id"],
-       router.phone_of(event), dict(os.environ))` → {"routed": <what it gave>}."""
+    3. The school is the one `db.tenant_slug()` names. Routed ONCE per conversation (ADR 0164 item 2):
+       `idempotency.run_idempotent(conn, tenant, router.ROUTE_FLOW, str(conversation), {"conversation": conversation},
+       lambda: {"routed": router.route(conn, tenant, chat, conversation, router.phone_of(event), dict(os.environ))})`
+       → its result. A second call for the same conversation returns the first call's result and calls nothing;
+       `idempotency.InProgress` → 409 "this chat is being routed". The stored request holds the conversation id only."""
     secret = os.environ.get(router.SECRET_ENV)
     if not secret:
         raise HTTPException(status_code=500, detail="CHATWOOT_WEBHOOK_SECRET is not configured")

@@ -24,6 +24,7 @@ SIGN_IN_ENV = "DESK_SIGN_IN_URL"  # the site's page that takes the link (#1063):
 SECRET_ENV = "CHATWOOT_WEBHOOK_SECRET"  # the webhook's secret, shown by Chatwoot when the webhook is made
 MAX_AGE_S = 300  # a signed call older (or further in the future) than this is refused: Chatwoot's advice
 LINK_MINUTES = 10  # parent_wa_link's own limit (its check: expires_at <= created_at + 10 minutes)
+ROUTE_FLOW = "desk_route"  # flow_run's flow for routing one conversation once (ADR 0164 item 2); key: the conversation id
 
 
 class Chat(Protocol):
@@ -62,7 +63,8 @@ def class_label(grade_code: str, section: str) -> str:
 def signed(secret: str, timestamp: str | None, body: bytes, signature: str | None, now: float) -> bool:
     """True only when `signature` == "sha256=" + hex HMAC-SHA256(key=secret, msg=f"{timestamp}.".encode() + body),
     compared with `hmac.compare_digest`, and `timestamp` is whole seconds within MAX_AGE_S of `now` either way.
-    A missing signature or timestamp, an empty secret, or a timestamp that is not digits → False."""
+    A missing signature or timestamp, an empty secret, a timestamp that is not digits, or a signature that is not ASCII
+    (compare_digest raises on a non-ASCII str: ADR 0164 item 1) → False, never an error."""
     if not (secret and signature and timestamp and timestamp.isascii() and timestamp.isdigit()):
         return False
     if abs(now - int(timestamp)) > MAX_AGE_S:
