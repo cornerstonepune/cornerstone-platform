@@ -1,4 +1,5 @@
-"""Hidden (#1062): the outside route and the parent-desk checks at their edges. All rows are made up and rolled back."""
+"""Hidden (#1062): the outside route and the parent-desk checks at their edges (ADR 0147). A door that breaks its rule
+is made by replacing its function inside the test's transaction. All rows are made up and rolled back."""
 
 import os
 
@@ -106,36 +107,100 @@ def test_a_bad_kind_or_empty_words_file_nothing(school, client):
     assert _count(school) == 0
 
 
-def test_one_list_fails_on_a_request_about_another_familys_child(school):
-    c, a, b = school["c"], school["a"], school["b"]
-    c.execute(
-        "insert into pii.parent_request (tenant_id, family_id, parent_id, child_id, kind, body, channel)"
-        " values (%s, %s, %s, %s, 'concern', 'x', 'page')",
-        (school["tenant"], a["family"], a["parent"], b["child"]),
+def test_own_family_fails_when_a_parent_reaches_another_familys_child(school):
+    school["c"].execute(
+        "create or replace function pii.parent_children(p_parent uuid)"
+        " returns table (child_id uuid, first_name text, last_name text)"
+        " language sql security definer set search_path = pii, public, pg_temp as $$"
+        " select pc.child_id, pc.first_name, pc.last_name from pii.child pc"
+        " where pc.tenant_id = (select p.tenant_id from public.parent p where p.id = p_parent) $$"
     )
-    ok, line = check.check_one_list(c, school["tenant"])
-    assert not ok and line.startswith("FAIL one-list:"), line
+    ok, line = check.check_own_family(school["c"], school["tenant"])
+    assert not ok and line.startswith("FAIL own-family:"), line
 
 
-def test_grievance_readers_fails_when_an_educator_may_read_them(school):
+def test_own_family_fails_when_a_phone_finds_someone_else(school):
+    school["c"].execute(
+        "create or replace function pii.parent_by_phone(p_tenant uuid, p_phone text) returns uuid"
+        " language sql stable security definer set search_path = pii, public, pg_temp as $$"
+        " select pp.parent_id from pii.parent pp where pp.tenant_id = p_tenant order by pp.parent_id limit 1 $$"
+    )
+    ok, line = check.check_own_family(school["c"], school["tenant"])
+    assert not ok and line.startswith("FAIL own-family:"), line
+
+
+def test_a_parent_with_no_phone_is_not_tried(school):
     c = school["c"]
-    c.execute(
-        "insert into parent_request_reader (tenant_id, kind, role_code) values (%s, 'grievance', 'class_teacher')",
+    c.execute("update pii.parent set phone = null where parent_id = %s", (school["a"]["parent"],))
+    ok, line = check.check_own_family(c, school["tenant"])
+    assert ok, line
+    assert "2 parents with a phone, 2 found by it" in line and "0 phones shared" in line, line
+
+
+def test_chat_linked_counts_only_page_requests_since_the_desk(school):
+    a, b = school["a"], school["b"]
+    desk.file(school, a["parent"], "concern")
+    school["c"].execute(
+        "update pii.parent_request set created_at = '2026-12-06 18:29+00' where tenant_id = %s",
         (school["tenant"],),
     )
-    ok, line = check.check_grievance_readers(c, school["tenant"])
-    assert not ok and line.startswith("FAIL grievance-readers:"), line
+    school["c"].execute(
+        "select pii.file_parent_request(%s, null, 'concern', 'x', null, null, 'outside')", (b["parent"],)
+    )
+    ok, line = check.check_chat_linked(school["c"], school["tenant"])
+    assert ok and line.startswith("PASS chat-linked: 0 requests"), line
 
 
-def test_grievance_readers_fails_when_none_is_named(school):
-    c = school["c"]
-    c.execute("delete from parent_request_reader where tenant_id = %s", (school["tenant"],))
-    ok, line = check.check_grievance_readers(c, school["tenant"])
-    assert not ok, line
+def test_chat_linked_fails_on_a_chat_of_another_school(school):
+    other = (
+        school["c"]
+        .execute(
+            "insert into tenant (slug, name) values (%s, 'F3 other') returning id", (school["slug"] + "-o",)
+        )
+        .fetchone()["id"]
+    )
+    desk.chat(school, desk.file(school, school["b"]["parent"], "concern"), tenant=other)
+    ok, line = check.check_chat_linked(school["c"], school["tenant"])
+    assert not ok and "1 in no chat" in line, line
+
+
+def test_routed_does_not_count_a_child_who_has_left(school):
+    school["c"].execute("update child set active = false where id = %s", (school["b"]["child"],))
+    ok, line = check.check_routed(school["c"], school["tenant"])
+    assert ok and line.startswith("PASS routed: 1 active children"), line
+
+
+def test_ticket_readers_fails_when_an_educator_sees_another_class(school):
+    desk.enrol(school, school["b"]["child"])
+    school["c"].execute(
+        "create or replace function pii.may_see_ticket(p_child uuid) returns boolean"
+        " language sql stable security definer set search_path = pii, public, pg_temp as $$"
+        " select public.my_reach('children') in ('all', 'own') $$"
+    )
+    ok, line = check.check_ticket_readers(school["c"], school["tenant"])
+    assert not ok and line.startswith("FAIL ticket-readers:"), line
+    assert "1 educators saw another class's child" in line, line
+
+
+def test_ticket_readers_fails_when_nobody_sees_the_whole_school(school):
+    school["c"].execute(
+        "update staff set active = false where tenant_id = %s and id <> %s::uuid",
+        (school["tenant"], school["entry"]["teacher"]),
+    )
+    ok, line = check.check_ticket_readers(school["c"], school["tenant"])
+    assert not ok and line.startswith("FAIL ticket-readers:"), line
+
+
+def test_ticket_readers_passes_with_no_class_educator_to_try(school):
+    school["c"].execute("update staff set active = false where id = %s::uuid", (school["entry"]["teacher"],))
+    ok, line = check.check_ticket_readers(school["c"], school["tenant"])
+    assert ok and line.startswith("PASS ticket-readers: 0 class educators tried"), line
+    assert "2 with the whole school's reach saw all 3 parents" in line, line
 
 
 def test_the_checks_leave_no_log_and_no_request_behind(school):
     c = school["c"]
+    desk.enrol(school, school["b"]["child"])
     before = c.execute(
         "select count(*) as n from access_log where tenant_id = %s", (school["tenant"],)
     ).fetchone()["n"]

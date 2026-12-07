@@ -15,10 +15,15 @@ Check = Callable[[db.Conn, db.Id], tuple[bool, str]]
 
 
 def check_own_family(conn: db.Conn, tenant: db.Id) -> tuple[bool, str]:
-    """Line 1. Inside a rolled-back transaction, for every parent of the school whose email no other parent holds:
-    the child ids `pii.parent_children(parent)` returns are exactly the active children in `family_child` of that
-    parent's family. PASS when no parent reaches a child of another family, nor misses one of their own.
-    → `PASS own-family: <n> parents with an email, <m> reached only their own family; <k> emails shared (they sign in nobody)`."""
+    """Line 1 (ADR 0147: the WhatsApp link opens the family of the phone it was sent to). Inside
+    `conn.transaction(force_rollback=True)` (`pii.parent_children` logs each read), for every parent of the school whose
+    `pii.parent.phone` is 10 digits and held by no other parent of the school: `pii.parent_by_phone(tenant, phone)`
+    gives exactly that parent, and the child ids `pii.parent_children(parent)` returns are exactly the active children
+    (`child.active`) in `family_child` of that parent's family. A phone two or more parents hold is only counted (the
+    sign-in refuses it, so it opens nobody's page; today `pii_parent_phone_idx` keeps each phone to one parent). PASS when every parent tried is found by their phone and reaches
+    their own family's children and no other child.
+    → `PASS own-family: <n> parents with a phone, <m> found by it and reaching only their own family; <k> phones shared (they sign in nobody)`
+    (FAIL: the same counts, `m` < `n`)."""
     raise NotImplementedError
 
 
@@ -45,27 +50,45 @@ def check_concern_grievance(conn: db.Conn, tenant: db.Id) -> tuple[bool, str]:
     raise NotImplementedError
 
 
-def check_one_list(conn: db.Conn, tenant: db.Id) -> tuple[bool, str]:
-    """Line 5. Every `pii.parent_request` of the school: its family is its sender's family (`parent.family_id`), its
-    child (when it has one) is in that family (`family_child`), and it is answered (answer, answered_by and
-    answered_at all set) or waiting (all three empty).
-    → `PASS one-list: <n> requests (<w> waiting, <a> answered), each with its sender, family and child`."""
+# The day the WhatsApp desk was decided (ADR 0147, 7 Dec 2026, India time). A page request from before it had no
+# desk to land in; every one from this day on must have its chat.
+CHAT_SINCE = "2026-12-07 00:00+05:30"
+
+
+def check_chat_linked(conn: db.Conn, tenant: db.Id) -> tuple[bool, str]:
+    """Line 5. Every `pii.parent_request` of the school with channel 'page' and `created_at >= CHAT_SINCE` has a
+    `parent_request_chat` row (its `request_id`) whose `tenant_id` is the request's. Requests with channel 'outside'
+    (they came from the desk itself) and older ones are not counted. Counts only; nothing is filed.
+    → `PASS chat-linked: <n> requests sent from the page, each in a chat on the desk`
+    (FAIL: `FAIL chat-linked: <n> requests sent from the page, <k> in no chat on the desk`)."""
     raise NotImplementedError
 
 
-def check_answer_shows(conn: db.Conn, tenant: db.Id) -> tuple[bool, str]:
-    """Line 6. Every answered request of the school comes back from `pii.parent_requests(<its sender>)` with the same
-    answer and answered_at.
-    → `PASS answer-shows: <a> answered, every one on its sender's page`."""
+def check_routed(conn: db.Conn, tenant: db.Id) -> tuple[bool, str]:
+    """Line 6, the platform's half (the labels and the assignment are Chatwoot's, outside the database): a chat is
+    routed by `pii.parent_class(parent)`. For every parent of the school, each row it returns is an active child of
+    that parent's family; count the distinct children, and those whose `class_id` is empty (no open enrolment).
+    PASS when every such child has a class (a school with no family with a parent passes with 0).
+    → `PASS routed: <n> active children of families with a parent, each with a class to route by`
+    (FAIL: `FAIL routed: <n> active children of families with a parent, <k> with no class to route by`)."""
     raise NotImplementedError
 
 
-def check_grievance_readers(conn: db.Conn, tenant: db.Id) -> tuple[bool, str]:
-    """Line 7. The school has at least one `parent_request_reader` row of kind 'grievance'; no reader role is an
-    educator's (a `role` whose `access_group` is not 'everything', or whose code contains 'educator'); and the website
-    has no grant on the table itself (`has_table_privilege('app_web', 'pii.parent_request', 'select')` is false, when
-    the role app_web exists).
-    → `PASS grievance-readers: <n> roles may read a grievance, none an educator's; the website cannot read the table`."""
+def check_ticket_readers(conn: db.Conn, tenant: db.Id) -> tuple[bool, str]:
+    """Line 7. Inside `conn.transaction(force_rollback=True)` (`pii.my_ticket_parents` logs each child row it reads),
+    each active member of staff of the school is signed in the way the website does it (`set local role app_web`;
+    `set_config('app.staff_id', <their staff id>, true)`), each in a savepoint of its own:
+    - a class educator (`my_reach('children')` is 'own' and `my_ids('children', 'class')` is not empty): the child ids
+      `pii.my_ticket_parents('desk check')` returns all lie in `my_ids('children', 'child')`, so no educator sees a
+      ticket of another class's child;
+    - a member with the whole school's reach (`my_reach('children')` is 'all': coordinator, principal, office): the
+      parent ids it returns are exactly the school's parents with a phone (`pii.parent.phone`) whose family has an
+      active child.
+    PASS when the rule held for every educator tried (0 tried passes: an empty school breaks nothing) and at least one
+    member with the whole school's reach was tried and saw every parent. FAIL otherwise; nobody with the whole
+    school's reach is a FAIL (a ticket must reach the coordinator and the principal).
+    → `PASS ticket-readers: <e> class educators tried, each saw only their own class's children; <w> with the whole school's reach saw all <p> parents`
+    (FAIL: the same counts, `<b> educators saw another class's child; <m> with the whole school's reach missed a parent`)."""
     raise NotImplementedError
 
 
@@ -75,9 +98,9 @@ CHECKS: dict[str, Check] = {
     "parent-account": check_parent_account,
     "absence-dates": check_absence_dates,
     "concern-grievance": check_concern_grievance,
-    "one-list": check_one_list,
-    "answer-shows": check_answer_shows,
-    "grievance-readers": check_grievance_readers,
+    "chat-linked": check_chat_linked,
+    "routed": check_routed,
+    "ticket-readers": check_ticket_readers,
 }
 NAMES = tuple(CHECKS)
 

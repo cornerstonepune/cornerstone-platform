@@ -1,5 +1,6 @@
-"""The parent desk's engine (ADR 0145, issue #1062): the outside route files a request by the parent's phone, and the
-seven live checks of slice parent-desk pass on a school that keeps the rules. All rows are made up and rolled back."""
+"""The parent desk's engine (ADRs 0145, 0147, issue #1062): the outside route files a request by the parent's phone, and
+the seven live checks of slice parent-desk pass on a school that keeps the rules, leaving nothing behind. All rows are
+made up and rolled back."""
 
 import datetime as dt
 import os
@@ -94,24 +95,42 @@ def test_an_absence_names_the_child_and_needs_its_days(school, client):
     ]
 
 
+def _count(s, table, where="tenant_id = %s"):
+    return s["c"].execute(f"select count(*) as n from {table} where {where}", (s["tenant"],)).fetchone()["n"]
+
+
 def test_every_parent_desk_check_passes_on_a_school_that_keeps_the_rules(school):
-    a, c = school["a"], school["c"]
-    desk.file(school, a["parent"], "absence", a["child"], dates=("2027-01-04", "2027-01-05"))
-    answered = desk.file(school, a["parent"], "concern")
-    desk.file(school, school["b"]["parent"], "grievance")
-    c.execute(
-        "update pii.parent_request set answer = 'We will call.', answered_by = 'o@example.test', answered_at = now()"
-        " where id = %s",
-        (answered,),
-    )
+    a, b, c = school["a"], school["b"], school["c"]
+    desk.enrol(school, b["child"])  # every child has a class to route by
+    sent = [
+        desk.file(school, a["parent"], "absence", a["child"], dates=("2027-01-04", "2027-01-05")),
+        desk.file(school, a["parent"], "concern"),
+        desk.file(school, b["parent"], "grievance"),
+    ]
+    for n, request in enumerate(sent, start=1):
+        desk.chat(school, request, conversation=n)
+    logged = _count(school, "access_log")
     results = {name: check.CHECKS[name](c, school["tenant"]) for name in check.NAMES}
     for name, (ok, line) in results.items():
         assert ok, line
         assert line.startswith(f"PASS {name}:"), line
-    assert "3 requests (2 waiting, 1 answered)" in results["one-list"][1]
-    assert (
-        c.execute(
-            "select count(*) as n from pii.parent_request where tenant_id = %s", (school["tenant"],)
-        ).fetchone()["n"]
-        == 3
-    ), "a check left a request behind"
+    assert "3 parents with a phone, 3 found by it" in results["own-family"][1]
+    assert "3 requests sent from the page" in results["chat-linked"][1]
+    assert "2 active children of families with a parent" in results["routed"][1]
+    assert "1 class educators tried" in results["ticket-readers"][1]
+    assert "saw all 3 parents" in results["ticket-readers"][1]
+    assert _count(school, "pii.parent_request") == 3, "a check left a request behind"
+    assert _count(school, "access_log") == logged, "a check left a read in the log"
+
+
+def test_a_page_request_in_no_chat_fails_chat_linked(school):
+    desk.file(school, school["b"]["parent"], "concern")
+    ok, line = check.check_chat_linked(school["c"], school["tenant"])
+    assert not ok and line.startswith("FAIL chat-linked:"), line
+    assert "1 in no chat" in line, line
+
+
+def test_a_child_with_no_class_fails_routed(school):
+    ok, line = check.check_routed(school["c"], school["tenant"])  # B's child is in no class
+    assert not ok and line.startswith("FAIL routed:"), line
+    assert "1 with no class" in line, line
