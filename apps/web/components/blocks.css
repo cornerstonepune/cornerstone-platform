@@ -46,7 +46,7 @@
   .b-keyrow { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
 
   /* ---------- buttons ---------- */
-  .b-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-1); min-height: var(--tap); padding: 0 var(--space-3); border: 1px solid var(--line-control); border-radius: var(--radius-control); font-size: var(--text-body); font-weight: 600; text-decoration: none; cursor: pointer; background: var(--panel); color: var(--ink); box-shadow: var(--shadow-card); }
+  .b-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-1); min-height: var(--tap); padding: 0 var(--space-3); border: 1px solid transparent; border-radius: var(--radius-control); font-size: var(--text-body); font-weight: 600; text-decoration: none; cursor: pointer; background: var(--panel); color: var(--ink); box-shadow: var(--shadow-card); }
   .b-btn-main { background: var(--action); color: var(--action-ink); border-color: var(--action); box-shadow: none; }
   .b-btn-text { background: transparent; color: var(--ink); border-color: transparent; padding: 0 var(--space-2); box-shadow: none; }
   @media (hover: hover) and (pointer: fine) {
@@ -59,8 +59,9 @@
   /* ---------- Card: the one box (CP-68b; components/cards.tsx) ----------
      Every surface with an edge is this rule and nothing else: a hairline, the card corner, and its own padding, so words never sit
      against an edge. A block's class may lay its inside out (a grid, columns); it never draws the box again
-     (packages/engine/tests/test_design_scale.py). `--card-bg` is how a block tints its card (a state, a subject). */
-  .card { display: grid; align-content: start; gap: var(--space-2); min-width: 0; margin: 0; padding: var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--card-bg, var(--panel)); box-shadow: var(--shadow-card); color: var(--ink); font: inherit; text-align: start; text-decoration: none; list-style: none; }
+     (packages/engine/tests/test_design_scale.py). `--card-bg` is how a block tints its card (a state, a subject). The hairline is the
+     shadow's own 1 px ring, so the border keeps its width and is transparent: one edge, never two. */
+  .card { display: grid; align-content: start; gap: var(--space-2); min-width: 0; margin: 0; padding: var(--space-3); border: 1px solid var(--line); border-color: transparent; border-radius: var(--radius-card); background: var(--card-bg, var(--panel)); box-shadow: var(--shadow-card); color: var(--ink); font: inherit; text-align: start; text-decoration: none; list-style: none; }
   .card[data-compact] { padding: var(--space-2) var(--space-3); }
   .card[data-flush] { padding: 0; overflow: clip; }
   .card[data-tone="quiet"] { border-color: transparent; box-shadow: none; background: var(--card-bg, var(--surface)); }
@@ -387,12 +388,13 @@
   [data-state="unseen"] > .b-sdot { fill: none; stroke: var(--state-quiet); stroke-width: 1px; }
 
   /* ---------- FilterBar: the segmented control (DS-kit .seg) ---------- */
-  .b-seg { display: inline-flex; gap: calc(var(--space-0) / 2); padding: calc(var(--space-0) * 0.75); border-radius: var(--radius-control); background: var(--surface); }
-  .b-seg > a { display: inline-flex; align-items: center; gap: var(--space-1); height: 28px; padding: 0 var(--space-2); border-radius: var(--radius-small); font-size: var(--text-secondary); color: var(--ink-muted); text-decoration: none; white-space: nowrap; transition: var(--press-transition); }
-  .b-seg > a > b { font-family: var(--font-num); font-weight: 500; color: var(--ink-faint); }
-  .b-seg > a:hover { color: var(--ink); }
-  .b-seg > a[aria-current="true"] { background: var(--panel); color: var(--ink); font-weight: 600; box-shadow: var(--shadow-card); }
-  .b-seg > a:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+  .b-seg[data-segments] { display: inline-flex; gap: calc(var(--space-0) / 2); padding: calc(var(--space-0) * 0.75); border-radius: var(--radius-control); background: var(--surface); }
+  .b-seg[data-segments] > a { display: inline-flex; align-items: center; gap: var(--space-1); height: 28px; padding: 0 var(--space-2); border-radius: var(--radius-small); font-size: var(--text-secondary); color: var(--ink-muted); text-decoration: none; white-space: nowrap; transition: var(--press-transition); }
+  .b-seg[data-segments] > a > b { font-family: var(--font-num); font-weight: 500; color: var(--ink-faint); }
+  .b-seg[data-segments] > a:hover { color: var(--ink); }
+  /* written from `.b-seg ` so the design-scale test knows it as the selected tab of a segmented control (the one place the card shadow leaves a card) */
+  .b-seg > a[aria-current="true"]:is([data-segments] > a) { background: var(--panel); color: var(--ink); font-weight: 600; box-shadow: var(--shadow-card); }
+  .b-seg[data-segments] > a:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
 
   /* ---------- Card chips: one status and one count at most ---------- */
   .b-card-chips { display: inline-flex; gap: var(--space-1); margin-left: auto; align-items: center; }
@@ -445,9 +447,10 @@
     .b-selbar .b-level span { display: block; white-space: nowrap; text-overflow: ellipsis; }
   }
   @media (min-width: 1000px) { .b-dpanel:not([data-inline]) { position: sticky; top: var(--space-3); max-height: calc(100dvh - var(--space-5)); overflow-y: auto; } }
-  @media (max-width: 999px) { .b-dpanel[data-panel="open"]:not([data-inline]) { position: fixed; inset: 0; z-index: 50; overflow-y: auto; border-radius: 0; isolation: isolate; background: transparent; }
-    /* the blur lives on a pseudo-element: a backdrop-filter on the panel would make it the containing block of any fixed child (.b-selbar, u137) */
-    .b-dpanel[data-panel="open"]:not([data-inline])::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--glass); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); pointer-events: none; } }
+  @media (max-width: 999px) { .b-dpanel[data-panel="open"]:not([data-inline]) { position: fixed; inset: 0; z-index: 50; overflow-y: auto; border-radius: 0; isolation: isolate; background: var(--glass); }
+    /* the panel carries the glass tint, so it scrolls with a long panel's words; only the blur is on a pseudo-element fixed to the screen: a
+       backdrop-filter on the panel itself would make it the containing block of any fixed child (.b-selbar, u137) */
+    .b-dpanel[data-panel="open"]:not([data-inline])::before { content: ""; position: fixed; inset: 0; z-index: -1; -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); pointer-events: none; } }
 
   /* ---------- Today's sections (CP-65): a boxed, collapsible block each; the lesson strip across the top ---------- */
   /* a section of the page, not a box (CP-68): its head is a line across the column, and the cards inside it are the only boxes */

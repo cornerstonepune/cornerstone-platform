@@ -362,7 +362,8 @@ table.grid.steady thead th {
     background: var(--surface);
   }
 }
-table.grid.steady tbody tr[data-selected] td {
+table.grid.steady tbody tr[data-selected] td,
+table.grid.steady tbody tr[data-selected]:hover td {
   background: var(--highlight);
 }
 table.grid.steady tr.under td {
@@ -425,7 +426,7 @@ table.grid.steady tr.under td {
 .btn.secondary {
   background: var(--panel);
   color: var(--ink);
-  border-color: var(--line-control);
+  border-color: transparent;
   box-shadow: var(--shadow-card);
 }
 .chip {
@@ -641,9 +642,6 @@ details[data-more-filters]:not([open]) > :not(summary) {
   font-weight: 500;
   color: var(--ink);
 }
-.data-table table.grid tbody tr[data-selected] td {
-  background: var(--highlight);
-}
 .data-table table.grid th.act,
 .data-table table.grid td.act {
   width: 1%;
@@ -695,6 +693,13 @@ details[data-more-filters]:not([open]) > :not(summary) {
       padding-block: 0;
     }
   }
+}
+/* A chosen row keeps its highlight under the pointer and in the Check table: after both, and at least as specific as each. */
+.data-table table.grid tbody tr[data-selected] td,
+.data-table table.grid tbody tr[data-selected]:hover td,
+.data-table table.grid.check-table tbody tr[data-selected][data-q] td,
+.data-table table.grid.check-table tbody tr[data-selected][data-q]:hover td {
+  background: var(--highlight);
 }
 
 /* One gap between the blocks of a page (CP-65): the column is a grid with the token gap, and a block's own margin never adds to it, so a
