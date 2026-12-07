@@ -4,6 +4,7 @@ import { Notice } from "@/components/parts";
 import { sql } from "@/lib/db";
 import { requireParent } from "@/lib/parent-session";
 import { sendRequest } from "./actions";
+import { SendButton } from "./send-button";
 
 type Props = { searchParams: Promise<Record<string, string | undefined>> };
 
@@ -13,8 +14,35 @@ const KINDS = [
   ["grievance", "A grievance"],
 ] as const;
 
+/** The only words a refusal shows (ticket item 3): the action sends a code in `?refused=`, never words. */
+const REFUSED = {
+  child: "Say which child will be absent: nothing was sent.",
+  days: "Give the first and last day of the absence: nothing was sent.",
+  words: "Write what you would like to tell us: nothing was sent.",
+  failed: "That could not be sent: nothing was sent.",
+} as const;
+
+/** `?refused=` → its fixed sentence from REFUSED, or null for anything else (an own key only: "constructor" or
+ *  "toString" is not a code; use `Object.hasOwn`). The address's text itself is never shown. */
+function refusal(code: string | undefined): string | null {
+  void code;
+  void REFUSED;
+  throw new Error("not implemented");
+}
+
 // SO-parent-request, /parent/send (drawing design/wireframes/SO-parent-request.html; ADR 0145, ADR 0147 items 3, 5, 12):
 // one form, three kinds, opened from the parent's page or a WhatsApp link. A signed-in parent only (`requireParent`).
+// Server-rendered per `?kind=` (ticket items 1, 2, 4), no client state:
+// - "What is it?": the three KINDS words are links (`Link`, href `/parent/send?kind=<k>`; the shown kind's link has
+//   `aria-current="page"`), and the form carries the kind in `<input type="hidden" name="kind">`. No radios.
+// - The grievance line shows only for a grievance; the From and To boxes (same labels, ids, names, type="date") only for
+//   an absence.
+// - "Which child?" (`select#f-child name="child"`, no `required`: the action refuses):
+//   absence and one child → no chooser, `<input type="hidden" name="child" value={that child_id}>`;
+//   absence and more → first option "Choose a child" (value ""), selected, then the children; no "The whole family";
+//   concern or grievance (any number of children) → first option "The whole family" (value ""), selected, then the children.
+// - The Notice (tone terracotta, alert) shows only when `refusal(q.refused)` is a sentence.
+// - The Send button is `<SendButton>Send</SendButton>`.
 export default async function ParentSendPage({ searchParams }: Props) {
   const q = await searchParams;
   const me = await requireParent();
@@ -24,9 +52,9 @@ export default async function ParentSendPage({ searchParams }: Props) {
   return (
     <BareFrame>
       <h1 className="text-[length:var(--text-title-page)] leading-tight">Tell the school</h1>
-      {q.refused ? (
+      {refusal(q.refused) ? (
         <Notice tone="terracotta" alert>
-          {q.refused}
+          {refusal(q.refused)}
         </Notice>
       ) : null}
       <form data-block="Form" className="b-form" action={sendRequest}>
@@ -65,9 +93,7 @@ export default async function ParentSendPage({ searchParams }: Props) {
           <textarea id="f-body" name="body" maxLength={2000} rows={5} />
         </div>
         <div>
-          <button className="b-btn b-btn-main" type="submit" data-press data-main="">
-            Send
-          </button>{" "}
+          <SendButton>Send</SendButton>{" "}
           <Link href="/parent" className="underline">
             Cancel
           </Link>
