@@ -43,6 +43,8 @@ test.beforeAll(async () => {
 });
 test.afterAll(async () => {
   await sql`update staff_role_grant set valid_to = valid_from where id = ${grant}`;
+  // the run's own requests go again, so a later run's random Monday never meets this run's days
+  await sql`delete from leave_request where note like ${`%${TAG}`}`;
   await sql.end();
 });
 
