@@ -121,3 +121,33 @@ def file(s: dict, parent, kind: str, child=None, body: str = "Made-up words", da
         )
         .fetchone()["id"]
     )
+
+
+def enrol(s: dict, child) -> uuid.UUID:
+    """Puts `child` in a class of its own (no educator holds it), from 30 days ago → the class's id."""
+    c, t = s["c"], s["tenant"]
+    camp, year = (
+        c.execute("select campus_id, academic_year_id from school_class where tenant_id = %s limit 1", (t,))
+        .fetchone()
+        .values()
+    )
+    cls = _one(
+        c,
+        "insert into school_class (tenant_id, campus_id, academic_year_id, grade_code, section)"
+        " values (%s, %s, %s, 'K2', %s) returning id",
+        t, camp, year, uuid.uuid4().hex[:4],
+    )  # fmt: skip
+    c.execute(
+        "insert into enrolment (tenant_id, child_id, class_id, roll_no, from_date, recorded_by)"
+        " values (%s, %s, %s, '1', current_date - 30, 'f3 desk')",
+        (t, child, cls),
+    )
+    return cls
+
+
+def chat(s: dict, request, tenant=None, conversation: int = 1) -> None:
+    """Records that `request` was posted into Chatwoot conversation `conversation` (of `tenant`, the school's if None)."""
+    s["c"].execute(
+        "insert into parent_request_chat (request_id, tenant_id, conversation) values (%s, %s, %s)",
+        (request, tenant or s["tenant"], conversation),
+    )
