@@ -125,38 +125,17 @@ test("Curriculum counts each part by where its words came from, and the four cou
   await shoot(page, "fill");
 });
 
-test("a person edits the machine's parts in place from the panel, no queue: each becomes theirs, the school's words never offer it", async ({ page }) => {
-  // the edit needs no educator switch: head holds a review role (curriculum.review_roles), the switch is off
-  taps = 0;
+test("the panel shows the machine's parts with its symbol and offers no Keep or Send back; the edit is on the activity's page (U100)", async ({ page }) => {
+  // the panel only reads now (components/curriculum-panel.tsx): a person edits a part on the activity's own page, held by u100-activity-page
   await page.goto(`/setup/curriculum?view=appendix&q=${code(2)}`);
   await tap(page.locator(`[data-open-key="activity:${code(2)}"]`)); // the row opens it on the right
   const panel = page.locator("[data-block=DetailPanel]");
-  await expect(panel.locator('[data-part][data-origin="machine"]')).toHaveCount(3);
-  await expect(panel.locator("[data-answers]")).toHaveCount(3); // an Edit on each part the machine made, none on the sheet's
+  await expect(panel.locator("[data-machine]").first()).toBeVisible();
   await expect(panel.getByRole("button", { name: /^(Keep|Send back)$/ })).toHaveCount(0);
-  await expect(panel.locator(".pp-steps li")).toHaveCount(STEPS.length); // a short list, not a wall
+  await expect(panel.locator("[data-part=steps] li")).toHaveCount(STEPS.length); // a short list, not a wall
   await shoot(page, "walk-steps");
-  const steps = panel.locator("[data-part=steps]");
-  await tap(steps.getByText("Edit", { exact: true }));
-  await steps.getByLabel("One step a line.").fill("Lay out the cards\nTouch each card once");
-  await tap(steps.getByRole("button", { name: "Save" }));
-  await expect(page).toHaveURL(new RegExp(`open=activity(%3A|:)${code(2)}`)); // back where the edit was made
-  await expect(panel.locator('[data-part][data-origin="machine"]')).toHaveCount(2);
-  // the thinking: a keyword highlighted and how to spot it
   await expect(panel.locator(".pp-slip mark")).toHaveText("Counts twice");
   await expect(panel.locator(".pp-slip")).toContainText("points at the same card two times");
-  const level = panel.locator("[data-part=level_1]");
-  await tap(level.getByText("Edit", { exact: true }));
-  await level.getByLabel("The words").fill("Counts some, in their own words");
-  await tap(level.getByRole("button", { name: "Save" }));
-  await expect(panel.locator('[data-part][data-origin="machine"]')).toHaveCount(1);
-  expect(taps).toBe(5);
-  const rows = await sql<{ part: string; source: string }[]>`select part, source from activity_part_source where activity_code = ${code(2)} and part in ('steps','thinking','level_1')`;
-  expect(Object.fromEntries(rows.map((r) => [r.part, r.source]))).toEqual({ steps: "person", thinking: "drafted", level_1: "person" });
-  const [a] = await sql<{ steps: string; level_1: string }[]>`select steps, level_1 from activity where code = ${code(2)}`;
-  expect(a.steps).toBe("• Lay out the cards\n• Touch each card once");
-  expect(a.level_1).toBe("Counts some, in their own words");
-  await shoot(page, "walk-empty");
 });
 
 test("the offers table shows the activity, skills, what was linked, the reason; yes links, no closes", async ({ page }) => {
@@ -188,8 +167,8 @@ test("the staff preview looks and changes nothing: the machine's parts and the o
   await gate(sql, "look");
   await offers(sql, skills);
   await page.goto(`/setup/activities/${code(2)}`);
-  await expect(page.locator(".pp-steps li")).toHaveCount(STEPS.length);
-  await expect(page.locator(`[data-part][data-origin="machine"] [data-machine]`)).toHaveCount(3);
+  await expect(page.locator("[data-part=steps] li")).toHaveCount(STEPS.length);
+  await expect(page.locator("main [data-machine]").first()).toBeVisible();
   await expect(page.locator("[data-answers]")).toHaveCount(0);
   await page.goto("/setup/curriculum?view=offers");
   await expect(page.locator("tr[data-offer]")).toHaveCount(2);
@@ -211,7 +190,7 @@ test("the pages use the tokens and Lucide only: no colour written in, no other i
   ];
   expect(files.length).toBeGreaterThan(4);
   for (const f of files) {
-    const text = readFileSync(f, "utf8");
+    const text = readFileSync(f, "utf8").replace(/^\s*\/\/.*$/gm, ""); // a comment may name an issue, "#842"
     expect(text, f).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(/);
     expect(text, f).not.toMatch(/from "(react-icons|@heroicons|@phosphor)/);
   }

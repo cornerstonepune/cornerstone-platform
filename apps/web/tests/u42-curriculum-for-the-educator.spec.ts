@@ -109,8 +109,8 @@ test("the question bank opens on the educator's grade, every grade one tap away"
   const questions = page.getByRole("region", { name: "Questions" });
   const n = await gradeQuestions();
   expect(n).toBeGreaterThan(0);
-  await expect(questions.locator(".panel-head")).toContainText(`of ${n.toLocaleString("en-IN")}`);
-  await expect(questions.locator(".panel-head")).toContainText(grade.name);
+  await expect(questions.locator(".fact").first()).toContainText(`of ${n.toLocaleString("en-IN")}`);
+  await expect(questions.getByRole("heading", { level: 2 })).toContainText(grade.name);
   // every question listed is at a level of the class's grade
   const keys = await questions.locator("table tbody tr td:first-child a").evaluateAll((as) => as.map((a) => a.getAttribute("href")!.replace("/setup/question-bank/", "")));
   expect(keys.length).toBeGreaterThan(0);
@@ -120,7 +120,7 @@ test("the question bank opens on the educator's grade, every grade one tap away"
     where i.item_key = any(${keys}) and l.grade <> ${grade.code}`;
   expect(off.map((r) => r.item_key), "a question of another grade").toEqual([]);
   await questions.getByRole("link", { name: "Every grade", exact: true }).click();
-  await expect(questions.locator(".panel-head")).not.toContainText(grade.name);
+  await expect(questions.getByRole("heading", { level: 2 })).not.toContainText(grade.name);
   await page.context().close();
 });
 

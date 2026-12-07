@@ -13,10 +13,10 @@ test.use({ viewport: { width: 1280, height: 900 } });
 const sql = postgres(process.env.DATABASE_URL!, { max: 2 });
 test.afterAll(async () => sql.end());
 
-let ravi: Made, sona: Made, tara: Made;
+let ravi: Made, sona: Made, tara: Made, uma: Made;
 
 test.beforeAll(async ({ browser }) => {
-  const kids = await aClass(sql, "U141-CHK", "G2", ["Ravi", "Sona", "Tara"]);
+  const kids = await aClass(sql, "U141-CHK", "G2", ["Ravi", "Sona", "Tara", "Uma"]);
   const w = await aWorksheet(sql, { code: "U141-A", title: "U141 paper", date: "2026-12-01", band: "G2", week: "U141-WEEK", items: SUM_ITEMS });
   const copy = (qr: string, child: string, wrote: string[], reads: Parameters<typeof aCopy>[2]["reads"]) =>
     aCopy(sql, browser, { qr, child, on: w, questions: SUMS, wrote, reads });
@@ -26,6 +26,8 @@ test.beforeAll(async ({ browser }) => {
   sona = await copy("CSU141S2", kids.Sona, ["73", "85", "95", "83", "82", "44"], [wrong("73", 1), seen(2), seen(3), seen(4), seen(5), seen(6)]);
   // Tara: as Sona; the one that waits is given a "?" in the test, which code cannot mark
   tara = await copy("CSU141T3", kids.Tara, ["73", "85", "95", "83", "82", "44"], [wrong("73", 1), seen(2), seen(3), seen(4), seen(5), seen(6)]);
+  // Uma: as Sona, kept for the tag test (the Sona test above brings hers to nothing, and the file runs in order)
+  uma = await copy("CSU141U4", kids.Uma, ["73", "85", "95", "83", "82", "44"], [wrong("73", 1), seen(2), seen(3), seen(4), seen(5), seen(6)]);
 });
 
 const summary = (page: Page) => page.locator("[data-summary]");
@@ -78,12 +80,12 @@ test("the columns take the widths that fit a 1280 window", async ({ page }) => {
 });
 
 test("what waits is said in the waiting colour, as the drawing's tag; nothing waiting is said plainly", async ({ page }) => {
-  await open(page, sona);
+  await open(page, uma);
   // S22 R2: "◷ 16 wait for the educator: …" is a tag in the waiting tone; the tag is the kit's Tag of "wait"
   const waits = summary(page).locator("[data-waits]");
   await expect(waits).toHaveText("1 waits for the educator: Reading correct or Blank on it");
   await expect(waits.locator("> span")).toHaveClass(/var\(--state-wait-bg\)/);
-  await row(page, sona.results[0]).locator("button[data-accept]").click();
+  await row(page, uma.results[0]).locator("button[data-accept]").click();
   await expect(summary(page)).toHaveText("6 read: 5 right · 1 wrong · nothing waits for the educator");
   await expect(summary(page).locator("[data-waits]")).toHaveCount(0);
 });

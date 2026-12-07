@@ -24,7 +24,8 @@ test.beforeAll(async ({ browser }) => {
   vani = await aCopy(sql, browser, {
     qr: "CSU142H2", child: kids.Vani, on: w, questions: SUMS, wrote: ["84", "85", "95", "83", "70", "44"],
     reads: [seen(1), seen(2), seen(3), seen(4), wrong("70", 5), seen(6)],
-    more: { 4: { page: 2, file_page: 2 }, 5: { page: 2, file_page: 2 } },
+    // the engine's own word for a page it found no photograph of (`reading.py`: page_found false); the page fingerprints that once told it are taken as a file is read, which a made copy never is
+    more: { 4: { page: 2, file_page: 2, page_found: false }, 5: { page: 2, file_page: 2, page_found: false } },
   });
 });
 

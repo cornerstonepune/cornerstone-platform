@@ -40,8 +40,15 @@ test.afterAll(async () => {
 
 test("while the timetable is switched off an activity's page is not found", async ({ page }) => {
   await timetableSwitch(sql, false);
-  await page.goto(`/setup/activities/${CODE}`);
-  await expect(page.getByText("This page could not be found.")).toBeVisible();
+  // no staff preview (D-076: a head or coordinator looks while it is off): the tester may hold such a grant from another spec, so the roles are emptied, then put back
+  const roles = await sql<{ value: unknown }[]>`select value from config where key = 'educator.preview_roles' limit 1`;
+  await sql`update config set value = '[]'::jsonb where key = 'educator.preview_roles'`;
+  try {
+    await page.goto(`/setup/activities/${CODE}`);
+    await expect(page.getByText("This page could not be found.")).toBeVisible();
+  } finally {
+    await sql`update config set value = ${sql.json(roles[0].value as never)} where key = 'educator.preview_roles'`;
+  }
 });
 
 test("the page shows the school's words, the machine's steps as bullets and how to think as an idea with slips, each machine part marked with its symbol", async ({ page }) => {
