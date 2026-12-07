@@ -26,7 +26,7 @@ WEB_TESTS = ENGINE.parent.parent / "apps" / "web" / "tests"
 # +2 ADR 0161: a payment clears the oldest charge first across fee years, and pay-in-full waits for last year's debt
 ENGINE_CORE_MAX = 266
 BROWSER_CORE_MAX = 120
-CORE_MAX = 350
+CORE_MAX = 352  # +2 ADR 0161: the fee-year split on the desk (u168, @core)
 
 
 def collected():
