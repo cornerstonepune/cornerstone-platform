@@ -31,7 +31,7 @@
       "why": "So the school office can tell you what is due, record what you paid, and give you a receipt.",
       "how_long": "While a child of the family is at the school, and as long as the law asks the school to keep its accounts. How long after they leave is for the school to decide.",
       "who_sees": "The school's coordinator and office, never a child's educators.",
-      "tables": ["public.fee_charge", "public.fee_payment", "public.fee_cheque_event"]
+      "tables": ["public.fee_charge", "public.fee_payment", "public.fee_cheque_event", "public.fee_check"]
     },
     {
       "code": "requests",
