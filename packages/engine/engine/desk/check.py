@@ -231,55 +231,42 @@ def check_ticket_readers(conn: db.Conn, tenant: db.Id) -> tuple[bool, str]:
     (FAIL: `FAIL ticket-readers: ` and the same words and counts, then
     ` (<b> educators see another class's chats; <m> with the whole school's reach do not see every class)`)."""
     with conn.transaction(force_rollback=True):
-        everyone = {
-            r["parent_id"]
-            for r in conn.execute(
-                "select distinct p.id as parent_id from parent p join pii.parent pp on pp.parent_id = p.id"
-                " join family_child fc on fc.family_id = p.family_id join child c on c.id = fc.child_id and c.active"
-                " where p.tenant_id = %s and pp.phone is not null",
-                (tenant,),
-            )
-        }
         staff = conn.execute(
             "select id from staff where tenant_id = %s and active order by id", (tenant,)
         ).fetchall()
-        seen = [_ticket_view(conn, s["id"], everyone) for s in staff]
-    educators = [v for v in seen if v == "own" or v == "other"]
+        seen = [_ticket_view(conn, s["id"]) for s in staff]
+    educators = [v for v in seen if v in ("own", "other")]
     wide = [v for v in seen if v in ("all", "missed")]
     bad, missed = educators.count("other"), wide.count("missed")
     ok = bad == 0 and missed == 0 and len(wide) > 0
     return ok, (
-        f"{_word(ok)} ticket-readers: {educators.count('own') + bad} class educators tried, each saw only their own"
-        f" class's children; {len(wide)} with the whole school's reach saw all {len(everyone)} parents"
+        f"{_word(ok)} ticket-readers: {len(educators)} class educators tried, each sees only their own classes'"
+        f" chats; {len(wide)} with the whole school's reach see every class"
         + (
             ""
             if ok
-            else f" ({bad} educators saw another class's child; {missed} with the whole school's reach missed a parent)"
+            else f" ({bad} educators see another class's chats;"
+            f" {missed} with the whole school's reach do not see every class)"
         )
     )
 
 
-def _ticket_view(conn: db.Conn, staff: db.Id, everyone: set) -> str:
-    """Signs in as `staff` the way the website does → 'own' (a class educator saw only their class), 'other' (saw
-    another class's child), 'all' (whole school's reach saw every parent), 'missed' (it did not), or '' (neither)."""
+def _ticket_view(conn: db.Conn, staff: db.Id) -> str:
+    """Signs in as `staff` the way the website does and reads `pii.my_ticket_classes()` → 'own' (a class educator
+    sees only their own classes), 'other' (sees another class, all of them, or none), 'all' (the whole school's reach
+    sees every class), 'missed' (it does not), or '' (neither, not tried)."""
     with conn.transaction(force_rollback=True):
         conn.execute("set local role app_web")
         conn.execute("select set_config('app.staff_id', %s, true)", (str(staff),))
         reach = db.one(conn, "select public.my_reach('children') as r", ())["r"]
-        classes = db.one(conn, "select public.my_ids('children', 'class') as ids", ())["ids"]
+        classes = set(db.one(conn, "select public.my_ids('children', 'class') as ids", ())["ids"] or [])
+        row = db.one(conn, "select all_classes, class_ids from pii.my_ticket_classes()", ())
         if reach == "all":
-            got = {
-                r["parent_id"]
-                for r in conn.execute("select parent_id from pii.my_ticket_parents('desk check')")
-            }
-            return "all" if got == everyone else "missed"
+            return "all" if row["all_classes"] else "missed"
         if reach != "own" or not classes:
             return ""
-        mine = set(db.one(conn, "select public.my_ids('children', 'child') as ids", ())["ids"] or [])
-        got = {
-            r["child_id"] for r in conn.execute("select child_id from pii.my_ticket_parents('desk check')")
-        }
-        return "own" if got <= mine else "other"
+        seen = set(row["class_ids"] or [])
+        return "own" if not row["all_classes"] and seen and seen <= classes else "other"
 
 
 # name → the check, in the order of the seven sentences. The names are scoreboard.json's.
