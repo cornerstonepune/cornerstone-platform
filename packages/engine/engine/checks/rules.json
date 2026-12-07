@@ -319,6 +319,7 @@
  "fee_payment.fee_payment_tenant_id_fkey": "FOREIGN KEY (tenant_id) REFERENCES tenant(id) ON DELETE CASCADE",
  "fee_plan.fee_plan_benefit_cap_check": "CHECK ((benefit_cap >= (0)::numeric))",
  "fee_plan.fee_plan_check": "CHECK ((ends_on > starts_on))",
+ "fee_plan.fee_plan_due_soon_days_check": "CHECK (((due_soon_days >= 1) AND (due_soon_days <= 90)))",
  "fee_plan.fee_plan_late_fee_per_day_check": "CHECK ((late_fee_per_day >= (0)::numeric))",
  "fee_plan.fee_plan_match_days_check": "CHECK ((match_days >= 0))",
  "fee_plan.fee_plan_pay_in_full_percent_check": "CHECK ((pay_in_full_percent >= (0)::numeric))",

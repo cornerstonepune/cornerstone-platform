@@ -1,7 +1,7 @@
 # Handoff — plan: fees is its own portal at /fees (ADR 0151), 7 Dec 2026
 
 Done here: ADR 0151 (renumbered from 0150, which is PR 1103's); the look comes from ADR 0153's design system (no tokens here); migration
-`20270228090000_fee_due_soon.sql` (`fee_plan.due_soon_days`, 15, add-only); wireframes SO-fee-desk v2 and SO-fee-upload
+`20270228110000_fee_due_soon.sql` (`fee_plan.due_soon_days`, 15, add-only); wireframes SO-fee-desk v2 and SO-fee-upload
 (new), SO-bank-tally's route note. Nimish approved the drawing (canvas Gb6KjXAsg2UtauQUk5yDBD) on 7 Dec.
 Tickets: #1104 (desk at /fees, seed plan/t1104: u147 rewritten, u148/u149 on /fees paths) and #1105 (upload, seed plan/t1105:
 u154 + hidden u154). They build in parallel; #1104 merges first (it moves the pages #1105's links point at).
