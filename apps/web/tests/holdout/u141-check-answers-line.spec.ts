@@ -6,7 +6,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import postgres from "postgres";
 import { aClass, aWorksheet } from "../rows";
-import { SUMS, SUM_ITEMS, aCopy, blank, mark, note, open, reading, right, row, unsure, wrong, type Made } from "../check-page";
+import { FIXED, SUMS, SUM_ITEMS, aCopy, bar, blank, fix, open, right, row, unsure, wrong, type Made } from "../check-page";
 
 test.describe.configure({ mode: "serial" });
 test.use({ viewport: { width: 1280, height: 900 } });
@@ -30,16 +30,16 @@ test.beforeAll(async ({ browser }) => {
 
 const summary = (page: Page) => page.locator("[data-summary]");
 
-test("the tally names blanks in their own place, and follows a press", async ({ page }) => {
+test("the tally names blanks in their own place, and follows a fix", async ({ page }) => {
   await open(page, uma);
-  await expect(summary(page)).toHaveText(/^6 read: 3 right · 1 wrong · 2 blank · [34] wait for the educator: Reading correct or Blank on each$/);
+  await expect(summary(page)).toHaveText(/^6 read: 3 right · 1 wrong · 2 blank · [34] wait for the educator/);
+  await expect(summary(page)).not.toContainText("Reading correct");
   const before = Number(((await summary(page).innerText()).match(/· (\d) wait/) ?? [])[1]);
-  // the wrong reading said to be blank: one fewer waits, and the tally moves it from wrong to blank
-  await row(page, uma.results[1]).locator("button[data-mark-btn=blank]").click();
-  await expect(summary(page)).toHaveText(new RegExp(`^6 read: 3 right · 3 blank · ${before - 1} waits? for the educator: Reading correct or Blank on (it|each)$`));
-  // what the person did replaces the tag in the line under the Result
-  await expect(note(page, uma.results[1])).toBeVisible();
-  await expect(row(page, uma.results[1]).locator("[data-reason] [data-note]")).toHaveCount(1);
+  // the wrong reading said to be blank (B in its empty Fix reading): one fewer waits, and the tally moves it from wrong to blank
+  await fix(page, uma.results[1]).press("b");
+  await expect(summary(page)).toHaveText(new RegExp(`^6 read: 3 right · 3 blank · ${before - 1} waits? for the educator`));
+  // what the person did replaces the tag in the line under the Result, in full
+  await expect(row(page, uma.results[1]).locator("[data-reason]")).toContainText(FIXED("73"));
   await expect(row(page, uma.results[1]).locator("[data-why]")).toHaveCount(0);
 });
 
@@ -56,7 +56,8 @@ test("a row the reader only guessed at says its sentence once, under its box, an
   await expect(row(page, id).locator("[data-reason] [data-why]")).toHaveText("Guess");
   await expect(row(page, id).locator("[data-sentence]")).toHaveCount(1);
   await expect(row(page, id).locator("[data-says]")).toHaveCount(0);
-  await expect(summary(page)).toHaveText(/^6 read: .+ · \d waits? for the educator: Reading correct or Blank on (it|each)$/);
+  await expect(summary(page)).toHaveText(/^6 read: .+ · \d waits? for the educator/);
+  await expect(summary(page)).not.toContainText("Reading correct");
 });
 
 test("every row that waits and is not a guess carries its sentence; a row that does not wait carries none", async ({ page }) => {
@@ -66,31 +67,33 @@ test("every row that waits and is not a guess carries its sentence; a row that d
   await expect(page.locator("tr[data-q]:not(:has([data-why])) [data-says]")).toHaveCount(0);
 });
 
-test("a guessed row keeps its sentence under its box and never a second one under its Result, after a press too", async ({ page }) => {
+test("a guessed row keeps its sentence under its box and never a second one under its Result, after a fix too", async ({ page }) => {
   await open(page, veer);
   const id = veer.results[0];
   const sentence = row(page, id).locator("[data-sentence]");
   await expect(sentence).toHaveAttribute("id", `says-${id}`);
   await expect(sentence).toHaveText(/^Question 1: .+/);
-  await expect(reading(page, id)).toHaveAttribute("aria-describedby", new RegExp(`\\bsays-${id}\\b`));
-  await mark(page, id, "blank").click();
-  await expect(note(page, id)).toBeVisible();
+  await expect(fix(page, id)).toHaveAttribute("aria-describedby", new RegExp(`\\bsays-${id}\\b`));
+  await fix(page, id).press("b");
+  await expect(row(page, id)).toContainText(FIXED("84"));
   await expect(sentence).toHaveCount(1);
   await expect(row(page, id).locator("[data-says]")).toHaveCount(0);
 });
 
-test("some rows wait for Reading correct and some for a number: the line says how many of each", async ({ page }) => {
+test("some rows wait as read and one for a number: the line counts them all, and only the number holds the sign-off", async ({ page }) => {
   await open(page, wren);
   const id = wren.results[0];
-  await reading(page, id).fill("?");
-  await reading(page, id).press("Tab");
+  await fix(page, id).fill("?");
+  await fix(page, id).press("Tab");
   await expect(row(page, id).locator("[data-mark-error]")).toBeVisible();
-  // the blank, the "?" and perhaps the spot-check wait: every one but the "?" can take Reading correct
-  const tail = /· ([23]) wait for the educator: Reading correct or Blank on ([12]), type the number or press Blank on 1$/;
+  // the blank, the "?" and perhaps the spot-check wait; only the "?" needs a reading, and nobody is told to press Reading correct or Blank
+  const tail = /· ([23]) wait for the educator/;
   await expect(summary(page)).toHaveText(tail);
-  const [, all, press] = (await summary(page).innerText()).match(tail)!;
-  expect(Number(press)).toBe(Number(all) - 1);
-  await expect(summary(page).locator("[data-waits]")).toHaveText(new RegExp(`^${all} wait for the educator: `));
+  const [, all] = (await summary(page).innerText()).match(tail)!;
+  await expect(summary(page).locator("[data-waits]")).toHaveText(new RegExp(`^${all} wait for the educator`));
+  for (const words of ["Reading correct", "press Blank"]) await expect(summary(page)).not.toContainText(words);
+  await expect(bar(page)).toContainText("1 answer needs a reading (question 1)");
   await open(page, wren);
   await expect(summary(page)).toHaveText(tail);
+  await expect(bar(page)).toContainText("1 answer needs a reading (question 1)");
 });

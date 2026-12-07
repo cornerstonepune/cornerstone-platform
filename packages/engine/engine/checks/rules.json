@@ -383,6 +383,7 @@
  "fee_payment.fee_payment_check2": "CHECK (((route = 'transfer'::text) OR (btrim(COALESCE(reference, ''::text)) <> ''::text)))",
  "fee_payment.fee_payment_family_id_fkey": "FOREIGN KEY (family_id) REFERENCES family(id)",
  "fee_payment.fee_payment_pkey": "PRIMARY KEY (id)",
+ "fee_payment.fee_payment_plan_id_fkey": "FOREIGN KEY (plan_id) REFERENCES fee_plan(id)",
  "fee_payment.fee_payment_recorded_by_check": "CHECK ((btrim(recorded_by) <> ''::text))",
  "fee_payment.fee_payment_reverses_fkey": "FOREIGN KEY (reverses) REFERENCES fee_payment(id)",
  "fee_payment.fee_payment_reverses_key": "UNIQUE (reverses)",
