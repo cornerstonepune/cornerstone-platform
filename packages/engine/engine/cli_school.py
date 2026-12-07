@@ -37,4 +37,22 @@ def relay_(
     → prints only `relay stopped: <the error's own words>` (they never carry a phone, a token or words) and exit code
     1; any other exception goes up as it is. Nothing printed names anyone. Lives here, a door, because engine/desk may
     not import an adapter."""
-    raise NotImplementedError
+    from engine.adapters.chatwoot import ChatwootError
+
+    failures = 0
+
+    def count_failure() -> None:
+        nonlocal failures
+        failures += 1
+
+    try:
+        with db.connect(url) as conn:
+            tenant = db.one(conn, "select id from tenant where slug = %s", (db.tenant_slug(),))["id"]
+            posted, still = desk_relay.relay(conn, tenant, relay_chat(), conn.commit, count_failure)
+    except ChatwootError as e:
+        typer.echo(f"relay stopped: {e}")
+        raise typer.Exit(1)
+    typer.echo(f"relay: {posted} posted, {still} waiting for a chat")
+    if failures:
+        typer.echo(f"relay: {failures} could not be posted")
+        raise typer.Exit(1)
