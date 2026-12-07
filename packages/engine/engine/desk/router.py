@@ -90,8 +90,13 @@ def new_link(conn: db.Conn, tenant: db.Id, parent: db.Id) -> str:
     hex digest and NO phone (ADR 0164 item 8: the column is gone): `insert into parent_wa_link (tenant_id, parent_id,
     token_hash, expires_at) values (…, now() + interval '10 minutes')`. The token itself is returned, never stored,
     printed or logged. `route` calls `new_link(conn, tenant, parent)`."""
-    _ = secrets.token_urlsafe  # the token is made with it
-    raise NotImplementedError("#1169")
+    token = secrets.token_urlsafe(32)
+    conn.execute(
+        "insert into parent_wa_link (tenant_id, parent_id, token_hash, expires_at) "
+        "values (%s, %s, %s, now() + make_interval(mins => %s))",
+        (tenant, parent, hashlib.sha256(token.encode()).hexdigest(), LINK_MINUTES),
+    )
+    return token
 
 
 def the_class(conn: db.Conn, parent: db.Id) -> str | None:
@@ -139,7 +144,7 @@ def route(
         if team is not None:
             chat.assign_team(conversation, team)
     if sending_on(env) and env.get(SIGN_IN_ENV):
-        token = new_link(conn, tenant, parent, phone)
+        token = new_link(conn, tenant, parent)
         chat.send(conversation, link_words(env[SIGN_IN_ENV], token), private=False)
     return "class" if label else "office"
 

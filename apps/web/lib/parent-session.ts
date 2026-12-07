@@ -36,8 +36,10 @@ export function maskedPhone(phone: string): string {
  *  phone → `{ id: parent_id, phone }`. Anything else (no token, unknown, used, run out, the number now nobody's or
  *  someone else's) → null, and nothing changes. */
 export async function openWaLink(token: string): Promise<Parent | null> {
-  void [token, sql, tokenHash];
-  throw new Error("not built: #1169");
+  if (!token) return null;
+  const [row] = await sql<{ parent_id: string; phone: string }[]>`
+    select parent_id, phone from pii.open_wa_link(${tokenHash(token)})`;
+  return row ? { id: row.parent_id, phone: row.phone } : null;
 }
 
 /** The signed-in parent (the cookie read with `parentNamed`, never `sessionEmail`): the cookie's "<id>:<phone>", kept only while `pii.parent_by_phone(<tenant>, phone)` is that id;
