@@ -12,7 +12,7 @@ import { rupees } from "@/lib/money-format";
 import { namesMayShow } from "@/lib/queries-coordinator";
 import type { Column } from "@/lib/ux-rules";
 import { recordPayment } from "./actions";
-import { feeFamilies, feeLines, feeSummary, newestPlan, nextInstalment, recorded, todayText, type FeeLine } from "./data";
+import { feeFamilies, feeLines, feeSummary, needCheck, newestPlan, nextInstalment, recorded, todayText, type FeeLine } from "./data";
 
 type Props = { searchParams: Promise<Record<string, string | undefined>> };
 const HERE = "/setup/fees";
@@ -35,13 +35,14 @@ export default async function FeesPage({ searchParams }: Props) {
   const q = await searchParams;
   const plan = await newestPlan();
   if (!plan) return <Screen stage="Fees" title="Fees" purpose="Every family's fees, overdue first."><EmptyState>No fee plan is set up yet.</EmptyState></Screen>;
-  const [all, rows, families, next, day, done] = await Promise.all([
+  const [all, rows, families, next, day, done, checks] = await Promise.all([
     feeSummary(plan.id),
     feeLines(plan.id, q.q ?? "", me.email),
     feeFamilies(plan.id),
     nextInstalment(plan.id),
     todayText(),
     q.done && /^[0-9a-f-]{36}$/i.test(q.done) ? recorded(q.done) : null,
+    needCheck(),
   ]);
 
   const takeaway = all.late
@@ -83,6 +84,20 @@ export default async function FeesPage({ searchParams }: Props) {
         {all.families} families · owed {rupees(all.owed)} · paid {rupees(all.paid)} ({pct}% of owed) · balance {rupees(all.balance)}
         {nextDue}
       </p>
+      {checks.length ? (
+        <section aria-label="Needs check" className="mb-4">
+          <p className="mb-1">
+            <strong>{checks.length === 1 ? "1 family needs a check." : `${checks.length} families need a check.`}</strong>
+          </p>
+          <ul>
+            {checks.map((c) => (
+              <li key={c.id}>
+                <Link href={`${HERE}/${c.id}`}>{c.name}</Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
       <p className="mb-4">
         <Link href={`${HERE}/bank`}>Bank tally</Link>
       </p>

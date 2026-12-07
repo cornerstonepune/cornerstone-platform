@@ -8,6 +8,11 @@ glass only on what floats). DESIGN.md §0 = the rules; PRINCIPLES.md and docs/de
 (`node docs/frontend/ds-kit/ds-kit.mjs`; published claude.ai/artifact/Rq3NfGvuLpX8SQApfUA6ao), approval asked on a card.
 DS-kit approved; layout tests u90/u968/u121-line retired (his card). u160 @core, stricter. Kit restyle #1113 = PR 1133; merge 1114+1133 together. ADR 0150 §2 (u-*) superseded.
 
+## SO-class-desk, educators' parent tickets (thread "Build the teachers' class tickets page", 7 Dec)
+Approved by Nimish (loop approve ab779ac). ADR 0150 items 1-7. PRs: 1109 #1106 merged; 1110 #1108 inbox; 1129 #1120 child's
+first name (migration 20270302090000); 1130 #1122 ChatThread (on the design system); 1132 #1124 the page. All reviewed PASS.
+Merge order 1103 -> 1110 -> 1129; design system 1114 -> 1130 -> 1132. Live click-through waits on Chatwoot secrets.
+
 ## Parent desk settings on deploy (plan/chatwoot-deploy-env, ADR 0147 addendum)
 `deploy-engine.yml` step "the parent desk's settings" writes CHATWOOT_URL, CHATWOOT_ACCOUNT_ID, CHATWOOT_API_TOKEN, CHATWOOT_INBOX_ID,
 CHATWOOT_WEBHOOK_SECRET, DESK_SIGN_IN_URL from repo secrets into the server's .env (stdin, old line replaced). DESK_SEND and CHATWOOT_CLASS_TEAMS untouched.
