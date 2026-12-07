@@ -32,7 +32,8 @@ def pages():
     return {
         route(p): "\n".join(f.read_text() for f in sorted(p.parent.glob("*.tsx")) if f.name != "loading.tsx")
         for p in sorted(APP.rglob("page.tsx"))
-        if p.relative_to(APP).parts[0] != "login"
+        # the educator's site: sign-in and a parent's own pages (ADR 0147 item 16) are not built on its frame
+        if p.relative_to(APP).parts[0] not in ("login", "parent")
     }
 
 
