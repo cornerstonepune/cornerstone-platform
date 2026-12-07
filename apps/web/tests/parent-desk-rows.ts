@@ -93,19 +93,27 @@ const NOBODY = { cookies: [], origins: [] };
 /** A browser context with no sign-in at all. */
 export const signedOut = (browser: Browser) => browser.newContext({ baseURL: "http://localhost:3100", storageState: NOBODY });
 
+/** A `cs_parent` value naming this identity, signed the way the site signs a parent (lib/session-cookie.ts
+ *  `parentValue`: the mac is over "parent|" + body); `as: "staff"` signs it as a `cs_staff` value is (over body alone). */
+export function signedValue(named: string, as: "parent" | "staff" = "parent"): string {
+  const body = `${Buffer.from(named).toString("base64url")}.${Date.now() + 3_600_000}`;
+  const mac = createHmac("sha256", process.env.E2E_AUTH_SECRET!)
+    .update((as === "parent" ? "parent|" : "") + body)
+    .digest("hex");
+  return `${body}.${mac}`;
+}
+
 /** A new browser context signed in as this parent on this number, the way the site signs a parent in (`cs_parent`,
- *  signed as `cs_staff` is: lib/session-cookie.ts). Phone width unless told otherwise. */
+ *  `signedValue`). Phone width unless told otherwise. */
 export async function parentSignedIn(
   browser: Browser,
   parent: string,
   phone: string,
   viewport: { width: number; height: number } = { width: 390, height: 844 },
 ): Promise<BrowserContext> {
-  const body = `${Buffer.from(identity(parent, phone)).toString("base64url")}.${Date.now() + 3_600_000}`;
-  const mac = createHmac("sha256", process.env.E2E_AUTH_SECRET!).update(body).digest("hex");
   const context = await browser.newContext({ baseURL: "http://localhost:3100", viewport, storageState: NOBODY });
   await context.addCookies([
-    { name: "cs_parent", value: `${body}.${mac}`, domain: "localhost", path: "/", httpOnly: true, secure: false, sameSite: "Lax" },
+    { name: "cs_parent", value: signedValue(identity(parent, phone)), domain: "localhost", path: "/", httpOnly: true, secure: false, sameSite: "Lax" },
   ]);
   return context;
 }
