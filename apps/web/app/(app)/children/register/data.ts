@@ -35,7 +35,7 @@ export async function registerDay(on: string, classes: string[] | null, named: S
     .sort((a, b) => a.name.localeCompare(b.name));
   for (const r of rows) {
     const day = days.find((d) => d.id === r.class_id)!;
-    day.kids.push({ id: r.child_id, classId: r.class_id, name: first.get(r.child_id) ?? "", mark: r.mark, by: r.marked_by, at: r.marked_at ? hhmm(r.marked_at) : null, told: r.told, words: r.told_words });
+    day.kids.push({ id: r.child_id, classId: r.class_id, name: first.get(r.child_id) ?? "", mark: r.mark, by: (r.marked_by && staff.get(r.marked_by)) || r.marked_by, at: r.marked_at ? hhmm(r.marked_at) : null, told: r.told, words: r.told_words });
     if (r.marked_at && (!day.takenAt || hhmm(r.marked_at) < day.takenAt)) {
       day.takenAt = hhmm(r.marked_at);
       day.takenBy = staff.get(r.marked_by ?? "") ?? r.marked_by;

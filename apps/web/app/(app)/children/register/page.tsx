@@ -7,6 +7,7 @@ import type { ReactNode } from "react";
 import { Screen } from "@/components/app-frame";
 import { DataTable } from "@/components/data-table";
 import { EmptyState } from "@/components/empty-state";
+import { FilterBar } from "@/components/filter-bar";
 import Link from "@/components/link";
 import { Notice } from "@/components/parts";
 import { StatTiles } from "@/components/stat-tile";
@@ -59,11 +60,17 @@ export default async function Register({ searchParams }: { searchParams: Promise
     body = (
       <>
         {desk.classes.length > 1 ? (
-          <nav aria-label="Your classes" className="flex flex-wrap gap-[var(--space-1)]">
-            {desk.classes.map((c) => (
-              <Link key={c.id} href={`${HERE}?class=${c.id}`} className="chip" aria-current={c.id === pick ? "true" : undefined}>{c.name}</Link>
-            ))}
-          </nav>
+          <FilterBar
+            action={HERE}
+            filters={[]}
+            segments={{
+              name: "class",
+              label: "Your classes",
+              value: pick === desk.classes[0].id ? "" : pick,
+              all: { value: "", label: desk.classes[0].name },
+              options: desk.classes.slice(1).map((c) => ({ value: c.id, label: c.name })),
+            }}
+          />
         ) : null}
         {day ? <><p><strong>{day.takenAt ? `${name}: register taken at ${day.takenAt} by ${day.takenBy}.` : `${name}: register not taken yet.`}</strong></p>{marks(day, pick, today)}</> : <EmptyState>{name} has no child on its roll today.</EmptyState>}
       </>
@@ -123,8 +130,16 @@ async function officeView(days: ClassDay[], on: string, open: string | null, tod
     { key: "late", label: "Late", num: true, value: (d) => count(d, "late") },
   ];
   const day = open ? days.find((d) => d.id === open) : null;
+  const missing = days.filter((d) => !taken(d)).length;
+  const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+  const takeaway = [
+    silent.length ? `${plural(silent.length, "child is", "children are")} away and no parent has told us.` : "",
+    missing ? `${plural(missing, "class has", "classes have")} not taken the register.` : "",
+  ].filter(Boolean).join(" ") || "Every class has taken the register.";
+  const ordered = [...days].sort((a, b) => Number(taken(a)) - Number(taken(b)) || a.name.localeCompare(b.name));
   return (
     <>
+      <p><strong>{takeaway}</strong></p>
       <form method="get" action={HERE} className="flex flex-wrap items-end gap-[var(--space-2)]">
         <div className="b-field">
           <label htmlFor="on">Day</label>
@@ -139,7 +154,7 @@ async function officeView(days: ClassDay[], on: string, open: string | null, tod
       </section>
       <section aria-label="Classes" className="grid gap-[var(--space-2)]">
         <h2>Classes</h2>
-        {days.length ? <DataTable label="Classes, register" columns={classCols} rows={days} rowKey={(d) => d.id} more={{ page: page("cp"), href: (to: number) => at({ cp: String(to) }) }} /> : <EmptyState>No class has a child on its roll this day.</EmptyState>}
+        {days.length ? <DataTable label="Classes, register" columns={classCols} rows={ordered} rowKey={(d) => d.id} more={{ page: page("cp"), href: (to: number) => at({ cp: String(to) }) }} /> : <EmptyState>No class has a child on its roll this day.</EmptyState>}
       </section>
       {day ? (
         <section aria-label={`${day.name} register`} className="grid gap-[var(--space-2)]">
