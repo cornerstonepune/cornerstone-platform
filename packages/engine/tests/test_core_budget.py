@@ -22,7 +22,8 @@ WEB_TESTS = ENGINE.parent.parent / "apps" / "web" / "tests"
 # +1 ADR 0111 (F.N 10 words), +2 ADRs 0130 and 0136: migrations that run on live, +2 ADR 0137: wrong answers settled alone
 # +25 ADR 0143: the family record (School-OS F1): who reaches it, the rule, the import, the live checks
 # +2 ADR 0149: the access rule's shape, which decided every page's plan (the two that keep it are cheap and structural)
-ENGINE_CORE_MAX = 262
+# +2 ADR 0147: the parent desk's WhatsApp sign-in and relay access tests (main, 7 Dec)
+ENGINE_CORE_MAX = 264
 BROWSER_CORE_MAX = 120
 CORE_MAX = 350
 
