@@ -1,6 +1,8 @@
 # 0160 — A finished Check row reads as done
 
-Date: 2026-12-07 · Status: proposed (S22 R8; awaits Nimish's `loop approve S22-check-answers`)
+Date: 2026-12-07
+Goal: none — a screen change, proved by the updated browser tests of S22 (u141, u153) when built.
+Status: proposed (S22 R8; awaits Nimish's OK and `loop approve S22-check-answers`)
 
 ## Context
 On the live Check page (R6, ADR 0149) Nimish typed 6300 over a misread 300 on row 2b and could not tell whether he was done.
