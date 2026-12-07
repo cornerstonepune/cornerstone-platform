@@ -20,10 +20,12 @@ export type { Q } from "./check-rows";
 const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
 const pageOf = (q: Q) => `${q.capture}/${q.page}`;
 
-export function PaperChecker({ items, paper, here, focus, lost, lostOn, bySkill, finished, leads, more, place, next, signable, locked, unnamed }: {
+export function PaperChecker({ items, paper, here, leave, focus, lost, lostOn, bySkill, finished, leads, more, place, next, signable, locked, unnamed }: {
   items: Q[]; paper: string;
   /** the paper's own address: more about one answer is that address with the answer named */
   here: string;
+  /** this person may leave a question out of the marks of the whole assessment: its key, how it is named, how many children (absent: they may not) */
+  leave?: { key: string; words: string; children: number };
   /** the answer the address names: the row in focus when the page opens */
   focus?: string;
   /** a page of the paper the scan holds no photograph of, in the engine's words, and which page that is */
@@ -116,6 +118,8 @@ export function PaperChecker({ items, paper, here, focus, lost, lostOn, bySkill,
     tr?.scrollIntoView({ block: "center" });
     tr?.querySelector<HTMLElement>("input[data-fix]:not(:disabled), button[data-mark-btn]")?.focus({ preventScroll: true });
   };
+  const counted = items.filter((q) => !q.leftOut);
+  const right = counted.filter((q) => rows[q.id].mark === "right").length;
   const changed = items.filter((q) => rows[q.id].misread && !rows[q.id].dirty).length;
   const cur = items.find((q) => q.id === at);
   const about = cur ?? items[0];
@@ -161,7 +165,7 @@ export function PaperChecker({ items, paper, here, focus, lost, lostOn, bySkill,
           {/* the pointer moved onto a row, not a row that slid under a resting pointer: a move is the person's, a shift of the page is not */}
           <div ref={wrap} onMouseMove={pointed} onClick={pointed} onFocus={pointed}>
             <CheckTable
-              items={items} rows={rows} at={at} focus={focus} off={off} shapes={shapes} onShape={shaped} isDirty={isDirty}
+              items={items} rows={rows} at={at} focus={focus} off={off} leave={leave ? { ...leave, paper } : undefined} shapes={shapes} onShape={shaped} isDirty={isDirty}
               // a reading being typed has no mark yet: the engine gives it one when it is saved; typed back to what was kept, the row is as it was
               onType={(q, value) => patch(q.id, value === rows[q.id].kept ? { value, dirty: false, blank: rows[q.id].keptMark === "blank", mark: rows[q.id].keptMark, note: rows[q.id].keptNote, error: "" } : { value, dirty: true, blank: false, mark: "judge", note: "" })}
               onSave={save}
@@ -223,7 +227,8 @@ export function PaperChecker({ items, paper, here, focus, lost, lostOn, bySkill,
         {done ? (
           <Notice tone="neem">
             <b>Signed off</b>{next ? ` · opening ${next.words}` : ""}
-            <span className="block">{items.length} {items.length === 1 ? "answer" : "answers"} kept as shown: {tally(items, rows)}.{changed ? ` You changed ${changed} ${changed === 1 ? "reading" : "readings"}.` : ""}</span>
+            <span className="block">{items.length} {items.length === 1 ? "answer" : "answers"} kept as shown: {tally(items, rows, true)}.{changed ? ` You changed ${changed} ${changed === 1 ? "reading" : "readings"}.` : ""}</span>
+            {counted.length < items.length ? <span className="b-caption block">The mark is {right} of {counted.length}, not {right} of {items.length}: a question left out counts in no mark, no paper’s count and no skill.</span> : null}
           </Notice>
         ) : null}
         {finished}

@@ -42,6 +42,11 @@ export type Q = {
   system: string;
   /** the system had no reading of this box (not found, ink it could not make out, a tick or a sentence), whatever a person has said of it since */
   none: boolean;
+  /** Left out of the marks for the whole assessment (ADR 0168): who, when, and why in the educator's words (first letter lower-cased); null when it counts */
+  leftOut: { by: string; on: string; words: string } | null;
+  /** the question's number, and its other boxes (never its answer box) as the dialog offers them to be left out with it */
+  slot: string;
+  sisters: { rid: string; label: string }[];
 };
 export type Row = {
   /** the Fix reading box: empty unless a person's reading differs from the system's */
@@ -75,7 +80,7 @@ export const noReading = (q: Q, r: Row) => couldNot(q) && !!q.waits?.doubt && !r
 export const needs = (items: Q[], rows: Rows): Q[] =>
   items.filter((q) => {
     const r = rows[q.id];
-    return !r.dirty && (noReading(q, r) || (r.mark === "judge" && (r.said || (!!q.waits && !q.waits.doubt))));
+    return !q.leftOut && !r.dirty && (noReading(q, r) || (r.mark === "judge" && (r.said || (!!q.waits && !q.waits.doubt))));
   });
 /** The same in words, or "" where the button may be pressed. */
 export function waitsFor(items: Q[], rows: Rows): string {
@@ -190,7 +195,7 @@ export function usePaperRows({ items, paper, next, onShow }: { items: Q[]; paper
         if (still) return stop(still);
         // the reading shown: the fix, else the system's own (a box read as blank, or said blank, is blank)
         const shownRead = (q: Q) => now[q.id].value.trim() || (now[q.id].blank ? "" : q.system.trim());
-        const send = items.filter((q) => q.waits && !now[q.id].said).map((q) => ({ result: q.id, wrote: shownRead(q), blank: !shownRead(q) }));
+        const send = items.filter((q) => q.waits && !q.leftOut && !now[q.id].said).map((q) => ({ result: q.id, wrote: shownRead(q), blank: !shownRead(q) }));
         const r = await signOffAll({ paper, rows: send, shown: Object.fromEntries(items.map((q) => [q.id, now[q.id].shown])) });
         const sent = new Set(send.map((x) => x.result));
         change((rs) =>
