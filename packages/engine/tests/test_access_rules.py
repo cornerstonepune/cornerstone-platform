@@ -56,3 +56,19 @@ def test_every_helper_is_owned_by_a_role_that_bypasses_row_security_and_is_close
 def test_a_group_with_no_reach_row_means_none(conn):
     """my_reach reads 'none' for a kind it has no row for."""
     assert conn.execute("select public.my_reach('no_such_kind') as r").fetchone()["r"] == "none"
+
+
+def test_a_rule_asks_for_the_reach_as_one_yes_or_no_the_planner_can_use(conn):
+    """A rule that compares a sub-select's value to a constant (`(select my_reach('papers')) = 'all'`) is estimated at
+    0.5%, so every guarded table is planned as one row and a page re-reads the roll once per row: the paper list took
+    2.4 s and My day's counts 3.5 s on CI's own data (ADR 0149). Asked inside the sub-select
+    (`(select my_reach('papers') = 'all')`) it is an unknown boolean, estimated at a half, and the plans are right."""
+    rules = conn.execute(
+        "select schemaname || '.' || tablename as t, coalesce(qual, '') || ' ' || coalesce(with_check, '') as rule"
+        " from pg_policies where policyname = 'web_rule'"
+    ).fetchall()
+    assert rules, "no web_rule policy was found at all"
+    outside = [r["t"] for r in rules if "AS my_reach) = " in r["rule"]]
+    assert outside == [], (
+        f"these rules compare the reach outside their sub-select, so their tables plan as one row: {outside}"
+    )

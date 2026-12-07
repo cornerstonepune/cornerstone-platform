@@ -1,6 +1,5 @@
 import { Card } from "@/components/cards";
 import { EmptyState } from "@/components/empty-state";
-import { SUBJECT } from "@/components/fortnight-grid";
 import { Part, RubricRows } from "@/components/lesson-panel";
 import { PeriodRow, type Period } from "@/components/period-row";
 import type { Session } from "@/lib/auth";
@@ -9,6 +8,7 @@ import { subjectLook, type Looks } from "@/lib/subject-looks";
 import type { MyLesson } from "@/lib/today-data";
 import { classWords } from "@/lib/voice-types";
 import { todayAt as dayAt } from "./waiting-work";
+import { subjectLabels } from "@/lib/timetable-grid";
 
 // My day, part one (CP-69): the day's lessons as a strip of cards in their subject colours, in period order. A lesson opens in place to its
 // preparation: what it is for, the activity's steps, the materials to get ready and, where the activity has one, the rubric. A part is drawn only
@@ -80,6 +80,7 @@ function Prep({ v, id }: { v: LessonView; id: string }) {
 export async function MyLessons({ me, lessons, scope, open, q, looks, gradeName }: { me: Session; lessons: readonly MyLesson[]; scope: "mine" | "school"; open: string | null; q: Record<string, string | undefined>; looks: Looks; gradeName: (g: string) => string }) {
   if (!lessons.length) return <EmptyState>No lesson is planned for this day.</EmptyState>;
   const view = open && lessons.some((l) => l.session_id === open) ? await lessonView(me, open) : null;
+  const labels = await subjectLabels();
   const periods: Period[] = lessons.map((l) => {
     const look = subjectLook(looks, l.subject);
     const klass = classWords({ grade: l.class.grade, section: l.class.section, gradeName: gradeName(l.class.grade) });
@@ -88,7 +89,7 @@ export async function MyLessons({ me, lessons, scope, open, q, looks, gradeName 
       time: `${l.starts_at}${l.ends_at ? `–${l.ends_at}` : ""}`,
       subject: look,
       name: l.activity?.name ?? l.name,
-      fact: [SUBJECT[look], scope === "school" || lessons.some((x) => x.class.id !== l.class.id) ? klass : null].filter(Boolean).join(" · "),
+      fact: [(l.subject && labels.get(l.subject)) || l.name, scope === "school" || lessons.some((x) => x.class.id !== l.class.id) ? klass : null].filter(Boolean).join(" · "),
       href: dayAt(q, { open: isOpen ? undefined : `lesson:${l.session_id}` }),
       openKey: `lesson:${l.session_id}`,
       selected: isOpen,

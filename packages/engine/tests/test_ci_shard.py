@@ -203,6 +203,21 @@ def test_the_patterns_name_each_file_once_after_a_slash_so_one_file_never_matche
     assert second.search("/repo/apps/web/e2e/b.spec.ts")
 
 
+def test_a_pattern_names_the_folder_too_so_a_holdout_copy_of_the_same_name_is_another_file():
+    """`tests/u140-x.spec.ts` and `tests/holdout/u140-x.spec.ts` are two files of one name. A pattern ending
+    `/u140-x.spec.ts$` matched both, so each shard ran the other's file as well and `check` said every one of those
+    tests ran twice: the browser run's last job was red every night from 18 Nov 2026 with no test failing."""
+    import re
+
+    plain, held = (
+        re.compile(a) for a in shard.pw_args(["u140-x.spec.ts::steps::x", "holdout/u140-x.spec.ts::steps::x"])
+    )
+    assert plain.search("/repo/apps/web/tests/u140-x.spec.ts")
+    assert not plain.search("/repo/apps/web/tests/holdout/u140-x.spec.ts")
+    assert held.search("/repo/apps/web/tests/holdout/u140-x.spec.ts")
+    assert not held.search("/repo/apps/web/tests/u140-x.spec.ts")
+
+
 def test_a_files_seconds_are_every_test_it_ran_retries_in(tmp_path):
     f = tmp_path / "results.json"
     f.write_text(json.dumps(REPORT))

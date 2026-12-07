@@ -80,6 +80,6 @@ test("signing off the last paper back: the notice and the banner of the papers b
   await open(page, jai);
   await signOff(page).click();
   await expect(four(page)).toContainText("Signed off");
-  await expect(four(page).getByText(/papers back are signed off/)).toContainText("2 of 2 papers back are signed off · 1 not back");
+  await expect(four(page)).toContainText("2 of 2 papers back are signed off · 1 not back"); // the count is bold and the rest of the line is beside it, so ask the section
   await expect(four(page).getByRole("button", { name: "Mark 1 away and finish" })).toBeVisible();
 });
