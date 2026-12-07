@@ -25,6 +25,8 @@ wireframes() {
   # the files made from the inventory and the tokens (the help's words among them): an inventory edit without them was red only in
   # CI's browser shard (u14), after a push; the script prints what is stale and nothing when all is current
   out=$(cd "$here" && node apps/web/scripts/tokens.mjs --check 2>&1)
+  # the reference page (DS-kit, approved by hash) is made from the tokens: stale means a token moved without it (ADR 0153)
+  out="$out$(cd "$here" && node docs/frontend/ds-kit/ds-kit.mjs --check >/dev/null 2>&1 || echo "design/wireframes/DS-kit.html is stale: node docs/frontend/ds-kit/ds-kit.mjs")"
   [ -z "$out" ] && return 0
   printf '%s\n' "$out" >&2
   return 1

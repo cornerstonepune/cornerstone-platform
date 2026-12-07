@@ -13,16 +13,18 @@ const T = readTokens(); // apps/web/design-system/tokens.css, the school's one t
 const px = (v: string) => (v.endsWith("rem") ? parseFloat(v) * 16 : parseFloat(v));
 
 test("spacing is the approved scale, taps are at least 44 px, one type scale, one font system", () => {
-  // revision 1 of the spacing (Nimish, 9 Nov 2026, issue #546: "more spacing"), on the site since 13 Nov 2026; it replaced the 8 px scale
+  // ADR 0153 (Nimish, 7 Dec 2026: the whole site in the Uptimo look): Uptimo's compact scale, 16 px between cards, replaced revision 1 (#546) // loop-allow-color
   const space = Object.keys(T).filter((k) => /^--space-\d+$/.test(k)).sort((a, b) => Number(a.slice(8)) - Number(b.slice(8)));
-  expect(space.map((k) => px(T[k]))).toEqual([4, 6, 12, 20, 32, 48, 64, 96]);
+  expect(space.map((k) => px(T[k]))).toEqual([4, 6, 12, 16, 20, 24, 32, 48]);
   expect(px(T["--tap"])).toBeGreaterThanOrEqual(44);
   const scale = ["--text-caption", "--text-label", "--text-body", "--text-lead", "--text-title-small", "--text-title-section", "--text-title-page"].map((k) => px(T[k]));
-  // the type scale of the one design system (CP-65, 17 Nov 2026): fewer sizes, each used for more; CP-68: the title larger, for contrast
-  expect(scale).toEqual([14, 14, 16, 16, 16, 30, 30]);
-  // UI-14: Source Sans 3 for everything read, Source Serif 4 for titles (tokens.json); no Devanagari face is loaded today
-  expect(T["--font-body"]).toMatch(/^"Source Sans 3", /);
-  expect(T["--font-serif"]).toMatch(/^"Source Serif 4", /);
+  // ADR 0153: four sizes only (12 labels, 13 secondary, 14 body, 20 title and a stat's figure); nothing above 20 on a page
+  expect(scale).toEqual([12, 12, 14, 14, 14, 14, 20]);
+  expect(px(T["--text-secondary"])).toBe(13);
+  expect(px(T["--text-figure"])).toBe(20);
+  // ADR 0153: Inter for every word, Geist for every number; no serif face is loaded
+  expect(T["--font-sans"]).toMatch(/^"Inter", /);
+  expect(T["--font-num"]).toMatch(/^"Geist", /);
 });
 
 test("every text colour on its background reaches 4.5:1", () => {

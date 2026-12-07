@@ -1,5 +1,7 @@
 import {
   Package,
+  ArrowDownRight,
+  ArrowUpRight,
   ArrowBigDown,
   ArrowBigUp,
   ArrowRight,
@@ -98,6 +100,9 @@ export const ICONS = {
   "to-confirm": Clock,
   "fix-this": TriangleAlert,
   "to-do": Circle,
+  // a change in a figure: up and to the right, down and to the right
+  rise: ArrowUpRight,
+  fall: ArrowDownRight,
   late: Hourglass,
   unplanned: CalendarX,
   // a child's growth on a skill (the class picture, M1-03)
