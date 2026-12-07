@@ -57,6 +57,11 @@ export const STATES = {
   doNow: { tone: "act", words: "do now", icon: STATUS_ICONS.act },
   doSoon: { tone: "wait", words: "this week", icon: STATUS_ICONS.wait },
   whenReady: { tone: "ok", words: "when ready", icon: STATUS_ICONS.ok },
+  // the fee desk (ADR 0151): Overdue is red, Due in N days (the page says N) amber, Up to date and Paid in full green
+  feeOverdue: { tone: "act", words: "Overdue", icon: "late" },
+  feeSoon: { tone: "wait", words: "Due soon", icon: STATUS_ICONS.wait },
+  feeUpToDate: { tone: "ok", words: "Up to date", icon: STATUS_ICONS.ok },
+  feePaid: { tone: "ok", words: "Paid in full", icon: STATUS_ICONS.ok },
   teachingNow: { tone: "wait", words: "teaching now", icon: STATUS_ICONS.wait },
   nextUp: { tone: "quiet", words: "next", icon: STATUS_ICONS.quiet },
   gettingThere: { tone: "wait", words: "getting there", icon: STATUS_ICONS.wait },

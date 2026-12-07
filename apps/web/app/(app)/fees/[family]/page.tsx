@@ -145,7 +145,7 @@ export default async function FamilyFeesPage({ params, searchParams }: Props) {
       stage="Fees"
       title={`${a.last} family · fees ${a.year}`}
       purpose="What the family owes, what it has paid, and the balance."
-      trail={<Crumbs parts={[{ label: "Setup", href: "/setup" }, { label: "Fees", href: "/setup/fees" }]} here={a.last} />}
+      trail={<Crumbs parts={[{ label: "Setup", href: "/setup" }, { label: "Fees", href: "/fees" }]} here={a.last} />}
     >
       {notice}
       <p className="mb-1">
@@ -159,7 +159,7 @@ export default async function FamilyFeesPage({ params, searchParams }: Props) {
           Year:{" "}
           {a.plans.map((y) => (
             <span key={y} className="mr-2">
-              {y === a.year ? <strong>{y}</strong> : <Link href={`/setup/fees/${family}?year=${encodeURIComponent(y)}`}>{y}</Link>}
+              {y === a.year ? <strong>{y}</strong> : <Link href={`/fees/${family}?year=${encodeURIComponent(y)}`}>{y}</Link>}
             </span>
           ))}
         </p>

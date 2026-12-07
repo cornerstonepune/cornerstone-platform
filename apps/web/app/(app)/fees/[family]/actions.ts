@@ -14,8 +14,8 @@ const text = (form: FormData, name: string) => String(form.get(name) ?? "").trim
 async function start(form: FormData, me: Awaited<ReturnType<typeof requireStaff>>) {
   const family = text(form, "family");
   const id = text(form, "id");
-  if (!(await namesMayShow()) || !UUID.test(family)) redirect("/setup/fees");
-  const back = `/setup/fees/${family}`;
+  if (!(await namesMayShow()) || !UUID.test(family)) redirect("/fees");
+  const back = `/fees/${family}`;
   if (!UUID.test(id)) redirect(back);
   return { me, id, back, family };
 }
@@ -31,7 +31,7 @@ async function finish(back: string, add: () => PromiseLike<{ count: number }>, s
     throw e;
   }
   if (added === 0) redirect(`${back}?refused=gone`);
-  revalidatePath("/setup/fees", "layout");
+  revalidatePath("/fees", "layout");
   return redirect(`${back}?${said}`);
 }
 
@@ -110,6 +110,6 @@ export async function settleCheck(form: FormData): Promise<void> {
     throw e;
   }
   if (settled === 0) redirect(`${back}?refused=done`);
-  revalidatePath("/setup/fees", "layout");
+  revalidatePath("/fees", "layout");
   redirect(`${back}?done=checked`);
 }

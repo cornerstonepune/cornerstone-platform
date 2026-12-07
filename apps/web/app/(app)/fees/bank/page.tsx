@@ -37,7 +37,7 @@ export default async function BankTallyPage({ searchParams }: Props) {
   const at = (k: string) => Math.max(1, Math.floor(Number(q[k])) || 1);
   const more = (own: (typeof TABLES)[number]) => ({
     page: at(own),
-    href: (n: number) => `/setup/fees/bank?${TABLES.map((k) => [k, k === own ? n : at(k)] as const).filter(([, v]) => v > 1).map(([k, v]) => `${k}=${v}`).join("&")}`.replace(/\?$/, ""),
+    href: (n: number) => `/fees/bank?${TABLES.map((k) => [k, k === own ? n : at(k)] as const).filter(([, v]) => v > 1).map(([k, v]) => `${k}=${v}`).join("&")}`.replace(/\?$/, ""),
   });
   const read = q.read?.split(",").map(Number);
 
@@ -83,7 +83,7 @@ export default async function BankTallyPage({ searchParams }: Props) {
     },
   ];
   const notInColumns: Column<NotInBank>[] = [
-    { key: "family", label: "Family", keep: true, value: (r) => r.last, cell: (r) => <Link href={`/setup/fees/${r.familyId}`}>{r.last ?? "Family"}</Link> },
+    { key: "family", label: "Family", keep: true, value: (r) => r.last, cell: (r) => <Link href={`/fees/${r.familyId}`}>{r.last ?? "Family"}</Link> },
     { key: "on", label: "Date", keep: true, value: (r) => r.paidOn, cell: (r) => day(r.paidOn) },
     { key: "route", label: "Route", keep: true, value: (r) => r.route },
     { key: "ref", label: "Reference", keep: true, value: (r) => r.reference ?? "—" },
@@ -102,7 +102,7 @@ export default async function BankTallyPage({ searchParams }: Props) {
     rows.length ? <DataTable label={label} columns={columns} rows={rows} rowKey={key} more={more(own)} /> : <EmptyState>{empty}</EmptyState>;
 
   return (
-    <Screen trail={<Crumbs parts={[{ label: "Setup", href: "/setup" }, { label: "Fees", href: "/setup/fees" }]} here="Bank tally" />} stage="Bank tally" title="Bank tally" purpose="The bank's lines against the transfers the office recorded.">
+    <Screen trail={<Crumbs parts={[{ label: "Setup", href: "/setup" }, { label: "Fees", href: "/fees" }]} here="Bank tally" />} stage="Bank tally" title="Bank tally" purpose="The bank's lines against the transfers the office recorded.">
       {read && read.length === 4 ? <Notice tone="neem">Statement read: {read[0]} money-in lines, {read[1]} new ({read[2]} were already here), {read[3]} proposed.</Notice> : null}
       {q.said ? <Notice tone="terracotta" alert>{q.said}</Notice> : null}
       {q.refused === "note" ? <Notice tone="terracotta" alert>Say why: nothing was changed.</Notice> : null}

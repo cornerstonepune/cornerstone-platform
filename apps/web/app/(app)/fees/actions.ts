@@ -7,15 +7,15 @@ import { sql } from "@/lib/db";
 import { namesMayShow, school } from "@/lib/queries-coordinator";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const HERE = "/setup/fees";
+const HERE = "/fees";
 
 /** The office records a payment. Checked here, on the server, first; the database refuses a cash payment with no receipt number, a cheque with no number and an amount of 0 as well. */
 export async function recordPayment(form: FormData): Promise<void> {
   const me = await requireStaff();
   if (!(await namesMayShow())) redirect(HERE);
-  const q = String(form.get("q") ?? "").trim();
-  const back = (what: string): never => redirect(`${HERE}?${q ? `q=${encodeURIComponent(q)}&` : ""}${what}`);
   const family = String(form.get("family") ?? "");
+  const keep = (["q", "status", "year"] as const).flatMap((k) => (String(form.get(k) ?? "").trim() ? [`${k}=${encodeURIComponent(String(form.get(k)).trim())}`] : []));
+  const back = (what: string): never => redirect(`${HERE}?${[UUID.test(family) ? `drawer=${family}` : "drawer=new", ...keep, what].join("&")}`);
   const amount = String(form.get("amount") ?? "").replace(/,/g, "").trim();
   const paidOn = String(form.get("paid_on") ?? "");
   const route = String(form.get("route") ?? "");
