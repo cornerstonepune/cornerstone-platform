@@ -116,3 +116,34 @@ test("4. an absence with no child is refused by its code and nothing is sent", a
   await expect(page.getByText("Write what you would like to tell us: nothing was sent.")).toBeVisible();
   await context.close();
 });
+
+test("6. a day that is not a calendar day is refused, and two days compare as dates (#1156)", async ({ browser }) => {
+  const context = await parentSignedIn(browser, d.mother, d.phone);
+  const page = await context.newPage();
+  for (const [from, to] of [["infinity", "infinity"], ["2027-01-11", "infinity"], ["12027-01-01", "12027-01-02"]]) {
+    await page.goto("/parent/send?kind=absence");
+    await page.getByLabel("Which child?").selectOption({ label: `Arjun${TAG} Testfamily` });
+    // a date box keeps only real days: type them as text, as a hand-made post would carry them
+    await page.locator("input[name=from], input[name=to]").evaluateAll((boxes) => boxes.forEach((b) => ((b as HTMLInputElement).type = "text")));
+    await page.getByLabel("From", { exact: true }).fill(from);
+    await page.getByLabel("To", { exact: true }).fill(to);
+    await page.getByLabel("What would you like to tell us?").fill(`Forever ${TAG}`);
+    await page.getByRole("button", { name: "Send" }).click();
+    await expect(page).toHaveURL(/\/parent\/send\?kind=absence&refused=days$/);
+  }
+  expect(await filed(`Forever ${TAG}`)).toEqual([]);
+  await context.close();
+});
+
+test("7. the same words sent again from another page within two minutes file once (#1156)", async ({ browser }) => {
+  const context = await parentSignedIn(browser, d.mother, d.phone);
+  for (let i = 0; i < 2; i++) {
+    const page = await context.newPage();
+    await page.goto("/parent/send?kind=concern");
+    await page.getByLabel("What would you like to tell us?").fill(`Twice ${TAG}`);
+    await page.getByRole("button", { name: "Send" }).click();
+    await expect(page).toHaveURL(/\/parent\?sent=1$/);
+  }
+  expect(await filed(`Twice ${TAG}`)).toHaveLength(1);
+  await context.close();
+});

@@ -19,11 +19,37 @@ function refusalOf(e: unknown): Refusal | null {
   return null;
 }
 
+/** A day as the form must carry it (ADR 0164 item 5): exactly `YYYY-MM-DD` (`/^\d{4}-\d{2}-\d{2}$/`) and a real calendar day
+ *  (`new Date(s + "T00:00:00Z")` is valid and its `toISOString().slice(0, 10)` is `s`). "infinity", "2027-02-30",
+ *  "12027-01-01", "" → false. Two such days compare as dates when compared as text. Not exported: a "use server" module
+ *  exports only async doors. */
+function isDay(s: string): boolean {
+  void s;
+  throw new Error("not built: #1156");
+}
+
+/** A resend (ADR 0164 item 5): true when the newest row of `pii.parent_requests(parent)` (newest first, the door the home
+ *  page reads) has this `kind`, `body`, `child_id` (both null for none), `absent_from`/`absent_to` (as "YYYY-MM-DD", null
+ *  for a concern or grievance) and was created within the last 2 minutes (compare in the database: `created_at > now() -
+ *  interval '2 minutes'`). Then the action files nothing and shows "Sent" as if it had. Never logs the words. */
+async function sentJustNow(
+  parent: string,
+  kind: string,
+  child: string | null,
+  body: string,
+  from: string | null,
+  to: string | null,
+): Promise<boolean> {
+  void [parent, kind, child, body, from, to, sql];
+  throw new Error("not built: #1156");
+}
+
 /** Files the form for the signed-in parent through `pii.file_parent_request(<parent id>, child, kind, words, from, to, 'page')`,
  *  or redirects back to `/parent/send?kind=<kind>&refused=<code>` (never the words or the days); success → `/parent?sent=1`.
  *  Ticket items 3, 4, 6: `refuse(code: Refusal)`; no child for an absence → "child"; days missing or out of order → "days";
  *  no words → "words"; the database's refusal → `refusalOf(e)`, rethrowing `e` when that is null. `redirect` stays outside
- *  the `try` (it throws). A concern or grievance sends no days (as now). */
+ *  the `try` (it throws). A concern or grievance sends no days (as now). Days: `isDay` both, then `to < from` (ADR 0164
+ *  item 5). A resend (`sentJustNow`) → `/parent?sent=1`, nothing filed. */
 export async function sendRequest(form: FormData): Promise<void> {
   const me = await requireParent();
   const text = (name: string) => String(form.get(name) ?? "").trim();
@@ -36,8 +62,9 @@ export async function sendRequest(form: FormData): Promise<void> {
   const refuse = (code: Refusal): never => redirect(`/parent/send?kind=${kind}&refused=${code}`);
 
   if (absence && !child) refuse("child");
-  if (absence && (!from || !to || to < from)) refuse("days");
+  if (absence && (!from || !to || !isDay(from) || !isDay(to) || to < from)) refuse("days");
   if (!body) refuse("words");
+  if (await sentJustNow(me.id, kind, child, body, from, to)) redirect("/parent?sent=1");
 
   let refused: Refusal | null = null;
   try {
