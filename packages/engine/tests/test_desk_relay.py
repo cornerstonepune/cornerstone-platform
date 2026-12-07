@@ -133,3 +133,37 @@ def test_a_note_about_a_sibling_in_another_class_takes_the_class_label_off_first
     assert relay.relay(school["c"], school["tenant"], chat) == (1, 0)
     assert chat.tags == {5: []}
     assert chat.calls == [("labels", 5), ("set_labels", 5, []), ("send", 5)]
+
+
+class Flaky(FakeChat):
+    """Chatwoot that refuses to post into the chats in `broken`."""
+
+    def __init__(self, chats, broken, tags=None):
+        super().__init__(chats, tags)
+        self.broken = set(broken)
+
+    def send(self, conversation, text, *, private):
+        if conversation in self.broken:
+            raise RuntimeError("Chatwoot said no")
+        super().send(conversation, text, private=private)
+
+
+def test_one_request_that_fails_to_post_does_not_stop_the_newer_ones(school):
+    old = desk.file(school, school["a"]["parent"], "concern", body="Older")
+    new = desk.file(school, school["b"]["parent"], "concern", body="Newer")
+    chat = Flaky({"9000000101": 5, "9000000201": 6}, broken={5})
+    assert relay.relay(school["c"], school["tenant"], chat) == (1, 1)
+    assert [r["request_id"] for r in chats_of(school)] == [new]
+    assert old not in [r["request_id"] for r in chats_of(school)]
+
+
+def test_a_parent_with_no_chat_yet_is_waited_for_without_naming_the_child(school):
+    a = school["a"]
+    desk.file(school, a["parent"], "concern", a["child"])
+    for _ in range(3):
+        assert relay.relay(school["c"], school["tenant"], FakeChat({})) == (0, 1)
+    got = school["c"].execute(
+        "select count(*) as n from access_log where tenant_id = %s and action = 'relay_request'",
+        (school["tenant"],),
+    )
+    assert got.fetchone()["n"] == 0
