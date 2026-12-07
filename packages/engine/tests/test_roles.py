@@ -89,6 +89,7 @@ WEB_CALLS = {
     "care_book",
     "parent_book_care",
     "parent_claim_payment",
+    "parent_pay",  # the parent's Pay page: due lines, where to pay, their claims (ticket #1136, ADR 0169)
     "payment_claim_decide",
     "find_children",  # the Families search: children found by name inside the database, each logged (ADR 0143 item 18)
     "result_response",

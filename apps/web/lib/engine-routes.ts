@@ -85,6 +85,7 @@ export type EngineRoutes = {
   "POST /desk/requests": { kind: string; phone: string; text: string; child?: string | null; first_day?: string | null; last_day?: string | null };
   "POST /feedback/screenshot": null;
   "POST /feedback/screenshot/get": { note_id: string };
+  "POST /fees/claims/screenshot": { claim_id: string; b64: string; ext: string };
   "POST /fees/reminder": { actor: string; family_id: string };
   "POST /fees/statement": { actor: string; file_name: string; text: string };
   "POST /fortnight/move": { actor: string; fortnight_id: string; to_state: string };
