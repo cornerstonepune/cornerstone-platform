@@ -22,7 +22,10 @@ export type ParentHome = { children: ParentChild[]; account: ParentAccount | nul
 /** The parent's page in three reads, side by side: `pii.parent_children`, `pii.parent_account`, `pii.parent_requests`
  *  (newest first, as the door returns them), each passed `parent` = `requireParent()`'s id. */
 export async function parentHome(parent: string): Promise<ParentHome> {
-  void sql;
-  void parent;
-  throw new Error("not implemented");
+  const [children, accounts, sent] = await Promise.all([
+    sql<ParentChild[]>`select child_id, first_name, last_name from pii.parent_children(${parent})`,
+    sql<ParentAccount[]>`select owed::text, paid::text, balance::text, due_now::text, next_due::text, next_amount::text from pii.parent_account(${parent})`,
+    sql<SentRequest[]>`select id, kind, child_first_name, body, absent_from::text, absent_to::text, created_at::text from pii.parent_requests(${parent})`,
+  ]);
+  return { children: [...children], account: accounts[0] ?? null, sent: [...sent] };
 }
