@@ -165,7 +165,7 @@ async function deciding(me: string, on: string | null): Promise<{ takeaway: stri
   const open = (d: string) => classes(d, true);
   const gapsOn = (d: string) => classes(d, false);
   const days = day && !strip.includes(day) ? [...strip, day].sort() : strip;
-  const uncovered = strip.reduce((n, d) => n + open(d), 0);
+  const uncovered = new Set(all.filter((x) => strip.includes(x.on) && !x.covered.length).map((x) => x.class_id)).size;
   const takeaway = `${waiting.length ? `${waiting.length} ${waiting.length === 1 ? "request waits" : "requests wait"} for you.` : "Nothing waits for you."} ${uncovered ? `${uncovered} ${uncovered === 1 ? "class has" : "classes have"} no cover in the next 10 school days.` : "Every class has its educator or a cover in the next 10 school days."}`;
   const people: Column<Request>[] = [
     { key: "who", label: "Person", keep: true, value: (x) => who.get(x.staff_id) ?? "", cell: (x) => <Link href={`${HERE}?r=${x.id}`}>{who.get(x.staff_id) ?? "Someone"}</Link> },
