@@ -19,7 +19,7 @@ import re
 from collections.abc import Mapping
 from typing import Protocol
 
-from engine.desk.router import ten_digits  # noqa: F401 (child_of reads the phone with it)
+from engine.desk.router import ten_digits
 
 CLASS = "class-"  # a class label is "class-<grade>-<section>", as the router writes it (#1079)
 TOPICS = ("absence", "concern", "grievance", "admissions", "transport", "events", "other")
@@ -85,7 +85,10 @@ def child_words(names: list[str]) -> str | None:
     """The children as the page says them: [] → None; ["Arjun"] → "Arjun"; ["Ishaan", "Tara"] → "Ishaan and Tara";
     three or more → all but the last joined ", ", then " and " and the last: "A, B and C". Names stripped; blank ones
     dropped first; the order given is kept."""
-    raise NotImplementedError
+    names = [n.strip() for n in names if n and n.strip()]
+    if len(names) < 2:
+        return names[0] if names else None
+    return f"{', '.join(names[:-1])} and {names[-1]}"
 
 
 def child_of(c: dict, kids: Kids | None, *, labels: list[str], every: bool) -> str | None:
@@ -97,7 +100,14 @@ def child_of(c: dict, kids: Kids | None, *, labels: list[str], every: bool) -> s
       chat's order; none → None with no call (the caller never learns a child outside the classes they teach today);
     - `every`: the chat's own class labels; a chat with no class label → None (any class of the school).
     → `child_words(kids(phone, which))`."""
-    raise NotImplementedError
+    phone = ten_digits(((c.get("meta") or {}).get("sender") or {}).get("phone_number"))
+    if kids is None or phone is None:
+        return None
+    own = classes(c.get("labels"))
+    which = own or None if every else [x for x in own if x in classes(labels)]
+    if which == []:
+        return None
+    return child_words(kids(phone, which))
 
 
 def _sender(c: dict) -> str | None:
@@ -178,7 +188,11 @@ def queue(chat: Chat, *, labels: list[str], every: bool, show: str, kids: Kids |
         raise ValueError("show is not one of SHOWS")
     found = _fetch(chat, classes(labels), every, "open" if show == "waiting" else "all")
     seen = {c["id"]: c for c in found}.values()  # one row per chat, whatever the pages and labels brought
-    rows = [r for r in map(_row, seen) if show == "all" or r["state"] == show]
+    rows = [
+        {**r, "child": child_of(c, kids, labels=labels, every=every)}
+        for c, r in ((c, _row(c)) for c in seen)
+        if show == "all" or r["state"] == show
+    ]
     waiting = sorted((r for r in rows if r["state"] == "waiting"), key=_oldest)
     answered = sorted((r for r in rows if r["state"] == "answered"), key=_newest)
     return waiting + answered
@@ -210,6 +224,7 @@ def ticket(
         "who": parent_name(_sender(c)),
         "state": _state(c, kept[-1]["kind"] if kept else _from(None)),
         "can_reply": bool(c.get("can_reply")),
+        "child": child_of(c, kids, labels=labels, every=every),
         "messages": kept,
     }
 

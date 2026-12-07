@@ -94,8 +94,12 @@ def get_kids() -> Iterator[inbox.Kids | None]:
     still works). Else one connection (`db.connect()`) held for the request, the school `db.tenant_slug()` names, and
     `lambda phone, labels: first_names(conn, tenant, phone, labels)`; what the door logs is committed with it.
     Tests override this."""
-    raise NotImplementedError
-    yield None
+    if not os.environ.get("DATABASE_URL"):
+        yield None
+        return
+    with db.connect() as conn:
+        tenant = db.one(conn, "select id from tenant where slug = %s", (db.tenant_slug(),))["id"]
+        yield lambda phone, labels: first_names(conn, tenant, phone, labels)
 
 
 def _run[T](work: Callable[[], T]) -> T:
@@ -138,16 +142,22 @@ class PutInClass(BaseModel):
 
 @keyed.get("/chats")
 def list_chats(
-    labels: str = "", every: bool = False, show: str = "waiting", chat=Depends(get_chat)
+    labels: str = "",
+    every: bool = False,
+    show: str = "waiting",
+    chat=Depends(get_chat),
+    kids=Depends(get_kids),
 ) -> list[dict]:
     """→ `inbox.queue(...)`."""
-    return _run(lambda: inbox.queue(chat, labels=_split(labels), every=every, show=show))
+    return _run(lambda: inbox.queue(chat, labels=_split(labels), every=every, show=show, kids=kids))
 
 
 @keyed.get("/chats/{conversation}")
-def one_chat(conversation: int, labels: str = "", every: bool = False, chat=Depends(get_chat)) -> dict:
+def one_chat(
+    conversation: int, labels: str = "", every: bool = False, chat=Depends(get_chat), kids=Depends(get_kids)
+) -> dict:
     """→ `inbox.ticket(...)`."""
-    return _run(lambda: inbox.ticket(chat, conversation, labels=_split(labels), every=every))
+    return _run(lambda: inbox.ticket(chat, conversation, labels=_split(labels), every=every, kids=kids))
 
 
 @keyed.post("/chats/{conversation}/answer")
