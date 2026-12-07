@@ -17,6 +17,8 @@ export type EngineRoutes = {
   "GET /child/{child_id}/parent-report": null;
   "GET /curriculum/checkers.csv": null;
   "GET /curriculum/gold-sheet.csv": null;
+  "GET /desk/chats": null;
+  "GET /desk/chats/{conversation}": null;
   "GET /health": null;
   "GET /paper/{qr}/bank": null;
   "GET /paper/{qr}/others": null;
@@ -76,6 +78,9 @@ export type EngineRoutes = {
   "POST /curriculum/page/materials": { actor: string; code: string; items: { name: string; quantity?: number | null }[] };
   "POST /curriculum/page/read": { actor: string; code: string };
   "POST /curriculum/page/revert": { actor: string; code: string; part: string };
+  "POST /desk/chats/{conversation}/answer": { labels?: string[]; every?: boolean; text: string; note?: boolean; signer: string };
+  "POST /desk/chats/{conversation}/class": { every?: boolean; label: string };
+  "POST /desk/chats/{conversation}/close": { labels?: string[]; every?: boolean };
   "POST /desk/requests": { kind: string; phone: string; text: string; child?: string | null; first_day?: string | null; last_day?: string | null };
   "POST /feedback/screenshot": null;
   "POST /feedback/screenshot/get": { note_id: string };
