@@ -1,4 +1,4 @@
-"""Who sees a parent's ticket (ADR 0147 item 5), read the way the website reads it (role app_web): whoever sees the
+"""Hidden: who sees a parent's ticket (ADR 0147 item 5), read the way the website reads it (role app_web): whoever sees the
 child — the coordinator every family's parents, the class educator only the parents of their class's children, nobody
 signed in nothing. The engine routes a new chat by a parent's children's classes, ids only. All rows are made up and
 rolled back."""
@@ -78,3 +78,20 @@ def test_a_whatsapp_link_holds_a_ten_digit_phone_and_lives_ten_minutes_at_most(s
         with pytest.raises(psycopg.errors.CheckViolation):
             with c.transaction(force_rollback=True):
                 c.execute(insert, (school["tenant"], a["parent"], phone, f"h-{phone}-{ttl}", ttl))
+
+
+def test_desk_chats_are_seen_by_class_never_by_a_parents_phone(school):
+    got = {
+        who: desk.as_web(school, who, "select all_classes, class_ids from pii.my_ticket_classes()")[0]
+        for who in ("office", "teacher", None)
+    }
+    cls = (
+        school["c"]
+        .execute(
+            "select class_id from enrolment where child_id = %s and to_date is null", (school["a"]["child"],)
+        )
+        .fetchone()["class_id"]
+    )
+    assert (got["office"]["all_classes"], got["office"]["class_ids"]) == (True, [])
+    assert (got["teacher"]["all_classes"], got["teacher"]["class_ids"]) == (False, [cls])
+    assert (got[None]["all_classes"], got[None]["class_ids"]) == (False, [])
