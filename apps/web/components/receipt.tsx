@@ -20,13 +20,13 @@ export function modeWords(r: Pick<Receipt, "route" | "reference" | "bank" | "sta
 export function Receipt({ r }: { r: Receipt }) {
   const rule = "border-[var(--ink)]";
   return (
-    <article data-receipt className={`relative grid gap-[var(--space-3)] border ${rule} bg-[var(--panel)] p-[var(--space-4)] text-[var(--ink)]`}>
-      <header className={`flex items-start justify-between gap-[var(--space-2)] border-b ${rule} pb-[var(--space-2)]`}>
+    <article data-receipt className={`@container relative grid gap-[var(--space-3)] border ${rule} bg-[var(--panel)] p-[var(--space-4)] text-[var(--ink)]`}>
+      <header className={`flex flex-col items-start justify-between @md:flex-row gap-[var(--space-2)] border-b ${rule} pb-[var(--space-2)]`}>
         <div>
           <h2 className="m-0">{r.school}</h2>
           <p className="m-0 font-[600]">RECEIPT</p>
         </div>
-        <p className="m-0 shrink-0 text-right">
+        <p className="m-0 shrink-0 @md:text-right">
           <span>Receipt {r.no}</span>
           <br />
           <span>{dateWords(r.paidOn)}</span>

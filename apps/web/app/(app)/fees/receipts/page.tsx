@@ -42,6 +42,8 @@ export default async function Receipts({ searchParams }: Props) {
     return p.size ? `${HERE}?${p}` : HERE;
   };
 
+  const made = totals.n + other.cancelled;
+
   const columns: Column<Row>[] = [
     { key: "no", label: "Receipt", keep: true, width: "9rem", value: (r) => r.no, cell: (r) => <Link href={at({ r: r.no, page: page > 1 ? String(page) : undefined })}>{r.no}</Link> },
     { key: "date", label: "Date", keep: true, width: "8rem", value: (r) => dateWords(r.paidOn) },
@@ -67,11 +69,11 @@ export default async function Receipts({ searchParams }: Props) {
             key: "receipt",
             label: "Receipt",
             body: (
-              <div className="grid gap-[var(--space-2)]">
+              <div className="grid grid-cols-[minmax(0,1fr)] gap-[var(--space-2)]">
                 <Receipt r={open} />
-                <div className="flex flex-wrap gap-[var(--space-2)]">
+                <div className="flex items-stretch gap-[var(--space-2)]">
                   {open.phone ? (
-                    <Button asChild icon="send">
+                    <Button asChild icon="send" className="min-w-0 shrink whitespace-normal text-center">
                       <a href={whatsapp(open.phone, open.first, open.no, open.amount, open.paidOn, open.school)} target="_blank" rel="noopener">
                         Send to {open.first} on WhatsApp
                       </a>
@@ -79,7 +81,7 @@ export default async function Receipts({ searchParams }: Props) {
                   ) : (
                     <span>No parent&rsquo;s number on file</span>
                   )}
-                  <Button asChild variant="secondary">
+                  <Button asChild variant="secondary" className="shrink-0">
                     <Link href={`${HERE}/print?r=${encodeURIComponent(open.no)}`}>Print</Link>
                   </Button>
                 </div>
@@ -96,14 +98,14 @@ export default async function Receipts({ searchParams }: Props) {
     <Screen stage="Fees" title="Receipts" purpose="Every numbered receipt the school has made: find one, print it, or send it to the parent on WhatsApp." next={null} panel={panel}>
       <p className="m-0 mb-[var(--space-2)]">
         <strong>
-          {totals.n} receipts this year, {rupees(totals.sum)} received
+          {made} receipts this year: {rupees(totals.sum)} received, {other.waiting} {other.waiting === 1 ? "cheque" : "cheques"} still to clear.
         </strong>
       </p>
       <StatTiles
         label="Receipts this year"
         stats={[
-          { id: "made", line: "Receipts this year", n: totals.n + other.cancelled, icon: "money", tone: "quiet" },
-          { id: "received", line: "Received this year", n: totals.n, value: rupees(totals.sum), icon: "done", tone: "ok" },
+          { id: "made", line: "Receipts this year", n: made, icon: "money", tone: "quiet" },
+          { id: "received", line: "Received", value: rupees(totals.sum), icon: "done", tone: "ok" },
           { id: "waiting", line: "Cheques waiting to clear", n: other.waiting, icon: "to-confirm", tone: other.waiting ? "wait" : "quiet" },
           { id: "cancelled", line: "Cancelled", n: other.cancelled, icon: "late", tone: "quiet" },
         ]}
