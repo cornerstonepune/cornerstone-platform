@@ -61,7 +61,7 @@ export async function oneAccount(id: string, actor: string, year?: string): Prom
     order by p.paid_on, p.created_at, p.id`;
   const elsewhere = await sql<{ year: string; balance: number }[]>`
     select p.year_label as year, y.balance::float8 as balance from fee_year_account y join fee_plan p on p.id = y.plan_id
-    where y.family_id = ${id} and y.tenant_id = ${school()} and y.plan_id is distinct from ${plan?.id ?? null}::uuid and y.balance <> 0 order by p.starts_on desc`;
+    where y.family_id = ${id} and y.tenant_id = ${school()} and y.plan_id is distinct from ${plan?.id ?? null}::uuid and y.balance > 0 order by p.starts_on desc`;
   // cum: what this year's steps add up to by each due date; overdue: what is left unpaid on the steps due by today; since: the first such date
   const day = acc?.today ?? "";
   const steps = await sql<{ d: string; amount: number; paid: number }[]>`

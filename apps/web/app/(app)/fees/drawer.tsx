@@ -49,8 +49,8 @@ export async function FeeDrawer({ id, plan, families, actor, keep, closeHref, he
       })
     : [];
   const [hereBase, hereQuery] = here.split("?");
-  const inYear = (y: string) => { const u = new URLSearchParams(hereQuery); u.set("year", y); return `${hereBase}?${u}`; };
-  const elsewhere = a ? cents(a.elsewhere.reduce((t, e) => t + e.balance, 0)) : 0;
+  const inYear = (y: string) => { const u = new URLSearchParams(hereQuery); u.delete("page"); u.delete("status"); u.set("year", y); return `${hereBase}?${u}`; };
+  const elsewhere = a ? cents(a.elsewhere.filter((e) => e.balance > 0).reduce((t, e) => t + e.balance, 0)) : 0;
   const cleared = a ? cents(a.payments.reduce((t, p) => t + p.amount, 0) - a.paid) : 0;
   const hidden = (k: string, v: string) => <input type="hidden" name={k} value={v} />;
   const notices = (
@@ -134,7 +134,7 @@ export async function FeeDrawer({ id, plan, families, actor, keep, closeHref, he
           <span>Balance in other years</span>
           <span className="flex items-center gap-[var(--space-2)]">
             <span className="num">{rs(elsewhere)}</span>
-            {a?.elsewhere.map((e) => <Link key={e.year} href={inYear(e.year)}>{e.year}</Link>)}
+            {a?.elsewhere.filter((e) => e.balance > 0).map((e) => <Link key={e.year} href={inYear(e.year)}>{e.year}</Link>)}
           </span>
         </p>
       ) : null}
