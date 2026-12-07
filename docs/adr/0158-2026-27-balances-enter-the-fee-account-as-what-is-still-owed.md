@@ -1,7 +1,7 @@
 # 0158 — 2026-27 balances enter the fee account as what is still owed
 
 Date: 2026-12-07
-Status: PROPOSED. Nimish asked for it on 7 Dec 2026 ("I want us to embed this year fees also ... how this can then be used to track
+Status: ACCEPTED (Nimish, 7 Dec 2026 12:05 UTC: "agreed with all", after the plan: load 2026-27 dues incl. transport, remind both parents). Nimish asked for it on 7 Dec 2026 ("I want us to embed this year fees also ... how this can then be used to track
 the parents for this year in terms of the remainder fees"; year confirmed as 2026-27, the "AY 26-27" tab). Reverses ADR 0141 item 1
 ("2026-27 stays as it is; every family starts at zero").
 Goal: none — proposed; a scoreboard line is added when Nimish agrees.
@@ -25,6 +25,10 @@ How the office reads it (Karthik, call with Nimish, 7 Dec 2026, transcript PDF i
 
 ## Decision (proposed)
 1. A `fee_plan` for 2026-27 holds the year's dates only; its charges are **copied amounts**, never computed by the 2027-28 rules.
+   The plan says so in a new column (`fee_plan.rules = 'copied'`, default `'computed'`), and every rule check (one-time-once,
+   sibling-younger, benefit-cap, part-year, examples) skips copied plans by that column. Today those checks would skip 2026-27 only
+   by accident (they join `year_programme`, which has no 2026-27 rows); an accident is not a rule. The fee desk reads the newest
+   plan by `starts_on`, so it keeps showing 2027-28 until its year switch lands (fee desk thread, #1104).
 2. Per child, only the **unpaid** lines become `fee_charge` rows (seat token, one-time fee, 1st, 2nd instalment), each with its
    original due date and a note naming the sheet row. Paid lines are kept in the import's log, not as `fee_payment` rows:
    an invented payment with no date or reference would poison the bank tally.
