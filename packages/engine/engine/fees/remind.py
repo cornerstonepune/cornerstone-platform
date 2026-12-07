@@ -49,7 +49,7 @@ class Counts(TypedDict):
     held: int  # of those, held back by an open fee_check
     no_phone: int  # of those not held, with no parent's phone
     messages: int  # reminders made (one per parent with a phone)
-    asked: int  # the rupees asked, once per family
+    asked: int  # the rupees asked, once per family: the families' dues added up exactly, then rounded half up
 
 
 def _day(d: date) -> str:
@@ -78,6 +78,7 @@ def message(
 
         Dear <parent first name>,
         Fees due for <children joined with ', ' and ' and ' before the last> as of <day>:
+                                                           ('Fees due as of <day>:' when there is no child)
         - <child>: <label> <amount> (due <due_on>)        one line per `lines` entry, in the given order;
                                                            a family line (child '') has no '<child>: '
         Paid so far: <paid>                               only when paid > 0
@@ -110,7 +111,7 @@ def reminders(conn: db.Conn, *, by: str) -> tuple[list[Reminder], Counts]:
     2. An open `fee_check` (settled_at is null) of the family → `held`, skip.
     3. Lines: the family's live charges (`charges.LIVE`: not a reversal, nothing reverses it) due on or before today,
        ordered by child first name, due_on, label; each child's first name through `pii.read_child(child, by)` (never
-       `pii.child` with your own SQL). `children`: the distinct first names of those lines, in that order.
+       `pii.child` with your own SQL). `children`: the first names of the distinct children (by child id) of those lines, in that order.
     4. Parents: `parent` join `pii.parent` of the family with a phone, ordered by `parent.created_at, parent.id`. None →
        `no_phone`, skip. Else one `Reminder` per parent: text = `message(...)` with paid = the family's standing
        payments (sum of fee_payment.amount), wa_link = `https://wa.me/<COUNTRY><phone>?text=<urllib.parse.quote(text, safe='')>` (the shape of

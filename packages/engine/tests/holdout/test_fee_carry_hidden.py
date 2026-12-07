@@ -156,3 +156,37 @@ def test_a_service_line_needs_a_child_and_a_positive_amount(school):
                 " recorded_by) values (%s, %s, %s, %s, 'service', 'transport', 'Bus', %s, '2026-07-01', 'a test')",
                 (s["tenant"], s["copied"], s["family"], child, amount),
             )
+
+
+def test_the_sheets_own_note_never_reaches_the_database(school):
+    c, s = school
+    _load(c, _csv('6,Arjun Up,0,0,75000,0,75000,0,"ask Meera Up, mother of Arjun"'))
+    reasons = [
+        r["reason"] for r in c.execute("select reason from fee_check where child_id = %s", (s["arjun"],))
+    ]
+    assert reasons == ["flagged on the sheet (sheet row 6)"]
+
+
+def test_a_correction_runs_as_the_engine_and_a_second_one_of_the_same_line_is_refused(school):
+    c, s = school
+    _load(c, _csv("6,Arjun Up,0,0,75000,0,75000,0,"))
+    first = c.execute(
+        "select id from fee_charge where child_id = %s and label = '1st instalment'", (s["arjun"],)
+    ).fetchone()["id"]
+    with c.transaction():
+        c.execute("set local role app_engine")
+        c.execute(
+            "select fee_correct_charge(%s, %s, %s, 50000, 'why', 'karthik')",
+            (s["tenant"], s["family"], first),
+        )
+        c.execute("reset role")
+    with pytest.raises(psycopg.errors.RaiseException), c.transaction():
+        c.execute(
+            "select fee_correct_charge(%s, %s, %s, 40000, 'why', 'karthik')",
+            (s["tenant"], s["family"], first),
+        )
+
+
+def test_bad_sheet_rows_and_other_scripts_digits_are_refused_not_fatal():
+    rows, refused = carry.read(_csv("x,Arjun Up,0,0,0,0,0,0,", "6,Arjun Up,0,0,\u00b2,0,0,0,"))
+    assert rows == [] and sorted(refused) == [(0, "bad sheet row"), (6, "bad amount")]
