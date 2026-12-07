@@ -74,7 +74,8 @@ def note_for(row: dict[str, Any]) -> str:
 def stops(e: BaseException) -> bool:
     """True when `e` means every request would fail the same way (ADR 0164 item 10): `getattr(e, "status", None)` is
     None, 401, 403, or 500-599. The relay reads the status by attribute: engine/desk never imports the adapter."""
-    raise NotImplementedError
+    status = getattr(e, "status", None)
+    return status is None or status in (401, 403) or 500 <= status <= 599
 
 
 def relay(
@@ -112,8 +113,14 @@ def relay(
         if not row["phone"]:
             still += 1
             continue
-        # outside the catch: a Chatwoot outage stops the run
-        conversation = chat.find_conversation(row["phone"])
+        try:
+            conversation = chat.find_conversation(row["phone"])
+        except Exception as e:
+            if stops(e):  # Chatwoot is down or refusing the token: every request would fail the same way
+                raise
+            still += 1
+            failed()
+            continue
         if conversation is None:
             still += 1
             continue

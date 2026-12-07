@@ -48,7 +48,8 @@ class ChatwootError(Exception):
     `ChatwootError(message, status=…)`, default None (ADR 0164 item 10: the relay stops on None, 401, 403, 5xx)."""
 
     def __init__(self, message: str, status: int | None = None):
-        raise NotImplementedError
+        super().__init__(message)
+        self.status = status
 
 
 @dataclass(frozen=True)
@@ -94,9 +95,7 @@ class Chatwoot:
             if self.client is None:
                 client.close()
         if not r.is_success:
-            raise ChatwootError(
-                f"chatwoot refused {what} (HTTP {r.status_code})"
-            )  # #1165: pass status=r.status_code
+            raise ChatwootError(f"chatwoot refused {what} (HTTP {r.status_code})", status=r.status_code)
         try:
             return r.json()
         except ValueError:
