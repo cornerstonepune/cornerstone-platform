@@ -1,8 +1,8 @@
 """`engine fees remind`: each family's fee balance due today, as a WhatsApp message to each parent (ADR 0158; day one is a
 click-list the office opens from the school's phone, no WhatsApp API).
 
-What is due is the fee desk's own rule (`apps/web/app/(app)/fees/[family]/data.ts`, `overdue`): every charge row of
-the family due on or before today (reversals and benefits included), less every standing payment, never below 0. A
+What is due is the fee desk's own rule (`apps/web/app/(app)/fees/[family]/data.ts`, `overdue`): the unpaid part of
+each of the family's steps (`fee_due_step`, ADR 0161) due on or before today, a payment clearing the oldest charge first. A
 family with an open `fee_check` is held back: the office has not confirmed its lines yet. Names and phones are read for
 the message only and never printed or logged; the command prints counts."""
 
@@ -122,11 +122,11 @@ def reminders(conn: db.Conn, *, by: str) -> tuple[list[Reminder], Counts]:
     """Every reminder of the school (`tenant.slug = db.tenant_slug()`) for today (`settings.school_today(conn)`).
 
     Per family with a `fee_charge` row:
-    1. due = sum(fee_charge.amount where due_on <= today) − sum(fee_payment.amount), floored at 0 (all of the family's
-       rows, every plan; reversal rows count, a reversed payment's reversal counts). 0 → skip.
+    1. due = sum over the family's `fee_due_step` rows with due_on <= today of greatest(0, amount − paid) (ADR 0161:
+       payments clear the oldest charge first, across years; credit on the last step never offsets another step). 0 → skip.
     2. An open `fee_check` (settled_at is null) of the family → `held`, skip.
-    3. Lines: the family's live charges (`charges.LIVE`: not a reversal, nothing reverses it) due on or before today,
-       ordered by child first name, due_on, label; each child's first name through `pii.read_child(child, by)` (never
+    3. Lines: the family's live charges (`charges.LIVE`: not a reversal, nothing reverses it) due on or before today whose (plan, due_on)
+       step has paid < amount, ordered by child first name, due_on, label; each child's first name through `pii.read_child(child, by)` (never
        `pii.child` with your own SQL). `children`: the first names of the distinct children (by child id) of those lines, in that order.
     4. Parents: `parent` join `pii.parent` of the family with a phone, ordered by `parent.created_at, parent.id`. None →
        `no_phone`, skip. Else one `Reminder` per parent: text = `message(parent first name, children, lines, due)`,
@@ -162,8 +162,8 @@ def _dues(conn: db.Conn, today: date, family: str | None = None, *, only_charged
     """The school's families (or one) with what each owes by `today` (before the floor at 0) and whether a fee_check is open."""
     tenant = db.one(conn, "select id from tenant where slug = %s", (db.tenant_slug(),))["id"]
     return conn.execute(
-        "select f.id, coalesce((select sum(c.amount) from fee_charge c where c.family_id = f.id and c.due_on <= %(d)s), 0)"
-        " - coalesce((select sum(p.amount) from fee_payment p where p.family_id = f.id), 0) as due,"
+        "select f.id, coalesce((select sum(greatest(0, s.amount - s.paid)) from fee_due_step s"
+        " where s.family_id = f.id and s.due_on <= %(d)s), 0) as due,"
         " exists (select 1 from fee_check k where k.family_id = f.id and k.settled_at is null) as held"
         " from family f where f.tenant_id = %(t)s and (%(f)s::uuid is null or f.id = %(f)s::uuid)"
         " and (not %(o)s or exists (select 1 from fee_charge c where c.family_id = f.id))",
@@ -216,7 +216,8 @@ def _family_reminders(conn: db.Conn, family: str, due: Decimal, today: date, by:
 def _lines(conn: db.Conn, family: str, today: date, by: str) -> tuple[list[object], list[Line]]:
     got = conn.execute(
         "select c.child_id, c.label, c.amount, c.due_on from fee_charge c"
-        " where c.family_id = %s and c.due_on <= %s" + LIVE,
+        " where c.family_id = %s and c.due_on <= %s" + LIVE + " and exists (select 1 from fee_due_step s"
+        " where s.family_id = c.family_id and s.plan_id = c.plan_id and s.due_on = c.due_on and s.paid < s.amount)",
         (family, today),
     ).fetchall()
     first: dict[object, str] = {}
