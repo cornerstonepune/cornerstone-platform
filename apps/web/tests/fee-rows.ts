@@ -99,7 +99,7 @@ export async function forgetFees(sql: Sql, f: FeeRows): Promise<void> {
 }
 
 /**
- * ADR 0150 (SO-fee-desk v2): a made-up family with one charge of `amount` due `days` from the school's today (negative = already
+ * ADR 0151 (SO-fee-desk v2): a made-up family with one charge of `amount` due `days` from the school's today (negative = already
  * past), and `paid` recorded as one transfer, so the desk's status tag can be proved without depending on the calendar.
  */
 export async function aFamilyDue(sql: Sql, tag: string, days: number, amount: number, paid: number): Promise<FeeRows> {

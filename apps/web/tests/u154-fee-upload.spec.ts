@@ -1,5 +1,5 @@
 /**
- * U154 — SO-fee-upload, /fees/upload (ADR 0150 item 6). Four checks, never layout:
+ * U154 — SO-fee-upload, /fees/upload (ADR 0151 item 6). Four checks, never layout:
  *   1 the template downloads with the seven columns in order
  *   2 a file is checked before anything is saved: each row gets its kind (Ready, Pick the family, Already recorded?, Can't be saved
  *     with its reason) and no payment is written

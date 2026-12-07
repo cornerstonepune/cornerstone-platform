@@ -1,5 +1,5 @@
 /**
- * U154 hidden — SO-fee-upload (ADR 0150 item 6): money is written only after the server checks again.
+ * U154 hidden — SO-fee-upload (ADR 0151 item 6): money is written only after the server checks again.
  *   1 the same payment twice in one file: the second row is "Already recorded?" and only one payment is written
  *   2 a payment recorded between the check and the save: the save writes nothing and says so
  */
