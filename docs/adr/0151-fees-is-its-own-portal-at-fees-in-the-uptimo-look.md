@@ -1,4 +1,4 @@
-# 0150 — Fees is its own portal at /fees, in the Uptimo look, with a payment recorded from its row and many payments uploaded at once (amends ADR 0144's screens)
+# 0151 — Fees is its own portal at /fees, in the Uptimo look, with a payment recorded from its row and many payments uploaded at once (amends ADR 0144's screens)
 
 Date: 2026-12-07
 Goal: none yet — screen and upload changes, proved by browser tests u147 (rewritten), u149 (moved) and u154, and the hidden u154 test, when built.
@@ -21,12 +21,14 @@ argus repo: docs/design/v2/UX-RULES.md and apps/web/src/ui/tokens.css), not the 
 1. **Routes.** The desk is `/fees`; the bank tally moves to `/fees/bank`; the bulk upload is `/fees/upload`. The old addresses redirect:
    `/setup/fees` → `/fees`, `/setup/fees/bank` → `/fees/bank`, `/setup/fees/<family>` → `/fees/<family>` (the family's full
    account, SO-fees, moved unchanged; the drawer links to it). The Setup card links to `/fees`. Who may open them is unchanged (the office: `namesMayShow`; an educator gets the "not yours" page).
-2. **The look is Uptimo v2, on fees only.** Its colours go into `docs/frontend/tokens.json` as `u-*` tokens (page, subtle, ink, ink-2,
-   ink-3, accent, line, control line, focus, scrim, and loss / risk / gain with their tints), so CI's raw-colour rule still holds and the
-   fees pages use only those tokens. Its rules apply: a verdict sentence first, four number cards that each filter the table, one primary
-   action, white cards with a hairline, status as a tag (tint + ink + icon + word, never colour alone), numbers right-aligned and tabular,
-   Indian grouping, DD-Mon-YYYY dates, 44px targets, 10 rows a page with "1–10 of 131". The site's frame (sign-in, top bar) stays as it is;
-   moving the whole console to Uptimo is a separate decision Nimish has not taken.
+2. **The look is Uptimo v2, through the one design system (ADR 0153).** No colour or token of fees' own: the pages use the site's
+   token names, whose values ADR 0153 switches to Uptimo's for every screen (Nimish, 7 Dec), and the shared components it adds
+   (compact stat row, status tag, sticky-header table) beside `data-table.tsx`, `ui/button.tsx`, `form.tsx`, `detail-panel.tsx`.
+   Uptimo's rules apply: a verdict sentence first; then **one slim row of four numbers**, not tall cards (Nimish, 7 Dec: "the size of
+   these cards … it's too big … we should be optimizing for the space of the tables"), each number a link that filters the table;
+   one primary action; status as a tag (tint + ink + icon + word, never colour alone); numbers right-aligned and tabular; Indian
+   grouping; DD-Mon-YYYY dates; 44px targets; 10 rows a page with "1–10 of 131". RAG tags use `--state-late`, `--state-wait`,
+   `--state-ok` with their `-bg`.
 3. **Every column shows.** Family (first parent's name, under it the parent's full name), Children (first name and grade), Status,
    Next due (instalment and date, under it the amount), Owed, Paid, Balance, and the row's Record payment. The table scrolls inside its card
    with a sticky header; on a narrow screen it scrolls sideways, never cuts a column.
@@ -65,4 +67,4 @@ argus repo: docs/design/v2/UX-RULES.md and apps/web/src/ui/tokens.css), not the 
   u148 and u149 follow the family page and the bank tally to `/fees/<family>` and `/fees/bank`. New u154 proves the upload: the preview's
   four kinds, the save, and a refused row recording nothing; its hidden twin proves a duplicate and a second school's family are never
   written.
-- Two looks now live side by side (fees in Uptimo, the rest in the platform kit) until Nimish decides on the console as a whole.
+- The look follows ADR 0153's tokens and components; fees adds none of its own.
