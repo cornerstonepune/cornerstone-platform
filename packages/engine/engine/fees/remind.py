@@ -1,7 +1,7 @@
 """`engine fees remind`: each family's fee balance due today, as a WhatsApp message to each parent (ADR 0158; day one is a
 click-list the office opens from the school's phone, no WhatsApp API).
 
-What is due is the fee desk's own rule (`apps/web/app/(app)/setup/fees/[family]/data.ts`, `overdue`): every charge row of
+What is due is the fee desk's own rule (`apps/web/app/(app)/fees/[family]/data.ts`, `overdue`): every charge row of
 the family due on or before today (reversals and benefits included), less every standing payment, never below 0. A
 family with an open `fee_check` is held back: the office has not confirmed its lines yet. Names and phones are read for
 the message only and never printed or logged; the command prints counts."""

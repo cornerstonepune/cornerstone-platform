@@ -66,7 +66,7 @@ export default async function FamilyFeesPage({ params, searchParams }: Props) {
   const notice =
     q.refused === "note" ? <Notice tone="terracotta" alert>Say why: nothing was changed.</Notice>
     : q.refused === "done" ? <Notice tone="terracotta" alert>That was already done: nothing was changed.</Notice>
-    : q.refused === "amount" ? <Notice tone="terracotta" alert>The new amount must be a number above 0: nothing was changed.</Notice>
+    : q.refused === "newamount" ? <Notice tone="terracotta" alert>The new amount must be a number above 0: nothing was changed.</Notice>
     : q.refused === "gone" ? <Notice tone="terracotta" alert>That line was not found: nothing was changed.</Notice>
     : q.done === "bounced" ? <Notice tone="neem">Cheque bounced{Number.isFinite(Number(q.amount)) && q.amount ? `: ${money(Number(q.amount))} back on the balance.` : "."}</Notice>
     : q.done === "reversed" ? <Notice tone="neem">Reversed.</Notice>

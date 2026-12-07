@@ -54,7 +54,7 @@ export default async function FeesPage({ searchParams }: Props) {
   ]);
   const count = (s: Status) => found.filter((r) => r.status === s).length;
   const list = status ? found.filter((r) => r.status === status) : found;
-  const page = Math.max(1, Number(q.page) || 1);
+  const page = Math.min(Math.max(1, Math.ceil(list.length / 10)), Math.max(1, Math.floor(Number(q.page)) || 1));
   const rows = list.slice((page - 1) * 10, page * 10);
 
   const verdict = all.late
@@ -82,7 +82,7 @@ export default async function FeesPage({ searchParams }: Props) {
       cell: (f) => (
         <span className="flex flex-wrap items-center gap-x-[var(--space-2)] gap-y-[var(--space-1)]">
           {f.kids.map((k) => (
-            <span key={k.name} className="inline-flex items-center gap-[var(--space-1)]">
+            <span key={k.id} className="inline-flex items-center gap-[var(--space-1)]">
               {k.name}
               {k.code && k.grade ? <GradeChip grade={k.code} label={k.grade} /> : null}
             </span>

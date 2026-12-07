@@ -17,11 +17,10 @@ const WHY: Record<string, string> = {
   route: "Choose transfer, cheque or cash.",
   cheque: "A cheque is recorded with its number.",
   cash: "Cash is recorded with its receipt number.",
-  note: "Say why.",
-  done: "That was already done.",
-  gone: "That line was not found.",
   other: "The payment could not be saved.",
 };
+// a refused correction or check, in the family page's words
+const UNCHANGED: Record<string, string> = { note: "Say why", done: "That was already done", newamount: "The new amount must be a number above 0", gone: "That line was not found" };
 const SAID: Record<string, string> = { corrected: "Corrected.", checked: "Checked.", reversed: "Reversed." };
 const MUTED = "text-[length:var(--text-label)] text-[var(--ink-muted)]";
 const ROW = "flex flex-wrap items-baseline justify-between gap-[var(--space-2)]";
@@ -52,7 +51,7 @@ export async function FeeDrawer({ id, plan, families, actor, keep, closeHref, he
   const hidden = (k: string, v: string) => <input type="hidden" name={k} value={v} />;
   const notices = (
     <>
-      {refused ? <Notice tone="terracotta" alert>{WHY[refused] ?? WHY.other} {["note", "done", "gone"].includes(refused) ? "Nothing was changed." : "Nothing was recorded."}</Notice> : null}
+      {refused ? <Notice tone="terracotta" alert>{UNCHANGED[refused] ? `${UNCHANGED[refused]}: nothing was changed.` : `${WHY[refused] ?? WHY.other} Nothing was recorded.`}</Notice> : null}
       {done ? <Notice tone="neem">{rs(done.amount)} recorded for the {done.last ?? "unnamed"} family. Balance now {rs(done.balance)}.</Notice> : null}
       {said && SAID[said] ? <Notice tone="neem">{SAID[said]}</Notice> : null}
     </>
@@ -147,7 +146,7 @@ export async function FeeDrawer({ id, plan, families, actor, keep, closeHref, he
       ) : wa.state === "due" ? (
         <ul aria-label="WhatsApp reminders" className="grid gap-[var(--space-1)]">
           {wa.reminders.map((r) => (
-            <li key={r.parent_first_name} className={ROW}>
+            <li key={r.wa_link} className={ROW}>
               <a href={r.wa_link} target="_blank" rel="noopener" aria-label={`WhatsApp ${r.parent_first_name}`}>WhatsApp {r.parent_first_name}</a>
               <span className="num">{wa.due}</span>
             </li>
@@ -218,7 +217,7 @@ export async function FeeDrawer({ id, plan, families, actor, keep, closeHref, he
         line: a ? [name, a.year].filter(Boolean).join(" · ") : undefined,
         closeHref,
         lead: <>{notices}{check}{calc}{remind}{form}</>,
-        actions: a ? <Link href={`/fees/${id}`}>Open the full account</Link> : undefined,
+        actions: a ? <Link href={`/fees/${id}?year=${encodeURIComponent(a.year)}`}>Open the full account</Link> : undefined,
         tabs: [],
       }}
     />

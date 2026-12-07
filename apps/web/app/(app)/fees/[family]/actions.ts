@@ -17,7 +17,7 @@ async function start(form: FormData, me: Awaited<ReturnType<typeof requireStaff>
   if (!(await namesMayShow()) || !UUID.test(family)) redirect("/fees");
   // the desk's drawer sends its own address as `from`, so the answer comes back to the drawer; only a /fees query is taken
   const from = text(form, "from");
-  const back = /^\/fees\?[\w=&%.~-]*$/.test(from) ? from : `/fees/${family}`;
+  const back = /^\/fees\?[\w=&%.~+-]*$/.test(from) ? from : `/fees/${family}`;
   if (!UUID.test(id)) redirect(back);
   return { me, id, back, family };
 }
@@ -89,7 +89,7 @@ export async function correctCharge(form: FormData): Promise<void> {
   const note = text(form, "note");
   if (!note) redirect(to(back, "refused=note"));
   const amount = text(form, "amount").replace(/[,\s]/g, "");
-  if (!/^\d+(\.\d{1,2})?$/.test(amount) || Number(amount) <= 0) redirect(to(back, "refused=amount"));
+  if (!/^\d+(\.\d{1,2})?$/.test(amount) || Number(amount) <= 0) redirect(to(back, "refused=newamount"));
   await finish(
     back,
     async () => {

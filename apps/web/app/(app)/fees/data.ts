@@ -7,7 +7,7 @@ import { school, today } from "@/lib/queries-coordinator";
 
 export type Year = { id: string; label: string; soon: number };
 export type Status = "overdue" | "soon" | "ok" | "full";
-export type Kid = { name: string; code: string | null; grade: string | null };
+export type Kid = { id: string; name: string; code: string | null; grade: string | null };
 export type FeeLine = {
   id: string; held: boolean; first: string | null; last: string | null; kids: Kid[]; status: Status; days: number | null; nextLabel: string | null;
   owed: string; paid: string; balance: string;
@@ -44,21 +44,23 @@ export const dmy = (iso: string): string => {
   return `${d}-${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][Number(m) - 1]}-${y}`;
 };
 
-/** The plan's totals, who is overdue and who is due within the plan's `due_soon_days`. Reads no name. */
+/** The plan's totals, who is overdue and who is due within the plan's `due_soon_days`. Reads no name.
+ * Next due is on the overdue basis: this plan's dates (`steps`), but what every plan has charged by that date (`due`) less every payment. */
 export async function feeSummary(plan: Year): Promise<Summary> {
   const [r] = await sql<Summary[]>`
     with steps as (
-      select c.family_id, c.due_on, sum(c.amount) as amt, sum(sum(c.amount)) over (partition by c.family_id order by c.due_on) as cum
+      select c.family_id, c.due_on, sum(c.amount) as amt
       from fee_charge c where c.tenant_id = ${school()} and c.plan_id = ${plan.id} group by c.family_id, c.due_on
     ), due as (
       select c.family_id, c.due_on, sum(sum(c.amount)) over (partition by c.family_id order by c.due_on) as cum
       from fee_charge c where c.tenant_id = ${school()} group by c.family_id, c.due_on
     ), acc as (
-      select a.family_id, a.owed, a.paid, a.balance, nx.due_on as next_on, least(nx.cum - a.paid, nx.amt) as next_amt,
+      select a.family_id, a.owed, a.paid, a.balance, nx.due_on as next_on, greatest(0, least(nx.cum - a.paid, nx.amt)) as next_amt,
              greatest(0, coalesce((select max(s.cum) from due s where s.family_id = a.family_id and s.due_on <= ${today()}), 0) - a.paid) as overdue
       from fee_account a
       left join lateral (
-        select s.due_on, s.cum, s.amt from steps s where s.family_id = a.family_id and s.due_on > ${today()} and s.cum > a.paid order by s.due_on limit 1
+        select s.due_on, d.cum, s.amt from steps s join due d on d.family_id = s.family_id and d.due_on = s.due_on
+        where s.family_id = a.family_id and s.due_on > ${today()} and d.cum > a.paid order by s.due_on limit 1
       ) nx on true
       where a.tenant_id = ${school()} and exists (select 1 from steps s where s.family_id = a.family_id)
     ), soon as (select * from acc where overdue = 0 and next_amt > 0 and next_on <= ${today()} + ${plan.soon}::int)
@@ -81,7 +83,7 @@ export async function feeLines(plan: Year, q: string, actor: string): Promise<Fe
       where p.tenant_id = ${school()}
       order by p.family_id, p.created_at, p.id
     ), steps as (
-      select c.family_id, c.due_on, sum(c.amount) as amt, sum(sum(c.amount)) over (partition by c.family_id order by c.due_on) as cum
+      select c.family_id, c.due_on, sum(c.amount) as amt
       from fee_charge c where c.tenant_id = ${school()} and c.plan_id = ${plan.id} group by c.family_id, c.due_on
     ), due as (
       select c.family_id, c.due_on, sum(sum(c.amount)) over (partition by c.family_id order by c.due_on) as cum
@@ -97,14 +99,15 @@ export async function feeLines(plan: Year, q: string, actor: string): Promise<Fe
       select a.family_id, a.owed, a.paid, a.balance,
              greatest(0, coalesce((select max(s.cum) from due s where s.family_id = a.family_id and s.due_on <= ${today()}), 0) - a.paid) as overdue,
              (select min(s.due_on) from due s where s.family_id = a.family_id and s.due_on <= ${today()} and s.cum > a.paid) as since,
-             nx.due_on as next_on, least(nx.cum - a.paid, nx.amt) as next_amt
+             nx.due_on as next_on, greatest(0, least(nx.cum - a.paid, nx.amt)) as next_amt
       from fee_account a join shown on shown.family_id = a.family_id
       left join lateral (
-        select s.due_on, s.cum, s.amt from steps s where s.family_id = a.family_id and s.due_on > ${today()} and s.cum > a.paid order by s.due_on limit 1
+        select s.due_on, d.cum, s.amt from steps s join due d on d.family_id = s.family_id and d.due_on = s.due_on
+        where s.family_id = a.family_id and s.due_on > ${today()} and d.cum > a.paid order by s.due_on limit 1
       ) nx on true
     )
     select r.family_id::text as id, exists (select 1 from fee_check k where k.family_id = r.family_id and k.settled_at is null) as held, fp.first_name as first, fp.last_name as last,
-           coalesce((select jsonb_agg(jsonb_build_object('name', n.first_name, 'code', yp.grade_code, 'grade', g.name) order by n.first_name)
+           coalesce((select jsonb_agg(jsonb_build_object('id', fc.child_id, 'name', n.first_name, 'code', yp.grade_code, 'grade', g.name) order by n.first_name)
                      from family_child fc cross join lateral pii.read_child(fc.child_id, ${actor}) n
                      left join academic_year y on y.tenant_id = fc.tenant_id and y.label = ${plan.label}
                      left join year_programme yp on yp.child_id = fc.child_id and yp.academic_year_id = y.id
