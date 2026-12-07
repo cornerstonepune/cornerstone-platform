@@ -2,6 +2,7 @@
 
 Date: 2026-12-07. Status: decided by the planner on Nimish's 7 Dec ask ("a computed board of every slice; harness rules
 enforced in code; both before any more slice work").
+Goal: none — this changes the harness and guards live; no sentence of the scoreboard is its.
 
 ## Context
 loop 0.9.0 (nimishshah1989/loop PR 13) adds `loop board`: every slice, its stages and sentences, computed by running
