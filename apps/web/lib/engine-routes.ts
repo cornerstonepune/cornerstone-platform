@@ -76,6 +76,7 @@ export type EngineRoutes = {
   "POST /curriculum/page/materials": { actor: string; code: string; items: { name: string; quantity?: number | null }[] };
   "POST /curriculum/page/read": { actor: string; code: string };
   "POST /curriculum/page/revert": { actor: string; code: string; part: string };
+  "POST /desk/requests": { kind: string; phone: string; text: string; child?: string | null; first_day?: string | null; last_day?: string | null };
   "POST /feedback/screenshot": null;
   "POST /feedback/screenshot/get": { note_id: string };
   "POST /fees/statement": { actor: string; file_name: string; text: string };
