@@ -18,7 +18,7 @@ from pydantic import BaseModel
 from engine.adapters.chatwoot import Chatwoot, ChatwootError
 from engine.api.deps import get_conn, require_engine_key
 from engine.core import db
-from engine.desk import inbox, requests  # noqa: F401 (inbox: the /desk/chats bodies, #1108)
+from engine.desk import inbox, requests
 
 keyed = APIRouter(prefix="/desk", dependencies=[Depends(require_engine_key)])
 

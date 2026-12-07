@@ -12,6 +12,7 @@ Chatwoot name, or "A parent" when that name is a number. Nothing here logs a nam
 Chatwoot's message_type (UNVERIFIED mapping, engine/adapters/chatwoot.py): 0 incoming, 1 outgoing, 2 activity, 3 template.
 """
 
+import re
 from collections.abc import Mapping
 from typing import Protocol
 
@@ -22,6 +23,7 @@ SEND_ENV = (
     "DESK_SEND"  # "on" (spaces, case aside) sends to parents; anything else, or unset: a note, and says so
 )
 LAST_CHARS = 80  # the queue shows this much of a chat's last message
+PHONE = re.compile(r"[0-9+\-.()/\s]*")  # a "name" of only digits, spaces and phone punctuation is a phone
 NO_NAME = "A parent"  # who a parent is when Chatwoot has no name for them but their number
 
 
@@ -54,7 +56,7 @@ def classes(labels: list[str] | None) -> list[str]:
 def parent_name(raw: str | None) -> str:
     """`raw` stripped; NO_NAME when it is None, empty, or made only of digits, '+', spaces, '-', '(' and ')'."""
     name = (raw or "").strip()
-    return NO_NAME if not name.strip("0123456789+ -()") else name
+    return NO_NAME if PHONE.fullmatch(name) else name
 
 
 def yours(chat: Chat, conversation: int, *, labels: list[str], every: bool) -> list[str]:
@@ -118,16 +120,34 @@ def _wanted(c: dict, wanted: list[str]) -> bool:
     return bool(set(wanted) & set(c.get("labels") or []))
 
 
+def _oldest(r: dict) -> tuple[bool, int]:
+    return r["since"] is None, r["since"] or 0  # no time sorts last
+
+
+def _newest(r: dict) -> tuple[bool, int]:
+    return r["since"] is None, -(r["since"] or 0)
+
+
 def queue(chat: Chat, *, labels: list[str], every: bool, show: str) -> list[dict]:
-    """The rows of the caller's queue, waiting first (longest wait first), then answered (newest first).
-    `show` not in SHOWS → ValueError. Never a phone number, never `meta.sender` itself."""
+    """The rows of the caller's queue. `show` not in SHOWS → ValueError.
+
+    Fetch: status "open" when show is "waiting", else "all". `every` → `chat.chats(None, status)` once (chats with no
+    class label included); else `chat.chats(label, status)` once per label of `classes(labels)` (none → no call, []),
+    merged by id, and a chat is kept only if its own `labels` hold one of those class labels.
+    A row: {"id", "labels": the chat's class labels ([] = no class), "topic": its first label in TOPICS or None,
+    "who": parent_name(meta.sender.name), "last": last_non_activity_message.content cut to LAST_CHARS ("" if none),
+    "last_from": "note" if that message is private, "parent" if its message_type is 0, else "school",
+    "since": its created_at (epoch s; the chat's `timestamp` when there is no such message),
+    "state": "answered" when the chat's status is "resolved" or last_from is "school", else "waiting"}.
+    Then only the rows whose state is `show` (all for "all"). Order: waiting rows first, smallest `since` first (the
+    longest wait); then answered rows, largest `since` first. Never a phone number, never `meta.sender` itself."""
     if show not in SHOWS:
         raise ValueError("show is not one of SHOWS")
     found = _fetch(chat, classes(labels), every, "open" if show == "waiting" else "all")
     seen = {c["id"]: c for c in found}.values()  # one row per chat, whatever the pages and labels brought
     rows = [r for r in map(_row, seen) if show == "all" or r["state"] == show]
-    waiting = sorted((r for r in rows if r["state"] == "waiting"), key=lambda r: r["since"])
-    answered = sorted((r for r in rows if r["state"] == "answered"), key=lambda r: -r["since"])
+    waiting = sorted((r for r in rows if r["state"] == "waiting"), key=_oldest)
+    answered = sorted((r for r in rows if r["state"] == "answered"), key=_newest)
     return waiting + answered
 
 
@@ -139,7 +159,12 @@ def _message(m: dict) -> dict:
 
 
 def ticket(chat: Chat, conversation: int, *, labels: list[str], every: bool) -> dict:
-    """One chat, after `yours()`: its class labels, topic, who, state, can_reply and its messages without activity."""
+    """One chat, after `yours()`. `chat.chat(conversation)` and `chat.messages(conversation)` →
+    {"id", "labels" (class ones), "topic", "who", "state", "can_reply": bool(the chat's can_reply),
+    "messages": [{"at": created_at, "kind", "who", "text": content or ""}]}, oldest first as the adapter gives them.
+    Activity messages (message_type 2) are dropped. kind: "note" when private, "parent" when message_type 0, else
+    "school". who: parent_name(sender.name) for a parent's message, else sender.name or "School".
+    "who", "topic" and "state" as in `queue` (state from the chat's status and its last kept message)."""
     yours(chat, conversation, labels=labels, every=every)
     c = chat.chat(conversation)
     kept = [_message(m) for m in chat.messages(conversation) if m.get("message_type") != 2]
@@ -148,7 +173,7 @@ def ticket(chat: Chat, conversation: int, *, labels: list[str], every: bool) -> 
         "labels": classes(c.get("labels")),
         "topic": _topic(c.get("labels") or []),
         "who": parent_name(_sender(c)),
-        "state": _state(c, kept[-1]["kind"] if kept else "parent"),
+        "state": _state(c, kept[-1]["kind"] if kept else _from(None)),
         "can_reply": bool(c.get("can_reply")),
         "messages": kept,
     }
@@ -173,7 +198,12 @@ def answer(
     signer: str,
     env: Mapping[str, str],
 ) -> dict:
-    """Signed text, sent to the parent or saved as a note for staff (and why). Blank text or signer → ValueError."""
+    """Blank `text` → ValueError("Write the answer first"); blank `signer` → ValueError("Say who is answering"); both
+    before any call. Then `yours()`. The content is f"{signer.strip()}\\n{text.strip()}".
+    as_note → a private note, {"as": "note", "why": "asked"}.
+    Else sending off (`sending_on(env)` False) → a note, {"as": "note", "why": "sending_off"}.
+    Else `chat.chat(conversation)["can_reply"]` falsy (WhatsApp's 24 hours are over) → a note,
+    {"as": "note", "why": "window_closed"}. Else sent to the parent, {"as": "message", "why": None}."""
     if not text.strip():
         raise ValueError("Write the answer first")
     if not signer.strip():
@@ -191,7 +221,9 @@ def close(chat: Chat, conversation: int, *, labels: list[str], every: bool) -> N
 
 
 def put_in_class(chat: Chat, conversation: int, label: str, *, every: bool) -> list[str]:
-    """Coordinator and head only: the chat's class labels replaced by `label` alone, the others kept. → new labels."""
+    """Coordinator and head only: not `every` → PermissionError before any call. `label` not a class label (see
+    `classes`) → ValueError before any call. The chat's labels with every class label replaced by `label` alone (the
+    others kept, in order, `label` last) → `chat.set_labels` (it overwrites). → the new labels."""
     if not every:
         raise PermissionError("Only the coordinator or the head puts a chat in a class.")
     if label not in classes([label]):
