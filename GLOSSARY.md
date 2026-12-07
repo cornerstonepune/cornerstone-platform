@@ -32,7 +32,8 @@ _Domain terms, one line each. Agents use these words exactly in code, tickets an
 | request | what a parent sends from their page: an absence, a concern or a grievance; it is kept in the platform and posted into the parent's chat on the desk | a claim |
 | absence | a request saying a child will be away, with the first and last day and a reason | |
 | concern | a request raising something the parent wants the school to look at | a grievance |
-| grievance | a formal complaint; seen, like every ticket, by whoever sees the child: the child's educator, the coordinator, the principal (ADR 0147) | a concern |
+| grievance | a formal complaint; seen, like every ticket, by the educators of the child's class, the coordinator and the principal (ADR 0147 items 5, 17) | a concern |
+| desk reader | a role that sees every class's chats on the desk, grievances included: rows of `desk_reader`, seeded coordinator and head (ADR 0147 item 17) | an agent |
 | answer | the school's reply to a ticket, given in the parent's chat on the desk | |
 | desk | the school's WhatsApp number and its inbox, run in Chatwoot (ADR 0147) | the platform |
 | ticket | one parent's conversation on the desk, labelled with the child's class and topic, assigned to a person | a request |

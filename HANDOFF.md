@@ -1,6 +1,11 @@
 # HANDOFF
-**Updated:** 2026-12-07 · **By:** planner (#1027 re-ticket) · **Branch:** plan/f1-family-page-groundwork
+**Updated:** 2026-12-07 · **By:** incident thread · **Branch:** plan/live-guards
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
+
+## Live outage 7 Dec (plan/live-guards): fixed; guards added
+Live DB password reset by hand 08:15 IST; engine + Vercel kept the old one, then Vercel's DATABASE_URL was re-pasted on :5432 (session pool, 15) and filled it.
+Engine .env and GitHub LIVE_DATABASE_URL updated 09:55; Vercel must be on :6543. This PR: Vercel prod build stops on a wrong port/password,
+`/health` reads the DB (watch-live checks it), runbook `docs/runbooks/live-database-password.md`. Next: an outside uptime monitor on /health (Nimish).
 
 ## THE JOB tonight: School-OS M8, M9, M10, whole vertical stack, screens included. Nothing else.
 Nimish is asleep. He wants to see it working on the real data in the morning. The whole brief is `docs/loop/notes/school-os.md`
