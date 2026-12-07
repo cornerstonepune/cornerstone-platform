@@ -5,6 +5,7 @@ prints one line, `PASS <name>: <counts>` or `FAIL <name>: <counts>`, never a nam
 
 import os
 from collections.abc import Callable
+from typing import LiteralString
 from urllib.parse import urlparse
 
 from engine.core import db
@@ -55,7 +56,7 @@ kids as (
 """
 
 
-def _row(conn: db.Conn, select: str) -> dict:
+def _row(conn: db.Conn, select: LiteralString) -> dict:
     return db.one(conn, _KIDS + select, {"slug": db.tenant_slug()})
 
 
