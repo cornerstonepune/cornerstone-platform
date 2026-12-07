@@ -5,7 +5,7 @@ import { school, today } from "@/lib/queries-coordinator";
 // worked out here; a child's name only through `pii.read_child`, which logs who asked. Nothing here writes: the writes are actions.ts.
 
 export type Line = {
-  id: string; child: string; grade: string | null; label: string; dueOn: string; amount: number; kind: string; benefit: string | null;
+  id: string; child: string; code: string | null; grade: string | null; label: string; dueOn: string; amount: number; kind: string; benefit: string | null;
   reverses: string | null; note: string | null; reversedBy: string | null; reversedNote: string | null;
 };
 export type Pay = {
@@ -14,7 +14,7 @@ export type Pay = {
 };
 export type Account = {
   last: string; year: string; owed: number; paid: number; balance: number; today: string;
-  charges: Line[]; payments: Pay[]; overdue: number; since: string | null;
+  charges: Line[]; payments: Pay[]; overdue: number; since: string | null; cum: Map<string, number>;
   plans: string[]; checks: Check[];
 };
 export type Check = { id: string; child: string; reason: string; raisedAt: string; year: string };
@@ -39,7 +39,7 @@ export async function oneAccount(id: string, actor: string, year?: string): Prom
       select fc.child_id, n.first_name from family_child fc cross join lateral pii.read_child(fc.child_id, ${actor}) n
       where fc.family_id = ${id} and fc.tenant_id = ${school()}
     )
-    select c.id::text, coalesce(k.first_name, '') as child, g.name as grade, c.label, c.due_on::text as "dueOn", c.amount::float8 as amount, c.kind, c.benefit,
+    select c.id::text, coalesce(k.first_name, '') as child, g.code, g.name as grade, c.label, c.due_on::text as "dueOn", c.amount::float8 as amount, c.kind, c.benefit,
            c.reverses::text, c.note, r.id::text as "reversedBy", r.note as "reversedNote"
     from fee_charge c
     left join kids k on k.child_id = c.child_id
@@ -58,20 +58,16 @@ export async function oneAccount(id: string, actor: string, year?: string): Prom
     left join fee_payment r on r.reverses = p.id
     where p.family_id = ${id} and p.tenant_id = ${school()}
     order by p.paid_on, p.created_at, p.id`;
-  // overdue: charges due on or before today, less what is paid (never below nothing); since: the first due date the payments do not cover
+  // cum: what every plan has charged by each due date; overdue: what is charged by today, less what is paid (never below nothing); since: the first due date the payments do not cover
   const paid = Number(acc?.paid ?? 0);
   const day = acc?.today ?? "";
-  let due = 0;
-  let since: string | null = null;
-  const days = await sql<{ d: string; total: number }[]>`
-    select due_on::text as d, sum(amount)::float8 as total from fee_charge
-    where family_id = ${id} and tenant_id = ${school()} and due_on <= ${day}::date group by due_on order by due_on`;
-  for (const { d, total } of days) {
-    due += total;
-    if (since === null && due > paid) since = d;
-  }
+  const cum = new Map((await sql<{ d: string; total: number }[]>`
+    select due_on::text as d, sum(sum(amount)) over (order by due_on)::float8 as total from fee_charge
+    where family_id = ${id} and tenant_id = ${school()} group by due_on order by due_on`).map((r) => [r.d, r.total] as const));
+  const past = [...cum].filter(([d]) => d <= day);
+  const since = past.find(([, t]) => t > paid)?.[0] ?? null;
   return {
     last: who?.last ?? "", year: plan?.year ?? "", owed: Number(acc?.owed ?? 0), paid, balance: Number(acc?.balance ?? 0), today: day,
-    charges, payments, overdue: Math.max(0, due - paid), since, plans: plans.map((p) => p.year), checks,
+    charges, payments, overdue: Math.max(0, (past.at(-1)?.[1] ?? 0) - paid), since, cum, plans: plans.map((p) => p.year), checks,
   };
 }
