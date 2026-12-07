@@ -63,7 +63,7 @@ export async function sendRequest(form: FormData): Promise<void> {
   const text = (name: string) => String(form.get(name) ?? "").trim();
   const kind = KINDS.includes(text("kind")) ? text("kind") : "absence";
   const child = text("child") || null;
-  const body = text("body").slice(0, 2000);
+  const body = String(form.get("body") ?? "").slice(0, 2000).trim();
   const absence = kind === "absence";
   const from = absence ? text("from") || null : null;
   const to = absence ? text("to") || null : null;
@@ -72,11 +72,12 @@ export async function sendRequest(form: FormData): Promise<void> {
   if (absence && !child) refuse("child");
   if (absence && (!from || !to || !isDay(from) || !isDay(to) || to < from)) refuse("days");
   if (!body) refuse("words");
-  if (await sentJustNow(me.id, kind, child, body, from, to)) redirect("/parent?sent=1");
 
   let refused: Refusal | null = null;
+  let resent = false;
   try {
-    await sql`select pii.file_parent_request(${me.id}, ${child}, ${kind}, ${body}, ${from}::date, ${to}::date, 'page')`;
+    resent = await sentJustNow(me.id, kind, child, body, from, to);
+    if (!resent) await sql`select pii.file_parent_request(${me.id}, ${child}, ${kind}, ${body}, ${from}::date, ${to}::date, 'page')`;
   } catch (e) {
     refused = refusalOf(e);
     if (!refused) throw e;
