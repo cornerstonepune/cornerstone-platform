@@ -1,7 +1,8 @@
-"""Hidden: who sees a parent's ticket (ADR 0147 item 5), read the way the website reads it (role app_web): whoever sees the
-child — the coordinator every family's parents, the class educator only the parents of their class's children, nobody
-signed in nothing. The engine routes a new chat by a parent's children's classes, ids only. All rows are made up and
-rolled back."""
+"""Hidden: who sees a parent's ticket (ADR 0147 items 5 and 10), read the way the website reads it (role app_web): a
+chat is seen by its class label — the coordinator every class, the class educator their own, nobody signed in none — and
+no door gives the website a parent's phone. The engine routes a new chat by a parent's children's classes today, ids
+only, and reads a form's names through one logged door. The website marks a sign-in link used and changes nothing else
+of it. All rows are made up and rolled back."""
 
 import os
 
@@ -13,8 +14,6 @@ from tests import parent_desk_rows as desk
 
 pytestmark = pytest.mark.skipif(not os.getenv("DATABASE_URL"), reason="needs DATABASE_URL (see .env.example)")
 
-PARENTS = "select parent_id, phone, child_id from pii.my_ticket_parents('f3@example.test')"
-
 
 @pytest.fixture
 def school():
@@ -23,49 +22,82 @@ def school():
         c.rollback()
 
 
-def test_whoever_sees_the_child_sees_its_parents_tickets(school):
-    a, b = school["a"], school["b"]
-    seen = {
-        who: {r["phone"] for r in desk.as_web(school, who, PARENTS)} for who in ("office", "teacher", None)
-    }
-    assert seen == {
-        "office": {"9000000101", "9000000102", "9000000201"},
-        "teacher": {"9000000101", "9000000102"},  # A's child is in the teacher's class; B's is in none
-        None: set(),
-    }
-    kids = {r["child_id"] for r in desk.as_web(school, "teacher", PARENTS)}
-    assert kids == {a["child"]} and b["child"] not in kids
-
-
-def test_each_row_read_is_logged_and_nobody_unnamed_may_ask(school):
+def test_the_website_is_given_no_parents_phones_to_find_chats_by(school):
+    """ADR 0147 item 10: a chat is seen by its class label. No door hands a member of staff the parents' phones."""
     c = school["c"]
-    before = c.execute(
-        "select count(*) as n from access_log where action = 'read_ticket_parents'"
-    ).fetchone()["n"]
-    desk.as_web(school, "teacher", PARENTS)
-    with c.transaction(force_rollback=True):
-        c.execute("set local role app_web")
-        c.execute("select set_config('app.staff_id', %s, true)", (school["entry"]["teacher"],))
-        c.execute(PARENTS).fetchall()
-        c.execute("reset role")
-        after = c.execute(
-            "select count(*) as n from access_log where action = 'read_ticket_parents'"
-        ).fetchone()["n"]
-    assert after == before + 1  # one child row, one log line
-    with pytest.raises(psycopg.errors.InsufficientPrivilege):
-        desk.as_web(school, "teacher", "select * from pii.my_ticket_parents('  ')")
+    doors = c.execute(
+        "select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace"
+        " where n.nspname = 'pii' and p.proname in ('my_ticket_parents', 'may_see_ticket')"
+        " and has_function_privilege('app_web', p.oid, 'execute')"
+    ).fetchall()
+    assert doors == []
+    assert (
+        desk.as_web(school, "teacher", "select phone from pii.parent") == []
+    )  # a row rule, F1's: no phone reaches them
 
 
-def test_a_new_chat_is_routed_by_the_childs_class_and_the_engine_cannot_read_names(school):
-    c, a = school["c"], school["a"]
+def test_a_new_chat_is_routed_by_the_childs_class_today_and_the_engine_reads_ids_only(school):
+    c, a, t = school["c"], school["a"], school["tenant"]
+    ask = "select child_id, class_id from pii.parent_class(%s)"
+    today = c.execute(
+        "select class_id from enrolment where child_id = %s and to_date is null", (a["child"],)
+    ).fetchone()["class_id"]
     with c.transaction(force_rollback=True):
         c.execute("set local role app_engine")
-        got = c.execute("select child_id, class_id from pii.parent_class(%s)", (a["parent"],)).fetchall()
-        assert [r["child_id"] for r in got] == [a["child"]] and got[0]["class_id"] is not None
+        got = c.execute(ask, (a["parent"],)).fetchall()
+        assert [(r["child_id"], r["class_id"]) for r in got] == [(a["child"], today)]
     with pytest.raises(psycopg.errors.InsufficientPrivilege):
-        with c.transaction(force_rollback=True):
-            c.execute("set local role app_engine")
-            c.execute("select * from pii.my_ticket_parents('x')")
+        desk.as_web(school, "office", ask, (a["parent"],))  # the engine's door only
+    # a move dated next week: the chat is still routed to the class the child sits in today, as `my_ids` reads a class
+    c.execute("update enrolment set to_date = current_date + 7 where child_id = %s", (a["child"],))
+    later = c.execute(
+        "insert into school_class (tenant_id, campus_id, academic_year_id, grade_code, section)"
+        " select tenant_id, campus_id, academic_year_id, grade_code, 'G' from school_class where id = %s returning id",
+        (today,),
+    ).fetchone()["id"]
+    c.execute(
+        "insert into enrolment (tenant_id, child_id, class_id, roll_no, from_date, recorded_by)"
+        " values (%s, %s, %s, '1', current_date + 7, 'f3 desk')",
+        (t, a["child"], later),
+    )
+    assert [r["class_id"] for r in c.execute(ask, (a["parent"],)).fetchall()] == [today]
+    desk.file(school, a["parent"], "absence", a["child"], dates=("2027-01-04", "2027-01-05"))
+    row = c.execute(
+        "select grade_code, section from pii.requests_to_relay(%s, now() - interval '1 day')", (t,)
+    ).fetchone()
+    assert (row["grade_code"], row["section"]) == ("K2", "F")
+
+
+def test_the_website_marks_a_link_used_and_changes_nothing_else_of_it(school):
+    c, a, b = school["c"], school["a"], school["b"]
+    link = c.execute(
+        "insert into parent_wa_link (tenant_id, parent_id, phone, token_hash, expires_at)"
+        " values (%s, %s, '9000000101', %s, now() + interval '5 minutes') returning id",
+        (school["tenant"], a["parent"], f"h-{school['slug']}"),
+    ).fetchone()["id"]
+    for change, value in (
+        ("parent_id = %s", b["parent"]),
+        ("phone = %s", "9000000201"),
+        ("token_hash = %s", "x"),
+    ):
+        with pytest.raises(psycopg.errors.InsufficientPrivilege):
+            desk.as_web(
+                school, None, f"update parent_wa_link set {change} where id = %s returning id", (value, link)
+            )
+    with pytest.raises(psycopg.errors.InsufficientPrivilege):
+        desk.as_web(school, None, "delete from parent_wa_link where id = %s returning id", (link,))
+    with pytest.raises(psycopg.errors.InsufficientPrivilege):
+        desk.as_web(
+            school,
+            None,
+            "insert into parent_wa_link (tenant_id, parent_id, phone, token_hash, expires_at)"
+            " values (%s, %s, '9000000201', 'y', now() + interval '5 minutes') returning id",
+            (school["tenant"], b["parent"]),
+        )
+    used = desk.as_web(
+        school, None, "update parent_wa_link set used_at = now() where id = %s returning id", (link,)
+    )
+    assert [r["id"] for r in used] == [link]
 
 
 def test_a_whatsapp_link_holds_a_ten_digit_phone_and_lives_ten_minutes_at_most(school):
