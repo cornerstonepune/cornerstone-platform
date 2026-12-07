@@ -25,7 +25,7 @@ export function Card<T extends Tag = "div">(props: CardProps<T> | LinkCardProps)
   const { compact, flush, tone, className, children, as, href, ...rest } = props as Own & { as?: Tag; href?: string } & Record<string, unknown>;
   const look = {
     className: className ? `card ${className}` : "card",
-    "data-card": "",
+    "data-card": (rest["data-card"] as string | undefined) ?? "",
     "data-compact": compact ? "" : undefined,
     "data-flush": flush ? "" : undefined,
     "data-tone": tone,

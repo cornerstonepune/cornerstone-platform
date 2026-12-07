@@ -130,14 +130,14 @@ export function sampleOf(name: string, q: Record<string, string | undefined>, me
       return <FortnightGrid days={["Mon 16", "Tue 17", "Wed 18"]} today="Tue 17" rows={[
         { band: "Settling in · 08:30" },
         { time: "08:45", cells: [
-          { subject: "numeracy", activity: "Counting in tens", href: "/setup/blocks?open=FortnightGrid", chip: "done" },
-          { subject: "language", activity: "Story circle", href: "/setup/blocks?open=FortnightGrid", chip: "toConfirm", now: true },
-          { subject: "arts", activity: "Leaf printing", href: "/setup/blocks?open=FortnightGrid", chip: "moved", moved: true },
+          { subject: "numeracy", label: "Numeracy", activity: "Counting in tens", href: "/setup/blocks?open=FortnightGrid", chip: "done" },
+          { subject: "language", label: "Language", activity: "Story circle", href: "/setup/blocks?open=FortnightGrid", chip: "toConfirm", now: true },
+          { subject: "arts", label: "Arts", activity: "Leaf printing", href: "/setup/blocks?open=FortnightGrid", chip: "moved", moved: true },
         ] },
         { time: "09:30", cells: [
-          { subject: "numeracy", activity: "Sorting by size", href: "/setup/blocks?open=FortnightGrid", chip: "clash", clash: true },
-          { subject: "arts", activity: "Clay pots", href: "/setup/blocks?open=FortnightGrid" },
-          { subject: "language", activity: "Rhyme time", href: "/setup/blocks?open=FortnightGrid" },
+          { subject: "numeracy", label: "Numeracy", activity: "Sorting by size", href: "/setup/blocks?open=FortnightGrid", chip: "clash", clash: true },
+          { subject: "arts", label: "Arts", activity: "Clay pots", href: "/setup/blocks?open=FortnightGrid" },
+          { subject: "language", label: "Language", activity: "Rhyme time", href: "/setup/blocks?open=FortnightGrid" },
         ] },
       ]} />;
     case "CaptureBar":

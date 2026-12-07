@@ -94,8 +94,8 @@ test("sign in lands on Today, the new one once UI-7 is merged and the existing T
   await page.getByLabel("Password").fill("kolhapur-rain-9");
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page).toHaveURL(/\/my-day$/);
-  const today = INVENTORY.merged_slices.includes("UI-7") ? "Today" : "What needs doing";
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(today);
+  // Today is My day since CP-69; /today is a permanent redirect to /my-day (next.config.ts)
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("My day");
   await context.close();
 });
 
@@ -139,6 +139,7 @@ test("each I want to link opens its screen", async ({ page }) => {
   for (const href of hrefs) {
     // an address two screens share (Today: the educator's and the school's) shows the one that is the person's
     const titles = INVENTORY.screens.filter((s) => s.route === href).map((s) => s.title);
+    if (href === "/today") titles.push("My day"); // the guide's address for it is the old one: it redirects to /my-day (next.config.ts)
     await page.goto(href);
     expect(titles, href).toContain(await page.getByRole("heading", { level: 1 }).innerText());
   }
