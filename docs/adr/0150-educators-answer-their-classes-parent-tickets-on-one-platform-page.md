@@ -19,8 +19,12 @@ coordinator and the principal, and by no educator of another class" (slice `pare
    close (resolve in Chatwoot). The coordinator and head also "put in class" a chat with no class label. Assigning to a
    person, topics, templates and the full inbox stay in Chatwoot.
 4. **The page reads and writes Chatwoot only through the engine** (`adapters/chatwoot.py` stays the one file that calls
-   it). The engine filters by the class labels of the caller's `pii.my_ticket_classes()` and never returns a phone
-   number (ADR 0147 item 15). A ticket outside those classes is refused, not hidden.
+   it). The website works out who may see what, as every page does: it reads `pii.my_ticket_classes()` for the signed-in
+   member of staff, turns each class into its label (`class-<grade>-<section>`, as the router writes it) and passes the
+   labels, or "every class", to the engine with the engine's key. The engine lists only chats carrying one of those
+   labels (all chats of the school's inbox for "every class") and, before any read of one chat or any write to it,
+   reads the chat's labels from Chatwoot and refuses (404, "not from your classes") when none is passed. No grant
+   changes. The engine strips phone numbers from everything it returns (ADR 0147 item 15).
 5. **Sending follows the desk's switch**: while `DESK_SEND` is not `on`, "Send" saves a note and says so (ADR 0147 item
    8). After 24 hours from the parent's last message, WhatsApp allows only a template: "Send" is greyed and the answer
    goes as a note for the office.
