@@ -20,7 +20,7 @@ begin
   end if;
   return query
   with named as (
-    select distinct c.id as child_id, e.class_id
+    select distinct on (c.id) c.id as child_id, e.class_id  -- one row per child, even with two current enrolments
     from pii.parent pp
     join public.parent p on p.id = pp.parent_id and p.tenant_id = p_tenant
     join public.family_child fc on fc.family_id = p.family_id
@@ -29,6 +29,7 @@ begin
       and e.from_date <= internal.school_day(p_tenant, now())
       and (e.to_date is null or e.to_date > internal.school_day(p_tenant, now()))
     where pp.tenant_id = p_tenant and pp.phone = p_phone and e.class_id = any (p_class)
+    order by c.id, e.from_date desc
   ), logged as (
     insert into public.access_log (tenant_id, actor, child_id, action)
     select p_tenant, 'desk inbox', n.child_id, 'desk_child' from named n
