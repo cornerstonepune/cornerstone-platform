@@ -31,7 +31,7 @@ export async function claimPayment(input: ClaimInput): Promise<ClaimSaid> {
   const me = await requireParent();
   const text = String(input?.amount ?? "").trim();
   const amount = Number(text);
-  if (!/^\d+(\.\d{1,2})?$/.test(text) || !(amount > 0)) return { error: "Not sent. Type the amount you paid, in rupees." };
+  if (!/^\d+(\.\d{1,2})?$/.test(text) || !(amount > 0) || amount >= 1e10) return { error: "Not sent. Type the amount you paid, in rupees." };
   const paid_on = String(input.paid_on ?? "");
   const day = new Date(`${paid_on}T00:00:00Z`);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(paid_on) || Number.isNaN(day.getTime()) || day.toISOString().slice(0, 10) !== paid_on || paid_on > today()) {

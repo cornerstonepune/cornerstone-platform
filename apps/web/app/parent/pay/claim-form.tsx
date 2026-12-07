@@ -25,14 +25,18 @@ export function ClaimForm({ due, today }: { due: number; today: string }) {
     if (!file) return setSaid({ error: "Not sent. Choose the screenshot of your payment." });
     if (file.size > MOST) return setSaid({ error: "Not sent. The screenshot must be under 5 MB." });
     send(async () => {
-      const got = await readBill(file);
-      if ("error" in got) return setSaid({ error: `Not sent. ${got.error}` });
-      const result = await claimPayment({ amount, paid_on: paidOn, reference, screenshot: { b64: got.b64, ext: got.ext } });
-      setSaid(result);
-      if ("sent" in result) {
-        setFile(null);
-        setReference("");
-        router.refresh();
+      try {
+        const got = await readBill(file, MOST);
+        if ("error" in got) return setSaid({ error: `Not sent. ${got.error}` });
+        const result = await claimPayment({ amount, paid_on: paidOn, reference, screenshot: { b64: got.b64, ext: got.ext } });
+        setSaid(result);
+        if ("sent" in result) {
+          setFile(null);
+          setReference("");
+          router.refresh();
+        }
+      } catch {
+        setSaid({ error: "Not sent. Something went wrong. Try again, or message the school on WhatsApp." });
       }
     });
   };

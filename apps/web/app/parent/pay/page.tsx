@@ -15,7 +15,7 @@ export default async function ParentPayPage() {
   const pay = await parentPay(me.id);
   const lines = pay?.lines ?? [];
   const to = pay?.pay_to ?? null;
-  const due = lines.reduce((sum, l) => sum + l.amount, 0);
+  const due = Math.round(lines.reduce((sum, l) => sum + Math.round(l.amount * 100), 0)) / 100;
   const newest = pay?.claims[0];
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
 
@@ -25,7 +25,7 @@ export default async function ParentPayPage() {
       <p className="b-muted">No payment gateway: pay in your own UPI or bank app, then send the screenshot here.</p>
       {newest?.status === "rejected" ? (
         <Notice tone="terracotta">
-          The office could not accept your payment of {rupees(newest.amount).replace(/\.00$/, "")}. “{newest.reason}” Send it again with the right reference, or message the school on WhatsApp.
+          The office could not accept your payment of {rupees(newest.amount).replace(/\.00$/, "")}. “{newest.reason}” {lines.length > 0 ? "Send it again with the right reference, or message" : "Message"} the school on WhatsApp.
         </Notice>
       ) : null}
       {lines.length === 0 ? (
