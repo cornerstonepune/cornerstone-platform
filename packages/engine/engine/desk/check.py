@@ -93,7 +93,8 @@ def check_absence_dates(conn: db.Conn, tenant: db.Id) -> tuple[bool, str]:
     """Line 3. Inside a rolled-back transaction, with one parent of the school who has an active child: an absence with
     a child and two days in order is filed; an absence with no child, with no days, and with the last day before the
     first is each refused (each try in its own savepoint). And every absence on record has a child and both days in
-    order. No parent with a child → FAIL ("no parent to try").
+    order: both counts (`<n>` and the ones without their child or days) are read before the check files anything, so
+    they are the school's own absences, never the check's. No parent with a child → FAIL ("no parent to try").
     → `PASS absence-dates: filed with dates; 3 of 3 without them refused; <n> absences on record, each with its child and days`."""
     with conn.transaction(force_rollback=True):
         who = conn.execute(

@@ -26,10 +26,12 @@ def file_from_outside(
     """Files one request for the parent whose ten-digit number is `phone` → the new request's id.
 
     - The parent: `select pii.parent_by_phone(tenant, phone)`; none → raise LookupError("not a parent's number").
-    - The child: `child` is a first name. Read the family's children with `select child_id, first_name from
+    - The child: `child` is a first name. A concern or grievance with no name is about no child (None), and reads no
+      child: `pii.parent_children` logs a read of each child it returns (`access_log`), so it is called only when a
+      child is wanted. Otherwise read the family's children with `select child_id, first_name from
       pii.parent_children(parent)`. A name given: exactly one child whose first name equals it (spaces and case aside),
-      else raise ValueError (none, or two). No name: for an absence, the family's only child (else ValueError: "say
-      which child"); for a concern or grievance, no child (None).
+      else raise ValueError (none, or two). No name, for an absence: the family's only child (else ValueError: "say
+      which child").
     - A kind not in KINDS → ValueError.
     - File: `select pii.file_parent_request(parent, child, kind, text, first_day, last_day, 'outside') as id`. The
       database refuses an absence without both days or with the last before the first, and empty words

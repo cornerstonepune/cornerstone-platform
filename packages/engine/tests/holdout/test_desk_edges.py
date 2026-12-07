@@ -107,6 +107,43 @@ def test_a_bad_kind_or_empty_words_file_nothing(school, client):
     assert _count(school) == 0
 
 
+def _reads(s):
+    return (
+        s["c"]
+        .execute(
+            "select count(*) as n from access_log where tenant_id = %s and action = 'parent_read_child'",
+            (s["tenant"],),
+        )
+        .fetchone()["n"]
+    )
+
+
+def test_a_concern_from_outside_reads_no_child(school, client):
+    """`pii.parent_children` logs a read of each child: a concern about no child must not log reads that never
+    happened. An absence still reads the family's children to find its child."""
+    before = _reads(school)
+    got = client.post(
+        "/desk/requests", json={"kind": "concern", "phone": "9000000201", "text": "Bus"}, headers=KEY
+    )
+    assert got.status_code == 200, got.text
+    assert _reads(school) == before
+    got = client.post("/desk/requests", json={**ABSENCE, "phone": "9000000201"}, headers=KEY)
+    assert got.status_code == 200, got.text
+    assert _reads(school) > before
+
+
+def test_absence_dates_counts_the_schools_absences_not_its_own(school):
+    c = school["c"]
+    ok, line = check.check_absence_dates(c, school["tenant"])
+    assert ok and "; 0 absences on record, each with its child and days" in line, line
+    c.execute(
+        "select pii.file_parent_request(%s, %s, 'absence', 'Ill', '2027-01-04', '2027-01-04', 'outside')",
+        (school["a"]["parent"], school["a"]["child"]),
+    )
+    ok, line = check.check_absence_dates(c, school["tenant"])
+    assert ok and "; 1 absences on record, each with its child and days" in line, line
+
+
 def test_own_family_fails_when_a_parent_reaches_another_familys_child(school):
     school["c"].execute(
         "create or replace function pii.parent_children(p_parent uuid)"
