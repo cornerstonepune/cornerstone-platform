@@ -9,8 +9,13 @@ import type { CaptureAnswer } from "@/lib/queries-read";
 // still with the person, the mistakes matched, and each answer one tap away. The three signals stay three (rule 5): a wrong answer with working is not a wrong answer.
 // (The old Marking page's lanes, moved.)
 export type Marked = { a: CaptureAnswer; at: number; mark: "right" | "wrong" | "working" | "blank" | "judge"; chip: { state: State; words: string }; leftOut?: boolean };
-/** "5a–5d" for several boxes, else the one */
-const span = (labels: string[]) => (labels.length > 1 ? `${labels[0]}–${labels[labels.length - 1]}` : labels[0]);
+/** "5a–5d" for consecutive boxes of one question, else the labels as they are ("3, 7") */
+const span = (labels: string[]) => {
+  const [first, last] = [labels[0], labels[labels.length - 1]];
+  const [n, a] = [first.match(/^\d+/)?.[0], first.slice(-1)];
+  const run = labels.length > 1 && n && labels.every((l, i) => l === `${n}${String.fromCharCode(a.charCodeAt(0) + i)}`);
+  return run ? `${first}–${last}` : labels.join(", ");
+};
 
 export function Lanes({ marks, lane, names }: { marks: Marked[]; lane: (a: CaptureAnswer) => string; names: Record<string, string> }) {
   const lanes = [...new Set(marks.map((x) => lane(x.a)))].map((name) => {

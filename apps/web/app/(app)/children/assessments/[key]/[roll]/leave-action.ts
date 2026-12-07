@@ -1,11 +1,12 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { assessmentHref } from "@/lib/assessment-ui";
 import { deciding, mustSee } from "@/lib/decides";
 import { EngineDown, engineSend } from "@/lib/engine";
 import { refusal } from "@/lib/timetable-ui";
-import { thingsOf } from "./assessment-reach";
+import { childrenIfAll } from "./assessment-reach";
 
 // Leaving a question out of an assessment's marks, and putting it back (ADR 0168, S22 R9): said once, for every child's paper of the assessment,
 // so it is the educator who may sign off every one of those papers who says it. The engine writes the word and says where it refuses.
@@ -17,7 +18,8 @@ export type Left = { ok: true } | { ok: false; error: string };
 /** The signer, once every paper of the assessment, whoever's, is one they see; otherwise the refusal page. */
 async function mayTouch(key: string, paper: string) {
   const me = await deciding("papers");
-  await mustSee(me, "papers", [{ sheet: paper }, ...(await thingsOf(key)).things]);
+  await mustSee(me, "papers", [{ sheet: paper }]);
+  if ((await childrenIfAll(me, key)) === null) redirect("/refused?kind=papers&paper=1");
   return me;
 }
 

@@ -99,7 +99,7 @@ export default async function PaperPage({ params, searchParams }: Props) {
   // child's is not written on, nor the paper signed off, until a person says
   const doubt = [...new Map(answers.map((a) => [`${a.capture_id}/${a.file_page}`, a])).values()];
   const none = Promise.resolve(undefined);
-  const [names, skills, siblings, unnamed, keys, proofs, lost, touched, [spot], boxes, staff] = await deadline(
+  const [names, skills, siblings, unnamed, keys, proofs, lost, touched, [spot], boxes, staff, mayLeave] = await deadline(
     Promise.all([
       misconceptionNames(),
       setSkills(),
@@ -121,10 +121,11 @@ export default async function PaperPage({ params, searchParams }: Props) {
       // each answer's box in its question (`rid`): which other boxes the dialog offers to leave out with it
       ids.length ? sql<{ id: string; rid: string }[]>`select id::text as id, rid from item_result where id = any(${ids}::uuid[])` : [],
       answers.some((a) => a.left_out) ? staffNames() : new Map<string, string>(),
+      // whoever may sign off papers may leave a question out of the marks of every paper of the assessment, and put it back: the whole of it in their reach
+      decidable(me).then((may) => (may("papers") ? childrenIfAll(me, key) : null)),
     ]),
   );
   // whoever may sign off papers may leave a question out of the marks of every paper of the assessment, and put it back: the whole of it in their reach
-  const mayLeave = (await decidable(me))("papers") ? await childrenIfAll(me, key) : null;
   const marks = answers.map((a) => ({ a, m: markOf(a) }));
   const judged = new Set(touched.map((r) => r.id));
   // the child's other papers, oldest first: this one's place among them, and the way to the paper before and after
@@ -169,7 +170,7 @@ export default async function PaperPage({ params, searchParams }: Props) {
       // the system had no reading of this box, whatever a person has said of it since
       leftOut: lo ? { by: (lo.staff_id && staff.get(lo.staff_id)) || "an educator", on: new Date(lo.at).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" }), words: lo.words.charAt(0).toLowerCase() + lo.words.slice(1) } : null,
       slot: x.a.slot,
-      sisters: x.a.sisters.flatMap((rid) => answers.filter((o) => o.capture_id === x.a.capture_id && o.slot === x.a.slot && boxOf(o.id) === rid).map((o) => ({ rid, label: qLabel(o, answers.indexOf(o)) }))),
+      sisters: x.a.sisters.flatMap((rid) => answers.filter((o) => !o.left_out && o.capture_id === x.a.capture_id && o.slot === x.a.slot && boxOf(o.id) === rid).map((o) => ({ rid, label: qLabel(o, answers.indexOf(o)) }))),
       none: !(x.a.read ?? x.a.guess) && (!!w?.doubt || (!!x.a.answer_state && x.a.answer_state !== "blank" && x.a.answer_state !== "written")),
     };
   });

@@ -8,6 +8,7 @@ import { LeaveOut } from "./leave-out";
 import { putBack } from "./leave-action";
 import { Cut, type Shape } from "./paper-picture";
 import { Tag } from "./tag";
+import { Button } from "@/components/ui/button";
 
 // The Check table (S22 C1; ADR 0137 as amended 4 Dec 2026): one row an answer. The answers that wait come first, in page order, the ones
 // the system settled folded under one line; with nothing waiting, the rows show by page, each page under its own open heading. A number's row asks one thing, is the system's reading what the child wrote: the question,
@@ -210,7 +211,7 @@ export function CheckTable({ items, rows, at, focus, off, leave, shapes, onShape
               ) : q.leftOut ? (
                 <span className="b-caption block" data-left-out="">
                   By {q.leftOut.by}, {q.leftOut.on}: {q.leftOut.words}.{" "}
-                  {leave && !off ? <button type="button" className="underline" onClick={() => putIt(q)}>Put back</button> : null}
+                  {leave && !off ? <Button type="button" variant="link" size="xs" onClick={() => putIt(q)}>Put back</Button> : null}
                   {away[q.id] ? <span role="alert" className="block text-[var(--state-late)]">{away[q.id]}</span> : null}
                 </span>
               ) : row.note || fixed ? (
