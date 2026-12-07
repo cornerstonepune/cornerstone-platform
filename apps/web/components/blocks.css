@@ -139,7 +139,7 @@
 
   /* ---------- StackBar, LevelBars, Spark, Trend ---------- */
   .b-stack { display: grid; gap: var(--space-2); }
-  .b-sbar { display: flex; height: 12px; gap: 2px; border-radius: var(--radius-small); overflow: hidden; }
+  .b-sbar { display: flex; height: 12px; gap: calc(var(--space-0) / 2); border-radius: var(--radius-small); overflow: hidden; }
   .b-sbar i { flex: var(--n) 0 0; background: var(--c); }
   .b-sbar i[data-state="wait"] { background: var(--state-wait-fill); }
   .b-sbar i[data-state="unseen"] { background: var(--line); }
@@ -359,11 +359,10 @@
   /* ---------- StatTile (page charter A3; ADR 0153, as DS-kit .kpis): one card, 2 to 4 cells, 64 px tall ---------- */
   /* A page's summary is one card split into cells with a hairline between: an icon in a 32 px tile tinted by the state, the label (12, faint)
      over the figure (Geist 20/600; red when the educator is needed), a change pill at the right. Never a grid of big cards. */
-  .b-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); flex: 1 1 32rem; align-self: stretch; width: 100%; min-width: 0; margin: 0; padding: 0; list-style: none; overflow: hidden; border-radius: var(--radius-card); background: var(--panel); box-shadow: var(--shadow-card); }
+  .b-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); flex: 1 1 32rem; align-self: stretch; width: 100%; min-width: 0; gap: 0; margin: 0; padding: 0; list-style: none; overflow: hidden; }
   .b-stats > li { position: relative; display: grid; min-width: 0; }
   .b-stats > li::before { content: ""; position: absolute; inset: 0; pointer-events: none; box-shadow: -1px -1px 0 0 var(--line); }
   .b-stat { display: flex; align-items: center; gap: var(--space-2); height: 64px; min-width: 0; padding: 0 var(--space-card); color: var(--ink); text-decoration: none; transition: background-color var(--motion-fast) var(--motion-ease); }
-  :not(li) > .b-stat { border-radius: var(--radius-card); background: var(--panel); box-shadow: var(--shadow-card); }
   a.b-stat:hover { background: var(--surface); }
   .b-stat-i { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: var(--radius-control); background: var(--surface); color: var(--ink-muted); }
   .b-stat[data-state="ok"] .b-stat-i { background: var(--state-ok-bg); color: var(--state-ok); }
@@ -374,7 +373,7 @@
   .b-stat-n { font-family: var(--font-num); font-size: var(--text-figure); line-height: var(--lh-figure); font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; white-space: nowrap; color: var(--ink); }
   .b-stat[data-state="late"] .b-stat-n { color: var(--state-late); }
   .b-stat-v { margin-left: var(--space-1); font-family: var(--font-sans); font-size: var(--text-secondary); font-weight: 400; letter-spacing: 0; color: var(--ink-faint); }
-  .b-stat-d { display: inline-flex; align-items: center; gap: 2px; margin-left: auto; font-size: var(--text-label); color: var(--ink-faint); white-space: nowrap; }
+  .b-stat-d { display: inline-flex; align-items: center; gap: calc(var(--space-0) / 2); margin-left: auto; font-size: var(--text-label); color: var(--ink-faint); white-space: nowrap; }
   .b-stat-d[data-dir] { height: 20px; padding: 0 var(--space-1); border-radius: var(--radius-pill); font-family: var(--font-num); font-weight: 500; }
   .b-stat-d[data-dir="up"] { background: var(--state-ok-bg); color: var(--state-ok); }
   .b-stat-d[data-dir="down"] { background: var(--state-late-bg); color: var(--state-late); }
@@ -387,7 +386,7 @@
   [data-state="unseen"] > .b-sdot { fill: none; stroke: var(--state-quiet); stroke-width: 1px; }
 
   /* ---------- FilterBar: the segmented control (DS-kit .seg) ---------- */
-  .b-seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: var(--radius-control); background: var(--surface); }
+  .b-seg { display: inline-flex; gap: calc(var(--space-0) / 2); padding: calc(var(--space-0) * 0.75); border-radius: var(--radius-control); background: var(--surface); }
   .b-seg > a { display: inline-flex; align-items: center; gap: var(--space-1); height: 28px; padding: 0 var(--space-2); border-radius: var(--radius-small); font-size: var(--text-secondary); color: var(--ink-muted); text-decoration: none; white-space: nowrap; transition: var(--press-transition); }
   .b-seg > a > b { font-family: var(--font-num); font-weight: 500; color: var(--ink-faint); }
   .b-seg > a:hover { color: var(--ink); }

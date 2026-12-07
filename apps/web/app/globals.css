@@ -615,7 +615,7 @@ details[data-more-filters]:not([open]) > :not(summary) {
 
 
 /* The shared DataTable's look (components/data-table.tsx), inside a flush Card (the box is the card's; as DS-kit .dt): a sticky glass head, 36 px, in
-   12/500 faint ink; rows 52 px tall with the faintest rule between them; the surface on hover; the highlight and a 2 px accent edge when chosen;
+   12/500 faint ink; rows 52 px tall with the faintest rule between them; the surface on hover; the highlight when chosen;
    the first column (the row's name) in full ink. Numbers sit right in Geist. An actions cell (icon buttons) shows on hover or when chosen. */
 .data-table table.grid thead th {
   background: var(--glass);
@@ -625,8 +625,7 @@ details[data-more-filters]:not([open]) > :not(summary) {
   font-weight: 500;
   height: 36px;
   padding: 0 var(--space-2);
-  border-bottom: 0;
-  box-shadow: 0 1px 0 var(--line), 0 -1px 0 var(--line);
+  border-bottom: 1px solid var(--line);
 }
 @media (min-width: 768px) {
   .data-table table.grid td {
@@ -644,9 +643,6 @@ details[data-more-filters]:not([open]) > :not(summary) {
 }
 .data-table table.grid tbody tr[aria-selected="true"] td {
   background: var(--highlight);
-}
-.data-table table.grid tbody tr[aria-selected="true"] td:first-child {
-  box-shadow: inset 2px 0 0 var(--action);
 }
 .data-table table.grid th.act,
 .data-table table.grid td.act {

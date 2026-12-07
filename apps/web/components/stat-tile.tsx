@@ -52,7 +52,7 @@ export function StatTile({ n, line, value, tone, href, id, icon, change }: Stat)
 /** One card of two to four cells, each a tile: a page's summary, or the right panel's when nothing is chosen. */
 export function StatTiles({ label, stats }: { label: string; stats: readonly Stat[] }) {
   return (
-    <ul data-block="StatTiles" aria-label={label} className="b-stats">
+    <ul data-block="StatTiles" aria-label={label} className="card b-stats">
       {stats.map((s) => (
         <li key={s.id ?? s.line}>
           <StatTile {...s} />

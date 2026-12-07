@@ -11,9 +11,9 @@ const buttonVariants = cva(
       variant: {
         default: "bg-[var(--action)] text-[var(--action-ink)] hover:bg-[var(--action-hover)]",
         outline:
-          "border-[var(--line-control)] bg-[var(--panel)] text-[var(--ink)] shadow-[var(--shadow-card)] hover:bg-[var(--surface)] aria-expanded:bg-[var(--surface)]",
+          "border-[var(--line-control)] bg-[var(--panel)] text-[var(--ink)] hover:bg-[var(--surface)] aria-expanded:bg-[var(--surface)]",
         secondary:
-          "border-[var(--line-control)] bg-[var(--panel)] text-[var(--ink)] shadow-[var(--shadow-card)] hover:bg-[var(--surface)] aria-expanded:bg-[var(--surface)]",
+          "border-[var(--line-control)] bg-[var(--panel)] text-[var(--ink)] hover:bg-[var(--surface)] aria-expanded:bg-[var(--surface)]",
         ghost:
           "text-[var(--ink)] hover:bg-[var(--surface)] aria-expanded:bg-[var(--surface)]",
         destructive:
