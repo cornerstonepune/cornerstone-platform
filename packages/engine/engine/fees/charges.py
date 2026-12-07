@@ -4,11 +4,18 @@ A child is charged when they have a `year_programme` for the plan's school year 
 `fee_plan.year_label`), are active, and are in a family (`family_child`). The lines are `plan.schedule`'s. Money is never
 edited: a run adds what is missing and changes nothing already there, so a second run adds nothing."""
 
-from typing import TypedDict
+from datetime import date
+from decimal import Decimal
+from typing import Any, Final, TypedDict
 
-from engine.core import db
+import psycopg
+
+from engine.core import db, settings
+from engine.fees import plan
 
 SIBLING = "sibling"
+# a fee_charge row (alias c) that nothing reverses: money is never edited, so "live" is read, not stored
+LIVE: Final = " and c.kind <> 'reversal' and not exists (select 1 from fee_charge r where r.reverses = c.id)"
 
 
 class Counts(TypedDict):
@@ -43,14 +50,171 @@ def raise_year(conn: db.Conn, year_label: str, *, by: str, dry_run: bool = False
        `-min(plan.benefit(annual fee, plan.sibling_percent), plan.benefit_cap)` where the annual fee is
        `plan.annual_fee(plan, grade, joined_on)`, due the `due_on` of that child's last instalment line.
     3. Print nothing; no name, birthday or amount of a child in a log."""
-    raise NotImplementedError
+    t = db.one(conn, "select id from tenant where slug = %s", (db.tenant_slug(),))["id"]
+    fp = plan.load(conn, t, year_label)
+    year = conn.execute(
+        "select id from academic_year where tenant_id = %s and label = %s", (t, year_label)
+    ).fetchone()
+    if year is None:
+        raise RuntimeError(f"no school year {year_label}: run engine family import first")
+    raised_on = settings.school_today(conn)
+    counts = Counts(
+        children=0,
+        charged=0,
+        already=0,
+        no_band=0,
+        no_family=0,
+        lines=0,
+        siblings=0,
+        sibling_unread=0,
+        owed=0,
+    )
+    with conn.transaction() as tx:
+        families = _charge_children(conn, t, fp, year["id"], raised_on, by, counts)
+        for kids in families.values():
+            _sibling_benefit(conn, t, fp, kids, by, counts)
+        if dry_run:
+            raise psycopg.Rollback(tx)
+    return counts
+
+
+Kid = tuple[Any, Decimal]  # a child charged in this plan, and their annual fee
+
+
+def _charge_children(
+    conn: db.Conn, t: db.Id, fp: plan.Plan, year_id: db.Id, raised_on: date, by: str, counts: Counts
+) -> dict[Any, list[Kid]]:
+    """Charge each child who has no live instalment line; the children charged in the plan by family, now or before."""
+    rows = conn.execute(
+        "select yp.child_id, yp.grade_code, yp.intake, yp.joined_on, fc.family_id from year_programme yp"
+        " join child c on c.id = yp.child_id and c.active"
+        " left join family_child fc on fc.child_id = yp.child_id"
+        " where yp.tenant_id = %s and yp.academic_year_id = %s order by yp.child_id",
+        (t, year_id),
+    ).fetchall()
+    counts["children"] = len(rows)
+    families: dict[Any, list[Kid]] = {}
+    for r in rows:
+        fee = plan.annual_fee(fp, r["grade_code"], r["joined_on"])
+        if r["family_id"] is None:
+            counts["no_family"] += 1
+        elif fee is None:
+            counts["no_band"] += 1
+        else:
+            families.setdefault(r["family_id"], []).append((r["child_id"], fee))
+            if _has_instalment(conn, fp, r["child_id"]):
+                counts["already"] += 1
+            else:
+                counts["charged"] += 1
+                for line in plan.schedule(fp, r["grade_code"], r["intake"], r["joined_on"], raised_on):
+                    _insert(conn, t, fp, r["family_id"], r["child_id"], line, by, counts)
+    return families
+
+
+def _has_instalment(conn: db.Conn, fp: plan.Plan, child: db.Id) -> bool:
+    return bool(
+        conn.execute(
+            "select 1 from fee_charge c where c.plan_id = %s and c.child_id = %s and c.kind = 'instalment'"
+            + LIVE,
+            (fp.id, child),
+        ).fetchone()
+    )
+
+
+def _insert(
+    conn: db.Conn,
+    t: db.Id,
+    fp: plan.Plan,
+    family: db.Id,
+    child: db.Id,
+    line: plan.Line,
+    by: str,
+    counts: Counts,
+) -> None:
+    done = conn.execute(
+        "insert into fee_charge (tenant_id, plan_id, family_id, child_id, kind, label, amount, due_on,"
+        " instalment_seq, one_time_code, recorded_by) values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)"
+        " on conflict (plan_id, child_id, one_time_code) where kind = 'one_time' do nothing",
+        (t, fp.id, family, child, line.kind, line.label, line.amount, line.due_on)
+        + (line.instalment_seq, line.one_time_code, by),
+    )
+    if done.rowcount:
+        counts["lines"] += 1
+        counts["owed"] += int(line.amount)
+
+
+def _sibling_amount(fp: plan.Plan, fee: Decimal) -> Decimal:
+    return min(plan.benefit(fee, fp.sibling_percent), fp.benefit_cap)
+
+
+def _birthdays(conn: db.Conn, kids: list[Kid], actor: str) -> dict[Any, date] | None:
+    """Each child's birthday through `pii.child_birthday`; None when any one is not known."""
+    got = {k[0]: db.one(conn, "select pii.child_birthday(%s, %s) as b", (k[0], actor))["b"] for k in kids}
+    return None if any(b is None for b in got.values()) else got
+
+
+def _sibling_benefit(
+    conn: db.Conn, t: db.Id, fp: plan.Plan, kids: list[Kid], by: str, counts: Counts
+) -> None:
+    if len(kids) < 2:
+        return
+    born = _birthdays(conn, kids, by)
+    if born is None:
+        counts["sibling_unread"] += 1
+        return
+    for child, fee in sorted(kids, key=lambda k: (born[k[0]], str(k[0])))[1:]:
+        if _live_sibling(conn, fp, child):
+            continue
+        row = db.one(
+            conn,
+            "select c.family_id, max(c.due_on) as due_on from fee_charge c where c.plan_id = %s and c.child_id = %s"
+            " and c.kind = 'instalment'" + LIVE + " group by c.family_id",
+            (fp.id, child),
+        )
+        amount = -_sibling_amount(fp, fee)
+        conn.execute(
+            "insert into fee_charge (tenant_id, plan_id, family_id, child_id, kind, benefit, label, amount, due_on,"
+            " recorded_by) values (%s, %s, %s, %s, 'benefit', 'sibling', 'Sibling benefit', %s, %s, %s)",
+            (t, fp.id, row["family_id"], child, amount, row["due_on"], by),
+        )
+        counts["siblings"] += 1
+        counts["lines"] += 1
+        counts["owed"] += int(amount)
+
+
+def _live_sibling(conn: db.Conn, fp: plan.Plan, child: db.Id) -> bool:
+    return bool(
+        conn.execute(
+            "select 1 from fee_charge c where c.plan_id = %s and c.child_id = %s and c.benefit = 'sibling'"
+            + LIVE,
+            (fp.id, child),
+        ).fetchone()
+    )
 
 
 def check_one_time(conn: db.Conn, tenant: db.Id) -> tuple[bool, str]:
     """Scoreboard line 3: every NEW child charged in a plan has each of the plan's one-time fees exactly once, and no
     CONTINUING child has one. → `PASS one-time-once: <n> new joiners charged once each, 0 continuing charged` or FAIL
     with the counts that break it."""
-    raise NotImplementedError
+    rows, plans = _charged(conn, tenant)
+    got: dict[tuple[str, str], list[str]] = {}
+    for r in conn.execute(
+        "select c.plan_id, c.child_id, c.one_time_code from fee_charge c where c.tenant_id = %s"
+        " and c.kind = 'one_time'" + LIVE,
+        (tenant,),
+    ):
+        got.setdefault((str(r["plan_id"]), str(r["child_id"])), []).append(r["one_time_code"])
+    new = [r for r in rows if r["intake"] == plan.NEW]
+    wrong = 0
+    for r in rows:
+        want = [o.code for o in plans[r["year_label"]].one_time] if r["intake"] == plan.NEW else []
+        wrong += sorted(got.get((str(r["plan_id"]), str(r["child_id"])), [])) != sorted(want)
+    if wrong:
+        return (
+            False,
+            f"FAIL one-time-once: {wrong} of {len(rows)} charged children without exactly their one-time fees",
+        )
+    return True, f"PASS one-time-once: {len(new)} new joiners charged once each, 0 continuing charged"
 
 
 def check_sibling(conn: db.Conn, tenant: db.Id) -> tuple[bool, str]:
@@ -58,17 +222,92 @@ def check_sibling(conn: db.Conn, tenant: db.Id) -> tuple[bool, str]:
     `pii.child_birthday`, actor 'engine fees check'), every child but the eldest has one live sibling line equal to
     `-min(benefit(annual fee, sibling_percent), benefit_cap)`, and the eldest none. → `PASS sibling-younger: <n>
     families, <m> younger children, <u> families with a birthday not known` or FAIL with the counts."""
-    raise NotImplementedError
+    rows, plans = _charged(conn, tenant)
+    sibling: dict[tuple[str, str], list[Decimal]] = {}
+    for r in conn.execute(
+        "select c.plan_id, c.child_id, c.amount from fee_charge c where c.tenant_id = %s"
+        " and c.benefit = 'sibling'" + LIVE,
+        (tenant,),
+    ):
+        sibling.setdefault((str(r["plan_id"]), str(r["child_id"])), []).append(r["amount"])
+    by_family: dict[tuple[str, str], list[dict[str, Any]]] = {}
+    for r in rows:
+        by_family.setdefault((str(r["plan_id"]), str(r["family_id"])), []).append(r)
+    families = younger = unread = wrong = 0
+    for (pid, _), kids in by_family.items():
+        if len(kids) < 2:
+            continue
+        born = _birthdays(conn, [(k["child_id"], Decimal(0)) for k in kids], "engine fees check")
+        if born is None:
+            unread += 1
+            continue
+        families += 1
+        order = sorted(kids, key=lambda k, b=born: (b[k["child_id"]], str(k["child_id"])))
+        wrong += bool(sibling.get((pid, str(order[0]["child_id"]))))
+        for k in order[1:]:
+            younger += 1
+            fp = plans[k["year_label"]]
+            want = -_sibling_amount(fp, plan.annual_fee(fp, k["grade_code"], k["joined_on"]) or Decimal(0))
+            wrong += sibling.get((pid, str(k["child_id"])), []) != [want]
+    if wrong:
+        return False, f"FAIL sibling-younger: {wrong} children wrong in {families} families"
+    return (
+        True,
+        f"PASS sibling-younger: {families} families, {younger} younger children, {unread} families with a birthday not known",
+    )
 
 
 def check_cap(conn: db.Conn, tenant: db.Id) -> tuple[bool, str]:
     """Scoreboard line 6: for every child and plan, the live sibling and pay-in-full lines together never pass the
     plan's `benefit_cap`. → `PASS benefit-cap: <n> children with a benefit, none over <cap>` or FAIL with the count."""
-    raise NotImplementedError
+    rows = conn.execute(
+        "select -sum(c.amount) as given, max(p.benefit_cap) as cap from fee_charge c join fee_plan p on p.id = c.plan_id"
+        " where c.tenant_id = %s and c.kind = 'benefit' and c.benefit in ('sibling', 'pay_in_full')"
+        + LIVE
+        + " group by c.plan_id, c.child_id",
+        (tenant,),
+    ).fetchall()
+    over = sum(r["given"] > r["cap"] for r in rows)
+    cap = int(max((r["cap"] for r in rows), default=0))
+    if over:
+        return False, f"FAIL benefit-cap: {over} of {len(rows)} children with a benefit are over the cap"
+    return True, f"PASS benefit-cap: {len(rows)} children with a benefit, none over {cap}"
 
 
 def check_part_year(conn: db.Conn, tenant: db.Id) -> tuple[bool, str]:
     """Scoreboard line 7: every charged child who joined part-way (`starts_on < joined_on <= ends_on`) has live
     instalment lines that add up to `plan.annual_fee(...)` for the month of joining. → `PASS part-year: <n> children
     joined part-way, each charged for the months left` or FAIL with the count."""
-    raise NotImplementedError
+    rows, plans = _charged(conn, tenant)
+    part = [
+        r
+        for r in rows
+        if r["joined_on"]
+        and plans[r["year_label"]].starts_on < r["joined_on"] <= plans[r["year_label"]].ends_on
+    ]
+    wrong = sum(
+        r["paid"] != plan.annual_fee(plans[r["year_label"]], r["grade_code"], r["joined_on"]) for r in part
+    )
+    if wrong:
+        return (
+            False,
+            f"FAIL part-year: {wrong} of {len(part)} children joined part-way are not charged for the months left",
+        )
+    return True, f"PASS part-year: {len(part)} children joined part-way, each charged for the months left"
+
+
+def _charged(conn: db.Conn, tenant: db.Id) -> tuple[list[dict[str, Any]], dict[str, plan.Plan]]:
+    """Every child with a live instalment line, with their programme, and what those lines add up to; the plans by year."""
+    rows = conn.execute(
+        "select c.plan_id, p.year_label, c.child_id, c.family_id, yp.grade_code, yp.intake, yp.joined_on,"
+        " sum(c.amount) as paid from fee_charge c join fee_plan p on p.id = c.plan_id"
+        " join academic_year ay on ay.tenant_id = p.tenant_id and ay.label = p.year_label"
+        " join year_programme yp on yp.academic_year_id = ay.id and yp.child_id = c.child_id"
+        " where c.tenant_id = %s and c.kind = 'instalment'"
+        + LIVE
+        + " group by c.plan_id, p.year_label, c.child_id, c.family_id, yp.grade_code, yp.intake, yp.joined_on"
+        " order by c.child_id",
+        (tenant,),
+    ).fetchall()
+    plans = {y: plan.load(conn, tenant, y) for y in {r["year_label"] for r in rows}}
+    return rows, plans
