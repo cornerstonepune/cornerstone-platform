@@ -1,6 +1,7 @@
-// The parent's session (ADR 0147 item 2; ADR 0145 item 2): a one-time link sent in WhatsApp is swapped, on opening, for
-// the parent's own cookie `cs_parent`, signed exactly as `cs_staff` (lib/session-cookie.ts `sessionValue`/`sessionEmail`),
-// naming "<parent id>:<phone>". Each request finds the parent again by that phone (`pii.parent_by_phone`) and signs in
+// The parent's session (ADR 0147 items 2, 14; ADR 0145 item 2): a one-time link sent in WhatsApp is swapped, when the
+// parent PRESSES "Open my family's page" (never on merely opening the link: WhatsApp and scanners fetch links for a
+// preview), for the parent's own cookie `cs_parent`, signed for a parent (lib/session-cookie.ts `parentValue` /
+// `parentNamed`), naming "<parent id>:<phone>". Each request finds the parent again by that phone (`pii.parent_by_phone`) and signs in
 // nobody unless it still gives the same parent: a number the school takes away or gives to someone else ends the session.
 
 import { cookies } from "next/headers";
@@ -10,6 +11,12 @@ import { tokenHash } from "./password-links";
 import { PARENT_COOKIE, SESSION_DAYS, sessionEmail, sessionValue } from "./session-cookie";
 
 export { PARENT_COOKIE };
+
+/** Holds the link's token between opening it and pressing the button (app/login/parent/open/route.ts sets it,
+ *  app/login/parent/actions.ts `openParentPage` spends and deletes it): httpOnly, path "/login/parent", sameSite lax,
+ *  secure in production, PARENT_LINK_MINUTES long. */
+export const PARENT_LINK_COOKIE = "cs_parentlink";
+export const PARENT_LINK_MINUTES = 10;
 
 export type Parent = { id: string; phone: string };
 
@@ -37,7 +44,7 @@ export async function openWaLink(token: string): Promise<Parent | null> {
   return row ? { id: row.parent_id, phone: row.phone } : null;
 }
 
-/** The signed-in parent: the cookie's "<id>:<phone>", kept only while `pii.parent_by_phone(<tenant>, phone)` is that id;
+/** The signed-in parent (the cookie read with `parentNamed`, never `sessionEmail`): the cookie's "<id>:<phone>", kept only while `pii.parent_by_phone(<tenant>, phone)` is that id;
  *  else null (no cookie, edited, expired, or the number now nobody's or another parent's). */
 export async function currentParent(): Promise<Parent | null> {
   let named: string | null = null;
@@ -62,7 +69,7 @@ export async function requireParent(): Promise<Parent> {
   redirect("/login/parent");
 }
 
-/** Sets the `cs_parent` cookie for this parent (httpOnly, sameSite lax, path "/", `SESSION_DAYS` long, secure in production). */
+/** Sets the `cs_parent` cookie for this parent, its value `parentValue(parentIdentity(p))` (httpOnly, sameSite lax, path "/", `SESSION_DAYS` long, secure in production). */
 export async function startParentSession(p: Parent): Promise<void> {
   (await cookies()).set(PARENT_COOKIE, sessionValue(parentIdentity(p)), {
     httpOnly: true,

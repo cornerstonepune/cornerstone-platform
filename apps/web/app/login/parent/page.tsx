@@ -5,6 +5,9 @@ type Props = { searchParams: Promise<Record<string, string | undefined>> };
 
 // The parent's way in (ADR 0147 item 2): no form. A parent opens their page from a link the school's WhatsApp sends.
 // `?gone=1`: the link they opened is used, unknown or out of time.
+// `?view=open` WITH the PARENT_LINK_COOKIE cookie present (app/login/parent/open/route.ts put it there): one button,
+// "Open my family's page" — a <form action={openParentPage}> (./actions.ts) with that one submit button, no fields —
+// in place of the "Send 'hi'" line. Without the cookie `?view=open` shows the page as it is now. (ADR 0147 item 14.)
 export default async function ParentSignIn({ searchParams }: Props) {
   const q = await searchParams;
   return (
