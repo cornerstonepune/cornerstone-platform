@@ -41,8 +41,11 @@ Nimish is asleep. He wants to see it working on the real data in the morning. Th
 - F2 code all on main and live: engine #1050 (PR 1069), #1025 (PR 1061), #1049 (PR 1067), #1051 (PR 1060); screens #1052 SO-fee-desk (PR 1071, a54261684),
   #1053 SO-fees (PR 1072, 03c9806be), #1054 SO-bank-tally (PR 1090, c022df702). Each merged alone; ci, migrate live, deploy engine and the `live database` status green after each (last 07:36 UTC).
 - #1054 took 3 attempts (2 failed reviews, Fable rescue) plus a CI fix: `sql` at module scope broke `next build` with no database (LESSONS 2026-12-07).
-- Live has NO family or fee data. NEXT, on Nimish's Mac (children file + live.env there), with his go: `engine family import` dry run then real; `bin/engine fees raise 2027-28 --dry-run` then real;
-  then `loop scoreboard` with `live_env` (PR 1070). No F2 scoreboard line is LIVE until then.
+- LIVE DATA LOADED 7 Dec 10:30-10:43 UTC, by Nimish in Terminal on his Mac (worktree /tmp/live-load; the Mac's Claude auto-mode guard refuses live.env, so Claude gives paste blocks):
+  36 live children (assessment records, mostly first name only) renamed to the children file's spelling first (match script: project files loop-cloud/match_live_children.py),
+  then `engine family import`: 131 families, 265 parents, 72 children linked, 61 new, 10 daycare_only exceptions; birthdays copied onto linked children (the import does not);
+  `fees raise 2027-28`: 133 charged, 411 lines, 12 sibling, owed 18344500. Office to fix 2 birthdays (one blank, one out of range). NEXT: payments already received
+  (fee desk, or a bulk loader if many: not built); `loop scoreboard` with live_env; follow-up ticket: the import should fill a matched child's missing birthday.
 - Cloud cannot reach console.cornerstoneschool.in (proxy 403); post-merge proof from cloud is the runs + statuses above. /health is open since PR 1085.
 - Follow-up tickets to plan (reviewer notes, none blocking): `check.url()` refuses only 127.0.0.1/localhost for live; a resolved top_grade/daycare_only/two_grades exception leaves next-year and exceptions-listed FAIL;
   no "this year" between school years; fee screens compare one plan's charges with `fee_account.paid` across all plans (wrong from the second fee year); SO-bank-tally Confirm does not post the payment it showed;
