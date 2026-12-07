@@ -116,7 +116,7 @@ export function PaperChecker({ items, paper, here, focus, lost, lostOn, bySkill,
     tr?.scrollIntoView({ block: "center" });
     tr?.querySelector<HTMLElement>("button[data-accept]:not(:disabled), button[data-mark-btn]")?.focus({ preventScroll: true });
   };
-  const changed = items.filter((q) => rows[q.id].note.startsWith("you changed")).length;
+  const changed = items.filter((q) => rows[q.id].misread && rows[q.id].said).length;
   const cur = items.find((q) => q.id === at);
   const about = cur ?? items[0];
   const outline = cur && cur.outlined && pageAt === pageOf(cur) ? cur.box : null;
@@ -162,8 +162,8 @@ export function PaperChecker({ items, paper, here, focus, lost, lostOn, bySkill,
           <div ref={wrap} onMouseMove={pointed} onClick={pointed} onFocus={pointed}>
             <CheckTable
               items={items} rows={rows} at={at} focus={focus} off={off} shapes={shapes} onShape={shaped} isDirty={isDirty}
-              // a reading being typed has no mark yet: the engine gives it one when it is saved
-              onType={(q, value) => patch(q.id, { value, dirty: true, blank: false, mark: "judge", note: "" })}
+              // a reading being typed has no mark yet: the engine gives it one when it is saved; typed back to what was kept, the row is as it was
+              onType={(q, value) => patch(q.id, value === rows[q.id].kept ? { value, dirty: false, blank: rows[q.id].keptMark === "blank", mark: rows[q.id].keptMark, note: rows[q.id].keptNote, error: "" } : { value, dirty: true, blank: false, mark: "judge", note: "" })}
               onSave={save}
               onMark={press}
               onUnlock={(q) => {

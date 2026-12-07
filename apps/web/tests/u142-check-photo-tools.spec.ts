@@ -41,7 +41,7 @@ test("section 2 is a heading and one toolbar: pages, then − % + Fit, ↻, ⤢"
   for (const name of ["Zoom out", "Zoom in", "Fit the picture", "Turn the page a quarter"]) await expect(bar.getByRole("button", { name, exact: true })).toBeVisible();
   await expect(bar.getByRole("link", { name: "Open full size", exact: true })).toHaveAttribute("href", /^\/api\/scan\/[0-9a-f-]{36}\/1$/);
   await expect(bar.locator("[data-page-open]")).toHaveCount(1);
-  await expect(bar).toContainText("100%");
+  await expect(bar.locator("output")).toHaveText(/^\d+%$/); // the picture follows the row in focus, so it need not open at 100%
   // in this order, left to right
   const xs = await Promise.all(
     [pages.getByRole("button", { name: "Page 2" }), bar.getByRole("button", { name: "Zoom out" }), bar.getByRole("button", { name: "Fit the picture" }),

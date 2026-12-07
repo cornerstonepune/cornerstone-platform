@@ -71,3 +71,37 @@ def test_the_check_fails_when_a_browser_test_was_skipped_or_failed_twice():
 
 def test_the_check_fails_when_the_list_is_empty():
     assert browser.check({"suites": []}, []) == ["the list names no tests"]
+
+
+def test_one_test_written_in_two_describe_blocks_is_two_tests_not_one_run_twice():
+    """u90 writes a test in a loop of `describe("at 1440px")` and `describe("at 400px")`: same file, line and title.
+    Named without its describe blocks it read as one test run twice in the same shard (every nightly from 18 Nov 2026)."""
+
+    def nested(status=None):
+        spec = {
+            "file": "a.spec.ts",
+            "line": 5,
+            "title": "white page",
+            "tests": [
+                {
+                    "projectName": "steps",
+                    "status": status or "expected",
+                    "results": [{"status": "passed"}] if status else [],
+                }
+            ],
+        }
+        return {
+            "suites": [
+                {
+                    "file": "a.spec.ts",
+                    "title": "a.spec.ts",
+                    "specs": [],
+                    "suites": [
+                        {"title": "at 1440px", "specs": [spec]},
+                        {"title": "at 400px", "specs": [spec]},
+                    ],
+                }
+            ]
+        }
+
+    assert browser.check(nested(), [nested("expected")]) == []

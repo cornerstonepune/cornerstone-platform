@@ -74,8 +74,8 @@ test("an assessment opens into its papers in roll order, and finishing a paper o
   await page.goto(`/children/assessments?class=${SECTION}&view=table`);
   await page.locator("tr[data-assessment]", { hasText: "U79 Alpha" }).locator("a[data-assessment-row]").click();
   const copies = page.getByRole("table").filter({ hasText: "Answers to judge" });
-  await expect(copies.getByRole("row", { name: /^1 / })).toContainText("Check this paper");
-  await expect(copies.getByRole("row", { name: /^2 / })).toContainText("Check this paper");
+  await expect(copies.locator("tr", { has: page.locator('td[data-label="Child"]', { hasText: /Roll 1$/ }) })).toContainText("Check this paper");
+  await expect(copies.locator("tr", { has: page.locator('td[data-label="Child"]', { hasText: /Roll 2$/ }) })).toContainText("Check this paper");
   await openPaper(page, SECTION, "1", "U79-A-WEEK");
   // Asha's two answers, one after the other: the reader was not sure of either, so each takes a word of its own (Enter keeps what is shown and
   // goes on to the next), settled in the person's name
@@ -93,7 +93,7 @@ test("an assessment opens into its papers in roll order, and finishing a paper o
   await expect(page).toHaveURL(/\/2$/);
   expect([...(await sql`select state, confirmed_by from item_result where id = any(${alpha.asha})`)]).toEqual(Array(2).fill({ state: "confirmed", confirmed_by: "e2e@cornerstone.test" }));
   await expect(page.getByRole("heading", { name: "Check the answers" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Sr. No. 2's paper" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Roll 2\)?'s paper$/ })).toBeVisible();
 });
 
 test("the three signals stay three on the paper: a wrong and a blank the engine held are said apart", async ({ page }) => {

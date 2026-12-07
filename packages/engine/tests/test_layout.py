@@ -117,7 +117,7 @@ def test_the_family_record_stands_on_the_base_alone():
                     f"{f} (family) reaches {g}: Core stands on engine/core alone"
                 )
             elif gcode == "family":
-                assert f == "engine/cli.py" or code == "fees", (
+                assert f in {"engine/cli.py", "engine/cli_school.py"} or code in {"fees", "desk"}, (
                     f"{f} reaches {g}: only the command line and the School wing open the family record"
                 )
 
@@ -134,8 +134,25 @@ def test_the_fee_account_stands_on_core_and_the_base():
                     f"{f} (fees) reaches {g}: School stands on Core and the base"
                 )
             elif gcode == "fees":
-                assert f in {"engine/cli.py", "engine/api/routes/fees.py"}, (
+                assert f in {"engine/cli.py", "engine/cli_school.py", "engine/api/routes/fees.py"}, (
                     f"{f} reaches {g}: only the command line and the fee route open the fee account"
+                )
+
+
+def test_the_parent_desk_stands_on_core_and_the_base():
+    """School-OS wings (ADR 0142 rule 6, ADR 0145): School (`engine/desk`) imports only Core (`engine/family`) and
+    `engine/core`; only the command line and the desk route reach it."""
+    for f in engine_files():
+        code = part_of(f)[1]
+        for g in imports(f):
+            gcode = part_of(g)[1]
+            if code == "desk":
+                assert gcode in {"desk", "family", "core"}, (
+                    f"{f} (desk) reaches {g}: School stands on Core and the base"
+                )
+            elif gcode == "desk":
+                assert f in {"engine/cli_school.py", "engine/api/routes/desk.py", "engine/api/app.py"}, (
+                    f"{f} reaches {g}: only the command line and the desk route open the parent desk"
                 )
 
 

@@ -1,11 +1,22 @@
 # HANDOFF
-**Updated:** 2026-12-07 · **By:** incident thread · **Branch:** plan/live-guards
+**Updated:** 2026-12-07 · **By:** incident thread, loop 0.9 switch, S22 R6 thread · **Branch:** plan/loop-0-9-finish
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
 ## Live outage 7 Dec (plan/live-guards): fixed; guards added
 Live DB password reset by hand 08:15 IST; engine + Vercel kept the old one, then Vercel's DATABASE_URL was re-pasted on :5432 (session pool, 15) and filled it.
 Engine .env and GitHub LIVE_DATABASE_URL updated 09:55; Vercel must be on :6543. This PR: Vercel prod build stops on a wrong port/password,
 `/health` reads the DB (watch-live checks it), runbook `docs/runbooks/live-database-password.md`. Next: an outside uptime monitor on /health (Nimish).
+
+## loop 0.9 switch (PR 1070, ADR 0146)
+- loop 0.9.0 installed for all projects. `com.loop.board` rebuilds `~/cornerstone/private/board.html` every 5 min (`loop board --live`). The board is the queue.
+- `.loop.json`: `live_env`, `plan_check`. `engine.core.db.connect` opens read-only in SQL when PGOPTIONS asks (the Supabase pooler drops PGOPTIONS).
+  Test `tests/holdout/test_live_read_only.py` (runs on every PR with the hidden tests; the engine core was 261 of 260 with it): 4 pass; without the db.py change the write test fails. On live via the real pooler: `db.connect` reads `on`, an update is refused.
+- Seeds made before 0.9 need `loop prove <N>` before `loop build`. Not done: a read-only database role for `LIVE_DATABASE_URL` (the lock; this is a guard).
+
+## S22 R6, fix a misread (thread "Let teachers correct a wrong reading", 7 Dec)
+Nimish approved drawing S22 R6 in chat (ADR 0149): the System read box is the correction on every row not signed off; no new button.
+Plan PR (plan/s22-r6): R6 in `design/wireframes/S22-check-answers.html`, ADR 0149. S22's approval is void until Nimish runs `loop approve S22-check-answers`
+on this branch. Then one web ticket (check-table, check-rows, paper-checker, page.tsx), seed `plan/t<N>` with u153 + updated u135/u136/u137/u141.
 
 ## THE JOB tonight: School-OS M8, M9, M10, whole vertical stack, screens included. Nothing else.
 Nimish is asleep. He wants to see it working on the real data in the morning. The whole brief is `docs/loop/notes/school-os.md`
@@ -31,6 +42,29 @@ Nimish is asleep. He wants to see it working on the real data in the morning. Th
 - [ ] 4. F3 parent desk RE-PLANNED (ADR 0147, Nimish 7 Dec, supersedes ADR 0145 items 1, 6, 7): WhatsApp first; sign-in by a one-time WhatsApp link (not email); tickets in self-hosted Chatwoot (free; office, coordinators, principal are agents); educators answer their class's tickets on a platform page via Chatwoot's API; no own ticket list. PR 1068 merged and kept. Seed plan/t1063 (email) retired; #1065 dropped; #1062 (outside route) stays, seed rebased locally on main (squash of 1068 conflicts the old seed). Next: re-ticket #1063/#1064, new tickets for the Chatwoot router and the educator page. Loop in cloud: gh porcelain is blocked (shim), nested `claude -p` unsigned (builders via Agent).
 - [ ] 5. `loop plan "Write docs/loop/notes/parent-desk-setup.md per school-os.md section 5"`.
 - [ ] 6. `loop scoreboard`, `loop shots` of each SO- screen against `schoolos`, the live-load commands, and the five-line report in "For Nimish" below.
+
+## M1 nightly green (7 Dec, branch plan/nightly-green, PR 1095; loop-guard allows test, ADR and CI changes only on plan/)
+ROOT CAUSE, not flaky tests (ADR 0149, migration 20270228090000): every `web_rule` compared a sub-select to a constant
+(`(select my_reach('papers')) = 'all'`), which Postgres estimates at 0.5%, so every guarded table was planned as one row
+and each page re-read the roll once per row (44,469 enrolment scans for 183 papers). Asked inside the sub-select the
+estimate is right: paper list 2,440 -> 67 ms, My day's counts 3,530 -> 146 ms, check queue 1,104 -> 29 ms. The cost grows
+with the rows a run writes, so late tests in a shard timed out. All 336 policies, 239 triggers, 3,606 grants and 226
+tables' row security read back identical bar the brackets. Held by `test_access_rules::test_a_rule_asks_for_the_reach...`
+and `test_db_plans::test_a_guarded_table_is_planned_at_its_own_size...`, both core, both proved red on the old wording.
+Before that: 41 stale tests followed today's screens, layout asserts dropped, three lock-held slow-engine tests retired
+(ADR 0148), engine bug #1082, budget 112/145 and the register/owners lines after main's F3 merge, budget + register tests
+made core, browser shards now print Playwright's error context into the job log (CI artifacts sit on a host a cloud
+session cannot reach).
+Two page bugs found on the way, both live today: a child in no class took Today down for everybody (`lib/todo.ts`), and
+the timetable builder threw itself away whenever the window narrowed, losing a publish in flight (`paint.tsx`).
+u66's "under a second" became a comparison with other pages (a slower runner read 2,559 ms), as u65 and u71 already do.
+Runs: #5 all five browser shards green for the first time since 18 Nov (shard 3 back to 14 min). #6 green code, new
+grouping, three failures: adding a spec file re-deals the shards (`bin/ci-shard`) and several specs need rows and
+switches their neighbours leave behind, so the new case joined u96 rather than a file of its own. #7 only u66's
+stopwatch. #8 on 89ebb04 is the proving run.
+OPEN for Nimish: (1) merge is his call, nothing merged; (2) the specs' order dependence is the next ticket — a spec must
+seed what it reads and restore every switch it flips, or the suite stays green-in-one-arrangement; (3) `db/schema.sql` is
+stale on main (no parent_request, no fee_account) and nothing in CI checks it.
 
 ## State 7 Dec, late (coordinator)
 - F1 merged: plan #1028 #1031 #1039 #1044, #1026 SO-families (PR 1040), #1024 import (PR 1045). Scoreboard: 0 of 5 family-record lines live (nothing imported yet).
