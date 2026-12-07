@@ -37,7 +37,9 @@ def minutes(hm: str) -> int:
 
 
 def overlap(a: dict, b: dict) -> bool:
-    return minutes(a["start"]) < minutes(b["end"]) and minutes(b["start"]) < minutes(a["end"])
+    # A period with no end is a moment at its start (lasts no time): it clashes only with a period that spans that moment.
+    a_end, b_end = a["end"] or a["start"], b["end"] or b["start"]
+    return minutes(a["start"]) < minutes(b_end) and minutes(b["start"]) < minutes(a_end)
 
 
 def when(w: World, period_id: str) -> str:

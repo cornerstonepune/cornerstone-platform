@@ -19,7 +19,7 @@ export function PatternRead({ pattern, week, looks, labels, base }: { pattern: P
         const c = at.get(`${p.id}:${d}`);
         if (!c || c.cell === "empty") return null;
         const word = c.subject_code ? (labels.get(c.subject_code) ?? c.subject_code) : c.text;
-        return { subject: subjectLook(looks, c.subject_code) as FCell["subject"], activity: word, machine: c.source === "machine" };
+        return { subject: subjectLook(looks, c.subject_code) as FCell["subject"], label: word, activity: word, machine: c.source === "machine" };
       }),
     };
   });

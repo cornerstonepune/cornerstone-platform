@@ -89,7 +89,7 @@ test("a wrong answer no named mistake explains is named by a person: one press, 
   const naming = b.getByLabel("Name the mistake for question 5");
   await expect(naming).toContainText("No named mistake makes");
   await naming.getByRole("button", { name: "None of these" }).first().click();
-  await expect(page.getByRole("status")).toHaveCount(0); // a refusal would say why, in the engine's words
+  await expect(b.getByRole("status")).toHaveCount(0); // a refusal would say why, in the engine's words (not page-wide: the picture's zoom % is an <output>, a status too)
   // kept on the answer against the reading it was named on (12), and the change a row of the one history log
   const kept = () => sql<{ code: string | null; logged: number }[]>`
     select r.named_mistakes -> '12' ->> 'code' as code,
