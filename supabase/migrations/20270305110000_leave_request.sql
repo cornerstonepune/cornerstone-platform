@@ -130,17 +130,32 @@ language sql stable security definer set search_path = public, pg_temp as $$
   from gaps g order by g.on_date, g.class_id
 $$;
 
--- Names who covers a class on a day: a cover_educator grant for that one day. Refused: someone on approved leave that
--- day, or a cover for a day that has gone.
-create or replace function cover_name(p_class uuid, p_on date, p_cover_staff uuid, p_actor text) returns uuid
+-- Names who covers a class on a day: a cover_educator grant for that one day, by a person who decides leave (the
+-- same rule as leave_decide: a grant gives the cover the class's children for that day, so the door checks who asks).
+-- Refused: anyone else, a cover who is not active staff of the school, someone on approved leave that day, or a cover
+-- for a day that has gone.
+create or replace function cover_name(p_class uuid, p_on date, p_cover_staff uuid, p_actor_staff uuid, p_actor text)
+returns uuid
 language plpgsql security definer set search_path = public, pg_temp as $$
-declare t uuid; new_id uuid;
+declare t uuid; new_id uuid; today date;
 begin
   select tenant_id into t from school_class where id = p_class;
   if t is null then
     raise exception 'no such class';
   end if;
-  if p_on < internal.school_day(t, now()) then
+  today := internal.school_day(t, now());
+  if not exists (select from staff s where s.id = p_actor_staff and s.tenant_id = t and s.active
+                 and s.role_code in ('coordinator', 'deputy_coordinator', 'head', 'founder'))
+     and not exists (select from staff_role_grant g join staff s on s.id = g.staff_id and s.active
+                     where g.staff_id = p_actor_staff and g.tenant_id = t
+                       and g.role_code in ('coordinator', 'deputy_coordinator', 'head', 'founder')
+                       and g.valid_from <= today and (g.valid_to is null or g.valid_to >= today)) then
+    raise exception 'only a coordinator names a cover';
+  end if;
+  if not exists (select from staff s where s.id = p_cover_staff and s.tenant_id = t and s.active) then
+    raise exception 'a cover is an active member of this school''s staff';
+  end if;
+  if p_on < today then
     raise exception 'a cover is named for today or a day ahead';
   end if;
   if exists (select from leave_request r where r.staff_id = p_cover_staff and r.status = 'approved'
@@ -154,14 +169,14 @@ begin
 end $$;
 
 revoke execute on function leave_ask(uuid, date, date, text, text, text),
-  leave_decide(uuid, text, text, uuid, text), leave_gaps(uuid, date, date), cover_name(uuid, date, uuid, text)
+  leave_decide(uuid, text, text, uuid, text), leave_gaps(uuid, date, date), cover_name(uuid, date, uuid, uuid, text)
   from public;
 
 do $$ begin
   if exists (select from pg_roles where rolname = 'app_web') then
     grant select on leave_request to app_web;
     grant execute on function leave_ask(uuid, date, date, text, text, text),
-      leave_decide(uuid, text, text, uuid, text), leave_gaps(uuid, date, date), cover_name(uuid, date, uuid, text)
+      leave_decide(uuid, text, text, uuid, text), leave_gaps(uuid, date, date), cover_name(uuid, date, uuid, uuid, text)
       to app_web;
   end if;
   if exists (select from pg_roles where rolname = 'app_engine') then

@@ -168,7 +168,7 @@ def test_a_cover_is_a_one_day_cover_grant_and_never_someone_on_leave(school):
     req = _ask(c, s["bina"], s["mon"], s["mon"])
     _decide(c, req, "approved", s["asha"])
     grant = c.execute(
-        "select cover_name(%s, %s, %s, 'Asha Almond') as id", (s["k2"], s["mon"], s["gopal"])
+        "select cover_name(%s, %s, %s, %s, 'Asha Almond') as id", (s["k2"], s["mon"], s["gopal"], s["asha"])
     ).fetchone()["id"]
     g = c.execute("select * from staff_role_grant where id = %s", (grant,)).fetchone()
     assert (g["role_code"], g["valid_from"], g["valid_to"], g["school_class_id"]) == (
@@ -187,12 +187,21 @@ def test_a_cover_is_a_one_day_cover_grant_and_never_someone_on_leave(school):
     _decide(c, away, "approved", s["asha"])
     with pytest.raises(psycopg.Error):
         with c.transaction():
-            c.execute("select cover_name(%s, %s, %s, 'Asha Almond')", (s["k2"], tue, s["gopal"]))
+            c.execute(
+                "select cover_name(%s, %s, %s, %s, 'Asha Almond')", (s["k2"], tue, s["gopal"], s["asha"])
+            )
     with pytest.raises(psycopg.Error):
         with c.transaction():
             c.execute(
-                "select cover_name(%s, %s, %s, 'Asha Almond')",
-                (s["k2"], s["mon"] - timedelta(days=14), s["asha"]),
+                "select cover_name(%s, %s, %s, %s, 'Asha Almond')",
+                (s["k2"], s["mon"] - timedelta(days=14), s["gopal"], s["asha"]),
+            )
+    # only a person who decides leave names a cover: an educator naming themselves (or anyone) is refused
+    with pytest.raises(psycopg.Error, match="only a coordinator names a cover"):
+        with c.transaction():
+            c.execute(
+                "select cover_name(%s, %s, %s, %s, 'Bina Basil')",
+                (s["g2"], s["mon"], s["bina"], s["bina"]),
             )
 
 
