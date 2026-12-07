@@ -28,6 +28,11 @@
 --   * `payment_claim_decide`: the office accepts (one `fee_payment`, route transfer, the claim's reference) or
 --     rejects (with a reason the parent reads). Decided once.
 --
+-- A daycare-only child holds a place and no class (ADR 0157, ADR 0159 item 7): `child.band` (a grade code, foreign key
+-- to grade) may be null. Filing such a child under a grade would put them on that grade's lists and fee rules. A child
+-- in a class still has a band; nothing that writes a class enrolment changes. This relaxes one NOT NULL, nothing else.
+alter table child alter column band drop not null;
+
 -- ADDITIVE ONLY: seven new tables, three columns and four checks on fee_charge (all nullable, no row changed), seeded
 -- rows, functions and access rows. Written to run twice.
 

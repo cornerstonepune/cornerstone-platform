@@ -41,7 +41,7 @@ an ADR, one migration, hidden money tests, tickets. Nothing on live; no secret t
 ## Blocked
 - Nothing blocks the build now that 20270301110000 is on main.
 - Open (ADR 0159): part months (refused by care_book until decided), club fees, club hour inside daycare, who runs
-  the desk, the age band read on the 1st, the late fee (a setting nothing charges), child.band for a daycare-only child.
+  the desk, the age band read on the 1st, the late fee (a setting nothing charges).
 
 ## Unverified
 - Run on Postgres 16 locally, not CI's 17 (CI result recorded on the PR). Not run: the web, the full nightly suite.

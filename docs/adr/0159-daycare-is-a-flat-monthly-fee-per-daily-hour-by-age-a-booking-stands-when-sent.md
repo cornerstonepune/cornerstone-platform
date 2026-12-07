@@ -63,4 +63,6 @@ stale and is not used.
 5. The age band is read on the 1st of the month (proposed and built). A child of exactly 18 months on the 1st pays the
    1.5–3 rate; of exactly 36 months, the over-3 rate. Needs the school's yes.
 6. The late fee (Rs 100 a day) is a setting; nothing charges it yet.
-7. `child.band` for a daycare-only child (ADR 0157: "Toddler" / "Daycare"?) — `child.band` must be a grade code today.
+7. Decided (7 Dec 2026): a daycare-only child has **no band** (`child.band` null; the column's NOT NULL is relaxed, its
+   foreign key to `grade` stays). Filing them under Playgroup would put them on Playgroup's lists and fee rules. Pages
+   that list all children show "Daycare" where the band is null.

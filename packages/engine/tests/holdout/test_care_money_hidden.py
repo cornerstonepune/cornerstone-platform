@@ -48,12 +48,12 @@ def next_month():
 
 
 def a_kid(c, s, family, birthday, *, school_place=True):
-    """A made-up child in `family`; with no school place (no year_programme) when `school_place` is False. Its band is
-    a grade code until the school names the daycare group (ADR 0157, Places)."""
+    """A made-up child in `family`; with no school place (no year_programme) when `school_place` is False. A daycare-only
+    child has no band: a place, not a grade (ADR 0159 item 7)."""
     if school_place:
         return fee_rows.a_child(c, s, family, "N", birthday=birthday)
     kid = c.execute(
-        "insert into child (tenant_id, band, active) values (%s, 'PG', true) returning id", (s["tenant"],)
+        "insert into child (tenant_id, band, active) values (%s, null, true) returning id", (s["tenant"],)
     ).fetchone()["id"]
     c.execute(
         "insert into pii.child (tenant_id, child_id, first_name, last_name, birthday) values (%s, %s, 'Made', 'Up', %s)",
