@@ -7,6 +7,8 @@ import { school, today } from "@/lib/queries-coordinator";
 
 export const KINDS = ["sick", "personal", "family", "training", "other"] as const;
 export const PARTS = ["whole", "first_half", "second_half"] as const;
+/** A real calendar day as YYYY-MM-DD: it must survive a round trip through a UTC date (2026-02-30 does not). */
+export const realDay = (d: string | undefined): d is string => !!d && /^\d{4}-\d{2}-\d{2}$/.test(d) && new Date(`${d}T00:00:00Z`).toISOString().slice(0, 10) === d;
 export type Request = { id: string; staff_id: string; from_on: string; to_on: string; part: string; kind: string; note: string | null; status: string; reason: string | null; days: number };
 export type Gap = { on: string; class_id: string; class_name: string; away_id: string; away: string; lessons: number; covered: string[] };
 

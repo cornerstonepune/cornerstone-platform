@@ -9,19 +9,19 @@ import { redirect } from "next/navigation";
 import { requireStaff } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { school } from "@/lib/queries-coordinator";
-import { KINDS, mayDecide, PARTS } from "./data";
+import { KINDS, mayDecide, PARTS, realDay } from "./data";
 
 const HERE = "/staff/leave";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const text = (form: FormData, name: string) => String(form.get(name) ?? "").trim();
 const REFUSALS: [RegExp, string][] = [
   [/already in another request/, "overlap"],
   [/already (waiting|approved|declined|withdrawn)/, "decided"],
   [/never by the person asking/, "own"],
+  [/only the person who asked/, "withdraw"],
   [/names a cover/, "nocover"],
   [/active member of this school/, "notstaff"],
-  [/only a coordinator|only the person who asked/, "only"],
+  [/only a coordinator/, "only"],
   [/says why/, "reason"],
   [/on leave that day/, "onleave"],
   [/today or a day ahead/, "past"],
@@ -44,7 +44,8 @@ const go = (to: string, said: Record<string, string>): never => redirect(`${to}$
 export async function askLeave(form: FormData): Promise<void> {
   const me = await requireStaff();
   const [from, to, part, kind] = [text(form, "from"), text(form, "to"), text(form, "part"), text(form, "kind")];
-  if (!me.id || !DAY.test(from) || !DAY.test(to) || !(PARTS as readonly string[]).includes(part) || !(KINDS as readonly string[]).includes(kind)) redirect(HERE);
+  if (!me.id || !(PARTS as readonly string[]).includes(part) || !(KINDS as readonly string[]).includes(kind)) redirect(HERE);
+  if (!realDay(from) || !realDay(to)) go(HERE, { refused: "date" });
   if (to < from) go(HERE, { refused: "order" });
   if (part !== "whole" && to !== from) go(HERE, { refused: "half" });
   const refused = await attempt(() => sql`select leave_ask(${me.id!}::uuid, ${from}::date, ${to}::date, ${part}, ${kind}, ${text(form, "note").slice(0, 500)})`);
@@ -78,9 +79,10 @@ export async function decideLeave(form: FormData): Promise<void> {
 export async function nameCover(form: FormData): Promise<void> {
   const me = await requireStaff();
   const [cls, on, who] = [text(form, "class"), text(form, "on"), text(form, "staff")];
-  if (!UUID.test(cls) || !DAY.test(on) || !UUID.test(who)) redirect(HERE);
+  if (!UUID.test(cls) || !UUID.test(who)) redirect(HERE);
+  if (!realDay(on)) go(HERE, { refused: "date" });
   const there = `${HERE}?on=${on}`;
-  if (!me.id || !(await mayDecide(me.id))) go(there, { refused: "only" });
+  if (!me.id || !(await mayDecide(me.id))) go(there, { refused: "nocover" });
   const [mine] = await sql`select 1 from school_class where id = ${cls}::uuid and tenant_id = ${school()}`;
   if (!mine) redirect(HERE);
   const refused = await attempt(() => sql`select cover_name(${cls}::uuid, ${on}::date, ${who}::uuid, ${me.id!}::uuid, ${me.email})`);

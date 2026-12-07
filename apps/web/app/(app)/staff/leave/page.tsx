@@ -16,18 +16,19 @@ import { Icon } from "@/lib/icons";
 import type { Column } from "@/lib/ux-rules";
 import { dateWords } from "@/lib/week";
 import { askLeave, decideLeave, nameCover, withdrawLeave } from "./actions";
-import { className, cover, gaps, mayDecide, myRequests, names, oneRequest, stripDays, waitingOthers, type Gap, type Request } from "./data";
+import { className, cover, gaps, mayDecide, myRequests, names, oneRequest, realDay, stripDays, waitingOthers, type Gap, type Request } from "./data";
 
 type Q = Record<string, string | undefined>;
 const HERE = "/staff/leave";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const KIND: Record<string, string> = { sick: "Sick", personal: "Personal", family: "Family", training: "Training", other: "Other" };
 const PART: Record<string, string> = { whole: "Whole day", first_half: "First half", second_half: "Second half" };
 const REFUSED: Record<string, string> = {
   overlap: "You have already asked for some of those days.",
   order: "The last day is before the first.",
   half: "A half day is one day.",
+  date: "Pick a real date: nothing was sent.",
+  withdraw: "Only the person who asked withdraws a request.",
   reason: "Say why: nothing was declined.",
   only: "Only a coordinator or the head decides leave.",
   own: "You can't decide your own request.",
@@ -51,7 +52,7 @@ export default async function Leave({ searchParams }: { searchParams: Promise<Q>
   if (!me.id) return <Screen stage="My day" title="Leave" purpose="Ask for leave and see the answer." next={null}><EmptyState>Leave is asked by a member of staff signed in with their own account.</EmptyState></Screen>;
   const decides = await mayDecide(me.id);
   const r = decides && UUID.test(q.r ?? "") ? q.r! : null;
-  const on = DAY.test(q.on ?? "") ? q.on! : null;
+  const on = realDay(q.on) ? q.on : null;
   const [outcomeNotice, mine, panel, decide] = await Promise.all([
     outcome(q),
     myRequests(me.id),
@@ -146,7 +147,7 @@ async function outcome(q: Q): Promise<ReactNode> {
   if (q.refused === "notstaff") return <Notice tone="terracotta" alert>{(await who(q.s)) ?? "That person"} is not on the staff.</Notice>;
   if (q.refused === "onleave") return <Notice tone="terracotta" alert>{(await who(q.s)) ?? "That person"} is on leave that day.</Notice>;
   if (q.refused) return <Notice tone="terracotta" alert>{REFUSED[q.refused] ?? REFUSED.other}</Notice>;
-  if (q.done === "cover" && UUID.test(q.c ?? "") && DAY.test(q.on ?? "")) return <Notice tone="neem">{(await who(q.s)) ?? "Someone"} covers {await className(q.c!)} on {dateWords(q.on)}.</Notice>;
+  if (q.done === "cover" && UUID.test(q.c ?? "") && realDay(q.on)) return <Notice tone="neem">{(await who(q.s)) ?? "Someone"} covers {await className(q.c!)} on {dateWords(q.on)}.</Notice>;
   if (q.done && DONE[q.done]) return <Notice tone="neem">{DONE[q.done]}</Notice>;
   return null;
 }
@@ -160,8 +161,9 @@ async function deciding(me: string, on: string | null): Promise<{ takeaway: stri
   const to = day && day > (strip.at(-1) ?? day) ? day : (strip.at(-1) ?? day);
   const [all, choices] = day && from && to ? await Promise.all([gaps(from, to), cover(day)]) : [[] as Gap[], []];
   const todays = all.filter((g) => g.on === day);
-  const open = (d: string) => all.filter((x) => x.on === d && !x.covered.length).length;
-  const gapsOn = (d: string) => all.filter((x) => x.on === d).length;
+  const classes = (d: string, bare: boolean) => new Set(all.filter((x) => x.on === d && (!bare || !x.covered.length)).map((x) => x.class_id)).size;
+  const open = (d: string) => classes(d, true);
+  const gapsOn = (d: string) => classes(d, false);
   const days = day && !strip.includes(day) ? [...strip, day].sort() : strip;
   const uncovered = strip.reduce((n, d) => n + open(d), 0);
   const takeaway = `${waiting.length ? `${waiting.length} ${waiting.length === 1 ? "request waits" : "requests wait"} for you.` : "Nothing waits for you."} ${uncovered ? `${uncovered} ${uncovered === 1 ? "class has" : "classes have"} no cover in the next 10 school days.` : "Every class has its educator or a cover in the next 10 school days."}`;
@@ -214,7 +216,7 @@ async function deciding(me: string, on: string | null): Promise<{ takeaway: stri
             </Link>
           ))}
         </nav>
-        {todays.length ? <DataTable label="Gaps" columns={row} rows={todays} rowKey={(g) => `${g.class_id}${g.on}`} more={{ page: 1, href: () => HERE }} /> : <EmptyState>No class is left without its educator that day.</EmptyState>}
+        {todays.length ? <DataTable label="Gaps" columns={row} rows={todays} rowKey={(g) => `${g.class_id}${g.on}${g.away_id}`} more={{ page: 1, href: () => HERE }} /> : <EmptyState>No class is left without its educator that day.</EmptyState>}
       </Panel>
     </>
   );
