@@ -35,7 +35,7 @@ create table if not exists fee_check (
   plan_id     uuid not null references fee_plan(id),
   family_id   uuid not null references family(id),
   child_id    uuid not null references child(id),
-  reason      text not null check (btrim(reason) <> ''),  -- amounts and sheet row only, never a name
+  reason      text not null check (btrim(reason) <> ''),  -- fixed words, amounts and sheet row only: never the sheet's own notes
   raised_by   text not null check (btrim(raised_by) <> ''),
   raised_at   timestamptz not null default now(),
   settled_at  timestamptz,
@@ -88,7 +88,9 @@ begin
   if btrim(coalesce(p_note, '')) = '' then
     raise exception 'a correction says why';
   end if;
-  select * into o from fee_charge where id = p_charge and tenant_id = p_tenant and family_id = p_family for update;
+  -- no row lock: the services may not update fee_charge, and `reverses` is unique, so a second correction of the
+  -- same line fails on its reversal and the whole call rolls back
+  select * into o from fee_charge where id = p_charge and tenant_id = p_tenant and family_id = p_family;
   if o.id is null or o.kind in ('reversal', 'benefit', 'one_time')
      or exists (select 1 from fee_charge r where r.reverses = o.id) then
     raise exception 'only a live instalment, late fee or service line is corrected';
@@ -111,11 +113,15 @@ revoke execute on function fee_correct_charge(uuid, uuid, uuid, numeric, text, t
 do $$ begin
   if exists (select from pg_roles where rolname = 'app_engine') then
     grant execute on function fee_correct_charge(uuid, uuid, uuid, numeric, text, text) to app_engine;
-    grant select, insert, update on fee_check to app_engine;
+    grant select, insert on fee_check to app_engine;
+    grant update (settled_at, settled_by, settle_note) on fee_check to app_engine;
+    -- the import finds a child by the name on the office's sheet, each find logged (ADR 0158 item 4)
+    grant execute on function pii.find_children(uuid, text, text) to app_engine;
   end if;
   if exists (select from pg_roles where rolname = 'app_web') then
-    -- the office settles a check (the fee desk); it raises none
-    grant select, update on fee_check to app_web;
+    -- the office settles a check (the fee desk): three columns; it raises none
+    grant select on fee_check to app_web;
+    grant update (settled_at, settled_by, settle_note) on fee_check to app_web;
     grant execute on function fee_correct_charge(uuid, uuid, uuid, numeric, text, text) to app_web;
   end if;
 end $$;
