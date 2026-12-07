@@ -71,6 +71,12 @@ def note_for(row: dict[str, Any]) -> str:
     return f"{head}.\n{row['body']}"
 
 
+def stops(e: BaseException) -> bool:
+    """True when `e` means every request would fail the same way (ADR 0164 item 10): `getattr(e, "status", None)` is
+    None, 401, 403, or 500-599. The relay reads the status by attribute: engine/desk never imports the adapter."""
+    raise NotImplementedError
+
+
 def relay(
     conn: db.Conn,
     tenant: db.Id,
@@ -80,10 +86,11 @@ def relay(
 ) -> tuple[int, int]:
     """Posts every `waiting` request → (posted, waiting).
 
-    For each row: no phone → counted as waiting, Chatwoot not asked. Else `chat.find_conversation(phone)`, OUTSIDE any
-    catch: when it raises, the run stops and the exception goes up unchanged (ADR 0164 item 10: the ask is
-    account-wide, so Chatwoot is down or refusing the token; requests posted before it stay recorded, `done()` having
-    run for each). None → counted as waiting (the parent has no chat in the school's inbox yet; the next run tries
+    For each row: no phone → counted as waiting, Chatwoot not asked. Else `chat.find_conversation(phone)`. When it
+    raises an exception `e` whose `getattr(e, "status", None)` is None, 401, 403 or 500-599 (`stops(e)`), the run stops
+    and `e` goes up unchanged (ADR 0164 item 10: Chatwoot is down, refusing the token or broken; requests posted
+    before it stay recorded, `done()` having run for each). Any other exception from it (a refusal of this one
+    contact, e.g. status 404 or 422) → counted as waiting, `failed()` called once, the loop goes on. None → counted as waiting (the parent has no chat in the school's inbox yet; the next run tries
     again). Else, ALL of the following inside one savepoint (`with conn.transaction():`), so one request that fails
     never stops the newer ones (ADR 0164 item 3):
     1. `row = details(conn, tenant, id)` (the child is read, and logged, only now).

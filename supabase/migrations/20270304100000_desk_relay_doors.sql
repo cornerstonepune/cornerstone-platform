@@ -21,6 +21,8 @@ language sql stable security definer set search_path = pii, public, pg_temp as $
   order by r.created_at, r.id
 $$;
 
+drop function if exists pii.relay_request(uuid);  -- an earlier draft of this file took no school; never on live
+
 create or replace function pii.relay_request(p_tenant uuid, p_request uuid)
 returns table (id uuid, kind text, body text, absent_from date, absent_to date, child_first_name text,
                grade_code text, section text)

@@ -44,11 +44,13 @@ Goal: none new — the lines of slice `parent-desk` must stay true once real par
    school's request. Same migration as item 8.
 
 10. **A Chatwoot outage stops the relay and says so** (review of item 3). Asking Chatwoot for a parent's chat
-    (`find_conversation`) is account-wide: when it fails, Chatwoot is down or refuses the token, so every request
-    would fail the same way. The relay then stops (the exception goes up; requests already posted stay recorded) and
+    (`find_conversation`) fails the same way for every request when Chatwoot is down, refuses the token or breaks:
+    no answer, HTTP 401, 403 or any 5xx (the adapter's `ChatwootError.status`: None for no answer). The relay then
+    stops (the exception goes up; requests already posted stay recorded) and
     `engine desk relay` prints `relay stopped: <Chatwoot's error>` and exits 1, so n8n or cron sees a failure, not
     "waiting". A database connection lost (`psycopg.OperationalError`) stops it too. A failure inside one found chat
-    (labels, the note, the record) still leaves that request waiting and the run going on (item 3), but it is
+    (labels, the note, the record), or any other refusal of one parent's contact (e.g. HTTP 404 or 422 while
+    finding or opening their chat), still leaves that request waiting and the run going on (item 3), but it is
     counted: the command adds the line `relay: <n> could not be posted` and exits 1. Neither line names anyone.
 11. **The relay's door takes the school.** `pii.relay_request(tenant, request)` returns nothing for another school's
     request (the relay then counts it as failed). Same migration as item 4, amended before it merged.
