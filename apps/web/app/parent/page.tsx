@@ -85,12 +85,17 @@ export default async function ParentHomePage({ searchParams }: Props) {
                   {" "}
                   <StatusChip state="toCheck" words={`${rupees(dueNow)} due now`} compact />
                 </>
-              ) : balance <= 0 ? (
+              ) : balance > 0 ? (
+                <>
+                  {" "}
+                  <StatusChip state="notYet" words="not due yet" compact />
+                </>
+              ) : (
                 <>
                   {" "}
                   <StatusChip state="approved" words="paid up" compact />
                 </>
-              ) : null}
+              )}
             </dd>
           </dl>
         </section>
