@@ -133,15 +133,8 @@ def reminders(conn: db.Conn, *, by: str) -> tuple[list[Reminder], Counts]:
        wa_link = `https://wa.me/<COUNTRY><phone>?text=<urllib.parse.quote(text, safe='')>` (the shape of
        `w2_print.materials_text.whatsapp_link`, which this wing may not import).
     Writes nothing. Reminders ordered by due (largest first), then family id, then the parents' order."""
-    tenant = db.one(conn, "select id from tenant where slug = %s", (db.tenant_slug(),))["id"]
     today = settings.school_today(conn)
-    rows = conn.execute(
-        "select f.id, coalesce((select sum(c.amount) from fee_charge c where c.family_id = f.id and c.due_on <= %(d)s), 0)"
-        " - coalesce((select sum(p.amount) from fee_payment p where p.family_id = f.id), 0) as due,"
-        " exists (select 1 from fee_check k where k.family_id = f.id and k.settled_at is null) as held"
-        " from family f where f.tenant_id = %(t)s and exists (select 1 from fee_charge c where c.family_id = f.id)",
-        {"d": today, "t": tenant},
-    ).fetchall()
+    rows = _dues(conn, today, only_charged=True)
     counts = Counts(families=len(rows), due=0, held=0, no_phone=0, messages=0, asked=0)
     asked = Decimal(0)
     out: list[tuple[Decimal, str, list[Reminder]]] = []
@@ -163,6 +156,41 @@ def reminders(conn: db.Conn, *, by: str) -> tuple[list[Reminder], Counts]:
     counts["asked"] = int(asked.quantize(Decimal(1), rounding=ROUND_HALF_UP))
     out.sort(key=lambda t: (-t[0], t[1]))
     return [m for _, _, made in out for m in made], counts
+
+
+def _dues(conn: db.Conn, today: date, family: str | None = None, *, only_charged: bool = False) -> list[dict]:
+    """The school's families (or one) with what each owes by `today` (before the floor at 0) and whether a fee_check is open."""
+    tenant = db.one(conn, "select id from tenant where slug = %s", (db.tenant_slug(),))["id"]
+    return conn.execute(
+        "select f.id, coalesce((select sum(c.amount) from fee_charge c where c.family_id = f.id and c.due_on <= %(d)s), 0)"
+        " - coalesce((select sum(p.amount) from fee_payment p where p.family_id = f.id), 0) as due,"
+        " exists (select 1 from fee_check k where k.family_id = f.id and k.settled_at is null) as held"
+        " from family f where f.tenant_id = %(t)s and (%(f)s::uuid is null or f.id = %(f)s::uuid)"
+        " and (not %(o)s or exists (select 1 from fee_charge c where c.family_id = f.id))",
+        {"d": today, "t": tenant, "f": family, "o": only_charged},
+    ).fetchall()
+
+
+class FamilyReminder(TypedDict):
+    state: str  # "due" | "held" | "nothing due" | "no phone"
+    due: Decimal
+    reminders: list[Reminder]
+
+
+def family(conn: db.Conn, family_id: str, *, by: str) -> FamilyReminder:
+    """One family's reminder as the desk asks for it: the same rules as `reminders()` (due today, held while a fee_check
+    is open, one message per parent with a phone). A family that is not of this school raises LookupError."""
+    today = settings.school_today(conn)
+    found = _dues(conn, today, family_id)
+    if not found:
+        raise LookupError(family_id)
+    due = max(Decimal(found[0]["due"]), Decimal(0))
+    if due == 0:
+        return FamilyReminder(state="nothing due", due=due, reminders=[])
+    if found[0]["held"]:
+        return FamilyReminder(state="held", due=due, reminders=[])
+    made = _family_reminders(conn, family_id, due, today, by)
+    return FamilyReminder(state="due" if made else "no phone", due=due, reminders=made)
 
 
 def _family_reminders(conn: db.Conn, family: str, due: Decimal, today: date, by: str) -> list[Reminder]:

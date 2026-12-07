@@ -191,9 +191,16 @@ export default async function FeesPage({ searchParams }: Props) {
               more={{ page, of: list.length, href: (p: number) => href({ ...keep, page: p > 1 ? String(p) : undefined }) }}
               selected={(f) => f.id === drawer}
               actions={(f) => (
-                <Button asChild variant="ghost" size="icon">
-                  <Link href={open(f.id)} aria-label="Record payment"><Icon name="money" size={16} /></Link>
-                </Button>
+                <>
+                  {f.status === "overdue" && !f.held ? (
+                    <Button asChild variant="ghost" size="icon">
+                      <a href={`${HERE}/${f.id}/whatsapp`} target="_blank" rel="noopener" aria-label="WhatsApp"><Icon name="send" size={16} /></a>
+                    </Button>
+                  ) : null}
+                  <Button asChild variant="ghost" size="icon">
+                    <Link href={open(f.id)} aria-label="Record payment"><Icon name="money" size={16} /></Link>
+                  </Button>
+                </>
               )}
             />
             <p className={`${MUTED} mt-[var(--space-1)]`}>{(page - 1) * 10 + 1}–{(page - 1) * 10 + rows.length} of {list.length}</p>

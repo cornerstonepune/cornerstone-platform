@@ -7,7 +7,7 @@ import { StatusChip, type State } from "@/components/status-chip";
 import { Button } from "@/components/ui/button";
 import { recordPayment } from "./actions";
 import { correctCharge, settleCheck } from "./[family]/actions";
-import { dmy, rs, type Option, type Recorded, type Year } from "./data";
+import { dmy, reminder, rs, type Option, type Recorded, type Year } from "./data";
 import { oneAccount, type Line } from "./[family]/data";
 
 const WHY: Record<string, string> = {
@@ -36,6 +36,7 @@ export async function FeeDrawer({ id, plan, families, actor, keep, closeHref, he
 }) {
   const a = id === "new" ? null : await oneAccount(id, actor, plan.label);
   if (id !== "new" && !a) return null;
+  const wa = a ? await reminder(id, actor) : null;
   const name = families.find((f) => f.id === id)?.name ?? "";
   const byChild = a ? [...Map.groupBy(a.charges, (c) => c.child)] : [];
   const sum = (ls: Line[]) => cents(ls.reduce((t, c) => t + c.amount, 0));
@@ -138,6 +139,27 @@ export async function FeeDrawer({ id, plan, families, actor, keep, closeHref, he
       ) : null}
     </section>
   ) : null;
+  const remind = wa ? (
+    <section aria-label="Remind on WhatsApp" className="mb-[var(--space-3)] grid gap-[var(--space-2)]">
+      <h3 className={MUTED}>Remind on WhatsApp</h3>
+      {"down" in wa ? (
+        <Notice tone="terracotta" alert>{wa.down}</Notice>
+      ) : wa.state === "due" ? (
+        <ul aria-label="WhatsApp reminders" className="grid gap-[var(--space-1)]">
+          {wa.reminders.map((r) => (
+            <li key={r.parent_first_name} className={ROW}>
+              <a href={r.wa_link} target="_blank" rel="noopener" aria-label={`WhatsApp ${r.parent_first_name}`}>WhatsApp {r.parent_first_name}</a>
+              <span className="num">{wa.due}</span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className={MUTED}>
+          {wa.state === "held" ? "Reminder held: this family needs a check first." : wa.state === "no phone" ? "No parent's phone on record." : "Nothing is due now."}
+        </p>
+      )}
+    </section>
+  ) : null;
   const form = (
     <section aria-label="Record a payment">
       <form action={recordPayment} className="grid gap-[var(--space-2)]">
@@ -195,8 +217,7 @@ export async function FeeDrawer({ id, plan, families, actor, keep, closeHref, he
         title: a ? `${a.last || "Unnamed"} family` : "Record a payment",
         line: a ? [name, a.year].filter(Boolean).join(" · ") : undefined,
         closeHref,
-        // the slot after the actions is where the engine's WhatsApp reminder goes (next round)
-        lead: <>{notices}{check}{calc}{form}</>,
+        lead: <>{notices}{check}{calc}{remind}{form}</>,
         actions: a ? <Link href={`/fees/${id}`}>Open the full account</Link> : undefined,
         tabs: [],
       }}

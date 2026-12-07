@@ -1,4 +1,5 @@
 import { sql } from "@/lib/db";
+import { EngineDown, engineSend } from "@/lib/engine";
 import { school, today } from "@/lib/queries-coordinator";
 
 // Fee desk (School-OS F2, ADR 0144). Owed, paid and balance come from the view `fee_account` (charges minus payments, nothing else); the
@@ -8,7 +9,7 @@ export type Year = { id: string; label: string; soon: number };
 export type Status = "overdue" | "soon" | "ok" | "full";
 export type Kid = { name: string; code: string | null; grade: string | null };
 export type FeeLine = {
-  id: string; first: string | null; last: string | null; kids: Kid[]; status: Status; days: number | null; nextLabel: string | null;
+  id: string; held: boolean; first: string | null; last: string | null; kids: Kid[]; status: Status; days: number | null; nextLabel: string | null;
   owed: string; paid: string; balance: string;
   overdue: string; since: string | null; nextOn: string | null; nextAmt: string | null;
 };
@@ -102,7 +103,7 @@ export async function feeLines(plan: Year, q: string, actor: string): Promise<Fe
         select s.due_on, s.cum, s.amt from steps s where s.family_id = a.family_id and s.due_on > ${today()} and s.cum > a.paid order by s.due_on limit 1
       ) nx on true
     )
-    select r.family_id::text as id, fp.first_name as first, fp.last_name as last,
+    select r.family_id::text as id, exists (select 1 from fee_check k where k.family_id = r.family_id and k.settled_at is null) as held, fp.first_name as first, fp.last_name as last,
            coalesce((select jsonb_agg(jsonb_build_object('name', n.first_name, 'code', yp.grade_code, 'grade', g.name) order by n.first_name)
                      from family_child fc cross join lateral pii.read_child(fc.child_id, ${actor}) n
                      left join academic_year y on y.tenant_id = fc.tenant_id and y.label = ${plan.label}
@@ -174,4 +175,17 @@ export async function needCheck(): Promise<Option[]> {
       where p.family_id = k.family_id order by p.created_at, p.id limit 1
     ) fp on true
     order by k.at, k.family_id`;
+}
+
+export type Reminder = { state: "due" | "held" | "nothing due" | "no phone"; due: string; reminders: { parent_first_name: string; wa_link: string }[] };
+
+/** The engine's WhatsApp reminder for one family: what is due now and a link per parent. An engine that does not answer is its sentence. */
+export async function reminder(family: string, actor: string): Promise<Reminder | { down: string }> {
+  try {
+    const res = await engineSend("/fees/reminder", { actor, family_id: family });
+    return res.ok ? ((await res.json()) as Reminder) : { down: "The reminder could not be made." };
+  } catch (e) {
+    if (e instanceof EngineDown) return { down: e.message };
+    throw e;
+  }
 }
