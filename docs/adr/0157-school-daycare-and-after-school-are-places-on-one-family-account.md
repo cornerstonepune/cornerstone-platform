@@ -47,11 +47,13 @@ One rule: **a child holds places; every place charges the one family account; ev
   becomes the children file's hint only ("this family uses daycare"), shown to the office when it creates the first daycare booking.
   No column is dropped (additive-only migrations).
 - `care_booking`: one child, one campus, one calendar month, paid in advance (the month's charge is due on its 1st; the booking
-  window closes on a seeded day, today the 25th), a status (`draft` by the parent, `confirmed` by the office, `cancelled`),
-  `version` (a change after confirmation is a new version that supersedes; the old row is kept).
+  window closes on a seeded day, today the 25th), a status (`booked`, `cancelled`) and `version`. A booking **stands as soon as the
+  parent sends it** and its charge is written then; the parent may change it until the window closes, each change a new version
+  that reverses the old charge and recharges. After the window closes only the office changes it, the same way. (Nimish, 7 Dec 2026
+  12:09 UTC, daycare thread: no office confirmation step; the office checks only payment claims.)
 - `care_booking_slot`: the booking's weekly pattern for a date range inside the month: weekday, start time, end time, from date,
   to date. A mid-month change is a second date range, not a second booking. Hours = the slots laid over `school_day` for that campus
-  (holidays excluded) — computed by the engine and stored on the confirmed version with the rate used, so a later rate change
+  (holidays excluded) — computed by the engine and stored on each version with the rate used, so a later rate change
   never rewrites an old month.
 - `club_place`: one child in one club from a date to a date (null = until stopped). Charged monthly while open.
 - A daycare-only child is a `child` + `family_child` with no `year_programme`. The family import stops sending them to the
@@ -61,7 +63,7 @@ One rule: **a child holds places; every place charges the one family account; ev
 ### Money
 - `fee_charge` gains `kind = 'service'` with `service` (daycare, after_school, transport), `service_month` (first of the month) and
   the source row (`care_booking_id` or `club_place_id`). `plan_id` becomes nullable **only** for `kind = 'service'` (a check keeps it
-  NOT NULL for every school kind). One confirmed booking version = one charge; a superseding version writes a `reversal` of the old
+  NOT NULL for every school kind). One booking version = one charge; a superseding version writes a `reversal` of the old
   charge and a new charge, so the ledger stays append-only. This is the one existing table altered (relaxing a NOT NULL under a
   check); hence this ADR.
 - `payment_claim`: what a parent says they paid: family, amount, date, UPI/bank reference, the screenshot as a file in a private
@@ -74,8 +76,8 @@ One rule: **a child holds places; every place charges the one family account; ev
 ### Parent front end
 - Who the parent is comes from the family record only (ADR 0145): school-only, daycare-only and both are the same sign-in.
 - The home shows each child with the places they hold (class, this month's daycare booking, clubs), one balance, and the actions:
-  book next month's daycare (draft), join or leave a club, send a payment claim with a screenshot.
-- The office confirms bookings and accepts or rejects claims; nothing a parent enters is money until the office acts.
+  book or change next month's daycare (until the 25th), join or leave a club, send a payment claim with a screenshot.
+- The office accepts or rejects payment claims; a booking is a charge, but no claim is money until the office accepts it.
 
 ### Not in this decision
 - Transport (ADR 0141 item 11): same pattern later (`service = transport`, a route place), not designed here.
@@ -88,8 +90,9 @@ One rule: **a child holds places; every place charges the one family account; ev
 - Charges under a fake "daycare fee plan": every school rule (sibling percent, instalments, cap) would have to be told to skip it.
 
 ## Open (needs Nimish or the school)
-1. The daycare rate card, written: how hours become rupees (bands? per hour? minimum?), per campus.
+1. The daycare rate card, written. The November export reads as about Rs 2,000 per 21 hours (Rs 2,200 for two children):
+   a rupees-per-hour rate, perhaps by time band (daycare thread, unconfirmed).
 2. Club fees: monthly fixed, or per session? Do clubs pause for holidays?
 3. Do sibling or pay-in-full benefits apply to daycare or clubs? Proposed: no.
-4. Who confirms bookings and checks claims (the role that gets the office screens).
+4. Who checks claims (the role that gets the office screens).
 5. Is "transport: yes" in the export a separate charge today?
