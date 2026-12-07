@@ -34,7 +34,7 @@ export const SECTIONS: readonly Section[] = [
     key: "children",
     label: "Children",
     icon: "child",
-    pages: [{ label: "Children", href: "/children", match: ["/children", "/growth", "/across"], guide: false }],
+    pages: [{ label: "Children", href: "/children", match: ["/children", "/growth", "/across", "/children/parents"], guide: false }],
   },
   {
     key: "assessments",
