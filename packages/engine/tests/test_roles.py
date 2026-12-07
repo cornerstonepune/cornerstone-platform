@@ -50,6 +50,10 @@ WEB_WRITES = {
     "public.fee_payment": {"INSERT"},
     "public.fee_cheque_event": {"INSERT"},
     "public.fee_bank_match": {"INSERT"},
+    "public.parent_link": {
+        "INSERT",
+        "UPDATE",
+    },  # a parent's emailed sign-in link, as password_link (ADR 0145)
     # a class's word on a skill is said through `say_taught` (goals/t1-topics-are-operations.yaml), never written
 }
 # Every function of ours the website calls: signing a paper off, settling one answer, a roll in its order, a name, a
@@ -60,6 +64,14 @@ WEB_CALLS = {
     "resolve_result",
     "roll_order",
     "read_child",
+    # the parent desk (ADR 0145): a parent's doors take the signed-in parent's id; the office's read who asks
+    "parent_by_email",
+    "parent_children",
+    "parent_account",
+    "parent_requests",
+    "file_parent_request",
+    "office_requests",
+    "answer_parent_request",
     "find_children",  # the Families search: children found by name inside the database, each logged (ADR 0143 item 18)
     "result_response",
     "result_part",

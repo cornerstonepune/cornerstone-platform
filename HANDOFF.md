@@ -1,6 +1,11 @@
 # HANDOFF
-**Updated:** 2026-12-07 · **By:** planner (#1027 re-ticket) · **Branch:** plan/f1-family-page-groundwork
+**Updated:** 2026-12-07 · **By:** incident thread · **Branch:** plan/live-guards
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
+
+## Live outage 7 Dec (plan/live-guards): fixed; guards added
+Live DB password reset by hand 08:15 IST; engine + Vercel kept the old one, then Vercel's DATABASE_URL was re-pasted on :5432 (session pool, 15) and filled it.
+Engine .env and GitHub LIVE_DATABASE_URL updated 09:55; Vercel must be on :6543. This PR: Vercel prod build stops on a wrong port/password,
+`/health` reads the DB (watch-live checks it), runbook `docs/runbooks/live-database-password.md`. Next: an outside uptime monitor on /health (Nimish).
 
 ## THE JOB tonight: School-OS M8, M9, M10, whole vertical stack, screens included. Nothing else.
 Nimish is asleep. He wants to see it working on the real data in the morning. The whole brief is `docs/loop/notes/school-os.md`
@@ -23,7 +28,7 @@ Nimish is asleep. He wants to see it working on the real data in the morning. Th
   Next for #1024: one fresh build from `plan/t1024` (or the builder re-reads steps 6a/8b on its branch; the fix is in `importer.py` only).
   Next: coordinator closes PRs 1029/1030 and runs `loop build 1026` and `loop build 1024` fresh (#1026's escalated label removed). Then on the local `schoolos` database (brief rule 10): `engine family import` dry run, then for real; counts only.
 - [ ] 3. F2 Fee account PLANNED and SEEDED (ADR 0144). All seven seeds proven 7 Dec: red on the skeleton/main, green on a throwaway reference not committed: `plan/t1048` fee maths 16, `plan/t1049` raise charges 14 (fixed `fee_rows.lines()` order; no-school-year test), `plan/t1050` pay-in-full + account checks 18, `plan/t1051` bank tally 9, `plan/t1052` SO-fee-desk 3, `plan/t1053` SO-fees 3, `plan/t1054` SO-bank-tally 3 (one @core a screen: browser core 108 -> 111, 114 with #1027). BUILD ORDER: `loop build 1048` and `1051`, `1052` and `1053` now (parallel) -> after #1048 merges `1049` and `1050` (parallel) -> after #1051 merges `1054`. Each issue's first step is `git merge --no-edit plan/t<N>`; issues carry builder traps (complexity map: split into helpers; `db.one`; no `required` on note fields). Then on `schoolos` after the F1 import: `bin/engine fees raise 2027-28 --dry-run`, then for real; counts only; no payment invented.
-- [ ] 4. `loop plan` slice F3 parent's page and requests (sections 1 and 4: seven lines, drawings SO-parent-home, SO-parent-request, SO-requests, tickets). Build them.
+- [ ] 4. F3 parent desk PLANNED and SEEDED (ADR 0145; migration 20270227090000 + pii doors + access tests on main via the plan PR). Tickets: #1062 engine (outside route `POST /desk/requests`, `engine desk check` x7), #1063 SO-parent-home + parent sign-in (emailed link, cookie `cs_parent`, proxy), #1064 SO-parent-request, #1065 SO-requests (office list, answer and close). Seeds `plan/t<N>`, each proven red on the skeleton and green on a throwaway (see each issue). BUILD ORDER: `loop build 1062`, `1063` and `1065` now (parallel) -> after #1063 merges `1064`. One @core a screen (browser core +3; check 120 before merging). Then `bin/engine desk check <name> --db .../schoolos` for the seven lines. Nothing is ever sent to a real parent: no link is asked for on `schoolos`.
 - [ ] 5. `loop plan "Write docs/loop/notes/parent-desk-setup.md per school-os.md section 5"`.
 - [ ] 6. `loop scoreboard`, `loop shots` of each SO- screen against `schoolos`, the live-load commands, and the five-line report in "For Nimish" below.
 
