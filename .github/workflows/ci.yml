@@ -406,6 +406,13 @@ jobs:
         env:
           TEST_WEB_DATABASE_URL: postgresql://app_web:ci-web@127.0.0.1:5432/postgres
           TEST_ENGINE_DATABASE_URL: postgresql://app_engine:ci-engine@127.0.0.1:5432/postgres
+      # What the page showed when a test failed, in the log: the artifact below is on a host a cloud session cannot reach,
+      # and a failure that happens only on this runner (u112, 7 Dec 2026) is read from here.
+      - name: what a failed test saw
+        if: failure()
+        run: |
+          shopt -s nullglob globstar
+          for f in apps/web/test-results/**/error-context.md; do echo "::group::$f"; cat "$f"; echo; echo "::endgroup::"; done
       # A test that failed once and passed on its retry is flaky: the run passes and the test is listed here (docs/adr/0094).
       # One that failed twice is "unexpected", and fails the step before this one.
       - name: the flaky tests, listed

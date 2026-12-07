@@ -26,7 +26,7 @@ import { weekOrNull } from "@/lib/educator/data";
 import { isDay, isLesson } from "@/lib/educator/period";
 import { dateWords } from "@/lib/week";
 import { stateWords } from "@/lib/fortnight-words";
-import { gridOf, moveInto } from "@/lib/timetable-grid";
+import { gridOf, moveInto, subjectLabels } from "@/lib/timetable-grid";
 import { classesOf, subjectLooks, clashesOf, fortnightAfter, fortnightAt, fortnightNumber, fortnightsOfYear, isCoordinator, liveIds, liveWords, movesOf, noSchoolOn, switchedOn, yearFor, type Fn } from "@/lib/timetable-ui";
 import { schoolToday } from "@/lib/voice-page";
 import { DayOnPhone } from "./day-on-phone";
@@ -181,6 +181,7 @@ export default async function TimetablePage({ searchParams }: Props) {
   const [fromDay, fromPeriod] = (q.from ?? "").split("~");
   const grid = gridOf(weeks, {
     looks: await subjectLooks(),
+    labels: await subjectLabels(),
     days: shown,
     clashes,
     at: { today, now },
