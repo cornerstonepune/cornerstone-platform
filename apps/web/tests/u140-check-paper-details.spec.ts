@@ -38,11 +38,14 @@ const details = (page: Page) => page.getByRole("region", { name: "Paper details"
 const dd = (page: Page, term: string) => details(page).locator("dt", { hasText: new RegExp(`^${term}$`) }).locator("xpath=following-sibling::dd[1]");
 const walk = (page: Page) => page.getByLabel("This child's papers");
 
-test("section 1 is first on the Check tab, numbered, and says the paper's facts in a fixed order", async ({ page }) => {
+test("section 1 is first on the Check tab and says the paper's facts in a fixed order: who and the paper's state, then the scan (S22 R7, ADR 0155)", async ({ page }) => {
   await open(page, asha);
   await expect(page.locator("[data-part=this-paper] > :first-child")).toHaveAttribute("data-section", "details");
+  // one card: the first line says whose paper and its state, the second the scan; the numbered heading is for a screen reader only
   await expect(details(page).getByRole("heading", { level: 2 })).toHaveText("1 · Paper details");
-  await expect(details(page).locator("dt")).toHaveText(["Child", "Assessment", "Sheet", "QR", "Scanned", "Pages", "This paper", "Signed off in this assessment"]);
+  await expect(details(page).locator("[data-part=who] dt")).toHaveText(["Child", "This paper", "Assessment"]);
+  await expect(details(page).locator("[data-part=scan] dt")).toHaveText(["Scanned", "Pages", "Sheet", "QR", "Signed off in this assessment"]);
+  await expect(details(page).locator("dt")).toHaveText(["Child", "This paper", "Assessment", "Scanned", "Pages", "Sheet", "QR", "Signed off in this assessment"]);
   await expect(dd(page, "Child")).toContainText("Asha");
   await expect(dd(page, "Sheet")).toHaveText("CSU140A1");
   // the assessment as the board says it: grade · week · kind, the kind read from the paper's own address
@@ -72,18 +75,19 @@ test("it walks from paper back to paper back, in roll order", async ({ page }) =
   await expect(details(page).getByRole("link", { name: "Next paper back →" })).toBeVisible();
 });
 
-test("the child's other papers are walked from section 1, and the child and skill links left the leads", async ({ page }) => {
+test("the child's other papers are walked from section 1, and the child and skill links left the leads for the card's first line", async ({ page }) => {
   await open(page, asha);
   await expect(walk(page)).toContainText("This child's other papers: 2 in all");
   await expect(walk(page).getByRole("link", { name: "next (2 of 2) →" })).toBeVisible();
   await expect(walk(page).getByRole("link", { name: /← previous/ })).toHaveCount(0);
-  await expect(walk(page).getByRole("link", { name: "This child" })).toBeVisible();
+  // the way to the child is on the card's first line, beside the assessment (S22 R7)
+  await expect(details(page).locator("[data-part=who]").getByRole("link", { name: "This child" })).toBeVisible();
   const leads = page.locator("[data-part=leads]");
   await expect(leads.getByRole("link", { name: "The assessment" })).toBeVisible();
   await expect(leads.getByRole("link", { name: "This child" })).toHaveCount(0);
   await expect(leads.getByRole("link", { name: "The skill" })).toHaveCount(0);
-  // a child with one paper: the walk is only the way to the child
+  // a child with one paper: no walk, and the way to the child is still on the first line
   await open(page, chitra);
-  await expect(walk(page)).not.toContainText("other papers");
-  await expect(walk(page).getByRole("link", { name: "This child" })).toBeVisible();
+  await expect(walk(page)).toHaveCount(0);
+  await expect(details(page).locator("[data-part=who]").getByRole("link", { name: "This child" })).toBeVisible();
 });

@@ -1,5 +1,5 @@
 # HANDOFF
-**Updated:** 2026-12-07 · **By:** parent desk thread (desk settings on deploy), incident thread, loop 0.9 switch, S22 R6 thread, nightly thread (levels) · **Branch:** plan/loop-0-9-finish
+**Updated:** 2026-12-07 · **By:** parent desk thread (desk settings on deploy), incident thread, loop 0.9 switch, S22 R6 + R7 threads, nightly thread (levels) · **Branch:** plan/chatwoot-deploy-env
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
 
@@ -18,6 +18,11 @@ Engine .env and GitHub LIVE_DATABASE_URL updated 09:55; Vercel must be on :6543.
 - `.loop.json`: `live_env`, `plan_check`. `engine.core.db.connect` opens read-only in SQL when PGOPTIONS asks (the Supabase pooler drops PGOPTIONS).
   Test `tests/holdout/test_live_read_only.py` (runs on every PR with the hidden tests; the engine core was 261 of 260 with it): 4 pass; without the db.py change the write test fails. On live via the real pooler: `db.connect` reads `on`, an update is refused.
 - Seeds made before 0.9 need `loop prove <N>` before `loop build`. Not done: a read-only database role for `LIVE_DATABASE_URL` (the lock; this is a guard).
+
+## S22 R7, a tidy Check page top (ADR 0155)
+- Nimish called the live Check page's top "shabby" after R6 shipped; approved draft /mnt/project-files/wireframes-draft/S22-R7-tidy.html ("ok").
+- R7a/R7b added to design/wireframes/S22-check-answers.html; approved by Nimish (`loop approve`, 6fa637629).
+- Ticket #1112, seed plan/t1112, build PR 1115 (review PASS; chip is the kit's StatusChip); plan PR 1111 merged fe39f19. Colours come from the design-system thread (ADR 0153), not here.
 
 ## S22 R6, fix a misread (thread "Let teachers correct a wrong reading", 7 Dec)
 Nimish approved drawing S22 R6 in chat (ADR 0149): the System read box is the correction on every row not signed off; no new button.
