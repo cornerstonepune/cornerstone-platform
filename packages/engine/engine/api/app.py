@@ -23,6 +23,7 @@ from engine.api.routes import (
     curriculum,
     curriculum_edit,
     feedback,
+    fees,
     focus,
     gold,
     graph,
@@ -118,6 +119,7 @@ app.include_router(materials_items.keyed)
 app.include_router(materials_items.taught)
 app.include_router(materials_school.keyed)
 app.include_router(money_claims.keyed)
+app.include_router(fees.keyed)
 app.include_router(money_queue.keyed)
 app.include_router(money_rules.keyed)
 app.include_router(stock.keyed)

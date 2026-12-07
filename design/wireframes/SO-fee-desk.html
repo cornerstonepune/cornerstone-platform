@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wireframe: SO-fee-desk · /setup/fees</title></head>
+<!-- School-OS F2 (docs/loop/notes/school-os.md §3, ADR 0144). Low fidelity: greyscale, content and order only; the site's
+     frame (Screen, DataTable, FilterBar, Form, Notice, StatusChip tags) holds the look. Office only: the 'everything' group;
+     an educator gets the site's "not yours" page. Names and amounts are made up. Laptop and phone: on a phone the table
+     becomes the site's stacked rows; the takeaway and "Record a payment" stay first. -->
+<body style="font-family:system-ui,sans-serif;margin:16px;max-width:1100px">
+<p><small>SO-fee-desk · Fees · /setup/fees · office (coordinator, head, ops) · laptop 1280 and phone 390 · in the site's frame, under Setup</small></p>
+
+<h1>Fees 2027-28</h1>
+<p><strong>12 families are overdue: ₹4,20,000 past its date. The most is the Shah family, ₹1,11,750.</strong>
+  131 families · owed ₹1,92,40,000 · paid ₹38,10,000 (20% of owed) · balance ₹1,54,30,000 · next due: 1st instalment, 20 March 2027.</p>
+<p><a href="#">Bank tally</a> <small>(SO-bank-tally: 7 bank lines wait for a person)</small></p>
+
+<h2>Record a payment</h2>
+<p>[family: search a parent or child name] [amount ₹] [date, today by default] [route: Transfer / Cheque / Cash]
+  [reference: bank reference · cheque number · receipt number] [bank, for a cheque] [button: Record payment]</p>
+<p><small>Refused, nothing recorded: "A cheque needs its number" · "Cash needs its receipt number" · "Amount must be more than 0".
+  Done: "₹42,500 recorded for the Shah family. Balance now ₹69,250." A payment is never edited: a mistake is reversed on the family's page.</small></p>
+
+<h2>All families <small>(131, overdue first, then the largest balance)</small></h2>
+<p>[filter: search a parent or child name · only overdue]</p>
+<table style="border-collapse:collapse;width:100%" border="1" cellpadding="6">
+  <thead><tr><th>Family (first parent)</th><th>Children</th><th>Owed</th><th>Paid</th><th>Balance</th><th>Now</th></tr></thead>
+  <tbody>
+    <tr><td><a href="#">Priya Shah</a></td><td>Riya · K2<br>Arjun · Grade 3</td><td>₹2,88,500</td><td>₹1,76,750</td><td><strong>₹1,11,750</strong></td><td>[tag: overdue since 15 Dec 2026 · ₹25,000]</td></tr>
+    <tr><td><a href="#">Rahul Iyer</a></td><td>Anaya · K1</td><td>₹1,30,000</td><td>₹25,000</td><td>₹1,05,000</td><td>[tag: next ₹52,500 on 20 Mar]</td></tr>
+    <tr><td><a href="#">Sneha Patil</a></td><td>Vihaan · Nursery</td><td>₹1,10,000</td><td>₹1,10,000</td><td>₹0</td><td>[tag: paid up]</td></tr>
+  </tbody>
+</table>
+<p><small>Each family opens SO-fees. Empty: "No charges yet for 2027-28: run engine fees raise 2027-28." Loading: the site's skeleton
+  rows. Error: the site's notice "The fee account could not be read; nothing was changed."</small></p>
+</body></html>

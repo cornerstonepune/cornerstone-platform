@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wireframe: SO-fees · /setup/fees/[family]</title></head>
+<!-- School-OS F2 (docs/loop/notes/school-os.md §3, ADR 0144). Low fidelity: greyscale, content and order only; the site's
+     frame (Screen, Crumbs, DataTable, Fold, Notice, StatusChip tags) holds the look. Office only: the 'everything' group;
+     an educator gets "not yours". Names and amounts are made up. Laptop and phone. Money is never edited: every action
+     here adds a line. -->
+<body style="font-family:system-ui,sans-serif;margin:16px;max-width:1100px">
+<p><small>SO-fees · one family's fee account · /setup/fees/[family] · office · laptop 1280 and phone 390 · crumbs: Setup › Fees › Shah</small></p>
+
+<h1>Shah family · fees 2027-28</h1>
+<p><strong>Balance ₹1,11,750: ₹25,000 overdue since 15 December 2026; the rest falls due on 20 November 2027.</strong>
+  Owed ₹2,88,500 · paid ₹1,76,750 · <a href="#">Priya Shah</a> (Mother) · <a href="#">the family's record</a> (SO-family)</p>
+
+<h2>What is owed <small>(by child, by due date)</small></h2>
+<table style="border-collapse:collapse;width:100%" border="1" cellpadding="6">
+  <thead><tr><th>Child</th><th>Line</th><th>Due</th><th>Amount</th><th></th><th>What to do</th></tr></thead>
+  <tbody>
+    <tr><td>Arjun · Grade 3</td><td>Seat confirmation</td><td>15 Dec 2026</td><td>₹25,000</td><td>[tag: overdue]</td><td>[button: Reverse] + note</td></tr>
+    <tr><td>Arjun · Grade 3</td><td>1st instalment</td><td>20 Mar 2027</td><td>₹70,000</td><td></td><td>[button: Reverse] + note</td></tr>
+    <tr><td>Arjun · Grade 3</td><td>2nd instalment</td><td>20 Nov 2027</td><td>₹70,000</td><td></td><td>[button: Reverse] + note</td></tr>
+    <tr><td>Riya · K2</td><td>Sibling benefit</td><td>20 Nov 2027</td><td>−₹6,500</td><td>[tag: benefit · younger child]</td><td>[button: Reverse] + note</td></tr>
+    <tr><td>Riya · K2</td><td>Seat confirmation</td><td>15 Dec 2026</td><td>₹25,000</td><td>[tag: reversed: wrong grade]</td><td>—</td></tr>
+  </tbody>
+</table>
+<p><small>A benefit says which: sibling (younger child), pay-in-full; both together never pass ₹10,000 a child. A reversed line and its reversal show greyed, with the note.</small></p>
+
+<h2>What is paid</h2>
+<table style="border-collapse:collapse;width:100%" border="1" cellpadding="6">
+  <thead><tr><th>Date</th><th>Route</th><th>Reference</th><th>Amount</th><th></th><th>What to do</th></tr></thead>
+  <tbody>
+    <tr><td>10 Dec 2026</td><td>Transfer</td><td>UTR 6150…</td><td>₹25,000</td><td>[tag: in the bank]</td><td>[button: Reverse] + note</td></tr>
+    <tr><td>12 Mar 2027</td><td>Cheque · HDFC</td><td>000123</td><td>₹70,000</td><td>[tag: waiting to clear]</td><td>[button: Cleared] [button: Bounced] [button: Reverse] + note</td></tr>
+    <tr><td>12 Mar 2027</td><td>Cash</td><td>Receipt R-0042</td><td>₹81,750</td><td></td><td>[button: Reverse] + note</td></tr>
+  </tbody>
+</table>
+<p><small>Bounced: the cheque's amount goes back on the balance at once ("Cheque bounced: ₹70,000 back on the balance").
+  A reverse without a note is refused: "Say why: nothing was changed." To record a new payment: the desk (SO-fee-desk).</small></p>
+</body></html>

@@ -14,6 +14,20 @@ _Domain terms, one line each. Agents use these words exactly in code, tickets an
 | next year's programme | the next grade up at the same campus (or the one campus that has it), proposed by the rule and corrected by the office | |
 | exceptions list | the children the rule cannot place (daycare only, an unknown programme, a name that matches two children, not in the file), for the office to deal with; never guessed | |
 | office | the staff who see Setup's names (coordinators, heads, ops); they keep the family record | educator |
+| fee plan | one school year's fees as the fee sheets give them: fee bands, heads, the three payments and their dates, one-time fees, benefits and their cap; seeded rows | a payment plan of one family |
+| fee band | an annual fee shared by grades (Playgroup; Nursery; Junior KG & Senior KG; Grade 1; Grade 2, 3 & 4; Grade 5 pays Grade 4's) | band (a grade band G1–G4) |
+| seat confirmation / seat booking advance | the first, fixed payment of the year's annual fee: "seat confirmation" for a child who continues, "seat booking advance" for a new joiner | a one-time fee |
+| one-time fee | the registration and admission fees, charged once to a new joiner | the seat booking advance (part of the annual fee) |
+| part-year fee | the annual fee of a child who joins part-way: only the months left, the joining month included | |
+| sibling benefit | 5% off the younger child's annual fee; every child of a family but the eldest | |
+| pay-in-full benefit | 5% off the annual fee when the whole year is paid by the 1st instalment's date | |
+| benefit cap | the most a child's sibling and pay-in-full benefits together take off in a year | |
+| charge | one line a family owes for a child: an instalment, a one-time fee, a late fee, a benefit (a minus), or a reversal | a payment |
+| payment | money the office records against a family: transfer, cheque or cash, with its reference | a charge |
+| reversal | a new line that is the exact opposite of a wrong charge or payment; money is never edited | a correction by editing |
+| balance | what a family owes: its charges minus its payments | |
+| bank line | one money-in line of a bank statement the office uploads | a payment |
+| tally | matching each bank line to a recorded payment, or setting it aside with a note; what is left on either side is for a person | |
 | campus | Gurukul (Nursery–G5) or Neev (PG–K1); Nursery and K1 run at both | |
 | acting as | a coordinator viewing as another role; changes the view, never the permission | a permission grant |
 | skill | one thing a child can do, with its registry id as issued (`NUM.OPS.01`) | learning objective |
