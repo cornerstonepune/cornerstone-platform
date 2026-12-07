@@ -1,6 +1,7 @@
 # 0170 — A club place is charged month by month through one rule
 
 Date: 2026-12-07
+Goal: none yet — the scoreboard line is added with the SO-care slice (a parent joins or stops a club month to month).
 Status: PROPOSED (orchestrator, ticket #1138 seed; the fees themselves are Nimish's, ADR 0159 items 12-13)
 Builds on ADR 0157 (clubs, `club_place`) and ADR 0159 (club fees Rs 1,500 / Chess Rs 1,800 as `club.monthly_fee`; a club
 hour inside a daycare day is not daycare; the booking window). Changes neither.
