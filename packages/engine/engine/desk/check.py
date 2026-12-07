@@ -93,7 +93,8 @@ def check_absence_dates(conn: db.Conn, tenant: db.Id) -> tuple[bool, str]:
     """Line 3. Inside a rolled-back transaction, with one parent of the school who has an active child: an absence with
     a child and two days in order is filed; an absence with no child, with no days, and with the last day before the
     first is each refused (each try in its own savepoint). And every absence on record has a child and both days in
-    order. No parent with a child → FAIL ("no parent to try").
+    order: both counts (`<n>` and the ones without their child or days) are read before the check files anything, so
+    they are the school's own absences, never the check's. No parent with a child → FAIL ("no parent to try").
     → `PASS absence-dates: filed with dates; 3 of 3 without them refused; <n> absences on record, each with its child and days`."""
     with conn.transaction(force_rollback=True):
         who = conn.execute(
@@ -104,7 +105,6 @@ def check_absence_dates(conn: db.Conn, tenant: db.Id) -> tuple[bool, str]:
         ).fetchone()
         if who is None:
             return False, "FAIL absence-dates: no parent to try"
-        filed = _tries(conn, who["parent_id"], who["child_id"])
         bad = db.one(
             conn,
             "select count(*) as n from pii.parent_request where tenant_id = %s and kind = 'absence'"
@@ -116,6 +116,7 @@ def check_absence_dates(conn: db.Conn, tenant: db.Id) -> tuple[bool, str]:
             "select count(*) as n from pii.parent_request where tenant_id = %s and kind = 'absence'",
             (tenant,),
         )["n"]
+        filed = _tries(conn, who["parent_id"], who["child_id"])
     ok = filed[0] and filed[1] == 3 and bad == 0
     return ok, (
         f"{_word(ok)} absence-dates: {'filed' if filed[0] else 'not filed'} with dates; {filed[1]} of 3 without them"
@@ -213,70 +214,68 @@ def check_routed(conn: db.Conn, tenant: db.Id) -> tuple[bool, str]:
 
 
 def check_ticket_readers(conn: db.Conn, tenant: db.Id) -> tuple[bool, str]:
-    """Line 7. Inside `conn.transaction(force_rollback=True)` (`pii.my_ticket_parents` logs each child row it reads),
-    each active member of staff of the school is signed in the way the website does it (`set local role app_web`;
-    `set_config('app.staff_id', <their staff id>, true)`), each in a savepoint of its own:
-    - a class educator (`my_reach('children')` is 'own' and `my_ids('children', 'class')` is not empty): the child ids
-      `pii.my_ticket_parents('desk check')` returns all lie in `my_ids('children', 'child')`, so no educator sees a
-      ticket of another class's child;
-    - a member with the whole school's reach (`my_reach('children')` is 'all': coordinator, principal, office): the
-      parent ids it returns are exactly the school's parents with a phone (`pii.parent.phone`) whose family has an
-      active child.
-    PASS when the rule held for every educator tried (0 tried passes: an empty school breaks nothing) and at least one
-    member with the whole school's reach was tried and saw every parent. FAIL otherwise; nobody with the whole
-    school's reach is a FAIL (a ticket must reach the coordinator and the principal).
-    → `PASS ticket-readers: <e> class educators tried, each saw only their own class's children; <w> with the whole school's reach saw all <p> parents`
-    (FAIL: the same counts, `<b> educators saw another class's child; <m> with the whole school's reach missed a parent`)."""
+    """Line 7 (ADR 0147 items 10, 15 and 17: a desk chat is seen by its class label, never by a parent's phone, and
+    only a reader sees every class). Inside `conn.transaction(force_rollback=True)`:
+    - the school's readers, read as the engine before anyone is signed in: the active members of staff of the school
+      holding, on the school's day, a grant (`staff_role_grant`) of a role listed in `desk_reader` for the school. The
+      school's day is `(now() at time zone <the school's config 'school.time_zone', a JSON string>)::date`, as
+      `internal.school_day` reads it; a grant holds when `valid_from <= day` and (`valid_to` is null or `valid_to > day`).
+    - then each active member of staff of the school is signed in the way the website does it (`set local role
+      app_web`; `set_config('app.staff_id', <their staff id>, true)`), each in a savepoint of its own, and reads
+      `my_ids('children', 'class')` (the classes they teach) and the one row `(all_classes, class_ids)` of
+      `pii.my_ticket_classes()`:
+      - a reader holds when `all_classes` is true, else it is "missed" (a chat must reach the coordinator and the
+        principal);
+      - anyone else holds when `all_classes` is false and `class_ids`, as a set, is exactly the classes they teach;
+        else it is "other" (sees every class, or a class they do not teach, or misses one of theirs).
+    PASS when nobody is "missed" or "other" and at least one reader was tried. No parent, phone or name is read, and
+    nothing is written to `access_log`.
+    → `PASS ticket-readers: <r> readers tried, each sees every class; <e> others tried, each sees only the classes they teach`
+    (FAIL: `FAIL ticket-readers: ` and the same words and counts, then
+    ` (<m> readers do not see every class; <b> others see a class they do not teach or miss one of theirs)`)."""
     with conn.transaction(force_rollback=True):
-        everyone = {
-            r["parent_id"]
+        readers = {
+            r["staff_id"]
             for r in conn.execute(
-                "select distinct p.id as parent_id from parent p join pii.parent pp on pp.parent_id = p.id"
-                " join family_child fc on fc.family_id = p.family_id join child c on c.id = fc.child_id and c.active"
-                " where p.tenant_id = %s and pp.phone is not null",
-                (tenant,),
-            )
+                "select g.staff_id from staff_role_grant g join staff s on s.id = g.staff_id"
+                " join desk_reader d on d.tenant_id = g.tenant_id and d.role_code = g.role_code"
+                " where g.tenant_id = %s and s.active and g.valid_from <= (now() at time zone"
+                " (select value #>> '{}' from config where tenant_id = %s and key = 'school.time_zone'))::date"
+                " and (g.valid_to is null or g.valid_to > (now() at time zone"
+                " (select value #>> '{}' from config where tenant_id = %s and key = 'school.time_zone'))::date)",
+                (tenant, tenant, tenant),
+            ).fetchall()
         }
         staff = conn.execute(
             "select id from staff where tenant_id = %s and active order by id", (tenant,)
         ).fetchall()
-        seen = [_ticket_view(conn, s["id"], everyone) for s in staff]
-    educators = [v for v in seen if v == "own" or v == "other"]
-    wide = [v for v in seen if v in ("all", "missed")]
-    bad, missed = educators.count("other"), wide.count("missed")
-    ok = bad == 0 and missed == 0 and len(wide) > 0
+        seen = [(s["id"] in readers, _ticket_view(conn, s["id"], s["id"] in readers)) for s in staff]
+    r = [ok for is_reader, ok in seen if is_reader]
+    e = [ok for is_reader, ok in seen if not is_reader]
+    missed, bad = r.count(False), e.count(False)
+    ok = missed == 0 and bad == 0 and len(r) > 0
     return ok, (
-        f"{_word(ok)} ticket-readers: {educators.count('own') + bad} class educators tried, each saw only their own"
-        f" class's children; {len(wide)} with the whole school's reach saw all {len(everyone)} parents"
+        f"{_word(ok)} ticket-readers: {len(r)} readers tried, each sees every class; {len(e)} others tried,"
+        " each sees only the classes they teach"
         + (
             ""
             if ok
-            else f" ({bad} educators saw another class's child; {missed} with the whole school's reach missed a parent)"
+            else f" ({missed} readers do not see every class; {bad} others see a class they do not teach or miss one of theirs)"
         )
     )
 
 
-def _ticket_view(conn: db.Conn, staff: db.Id, everyone: set) -> str:
-    """Signs in as `staff` the way the website does → 'own' (a class educator saw only their class), 'other' (saw
-    another class's child), 'all' (whole school's reach saw every parent), 'missed' (it did not), or '' (neither)."""
+def _ticket_view(conn: db.Conn, staff: db.Id, reader: bool) -> bool:
+    """Signs in as `staff` the way the website does and reads `pii.my_ticket_classes()` → whether they see what they
+    should: every class for a reader, exactly the classes they teach for anyone else."""
     with conn.transaction(force_rollback=True):
         conn.execute("set local role app_web")
         conn.execute("select set_config('app.staff_id', %s, true)", (str(staff),))
-        reach = db.one(conn, "select public.my_reach('children') as r", ())["r"]
-        classes = db.one(conn, "select public.my_ids('children', 'class') as ids", ())["ids"]
-        if reach == "all":
-            got = {
-                r["parent_id"]
-                for r in conn.execute("select parent_id from pii.my_ticket_parents('desk check')")
-            }
-            return "all" if got == everyone else "missed"
-        if reach != "own" or not classes:
-            return ""
-        mine = set(db.one(conn, "select public.my_ids('children', 'child') as ids", ())["ids"] or [])
-        got = {
-            r["child_id"] for r in conn.execute("select child_id from pii.my_ticket_parents('desk check')")
-        }
-        return "own" if got <= mine else "other"
+        classes = set(db.one(conn, "select public.my_ids('children', 'class') as ids", ())["ids"] or [])
+        row = db.one(conn, "select all_classes, class_ids from pii.my_ticket_classes()", ())
+        if reader:
+            return bool(row["all_classes"])
+        return not row["all_classes"] and set(row["class_ids"] or []) == classes
 
 
 # name → the check, in the order of the seven sentences. The names are scoreboard.json's.
