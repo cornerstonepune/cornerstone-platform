@@ -18,8 +18,10 @@ export default async function PrintReceipt({ searchParams }: Props) {
   if (!rec) notFound();
   return (
     <Screen stage="Fees" title="Print a receipt" purpose="The receipt alone, as it prints on A5." action={<PrintButton />} next={null}>
-      <style>{"@page { size: A5 portrait; } @media print { body * { visibility: hidden; } [data-receipt], [data-receipt] * { visibility: visible; } [data-receipt] { position: absolute; inset: 0 auto auto 0; width: 100%; } }"}</style>
-      <Receipt r={rec} />
+      <style>{"@page { size: A5 portrait; margin: 10mm; } @media print { body * { visibility: hidden; } [data-receipt], [data-receipt] * { visibility: visible; } [data-receipt] { position: absolute; inset: 0 auto auto 0; width: 148mm; box-shadow: none; } }"}</style>
+      <div className="mx-auto w-full max-w-xl">
+        <Receipt r={rec} />
+      </div>
     </Screen>
   );
 }
