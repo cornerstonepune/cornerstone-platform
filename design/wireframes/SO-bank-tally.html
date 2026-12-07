@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wireframe: SO-bank-tally · /setup/fees/bank</title></head>
+<!-- School-OS F2 (docs/loop/notes/school-os.md §3, ADR 0144). Low fidelity: greyscale, content and order only; the site's
+     frame (Screen, DropZone, DataTable, Fold, Notice, StatusChip tags) holds the look. Office only: the 'everything' group;
+     an educator gets "not yours". Names and amounts are made up. Laptop and phone. -->
+<body style="font-family:system-ui,sans-serif;margin:16px;max-width:1100px">
+<p><small>SO-bank-tally · Bank tally · /setup/fees/bank · office · laptop 1280 and phone 390 · crumbs: Setup › Fees › Bank tally</small></p>
+
+<h1>Bank tally</h1>
+<p><strong>7 bank lines wait for a person: 4 proposed to confirm, 3 with no payment. 2 recorded transfers have no bank line.</strong>
+  Statements up to 31 March 2027 · 212 lines · 203 matched (96%) · 2 set aside.</p>
+
+<p>[drop zone: "Drop the bank statement (CSV from net banking) here, or choose it"]</p>
+<p><small>After an upload: "Statement read: 64 money-in lines, 12 new (52 were already here), 9 proposed." A file it cannot read:
+  "The statement has no date and money-in columns; it needs one of: Value Date, Transaction Date … Nothing was changed."</small></p>
+
+<h2>Proposed: confirm <small>(4, oldest first)</small></h2>
+<table style="border-collapse:collapse;width:100%" border="1" cellpadding="6">
+  <thead><tr><th>Bank date</th><th>Amount</th><th>Bank says</th><th>Recorded payment</th><th>What to do</th></tr></thead>
+  <tbody>
+    <tr><td>18 Mar 2027</td><td>₹70,000</td><td>NEFT-SHAH PRIYA-…</td><td>Shah · transfer 18 Mar · UTR 6150…</td><td>[button: Confirm]</td></tr>
+  </tbody>
+</table>
+
+<h2>Bank lines with no payment <small>(3)</small></h2>
+<table style="border-collapse:collapse;width:100%" border="1" cellpadding="6">
+  <thead><tr><th>Bank date</th><th>Amount</th><th>Bank says</th><th></th><th>What to do</th></tr></thead>
+  <tbody>
+    <tr><td>20 Mar 2027</td><td>₹42,500</td><td>UPI-IYER R-…</td><td>[tag: no payment recorded]</td><td>Record it on the desk, then upload again · or [button: Set aside] + note</td></tr>
+  </tbody>
+</table>
+
+<h2>Recorded transfers with no bank line <small>(2)</small></h2>
+<table style="border-collapse:collapse;width:100%" border="1" cellpadding="6">
+  <thead><tr><th>Family</th><th>Date</th><th>Route</th><th>Reference</th><th>Amount</th><th></th></tr></thead>
+  <tbody>
+    <tr><td><a href="#">Patil</a></td><td>15 Mar 2027</td><td>Transfer</td><td>UTR 7781…</td><td>₹55,000</td><td>[tag: not in the bank]</td></tr>
+  </tbody>
+</table>
+
+<p>[fold: Matched (203) · bank date · amount · family · confirmed by]</p>
+</body></html>

@@ -35,6 +35,76 @@
       "check": "bin/engine family check exceptions-listed --live",
       "expect": "PASS exceptions-listed",
       "built": "bin/engine family check exceptions-listed --db postgresql://postgres:postgres@127.0.0.1:54329/schoolos"
+    },
+    {
+      "says": "Each family's account shows what is owed, what is paid and the balance.",
+      "slice": "fee-account",
+      "check": "bin/engine fees check account-balance --live",
+      "expect": "PASS account-balance",
+      "built": "bin/engine fees check account-balance --db postgresql://postgres:postgres@127.0.0.1:54329/schoolos"
+    },
+    {
+      "says": "The worked examples on the fee sheets come out to the rupee.",
+      "slice": "fee-account",
+      "check": "bin/engine fees check worked-examples --live",
+      "expect": "PASS worked-examples",
+      "built": "bin/engine fees check worked-examples --db postgresql://postgres:postgres@127.0.0.1:54329/schoolos"
+    },
+    {
+      "says": "A new joiner is charged the one-time fee once.",
+      "slice": "fee-account",
+      "check": "bin/engine fees check one-time-once --live",
+      "expect": "PASS one-time-once",
+      "built": "bin/engine fees check one-time-once --db postgresql://postgres:postgres@127.0.0.1:54329/schoolos"
+    },
+    {
+      "says": "The sibling benefit goes to the younger child, on the annual fee.",
+      "slice": "fee-account",
+      "check": "bin/engine fees check sibling-younger --live",
+      "expect": "PASS sibling-younger",
+      "built": "bin/engine fees check sibling-younger --db postgresql://postgres:postgres@127.0.0.1:54329/schoolos"
+    },
+    {
+      "says": "The pay-in-full benefit is on the annual fee.",
+      "slice": "fee-account",
+      "check": "bin/engine fees check pay-in-full --live",
+      "expect": "PASS pay-in-full",
+      "built": "bin/engine fees check pay-in-full --db postgresql://postgres:postgres@127.0.0.1:54329/schoolos"
+    },
+    {
+      "says": "A child's benefits together never pass the cap.",
+      "slice": "fee-account",
+      "check": "bin/engine fees check benefit-cap --live",
+      "expect": "PASS benefit-cap",
+      "built": "bin/engine fees check benefit-cap --db postgresql://postgres:postgres@127.0.0.1:54329/schoolos"
+    },
+    {
+      "says": "A child who joins part-way through the year pays the part-year fee for the month of joining.",
+      "slice": "fee-account",
+      "check": "bin/engine fees check part-year --live",
+      "expect": "PASS part-year",
+      "built": "bin/engine fees check part-year --db postgresql://postgres:postgres@127.0.0.1:54329/schoolos"
+    },
+    {
+      "says": "A payment is never changed: a mistake is reversed by a new line.",
+      "slice": "fee-account",
+      "check": "bin/engine fees check payments-never-changed --live",
+      "expect": "PASS payments-never-changed",
+      "built": "bin/engine fees check payments-never-changed --db postgresql://postgres:postgres@127.0.0.1:54329/schoolos"
+    },
+    {
+      "says": "Every line on an uploaded bank statement is matched to a recorded payment or listed for a person; every recorded transfer with no bank line is listed too.",
+      "slice": "fee-account",
+      "check": "bin/engine fees check bank-tally --live",
+      "expect": "PASS bank-tally",
+      "built": "bin/engine fees check bank-tally --db postgresql://postgres:postgres@127.0.0.1:54329/schoolos"
+    },
+    {
+      "says": "A cheque is recorded at the desk and marked cleared or bounced; a bounced cheque puts the amount back on the balance.",
+      "slice": "fee-account",
+      "check": "bin/engine fees check cheques --live",
+      "expect": "PASS cheques",
+      "built": "bin/engine fees check cheques --db postgresql://postgres:postgres@127.0.0.1:54329/schoolos"
     }
   ]
 }

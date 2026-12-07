@@ -102,3 +102,5 @@ tests/test_tt_publish.py::test_only_the_coordinators_publish
 
 # School-OS F1, the family record (ADR 0143)
 tests/test_family_access.py
+# School-OS F2, the fee account (ADR 0144)
+tests/test_fee_ledger_rules.py
