@@ -15,8 +15,8 @@ export type { Q } from "./check-rows";
 
 // Checking a paper on one page (S22 C1 to C7, ADR 0137 point 4): the page as photographed (paper-picture.tsx) beside one table
 // (check-table.tsx), and what a person says of the answers (check-rows.ts). The row in focus is outlined on the picture, which moves to it by
-// itself. One button accepts every row the reader stands behind as shown, signs the paper off and opens the next child's; a row the reader
-// only guessed at takes one act of its own first.
+// itself. One button signs the paper off, every reading left alone kept as shown, and opens the next child's; only a box the system could not
+// read holds it (ADR 0160).
 const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
 const pageOf = (q: Q) => `${q.capture}/${q.page}`;
 
@@ -65,7 +65,7 @@ export function PaperChecker({ items, paper, here, focus, lost, lostOn, bySkill,
   // the arrow keys walk the rows that are showing, from anywhere on the page where no other control holds the keyboard
   const step = (by: 1 | -1, from: Element | null) => {
     const trs = [...(wrap.current?.querySelectorAll<HTMLElement>("tbody:not([hidden]) > tr[data-q]") ?? [])];
-    const box = (tr?: HTMLElement) => tr?.querySelector<HTMLInputElement>("input[data-reading]:not(:disabled)");
+    const box = (tr?: HTMLElement) => tr?.querySelector<HTMLInputElement>("input[data-fix]:not(:disabled)");
     const held = from?.closest<HTMLElement>("tr[data-q]");
     const here_ = held ? trs.indexOf(held) : -1;
     const cur = trs.findIndex((tr) => tr.dataset.q === at);
@@ -96,9 +96,9 @@ export function PaperChecker({ items, paper, here, focus, lost, lostOn, bySkill,
 
   const owing = waiting.filter((q) => !rows[q.id].said || rows[q.id].mark === "judge");
   const left = owing.length;
-  // k of them are numbers someone typed something unmarkable into: they wait for a number, not for Reading correct
+  // k of them are numbers someone typed something unmarkable into: they wait for a number
   const k = owing.filter((q) => unmarked(q, rows)).length;
-  const how = k === 0 ? `Reading correct or Blank on ${left === 1 ? "it" : "each"}` : k === left ? `type the number or press Blank on ${left === 1 ? "it" : "each"}` : `Reading correct or Blank on ${left - k}, type the number or press Blank on ${k}`;
+  const how = k === left ? `type the number${left === 1 ? "" : "s"}` : k === 0 ? `fix the reading if it is wrong, or leave it` : `fix the reading if it is wrong, or leave it; type the number on ${k}`;
   const pageTabs = pages.length > 1 ? (
     <span className="b-zoomseg" role="group" aria-label="Pages of this paper">
       {pages.map((p, i) => (
@@ -107,16 +107,16 @@ export function PaperChecker({ items, paper, here, focus, lost, lostOn, bySkill,
     </span>
   ) : null;
   const todo = needs(items, rows);
-  /** The first row that still needs a click, brought to the middle of the window (clear of the picture above and the bar below), the
-   *  keyboard on its first button: on a phone a box in focus would raise the keyboard over it. */
+  /** The first row that still needs a reading, brought to the middle of the window (clear of the picture above and the bar below), the
+   *  keyboard in its Fix reading box. */
   const jump = () => {
     if (!todo[0]) return;
     show(todo[0].id);
     const tr = wrap.current?.querySelector<HTMLElement>(`tr[data-q="${todo[0].id}"]`);
     tr?.scrollIntoView({ block: "center" });
-    tr?.querySelector<HTMLElement>("button[data-accept]:not(:disabled), button[data-mark-btn]")?.focus({ preventScroll: true });
+    tr?.querySelector<HTMLElement>("input[data-fix]:not(:disabled), button[data-mark-btn]")?.focus({ preventScroll: true });
   };
-  const changed = items.filter((q) => rows[q.id].misread && rows[q.id].said).length;
+  const changed = items.filter((q) => rows[q.id].misread && !rows[q.id].dirty).length;
   const cur = items.find((q) => q.id === at);
   const about = cur ?? items[0];
   const outline = cur && cur.outlined && pageAt === pageOf(cur) ? cur.box : null;
@@ -168,7 +168,7 @@ export function PaperChecker({ items, paper, here, focus, lost, lostOn, bySkill,
               onMark={press}
               onUnlock={(q) => {
                 patch(q.id, { unlocked: true });
-                requestAnimationFrame(() => wrap.current?.querySelector<HTMLInputElement>(`tr[data-q="${q.id}"] input[data-reading]`)?.focus());
+                requestAnimationFrame(() => wrap.current?.querySelector<HTMLInputElement>(`tr[data-q="${q.id}"] input[data-fix]`)?.focus());
               }}
             />
           </div>
@@ -195,21 +195,21 @@ export function PaperChecker({ items, paper, here, focus, lost, lostOn, bySkill,
               <p className="min-w-0 flex-1">
                 {place ? <span className="b-vh">{place.replace(" back", "")}. </span> : null}
                 {todo.length ? (
-                  <button type="button" className="font-semibold underline" onClick={jump} data-left="">{todo.length} {todo.length === 1 ? "row still needs" : "rows still need"} a click<span className="b-vh">: Reading correct or Blank</span></button>
+                  <button type="button" className="font-semibold underline" onClick={jump} data-left="">{todo.length} {todo.length === 1 ? "answer needs" : "answers need"} a reading (question{todo.length === 1 ? "" : "s"} {todo.map((q) => q.label).join(", ")})</button>
                 ) : (
-                  <b data-left="">All checked</b>
+                  <b data-left="">{items.length} {items.length === 1 ? "answer" : "answers"}: {changed} fixed by you, {items.length - changed} as the system read {items.length === 1 ? "it" : "them"}</b>
                 )}
                 <span className={locked ? "b-caption block" : "b-vh"} id="sign-off-says">
-                  {locked ? <>A page of this paper may be another child&rsquo;s: <Link href={locked}>say whose page it is</Link> first.</> : why || "Signing off keeps every row as shown."}
+                  {locked ? <>A page of this paper may be another child&rsquo;s: <Link href={locked}>say whose page it is</Link> first.</> : why || "Signing off keeps every reading as the system read it, except the ones you fixed."}
                 </span>
                 {refused ? <span role="alert" className="block text-[var(--state-late)]" data-sign-error="">{refused}</span> : null}
               </p>
               <details className="b-caption open:order-last open:basis-full max-lg:hidden" data-keys="">
                 <summary className="cursor-pointer">Keys</summary>
-                ↓ ↑ move between rows · Enter in a box keeps its reading and goes to the next row · B blank · to sign off, click the button, or press Enter or Space on it
+                ↓ ↑ move between rows · type in Fix reading only where the system got it wrong · Enter saves a fix and goes to the next row · B in an empty box says blank · to sign off, click the button, or press Enter or Space on it
               </details>
               <button type="button" className="btn shrink-0" data-ux="action" data-sign-off="" aria-describedby="sign-off-says" disabled={!!locked || !!why || signing} onClick={signOff}>
-                <span>All correct: sign off{next ? <span className="max-lg:sr-only"> and open the next child</span> : null}</span>
+                <span>Sign off{next ? <span className="max-lg:sr-only"> and open the next child</span> : null}</span>
               </button>
             </Card>
           ) : refused ? (

@@ -7,7 +7,6 @@ import { sql } from "@/lib/db";
 import { keyedSql, lastWord } from "@/lib/own-box";
 import { EngineDown, enginePost, engineSend } from "@/lib/engine";
 import { paperAnswers, shownOf } from "@/lib/queries-read";
-import { waits } from "@/lib/reading-words";
 import { SIGN_OFF_SAYS, signPaperOff } from "@/lib/sign-off";
 import { notTheirs } from "@/lib/whose-page";
 import { qLabel } from "./question-label";
@@ -115,12 +114,12 @@ export type SignedOff =
   | { ok: true; marks: Marks; shown: Record<string, string> }
   | { ok: false; error: string; at?: string; moved?: string[]; locked?: boolean; marks: Marks; shown: Record<string, string> };
 
-/** "All correct": every row the reader stands behind is confirmed as the page shows it (its reading, in the person's name, marked by the
+/** Sign-off: every row nobody said, a guess too, is confirmed as the page shows it (its reading, in the person's name, marked by the
  *  engine as a reading typed is), and the paper is signed off by the one sign-off (`signPaperOff`).
  *
  *  Nothing is written, and the page is told why, where: the paper was read again; a page of it may be another child's; an answer is not
- *  as the page showed it (`shown`: another person has said something since, so a stale page never writes over a newer word); or a row
- *  sent is one the reader only guessed at (`waits().doubt`), which takes a person's own act on its row and never this button.
+ *  as the page showed it (`shown`: another person has said something since, so a stale page never writes over a newer word). A row the
+ *  reader only guessed at is accepted like any other: sign-off is the person's word on the reading shown (ADR 0160, superseding 0137).
  *  A row the engine cannot reach or cannot mark stops it there: what was confirmed stays confirmed, nothing is signed off, and the answer
  *  names the row. Pressed again (a double press, a retry after an answer that never arrived, two people at once) it writes nothing twice:
  *  the engine writes a word once (`once`), and the sign-off holds the paper while it confirms. */
@@ -150,7 +149,6 @@ export async function signOffAll(input: { paper: string; rows: { result: string;
     const a = byId.get(r.result)!;
     const n = qLabel(a, answers.indexOf(a));
     if (!wrote.get(r.result) && !r.blank) return no(`Question ${n} has no reading: type what the child wrote, or press Blank.`, { at: a.id });
-    if (waiting(a) && waits(a)?.doubt) return no(`Question ${n} needs a word from you on its own row first: the reader only guessed at it.`, { at: a.id });
   }
   // the paper as it is stored after what this press wrote, for the page to show
   const standing = async () => {
