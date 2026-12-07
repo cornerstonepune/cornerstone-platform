@@ -1,4 +1,4 @@
--- Every payment gets a numbered receipt (SO-receipt, ADR 0161).
+-- Every payment gets a numbered receipt (SO-receipt, ADR 0165).
 --
 -- A receipt is not a table of its own: it is the payment, which is already never changed (fee_payment_append_only).
 -- `fee_payment` gains six nullable columns that a BEFORE INSERT trigger fills from the row being written, so a
@@ -15,7 +15,7 @@
 --
 -- Switched on by a setting, not by this file: config `fees.receipts` = {"prefix": "R", "from": "YYYY-MM-DD",
 -- "first_number": 1}. With no setting, or for a payment dated before `from`, nothing is issued; so merging this
--- changes nothing on live until the office chooses the prefix and the first number (ADR 0161, open question 1).
+-- changes nothing on live until the office chooses the prefix and the first number (ADR 0165, open question 1).
 -- A reversal (a negative payment) never gets a receipt. Whether a receipt stands, waits on a cheque or is cancelled
 -- is never stored: `fee_receipt` (a view) works it out from the reversal and the cheque's event.
 --

@@ -89,7 +89,7 @@ WEB_CALLS = {
     "care_book",
     "parent_book_care",
     "parent_claim_payment",
-    "parent_receipts",  # a parent reads their own family's receipts (ADR 0161)
+    "parent_receipts",  # a parent reads their own family's receipts (ADR 0165)
     "payment_claim_decide",
     "find_children",  # the Families search: children found by name inside the database, each logged (ADR 0143 item 18)
     "result_response",

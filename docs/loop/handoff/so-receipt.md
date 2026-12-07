@@ -1,6 +1,6 @@
 # Handoff: SO-receipt plan (numbered fee receipts)
 
-Date: 2026-12-07 (night). Plan only: drawing, ADR 0161, one additive migration, hidden tests. Nothing changes on live
+Date: 2026-12-07 (night). Plan only: drawing, ADR 0165, one additive migration, hidden tests. Nothing changes on live
 until config `fees.receipts` is set.
 
 ## Done
@@ -17,4 +17,4 @@ until config `fees.receipts` is set.
 4. Switch-on: Karthik sets fees.receipts (prefix, from, first_number) on the Fees settings; until then nothing issues.
 
 ## Blocked
-- Open questions 1-4 in ADR 0161 (prefix/first number, legal name, cash book, desk link needs SO-fee-desk re-approval).
+- Open questions 1-4 in ADR 0165 (prefix/first number, legal name, cash book, desk link needs SO-fee-desk re-approval).

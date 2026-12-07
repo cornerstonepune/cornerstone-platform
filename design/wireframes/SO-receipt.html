@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SO-receipt · every payment gets a numbered receipt</title>
 <meta name="claude:search" content="Screen drawing SO-receipt for a school system: laptop and phone frames of the screen, its states and refusals, with the rules it follows. A wireframe for approval.">
-<!-- SO-receipt (ADR 0161). Drawn on the DS-kit head (tokens, kit CSS, icons). Names and amounts are made up. -->
+<!-- SO-receipt (ADR 0165). Drawn on the DS-kit head (tokens, kit CSS, icons). Names and amounts are made up. -->
 <style>
 @font-face{font-family:'Inter';font-style:normal;font-display:swap;font-weight:100 900;src:url('../../docs/frontend/ds-kit/fonts/inter-latin-wght-normal.woff2') format('woff2-variations');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
 @font-face{font-family:'Inter';font-style:normal;font-display:swap;font-weight:100 900;src:url('../../docs/frontend/ds-kit/fonts/inter-latin-ext-wght-normal.woff2') format('woff2-variations');unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+20A0-20AB, U+20AD-20C0, U+2113}
@@ -638,7 +638,7 @@ tbody tr[aria-selected=true]{background:var(--highlight)}
 <header><p class="eyebrow">School-OS · fees · drawing for approval</p><h1>SO-receipt · every payment gets a numbered receipt</h1></header>
 <div class="brief">
 <p><b>What changes for people.</b> Today the office writes a paper receipt for cash and nothing for a transfer; parents ask on WhatsApp "did you get it?". After this, every payment the office records (desk, bulk upload, an accepted daycare claim) gets one receipt with the next number, made by code the moment it is recorded. The office prints it or sends it on WhatsApp in one press; the parent finds every receipt on their own page and saves it as a PDF.</p>
-<p><b>Screens.</b> <code>/fees/receipts</code> (office, laptop), <code>/fees/receipts/&lt;no&gt;</code> and <code>/parent/receipts/&lt;no&gt;</code> (the receipt itself, printable), <code>/parent/receipts</code> (parent, phone). ADR 0161.</p>
+<p><b>Screens.</b> <code>/fees/receipts</code> (office, laptop), <code>/fees/receipts/&lt;no&gt;</code> and <code>/parent/receipts/&lt;no&gt;</code> (the receipt itself, printable), <code>/parent/receipts</code> (parent, phone). ADR 0165.</p>
 <ul class="rules2">
 <li><b>One payment, one receipt, one number,</b> in order within the financial year (April–March), never reused, no gaps.</li>
 <li><b>A receipt is never edited.</b> A reversal or a bounced cheque marks it cancelled; it keeps its number and shows why.</li>

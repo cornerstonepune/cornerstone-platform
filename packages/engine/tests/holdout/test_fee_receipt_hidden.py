@@ -1,4 +1,4 @@
-"""Every payment gets a numbered receipt (SO-receipt, ADR 0161): the rules the database holds, so the desk, the bulk
+"""Every payment gets a numbered receipt (SO-receipt, ADR 0165): the rules the database holds, so the desk, the bulk
 upload and an accepted daycare claim all number the same way. Hidden: money and the database's own refusals. Every
 person is made up; rolled back."""
 
