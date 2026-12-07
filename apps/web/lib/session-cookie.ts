@@ -10,6 +10,11 @@ export const SESSION_DAYS = 30;
 // The parent's session (lib/parent-session.ts, ADR 0147 item 2): signed the same way, under its own name. Here so the
 // proxy can read it without importing the database.
 export const PARENT_COOKIE = "cs_parent";
+// What a parent's cookie is signed for (ADR 0147 item 14): its mac is the hex HMAC-SHA256 under AUTH_SECRET of
+// PARENT_PURPOSE + body, where body is `base64url(identity).expiry` exactly as a staff cookie's. A `cs_staff` value
+// (signed over body alone) pasted under `cs_parent` therefore fails, and a parent's value under `cs_staff` too.
+// Staff cookies are signed as they always were, so no member of staff is signed out.
+export const PARENT_PURPOSE = "parent|";
 
 // True only in development and only when asked for. Production never bypasses (auth rule: a
 // disabled gate is a ship blocker).
@@ -53,4 +58,24 @@ function session(raw: string | undefined, now: number): { email: string; issued:
   if (want.length !== got.length || !timingSafeEqual(want, got)) return null;
   if (Number(expiry) < now) return null;
   return { email: Buffer.from(email, "base64url").toString(), issued: Number(expiry) - SESSION_DAYS * 86_400_000 };
+}
+
+/** The `cs_parent` value naming this parent identity ("<parent id>:<phone>"), good for SESSION_DAYS from `now`:
+ *  `${body}.${mac}` with body = `${base64url(identity)}.${now + SESSION_DAYS days in ms}` and mac signed over
+ *  PARENT_PURPOSE + body (above). */
+export function parentValue(identity: string, now = Date.now()): string {
+  const body = `${Buffer.from(identity).toString("base64url")}.${now + SESSION_DAYS * 86_400_000}`;
+  return `${body}.${sign(PARENT_PURPOSE + body)}`;
+}
+
+/** The identity a `cs_parent` value names, or null when it is missing, edited, expired, or not signed for a parent
+ *  (a `cs_staff` value is not). Throws, as `sessionEmail` does, when AUTH_SECRET is missing. */
+export function parentNamed(raw: string | undefined, now = Date.now()): string | null {
+  const [name, expiry, mac] = (raw ?? "").split(".");
+  if (!name || !expiry || !mac) return null;
+  const want = Buffer.from(sign(`${PARENT_PURPOSE}${name}.${expiry}`));
+  const got = Buffer.from(mac);
+  if (want.length !== got.length || !timingSafeEqual(want, got)) return null;
+  if (Number(expiry) < now) return null;
+  return Buffer.from(name, "base64url").toString();
 }
