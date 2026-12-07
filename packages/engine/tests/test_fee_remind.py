@@ -74,9 +74,11 @@ def _charge(c, s, fam, child, label, amount, due_on):
 
 
 def _parent(c, s, fam, first, phone):
+    """Parents added in one transaction share now(): each is dated by its phone's last digit, so they keep an order."""
     p = c.execute(
-        "insert into parent (tenant_id, family_id, relation) values (%s, %s, 'Mother') returning id",
-        (s["tenant"], fam),
+        "insert into parent (tenant_id, family_id, relation, created_at) values (%s, %s, 'Mother',"
+        " now() + make_interval(secs => %s)) returning id",
+        (s["tenant"], fam, int(phone[-1])),
     ).fetchone()["id"]
     c.execute(
         "insert into pii.parent (tenant_id, parent_id, first_name, phone) values (%s, %s, %s, %s)",
