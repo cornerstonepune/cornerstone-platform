@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wireframe: SO-parent-request · /parent/send</title></head>
+<!-- School-OS F3 (docs/loop/notes/school-os.md §4, ADR 0145). Low fidelity: greyscale, content and order only; the site's
+     Form (FormRow, FormActions, Notice) holds the look. A signed-in parent only. One form, three kinds; the kind comes
+     from the parent's page (?kind=absence|concern|grievance) and can be changed here. Phone first. Made-up names. -->
+<body style="font-family:system-ui,sans-serif;margin:16px;max-width:720px">
+<p><small>SO-parent-request · tell the school · /parent/send · a parent · phone 390 and laptop 1280 · back: "← Your page"</small></p>
+
+<h1>Tell the school</h1>
+
+<p>What is it? (•) A child will be absent  ( ) A concern  ( ) A grievance</p>
+<p><small>A grievance is a formal complaint. It is read only by the head and the coordinators.</small></p>
+
+<p>Which child? [select: Arjun Shah ▾] <small>(needed for an absence; "The whole family" for a concern or grievance)</small></p>
+
+<p><small>Absence only:</small><br>
+From [date: 9 Dec 2026]  To [date: 10 Dec 2026]</p>
+
+<p>What would you like to tell us? / The reason<br>
+[textarea, 2,000 characters at most]</p>
+
+<p>[button: Send]  <a href="#">Cancel</a></p>
+
+<h2>After Send</h2>
+<p>Back on the parent's page with: <strong>"Sent. The office will answer here."</strong> The request is first in "What you sent", [tag: waiting].</p>
+
+<h2>Refused (nothing is sent)</h2>
+<ul>
+  <li>Absence with no child: "Say which child will be absent: nothing was sent."</li>
+  <li>Absence with no dates, or the last day before the first: "Give the first and last day of the absence: nothing was sent."</li>
+  <li>No words: "Write what you would like to tell us: nothing was sent."</li>
+</ul>
+</body></html>

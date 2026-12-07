@@ -8,7 +8,7 @@ Truth order: `docs/sources/assessment-workflow-v1.md` (agreed with the school) >
 
 ## 1. Product (≤15 lines)
 - **Problem:** educators can't see, child by child and skill by skill, what each child has secured or keeps getting wrong; and the school's running (timetable, materials, money) lives in paper and chat.
-- **Users:** educator (says what was taught, approves papers, photographs them back, settles doubts: ~10 min a week) · coordinator (approves skills, timetables, reports; sees all classes) · operations lead / founder (approves claims; founders pay) · store keeper (stock, one campus). Parents never sign in.
+- **Users:** educator (says what was taught, approves papers, photographs them back, settles doubts: ~10 min a week) · coordinator (approves skills, timetables, reports; sees all classes) · operations lead / founder (approves claims; founders pay) · store keeper (stock, one campus) · parent (from M10, ADR 0145: signs in by an emailed link to their own family's page only).
 - **Must do (v1):**
   - A code-checked question bank at Easy / Medium / Hard / Advance.
   - A QR paper per child drawn from their skill picture, plus spares and a key, approved before print.
@@ -24,7 +24,7 @@ Truth order: `docs/sources/assessment-workflow-v1.md` (agreed with the school) >
 - **Database:** one Supabase Postgres (`ap-south-1`). Schema changes only as numbered files in `supabase/migrations/`; settings and prompts are seeded rows (`supabase/seed/`).
 - **Shape:** engine folders follow `workflows.json` (held by `tests/test_layout.py`): `w1_bank` (N1–N2), `w2_print` (N4–N7), `w3_read` (N3, N8–N10), `w4_close` (N11–N12); shared `assess` (pure maths), `core`, `skills`, `checks`; doors `api/` and `cli.py`; outside calls only in `adapters/`.
 - **External systems:** Claude, else Gemini (`llm.py`, every call logged in `flow_run` with cost, capped by `llm_budget.py`) · PaddleOCR digits (`digits.py`; vision rejected, ADR 0019) · Textract (`ocr.py`) · Sarvam speech (`speech.py`) · FET (AGPL) and CP-SAT timetable solvers · Drive, SMTP and WhatsApp only via n8n (`n8n/workflows/`, trigger/wait/notify only).
-- **Sign-in:** school email + password, or an emailed link. Staff list only (`pii.staff`), cookie `cs_staff`.
+- **Sign-in:** school email + password, or an emailed link. Staff list only (`pii.staff`), cookie `cs_staff`. A parent (M10, ADR 0145): an emailed one-time link to the email on `pii.parent`, cookie `cs_parent`, opening only `/parent`; the database is reached through `pii` doors keyed by the parent.
 - **Security model:** separate DB roles `app_engine` and `app_web` (ADR 0046). Row access from `access_role_group` / `access_reach` / `access_table`, applied as policies by `internal.apply_conventions()` (ADR 0101): an educator sees their own classes, a coordinator all. The website never reads `pii`; the engine reads it through logged accessors (`access_log`). "Acting as" changes the view, never the permission.
 - **Non-negotiables:** nothing structural in code (prompts are rows + a scored eval) · a number is never a model's last word · `evidence_event`, `approval`, `change_log`, `stock_move` are append-only · blank / wrong / wrong-with-working stay distinct · every table has an `access_table` row · machine-made data never overwrites a person's edit · no file over 400 lines · names only in `pii`; scans never in git or logs.
 
@@ -192,7 +192,7 @@ _Every milestone is a vertical slice Nimish can click through. Goals are yes/no;
 - **Delivers:** each family's account (owed, paid, balance), the fee rules from the fee sheets, the payments desk, the bank statement tally; screens `SO-fees`, `SO-fee-desk`, `SO-bank-tally`. Brief §3.
 - **Goals:** the ten sentences of slice `fee-account` in `scoreboard.json`. **Depends on:** M8.
 
-### M10 — The parent's page and what parents send (School-OS; ADR 0142) · Not started
+### M10 — The parent's page and what parents send (School-OS; ADRs 0142, 0145) · Planned
 - **Delivers:** a parent signs in and sees their family's fees; absence, concern and grievance forms; the office's list; screens `SO-parent-home`, `SO-parent-request`, `SO-requests`. Brief §4, §5.
 - **Goals:** the seven sentences of slice `parent-desk` in `scoreboard.json`. **Depends on:** M8, M9.
 
