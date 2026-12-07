@@ -6,7 +6,7 @@ from pathlib import Path
 import typer
 
 from engine.core import db, settings
-from engine.fees import carry, charges, check, ledger, remind, tally
+from engine.fees import care, carry, charges, check, ledger, remind, tally
 
 fees_app = typer.Typer(help="The fee account (School-OS School wing)", no_args_is_help=True)
 BY = typer.Option("engine fees", "--by", help="Who is running it: recorded on every row")
@@ -122,4 +122,21 @@ def care_(month: str = typer.Argument(..., help="The month, as YYYY-MM: 2027-01"
     `  booked: <rows>`, `  paid: <n>`, `  checking: <n>`, `  not paid: <n>`, `  not rebooked: <n>`, one line each, in
     that order. Never a name or a child's amount. A month that does not read as YYYY-MM: the words
     "a month is YYYY-MM, like 2027-01" and exit 2."""
-    raise NotImplementedError
+    try:
+        first = care.first_of(month)
+    except ValueError as no:
+        typer.echo(str(no))
+        raise typer.Exit(2) from no
+    with db.connect() as conn:
+        tenant = db.one(conn, "select id from tenant where slug = %s", (db.tenant_slug(),))["id"]
+        got = care.month(conn, tenant, first)
+    pay = [r["payment"] for r in got["rows"]]
+    _echo(
+        {
+            "booked": len(pay),
+            "paid": pay.count("Paid"),
+            "checking": pay.count("Checking"),
+            "not paid": pay.count("Not paid"),
+            "not rebooked": len(got["not_rebooked"]),
+        }
+    )

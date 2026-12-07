@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
 from engine.api.deps import get_conn, require_engine_key
-from engine.core import signer
+from engine.core import db, signer
 from engine.fees import care, tally
 
 keyed = APIRouter(prefix="/fees", dependencies=[Depends(require_engine_key)])
@@ -36,4 +36,11 @@ def care_month(month: str, actor: str, conn=Depends(get_conn, scope="function"))
     """`care.month` for the school `db.tenant_slug()` names. `actor` (the person's email) not on the staff list
     (`signer.lookup` is None): 403 "This sign-in is not on the staff list." `month` not YYYY-MM: 422
     "a month is YYYY-MM, like 2027-01"."""
-    raise NotImplementedError
+    if signer.lookup(conn, actor) is None:
+        raise HTTPException(status_code=403, detail="This sign-in is not on the staff list.")
+    try:
+        first = care.first_of(month)
+    except ValueError as no:
+        raise HTTPException(status_code=422, detail=str(no)) from no
+    tenant = db.one(conn, "select id from tenant where slug = %s", (db.tenant_slug(),))["id"]
+    return care.month(conn, tenant, first)
