@@ -1,11 +1,16 @@
 # HANDOFF
-**Updated:** 2026-12-07 · **By:** incident thread · **Branch:** plan/live-guards
+**Updated:** 2026-12-07 · **By:** S22 R6 thread · **Branch:** plan/s22-r6
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
 ## Live outage 7 Dec (plan/live-guards): fixed; guards added
 Live DB password reset by hand 08:15 IST; engine + Vercel kept the old one, then Vercel's DATABASE_URL was re-pasted on :5432 (session pool, 15) and filled it.
 Engine .env and GitHub LIVE_DATABASE_URL updated 09:55; Vercel must be on :6543. This PR: Vercel prod build stops on a wrong port/password,
 `/health` reads the DB (watch-live checks it), runbook `docs/runbooks/live-database-password.md`. Next: an outside uptime monitor on /health (Nimish).
+
+## S22 R6, fix a misread (thread "Let teachers correct a wrong reading", 7 Dec)
+Nimish approved drawing S22 R6 in chat (ADR 0149): the System read box is the correction on every row not signed off; no new button.
+Plan PR (plan/s22-r6): R6 in `design/wireframes/S22-check-answers.html`, ADR 0149. S22's approval is void until Nimish runs `loop approve S22-check-answers`
+on this branch. Then one web ticket (check-table, check-rows, paper-checker, page.tsx), seed `plan/t<N>` with u153 + updated u135/u136/u137/u141.
 
 ## THE JOB tonight: School-OS M8, M9, M10, whole vertical stack, screens included. Nothing else.
 Nimish is asleep. He wants to see it working on the real data in the morning. The whole brief is `docs/loop/notes/school-os.md`
