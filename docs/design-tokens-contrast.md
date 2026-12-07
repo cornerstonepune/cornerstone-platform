@@ -6,105 +6,105 @@ A pair that fails is fixed in `docs/frontend/tokens.json`, never exempted.
 
 | Foreground | Background | Where | Least | Light | Dark | Result |
 |---|---|---|---|---|---|---|
-| ink | ground | all text | 4.5:1 | 17.72 | 15.62 | pass |
-| ink | surface | all text | 4.5:1 | 16.28 | 14.57 | pass |
-| ink | panel | all text | 4.5:1 | 17.72 | 14.26 | pass |
-| ink | highlight | all text | 4.5:1 | 16.27 | 13.37 | pass |
-| ink-muted | ground | purpose lines, captions, column heads | 4.5:1 | 6.70 | 7.19 | pass |
-| ink-muted | surface | purpose lines, captions, column heads | 4.5:1 | 6.16 | 6.71 | pass |
-| ink-muted | panel | purpose lines, captions, column heads | 4.5:1 | 6.70 | 6.56 | pass |
-| link | ground | links | 4.5:1 | 6.57 | 8.55 | pass |
-| link | surface | links in a rail box | 4.5:1 | 6.03 | 7.98 | pass |
-| link | panel | links on a card | 4.5:1 | 6.57 | 7.80 | pass |
-| action-ink | action | the main action's text on its button | 4.5:1 | 4.76 | 6.76 | pass |
-| action | ground | the main action's fill and the 'now' outline | 3:1 | 4.76 | 6.73 | pass |
-| action | ground | the active tab's word on the phone's white tab bar | 4.5:1 | 4.76 | 6.73 | pass |
-| action-ink | action-hover | the main action's text under the pointer | 4.5:1 | 5.92 | 8.19 | pass |
-| action-soft-ink | action-soft | a selected chip's text on the accent wash | 4.5:1 | 6.79 | 7.83 | pass |
-| ink | action-soft | text on the accent wash | 4.5:1 | 15.60 | 12.32 | pass |
-| bar-ink | bar | the top bar's words and icons | 4.5:1 | 15.50 | 17.85 | pass |
-| bar-ink | bar-hover | a bar link under the pointer | 4.5:1 | 12.23 | 15.21 | pass |
-| bar-pill-ink | bar-pill | the page you are on, on its pill | 4.5:1 | 4.76 | 4.76 | pass |
-| bar-ink | bar-badge | the count badge in the bar | 4.5:1 | 9.40 | 11.85 | pass |
-| line-control | ground | the edge of an input or select | 3:1 | 3.37 | 5.68 | pass |
-| line-control | panel | the edge of an input on a card | 3:1 | 3.37 | 5.18 | pass |
-| focus | ground | the focus ring | 3:1 | 17.72 | 8.42 | pass |
-| focus | panel | the focus ring on a card | 3:1 | 17.72 | 7.69 | pass |
-| brand-clay | ground | the mark and the active door's underline | 3:1 | 4.76 | 6.73 | pass |
-| state-ok | state-ok-bg | a ok state's text on its fill | 4.5:1 | 6.13 | 7.41 | pass |
-| state-ok | ground | a ok state's text on the page | 4.5:1 | 7.00 | 9.53 | pass |
-| state-ok | panel | a ok state's text and ring on a card | 4.5:1 | 7.00 | 8.70 | pass |
-| state-wait | state-wait-bg | a wait state's text on its fill | 4.5:1 | 6.05 | 6.79 | pass |
-| state-wait | ground | a wait state's text on the page | 4.5:1 | 6.75 | 9.02 | pass |
-| state-wait | panel | a wait state's text and ring on a card | 4.5:1 | 6.75 | 8.23 | pass |
-| state-late | state-late-bg | a late state's text on its fill | 4.5:1 | 5.89 | 6.95 | pass |
-| state-late | ground | a late state's text on the page | 4.5:1 | 6.93 | 8.60 | pass |
-| state-late | panel | a late state's text and ring on a card | 4.5:1 | 6.93 | 7.85 | pass |
-| state-quiet | state-quiet-bg | a quiet state's text on its fill | 4.5:1 | 6.65 | 5.81 | pass |
-| state-quiet | ground | a quiet state's text on the page | 4.5:1 | 7.73 | 7.18 | pass |
-| state-quiet | panel | a quiet state's text and ring on a card | 4.5:1 | 7.73 | 6.56 | pass |
-| state-wait | ground | the amber outline on the page | 3:1 | 6.75 | 9.02 | pass |
-| state-wait-fill | line | the amber part of a bar on its track | 3:1 | 3.14 | 6.79 | pass |
-| state-wait-fill | panel | the amber part of a bar on a card | 3:1 | 3.91 | 8.23 | pass |
+| ink | ground | all text | 4.5:1 | 17.92 | 17.30 | pass |
+| ink | surface | all text | 4.5:1 | 16.86 | 15.00 | pass |
+| ink | panel | all text | 4.5:1 | 17.92 | 16.13 | pass |
+| ink | highlight | all text | 4.5:1 | 16.21 | 13.61 | pass |
+| ink-muted | ground | purpose lines, captions, column heads | 4.5:1 | 7.96 | 9.77 | pass |
+| ink-muted | surface | purpose lines, captions, column heads | 4.5:1 | 7.49 | 8.47 | pass |
+| ink-muted | panel | purpose lines, captions, column heads | 4.5:1 | 7.96 | 9.11 | pass |
+| link | ground | links | 4.5:1 | 8.72 | 10.56 | pass |
+| link | surface | links in a rail box | 4.5:1 | 8.21 | 9.15 | pass |
+| link | panel | links on a card | 4.5:1 | 8.72 | 9.84 | pass |
+| action-ink | action | the main action's text on its button | 4.5:1 | 11.91 | 14.47 | pass |
+| action | ground | the main action's fill and the 'now' outline | 3:1 | 11.91 | 15.38 | pass |
+| action | ground | the active tab's word on the phone's white tab bar | 4.5:1 | 11.91 | 15.38 | pass |
+| action-ink | action-hover | the main action's text under the pointer | 4.5:1 | 14.47 | 17.92 | pass |
+| action-soft-ink | action-soft | a selected chip's text on the accent wash | 4.5:1 | 10.52 | 11.79 | pass |
+| ink | action-soft | text on the accent wash | 4.5:1 | 15.81 | 13.26 | pass |
+| bar-ink | bar | the top bar's words and icons | 4.5:1 | 17.92 | 16.13 | pass |
+| bar-ink | bar-hover | a bar link under the pointer | 4.5:1 | 16.86 | 15.00 | pass |
+| bar-pill-ink | bar-pill | the page you are on, on its pill | 4.5:1 | 11.91 | 14.47 | pass |
+| bar-ink | bar-badge | the count badge in the bar | 4.5:1 | 15.81 | 13.26 | pass |
+| line-control | ground | the edge of an input or select | 3:1 | 3.21 | 3.94 | pass |
+| line-control | panel | the edge of an input on a card | 3:1 | 3.21 | 3.67 | pass |
+| focus | ground | the focus ring | 3:1 | 5.17 | 7.49 | pass |
+| focus | panel | the focus ring on a card | 3:1 | 5.17 | 6.98 | pass |
+| brand-clay | ground | the mark and the active door's underline | 3:1 | 4.76 | 6.96 | pass |
+| state-ok | state-ok-bg | a ok state's text on its fill | 4.5:1 | 6.17 | 8.16 | pass |
+| state-ok | ground | a ok state's text on the page | 4.5:1 | 6.92 | 10.92 | pass |
+| state-ok | panel | a ok state's text and ring on a card | 4.5:1 | 6.92 | 10.19 | pass |
+| state-wait | state-wait-bg | a wait state's text on its fill | 4.5:1 | 4.54 | 8.75 | pass |
+| state-wait | ground | a wait state's text on the page | 4.5:1 | 5.02 | 11.40 | pass |
+| state-wait | panel | a wait state's text and ring on a card | 4.5:1 | 5.02 | 10.63 | pass |
+| state-late | state-late-bg | a late state's text on its fill | 4.5:1 | 5.72 | 5.52 | pass |
+| state-late | ground | a late state's text on the page | 4.5:1 | 6.47 | 6.88 | pass |
+| state-late | panel | a late state's text and ring on a card | 4.5:1 | 6.47 | 6.42 | pass |
+| state-quiet | state-quiet-bg | a quiet state's text on its fill | 4.5:1 | 7.11 | 7.49 | pass |
+| state-quiet | ground | a quiet state's text on the page | 4.5:1 | 7.96 | 9.77 | pass |
+| state-quiet | panel | a quiet state's text and ring on a card | 4.5:1 | 7.96 | 9.11 | pass |
+| state-wait | ground | the amber outline on the page | 3:1 | 5.02 | 11.40 | pass |
+| state-wait-fill | line | the amber part of a bar on its track | 3:1 | 3.58 | 6.43 | pass |
+| state-wait-fill | panel | the amber part of a bar on a card | 3:1 | 4.16 | 8.27 | pass |
 | kind-period | kind-period-bg | a period's icon in its tile | 3:1 | 6.51 | 6.63 | pass |
-| kind-period | ground | a period's icon on the page | 3:1 | 7.58 | 8.34 | pass |
-| ink | kind-period-bg | text on a period's tinted header | 4.5:1 | 15.22 | 12.41 | pass |
+| kind-period | ground | a period's icon on the page | 3:1 | 7.58 | 8.63 | pass |
+| ink | kind-period-bg | text on a period's tinted header | 4.5:1 | 15.39 | 13.29 | pass |
 | kind-child | kind-child-bg | a child's icon in its tile | 3:1 | 4.78 | 7.79 | pass |
-| kind-child | ground | a child's icon on the page | 3:1 | 5.47 | 9.86 | pass |
-| ink | kind-child-bg | text on a child's tinted header | 4.5:1 | 15.48 | 12.33 | pass |
+| kind-child | ground | a child's icon on the page | 3:1 | 5.47 | 10.21 | pass |
+| ink | kind-child-bg | text on a child's tinted header | 4.5:1 | 15.65 | 13.20 | pass |
 | kind-activity | kind-activity-bg | a activity's icon in its tile | 3:1 | 6.54 | 6.64 | pass |
-| kind-activity | ground | a activity's icon on the page | 3:1 | 7.90 | 8.45 | pass |
-| ink | kind-activity-bg | text on a activity's tinted header | 4.5:1 | 14.65 | 12.27 | pass |
+| kind-activity | ground | a activity's icon on the page | 3:1 | 7.90 | 8.74 | pass |
+| ink | kind-activity-bg | text on a activity's tinted header | 4.5:1 | 14.82 | 13.14 | pass |
 | kind-objective | kind-objective-bg | a objective's icon in its tile | 3:1 | 5.80 | 7.39 | pass |
-| kind-objective | ground | a objective's icon on the page | 3:1 | 6.98 | 9.45 | pass |
-| ink | kind-objective-bg | text on a objective's tinted header | 4.5:1 | 14.72 | 12.21 | pass |
+| kind-objective | ground | a objective's icon on the page | 3:1 | 6.98 | 9.78 | pass |
+| ink | kind-objective-bg | text on a objective's tinted header | 4.5:1 | 14.89 | 13.07 | pass |
 | kind-skill | kind-skill-bg | a skill's icon in its tile | 3:1 | 5.30 | 7.76 | pass |
-| kind-skill | ground | a skill's icon on the page | 3:1 | 6.32 | 10.46 | pass |
-| ink | kind-skill-bg | text on a skill's tinted header | 4.5:1 | 14.86 | 11.58 | pass |
+| kind-skill | ground | a skill's icon on the page | 3:1 | 6.32 | 10.82 | pass |
+| ink | kind-skill-bg | text on a skill's tinted header | 4.5:1 | 15.03 | 12.40 | pass |
 | kind-assessment | kind-assessment-bg | a assessment's icon in its tile | 3:1 | 5.09 | 7.95 | pass |
-| kind-assessment | ground | a assessment's icon on the page | 3:1 | 5.93 | 11.04 | pass |
-| ink | kind-assessment-bg | text on a assessment's tinted header | 4.5:1 | 15.20 | 11.25 | pass |
+| kind-assessment | ground | a assessment's icon on the page | 3:1 | 5.93 | 11.42 | pass |
+| ink | kind-assessment-bg | text on a assessment's tinted header | 4.5:1 | 15.37 | 12.04 | pass |
 | kind-note | kind-note-bg | a note's icon in its tile | 3:1 | 5.30 | 7.25 | pass |
-| kind-note | ground | a note's icon on the page | 3:1 | 6.28 | 10.22 | pass |
-| ink | kind-note-bg | text on a note's tinted header | 4.5:1 | 14.94 | 11.09 | pass |
+| kind-note | ground | a note's icon on the page | 3:1 | 6.28 | 10.57 | pass |
+| ink | kind-note-bg | text on a note's tinted header | 4.5:1 | 15.11 | 11.87 | pass |
 | subject-numeracy | subject-numeracy-bg | the numeracy word and icon on its fill | 4.5:1 | 9.23 | 6.70 | pass |
-| subject-numeracy | ground | the numeracy top edge | 3:1 | 10.76 | 9.34 | pass |
+| subject-numeracy | ground | the numeracy top edge | 3:1 | 10.76 | 9.66 | pass |
 | subject-language | subject-language-bg | the language word and icon on its fill | 4.5:1 | 6.20 | 7.16 | pass |
-| subject-language | ground | the language top edge | 3:1 | 7.32 | 8.93 | pass |
+| subject-language | ground | the language top edge | 3:1 | 7.32 | 9.24 | pass |
 | subject-language2 | subject-language2-bg | the language2 word and icon on its fill | 4.5:1 | 4.90 | 7.74 | pass |
-| subject-language2 | ground | the language2 top edge | 3:1 | 5.46 | 10.26 | pass |
+| subject-language2 | ground | the language2 top edge | 3:1 | 5.46 | 10.62 | pass |
 | subject-music | subject-music-bg | the music word and icon on its fill | 4.5:1 | 5.77 | 7.25 | pass |
-| subject-music | ground | the music top edge | 3:1 | 6.85 | 9.09 | pass |
+| subject-music | ground | the music top edge | 3:1 | 6.85 | 9.40 | pass |
 | subject-movement | subject-movement-bg | the movement word and icon on its fill | 4.5:1 | 6.31 | 8.46 | pass |
-| subject-movement | ground | the movement top edge | 3:1 | 7.08 | 11.54 | pass |
+| subject-movement | ground | the movement top edge | 3:1 | 7.08 | 11.94 | pass |
 | subject-world | subject-world-bg | the world word and icon on its fill | 4.5:1 | 5.86 | 7.36 | pass |
-| subject-world | ground | the world top edge | 3:1 | 7.01 | 9.48 | pass |
+| subject-world | ground | the world top edge | 3:1 | 7.01 | 9.81 | pass |
 | subject-life | subject-life-bg | the life word and icon on its fill | 4.5:1 | 5.64 | 8.08 | pass |
-| subject-life | ground | the life top edge | 3:1 | 6.31 | 10.61 | pass |
-| subject-arts | ground | the Arts top edge | 3:1 | 3.44 | 10.26 | pass |
+| subject-life | ground | the life top edge | 3:1 | 6.31 | 10.98 | pass |
+| subject-arts | ground | the Arts top edge | 3:1 | 3.44 | 10.61 | pass |
 | subject-arts | subject-arts-bg | the Arts top edge on its own fill | 3:1 | 3.04 | 7.42 | pass |
 | subject-arts-ink | subject-arts-bg | the Arts word and icon on its fill | 4.5:1 | 5.23 | 7.42 | pass |
 | subject-fixed | subject-fixed-bg | the fixed parts of the day | 4.5:1 | 5.70 | 5.75 | pass |
-| ink | subject-numeracy-bg | text in a numeracy cell | 4.5:1 | 15.19 | 11.21 | pass |
-| ink | subject-language-bg | text in a language cell | 4.5:1 | 15.00 | 12.51 | pass |
-| ink | subject-language2-bg | text in a language2 cell | 4.5:1 | 15.88 | 11.78 | pass |
-| ink | subject-music-bg | text in a music cell | 4.5:1 | 14.92 | 12.46 | pass |
-| ink | subject-movement-bg | text in a movement cell | 4.5:1 | 15.80 | 11.44 | pass |
-| ink | subject-world-bg | text in a world cell | 4.5:1 | 14.81 | 12.12 | pass |
-| ink | subject-life-bg | text in a life cell | 4.5:1 | 15.84 | 11.88 | pass |
-| ink | subject-arts-bg | text in a arts cell | 4.5:1 | 15.64 | 11.29 | pass |
-| ink | subject-fixed-bg | text in a fixed cell | 4.5:1 | 15.06 | 12.49 | pass |
+| ink | subject-numeracy-bg | text in a numeracy cell | 4.5:1 | 15.36 | 12.01 | pass |
+| ink | subject-language-bg | text in a language cell | 4.5:1 | 15.17 | 13.40 | pass |
+| ink | subject-language2-bg | text in a language2 cell | 4.5:1 | 16.06 | 12.61 | pass |
+| ink | subject-music-bg | text in a music cell | 4.5:1 | 15.09 | 13.34 | pass |
+| ink | subject-movement-bg | text in a movement cell | 4.5:1 | 15.98 | 12.25 | pass |
+| ink | subject-world-bg | text in a world cell | 4.5:1 | 14.98 | 12.98 | pass |
+| ink | subject-life-bg | text in a life cell | 4.5:1 | 16.02 | 12.72 | pass |
+| ink | subject-arts-bg | text in a arts cell | 4.5:1 | 15.82 | 12.09 | pass |
+| ink | subject-fixed-bg | text in a fixed cell | 4.5:1 | 15.23 | 13.37 | pass |
 
 The accent and the three colours that sit near it are at least 20 apart (CIE76 ΔE, light theme):
 
 | Colour | Colour | ΔE | Result |
 |---|---|---|---|
-| action | subject-arts | 28.5 | pass |
-| action | state-wait | 26.8 | pass |
-| action | state-late | 38.9 | pass |
-| subject-arts | state-wait | 24.5 | pass |
-| subject-arts | state-late | 67.4 | pass |
-| state-wait | state-late | 59.8 | pass |
+| action | subject-arts | 85.1 | pass |
+| action | state-wait | 80.9 | pass |
+| action | state-late | 84.5 | pass |
+| subject-arts | state-wait | 20.6 | pass |
+| subject-arts | state-late | 47.2 | pass |
+| state-wait | state-late | 27.1 | pass |
 
 No kind colour is taken for a subject or a state: every pair is at least 20 apart (CIE76 ΔE, light theme); those under 40 are listed:
 
@@ -113,7 +113,7 @@ No kind colour is taken for a subject or a state: every pair is at least 20 apar
 | kind-period | subject-numeracy | 22.0 | pass |
 | kind-period | subject-language2 | 20.7 | pass |
 | kind-child | subject-language2 | 20.0 | pass |
-| kind-child | state-ok | 22.8 | pass |
+| kind-child | state-ok | 21.0 | pass |
 | kind-activity | subject-language | 29.8 | pass |
 | kind-activity | subject-world | 26.6 | pass |
 | kind-objective | subject-language | 36.7 | pass |
@@ -125,4 +125,3 @@ No kind colour is taken for a subject or a state: every pair is at least 20 apar
 | kind-note | subject-language2 | 36.5 | pass |
 | kind-note | subject-life | 20.0 | pass |
 | kind-note | state-ok | 37.9 | pass |
-| kind-note | state-wait | 38.9 | pass |
