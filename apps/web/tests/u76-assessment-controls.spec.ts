@@ -143,8 +143,8 @@ test.describe("the card's words", () => {
     await page.goto(here());
     await expect(page.getByRole("alert", { name: "To photograph again" })).toContainText("Roll 3: page 2 is not in the file");
     await expect(said(page)).toHaveText(/missing: [^·]*roll 3/);
-    // a copy is a row by its Sr. No. (3), never by a name
-    const chetan = page.locator("tr", { has: page.locator("td", { hasText: /^3$/ }) });
+    // a copy is a row by its Roll (3), a name may stand before it
+    const chetan = page.locator("tr", { has: page.locator('td[data-label="Child"]', { hasText: /Roll 3$/ }) });
     await chetan.getByRole("button", { name: "Away: hold it for later" }).click();
     await expect(said(page)).toHaveText(/away, held for later: roll 3/);
     await expect(chetan).toContainText("Away, held for later");

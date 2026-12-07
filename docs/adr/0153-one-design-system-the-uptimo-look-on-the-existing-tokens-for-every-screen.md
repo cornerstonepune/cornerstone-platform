@@ -2,7 +2,7 @@
 
 Date: 2026-12-07
 Goal: none — a look and a rule, proved by `m1-09-tokens.spec.ts` (the scale, the fonts, every text pair 4.5:1),
-`apps/web/scripts/contrast.mjs --check`, `tokens.mjs --check`, the new `kit-only.spec.ts`, and loop-guard rule 5 on every PR.
+`apps/web/scripts/contrast.mjs --check`, `tokens.mjs --check`, the new `u160-one-design-system.spec.ts` (@core), and loop-guard rule 5 on every PR.
 Status: accepted (Nimish, 7 Dec 2026, in the project thread: "whatever design language and themes … we are now finally aligning on,
 can we create a design system out of it which I can then refer to at any place? And we are not again scouting for different things
 … How do we achieve that consistency across the platform now?" Then, on the decision card "Switch every existing screen to Uptimo at
@@ -53,12 +53,24 @@ site ends up with every screen scouting its own look.
    the kit lacks is added to the kit, in its own ticket, never drawn in the page.
 6. **One description.** `docs/frontend/DESIGN.md` is the only design document; its §0 is the rules. `PRINCIPLES.md` and
    `docs/design-tokens.md` are deleted. The reference page (DS-kit) shows every token and part and is published for Nimish.
-7. **Enforced.** loop-guard rule 5 (no raw colour or size in a PR) stays. New `kit-only.spec.ts`: no file under `apps/web/app` draws
-   its own `<table>`, `<button>` or `<input>` element, or sets a colour, font size or font weight; the files that do today are listed
+6a. **A school system, never bland (Nimish, 7 Dec 2026, approving the reference page: "ensure that this is a school system - so
+   enrich with tags, icons, colour coding - across different elements - obviously, it needs to have purpose, consistency - but we
+   cant have a bland/boring system").** `tokens.json` gains `meanings`: one fixed look per category, the same on every screen. Colour
+   families: state, kind, subject and the new **stage** (early years PG/N sienna, kindergarten K1/K2 cobalt, primary G1+ violet; a
+   grade chip = stage tint + stage icon + code). Families with more members than distinguishable hues remain (service, ticket kind,
+   difficulty) are an icon and a word. No colour value carries two meanings (u160 checks). Claude's reason for three stages rather
+   than a colour per grade: fourteen grade hues beside 4 states, 7 kinds and 9 subjects cannot be told apart, and a colour that
+   cannot be told apart is decoration, which Uptimo forbids.
+7. **Enforced.** loop-guard rule 5 (no raw colour or size in a PR) stays. New `u160-one-design-system.spec.ts` (@core, every PR): no file under `apps/web/app` draws
+   its own `<table>` element, or sets a colour, size, weight, radius or shadow inline, a typed length in a class or a raw colour (a page's own `<button>` and `<input>` are left to review and loop-guard rule 5 for now); the files that do today are listed
    in it and the list only shrinks. CLAUDE.md and the builder's brief say: use the kit, never scout another look.
 
 ## Consequences
 
+- Layout tests retired (Nimish, decision card, 7 Dec 2026 14:12 UTC: "Retire them"): `u90-design-system.spec.ts`,
+  `u968-band-is-a-card.spec.ts` and the font-size line in `u121-money-approve-pay.spec.ts`. They pinned the old look's sizes and gaps,
+  which the screen-test rule (CLAUDE.md §4: never layout) forbids. The system is held by `u160-one-design-system.spec.ts`,
+  `test_design_scale.py`, `contrast.mjs --check` and Nimish's approval of DS-kit by eye.
 - Every screen changes look in one release. Some pages tuned to 16 px type and the dark basalt bar may need touch-ups; those are
   fixed in the kit (blocks.css, components) slice by slice, never with a page-local style.
 - Existing tests that pinned the old scale and fonts (`m1-09-tokens`, `m1-09-calendar`) are changed in this plan to the new values,

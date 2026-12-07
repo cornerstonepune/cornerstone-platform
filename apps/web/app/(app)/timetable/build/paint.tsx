@@ -37,10 +37,14 @@ const typing = (t: EventTarget | null) => t instanceof HTMLElement && !!t.closes
 
 export function Builder({ initial, palette, rules: rules0, check: check0, canWrite, from, readOnly }: { initial: Pattern; palette: Head[]; rules: Rules | null; check: Asked<Check>; canWrite: boolean; from?: string; readOnly: ReactNode }) {
   const router = useRouter();
+  // Wide once is wide for the rest of the visit: the read-only grid is for a person who opens the page on a narrow
+  // screen, not a punishment for one whose window later narrows. Falling back threw this component away mid-work — a
+  // publish waiting for its second press was lost when a browser collapsed the viewport for a full-page picture, and a
+  // tablet turned on its side would have lost it too (7 Dec 2026).
   const [wide, setWide] = useState(false);
   useEffect(() => {
     const m = window.matchMedia(WIDE);
-    const set = () => setWide(m.matches);
+    const set = () => setWide((was) => was || m.matches);
     set();
     m.addEventListener("change", set);
     return () => m.removeEventListener("change", set);

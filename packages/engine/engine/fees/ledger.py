@@ -51,6 +51,10 @@ def pay_in_full(conn: db.Conn, year_label: str, *, by: str, dry_run: bool = Fals
     Prints nothing."""
     tenant = db.one(conn, "select id from tenant where slug = %s", (db.tenant_slug(),))["id"]
     p = plan.load(conn, tenant, year_label)
+    if conn.execute("select 1 from fee_plan where id = %s and rules = 'copied'", (p.id,)).fetchone():
+        raise RuntimeError(
+            f"{year_label} is a copied year: its charges are copied from the office's sheet (ADR 0158)"
+        )
     due1 = _due1(p)
     counts = Counts(families=0, granted=0, already=0, not_paid=0, lines=0)
     with conn.transaction() as tx:
@@ -243,7 +247,7 @@ def check_pay_in_full(conn: db.Conn, tenant: db.Id) -> tuple[bool, str]:
     included). → `PASS pay-in-full: <n> families paid in full, each benefit on the annual fee` or FAIL with the count."""
     families, bad = 0, 0
     for plan_row in conn.execute(
-        "select year_label from fee_plan where tenant_id = %s", (tenant,)
+        "select year_label from fee_plan where tenant_id = %s and rules = 'computed'", (tenant,)
     ).fetchall():
         p = plan.load(conn, tenant, plan_row["year_label"])
         due1 = _due1(p)

@@ -32,9 +32,9 @@ const card = (kind: string) => assessmentHref([kind, SECTION, week, ws.set].join
 // the one thing to do next, said under the steps: "1 answer to judge. Check 1 answer."
 const next = (page: Page) => page.locator('[data-block="Stepper"] + p.b-caption');
 const steps = (page: Page) => page.locator('[data-block="Stepper"]');
-// one child's copy by its Sr. No. (names stay off the screen), whichever group it stands in
+// one child's copy by its Roll (a name may stand before it), whichever group it stands in
 const copy = (page: Page, roll: string) =>
-  page.locator('section[aria-label$=" copies"]:not([data-spares]) tbody tr').filter({ has: page.locator('td[data-label="Sr. No."]', { hasText: new RegExp(`^${roll}$`) }) });
+  page.locator('section[aria-label$=" copies"]:not([data-spares]) tbody tr').filter({ has: page.locator('td[data-label="Child"]', { hasText: new RegExp(`Roll ${roll}$`) }) });
 const ROLL = { Asha: "1", Bina: "2", Chetan: "3" };
 
 test.beforeAll(async () => {

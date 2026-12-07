@@ -4,6 +4,8 @@ import type { Week } from "./educator/types";
 import { chipOf } from "./educator/chip";
 import { whenIs } from "./educator/clock";
 import { isLesson } from "./educator/period";
+import { sql } from "./db";
+import { headLabels } from "./subject-looks";
 import { subjectLook, type Clash, type Looks, type Move } from "./timetable-ui";
 
 /** The fortnight grid for one class from the engine's weeks (the sessions as they stand): days across, periods down. A cell
@@ -16,9 +18,17 @@ export function timeOf(start: string, end: string | null, label: string) {
   return digits(label) === digits(range) || digits(label) === digits(start.slice(0, 5)) ? range : `${range} ${label}`;
 }
 
+/** Each subject code's label as the school says it: the subject rows, then the heads' labels for a code the table does not hold (phonics, pe). */
+export async function subjectLabels(): Promise<Map<string, string>> {
+  const rows = await sql<{ code: string; name: string }[]>`select code, coalesce(label, name) as name from subject`;
+  return new Map([...(await headLabels()), ...rows.map((r): [string, string] => [r.code, r.name])]);
+}
+
 export function gridOf(weeks: readonly Week[], show: {
     days?: readonly string[];
     looks: Looks;
+    /** each subject code's label (subjectLabels()) */
+    labels: ReadonlyMap<string, string>;
     clashes: readonly Clash[];
     /** where a click on a lesson goes: the page of its activity (called only for a lesson that has one; a lesson with none is not a link) */
     open?: (day: string, periodId: string) => string;
@@ -62,6 +72,7 @@ export function gridOf(weeks: readonly Week[], show: {
         const chip = show.at ? chipOf(p, { now: show.at.now, day: whenIs(days[i].day, show.at.today) }) : null;
         const cell: FCell = {
           subject: subjectLook(show.looks, p.subject),
+          label: (p.subject && show.labels.get(p.subject)) || p.name,
           activity: p.name,
           ...selectOrOpen(days[i].day, p),
           picked: show.picked ? show.picked.day === days[i].day && show.picked.periodId === p.period_id : undefined,
