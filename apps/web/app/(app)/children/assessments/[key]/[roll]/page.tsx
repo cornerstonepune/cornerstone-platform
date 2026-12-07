@@ -22,6 +22,7 @@ import { misconceptionNames, setSkills } from "@/lib/queries";
 import { assessmentHref, openIdOf, paperHref } from "@/lib/assessment-ui";
 import { assessmentPanel } from "../../assessment-panel";
 import { dateWords, weekWords } from "@/lib/week";
+import { Tag } from "./tag";
 import { EditPaper } from "./edit-paper";
 import { AnswerPanel } from "./answer-panel";
 import { Lanes } from "./lanes";
@@ -188,45 +189,50 @@ export default async function PaperPage({ params, searchParams }: Props) {
   const nextBack = back.slice(place + 1).find((p) => p.roll_no !== roll);
   const checking = (
     <div className="grid gap-[var(--space-3)]" data-part="this-paper">
-      <section aria-label="Paper details" data-section="details" className="grid gap-[var(--space-2)]">
-        <h2>1 · Paper details</h2>
-        <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
-          <dt className="b-muted">Child</dt><dd>{whoWords}</dd>
-          <dt className="b-muted">Assessment</dt>
-          <dd>
-            {[sheet.band ? g.name(sheet.band) : null, weekWords(week), KIND_WORDS[kind]].filter(Boolean).join(" · ")}
-            {set ? <> · <Link href={`/setup/skills/${encodeURIComponent(set)}`}>The skill</Link></> : null}
-          </dd>
-          {scan ? (
-            <>
-              <dt className="b-muted">Sheet</dt><dd>{sheet.qr}</dd>
-              <dt className="b-muted">QR</dt><dd>{scan.own ? "read, and it belongs to this assessment" : "read, but it is another copy's"}</dd>
-              <dt className="b-muted">Scanned</dt><dd>{dateWords(scan.on.slice(0, 10))}, {scan.on.slice(11)}</dd>
-              <dt className="b-muted">Pages</dt><dd>{scan.pages}</dd>
-            </>
+      <section aria-label="Paper details" data-section="details" className="grid gap-[var(--space-2)] rounded-[var(--radius-control)] border border-[var(--ink-16)] p-[var(--space-3)]">
+        <h2 className="b-vh">1 · Paper details</h2>
+        <div className="flex flex-wrap items-start justify-between gap-x-[var(--space-3)] gap-y-[var(--space-2)] border-b border-[var(--ink-16)] pb-[var(--space-2)]">
+          <dl className="flex flex-wrap items-center gap-x-2 gap-y-1" data-part="who">
+            <dt className="b-vh">Child</dt>
+            <dd className="font-bold">{who ? <>{who} <Tag of="quiet">Roll {roll}</Tag></> : `Roll ${roll}`}</dd>
+            <dt className="b-vh">This paper</dt>
+            <dd><Tag of={sheet.stage === "signed off" ? "ok" : "wait"}>{sheet.stage === "signed off" ? "Signed off" : "Not signed off"}</Tag></dd>
+            <dt className="b-vh">Assessment</dt>
+            <dd className="b-muted basis-full">
+              {[sheet.band ? g.name(sheet.band) : null, weekWords(week), KIND_WORDS[kind]].filter(Boolean).join(" · ")}
+              {set ? <> · <Link href={`/setup/skills/${encodeURIComponent(set)}`}>The skill</Link></> : null}
+              {" · "}<Link href={assessmentHref(key)}>The assessment</Link>
+              {sheet.child_id ? <> · <Link href={`/growth/${sheet.child_id}`}>This child</Link></> : null}
+            </dd>
+          </dl>
+          {place >= 0 ? (
+            <nav className="flex flex-wrap items-center gap-2" aria-label="Papers back in this assessment">
+              {prevBack ? <Link href={paperHref(key, prevBack.roll_no ?? "")} className="btn secondary" data-prev-back="">← Previous</Link> : null}
+              <span className="b-muted">Paper {place + 1} of {back.length} back</span>
+              {nextBack ? <Link href={paperHref(key, nextBack.roll_no ?? "")} className="btn secondary" data-next-back="">Next paper back →</Link> : null}
+            </nav>
           ) : null}
-          <dt className="b-muted">This paper</dt><dd>{sheet.stage === "signed off" ? "Signed off" : "Not signed off"}</dd>
-          <dt className="b-muted">Signed off in this assessment</dt><dd>{back.filter((p) => p.stage === "signed off").length} of {back.length} papers back</dd>
-        </dl>
-        {place >= 0 ? (
-          <p className="flex flex-wrap items-center gap-2">
-            {prevBack ? <Link href={paperHref(key, prevBack.roll_no ?? "")} className="btn secondary" data-prev-back="">← Previous</Link> : null}
-            <span className="b-muted">Paper {place + 1} of {back.length} back</span>
-            {nextBack ? <Link href={paperHref(key, nextBack.roll_no ?? "")} className="btn secondary" data-next-back="">Next paper back →</Link> : null}
-          </p>
-        ) : null}
-        {sheet.child_id ? (
-          <p className="flex flex-wrap items-center gap-2" aria-label="This child's papers">
-            {siblings.length > 1 ? (
+        </div>
+        <div className="b-caption flex flex-wrap items-center gap-x-[var(--space-3)] gap-y-1">
+          <dl className="flex flex-wrap gap-x-[var(--space-3)] gap-y-1" data-part="scan">
+            {scan ? (
               <>
-                <span className="b-muted">This child&apos;s other papers: {siblings.length} in all</span>
-                {before ? <Link href={before} className="btn secondary" data-prev-paper="">← previous ({ways.indexOf(before) + 1} of {siblings.length})</Link> : null}
-                {after ? <Link href={after} className="btn secondary" data-next-paper="">next ({ways.indexOf(after) + 1} of {siblings.length}) →</Link> : null}
+                <div className="flex gap-1"><dt>Scanned</dt><dd>{dateWords(scan.on.slice(0, 10))}, {scan.on.slice(11)}</dd></div>
+                <div className="flex gap-1"><dt>Pages</dt><dd>{scan.pages}</dd></div>
+                <div className="flex gap-1"><dt>Sheet</dt><dd>{sheet.qr}</dd></div>
+                <div className="flex gap-1"><dt>QR</dt><dd>{scan.own ? "read, and it belongs to this assessment" : "read, but it is another copy's"}</dd></div>
               </>
             ) : null}
-            <Link href={`/growth/${sheet.child_id}`}>This child</Link>
-          </p>
-        ) : null}
+            <div className="flex gap-1"><dt>Signed off in this assessment</dt><dd>{back.filter((p) => p.stage === "signed off").length} of {back.length} papers back</dd></div>
+          </dl>
+          {sheet.child_id && siblings.length > 1 ? (
+            <p className="flex flex-wrap items-center gap-2" aria-label="This child's papers">
+              <span>This child&apos;s other papers: {siblings.length} in all</span>
+              {before ? <Link href={before} data-prev-paper="">← previous ({ways.indexOf(before) + 1} of {siblings.length})</Link> : null}
+              {after ? <Link href={after} data-next-paper="">next ({ways.indexOf(after) + 1} of {siblings.length}) →</Link> : null}
+            </p>
+          ) : null}
+        </div>
       </section>
       {items.length ? (
         <PaperChecker

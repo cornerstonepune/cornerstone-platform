@@ -137,7 +137,7 @@ export function PaperChecker({ items, paper, here, focus, lost, lostOn, bySkill,
       ) : null}
       <div className="grid gap-[var(--space-3)] lg:grid-cols-[minmax(0,2fr)_minmax(0,7fr)] lg:items-start">
         <aside className="grid min-w-0 gap-[var(--space-1)] bg-[var(--panel)] lg:sticky lg:top-[var(--space-2)] lg:z-10 lg:max-h-[calc(100vh-var(--space-3))] lg:overflow-y-auto" data-view="paper" aria-label="The page as photographed">
-          <h2>2 · The page as photographed</h2>
+          <h2 className="b-vh">2 · The page as photographed</h2>
           {lost && lostOn === pageAt ? (
             <>
               {pageTabs ? <div className="b-zoombar" role="toolbar" aria-label="The picture" data-part="photo-tools">{pageTabs}</div> : null}
@@ -154,7 +154,7 @@ export function PaperChecker({ items, paper, here, focus, lost, lostOn, bySkill,
           )}
         </aside>
         <div className="grid min-w-0 gap-[var(--space-2)] max-lg:pb-24" data-part="evaluate">
-          <h2>3 · The answers</h2>
+          <h2 className="b-vh">3 · The answers</h2>
           <p data-summary="">
             {items.length} read: {tally(items, rows)} · {left > 0 ? <span data-waits=""><Tag of="wait">{left} {left === 1 ? "waits" : "wait"} for the educator: {how}</Tag></span> : "nothing waits for the educator"}
           </p>
