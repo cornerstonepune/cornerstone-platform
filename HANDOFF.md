@@ -37,10 +37,10 @@ Nimish is asleep. He wants to see it working on the real data in the morning. Th
 - Traps new: `loop finish` fails with 'port 8932 already used' if an earlier killed run left a server: `lsof -ti tcp:8932 | xargs kill`, rerun (not an attempt). Hidden web specs are NOT run by CI on ticket PRs (browser shards skip): run `npx playwright test --project=steps <visible> holdout/<hidden>` yourself before merge (needs real copy of node_modules + venv link in a worktree). A PR goes BEHIND when main moves: `gh pr update-branch`, wait CI, merge at once (no auto-merge).
 - Run `loop plan` / `loop finish` with background + wait for notification; the 10 min tool limit kills them.
 
-## Fee portal thread (cloud session), 7 Dec 11:30 IST
+## Fee portal thread (cloud session), 7 Dec 11:45 IST
 - Merged today: #1050 (PR 1069), #1025 family checks (PR 1061), #1049 (PR 1067), #1051 (PR 1060). All engine only, no migration. Live engine is on d9e19d6bb:
   the deploys of 88b357f54 and 4e2ce24c1 (#1049, #1051) failed or were cancelled in the 10:45 outage (pooler `EMAXCONNSESSION`, pool_size 15); the outage thread re-runs them.
-- Open, CI green, reviewer PASS, waiting for the outage thread's all-clear: PR 1071 (#1052 SO-fee-desk), PR 1072 (#1053 SO-fees), PR 1090 (#1054 SO-bank-tally, 3 attempts: 2 failed reviews, Fable rescue passed).
+- Open, CI green, reviewer PASS, waiting for the outage thread's all-clear: PR 1071 (#1052 SO-fee-desk), PR 1072 (#1053 SO-fees), PR 1090 (#1054 SO-bank-tally, 3 attempts: 2 failed reviews, Fable rescue passed; then CI `web` red on all heads, finding 10 on the ticket: `sql` at module scope; fixed in 071107933, steps spec 3/3 on a fresh database, build passes with no DATABASE_URL; needs CI green and a reviewer look at that one commit).
   Merge one at a time; after each, wait for `migrate live` and `deploy engine` green and load the site.
 - NEXT after the three merge: on live, with Nimish: `engine family import` (dry run, then real), `bin/engine fees raise 2027-28 --dry-run`, then real; then `loop scoreboard` on a machine with `live_env` (PR 1070).
 - Cloud: `loop` runs with a `gh` shim that turns its porcelain calls into REST (project files `loop-cloud/gh`; belongs in the loop repo). `loop board`, `loop ci`, merge work.
