@@ -85,6 +85,7 @@ WEB_CALLS = {
     "parent_by_phone",
     "my_ticket_classes",  # the classes whose desk chats a member of staff may see (ADR 0147)
     "fee_correct_charge",  # the office corrects a fee line: reversal + the same line again (ADR 0158 item 8)
+    "fee_due_steps",  # a family's payments split over its fee years, oldest charge first; reads only (ADR 0161)
     # daycare and payment claims (ADR 0159): one rule each, called by the parent's page and the office's desk alike
     "care_book",
     "parent_book_care",

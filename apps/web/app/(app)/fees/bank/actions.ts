@@ -8,7 +8,7 @@ import { EngineDown, engineSend } from "@/lib/engine";
 import { said } from "@/lib/money-queue";
 import { namesMayShow, school } from "@/lib/queries-coordinator";
 
-const HERE = "/setup/fees/bank";
+const HERE = "/fees/bank";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 type Counts = { lines: number; new: number; already: number; proposed: number };
 

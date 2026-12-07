@@ -112,9 +112,9 @@ test("the paper screen opens on a paper of 7 answers waiting within its budget",
   expect(ms).toBeLessThan(BUDGET);
 });
 
-// One page since ADR 0137: the reading is confirmed in its own row (Enter in its box) and nothing loads again; what is held to the budget is the
-// same, the time from the person's word to the page showing one answer fewer waiting.
-test("one confirmed reading goes on to the next answer within its budget", async ({ page }) => {
+// One page since ADR 0137: a reading is fixed in its own row (Enter in its Fix reading box, ADR 0160) and nothing loads again; what is held to
+// the budget is the same, the time from the person's word to the page showing one answer fewer waiting.
+test("one fixed reading goes on to the next answer within its budget", async ({ page }) => {
   // the first answer waiting on the test's own first paper, put back afterwards as it was
   const [r] = await sql<{ id: string; status: string; state: string; misconception_codes: string[]; working_shown: string }[]>`
     select r.id, r.status, r.state, r.misconception_codes, r.working_shown from item_result r join capture c on c.id = r.capture_id
@@ -123,16 +123,18 @@ test("one confirmed reading goes on to the next answer within its budget", async
     await page.goto(await answerAt(r.id));
     const standing = page.locator("[data-summary]");
     const n = Number(((await standing.innerText()).match(/(\d+) waits? for the educator/) ?? [])[1]);
-    const box = page.locator(`tr[data-q="${r.id}"] input[data-reading]`);
-    await expect(box).toHaveValue("84");
+    const box = page.locator(`tr[data-q="${r.id}"] input[data-fix]`);
+    await expect(page.locator(`tr[data-q="${r.id}"] [data-system-read]`)).toHaveText("84");
+    await expect(box).toHaveValue("");
     await expect(page.locator("[data-ready]")).toBeAttached(); // the page's scripts have taken it over: the box answers
-    const ms = await measured("say the child wrote 84", async () => {
+    await box.fill("48");
+    const ms = await measured("say the child wrote 48", async () => {
       await box.press("Enter");
       await expect(standing).toContainText(new RegExp(`· ${n - 1} waits? for the educator`));
       // and the keyboard is in the next answer's box
-      await expect(page.locator(`tr[data-q="${r.id}"] ~ tr[data-q] input[data-reading]`).first()).toBeFocused();
+      await expect(page.locator(`tr[data-q="${r.id}"] ~ tr[data-q] input[data-fix]`).first()).toBeFocused();
     });
-    expect((await sql`select human_read, by from read_correction where item_result_id = ${r.id}`)[0]).toEqual({ human_read: "84", by: TEST_STAFF.email });
+    expect((await sql`select human_read, by from read_correction where item_result_id = ${r.id}`)[0]).toEqual({ human_read: "48", by: TEST_STAFF.email });
     expect(ms).toBeLessThan(BUDGET);
   } finally {
     await sql`delete from read_correction where item_result_id = ${r.id} and by = ${TEST_STAFF.email}`;

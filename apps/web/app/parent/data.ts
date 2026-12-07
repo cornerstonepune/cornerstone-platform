@@ -30,7 +30,7 @@ export async function parentHome(parent: string): Promise<ParentHome> {
   return { children: [...children], account: accounts[0] ?? null, sent: [...sent] };
 }
 
-/** One row of `pii.parent_care(parent, month)` (supabase/migrations/20270304090000_parent_care.sql), one per active child
+/** One row of `pii.parent_care(parent, month)` (supabase/migrations/20270305090000_parent_care.sql), one per active child
  *  of the parent's own family: the month's booking window, the rate row for the child's age that month (null without a
  *  birthday), the live booking (nulls when none) with its week, and its daycare line's state, worked out, never stored.
  *  Dates "YYYY-MM-DD", times "HH:MM", money strings with two decimals. */

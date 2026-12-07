@@ -2,6 +2,11 @@
 **Updated:** 2026-12-07 · **By:** parent desk thread (desk settings on deploy), incident thread, loop 0.9 switch, S22 R6 + R7 threads, nightly thread (levels) · **Branch:** plan/desk-migration-order
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
+## Parent desk hardening (thread "Harden the parent desk before real parents", 7 Dec night, ADR 0164)
+Review follow-ups of ADR 0147 as tickets: #1155 router (bad signature 401, replay routes once via flow_run), #1156 parent form dates +
+resend once (home "Nothing is due now" already settled by #1100). Next: relay (one failure doesn't block; child logged only when posted; migration) and
+"link keeps no phone" + composite tenant FK (migration): both merge only on Nimish's go. Login CSRF (item 7) needs a drawing approved first.
+
 ## One design system (thread "Set up one design system", 7 Dec, plan/design-system, ADR 0153)
 Nimish chose (card) ALL screens at once: existing token names, Uptimo values (slate #25394a, white, Inter/Geist, 12/13/14/20, 64 px stat strip,
 glass only on what floats). DESIGN.md §0 = the rules; PRINCIPLES.md and docs/design-tokens.md deleted; u160 guard test; DS-kit reference page
@@ -29,6 +34,11 @@ Engine .env and GitHub LIVE_DATABASE_URL updated 09:55; Vercel must be on :6543.
 - `.loop.json`: `live_env`, `plan_check`. `engine.core.db.connect` opens read-only in SQL when PGOPTIONS asks (the Supabase pooler drops PGOPTIONS).
   Test `tests/holdout/test_live_read_only.py` (runs on every PR with the hidden tests; the engine core was 261 of 260 with it): 4 pass; without the db.py change the write test fails. On live via the real pooler: `db.connect` reads `on`, an update is refused.
 - Seeds made before 0.9 need `loop prove <N>` before `loop build`. Not done: a read-only database role for `LIVE_DATABASE_URL` (the lock; this is a guard).
+
+## S22 R8, System read stays and Fix reading sits beside it (ADR 0160)
+- Nimish rejected R8 v1 (still had Reading correct); approved v2 21:57 IST 7 Dec. R8a/R8b in design/wireframes/S22-check-answers.html on plan/s22-r8 (PR 1140).
+- S22 approval void until Nimish runs `loop approve S22-check-answers` on plan/s22-r8. Then ticket + seed, build, review, merge.
+- Next ask (not started): leave a question out of the marks, per assessment, who/when/why, own ADR + drawing.
 
 ## S22 R7, a tidy Check page top (ADR 0155)
 - Nimish called the live Check page's top "shabby" after R6 shipped; approved draft /mnt/project-files/wireframes-draft/S22-R7-tidy.html ("ok").
