@@ -40,6 +40,12 @@ stale and is not used.
    office desk and the engine call the same functions, so they cannot differ. Migration `20270303090000_care_and_clubs`.
 8. A service line says what it is for: `fee_charge.care_booking_id` / `club_place_id` / `service_month` (nullable,
    with checks; `fee_charge` stays append-only). A daycare line needs its booking; a club line its place.
+9. **`fee_charge.plan_id` stays NOT NULL for service lines too** (amends ADR 0157 "Money", which made it nullable
+   only for `kind = 'service'`; ADR 0158 / migration `20270301110000_fee_copied_year` kept it NOT NULL). A service line
+   takes the school-year plan that covers its `service_month` (a 2026-27 `copied` plan covers June 2026 to May 2027);
+   `care_book` refuses a month no plan covers. So the reversal rule (same family, same plan, exact opposite) holds for
+   service lines unchanged. A daycare line is changed only through its booking (`care_book`): `fee_correct_charge`
+   cannot re-charge it, because the new line would carry no booking and the daycare-source check refuses it.
 
 ## Why
 - A flat monthly fee is the school's own published rule; laying hours over school days would charge a different number
