@@ -115,7 +115,7 @@ export function StatusChip({ state, note, words, compact, round, onTint, wrap }:
       data-tone={s.tone}
       data-state={unseen ? "unseen" : LOOK[s.tone]}
       data-on-tint={onTint ? "" : undefined}
-      className={`inline-flex items-center font-semibold ${wrap ? "min-h-[22px] max-w-full whitespace-normal py-[var(--space-0)] [overflow-wrap:anywhere] " : "h-[22px] whitespace-nowrap "}${wrap && round ? "rounded-[var(--radius-control)]" : "rounded-[var(--radius-pill)]"} ${unseen || onTint ? `border ${unseen ? "border-dashed" : ""}` : "border-0"} ${fill} ${compact ? "gap-[var(--space-0)] px-[var(--space-1)] text-[length:var(--text-label)]" : "gap-[var(--space-0)] pl-[var(--space-1)] pr-[var(--space-1)] text-[length:var(--text-label)]"} ${TONE_CLASS[s.tone]}`}
+      className={`inline-flex items-center font-semibold ${wrap ? "min-h-[calc(var(--space-3)+var(--space-1))] max-w-full whitespace-normal py-[var(--space-0)] [overflow-wrap:anywhere] " : "h-[calc(var(--space-3)+var(--space-1))] whitespace-nowrap "}${wrap && round ? "rounded-[var(--radius-control)]" : "rounded-[var(--radius-pill)]"} ${unseen || onTint ? `border ${unseen ? "border-dashed" : ""}` : "border-0"} ${fill} ${compact ? "gap-[var(--space-0)] px-[var(--space-1)] text-[length:var(--text-label)]" : "gap-[var(--space-0)] pl-[var(--space-1)] pr-[var(--space-1)] text-[length:var(--text-label)]"} ${TONE_CLASS[s.tone]}`}
     >
       <Icon name={s.icon} size={ICON_SIZE.table} />
       {words ?? s.words}
