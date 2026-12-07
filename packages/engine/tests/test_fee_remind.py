@@ -89,7 +89,13 @@ def test_each_parent_gets_the_balance_due_today_only(school):
     c, s = school
     fee_rows.a_payment(c, s, s["family"], 5000, date(2026, 11, 1))
     items, counts = remind.reminders(c, by="a test")
-    assert (counts["families"], counts["due"], counts["held"], counts["messages"], counts["asked"]) == (1, 1, 0, 2, 70000)
+    assert (counts["families"], counts["due"], counts["held"], counts["messages"], counts["asked"]) == (
+        1,
+        1,
+        0,
+        2,
+        70000,
+    )
     assert [(r.parent_first_name, r.phone, r.due) for r in items] == [
         ("Meera", "9876500001", Decimal(70000)),
         ("Raj", "9876500002", Decimal(70000)),
@@ -108,7 +114,8 @@ def test_a_family_with_an_open_check_is_held_until_it_is_settled(school):
     items, counts = remind.reminders(c, by="a test")
     assert (items, counts["due"], counts["held"], counts["messages"]) == ([], 1, 1, 0)
     c.execute(
-        "update fee_check set settled_at = now(), settled_by = 'karthik', settle_note = 'right' where id = %s", (check,)
+        "update fee_check set settled_at = now(), settled_by = 'karthik', settle_note = 'right' where id = %s",
+        (check,),
     )
     assert remind.reminders(c, by="a test")[1]["messages"] == 2
 
@@ -119,10 +126,13 @@ def test_a_reversed_line_is_not_listed_and_nothing_due_sends_nothing(school):
         "select id from fee_charge where family_id = %s and label = '1st instalment'", (s["family"],)
     ).fetchone()["id"]
     c.execute(
-        "select fee_correct_charge(%s, %s, %s, 40000, 'Karthik: part paid', 'karthik')", (s["tenant"], s["family"], line)
+        "select fee_correct_charge(%s, %s, %s, 40000, 'Karthik: part paid', 'karthik')",
+        (s["tenant"], s["family"], line),
     )
     items, _ = remind.reminders(c, by="a test")
-    assert items[0].due == 40000 and "₹75,000" not in items[0].text and "1st instalment ₹40,000" in items[0].text
+    assert (
+        items[0].due == 40000 and "₹75,000" not in items[0].text and "1st instalment ₹40,000" in items[0].text
+    )
     fee_rows.a_payment(c, s, s["family"], 40000, date(2026, 12, 1))
     items, counts = remind.reminders(c, by="a test")
     assert (items, counts["due"]) == ([], 0)
@@ -136,7 +146,9 @@ def test_a_family_with_no_phone_is_counted(school):
 
 
 def test_the_click_list_links_each_parent_and_escapes_text():
-    r = remind.Reminder("f", "<Meera>", "9876500001", Decimal(70000), "hi", "https://wa.me/919876500001?text=hi")
+    r = remind.Reminder(
+        "f", "<Meera>", "9876500001", Decimal(70000), "hi", "https://wa.me/919876500001?text=hi"
+    )
     page = remind.click_list([r], TODAY)
     assert "Fee reminders, 8 Dec 2026" in page and "&lt;Meera&gt;" in page and "<Meera>" not in page
     assert 'href="https://wa.me/919876500001?text=hi"' in page and "₹70,000" in page and "<script" not in page

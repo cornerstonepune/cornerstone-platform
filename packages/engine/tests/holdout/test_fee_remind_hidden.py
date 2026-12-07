@@ -56,7 +56,12 @@ def test_another_family_or_school_is_never_in_a_message(school, monkeypatch):
 
 def test_the_message_never_says_teacher_and_writes_nothing(school):
     c, s = school
-    before = c.execute("select count(*) as n from fee_charge where family_id = %s", (s["family"],)).fetchone()["n"]
+    before = c.execute(
+        "select count(*) as n from fee_charge where family_id = %s", (s["family"],)
+    ).fetchone()["n"]
     items, _ = remind.reminders(c, by="a test")
     assert all("teacher" not in r.text.lower() for r in items)
-    assert c.execute("select count(*) as n from fee_charge where family_id = %s", (s["family"],)).fetchone()["n"] == before
+    assert (
+        c.execute("select count(*) as n from fee_charge where family_id = %s", (s["family"],)).fetchone()["n"]
+        == before
+    )
