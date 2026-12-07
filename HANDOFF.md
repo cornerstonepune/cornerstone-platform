@@ -1,6 +1,12 @@
 # HANDOFF
-**Updated:** 2026-12-07 · **By:** incident thread, loop 0.9 switch, S22 R6 thread, nightly thread (levels) · **Branch:** plan/loop-0-9-finish
+**Updated:** 2026-12-07 · **By:** parent desk thread (desk settings on deploy), incident thread, loop 0.9 switch, S22 R6 thread, nightly thread (levels) · **Branch:** plan/loop-0-9-finish
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
+
+
+## Parent desk settings on deploy (plan/chatwoot-deploy-env, ADR 0147 addendum)
+`deploy-engine.yml` step "the parent desk's settings" writes CHATWOOT_URL, CHATWOOT_ACCOUNT_ID, CHATWOOT_API_TOKEN, CHATWOOT_INBOX_ID,
+CHATWOOT_WEBHOOK_SECRET, DESK_SIGN_IN_URL from repo secrets into the server's .env (stdin, old line replaced). DESK_SEND and CHATWOOT_CLASS_TEAMS untouched.
+Tests: two in `tests/test_deploy.py` run the step's real script against a local stand-in ssh. Next (Nimish): add the six secrets, then Actions → deploy engine → Run workflow.
 
 ## Live outage 7 Dec (plan/live-guards): fixed; guards added
 Live DB password reset by hand 08:15 IST; engine + Vercel kept the old one, then Vercel's DATABASE_URL was re-pasted on :5432 (session pool, 15) and filled it.
