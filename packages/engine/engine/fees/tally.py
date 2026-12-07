@@ -83,7 +83,7 @@ def read_statement(text: str) -> tuple[list[BankLine], int]:
         if amount is not None and amount.is_finite() and amount == 0:
             continue
         line_on = _read_date(cells[d])
-        if amount is None or not amount.is_finite() or amount < 0 or line_on is None:
+        if amount is None or line_on is None or not _is_money(amount):
             unread += 1
             continue
         lines.append(
@@ -94,6 +94,25 @@ def read_statement(text: str) -> tuple[list[BankLine], int]:
 
 def _norm(cell: str) -> str:
     return " ".join(cell.split()).lower()
+
+
+def _is_money(amount: Decimal) -> bool:
+    """A positive rupee amount with at most two decimals that the database's numeric column holds."""
+    return amount.is_finite() and 0 < amount < 10**10 and amount == amount.quantize(Decimal("0.01"))
+
+
+# A payment a bank line may still be proposed or matched to: not a reversal, not reversed, in no match.
+_STANDING = (
+    "p.reverses is null and not exists (select 1 from fee_payment r where r.reverses = p.id)"
+    " and not exists (select 1 from fee_bank_match m where m.payment_id = p.id)"
+)
+# A line with no match: the person has not decided it.
+_UNDECIDED = "not exists (select 1 from fee_bank_match m2 where m2.line_id = o.id)"
+# Lines whose proposed payment no longer stands (reversed, or matched to another line).
+_DEAD = (
+    "o.proposed_payment_id is not null and " + _UNDECIDED + " and not exists"
+    " (select 1 from fee_payment p where p.id = o.proposed_payment_id and " + _STANDING + ")"
+)
 
 
 def _first(names: tuple[str, ...], head: list[str]) -> int | None:
@@ -166,6 +185,11 @@ def propose(conn: db.Conn, tenant: db.Id) -> int:
         "select match_days from fee_plan where tenant_id = %s order by starts_on desc, id limit 1",
         (tenant,),
     )["match_days"]
+    conn.execute(
+        "update pii.fee_bank_line set proposed_payment_id = null where id in"
+        " (select o.id from pii.fee_bank_line o where o.tenant_id = %s and " + _DEAD + ")",
+        (tenant,),
+    )
     open_lines = conn.execute(
         "select id, line_on, amount from pii.fee_bank_line l where tenant_id = %s and proposed_payment_id is null"
         " and not exists (select 1 from fee_bank_match m where m.line_id = l.id) order by line_on, id",
@@ -175,10 +199,9 @@ def propose(conn: db.Conn, tenant: db.Id) -> int:
     for line in open_lines:
         found = conn.execute(
             "select p.id from fee_payment p where p.tenant_id = %s and p.route in ('transfer', 'cheque')"
-            " and p.reverses is null and not exists (select 1 from fee_payment r where r.reverses = p.id)"
-            " and p.amount = %s and abs(p.paid_on - %s) <= %s"
-            " and not exists (select 1 from fee_bank_match m where m.payment_id = p.id)"
-            " and not exists (select 1 from pii.fee_bank_line o where o.proposed_payment_id = p.id and o.id <> %s)",
+            " and " + _STANDING + " and p.amount = %s and abs(p.paid_on - %s) <= %s"
+            " and not exists (select 1 from pii.fee_bank_line o where o.proposed_payment_id = p.id and o.id <> %s"
+            " and " + _UNDECIDED + ")",
             (tenant, line["amount"], line["line_on"], days, line["id"]),
         ).fetchall()
         if len(found) == 1:
@@ -203,22 +226,21 @@ def check_bank(conn: db.Conn, tenant: db.Id) -> tuple[bool, str]:
         " (select count(*) from fee_bank_match where tenant_id = %(t)s and payment_id is null) as aside,"
         " (select count(*) from pii.fee_bank_line l where tenant_id = %(t)s"
         "   and not exists (select 1 from fee_bank_match m where m.line_id = l.id)) as open,"
-        " (select count(*) from fee_bank_match m join pii.fee_bank_line l on l.id = m.line_id"
-        "   join fee_payment p on p.id = m.payment_id where m.tenant_id = %(t)s and p.amount <> l.amount) as unequal,"
-        " (select count(*) from (select payment_id from fee_bank_match where tenant_id = %(t)s"
-        "   group by payment_id having count(*) > 1 and payment_id is not null) d) as twice,"
+        " (select count(*) from fee_bank_match m join fee_payment p on p.id = m.payment_id"
+        "   where m.tenant_id = %(t)s and (p.reverses is not null"
+        "   or exists (select 1 from fee_payment r where r.reverses = p.id))) as reversed,"
+        " (select count(*) from pii.fee_bank_line o where o.tenant_id = %(t)s and " + _DEAD + ") as dead,"
         " (select count(*) from fee_payment p where p.tenant_id = %(t)s and p.route in ('transfer', 'cheque')"
-        "   and p.reverses is null and not exists (select 1 from fee_payment r where r.reverses = p.id)"
-        "   and p.paid_on <= (select max(to_on) from fee_bank_statement where tenant_id = %(t)s)"
-        "   and not exists (select 1 from fee_bank_match m where m.payment_id = p.id)"
-        "   and not exists (select 1 from pii.fee_bank_line o where o.proposed_payment_id = p.id)) as unlisted",
+        "   and " + _STANDING + " and p.paid_on <= (select max(to_on) from fee_bank_statement"
+        "   where tenant_id = %(t)s) and not exists (select 1 from pii.fee_bank_line o"
+        "   where o.proposed_payment_id = p.id and " + _UNDECIDED + ")) as unlisted",
         {"t": tenant},
     )
-    broken = r["unequal"] + r["twice"]
-    if broken:
+    if r["reversed"] or r["dead"]:
         return (
             False,
-            f"FAIL bank-tally: {r['unequal']} matches of unequal amounts, {r['twice']} payments matched twice",
+            f"FAIL bank-tally: {r['reversed']} matches whose payment was reversed,"
+            f" {r['dead']} proposals whose payment no longer stands",
         )
     return True, (
         f"PASS bank-tally: {r['n']} lines: {r['matched']} matched, {r['aside']} set aside, {r['open']} open for a"
