@@ -194,7 +194,7 @@ export default async function PaperPage({ params, searchParams }: Props) {
         <div className="flex flex-wrap items-start justify-between gap-x-[var(--space-3)] gap-y-[var(--space-2)] border-b border-[var(--line)] pb-[var(--space-2)]">
           <dl className="flex flex-wrap items-center gap-x-2 gap-y-1" data-part="who">
             <dt className="b-vh">Child</dt>
-            <dd className="font-bold">{who ? <>{who} <Tag of="quiet">Roll {roll}</Tag></> : `Roll ${roll}`}</dd>
+            <dd>{who ? <><b>{who}</b> <Tag of="quiet">Roll {roll}</Tag></> : <b>{`Roll ${roll}`}</b>}</dd>
             <dt className="b-vh">This paper</dt>
             <dd><Tag of={sheet.stage === "signed off" ? "ok" : "wait"}>{sheet.stage === "signed off" ? <span className="before:me-1 before:content-['✓']">Signed off</span> : <span className="before:me-1 before:content-['◷']">Not signed off</span>}</Tag></dd>
             <dt className="b-vh">Assessment</dt>
