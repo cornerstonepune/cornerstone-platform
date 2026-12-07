@@ -145,10 +145,23 @@ def test_a_doubtful_row_is_loaded_with_an_open_check(school):
     )
     assert (counts["loaded"], counts["checks"]) == (2, 2)
     assert [(x["reason"], x["settled_at"]) for x in _checks(c, s["arjun"])] == [
-        ("red marks say 50,000, Pending says 125,000 (sheet row 6)", None)
+        ("flagged on the sheet (sheet row 6)", None)
     ]
     assert [x["reason"] for x in _checks(c, s["riya"])] == ["lines 30000, Pending 40000 (sheet row 7)"]
     assert len(_lines(c, s["riya"])) == 1
+
+
+def test_a_row_with_only_a_pending_amount_gets_a_check_and_no_line(school):
+    c, s = school
+    counts, _ = _load(c, _csv("6,Arjun Up,0,0,0,0,40000,0,", ",,,,,,,,"))
+    assert (counts["rows"], counts["loaded"], counts["lines"], counts["checks"], counts["nothing_owed"]) == (
+        1,
+        1,
+        0,
+        1,
+        0,
+    )
+    assert [x["reason"] for x in _checks(c, s["arjun"])] == ["lines 0, Pending 40000 (sheet row 6)"]
 
 
 def test_a_second_run_adds_nothing_and_a_dry_run_writes_nothing(school):
