@@ -14,7 +14,9 @@ from engine.api import deps
 from engine.api.app import app
 from engine.fees import remind
 from tests import fee_rows, rows
-from tests.test_fee_remind import school  # noqa: F401  the click-list's made-up family: 75,000 due, two parents
+from tests.test_fee_remind import (
+    school,  # noqa: F401  the click-list's made-up family: 75,000 due, two parents
+)
 
 pytestmark = pytest.mark.skipif(not os.getenv("DATABASE_URL"), reason="needs DATABASE_URL (see .env.example)")
 
@@ -27,8 +29,12 @@ def ask(school, monkeypatch):  # noqa: F811
     app.dependency_overrides[deps.get_conn] = lambda: c
     try:
         with TestClient(app, headers={"X-Engine-Key": "k"}) as client:
-            yield c, s, lambda family, actor=email: client.post(
-                "/fees/reminder", json={"actor": actor, "family_id": str(family)}
+            yield (
+                c,
+                s,
+                lambda family, actor=email: client.post(
+                    "/fees/reminder", json={"actor": actor, "family_id": str(family)}
+                ),
             )
     finally:
         app.dependency_overrides.clear()
@@ -44,7 +50,9 @@ def test_the_family_s_reminder_is_one_message_per_parent_with_the_click_list_s_w
     assert [r["parent_first_name"] for r in body["reminders"]] == ["Meera", "Raj"]
     same, _ = remind.reminders(c, by="a test")
     assert [r["wa_link"] for r in body["reminders"]] == [r.wa_link for r in same]
-    assert body["reminders"][0]["wa_link"] == "https://wa.me/919876500001?text=" + quote(same[0].text, safe="")
+    assert body["reminders"][0]["wa_link"] == "https://wa.me/919876500001?text=" + quote(
+        same[0].text, safe=""
+    )
 
 
 def test_a_family_with_an_open_check_is_held_and_one_with_nothing_due_gets_nothing(ask):
@@ -73,7 +81,9 @@ def test_a_sign_in_off_the_staff_list_and_another_school_s_family_are_refused(as
     c, s, post = ask
     no = post(s["family"], actor="nobody@school.invalid")
     assert no.status_code == 403 and "not on the staff list" in no.json()["detail"]
-    other = c.execute("insert into tenant (slug, name) values ('other-fees', 'Other') returning id").fetchone()["id"]
+    other = c.execute(
+        "insert into tenant (slug, name) values ('other-fees', 'Other') returning id"
+    ).fetchone()["id"]
     theirs = c.execute("insert into family (tenant_id) values (%s) returning id", (other,)).fetchone()["id"]
     assert post(theirs).status_code == 404
     assert post("not-a-uuid").status_code == 422
