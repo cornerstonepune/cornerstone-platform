@@ -278,7 +278,10 @@ def test_a_parent_stops_a_place_after_its_first_month_with_the_month_their_read_
     ).fetchone()
     assert (row["last_charged"], row["stop_month"]) == (None, add_months(next_month(), 1))
     assert parent_sets(c, s["parent"], kabir, free, row["stop_month"], join=False) == first
-    assert c.execute("select to_month from club_place where id = %s", (first,)).fetchone()["to_month"] == next_month()
+    assert (
+        c.execute("select to_month from club_place where id = %s", (first,)).fetchone()["to_month"]
+        == next_month()
+    )
 
 
 def test_a_stop_in_the_first_month_is_refused_by_its_hint(school):
@@ -319,6 +322,8 @@ def test_the_monthly_run_skips_inactive_clubs_and_children_who_left(school):
     office_sets(c, s, kabir, open_, JAN)
     c.execute("update club set active = false where id = %s", (closed,))
     c.execute("update child set active = false where id = %s", (kabir,))
-    assert c.execute("select club_charge(%s, %s, null, 'the run') as n", (s["tenant"], FEB)).fetchone()["n"] == 0
+    assert (
+        c.execute("select club_charge(%s, %s, null, 'the run') as n", (s["tenant"], FEB)).fetchone()["n"] == 0
+    )
     assert club_lines(c, riya) == [("service", JAN, 1500)]
     assert club_lines(c, kabir) == [("service", JAN, 1500)]
