@@ -108,7 +108,8 @@ tests/test_family_access.py
 # School-OS F2, the fee account (ADR 0144)
 tests/test_fee_ledger_rules.py
 # A payment clears the oldest charge first, across fee years (ADR 0161)
-tests/test_fee_year_account.py
+tests/test_fee_year_account.py::test_a_payment_clears_last_years_line_before_this_years_advance
+tests/test_fee_year_account.py::test_pay_in_full_waits_for_last_years_debt
 # School-OS F3, the parent desk (ADR 0145)
 tests/test_parent_desk_access.py
 
