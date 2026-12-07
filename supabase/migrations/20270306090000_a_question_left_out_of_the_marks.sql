@@ -48,6 +48,9 @@ comment on view paper_assessment is
 
 -- ------------------------------------------------------------------ the questions left out now
 
+-- question_left_out reads only change_log's assessment rows; every mark count asks it, so it gets its own small index
+create index if not exists change_log_assessment_idx on change_log (tenant_id, row_id, at desc) where table_name = 'assessment';
+
 create or replace view question_left_out with (security_invoker = true) as
 select l.id as change_id, l.tenant_id, l.row_id as assessment_key,
        l.after ->> 'slot' as slot, l.after ->> 'rid' as rid, l.after ->> 'template' as template,
