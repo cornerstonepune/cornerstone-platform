@@ -37,7 +37,7 @@ One place holds the look: `docs/frontend/tokens.json` (generated into `apps/web/
 - **Type.** Three sizes (30 px title, 16 body, 14 small) in two weights; titles are tighter (negative tracking); counts in tabular figures.
 - **Motion.** `motion-fast` (150 ms) for hover, `motion-base` (200 ms) for expand, collapse and a panel opening, one ease-out. Under
   `prefers-reduced-motion` nothing moves; colour still eases.
-- **Held by** `apps/web/tests/u90-design-system.spec.ts` (browser, core), `node apps/web/scripts/contrast.mjs --check` (every pair AA) and
+- **Held by** `apps/web/tests/u160-one-design-system.spec.ts` (browser), `node apps/web/scripts/contrast.mjs --check` (every pair AA) and
   `packages/engine/tests/test_design_scale.py`, which counts the one-off colours, corners, shadows, transition times, stripes and older
   classes still in each file (`docs/frontend/one-offs.json`): no file may grow or join, and the list only shrinks.
 

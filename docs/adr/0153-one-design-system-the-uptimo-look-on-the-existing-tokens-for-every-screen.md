@@ -67,6 +67,10 @@ site ends up with every screen scouting its own look.
 
 ## Consequences
 
+- Layout tests retired (Nimish, decision card, 7 Dec 2026 14:12 UTC: "Retire them"): `u90-design-system.spec.ts`,
+  `u968-band-is-a-card.spec.ts` and the font-size line in `u121-money-approve-pay.spec.ts`. They pinned the old look's sizes and gaps,
+  which the screen-test rule (CLAUDE.md §4: never layout) forbids. The system is held by `u160-one-design-system.spec.ts`,
+  `test_design_scale.py`, `contrast.mjs --check` and Nimish's approval of DS-kit by eye.
 - Every screen changes look in one release. Some pages tuned to 16 px type and the dark basalt bar may need touch-ups; those are
   fixed in the kit (blocks.css, components) slice by slice, never with a page-local style.
 - Existing tests that pinned the old scale and fonts (`m1-09-tokens`, `m1-09-calendar`) are changed in this plan to the new values,
