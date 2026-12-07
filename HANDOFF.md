@@ -6,7 +6,7 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 Nimish chose (card) ALL screens at once: existing token names, Uptimo values (slate #25394a, white, Inter/Geist, 12/13/14/20, 64 px stat strip,
 glass only on what floats). DESIGN.md §0 = the rules; PRINCIPLES.md and docs/design-tokens.md deleted; u160 guard test; DS-kit reference page
 (`node docs/frontend/ds-kit/ds-kit.mjs`; published claude.ai/artifact/Rq3NfGvuLpX8SQApfUA6ao), approval asked on a card.
-Waits: Nimish `loop approve DS-kit` + his card on u90/u121 layout lines. Kit restyle = #1113 (t1113-restyle-kit-uptimo). ADR 0150 §2 (u-*) superseded.
+DS-kit approved; layout tests u90/u968/u121-line retired (his card). u160 @core, stricter. Kit restyle #1113 = PR 1133; merge 1114+1133 together. ADR 0150 §2 (u-*) superseded.
 
 ## Parent desk settings on deploy (plan/chatwoot-deploy-env, ADR 0147 addendum)
 `deploy-engine.yml` step "the parent desk's settings" writes CHATWOOT_URL, CHATWOOT_ACCOUNT_ID, CHATWOOT_API_TOKEN, CHATWOOT_INBOX_ID,
