@@ -133,7 +133,8 @@ export function FilterBar({
         {segments ? (
           <div data-segments role="group" aria-label={segments.label} className="b-seg">
             {[segments.all, ...segments.options].map((o, i) => {
-              const on = (segments.value ?? "") === (i === 0 ? "" : o.value);
+              const cur = segments.value === segments.all.value ? "" : (segments.value ?? "");
+              const on = cur === (i === 0 ? "" : o.value);
               return (
                 <Link key={o.value} href={href([], [segments.name, i === 0 ? "" : o.value])} aria-current={on ? "true" : undefined} data-state={o.state ? SEG_STATE[o.state] : undefined}>
                   {o.state ? <StateDot /> : null}

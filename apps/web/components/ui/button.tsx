@@ -64,8 +64,7 @@ function Button({
       className={cn(buttonVariants({ variant, size, className }))}
       {...props}
     >
-      {icon && !asChild ? <Icon name={icon} size={ICON_SIZE.table} /> : null}
-      {children}
+      {asChild ? children : <>{icon ? <Icon name={icon} size={ICON_SIZE.table} /> : null}{children}</>}
     </Comp>
   )
 }

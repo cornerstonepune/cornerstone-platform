@@ -41,6 +41,7 @@ export function DataTable<T>({
   folds,
   tableClass,
   actions,
+  selected,
 }: {
   label: string;
   columns: readonly Column<T>[];
@@ -59,6 +60,8 @@ export function DataTable<T>({
   tableClass?: string;
   /** A last cell of icon buttons (components/ui/icon-button.tsx), faint until the row is under the pointer or chosen. It has no heading of its own (a screen reader hears "Actions"). */
   actions?: (row: T) => React.ReactNode;
+  /** A row that is the one chosen (an open panel's): it carries data-selected and takes the highlight. */
+  selected?: (row: T) => boolean;
 }) {
   const cols = visibleColumns(columns, rows);
   if ("by" in more) {
@@ -76,7 +79,7 @@ export function DataTable<T>({
                 </>
               ) : null}
             </h3>
-            <Grid label={`${label} · ${g.name}`} cols={cols} rows={g.rows.slice(0, limit)} rowKey={rowKey} extras={extras} sort={sort} dense={dense} tableClass={tableClass} actions={actions} />
+            <Grid label={`${label} · ${g.name}`} cols={cols} rows={g.rows.slice(0, limit)} rowKey={rowKey} extras={extras} sort={sort} dense={dense} tableClass={tableClass} actions={actions} selected={selected} />
             {g.rows.length > limit ? (
               <p className="note mt-1">
                 {g.rows.length - limit} more in {g.name}
@@ -93,14 +96,14 @@ export function DataTable<T>({
       </div>
     );
   }
-  if (folds) return <div data-block="DataTable"><Grid label={label} cols={cols} rows={rows} folds={folds} rowKey={rowKey} extras={extras} sort={sort} dense={dense} tableClass={tableClass} actions={actions} /></div>;
+  if (folds) return <div data-block="DataTable"><Grid label={label} cols={cols} rows={rows} folds={folds} rowKey={rowKey} extras={extras} sort={sort} dense={dense} tableClass={tableClass} actions={actions} selected={selected} /></div>;
   const p =
     "of" in more
       ? { rows: rows.slice(0, limit), page: Math.max(1, more.page), pages: Math.max(1, Math.ceil(more.of / limit)) }
       : pageOf(rows, more.page, limit);
   return (
     <div data-block="DataTable">
-      <Grid label={label} cols={cols} rows={p.rows} rowKey={rowKey} extras={extras} sort={sort} dense={dense} tableClass={tableClass} actions={actions} />
+      <Grid label={label} cols={cols} rows={p.rows} rowKey={rowKey} extras={extras} sort={sort} dense={dense} tableClass={tableClass} actions={actions} selected={selected} />
       {p.pages > 1 ? (
         <nav className="mt-2 flex items-center gap-3 text-[length:var(--text-label)]" aria-label={`${label} pages`}>
           {p.page > 1 ? <Link href={more.href(p.page - 1)} className="chip">← Earlier</Link> : null}
@@ -117,7 +120,7 @@ const FREE_COLUMN_REM = 14;
 /** The icon-button cell: two 32 px buttons and the room round them. */
 const ACTIONS_REM = "5rem";
 
-function Grid<T>({ label, cols, rows, folds, rowKey, extras, sort, dense, tableClass, actions }: { label: string; cols: Column<T>[]; rows: readonly T[]; folds?: Folds<T>; rowKey: (r: T) => string; extras?: RowExtras<T>; sort?: Sort; dense?: boolean; tableClass?: string; actions?: (r: T) => React.ReactNode }) {
+function Grid<T>({ label, cols, rows, folds, rowKey, extras, sort, dense, tableClass, actions, selected }: { label: string; cols: Column<T>[]; rows: readonly T[]; folds?: Folds<T>; rowKey: (r: T) => string; extras?: RowExtras<T>; sort?: Sort; dense?: boolean; tableClass?: string; actions?: (r: T) => React.ReactNode; selected?: (r: T) => boolean }) {
   const span = cols.length + (actions ? 1 : 0);
   const cls = (c: Column<T>) => `a-${alignOf(c)}`;
   // never narrower than its fixed columns plus room for each free one (globals.css reads it from 768 px): narrower, a fixed layout gave
@@ -126,7 +129,7 @@ function Grid<T>({ label, cols, rows, folds, rowKey, extras, sort, dense, tableC
   const line = (r: T) => {
     const under = extras?.expand?.(r);
     return [
-      <tr key={rowKey(r)} {...(extras?.attrs?.(r) ?? {})}>
+      <tr key={rowKey(r)} data-selected={selected?.(r) ? "" : undefined} {...(extras?.attrs?.(r) ?? {})}>
         {cols.map((c) => (
           <td key={c.key} data-label={c.label} className={`${cls(c)}${c.num ? " num" : ""}`}>
             {c.cell ? c.cell(r) : <Value v={c.value(r)} />}

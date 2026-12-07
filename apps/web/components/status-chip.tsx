@@ -110,12 +110,12 @@ export function StateDot() {
   );
 }
 
-/** A dot pill (as DS-kit .pill): a 6 px dot in the state's fill, then the word at weight 500, on the state's tint. `icon`: the state's own shape in
- *  place of the dot, for a place that must tell its states apart without colour (a key, a legend, a dense board).
+/** A dot pill (as DS-kit .pill): a 6 px dot in the state's fill, then the word at weight 500, on the state's tint. The state's own icon leads (never colour alone, DESIGN.md §0 rule 5);
+ *  `dot`: the 6 px dot instead, an explicit opt-in.
  *  `wrap`: the words break onto more lines instead of running past a narrow box (a board's card). `round`: a piece of work on the K2 screens (the agreed design: work is a round chip, a child a square cell).
  *  `onTint`: the chip sits on a tinted cell or square (a subject's, a child's): the fill is the panel colour with the 1 px
  *  ring in the state's colour, because a state's fill and a subject's fill can be within 5 of each other (CIE76). */
-export function StatusChip({ state, note, words, compact, round, onTint, wrap, icon }: { state: State | OutcomeState; note?: string; words?: string; compact?: boolean; round?: boolean; onTint?: boolean; wrap?: boolean; icon?: boolean }) {
+export function StatusChip({ state, note, words, compact, round, onTint, wrap, dot }: { state: State | OutcomeState; note?: string; words?: string; compact?: boolean; round?: boolean; onTint?: boolean; wrap?: boolean; dot?: boolean }) {
   const s: StateRow = rowOf(state);
   const unseen = s.look === "unseen";
   const fill = onTint || unseen ? "!bg-[var(--panel)]" : "";
@@ -128,7 +128,7 @@ export function StatusChip({ state, note, words, compact, round, onTint, wrap, i
       data-on-tint={onTint ? "" : undefined}
       className={`inline-flex items-center font-[500] ${wrap ? "min-h-[calc(var(--space-3)+var(--space-1))] max-w-full whitespace-normal py-[var(--space-0)] [overflow-wrap:anywhere] " : "h-[calc(var(--space-3)+var(--space-1))] whitespace-nowrap "}${wrap && round ? "rounded-[var(--radius-control)]" : "rounded-[var(--radius-pill)]"} ${unseen || onTint ? `border ${unseen ? "border-dashed" : ""}` : "border-0"} ${fill} ${compact ? "gap-[var(--space-1)] px-[var(--space-1)] text-[length:var(--text-label)]" : "gap-[var(--space-1)] pl-[var(--space-1)] pr-[var(--space-1)] text-[length:var(--text-label)]"} ${TONE_CLASS[s.tone]}`}
     >
-      {icon ? <Icon name={s.icon} size={ICON_SIZE.table} /> : <StateDot />}
+      {dot ? <StateDot /> : <Icon name={s.icon} size={ICON_SIZE.table} />}
       {words ?? s.words}
       {note ? ` · ${note}` : ""}
     </span>

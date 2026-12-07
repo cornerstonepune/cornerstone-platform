@@ -364,12 +364,13 @@
   .b-stats > li::before { content: ""; position: absolute; inset: 0; pointer-events: none; box-shadow: -1px -1px 0 0 var(--line); }
   .b-stat { display: flex; align-items: center; gap: var(--space-2); height: 64px; min-width: 0; padding: 0 var(--space-card); color: var(--ink); text-decoration: none; transition: background-color var(--motion-fast) var(--motion-ease); }
   a.b-stat:hover { background: var(--surface); }
+  a.b-stat:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
   .b-stat-i { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: var(--radius-control); background: var(--surface); color: var(--ink-muted); }
   .b-stat[data-state="ok"] .b-stat-i { background: var(--state-ok-bg); color: var(--state-ok); }
   .b-stat[data-state="wait"] .b-stat-i { background: var(--state-wait-bg); color: var(--state-wait); }
   .b-stat[data-state="late"] .b-stat-i { background: var(--state-late-bg); color: var(--state-late); }
   .b-stat-t { display: flex; flex-direction: column; min-width: 0; }
-  .b-stat-l { font-size: var(--text-label); line-height: var(--lh-label); color: var(--ink-faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .b-stat-l { font-size: var(--text-label); line-height: var(--lh-label); color: var(--ink-faint); overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
   .b-stat-n { font-family: var(--font-num); font-size: var(--text-figure); line-height: var(--lh-figure); font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; white-space: nowrap; color: var(--ink); }
   .b-stat[data-state="late"] .b-stat-n { color: var(--state-late); }
   .b-stat-v { margin-left: var(--space-1); font-family: var(--font-sans); font-size: var(--text-secondary); font-weight: 400; letter-spacing: 0; color: var(--ink-faint); }
@@ -444,7 +445,9 @@
     .b-selbar .b-level span { display: block; white-space: nowrap; text-overflow: ellipsis; }
   }
   @media (min-width: 1000px) { .b-dpanel:not([data-inline]) { position: sticky; top: var(--space-3); max-height: calc(100dvh - var(--space-5)); overflow-y: auto; } }
-  @media (max-width: 999px) { .b-dpanel[data-panel="open"]:not([data-inline]) { position: fixed; inset: 0; z-index: 50; overflow-y: auto; border-radius: 0; background: var(--glass); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); } }
+  @media (max-width: 999px) { .b-dpanel[data-panel="open"]:not([data-inline]) { position: fixed; inset: 0; z-index: 50; overflow-y: auto; border-radius: 0; isolation: isolate; background: transparent; }
+    /* the blur lives on a pseudo-element: a backdrop-filter on the panel would make it the containing block of any fixed child (.b-selbar, u137) */
+    .b-dpanel[data-panel="open"]:not([data-inline])::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--glass); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); pointer-events: none; } }
 
   /* ---------- Today's sections (CP-65): a boxed, collapsible block each; the lesson strip across the top ---------- */
   /* a section of the page, not a box (CP-68): its head is a line across the column, and the cards inside it are the only boxes */
