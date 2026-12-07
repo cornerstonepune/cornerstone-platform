@@ -19,8 +19,8 @@ startup options: tested 7 Dec, `show transaction_read_only` = off. So a live che
 2. **Read-only is said in SQL, in the engine's one connection door.** `engine.core.db.connect` runs
    `SET SESSION CHARACTERISTICS AS TRANSACTION READ ONLY` (and commits it) whenever PGOPTIONS asks for
    `default_transaction_read_only=on`. Every `bin/engine … check … --live` the scoreboard and board run goes through it.
-   Nothing changes for a connection opened without that ask. Test: `packages/engine/tests/test_live_read_only.py`
-   (core), which plays the pooler with an empty `options` in the address. Proven on live 7 Dec through the real pooler:
+   Nothing changes for a connection opened without that ask. Test: `packages/engine/tests/holdout/test_live_read_only.py`
+   (run on every pull request with the hidden tests: the engine core is at its budget of 260), which plays the pooler with an empty `options` in the address. Proven on live 7 Dec through the real pooler:
    a plain connection reads `off`; `db.connect` reads `on` and an `update` is refused with `ReadOnlySqlTransaction`.
 3. **Slice labels on GitHub**: `slice:family-record`, `slice:fee-account`, `slice:parent-desk`; `checks` marks the
    tickets that make a slice's checks run. While a slice's checks are BROKEN only its `checks` tickets may build.

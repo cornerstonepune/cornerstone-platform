@@ -5,7 +5,7 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 ## loop 0.9 switch (PR 1070, ADR 0146)
 - loop 0.9.0 installed for all projects. `com.loop.board` rebuilds `~/cornerstone/private/board.html` every 5 min (`loop board --live`). The board is the queue.
 - `.loop.json`: `live_env`, `plan_check`. `engine.core.db.connect` opens read-only in SQL when PGOPTIONS asks (the Supabase pooler drops PGOPTIONS).
-  Test `tests/test_live_read_only.py` (core): 4 pass; without the db.py change the write test fails. On live via the real pooler: `db.connect` reads `on`, an update is refused.
+  Test `tests/holdout/test_live_read_only.py` (runs on every PR with the hidden tests; the engine core was 261 of 260 with it): 4 pass; without the db.py change the write test fails. On live via the real pooler: `db.connect` reads `on`, an update is refused.
 - Seeds made before 0.9 need `loop prove <N>` before `loop build`. Not done: a read-only database role for `LIVE_DATABASE_URL` (the lock; this is a guard).
 
 ## THE JOB tonight: School-OS M8, M9, M10, whole vertical stack, screens included. Nothing else.
