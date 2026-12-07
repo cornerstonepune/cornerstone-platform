@@ -82,6 +82,7 @@ WEB_CALLS = {
     "answer_parent_request",
     # the parent desk made WhatsApp first (ADR 0147): a link's phone finds its parent
     "parent_by_phone",
+    "wa_link_number_end",  # the last four digits a sign-in link is for, shown before the press (ADR 0164 item 7)
     "open_wa_link",  # spends a WhatsApp sign-in link, returns its parent and their phone (ADR 0164 item 8)
     "my_ticket_classes",  # the classes whose desk chats a member of staff may see (ADR 0147)
     "fee_correct_charge",  # the office corrects a fee line: reversal + the same line again (ADR 0158 item 8)

@@ -9,9 +9,17 @@ type Props = { searchParams: Promise<Record<string, string | undefined>> };
 
 // The parent's way in (ADR 0147 item 2): no form. A parent opens their page from a link the school's WhatsApp sends.
 // `?gone=1`: the link they opened is used, unknown or out of time.
-// `?view=open` WITH the PARENT_LINK_COOKIE cookie present (app/login/parent/open/route.ts put it there): one button,
-// "Open my family's page" — a <form action={openParentPage}> (./actions.ts) with that one submit button, no fields —
-// in place of the "Send 'hi'" line. Without the cookie `?view=open` shows the page as it is now. (ADR 0147 item 14.)
+// `?view=open` WITH the PARENT_LINK_COOKIE cookie present (app/login/parent/open/route.ts put it there) — ADR 0164 item 7,
+// someone else's link (login CSRF):
+// - `end = await linkNumberEnd(token)` (lib/parent-session.ts; spends nothing). Null → the page shows the `?gone=1`
+//   Notice ("This link has run out. …") and the "Send 'hi'" line, and NO button.
+// - Else, above the button, one line: "This link is for the number ending <end>. If that is not your number, do not press
+//   it: send 'hi' to the school's WhatsApp from your own phone." and, only when `currentParent()` is a parent whose phone
+//   does not end in <end>: a Notice (tone bamboo) "You are signed in for the number ending <their last four>. Pressing
+//   opens the page for the number ending <end> instead." Then the one button, "Open my family's page" — a
+//   <form action={openParentPage}> (./actions.ts) with that one submit button, no fields — in place of the "Send 'hi'"
+//   line. Never more than four digits of any number.
+// Without the cookie `?view=open` shows the page as it is now.
 export default async function ParentSignIn({ searchParams }: Props) {
   const q = await searchParams;
   const press = q.view === "open" && Boolean((await cookies()).get(PARENT_LINK_COOKIE)?.value);
