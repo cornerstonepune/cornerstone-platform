@@ -65,6 +65,7 @@ export async function weekNote(scope: Scope, subject: string): Promise<WeekNote>
       from evidence_event e cross join lateral unnest(e.misconception_codes) c(code)
       join child_now ch on ch.id = e.child_id
       where e.confirmed_by is not null and e.observed_at >= date_trunc('week', now()) and ch.active
+        and not exists (select 1 from answer_left_out x where x.item_result_id = e.item_result_id)
         and ${inScope(scope, sql`ch.section`)} and ${rungIn(subject, sql`e.rung_code`)}
       group by e.tenant_id, c.code order by count(distinct e.child_id) desc, count(*) desc, c.code limit 1`,
   ]);
