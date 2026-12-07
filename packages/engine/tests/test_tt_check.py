@@ -182,7 +182,9 @@ def test_a_period_with_no_end_is_a_moment_that_clashes_only_with_a_lesson_across
          ("b", "bus", "A", 1): {"cell": "subject", "subject_code": "NUM", "text": "Maths"}}, one, labels={"NUM": "Maths"},
     )  # fmt: skip
     found = tt_check.check(across)
-    assert [p for p in found if p["key"].startswith("educator:")], "a lesson across the bus's start is a clash"
+    assert [p for p in found if p["key"].startswith("educator:")], (
+        "a lesson across the bus's start is a clash"
+    )
     apart = tt_check.World(
         {"a": "G2 A", "b": "G3 B"}, periods, {"a": ["p2"], "b": ["bus"]},
         {("a", "p2", "A", 1): {"cell": "subject", "subject_code": "NUM", "text": "Maths"},
