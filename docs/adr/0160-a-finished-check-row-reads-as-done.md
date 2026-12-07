@@ -1,24 +1,29 @@
-# 0160 — A finished Check row reads as done
+# 0160 — System read stays; the educator fixes only what is wrong (S22 R8)
 
 Date: 2026-12-07
-Goal: none — a screen change, proved by the updated browser tests of S22 (u141, u153) when built.
-Status: proposed (S22 R8; awaits Nimish's OK and `loop approve S22-check-answers`)
+Goal: none — a screen change, proved by the updated browser tests of S22 (u135, u136, u137, u141, u153) when built.
+Status: accepted (Nimish, 7 Dec 2026, 21:57 IST, on the drawing S22-R8-fixed-v2: "okay approved with the recommended change for blank,
+continue to build and get it live"). Supersedes ADR 0149 items on the editable System read box and the Reading correct button.
 
 ## Context
-On the live Check page (R6, ADR 0149) Nimish typed 6300 over a misread 300 on row 2b and could not tell whether he was done.
-After the save, the row showed a green "Right" beside a red "Misread", the line "system read 300, you …" was cut off, and the
-pressed "Reading correct" button turned dark, so it looked like the next thing to press. His words: "what am I supposed to do?
-… This UX is a little confusing still." The save had worked; the screen did not say so.
+On the live Check page (R6, ADR 0149) Nimish typed 6300 over a misread 300 and could not tell whether he was done: a green Right
+beside a red Misread, a cut-off line, and a pressed Reading correct button that looked like the next thing to press. His model:
+"if the system has misread something, then why do we need like reading correct again… System read, we do not let anyone edit…
+the teacher puts in the value… you compare that, and you simply give that as a verdict. Blank should not be alongside again."
 
 ## Decision
-1. A finished row (a reading typed and saved, or Reading correct pressed) shows one verdict, its Result chip. The line under
-   it says what the educator did, in full, and wraps: "Fixed by you: 6300. The system read 300." or "You confirmed 1716."
-2. No red Misread tag on a finished row. Red means the educator is needed now. The misread stays evidence (read_correction keeps
-   model_read) and still counts against the reader's trust, as ADR 0149 says.
-3. A finished row's Action is "✓ Done" plus ⋯ (Blank), never a pressed button. Rows that wait keep Reading correct and Blank.
-4. No Undo button: the box is the undo. Typing the system's own number back says "You confirmed 300".
-5. Saving is unchanged: Enter or leaving the box saves; while unsaved the box says "Enter saves · Esc puts back …".
+1. System read is shown read-only. A new box, Fix reading, sits beside it, empty unless the educator types the number the child
+   wrote. Enter or leaving the box saves; Esc puts it back. The saved fix is a read_correction, as today (model_read kept).
+2. The Result is code's verdict on the fix if there is one, else on the system's reading. A fixed row says, in full and never cut,
+   "You fixed it: the system read 300." No red Misread tag; the misread still counts against the reader's trust (ADR 0149).
+3. A number's row has no Reading correct button and no Blank button. B in Fix reading says the child wrote nothing.
+4. Sign-off stands behind every reading left alone (it is the educator's word on each). The one thing that holds sign-off is a box
+   the system could not read at all ("could not read"): it needs a typed reading or B. A row the system was unsure of keeps an amber
+   Unsure tag so the educator knows where to glance; it needs no click.
+5. After sign-off Fix reading is shut; ⋯ › Correct this answer opens it (R6d, unchanged).
+6. Answers marked by hand (a tick, a sentence) keep their Right / Wrong buttons. This is for numbers only.
 
 ## Consequences
-S22's approval is void until Nimish runs `loop approve S22-check-answers`. One web ticket (check-table, check-rows); tests that
-expect the Misread tag or the pressed Reading correct button on a finished row change on the seed branch.
+One web ticket (check-table, check-rows, paper-checker). Tests that press Reading correct or type into the System read box move to
+Fix reading and to sign-off. Sign-off now writes the educator's word for every unsaid row (the "All correct" path already does).
+Not in this change: leaving a question out of the marks (Nimish, same day) — its own ADR and drawing.

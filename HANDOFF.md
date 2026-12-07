@@ -29,10 +29,10 @@ Engine .env and GitHub LIVE_DATABASE_URL updated 09:55; Vercel must be on :6543.
   Test `tests/holdout/test_live_read_only.py` (runs on every PR with the hidden tests; the engine core was 261 of 260 with it): 4 pass; without the db.py change the write test fails. On live via the real pooler: `db.connect` reads `on`, an update is refused.
 - Seeds made before 0.9 need `loop prove <N>` before `loop build`. Not done: a read-only database role for `LIVE_DATABASE_URL` (the lock; this is a guard).
 
-## S22 R8, a finished Check row reads as done (ADR 0160)
-- Nimish 7 Dec 15:06 UTC: after typing 6300 over a misread 300 he could not tell he was done (Right + red Misread, cut line, dark pressed button). The save had worked.
-- Draft /mnt/project-files/wireframes-draft/S22-R8-fixed.html (decision card posted); R8 added to design/wireframes/S22-check-answers.html on plan/s22-r8. S22 approval void until `loop approve`.
-- Next: ticket + seed (tests that expect data-misread / aria-pressed on a finished row), build, review, merge.
+## S22 R8, System read stays and Fix reading sits beside it (ADR 0160)
+- Nimish rejected R8 v1 (still had Reading correct); approved v2 21:57 IST 7 Dec. R8a/R8b in design/wireframes/S22-check-answers.html on plan/s22-r8 (PR 1140).
+- S22 approval void until Nimish runs `loop approve S22-check-answers` on plan/s22-r8. Then ticket + seed, build, review, merge.
+- Next ask (not started): leave a question out of the marks, per assessment, who/when/why, own ADR + drawing.
 
 ## S22 R7, a tidy Check page top (ADR 0155)
 - Nimish called the live Check page's top "shabby" after R6 shipped; approved draft /mnt/project-files/wireframes-draft/S22-R7-tidy.html ("ok").
