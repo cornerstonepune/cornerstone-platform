@@ -10,7 +10,8 @@
  */
 import { expect, test } from "@playwright/test";
 import postgres from "postgres";
-import { aDesk, forgetDesk, parentSignedIn, signedOut, type DeskRows } from "./parent-desk-rows";
+import { forgetFees } from "./fee-rows";
+import { aDesk, parentSignedIn, signedOut, type DeskRows } from "./parent-desk-rows";
 
 test.describe.configure({ mode: "serial" });
 const sql = postgres(process.env.DATABASE_URL!, { max: 1 });
@@ -43,7 +44,15 @@ test.beforeAll(async () => {
   theirs = await receiptOf(id);
 });
 test.afterAll(async () => {
-  await forgetDesk(sql, d);
+  // as forgetDesk, but the second family now has a payment, and money is never deleted: its children leave the school
+  // instead of the family being removed (fee-rows.ts does the same for the first family)
+  const families = [d.family, d.other.family];
+  const parents = sql`select id from parent where family_id in ${sql(families)}`;
+  await sql`delete from pii.parent_request where family_id in ${sql(families)}`;
+  await sql`delete from parent_wa_link where parent_id in (${parents})`;
+  await sql`delete from parent_link where parent_id in (${parents})`;
+  await forgetFees(sql, d);
+  await sql`update child set active = false where id in ${sql([d.other.riya, d.other.arjun])}`;
   if (made) await sql`delete from config where key = 'fees.receipts' and description = 'u181: receipts on for a test'`;
   await sql.end();
 });
