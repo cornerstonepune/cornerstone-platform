@@ -179,16 +179,13 @@ def check_chat_linked(conn: db.Conn, tenant: db.Id) -> tuple[bool, str]:
     (they came from the desk itself) and older ones are not counted. Counts only; nothing is filed.
     → `PASS chat-linked: <n> requests sent from the page, each in a chat on the desk`
     (FAIL: `FAIL chat-linked: <n> requests sent from the page, <k> in no chat on the desk`)."""
-    n, k = (
-        conn.execute(
-            "select count(*) as n, count(*) filter (where c.request_id is null) as k from pii.parent_request r"
-            " left join parent_request_chat c on c.request_id = r.id and c.tenant_id = r.tenant_id"
-            " where r.tenant_id = %s and r.channel = 'page' and r.created_at >= %s::timestamptz",
-            (tenant, CHAT_SINCE),
-        )
-        .fetchone()
-        .values()
-    )
+    n, k = db.one(
+        conn,
+        "select count(*) as n, count(*) filter (where c.request_id is null) as k from pii.parent_request r"
+        " left join parent_request_chat c on c.request_id = r.id and c.tenant_id = r.tenant_id"
+        " where r.tenant_id = %s and r.channel = 'page' and r.created_at >= %s::timestamptz",
+        (tenant, CHAT_SINCE),
+    ).values()
     if k == 0:
         return True, f"PASS chat-linked: {n} requests sent from the page, each in a chat on the desk"
     return False, f"FAIL chat-linked: {n} requests sent from the page, {k} in no chat on the desk"
@@ -201,15 +198,12 @@ def check_routed(conn: db.Conn, tenant: db.Id) -> tuple[bool, str]:
     PASS when every such child has a class (a school with no family with a parent passes with 0).
     → `PASS routed: <n> active children of families with a parent, each with a class to route by`
     (FAIL: `FAIL routed: <n> active children of families with a parent, <k> with no class to route by`)."""
-    n, k = (
-        conn.execute(
-            "select count(distinct r.child_id) as n, count(distinct r.child_id) filter (where r.class_id is null) as k"
-            " from parent p cross join lateral pii.parent_class(p.id) r where p.tenant_id = %s",
-            (tenant,),
-        )
-        .fetchone()
-        .values()
-    )
+    n, k = db.one(
+        conn,
+        "select count(distinct r.child_id) as n, count(distinct r.child_id) filter (where r.class_id is null) as k"
+        " from parent p cross join lateral pii.parent_class(p.id) r where p.tenant_id = %s",
+        (tenant,),
+    ).values()
     if k == 0:
         return (
             True,
