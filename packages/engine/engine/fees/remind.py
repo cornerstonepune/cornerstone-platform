@@ -129,8 +129,8 @@ def reminders(conn: db.Conn, *, by: str) -> tuple[list[Reminder], Counts]:
        ordered by child first name, due_on, label; each child's first name through `pii.read_child(child, by)` (never
        `pii.child` with your own SQL). `children`: the first names of the distinct children (by child id) of those lines, in that order.
     4. Parents: `parent` join `pii.parent` of the family with a phone, ordered by `parent.created_at, parent.id`. None →
-       `no_phone`, skip. Else one `Reminder` per parent: text = `message(...)` with paid = the family's standing
-       payments (sum of fee_payment.amount), wa_link = `https://wa.me/<COUNTRY><phone>?text=<urllib.parse.quote(text, safe='')>` (the shape of
+       `no_phone`, skip. Else one `Reminder` per parent: text = `message(parent first name, children, lines, due)`,
+       wa_link = `https://wa.me/<COUNTRY><phone>?text=<urllib.parse.quote(text, safe='')>` (the shape of
        `w2_print.materials_text.whatsapp_link`, which this wing may not import).
     Writes nothing. Reminders ordered by due (largest first), then family id, then the parents' order."""
     tenant = db.one(conn, "select id from tenant where slug = %s", (db.tenant_slug(),))["id"]
