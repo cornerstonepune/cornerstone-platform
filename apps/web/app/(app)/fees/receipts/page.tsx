@@ -14,7 +14,7 @@ import { rupees } from "@/lib/money-format";
 import { namesMayShow } from "@/lib/queries-coordinator";
 import type { Column } from "@/lib/ux-rules";
 import { dateWords } from "@/lib/week";
-import { list, one, PER_PAGE, receiptsOn, type Row, yearOther, yearTotals } from "./data";
+import { list, mobile, one, PER_PAGE, receiptsOn, type Row, yearOther, yearTotals } from "./data";
 
 type Props = { searchParams: Promise<Record<string, string | undefined>> };
 const HERE = "/fees/receipts";
@@ -23,8 +23,7 @@ const mode = (r: Row) => (r.route === "cheque" && r.bank ? `Cheque · ${r.bank}`
 
 /** The office's WhatsApp link: the words are filled in, the site sends nothing. */
 function whatsapp(phone: string, first: string, no: string, amount: number, paidOn: string, school: string): string {
-  const digits = phone.replace(/\D/g, "");
-  const to = digits.length === 12 && digits.startsWith("91") ? digits : `91${digits.slice(-10)}`;
+  const to = mobile(phone) as string;
   const text = `Dear ${first}, thank you. Receipt ${no} for ${rupees(amount)} received on ${dateWords(paidOn)}. ${school}`;
   return `https://wa.me/${to}?text=${encodeURIComponent(text)}`;
 }
@@ -35,7 +34,7 @@ export default async function Receipts({ searchParams }: Props) {
   const q = await searchParams;
   const search = (q.q ?? "").trim().slice(0, 40);
   const page = Math.max(1, Math.floor(Number(q.page)) || 1);
-  const [on, totals, other, { rows, of }, open] = await Promise.all([receiptsOn(), yearTotals(), yearOther(), list(search, page, me.email), q.r ? one(q.r, me.email) : null]);
+  const [on, totals, other, { rows, of }, open] = await Promise.all([receiptsOn(), yearTotals(), yearOther(), list(search, page), q.r ? one(q.r, me.email) : null]);
   const at = (to: Record<string, string | undefined>) => {
     const p = new URLSearchParams();
     for (const [k, v] of Object.entries({ q: search || undefined, ...to })) if (v) p.set(k, v);
@@ -72,7 +71,7 @@ export default async function Receipts({ searchParams }: Props) {
               <div className="grid grid-cols-[minmax(0,1fr)] gap-[var(--space-2)]">
                 <Receipt r={open} />
                 <div className="flex items-stretch gap-[var(--space-2)]">
-                  {open.phone ? (
+                  {open.phone && mobile(open.phone) ? (
                     <Button asChild icon="send" className="min-w-0 shrink whitespace-normal text-center">
                       <a href={whatsapp(open.phone, open.first, open.no, open.amount, open.paidOn, open.school)} target="_blank" rel="noopener">
                         Send to {open.first} on WhatsApp
@@ -98,7 +97,8 @@ export default async function Receipts({ searchParams }: Props) {
     <Screen stage="Fees" title="Receipts" purpose="Every numbered receipt the school has made: find one, print it, or send it to the parent on WhatsApp." next={null} panel={panel}>
       <p className="m-0 mb-[var(--space-2)]">
         <strong>
-          {made} receipts this year: {rupees(totals.sum)} received, {other.waiting} {other.waiting === 1 ? "cheque" : "cheques"} still to clear.
+          {made} receipts this year: {rupees(totals.sum)} received
+          {other.waiting ? `, ${rupees(totals.waitingSum)} in ${other.waiting} ${other.waiting === 1 ? "cheque" : "cheques"} still to clear` : ""}.
         </strong>
       </p>
       <StatTiles

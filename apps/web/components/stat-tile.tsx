@@ -27,7 +27,7 @@ export function StatTile({ n, line, value, tone, href, id, icon, change }: Stat)
       <span className="b-stat-t">
         <span className="b-stat-l">{line}</span>
         <b className="b-stat-n">
-          {n === undefined ? null : n.toLocaleString("en-IN")}
+          {n !== undefined ? n.toLocaleString("en-IN") : value ? null : "—"}
           {value ? <span className="b-stat-v">{value}</span> : null}
         </b>
       </span>
