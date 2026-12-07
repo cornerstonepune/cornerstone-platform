@@ -88,7 +88,8 @@ def message(
 
     Lines joined with '\\n'. No other words; never the word 'teacher'."""
     names = ", ".join(children[:-1]) + " and " + children[-1] if len(children) > 1 else "".join(children)
-    out = [f"Dear {parent_first_name},", f"Fees due for {names} as of {_day(day)}:"]
+    head = f"Fees due for {names} as of {_day(day)}:" if names else f"Fees due as of {_day(day)}:"
+    out = [f"Dear {parent_first_name},", head]
     for ln in lines:
         who = f"{ln.child}: " if ln.child else ""
         out.append(f"- {who}{ln.label} {rupees(ln.amount)} (due {_day(ln.due_on)})")
@@ -128,6 +129,7 @@ def reminders(conn: db.Conn, *, by: str) -> tuple[list[Reminder], Counts]:
         {"d": today, "t": tenant},
     ).fetchall()
     counts = Counts(families=len(rows), due=0, held=0, no_phone=0, messages=0, asked=0)
+    asked = Decimal(0)
     out: list[tuple[Decimal, str, list[Reminder]]] = []
     for r in rows:
         due = max(Decimal(r["due"]), Decimal(0))
@@ -142,8 +144,9 @@ def reminders(conn: db.Conn, *, by: str) -> tuple[list[Reminder], Counts]:
             counts["no_phone"] += 1
             continue
         counts["messages"] += len(made)
-        counts["asked"] += int(due)
+        asked += due
         out.append((due, str(r["id"]), made))
+    counts["asked"] = int(asked.quantize(Decimal(1), rounding=ROUND_HALF_UP))
     out.sort(key=lambda t: (-t[0], t[1]))
     return [m for _, _, made in out for m in made], counts
 
@@ -158,8 +161,10 @@ def _family_reminders(
     ).fetchall()
     if not parents:
         return []
-    lines = _lines(conn, family, today, by)
-    children = list(dict.fromkeys(ln.child for ln in lines if ln.child))
+    ids, lines = _lines(conn, family, today, by)
+    children = [
+        first for _, first in dict.fromkeys((i, ln.child) for i, ln in zip(ids, lines) if i is not None)
+    ]
     made = []
     for p in parents:
         text = message(p["first_name"], children, lines, paid, due, today)
@@ -168,7 +173,7 @@ def _family_reminders(
     return made
 
 
-def _lines(conn: db.Conn, family: str, today: date, by: str) -> list[Line]:
+def _lines(conn: db.Conn, family: str, today: date, by: str) -> tuple[list[object], list[Line]]:
     got = conn.execute(
         "select c.child_id, c.label, c.amount, c.due_on from fee_charge c"
         " where c.family_id = %s and c.due_on <= %s" + LIVE,
@@ -179,8 +184,14 @@ def _lines(conn: db.Conn, family: str, today: date, by: str) -> list[Line]:
         cid = g["child_id"]
         if cid is not None and cid not in first:
             first[cid] = db.one(conn, "select * from pii.read_child(%s, %s)", (cid, by))["first_name"]
-    lines = [Line(first.get(g["child_id"], ""), g["label"], g["amount"], g["due_on"]) for g in got]
-    return sorted(lines, key=lambda ln: (ln.child, ln.due_on, ln.label))
+    pairs = sorted(
+        (
+            (g["child_id"], Line(first.get(g["child_id"], ""), g["label"], g["amount"], g["due_on"]))
+            for g in got
+        ),
+        key=lambda t: (t[1].child, t[1].due_on, t[1].label),
+    )
+    return [i for i, _ in pairs], [ln for _, ln in pairs]
 
 
 def click_list(items: list[Reminder], day: date) -> str:
