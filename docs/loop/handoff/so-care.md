@@ -16,7 +16,6 @@ Date: 2026-12-07. Plan only: one wireframe, no code, no migration, nothing on li
 - Tickets after the fee reminders (8 Dec); no competing for the merge slot.
 
 ## Blocked
-- Written daycare rate card. Read back from the November export (unconfirmed): Rs 2,000 per 21 hours for most children,
-  Rs 2,200 per 21 hours for two.
+- Rates settled from Fee Structure 2027-28 PDF: per daily hour a month, under 1.5y 3,000, 1.5-3y 2,200, over 3y 2,000; flat monthly; due 25th; late 100/day. Part-month rule open.
 - Club fees (750 / 1,650 / 3,300 seen beside 1,500 and 1,800), whether a club hour inside daycare is charged,
   school UPI and bank details, who runs the office desk.
