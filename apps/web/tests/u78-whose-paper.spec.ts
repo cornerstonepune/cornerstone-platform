@@ -79,7 +79,8 @@ test.beforeAll(async () => {
 // this answer", folded under the table, at the paper's address with that answer named.
 type P = import("@playwright/test").Page;
 const more = (page: P) => page.getByRole("region", { name: "More about this answer" });
-const boxes = (page: P) => page.locator("input[data-reading]");
+const boxes = (page: P) => page.locator("input[data-fix]");
+const SIGN_OFF = /^Sign off/;
 /** A copy's paper screen with more about one of its answers unfolded, as an educator reaches it: the answer's row, then the one quiet link
  *  under the table. */
 async function openMore(page: P, qr: string, n = 0) {
@@ -117,18 +118,19 @@ test("a paper is walked answer by answer with the arrow keys: each row in focus 
   await expect(page.getByTestId("crop-outline")).toBeVisible();
   await expect(page.locator("[data-ready]")).toBeAttached(); // the page's scripts have taken it over, and hear the keys
   await page.keyboard.press("ArrowDown"); // the keyboard goes into the row in focus
-  await expect(row(one).locator("input[data-reading]")).toBeFocused();
+  await expect(row(one).locator("input[data-fix]")).toBeFocused();
   await page.keyboard.press("ArrowDown"); // and on to the next answer that waits
   await expect(waiting.nth(1)).toHaveAttribute("aria-current", "true");
-  await expect(waiting.nth(1).locator("input[data-reading]")).toBeFocused();
+  await expect(waiting.nth(1).locator("input[data-fix]")).toBeFocused();
   await expect(row(one)).not.toHaveAttribute("aria-current", "true");
   // nothing opened and nothing loaded: the address is the paper's own
   expect(page.url()).not.toContain("answer=");
 });
 
 // "It should be in that same box where we are asking whether it is what the child wrote" (goals/chk_whose_paper.yaml). The Yes button is
-// gone (ADR 0137): the sentence that asks stands under the answer's own row, and Enter in that row's box, or one of its buttons, answers it.
-test("what the child wrote is confirmed in the answer's own row, beside the sentence it answers", async ({ page }) => {
+// gone (ADR 0137), and so is Reading correct (ADR 0160): the sentence that asks stands under the answer's own row, beside what the system
+// read, and the row's Fix reading takes what the child wrote where the system got it wrong.
+test("what the child wrote is said in the answer's own row, beside the sentence it answers", async ({ page }) => {
   await page.goto(await paperAt({ qr: "CSB00005" }));
   const id = made.CSB00005.results[0];
   const row = page.locator(`tr[data-q="${id}"]`);
@@ -137,19 +139,16 @@ test("what the child wrote is confirmed in the answer's own row, beside the sent
   const asks = page.locator(`tr[data-q="${id}"] [data-sentence]`);
   await expect(asks).toBeVisible();
   await expect(asks).toContainText("Question 1:");
-  await expect(row.locator("input[data-reading]")).toHaveValue("7");
-  await expect(row.getByRole("button", { name: /^Blank for question/ })).toBeVisible();
-  const [box, sentence] = [await row.locator("input[data-reading]").boundingBox(), await asks.boundingBox()];
-  expect(sentence!.y).toBeGreaterThan(box!.y);
-  expect(sentence!.y - (box!.y + box!.height)).toBeLessThan(40);
-  // Reading correct and Blank are in that row, never Right or Wrong, and no such button stands anywhere else on the page
-  for (const b of ["[data-accept]", "[data-mark-btn=blank]"]) await expect(row.locator(`button${b}`)).toHaveCount(1);
-  await expect(row.locator("button[data-mark-btn=right], button[data-mark-btn=wrong]")).toHaveCount(0);
-  expect(await page.locator("button[data-accept]").count()).toBe(await page.locator("tr[data-q] button[data-accept]").count());
-  // Enter in the box says the reading is what is written: it is said in the person's name, and the row says so
-  await row.locator("input[data-reading]").press("Enter");
-  await expect(row.locator("[data-note]")).toHaveText("you confirmed 7");
-  expect([...(await sql`select human_read, by from read_correction where item_result_id = ${id}`)]).toEqual([{ human_read: "7", by: "e2e@cornerstone.test" }]);
+  await expect(row.locator("[data-system-read]")).toHaveText("7");
+  await expect(row.locator("input[data-fix]")).toHaveValue("");
+  // no Reading correct, no Blank, never Right or Wrong in that row, and no such button anywhere else on the page
+  await expect(row.locator("button[data-accept], button[data-mark-btn]")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /Reading correct|^Blank for question/ })).toHaveCount(0);
+  // a fix typed in the box is said in the person's name, and the row says what the system had read
+  await row.locator("input[data-fix]").fill("8");
+  await row.locator("input[data-fix]").press("Enter");
+  await expect(row).toContainText("You fixed it: the system read 7.");
+  expect([...(await sql`select human_read, by from read_correction where item_result_id = ${id}`)]).toEqual([{ human_read: "8", by: "e2e@cornerstone.test" }]);
 });
 
 // The lock is the server's, not only a box greyed out in the browser (review of 4 Dec 2026): a request made by hand is refused too.
@@ -160,7 +159,7 @@ test("a page that may be another child's is written on by no request: a row's sa
   // Bina's copy holds copy 1's photograph: its boxes are disabled. Enabled by hand, a word typed is sent, and refused
   await page.goto(await paperAt({ qr: "CSB00002" }));
   await expect(page.locator("[data-ready]")).toBeAttached();
-  const box = page.locator(`tr[data-q="${locked.results[0]}"] input[data-reading]`);
+  const box = page.locator(`tr[data-q="${locked.results[0]}"] input[data-fix]`);
   await expect(box).toBeDisabled();
   await box.evaluate((el: HTMLInputElement) => el.removeAttribute("disabled"));
   await box.fill("7");
@@ -177,7 +176,7 @@ test("a page that may be another child's is written on by no request: a row's sa
     press = { url: r.url(), headers: await r.allHeaders(), body: r.postData()! };
     await route.abort();
   });
-  await page.getByRole("button", { name: /^All correct: sign off/ }).click();
+  await page.getByRole("button", { name: SIGN_OFF }).click();
   await expect.poll(() => press).toBeTruthy();
   await page.unroute("**/*");
   const body = own.results.reduce((b, id, i) => b.replaceAll(id, locked.results[i]), press!.body.replaceAll(own.sheet, locked.sheet));
@@ -244,7 +243,7 @@ test("a page that may be another child's, with nothing waiting on it, still carr
   // the notice, the button off and saying why, and the link to where a person says whose page it is
   const notice = page.getByRole("alert").filter({ hasText: "may be another child" });
   await expect(notice).toBeVisible();
-  const sign = page.getByRole("button", { name: /^All correct: sign off/ });
+  const sign = page.getByRole("button", { name: SIGN_OFF });
   await expect(sign).toBeDisabled();
   await expect(page.locator("[data-part=sign-off]")).toContainText(/A page of this paper may be another child.s/);
   await page.locator("[data-part=sign-off]").getByRole("link", { name: "say whose page it is" }).click();
@@ -253,7 +252,7 @@ test("a page that may be another child's, with nothing waiting on it, still carr
   await expect(proof.getByText(/same picture as a page of copy 1 in this file/)).toBeVisible();
   await proof.getByRole("button", { name: "This page is this child’s" }).click();
   await expect(page.getByRole("alert").filter({ hasText: "may be another child" })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: /^All correct: sign off/ })).toBeEnabled();
+  await expect(page.getByRole("button", { name: SIGN_OFF })).toBeEnabled();
 });
 
 test("the same photograph on two children's copies is a plain red notice, and saving waits for a person", async ({ page }) => {
@@ -263,16 +262,15 @@ test("the same photograph on two children's copies is a plain red notice, and sa
   // nothing is written on the page until a person says whose it is: the readings cannot be typed over, and the paper cannot be signed off
   await expect(page.getByRole("alert").filter({ hasText: "may be another child" })).toBeVisible();
   await expect(boxes(page).first()).toBeDisabled();
-  await expect(page.getByRole("button", { name: /^All correct: sign off/ })).toBeDisabled();
+  await expect(page.getByRole("button", { name: SIGN_OFF })).toBeDisabled();
   await expect(page.locator("[data-ready]")).toBeAttached();
   await proof.getByRole("button", { name: "This page is this child’s" }).click();
   await expect(more(page).getByLabel("Whose paper this page is").getByText("e2e@cornerstone.test said this page is this child’s.")).toBeVisible();
   await expect(boxes(page).first()).toBeEnabled();
   await expect(page.getByRole("alert").filter({ hasText: "may be another child" })).toHaveCount(0);
-  // the paper can be signed off again, once the answer the reader was unsure of has its word
-  await expect(page.locator("[data-part=sign-off]")).toContainText("Question 1 still needs a click from you");
-  await boxes(page).first().press("Enter");
-  await expect(page.getByRole("button", { name: /^All correct: sign off/ })).toBeEnabled();
+  // the paper can be signed off again: the answer the reader was unsure of needs no press of its own (ADR 0160)
+  await expect(page.getByRole("button", { name: SIGN_OFF })).toBeEnabled();
+  await expect(page.locator("[data-part=sign-off]")).toContainText("3 answers: 0 fixed by you, 3 as the system read them");
   // the choice stands on the page's own capture, and is kept as a row of the one history log (CP-27 3C)
   const [{ n }] = await sql<{ n: number }[]>`select count(*)::int as n from change_log
     where table_name = 'capture' and row_id = ${made.CSB00002.capture}::text and op = 'choose_page'`;

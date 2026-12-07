@@ -149,7 +149,7 @@ test("an educator of another class sees none of the paper, and its link and its 
   expect((await neha.request.get(`/api/scan/${mine.capture}/1`)).status(), "its scan").toBe(403);
   await open(neha, `/growth/${mine.child}`);
   await expect(neha.getByText("This child's class is not one of your classes")).toBeVisible();
-  // the sign-off: her own paper's "All correct" (one page since ADR 0137: a button, no form), sent with Achal's paper in it, is refused in
+  // the sign-off: her own paper's "Sign off" (one page since ADR 0137: a button, no form), sent with Achal's paper in it, is refused in
   // words and changes nothing
   await sql`update item_result set status = 'wrong' where capture_id = ${hers.capture} and status = 'needs_teacher'`;
   try {
@@ -182,7 +182,7 @@ test("an educator of another class sees none of the paper, and its link and its 
         sent++;
         await route.continue({ postData: tamper(body) });
       });
-      await neha.getByRole("button", { name: /^All correct: sign off/ }).click();
+      await neha.getByRole("button", { name: /^Sign off/ }).click();
       await expect(neha.getByText(NOT_YOURS)).toBeVisible();
       expect(sent, "the press reached the server, changed").toBeGreaterThan(0);
       expect(await written(), "nothing was signed off, and no word was written").toEqual(before);
