@@ -78,7 +78,7 @@ test("2. the coordinator approves it, the day's cover shows the gap, a named cov
   await expect(decide.getByRole("row").filter({ hasText: `dentist ${TAG}` })).toContainText(EDUCATOR.name);
   await page.goto(`/staff/leave?r=${id}`);
   await page.getByRole("button", { name: "Approve" }).click();
-  await expect(page.getByText("Approved.")).toBeVisible();
+  await expect(page.getByText("Approved.", { exact: true })).toBeVisible();
   expect((await sql<{ status: string }[]>`select status from leave_request where id = ${id}`)[0].status).toBe("approved");
 
   await page.goto(`/staff/leave?on=${day}`);
@@ -101,7 +101,7 @@ test("2. the coordinator approves it, the day's cover shows the gap, a named cov
   await expect(page.getByText("Say why: nothing was declined.")).toBeVisible();
   await page.getByLabel("Reason").fill("Exams that week");
   await page.getByRole("button", { name: "Decline" }).click();
-  await expect(page.getByText("Declined.")).toBeVisible();
+  await expect(page.getByText("Declined.", { exact: true })).toBeVisible();
   expect((await sql<{ status: string }[]>`select status from leave_request where id = ${second}`)[0].status).toBe("declined");
 });
 
