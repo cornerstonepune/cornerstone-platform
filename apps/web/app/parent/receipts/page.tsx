@@ -12,7 +12,7 @@ import { school } from "@/lib/queries-coordinator";
 import type { Column } from "@/lib/ux-rules";
 import { dateWords } from "@/lib/week";
 
-type Props = { searchParams: Promise<Record<string, string | undefined>> };
+type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 type Row = { no: string; paidOn: string; amount: number; words: string; route: string; reference: string | null; applied: Receipt["applied"]; balanceAfter: number; status: string; why: string | null; on: string | null };
 
 // SO-receipt frame 3 (ADR 0165): the signed-in parent's own family's receipts, only through `pii.parent_receipts(parent[, no])`.
@@ -35,7 +35,8 @@ const COLUMNS: Column<Row>[] = [
 export default async function ParentReceipts({ searchParams }: Props) {
   const me = await requireParent();
   const q = await searchParams;
-  const no = (q.r ?? "").trim().slice(0, 40);
+  const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
+  const no = first(q.r).trim().slice(0, 40);
   const [rows, children] = await Promise.all([
     DOOR(me.id, no || undefined),
     sql<{ first_name: string; last_name: string }[]>`select first_name, last_name from pii.parent_children(${me.id})`,
@@ -76,7 +77,7 @@ export default async function ParentReceipts({ searchParams }: Props) {
     <BareFrame>
       {back}
       <h1 className="mb-2 text-[length:var(--text-title-page)] leading-tight">Receipts</h1>
-      {rows.length ? <DataTable label="Receipts" columns={COLUMNS} rows={rows} rowKey={(r) => r.no} more={{ page: Number(q.page) || 1, href: (n: number) => `/parent/receipts?page=${n}` }} /> : <p className="text-[var(--ink-muted)]">No receipts yet. Each payment the school records gets one.</p>}
+      {rows.length ? <DataTable label="Receipts" columns={COLUMNS} rows={rows} rowKey={(r) => r.no} more={{ page: Number(first(q.page)) || 1, href: (n: number) => `/parent/receipts?page=${n}` }} /> : <p className="text-[var(--ink-muted)]">No receipts yet. Each payment the school records gets one.</p>}
     </BareFrame>
   );
 }

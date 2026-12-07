@@ -20,6 +20,8 @@ export function modeWords(r: Pick<Receipt, "route" | "reference" | "bank" | "sta
 export function Receipt({ r }: { r: Receipt }) {
   const rule = "border-[var(--ink)]";
   return (
+    <>
+      <style>{"@page { size: A5 portrait; margin: 10mm; } @media print { body * { visibility: hidden; } [data-receipt], [data-receipt] * { visibility: visible; } [data-receipt] { position: absolute; inset: 0 auto auto 0; width: 148mm; box-shadow: none; } }"}</style>
     <article data-receipt className={`@container relative grid gap-[var(--space-3)] border ${rule} bg-[var(--panel)] p-[var(--space-4)] text-[var(--ink)]`}>
       <header className={`flex flex-col items-start justify-between @md:flex-row gap-[var(--space-2)] border-b ${rule} pb-[var(--space-2)]`}>
         <div>
@@ -68,5 +70,6 @@ export function Receipt({ r }: { r: Receipt }) {
         </p>
       ) : null}
     </article>
+    </>
   );
 }
