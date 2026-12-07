@@ -79,7 +79,7 @@ test("no page sets a colour, size, weight, radius or shadow inline, or uses a Ta
   const LENGTH = /\b[a-z][\w-]*-\[-?\d*\.?\d+(?:px|rem|em)\]/;
   const bad: string[] = [];
   for (const f of APP) {
-    const s = src(f).replace(/\/\/.*$/gm, "").replace(/\/\*[\s\S]*?\*\//g, "");
+    const s = src(f).replace(/(^|\s)\/\/.*$/gm, "$1").replace(/\/\*[\s\S]*?\*\//g, "");
     if (INLINE.test(s) && !INLINE_TODAY.has(f)) bad.push(`${f}: an inline style`);
     if (TAILWIND.test(s)) bad.push(`${f}: a Tailwind colour or size`);
     if (RAW.test(s)) bad.push(`${f}: a raw colour`);

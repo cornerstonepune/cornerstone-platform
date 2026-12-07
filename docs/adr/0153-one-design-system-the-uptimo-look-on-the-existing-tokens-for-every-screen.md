@@ -62,7 +62,7 @@ site ends up with every screen scouting its own look.
    than a colour per grade: fourteen grade hues beside 4 states, 7 kinds and 9 subjects cannot be told apart, and a colour that
    cannot be told apart is decoration, which Uptimo forbids.
 7. **Enforced.** loop-guard rule 5 (no raw colour or size in a PR) stays. New `u160-one-design-system.spec.ts` (@core, every PR): no file under `apps/web/app` draws
-   its own `<table>`, `<button>` or `<input>` element, or sets a colour, font size or font weight; the files that do today are listed
+   its own `<table>` element, or sets a colour, size, weight, radius or shadow inline, a typed length in a class or a raw colour (a page's own `<button>` and `<input>` are left to review and loop-guard rule 5 for now); the files that do today are listed
    in it and the list only shrinks. CLAUDE.md and the builder's brief say: use the kit, never scout another look.
 
 ## Consequences
