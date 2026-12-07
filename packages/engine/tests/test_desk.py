@@ -117,8 +117,8 @@ def test_every_parent_desk_check_passes_on_a_school_that_keeps_the_rules(school)
     assert "3 parents with a phone, 3 found by it" in results["own-family"][1]
     assert "3 requests sent from the page" in results["chat-linked"][1]
     assert "2 active children of families with a parent" in results["routed"][1]
-    assert "1 class educators tried" in results["ticket-readers"][1]
-    assert "saw all 3 parents" in results["ticket-readers"][1]
+    assert "1 readers tried, each sees every class" in results["ticket-readers"][1]  # the coordinator
+    assert "2 others tried, each sees only the classes they teach" in results["ticket-readers"][1]
     assert _count(school, "pii.parent_request") == 3, "a check left a request behind"
     assert _count(school, "access_log") == logged, "a check left a read in the log"
 
