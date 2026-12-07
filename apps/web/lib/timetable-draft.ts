@@ -46,7 +46,7 @@ export async function draftGrid(d: Draft, fn: Fn, href: (day: string, periodId: 
     time: `${p.starts_at} ${p.label}`,
     cells: all.map((day): FCell | null => {
       const e = d.entries.find((x) => x.date === day && x.period_id === p.id);
-      return e ? { subject: subjectLook(looks, e.subject_code), activity: names.get(e.subject_code) ?? e.subject_code, href: href(day, p.id) } : null;
+      return e ? { subject: subjectLook(looks, e.subject_code), label: names.get(e.subject_code) ?? e.subject_code, activity: names.get(e.subject_code) ?? e.subject_code, href: href(day, p.id) } : null;
     }),
   }));
   return { days: all, labels: all.map(shortDate), rows, cells: d.entries.length };

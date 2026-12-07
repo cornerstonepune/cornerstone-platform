@@ -22,7 +22,7 @@ says:
   - words: "the row missing means nobody can"
     proved_by: "packages/engine/tests/api/test_curriculum_gate.py::test_without_the_review_row_nobody_reviews_while_the_switch_is_off"
   - words: "head with the educator switch off can walk the drafted parts and answer offers"
-    proved_by: "apps/web/tests/m1-13-curriculum-fill.spec.ts::a person edits the machine's parts in place from the panel, no queue: each becomes theirs, the school's words never offer it"
+    proved_by: "apps/web/tests/m1-13-curriculum-fill.spec.ts::the offers table shows the activity, skills, what was linked, the reason; yes links, no closes"
   - words: "the preview shows the drafts and the offers with nothing to press"
     proved_by: "apps/web/tests/m1-13-curriculum-fill.spec.ts::the staff preview looks and changes nothing: the machine's parts and the offers show, with no Edit, Yes or No"
   - words: "the educator preview gate: a role the preview does not name gets nothing"
