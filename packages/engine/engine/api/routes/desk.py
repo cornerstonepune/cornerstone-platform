@@ -86,7 +86,15 @@ def first_names(conn: db.Conn, tenant: db.Id, phone: str, labels: list[str] | No
     section)` is one of `labels` (several years may share a label: all their ids are passed; the door keeps only the
     class each child sits in today). `labels` None → every `school_class` id of the tenant. No class found (or
     `labels` == []) → [] with no call of the door. Never logs or returns the phone."""
-    raise NotImplementedError
+    rows = conn.execute(
+        "select id, grade_code, section from school_class where tenant_id = %s", (tenant,)
+    ).fetchall()
+    ids = [
+        r["id"] for r in rows if labels is None or router.class_label(r["grade_code"], r["section"]) in labels
+    ]
+    if not ids:
+        return []
+    return [r["first_name"] for r in conn.execute(CHILDREN, (tenant, phone, ids)).fetchall()]
 
 
 def get_kids() -> Iterator[inbox.Kids | None]:
