@@ -15,23 +15,26 @@ const EDUCATOR = { email: "u74-educator@cornerstone.test", name: "U74 Educator",
 const PASSWORD = "u74-a-long-test-password";
 let klass = "";
 let staff = "";
+let educator = "";
 
 test.beforeAll(async () => {
   ({ klass, staff } = await k2Class(sql));
   loadFortnight10(SECTION);
   await materialsFor(sql);
   const { id } = await aPerson(sql, { ...EDUCATOR, password: PASSWORD });
-  // she holds this class, as the K2 class's own teacher does (k2-rows.ts)
+  educator = id;
+  // she holds this class on the day the test reads (TUESDAY), as the K2 class's own teacher does (k2-rows.ts): a grant from
+  // "yesterday" stopped covering that day once the calendar passed it (7 Dec: the page was "not found" to her)
   const [{ t }] = await sql<{ t: string }[]>`select tenant_id as t from school_class where id = ${klass}`;
   await sql`
     insert into staff_role_grant (tenant_id, staff_id, role_code, school_class_id, valid_from, granted_by, override_reason)
-    select ${t}, ${id}, 'class_teacher', ${klass}, current_date - 1, 'u74 test', 'U74 needs an educator who is not the coordinator'
+    select ${t}, ${id}, 'class_teacher', ${klass}, ${TUESDAY}::date - 1, 'u74 test', 'U74 needs an educator who is not the coordinator'
     where not exists (select 1 from staff_role_grant where staff_id = ${id} and school_class_id = ${klass} and valid_to is null)`;
   await timetableSwitch(sql, true);
 });
 test.afterAll(async () => {
   // a grant is never deleted, only ended (the table refuses a delete)
-  await sql`update staff_role_grant set valid_to = valid_from where staff_id = ${staff} and granted_by = 'u74 test' and valid_to is null`;
+  await sql`update staff_role_grant set valid_to = valid_from where staff_id = ${educator} and granted_by = 'u74 test' and valid_to is null`;
   await timetableSwitch(sql, false);
   await sql.end();
 });

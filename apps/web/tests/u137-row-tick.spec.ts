@@ -310,7 +310,7 @@ test("a signed-off row is opened from its ⋯ by Correct this answer", async ({ 
   await expect.poll(async () => (await db.answer(done.results[0])).state).toBe("confirmed");
   await open(page, done);
   const id = done.results[0];
-  await unfold(page);
+  // signed off, nothing waits: the rows stand by page, open (#1019), with no fold of the system's to unfold
   await expect(reading(page, id)).toBeDisabled();
   await expect(row(page, id).getByRole("button", { name: /^Correct this answer/ })).toBeHidden();
   await menu(page, id).click();
@@ -325,7 +325,7 @@ test("a signed-off sentence shows its mark and offers no correction that cannot 
   await signOff(page).click();
   await expect.poll(async () => (await db.answer(id)).state).toBe("confirmed");
   await open(page, words);
-  await unfold(page);
+  // signed off, nothing waits: the rows stand by page, open (#1019)
   // its mark is evidence, and no press here writes evidence again: the buttons are shown, off, and nothing opens them
   await expect(filled(page, id)).toHaveAttribute("data-mark-btn", "right");
   for (const m of ["right", "wrong", "blank", "working"] as const) await expect(mark(page, id, m)).toBeDisabled();

@@ -135,7 +135,8 @@ test("3. an objective's page shows its whole chain: up to its place, capability 
   // an objective with nothing under it says so, in words
   await page.goto(`/setup/objectives/${code(5)}`);
   await expect(page.getByText("No activity linked yet.")).toBeVisible();
-  await expect(page.locator("[data-chain-no-statements]")).toBeVisible();
+  // in the folded "Where it sits" (Nimish, 19 Nov 2026): the words are there, the fold closed
+  await expect(page.locator("[data-chain-no-statements]")).toHaveText("Held against no framework statement yet.");
 });
 
 test("4. Check this week lists the machine-made rows by grade and subject, counted from the tables, and shows no group with none", async ({ page }) => {
