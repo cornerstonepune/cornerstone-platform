@@ -19,6 +19,7 @@ export type EngineRoutes = {
   "GET /curriculum/gold-sheet.csv": null;
   "GET /desk/chats": null;
   "GET /desk/chats/{conversation}": null;
+  "GET /fees/care/{month}": null;
   "GET /health": null;
   "GET /paper/{qr}/bank": null;
   "GET /paper/{qr}/others": null;

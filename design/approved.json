@@ -62,7 +62,7 @@
     },
     "S22-check-answers": {
       "date": "2026-12-07",
-      "hash": "21a231d38214c2d9"
+      "hash": "d85bfe90a304864c"
     },
     "S23-make": {
       "date": "2026-11-24",
@@ -227,6 +227,10 @@
     "S9-timetable-delayed": {
       "date": "2026-11-24",
       "hash": "48ccfe9f7a606bef"
+    },
+    "SO-care": {
+      "date": "2026-12-07",
+      "hash": "0f32d7d54fa807d1"
     },
     "SO-class-desk": {
       "date": "2026-12-07",

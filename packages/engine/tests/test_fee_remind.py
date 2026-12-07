@@ -27,26 +27,30 @@ def test_rupees_uses_indian_grouping():
     ]
 
 
-def test_the_message_says_what_is_due_line_by_line():
+def test_the_message_is_a_gentle_reminder_of_what_is_unpaid():
     lines = [
-        remind.Line("Arjun", "1st instalment", Decimal(75000), date(2026, 6, 15)),
+        remind.Line("Arjun", "1st instalment", Decimal(75000), date(2026, 11, 30)),
         remind.Line("Riya", "Transport 2026-27", Decimal(22200), date(2026, 7, 1)),
     ]
-    text = remind.message("Meera", ["Arjun", "Riya"], lines, Decimal(10000), Decimal(87200), TODAY)
+    text = remind.message("Meera", ["Arjun", "Riya"], lines, Decimal(97200))
     assert text == "\n".join(
         [
-            "Dear Meera,",
-            "Fees due for Arjun and Riya as of 8 Dec 2026:",
-            "- Arjun: 1st instalment ₹75,000 (due 15 Jun 2026)",
-            "- Riya: Transport 2026-27 ₹22,200 (due 1 Jul 2026)",
-            "Paid so far: ₹10,000",
-            "Balance due now: ₹87,200",
-            "Please pay by bank transfer or at the school office, and reply here with the payment reference.",
+            "Hello Meera,",
+            "Greetings from Cornerstone School. This is a gentle reminder about the fees for Arjun and Riya.",
+            "",
+            "- Arjun: 1st instalment ₹75,000",
+            "- Riya: Transport 2026-27 ₹22,200",
+            "- Balance due: ₹97,200",
+            "- Due date: 1 Jul 2026",
+            "",
+            "Please pay the balance at the earliest. If anything is unclear or you need help, just reply here and we "
+            "will be glad to help.",
+            "Warm regards,",
             "Cornerstone School office",
         ]
     )
-    one = remind.message("Meera", ["Arjun"], lines[:1], Decimal(0), Decimal(75000), TODAY)
-    assert "Paid so far" not in one and "Fees due for Arjun as of" in one
+    one = remind.message("Meera", ["Arjun"], lines[:1], Decimal(75000))
+    assert "the fees for Arjun." in one and "- Due date: 30 Nov 2026" in one
 
 
 @pytest.fixture
@@ -102,7 +106,7 @@ def test_each_parent_gets_the_balance_due_today_only(school):
         ("Meera", "9876500001", Decimal(70000)),
         ("Raj", "9876500002", Decimal(70000)),
     ]
-    assert "Seat confirmation" not in items[0].text and "Paid so far: ₹5,000" in items[0].text
+    assert "Seat confirmation" not in items[0].text and "- Balance due: ₹70,000" in items[0].text
     assert items[0].wa_link == "https://wa.me/919876500001?text=" + quote(items[0].text, safe="")
 
 
