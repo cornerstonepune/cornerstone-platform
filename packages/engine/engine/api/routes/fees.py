@@ -1,5 +1,5 @@
-"""The fee account's one engine route (ADR 0144): the office uploads a bank statement on SO-bank-tally and the site sends
-its text here. Only wiring: reading the statement and proposing payments is `fees/tally.py`'s. The site calls with the
+"""The fee account's engine routes (ADR 0144): the office uploads a bank statement on SO-bank-tally and the site sends
+its text here; SO-care reads a month of daycare bookings (ADR 0159). Only wiring: reading the statement and proposing payments is `fees/tally.py`'s. The site calls with the
 engine's key and the person's email as `actor`; payments, reversals, cheques and confirmations are rows the site
 writes itself, which the database holds to its rules."""
 
@@ -8,7 +8,7 @@ from pydantic import BaseModel
 
 from engine.api.deps import get_conn, require_engine_key
 from engine.core import signer
-from engine.fees import tally
+from engine.fees import care, tally
 
 keyed = APIRouter(prefix="/fees", dependencies=[Depends(require_engine_key)])
 
@@ -29,3 +29,11 @@ def statement(body: Statement, conn=Depends(get_conn, scope="function")):
         return tally.load(conn, body.file_name, body.text, by=body.actor)
     except ValueError as no:
         raise HTTPException(status_code=422, detail=str(no)) from no
+
+
+@keyed.get("/care/{month}")
+def care_month(month: str, actor: str, conn=Depends(get_conn, scope="function")) -> care.Month:
+    """`care.month` for the school `db.tenant_slug()` names. `actor` (the person's email) not on the staff list
+    (`signer.lookup` is None): 403 "This sign-in is not on the staff list." `month` not YYYY-MM: 422
+    "a month is YYYY-MM, like 2027-01"."""
+    raise NotImplementedError

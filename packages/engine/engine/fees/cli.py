@@ -114,3 +114,12 @@ def remind_(
         day = settings.school_today(conn)
     out.write_text(remind.click_list(items, day), encoding="utf-8")
     _echo(dict(counts))
+
+
+@fees_app.command("care")
+def care_(month: str = typer.Argument(..., help="The month, as YYYY-MM: 2027-01")) -> None:
+    """A month of daycare bookings at the school `db.tenant_slug()` names (`care.month`), as counts: prints
+    `  booked: <rows>`, `  paid: <n>`, `  checking: <n>`, `  not paid: <n>`, `  not rebooked: <n>`, one line each, in
+    that order. Never a name or a child's amount. A month that does not read as YYYY-MM: the words
+    "a month is YYYY-MM, like 2027-01" and exit 2."""
+    raise NotImplementedError
