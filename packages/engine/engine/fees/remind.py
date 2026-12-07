@@ -1,8 +1,8 @@
 """`engine fees remind`: each family's fee balance due today, as a WhatsApp message to each parent (ADR 0158; day one is a
 click-list the office opens from the school's phone, no WhatsApp API).
 
-What is due is the fee desk's own rule (`apps/web/app/(app)/fees/[family]/data.ts`, `overdue`): the unpaid part of
-each of the family's steps (`fee_due_step`, ADR 0161) due on or before today, a payment clearing the oldest charge first. A
+What is due today is the unpaid part of every fee year's steps (`fee_due_step`, ADR 0161) due by today, across years, a
+payment clearing the oldest charge first. A
 family with an open `fee_check` is held back: the office has not confirmed its lines yet. Names and phones are read for
 the message only and never printed or logged; the command prints counts."""
 
@@ -159,7 +159,7 @@ def reminders(conn: db.Conn, *, by: str) -> tuple[list[Reminder], Counts]:
 
 
 def _dues(conn: db.Conn, today: date, family: str | None = None, *, only_charged: bool = False) -> list[dict]:
-    """The school's families (or one) with what each owes by `today` (before the floor at 0) and whether a fee_check is open."""
+    """The school's families (or one) with what each owes by `today` and whether a fee_check is open."""
     tenant = db.one(conn, "select id from tenant where slug = %s", (db.tenant_slug(),))["id"]
     return conn.execute(
         "select f.id, coalesce((select sum(greatest(0, s.amount - s.paid)) from fee_due_step s"

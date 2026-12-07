@@ -127,12 +127,11 @@ export async function feeFamilies(plan: Year): Promise<Option[]> {
 
 export const todayText = async (): Promise<string> => (await sql<{ d: string }[]>`select ${today()}::text as d`)[0].d;
 
-/** A payment just recorded, for the notice: its amount, the family's last name and the balance now. */
+/** A payment just recorded, for the notice: its amount, the family's last name and the family's balance now, every year. */
 export async function recorded(id: string): Promise<Recorded | null> {
   const [r] = await sql<Recorded[]>`
     select p.amount::text as amount,
-           coalesce((select y.balance from fee_year_account y join fee_plan fp on fp.id = y.plan_id
-                     where y.family_id = p.family_id order by fp.starts_on desc limit 1), 0)::text as balance,
+           coalesce((select a.balance from fee_account a where a.family_id = p.family_id and a.tenant_id = p.tenant_id), 0)::text as balance,
            (select pp.last_name from parent pa join pii.parent pp on pp.parent_id = pa.id where pa.family_id = p.family_id order by pa.created_at, pa.id limit 1) as last
     from fee_payment p
     where p.id = ${id} and p.tenant_id = ${school()}`;
