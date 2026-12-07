@@ -15,9 +15,9 @@ const REFUSED = "Fees are not one of your classes: nothing was read.";
 class Refused extends Error {}
 const cents = (a: string) => Math.round(Number(a) * 100);
 
-/** Everything a check needs: the families with a charge in the newest plan (children through pii.read_child, which logs who asked), the payments they have, and the school's today. */
+/** Everything a check needs: the school's families with a charge in any of its fee plans (this year's balances and next year's advances; children through pii.read_child, which logs who asked), and the school's today. */
 async function load(actor: string) {
-  const [fams, paid, [t]] = await Promise.all([
+  const [fams, [t]] = await Promise.all([
     sql<Fam[]>`
       select f.id::text as id,
         coalesce((select json_agg(json_build_object('first', pp.first_name, 'last', pp.last_name) order by p.created_at, p.id)
@@ -27,14 +27,18 @@ async function load(actor: string) {
                   where fc.family_id = f.id), '[]') as kids
       from family f
       where f.tenant_id = ${school()} and exists (
-        select 1 from fee_charge c where c.family_id = f.id
-          and c.plan_id = (select id from fee_plan where tenant_id = ${school()} order by starts_on desc limit 1))`,
-    sql<{ family: string; amount: string; on: string; reference: string | null }[]>`
-      select family_id::text as family, amount::text, paid_on::text as on, reference from fee_payment where tenant_id = ${school()}`,
+        select 1 from fee_charge c join fee_plan p on p.id = c.plan_id where c.family_id = f.id and p.tenant_id = ${school()})`,
     sql<{ d: string }[]>`select ${today()}::text as d`,
   ]);
-  const recorded = new Set(paid.map((p) => keyOf(p.family, { amount: p.amount, paidOn: p.on, reference: p.reference ?? "" })));
-  return { fams, recorded, today: t.d };
+  return { fams, today: t.d };
+}
+
+/** The payments already recorded for these families only (as `keyOf`): nothing of a family the file does not name leaves the database. */
+async function recordedFor(q: typeof sql, families: string[]) {
+  const paid = await q<{ family: string; amount: string; on: string; reference: string | null }[]>`
+    select family_id::text as family, amount::text, paid_on::text as on, reference from fee_payment
+    where tenant_id = ${school()} and family_id::text = any(${[...new Set(families)]}::text[])`;
+  return new Set(paid.map((p) => keyOf(p.family, { amount: p.amount, paidOn: p.on, reference: p.reference ?? "" })));
 }
 
 /** Reads the file in memory (never kept, never logged) and says what each row would be. Nothing is written. */
@@ -46,8 +50,10 @@ export async function checkFile(_prev: CheckState, form: FormData): Promise<Chec
   if (!(file instanceof File) || file.size === 0) return { id, notice: "Choose the payments file first." };
   const read = readFile(await file.text());
   if ("refused" in read) return { id, notice: read.refused };
-  const { fams, recorded, today: day } = await load(me.email);
-  return { id, rows: markRepeats(read.rows.map((r) => judge(r, fams, day)), recorded), recorded: [...recorded] };
+  const { fams, today: day } = await load(me.email);
+  const judged = read.rows.map((r) => judge(r, fams, day));
+  const recorded = await recordedFor(sql, judged.flatMap((j) => j.options.map((o) => o.id)));
+  return { id, rows: markRepeats(judged, recorded), recorded: [...recorded] };
 }
 
 /** Checks every chosen row again, exactly as checkFile does; one that no longer passes means nothing is written. Then one insert saves them all together. */
@@ -77,10 +83,8 @@ export async function savePayments(_prev: SaveState, form: FormData): Promise<Sa
   // One transaction under a lock for the school: two people saving the same file wait their turn, and the second sees the first's rows.
   try {
     await together(async (tx) => {
-      await tx`select pg_advisory_xact_lock(hashtextextended(${"fee-upload:" + school()}, 0))`;
-      const paid = await tx<{ family: string; amount: string; on: string; reference: string | null }[]>`
-        select family_id::text as family, amount::text, paid_on::text as on, reference from fee_payment where tenant_id = ${school()}`;
-      const recorded = new Set(paid.map((p) => keyOf(p.family, { amount: p.amount, paidOn: p.on, reference: p.reference ?? "" })));
+      await tx`select pg_advisory_xact_lock(hashtextextended('fee-upload:' || ${school()}::text, 0))`;
+      const recorded = await recordedFor(tx, rows.map((r) => r.family));
       const again = chosen.findIndex((c, i) => !rows[i].again && recorded.has(keyOf(c.to, { amount: rows[i].amount, paidOn: rows[i].paid_on, reference: c.reference })));
       if (again >= 0) throw new Refused(`row ${chosen[again].row} is already recorded`);
       const done = await tx`
@@ -92,7 +96,8 @@ export async function savePayments(_prev: SaveState, form: FormData): Promise<Sa
   } catch (e) {
     if (e instanceof Refused) return { notice: `Nothing was saved: ${e.message}. Check the file again.` };
     if (heldByAnother(e)) return { notice: "Nothing was saved: someone else is saving payments. Try again in a moment." };
-    throw e;
+    // Anything else (a family that vanished between the check and the save, say): the preview stays, and nothing is logged, as an error may carry a name.
+    return { notice: "Nothing was saved: something changed since the check. Check the file again." };
   }
   revalidatePath("/fees");
   return { saved: { k: rows.length, total: rupees(rows.reduce((s, r) => s + cents(r.amount), 0) / 100) } };

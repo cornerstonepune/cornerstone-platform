@@ -48,7 +48,6 @@ function Preview({ id, rows, recorded, save, saving }: { id: string; rows: Check
   const [pick, setPick] = useState<Record<number, string>>({});
   const [again, setAgain] = useState<Record<number, boolean>>({});
   const [show, setShow] = useState<"all" | Kind | "asked">("all");
-  const kind = (k: Kind) => rows.filter((r) => r.kind === k);
   // A picked family gets the same repeat check as a one-family row: against the payments recorded and every earlier row.
   const old = new Set(recorded);
   const earlier = new Set<string>();
@@ -63,13 +62,15 @@ function Preview({ id, rows, recorded, save, saving }: { id: string; rows: Check
   const go = rows.filter((r) => ((r.kind === "ready" || (r.kind === "pick" && pick[r.row])) && (!repeats.has(r.row) || again[r.row])) || (r.kind === "already" && again[r.row]));
   const k = go.length;
   const sendable = JSON.stringify(go.map((r) => ({ ...r.cells, row: r.row, to: r.kind === "pick" ? pick[r.row] : r.options[0].id, again: r.kind === "already" || repeats.has(r.row) })));
-  const ready = kind("ready");
-  const asked = kind("pick").length + kind("already").length;
-  const no = kind("no");
+  // A ready row that repeats an earlier picked row is saved only when ticked: it counts under "Need your choice", as the Save button does.
+  const asks = (r: Checked) => r.kind === "pick" || r.kind === "already" || repeats.has(r.row);
+  const ready = rows.filter((r) => r.kind === "ready" && !asks(r));
+  const asked = rows.filter(asks).length;
+  const no = rows.filter((r) => r.kind === "no");
   const sentence = `${ready.length} of ${rows.length} rows are ready, ${rupees(cents(ready))}.${asked ? ` ${asked} need your choice.` : ""}${no.length ? ` ${no.length} can't be saved.` : ""}`;
   const failed = `family,amount,paid_on,child,mode,reference,bank,why\n${no.map((r) => [r.cells.family, r.cells.amount, r.cells.paid_on, r.cells.child, r.cells.mode, r.cells.reference, r.cells.bank, r.why].map((c) => csvCell(c ?? "")).join(",")).join("\n")}\n`;
 
-  const shown = rows.filter((r) => show === "all" || r.kind === show || (show === "asked" && (r.kind === "pick" || r.kind === "already")));
+  const shown = rows.filter((r) => show === "all" || (show === "asked" ? asks(r) : show === "ready" ? ready.includes(r) : r.kind === show));
 
   const columns: Column<Checked>[] = [
     { key: "row", label: "Row", keep: true, num: true, value: (r) => r.row },

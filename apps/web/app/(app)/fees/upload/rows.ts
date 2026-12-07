@@ -84,11 +84,11 @@ export function amountOf(s: string): string | null {
 
 /** DD-MM-YYYY, DD/MM/YYYY or YYYY-MM-DD → ISO; or why not. `today` is the school's today, ISO. */
 export function dateOf(s: string, today: string): { iso: string } | { why: string } {
-  const m = /^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/.exec(s.trim());
-  const [y, mo, d] = m ? [m[3], m[2], m[1]] : (/^(\d{4})-(\d{2})-(\d{2})$/.exec(s.trim()) ?? []).slice(1);
+  const m = /^(\d{1,2})([-/])(\d{1,2})\2(\d{4})$/.exec(s.trim());
+  const [y, mo, d] = m ? [m[4], m[3], m[1]] : (/^(\d{4})-(\d{2})-(\d{2})$/.exec(s.trim()) ?? []).slice(1);
   const iso = y ? `${y}-${mo.padStart(2, "0")}-${d.padStart(2, "0")}` : "";
   const at = new Date(`${iso}T00:00:00Z`);
-  if (!iso || isNaN(at.getTime()) || at.toISOString().slice(0, 10) !== iso) return { why: "The date is not a date" };
+  if (!iso || y < "2000" || isNaN(at.getTime()) || at.toISOString().slice(0, 10) !== iso) return { why: "The date is not a date" };
   return iso > today ? { why: "The date is after today" } : { iso };
 }
 
