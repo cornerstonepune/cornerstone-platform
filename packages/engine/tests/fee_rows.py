@@ -91,9 +91,10 @@ def a_payment(
 
 
 def lines(conn: db.Conn, child: str) -> list[dict]:
-    """A child's fee_charge rows: (kind, label, amount, due_on, instalment_seq, one_time_code, benefit), oldest first."""
+    """A child's fee_charge rows: (kind, label, amount, due_on, instalment_seq, one_time_code, benefit). One run's rows
+    share a created_at, so they read in a fixed order: by due date, a benefit after the line it follows, then amount."""
     return conn.execute(
         "select kind, label, amount, due_on, instalment_seq, one_time_code, benefit from fee_charge"
-        " where child_id = %s order by created_at, id",
+        " where child_id = %s order by created_at, due_on, kind = 'benefit', amount, id",
         (child,),
     ).fetchall()

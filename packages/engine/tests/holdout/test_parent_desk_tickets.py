@@ -1,4 +1,4 @@
-"""Who sees a parent's ticket (ADR 0147 item 5), read the way the website reads it (role app_web): whoever sees the
+"""Hidden: who sees a parent's ticket (ADR 0147 item 5), read the way the website reads it (role app_web): whoever sees the
 child — the coordinator every family's parents, the class educator only the parents of their class's children, nobody
 signed in nothing. The engine routes a new chat by a parent's children's classes, ids only. All rows are made up and
 rolled back."""
