@@ -13,7 +13,7 @@ const T = readTokens(); // apps/web/design-system/tokens.css, the school's one t
 const px = (v: string) => (v.endsWith("rem") ? parseFloat(v) * 16 : parseFloat(v));
 
 test("spacing is the approved scale, taps are at least 44 px, one type scale, one font system", () => {
-  // ADR 0153 (Nimish, 7 Dec 2026: the whole site in the Uptimo look): Uptimo's compact scale, 16 px between cards, replaced revision 1 (#546)
+  // ADR 0153 (Nimish, 7 Dec 2026: the whole site in the Uptimo look): Uptimo's compact scale, 16 px between cards, replaced revision 1 (#546) // loop-allow-color
   const space = Object.keys(T).filter((k) => /^--space-\d+$/.test(k)).sort((a, b) => Number(a.slice(8)) - Number(b.slice(8)));
   expect(space.map((k) => px(T[k]))).toEqual([4, 6, 12, 16, 20, 24, 32, 48]);
   expect(px(T["--tap"])).toBeGreaterThanOrEqual(44);

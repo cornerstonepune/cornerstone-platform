@@ -1,12 +1,22 @@
 # HANDOFF
-**Updated:** 2026-12-07 · **By:** incident thread, loop 0.9 switch, S22 R6 thread, nightly thread (levels) · **Branch:** plan/loop-0-9-finish
+**Updated:** 2026-12-07 · **By:** parent desk thread (desk settings on deploy), incident thread, loop 0.9 switch, S22 R6 + R7 threads, nightly thread (levels) · **Branch:** plan/chatwoot-deploy-env
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
 ## One design system (thread "Set up one design system", 7 Dec, plan/design-system, ADR 0153)
-Nimish chose (card) ALL screens at once: existing token names, Uptimo values (slate #25394a, white, Inter/Geist, 12/13/14/20/24, 16 px grid,
+Nimish chose (card) ALL screens at once: existing token names, Uptimo values (slate #25394a, white, Inter/Geist, 12/13/14/20, 64 px stat strip,
 glass only on what floats). DESIGN.md §0 = the rules; PRINCIPLES.md and docs/design-tokens.md deleted; u160 guard test; DS-kit reference page
 (`node docs/frontend/ds-kit/ds-kit.mjs`; published claude.ai/artifact/Rq3NfGvuLpX8SQApfUA6ao), approval asked on a card.
-Next: ticket "restyle the kit to Uptimo" (fonts, rail/bar, StatTiles compact, chips, table, buttons, charts on series tokens). ADR 0150 §2 (u-*) superseded.
+DS-kit approved; layout tests u90/u968/u121-line retired (his card). u160 @core, stricter. Kit restyle #1113 = PR 1133; merge 1114+1133 together. ADR 0150 §2 (u-*) superseded.
+
+## SO-class-desk, educators' parent tickets (thread "Build the teachers' class tickets page", 7 Dec)
+Approved by Nimish (loop approve ab779ac). ADR 0150 items 1-7. PRs: 1109 #1106 merged; 1110 #1108 inbox; 1129 #1120 child's
+first name (migration 20270302090000); 1130 #1122 ChatThread (on the design system); 1132 #1124 the page. All reviewed PASS.
+Merge order 1103 -> 1110 -> 1129; design system 1114 -> 1130 -> 1132. Live click-through waits on Chatwoot secrets.
+
+## Parent desk settings on deploy (plan/chatwoot-deploy-env, ADR 0147 addendum)
+`deploy-engine.yml` step "the parent desk's settings" writes CHATWOOT_URL, CHATWOOT_ACCOUNT_ID, CHATWOOT_API_TOKEN, CHATWOOT_INBOX_ID,
+CHATWOOT_WEBHOOK_SECRET, DESK_SIGN_IN_URL from repo secrets into the server's .env (stdin, old line replaced). DESK_SEND and CHATWOOT_CLASS_TEAMS untouched.
+Tests: two in `tests/test_deploy.py` run the step's real script against a local stand-in ssh. Next (Nimish): add the six secrets, then Actions → deploy engine → Run workflow.
 
 ## Live outage 7 Dec (plan/live-guards): fixed; guards added
 Live DB password reset by hand 08:15 IST; engine + Vercel kept the old one, then Vercel's DATABASE_URL was re-pasted on :5432 (session pool, 15) and filled it.
@@ -18,6 +28,11 @@ Engine .env and GitHub LIVE_DATABASE_URL updated 09:55; Vercel must be on :6543.
 - `.loop.json`: `live_env`, `plan_check`. `engine.core.db.connect` opens read-only in SQL when PGOPTIONS asks (the Supabase pooler drops PGOPTIONS).
   Test `tests/holdout/test_live_read_only.py` (runs on every PR with the hidden tests; the engine core was 261 of 260 with it): 4 pass; without the db.py change the write test fails. On live via the real pooler: `db.connect` reads `on`, an update is refused.
 - Seeds made before 0.9 need `loop prove <N>` before `loop build`. Not done: a read-only database role for `LIVE_DATABASE_URL` (the lock; this is a guard).
+
+## S22 R7, a tidy Check page top (ADR 0155)
+- Nimish called the live Check page's top "shabby" after R6 shipped; approved draft /mnt/project-files/wireframes-draft/S22-R7-tidy.html ("ok").
+- R7a/R7b added to design/wireframes/S22-check-answers.html; approved by Nimish (`loop approve`, 6fa637629).
+- Ticket #1112, seed plan/t1112, build PR 1115 (review PASS; chip is the kit's StatusChip); plan PR 1111 merged fe39f19. Colours come from the design-system thread (ADR 0153), not here.
 
 ## S22 R6, fix a misread (thread "Let teachers correct a wrong reading", 7 Dec)
 Nimish approved drawing S22 R6 in chat (ADR 0149): the System read box is the correction on every row not signed off; no new button.

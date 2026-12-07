@@ -11,7 +11,7 @@ import { rupees } from "@/lib/money-format";
 import { namesMayShow } from "@/lib/queries-coordinator";
 import type { Column } from "@/lib/ux-rules";
 import { dateWords } from "@/lib/week";
-import { markCheque, reverseCharge, reversePayment } from "./actions";
+import { correctCharge, markCheque, reverseCharge, reversePayment, settleCheck } from "./actions";
 import { oneAccount, type Line, type Pay } from "./data";
 
 type Props = { params: Promise<{ family: string }>; searchParams: Promise<Record<string, string | undefined>> };
@@ -34,13 +34,27 @@ function Reverse({ id, family, action }: { id: string; family: string; action: (
   );
 }
 
+function Correct({ id, family }: { id: string; family: string }) {
+  return (
+    <form action={correctCharge} className="flex flex-wrap gap-2">
+      <input type="hidden" name="id" value={id} />
+      <input type="hidden" name="family" value={family} />
+      <input name="amount" aria-label="New amount" placeholder="New amount" inputMode="decimal" className="b-field" />
+      <input name="note" aria-label="Comment" placeholder="Comment" className="b-field" />
+      <button type="submit" className="b-btn">
+        Correct
+      </button>
+    </form>
+  );
+}
+
 // One family's fee account (docs/loop/notes/school-os.md §3, SO-fees): what is owed, what is paid, the balance. Office only: the 'everything' group.
 export default async function FamilyFeesPage({ params, searchParams }: Props) {
   const me = await requireStaff();
   if (!(await namesMayShow())) return <NotYours what="Fees" />;
   const { family } = await params;
   const q = await searchParams;
-  const a = UUID.test(family) ? await oneAccount(family, me.email) : null;
+  const a = UUID.test(family) ? await oneAccount(family, me.email, q.year) : null;
   if (!a) notFound();
 
   const takeaway =
@@ -52,9 +66,12 @@ export default async function FamilyFeesPage({ params, searchParams }: Props) {
   const notice =
     q.refused === "note" ? <Notice tone="terracotta" alert>Say why: nothing was changed.</Notice>
     : q.refused === "done" ? <Notice tone="terracotta" alert>That was already done: nothing was changed.</Notice>
+    : q.refused === "amount" ? <Notice tone="terracotta" alert>The new amount must be a number above 0: nothing was changed.</Notice>
     : q.refused === "gone" ? <Notice tone="terracotta" alert>That line was not found: nothing was changed.</Notice>
     : q.done === "bounced" ? <Notice tone="neem">Cheque bounced{Number.isFinite(Number(q.amount)) && q.amount ? `: ${money(Number(q.amount))} back on the balance.` : "."}</Notice>
     : q.done === "reversed" ? <Notice tone="neem">Reversed.</Notice>
+    : q.done === "corrected" ? <Notice tone="neem">Corrected.</Notice>
+    : q.done === "checked" ? <Notice tone="neem">Checked.</Notice>
     : q.done === "cleared" ? <Notice tone="neem">Cheque cleared.</Notice>
     : null;
 
@@ -65,13 +82,22 @@ export default async function FamilyFeesPage({ params, searchParams }: Props) {
     if (a.overdue > 0 && l.dueOn < a.today) return <StatusChip state="overdue" compact />;
     return null;
   };
+  const correctable = (l: Line) => !l.reverses && !l.reversedBy && l.kind !== "benefit" && l.kind !== "one_time";
   const owedColumns: Column<Line>[] = [
     { key: "child", label: "Child", keep: true, value: (l) => [l.child, l.grade].filter(Boolean).join(" · ") },
     { key: "line", label: "Line", keep: true, value: (l) => l.label },
     { key: "due", label: "Due", keep: true, value: (l) => dateWords(l.dueOn) },
     { key: "amount", label: "Amount", keep: true, num: true, value: (l) => money(l.amount) },
     { key: "state", label: "State", status: true, value: (l) => (l.reverses || l.reversedBy || l.kind === "benefit" || (a.overdue > 0 && l.dueOn < a.today) ? "chip" : ""), cell: chargeChip },
-    { key: "act", label: "What to do", keep: true, value: (l) => (l.reverses || l.reversedBy ? "" : "Reverse"), cell: (l) => (l.reverses || l.reversedBy ? null : <Reverse id={l.id} family={family} action={reverseCharge} />) },
+    { key: "act", label: "What to do", keep: true, value: (l) => (l.reverses || l.reversedBy ? "" : "Reverse"),
+      cell: (l) =>
+        l.reverses || l.reversedBy ? null : (
+          <div className="grid gap-2">
+            {correctable(l) ? <Correct id={l.id} family={family} /> : null}
+            <Reverse id={l.id} family={family} action={reverseCharge} />
+          </div>
+        ),
+    },
   ];
 
   const standing = (p: Pay) => !p.reverses && !p.reversedBy;
@@ -128,6 +154,38 @@ export default async function FamilyFeesPage({ params, searchParams }: Props) {
       <p className={`${MUTED} mb-4`}>
         Owed {money(a.owed)} · paid {money(a.paid)} · <Link href={`/setup/families/${family}`}>the family&rsquo;s record</Link>
       </p>
+      {a.plans.length > 1 ? (
+        <p className={`${MUTED} mb-4`}>
+          Year:{" "}
+          {a.plans.map((y) => (
+            <span key={y} className="mr-2">
+              {y === a.year ? <strong>{y}</strong> : <Link href={`/setup/fees/${family}?year=${encodeURIComponent(y)}`}>{y}</Link>}
+            </span>
+          ))}
+        </p>
+      ) : null}
+      {a.checks.length ? (
+        <section aria-label="Needs check" className="mb-6">
+          <h2 className="mb-2 text-body">Needs check</h2>
+          <ul className="grid gap-3">
+            {a.checks.map((c) => (
+              <li key={c.id} className="grid gap-2">
+                <span>
+                  <strong>{c.child}</strong> · {c.year} · {c.reason} <span className={MUTED}>raised {dateWords(c.raisedAt.slice(0, 10))}</span>
+                </span>
+                <form action={settleCheck} className="flex flex-wrap gap-2">
+                  <input type="hidden" name="id" value={c.id} />
+                  <input type="hidden" name="family" value={family} />
+                  <input name="note" aria-label="Comment" placeholder="Comment" className="b-field" />
+                  <button type="submit" className="b-btn">
+                    Mark checked
+                  </button>
+                </form>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
       <section aria-label="What is owed" className="mb-6">
         <h2 className="mb-2 text-body">What is owed</h2>
         <DataTable label="What is owed" columns={owedColumns} rows={a.charges} rowKey={(l) => l.id} limit={Math.max(1, a.charges.length)} more={{ page: 1, href: () => "" }} />
