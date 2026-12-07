@@ -1,8 +1,8 @@
 # 0150 — Educators answer their classes' parent tickets on one platform page
 
 Date: 2026-12-07. Status: item 1 decided by Nimish (decision card, thread "Build the teachers' class tickets page",
-7 Dec 11:01 UTC); items 2–6 are the drawing `design/wireframes/SO-class-desk.html`, decided when he approves it with
-`loop approve SO-class-desk`. Builds on ADR 0147 items 4, 5, 9, 10, 15 and 17; settles its open line on "the child's educator".
+7 Dec 11:01 UTC); items 2–7 are the drawing `design/wireframes/SO-class-desk.html` and its section E, approved by Nimish
+("all screens are approved", 7 Dec 12:11 UTC; `loop approve SO-class-desk`, commit ab779ac). Builds on ADR 0147 items 4, 5, 9, 10, 15 and 17; settles its open line on "the child's educator".
 Goal: none — the goal is the scoreboard line "A ticket, a grievance included, is seen by the child's educator, the
 coordinator and the principal, and by no educator of another class" (slice `parent-desk`).
 
@@ -11,7 +11,7 @@ coordinator and the principal, and by no educator of another class" (slice `pare
    subject educator, i.e. `my_ids('children', 'class')`, as `pii.my_ticket_classes()` already reads it. A PE specialist
    of K2 F sees K2 F's tickets, grievances included. No migration.
 
-## Proposed in the drawing (decided with its approval)
+## Decided with the drawing's approval
 2. **One page, `SO-class-desk`, at `/children/parents`** in the Children section, with one line on My day when a parent
    waits. Uptimo's desk grammar (Argus S28/S29) in the site's tokens: a takeaway sentence with a yardstick, count tiles
    that filter, the queue with the open ticket beside it.
@@ -28,9 +28,17 @@ coordinator and the principal, and by no educator of another class" (slice `pare
 5. **Sending follows the desk's switch**: while `DESK_SEND` is not `on`, "Send" saves a note and says so (ADR 0147 item
    8). After 24 hours from the parent's last message, WhatsApp allows only a template: "Send" is greyed and the answer
    goes as a note for the office.
-6. **Open in the drawing (E2, E4)**: the child's first name beside the parent needs a new logged `pii` door; the "one
-   school day" yardstick is a proposal, not a school rule.
+6. **Where and how much** (E1, E3, E4, E5): the page is `/children/parents` in the Children section (no new bar
+   section); an educator only sends, notes and closes; "one school day" is the yardstick, kept as a seeded row
+   (`desk.answer_within_hours`, 24), not a number in code; an answer's first line names its sender and class.
+7. **The child's first name beside the parent** (E2): the engine's desk inbox turns the chat contact's phone into ten
+   digits (ADR 0147 item 11) and asks one logged door, `pii.desk_children(tenant, phone, class ids)` (migration
+   20270302090000, `app_engine` only), for the first names of the parent's active children who sit today in the chat's
+   classes that the caller may see (the coordinator and head: the chat's classes, or any class for a chat with no class
+   yet). Each child named is logged (`desk_child`, actor `desk inbox`). The website passes nothing new and never holds a
+   phone; the engine resolves class labels to class ids from `school_class`. A sibling in another class is never named
+   to an educator.
 
 ## Consequences
-- One engine ticket (routes over the adapter, filtered by class; send, note, resolve, put in class) and one web ticket
-  (the page), after approval. Not testable against a real Chatwoot until it is installed (on `jprod`, Nimish's call).
+- Tickets: #1106 adapter (merged, PR 1109), #1108 inbox and routes (PR 1110), #1120 the child's name (item 7),
+  #1122 the kit's ChatThread part, #1124 the page. Not testable against a real Chatwoot until it is installed (on `jprod`, Nimish's call).
