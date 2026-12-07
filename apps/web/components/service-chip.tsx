@@ -5,14 +5,18 @@
 // ("School", "Daycare", "Club") unless the caller passes the thing's name (a class "Nursery A", a club "Taekwondo").
 import type { ReactNode } from "react";
 import tokens from "../design-system/tokens.json";
+import { ICON_SIZE, Icon, type IconName } from "@/lib/icons";
 
 export type Service = keyof typeof tokens.meanings.service.members;
 
+const WORDS: Record<Service, string> = { school: "School", daycare: "Daycare", club: "Club" };
+
 export function ServiceChip({ service, label }: { service: Service; label?: string }): ReactNode {
-  // TODO(#1161): <span data-block="ServiceChip" data-service={service} className="b-svc"> the service's icon
-  // (<Icon name={tokens.meanings.service.members[service]} size={ICON_SIZE.table} />) and `label ?? the service's word` </span>;
-  // neutral (no data-stage, no data-tone); its look in components/blocks.css, tokens only.
-  void service;
-  void label;
-  throw new Error("not implemented");
+  const icon = tokens.meanings.service.members[service] as IconName;
+  return (
+    <span data-block="ServiceChip" data-service={service} className="b-svc">
+      <Icon name={icon} size={ICON_SIZE.table} />
+      {label ?? WORDS[service]}
+    </span>
+  );
 }
