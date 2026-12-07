@@ -91,6 +91,9 @@ WEB_CALLS = {
     "parent_book_care",
     "parent_claim_payment",
     "payment_claim_decide",
+    # after-school clubs (ticket #1138, ADR 0170): the parent's read and the one join/stop door, which charges
+    "parent_clubs",
+    "parent_club",
     "find_children",  # the Families search: children found by name inside the database, each logged (ADR 0143 item 18)
     "result_response",
     "result_part",
