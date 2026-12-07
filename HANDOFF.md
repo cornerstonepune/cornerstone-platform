@@ -32,8 +32,28 @@ Nimish is asleep. He wants to see it working on the real data in the morning. Th
 - [ ] 5. `loop plan "Write docs/loop/notes/parent-desk-setup.md per school-os.md section 5"`.
 - [ ] 6. `loop scoreboard`, `loop shots` of each SO- screen against `schoolos`, the live-load commands, and the five-line report in "For Nimish" below.
 
-## M1 nightly green (7 Dec, branch plan/nightly-green; loop-guard allows test, ADR and CI changes only on plan/, Nimish 06:41 UTC)
-Engine: budget 109/134 with F1/F2 lines, `fees` in the data register, every new table owned in workflows.json; budget + register tests now core. #1004 built (subject words from rows). Browser: 41 stale tests follow today's screens, layout asserts dropped (CLAUDE.md §4), u74 date-rot grant, #1077 Card keeps `data-card`. Three lock-held slow-engine tests retired (ADR 0148, Nimish's choice). Branch nightly #1 found 8 more: 7 stale (u73 Setup in the person's menu, e2e My day, Child column in paper-screen/u78/u79, u60 pixel checks, u110 Continue link), 1 engine bug #1082 (a period with no end crashed the clash check). Nightly #2 on the branch: all engine shards and 4 of 5 browser shards green; u112 (Publish) failed twice in CI at the second press while the same shard replayed locally in CI's order passes, so browser shards now print Playwright's error context into the job log on failure. Merging main (F3 parent desk, #1068) tripped the now-core budget and register tests again (+3 tables, +11 functions, pii.parent_request holds child_id): budget 112/145 with an F3 line, `requests` in the data register, parent_link and parent_request_reader owned in workflows.json. Proof: nightly #3 on the branch (merged head).
+## M1 nightly green (7 Dec, branch plan/nightly-green, PR 1095; loop-guard allows test, ADR and CI changes only on plan/)
+ROOT CAUSE, not flaky tests (ADR 0149, migration 20270228090000): every `web_rule` compared a sub-select to a constant
+(`(select my_reach('papers')) = 'all'`), which Postgres estimates at 0.5%, so every guarded table was planned as one row
+and each page re-read the roll once per row (44,469 enrolment scans for 183 papers). Asked inside the sub-select the
+estimate is right: paper list 2,440 -> 67 ms, My day's counts 3,530 -> 146 ms, check queue 1,104 -> 29 ms. The cost grows
+with the rows a run writes, so late tests in a shard timed out. All 336 policies, 239 triggers, 3,606 grants and 226
+tables' row security read back identical bar the brackets. Held by `test_access_rules::test_a_rule_asks_for_the_reach...`
+and `test_db_plans::test_a_guarded_table_is_planned_at_its_own_size...`, both core, both proved red on the old wording.
+Before that: 41 stale tests followed today's screens, layout asserts dropped, three lock-held slow-engine tests retired
+(ADR 0148), engine bug #1082, budget 112/145 and the register/owners lines after main's F3 merge, budget + register tests
+made core, browser shards now print Playwright's error context into the job log (CI artifacts sit on a host a cloud
+session cannot reach).
+Two page bugs found on the way, both live today: a child in no class took Today down for everybody (`lib/todo.ts`), and
+the timetable builder threw itself away whenever the window narrowed, losing a publish in flight (`paint.tsx`).
+u66's "under a second" became a comparison with other pages (a slower runner read 2,559 ms), as u65 and u71 already do.
+Runs: #5 all five browser shards green for the first time since 18 Nov (shard 3 back to 14 min). #6 green code, new
+grouping, three failures: adding a spec file re-deals the shards (`bin/ci-shard`) and several specs need rows and
+switches their neighbours leave behind, so the new case joined u96 rather than a file of its own. #7 only u66's
+stopwatch. #8 on 89ebb04 is the proving run.
+OPEN for Nimish: (1) merge is his call, nothing merged; (2) the specs' order dependence is the next ticket — a spec must
+seed what it reads and restore every switch it flips, or the suite stays green-in-one-arrangement; (3) `db/schema.sql` is
+stale on main (no parent_request, no fee_account) and nothing in CI checks it.
 
 ## State 7 Dec, late (coordinator)
 - F1 merged: plan #1028 #1031 #1039 #1044, #1026 SO-families (PR 1040), #1024 import (PR 1045). Scoreboard: 0 of 5 family-record lines live (nothing imported yet).
