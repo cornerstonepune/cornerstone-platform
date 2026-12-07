@@ -41,7 +41,7 @@ def _family(c: db.Conn, t, camp, tag: str, name: str, phones: tuple[str, ...]) -
 
 
 def a_desk_school(c: db.Conn) -> dict:
-    """→ {c, tenant, a, b, entry}: `a`/`b` from `_family`; `entry[who]` the sign-in id to ask as, for who in
+    """→ {c, tenant, slug, a, b, entry}: `a`/`b` from `_family`; `entry[who]` the sign-in id to ask as, for who in
     office, special, teacher."""
     tag = uuid.uuid4().hex[:8]
     t = _one(c, "insert into tenant (slug, name) values (%s, 'F3 desk') returning id", f"f3-{tag}")
@@ -98,7 +98,7 @@ def a_desk_school(c: db.Conn) -> dict:
             (t, staff, role, klass, kid),
         )
         entry[who] = rows.a_person(c, email, "Made Up", "educator", tenant=t)["ask_as"]
-    return {"c": c, "tenant": t, "a": a, "b": b, "entry": entry}
+    return {"c": c, "tenant": t, "slug": f"f3-{tag}", "a": a, "b": b, "entry": entry}
 
 
 def as_web(s: dict, who: str | None, query: str, args: tuple = ()) -> list[dict]:
