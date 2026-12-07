@@ -1,5 +1,5 @@
 # HANDOFF
-**Updated:** 2026-12-07 · **By:** incident thread, loop 0.9 switch, S22 R6 thread · **Branch:** plan/loop-0-9-finish
+**Updated:** 2026-12-07 · **By:** incident thread, loop 0.9 switch, S22 R6 thread, class desk thread · **Branch:** plan/so-class-desk
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
 ## Live outage 7 Dec (plan/live-guards): fixed; guards added
@@ -12,6 +12,11 @@ Engine .env and GitHub LIVE_DATABASE_URL updated 09:55; Vercel must be on :6543.
 - `.loop.json`: `live_env`, `plan_check`. `engine.core.db.connect` opens read-only in SQL when PGOPTIONS asks (the Supabase pooler drops PGOPTIONS).
   Test `tests/holdout/test_live_read_only.py` (runs on every PR with the hidden tests; the engine core was 261 of 260 with it): 4 pass; without the db.py change the write test fails. On live via the real pooler: `db.connect` reads `on`, an update is refused.
 - Seeds made before 0.9 need `loop prove <N>` before `loop build`. Not done: a read-only database role for `LIVE_DATABASE_URL` (the lock; this is a guard).
+
+## SO-class-desk, educators' parent tickets (thread "Build the teachers' class tickets page", 7 Dec)
+Nimish chose: every educator who teaches the class sees its tickets (ADR 0150 item 1). Plan PR (plan/so-class-desk): drawing
+`design/wireframes/SO-class-desk.html` and ADR 0150. Waits on `loop approve SO-class-desk` by Nimish, and his answers to E1-E5.
+Then one engine ticket and one web ticket, seeded on `plan/t<N>`; merges after the parent desk stack, coordinated with that thread.
 
 ## S22 R6, fix a misread (thread "Let teachers correct a wrong reading", 7 Dec)
 Nimish approved drawing S22 R6 in chat (ADR 0149): the System read box is the correction on every row not signed off; no new button.
