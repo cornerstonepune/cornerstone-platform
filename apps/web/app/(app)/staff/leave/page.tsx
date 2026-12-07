@@ -30,6 +30,9 @@ const REFUSED: Record<string, string> = {
   half: "A half day is one day.",
   reason: "Say why: nothing was declined.",
   only: "Only a coordinator or the head decides leave.",
+  own: "You can't decide your own request.",
+  nocover: "Only a coordinator or the head names a cover.",
+  other: "That was refused: nothing was changed.",
   decided: "That request was already decided.",
   past: "A cover is named for today or a later day.",
 };
@@ -38,7 +41,7 @@ const DONE: Record<string, string> = { asked: "Sent to the coordinator.", approv
 const dates = (r: Request) => (r.from_on === r.to_on ? dateWords(r.from_on) : `${dateWords(r.from_on)} to ${dateWords(r.to_on)}`);
 const SHORT = (d: string) => new Date(`${d}T00:00:00`).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" }).replace(",", "");
 const NOMONTH = (d: string) => new Date(`${d}T00:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "long" });
-const daysWords = (r: Request) => (r.part === "whole" ? String(r.days) : "½");
+const daysWords = (r: Request) => (r.part === "whole" ? String(r.days) : "half day");
 const chip = (status: string) =>
   status === "approved" ? <StatusChip state="approved" compact /> : status === "waiting" ? <StatusChip state="waiting" compact /> : status === "declined" ? <StatusChip state="fixThis" words="declined" compact /> : <StatusChip state="stopped" words="withdrawn" compact />;
 
@@ -52,7 +55,7 @@ export default async function Leave({ searchParams }: { searchParams: Promise<Q>
   const [outcomeNotice, mine, panel, decide] = await Promise.all([
     outcome(q),
     myRequests(me.id),
-    r ? requestPanel(r) : undefined,
+    r ? requestPanel(r, me.id) : undefined,
     decides ? deciding(me.id, on) : null,
   ]);
   const last = mine[0];
@@ -140,8 +143,9 @@ const mineColumns: Column<Request>[] = [
 
 /** What was just done or refused (`?done=`, `?refused=` from actions.ts), said back. */
 async function outcome(q: Q): Promise<ReactNode> {
+  if (q.refused === "notstaff") return <Notice tone="terracotta" alert>{(await who(q.s)) ?? "That person"} is not on the staff.</Notice>;
   if (q.refused === "onleave") return <Notice tone="terracotta" alert>{(await who(q.s)) ?? "That person"} is on leave that day.</Notice>;
-  if (q.refused && REFUSED[q.refused]) return <Notice tone="terracotta" alert>{REFUSED[q.refused]}</Notice>;
+  if (q.refused) return <Notice tone="terracotta" alert>{REFUSED[q.refused] ?? REFUSED.other}</Notice>;
   if (q.done === "cover" && UUID.test(q.c ?? "") && DAY.test(q.on ?? "")) return <Notice tone="neem">{(await who(q.s)) ?? "Someone"} covers {await className(q.c!)} on {dateWords(q.on)}.</Notice>;
   if (q.done && DONE[q.done]) return <Notice tone="neem">{DONE[q.done]}</Notice>;
   return null;
@@ -183,7 +187,7 @@ async function deciding(me: string, on: string | null): Promise<{ takeaway: stri
           <input type="hidden" name="class" value={g.class_id} />
           <input type="hidden" name="on" value={g.on} />
           <select name="staff" aria-label="Cover" className="select">
-            {choices.filter((c) => c.name !== g.away).map((c) => (
+            {choices.filter((c) => c.id !== g.away_id).map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name}
               </option>
@@ -218,23 +222,22 @@ async function deciding(me: string, on: string | null): Promise<{ takeaway: stri
 }
 
 /** One request, open beside the list: who, dates, kind, note, and Approve / Decline (a reason is needed to decline). */
-async function requestPanel(id: string): Promise<ReactNode> {
+async function requestPanel(id: string, me: string): Promise<ReactNode> {
   const [x, who] = await Promise.all([oneRequest(id), names()]);
   if (!x) return <Notice tone="terracotta" alert>That request is not here.</Notice>;
-  const away = who.get(x.staff_id);
-  const held = x.status === "approved" ? (await gaps(x.from_on, x.to_on)).filter((g) => g.away === away) : [];
+  const held = x.status === "approved" ? (await gaps(x.from_on, x.to_on)).filter((g) => g.away_id === x.staff_id) : [];
   const body = (
     <div className="grid gap-[var(--space-3)]">
       <p className="m-0 flex flex-wrap items-center gap-[var(--space-1)] text-[length:var(--text-label)]">
         {chip(x.status)}
         <span>{dates(x)}</span>
-        <span>{daysWords(x)} {x.days === 1 && x.part === "whole" ? "day" : "days"}</span>
+        <span>{x.part === "whole" ? `${x.days} ${x.days === 1 ? "day" : "days"}` : "half day"}</span>
         <span>{KIND[x.kind] ?? x.kind}{x.part === "whole" ? "" : `, ${PART[x.part].toLowerCase()}`}</span>
       </p>
       {x.note ? <p className="m-0">{x.note}</p> : null}
       {held.length ? <p className="m-0">Classes held: {held.map((g) => `${g.class_name} on ${SHORT(g.on)}`).join(", ")}.</p> : null}
       {x.reason ? <p className="m-0">{x.reason}</p> : null}
-      {x.status === "waiting" ? (
+      {x.status === "waiting" && x.staff_id !== me ? (
         <form action={decideLeave} className="grid gap-[var(--space-2)]">
           <input type="hidden" name="id" value={x.id} />
           <div className="b-field">

@@ -8,7 +8,8 @@
 import { redirect } from "next/navigation";
 import { requireStaff } from "@/lib/auth";
 import { sql } from "@/lib/db";
-import { KINDS, PARTS } from "./data";
+import { school } from "@/lib/queries-coordinator";
+import { KINDS, mayDecide, PARTS } from "./data";
 
 const HERE = "/staff/leave";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -17,22 +18,24 @@ const text = (form: FormData, name: string) => String(form.get(name) ?? "").trim
 const REFUSALS: [RegExp, string][] = [
   [/already in another request/, "overlap"],
   [/already (waiting|approved|declined|withdrawn)/, "decided"],
-  [/never by the person asking|only a coordinator|only the person who asked/, "only"],
+  [/never by the person asking/, "own"],
+  [/names a cover/, "nocover"],
+  [/active member of this school/, "notstaff"],
+  [/only a coordinator|only the person who asked/, "only"],
   [/says why/, "reason"],
   [/on leave that day/, "onleave"],
   [/today or a day ahead/, "past"],
 ];
 
-/** Run the database call; a refusal of the database (a raised sentence) is the page's `refused=` code, anything else is thrown. */
+/** Run the database call; a refusal of the database (a raised sentence) is the page's `refused=` code (`other` when unmapped); a fault is thrown. */
 async function attempt(call: () => PromiseLike<unknown>): Promise<string | null> {
   try {
     await call();
     return null;
   } catch (e) {
     const err = e as { code?: string; message?: string };
-    const hit = err.code === "P0001" ? REFUSALS.find(([re]) => re.test(err.message ?? "")) : undefined;
-    if (!hit) throw e;
-    return hit[1];
+    if (err.code !== "P0001") throw e;
+    return REFUSALS.find(([re]) => re.test(err.message ?? ""))?.[1] ?? "other";
   }
 }
 const go = (to: string, said: Record<string, string>): never => redirect(`${to}${to.includes("?") ? "&" : "?"}${new URLSearchParams(said)}`);
@@ -63,7 +66,7 @@ export async function decideLeave(form: FormData): Promise<void> {
   const id = text(form, "id");
   const as = text(form, "as");
   if (!me.id || !UUID.test(id) || (as !== "approved" && as !== "declined")) redirect(HERE);
-  const reason = text(form, "reason");
+  const reason = text(form, "reason").slice(0, 500);
   const open = `${HERE}?r=${id}`;
   if (as === "declined" && !reason) go(open, { refused: "reason" });
   const refused = await attempt(() => sql`select leave_decide(${id}::uuid, ${as}, ${reason || null}, ${me.id!}::uuid, ${me.email})`);
@@ -71,12 +74,15 @@ export async function decideLeave(form: FormData): Promise<void> {
   go(HERE, { done: as === "approved" ? "approved" : "declined" });
 }
 
-/** form: class, on (a day), staff. cover_name(class, on, staff, me.email). */
+/** form: class, on (a day), staff. cover_name(class, on, staff, me.id, me.email): the database also checks who asks. */
 export async function nameCover(form: FormData): Promise<void> {
   const me = await requireStaff();
   const [cls, on, who] = [text(form, "class"), text(form, "on"), text(form, "staff")];
   if (!UUID.test(cls) || !DAY.test(on) || !UUID.test(who)) redirect(HERE);
   const there = `${HERE}?on=${on}`;
-  const refused = await attempt(() => sql`select cover_name(${cls}::uuid, ${on}::date, ${who}::uuid, ${me.email})`);
+  if (!me.id || !(await mayDecide(me.id))) go(there, { refused: "only" });
+  const [mine] = await sql`select 1 from school_class where id = ${cls}::uuid and tenant_id = ${school()}`;
+  if (!mine) redirect(HERE);
+  const refused = await attempt(() => sql`select cover_name(${cls}::uuid, ${on}::date, ${who}::uuid, ${me.id!}::uuid, ${me.email})`);
   go(there, refused ? { refused, s: who } : { done: "cover", s: who, c: cls });
 }

@@ -8,7 +8,7 @@ import { school, today } from "@/lib/queries-coordinator";
 export const KINDS = ["sick", "personal", "family", "training", "other"] as const;
 export const PARTS = ["whole", "first_half", "second_half"] as const;
 export type Request = { id: string; staff_id: string; from_on: string; to_on: string; part: string; kind: string; note: string | null; status: string; reason: string | null; days: number };
-export type Gap = { on: string; class_id: string; class_name: string; away: string; lessons: number; covered: string[] };
+export type Gap = { on: string; class_id: string; class_name: string; away_id: string; away: string; lessons: number; covered: string[] };
 
 const DECIDERS = ["coordinator", "deputy_coordinator", "head", "founder"];
 /** Weekdays in the request (a half day is half of one), as the school counts days away. */
@@ -16,7 +16,7 @@ const REQUEST = (where: ReturnType<typeof sql>) => sql<Request[]>`
   select r.id::text, r.staff_id::text, r.from_on::text, r.to_on::text, r.part, r.kind, r.note, r.status, r.reason,
     (select count(*) from generate_series(r.from_on, r.to_on, interval '1 day') d where extract(isodow from d) < 6)::float
       / case when r.part = 'whole' then 1 else 2 end as days
-  from leave_request r where ${where} order by r.created_at desc`;
+  from leave_request r where r.tenant_id = ${school()} and ${where} order by r.created_at desc`;
 
 export const myRequests = (me: string) => REQUEST(sql`r.staff_id = ${me}::uuid`);
 export async function oneRequest(id: string): Promise<Request | null> {
@@ -30,8 +30,9 @@ export async function waitingOthers(me: string): Promise<Request[]> {
 /** As `leave_decide` reads it: the person's own role, or a grant of one of the four in force today. */
 export async function mayDecide(me: string): Promise<boolean> {
   const [row] = await sql<{ ok: boolean }[]>`
-    select exists (select 1 from staff s where s.id = ${me}::uuid and s.active and s.role_code = any(${DECIDERS}))
-        or exists (select 1 from staff_role_grant g where g.staff_id = ${me}::uuid and g.role_code = any(${DECIDERS})
+    select exists (select 1 from staff s where s.id = ${me}::uuid and s.tenant_id = ${school()} and s.active and s.role_code = any(${DECIDERS}))
+        or exists (select 1 from staff_role_grant g join staff s on s.id = g.staff_id and s.active and s.tenant_id = ${school()}
+                   where g.staff_id = ${me}::uuid and g.tenant_id = ${school()} and g.role_code = any(${DECIDERS})
                    and g.valid_from <= ${today()} and (g.valid_to is null or g.valid_to >= ${today()})) as ok`;
   return row?.ok ?? false;
 }
@@ -63,6 +64,7 @@ export async function gaps(from: string, to: string): Promise<Gap[]> {
     on: r.on_date,
     class_id: r.class_id,
     class_name: cls.get(r.class_id) ?? "a class",
+    away_id: r.away_staff_id,
     away: who.get(r.away_staff_id) ?? "someone",
     lessons: r.lessons,
     covered: r.covered_by.map((s) => who.get(s) ?? "someone"),
@@ -71,11 +73,11 @@ export async function gaps(from: string, to: string): Promise<Gap[]> {
 
 /** Who can be named cover on a day: active staff with no approved leave covering it. */
 export async function cover(on: string): Promise<{ id: string; name: string }[]> {
-  const away = new Set((await sql<{ id: string }[]>`select staff_id::text as id from leave_request where status = 'approved' and from_on <= ${on}::date and to_on >= ${on}::date`).map((r) => r.id));
+  const away = new Set((await sql<{ id: string }[]>`select staff_id::text as id from leave_request where tenant_id = ${school()} and status = 'approved' and from_on <= ${on}::date and to_on >= ${on}::date`).map((r) => r.id));
   return [...(await names())].filter(([id]) => id && !away.has(id)).map(([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name));
 }
 
 export async function className(id: string): Promise<string> {
-  const [c] = await sql<{ grade_code: string; section: string }[]>`select grade_code, section from school_class where id = ${id}::uuid`;
+  const [c] = await sql<{ grade_code: string; section: string }[]>`select grade_code, section from school_class where id = ${id}::uuid and tenant_id = ${school()}`;
   return c ? `${(await grades()).name(c.grade_code)} ${c.section}` : "the class";
 }
