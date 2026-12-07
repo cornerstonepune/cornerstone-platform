@@ -15,13 +15,21 @@ export type Pay = {
 export type Account = {
   last: string; year: string; owed: number; paid: number; balance: number; today: string;
   charges: Line[]; payments: Pay[]; overdue: number; since: string | null;
+  plans: string[]; checks: Check[];
 };
+export type Check = { id: string; child: string; reason: string; raisedAt: string; year: string };
 
-/** One family's account for the newest fee plan, or null when the family is not this school's. */
-export async function oneAccount(id: string, actor: string): Promise<Account | null> {
+/** One family's account for the plan asked for (`year`), else the plan of its oldest open check, else the newest; null when the family is not this school's. */
+export async function oneAccount(id: string, actor: string, year?: string): Promise<Account | null> {
   const [f] = await sql<{ id: string }[]>`select id::text from family where id = ${id} and tenant_id = ${school()}`;
   if (!f) return null;
-  const [plan] = await sql<{ id: string; year: string }[]>`select id::text, year_label as year from fee_plan where tenant_id = ${school()} order by starts_on desc limit 1`;
+  const plans = await sql<{ id: string; year: string }[]>`select id::text, year_label as year from fee_plan where tenant_id = ${school()} order by starts_on desc`;
+  const checks = await sql<Check[]>`
+    select k.id::text, n.first_name as child, k.reason, k.raised_at::text as "raisedAt", p.year_label as year
+    from fee_check k join fee_plan p on p.id = k.plan_id cross join lateral pii.read_child(k.child_id, ${actor}) n
+    where k.family_id = ${id} and k.tenant_id = ${school()} and k.settled_at is null
+    order by k.raised_at, k.id`;
+  const plan = plans.find((p) => p.year === year) ?? plans.find((p) => p.year === checks[0]?.year) ?? plans[0];
   const [acc] = await sql<{ owed: string; paid: string; balance: string; today: string }[]>`
     select owed::text, paid::text, balance::text, ${today()}::text as today from fee_account where family_id = ${id} and tenant_id = ${school()}`;
   const [who] = await sql<{ last: string | null }[]>`
@@ -63,6 +71,6 @@ export async function oneAccount(id: string, actor: string): Promise<Account | n
   }
   return {
     last: who?.last ?? "", year: plan?.year ?? "", owed: Number(acc?.owed ?? 0), paid, balance: Number(acc?.balance ?? 0), today: day,
-    charges, payments, overdue: Math.max(0, due - paid), since,
+    charges, payments, overdue: Math.max(0, due - paid), since, plans: plans.map((p) => p.year), checks,
   };
 }

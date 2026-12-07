@@ -78,3 +78,38 @@ export async function markCheque(form: FormData): Promise<void> {
     event === "bounced" ? `done=bounced&amount=${encodeURIComponent(p.amount)}` : "done=cleared",
   );
 }
+
+/** The office corrects a charge: the database reverses the line and adds the new amount in one go (fee_correct_charge), with a note saying why. */
+export async function correctCharge(form: FormData): Promise<void> {
+  const { me, id, back, family } = await start(form, await requireStaff());
+  const note = text(form, "note");
+  if (!note) redirect(`${back}?refused=note`);
+  const amount = text(form, "amount");
+  if (!/^\d+(\.\d{1,2})?$/.test(amount) || Number(amount) <= 0) redirect(`${back}?refused=amount`);
+  await finish(
+    back,
+    async () => {
+      await sql`select fee_correct_charge(${school()}, ${family}, ${id}, ${amount}, ${note}, ${me.email})`;
+      return { count: 1 };
+    },
+    "done=corrected",
+  );
+}
+
+/** The office marks a check done, with a note saying what was checked. */
+export async function settleCheck(form: FormData): Promise<void> {
+  const { me, id, back, family } = await start(form, await requireStaff());
+  const note = text(form, "note");
+  if (!note) redirect(`${back}?refused=note`);
+  let settled = 0;
+  try {
+    settled = (await sql`update fee_check set settled_at = now(), settled_by = ${me.email}, settle_note = ${note} where id = ${id} and family_id = ${family} and tenant_id = ${school()} and settled_at is null`).count;
+  } catch (e) {
+    const code = (e as { code?: unknown } | null)?.code;
+    if (typeof code === "string" && (code.startsWith("23") || code === "P0001")) redirect(`${back}?refused=done`);
+    throw e;
+  }
+  if (settled === 0) redirect(`${back}?refused=done`);
+  revalidatePath("/setup/fees", "layout");
+  redirect(`${back}?done=checked`);
+}

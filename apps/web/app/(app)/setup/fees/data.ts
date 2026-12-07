@@ -126,3 +126,15 @@ export async function feeCounts(): Promise<{ families: number; overdue: number }
               and coalesce((select max(s.cum) from steps s where s.family_id = a.family_id and s.due_on <= ${today()}), 0) > a.paid) as overdue`;
   return r;
 }
+
+/** Families with an open check, oldest raised first, named by the first parent as on Families. */
+export async function needCheck(): Promise<Option[]> {
+  return sql<Option[]>`
+    select k.family_id::text as id, coalesce(nullif(btrim(fp.first_name || ' ' || fp.last_name), ''), 'Family') as name
+    from (select family_id, min(raised_at) as at from fee_check where tenant_id = ${school()} and settled_at is null group by family_id) k
+    left join lateral (
+      select pp.first_name, pp.last_name from parent p join pii.parent pp on pp.parent_id = p.id
+      where p.family_id = k.family_id order by p.created_at, p.id limit 1
+    ) fp on true
+    order by k.at, k.family_id`;
+}
