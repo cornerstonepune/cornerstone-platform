@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { requireStaff } from "@/lib/auth";
-import { sql } from "@/lib/db";
+import { sql, together } from "@/lib/db";
 import type { Said } from "@/lib/grants";
 import { namesMayShow, school } from "@/lib/queries-coordinator";
 import { nextYear } from "../data";
@@ -29,7 +29,7 @@ export async function correctNextYear(_before: Said, form: FormData): Promise<Sa
   if (!offered.ok) return no(`${offered.grade ?? grade} is not offered at ${offered.campus ?? "that campus"}.`);
   const next = await nextYear();
   if (!next) return no("This child has no programme for next year yet.");
-  const done = await sql.begin(async (tx) => {
+  const done = await together(async (tx) => {
     const set = await tx`
       update year_programme set grade_code = ${grade}, campus_id = ${campus}, daycare = ${daycare}, set_by = 'office', note = ${why}, recorded_by = ${me.email}, updated_at = now()
       where tenant_id = ${school()} and child_id = ${child} and academic_year_id = ${next.id}`;
