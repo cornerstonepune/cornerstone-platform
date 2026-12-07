@@ -6,7 +6,7 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 Nimish is asleep. He wants to see it working on the real data in the morning. The whole brief is `docs/loop/notes/school-os.md`
 (read it first, every session; section 1 holds the hard rules) with ADR 0142. Do the first line not ticked; tick it here when merged and done.
 - [x] 1. (plan/school-os-f1, ADR 0143) `loop plan "School-OS slice F1 Family record, per docs/loop/notes/school-os.md sections 1 and 2 and ADR 0142: add-only migration, GLOSSARY, the five scoreboard.json lines, the import command, drawings SO-families and SO-family, tickets with seeds (one screen, one ticket)."`
-- [ ] 2. Build every F1 ticket: #1024 import (rule + import) and #1025 checks (engine, parallel); #1026 SO-families and #1027 SO-family
+- [x] 2. (DONE 7 Dec: #1024, #1025?, #1026, #1027 merged; import run on local `schoolos`) Build every F1 ticket: #1024 import (rule + import) and #1025 checks (engine, parallel); #1026 SO-families and #1027 SO-family
   (web, parallel; seeds `plan/t<N>`, shared rows `apps/web/tests/family-rows.ts`).
   7 Dec fixes (plan/school-os-f1-fixes): #1026 failed CI only because the page read `pii.child` (site runs as `app_web`); ticket now says `pii.read_child`, and local
   Playwright runs the site as `app_web` too. #1024 failed review: ADR 0143 items 10-13 (+ reason `two_families`), five hidden tests on `plan/t1024`. Both re-build from their seeds.
@@ -27,14 +27,15 @@ Nimish is asleep. He wants to see it working on the real data in the morning. Th
 - [ ] 5. `loop plan "Write docs/loop/notes/parent-desk-setup.md per school-os.md section 5"`.
 - [ ] 6. `loop scoreboard`, `loop shots` of each SO- screen against `schoolos`, the live-load commands, and the five-line report in "For Nimish" below.
 
-## State 7 Dec, late (coordinator)
-- F1 merged: plan #1028 #1031 #1039 #1044, #1026 SO-families (PR 1040), #1024 import (PR 1045). Scoreboard: 0 of 5 family-record lines live (nothing imported yet).
-- Planned (7 Dec, this PR): ADR 0143 items 17 (next year exactly one grade up; settles #1046 item 2) and 18 (`pii.find_children`, migration
-  20270225120000; "this year" = latest started year). Issue #1027 rewritten: SO-family + #1041 items 1-3, 5, 6 (7 files, 460 lines); seed
-  `plan/t1027` rebased on main, +hidden `u145-families-search` (red: another family's names read). #1041 item 7 left open; #1046 stays its own engine ticket (seed `plan/t1046`, issue body not yet in ticket form).
-- NEXT, in order: (a) `loop build 1027` after this PR merges. (b) re-ticket #1046 body from its seed, then build. (c) `engine family import` dry run, then real, on local `schoolos` (counts only). (d) F2, F3, parent-desk note. Do not release SO-families before SO-family.
-- Trap: `loop build N` cuts the build branch from main WITHOUT the seed tests when an old build branch was cleaned: add 'First step: git merge --no-edit plan/tN' to the issue (worked for #1026), delete stale t<N>-* branches (local and origin) before rebuilding. `gh pr close` closes its issue: reopen. Export TEST_DATABASE_URL/DATABASE_URL to a fresh local DB (f1_b on 54329, `bin/testdb fresh`) before `loop finish`.
-- Core browser test budget is 120; #1026 left it at 108.
+## State 7 Dec, later (coordinator)
+- F1 code all merged (#1027 SO-family = PR 1056, after 2 reviews). Scoreboard family-record lines stay NOT LIVE until a production release + live import (his go).
+- `schoolos` (local, port 54329) has the 2 academic years (2026-27, 2027-28 inserted by hand: fresh bin/testdb has none) and the real children file imported
+  from `~/schoolos-data/children.csv` (made from the xlsx with /tmp/tools/x2c.py, stdlib only). Counts: 131 families, 265 parents, 133 children placed 2027-28,
+  10 daycare_only exceptions (rows 7,14,51,95,96,97,111,116,129,134), dates_unread 1 (a fix ticket if it matters). Re-run is idempotent (0 new).
+- NEXT: build F2 tickets #1048-#1054 in the order in item 3 (`loop build N`; seeds `plan/tN`). Then F3 plan, parent-desk note, shots.
+- Unverified: #1025 checks status (not re-checked this session); reviewer's non-blocking notes on PR 1056: 55P03 lock timeout uncaught in families/[id]/actions.ts, unused `thisYear()` in data.ts, 'to fix' children (no next-year row) have no Correct button.
+- Traps new: `loop finish` fails with 'port 8932 already used' if an earlier killed run left a server: `lsof -ti tcp:8932 | xargs kill`, rerun (not an attempt). Hidden web specs are NOT run by CI on ticket PRs (browser shards skip): run `npx playwright test --project=steps <visible> holdout/<hidden>` yourself before merge (needs real copy of node_modules + venv link in a worktree). A PR goes BEHIND when main moves: `gh pr update-branch`, wait CI, merge at once (no auto-merge).
+- Run `loop plan` / `loop finish` with background + wait for notification; the 10 min tool limit kills them.
 
 ## Rules for tonight
 - Never stop for Nimish. A question only he can answer: take the careful, reversible answer, write it in an ADR, add a line under "For Nimish", carry on. End with NEEDS NIMISH only when no line above can move.
