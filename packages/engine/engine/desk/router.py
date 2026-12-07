@@ -92,8 +92,8 @@ def new_link(conn: db.Conn, tenant: db.Id, parent: db.Id, phone: str) -> str:
     token = secrets.token_urlsafe(32)
     conn.execute(
         "insert into parent_wa_link (tenant_id, parent_id, phone, token_hash, expires_at) "
-        f"values (%s, %s, %s, %s, now() + interval '{LINK_MINUTES} minutes')",
-        (tenant, parent, phone, hashlib.sha256(token.encode()).hexdigest()),
+        "values (%s, %s, %s, %s, now() + make_interval(mins => %s))",
+        (tenant, parent, phone, hashlib.sha256(token.encode()).hexdigest(), LINK_MINUTES),
     )
     return token
 
@@ -130,7 +130,9 @@ def route(
        alike. Sending off → no link row and no message.
     → "class" when labelled, else "office"."""
     phone = ten_digits(raw_phone)
-    found = db.one(conn, "select pii.parent_by_phone(%s, %s) as id", (tenant, phone)) if phone else None
+    if not phone:
+        return "unknown"
+    found = db.one(conn, "select pii.parent_by_phone(%s, %s) as id", (tenant, phone))
     if not found or found["id"] is None:
         return "unknown"
     parent = found["id"]
