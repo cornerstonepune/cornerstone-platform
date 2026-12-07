@@ -1,11 +1,22 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { devBypass, SESSION_COOKIE, sessionEmail } from "./lib/session-cookie";
+import { devBypass, PARENT_COOKIE, SESSION_COOKIE, sessionEmail } from "./lib/session-cookie";
 
 // Before any route renders, a request with no good staff session goes to sign-in, and an API route answers 401.
 // The check is optimistic: the cookie's signature and expiry, never the staff list. Every page, route and action
 // still calls requireStaff, which looks the person up. A layout's check alone let a page render into the RSC payload
 // (Next 16's auth guide, "Layouts and auth checks"; goals/p0-every-page-checks-who-asks.yaml).
 export function proxy(request: NextRequest) {
+  // the parent's page opens only with a good parent cookie (ADR 0147); a staff sign-in is not one
+  const path = request.nextUrl.pathname;
+  if (path === "/parent" || path.startsWith("/parent/")) {
+    let parent: string | null = null;
+    try {
+      parent = sessionEmail(request.cookies.get(PARENT_COOKIE)?.value);
+    } catch {
+      // no AUTH_SECRET: nobody can be signed in
+    }
+    return parent ? NextResponse.next() : NextResponse.redirect(new URL("/login/parent", request.url));
+  }
   if (devBypass()) return NextResponse.next();
   let email: string | null = null;
   try {

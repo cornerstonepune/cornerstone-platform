@@ -3,7 +3,13 @@
 // naming "<parent id>:<phone>". Each request finds the parent again by that phone (`pii.parent_by_phone`) and signs in
 // nobody unless it still gives the same parent: a number the school takes away or gives to someone else ends the session.
 
-export { PARENT_COOKIE } from "./session-cookie";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { sql, TENANT_SLUG } from "./db";
+import { tokenHash } from "./password-links";
+import { PARENT_COOKIE, SESSION_DAYS, sessionEmail, sessionValue } from "./session-cookie";
+
+export { PARENT_COOKIE };
 
 export type Parent = { id: string; phone: string };
 
@@ -14,8 +20,7 @@ export function parentIdentity(p: Parent): string {
 
 /** The phone as a parent's page shows it: six dots and the last four digits ("9012345601" → "••••••5601"). */
 export function maskedPhone(phone: string): string {
-  void phone;
-  throw new Error("not implemented");
+  return "••••••" + phone.slice(-4);
 }
 
 /** Spends a WhatsApp sign-in link in ONE statement: the `parent_wa_link` row whose `token_hash` is the token's sha-256,
@@ -23,28 +28,52 @@ export function maskedPhone(phone: string): string {
  *  → that parent and phone. Anything else (no token, unknown, used, run out, the number now nobody's or someone else's)
  *  → null, and nothing changes. */
 export async function openWaLink(token: string): Promise<Parent | null> {
-  void token;
-  throw new Error("not implemented");
+  if (!token) return null;
+  const [row] = await sql<{ parent_id: string; phone: string }[]>`
+    update parent_wa_link set used_at = now()
+    where token_hash = ${tokenHash(token)} and used_at is null and expires_at > now()
+      and pii.parent_by_phone(tenant_id, phone) = parent_id
+    returning parent_id, phone`;
+  return row ? { id: row.parent_id, phone: row.phone } : null;
 }
 
 /** The signed-in parent: the cookie's "<id>:<phone>", kept only while `pii.parent_by_phone(<tenant>, phone)` is that id;
  *  else null (no cookie, edited, expired, or the number now nobody's or another parent's). */
 export async function currentParent(): Promise<Parent | null> {
-  throw new Error("not implemented");
+  let named: string | null = null;
+  try {
+    named = sessionEmail((await cookies()).get(PARENT_COOKIE)?.value);
+  } catch {
+    return null; // no AUTH_SECRET: nobody can be signed in
+  }
+  const at = named ? named.indexOf(":") : -1;
+  if (!named || at < 1) return null;
+  const id = named.slice(0, at);
+  const phone = named.slice(at + 1);
+  const [row] = await sql<{ id: string | null }[]>`
+    select pii.parent_by_phone((select id from tenant where slug = ${TENANT_SLUG}), ${phone}) as id`;
+  return row?.id === id ? { id, phone } : null;
 }
 
 /** The signed-in parent, or a redirect to `/login/parent` when there is none. Every parent page and action calls it first. */
 export async function requireParent(): Promise<Parent> {
-  throw new Error("not implemented");
+  const me = await currentParent();
+  if (me) return me;
+  redirect("/login/parent");
 }
 
 /** Sets the `cs_parent` cookie for this parent (httpOnly, sameSite lax, path "/", `SESSION_DAYS` long, secure in production). */
 export async function startParentSession(p: Parent): Promise<void> {
-  void p;
-  throw new Error("not implemented");
+  (await cookies()).set(PARENT_COOKIE, sessionValue(parentIdentity(p)), {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+    maxAge: SESSION_DAYS * 86_400,
+  });
 }
 
 /** Deletes the `cs_parent` cookie. */
 export async function endParentSession(): Promise<void> {
-  throw new Error("not implemented");
+  (await cookies()).delete(PARENT_COOKIE);
 }
