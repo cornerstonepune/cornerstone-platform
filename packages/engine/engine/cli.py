@@ -18,6 +18,7 @@ from engine.core import asks, db, levels, loaders, references
 from engine.core.cli_frameworks import frameworks_app
 from engine.core.cli_staff import register as register_staff
 from engine.family.cli import family_app
+from engine.fees.cli import fees_app
 from engine.w1_bank import (
     bank,
     cli_chain,  # noqa: F401 — registers `curriculum chain-draft`
@@ -87,6 +88,7 @@ app.add_typer(levels_app, name="levels")
 app.add_typer(frameworks_app, name="frameworks")
 app.add_typer(skill_app, name="skill")
 app.add_typer(family_app, name="family")
+app.add_typer(fees_app, name="fees")
 register_staff(app)
 register_materials(app)
 register_checks(app)
