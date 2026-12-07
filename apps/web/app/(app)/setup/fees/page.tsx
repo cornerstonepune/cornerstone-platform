@@ -7,11 +7,12 @@ import { NotYours } from "@/components/not-yours";
 import { Notice } from "@/components/parts";
 import { StatusChip } from "@/components/status-chip";
 import { requireStaff } from "@/lib/auth";
+import { dayWords } from "@/lib/money-claims";
 import { rupees } from "@/lib/money-format";
 import { namesMayShow } from "@/lib/queries-coordinator";
 import type { Column } from "@/lib/ux-rules";
 import { recordPayment } from "./actions";
-import { feeFamilies, feeLines, newestPlan, nextInstalment, recorded, todayText, type FeeLine } from "./data";
+import { feeFamilies, feeLines, feeSummary, newestPlan, nextInstalment, recorded, todayText, type FeeLine } from "./data";
 
 type Props = { searchParams: Promise<Record<string, string | undefined>> };
 const HERE = "/setup/fees";
@@ -35,7 +36,7 @@ export default async function FeesPage({ searchParams }: Props) {
   const plan = await newestPlan();
   if (!plan) return <Screen stage="Fees" title="Fees" purpose="Every family's fees, overdue first."><EmptyState>No fee plan is set up yet.</EmptyState></Screen>;
   const [all, rows, families, next, day, done] = await Promise.all([
-    feeLines(plan.id, "", me.email),
+    feeSummary(plan.id),
     feeLines(plan.id, q.q ?? "", me.email),
     feeFamilies(plan.id),
     nextInstalment(plan.id),
@@ -43,15 +44,11 @@ export default async function FeesPage({ searchParams }: Props) {
     q.done && /^[0-9a-f-]{36}$/i.test(q.done) ? recorded(q.done) : null,
   ]);
 
-  const late = all.filter((f) => Number(f.overdue) > 0);
-  const worst = late[0];
-  const takeaway = late.length
-    ? `${late.length} families are overdue: ${rupees(late.reduce((s, f) => s + Number(f.overdue), 0))} past its date. The most is the ${worst.last ?? "unnamed"} family, ${rupees(worst.overdue)}.`
+  const takeaway = all.late
+    ? `${all.late} families are overdue: ${rupees(all.lateSum)} past its date. The most is the ${all.worstLast ?? "unnamed"} family, ${rupees(all.worstAmt ?? "0")}.`
     : "No family is overdue.";
-  const owed = all.reduce((s, f) => s + Number(f.owed), 0);
-  const paid = all.reduce((s, f) => s + Number(f.paid), 0);
-  const pct = owed ? Math.round((paid / owed) * 100) : 0;
-  const nextDue = next.nextName ? ` · next due: ${next.nextName}, ${next.nextOn}` : "";
+  const pct = Number(all.owed) ? Math.round((Number(all.paid) / Number(all.owed)) * 100) : 0;
+  const nextDue = next.nextName && next.nextOn ? ` · next due: ${next.nextName}, ${dayWords(next.nextOn)}` : "";
 
   const columns: Column<FeeLine>[] = [
     { key: "family", label: "Family", keep: true, value: (f) => person(f.first, f.last), cell: (f) => <Link href={`${HERE}/${f.id}`}>{person(f.first, f.last) || "Family"}</Link> },
@@ -66,9 +63,9 @@ export default async function FeesPage({ searchParams }: Props) {
       value: (f) => (Number(f.overdue) > 0 ? `overdue ${f.overdue}` : Number(f.balance) > 0 ? `next ${f.nextOn}` : "paid up"),
       cell: (f) =>
         Number(f.overdue) > 0 ? (
-          <StatusChip state="toCheck" words={`overdue since ${f.since} · ${rupees(f.overdue)}`} />
+          <StatusChip state="toCheck" words={`overdue since ${f.since ? dayWords(f.since) : ""} · ${rupees(f.overdue)}`} />
         ) : Number(f.balance) > 0 && f.nextOn ? (
-          <StatusChip state="spot" words={`next ${rupees(f.nextAmt ?? "0")} on ${f.nextOn}`} />
+          <StatusChip state="spot" words={`next ${rupees(f.nextAmt ?? "0")} on ${dayWords(f.nextOn)}`} />
         ) : (
           <StatusChip state="approved" words="paid up" />
         ),
@@ -83,7 +80,7 @@ export default async function FeesPage({ searchParams }: Props) {
         <strong>{takeaway}</strong>
       </p>
       <p className={`${MUTED} mb-2`}>
-        {all.length} families · owed {rupees(owed)} · paid {rupees(paid)} ({pct}% of owed) · balance {rupees(owed - paid)}
+        {all.families} families · owed {rupees(all.owed)} · paid {rupees(all.paid)} ({pct}% of owed) · balance {rupees(all.balance)}
         {nextDue}
       </p>
       <p className="mb-4">

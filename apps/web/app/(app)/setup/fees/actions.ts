@@ -16,13 +16,13 @@ export async function recordPayment(form: FormData): Promise<void> {
   const q = String(form.get("q") ?? "").trim();
   const back = (what: string): never => redirect(`${HERE}?${q ? `q=${encodeURIComponent(q)}&` : ""}${what}`);
   const family = String(form.get("family") ?? "");
-  const amount = Number(String(form.get("amount") ?? "").replace(/,/g, ""));
+  const amount = String(form.get("amount") ?? "").replace(/,/g, "").trim();
   const paidOn = String(form.get("paid_on") ?? "");
   const route = String(form.get("route") ?? "");
   const reference = String(form.get("reference") ?? "").trim();
   const bank = String(form.get("bank") ?? "").trim();
   if (!UUID.test(family)) back("refused=family");
-  if (!Number.isFinite(amount) || amount <= 0) back("refused=amount");
+  if (!/^\d+(\.\d{1,2})?$/.test(amount) || Number(amount) <= 0) back("refused=amount");
   if (!/^\d{4}-\d{2}-\d{2}$/.test(paidOn)) back("refused=date");
   if (!["transfer", "cheque", "cash"].includes(route)) back("refused=route");
   if (route === "cheque" && !reference) back("refused=cheque");
@@ -31,7 +31,7 @@ export async function recordPayment(form: FormData): Promise<void> {
   try {
     const [r] = await sql<{ id: string }[]>`
       insert into fee_payment (tenant_id, family_id, amount, paid_on, route, reference, bank, recorded_by)
-      select ${school()}, f.id, ${amount.toFixed(2)}, ${paidOn}, ${route}, ${reference || null}, ${bank || null}, ${me.email}
+      select ${school()}, f.id, ${amount}, ${paidOn}, ${route}, ${reference || null}, ${bank || null}, ${me.email}
       from family f where f.id = ${family} and f.tenant_id = ${school()}
       returning id::text`;
     if (!r) return back("refused=family");

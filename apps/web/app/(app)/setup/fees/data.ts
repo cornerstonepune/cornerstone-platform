@@ -11,6 +11,7 @@ export type FeeLine = {
   overdue: string; since: string | null; nextOn: string | null; nextAmt: string | null;
 };
 export type Yardsticks = { nextName: string | null; nextOn: string | null };
+export type Summary = { families: number; owed: string; paid: string; balance: string; late: number; lateSum: string; worstLast: string | null; worstAmt: string | null };
 export type Option = { id: string; name: string };
 export type Recorded = { amount: string; last: string | null; balance: string };
 
@@ -18,6 +19,25 @@ export type Recorded = { amount: string; last: string | null; balance: string };
 export async function newestPlan(): Promise<Year | null> {
   const [r] = await sql<Year[]>`select id::text, year_label as label from fee_plan where tenant_id = ${school()} order by starts_on desc limit 1`;
   return r ?? null;
+}
+
+/** The plan's totals, who is overdue and the most overdue family. Reads no child's name; only that one family's last name, from its first parent as on Families. */
+export async function feeSummary(plan: string): Promise<Summary> {
+  const [r] = await sql<Summary[]>`
+    with steps as (
+      select c.family_id, c.due_on, sum(sum(c.amount)) over (partition by c.family_id order by c.due_on) as cum
+      from fee_charge c where c.tenant_id = ${school()} and c.plan_id = ${plan} group by c.family_id, c.due_on
+    ), acc as (
+      select a.family_id, a.owed, a.paid, a.balance,
+             greatest(0, coalesce((select max(s.cum) from steps s where s.family_id = a.family_id and s.due_on <= ${today()}), 0) - a.paid) as overdue
+      from fee_account a where a.tenant_id = ${school()} and exists (select 1 from steps s where s.family_id = a.family_id)
+    ), worst as (select family_id, overdue from acc where overdue > 0 order by overdue desc, balance desc, family_id limit 1)
+    select count(*)::int as families, coalesce(sum(owed), 0)::text as owed, coalesce(sum(paid), 0)::text as paid, coalesce(sum(balance), 0)::text as balance,
+           count(*) filter (where overdue > 0)::int as late, coalesce(sum(overdue), 0)::text as "lateSum",
+           (select pp.last_name from worst w join parent p on p.family_id = w.family_id join pii.parent pp on pp.parent_id = p.id order by p.created_at, p.id limit 1) as "worstLast",
+           (select overdue::text from worst) as "worstAmt"
+    from acc`;
+  return r;
 }
 
 /** Every family with a charge in the plan: the account, the children's first names, and when it is overdue or next due. Overdue first, then the largest balance. */
@@ -72,11 +92,11 @@ export async function feeFamilies(plan: string): Promise<Option[]> {
     order by lower(fp.last_name) nulls last, lower(fp.first_name) nulls last, a.family_id`;
 }
 
-/** The next instalment of the plan that has not come due. */
+/** The next instalment of the plan that has not come due (one due today is already overdue). */
 export async function nextInstalment(plan: string): Promise<Yardsticks> {
   const [r] = await sql<Yardsticks[]>`
     select name as "nextName", due_on::text as "nextOn" from fee_instalment
-    where tenant_id = ${school()} and plan_id = ${plan} and due_on >= ${today()} order by due_on limit 1`;
+    where tenant_id = ${school()} and plan_id = ${plan} and due_on > ${today()} order by due_on limit 1`;
   return r ?? { nextName: null, nextOn: null };
 }
 
