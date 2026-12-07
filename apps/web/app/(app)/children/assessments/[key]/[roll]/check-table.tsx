@@ -9,6 +9,7 @@ import { putBack } from "./leave-action";
 import { Cut, type Shape } from "./paper-picture";
 import { Tag } from "./tag";
 import { Button } from "@/components/ui/button";
+import { Menu } from "@/components/ui/menu";
 
 // The Check table (S22 C1; ADR 0137 as amended 4 Dec 2026): one row an answer. The answers that wait come first, in page order, the ones
 // the system settled folded under one line; with nothing waiting, the rows show by page, each page under its own open heading. A number's row asks one thing, is the system's reading what the child wrote: the question,
@@ -129,17 +130,14 @@ export function CheckTable({ items, rows, at, focus, off, leave, shapes, onShape
   const menu = (q: Q) => !off && (!!leave || canCorrect(q));
   const more = (q: Q) =>
     menu(q) ? (
-      <details data-menu={canCorrect(q) ? "" : undefined}>
-        <summary className="btn secondary list-none [&::-webkit-details-marker]:hidden" aria-label={`More for question ${q.label}`}>⋯</summary>
-        <span className="mt-1 flex flex-col gap-1">
-          {leave ? (
-            <Button type="button" variant="secondary" onClick={(e) => { e.currentTarget.closest("details")!.open = false; if (q.leftOut) void putIt(q); else setDialog(q); }}>
-              {q.leftOut ? `Put question ${q.label} back in the marks` : `Leave question ${q.label} out of the marks…`}
-            </Button>
-          ) : null}
-          {canCorrect(q) ? <button type="button" className="btn secondary whitespace-nowrap" onClick={() => onUnlock(q)} data-correct="">Correct this answer<span className="b-vh"> (question {q.label})</span></button> : null}
-        </span>
-      </details>
+      <Menu label={`More for question ${q.label}`} data-menu={canCorrect(q) ? "" : undefined}>
+        {leave ? (
+          <Button type="button" variant="secondary" onClick={(e) => { e.currentTarget.closest("details")!.open = false; if (q.leftOut) void putIt(q); else setDialog(q); }}>
+            {q.leftOut ? `Put question ${q.label} back in the marks` : `Leave question ${q.label} out of the marks…`}
+          </Button>
+        ) : null}
+        {canCorrect(q) ? <Button type="button" variant="secondary" onClick={() => onUnlock(q)} data-correct="">Correct this answer<span className="b-vh"> (question {q.label})</span></Button> : null}
+      </Menu>
     ) : null;
   const columns: Column<Q>[] = [
     { key: "q", label: "Q", num: true, width: "3rem", keep: true, value: (q) => q.label, cell: (q) => <span className="whitespace-nowrap">{q.label}</span> },
