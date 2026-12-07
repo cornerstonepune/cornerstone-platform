@@ -41,7 +41,7 @@ export default async function FamiliesPage({ searchParams }: Props) {
   const parts = [...Map.groupBy(open, (e) => e.reason)].sort((a, b) => b[1].length - a[1].length).map(([r, rows]) => `${rows.length} ${(REASON[r] ?? r).toLowerCase()}`);
   const takeaway = open.length
     ? `${open.length} children need the office before next year is set: ${parts.join(", ")}.`
-    : stats.placed === stats.children
+    : !next || stats.placed === stats.children
       ? "Nothing to fix: every child has a family and next year's programme."
       : `Nothing on the list, but ${stats.children - stats.placed} children have no programme for ${label} yet.`;
 

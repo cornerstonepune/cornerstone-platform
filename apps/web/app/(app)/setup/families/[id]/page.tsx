@@ -65,7 +65,7 @@ export default async function FamilyPage({ params }: Props) {
       label: "Correct",
       keep: true,
       value: (c) => (c.xg ? "Correct" : ""),
-      cell: (c) => (c.xg ? <Correct child={c.id} gradeCode={c.xgCode} options={options} /> : null),
+      cell: (c) => (c.xg ? <Correct child={c.id} gradeCode={c.xgCode} campusId={c.xcId} daycare={c.xd} options={options} /> : null),
     },
   ];
   const parentColumns: Column<Parent>[] = [

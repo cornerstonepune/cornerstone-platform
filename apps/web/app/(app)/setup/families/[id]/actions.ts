@@ -23,10 +23,12 @@ export async function correctNextYear(_before: Said, form: FormData): Promise<Sa
   const daycare = form.get("daycare") === "on";
   if (!why) return no("Say the reason: the office's correction always has one.");
   if (!UUID.test(child) || !UUID.test(campus)) return no("This child has no programme for next year yet.");
-  const [offered] = await sql<{ grade: string; campus: string; ok: boolean }[]>`
+  const [offered] = await sql<{ grade: string; campus: string; ok: boolean; daycareOk: boolean }[]>`
     select (select name from grade where tenant_id = ${school()} and code = ${grade}) as grade, (select name from campus where tenant_id = ${school()} and id = ${campus}) as campus,
-           exists (select 1 from programme_word where tenant_id = ${school()} and grade_code = ${grade} and campus_id = ${campus}) as ok`;
+           exists (select 1 from programme_word where tenant_id = ${school()} and grade_code = ${grade} and campus_id = ${campus}) as ok,
+           exists (select 1 from programme_word where tenant_id = ${school()} and daycare) as "daycareOk"`;
   if (!offered.ok) return no(`${offered.grade ?? grade} is not offered at ${offered.campus ?? "that campus"}.`);
+  if (daycare && !offered.daycareOk) return no("Daycare is not offered.");
   const next = await nextYear();
   if (!next) return no("This child has no programme for next year yet.");
   const done = await together(async (tx) => {
@@ -36,7 +38,8 @@ export async function correctNextYear(_before: Said, form: FormData): Promise<Sa
     if (set.count !== 1) return false;
     await tx`
       update pii.family_exception set resolved_at = now(), resolved_by = ${me.email}, resolved_note = ${why}, updated_at = now()
-      where tenant_id = ${school()} and child_id = ${child} and resolved_at is null`;
+      where tenant_id = ${school()} and child_id = ${child} and resolved_at is null
+        and reason in ('daycare_only', 'top_grade', 'unknown_programme', 'two_grades', 'no_campus')`;
     return true;
   });
   if (!done) return no("This child has no programme for next year yet.");

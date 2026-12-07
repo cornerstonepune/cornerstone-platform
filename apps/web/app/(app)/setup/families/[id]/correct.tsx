@@ -7,7 +7,7 @@ import { correctNextYear } from "./actions";
 type Choices = { grades: { code: string; name: string }[]; campuses: { id: string; name: string }[] };
 
 /** Correct: a button that opens the form under the row. The site's words come back above the form; a saved correction closes it. */
-export function Correct({ child, gradeCode, options }: { child: string; gradeCode: string | null; options: Choices }) {
+export function Correct({ child, gradeCode, campusId, daycare, options }: { child: string; gradeCode: string | null; campusId: string | null; daycare: boolean; options: Choices }) {
   const [open, setOpen] = useState(false);
   const [said, act, busy] = useActionState(async (before: Parameters<typeof correctNextYear>[0], form: FormData) => {
     const got = await correctNextYear(before, form);
@@ -48,7 +48,7 @@ export function Correct({ child, gradeCode, options }: { child: string; gradeCod
           </label>
           <label className="grid gap-1">
             Campus
-            <select name="campus" className="input">
+            <select name="campus" className="input" defaultValue={campusId ?? undefined}>
               {options.campuses.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name}
@@ -57,7 +57,7 @@ export function Correct({ child, gradeCode, options }: { child: string; gradeCod
             </select>
           </label>
           <label className="flex items-center gap-2">
-            <input type="checkbox" name="daycare" /> daycare
+            <input type="checkbox" name="daycare" defaultChecked={daycare} /> daycare
           </label>
           <label className="grid gap-1">
             Why

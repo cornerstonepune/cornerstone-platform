@@ -11,7 +11,7 @@ export type FamilyLine = { id: string; relation: string | null; first: string | 
 
 export type Child = {
   id: string; first: string; last: string; ng: string | null; nc: string | null; nd: boolean; joinedOn: string | null; intake: string | null;
-  xg: string | null; xgCode: string | null; xc: string | null; xd: boolean; xs: string | null; xnote: string | null;
+  xg: string | null; xgCode: string | null; xcId: string | null; xc: string | null; xd: boolean; xs: string | null; xnote: string | null;
 };
 export type Parent = { id: string; relation: string; first: string; last: string; phone: string | null; email: string | null; consent: boolean };
 
@@ -43,7 +43,7 @@ export async function oneFamily(id: string, next: Next | null, actor: string): P
       select id from academic_year where tenant_id = ${school()} and starts_on <= ${today()} order by starts_on desc limit 1
     )
     select k.child_id::text as id, k.first_name as first, k.last_name as last, ag.name as ng, ac.name as nc, coalesce(a.daycare, false) as nd,
-           a.joined_on::text as "joinedOn", a.intake, bg.name as xg, b.grade_code as "xgCode", bc.name as xc, coalesce(b.daycare, false) as xd,
+           a.joined_on::text as "joinedOn", a.intake, bg.name as xg, b.grade_code as "xgCode", b.campus_id::text as "xcId", bc.name as xc, coalesce(b.daycare, false) as xd,
            b.set_by as xs, b.note as xnote
     from kids k
     left join year_programme a on a.child_id = k.child_id and a.academic_year_id = (select id from this_year)
