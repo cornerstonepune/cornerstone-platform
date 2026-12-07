@@ -55,7 +55,9 @@ def raise_year(conn: db.Conn, year_label: str, *, by: str, dry_run: bool = False
     t = db.one(conn, "select id from tenant where slug = %s", (db.tenant_slug(),))["id"]
     fp = plan.load(conn, t, year_label)
     if conn.execute("select 1 from fee_plan where id = %s and rules = 'copied'", (fp.id,)).fetchone():
-        raise RuntimeError(f"{year_label} is a copied year: its charges come from engine fees carry")
+        raise RuntimeError(
+            f"{year_label} is a copied year: its charges are copied from the office's sheet (ADR 0158)"
+        )
     year = conn.execute(
         "select id from academic_year where tenant_id = %s and label = %s", (t, year_label)
     ).fetchone()

@@ -69,17 +69,19 @@ class Counts(TypedDict):
 
 Refusal = tuple[
     int, str
-]  # (sheet row, reason): reasons are "no student", "bad amount", "no child of that name",
-# "<n> children of that name", "not in a family"
+]  # (sheet row, reason): reasons are "no student", "bad amount", "bad sheet row", "no child of that name",
+# "<n> children of that name", "not in a family", "in two families"
 
 
 def read(text: str) -> tuple[list[Row], list[Refusal]]:
     """The dues list's CSV text (a header row with at least `COLUMNS`, any order; a BOM is allowed) → its rows, and
     the rows refused before any database read. A missing column: ValueError naming it.
 
-    An amount cell is a whole number of rupees, with or without thousands commas, or blank (= 0); anything else
-    (a fraction, a negative, text, `#N/A`) refuses the row as "bad amount". A blank `Student` refuses it as "no
-    student". `Student` and `Check with Karthik` are stripped; inner runs of spaces in `Student` become one."""
+    A row whose cells are all blank is skipped (a sheet's trailing lines). A `Sheet row` that is not a whole number
+    refuses the row as (0, "bad sheet row"). An amount cell is ASCII digits (`[0-9]+`), with or without thousands
+    commas, or blank (= 0); anything else (a fraction, a negative, text, `#N/A`, another script's digits) refuses the
+    row as "bad amount". A blank `Student` refuses it as "no student". `Student` and `Check with Karthik` are
+    stripped; inner runs of spaces in `Student` become one."""
     cells = csv.DictReader(io.StringIO(text.lstrip("\ufeff")))
     missing = [c for c in COLUMNS if c not in (cells.fieldnames or [])]
     if missing:
@@ -87,7 +89,13 @@ def read(text: str) -> tuple[list[Row], list[Refusal]]:
     rows: list[Row] = []
     refused: list[Refusal] = []
     for r in cells:
-        n = int(r[SHEET_ROW])
+        if not any((r[c] or "").strip() for c in COLUMNS):
+            continue
+        sheet = (r[SHEET_ROW] or "").strip()
+        if not re.fullmatch(r"[0-9]+", sheet):
+            refused.append((0, "bad sheet row"))
+            continue
+        n = int(sheet)
         student = _name(r[STUDENT] or "")
         if not student:
             refused.append((n, "no student"))
@@ -106,9 +114,9 @@ def _name(text: str) -> str:
 
 
 def _rupees(cell: str | None) -> Decimal:
-    """A whole number of rupees, commas allowed; blank is 0. Anything else: ValueError."""
+    """ASCII digits, commas allowed; blank is 0. Anything else: ValueError."""
     text = (cell or "").strip().replace(",", "")
-    if text and not text.isdigit():
+    if text and not re.fullmatch(r"[0-9]+", text):
         raise ValueError(text)
     return Decimal(text or 0)
 
@@ -121,12 +129,13 @@ def carry(
     `fee_plan` of that label with `rules = 'copied'`: RuntimeError("no copied fee plan 2026-27"), nothing read.
 
     Each row, in file order:
-    1. All amounts 0 → `nothing_owed`, nothing read or written.
+    1. All six amounts 0 (Pending included) → `nothing_owed`, nothing read or written.
     2. The child: `select * from pii.find_children(%s, %s, %s)` (school, the row's `Student`, `by`), then each
        candidate's name through `pii.read_child(%s, %s)` (child, `by`); a candidate matches when
        `first_name + ' ' + last_name`, stripped, inner spaces collapsed and lower-cased, equals the `Student` the same
        way. None → refused "no child of that name"; two or more → refused "<n> children of that name". Never read
-       `pii.child` with your own SQL. The family is the child's `family_child` row (none → refused "not in a family").
+       `pii.child` with your own SQL. The family is the child's `family_child` row of this school (none → refused
+       "not in a family"; two or more → refused "in two families").
     3. A child with a live `fee_charge` in this plan (a row that is not a reversal and that no reversal points at) or an
        open `fee_check` in this plan → `already`, nothing written.
     4. Else one `fee_charge` per non-zero amount (tenant, plan, family, child, recorded_by = `by`, note = "<year> fee
@@ -137,9 +146,11 @@ def carry(
        - 2nd: kind 'instalment', seq 3, label '2nd instalment', due `due.second`;
        - transport: kind 'service', service 'transport', label 'Transport <year>', due `due.transport`.
        `lines` and `owed` count them; the child counts once in `loaded`.
-    5. A `fee_check` (tenant, plan, family, child, raised_by = `by`) is opened when the row's `check` is not empty
-       (reason: that text + " (sheet row <n>)") or when one-time + token + 1st + 2nd differs from `pending` (reason:
-       "lines <sum>, Pending <pending> (sheet row <n>)"); the lines are loaded either way.
+    5. A `fee_check` (tenant, plan, family, child, raised_by = `by`) is opened when the row's `check` is not empty or
+       when one-time + token + 1st + 2nd differs from `pending`; the lines are loaded either way (a row with Pending
+       but no line gets the check alone, and counts in `loaded`). The reason is fixed words and numbers only, never the
+       sheet's own note (it may name people): "lines <sum>, Pending <pending> (sheet row <n>)" when they differ, else
+       "flagged on the sheet (sheet row <n>)".
     `refused` counts the refusals passed back (these and none from `read`). Print nothing; no name in a log."""
     t = db.one(conn, "select id from tenant where slug = %s", (db.tenant_slug(),))["id"]
     plan = conn.execute(
@@ -171,17 +182,20 @@ def _carry_row(
     refused: list[Refusal],
 ) -> None:
     lines = _lines(row, year, due)
-    if not lines:
+    if not lines and row.pending == 0:
         counts["nothing_owed"] += 1
         return
     child, why = _find(conn, t, row.student, by)
     if child is None:
         refused.append((row.sheet_row, why))
         return
-    family = conn.execute("select family_id from family_child where child_id = %s", (child,)).fetchone()
-    if family is None:
-        refused.append((row.sheet_row, "not in a family"))
+    families = conn.execute(
+        "select family_id from family_child where child_id = %s and tenant_id = %s", (child, t)
+    ).fetchall()
+    if len(families) != 1:
+        refused.append((row.sheet_row, "not in a family" if not families else "in two families"))
         return
+    family = families[0]
     if _has_lines(conn, plan, child):
         counts["already"] += 1
         return
@@ -201,7 +215,7 @@ def _carry_row(
         conn.execute(
             "insert into fee_check (tenant_id, plan_id, family_id, child_id, reason, raised_by)"
             " values (%s, %s, %s, %s, %s, %s)",
-            (t, plan, family["family_id"], child, f"{reason} (sheet row {row.sheet_row})", by),
+            (t, plan, family["family_id"], child, reason, by),
         )
         counts["checks"] += 1
 
@@ -222,12 +236,12 @@ def _lines(row: Row, year: str, due: Due) -> list[Line]:
 
 
 def _doubt(row: Row) -> str:
-    """Why the row needs checking: the sheet's own words, or its lines not adding up to Pending; "" when it does."""
-    if row.check:
-        return row.check
+    """Why the row needs checking, in fixed words and numbers (never the sheet's note); "" when it does not."""
     lines = row.otf + row.token + row.first + row.second
     if lines != row.pending:
-        return f"lines {lines}, Pending {row.pending}"
+        return f"lines {lines}, Pending {row.pending} (sheet row {row.sheet_row})"
+    if row.check:
+        return f"flagged on the sheet (sheet row {row.sheet_row})"
     return ""
 
 
