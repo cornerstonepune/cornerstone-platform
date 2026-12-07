@@ -5,11 +5,12 @@
 -- does not repeat any of it.
 --
 --   * `care_rate`: the daycare rate card as rows (Fee Structure 2027-28, "Day care"): rupees a month per daily hour,
---     by the child's age in months on the 1st of the month, each row from a date. The office edits them on the portal.
+--     by the child's age in whole months on the day before the 1st of the month, each row from a date. The office edits them on the portal.
 --   * `care_booking`: one child, one calendar month, one version. A booking stands when it is sent; a change is a new
 --     version that supersedes the last (status `booked` or `cancelled`). Each version stores its hours a day, the rate
 --     row used and the month's fee, so a later rate never rewrites an earlier month. Never edited.
---   * `care_booking_slot`: a version's week: weekday, start, end, and the dates inside the month it covers. Never edited.
+--   * `care_booking_slot`: a version's week: weekday, start, end, and the dates inside the month it covers (from the
+--     start date, the 1st unless the child starts part-way through, to the month's end). Never edited.
 --   * `club`, `club_session`, `club_place`: an after-school club (named `club` beside the curriculum's `activity`),
 --     its weekly times, and a child in it month to month. Charging a club is a later ticket (its fee rule is open).
 --   * `pii.payment_claim`: what a parent says they paid, with the screenshot's id in the private store (the file is
@@ -20,8 +21,10 @@
 --     school's UPI and bank account, shown to parents). supabase/seed/config.json says the same for a new database.
 --
 -- The rules every door shares, in the database so the parent's page, the office's desk and the engine cannot differ:
---   * `care_book`: a month's fee = (the week's hours / 5) x the rate for the child's age on the 1st, rounded to the
---     rupee once; holidays do not change it. A new version reverses the live charge and charges the new fee.
+--   * `care_book`: a month's fee = (the week's hours / 5) x the rate for the child's age (in whole months on the day
+--     before the 1st, so a new rate applies from the month after the birthday month), halved when the booking starts
+--     part-way through with 15 days or fewer left (start date included), rounded to the rupee once; holidays do not
+--     change it. Daycare hours are the booked slots only: a club session is never counted. A new version reverses the live charge and charges the new fee.
 --     A parent's change is refused once the window has closed; the office's is not.
 --   * `pii.parent_book_care`: the parent's door: only a child of their own family, never after the window.
 --   * `pii.parent_claim_payment`: the parent's claim, for their own family.
@@ -216,12 +219,13 @@ create index if not exists fee_charge_care_booking_idx on fee_charge (care_booki
 
 -- Books, changes or cancels (p_slots = []) one child's daycare for one month: a new version of the booking, the live
 -- charge reversed and the new fee charged. p_slots: [{"weekday": 1-5, "starts_at": "13:30", "ends_at": "17:30"}, ...],
--- each for the whole month. A parent's call (p_office false) is refused outside the booking window. → the version's id.
+-- each to the month's end; a slot may say "from_on" (the start date, the same on every slot; default the 1st) for a
+-- child who starts part-way through the month (ADR 0159 item 10). A parent's call (p_office false) is refused outside the booking window. → the version's id.
 create or replace function care_book(p_tenant uuid, p_child uuid, p_campus uuid, p_month date, p_slots jsonb,
                                      p_actor text, p_office boolean) returns uuid
 language plpgsql security definer set search_path = public, pg_temp as $$
 declare
-  win jsonb; opens date; closes date; today date; month_end date;
+  win jsonb; opens date; closes date; today date; month_end date; start_day date;
   fam uuid; plan uuid; bday date; age_months integer;
   r care_rate; old care_booking; live fee_charge;
   minutes integer := 0; hours numeric(5, 2); fee numeric(12, 2); made uuid; s jsonb; a time; b time;
@@ -262,6 +266,13 @@ begin
   if jsonb_typeof(coalesce(p_slots, '[]')) <> 'array' then
     raise exception 'slots are a list';
   end if;
+  -- the start date: the 1st, or the day a child starts part-way through the month (one date for the whole booking)
+  if (select count(distinct coalesce((x ->> 'from_on')::date, p_month))
+      from jsonb_array_elements(coalesce(p_slots, '[]')) x) > 1 then
+    raise exception 'a booking has one start date';
+  end if;
+  start_day := coalesce((select (x ->> 'from_on')::date from jsonb_array_elements(coalesce(p_slots, '[]')) x
+                         where x ? 'from_on' limit 1), p_month);
   for s in select * from jsonb_array_elements(coalesce(p_slots, '[]')) loop
     a := (s ->> 'starts_at')::time;
     b := (s ->> 'ends_at')::time;
@@ -274,8 +285,10 @@ begin
     elsif (extract(epoch from a)::int / 60) % (win ->> 'step_minutes')::int <> 0
           or (extract(epoch from b)::int / 60) % (win ->> 'step_minutes')::int <> 0 then
       raise exception 'times are in % minute steps', win ->> 'step_minutes';
-    elsif coalesce((s ->> 'from_on')::date, p_month) <> p_month or coalesce((s ->> 'to_on')::date, month_end) <> month_end then
-      raise exception 'a booking covers the whole month: part months are not decided yet (ADR 0159, Open 1)';
+    elsif start_day not between p_month and month_end then
+      raise exception 'a booking starts inside its month';
+    elsif coalesce((s ->> 'to_on')::date, month_end) <> month_end then
+      raise exception 'a booking runs to the month''s end: an early end is not decided';
     end if;
     minutes := minutes + (extract(epoch from b - a)::int / 60);
   end loop;
@@ -295,13 +308,14 @@ begin
   end if;
 
   if minutes > 0 then
-    -- the child's age in whole months on the 1st of the month (ADR 0159, Open 5), read through the log
+    -- the child's age in whole months on the day before the 1st: a birthday on the 1st has not yet moved the band, so
+    -- a new rate applies from the month after the birthday month (ADR 0159 item 11). Read through the log.
     insert into access_log (tenant_id, actor, child_id, action) values (p_tenant, p_actor, p_child, 'read_birthday');
     select birthday into bday from pii.child where child_id = p_child;
     if bday is null then
       raise exception 'the child has no birthday on record, so no age band: the office adds it first';
     end if;
-    age_months := (extract(year from age(p_month, bday)) * 12 + extract(month from age(p_month, bday)))::int;
+    age_months := (extract(year from age(p_month - 1, bday)) * 12 + extract(month from age(p_month - 1, bday)))::int;
     select * into r from care_rate
     where tenant_id = p_tenant and effective_from <= p_month and from_months <= age_months
       and (to_months is null or age_months < to_months)
@@ -309,8 +323,9 @@ begin
     if r.id is null then
       raise exception 'no daycare rate for a child of % months in %', age_months, to_char(p_month, 'FMMonth YYYY');
     end if;
-    hours := minutes / 300.0;  -- the week's minutes / 60 / 5
-    fee := round(hours * r.rupees_per_daily_hour, 0);
+    hours := minutes / 300.0;  -- the week's minutes / 60 / 5 (the booked slots only: never a club session)
+    -- a mid-month start with 15 days or fewer left (start date included) pays half; more, the full month
+    fee := round(hours * r.rupees_per_daily_hour * case when month_end - start_day + 1 <= 15 then 0.5 else 1 end, 0);
   end if;
 
   select * into old from care_booking k where k.child_id = p_child and k.month = p_month
@@ -327,7 +342,7 @@ begin
           p_actor)
   returning id into made;
   insert into care_booking_slot (tenant_id, booking_id, weekday, starts_at, ends_at, from_on, to_on)
-  select p_tenant, made, (x ->> 'weekday')::int, (x ->> 'starts_at')::time, (x ->> 'ends_at')::time, p_month, month_end
+  select p_tenant, made, (x ->> 'weekday')::int, (x ->> 'starts_at')::time, (x ->> 'ends_at')::time, start_day, month_end
   from jsonb_array_elements(coalesce(p_slots, '[]')) x;
 
   -- the live charge of the last version, reversed (fee_charge is append-only)

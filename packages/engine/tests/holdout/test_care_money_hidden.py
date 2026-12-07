@@ -194,6 +194,110 @@ def test_a_rate_is_a_row_from_a_date_and_never_rewrites_an_earlier_month(school)
     assert [(r["month"], r["fee"]) for r in fees] == [(JAN, 7200), (FEB, 7560)]
 
 
+def starting(slots, on):
+    """The same week, starting part-way through the month on `on` (to the month's end)."""
+    return json.dumps([{**x, "from_on": on.isoformat()} for x in json.loads(slots)])
+
+
+def fee_of(c, booking):
+    return c.execute("select fee from care_booking where id = %s", (booking,)).fetchone()["fee"]
+
+
+def test_a_mid_month_start_pays_half_with_15_days_or_fewer_left_and_the_full_month_with_more(school):
+    # Nimish, 7 Dec 2026 (ADR 0159 item 10): days left count from the start date, inclusive. January has 31 days.
+    c, s = school
+    kids = [a_kid(c, s, s["family"], date(2022, 8, 3)) for _ in range(4)]  # over 3: Riya's week is Rs 7,200
+    on_17th = book(c, s, kids[0], JAN, starting(RIYA, date(2027, 1, 17)))  # 17..31: 15 days left
+    on_16th = book(c, s, kids[1], JAN, starting(RIYA, date(2027, 1, 16)))  # 16..31: 16 days left
+    on_1st = book(c, s, kids[2], JAN, starting(RIYA, JAN))
+    on_31st = book(c, s, kids[3], JAN, starting(RIYA, date(2027, 1, 31)))
+    assert [fee_of(c, b) for b in (on_17th, on_16th, on_1st, on_31st)] == [3600, 7200, 7200, 3600]
+    assert care_lines(c, kids[0]) == [("service", 3600)]
+    # the start date is kept on the version's slots
+    starts = {
+        r["from_on"]
+        for r in c.execute("select from_on from care_booking_slot where booking_id = %s", (on_17th,))
+    }
+    assert starts == {date(2027, 1, 17)}
+
+
+def test_a_half_month_is_rounded_to_the_rupee_once(school):
+    c, s = school
+    riya = a_kid(c, s, s["family"], date(2022, 8, 3))
+    c.execute(
+        "insert into care_rate (tenant_id, from_months, to_months, rupees_per_daily_hour, effective_from, recorded_by)"
+        " values (%s, 36, null, 2092, %s, 'a test')",
+        (s["tenant"], FEB),
+    )
+    # 15 minutes a week = 0.05 h a day: 0.05 x 2,092 = 104.60; half = 52.30 -> Rs 52 (rounding twice would say 53).
+    # February 2027 has 28 days: from the 14th, 15 are left.
+    b = book(c, s, riya, FEB, starting(week((1, "09:00", "09:15")), date(2027, 2, 14)))
+    assert fee_of(c, b) == 52
+
+
+def test_a_start_date_outside_the_month_or_different_slot_starts_are_refused(school):
+    c, s = school
+    riya = a_kid(c, s, s["family"], date(2022, 8, 3))
+    two_starts = json.dumps(
+        [
+            {"weekday": 1, "starts_at": "09:00", "ends_at": "10:00", "from_on": "2027-01-10"},
+            {"weekday": 2, "starts_at": "09:00", "ends_at": "10:00", "from_on": "2027-01-12"},
+        ]
+    )
+    for slots in (starting(RIYA, date(2027, 2, 3)), starting(RIYA, date(2026, 12, 20)), two_starts):
+        with pytest.raises(psycopg.errors.RaiseException):
+            with c.transaction():
+                book(c, s, riya, JAN, slots)
+    assert care_lines(c, riya) == []
+
+
+@pytest.mark.parametrize(
+    ("birthday", "jan", "feb"),
+    [
+        (date(2025, 7, 1), 3000, 2200),  # exactly 18 months on 1 Jan: still under 1.5 in January
+        (date(2025, 7, 10), 3000, 2200),  # 18 months on 10 Jan: the new rate from February
+        (date(2024, 1, 1), 2200, 2000),  # exactly 36 months on 1 Jan: still 1.5-3 in January
+        (date(2024, 1, 10), 2200, 2000),  # 36 months on 10 Jan
+    ],
+)
+def test_a_new_age_rate_applies_from_the_month_after_the_birthday_month(school, birthday, jan, feb):
+    # Nimish, 7 Dec 2026 (ADR 0159 item 11): the age is read on the day before the 1st of the month
+    c, s = school
+    kid = a_kid(c, s, s["family"], birthday)
+    rates = [
+        c.execute(
+            "select rate from care_booking where id = %s", (book(c, s, kid, m, hours_a_day(1)),)
+        ).fetchone()["rate"]
+        for m in (JAN, FEB)
+    ]
+    assert rates == [jan, feb]
+
+
+def test_a_club_session_is_never_counted_as_daycare(school):
+    # Nimish, 7 Dec 2026 (ADR 0159 item 13): daycare hours are the booked slots only; the parent books around the club
+    c, s = school
+    riya = a_kid(c, s, s["family"], date(2022, 8, 3))
+    club = c.execute(
+        "insert into club (tenant_id, campus_id, name, monthly_fee) values (%s, %s, 'Taekwondo (test)', 1500)"
+        " returning id",
+        (s["tenant"], s["neev"]),
+    ).fetchone()["id"]
+    for d in (2, 4):
+        c.execute(
+            "insert into club_session (club_id, tenant_id, weekday, starts_at, ends_at) values (%s, %s, %s, '15:00', '16:00')",
+            (club, s["tenant"], d),
+        )
+    c.execute(
+        "insert into club_place (tenant_id, club_id, child_id, from_month, joined_by) values (%s, %s, %s, %s, 'a test')",
+        (s["tenant"], club, riya, JAN),
+    )
+    b = book(c, s, riya, JAN, RIYA)
+    assert c.execute("select hours_a_day, fee from care_booking where id = %s", (b,)).fetchone() == {
+        "hours_a_day": Decimal("3.6"),
+        "fee": 7200,
+    }
+
+
 def test_a_change_before_the_window_closes_reverses_the_old_charge_and_charges_the_new(school):
     c, s = school
     # the window for next month is open all of this month: it closes on the 31st, or the month's last day

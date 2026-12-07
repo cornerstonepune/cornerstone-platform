@@ -2,7 +2,7 @@
 
 Date: 2026-12-07
 Status: ACCEPTED (Nimish, 7 Dec 2026, care thread: the rates, the flat rule, the window, office-edited rows, the payment
-details and the claim rule below). Amends ADR 0157: replaces its "hours = the slots laid over `school_day` (holidays
+details and the claim rule below; his answers of 7 Dec 2026 15:10 UTC decide items 10-14, formerly Open 1-5). Amends ADR 0157: replaces its "hours = the slots laid over `school_day` (holidays
 excluded)" and its "the rate card waits"; keeps everything else in it.
 Goal: none yet — the scoreboard line is added with ticket 1's slice (`SO-care`).
 
@@ -17,8 +17,8 @@ stale and is not used.
 ## Decision
 1. **Rates** are `care_rate` rows: age in whole months from / up to, rupees a month per daily hour, effective from a
    month. Seeded from the PDF, effective from 1 Dec 2026 (Dec 2026 bookings for Jan 2027 on). The office edits them.
-2. **A month's fee** = (the booking's weekly hours / 5) x the rate row for the child's age band, the age read on the 1st
-   of the month; rounded to the rupee once. Holidays do not change it. Each booking version stores its hours a day, the
+2. **A month's fee** = (the booking's weekly hours / 5) x the rate row for the child's age band, the age read as in
+   item 11; halved for a late mid-month start (item 10); rounded to the rupee once. Holidays do not change it. Each booking version stores its hours a day, the
    rate row used, the rupees and the fee, so a later rate never rewrites an earlier month.
    Riya, over 3, 18 h a week: 3.6 x 2,000 = Rs 7,200. Kabir, 1 year 11 months, 8.5 h a day: 8.5 x 2,200 = Rs 18,700.
 3. **A booking stands when the parent sends it** (`care_booking`: status `booked` / `cancelled`, version, supersedes;
@@ -47,6 +47,27 @@ stale and is not used.
    service lines unchanged. A daycare line is changed only through its booking (`care_book`): `fee_correct_charge`
    cannot re-charge it, because the new line would carry no booking and the daycare-source check refuses it.
 
+10. **Mid-month start** (Nimish, 7 Dec 2026; was Open 1). A booking whose daycare starts part-way through the month
+    pays **half** the month's fee if 15 or fewer days remain counting from the start date (start date included), and
+    the **full** month's fee if more than 15 remain. Start 17 Jan (17..31, 15 days) -> half; start 16 Jan (16 days)
+    -> full; a start on the 1st is a full month. Half is rounded to the rupee once: round(hours x rate x 0.5).
+    `care_book` takes the start date as the slots' `from_on` (one date for the booking, inside the month; the slot rows
+    keep it). The old "part months are refused" rule is removed. An early end (a `to_on` before the month's end) is
+    not decided and stays refused.
+11. **Age step** (Nimish, 7 Dec 2026; was Open 5). When a child crosses 18 months or 3 years, the new rate applies from
+    the month **after** the birthday month. The rate for month M is the band for the child's age in completed months
+    on the day before the 1st of M (a birthday on the 1st has not yet moved the band). Born 2025-07-01: 18 months
+    exactly on 1 Jan 2027, so Jan at Rs 3,000 and Feb at Rs 2,200; born 2025-07-10: Jan Rs 3,000, Feb Rs 2,200.
+    The same at 36 months (Rs 2,200 -> Rs 2,000).
+12. **Clubs** (Nimish, 7 Dec 2026; was Open 2). A club is Rs 1,500 a month, Chess Rs 1,800, as the `club` rows hold
+    them (`monthly_fee`). The Rs 750 / 1,650 / 3,300 in the old export were a club and daycare hours charged together,
+    not discounts or part months. No code change: charging a club stays ticket #1138.
+13. **A club hour inside a daycare day is not daycare** (Nimish, 7 Dec 2026; was Open 3). Daycare hours are the booked
+    slots only; the parent books around the club (Riya's Tue/Thu gap for Taekwondo). `care_book` sums only the
+    `care_booking_slot` rows it is given and never reads `club_session` (a hidden test holds this).
+14. **The office desk** (/fees/care: rates, clubs, bookings after the window, payment claims) is run by **Karthik**, an
+    office role (Nimish, 7 Dec 2026; was Open 4). He is the payment checker who accepts or rejects claims.
+
 ## Why
 - A flat monthly fee is the school's own published rule; laying hours over school days would charge a different number
   every month and differ from the fee structure parents read.
@@ -54,15 +75,10 @@ stale and is not used.
   they stay the same.
 
 ## Open (not decided here)
-1. Part months: a child who starts mid-month (the old app pro-rated by hours). Until decided, `care_book` refuses a
-   range that does not cover the whole month.
-2. Club fees: most Rs 1,500 a month, Chess Rs 1,800; Rs 750 / 1,650 / 3,300 also seen (part months or discounts?).
-   Clubs are not charged until this is answered.
-3. Whether a club hour inside a daycare day is charged as daycare (the drawing assumes not).
-4. Who runs the office desk (/fees/care): Karthik only?
-5. The age band is read on the 1st of the month (proposed and built). A child of exactly 18 months on the 1st pays the
-   1.5–3 rate; of exactly 36 months, the over-3 rate. Needs the school's yes.
+1.–5. Decided by Nimish, 7 Dec 2026: part months (item 10), club fees (item 12), a club hour inside daycare (item 13),
+   who runs the office desk (item 14), the age band (item 11).
 6. The late fee (Rs 100 a day) is a setting; nothing charges it yet.
 7. Decided (7 Dec 2026): a daycare-only child has **no band** (`child.band` null; the column's NOT NULL is relaxed, its
    foreign key to `grade` stays). Filing them under Playgroup would put them on Playgroup's lists and fee rules. Pages
    that list all children show "Daycare" where the band is null.
+8. An early end inside a month (a child who leaves part-way through) is not decided; `care_book` refuses it.

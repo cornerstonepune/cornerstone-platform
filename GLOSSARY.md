@@ -22,6 +22,7 @@ _Domain terms, one line each. Agents use these words exactly in code, tickets an
 | club | an after-school activity a child joins month to month (Chess, Taekwondo...); `club` in the database (ADR 0157) | an activity (the curriculum's learning activity) |
 | hours a day | a daycare booking's week of hours divided by 5; the month's fee is hours a day x the rate for the child's age (ADR 0159) | hours in the month (not used: holidays do not change the fee) |
 | booking window | the days a parent may book or change next month's daycare: from the 1st to the 25th of the month before (a setting); after it only the office changes a booking | the due date (also the 25th) |
+| mid-month start | a daycare booking that starts after the 1st: half the month's fee with 15 days or fewer left (the start date counted), the full fee with more (ADR 0159 item 10) | pro-rating (not used: never by days or hours) |
 | payment claim | a parent's word, with a screenshot and reference, that they paid the school; it never moves a balance until the office accepts it and records the payment | a payment (`fee_payment`, recorded by the office) |
 | part-year fee | the annual fee of a child who joins part-way: only the months left, the joining month included | |
 | sibling benefit | 5% off the younger child's annual fee; every child of a family but the eldest | |

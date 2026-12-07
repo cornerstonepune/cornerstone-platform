@@ -31,6 +31,14 @@ an ADR, one migration, hidden money tests, tickets. Nothing on live; no secret t
   daycare-source check (fails closed).
 - Local (Postgres 16, `bin/testdb fresh`): holdout care 11/11, all holdout + seed tests + test_roles 466 passed, core
   263 passed / 1 skipped, fee + access tests 67 passed, ruff clean, migration order 4 passed, bin/check 75 passed.
+- 7 Dec, Nimish's answers (15:10 UTC) decided ADR 0159 Open 1-5 as items 10-14: a mid-month start pays half with
+  15 days or fewer left (start date counted), else the full month, rounded once; the age rate steps the month after
+  the birthday month (age on the day before the 1st); clubs Rs 1,500 / Chess Rs 1,800 (750 / 1,650 / 3,300 were a
+  club plus daycare hours); a club hour is never daycare (only booked slots count); Karthik (office) runs the desk and
+  checks payments. `care_book` changed (start date = slots' `from_on`; part-month refusal removed; early end still
+  refused). Hidden tests +8 (19): red first (4 failed: mid-month refused, rounding, born on the 1st at 18 and 36
+  months), green after. `origin/main` merged again: `design/approved.json` union (SO-care + DS-kit, SO-class-desk).
+  GLOSSARY: mid-month start. #1137 body: Karthik is the desk user.
 
 ## Next
 1. CI green on this PR, then Nimish merges it; then seeds `plan/t1134` … `plan/t1137` (skeleton + visible tests).
@@ -40,8 +48,7 @@ an ADR, one migration, hidden money tests, tickets. Nothing on live; no secret t
 
 ## Blocked
 - Nothing blocks the build now that 20270301110000 is on main.
-- Open (ADR 0159): part months (refused by care_book until decided), club fees, club hour inside daycare, who runs
-  the desk, the age band read on the 1st, the late fee (a setting nothing charges).
+- Open (ADR 0159): the late fee (a setting nothing charges); an early end inside a month (refused by care_book).
 
 ## Unverified
 - Run on Postgres 16 locally, not CI's 17 (CI result recorded on the PR). Not run: the web, the full nightly suite.
