@@ -62,7 +62,10 @@ begin
          case
            when line.id is null then null
            when (select sum(x.amount) from public.fee_charge x
-                 where x.family_id = me.family_id and (x.due_on, x.created_at, x.id) <= (line.due_on, line.created_at, line.id))
+                 where x.family_id = me.family_id and (x.due_on, x.created_at, x.id) <= (line.due_on, line.created_at, line.id)
+                   -- a reversal and the line it reverses net to zero; leaving both out stops uuid order deciding ties
+                   and x.reverses is null
+                   and not exists (select 1 from public.fee_charge y where y.reverses = x.id))
                 <= (select total from paid) then 'paid'
            when exists (select 1 from pii.payment_claim cl where cl.family_id = me.family_id and cl.status = 'submitted')
              then 'checking'
