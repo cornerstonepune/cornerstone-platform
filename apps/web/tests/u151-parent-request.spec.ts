@@ -147,3 +147,15 @@ test("7. the same words sent again from another page within two minutes file onc
   expect(await filed(`Twice ${TAG}`)).toHaveLength(1);
   await context.close();
 });
+
+test("8. a child that is not an id, posted by hand, is refused as failed and nothing is filed (#1156 review)", async ({ browser }) => {
+  const context = await parentSignedIn(browser, d.mother, d.phone);
+  const page = await context.newPage();
+  await page.goto("/parent/send?kind=concern");
+  await page.locator("select[name=child] option:checked").evaluate((o) => ((o as HTMLOptionElement).value = "abc"));
+  await page.getByLabel("What would you like to tell us?").fill(`Notanid ${TAG}`);
+  await page.getByRole("button", { name: "Send" }).click();
+  await expect(page).toHaveURL(/\/parent\/send\?kind=concern&refused=failed$/);
+  expect(await filed(`Notanid ${TAG}`)).toEqual([]);
+  await context.close();
+});
