@@ -614,30 +614,71 @@ details[data-more-filters]:not([open]) > :not(summary) {
 }
 
 
-/* The shared DataTable's look (components/data-table.tsx), inside a flush Card (the box is the card's): a sticky head on the surface tint in
-   12/600 faint ink, rows 48 px tall with a hairline between them, the surface on hover, the highlight when chosen, and the first column
-   (the row's name) in full ink. Numbers sit right in Geist. */
-.data-table table.grid th {
-  background: var(--surface);
+/* The shared DataTable's look (components/data-table.tsx), inside a flush Card (the box is the card's; as DS-kit .dt): a sticky glass head, 36 px, in
+   12/500 faint ink; rows 52 px tall with the faintest rule between them; the surface on hover; the highlight and a 2 px accent edge when chosen;
+   the first column (the row's name) in full ink. Numbers sit right in Geist. An actions cell (icon buttons) shows on hover or when chosen. */
+.data-table table.grid thead th {
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
   color: var(--ink-faint);
-  padding: var(--space-1) var(--space-2);
-  border-bottom: 1px solid var(--line);
-}
-.data-table table.grid td {
-  height: 48px;
-  padding: var(--space-1) var(--space-2);
-  border-bottom: 1px solid var(--line);
-}
-.data-table table.grid tbody tr:last-child td {
+  font-weight: 500;
+  height: 36px;
+  padding: 0 var(--space-2);
   border-bottom: 0;
+  box-shadow: 0 1px 0 var(--line), 0 -1px 0 var(--line);
+}
+@media (min-width: 768px) {
+  .data-table table.grid td {
+    height: 52px;
+    padding: 0 var(--space-2);
+    border-bottom: 1px solid var(--surface);
+  }
+  .data-table table.grid tbody tr:last-child td {
+    border-bottom: 0;
+  }
 }
 .data-table table.grid tbody td:first-child {
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ink);
+}
+.data-table table.grid tbody tr[aria-selected="true"] td {
+  background: var(--highlight);
+}
+.data-table table.grid tbody tr[aria-selected="true"] td:first-child {
+  box-shadow: inset 2px 0 0 var(--action);
+}
+.data-table table.grid th.act,
+.data-table table.grid td.act {
+  width: 1%;
+  text-align: right;
+  white-space: nowrap;
+}
+.data-table td.act .act-row {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-0);
 }
 @media (hover: hover) and (pointer: fine) {
   .data-table table.grid tbody tr:not(.under):hover td {
     background: var(--surface);
+  }
+  .data-table td.act .act-row {
+    opacity: 0;
+    transition: opacity var(--motion-fast) var(--motion-ease);
+  }
+  .data-table tr:hover td.act .act-row,
+  .data-table tr[aria-selected="true"] td.act .act-row,
+  .data-table td.act .act-row:focus-within {
+    opacity: 1;
+  }
+}
+@media (max-width: 767px) {
+  .data-table td.act {
+    justify-content: flex-end;
+  }
+  .data-table td.act::before {
+    content: none;
   }
 }
 

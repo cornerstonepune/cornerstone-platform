@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRef } from "react";
 import { Card } from "@/components/cards";
+import { StateDot, type Tone } from "@/components/status-chip";
 
 // The one filter row over every table (docs/ux-rules.md, rule 9): dropdown filters, a compact search, the filters that
 // are on shown beside them with a × each, and one click to clear them all. In the same place on every page, between the
@@ -25,6 +26,13 @@ export type Filter = {
   groups?: readonly { label: string; values: readonly string[] }[];
 };
 
+/** One choice of a segmented control: its words, how many rows it holds, and the state its dot is drawn in (none: no dot). */
+export type Segment = { value: string; label: string; count?: number; state?: Tone };
+/** A segmented control (as DS-kit .seg): the few choices a list is cut by (All, To do, Done) as one pill-shaped switch, each with its count and a state dot.
+ *  `value` is the chosen one ("" or none: `all`). It is a set of links, so the choice is in the address like every other filter. */
+export type Segments = { name: string; label: string; all: Segment; options: readonly Segment[]; value?: string };
+const SEG_STATE: Record<Tone, string> = { ok: "ok", wait: "wait", act: "late", quiet: "quiet" };
+
 /** The dropdowns a filter row shows before "More filters" (page charter A4: one row). */
 export const FILTERS_IN_ROW = 3;
 
@@ -35,6 +43,7 @@ export function FilterBar({
   keep = {},
   shown = FILTERS_IN_ROW,
   wrap,
+  segments,
 }: {
   /** The page's own path. */
   action: string;
@@ -46,6 +55,8 @@ export function FilterBar({
   shown?: number;
   /** A phone wraps the row onto more lines instead of scrolling it sideways. */
   wrap?: boolean;
+  /** A segmented control at the start of the row. */
+  segments?: Segments;
 }) {
   const form = useRef<HTMLFormElement>(null);
   const on = [
@@ -54,9 +65,12 @@ export function FilterBar({
     ),
     ...(search?.value ? [{ name: search.name, label: `Search: “${search.value}”` }] : []),
   ];
-  const href = (without: string[]) => {
+  const href = (without: string[], pick?: [string, string]) => {
     const q = new URLSearchParams();
     for (const [k, v] of Object.entries(keep)) if (v) q.set(k, v);
+    if (segments && segments.value && !without.includes(segments.name)) q.set(segments.name, segments.value);
+    if (pick) q.delete(pick[0]);
+    if (pick?.[1]) q.set(pick[0], pick[1]);
     for (const f of filters) if (f.value && !without.includes(f.name)) q.set(f.name, f.value);
     if (search?.value && !without.includes(search.name)) q.set(search.name, search.value);
     const s = q.toString();
@@ -115,6 +129,21 @@ export function FilterBar({
         className={`flex flex-wrap items-center gap-[var(--space-2)] ${wrap ? "" : "max-[700px]:flex-nowrap max-[700px]:overflow-x-auto [&>*]:shrink-0"}`}
       >
         {Object.entries(keep).map(([k, v]) => (v ? <input key={k} type="hidden" name={k} value={v} /> : null))}
+        {segments?.value ? <input type="hidden" name={segments.name} value={segments.value} /> : null}
+        {segments ? (
+          <div data-segments role="group" aria-label={segments.label} className="b-seg">
+            {[segments.all, ...segments.options].map((o, i) => {
+              const on = (segments.value ?? "") === (i === 0 ? "" : o.value);
+              return (
+                <Link key={o.value} href={href([], [segments.name, i === 0 ? "" : o.value])} aria-current={on ? "true" : undefined} data-state={o.state ? SEG_STATE[o.state] : undefined}>
+                  {o.state ? <StateDot /> : null}
+                  {o.label}
+                  {o.count != null ? <b>{o.count.toLocaleString("en-IN")}</b> : null}
+                </Link>
+              );
+            })}
+          </div>
+        ) : null}
         {filters.slice(0, shown).map(drop)}
         {filters.length > shown ? (
           // closed: one button, as tall as the row's dropdowns (stretched to the line). Open (as it stands while one of its filters is on):

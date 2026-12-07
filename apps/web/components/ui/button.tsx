@@ -2,6 +2,7 @@ import * as React from "react"
 import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "@/lib/utils"
 import { Slot } from "radix-ui"
+import { ICON_SIZE, Icon, type IconName } from "@/lib/icons"
 
 const buttonVariants = cva(
   "group/button inline-flex shrink-0 items-center justify-center rounded-[var(--radius-control)] border border-transparent bg-clip-padding text-[length:var(--text-body)] leading-[var(--lh-body)] font-semibold whitespace-nowrap outline-none select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)] disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-[var(--state-late)] [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
@@ -44,10 +45,14 @@ function Button({
   variant = "default",
   size = "default",
   asChild = false,
+  icon,
+  children,
   ...props
 }: React.ComponentProps<"button"> &
   VariantProps<typeof buttonVariants> & {
     asChild?: boolean
+    /** A drawing before the words (lib/icons.tsx). Not with `asChild`, whose one child draws its own. */
+    icon?: IconName
   }) {
   const Comp = asChild ? Slot.Root : "button"
 
@@ -58,7 +63,10 @@ function Button({
       data-size={size}
       className={cn(buttonVariants({ variant, size, className }))}
       {...props}
-    />
+    >
+      {icon && !asChild ? <Icon name={icon} size={ICON_SIZE.table} /> : null}
+      {children}
+    </Comp>
   )
 }
 

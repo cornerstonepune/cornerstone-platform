@@ -356,21 +356,43 @@
   .b-ctable td { vertical-align: middle; }
   .b-pending { color: var(--ink-muted); border: 1px dashed var(--line-control); border-radius: var(--radius-control); padding: 0 var(--space-2); }
 
-  /* ---------- StatTile (page charter A3; ADR 0153 §4, as DS-kit): one compact row ---------- */
-  /* A page's summary is one slim row of two to four tiles, none taller than 72 px: the label (12/600, faint) above the figure (Geist, 24),
-     a 3 px edge on the left in the state's colour. Never a grid of big cards; the space goes to the table and the content. */
-  .b-stats { display: flex; flex-wrap: wrap; flex: 1 1 auto; min-width: 0; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
-  .b-stats > li { flex: 1 1 11rem; max-width: 20rem; min-width: 0; display: grid; }
-  .b-stat { position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: center; gap: 2px; min-height: var(--tap); max-height: 72px; padding: var(--space-1) var(--space-card); border-radius: var(--radius-card); background: var(--panel); box-shadow: var(--shadow-card); color: var(--ink); text-decoration: none; transition: box-shadow var(--motion-base) var(--motion-ease); }
-  .b-stat::before { content: ""; position: absolute; left: 0; top: var(--space-2); bottom: var(--space-2); width: 3px; border-radius: 0 var(--radius-small) var(--radius-small) 0; background: var(--edge, transparent); }
-  .b-stat[data-state="ok"] { --edge: var(--state-ok); }
-  .b-stat[data-state="wait"] { --edge: var(--state-wait-fill); }
-  .b-stat[data-state="late"] { --edge: var(--state-late); }
-  .b-stat[data-state="quiet"] { --edge: var(--state-quiet); }
-  a.b-stat:hover { box-shadow: var(--shadow-lift); }
-  .b-stat-l { order: -1; font-size: var(--text-label); line-height: var(--lh-label); font-weight: 600; color: var(--ink-faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .b-stat-n { font-family: var(--font-num); font-size: var(--text-figure); line-height: var(--lh-figure); font-weight: 500; font-variant-numeric: tabular-nums; color: var(--ink); }
-  .b-stat-v { margin-left: var(--space-1); font-size: var(--text-secondary); font-weight: 400; color: var(--ink-faint); }
+  /* ---------- StatTile (page charter A3; ADR 0153, as DS-kit .kpis): one card, 2 to 4 cells, 64 px tall ---------- */
+  /* A page's summary is one card split into cells with a hairline between: an icon in a 32 px tile tinted by the state, the label (12, faint)
+     over the figure (Geist 20/600; red when the educator is needed), a change pill at the right. Never a grid of big cards. */
+  .b-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); flex: 1 1 32rem; align-self: stretch; width: 100%; min-width: 0; margin: 0; padding: 0; list-style: none; overflow: hidden; border-radius: var(--radius-card); background: var(--panel); box-shadow: var(--shadow-card); }
+  .b-stats > li { position: relative; display: grid; min-width: 0; }
+  .b-stats > li::before { content: ""; position: absolute; inset: 0; pointer-events: none; box-shadow: -1px -1px 0 0 var(--line); }
+  .b-stat { display: flex; align-items: center; gap: var(--space-2); height: 64px; min-width: 0; padding: 0 var(--space-card); color: var(--ink); text-decoration: none; transition: background-color var(--motion-fast) var(--motion-ease); }
+  :not(li) > .b-stat { border-radius: var(--radius-card); background: var(--panel); box-shadow: var(--shadow-card); }
+  a.b-stat:hover { background: var(--surface); }
+  .b-stat-i { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: var(--radius-control); background: var(--surface); color: var(--ink-muted); }
+  .b-stat[data-state="ok"] .b-stat-i { background: var(--state-ok-bg); color: var(--state-ok); }
+  .b-stat[data-state="wait"] .b-stat-i { background: var(--state-wait-bg); color: var(--state-wait); }
+  .b-stat[data-state="late"] .b-stat-i { background: var(--state-late-bg); color: var(--state-late); }
+  .b-stat-t { display: flex; flex-direction: column; min-width: 0; }
+  .b-stat-l { font-size: var(--text-label); line-height: var(--lh-label); color: var(--ink-faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .b-stat-n { font-family: var(--font-num); font-size: var(--text-figure); line-height: var(--lh-figure); font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; white-space: nowrap; color: var(--ink); }
+  .b-stat[data-state="late"] .b-stat-n { color: var(--state-late); }
+  .b-stat-v { margin-left: var(--space-1); font-family: var(--font-sans); font-size: var(--text-secondary); font-weight: 400; letter-spacing: 0; color: var(--ink-faint); }
+  .b-stat-d { display: inline-flex; align-items: center; gap: 2px; margin-left: auto; font-size: var(--text-label); color: var(--ink-faint); white-space: nowrap; }
+  .b-stat-d[data-dir] { height: 20px; padding: 0 var(--space-1); border-radius: var(--radius-pill); font-family: var(--font-num); font-weight: 500; }
+  .b-stat-d[data-dir="up"] { background: var(--state-ok-bg); color: var(--state-ok); }
+  .b-stat-d[data-dir="down"] { background: var(--state-late-bg); color: var(--state-late); }
+
+  /* ---------- StatusChip: the 6 px dot, in the state's fill (DS-kit .dot) ---------- */
+  .b-sdot { display: inline-block; flex: none; fill: var(--state-quiet); }
+  [data-state="ok"] > .b-sdot { fill: var(--state-ok); }
+  [data-state="wait"] > .b-sdot { fill: var(--state-wait-fill); }
+  [data-state="late"] > .b-sdot { fill: var(--state-late); }
+  [data-state="unseen"] > .b-sdot { fill: none; stroke: var(--state-quiet); stroke-width: 1px; }
+
+  /* ---------- FilterBar: the segmented control (DS-kit .seg) ---------- */
+  .b-seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: var(--radius-control); background: var(--surface); }
+  .b-seg > a { display: inline-flex; align-items: center; gap: var(--space-1); height: 28px; padding: 0 var(--space-2); border-radius: var(--radius-small); font-size: var(--text-secondary); color: var(--ink-muted); text-decoration: none; white-space: nowrap; transition: var(--press-transition); }
+  .b-seg > a > b { font-family: var(--font-num); font-weight: 500; color: var(--ink-faint); }
+  .b-seg > a:hover { color: var(--ink); }
+  .b-seg > a[aria-current="true"] { background: var(--panel); color: var(--ink); font-weight: 600; box-shadow: var(--shadow-card); }
+  .b-seg > a:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
 
   /* ---------- Card chips: one status and one count at most ---------- */
   .b-card-chips { display: inline-flex; gap: var(--space-1); margin-left: auto; align-items: center; }
@@ -381,7 +403,7 @@
   /* ---------- DetailPanel (page charter A2): the right side, a thing's detail in tabs ---------- */
   /* The page's summary band (a DetailPanel with nothing chosen, 13 Nov 2026): its numbers as one row of compact tiles, its extra facts beside
      them, under the title and across the page's width. */
-  .b-summary { display: flex; flex-wrap: wrap; gap: var(--space-2); min-width: 0; }
+  .b-summary { display: flex; flex-wrap: wrap; flex: 1 1 32rem; gap: var(--space-2); min-width: 0; }
   .b-summary-more { display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); align-items: start; }
   .b-summary-more:empty { display: none; }
   .b-dpanel { gap: var(--space-3); background: var(--glass); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: var(--shadow-pop); }
