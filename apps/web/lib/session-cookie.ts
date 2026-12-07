@@ -7,6 +7,9 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 
 export const SESSION_COOKIE = "cs_staff";
 export const SESSION_DAYS = 30;
+// The parent's session (lib/parent-session.ts, ADR 0147 item 2): signed the same way, under its own name. Here so the
+// proxy can read it without importing the database.
+export const PARENT_COOKIE = "cs_parent";
 
 // True only in development and only when asked for. Production never bypasses (auth rule: a
 // disabled gate is a ship blocker).
