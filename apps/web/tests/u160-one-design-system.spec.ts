@@ -66,10 +66,10 @@ test("no page sets a colour, size, weight, radius or shadow inline, or uses a Ta
   }
   expect(bad, "use a token through the kit (docs/frontend/DESIGN.md §0)").toEqual([]);
 });
-test("the summary is compact: a stat's figure is the largest type on a page, and the scale has five sizes", () => {
+test("the summary is compact: a stat's figure is the largest type on a page, and the scale has four sizes", () => {
   const px = (v: string) => parseFloat(v);
   const sizes = new Set(Object.keys(T).filter((k) => k.startsWith("--text-")).map((k) => px(T[k])));
-  expect([...sizes].sort((a, b) => a - b)).toEqual([12, 13, 14, 20, 24]);
+  expect([...sizes].sort((a, b) => a - b)).toEqual([12, 13, 14, 20]);
   expect(px(T["--text-figure"])).toBe(Math.max(...sizes));
 });
 

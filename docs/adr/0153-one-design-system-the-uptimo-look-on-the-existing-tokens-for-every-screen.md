@@ -38,14 +38,16 @@ site ends up with every screen scouting its own look.
    | `menu*`, `bar*` | rail, header | white with a hairline; the active item is the accent |
    Kinds and subjects keep their colours (the school's own categories; Uptimo's `cat-1..5` play the same part). The brand materials
    (`brand-*`) stay, for the logo only.
-2. **Type.** Inter for every word, Geist for every number (tabular figures), self-hosted, no serif. Five sizes only: 12 (labels, tags,
-   column heads, captions), 13 (secondary), 14 (body, table cells, card titles), 20 (the page's h1, a drawer's title), 24 (a stat's
-   figure). Weights 400 / 500 / 600; never 700. `--font-serif` remains as an alias of Inter until no file names it.
+2. **Type.** Inter for every word, Geist for every number (tabular figures), self-hosted, no serif. Four sizes only: 12 (labels, tags,
+   column heads, captions), 13 (secondary), 14 (body, table cells, card titles), 20 (the page's h1, a drawer's title, a stat's figure in
+   Geist 600). Uptimo's 24 px KPI size is dropped: Nimish found the summaries too big (7 Dec 2026, on the reference page). Weights 400 / 500 / 600; never 700. `--font-serif` remains as an alias of Inter until no file names it.
 3. **Spacing, radius, shadow, motion** are Uptimo's: 16 px between cards and inside a card's edge, 12 px between things in a card
    (scale 4 / 6 / 12 / 16 / 20 / 24 / 32 / 48); radius 14 card, 10 control, 6 small, pill; one shadow scale of three steps (card, lift,
    pop); 160 ms / 220 ms on `cubic-bezier(0.22, 1, 0.36, 1)`, press to 0.97.
-4. **Compact summaries (Nimish, 7 Dec 2026).** A page's summary is one slim row of stats (`StatTiles`), never a grid of big cards;
-   the space goes to the table and the content. A stat is a label and a figure on one tile no taller than 72 px; four at most.
+4. **Compact summaries (Nimish, 7 Dec 2026).** A page's summary is one slim strip (`StatTiles`): one card split into 2–4 cells, 64 px
+   tall, each an icon in its state's tint, a label, the figure and a signed change; never a grid of big cards. The space goes to the
+   table. Tables are sleek: 52 px rows, a glass sticky head, an avatar or icon on each row's thing, status as a dot pill, numbers right
+   in Geist with the one that matters (the balance) in weight 600 and its state colour, row actions as icon buttons on hover.
 5. **One kit, named.** Screens compose the parts in `apps/web/components` listed in DESIGN.md §0 (`PageHeader`, `StatTiles`,
    `StatusChip`, `DataTable`, `FilterBar`, `Button`, `Form`, `DetailPanel`, `Card`, `EmptyState`, `Notice`). A look a screen needs and
    the kit lacks is added to the kit, in its own ticket, never drawn in the page.

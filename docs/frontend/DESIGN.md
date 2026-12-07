@@ -13,12 +13,18 @@ in `tokens.json` and nowhere else; this file says what they mean and how to use 
 2. **Compose the kit; never draw a part in a page.** A page uses the parts below. A look the kit lacks is added to the kit in its
    own ticket (with its test), then used. No page writes its own `<table>`, `<button>`, `<input>`, colour, font size or weight.
 3. **Answer first, compact summary, space to the content (Nimish, 7 Dec 2026).** A page opens with its title, one verdict line
-   (`lead`), and at most one slim row of 2–4 stats (`StatTiles`, no tile taller than 72 px). Everything else is the table or
-   the work. Never a grid of big cards.
+   (a state tag + the sentence, its key figures in weight 600), and at most one summary strip: one card, 2–4 cells, 64 px tall,
+   each an icon in its state tint, a label, the figure (20 px Geist 600) and a signed change pill (`StatTiles`). Everything else is
+   the table or the work. Never a grid of big cards.
+3a. **Icons carry the scan.** Every stat, every primary and secondary button, every row's thing (an initials avatar for a person or
+   family, the kind icon for anything else) and every row action has an icon from `lib/icons.tsx`. A row action is an icon button
+   with an aria-label, shown on hover and on the selected row.
 4. **One primary action per page** (`Button` default = `action` slate). Everything else is a quiet button or a row's action.
 5. **A status is a tag**: icon + word + tint (`StatusChip`), never colour alone. Green done/paid, amber waiting/due soon, red
    overdue/do now (work and money only; a child is never red), grey nothing to do. Red is rare.
-6. **Tables** (`DataTable`): sticky header; text left, numbers right in Geist with tabular figures; at most 10 rows before paging
+6. **Tables** (`DataTable`): sleek, not boxed: a glass sticky header (12 px, weight 500), 52 px rows with the faintest rule,
+   hover `surface`, the selected row `highlight` with a 2 px accent edge; status as a dot pill; secondary numbers in `ink-faint`, the
+   number that matters in `ink` weight 600 (in its state colour when it is a problem); a segmented filter with counts; sticky header; text left, numbers right in Geist with tabular figures; at most 10 rows before paging
    ("1–10 of 131") or grouping; search and 2–4 filter chips (`FilterBar`) when the rows are many; a row opens its detail in the
    right panel (`DetailPanel`, in the URL); every column shows, a wide table scrolls inside its card, never off the page.
 7. **Numbers**: Indian grouping (₹ 1,83,44,500; lakh and crore compact in a stat, exact in the table); dates DD-Mon-YYYY;
@@ -59,8 +65,8 @@ from the same file. `contrast.mjs` holds every text pair to 4.5:1 and every edge
 | Brand | `brand-*` | the logo only; never a state, never the accent |
 
 **Type** (`--text-<name>`, `--lh-<name>`, `--weight-<name>`, `--font-<name>`): Inter (`--font-sans`) for words, Geist
-(`--font-num`, class `.num`) for every number with tabular figures. Five sizes: `title-page` 20 (the one h1, a drawer's title),
-`figure` 24 (a stat's value), `body` / `lead` / `title-section` / `title-small` 14, `secondary` 13, `label` / `eyebrow` /
+(`--font-num`, class `.num`) for every number with tabular figures. Four sizes: `title-page` 20 (the one h1, a drawer's title),
+`figure` 20 Geist 600 (a stat's value), `body` / `lead` / `title-section` / `title-small` 14, `secondary` 13, `label` / `eyebrow` /
 `caption` 12. Weights 400 text, 500 numbers, 600 titles and labels; never 700.
 
 **Spacing** `--space-0`…`--space-7` = 4 / 6 / 12 / 16 / 20 / 24 / 32 / 48; `--space-card` 16, `--space-card-tight` 12; `--tap` 44

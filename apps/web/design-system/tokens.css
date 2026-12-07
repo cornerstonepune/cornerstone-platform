@@ -110,9 +110,9 @@
   --weight-title-small: 600;
   --tracking-title-small: -0.005em;
   --font-figure: var(--font-num);
-  --text-figure: 24px;
-  --lh-figure: 32px;
-  --weight-figure: 500;
+  --text-figure: 20px;
+  --lh-figure: 28px;
+  --weight-figure: 600;
   --font-lead: var(--font-sans);
   --text-lead: 14px;
   --lh-lead: 20px;

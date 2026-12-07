@@ -1,9 +1,10 @@
 /**
  * U90 — one design system (CP-65, Nimish 17 Nov 2026: "dull, inconsistent, badly organised"), in its second language (CP-68, the same day:
- * "it does not make me want to come onto the platform"). Held on every page of the menu, at 1440 and 400 px: a white page; three font sizes
- * (30 title, 16 body, 14 small) in two weights; cards that never touch and sit a scale step apart (12, 20, 32, 48 or 64 px); every table
- * with explicit, even column widths; and the language itself: a dark bar with the page you are on as a terracotta pill, a white tab bar
- * on a phone, one accent, no black slab button, a card of 12 px corners with real padding, motion read from the tokens, and the kind colours
+ * "it does not make me want to come onto the platform"), restated for the Uptimo look (ADR 0153, Nimish 7 Dec 2026: all screens at once).
+ * Held on every page of the menu, at 1440 and 400 px: a white page; four font sizes (20 title and figure, 14 body, 13 secondary, 12 small)
+ * in three weights; cards that never touch and sit a scale step apart (12, 16, 20, 24, 32 or 48 px); every table with explicit, even
+ * column widths; and the language itself: a white bar with dark words and the page you are on in the accent, a white tab bar on a phone,
+ * one accent (slate), no black slab button, a card of 14 px corners with real padding, motion read from the tokens, and the kind colours
  * (teal child, indigo activity, violet objective, orchid skill, sky paper, slate period, stone note) kept apart from every subject colour. Every colour and
  * size below is read from the tokens file (docs/frontend/tokens.json), never typed here.
  */
@@ -18,9 +19,9 @@ const rgb = (hex: string) => `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i
 
 const ROUTES = ["/my-day", "/timetable", "/children", "/children/assessments", "/setup/curriculum", "/setup/staff", "/money", "/money/new", "/money/approve", "/money/pay", "/money/rules", "/stock", "/stock/buy", "/stock/count", "/setup/catalogue"];
 const VIEWPORTS = [{ width: 1440, height: 900 }, { width: 400, height: 800 }];
-const SIZES = [...new Set(["--text-caption", "--text-body", "--text-title-page"].map((k) => parseFloat(T[k])))];
-const WEIGHTS = [400, 600];
-const GAPS = [12, 20, 32, 48, 64];
+const SIZES = [...new Set(["--text-caption", "--text-secondary", "--text-body", "--text-title-page", "--text-figure"].map((k) => parseFloat(T[k])))];
+const WEIGHTS = [400, 500, 600];
+const GAPS = [12, 16, 20, 24, 32, 48];
 // the one box (CP-68b): components/cards.tsx marks every card
 const CARD = "[data-card]";
 
@@ -54,7 +55,7 @@ async function cardGaps(page: Page) {
           const overY = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
           const gap = overX > 1 ? Math.max(b.top - a.bottom, a.top - b.bottom) : overY > 1 ? Math.max(b.left - a.right, a.left - b.right) : null;
           // a gap of 0 or off the scale is a defect; a card more than 64 px away is layout, not a gap
-          if (gap !== null && gap <= 64 && !(gap >= 11.5 && [12, 20, 32, 48, 64].some((s) => Math.abs(s - gap) < 0.6))) bad.push(`${gap.toFixed(1)}px between ${String(kids[i].k.className).slice(0, 30)} and ${String(kids[j].k.className).slice(0, 30)}`);
+          if (gap !== null && gap <= 64 && !(gap >= 11.5 && [12, 16, 20, 24, 32, 48].some((s) => Math.abs(s - gap) < 0.6))) bad.push(`${gap.toFixed(1)}px between ${String(kids[i].k.className).slice(0, 30)} and ${String(kids[j].k.className).slice(0, 30)}`);
         }
     }
     return bad;
@@ -97,7 +98,7 @@ async function blockGaps(page: Page) {
         const gap = kids[i].r.top - kids[i - 1].r.bottom;
         // side by side (a row of the grid) is not stacked
         if (kids[i].r.top < kids[i - 1].r.bottom - 1) continue;
-        if (gap < 11.5 || ![12, 20, 32, 48, 64].some((g) => Math.abs(g - gap) < 0.6)) bad.push(`${gap.toFixed(1)}px before ${kids[i].k.tagName.toLowerCase()}.${String(kids[i].k.className).slice(0, 30)}`);
+        if (gap < 11.5 || ![12, 16, 20, 24, 32, 48].some((g) => Math.abs(g - gap) < 0.6)) bad.push(`${gap.toFixed(1)}px before ${kids[i].k.tagName.toLowerCase()}.${String(kids[i].k.className).slice(0, 30)}`);
       }
     }
     return bad;
@@ -129,12 +130,12 @@ for (const vp of VIEWPORTS)
 
 // ---------- the language (CP-68) ----------
 
-test("1. the bar is the brand's dark with white words, and the page you are on is a terracotta pill", { tag: "@core" }, async ({ page }) => {
+test("1. the bar is white with dark words, and the page you are on is an accent pill (ADR 0153)", { tag: "@core" }, async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/timetable");
   const bar = page.locator("header[data-bar]");
   expect(await bar.evaluate((e) => getComputedStyle(e).backgroundColor)).toBe(rgb(T["--bar"]));
-  expect(T["--bar"], "the bar is the warm basalt of the old menu, never pure black").toBe(T["--menu"]);
+  expect(T["--bar"], "the bar and the rail are one white frame").toBe(T["--menu"]);
   expect(T["--bar"]).not.toBe("#000000");
   expect(T["--bar-pill"], "the pill is the one accent").toBe(T["--action"]);
   const links = bar.locator("nav[data-topnav] a");
@@ -145,10 +146,10 @@ test("1. the bar is the brand's dark with white words, and the page you are on i
   expect((await look(on)).r, "a pill").toBeGreaterThanOrEqual(20);
   const off = links.and(page.locator(":not([aria-current])")).first();
   expect((await look(off)).ink).toBe(rgb(T["--bar-ink"]));
-  expect(T["--bar-ink"]).toBe("#ffffff");
+  expect(T["--bar-ink"]).toBe(T["--ink"]);
 });
 
-test("1. on a phone the tab bar is white and the active tab is terracotta", { tag: "@core" }, async ({ page }) => {
+test("1. on a phone the tab bar is white and the active tab is the accent", { tag: "@core" }, async ({ page }) => {
   await page.setViewportSize({ width: 400, height: 800 });
   await page.goto("/timetable");
   const tabs = page.locator("nav[data-tabbar]");
@@ -158,7 +159,7 @@ test("1. on a phone the tab bar is white and the active tab is terracotta", { ta
 
 // colour only, so out of the PR core (Nimish: core never checks colours); the full browser suite still runs it
 for (const route of ROUTES)
-  test(`2. ${route}: no black slab; a filled button is terracotta`, async ({ page }) => {
+  test(`2. ${route}: no black slab; a filled button is the accent`, async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(route);
     const fills = await page.evaluate(() =>
@@ -176,7 +177,7 @@ for (const route of ROUTES)
         .filter((e) => e.getClientRects().length > 0 && !(e as HTMLButtonElement).disabled)
         .map((e) => ({ bg: getComputedStyle(e).backgroundColor, text: (e.textContent ?? "").trim().slice(0, 30) })),
     );
-    expect(primary.filter((f) => f.bg !== rgb(T["--action"])), "a main action that is not the filled terracotta").toEqual([]);
+    expect(primary.filter((f) => f.bg !== rgb(T["--action"])), "a main action that is not the filled accent").toEqual([]);
   });
 
 test("3. the kinds keep their own colours, kept apart from every subject by the contrast table", { tag: "@core" }, async ({ page }) => {
@@ -204,16 +205,16 @@ test("4. every subject look has its own colour, and which subject wears which is
   expect(readFileSync(path.resolve(__dirname, "../lib/subject-looks.ts"), "utf8").replace(/\/\/.*|\/\*[\s\S]*?\*\//g, "")).not.toMatch(/\b(math|maths|english|hindi|phonics)\b/i);
 });
 
-test("5. a card has 12 px corners and 16 to 20 px of padding", { tag: "@core" }, async ({ page }) => {
-  expect(T["--radius-card"]).toBe("12px");
-  expect([parseFloat(T["--space-card-tight"]), parseFloat(T["--space-card"])]).toEqual([16, 20]);
+test("5. a card has 14 px corners and 12 to 16 px of padding (ADR 0153)", { tag: "@core" }, async ({ page }) => {
+  expect(T["--radius-card"]).toBe("14px");
+  expect([parseFloat(T["--space-card-tight"]), parseFloat(T["--space-card"])]).toEqual([12, 16]);
   await page.setViewportSize({ width: 1440, height: 900 });
   for (const route of ["/my-day", "/timetable", "/children/assessments"]) {
     await page.goto(route);
     const off = await page.evaluate(() =>
       [...document.querySelectorAll<HTMLElement>(".b-card, .b-dpanel, .panel, .b-details")]
         .filter((e) => e.getClientRects().length > 0)
-        .filter((e) => parseFloat(getComputedStyle(e).borderTopLeftRadius) !== 12)
+        .filter((e) => parseFloat(getComputedStyle(e).borderTopLeftRadius) !== 14)
         .map((e) => `${e.className.slice(0, 30)}: ${getComputedStyle(e).borderTopLeftRadius}`),
     );
     expect(off, route).toEqual([]);
@@ -242,11 +243,11 @@ test("5. a card has 12 px corners and 16 to 20 px of padding", { tag: "@core" },
   }
 });
 
-test("6. the title is larger than the old 24 px, and tighter", { tag: "@core" }, async ({ page }) => {
+test("6. the title is 20 px, the largest type on the page, and tighter (ADR 0153)", { tag: "@core" }, async ({ page }) => {
   await page.goto("/my-day");
   const h1 = await page.locator("h1").first().evaluate((e) => ({ size: parseFloat(getComputedStyle(e).fontSize), track: parseFloat(getComputedStyle(e).letterSpacing) }));
   expect(h1.size).toBe(parseFloat(T["--text-title-page"]));
-  expect(h1.size).toBeGreaterThan(24);
+  expect(h1.size).toBe(Math.max(...SIZES));
   expect(h1.track, "negative tracking").toBeLessThan(0);
 });
 
@@ -269,8 +270,8 @@ test("7. the count chip and the meter draw whole numbers and say their value", {
   expect(readFileSync(path.resolve(__dirname, "../components/count-chip.tsx"), "utf8")).toMatch(/Number\.isInteger\(n\) \|\| n < 0\) throw new RangeError/);
 });
 
-test("8. motion comes from the tokens: 150 to 200 ms, eased out, and nothing moves under reduced motion", { tag: "@core" }, async ({ browser }) => {
-  expect([parseFloat(T["--motion-fast"]), parseFloat(T["--motion-base"])]).toEqual([150, 200]);
+test("8. motion comes from the tokens: 160 to 220 ms, eased out, and nothing moves under reduced motion", { tag: "@core" }, async ({ browser }) => {
+  expect([parseFloat(T["--motion-fast"]), parseFloat(T["--motion-base"])]).toEqual([160, 220]);
   expect(T["--motion-ease"]).toMatch(/^cubic-bezier\(/);
   for (const reduced of [false, true]) {
     const context = await browser.newContext({ storageState: test.info().project.use.storageState as string, viewport: { width: 1440, height: 900 }, reducedMotion: reduced ? "reduce" : "no-preference" });
@@ -350,14 +351,14 @@ test("a pressed card lifts under the pointer, and not under reduced motion", { t
     const rest = await card.evaluate((e) => ({ radius: getComputedStyle(e).borderTopLeftRadius, pad: getComputedStyle(e).paddingLeft, edge: getComputedStyle(e).borderTopWidth }));
     await card.scrollIntoViewIfNeeded();
     await card.hover();
-    // the pointer reaches the page a frame or two later on a busy runner: wait for :hover, then for the transition to have run (150 ms)
+    // the pointer reaches the page a frame or two later on a busy runner: wait for :hover, then for the transition to have run (160 ms)
     await expect.poll(() => card.evaluate((e) => e.matches(":hover")), { timeout: 5000 }).toBe(true);
     await page.waitForTimeout(400);
     return { rest, transform: await card.evaluate((e) => getComputedStyle(e).transform) };
   };
   const moving = await lift();
-  expect(parseFloat(moving.rest.pad), "a card's inner padding").toBeGreaterThanOrEqual(16);
-  expect(parseFloat(moving.rest.pad)).toBeLessThanOrEqual(20);
+  expect(parseFloat(moving.rest.pad), "a card's inner padding").toBeGreaterThanOrEqual(12);
+  expect(parseFloat(moving.rest.pad)).toBeLessThanOrEqual(16);
   expect(moving.rest.edge, "a hairline").toBe("1px");
   expect(moving.rest.radius).toBe(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--radius-card").trim()));
   expect(moving.transform, "lifted").not.toBe("none");

@@ -18,10 +18,10 @@ test("spacing is the approved scale, taps are at least 44 px, one type scale, on
   expect(space.map((k) => px(T[k]))).toEqual([4, 6, 12, 16, 20, 24, 32, 48]);
   expect(px(T["--tap"])).toBeGreaterThanOrEqual(44);
   const scale = ["--text-caption", "--text-label", "--text-body", "--text-lead", "--text-title-small", "--text-title-section", "--text-title-page"].map((k) => px(T[k]));
-  // ADR 0153: Uptimo's five sizes only (12 labels, 13 secondary, 14 body, 20 title, 24 figure); nothing above 24 on a page
+  // ADR 0153: four sizes only (12 labels, 13 secondary, 14 body, 20 title and a stat's figure); nothing above 20 on a page
   expect(scale).toEqual([12, 12, 14, 14, 14, 14, 20]);
   expect(px(T["--text-secondary"])).toBe(13);
-  expect(px(T["--text-figure"])).toBe(24);
+  expect(px(T["--text-figure"])).toBe(20);
   // ADR 0153: Inter for every word, Geist for every number; no serif face is loaded
   expect(T["--font-sans"]).toMatch(/^"Inter", /);
   expect(T["--font-num"]).toMatch(/^"Geist", /);
