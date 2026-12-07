@@ -105,13 +105,14 @@ ol.keys{margin:0;padding-left:var(--space-3)}
 .status{font-size:var(--text-caption);color:var(--ink-muted);margin:0 0 var(--space-2)}
 .take .late{color:var(--state-late)}
 .take .ok{color:var(--state-ok)}
-.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--space-2);margin:0 0 var(--space-2)}
-.tile{border:thin solid var(--line);border-radius:var(--radius-card);padding:var(--space-card-tight);background:var(--panel);box-shadow:var(--shadow-card)}
-.tile.on{outline:medium solid var(--action)}
-.tile .k{font-size:var(--text-caption);color:var(--ink-muted);margin:0}
-.tile .v{font-size:var(--text-title-section);line-height:var(--lh-title-section);font-family:var(--font-sans);font-weight:var(--weight-label);margin:var(--space-0) 0;font-variant-numeric:tabular-nums}
+.tiles{display:flex;flex-wrap:wrap;gap:0;margin:0 0 var(--space-2);border:thin solid var(--line);border-radius:var(--radius-control);background:var(--panel)}
+.tile{flex:1 1 0;min-width:0;display:flex;align-items:baseline;gap:var(--space-1);padding:var(--space-1) var(--space-2);border-left:thin solid var(--line)}
+.tile:first-child{border-left:0}
+.tile.on{box-shadow:inset 0 calc(-1 * var(--space-0)) 0 var(--action)}
+.tile .k{font-size:var(--text-caption);color:var(--ink);margin:0;order:2;white-space:nowrap}
+.tile .v{font-size:var(--text-lead);font-weight:var(--weight-label);margin:0;white-space:nowrap;font-variant-numeric:tabular-nums;order:1}
 .tile .v.late{color:var(--state-late)}
-.tile .y{font-size:var(--text-caption);color:var(--ink-muted);margin:0}
+.tile .y{font-size:var(--text-caption);color:var(--ink-muted);margin:0;order:3;flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:var(--space-2);margin:0 0 var(--space-2)}
 .split3{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:var(--space-3);align-items:start}
 .chat{display:grid;gap:var(--space-1);margin:var(--space-2) 0}
@@ -126,7 +127,8 @@ ol.keys{margin:0;padding-left:var(--space-3)}
 .cmp{width:100%;border-collapse:collapse;font-size:var(--text-caption)}
 .cmp td,.cmp th{border-bottom:thin solid var(--line);padding:var(--space-0) var(--space-1);text-align:left;vertical-align:top}
 @container (max-width: 40rem){
- .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .tile{flex:1 1 45%}
+ .tile .y{display:none}
  .split3{grid-template-columns:minmax(0,1fr)}
  .msg{max-width:100%}
  .acts2 .btn{flex:1 1 100%}
@@ -138,7 +140,7 @@ ol.keys{margin:0;padding-left:var(--space-3)}
 <div class="three">
 <p><b>What it is.</b> An educator sees and answers the WhatsApp tickets of the parents of the classes they teach today, on the platform. The tickets themselves live in Chatwoot (ADR 0147 items 4, 9); this page reads and writes them through the engine. Nothing else is built: no ticket list of our own, no status of our own.</p>
 <p><b>Who sees what.</b> Everyone who teaches the class today (class, assistant, cover, specialist, subject educator; Nimish, 7 Dec) sees the tickets labelled with that class, grievances included. The coordinator and the head see every class's tickets and the ones with no class yet (ADR 0147 item 17). Nobody on this page ever sees a parent's phone number (item 15).</p>
-<p><b>Look.</b> Uptimo's desk grammar (Argus S28/S29): one takeaway sentence with a yardstick, count tiles that filter, the queue on the left and the open ticket on the right, the action bar under the reply. Drawn in the site's own tokens; no new kit. Names and numbers are made up.</p>
+<p><b>Look.</b> Uptimo's desk grammar (Argus S28/S29): one takeaway sentence with a yardstick, one slim row of counts that filter (Nimish 7 Dec: space goes to the table, not to cards), the queue on the left and the open ticket on the right, the action bar under the reply. Drawn in the site's own tokens; no new kit. Names and numbers are made up.</p>
 </div>
 <ol class="toc">
 <li><a href="#a">A. Laptop, a class educator, one ticket open</a></li>
@@ -166,10 +168,10 @@ ol.keys{margin:0;padding-left:var(--space-3)}
 </div>
 
 <div class="tiles">
-<div class="tile on"><p class="k">Waiting on us</p><p class="v late">2</p><p class="y">of 7 open this week · tap to show only these</p></div>
-<div class="tile"><p class="k">Oldest wait</p><p class="v late">1 d 2 h</p><p class="y">aim: within one school day</p></div>
-<div class="tile"><p class="k">Grievances open</p><p class="v">0</p><p class="y">of 1 this term</p></div>
-<div class="tile"><p class="k">Answered this week</p><p class="v">5</p><p class="y">median 3 h after the parent wrote</p></div>
+<div class="tile on"><p class="k">waiting on us</p><p class="v late">2</p><p class="y">of 7 this week</p></div>
+<div class="tile"><p class="k">oldest</p><p class="v late">1 d 2 h</p><p class="y">aim 1 school day</p></div>
+<div class="tile"><p class="k">grievances open</p><p class="v">0</p><p class="y">of 1 this term</p></div>
+<div class="tile"><p class="k">answered this week</p><p class="v">5</p><p class="y">median 3 h</p></div>
 </div>
 
 <div class="split3">
@@ -212,10 +214,10 @@ ol.keys{margin:0;padding-left:var(--space-3)}
 <p class="take"><span class="late">9 parents are waiting.</span> 3 have no class yet and wait for someone to pick them up; the oldest, a <b class="late">grievance</b>, has waited <b class="late">2 days 5 h</b>.</p>
 <div class="row"><div class="tools"><span class="segl">Class</span><button aria-pressed="true">All (9)</button><button>No class yet (3)</button><button>K2 F (2)</button><button>Grade 1 A (1)</button><button>Grade 3 B (1)</button><button>… 2 more</button></div></div>
 <div class="tiles">
-<div class="tile on"><p class="k">Waiting on us</p><p class="v late">9</p><p class="y">across 5 classes</p></div>
-<div class="tile"><p class="k">No class yet</p><p class="v late">3</p><p class="y">only you, the head and the office see these</p></div>
-<div class="tile"><p class="k">Grievances open</p><p class="v late">1</p><p class="y">waited 2 d 5 h · aim: one school day</p></div>
-<div class="tile"><p class="k">Answered this week</p><p class="v">23</p><p class="y">median 4 h</p></div>
+<div class="tile on"><p class="k">waiting on us</p><p class="v late">9</p><p class="y">across 5 classes</p></div>
+<div class="tile"><p class="k">no class yet</p><p class="v late">3</p><p class="y">only you, the head, the office</p></div>
+<div class="tile"><p class="k">grievances open</p><p class="v late">1</p><p class="y">waited 2 d 5 h</p></div>
+<div class="tile"><p class="k">answered this week</p><p class="v">23</p><p class="y">median 4 h</p></div>
 </div>
 <table class="dt">
 <thead><tr><th>Waited</th><th>Topic</th><th>From</th><th>Class</th><th>Last message</th><th>State</th></tr></thead>
