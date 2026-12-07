@@ -9,11 +9,13 @@
 """
 
 import datetime as dt
+import os
+from collections.abc import Callable
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
-from engine.adapters.chatwoot import Chatwoot
+from engine.adapters.chatwoot import Chatwoot, ChatwootError
 from engine.api.deps import get_conn, require_engine_key
 from engine.core import db
 from engine.desk import inbox, requests  # noqa: F401 (inbox: the /desk/chats bodies, #1108)
@@ -63,7 +65,28 @@ def file_request(body: Outside, conn=Depends(get_conn, scope="function")) -> dic
 
 def get_chat() -> Chatwoot:
     """The Chatwoot adapter, `Chatwoot.from_env()`; its ChatwootError → 503 NOT_SET_UP. Tests override this."""
-    raise NotImplementedError
+    try:
+        return Chatwoot.from_env()
+    except ChatwootError:
+        raise HTTPException(status_code=503, detail=NOT_SET_UP) from None
+
+
+def _run(work: Callable[[], object]):
+    """Run one desk action, mapping the inbox's refusals to their fixed sentences (never a phone or words)."""
+    try:
+        return work()
+    except inbox.NotYours:
+        raise HTTPException(status_code=404, detail=NOT_YOURS) from None
+    except PermissionError:
+        raise HTTPException(status_code=403, detail=NOT_EVERY) from None
+    except ValueError as no:
+        raise HTTPException(status_code=422, detail=str(no)) from None
+    except ChatwootError:
+        raise HTTPException(status_code=502, detail=NOT_ANSWERING) from None
+
+
+def _split(labels: str) -> list[str]:
+    return [x.strip() for x in labels.split(",") if x.strip()]
 
 
 class Whose(BaseModel):
@@ -91,28 +114,41 @@ def list_chats(
     labels: str = "", every: bool = False, show: str = "waiting", chat=Depends(get_chat)
 ) -> list[dict]:
     """→ `inbox.queue(...)`."""
-    raise NotImplementedError
+    return _run(lambda: inbox.queue(chat, labels=_split(labels), every=every, show=show))
 
 
 @keyed.get("/chats/{conversation}")
 def one_chat(conversation: int, labels: str = "", every: bool = False, chat=Depends(get_chat)) -> dict:
     """→ `inbox.ticket(...)`."""
-    raise NotImplementedError
+    return _run(lambda: inbox.ticket(chat, conversation, labels=_split(labels), every=every))
 
 
 @keyed.post("/chats/{conversation}/answer")
 def answer_chat(conversation: int, body: Answer, chat=Depends(get_chat)) -> dict:
     """→ `inbox.answer(..., as_note=body.note, env=os.environ)`: {"as", "why"}."""
-    raise NotImplementedError
+    return _run(
+        lambda: inbox.answer(
+            chat,
+            conversation,
+            body.text,
+            labels=body.labels,
+            every=body.every,
+            as_note=body.note,
+            signer=body.signer,
+            env=os.environ,
+        )
+    )
 
 
 @keyed.post("/chats/{conversation}/close")
 def close_chat(conversation: int, body: Whose, chat=Depends(get_chat)) -> dict:
     """`inbox.close(...)` → {"id": conversation, "state": "answered"}."""
-    raise NotImplementedError
+    _run(lambda: inbox.close(chat, conversation, labels=body.labels, every=body.every))
+    return {"id": conversation, "state": "answered"}
 
 
 @keyed.post("/chats/{conversation}/class")
 def put_chat_in_class(conversation: int, body: PutInClass, chat=Depends(get_chat)) -> dict:
     """`inbox.put_in_class(...)` → {"id": conversation, "labels": the chat's class labels now}."""
-    raise NotImplementedError
+    got = _run(lambda: inbox.put_in_class(chat, conversation, body.label, every=body.every))
+    return {"id": conversation, "labels": inbox.classes(got)}

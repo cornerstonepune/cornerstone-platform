@@ -43,49 +43,123 @@ class Chat(Protocol):
 
 def sending_on(env: Mapping[str, str]) -> bool:
     """`env[SEND_ENV]`, stripped and lower-cased, is exactly "on". Missing → False. (The router's rule, #1079.)"""
-    raise NotImplementedError
+    return env.get(SEND_ENV, "").strip().lower() == "on"
 
 
 def classes(labels: list[str] | None) -> list[str]:
     """Only the labels that start with CLASS and have something after it, in their order; None → []."""
-    raise NotImplementedError
+    return [x for x in labels or [] if x.startswith(CLASS) and len(x) > len(CLASS)]
 
 
 def parent_name(raw: str | None) -> str:
     """`raw` stripped; NO_NAME when it is None, empty, or made only of digits, '+', spaces, '-', '(' and ')'."""
-    raise NotImplementedError
+    name = (raw or "").strip()
+    return NO_NAME if not name.strip("0123456789+ -()") else name
 
 
 def yours(chat: Chat, conversation: int, *, labels: list[str], every: bool) -> list[str]:
     """`chat.labels(conversation)` (always read, even for `every`); `NotYours` unless `every` or one of
     `classes(labels)` is among them. → the chat's labels."""
-    raise NotImplementedError
+    have = chat.labels(conversation)
+    if not every and not set(classes(labels)) & set(have):
+        raise NotYours
+    return have
+
+
+def _sender(c: dict) -> str | None:
+    return ((c.get("meta") or {}).get("sender") or {}).get("name")
+
+
+def _last(c: dict) -> dict | None:
+    return c.get("last_non_activity_message")
+
+
+def _from(m: dict | None) -> str:
+    if m is None:
+        return "school"
+    return "note" if m.get("private") else "parent" if m.get("message_type") == 0 else "school"
+
+
+def _state(c: dict, last_from: str) -> str:
+    return "answered" if c.get("status") == "resolved" or last_from == "school" else "waiting"
+
+
+def _topic(have: list[str]) -> str | None:
+    return next((x for x in have if x in TOPICS), None)
+
+
+def _row(c: dict) -> dict:
+    m = _last(c)
+    last_from = _from(m)
+    return {
+        "id": c["id"],
+        "labels": classes(c.get("labels")),
+        "topic": _topic(c.get("labels") or []),
+        "who": parent_name(_sender(c)),
+        "last": ((m or {}).get("content") or "")[:LAST_CHARS],
+        "last_from": last_from,
+        "since": m["created_at"] if m else c.get("timestamp"),
+        "state": _state(c, last_from),
+    }
+
+
+def _fetch(chat: Chat, wanted: list[str], every: bool, status: str) -> list[dict]:
+    if every:
+        return chat.chats(None, status)
+    merged: dict[int, dict] = {}
+    for label in wanted:
+        for c in chat.chats(label, status):
+            if _wanted(c, wanted):
+                merged.setdefault(c["id"], c)
+    return list(merged.values())
+
+
+def _wanted(c: dict, wanted: list[str]) -> bool:
+    return bool(set(wanted) & set(c.get("labels") or []))
 
 
 def queue(chat: Chat, *, labels: list[str], every: bool, show: str) -> list[dict]:
-    """The rows of the caller's queue. `show` not in SHOWS → ValueError.
+    """The rows of the caller's queue, waiting first (longest wait first), then answered (newest first).
+    `show` not in SHOWS → ValueError. Never a phone number, never `meta.sender` itself."""
+    if show not in SHOWS:
+        raise ValueError("show is not one of SHOWS")
+    found = _fetch(chat, classes(labels), every, "open" if show == "waiting" else "all")
+    seen = {c["id"]: c for c in found}.values()  # one row per chat, whatever the pages and labels brought
+    rows = [r for r in map(_row, seen) if show == "all" or r["state"] == show]
+    waiting = sorted((r for r in rows if r["state"] == "waiting"), key=lambda r: r["since"])
+    answered = sorted((r for r in rows if r["state"] == "answered"), key=lambda r: -r["since"])
+    return waiting + answered
 
-    Fetch: status "open" when show is "waiting", else "all". `every` → `chat.chats(None, status)` once (chats with no
-    class label included); else `chat.chats(label, status)` once per label of `classes(labels)` (none → no call, []),
-    merged by id, and a chat is kept only if its own `labels` hold one of those class labels.
-    A row: {"id", "labels": the chat's class labels ([] = no class), "topic": its first label in TOPICS or None,
-    "who": parent_name(meta.sender.name), "last": last_non_activity_message.content cut to LAST_CHARS ("" if none),
-    "last_from": "note" if that message is private, "parent" if its message_type is 0, else "school",
-    "since": its created_at (epoch s; the chat's `timestamp` when there is no such message),
-    "state": "answered" when the chat's status is "resolved" or last_from is "school", else "waiting"}.
-    Then only the rows whose state is `show` (all for "all"). Order: waiting rows first, smallest `since` first (the
-    longest wait); then answered rows, largest `since` first. Never a phone number, never `meta.sender` itself."""
-    raise NotImplementedError
+
+def _message(m: dict) -> dict:
+    kind = _from(m)
+    name = (m.get("sender") or {}).get("name")
+    who = parent_name(name) if kind == "parent" else name or "School"
+    return {"at": m["created_at"], "kind": kind, "who": who, "text": m.get("content") or ""}
 
 
 def ticket(chat: Chat, conversation: int, *, labels: list[str], every: bool) -> dict:
-    """One chat, after `yours()`. `chat.chat(conversation)` and `chat.messages(conversation)` →
-    {"id", "labels" (class ones), "topic", "who", "state", "can_reply": bool(the chat's can_reply),
-    "messages": [{"at": created_at, "kind", "who", "text": content or ""}]}, oldest first as the adapter gives them.
-    Activity messages (message_type 2) are dropped. kind: "note" when private, "parent" when message_type 0, else
-    "school". who: parent_name(sender.name) for a parent's message, else sender.name or "School".
-    "who", "topic" and "state" as in `queue` (state from the chat's status and its last kept message)."""
-    raise NotImplementedError
+    """One chat, after `yours()`: its class labels, topic, who, state, can_reply and its messages without activity."""
+    yours(chat, conversation, labels=labels, every=every)
+    c = chat.chat(conversation)
+    kept = [_message(m) for m in chat.messages(conversation) if m.get("message_type") != 2]
+    return {
+        "id": c["id"],
+        "labels": classes(c.get("labels")),
+        "topic": _topic(c.get("labels") or []),
+        "who": parent_name(_sender(c)),
+        "state": _state(c, kept[-1]["kind"] if kept else "parent"),
+        "can_reply": bool(c.get("can_reply")),
+        "messages": kept,
+    }
+
+
+def _why_note(chat: Chat, conversation: int, as_note: bool, env: Mapping[str, str]) -> str | None:
+    if as_note:
+        return "asked"
+    if not sending_on(env):
+        return "sending_off"
+    return None if chat.chat(conversation).get("can_reply") else "window_closed"
 
 
 def answer(
@@ -99,22 +173,29 @@ def answer(
     signer: str,
     env: Mapping[str, str],
 ) -> dict:
-    """Blank `text` → ValueError("Write the answer first"); blank `signer` → ValueError("Say who is answering"); both
-    before any call. Then `yours()`. The content is f"{signer.strip()}\\n{text.strip()}".
-    as_note → a private note, {"as": "note", "why": "asked"}.
-    Else sending off (`sending_on(env)` False) → a note, {"as": "note", "why": "sending_off"}.
-    Else `chat.chat(conversation)["can_reply"]` falsy (WhatsApp's 24 hours are over) → a note,
-    {"as": "note", "why": "window_closed"}. Else sent to the parent, {"as": "message", "why": None}."""
-    raise NotImplementedError
+    """Signed text, sent to the parent or saved as a note for staff (and why). Blank text or signer → ValueError."""
+    if not text.strip():
+        raise ValueError("Write the answer first")
+    if not signer.strip():
+        raise ValueError("Say who is answering")
+    yours(chat, conversation, labels=labels, every=every)
+    why = _why_note(chat, conversation, as_note, env)
+    chat.send(conversation, f"{signer.strip()}\n{text.strip()}", private=why is not None)
+    return {"as": "message" if why is None else "note", "why": why}
 
 
 def close(chat: Chat, conversation: int, *, labels: list[str], every: bool) -> None:
     """Answered and close: `yours()`, then `chat.set_status(conversation, "resolved")`."""
-    raise NotImplementedError
+    yours(chat, conversation, labels=labels, every=every)
+    chat.set_status(conversation, "resolved")
 
 
 def put_in_class(chat: Chat, conversation: int, label: str, *, every: bool) -> list[str]:
-    """Coordinator and head only: not `every` → PermissionError before any call. `label` not a class label (see
-    `classes`) → ValueError before any call. The chat's labels with every class label replaced by `label` alone (the
-    others kept, in order, `label` last) → `chat.set_labels` (it overwrites). → the new labels."""
-    raise NotImplementedError
+    """Coordinator and head only: the chat's class labels replaced by `label` alone, the others kept. → new labels."""
+    if not every:
+        raise PermissionError("Only the coordinator or the head puts a chat in a class.")
+    if label not in classes([label]):
+        raise ValueError("Say which class")
+    kept = [x for x in chat.labels(conversation) if x not in classes([x])]
+    chat.set_labels(conversation, [*kept, label])
+    return [*kept, label]
