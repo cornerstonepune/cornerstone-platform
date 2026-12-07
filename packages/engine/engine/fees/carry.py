@@ -95,8 +95,9 @@ def carry(
        way. None → refused "no child of that name"; two or more → refused "<n> children of that name". Never read
        `pii.child` with your own SQL. The family is the child's `family_child` row of this school (none → refused
        "not in a family"; two or more → refused "in two families").
-    3. A child with a live `fee_charge` in this plan (a row that is not a reversal and that no reversal points at) or an
-       open `fee_check` in this plan → `already`, nothing written.
+    3. A child with any `fee_charge` row in this plan (live, reversed or a reversal) or any `fee_check` in this plan (open
+       or settled) → `already`, nothing written: once loaded, the office's corrections on the fee desk are the record,
+       and a second run of the file never charges again what the office reversed.
     4. Else one `fee_charge` per non-zero amount (tenant, plan, family, child, recorded_by = `by`, note = "<year> fee
        tracker, sheet row <n>"):
        - one-time fee: kind 'one_time', one_time_code 'admission', label 'One-time fee', due `due.token`;
