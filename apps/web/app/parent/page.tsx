@@ -7,7 +7,7 @@ import { rupees } from "@/lib/money-format";
 import { maskedPhone, requireParent } from "@/lib/parent-session";
 import type { Column } from "@/lib/ux-rules";
 import { signOutParent } from "./actions";
-import { parentHome, type SentRequest } from "./data";
+import { parentCare, parentHome, type SentRequest } from "./data";
 
 type Props = { searchParams: Promise<Record<string, string | undefined>> };
 
@@ -47,6 +47,12 @@ export default async function ParentHomePage({ searchParams }: Props) {
   const q = await searchParams;
   const me = await requireParent();
   const { children, account, sent } = await parentHome(me.id);
+  // next month's booking link: the school's today is Indian time; the window is the database's
+  const [y, m] = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" }).split("-").map(Number);
+  const next = new Date(Date.UTC(y, m, 1));
+  const nextYm = next.toISOString().slice(0, 7);
+  const nextName = next.toLocaleDateString("en-GB", { month: "long", timeZone: "UTC" });
+  const care = new Map((await parentCare(me.id, `${nextYm}-01`)).map((c) => [c.child_id, c]));
   const dueNow = Number(account?.due_now ?? 0);
   const balance = Number(account?.balance ?? 0);
 
@@ -107,6 +113,14 @@ export default async function ParentHomePage({ searchParams }: Props) {
           {children.map((c) => (
             <li key={c.child_id}>
               {c.first_name} {c.last_name}
+              {care.get(c.child_id)?.open ? (
+                <>
+                  {" "}
+                  <Link href={`/parent/care/${nextYm}/${c.child_id}`} className="underline">
+                    {care.get(c.child_id)?.status === "booked" ? "Change" : "Book"} {nextName}
+                  </Link>
+                </>
+              ) : null}
             </li>
           ))}
         </ul>

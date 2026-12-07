@@ -1,0 +1,116 @@
+"use client";
+import { useState } from "react";
+import { bookCare } from "./actions";
+
+type Range = { from: string; to: string };
+export type WeekSlot = { weekday: number; starts_at: string; ends_at: string };
+type Props = {
+  month: string;
+  child: string;
+  monthName: string;
+  campuses: { id: string; name: string }[];
+  campusId: string | null;
+  slots: WeekSlot[];
+  step: number;
+  opensAt: string;
+  closesAt: string;
+  rate: number | null;
+  /** "<first> is over 3: ₹2,000 a month per daily hour. A flat monthly fee: holidays do not change it." or the birthday sentence */
+  rateWords: string;
+  live: boolean;
+  last: { name: string; campusId: string | null; slots: WeekSlot[] } | null;
+};
+
+const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
+const minutes = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+const weekOf = (slots: WeekSlot[]): Range[][] =>
+  DAYS.map((_, i) => {
+    const day = slots.filter((s) => s.weekday === i + 1).map((s) => ({ from: s.starts_at, to: s.ends_at }));
+    return day.length ? day : [{ from: "", to: "" }];
+  });
+/** at most one decimal: 3.6, 3 */
+const say = (n: number) => String(Math.round(n * 10) / 10);
+
+/** The week of SO-care frame 4: campus, Monday to Friday, the hours and the fee as typed, Book / Cancel. */
+export function CareWeek(p: Props) {
+  const [campus, setCampus] = useState(p.campusId ?? "");
+  const [week, setWeek] = useState(() => weekOf(p.slots));
+  const set = (d: number, n: number, key: keyof Range, value: string) =>
+    setWeek(week.map((day, i) => (i === d ? day.map((r, j) => (j === n ? { ...r, [key]: value } : r)) : day)));
+
+  const weekly = week.flat().reduce((sum, r) => (r.from && r.to && minutes(r.to) > minutes(r.from) ? sum + (minutes(r.to) - minutes(r.from)) / 60 : sum), 0);
+  const daily = weekly / 5;
+
+  return (
+    <form data-block="Form" className="b-form" action={bookCare}>
+      <input type="hidden" name="month" value={p.month} />
+      <input type="hidden" name="child" value={p.child} />
+      <fieldset>
+        <legend>Campus</legend>
+        {p.campuses.map((c) => (
+          <div key={c.id}>
+            <label>
+              <input type="radio" name="campus" value={c.id} checked={campus === c.id} onChange={() => setCampus(c.id)} /> {c.name}
+            </label>
+          </div>
+        ))}
+      </fieldset>
+      <div className="flex gap-2">
+        {p.last ? (
+          <button
+            type="button"
+            className="b-btn"
+            onClick={() => {
+              setWeek(weekOf(p.last!.slots));
+              setCampus(p.last!.campusId ?? "");
+            }}
+          >
+            Same as {p.last.name}
+          </button>
+        ) : null}
+        <button type="button" className="b-btn" onClick={() => setWeek(weekOf([]))}>
+          Clear
+        </button>
+      </div>
+      {week.map((day, d) => (
+        <fieldset key={DAYS[d]}>
+          <legend>{DAYS[d]}</legend>
+          {day.map((r, n) => (
+            <div key={n} className="b-field">
+              <label htmlFor={`f-from-${d}-${n}`}>{`${DAYS[d]} from${n ? ", 2nd" : ""}`}</label>
+              <input id={`f-from-${d}-${n}`} name={`from-${d + 1}-${n + 1}`} type="time" step={p.step * 60} min={p.opensAt} max={p.closesAt} value={r.from} onChange={(e) => set(d, n, "from", e.target.value)} />
+              <label htmlFor={`f-to-${d}-${n}`}>{`${DAYS[d]} to${n ? ", 2nd" : ""}`}</label>
+              <input id={`f-to-${d}-${n}`} name={`to-${d + 1}-${n + 1}`} type="time" step={p.step * 60} min={p.opensAt} max={p.closesAt} value={r.to} onChange={(e) => set(d, n, "to", e.target.value)} />
+            </div>
+          ))}
+          {day.length < 2 ? (
+            <button type="button" className="b-btn b-btn-text" onClick={() => setWeek(week.map((x, i) => (i === d ? [...x, { from: "", to: "" }] : x)))}>
+              Add another time to a day
+            </button>
+          ) : null}
+        </fieldset>
+      ))}
+      {weekly > 0 ? (
+        <p>
+          {say(daily)} hours a day · {say(weekly)} hours a week
+        </p>
+      ) : null}
+      {weekly > 0 && p.rate !== null ? (
+        <p>
+          ₹{Math.round(daily * p.rate).toLocaleString("en-IN")} = {say(daily)} × ₹{p.rate.toLocaleString("en-IN")}
+        </p>
+      ) : null}
+      <p className="text-[length:var(--text-label)] text-[var(--ink-muted)]">{p.rateWords}</p>
+      <div className="flex gap-2">
+        <button type="submit" className="b-btn b-btn-main" data-press data-main="">
+          Book {p.monthName}
+        </button>
+        {p.live ? (
+          <button type="submit" name="cancel" value="1" className="b-btn b-btn-text" data-press>
+            Cancel {p.monthName}
+          </button>
+        ) : null}
+      </div>
+    </form>
+  );
+}
