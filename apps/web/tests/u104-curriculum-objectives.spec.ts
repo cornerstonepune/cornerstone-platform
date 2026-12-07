@@ -128,15 +128,15 @@ test("3. an objective's page shows its whole chain: up to its place, capability 
   await expect(up.locator("[data-chain-topic]")).toContainText("U104 counting bears");
   await expect(up.locator("[data-chain-capability]")).toContainText("Capability:");
   await expect(up.locator("[data-chain-capability] [data-machine]")).toHaveCount(1);
-  const down = page.locator("[data-chain-down]");
-  await expect(down.locator("[data-chain-activity]")).toHaveCount(2);
-  await expect(down.locator("[data-chain-activity=ACT-U104-A]")).toContainText("U104 first activity");
-  const [{ n }] = await sql<{ n: number }[]>`select count(*)::int as n from evidence_event where skill_code = ${skill} and confirmed_by is not null`;
-  await expect(down.locator(`[data-chain-skill="${skill}"]`)).toContainText(`${n} piece${n === 1 ? "" : "s"} of confirmed evidence`);
+  // what it builds and what builds toward it are the page's two lists (the chain no longer draws them a second time)
+  await expect(page.locator("[data-activity-item]")).toHaveCount(2);
+  await expect(page.locator(`[data-activity-item]:has([data-activity-link]:text("U104 first activity"))`)).toHaveCount(1);
+  await expect(page.locator("[data-skill-link]")).not.toHaveCount(0);
   // an objective with nothing under it says so, in words
   await page.goto(`/setup/objectives/${code(5)}`);
-  await expect(page.locator("[data-chain-down]")).toContainText("No activity linked yet.");
-  await expect(page.locator("[data-chain-no-statements]")).toBeVisible();
+  await expect(page.getByText("No activity linked yet.")).toBeVisible();
+  // in the folded "Where it sits" (Nimish, 19 Nov 2026): the words are there, the fold closed
+  await expect(page.locator("[data-chain-no-statements]")).toHaveText("Held against no framework statement yet.");
 });
 
 test("4. Check this week lists the machine-made rows by grade and subject, counted from the tables, and shows no group with none", async ({ page }) => {

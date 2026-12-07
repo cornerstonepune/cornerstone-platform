@@ -9,7 +9,7 @@ in `tokens.json` and nowhere else; this file says what they mean and how to use 
 ## 0. The rules (read these first)
 
 1. **Tokens by name, never by value.** `var(--state-late)`, never a hex, `rgb()`, a pixel size or a Tailwind colour. loop-guard
-   rule 5 refuses it in a PR; `kit-only.spec.ts` refuses it in `apps/web/app`.
+   rule 5 refuses it in a PR; `u160-one-design-system.spec.ts` refuses it in `apps/web/app` (a page's own `<table>`, inline colour or size, typed length, raw colour).
 2. **Compose the kit; never draw a part in a page.** A page uses the parts below. A look the kit lacks is added to the kit in its
    own ticket (with its test), then used. No page writes its own `<table>`, `<button>`, `<input>`, colour, font size or weight.
 3. **Answer first, compact summary, space to the content (Nimish, 7 Dec 2026).** A page opens with its title, one verdict line
@@ -32,6 +32,12 @@ in `tokens.json` and nowhere else; this file says what they mean and how to use 
 8. **Detail on demand**: summary → right panel → full page, three levels at most. Empty, loading and error states are designed.
 9. **Words**: the school's words (educator, never teacher, where a parent reads it; exchange / regroup; Easy / Medium / Hard /
    Advance). Never an id, an enum or raw JSON on screen.
+11. **A school system, never bland (Nimish, 7 Dec 2026).** Every category a person scans has one fixed look on every screen,
+   from `tokens.json` → `meanings`: a **status** is a state pill; a **grade** is a chip in its stage's colour with the stage icon and
+   the grade's code (early years sienna, kindergarten cobalt, primary violet); a **subject**, a **kind** of thing, each its colour and
+   icon; a **service** (school, daycare, club), a **ticket kind** (absence, concern, grievance) and a **difficulty** (Easy to Advance,
+   1–4 pips) are an icon and a word on a neutral chip. A colour means one thing: no two meanings share a value (u160). A child's
+   avatar wears its stage tint; an adult's is neutral. A new category is added to `meanings` first, then drawn.
 10. **When Nimish corrects a look, it becomes a rule here or a check**, so it is never corrected twice.
 
 | Need | Part (`apps/web/components`) |

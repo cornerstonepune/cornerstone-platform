@@ -10,7 +10,7 @@ import { expect, test, type Browser } from "@playwright/test";
 import postgres from "postgres";
 import { FAKE_CHILDREN } from "./fake-names";
 import { menu } from "./menu";
-import { aClass, aPerson, forgetPerson } from "./rows";
+import { aClass, aPerson, aReadPaper, forgetPerson } from "./rows";
 import { panel, workAt, workCards, workRow } from "./today-work";
 
 test.describe.configure({ mode: "serial" });
@@ -19,6 +19,8 @@ const sql = postgres(process.env.DATABASE_URL!, { max: 2 });
 const SECTION = "U96T";
 const EDUCATOR = { email: "u96-educator@cornerstone.test", name: "Una Ninety", role: "educator", classes: [SECTION], subjects: ["NUM"] };
 let topic: { code: string; name: string };
+const UNPLACED_QR = "CSU96NOCLS";
+let unplaced = "";
 
 async function asEducator(browser: Browser) {
   const body = `${Buffer.from(EDUCATOR.email).toString("base64url")}.${Date.now() + 3_600_000}`;
@@ -38,9 +40,28 @@ test.beforeAll(async () => {
     where t.subject_code = 'NUM' and not exists (select 1 from skill s where s.tenant_id = t.tenant_id and s.topic_code = t.code and s.taught)
     order by t.ord, t.code limit 1`;
   await aPerson(sql, EDUCATOR);
+  // a child in no class at all (no enrolment: CP-27 keeps class and roll there), with a paper of theirs waiting to be
+  // checked. Their task names no class, and Today's class filter sorted that nothing as a class by name:
+  // `null.localeCompare` threw inside the page and My day answered "This page could not load" for everybody
+  // (7 Dec 2026, on a copy 245 unplaced children had been left in)
+  const [{ id: t }] = await sql<{ id: string }[]>`select id from tenant limit 1`;
+  [{ id: unplaced }] = await sql<{ id: string }[]>`insert into child (tenant_id, band) values (${t}, 'G2') returning id`;
+  await sql`insert into pii.child (tenant_id, child_id, first_name) values (${t}, ${unplaced}, 'Unplaced')`;
+  const [ws] = await sql<{ id: string; item_ids: string[] }[]>`
+    select id, item_ids from sheet_template where source = 'library' and retired_at is null and difficulty = 'Medium'
+    order by code limit 1`;
+  await aReadPaper(sql, {
+    qr: UNPLACED_QR,
+    child: unplaced,
+    template: ws.id,
+    items: ws.item_ids.slice(0, 2),
+    reads: [{ status: "correct", read: "1" }, { status: "needs_teacher", read: "7" }],
+  });
 });
 test.afterAll(async () => {
   await sql`update school_class set taught = '{}' where label = ${SECTION}`;
+  // the paper is voided so no other spec counts it; the child stays, because what they answered is append-only
+  await sql`update sheet_instance set print_status = 'void' where qr_code = ${UNPLACED_QR}`;
   await forgetPerson(sql, EDUCATOR.email);
   await sql.end();
 });
@@ -122,4 +143,12 @@ test("what the system now knows this week is folded under the list, for the clas
   await expect(note).not.toHaveAttribute("open", "");
   await note.locator("summary").click();
   await expect(note.getByRole("listitem")).toHaveCount(5);
+});
+
+test("Today opens, and still shows the work waiting, with a child who is in no class", async ({ page }) => {
+  await page.goto("/my-day");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("My day");
+  await expect(page.getByText("This page could not load")).toHaveCount(0);
+  await expect(workCards(page).first(), "the board of what waits still draws").toBeVisible();
+  expect(unplaced, "the unplaced child was made").not.toBe("");
 });

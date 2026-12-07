@@ -78,6 +78,7 @@ WEB_CALLS = {
     # the parent desk made WhatsApp first (ADR 0147): a link's phone finds its parent
     "parent_by_phone",
     "my_ticket_classes",  # the classes whose desk chats a member of staff may see (ADR 0147)
+    "fee_correct_charge",  # the office corrects a fee line: reversal + the same line again (ADR 0158 item 8)
     "find_children",  # the Families search: children found by name inside the database, each logged (ADR 0143 item 18)
     "result_response",
     "result_part",

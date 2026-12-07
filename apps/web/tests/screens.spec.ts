@@ -141,10 +141,10 @@ for (const { name, width, height } of SIZES) {
     // the card's "check" action lands straight on the first paper waiting for a person (18 Nov)
     await page.locator('[data-lane="check"] [data-card-next]').first().click();
     // the paper opens on its own screen (the old /capture/<sheet> is retired): the h1 says what is done here and the
-    // line above it names which paper, by its grade and Sr. No.
+    // line above it names which paper, by its grade and the child (name and Roll)
     await expect(page).toHaveURL(/\/children\/assessments\/[^/]+\/[^/?#]+/);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Check the answers");
-    await expect(page.getByTestId("stage")).toContainText(" · Roll ");  // or the child's name before it
+    await expect(page.getByTestId("stage")).toContainText(/\(Roll \d+\)|Roll \d+/);  // the child's name, then (Roll n)
     await expect(page.getByRole("heading", { name: "What this paper says, by skill" })).toBeVisible();
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(overflow, "page must not scroll sideways").toBeLessThanOrEqual(1);

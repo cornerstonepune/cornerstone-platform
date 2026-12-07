@@ -1,5 +1,4 @@
 import Link from "@/components/link";
-import type { Look } from "@/lib/subject-looks";
 import { ICON_SIZE, Icon } from "@/lib/icons";
 import type { Subject } from "./period-row";
 import { StatusChip, type State } from "./status-chip";
@@ -10,12 +9,10 @@ import { Card } from "@/components/cards";
  *  the one open (a ring, and `aria-expanded` read with the panel beside it). `href`: where a plain click goes, the lesson's activity page (none when it has none: then the block is not a link and
  *  says nothing more). `pick`: the coordinator's click, choosing this block as the lesson to move or the one to swap it with; the activity link
  *  then sits on the block as its own small link. `picked`: this is the lesson chosen to move. `note`: the rule's words, when a clash is on it. */
-export type FCell = { subject: Exclude<Subject, "fixed">; activity: string; href?: string; pick?: string; picked?: boolean; chip?: State; now?: boolean; moved?: boolean; clash?: boolean; note?: string; openKey?: string; selected?: boolean; /** the lesson's activity was linked by the machine (CP-48): the block carries its one symbol */ machine?: boolean };
+export type FCell = { subject: Exclude<Subject, "fixed">; /** the subject's label as its row says it (#1004): the block's word, never a word in code */ label: string; activity: string; href?: string; pick?: string; picked?: boolean; chip?: State; now?: boolean; moved?: boolean; clash?: boolean; note?: string; openKey?: string; selected?: boolean; /** the lesson's activity was linked by the machine (CP-48): the block carries its one symbol */ machine?: boolean };
 /** A free slot (a lesson period with no lesson that day): offered only while a lesson is chosen to move, as a place to move it to. */
 export type FSlot = { slot: string; label: string };
 export type FRow = { band: string; /** its start, drawn in the time ruler like a lesson's */ at?: string } | { time: string; cells: readonly (FCell | FSlot | null)[] };
-/** A look's own word, used only where a lesson has no head label of its own. */
-export const SUBJECT = { numeracy: "Numeracy", language: "Language", language2: "Language", arts: "Arts", music: "Music", movement: "Movement", world: "The world", life: "Life skills" } as const satisfies Record<Look, string>;
 
 /** Days across, periods down; each cell filled with its subject's tint, a 3 px top edge in the subject colour, the subject's
  *  icon and word and the activity; fixed parts of the day are full-width sand bands; today's head is the action colour;
@@ -112,7 +109,7 @@ function Cell({ c }: { c: FCell }) {
   const chip: State | undefined = c.clash ? "clash" : c.moved ? "moved" : c.chip;
   const inside = (
     <>
-      <span className="b-subj"><Icon name={c.subject} size={ICON_SIZE.table} />{SUBJECT[c.subject]}</span>
+      <span className="b-subj"><Icon name={c.subject} size={ICON_SIZE.table} />{c.label}</span>
       <span className="b-act" title={c.activity}>{c.activity}{c.machine ? <> <MachineMark /></> : null}</span>
       {chip ? <StatusChip state={chip} words={c.clash ? "Clash" : c.moved ? "Moved" : undefined} onTint round /> : null}
       {c.note ? <small className="b-note" data-clash-note>{c.note}</small> : null}

@@ -109,7 +109,7 @@ test("an assessment opens to its copies, each in the group of where it stands, i
   const open = row(page, key).locator("a[data-assessment-row]");
   await expect(open).toHaveAttribute("href", assessmentHref(key));
   await page.goto(assessmentHref(key)); // the row's own address, the whole page waited for
-  // the steps the school does, in order, over the copies; each copy a row with its Sr. No. and level (names stay off it)
+  // the steps the school does, in order, over the copies; each copy a row with its child (by Roll, and name when known) and level
   const steps = page.locator('[data-block="Stepper"]');
   for (const h of ["Created", "Printed", "Uploaded", "Read", "Checked", "Results in"]) await expect(steps).toContainText(h);
   // three copies: Bina's read with an answer for a person first, Asha's with the children, Chetan's to approve (the tables
@@ -118,20 +118,20 @@ test("an assessment opens to its copies, each in the group of where it stands, i
   await expect(copies).toHaveCount(3);
   // asserted (and so waited for), not read at one instant: while the page streams in, the table can stand only in React's hidden holder
   const heads = page.getByRole("table", { name: "Answers to judge" }).locator("thead th");
-  await expect(heads.first()).toHaveText("Sr. No.");
+  await expect(heads.first()).toHaveText("Child");
   await expect(heads.filter({ hasText: /^Level$/ })).toHaveCount(1);
   const judge = group(page, "Answers to judge").locator("tbody tr");
   await expect(judge).toHaveCount(1);
-  await expect(judge.locator('td[data-label="Sr. No."]')).toHaveText("2");
+  await expect(judge.locator('td[data-label="Child"]')).toHaveText(/Roll 2$/);
   await expect(judge.locator('[data-status="judge"]')).toBeVisible();
   // a copy read opens its answers: the paper screen, by the assessment and the Sr. No.
   await expect(judge.locator("[data-check-paper]")).toHaveText("Check this paper");
   await expect(judge.locator("[data-check-paper]")).toHaveAttribute("href", /^\/children\/assessments\/[^/]+\/2$/);
   const out = group(page, "With the children").locator("tbody tr");
-  await expect(out.locator('td[data-label="Sr. No."]')).toHaveText("1");
+  await expect(out.locator('td[data-label="Child"]')).toHaveText(/Roll 1$/);
   await expect(out.locator('td[data-label="Level"]')).toContainText("Hard");
   const made = group(page, "Not printed yet").locator("tbody tr");
-  await expect(made.locator('td[data-label="Sr. No."]')).toHaveText("3");
+  await expect(made.locator('td[data-label="Child"]')).toHaveText(/Roll 3$/);
   await expect(made.locator('[data-status="toApprove"]')).toBeVisible();
   // the spares: listed apart from the children's copies
   const spares = page.getByRole("table", { name: "Spare copies" }).locator("tbody tr");

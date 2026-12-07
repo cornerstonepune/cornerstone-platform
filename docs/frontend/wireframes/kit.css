@@ -122,6 +122,12 @@
   --series-8: #27206f;
   --chart-axis: #646b78;
   --chart-grid: #eceef2;
+  --stage-early: #8a4a1c;
+  --stage-early-bg: #f8ece2;
+  --stage-kg: #0f62a8;
+  --stage-kg-bg: #e5f0fa;
+  --stage-primary: #5b21b6;
+  --stage-primary-bg: #efe8fb;
   --shadow-card: 0 0 0 1px #eceef2, 0 1px 2px rgb(16 24 40 / 0.04), 0 1px 3px rgb(16 24 40 / 0.06);
   --shadow-lift: 0 0 0 1px #e3e6eb, 0 6px 16px -4px rgb(16 24 40 / 0.1), 0 1px 3px rgb(16 24 40 / 0.06);
   --shadow-pop: 0 0 0 1px #eceef2, 0 24px 48px -12px rgb(16 24 40 / 0.18);
@@ -220,6 +226,12 @@
     --series-8: #c9e198;
     --chart-axis: #959cab;
     --chart-grid: #2a2d33;
+    --stage-early: #f0b58a;
+    --stage-early-bg: #3a2414;
+    --stage-kg: #7cb8f0;
+    --stage-kg-bg: #132a40;
+    --stage-primary: #c4a8f5;
+    --stage-primary-bg: #2a1d45;
     --shadow-card: 0 0 0 1px #23252a;
     --shadow-lift: 0 0 0 1px #3d414a, 0 8px 20px rgb(0 0 0 / 0.4);
     --shadow-pop: 0 0 0 1px #2a2d33, 0 24px 48px -12px rgb(0 0 0 / 0.6);
@@ -318,6 +330,12 @@
   --series-8: #c9e198;
   --chart-axis: #959cab;
   --chart-grid: #2a2d33;
+  --stage-early: #f0b58a;
+  --stage-early-bg: #3a2414;
+  --stage-kg: #7cb8f0;
+  --stage-kg-bg: #132a40;
+  --stage-primary: #c4a8f5;
+  --stage-primary-bg: #2a1d45;
   --shadow-card: 0 0 0 1px #23252a;
   --shadow-lift: 0 0 0 1px #3d414a, 0 8px 20px rgb(0 0 0 / 0.4);
   --shadow-pop: 0 0 0 1px #2a2d33, 0 24px 48px -12px rgb(0 0 0 / 0.6);

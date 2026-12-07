@@ -1,16 +1,39 @@
-"""The parent desk's outside door (ADR 0145 item 8): the WhatsApp desk (F4) will post what a parent sends here, with the
-engine's key. Nothing calls it yet. Only wiring: finding the parent and filing is `desk/requests.py`'s."""
+"""The parent desk's doors.
+
+- `POST /desk/requests` (ADR 0145 item 8): the WhatsApp desk posts what a parent sends here, with the engine's key.
+  Only wiring: finding the parent and filing is `desk/requests.py`'s.
+- `POST /desk/chatwoot` (ADR 0147 item 6): Chatwoot's webhook, signed by Chatwoot instead of the engine's key; routing
+  is `desk/router.py`'s.
+- `/desk/chats…` (ADR 0150 items 3-5, #1108): the educators' parent tickets page (SO-class-desk), with the engine's
+  key. The website passes the caller's class labels (or `every` for the coordinator and head); who may see which chat,
+  and what is said, is `desk/inbox.py`'s. Chatwoot is reached through `get_chat`, the one place the adapter is built.
+  Nothing here logs a phone, a label list or a parent's words.
+"""
 
 import datetime as dt
+import json
+import os
+import time
+from collections.abc import Callable
 
-from fastapi import APIRouter, Depends, HTTPException
+import psycopg
+from fastapi import APIRouter, Depends, Header, HTTPException, Request
 from pydantic import BaseModel
 
+from engine.adapters.chatwoot import Chatwoot, ChatwootError
 from engine.api.deps import get_conn, require_engine_key
 from engine.core import db
-from engine.desk import requests
+from engine.desk import inbox, requests, router
 
 keyed = APIRouter(prefix="/desk", dependencies=[Depends(require_engine_key)])
+hook = APIRouter(prefix="/desk")  # no engine key: Chatwoot cannot send it; it signs each call instead
+
+NOT_SET_UP = "The WhatsApp desk is not set up yet."  # 503: Chatwoot.from_env() raised ("… is not set")
+NOT_ANSWERING = (
+    "The school's WhatsApp desk is not answering. Nothing was sent."  # 502: any other ChatwootError
+)
+NOT_YOURS = "This ticket is not from a class you teach today: nothing is shown."  # 404: inbox.NotYours
+NOT_EVERY = "Only the coordinator or the head puts a chat in a class."  # 403: PermissionError
 
 
 class Outside(BaseModel):
@@ -44,3 +67,185 @@ def file_request(body: Outside, conn=Depends(get_conn, scope="function")) -> dic
     except ValueError as no:
         raise HTTPException(status_code=422, detail=f"{no}: nothing was filed.") from no
     return {"id": str(made)}
+
+
+def get_chat() -> Chatwoot:
+    """The Chatwoot adapter, `Chatwoot.from_env()`; its ChatwootError → 503 NOT_SET_UP. Tests override this."""
+    try:
+        return Chatwoot.from_env()
+    except ChatwootError:
+        raise HTTPException(status_code=503, detail=NOT_SET_UP) from None
+
+
+CHILDREN = "select first_name from pii.desk_children(%s, %s, %s)"  # the logged door (ADR 0150 item 7)
+
+
+def first_names(conn: db.Conn, tenant: db.Id, phone: str, labels: list[str] | None) -> list[str]:
+    """The first names `pii.desk_children` gives for the parent whose ten-digit phone is `phone`, in its order.
+
+    The classes are found here, by label: the tenant's `school_class` rows whose `router.class_label(grade_code,
+    section)` is one of `labels` (several years may share a label: all their ids are passed; the door keeps only the
+    class each child sits in today). `labels` None → every `school_class` id of the tenant. No class found (or
+    `labels` == []) → [] with no call of the door. Never logs or returns the phone."""
+    rows = conn.execute(
+        "select id, grade_code, section from school_class where tenant_id = %s", (tenant,)
+    ).fetchall()
+    ids = [
+        r["id"] for r in rows if labels is None or router.class_label(r["grade_code"], r["section"]) in labels
+    ]
+    if not ids:
+        return []
+    return [r["first_name"] for r in conn.execute(CHILDREN, (tenant, phone, ids)).fetchall()]
+
+
+def get_kids() -> inbox.Kids | None:
+    """The child's-first-name door for one request: DATABASE_URL unset or empty → None (no child is named; the page
+    still works). Else `lambda phone, labels: …`, which opens a connection (`db.connect()`) only for that one call of
+    the door, for the school `db.tenant_slug()` names, and commits what the door logs. The database not answering or
+    the school not found → [] (no `child`, the rest of the inbox unharmed); nothing is logged, so no phone or words.
+    Tests override this."""
+    if not os.environ.get("DATABASE_URL"):
+        return None
+
+    def kids(phone: str, labels: list[str] | None) -> list[str]:
+        try:
+            with db.connect() as conn:
+                tenant = db.one(conn, "select id from tenant where slug = %s", (db.tenant_slug(),))["id"]
+                return first_names(conn, tenant, phone, labels)
+        except (psycopg.Error, LookupError):
+            return []
+
+    return kids
+
+
+def _run[T](work: Callable[[], T]) -> T:
+    """Run one desk action, mapping the inbox's refusals to their fixed sentences (never a phone or words)."""
+    try:
+        return work()
+    except inbox.NotYours:
+        raise HTTPException(status_code=404, detail=NOT_YOURS) from None
+    except PermissionError:
+        raise HTTPException(status_code=403, detail=NOT_EVERY) from None
+    except ValueError as no:
+        raise HTTPException(status_code=422, detail=str(no)) from None
+    except ChatwootError:
+        raise HTTPException(status_code=502, detail=NOT_ANSWERING) from None
+
+
+def _split(labels: str) -> list[str]:
+    return [x.strip() for x in labels.split(",") if x.strip()]
+
+
+class Whose(BaseModel):
+    labels: list[str] = []  # the caller's class labels, from pii.my_ticket_classes()
+    every: bool = False  # the coordinator or the head: every chat of the school's inbox
+
+
+class Answer(Whose):
+    text: str
+    note: bool = False  # True: a note for staff only, never sent
+    signer: str  # e.g. "Asha (K2 F educator)", the answer's first line
+
+
+class PutInClass(BaseModel):
+    every: bool = False
+    label: str  # class-<grade>-<section>
+
+
+# Every /desk/chats route: inbox.NotYours → 404 NOT_YOURS; PermissionError → 403 NOT_EVERY; ValueError → 422 with its
+# words; ChatwootError → 502 NOT_ANSWERING. `labels` in a query is one comma-separated string (empty parts dropped).
+
+
+@keyed.get("/chats")
+def list_chats(
+    labels: str = "",
+    every: bool = False,
+    show: str = "waiting",
+    chat=Depends(get_chat),
+    kids=Depends(get_kids),
+) -> list[dict]:
+    """→ `inbox.queue(...)`."""
+    return _run(lambda: inbox.queue(chat, labels=_split(labels), every=every, show=show, kids=kids))
+
+
+@keyed.get("/chats/{conversation}")
+def one_chat(
+    conversation: int, labels: str = "", every: bool = False, chat=Depends(get_chat), kids=Depends(get_kids)
+) -> dict:
+    """→ `inbox.ticket(...)`."""
+    return _run(lambda: inbox.ticket(chat, conversation, labels=_split(labels), every=every, kids=kids))
+
+
+@keyed.post("/chats/{conversation}/answer")
+def answer_chat(conversation: int, body: Answer, chat=Depends(get_chat)) -> dict:
+    """→ `inbox.answer(..., as_note=body.note, env=os.environ)`: {"as", "why"}."""
+    return _run(
+        lambda: inbox.answer(
+            chat,
+            conversation,
+            body.text,
+            labels=body.labels,
+            every=body.every,
+            as_note=body.note,
+            signer=body.signer,
+            env=os.environ,
+        )
+    )
+
+
+@keyed.post("/chats/{conversation}/close")
+def close_chat(conversation: int, body: Whose, chat=Depends(get_chat)) -> dict:
+    """`inbox.close(...)` → {"id": conversation, "state": "answered"}."""
+    _run(lambda: inbox.close(chat, conversation, labels=body.labels, every=body.every))
+    return {"id": conversation, "state": "answered"}
+
+
+@keyed.post("/chats/{conversation}/class")
+def put_chat_in_class(conversation: int, body: PutInClass, chat=Depends(get_chat)) -> dict:
+    """`inbox.put_in_class(...)` → {"id": conversation, "labels": the chat's class labels now}."""
+    got = _run(lambda: inbox.put_in_class(chat, conversation, body.label, every=body.every))
+    return {"id": conversation, "labels": inbox.classes(got)}
+
+
+async def raw_body(request: Request) -> bytes:
+    """The body exactly as sent: the signature is over these bytes, not over parsed JSON."""
+    return await request.body()
+
+
+@hook.post("/chatwoot", include_in_schema=False)  # Chatwoot calls it, never the website
+def chatwoot_event(
+    body: bytes = Depends(raw_body),
+    x_chatwoot_signature: str | None = Header(None),
+    x_chatwoot_timestamp: str | None = Header(None),
+    conn=Depends(get_conn, scope="function"),
+    chat: Chatwoot = Depends(get_chat),
+) -> dict:
+    """One Chatwoot event → {"routed": "class" | "office" | "unknown" | "ignored"}. Nothing else is answered: no name,
+    no phone.
+
+    1. `os.environ.get(router.SECRET_ENV)` unset or empty → 500 "CHATWOOT_WEBHOOK_SECRET is not configured" (refuse
+       every call, never accept one); `router.signed(secret, x_chatwoot_timestamp, body, x_chatwoot_signature,
+       time.time())` False → 401 "not signed by the school's Chatwoot". Both before anything is read or written.
+    2. `json.loads(body)`; not a dict, or `event` != "conversation_created", or `id` not an int → {"routed": "ignored"}.
+    3. The school is the one `db.tenant_slug()` names; `router.route(conn, tenant, chat, event["id"],
+       router.phone_of(event), dict(os.environ))` → {"routed": <what it gave>}."""
+    secret = os.environ.get(router.SECRET_ENV)
+    if not secret:
+        raise HTTPException(status_code=500, detail="CHATWOOT_WEBHOOK_SECRET is not configured")
+    if not router.signed(secret, x_chatwoot_timestamp, body, x_chatwoot_signature, time.time()):
+        raise HTTPException(status_code=401, detail="not signed by the school's Chatwoot")
+    try:
+        event = json.loads(body)
+    except ValueError:
+        return {"routed": "ignored"}
+    conversation = event.get("id") if isinstance(event, dict) else None
+    if (
+        not isinstance(event, dict)
+        or event.get("event") != "conversation_created"
+        or not isinstance(conversation, int)
+        or isinstance(conversation, bool)
+    ):
+        return {"routed": "ignored"}
+    tenant = db.one(conn, "select id from tenant where slug = %s", (db.tenant_slug(),))["id"]
+    routed = router.route(conn, tenant, chat, conversation, router.phone_of(event), dict(os.environ))
+    return {"routed": routed}

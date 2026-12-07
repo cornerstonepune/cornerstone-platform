@@ -1,11 +1,12 @@
 """`engine fees …`: the fee account's doors (ADR 0144). Each prints counts only, never a name or a child's amount."""
 
+from datetime import date
 from pathlib import Path
 
 import typer
 
-from engine.core import db
-from engine.fees import charges, check, ledger, tally
+from engine.core import db, settings
+from engine.fees import carry, charges, check, ledger, remind, tally
 
 fees_app = typer.Typer(help="The fee account (School-OS School wing)", no_args_is_help=True)
 BY = typer.Option("engine fees", "--by", help="Who is running it: recorded on every row")
@@ -64,3 +65,52 @@ def check_(
     typer.echo(line)
     if not ok:
         raise typer.Exit(1)
+
+
+def _day(text: str) -> date:
+    return date.fromisoformat(text)
+
+
+@fees_app.command("carry")
+def carry_(
+    path: Path = typer.Argument(
+        ..., exists=True, dir_okay=False, help="The checked dues list (CSV), outside the repository"
+    ),
+    year: str = typer.Option("2026-27", "--year", help="The copied year, as its label"),
+    token_due: str = typer.Option(
+        ..., "--token-due", help="Due date of the seat token and one-time fee (YYYY-MM-DD)"
+    ),
+    first_due: str = typer.Option(..., "--first-due", help="Due date of the 1st instalment (YYYY-MM-DD)"),
+    second_due: str = typer.Option(..., "--second-due", help="Due date of the 2nd instalment (YYYY-MM-DD)"),
+    transport_due: str = typer.Option(
+        ..., "--transport-due", help="Due date of pending transport (YYYY-MM-DD)"
+    ),
+    load: bool = typer.Option(False, "--load", help="Write; without it this is a dry run"),
+    by: str = BY,
+) -> None:
+    """A year's balances from the office's sheet, as what is still owed (ADR 0158). A dry run unless --load. Prints
+    counts and the sheet rows refused, never a name."""
+    due = carry.Due(_day(token_due), _day(first_due), _day(second_due), _day(transport_due))
+    rows, refused = carry.read(path.read_text(encoding="utf-8-sig"))
+    with db.connect() as conn:
+        counts, more = carry.carry(conn, rows, year, due, by=by, dry_run=not load)
+    counts["refused"] += len(refused)  # the rows read() refused, before any database read
+    _echo(dict(counts), not load)
+    for sheet_row, reason in sorted(refused + more):
+        typer.echo(f"  refused: sheet row {sheet_row}: {reason}")
+
+
+@fees_app.command("remind")
+def remind_(
+    out: Path = typer.Option(
+        ..., "--out", dir_okay=False, help="The click-list page to write (HTML), outside the repository"
+    ),
+    by: str = BY,
+) -> None:
+    """Each family's fee balance due today as a WhatsApp message per parent, written as a click-list page for the
+    office's phone (ADR 0158). Sends nothing. Prints counts only."""
+    with db.connect() as conn:
+        items, counts = remind.reminders(conn, by=by)
+        day = settings.school_today(conn)
+    out.write_text(remind.click_list(items, day), encoding="utf-8")
+    _echo(dict(counts))
