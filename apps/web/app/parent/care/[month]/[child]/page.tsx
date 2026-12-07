@@ -18,7 +18,7 @@
 //     "Same as <last month's name>" (a button, shown when last month has a booked week) fills the week and the campus from it;
 //     "Clear" empties it;
 //   * as the parent types: "<h> hours a day · <w> hours a week" (h = w / 5, at most one decimal: "3.6", "3"), and the fee
-//     "₹7,200 = 3.6 × ₹2,000" from `rate` (rounded to the rupee once, as `care_book` does); with the age words of the rate
+//     "₹7,200 = 3.6 × ₹2,000" from `rate` (to the nearest rupee once, as `care_book` does); with the age words of the rate
 //     row ("<first> is over 3: ₹2,000 a month per daily hour. A flat monthly fee: holidays do not change it."); no rate (no
 //     birthday on record) → "The office needs <first>'s birthday before the fee can be shown." and no fee;
 //   * the one primary button "Book <Month>" (submits `bookCare`); with a live booking also "Cancel <Month>" (quiet; submits
