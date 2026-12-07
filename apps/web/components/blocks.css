@@ -499,4 +499,11 @@
   .b-periods[data-strip] .b-prow .b-stile { display: none; }
   .b-periods[data-strip] .b-prow[data-subject="fixed"] { --card-bg: var(--subject-fixed-bg); }
   @media (max-width: 700px) { .b-periods[data-strip] { grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); } }
+
+  /* ---------- GradeChip and Avatar: a grade wears its stage (tokens.json meanings.stage; DS-kit .av) ---------- */
+  .b-gchip { display: inline-flex; align-items: center; min-height: 24px; padding: 0 var(--space-2); border-radius: var(--radius-pill); background: var(--surface); color: var(--ink); font-size: var(--text-label); line-height: var(--lh-label); font-weight: 600; white-space: nowrap; }
+  .b-avatar { display: inline-grid; place-items: center; width: 28px; height: 28px; flex-shrink: 0; border-radius: var(--radius-pill); background: var(--surface); color: var(--ink-muted); font-style: normal; font-size: var(--text-label); font-weight: 600; }
+  .b-gchip[data-stage="early"], .b-avatar[data-stage="early"] { background: var(--stage-early-bg); color: var(--stage-early); }
+  .b-gchip[data-stage="kg"], .b-avatar[data-stage="kg"] { background: var(--stage-kg-bg); color: var(--stage-kg); }
+  .b-gchip[data-stage="primary"], .b-avatar[data-stage="primary"] { background: var(--stage-primary-bg); color: var(--stage-primary); }
 }
