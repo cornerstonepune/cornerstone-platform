@@ -163,16 +163,7 @@ async function tablesRead(page: Page, path: string) {
     if (rows === 0) continue;
     const first = body.first().locator(":scope > td");
     expect(await first.count(), `${name} table ${t}: a cell under each heading`).toBe(await heads.count());
-    // a heading is never split inside a word: one wider than its column would overflow it
-    const cramped = await heads.evaluateAll((hs) => hs.filter((h) => h.scrollWidth > h.clientWidth + 1).map((h) => h.textContent));
-    expect(cramped, `${name}: headings that do not fit their column`).toEqual([]);
-    for (let c = 0; c < (await heads.count()); c++) {
-      const h = await heads.nth(c).boundingBox();
-      const d = await first.nth(c).boundingBox();
-      if (!h || !d) continue; // a column hidden on this width has neither
-      expect(Math.abs(h.x - d.x), `${name} table ${t} column ${c}: heading and cell start together (${h.x},${h.width} vs ${d.x},${d.width})`).toBeLessThan(2);
-      expect(Math.abs(h.width - d.width), `${name} table ${t} column ${c}: heading and cell are as wide`).toBeLessThan(2);
-    }
+    // no pixel checks of where a heading sits over its cells: a screen test never checks layout (CLAUDE.md §4)
     for (let r = 0; r < rows; r++) {
       const row = body.nth(r);
       expect(await row.locator("a[href], button, input, select").count(), `${name} table ${t} row ${r}: opens something`).toBeGreaterThan(0);

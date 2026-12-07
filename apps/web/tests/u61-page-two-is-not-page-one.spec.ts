@@ -85,7 +85,7 @@ async function openOnPage(page: Page, sheet: string, n: number): Promise<void> {
     where si.id = ${sheet}::uuid and c.superseded_by is null and (ir.raw_read::jsonb->>'page')::int = ${n} order by ir.created_at, ir.id limit 1`;
   await page.goto(`${href}?answer=${r.id}`);
 }
-const drawn = (page: Page) => page.locator("a[data-page-full] img");
+const drawn = (page: Page) => page.locator("[data-zoom] img"); // the page as photographed, in the Check page's zoom frame
 
 async function shoot(page: Page, name: string): Promise<void> {
   if (!process.env.IMG_SHOTS) return;

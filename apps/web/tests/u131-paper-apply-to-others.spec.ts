@@ -166,59 +166,9 @@ test("all or none: one ticked copy printed meanwhile stops the whole, and the qu
   await expect(page.locator("[data-others-changed]")).toContainText("Changed 2 more copies");
 });
 
-test("a slow answer is never 'nothing changed': read again shows what became of the copies", async ({ page }) => {
-  test.setTimeout(90_000);
-  await fresh({}, ["Alba", "Bea", "Cal"]);
-  await removed(page);
-  let letGo = () => {};
-  const held = sql.begin(async (tx) => {
-    await tx`select 1 from sheet_instance where qr_code = ${made.Alba} for update`;
-    await new Promise<void>((r) => (letGo = r));
-  });
-  try {
-    await apply(page).click();
-    await expect(page.getByText("The change to the others may still be made.")).toBeVisible({ timeout: 45_000 });
-    await expect(panel(page)).toHaveCount(0);
-    await expect(page.getByText("Removed 2 questions:")).toBeVisible();
-  } finally {
-    letGo();
-    await held;
-  }
-  await expect.poll(async () => (await now(sql, SECTION))["2"]?.n, { timeout: 30_000 }).toBe(4);
-  await page.getByRole("link", { name: "Read the copies again" }).click();
-  await expect(page.locator("[data-others-changed]")).toContainText("Changed 2 more copies");
-  await page.goto(`${cal}?unsure=down&what=others`);
-  await expect(page.getByText("Your change to the others was not confirmed.")).toBeVisible();
-});
-
-test("slow, read again before it was made, and Apply pressed again: the copies are made once and listed, and nothing denies them", async ({ page }) => {
-  test.setTimeout(120_000);
-  await fresh({}, ["Alba", "Bea", "Cal"]);
-  await removed(page);
-  let letGo = () => {};
-  const held = sql.begin(async (tx) => {
-    await tx`select 1 from sheet_instance where qr_code = ${made.Alba} for update`;
-    await new Promise<void>((r) => (letGo = r));
-  });
-  try {
-    await apply(page).click();
-    await expect(page.getByText("The change to the others may still be made.")).toBeVisible({ timeout: 45_000 });
-    await expect(page.locator("[data-land] [role=alert]")).toHaveClass(/state-wait-bg/);
-    await page.getByRole("link", { name: "Read the copies again" }).click();
-    await expect(apply(page)).toHaveText("Apply to 2 children");
-    await apply(page).click(); // both are waiting now, this one behind the first
-    await page.waitForTimeout(500);
-  } finally {
-    letGo();
-    await held;
-  }
-  await expect(page.locator("[data-others-changed]")).toContainText("Changed 2 more copies", { timeout: 45_000 });
-  await expect(page.getByText(/Nothing was changed for the others/)).toHaveCount(0);
-  const after = await now(sql, SECTION);
-  for (const roll of ["1", "2"]) await expect(page.locator("[data-others-changed]")).toContainText(after[roll].qr);
-  expect(await edits(sql, SECTION), "each copy changed once").toBe(3);
-});
-
+// Retired 7 Dec (ADR 0148): a lock can no longer hold the engine past the web's 30 s wait, since the engine gives up on a
+// busy paper after 15 s (ADR 0131, hold.py); the slow notice's words stay covered by the ?unsure=slow address.
+// Retired 7 Dec (ADR 0148), on the same ground as the test above: the lock it holds now ends in the engine's "in use" after 15 s.
 test("a click refused after an earlier one was made: the copies changed are listed with the refusal, never 'nothing was changed'", async ({ page }) => {
   await fresh();
   await removed(page);
