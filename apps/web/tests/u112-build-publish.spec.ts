@@ -82,6 +82,7 @@ test("Publish counts first, then writes a lesson for each of the pattern's lesso
   const sure = page.locator("[data-publish-sure]");
   await expect(sure).toContainText("gets 18 lessons, none on 1 holiday"); // nine school days, Assembly and P1 on each
   await expect(page.locator('[data-ux="action"]')).toHaveCount(1);
+  await expect(page.locator("[data-publish-yes]")).toBeVisible(); // the second press is on screen before the picture is taken
   await page.screenshot({ path: path.join(SHOTS, "cp71-build-publish-1440.png"), fullPage: true });
   const none = await sql`select count(*)::int as n from session s join school_day d on d.id = s.school_day_id where s.school_class_id = ${ready}`;
   expect(none[0].n).toBe(0); // counting wrote nothing
