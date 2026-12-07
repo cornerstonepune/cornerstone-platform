@@ -46,7 +46,7 @@ export const REFUSED: Record<string, string> = {
   month: "A month is YYYY-MM. Nothing was changed.",
   child: "That child or campus was not found. Nothing was changed.",
   inactive: "That child is no longer on the roll; nothing was changed.",
-  choose: "Choose the days and a start before the end. Nothing was changed.",
+  choose: "Give at least one day a start and an end, the start first. Nothing was changed.",
   hours: "Those times are outside the opening hours, the booking steps, or overlap. Nothing was changed.",
   start: "A booking starts inside its month and runs to its end. Nothing was changed.",
   plan: "No fee plan covers that month: add the school year first. Nothing was changed.",
@@ -64,14 +64,15 @@ export const REFUSED: Record<string, string> = {
   other: "The database refused that change. Nothing was changed.",
 };
 
-/** A database refusal (a rule, a permission, a value out of range) as a REFUSED key; null for anything else (an outage), which the caller rethrows. */
-export function refusalOf(e: unknown): string | null {
+/** A database refusal (a raise, a value out of range, a broken constraint) as a REFUSED key; null for anything else (an
+ *  outage, a schema or grant fault), which the caller rethrows. `booking`: the call was `care_book`, whose 42501 is a child off the roll. */
+export function refusalOf(e: unknown, booking = false): string | null {
   const code = (e as { code?: string })?.code ?? "";
-  if (!/^(P0|22|23|42)/.test(code)) return null;
+  if (booking && code === "42501") return "inactive";
+  if (!/^(P0|22|23)/.test(code)) return null;
   const words = String((e as { message?: string })?.message ?? "");
-  if (code === "42501") return "inactive";
-  if (code === "22003") return "toolarge";
-  if (code === "23505") return "done";
+  if (!booking && code === "22003") return "toolarge";
+  if (!booking && code === "23505") return "done";
   if (/no booking to cancel/.test(words)) return "nobooking";
   if (/no fee plan/.test(words)) return "plan";
   if (/no birthday/.test(words)) return "birthday";
@@ -144,7 +145,7 @@ export async function bookings(month: string, actor: string): Promise<{ rows: Bo
       where b.tenant_id = ${school()} and b.month = ${month + "-01"}::date and b.status = 'booked'
         and b.child_id in ${sql(kept.map((r) => r.child_id))}
         and not exists (select 1 from care_booking n where n.supersedes = b.id)
-      order by s.weekday`;
+      order by s.weekday, s.starts_at`;
     for (const f of found) {
       const e = slots.get(f.child) ?? { slots: [], fromOn: f.from_on === `${month}-01` ? null : f.from_on };
       e.slots.push({ weekday: f.weekday, start: f.start, end: f.end });

@@ -62,17 +62,19 @@ export async function changeBooking(form: FormData): Promise<void> {
     ? await sql<{ id: string }[]>`select id::text from campus where tenant_id = ${school()} and (id::text = ${text(form, "campus")} or name = ${text(form, "campus")}) limit 1`
     : [];
   if (!campus) go(HERE, { refused: "child", ...back });
-  const days = [...new Set(form.getAll("days").map(String).filter((d) => /^[1-5]$/.test(d)))].map(Number).sort();
-  const [from, to] = [text(form, "starts_at"), text(form, "ends_at")];
-  if (!cancel && (!days.length || !CLOCK.test(from) || !CLOCK.test(to) || to <= from)) go(HERE, { refused: "choose", ...back });
   // a booking that began part-way through the month keeps its start date (and so its half-fee rule)
   const fromOn = text(form, "from_on");
   const start = /^\d{4}-\d{2}-\d{2}$/.test(fromOn) && fromOn.startsWith(month) ? { from_on: fromOn } : {};
-  const slots = cancel ? [] : days.map((weekday) => ({ weekday, starts_at: from, ends_at: to, ...start }));
+  // each day's own ranges, exactly as the form shows them (`start<weekday>` beside `end<weekday>`); an empty pair is no range
+  const slots = cancel ? [] : [1, 2, 3, 4, 5].flatMap((weekday) => {
+    const ends = form.getAll(`end${weekday}`).map(String);
+    return form.getAll(`start${weekday}`).map(String).flatMap((starts_at, i) => (starts_at || ends[i] ? [{ weekday, starts_at, ends_at: ends[i] ?? "", ...start }] : []));
+  });
+  if (!cancel && (!slots.length || slots.some((s) => !CLOCK.test(s.starts_at) || !CLOCK.test(s.ends_at) || s.ends_at <= s.starts_at))) go(HERE, { refused: "choose", ...back });
   try {
     await sql`select care_book(${school()}, ${child}, ${campus.id}, ${`${month}-01`}::date, ${sql.json(slots)}, ${me.email}, true)`;
   } catch (e) {
-    const refused = refusalOf(e);
+    const refused = refusalOf(e, true);
     if (!refused) throw e;
     go(HERE, { refused, ...back });
   }

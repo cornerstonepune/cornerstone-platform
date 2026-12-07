@@ -39,7 +39,8 @@ export default async function CarePage({ searchParams }: Props) {
   const q = await searchParams;
   const show = TABS.find(([k]) => k === q.show)?.[0] ?? "claims";
   const month = q.month && MONTH.test(q.month) ? q.month : await nextMonth();
-  const [queue, open, card] = await Promise.all([claimsToCheck(), q.claim ? claim(q.claim) : null, show === "rates" ? rates() : null]);
+  const [queue, open, card] = await Promise.all([claimsToCheck(), q.claim ? claim(q.claim) : null, show === "claims" ? null : rates()]);
+  const step = (card?.window?.step_minutes ?? 15) * 60; // the time inputs move in the booking window's steps
   let month_: Awaited<ReturnType<typeof bookings>> | null = null;
   let down: string | null = null;
   if (show === "bookings") {
@@ -102,23 +103,18 @@ export default async function CarePage({ searchParams }: Props) {
             <input type="hidden" name="campus" value={r.campus} />
             <input type="hidden" name="month" value={month} />
             {r.fromOn ? <input type="hidden" name="from_on" value={r.fromOn} /> : null}
-            <fieldset className="flex gap-[var(--space-2)]">
-              <legend className={MUTED}>Days</legend>
-              {["Mon", "Tue", "Wed", "Thu", "Fri"].map((d, i) => (
-                <label key={d} className="flex items-center gap-[var(--space-1)]">
-                  <input type="checkbox" name="days" value={i + 1} defaultChecked={r.slots.some((s) => s.weekday === i + 1)} />
-                  {d}
-                </label>
-              ))}
-            </fieldset>
-            <label className="flex flex-col">
-              <span className={MUTED}>Start</span>
-              <input type="time" name="starts_at" step="900" required defaultValue={r.slots[0]?.start} />
-            </label>
-            <label className="flex flex-col">
-              <span className={MUTED}>End</span>
-              <input type="time" name="ends_at" step="900" required defaultValue={r.slots[0]?.end} />
-            </label>
+            {["Mon", "Tue", "Wed", "Thu", "Fri"].map((d, i) => (
+              <fieldset key={d} className="flex flex-col gap-[var(--space-1)]">
+                <legend className={MUTED}>{d}</legend>
+                {/* every range the booking has on this day, and an empty one to add: the form sends exactly these */}
+                {[...r.slots.filter((s) => s.weekday === i + 1), null].map((s, n) => (
+                  <span key={n} className="flex gap-[var(--space-1)]">
+                    <input type="time" name={`start${i + 1}`} step={step} defaultValue={s?.start} aria-label={`${d} start ${n + 1} of ${r.name}`} />
+                    <input type="time" name={`end${i + 1}`} step={step} defaultValue={s?.end} aria-label={`${d} end ${n + 1} of ${r.name}`} />
+                  </span>
+                ))}
+              </fieldset>
+            ))}
             <Button type="submit" variant="outline" aria-label={`Change booking of ${r.name}`}>Change</Button>
           </form>
           <form action={changeBooking}>
@@ -203,7 +199,7 @@ export default async function CarePage({ searchParams }: Props) {
                           <span className={MUTED}>Amount the bank shows</span>
                           <input name="amount" inputMode="decimal" defaultValue={open.amount} />
                         </label>
-                        <Button type="submit">Accept: record {rs(open.amount)}</Button>
+                        <Button type="submit">Accept: record the amount shown</Button>
                       </form>
                       <form action={decideClaim} className="flex flex-wrap items-end gap-[var(--space-2)]">
                         <input type="hidden" name="claim" value={open.id} />
@@ -237,8 +233,8 @@ export default async function CarePage({ searchParams }: Props) {
           {rows.length ? <DataTable label="Bookings" columns={bookingColumns} rows={rows} rowKey={(r) => r.childId} more={{ page, href: (n: number) => keep({ show: "bookings", month, page: String(n) }) }} /> : down ? null : <EmptyState>No booking for {monthWords(month)}.</EmptyState>}
           {month_?.notRebooked.length ? (
             <ul className="mt-[var(--space-3)]">
-              {month_.notRebooked.map((n) => (
-                <li key={n}>{n} · <StatusChip state="waiting" words="Not rebooked" /></li>
+              {month_.notRebooked.map((n, i) => (
+                <li key={i}>{n} · <StatusChip state="waiting" words="Not rebooked" /></li>
               ))}
             </ul>
           ) : null}
