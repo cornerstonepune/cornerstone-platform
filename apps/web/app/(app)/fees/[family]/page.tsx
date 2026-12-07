@@ -17,16 +17,16 @@ import { oneAccount, type Line, type Pay } from "./data";
 type Props = { params: Promise<{ family: string }>; searchParams: Promise<Record<string, string | undefined>> };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MUTED = "text-[length:var(--text-label)] text-[var(--ink-muted)]";
-// a negative line is "−" and the rupees of its size: rupees() of a negative prints "₹-6,500.00"
+// a negative line is "−" and the rupees of its size: rupees() of a negative prints "₹-6,500.00". u148 states this page's money with paise, so it keeps rupees().
 const money = (n: number) => (n < 0 ? `−${rupees(-n)}` : rupees(n));
 const ROUTE: Record<string, string> = { transfer: "Transfer", cheque: "Cheque", cash: "Cash" };
 
 function Reverse({ id, family, action }: { id: string; family: string; action: (form: FormData) => Promise<void> }) {
   return (
-    <form action={action} className="flex flex-wrap gap-2">
+    <form action={action} className="flex flex-wrap items-center gap-2">
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="family" value={family} />
-      <input name="note" aria-label="Note" placeholder="Note" className="b-field" />
+      <div className="b-field"><input name="note" aria-label="Note" placeholder="Note" /></div>
       <button type="submit" className="b-btn">
         Reverse
       </button>
@@ -36,11 +36,11 @@ function Reverse({ id, family, action }: { id: string; family: string; action: (
 
 function Correct({ id, family }: { id: string; family: string }) {
   return (
-    <form action={correctCharge} className="flex flex-wrap gap-2">
+    <form action={correctCharge} className="flex flex-wrap items-center gap-2">
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="family" value={family} />
-      <input name="amount" aria-label="New amount" placeholder="New amount" inputMode="decimal" className="b-field" />
-      <input name="note" aria-label="Comment" placeholder="Comment" className="b-field" />
+      <div className="b-field"><input name="amount" aria-label="New amount" placeholder="New amount" inputMode="decimal" /></div>
+      <div className="b-field"><input name="note" aria-label="Comment" placeholder="Comment" /></div>
       <button type="submit" className="b-btn">
         Correct
       </button>
@@ -66,7 +66,7 @@ export default async function FamilyFeesPage({ params, searchParams }: Props) {
   const notice =
     q.refused === "note" ? <Notice tone="terracotta" alert>Say why: nothing was changed.</Notice>
     : q.refused === "done" ? <Notice tone="terracotta" alert>That was already done: nothing was changed.</Notice>
-    : q.refused === "amount" ? <Notice tone="terracotta" alert>The new amount must be a number above 0: nothing was changed.</Notice>
+    : q.refused === "newamount" ? <Notice tone="terracotta" alert>The new amount must be a number above 0: nothing was changed.</Notice>
     : q.refused === "gone" ? <Notice tone="terracotta" alert>That line was not found: nothing was changed.</Notice>
     : q.done === "bounced" ? <Notice tone="neem">Cheque bounced{Number.isFinite(Number(q.amount)) && q.amount ? `: ${money(Number(q.amount))} back on the balance.` : "."}</Notice>
     : q.done === "reversed" ? <Notice tone="neem">Reversed.</Notice>
@@ -84,15 +84,15 @@ export default async function FamilyFeesPage({ params, searchParams }: Props) {
   };
   const correctable = (l: Line) => !l.reverses && !l.reversedBy && l.kind !== "benefit" && l.kind !== "one_time";
   const owedColumns: Column<Line>[] = [
-    { key: "child", label: "Child", keep: true, value: (l) => [l.child, l.grade].filter(Boolean).join(" · ") },
-    { key: "line", label: "Line", keep: true, value: (l) => l.label },
-    { key: "due", label: "Due", keep: true, value: (l) => dateWords(l.dueOn) },
-    { key: "amount", label: "Amount", keep: true, num: true, value: (l) => money(l.amount) },
-    { key: "state", label: "State", status: true, value: (l) => (l.reverses || l.reversedBy || l.kind === "benefit" || (a.overdue > 0 && l.dueOn < a.today) ? "chip" : ""), cell: chargeChip },
+    { key: "child", width: "10rem", label: "Child", keep: true, value: (l) => [l.child, l.grade].filter(Boolean).join(" · ") },
+    { key: "line", width: "11rem", label: "Line", keep: true, value: (l) => l.label },
+    { key: "due", width: "8rem", label: "Due", keep: true, value: (l) => dateWords(l.dueOn) },
+    { key: "amount", width: "8rem", label: "Amount", keep: true, num: true, value: (l) => money(l.amount) },
+    { key: "state", width: "11rem", label: "State", status: true, value: (l) => (l.reverses || l.reversedBy || l.kind === "benefit" || (a.overdue > 0 && l.dueOn < a.today) ? "chip" : ""), cell: chargeChip },
     { key: "act", label: "What to do", keep: true, value: (l) => (l.reverses || l.reversedBy ? "" : "Reverse"),
       cell: (l) =>
         l.reverses || l.reversedBy ? null : (
-          <div className="grid gap-2">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             {correctable(l) ? <Correct id={l.id} family={family} /> : null}
             <Reverse id={l.id} family={family} action={reverseCharge} />
           </div>
@@ -112,8 +112,8 @@ export default async function FamilyFeesPage({ params, searchParams }: Props) {
     { key: "date", label: "Date", keep: true, value: (p) => dateWords(p.paidOn) },
     { key: "route", label: "Route", keep: true, value: (p) => `${ROUTE[p.route] ?? p.route}${p.route === "cheque" && p.bank ? ` · ${p.bank}` : ""}` },
     { key: "ref", label: "Reference", keep: true, value: (p) => p.reference },
-    { key: "amount", label: "Amount", keep: true, num: true, value: (p) => money(p.amount) },
-    { key: "state", label: "State", status: true, value: (p) => (p.reverses || p.reversedBy || p.event || p.route === "cheque" ? "chip" : ""), cell: payChip },
+    { key: "amount", width: "8rem", label: "Amount", keep: true, num: true, value: (p) => money(p.amount) },
+    { key: "state", width: "11rem", label: "State", status: true, value: (p) => (p.reverses || p.reversedBy || p.event || p.route === "cheque" ? "chip" : ""), cell: payChip },
     {
       key: "act",
       label: "What to do",
@@ -121,7 +121,7 @@ export default async function FamilyFeesPage({ params, searchParams }: Props) {
       value: (p) => (standing(p) ? "Reverse" : ""),
       cell: (p) =>
         !standing(p) ? null : (
-          <div className="grid gap-2">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             {p.route === "cheque" && !p.event ? (
               <form action={markCheque} className="flex flex-wrap gap-2">
                 <input type="hidden" name="id" value={p.id} />
@@ -145,7 +145,7 @@ export default async function FamilyFeesPage({ params, searchParams }: Props) {
       stage="Fees"
       title={`${a.last} family · fees ${a.year}`}
       purpose="What the family owes, what it has paid, and the balance."
-      trail={<Crumbs parts={[{ label: "Setup", href: "/setup" }, { label: "Fees", href: "/setup/fees" }]} here={a.last} />}
+      trail={<Crumbs parts={[{ label: "Fees", href: "/fees" }]} here={a.last} />}
     >
       {notice}
       <p className="mb-1">
@@ -159,7 +159,7 @@ export default async function FamilyFeesPage({ params, searchParams }: Props) {
           Year:{" "}
           {a.plans.map((y) => (
             <span key={y} className="mr-2">
-              {y === a.year ? <strong>{y}</strong> : <Link href={`/setup/fees/${family}?year=${encodeURIComponent(y)}`}>{y}</Link>}
+              {y === a.year ? <strong>{y}</strong> : <Link href={`/fees/${family}?year=${encodeURIComponent(y)}`}>{y}</Link>}
             </span>
           ))}
         </p>
@@ -176,7 +176,7 @@ export default async function FamilyFeesPage({ params, searchParams }: Props) {
                 <form action={settleCheck} className="flex flex-wrap gap-2">
                   <input type="hidden" name="id" value={c.id} />
                   <input type="hidden" name="family" value={family} />
-                  <input name="note" aria-label="Comment" placeholder="Comment" className="b-field" />
+                  <div className="b-field"><input name="note" aria-label="Comment" placeholder="Comment" /></div>
                   <button type="submit" className="b-btn">
                     Mark checked
                   </button>

@@ -19,6 +19,7 @@ export type EngineRoutes = {
   "GET /curriculum/gold-sheet.csv": null;
   "GET /desk/chats": null;
   "GET /desk/chats/{conversation}": null;
+  "GET /fees/care/{month}": null;
   "GET /health": null;
   "GET /paper/{qr}/bank": null;
   "GET /paper/{qr}/others": null;
@@ -84,6 +85,7 @@ export type EngineRoutes = {
   "POST /desk/requests": { kind: string; phone: string; text: string; child?: string | null; first_day?: string | null; last_day?: string | null };
   "POST /feedback/screenshot": null;
   "POST /feedback/screenshot/get": { note_id: string };
+  "POST /fees/reminder": { actor: string; family_id: string };
   "POST /fees/statement": { actor: string; file_name: string; text: string };
   "POST /fortnight/move": { actor: string; fortnight_id: string; to_state: string };
   "POST /fortnight/state": { actor: string; fortnight_id: string };
