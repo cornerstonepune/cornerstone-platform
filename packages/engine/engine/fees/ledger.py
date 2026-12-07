@@ -15,12 +15,9 @@ from engine.core import db
 from engine.fees import plan
 
 PAY_IN_FULL = "pay_in_full"
-# a live charge (alias c) is not a reversal and not reversed; a standing payment (alias p) likewise
+# a live charge (alias c) is not a reversal and not reversed
 _LIVE: LiteralString = (
     "c.kind <> 'reversal' and not exists (select 1 from fee_charge r where r.reverses = c.id)"
-)
-_STANDING: LiteralString = (
-    "p.reverses is null and not exists (select 1 from fee_payment r where r.reverses = p.id)"
 )
 _CHARGED: LiteralString = (
     "exists (select 1 from fee_charge c where c.family_id = a.family_id and " + _LIVE + ")"
@@ -131,14 +128,13 @@ def _pifs(conn: db.Conn, p: plan.Plan, family: db.Id) -> dict[db.Id, Decimal]:
 
 
 def _paid_by(conn: db.Conn, family: db.Id, due1: date, plan_id: db.Id) -> Decimal:
-    """The family's standing payments dated on or before `due1`, less what its steps in other plans due on or before
-    `due1` need first (ADR 0161)."""
+    """What the year's steps have been paid as of `due1`: the family's payments dated on or before `due1`, split by
+    `fee_due_steps` (standing payments only; a payment the office marked for a year fills that year first, the rest
+    the oldest charge first across years, other years' steps due after `due1` waiting, ADR 0161), summed for this plan."""
     return db.one(
         conn,
-        "select coalesce(sum(p.amount), 0) - (select coalesce(sum(s.amount), 0) from fee_due_step s"
-        " where s.family_id = %s and s.plan_id <> %s and s.due_on <= %s) as n"
-        " from fee_payment p where p.family_id = %s and p.paid_on <= %s and " + _STANDING,
-        (family, plan_id, due1, family, due1),
+        "select coalesce(sum(paid), 0) as n from fee_due_steps(%s, %s, %s) where plan_id = %s",
+        (due1, family, plan_id, plan_id),
     )["n"]
 
 
@@ -247,8 +243,8 @@ def check_cheques(conn: db.Conn, tenant: db.Id) -> tuple[bool, str]:
 
 def check_pay_in_full(conn: db.Conn, tenant: db.Id) -> tuple[bool, str]:
     """Scoreboard line 5: every live pay-in-full line is at most `benefit(annual fee, pay_in_full_percent)` of its child,
-    and its family's standing payments dated on or before `due1`, less its other plans' steps due on or before `due1`
-    (oldest charge first across years, ADR 0161), cover all its live charges in the plan (the benefit included). → `PASS pay-in-full: <n> families paid in full, each benefit on the annual fee` or FAIL with the count."""
+    and the year's share of its family's payments dated on or before `due1` (`fee_due_steps`: a payment marked for a
+    year fills it first, the rest the oldest charge first across years, ADR 0161) covers all its live charges in the plan (the benefit included). → `PASS pay-in-full: <n> families paid in full, each benefit on the annual fee` or FAIL with the count."""
     families, bad = 0, 0
     for plan_row in conn.execute(
         "select year_label from fee_plan where tenant_id = %s and rules = 'computed'", (tenant,)
