@@ -59,9 +59,12 @@ export type CareMonth = {
  *  reads next month's (the "Book <Month>" / "Change <Month>" link while `open`); the booking page this month's and the
  *  one before ("Same as <Month>"). */
 export async function parentCare(parent: string, month: string): Promise<CareMonth[]> {
-  void parent;
-  void month;
-  throw new Error("not implemented");
+  const rows = await sql<CareMonth[]>`
+    select child_id, opens_on::text, closes_on::text, open, to_char(opens_at, 'HH24:MI') as opens_at,
+           to_char(closes_at, 'HH24:MI') as closes_at, step_minutes, rate::text, rate_from_months, rate_to_months,
+           booking_id, status, campus_id, hours_a_day::text, fee::text, slots, paid
+    from pii.parent_care(${parent}, ${month}::date)`;
+  return [...rows];
 }
 
 /** One row of `pii.parent_care_status(parent, month)` (supabase/migrations/20270306110000_parent_care_status.sql), one per
