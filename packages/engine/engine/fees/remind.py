@@ -71,36 +71,26 @@ def rupees(amount: Decimal) -> str:
     return ("-" if whole < 0 else "") + "₹" + ",".join([*groups, tail])
 
 
-def message(
-    parent_first_name: str, children: list[str], lines: list[Line], paid: Decimal, due: Decimal, day: date
-) -> str:
-    """The message, plain text, in this order (`day` written as '8 Dec 2026', amounts with `rupees`):
+def message(parent_first_name: str, children: list[str], lines: list[Line], due: Decimal) -> str:
+    """The message, plain text, in this order (dates written as '30 Nov 2026', amounts with `rupees`):
 
-        Dear <parent first name>,
-        Fees due for <children joined with ', ' and ' and ' before the last> as of <day>:
-                                                           ('Fees due as of <day>:' when there is no child)
-        - <child>: <label> <amount> (due <due_on>)        one line per `lines` entry, in the given order;
+        Hello <parent first name>,
+        Greetings from Cornerstone School. This is a gentle reminder about the fees for <children joined with ', ' and
+            ' and ' before the last>.                     ('... about your fees.' when there is no child)
+        (empty line)
+        - <child>: <label> <amount>                      one line per `lines` entry, in the given order;
                                                            a family line (child '') has no '<child>: '
-        Paid so far: <paid>                               only when paid > 0
-        Balance due now: <due>
-        Please pay by bank transfer or at the school office, and reply here with the payment reference.
+        - Balance due: <due>
+        - Due date: <the earliest due_on of `lines`>      left out when `lines` is empty
+        (empty line)
+        Please pay the balance at the earliest. If anything is unclear or you need help, just reply here and we will
+            be glad to help.                              (one line)
+        Warm regards,
         Cornerstone School office
 
-    Lines joined with '\\n'. No other words; never the word 'teacher'."""
-    names = ", ".join(children[:-1]) + " and " + children[-1] if len(children) > 1 else "".join(children)
-    head = f"Fees due for {names} as of {_day(day)}:" if names else f"Fees due as of {_day(day)}:"
-    out = [f"Dear {parent_first_name},", head]
-    for ln in lines:
-        who = f"{ln.child}: " if ln.child else ""
-        out.append(f"- {who}{ln.label} {rupees(ln.amount)} (due {_day(ln.due_on)})")
-    if paid > 0:
-        out.append(f"Paid so far: {rupees(paid)}")
-    out += [
-        f"Balance due now: {rupees(due)}",
-        "Please pay by bank transfer or at the school office, and reply here with the payment reference.",
-        "Cornerstone School office",
-    ]
-    return "\n".join(out)
+    Lines joined with '\\n'. No other words: no 'paid so far' (the 2026-27 load holds unpaid lines only, ADR 0158;
+    Nimish 7 Dec 2026); never the word 'teacher'."""
+    raise NotImplementedError
 
 
 def reminders(conn: db.Conn, *, by: str) -> tuple[list[Reminder], Counts]:
