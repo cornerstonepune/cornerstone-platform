@@ -37,8 +37,10 @@ async function opens(browser: Browser, token: string): Promise<boolean> {
     await page.waitForURL(/\/parent$|gone=1$/);
   }
   const signedIn = (await context.cookies()).some((c) => c.name === "cs_parent");
-  if (!signedIn) await expect(page.getByText(RUN_OUT)).toBeVisible();
-  expect(await page.content()).not.toContain(`Riya${TAG}`);
+  if (!signedIn) {
+    await expect(page.getByText(RUN_OUT)).toBeVisible();
+    expect(await page.content()).not.toContain(`Riya${TAG}`); // signed in, the family's own page names its children (#1080)
+  }
   await context.close();
   return signedIn;
 }
