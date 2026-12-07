@@ -41,6 +41,8 @@ const SEND = [
 // family only: the takeaway, Fees, Your children, Tell the school, What you sent. Phone first; no staff menu (BareFrame).
 // Fees (ticket item 7): a balance below nought is the family's credit: that row reads "In credit" (in place of "Balance")
 // with `rupees(-balance)`, never a negative amount; the "paid up" chip stays. `signOutParent` is left as it is.
+// The Balance row's chip (#1100, Nimish 7 Dec), exactly one of: due now > 0 → "<rupees(dueNow)> due now" (toCheck);
+// else balance > 0 → "not due yet" (a grey `quiet` state of STATES, with `words`); else → "paid up" (approved).
 export default async function ParentHomePage({ searchParams }: Props) {
   const q = await searchParams;
   const me = await requireParent();

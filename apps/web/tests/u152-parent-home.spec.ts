@@ -5,6 +5,7 @@
  *     "absent 13 Jan"; after a form, "Sent. The school will answer you on WhatsApp."
  *   3 "Sign out" ends the session: /parent goes to /login/parent again
  *   4 a family that paid more than it owes is "In credit" by the positive amount, never a negative balance
+ *   1b nothing due now but money owed: Balance carries "not due yet" (#1100)
  * Made-up rows only (tests/parent-desk-rows.ts); the parent's cookie is signed as the site signs it.
  */
 import { expect, test } from "@playwright/test";
@@ -38,6 +39,19 @@ test("1. a parent sees their own children and the family's fees @core", async ({
   await expect(fees).toContainText("₹2,11,000.00");
   await expect(page.getByText(`Signed in as ${masked(d.phone)}`)).toBeVisible();
   expect(await page.content()).not.toContain(d.phone);
+  await context.close();
+});
+
+test("1b. nothing due now but money owed: the balance is tagged not due yet (#1100)", async ({ browser }) => {
+  // the made-up family owes 2,11,000 with its next payment still to come: nothing is due now
+  const context = await parentSignedIn(browser, d.mother, d.phone);
+  const page = await context.newPage();
+  await page.goto("/parent");
+  await expect(page.getByText("Nothing is due now. Thank you.")).toBeVisible();
+  const fees = page.getByRole("region", { name: "Fees" });
+  await expect(fees).toContainText("not due yet");
+  await expect(fees).not.toContainText("paid up");
+  await expect(fees).not.toContainText("due now");
   await context.close();
 });
 
@@ -84,5 +98,6 @@ test("4. a family that paid more than it owes is in credit, never a negative bal
   await expect(fees).toContainText("₹1,500.00");
   await expect(fees).not.toContainText("-1,500");
   await expect(fees).not.toContainText("−1,500");
+  await expect(fees).not.toContainText("not due yet");
   await context.close();
 });
