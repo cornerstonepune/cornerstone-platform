@@ -95,3 +95,34 @@ def test_desk_chats_are_seen_by_class_never_by_a_parents_phone(school):
     assert (got["office"]["all_classes"], got["office"]["class_ids"]) == (True, [])
     assert (got["teacher"]["all_classes"], got["teacher"]["class_ids"]) == (False, [cls])
     assert (got[None]["all_classes"], got[None]["class_ids"]) == (False, [])
+
+
+def test_the_relay_reads_names_only_through_its_logged_door_as_the_engine(school):
+    c, a, b = school["c"], school["a"], school["b"]
+    desk.file(school, a["parent"], "absence", a["child"], dates=("2027-01-04", "2027-01-05"))
+    desk.file(school, b["parent"], "grievance")
+    desk.file(school, a["parent"], "concern")
+    c.execute(
+        "update pii.parent_request set channel = 'outside' where kind = 'concern' and tenant_id = %s",
+        (school["tenant"],),
+    )
+    read = "select kind, phone, child_first_name, grade_code, section from pii.requests_to_relay(%s, now() - interval '1 day')"
+    with c.transaction(force_rollback=True):
+        c.execute("set local role app_engine")
+        got = c.execute(read, (school["tenant"],)).fetchall()
+        with pytest.raises(psycopg.errors.InsufficientPrivilege):
+            with c.transaction():
+                c.execute("select first_name from pii.child limit 1")
+        c.execute("reset role")
+        logged = c.execute(
+            "select count(*) as n from access_log where action = 'relay_request' and tenant_id = %s",
+            (school["tenant"],),
+        ).fetchone()["n"]
+    rows = sorted((g["kind"], g["phone"], g["child_first_name"], g["grade_code"], g["section"]) for g in got)
+    assert rows == [
+        ("absence", "9000000101", "AChild", "K2", "F"),
+        ("grievance", "9000000201", None, None, None),
+    ]  # the request filed from outside is not the relay's; a request with no child names none
+    assert logged == 1
+    with pytest.raises(psycopg.errors.InsufficientPrivilege):
+        desk.as_web(school, "office", "select * from pii.requests_to_relay(%s, now())", (school["tenant"],))
