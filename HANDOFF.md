@@ -27,6 +27,9 @@ Nimish is asleep. He wants to see it working on the real data in the morning. Th
 - [ ] 5. `loop plan "Write docs/loop/notes/parent-desk-setup.md per school-os.md section 5"`.
 - [ ] 6. `loop scoreboard`, `loop shots` of each SO- screen against `schoolos`, the live-load commands, and the five-line report in "For Nimish" below.
 
+## Loop 0.9 in cloud sessions (7 Dec, plan/loop-0-9-cloud, ADR 0147)
+CLAUDE.md section 2 is 0.9's; a cloud session coordinates with plugin subagents (the `loop` CLI cannot run there). Hooks use `$HOME/.local/bin/graphify`.
+
 ## State 7 Dec, late (coordinator)
 - F1 merged: plan #1028 #1031 #1039 #1044, #1026 SO-families (PR 1040), #1024 import (PR 1045). Scoreboard: 0 of 5 family-record lines live (nothing imported yet).
 - Planned (7 Dec, this PR): ADR 0143 items 17 (next year exactly one grade up; settles #1046 item 2) and 18 (`pii.find_children`, migration

@@ -14,11 +14,12 @@ The SessionStart hook has already given you your role, HANDOFF.md, PROJECT.md §
 - `LESSONS.md` — every failure, the layer it came from, and the durable fix. Corrections live in files, never only in chat.
 
 ## 2. How work runs
-Every session here is the loop. Nimish asks for something (or types `/loop:run`); the main session (Opus) follows the `loop-run` skill. He's needed only for product questions, `loop approve <screen>`, and escalations.
+Every session here is the loop. Nimish asks for something (or types `/loop:run`); the main session (the coordinator, Sonnet) follows the `loop-run` skill and hands every planning job to Opus with `loop plan`. He's needed only for product questions, `loop approve <screen>`, and escalations.
 
 | Who | Model | Does |
 |---|---|---|
-| main session (orchestrator) | Opus | PROJECT.md, schema, ADRs, wireframes, tickets, skeletons, visible + hidden tests, merge decisions. Never writes product code. |
+| main session (coordinator) | Sonnet | Picks the next step, runs prep/build/finish/ci, merges green PRs, writes the handoff. |
+| `loop plan "<job>"` | Opus | PROJECT.md, schema, ADRs, wireframes, tickets, skeletons, visible + hidden tests. Never writes product code. |
 | `builder` subagent | Sonnet | Builds one ticket in `.loop/wt/<N>/` until its tests pass |
 | `builder-small` subagent | Haiku | Same, for tickets labelled `size:small` |
 | `reviewer` subagent | Opus (fresh context) | PASS/FAIL review of a ticket PR |
@@ -26,6 +27,8 @@ Every session here is the loop. Nimish asks for something (or types `/loop:run`)
 
 Build folders have no `tests/holdout/` (hidden tests); CI runs them. Hooks keep each role in its lane.
 
+
+In a cloud session the `loop` command cannot run (no `gh` GraphQL, no signed-in `claude` to start builders): the session is the coordinator, builds each ticket with a `builder` subagent from the plugin's `agents/builder.md`, reviews with `reviewer`, and proves on GitHub CI or the nightly run on its branch. Everything else here holds.
 ## 3. Order (fixed)
 1. **M0 = data model**: schema, migrations, invariant tests. Nothing else until it's merged.
 2. **Wireframes** for a milestone's screens → Nimish approves each with `loop approve <id>`. No frontend code before that; editing a wireframe voids its approval.

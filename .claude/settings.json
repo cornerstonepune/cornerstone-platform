@@ -23,7 +23,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "/Users/nimishshah/.local/bin/graphify hook-guard search",
+            "command": "$HOME/.local/bin/graphify hook-guard search",
             "timeout": 10
           }
         ]
@@ -33,7 +33,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "/Users/nimishshah/.local/bin/graphify hook-guard read",
+            "command": "$HOME/.local/bin/graphify hook-guard read",
             "timeout": 10
           }
         ]
@@ -45,7 +45,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "/Users/nimishshah/.local/bin/graphify hook-guard compact",
+            "command": "$HOME/.local/bin/graphify hook-guard compact",
             "timeout": 10
           }
         ]
