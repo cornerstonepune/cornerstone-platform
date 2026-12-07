@@ -1,6 +1,11 @@
 # HANDOFF
-**Updated:** 2026-12-07 · **By:** planner (loop 0.9 switch) · **Branch:** plan/loop-0-9-finish
+**Updated:** 2026-12-07 · **By:** incident thread, then the loop 0.9 switch · **Branch:** plan/loop-0-9-finish
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
+
+## Live outage 7 Dec (plan/live-guards): fixed; guards added
+Live DB password reset by hand 08:15 IST; engine + Vercel kept the old one, then Vercel's DATABASE_URL was re-pasted on :5432 (session pool, 15) and filled it.
+Engine .env and GitHub LIVE_DATABASE_URL updated 09:55; Vercel must be on :6543. This PR: Vercel prod build stops on a wrong port/password,
+`/health` reads the DB (watch-live checks it), runbook `docs/runbooks/live-database-password.md`. Next: an outside uptime monitor on /health (Nimish).
 
 ## loop 0.9 switch (PR 1070, ADR 0146)
 - loop 0.9.0 installed for all projects. `com.loop.board` rebuilds `~/cornerstone/private/board.html` every 5 min (`loop board --live`). The board is the queue.

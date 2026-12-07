@@ -24,6 +24,8 @@ CHECKS = re.compile(r"\b(?:requireStaff|currentStaff|deciding)\(")
 # reset, so none may send a session-holder away.
 OPEN_PAGES = {"app/login/page.tsx"}
 OPEN_ROUTES = {"app/login/link/route.ts"}
+# open to anyone, and holds nothing: one value-less `select 1`, answered 200 or 503 with no other word (outage of 2026-12-07)
+HEALTH_ROUTE = "app/health/route.ts"
 OPEN_ACTIONS = {
     "lib/auth-actions.ts::signIn",
     "lib/auth-actions.ts::signOut",
@@ -53,7 +55,7 @@ def test_every_page_checks_who_is_asking():
 
 
 def test_every_route_checks_who_is_asking():
-    assert _unchecked("route.ts", OPEN_ROUTES) == []
+    assert _unchecked("route.ts", OPEN_ROUTES | {HEALTH_ROUTE}) == []
 
 
 def test_every_server_action_checks_who_is_asking():
@@ -99,3 +101,14 @@ def test_a_proxy_turns_away_a_request_without_a_good_session_before_it_renders()
     # everything but sign-in and Next's own static files goes through it
     assert matcher.startswith("/((?!") and "login" in matcher and "_next/static" in matcher
     assert "api" not in matcher.split(")")[0], "the API routes are left out of the proxy"
+
+
+def test_the_health_door_asks_one_valueless_question_and_says_only_ok():
+    """/health is open to anyone (proxy.ts lets that one path through), so it must reach nothing: no table, no value, no
+    error text, no address. One `select 1`, then `{ ok: true }` or `{ ok: false }` with 503."""
+    src = (WEB / HEALTH_ROUTE).read_text()
+    queries = re.findall(r"sql`([^`]*)`", src)
+    assert queries == ["select 1 as ok"], queries
+    bodies = re.findall(r"Response\.json\((\{[^}]*\})", src)
+    assert sorted(bodies) == ["{ ok: false }", "{ ok: true }"], bodies
+    assert "rawSql" not in src
