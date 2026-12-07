@@ -53,7 +53,7 @@ Nimish is asleep. He wants to see it working on the real data in the morning. Th
 - `loop ci` can say GREEN before a new push's checks register: check `gh pr checks` for pending before merging.
 - `.env` `DATABASE_URL` is the LOCAL database. No session can reach live's data; a migration reaches live only through the merge (migrate.yml).
 - Next free ADR: 0144. Next migration after 20270225120000. Local Playwright now logs in as `app_web`/`app_engine` (passwords ci-web/ci-engine, set by `bin/testdb`); a DB built before 7 Dec needs `alter role … password`.
-- A new table: `bin/engine live rules --write` (rules.json) and, if the website writes it, `WEB_WRITES` in test_roles.py. A plan PR touching
+- A new table: `bin/engine live rules --write` (rules.json) and, if the website writes it, `WEB_WRITES` in test_roles.py; a function granted to `app_web`, `WEB_CALLS` there. A plan PR touching
   `apps/web` needs a `Screens:` line. A new FK to `campus` must cascade (hidden tests delete campuses). A browser test never deletes a `child` (evidence is append-only): it sets `active = false`.
 - F1 seeds branch from plan/school-os-f1: after #1028 merges, rebase each `plan/t1024…t1027` onto main. Merge #1026 before #1027. Next migration: after `ls supabase/migrations | tail -1`.
 
