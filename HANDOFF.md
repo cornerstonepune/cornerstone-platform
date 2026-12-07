@@ -4,7 +4,7 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
 ## Parent desk hardening (thread "Harden the parent desk before real parents", 7 Dec night, ADR 0164)
 Review follow-ups of ADR 0147 as tickets: #1155 router (bad signature 401, replay routes once via flow_run), #1156 parent form dates +
-resend once + home first sentence per drawing. Next: relay (one failure doesn't block; child logged only when posted; migration) and
+resend once (home "Nothing is due now" already settled by #1100). Next: relay (one failure doesn't block; child logged only when posted; migration) and
 "link keeps no phone" + composite tenant FK (migration): both merge only on Nimish's go. Login CSRF (item 7) needs a drawing approved first.
 
 ## One design system (thread "Set up one design system", 7 Dec, plan/design-system, ADR 0153)

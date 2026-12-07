@@ -2,8 +2,7 @@
 
 Date: 2026-12-07. Status: decided by the orchestrator from the review follow-ups of ADR 0147's PRs (recorded under
 "Follow-ups" in the parent-desk handoff), at Nimish's ask that the desk be safe before `DESK_SEND` is turned on (thread
-"Harden the parent desk before real parents"). No new screen. Items 6 and 7 change what a parent sees: item 6 only
-makes the page match its approved drawing; item 7 waits for Nimish's approval of a drawing.
+"Harden the parent desk before real parents"). No new screen. Only item 7 changes what a parent sees; it waits for Nimish's approval of a drawing.
 Goal: none new — the lines of slice `parent-desk` must stay true once real parents write.
 
 ## Decided
@@ -26,9 +25,9 @@ Goal: none new — the lines of slice `parent-desk` must stay true once real par
    (`infinity`, `2027-02-30`, a five-digit year → "days"); the two days are compared as dates, not text. A second
    identical send (same kind, child, days and words) within two minutes of the first, from another tab or a retry,
    files nothing and shows "Sent" (the button already stops a double press in one page, #1094).
-6. **The home page's first sentence matches its drawing.** "Nothing is due now. Thank you." shows only when nothing is
-   owed (balance at or below nought), as `SO-parent-home` draws it. Money owed but not due: only "The next payment,
-   ₹…, is due on …" (no "Nothing is due now" beside a large Balance). No new words.
+6. **The home page's "Nothing is due now. Thank you." stays.** The follow-up (the sentence beside a large Balance) was
+   settled by #1100 (Nimish, 7 Dec): the Balance carries "not due yet", so the sentence never sits beside a bare
+   balance, and `u152` test 1b holds it. Nothing to change.
 7. **Signing in from someone else's link (login CSRF) — waits for Nimish.** Anyone can send a parent their own valid
    link; pressing it signs the parent in as the sender's family, and what they then send goes to the sender's chat.
    Proposed: the press page names the number the link is for ("for the number ending 5601"), and a browser already
@@ -38,7 +37,7 @@ Goal: none new — the lines of slice `parent-desk` must stay true once real par
    ten-digit number is reversed by trying all 10^10 numbers in minutes: a hash is not protection. Instead
    `parent_wa_link.phone` is dropped. Opening a link goes through one door, `pii.open_wa_link(token_hash)` → parent id
    and that parent's phone today, spending the link in the same statement, only when the parent still has a phone that
-   `pii.parent_by_phone` gives back to them. The website loses its grants on `parent_wa_link` (it needs only the door).
+   `pii.parent_by_phone` gives back to them. The website keeps reading `parent_wa_link` as it reads every table, but no longer writes it.
    A link lives 10 minutes, so a number changed inside those minutes signs the parent in with the new number: accepted.
 9. **A request's chat belongs to the request's school.** `parent_request_chat (request_id, tenant_id)` references
    `pii.parent_request (id, tenant_id)` (a composite key, as other tenant tables), so a chat row cannot name another
