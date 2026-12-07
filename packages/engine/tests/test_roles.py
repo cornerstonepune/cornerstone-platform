@@ -80,6 +80,7 @@ WEB_CALLS = {
     # tickets they may see (whoever sees the child)
     "parent_by_phone",
     "my_ticket_parents",
+    "my_ticket_classes",  # the classes whose desk chats a member of staff may see (ADR 0147)
     "find_children",  # the Families search: children found by name inside the database, each logged (ADR 0143 item 18)
     "result_response",
     "result_part",
