@@ -71,7 +71,7 @@ def get_chat() -> Chatwoot:
         raise HTTPException(status_code=503, detail=NOT_SET_UP) from None
 
 
-def _run(work: Callable[[], object]):
+def _run[T](work: Callable[[], T]) -> T:
     """Run one desk action, mapping the inbox's refusals to their fixed sentences (never a phone or words)."""
     try:
         return work()
