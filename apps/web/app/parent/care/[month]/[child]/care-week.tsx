@@ -101,7 +101,7 @@ export function CareWeek(p: Props) {
       ) : null}
       {weekly > 0 && p.rate !== null ? (
         <p>
-          ₹{Math.round(daily * p.rate).toLocaleString("en-IN")} = {say2(daily)} × ₹{p.rate.toLocaleString("en-IN")}
+          ₹{Math.round(Math.round(daily * 100) / 100 * p.rate).toLocaleString("en-IN")} = {say2(daily)} × ₹{p.rate.toLocaleString("en-IN")}
         </p>
       ) : null}
       <p className="text-[length:var(--text-label)] text-[var(--ink-muted)]">{p.rateWords}</p>

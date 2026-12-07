@@ -15,9 +15,11 @@ import { parentCare } from "../../../data";
  *  hours   → "Daycare is open <opens_at> to <closes_at>."
  *  steps   → "Times are in <step>-minute steps."
  *  overlap → "Two times on one day overlap."
+ *  empty   → "Pick at least one time, or press Cancel to stop daycare for <Month>."
+ *  office  → "This month's booking was set up by the office. To change it, message the school on WhatsApp."
  *  failed  → "That could not be booked. Message the school on WhatsApp."  (not this family's child, no birthday or rate,
  *             no fee plan for the month, anything else the database refuses) */
-export type Refusal = "closed" | "order" | "hours" | "steps" | "overlap" | "failed";
+export type Refusal = "closed" | "order" | "hours" | "steps" | "overlap" | "empty" | "office" | "failed";
 
 /** form: `month` ("YYYY-MM"), `child` (the child's id), `campus` (a campus id), and the week: for weekday d = 1..5 (Monday..
  *  Friday) and range n = 1.. (as many as posted), `from-<d>-<n>` and `to-<d>-<n>` ("HH:MM"; a range with both empty is left out; one of the two
@@ -49,9 +51,11 @@ export async function bookCare(form: FormData): Promise<void> {
     }
   }
 
+  if (!cancel && slots.length === 0) refuse("empty");
+
   // an office booking that starts after the 1st would be rebooked from the 1st at full fee: only the office changes it
   const now = (await parentCare(me.id, `${month}-01`)).find((r) => r.child_id === child);
-  if (now?.slots.some((s) => s.from_on > `${month}-01`)) refuse("closed");
+  if (now?.slots.some((s) => s.from_on > `${month}-01`)) refuse("office");
 
   let refused: Refusal | null = null;
   try {

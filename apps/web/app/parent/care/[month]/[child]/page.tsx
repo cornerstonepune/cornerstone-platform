@@ -70,8 +70,11 @@ export default async function BookCarePage({ params, searchParams }: Props) {
     hours: `Daycare is open ${row.opens_at} to ${row.closes_at}.`,
     steps: `Times are in ${row.step_minutes}-minute steps.`,
     overlap: "Two times on one day overlap.",
+    empty: `Pick at least one time, or press Cancel to stop daycare for ${name}.`,
+    office: "This month's booking was set up by the office. To change it, message the school on WhatsApp.",
     failed: "That could not be booked. Message the school on WhatsApp.",
   };
+  const officeSet = live && row.slots.some((s) => s.from_on > `${month}-01`);
   const refused = q.refused !== undefined && Object.hasOwn(refusals, q.refused) && !(q.refused === "closed" && !row.open) ? refusals[q.refused as Refusal] : null;
 
   const [py, pm] = month.split("-").map(Number);
@@ -103,7 +106,9 @@ export default async function BookCarePage({ params, searchParams }: Props) {
       ) : null}
       {q.done === "booked" ? <Notice tone="neem">Booked. You can still change it until {on(row.closes_on)}. The fee moves with it.</Notice> : null}
       {q.done === "cancelled" ? <Notice tone="neem">Cancelled. Nothing is charged for {name}.</Notice> : null}
-      {row.open ? (
+      {row.open && officeSet ? (
+        <p>This month&apos;s booking was set up by the office. To change it, message the school on WhatsApp.</p>
+      ) : row.open ? (
         <>
           <p className="mb-2">
             Open till {on(row.closes_on)}. Times in {row.step_minutes}-minute steps, {row.opens_at} to {row.closes_at}.
