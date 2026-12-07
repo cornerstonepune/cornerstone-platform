@@ -31,7 +31,12 @@ const refusedBy = async (t: string, res: Response | null): Promise<never> => {
   if (!res) return back(t, "refused=down");
   if (res.status === 404) return back(t, "refused=notyours");
   if (res.status === 503) return back(t, "refused=setup");
-  if (res.status === 422) return back(t, `refused=${((await res.json().catch(() => ({}))) as { detail?: string }).detail?.startsWith("Write") ? "empty" : "class"}`);
+  if (res.status === 403) return back(t, "refused=class");
+  if (res.status === 422) {
+    // the engine's own sentence, said back as it is (never a phone: the engine's detail is words about the chat)
+    const detail = ((await res.json().catch(() => ({}))) as { detail?: unknown }).detail;
+    return back(t, typeof detail === "string" && detail ? `refused=said&why=${encodeURIComponent(detail.slice(0, 200))}` : "refused=empty");
+  }
   return back(t, "refused=down");
 };
 
@@ -48,7 +53,7 @@ export async function answerTicket(form: FormData): Promise<void> {
     const one = await reach(() => engineGet(`/desk/chats/${t}?labels=${desk.classes.map((c) => c.label).join(",")}&every=false`));
     if (!one?.ok) return refusedBy(t, one);
     const labels = ((await one.json()) as Pick<DeskTicket, "labels">).labels;
-    const mine = desk.classes.find((c) => labels.includes(c.label));
+    const mine = desk.classes.find((c) => labels.includes(c.label)) ?? desk.classes[0];
     if (!mine) return back(t, "refused=notyours");
     signer = `${first} (${mine.name} educator)`;
   }

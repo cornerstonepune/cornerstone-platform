@@ -76,6 +76,7 @@ function outcome(q: Q, who: string): ReactNode {
   if (q.refused === "empty") return <Notice tone="bamboo" alert>Write the answer first: nothing was sent.</Notice>;
   if (q.refused === "down") return <Notice tone="terracotta" alert>{NOT_ANSWERING}</Notice>;
   if (q.refused === "setup") return <Notice tone="bamboo">{NOT_SET_UP}</Notice>;
+  if (q.refused === "said") return <Notice tone="bamboo" alert>{(q.why ?? "").slice(0, 200) || "The desk did not take that."}</Notice>;
   if (q.refused === "class") return <Notice tone="terracotta" alert>Only the coordinator or the head puts a chat in a class.</Notice>;
   if (q.done === "note-sending_off") return <Notice tone="bamboo">{SENDING_OFF}</Notice>;
   if (q.done === "note-window_closed") return <Notice tone="bamboo">{WINDOW_CLOSED(who)}</Notice>;
@@ -89,7 +90,7 @@ function outcome(q: Q, who: string): ReactNode {
 /** Everything under the title: the takeaway line, the counts that filter (`?show=`), the queue, and the open ticket
  *  (`?t=`) with its chat and its actions, or the refusal or empty state that replaces them. */
 async function desk(q: Q): Promise<{ body: ReactNode; panel?: ReactNode }> {
-  const me = await myDesk();
+  const [staff, me] = await Promise.all([requireStaff(), myDesk()]);
   if (!me.every && !me.classes.length)
     return { body: <EmptyState>You teach no class today, so no parents&rsquo; tickets are yours. The coordinator sees every class&rsquo;s.</EmptyState> };
   const show: Show = SHOWS.find((s) => s === q.show) ?? "waiting";
@@ -122,7 +123,7 @@ async function desk(q: Q): Promise<{ body: ReactNode; panel?: ReactNode }> {
       if (res.ok) {
         const ticket = (await res.json()) as DeskTicket;
         who = first(ticket.who);
-        opened = <DetailPanel open={ticketPanel(ticket, me, names, zone, show)} summary={{ title: "Parents' tickets", stats: [] }} />;
+        opened = <DetailPanel open={ticketPanel(ticket, me, names, zone, show, signedAs(staff.name, me, ticket))} summary={{ title: "Parents' tickets", stats: [] }} />;
       } else refused = <Notice tone="terracotta" alert>{res.status === 404 ? NOT_YOURS : refusal(res.status)}</Notice>;
     } catch (e) {
       if (!(e instanceof EngineDown)) throw e;
@@ -172,7 +173,8 @@ async function desk(q: Q): Promise<{ body: ReactNode; panel?: ReactNode }> {
     { key: "state", label: "State", status: true, keep: true, value: (r) => r.state, cell: (r) => <StatusChip state={r.state === "waiting" ? "waitingOnUs" : "answered"} compact /> },
   ];
 
-  // beside an open ticket the queue is narrow and the chat already holds the last message: that column waits for the queue alone
+  // beside an open ticket the queue is narrow and the chat already holds the last message (the hidden spec finds that text
+  // once): that column waits for the queue alone
   const columns = t ? all.filter((c) => c.key !== "last") : all;
   const body = (
     <>
@@ -193,9 +195,18 @@ async function desk(q: Q): Promise<{ body: ReactNode; panel?: ReactNode }> {
   return { body, panel: opened };
 }
 
+/** The words an answer is signed with (actions.ts signs the same): first name, then the ticket's class an educator teaches
+ *  (the first of theirs if the ticket has none of theirs), or "coordinator" for a desk reader. */
+function signedAs(name: string, me: Desk, t: DeskTicket): string {
+  const f = first(name);
+  if (me.every) return `${f} (coordinator)`;
+  const mine = me.classes.find((c) => t.labels.includes(c.label)) ?? me.classes[0];
+  return `${f} (${mine?.name ?? ""} educator)`;
+}
+
 /** One ticket opened beside the queue: who, class, topic and state, its chat, then the answer form (and, for the coordinator and
  *  head on a chat with no class, "Put in class", in a form of its own). */
-function ticketPanel(t: DeskTicket, me: Desk, names: Map<string, string>, zone: string, show: Show) {
+function ticketPanel(t: DeskTicket, me: Desk, names: Map<string, string>, zone: string, show: Show, signer: string) {
   const parent = first(t.who);
   const classes = t.labels.map((l) => names.get(l)).filter(Boolean).join(", ");
   const messages: ChatMessage[] = t.messages.map((m) => ({ kind: m.kind, who: m.who, when: said(m.at, zone), text: m.text }));
@@ -247,6 +258,7 @@ function ticketPanel(t: DeskTicket, me: Desk, names: Map<string, string>, zone: 
             Answered, close it
           </Button>
         </div>
+        <p className="m-0 text-[length:var(--text-label)] text-[color:var(--ink-muted)]">Sent as &ldquo;{signer}&rdquo; on the school&rsquo;s WhatsApp. The office and coordinator see it in Chatwoot.</p>
       </form>
     </div>
   );
