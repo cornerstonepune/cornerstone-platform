@@ -68,6 +68,12 @@ nothing uses it yet, so it stays and is reconciled in the slice, not reverted (N
     paper they once uploaded counts as "theirs" in `my_ids`). The website's grant on `parent_wa_link` is
     `update (used_at)` only, as `password_link`, so a fault on the site cannot point a link at another family.
     A child's class is read on the school's day (`from_date <= day < to_date`), as `my_ids` reads it.
+16. **A parent's pages are checked as a parent's** (CI on the built pages, 7 Dec). The rule "every page, route and
+    action checks who is asking" holds for them through `requireParent`: every page and action under `app/parent`
+    must call it, and a staff check does not open one. The sign-in page, the route that takes the token off the
+    address, the press that spends the link and signing out are the parent's doors with no session. The educator
+    site's layout rules (`Screen`, a main action and a next step) do not apply to a parent's own pages, as they do
+    not to sign-in: those pages are a phone-width frame of their own.
 
 ## Open (Nimish)
 - The school's WhatsApp number and its Meta verification; where Chatwoot is hosted.
