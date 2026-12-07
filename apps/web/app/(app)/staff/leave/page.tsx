@@ -36,6 +36,8 @@ const REFUSED: Record<string, string> = {
 const DONE: Record<string, string> = { asked: "Sent to the coordinator.", approved: "Approved.", declined: "Declined.", withdrawn: "Withdrawn." };
 
 const dates = (r: Request) => (r.from_on === r.to_on ? dateWords(r.from_on) : `${dateWords(r.from_on)} to ${dateWords(r.to_on)}`);
+const SHORT = (d: string) => new Date(`${d}T00:00:00`).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" }).replace(",", "");
+const NOMONTH = (d: string) => new Date(`${d}T00:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "long" });
 const daysWords = (r: Request) => (r.part === "whole" ? String(r.days) : "½");
 const chip = (status: string) =>
   status === "approved" ? <StatusChip state="approved" compact /> : status === "waiting" ? <StatusChip state="waiting" compact /> : status === "declined" ? <StatusChip state="fixThis" words="declined" compact /> : <StatusChip state="stopped" words="withdrawn" compact />;
@@ -53,6 +55,8 @@ export default async function Leave({ searchParams }: { searchParams: Promise<Q>
     r ? requestPanel(r) : undefined,
     decides ? deciding(me.id, on) : null,
   ]);
+  const last = mine[0];
+  const takeaway = decide ? decide.takeaway : last ? `Your leave on ${NOMONTH(last.from_on)} ${last.status === "waiting" ? "waits for the coordinator" : `was ${last.status}`}.` : null;
   const ask = (
     <Panel key="ask" title="Ask for leave" label="Ask for leave">
       <AskForm />
@@ -65,8 +69,9 @@ export default async function Leave({ searchParams }: { searchParams: Promise<Q>
   );
   return (
     <Screen stage="My day" title="Leave" purpose={decides ? "Decide leave, then name who covers the gaps." : "Ask for leave and see the answer."} next={null} panel={panel}>
+      {takeaway ? <p className="m-0 mb-[var(--space-3)] text-body">{takeaway}</p> : null}
       {outcomeNotice}
-      <div className="grid gap-[var(--space-3)]">{decides ? [decide, ask, yours] : [ask, yours]}</div>
+      <div className="grid gap-[var(--space-3)]">{decide ? [decide.node, ask, yours] : [ask, yours]}</div>
     </Screen>
   );
 }
@@ -85,7 +90,7 @@ function AskForm() {
     </div>
   );
   return (
-    <form action={askLeave} className="grid gap-[var(--space-2)]">
+    <form action={askLeave} className="grid max-w-xl gap-[var(--space-2)] sm:grid-cols-2">
       <div className="b-field">
         <label htmlFor="ask-from">From</label>
         <input id="ask-from" name="from" type="date" required />
@@ -96,11 +101,11 @@ function AskForm() {
       </div>
       {select("part", "Part", PART)}
       {select("kind", "Kind", KIND)}
-      <div className="b-field">
+      <div className="b-field sm:col-span-2">
         <label htmlFor="ask-note">Note</label>
         <input id="ask-note" name="note" maxLength={500} />
       </div>
-      <div>
+      <div className="sm:col-span-2">
         <Button type="submit">
           <Icon name="send" size={16} />
           Send to the coordinator
@@ -112,6 +117,7 @@ function AskForm() {
 
 const mineColumns: Column<Request>[] = [
   { key: "dates", label: "Dates", keep: true, value: dates },
+  { key: "days", label: "Days", num: true, value: daysWords },
   { key: "kind", label: "Kind", value: (x) => `${KIND[x.kind] ?? x.kind}${x.part === "whole" ? "" : `, ${PART[x.part].toLowerCase()}`}` },
   { key: "note", label: "Note", value: (x) => x.note },
   { key: "status", label: "Status", status: true, keep: true, value: (x) => x.status, cell: (x) => chip(x.status) },
@@ -143,14 +149,18 @@ async function outcome(q: Q): Promise<ReactNode> {
 const who = async (id: string | undefined) => (id && UUID.test(id) ? (await names()).get(id) : undefined);
 
 /** To decide, and Cover: only built for a person who decides. */
-async function deciding(me: string, on: string | null): Promise<ReactNode> {
+async function deciding(me: string, on: string | null): Promise<{ takeaway: string; node: ReactNode }> {
   const [waiting, strip, who] = await Promise.all([waitingOthers(me), stripDays(), names()]);
   const day = on ?? strip[0] ?? null;
   const from = day && day < (strip[0] ?? day) ? day : (strip[0] ?? day);
   const to = day && day > (strip.at(-1) ?? day) ? day : (strip.at(-1) ?? day);
   const [all, choices] = day && from && to ? await Promise.all([gaps(from, to), cover(day)]) : [[] as Gap[], []];
   const todays = all.filter((g) => g.on === day);
-  const open = (g: Gap[], d: string) => g.filter((x) => x.on === d && !x.covered.length).length;
+  const open = (d: string) => all.filter((x) => x.on === d && !x.covered.length).length;
+  const gapsOn = (d: string) => all.filter((x) => x.on === d).length;
+  const days = day && !strip.includes(day) ? [...strip, day].sort() : strip;
+  const uncovered = strip.reduce((n, d) => n + open(d), 0);
+  const takeaway = `${waiting.length ? `${waiting.length} ${waiting.length === 1 ? "request waits" : "requests wait"} for you.` : "Nothing waits for you."} ${uncovered} ${uncovered === 1 ? "class has" : "classes have"} no cover in the next 10 school days.`;
   const people: Column<Request>[] = [
     { key: "who", label: "Person", keep: true, value: (x) => who.get(x.staff_id) ?? "", cell: (x) => <Link href={`${HERE}?r=${x.id}`}>{who.get(x.staff_id) ?? "Someone"}</Link> },
     { key: "dates", label: "Dates", keep: true, value: dates },
@@ -186,17 +196,17 @@ async function deciding(me: string, on: string | null): Promise<ReactNode> {
       ),
     },
   ];
-  return (
+  const node = (
     <>
       <Panel title="To decide" label="To decide">
         {waiting.length ? <DataTable label="To decide" columns={people} rows={waiting} rowKey={(x) => x.id} more={{ page: 1, href: () => HERE }} /> : <EmptyState>Nothing to decide.</EmptyState>}
       </Panel>
-      <Panel title="Cover" label="Cover" aside={day ? dateWords(day) : undefined}>
+      <Panel title="Cover" label="Cover" aside={day ? SHORT(day) : undefined}>
         <nav aria-label="Days" className="mb-[var(--space-2)] flex flex-wrap gap-[var(--space-1)]">
-          {strip.map((d) => (
-            <Link key={d} href={`${HERE}?on=${d}`} className="chip" aria-current={d === day ? "date" : undefined}>
-              {dateWords(d)}
-              {open(all, d) ? ` · ${open(all, d)} need cover` : ""}
+          {days.map((d) => (
+            <Link key={d} href={`${HERE}?on=${d}`} className={d === day ? "chip on" : "chip"} aria-current={d === day ? "date" : undefined}>
+              {SHORT(d)}
+              {open(d) ? <StatusChip state="waiting" words={String(open(d))} compact /> : gapsOn(d) ? <StatusChip state="done" words="covered" compact /> : null}
             </Link>
           ))}
         </nav>
@@ -204,12 +214,15 @@ async function deciding(me: string, on: string | null): Promise<ReactNode> {
       </Panel>
     </>
   );
+  return { takeaway, node };
 }
 
 /** One request, open beside the list: who, dates, kind, note, and Approve / Decline (a reason is needed to decline). */
 async function requestPanel(id: string): Promise<ReactNode> {
   const [x, who] = await Promise.all([oneRequest(id), names()]);
   if (!x) return <Notice tone="terracotta" alert>That request is not here.</Notice>;
+  const away = who.get(x.staff_id);
+  const held = x.status === "approved" ? (await gaps(x.from_on, x.to_on)).filter((g) => g.away === away) : [];
   const body = (
     <div className="grid gap-[var(--space-3)]">
       <p className="m-0 flex flex-wrap items-center gap-[var(--space-1)] text-[length:var(--text-label)]">
@@ -219,6 +232,7 @@ async function requestPanel(id: string): Promise<ReactNode> {
         <span>{KIND[x.kind] ?? x.kind}{x.part === "whole" ? "" : `, ${PART[x.part].toLowerCase()}`}</span>
       </p>
       {x.note ? <p className="m-0">{x.note}</p> : null}
+      {held.length ? <p className="m-0">Classes held: {held.map((g) => `${g.class_name} on ${SHORT(g.on)}`).join(", ")}.</p> : null}
       {x.reason ? <p className="m-0">{x.reason}</p> : null}
       {x.status === "waiting" ? (
         <form action={decideLeave} className="grid gap-[var(--space-2)]">
