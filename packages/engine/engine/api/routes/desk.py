@@ -22,6 +22,7 @@ from pydantic import BaseModel
 
 from engine.adapters.chatwoot import Chatwoot, ChatwootError
 from engine.api.deps import get_conn, require_engine_key
+from engine.api.idempotency import InProgress, run_idempotent
 from engine.core import db
 from engine.desk import inbox, requests, router
 
@@ -250,5 +251,19 @@ def chatwoot_event(
     ):
         return {"routed": "ignored"}
     tenant = db.one(conn, "select id from tenant where slug = %s", (db.tenant_slug(),))["id"]
-    routed = router.route(conn, tenant, chat, conversation, router.phone_of(event), dict(os.environ))
-    return {"routed": routed}
+    try:
+        result, _ = run_idempotent(
+            conn,
+            tenant,
+            router.ROUTE_FLOW,
+            str(conversation),
+            {"conversation": conversation},
+            lambda: {
+                "routed": router.route(
+                    conn, tenant, chat, conversation, router.phone_of(event), dict(os.environ)
+                )
+            },
+        )
+    except InProgress:
+        raise HTTPException(status_code=409, detail="this chat is being routed") from None
+    return result

@@ -65,7 +65,14 @@ def signed(secret: str, timestamp: str | None, body: bytes, signature: str | Non
     compared with `hmac.compare_digest`, and `timestamp` is whole seconds within MAX_AGE_S of `now` either way.
     A missing signature or timestamp, an empty secret, a timestamp that is not digits, or a signature that is not ASCII
     (compare_digest raises on a non-ASCII str: ADR 0164 item 1) → False, never an error."""
-    if not (secret and signature and timestamp and timestamp.isascii() and timestamp.isdigit()):
+    if not (
+        secret
+        and signature
+        and signature.isascii()
+        and timestamp
+        and timestamp.isascii()
+        and timestamp.isdigit()
+    ):
         return False
     if abs(now - int(timestamp)) > MAX_AGE_S:
         return False
