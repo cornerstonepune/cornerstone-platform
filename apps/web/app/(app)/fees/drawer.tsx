@@ -1,11 +1,14 @@
+import { Avatar } from "@/components/avatar";
+import { GradeChip } from "@/components/grade-chip";
 import Link from "@/components/link";
 import { DetailPanel } from "@/components/detail-panel";
 import { Notice } from "@/components/parts";
 import { StatusChip, type State } from "@/components/status-chip";
 import { Button } from "@/components/ui/button";
 import { recordPayment } from "./actions";
+import { correctCharge, settleCheck } from "./[family]/actions";
 import { dmy, rs, type Option, type Recorded, type Year } from "./data";
-import { oneAccount } from "./[family]/data";
+import { oneAccount, type Line } from "./[family]/data";
 
 const WHY: Record<string, string> = {
   family: "Choose the family.",
@@ -14,94 +17,114 @@ const WHY: Record<string, string> = {
   route: "Choose transfer, cheque or cash.",
   cheque: "A cheque is recorded with its number.",
   cash: "Cash is recorded with its receipt number.",
+  note: "Say why.",
+  done: "That was already done.",
+  gone: "That line was not found.",
   other: "The payment could not be saved.",
 };
+const SAID: Record<string, string> = { corrected: "Corrected.", checked: "Checked.", reversed: "Reversed." };
 const MUTED = "text-[length:var(--text-label)] text-[var(--ink-muted)]";
+const ROW = "flex flex-wrap items-baseline justify-between gap-[var(--space-2)]";
 const days = (from: string, to: string) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
+const cents = (n: number) => Math.round(n * 100) / 100;
 
-type Keep = { q?: string; status?: string; year?: string };
+type Keep = { q?: string; status?: string; year?: string; page?: string };
 
-/** The family's drawer (SO-fee-desk v2): the payment form first, then its instalments and payments. `id` is a family, or "new" to choose one. */
-export async function FeeDrawer({ id, plan, families, actor, keep, closeHref, day, refused, done }: {
-  id: string; plan: Year; families: Option[]; actor: string; keep: Keep; closeHref: string; day: string; refused?: string; done: Recorded | null;
+/** The family's drawer (SO-fee-desk v2): what is open to check, the year's exact calculation (each child's lines, owed, each payment, paid, balance, due now), the instalments, then the payment form. `id` is a family, or "new" to choose one. `here` is this drawer's address, where a correction or a check comes back to. */
+export async function FeeDrawer({ id, plan, families, actor, keep, closeHref, here, day, refused, said, done }: {
+  id: string; plan: Year; families: Option[]; actor: string; keep: Keep; closeHref: string; here: string; day: string; refused?: string; said?: string; done: Recorded | null;
 }) {
   const a = id === "new" ? null : await oneAccount(id, actor, plan.label);
   if (id !== "new" && !a) return null;
   const name = families.find((f) => f.id === id)?.name ?? "";
-  const kids = [...new Set(a?.charges.flatMap((c) => (c.child ? [c.grade ? `${c.child} (${c.grade})` : c.child] : [])))];
-  let cum = 0;
+  const byChild = a ? [...Map.groupBy(a.charges, (c) => c.child)] : [];
+  const sum = (ls: Line[]) => cents(ls.reduce((t, c) => t + c.amount, 0));
+  const other = a ? cents(a.owed - sum(a.charges)) : 0;
+  const correctable = (l: Line) => !!a?.checks.length && !l.reverses && !l.reversedBy && l.kind !== "benefit" && l.kind !== "one_time";
   const steps = a
-    ? [...Map.groupBy(a.charges, (c) => c.dueOn)].map(([on, g]) => {
-        cum += g.reduce((t, c) => t + c.amount, 0);
+    ? [...Map.groupBy([...a.charges].sort((x, y) => x.dueOn.localeCompare(y.dueOn)), (c) => c.dueOn)].map(([on, g]) => {
         const left = days(a.today, on);
-        const state: [State, string] = cum <= a.paid ? ["feePaid", "Paid"] : left <= 0 ? ["feeOverdue", "Overdue"] : left <= plan.soon ? ["feeSoon", `Due in ${left} day${left === 1 ? "" : "s"}`] : ["notYet", "Not yet due"];
-        return { on, label: [...new Set(g.map((c) => c.label))].join(", "), amount: g.reduce((t, c) => t + c.amount, 0), state };
+        const state: [State, string] = cents(a.cum.get(on) ?? 0) <= a.paid ? ["feePaid", "Paid"] : left <= 0 ? ["feeOverdue", "Overdue"] : left <= plan.soon ? ["feeSoon", `Due in ${left} day${left === 1 ? "" : "s"}`] : ["notYet", "Not yet due"];
+        return { on, label: [...new Set(g.map((c) => c.label))].join(", "), amount: sum(g), state };
       })
     : [];
-  const form = (
+  const hidden = (k: string, v: string) => <input type="hidden" name={k} value={v} />;
+  const notices = (
     <>
-      {refused ? <Notice tone="terracotta" alert>{WHY[refused] ?? WHY.other} Nothing was recorded.</Notice> : null}
+      {refused ? <Notice tone="terracotta" alert>{WHY[refused] ?? WHY.other} {["note", "done", "gone"].includes(refused) ? "Nothing was changed." : "Nothing was recorded."}</Notice> : null}
       {done ? <Notice tone="neem">{rs(done.amount)} recorded for the {done.last ?? "unnamed"} family. Balance now {rs(done.balance)}.</Notice> : null}
-      {a ? (
-        <dl className="mb-[var(--space-3)] flex gap-[var(--space-4)]">
-          {([["Owed", a.owed], ["Paid", a.paid], ["Balance", a.balance]] as const).map(([k, v]) => (
-            <div key={k}>
-              <dt className={MUTED}>{k}</dt>
-              <dd className="num">{rs(v)}</dd>
-            </div>
-          ))}
-        </dl>
-      ) : null}
-      <section aria-label="Record a payment">
-        <form action={recordPayment} className="grid gap-[var(--space-2)]">
-          {id === "new" ? (
-            <label className="b-field">
-              Family
-              <select name="family" aria-label="Family" required>
-                {families.map((f) => (
-                  <option key={f.id} value={f.id}>{f.name}</option>
-                ))}
-              </select>
-            </label>
-          ) : (
-            <input type="hidden" name="family" value={id} />
-          )}
-          {(["q", "status", "year"] as const).map((k) => <input key={k} type="hidden" name={k} value={keep[k] ?? ""} />)}
-          <label className="b-field">
-            Amount (₹)
-            <input name="amount" inputMode="decimal" required />
-          </label>
-          <label className="b-field">
-            Paid on
-            <input name="paid_on" type="date" defaultValue={day} required />
-          </label>
-          <fieldset className="flex flex-wrap items-center gap-[var(--space-3)]">
-            <legend className={MUTED}>Mode</legend>
-            {(["transfer", "cheque", "cash"] as const).map((r) => (
-              <label key={r} className="flex items-center gap-[var(--space-1)]">
-                <input type="radio" name="route" value={r} defaultChecked={r === "transfer"} />
-                {r[0].toUpperCase() + r.slice(1)}
-              </label>
-            ))}
-          </fieldset>
-          <label className="b-field">
-            Reference (UTR, cheque or receipt no.)
-            <input name="reference" />
-          </label>
-          <label className="b-field">
-            Bank (optional)
-            <input name="bank" />
-          </label>
-          <div>
-            <Button type="submit" icon="confirm">Save payment</Button>
-          </div>
-          <p className={MUTED}>Saved payments can&apos;t be edited. A mistake is reversed with a correcting entry.</p>
-        </form>
-      </section>
+      {said && SAID[said] ? <Notice tone="neem">{SAID[said]}</Notice> : null}
     </>
   );
-  const body = (
-    <>
+  const check = a?.checks.length ? (
+    <section aria-label="Needs check" className="mb-[var(--space-3)] grid gap-[var(--space-2)]">
+      <h3><strong>Needs check</strong></h3>
+      {a.checks.map((c) => (
+        <form key={c.id} action={settleCheck} className="grid gap-[var(--space-1)]">
+          {hidden("id", c.id)}{hidden("family", id)}{hidden("from", here)}
+          <span><strong>{c.child}</strong> · {c.year} · {c.reason}</span>
+          <div className="b-field"><input name="note" aria-label="Comment" placeholder="Comment" /></div>
+          <div><Button type="submit" variant="outline" icon="confirm">Mark checked</Button></div>
+        </form>
+      ))}
+    </section>
+  ) : null;
+  const calc = a ? (
+    <section aria-label="The calculation" className="mb-[var(--space-3)] grid gap-[var(--space-3)]">
+      {byChild.map(([child, ls]) => (
+        <div key={child} className="grid gap-[var(--space-1)]">
+          <p className="flex items-center gap-[var(--space-2)]">
+            <Avatar name={child || a.last} grade={ls[0].code ?? undefined} />
+            <strong>{child || "The family"}</strong>
+            {ls[0].code && ls[0].grade ? <GradeChip grade={ls[0].code} label={ls[0].grade} /> : null}
+          </p>
+          <ul aria-label={`${child || "Family"}'s charges`} className="grid gap-[var(--space-1)]">
+            {ls.map((l) => (
+              <li key={l.id}>
+                <span className={ROW}>
+                  <span>{l.label}<span className={`${MUTED} block`}>{dmy(l.dueOn)}</span></span>
+                  <span className="num">{rs(l.amount)}</span>
+                </span>
+                {correctable(l) ? (
+                  <details>
+                    <summary className={MUTED}>Correct</summary>
+                    <form action={correctCharge} className="grid gap-[var(--space-1)]">
+                      {hidden("id", l.id)}{hidden("family", id)}{hidden("from", here)}
+                      <div className="b-field"><input name="amount" aria-label="New amount" placeholder="New amount" inputMode="decimal" /></div>
+                      <div className="b-field"><input name="note" aria-label="Comment" placeholder="Comment" /></div>
+                      <div><Button type="submit" variant="outline">Save correction</Button></div>
+                    </form>
+                  </details>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+          <p className={`${ROW} ${MUTED}`}><span>{child || "Family"} subtotal</span><span className="num">{rs(sum(ls))}</span></p>
+        </div>
+      ))}
+      {other ? <p className={ROW}><span>Other years</span><span className="num">{rs(other)}</span></p> : null}
+      <p className={ROW}><strong>Owed</strong><strong className="num">{rs(a.owed)}</strong></p>
+      <h3 className={MUTED}>Payments made</h3>
+      {a.payments.length ? (
+        <ul aria-label="Payments" className="grid gap-[var(--space-1)]">
+          {a.payments.map((p) => (
+            <li key={p.id} className={ROW}>
+              <span>{dmy(p.paidOn)} · {p.route}{p.reference ? ` · ${p.reference}` : ""}</span>
+              <span className="num">{rs(p.amount)}</span>
+            </li>
+          ))}
+        </ul>
+      ) : <p className={MUTED}>No payment yet.</p>}
+      <p className={ROW}><strong>Paid</strong><strong className="num">{rs(a.paid)}</strong></p>
+      <p className={ROW}><strong>Balance</strong><strong className="num">{rs(a.balance)}</strong></p>
+      <p className={ROW}>
+        <span>Due now</span>
+        <span className="flex items-center gap-[var(--space-2)]">
+          <span className="num">{rs(a.overdue)}</span>
+          {a.overdue > 0 ? <StatusChip state="feeOverdue" words={a.since ? `Overdue since ${dmy(a.since)}` : undefined} /> : <StatusChip state={a.balance <= 0 ? "feePaid" : "feeUpToDate"} />}
+        </span>
+      </p>
+      {steps.length ? <h3 className={MUTED}>Instalments</h3> : null}
       {steps.length ? (
         <ul aria-label="Instalments" className="grid gap-[var(--space-2)]">
           {steps.map((s) => (
@@ -113,17 +136,55 @@ export async function FeeDrawer({ id, plan, families, actor, keep, closeHref, da
           ))}
         </ul>
       ) : null}
-      {a?.payments.length ? (
-        <ul aria-label="Payments" className="mt-[var(--space-3)] grid gap-[var(--space-2)]">
-          {a.payments.map((p) => (
-            <li key={p.id} className="flex flex-wrap justify-between gap-[var(--space-2)]">
-              <span>{dmy(p.paidOn)} · {p.route}{p.reference ? ` · ${p.reference}` : ""}</span>
-              <span className="num">{rs(p.amount)}</span>
-            </li>
+    </section>
+  ) : null;
+  const form = (
+    <section aria-label="Record a payment">
+      <form action={recordPayment} className="grid gap-[var(--space-2)]">
+        {id === "new" ? (
+          <label className="b-field">
+            Family
+            <select name="family" aria-label="Family" required>
+              {families.map((f) => (
+                <option key={f.id} value={f.id}>{f.name}</option>
+              ))}
+            </select>
+          </label>
+        ) : (
+          hidden("family", id)
+        )}
+        {(["q", "status", "year", "page"] as const).map((k) => <input key={k} type="hidden" name={k} value={keep[k] ?? ""} />)}
+        <label className="b-field">
+          Amount (₹)
+          <input name="amount" inputMode="decimal" required />
+        </label>
+        <label className="b-field">
+          Paid on
+          <input name="paid_on" type="date" defaultValue={day} required />
+        </label>
+        <fieldset className="flex flex-wrap items-center gap-[var(--space-3)]">
+          <legend className={MUTED}>Mode</legend>
+          {(["transfer", "cheque", "cash"] as const).map((r) => (
+            <label key={r} className="flex items-center gap-[var(--space-1)]">
+              <input type="radio" name="route" value={r} defaultChecked={r === "transfer"} />
+              {r[0].toUpperCase() + r.slice(1)}
+            </label>
           ))}
-        </ul>
-      ) : null}
-    </>
+        </fieldset>
+        <label className="b-field">
+          Reference (UTR, cheque or receipt no.)
+          <input name="reference" />
+        </label>
+        <label className="b-field">
+          Bank (optional)
+          <input name="bank" />
+        </label>
+        <div>
+          <Button type="submit" icon="confirm">Save payment</Button>
+        </div>
+        <p className={MUTED}>Saved payments can&apos;t be edited. A mistake is reversed with a correcting entry.</p>
+      </form>
+    </section>
   );
   return (
     <DetailPanel
@@ -132,11 +193,12 @@ export async function FeeDrawer({ id, plan, families, actor, keep, closeHref, da
         key: `family:${id}`,
         kind: "child",
         title: a ? `${a.last || "Unnamed"} family` : "Record a payment",
-        line: a ? [kids.join(", "), name].filter(Boolean).join(" · ") : undefined,
+        line: a ? [name, a.year].filter(Boolean).join(" · ") : undefined,
         closeHref,
-        lead: form,
+        // the slot after the actions is where the engine's WhatsApp reminder goes (next round)
+        lead: <>{notices}{check}{calc}{form}</>,
         actions: a ? <Link href={`/fees/${id}`}>Open the full account</Link> : undefined,
-        tabs: a ? [{ key: "account", label: "Account", body }] : [],
+        tabs: [],
       }}
     />
   );

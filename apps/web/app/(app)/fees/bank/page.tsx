@@ -102,7 +102,7 @@ export default async function BankTallyPage({ searchParams }: Props) {
     rows.length ? <DataTable label={label} columns={columns} rows={rows} rowKey={key} more={more(own)} /> : <EmptyState>{empty}</EmptyState>;
 
   return (
-    <Screen trail={<Crumbs parts={[{ label: "Setup", href: "/setup" }, { label: "Fees", href: "/fees" }]} here="Bank tally" />} stage="Bank tally" title="Bank tally" purpose="The bank's lines against the transfers the office recorded.">
+    <Screen trail={<Crumbs parts={[{ label: "Fees", href: "/fees" }]} here="Bank tally" />} stage="Bank tally" title="Bank tally" purpose="The bank's lines against the transfers the office recorded.">
       {read && read.length === 4 ? <Notice tone="neem">Statement read: {read[0]} money-in lines, {read[1]} new ({read[2]} were already here), {read[3]} proposed.</Notice> : null}
       {q.said ? <Notice tone="terracotta" alert>{q.said}</Notice> : null}
       {q.refused === "note" ? <Notice tone="terracotta" alert>Say why: nothing was changed.</Notice> : null}

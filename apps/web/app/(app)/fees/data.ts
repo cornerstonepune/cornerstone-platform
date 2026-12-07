@@ -6,8 +6,9 @@ import { school, today } from "@/lib/queries-coordinator";
 
 export type Year = { id: string; label: string; soon: number };
 export type Status = "overdue" | "soon" | "ok" | "full";
+export type Kid = { name: string; code: string | null; grade: string | null };
 export type FeeLine = {
-  id: string; first: string | null; last: string | null; kids: string[]; status: Status; days: number | null; nextLabel: string | null;
+  id: string; first: string | null; last: string | null; kids: Kid[]; status: Status; days: number | null; nextLabel: string | null;
   owed: string; paid: string; balance: string;
   overdue: string; since: string | null; nextOn: string | null; nextAmt: string | null;
 };
@@ -15,11 +16,11 @@ export type Summary = { families: number; payers: number; owed: string; paid: st
 export type Option = { id: string; name: string };
 export type Recorded = { amount: string; last: string | null; balance: string };
 
-/** The school's fee plan for the year asked for, else its newest by start. */
+/** The school's fee plan for the year asked for, else the one whose period holds today, else its newest by start. */
 export async function newestPlan(year?: string): Promise<Year | null> {
   const [r] = await sql<Year[]>`
     select id::text, year_label as label, due_soon_days as soon from fee_plan where tenant_id = ${school()}
-    order by (year_label = ${year ?? ""}) desc, starts_on desc limit 1`;
+    order by (year_label = ${year ?? ""}) desc, (${today()} between starts_on and ends_on) desc, starts_on desc limit 1`;
   return r ?? null;
 }
 
@@ -102,12 +103,12 @@ export async function feeLines(plan: Year, q: string, actor: string): Promise<Fe
       ) nx on true
     )
     select r.family_id::text as id, fp.first_name as first, fp.last_name as last,
-           coalesce((select array_agg(n.first_name || coalesce(' (' || g.name || ')', '') order by n.first_name)
+           coalesce((select jsonb_agg(jsonb_build_object('name', n.first_name, 'code', yp.grade_code, 'grade', g.name) order by n.first_name)
                      from family_child fc cross join lateral pii.read_child(fc.child_id, ${actor}) n
                      left join academic_year y on y.tenant_id = fc.tenant_id and y.label = ${plan.label}
                      left join year_programme yp on yp.child_id = fc.child_id and yp.academic_year_id = y.id
                      left join grade g on g.tenant_id = yp.tenant_id and g.code = yp.grade_code
-                     where fc.family_id = r.family_id), '{}') as kids,
+                     where fc.family_id = r.family_id), '[]') as kids,
            case when r.overdue > 0 then 'overdue'
                 when r.next_amt > 0 and r.next_on <= ${today()} + ${plan.soon}::int then 'soon'
                 when r.balance <= 0 then 'full' else 'ok' end as status,

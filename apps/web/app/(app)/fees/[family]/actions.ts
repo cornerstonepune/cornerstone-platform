@@ -15,10 +15,14 @@ async function start(form: FormData, me: Awaited<ReturnType<typeof requireStaff>
   const family = text(form, "family");
   const id = text(form, "id");
   if (!(await namesMayShow()) || !UUID.test(family)) redirect("/fees");
-  const back = `/fees/${family}`;
+  // the desk's drawer sends its own address as `from`, so the answer comes back to the drawer; only a /fees query is taken
+  const from = text(form, "from");
+  const back = /^\/fees\?[\w=&%.~-]*$/.test(from) ? from : `/fees/${family}`;
   if (!UUID.test(id)) redirect(back);
   return { me, id, back, family };
 }
+
+const to = (back: string, said: string) => `${back}${back.includes("?") ? "&" : "?"}${said}`;
 
 /** Add the insert; a refusal by the database (already reversed, already marked) comes back as `refused=done`, a line that is not this family's as `refused=gone`. */
 async function finish(back: string, add: () => PromiseLike<{ count: number }>, said: string): Promise<never> {
@@ -27,19 +31,19 @@ async function finish(back: string, add: () => PromiseLike<{ count: number }>, s
     added = (await add()).count;
   } catch (e) {
     const code = (e as { code?: unknown } | null)?.code;
-    if (typeof code === "string" && (code.startsWith("23") || code === "P0001")) redirect(`${back}?refused=done`);
+    if (typeof code === "string" && (code.startsWith("23") || code === "P0001")) redirect(to(back, "refused=done"));
     throw e;
   }
-  if (added === 0) redirect(`${back}?refused=gone`);
+  if (added === 0) redirect(to(back, "refused=gone"));
   revalidatePath("/fees", "layout");
-  return redirect(`${back}?${said}`);
+  return redirect(to(back, said));
 }
 
 /** The office reverses a payment, with a note saying why. */
 export async function reversePayment(form: FormData): Promise<void> {
   const { me, id, back, family } = await start(form, await requireStaff());
   const note = text(form, "note");
-  if (!note) redirect(`${back}?refused=note`);
+  if (!note) redirect(to(back, "refused=note"));
   await finish(
     back,
     () => sql`
@@ -54,7 +58,7 @@ export async function reversePayment(form: FormData): Promise<void> {
 export async function reverseCharge(form: FormData): Promise<void> {
   const { me, id, back, family } = await start(form, await requireStaff());
   const note = text(form, "note");
-  if (!note) redirect(`${back}?refused=note`);
+  if (!note) redirect(to(back, "refused=note"));
   await finish(
     back,
     () => sql`
@@ -83,9 +87,9 @@ export async function markCheque(form: FormData): Promise<void> {
 export async function correctCharge(form: FormData): Promise<void> {
   const { me, id, back, family } = await start(form, await requireStaff());
   const note = text(form, "note");
-  if (!note) redirect(`${back}?refused=note`);
+  if (!note) redirect(to(back, "refused=note"));
   const amount = text(form, "amount").replace(/[,\s]/g, "");
-  if (!/^\d+(\.\d{1,2})?$/.test(amount) || Number(amount) <= 0) redirect(`${back}?refused=amount`);
+  if (!/^\d+(\.\d{1,2})?$/.test(amount) || Number(amount) <= 0) redirect(to(back, "refused=amount"));
   await finish(
     back,
     async () => {
@@ -100,16 +104,16 @@ export async function correctCharge(form: FormData): Promise<void> {
 export async function settleCheck(form: FormData): Promise<void> {
   const { me, id, back, family } = await start(form, await requireStaff());
   const note = text(form, "note");
-  if (!note) redirect(`${back}?refused=note`);
+  if (!note) redirect(to(back, "refused=note"));
   let settled = 0;
   try {
     settled = (await sql`update fee_check set settled_at = now(), settled_by = ${me.email}, settle_note = ${note} where id = ${id} and family_id = ${family} and tenant_id = ${school()} and settled_at is null`).count;
   } catch (e) {
     const code = (e as { code?: unknown } | null)?.code;
-    if (typeof code === "string" && (code.startsWith("23") || code === "P0001")) redirect(`${back}?refused=done`);
+    if (typeof code === "string" && (code.startsWith("23") || code === "P0001")) redirect(to(back, "refused=done"));
     throw e;
   }
-  if (settled === 0) redirect(`${back}?refused=done`);
+  if (settled === 0) redirect(to(back, "refused=done"));
   revalidatePath("/fees", "layout");
-  redirect(`${back}?done=checked`);
+  redirect(to(back, "done=checked"));
 }

@@ -14,7 +14,7 @@ export async function recordPayment(form: FormData): Promise<void> {
   const me = await requireStaff();
   if (!(await namesMayShow())) redirect(HERE);
   const family = String(form.get("family") ?? "");
-  const keep = (["q", "status", "year"] as const).flatMap((k) => (String(form.get(k) ?? "").trim() ? [`${k}=${encodeURIComponent(String(form.get(k)).trim())}`] : []));
+  const keep = (["q", "status", "year", "page"] as const).flatMap((k) => (String(form.get(k) ?? "").trim() ? [`${k}=${encodeURIComponent(String(form.get(k)).trim())}`] : []));
   const back = (what: string): never => redirect(`${HERE}?${[UUID.test(family) ? `drawer=${family}` : "drawer=new", ...keep, what].join("&")}`);
   const amount = String(form.get("amount") ?? "").replace(/,/g, "").trim();
   const paidOn = String(form.get("paid_on") ?? "");
