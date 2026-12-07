@@ -16,6 +16,7 @@ import os
 import time
 from collections.abc import Callable
 
+import psycopg
 from fastapi import APIRouter, Depends, Header, HTTPException, Request
 from pydantic import BaseModel
 
@@ -76,6 +77,47 @@ def get_chat() -> Chatwoot:
         raise HTTPException(status_code=503, detail=NOT_SET_UP) from None
 
 
+CHILDREN = "select first_name from pii.desk_children(%s, %s, %s)"  # the logged door (ADR 0150 item 7)
+
+
+def first_names(conn: db.Conn, tenant: db.Id, phone: str, labels: list[str] | None) -> list[str]:
+    """The first names `pii.desk_children` gives for the parent whose ten-digit phone is `phone`, in its order.
+
+    The classes are found here, by label: the tenant's `school_class` rows whose `router.class_label(grade_code,
+    section)` is one of `labels` (several years may share a label: all their ids are passed; the door keeps only the
+    class each child sits in today). `labels` None → every `school_class` id of the tenant. No class found (or
+    `labels` == []) → [] with no call of the door. Never logs or returns the phone."""
+    rows = conn.execute(
+        "select id, grade_code, section from school_class where tenant_id = %s", (tenant,)
+    ).fetchall()
+    ids = [
+        r["id"] for r in rows if labels is None or router.class_label(r["grade_code"], r["section"]) in labels
+    ]
+    if not ids:
+        return []
+    return [r["first_name"] for r in conn.execute(CHILDREN, (tenant, phone, ids)).fetchall()]
+
+
+def get_kids() -> inbox.Kids | None:
+    """The child's-first-name door for one request: DATABASE_URL unset or empty → None (no child is named; the page
+    still works). Else `lambda phone, labels: …`, which opens a connection (`db.connect()`) only for that one call of
+    the door, for the school `db.tenant_slug()` names, and commits what the door logs. The database not answering or
+    the school not found → [] (no `child`, the rest of the inbox unharmed); nothing is logged, so no phone or words.
+    Tests override this."""
+    if not os.environ.get("DATABASE_URL"):
+        return None
+
+    def kids(phone: str, labels: list[str] | None) -> list[str]:
+        try:
+            with db.connect() as conn:
+                tenant = db.one(conn, "select id from tenant where slug = %s", (db.tenant_slug(),))["id"]
+                return first_names(conn, tenant, phone, labels)
+        except (psycopg.Error, LookupError):
+            return []
+
+    return kids
+
+
 def _run[T](work: Callable[[], T]) -> T:
     """Run one desk action, mapping the inbox's refusals to their fixed sentences (never a phone or words)."""
     try:
@@ -116,16 +158,22 @@ class PutInClass(BaseModel):
 
 @keyed.get("/chats")
 def list_chats(
-    labels: str = "", every: bool = False, show: str = "waiting", chat=Depends(get_chat)
+    labels: str = "",
+    every: bool = False,
+    show: str = "waiting",
+    chat=Depends(get_chat),
+    kids=Depends(get_kids),
 ) -> list[dict]:
     """→ `inbox.queue(...)`."""
-    return _run(lambda: inbox.queue(chat, labels=_split(labels), every=every, show=show))
+    return _run(lambda: inbox.queue(chat, labels=_split(labels), every=every, show=show, kids=kids))
 
 
 @keyed.get("/chats/{conversation}")
-def one_chat(conversation: int, labels: str = "", every: bool = False, chat=Depends(get_chat)) -> dict:
+def one_chat(
+    conversation: int, labels: str = "", every: bool = False, chat=Depends(get_chat), kids=Depends(get_kids)
+) -> dict:
     """→ `inbox.ticket(...)`."""
-    return _run(lambda: inbox.ticket(chat, conversation, labels=_split(labels), every=every))
+    return _run(lambda: inbox.ticket(chat, conversation, labels=_split(labels), every=every, kids=kids))
 
 
 @keyed.post("/chats/{conversation}/answer")

@@ -88,6 +88,9 @@ export const STATES = {
   clash: { tone: "act", words: "clash", icon: "clash" },
   notDone: { tone: "quiet", words: "not done", icon: STATUS_ICONS.quiet },
   holiday: { tone: "quiet", words: "holiday", icon: "frozen" },
+  waitingOnUs: { tone: "wait", words: "waiting on us", icon: STATUS_ICONS.wait },
+  answered: { tone: "ok", words: "answered", icon: STATUS_ICONS.ok },
+  noClassYet: { tone: "quiet", words: "no class yet", icon: STATUS_ICONS.quiet },
   overdue: { tone: "act", words: "overdue", icon: "late" },
 } as const satisfies Record<string, StateRow>;
 export type State = keyof typeof STATES;
