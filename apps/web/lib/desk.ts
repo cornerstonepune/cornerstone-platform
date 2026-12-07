@@ -4,7 +4,7 @@
 import { sql } from "@/lib/db";
 
 /** A row of the queue, as `GET /desk/chats` gives it (engine/desk/inbox.py `queue`). `child`: the children's first names
- *  ("Arjun", "Ishaan and Tara"), or null/absent until the engine names them (#1120). `since`: epoch seconds. */
+ *  ("Finn", "Finn and Gus"), or null/absent until the engine names them (#1120). `since`: epoch seconds. */
 export type DeskRow = {
   id: number;
   labels: string[];

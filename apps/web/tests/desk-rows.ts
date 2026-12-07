@@ -1,7 +1,7 @@
 // The rows and chats the parent desk's page specs (u162, and its hidden twin) build for themselves: two classes of their own
 // (U162A, taught by the spec's educator; U162B, taught by nobody of the spec), an educator who teaches no class, a
 // coordinator (a desk reader), and the chats of the run's own Chatwoot (tests/fake-chatwoot.mjs). Every name, number and
-// word is made up. No phone of a real person: the made-up parent's number is 90000 16201.
+// word is made up; the names are tests/fake-names.ts's (children, staff), a parent is "<child>'s mother/father". No phone of a real person: the made-up parent's number is 90000 16201.
 import type { Browser, BrowserContext } from "@playwright/test";
 import type { Sql } from "postgres";
 import { CHATWOOT_PORT } from "../playwright.config";
@@ -12,11 +12,11 @@ export const A = "U162A";
 export const B = "U162B";
 export const LABEL_A = "class-k2-u162a"; // lib/desk.ts classLabel("K2", "U162A"), as the engine's router writes it
 export const LABEL_B = "class-k2-u162b";
-export const EDUCATOR = { email: "u162-educator@cornerstone.test", name: "Asha Udeskone", role: "educator", classes: [A], subjects: ["NUM"] };
-export const NO_CLASS = { email: "u162-noclass@cornerstone.test", name: "Ravi Udesktwo", role: "educator", classes: [] as string[], subjects: ["NUM"] };
-export const COORDINATOR = { email: "u162-coordinator@cornerstone.test", name: "Meena Udeskthree", role: "coordinator", classes: [] as string[] };
+export const EDUCATOR = { email: "u162-educator@cornerstone.test", name: "Asha Almond", role: "educator", classes: [A], subjects: ["NUM"] };
+export const NO_CLASS = { email: "u162-noclass@cornerstone.test", name: "Bina Basil", role: "educator", classes: [] as string[], subjects: ["NUM"] };
+export const COORDINATOR = { email: "u162-coordinator@cornerstone.test", name: "Chetan Clove", role: "coordinator", classes: [] as string[] };
 export const PHONE = "9000016201"; // never on a page, in any form
-export const MINE = 9101; // K2 U162A, Priya waiting
+export const MINE = 9101; // K2 U162A, Finn Fox's mother waiting
 export const THEIRS = 9102; // K2 U162B
 export const NOBODYS = 9103; // no class yet
 const now = Math.floor(Date.now() / 1000);
@@ -35,18 +35,18 @@ const chat = (id: number, labels: string[], name: string, last: ReturnType<typeo
 
 export const CHATS = {
   conversations: [
-    chat(MINE, [LABEL_A, "absence"], "Priya Udesk", msg(3, 0, "Will Arjun need to make up the worksheet?", now - 3 * 3600, "Priya Udesk")),
-    chat(THEIRS, [LABEL_B, "concern"], "Kavita Uother", msg(5, 0, "Words for the other class only", now - 2 * 3600, "Kavita Uother")),
-    chat(NOBODYS, ["grievance"], "Priya Udesk", msg(6, 0, "The fee receipt never came", now - 3600, "Priya Udesk")),
+    chat(MINE, [LABEL_A, "absence"], "Finn Fox's mother", msg(3, 0, "Will Finn need to make up the worksheet?", now - 3 * 3600, "Finn Fox's mother")),
+    chat(THEIRS, [LABEL_B, "concern"], "Gus Goat's father", msg(5, 0, "Words for the other class only", now - 2 * 3600, "Gus Goat's father")),
+    chat(NOBODYS, ["grievance"], "Finn Fox's mother", msg(6, 0, "The fee receipt never came", now - 3600, "Finn Fox's mother")),
   ],
   messages: {
     [MINE]: [
-      msg(1, 0, "Arjun will be away on 9 and 10 Dec", now - 4 * 3600, "Priya Udesk"),
-      msg(2, 1, "Office: marked on the register", now - 3.5 * 3600, "Sunita", true),
-      msg(3, 0, "Will Arjun need to make up the worksheet?", now - 3 * 3600, "Priya Udesk"),
+      msg(1, 0, "Finn will be away on 9 and 10 Dec", now - 4 * 3600, "Finn Fox's mother"),
+      msg(2, 1, "Office: marked on the register", now - 3.5 * 3600, "Dev Dill", true),
+      msg(3, 0, "Will Finn need to make up the worksheet?", now - 3 * 3600, "Finn Fox's mother"),
     ],
-    [THEIRS]: [msg(5, 0, "Words for the other class only", now - 2 * 3600, "Kavita Uother")],
-    [NOBODYS]: [msg(6, 0, "The fee receipt never came", now - 3600, "Priya Udesk")],
+    [THEIRS]: [msg(5, 0, "Words for the other class only", now - 2 * 3600, "Gus Goat's father")],
+    [NOBODYS]: [msg(6, 0, "The fee receipt never came", now - 3600, "Finn Fox's mother")],
   },
 };
 
@@ -63,8 +63,8 @@ export const chatsNow = async (): Promise<{ id: number; labels: string[]; status
 
 /** The classes and the three people; made once, a second run finds them. */
 export async function deskRows(sql: Sql): Promise<void> {
-  await aClass(sql, A, "K2", ["Arjun"]);
-  await aClass(sql, B, "K2", ["Tara"]);
+  await aClass(sql, A, "K2", ["Finn"]);
+  await aClass(sql, B, "K2", ["Gus"]);
   for (const p of [EDUCATOR, NO_CLASS, COORDINATOR]) await aPerson(sql, p);
 }
 

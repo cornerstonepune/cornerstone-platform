@@ -30,11 +30,11 @@ test("1. an educator of K2 U162A sees that class's waiting parent and no other c
   const page = await context.newPage();
   await page.goto("/children/parents?show=all");
   await expect(page.getByRole("heading", { level: 1, name: "Parents' tickets" })).toBeVisible();
-  const row = page.getByRole("row").filter({ hasText: "Priya Udesk" });
+  const row = page.getByRole("row").filter({ hasText: "Finn Fox's mother" });
   await expect(row).toHaveCount(1);
   await expect(row).toContainText("waiting on us");
-  await expect(row).toContainText("Will Arjun need to make up the");
-  await expect(page.getByText("Kavita Uother")).toHaveCount(0);
+  await expect(row).toContainText("Will Finn need to make up the");
+  await expect(page.getByText("Gus Goat's father")).toHaveCount(0);
   await expect(page.getByText("Words for the other class only")).toHaveCount(0);
   await expect(page.getByText("The fee receipt never came")).toHaveCount(0);
   await context.close();
@@ -44,14 +44,14 @@ test("2. Send while sending is off keeps the answer as a signed note for staff a
   const context = await signedIn(browser, EDUCATOR.email);
   const page = await context.newPage();
   await page.goto(`/children/parents?t=${MINE}`);
-  await expect(page.getByText("Will Arjun need to make up the worksheet?").first()).toBeVisible();
-  await page.getByRole("textbox", { name: "Your answer" }).fill("No need, Priya. We will go over it on Friday.");
+  await expect(page.getByText("Will Finn need to make up the worksheet?").first()).toBeVisible();
+  await page.getByRole("textbox", { name: "Your answer" }).fill("No need. We will go over it on Friday.");
   await page.getByRole("button", { name: /^Send to / }).click();
   await expect(page.getByText("Sending to parents is not switched on yet")).toBeVisible();
   const sent = (await chatwootCalls()).filter((c) => c.method === "POST" && c.path === `/conversations/${MINE}/messages`);
   expect(sent).toHaveLength(1);
   expect(sent[0].body.private).toBe(true);
-  expect(String(sent[0].body.content)).toMatch(/^Asha \(.*U162A educator\)\nNo need, Priya\. We will go over it on Friday\.$/);
+  expect(String(sent[0].body.content)).toMatch(/^Asha \(.*U162A educator\)\nNo need\. We will go over it on Friday\.$/);
   await context.close();
 });
 
@@ -60,6 +60,6 @@ test("3. an educator who teaches no class today is told so and sees no chat @cor
   const page = await context.newPage();
   await page.goto("/children/parents?show=all");
   await expect(page.getByText("You teach no class today")).toBeVisible();
-  await expect(page.getByText("Priya Udesk")).toHaveCount(0);
+  await expect(page.getByText("Finn Fox's mother")).toHaveCount(0);
   await context.close();
 });

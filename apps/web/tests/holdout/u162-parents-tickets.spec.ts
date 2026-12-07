@@ -28,7 +28,7 @@ test("1. another class's chat, opened by its link, is refused and shows none of 
   await page.goto(`/children/parents?t=${THEIRS}`);
   await expect(page.getByText("This ticket is not from a class you teach today: nothing is shown.")).toBeVisible();
   await expect(page.getByText("Words for the other class only")).toHaveCount(0);
-  await expect(page.getByText("Kavita Uother")).toHaveCount(0);
+  await expect(page.getByText("Gus Goat's father")).toHaveCount(0);
   const read = (await chatwootCalls()).filter((c) => c.path.startsWith(`/conversations/${THEIRS}`));
   expect(read.map((c) => `${c.method} ${c.path}`)).toEqual([`GET /conversations/${THEIRS}/labels`]);
   await context.close();
@@ -43,7 +43,7 @@ test("2. no phone number anywhere on the queue or an open ticket", async ({ brow
     const page = await context.newPage();
     for (const at of addresses) {
       await page.goto(at);
-      await expect(page.getByText("Priya Udesk").first()).toBeVisible();
+      await expect(page.getByText("Finn Fox's mother").first()).toBeVisible();
       expect(digitsOnly(await page.content())).not.toContain(PHONE);
     }
     await context.close();
@@ -64,7 +64,7 @@ test("3. Put in class is the coordinator's alone", async ({ browser }) => {
   const educator = await signedIn(browser, EDUCATOR.email);
   const ep = await educator.newPage();
   await ep.goto(`/children/parents?t=${MINE}`);
-  await expect(ep.getByText("Will Arjun need to make up the worksheet?").first()).toBeVisible();
+  await expect(ep.getByText("Will Finn need to make up the worksheet?").first()).toBeVisible();
   await expect(ep.getByRole("button", { name: "Put in class" })).toHaveCount(0);
   await ep.request.post(`/children/parents?t=${NOBODYS}`, { multipart: Object.fromEntries(fields), maxRedirects: 0 }).catch(() => null);
   expect((await chatsNow()).find((c) => c.id === NOBODYS)?.labels).toEqual(["grievance"]);
