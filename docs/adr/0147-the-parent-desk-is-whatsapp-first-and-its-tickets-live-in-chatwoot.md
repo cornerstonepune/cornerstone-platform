@@ -74,12 +74,20 @@ nothing uses it yet, so it stays and is reconciled in the slice, not reverted (N
     address, the press that spends the link and signing out are the parent's doors with no session. The educator
     site's layout rules (`Screen`, a main action and a next step) do not apply to a parent's own pages, as they do
     not to sign-in: those pages are a phone-width frame of their own.
+17. **Only the coordinator and the principal see every class's chats** (Nimish, 7 Dec, decision card: "Coordinator
+    and principal only"). The roles that see every class's desk chats, grievances included, are rows of
+    `desk_reader`, seeded with `coordinator` and `head` for every school; a role is a reader only while a grant of it
+    holds today. Everyone else, whatever else their role reads (special educator, mentor, ops, curriculum team,
+    co-founder, deputy coordinator), sees only the chats labelled with a class they teach today
+    (`my_ids('children', 'class')`). Co-founder and deputy coordinator are not readers because the card said "only";
+    each is one row to add. `pii.my_ticket_classes()` reads it; the website cannot change it.
 
 ## Open (Nimish)
 - The school's WhatsApp number and its Meta verification; where Chatwoot is hosted.
-- Who is "everything" for tickets. Today the roles special educator, mentor, ops and curriculum team hold the
-  'everything' reach of `children`, so on the educators' page they would see every class's chats, grievances
-  included. Item 5 names only the educator, the coordinator and the principal. To settle before that page is built.
+- Settled 7 Dec (item 17): who sees every class's chats.
+- "The child's educator" is, in `my_ids('children', 'class')`, everyone with a grant for the class: class educator,
+  assistant, cover educator, specialist and subject educator. So a PE specialist of K2 F sees K2 F's grievances. To
+  confirm with Nimish before the educators' ticket page is built.
 - Later, not blocking: `parent_wa_link.phone` is a phone number outside `pii` (as `parent_link.email` is); keep a
   hash instead. `parent_request_chat.tenant_id` is not tied to the request's tenant.
 
