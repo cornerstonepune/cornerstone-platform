@@ -243,7 +243,7 @@ def check_pay_in_full(conn: db.Conn, tenant: db.Id) -> tuple[bool, str]:
     included). → `PASS pay-in-full: <n> families paid in full, each benefit on the annual fee` or FAIL with the count."""
     families, bad = 0, 0
     for plan_row in conn.execute(
-        "select year_label from fee_plan where tenant_id = %s", (tenant,)
+        "select year_label from fee_plan where tenant_id = %s and rules = 'computed'", (tenant,)
     ).fetchall():
         p = plan.load(conn, tenant, plan_row["year_label"])
         due1 = _due1(p)

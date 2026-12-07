@@ -6,10 +6,15 @@ never enters git or a log). Only unpaid lines become `fee_charge` rows, in the y
 `fee_check`, which keeps the family out of the balance reminder until the office settles it on the fee desk (ADR 0158
 item 8). A second run adds nothing for a child already loaded. Counts and sheet row numbers are printed, never a name."""
 
+import csv
+import io
+import re
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
-from typing import TypedDict
+from typing import Any, TypedDict
+
+import psycopg
 
 from engine.core import db
 
@@ -75,7 +80,37 @@ def read(text: str) -> tuple[list[Row], list[Refusal]]:
     An amount cell is a whole number of rupees, with or without thousands commas, or blank (= 0); anything else
     (a fraction, a negative, text, `#N/A`) refuses the row as "bad amount". A blank `Student` refuses it as "no
     student". `Student` and `Check with Karthik` are stripped; inner runs of spaces in `Student` become one."""
-    raise NotImplementedError
+    cells = csv.DictReader(io.StringIO(text.lstrip("\ufeff")))
+    missing = [c for c in COLUMNS if c not in (cells.fieldnames or [])]
+    if missing:
+        raise ValueError(f"missing column: {', '.join(missing)}")
+    rows: list[Row] = []
+    refused: list[Refusal] = []
+    for r in cells:
+        n = int(r[SHEET_ROW])
+        student = _name(r[STUDENT] or "")
+        if not student:
+            refused.append((n, "no student"))
+            continue
+        try:
+            a = [_rupees(r[c]) for c in (OTF, TOKEN, FIRST, SECOND, PENDING, TRANSPORT)]
+        except ValueError:
+            refused.append((n, "bad amount"))
+            continue
+        rows.append(Row(n, student, a[0], a[1], a[2], a[3], a[4], a[5], (r[CHECK] or "").strip()))
+    return rows, refused
+
+
+def _name(text: str) -> str:
+    return re.sub(r" +", " ", text.strip())
+
+
+def _rupees(cell: str | None) -> Decimal:
+    """A whole number of rupees, commas allowed; blank is 0. Anything else: ValueError."""
+    text = (cell or "").strip().replace(",", "")
+    if text and not text.isdigit():
+        raise ValueError(text)
+    return Decimal(text or 0)
 
 
 def carry(
@@ -106,4 +141,116 @@ def carry(
        (reason: that text + " (sheet row <n>)") or when one-time + token + 1st + 2nd differs from `pending` (reason:
        "lines <sum>, Pending <pending> (sheet row <n>)"); the lines are loaded either way.
     `refused` counts the refusals passed back (these and none from `read`). Print nothing; no name in a log."""
-    raise NotImplementedError
+    t = db.one(conn, "select id from tenant where slug = %s", (db.tenant_slug(),))["id"]
+    plan = conn.execute(
+        "select id from fee_plan where tenant_id = %s and year_label = %s and rules = 'copied'",
+        (t, year_label),
+    ).fetchone()
+    if plan is None:
+        raise RuntimeError(f"no copied fee plan {year_label}")
+    counts = Counts(rows=len(rows), loaded=0, lines=0, checks=0, already=0, nothing_owed=0, refused=0, owed=0)
+    refused: list[Refusal] = []
+    with conn.transaction() as tx:
+        for row in rows:
+            _carry_row(conn, t, plan["id"], row, year_label, due, by, counts, refused)
+        if dry_run:
+            raise psycopg.Rollback(tx)
+    counts["refused"] = len(refused)
+    return counts, refused
+
+
+def _carry_row(
+    conn: db.Conn,
+    t: db.Id,
+    plan: db.Id,
+    row: Row,
+    year: str,
+    due: Due,
+    by: str,
+    counts: Counts,
+    refused: list[Refusal],
+) -> None:
+    lines = _lines(row, year, due)
+    if not lines:
+        counts["nothing_owed"] += 1
+        return
+    child, why = _find(conn, t, row.student, by)
+    if child is None:
+        refused.append((row.sheet_row, why))
+        return
+    family = conn.execute("select family_id from family_child where child_id = %s", (child,)).fetchone()
+    if family is None:
+        refused.append((row.sheet_row, "not in a family"))
+        return
+    if _has_lines(conn, plan, child):
+        counts["already"] += 1
+        return
+    note = f"{year} fee tracker, sheet row {row.sheet_row}"
+    for kind, extra, label, amount, due_on in lines:
+        conn.execute(
+            "insert into fee_charge (tenant_id, plan_id, family_id, child_id, kind, one_time_code, instalment_seq,"
+            " service, label, amount, due_on, recorded_by, note) values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
+            (t, plan, family["family_id"], child, kind, extra.get("code"), extra.get("seq"))
+            + (extra.get("service"), label, amount, due_on, by, note),
+        )
+        counts["lines"] += 1
+        counts["owed"] += int(amount)
+    counts["loaded"] += 1
+    reason = _doubt(row)
+    if reason:
+        conn.execute(
+            "insert into fee_check (tenant_id, plan_id, family_id, child_id, reason, raised_by)"
+            " values (%s, %s, %s, %s, %s, %s)",
+            (t, plan, family["family_id"], child, f"{reason} (sheet row {row.sheet_row})", by),
+        )
+        counts["checks"] += 1
+
+
+Line = tuple[str, dict[str, Any], str, Decimal, date]
+
+
+def _lines(row: Row, year: str, due: Due) -> list[Line]:
+    """The lines a row owes: (kind, kind's own column, label, amount, due date), amounts of 0 left out."""
+    want: list[Line] = [
+        ("one_time", {"code": "admission"}, "One-time fee", row.otf, due.token),
+        ("instalment", {"seq": 1}, "Seat token", row.token, due.token),
+        ("instalment", {"seq": 2}, "1st instalment", row.first, due.first),
+        ("instalment", {"seq": 3}, "2nd instalment", row.second, due.second),
+        ("service", {"service": "transport"}, f"Transport {year}", row.transport, due.transport),
+    ]
+    return [x for x in want if x[3] > 0]
+
+
+def _doubt(row: Row) -> str:
+    """Why the row needs checking: the sheet's own words, or its lines not adding up to Pending; "" when it does."""
+    if row.check:
+        return row.check
+    lines = row.otf + row.token + row.first + row.second
+    if lines != row.pending:
+        return f"lines {lines}, Pending {row.pending}"
+    return ""
+
+
+def _find(conn: db.Conn, t: db.Id, student: str, by: str) -> tuple[Any, str]:
+    """The one child of this school with that name, through the logged doors; else None and the reason."""
+    want = _name(student).lower()
+    found = []
+    for c in conn.execute("select * from pii.find_children(%s, %s, %s)", (t, student, by)).fetchall():
+        child = next(iter(c.values()))
+        who = conn.execute("select * from pii.read_child(%s, %s)", (child, by)).fetchone()
+        if who and _name(f"{who['first_name']} {who['last_name']}").lower() == want:
+            found.append(child)
+    if len(found) == 1:
+        return found[0], ""
+    return None, "no child of that name" if not found else f"{len(found)} children of that name"
+
+
+def _has_lines(conn: db.Conn, plan: db.Id, child: Any) -> bool:
+    return bool(
+        conn.execute(
+            "select 1 from fee_charge c where c.plan_id = %s and c.child_id = %s and c.kind <> 'reversal'"
+            " and not exists (select 1 from fee_charge r where r.reverses = c.id)"
+            " union all select 1 from fee_check k where k.plan_id = %s and k.child_id = %s and k.settled_at is null",
+            (plan, child, plan, child),
+        ).fetchone()
+    )
