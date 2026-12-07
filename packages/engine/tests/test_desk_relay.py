@@ -203,3 +203,41 @@ def test_a_request_that_fails_to_post_is_counted_as_failed(school):
     chat = Flaky({"9000000101": 5, "9000000201": 6}, broken={5})
     assert relay.relay(school["c"], school["tenant"], chat, failed=lambda: failures.append(1)) == (1, 1)
     assert failures == [1]
+
+
+class Refused(Exception):
+    def __init__(self, status):
+        super().__init__(f"chatwoot refused the chat (HTTP {status})")
+        self.status = status
+
+
+class RefusesOne(FakeChat):
+    """Chatwoot that refuses one contact (`phone`) with HTTP `status` and answers for the rest."""
+
+    def __init__(self, chats, phone, status):
+        super().__init__(chats)
+        self.phone, self.status = phone, status
+
+    def find_conversation(self, phone):
+        if phone == self.phone:
+            raise Refused(self.status)
+        return super().find_conversation(phone)
+
+
+def test_one_contact_chatwoot_refuses_does_not_block_the_newer_requests(school):
+    older = desk.file(school, school["a"]["parent"], "concern", body="Older")
+    newer = desk.file(school, school["b"]["parent"], "concern", body="Newer")
+    school["c"].execute(
+        "update pii.parent_request set created_at = created_at + interval '1 second' where id = %s", (newer,)
+    )
+    failures = []
+    chat = RefusesOne({"9000000201": 6}, "9000000101", 422)
+    assert relay.relay(school["c"], school["tenant"], chat, failed=lambda: failures.append(1)) == (1, 1)
+    assert [r["request_id"] for r in chats_of(school)] == [newer] and older and failures == [1]
+
+
+@pytest.mark.parametrize("status", [None, 401, 403, 500, 503])
+def test_chatwoot_down_or_refusing_the_token_stops_the_run(school, status):
+    desk.file(school, school["a"]["parent"], "concern", body="One")
+    with pytest.raises(Refused):
+        relay.relay(school["c"], school["tenant"], RefusesOne({}, "9000000101", status))
