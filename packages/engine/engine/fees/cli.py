@@ -5,8 +5,8 @@ from pathlib import Path
 
 import typer
 
-from engine.core import db
-from engine.fees import carry, charges, check, ledger, tally
+from engine.core import db, settings
+from engine.fees import carry, charges, check, ledger, remind, tally
 
 fees_app = typer.Typer(help="The fee account (School-OS School wing)", no_args_is_help=True)
 BY = typer.Option("engine fees", "--by", help="Who is running it: recorded on every row")
@@ -97,3 +97,19 @@ def carry_(
     _echo(dict(counts), not load)
     for sheet_row, reason in sorted(refused + more):
         typer.echo(f"  refused: sheet row {sheet_row}: {reason}")
+
+
+@fees_app.command("remind")
+def remind_(
+    out: Path = typer.Option(
+        ..., "--out", dir_okay=False, help="The click-list page to write (HTML), outside the repository"
+    ),
+    by: str = BY,
+) -> None:
+    """Each family's fee balance due today as a WhatsApp message per parent, written as a click-list page for the
+    office's phone (ADR 0158). Sends nothing. Prints counts only."""
+    with db.connect() as conn:
+        items, counts = remind.reminders(conn, by=by)
+        day = settings.school_today(conn)
+    out.write_text(remind.click_list(items, day), encoding="utf-8")
+    _echo(dict(counts))

@@ -108,6 +108,7 @@ tests/test_family_access.py
 # School-OS F2, the fee account (ADR 0144)
 tests/test_fee_ledger_rules.py
 tests/test_fee_carry.py
+tests/test_fee_remind.py
 # School-OS F3, the parent desk (ADR 0145)
 tests/test_parent_desk_access.py
 
