@@ -9,13 +9,66 @@ export type Exception = { id: string; sourceRow: number | null; first: string; l
 export type Kid = { first: string | null; ng: string | null; nc: string | null; xg: string | null; xc: string | null; xs: string | null };
 export type FamilyLine = { id: string; relation: string | null; first: string | null; last: string | null; phone: string | null; open: boolean; kids: Kid[] };
 
+export type Child = {
+  id: string; first: string; last: string; ng: string | null; nc: string | null; nd: boolean; joinedOn: string | null; intake: string | null;
+  xg: string | null; xgCode: string | null; xcId: string | null; xc: string | null; xd: boolean; xs: string | null; xnote: string | null;
+};
+export type Parent = { id: string; relation: string; first: string; last: string; phone: string | null; email: string | null; consent: boolean };
+
+/** The latest year that has started: in the summer gap (this year ended, next not started) it is still the year just ended. */
+export async function thisYear(): Promise<{ id: string; endsOn: string } | null> {
+  const [r] = await sql<{ id: string; endsOn: string }[]>`
+    select id::text, ends_on::text as "endsOn" from academic_year where tenant_id = ${school()} and starts_on <= ${today()} order by starts_on desc limit 1`;
+  return r ?? null;
+}
+
 /** The school's earliest year that starts after this year ends: the year being set up. */
 export async function nextYear(): Promise<Next | null> {
   const [r] = await sql<Next[]>`
     select id::text, label from academic_year
-    where tenant_id = ${school()} and starts_on > (select ends_on from academic_year where tenant_id = ${school()} and ${today()} between starts_on and ends_on limit 1)
+    where tenant_id = ${school()} and starts_on > (select ends_on from academic_year where tenant_id = ${school()} and starts_on <= ${today()} order by starts_on desc limit 1)
     order by starts_on limit 1`;
   return r ?? null;
+}
+
+/** One family: its children (names only through `pii.read_child`, for these children), this year's and next year's programme, and its parents. */
+export async function oneFamily(id: string, next: Next | null, actor: string): Promise<{ heading: string; children: Child[]; parents: Parent[] } | null> {
+  const [f] = await sql<{ id: string }[]>`select id::text from family where id = ${id} and tenant_id = ${school()}`;
+  if (!f) return null;
+  const children = await sql<Child[]>`
+    with kids as (
+      select fc.child_id, n.first_name, n.last_name from family_child fc cross join lateral pii.read_child(fc.child_id, ${actor}) n
+      where fc.family_id = ${id} and fc.tenant_id = ${school()}
+    ), this_year as (
+      select id from academic_year where tenant_id = ${school()} and starts_on <= ${today()} order by starts_on desc limit 1
+    )
+    select k.child_id::text as id, k.first_name as first, k.last_name as last, ag.name as ng, ac.name as nc, coalesce(a.daycare, false) as nd,
+           a.joined_on::text as "joinedOn", a.intake, bg.name as xg, b.grade_code as "xgCode", b.campus_id::text as "xcId", bc.name as xc, coalesce(b.daycare, false) as xd,
+           b.set_by as xs, b.note as xnote
+    from kids k
+    left join year_programme a on a.child_id = k.child_id and a.academic_year_id = (select id from this_year)
+    left join grade ag on ag.tenant_id = a.tenant_id and ag.code = a.grade_code
+    left join campus ac on ac.id = a.campus_id
+    left join year_programme b on b.child_id = k.child_id and b.academic_year_id = ${next?.id ?? null}::uuid
+    left join grade bg on bg.tenant_id = b.tenant_id and bg.code = b.grade_code
+    left join campus bc on bc.id = b.campus_id
+    order by k.first_name, k.child_id`;
+  const parents = await sql<Parent[]>`
+    select p.id::text, p.relation, pp.first_name as first, pp.last_name as last, p.message_consent as consent, pp.email,
+           case when pp.phone is null then null else left(pp.phone, 2) || 'xxxxxx' || right(pp.phone, 2) end as phone
+    from parent p join pii.parent pp on pp.parent_id = p.id
+    where p.family_id = ${id} and p.tenant_id = ${school()}
+    order by p.created_at, p.id`;
+  const last = parents[0]?.last || children[0]?.last || "";
+  return { heading: `${last} family`, children, parents };
+}
+
+/** What the correction form offers: the grades some programme word of the school gives (in grade order) and the campuses. */
+export async function choices(): Promise<{ grades: { code: string; name: string }[]; campuses: { id: string; name: string }[] }> {
+  const grades = await sql<{ code: string; name: string }[]>`
+    select g.code, g.name from grade g where g.tenant_id = ${school()} and exists (select 1 from programme_word w where w.tenant_id = g.tenant_id and w.grade_code = g.code) order by g.ord`;
+  const campuses = await sql<{ id: string; name: string }[]>`select id::text, name from campus where tenant_id = ${school()} order by name`;
+  return { grades, campuses };
 }
 
 /** The open exceptions, oldest file row first, rows without one last. */
@@ -52,17 +105,25 @@ export async function familyStats(next: Next | null): Promise<{ families: number
 export async function familyList(q: string, next: Next | null, actor: string): Promise<FamilyLine[]> {
   const want = q.trim();
   return sql<FamilyLine[]>`
-    with kids as (
-      select fc.family_id, fc.child_id, n.first_name, n.last_name
-      from family_child fc cross join lateral pii.read_child(fc.child_id, ${actor}) n
-      where fc.tenant_id = ${school()}
+    with found as (select c from pii.find_children(${school()}, ${want}, ${actor}) c),
+    shown as (
+      select f.id from family f
+      where f.tenant_id = ${school()}
+        and (${want} = ''
+          or exists (select 1 from parent p join pii.parent pp on pp.parent_id = p.id
+                     where p.family_id = f.id and strpos(lower(pp.first_name || ' ' || pp.last_name), lower(${want})) > 0)
+          or exists (select 1 from family_child fc where fc.family_id = f.id and fc.child_id in (select c from found)))
+    ), shown_kids as materialized (
+      select fc.family_id, fc.child_id from family_child fc where fc.family_id in (select id from shown)
+    ), kids as (
+      select k.family_id, k.child_id, n.first_name, n.last_name from shown_kids k cross join lateral pii.read_child(k.child_id, ${actor}) n
     ), first_parent as (
       select distinct on (p.family_id) p.family_id, p.relation, pp.first_name, pp.last_name, pp.phone
       from parent p join pii.parent pp on pp.parent_id = p.id
       where p.tenant_id = ${school()}
       order by p.family_id, p.created_at, p.id
     ), this_year as (
-      select id from academic_year where tenant_id = ${school()} and ${today()} between starts_on and ends_on limit 1
+      select id from academic_year where tenant_id = ${school()} and starts_on <= ${today()} order by starts_on desc limit 1
     )
     select f.id::text, fp.relation, fp.first_name as first, fp.last_name as last,
            case when fp.phone is null then null else left(fp.phone, 2) || 'xxxxxx' || right(fp.phone, 2) end as phone,
@@ -78,11 +139,7 @@ export async function familyList(q: string, next: Next | null, actor: string): P
             left join campus bc on bc.id = b.campus_id
             where k.family_id = f.id) as kids
     from family f
+    join shown s on s.id = f.id
     left join first_parent fp on fp.family_id = f.id
-    where f.tenant_id = ${school()}
-      and (${want} = ''
-        or exists (select 1 from parent p join pii.parent pp on pp.parent_id = p.id
-                   where p.family_id = f.id and strpos(lower(pp.first_name || ' ' || pp.last_name), lower(${want})) > 0)
-        or exists (select 1 from kids k where k.family_id = f.id and strpos(lower(coalesce(k.first_name, '') || ' ' || coalesce(k.last_name, '')), lower(${want})) > 0))
     order by open desc, lower(fp.last_name) nulls last, lower(fp.first_name) nulls last, f.id`;
 }
