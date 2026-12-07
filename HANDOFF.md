@@ -2,13 +2,13 @@
 **Updated:** 2026-12-07 · **By:** parent desk thread (desk settings on deploy), incident thread, loop 0.9 switch, S22 R6 + R7 threads, nightly thread (levels) · **Branch:** plan/desk-migration-order
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
-## S22 R9, leave a question out of the marks (plan/s22-r9, ADR 0168, 7 Dec night)
-- Nimish's ask (lattice 5a–5d blank because the format confused them). Built under his exception; ADR 0168 is proposed: waits for his review,
-  `loop approve S22-check-answers` (R9a/R9b added to the drawing, so S22's approval is void; merge after PR 1153 or re-approve) and his OK on the live migration.
-- Storage: no table. A `change_log` row (table `assessment`, op `leave_out` / `put_back`, row_id = the assessment key, after = slot, rid, template).
-  Migration 20270306090000: views `paper_assessment` (the website's key in SQL), `question_left_out`, `answer_left_out`; `evidence_placed`, `item_stat` skip left-out answers.
-  Proved: applies twice on a fresh DB; rolled-back smoke (two papers, leave out s1–s4, a later paper covered, put back 5a) passes.
-- Tickets (bodies in /tmp/plan, not yet issues): ticket9-engine.md (9a write + rebuild), ticket9-counts.md (9b website counts + key test), ticket9-web.md (9c Check page). Seeds next.
+## S22 R9, leave a question out of the marks (plan/s22-r9, ADR 0168, built night 7-8 Dec)
+- Nimish's ask (lattice 5a-5d blank because the format confused them). Built end to end under his front-end exception; NOT merged.
+- Waits for Nimish: `loop approve S22-check-answers` on plan/s22-r9 (R9a/R9b void S22's approval; loop-guard's only red on the builds), his review of ADR 0168 (proposed) and his OK on the live migration 20270306090000 (views + one partial index on change_log).
+- PRs, merge in this order (squash; after each, merge the lower build into the next seed/build and set Plan-base, see Traps): plan 1182 -> 1189 (#1183 engine write + rebuild) -> 1190 (#1184 website counts) -> 1201 (#1191 remaining counts) -> 1200 (#1185 Check page, Fable rescue) -> 1203 (#1202 kit Menu, stacked on 1200). All review PASS; tests pass locally incl. hidden.
+- Screenshots: /mnt/project-files/wireframes-draft/r9-built/ (r9-1-menu.png is the spill that #1202 fixed; r9-1-menu-fixed.png, r9-1-menu-last-row.png, r9-2..5).
+- Open for Nimish: may only the coordinator leave a question out (built: whoever may sign off every paper of the assessment)? Drawn papers: "same question" = same kind at the same number. Kit has no Select/Input/Checkbox parts (dialog uses shared .select/.input).
+- Follow-ups from reviews (not built): totals n_results/n_confirmed/n_engine/n_person and Today/Scans read/engine/person still include left-out answers; children last_score; sigSql with an all-left-out paper; cli_file prints answers incl. left-out; paper_assessment computes the key for every sheet_instance (watch Check page cost on live); menu radius-control vs radius-card (TSX_FLOATING_OK in test_design_scale, plan-only).
 
 ## One design system (thread "Set up one design system", 7 Dec, plan/design-system, ADR 0153)
 Nimish chose (card) ALL screens at once: existing token names, Uptimo values (slate #25394a, white, Inter/Geist, 12/13/14/20, 64 px stat strip,
@@ -40,7 +40,7 @@ Engine .env and GitHub LIVE_DATABASE_URL updated 09:55; Vercel must be on :6543.
 
 ## S22 R8, System read stays and Fix reading sits beside it (ADR 0160)
 - Nimish rejected R8 v1 (still had Reading correct); approved v2 21:57 IST 7 Dec. R8a/R8b in design/wireframes/S22-check-answers.html on plan/s22-r8 (PR 1140).
-- S22 approval void until Nimish runs `loop approve S22-check-answers` on plan/s22-r8. Then ticket + seed, build, review, merge.
+- Built as PR 1153 (#1148), merged 32cbd1339; live on main 819e6c936 (ci, migrate live, deploy engine, Vercel green).
 - Next ask: leave a question out of the marks — planned in S22 R9 above (ADR 0168).
 
 ## S22 R7, a tidy Check page top (ADR 0155)
