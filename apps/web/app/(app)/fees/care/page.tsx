@@ -81,12 +81,13 @@ export default async function CarePage({ searchParams }: Props) {
   ];
   const bookingColumns: Column<Booking>[] = [
     { key: "child", label: "Child", keep: true, value: (r) => r.name },
-    { key: "campus", label: "Campus", keep: true, value: (r) => r.campus },
+    { key: "campus", width: "7rem", label: "Campus", keep: true, value: (r) => r.campus },
     { key: "week", label: "Week", keep: true, value: (r) => r.week },
-    { key: "hours", label: "Hours a day", keep: true, num: true, value: (r) => hours(r.hoursADay) },
-    { key: "fee", label: "Daycare", keep: true, num: true, value: (r) => r.fee, cell: (r) => rs(r.fee) },
+    { key: "hours", width: "6rem", label: "Hours a day", keep: true, num: true, value: (r) => hours(r.hoursADay) },
+    { key: "fee", width: "7rem", label: "Daycare", keep: true, num: true, value: (r) => r.fee, cell: (r) => rs(r.fee) },
     {
       key: "payment",
+      width: "8rem",
       label: "Payment",
       keep: true,
       status: true,
@@ -96,8 +97,8 @@ export default async function CarePage({ searchParams }: Props) {
   ];
   // the week's edit form and the cancel form: in the side panel of the row that is open (kit DetailPanel), not in the row
   const changeForms = (r: Booking) => (
-    <div className="grid gap-[var(--space-2)]">
-      <form action={changeBooking} className="flex flex-wrap items-end gap-[var(--space-2)]">
+    <div key={r.childId} className="grid gap-[var(--space-2)]">
+      <form key={r.childId} action={changeBooking} className="flex flex-wrap items-end gap-[var(--space-2)]">
         <input type="hidden" name="child" value={r.childId} />
         <input type="hidden" name="campus" value={r.campus} />
         <input type="hidden" name="month" value={month} />
