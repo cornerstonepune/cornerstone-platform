@@ -2,6 +2,14 @@
 **Updated:** 2026-12-07 · **By:** parent desk thread (desk settings on deploy), incident thread, loop 0.9 switch, S22 R6 + R7 threads, nightly thread (levels) · **Branch:** plan/desk-migration-order
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
+## S22 R9, leave a question out of the marks (plan/s22-r9, ADR 0168, 7 Dec night)
+- Nimish's ask (lattice 5a–5d blank because the format confused them). Built under his exception; ADR 0168 is proposed: waits for his review,
+  `loop approve S22-check-answers` (R9a/R9b added to the drawing, so S22's approval is void; merge after PR 1153 or re-approve) and his OK on the live migration.
+- Storage: no table. A `change_log` row (table `assessment`, op `leave_out` / `put_back`, row_id = the assessment key, after = slot, rid, template).
+  Migration 20270306090000: views `paper_assessment` (the website's key in SQL), `question_left_out`, `answer_left_out`; `evidence_placed`, `item_stat` skip left-out answers.
+  Proved: applies twice on a fresh DB; rolled-back smoke (two papers, leave out s1–s4, a later paper covered, put back 5a) passes.
+- Tickets (bodies in /tmp/plan, not yet issues): ticket9-engine.md (9a write + rebuild), ticket9-counts.md (9b website counts + key test), ticket9-web.md (9c Check page). Seeds next.
+
 ## One design system (thread "Set up one design system", 7 Dec, plan/design-system, ADR 0153)
 Nimish chose (card) ALL screens at once: existing token names, Uptimo values (slate #25394a, white, Inter/Geist, 12/13/14/20, 64 px stat strip,
 glass only on what floats). DESIGN.md §0 = the rules; PRINCIPLES.md and docs/design-tokens.md deleted; u160 guard test; DS-kit reference page
@@ -33,7 +41,7 @@ Engine .env and GitHub LIVE_DATABASE_URL updated 09:55; Vercel must be on :6543.
 ## S22 R8, System read stays and Fix reading sits beside it (ADR 0160)
 - Nimish rejected R8 v1 (still had Reading correct); approved v2 21:57 IST 7 Dec. R8a/R8b in design/wireframes/S22-check-answers.html on plan/s22-r8 (PR 1140).
 - S22 approval void until Nimish runs `loop approve S22-check-answers` on plan/s22-r8. Then ticket + seed, build, review, merge.
-- Next ask (not started): leave a question out of the marks, per assessment, who/when/why, own ADR + drawing.
+- Next ask: leave a question out of the marks — planned in S22 R9 above (ADR 0168).
 
 ## S22 R7, a tidy Check page top (ADR 0155)
 - Nimish called the live Check page's top "shabby" after R6 shipped; approved draft /mnt/project-files/wireframes-draft/S22-R7-tidy.html ("ok").
