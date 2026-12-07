@@ -14,13 +14,12 @@ import { EngineDown, engineGet, engineSend } from "@/lib/engine";
 
 const HERE = "/children/parents";
 
-/** Who is asking, and which ticket: the id is digits or the person goes back to the queue. */
+/** Which ticket (each action has already checked who is asking): the id is digits or the person goes back to the queue. */
 async function ask(form: FormData) {
-  const me = await requireStaff();
   const desk = await myDesk();
   const t = String(form.get("t") ?? "");
   if (!/^\d+$/.test(t)) redirect(HERE);
-  return { me, desk, t };
+  return { desk, t };
 }
 const whose = (d: Desk) => (d.every ? { every: true } : { labels: d.classes.map((c) => c.label) });
 const back = (t: string, what: string): never => redirect(`${HERE}?t=${t}&${what}`);
@@ -44,7 +43,8 @@ const refusedBy = async (t: string, res: Response | null): Promise<never> => {
  *  for an educator, the ticket's class words ("Asha (K2 F educator)", ADR 0150 E5), for a desk reader their role
  *  ("Asha (coordinator)"). POST /desk/chats/{t}/answer → {as, why}. */
 export async function answerTicket(form: FormData): Promise<void> {
-  const { me, desk, t } = await ask(form);
+  const me = await requireStaff();
+  const { desk, t } = await ask(form);
   const text = String(form.get("text") ?? "").trim();
   if (!text) back(t, "refused=empty");
   const first = me.name.trim().split(/\s+/)[0];
@@ -65,6 +65,7 @@ export async function answerTicket(form: FormData): Promise<void> {
 
 /** form: t. POST /desk/chats/{t}/close. */
 export async function closeTicket(form: FormData): Promise<void> {
+  await requireStaff();
   const { desk, t } = await ask(form);
   const res = await reach(() => engineSend(`/desk/chats/${t}/close`, whose(desk)));
   if (!res?.ok) return refusedBy(t, res);
@@ -74,6 +75,7 @@ export async function closeTicket(form: FormData): Promise<void> {
 /** form: t, label (a class label of `myDesk().classes`). Only when `myDesk().every`; anyone else is refused here, before
  *  the engine is asked. POST /desk/chats/{t}/class with every: true. */
 export async function putInClass(form: FormData): Promise<void> {
+  await requireStaff();
   const { desk, t } = await ask(form);
   const label = String(form.get("label") ?? "");
   if (!desk.every || !desk.classes.some((c) => c.label === label)) back(t, "refused=class");
