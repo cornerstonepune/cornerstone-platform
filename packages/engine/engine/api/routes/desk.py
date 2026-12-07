@@ -192,7 +192,7 @@ def chatwoot_event(
     x_chatwoot_signature: str | None = Header(None),
     x_chatwoot_timestamp: str | None = Header(None),
     conn=Depends(get_conn, scope="function"),
-    chat: router.Chat = Depends(get_chat),
+    chat: Chatwoot = Depends(get_chat),
 ) -> dict:
     """One Chatwoot event → {"routed": "class" | "office" | "unknown" | "ignored"}. Nothing else is answered: no name,
     no phone.

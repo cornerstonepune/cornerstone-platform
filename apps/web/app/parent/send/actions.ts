@@ -6,8 +6,24 @@ import { requireParent } from "@/lib/parent-session";
 
 const KINDS = ["absence", "concern", "grievance"];
 
+/** A refusal travels as one of these codes in `?refused=`, never as words (the page maps each to a fixed sentence). */
+type Refusal = "child" | "days" | "words" | "failed";
+
+/** The refusal a database error means, or null when it is not one (an outage, anything else: rethrow it). By the error's
+ *  `code` (postgres.js `PostgresError`): 42501 a child not the parent's, 23514 a failed check, 22P02 a bad uuid → "failed";
+ *  22007, 22008 a bad or impossible date → "days". Never logs the error or the parent's words. */
+function refusalOf(e: unknown): Refusal | null {
+  const code = typeof e === "object" && e !== null ? (e as { code?: unknown }).code : undefined;
+  if (code === "42501" || code === "23514" || code === "22P02") return "failed";
+  if (code === "22007" || code === "22008") return "days";
+  return null;
+}
+
 /** Files the form for the signed-in parent through `pii.file_parent_request(<parent id>, child, kind, words, from, to, 'page')`,
- *  or redirects back with the refusal's words; success → `/parent?sent=1`. */
+ *  or redirects back to `/parent/send?kind=<kind>&refused=<code>` (never the words or the days); success → `/parent?sent=1`.
+ *  Ticket items 3, 4, 6: `refuse(code: Refusal)`; no child for an absence → "child"; days missing or out of order → "days";
+ *  no words → "words"; the database's refusal → `refusalOf(e)`, rethrowing `e` when that is null. `redirect` stays outside
+ *  the `try` (it throws). A concern or grievance sends no days (as now). */
 export async function sendRequest(form: FormData): Promise<void> {
   const me = await requireParent();
   const text = (name: string) => String(form.get(name) ?? "").trim();
@@ -17,19 +33,19 @@ export async function sendRequest(form: FormData): Promise<void> {
   const absence = kind === "absence";
   const from = absence ? text("from") || null : null;
   const to = absence ? text("to") || null : null;
-  const refuse = (words: string): never => redirect(`/parent/send?kind=${kind}&refused=${encodeURIComponent(words)}`);
+  const refuse = (code: Refusal): never => redirect(`/parent/send?kind=${kind}&refused=${code}`);
 
-  if (absence && !child) refuse("Say which child will be absent: nothing was sent.");
-  if (absence && (!from || !to || to < from)) refuse("Give the first and last day of the absence: nothing was sent.");
-  if (!body) refuse("Write what you would like to tell us: nothing was sent.");
+  if (absence && !child) refuse("child");
+  if (absence && (!from || !to || to < from)) refuse("days");
+  if (!body) refuse("words");
 
-  let filed = false;
+  let refused: Refusal | null = null;
   try {
     await sql`select pii.file_parent_request(${me.id}, ${child}, ${kind}, ${body}, ${from}::date, ${to}::date, 'page')`;
-    filed = true;
-  } catch {
-    // 42501 another family's child, 23514 a check; either way nothing was filed
+  } catch (e) {
+    refused = refusalOf(e);
+    if (!refused) throw e;
   }
-  if (!filed) refuse("That could not be sent: nothing was sent.");
+  if (refused) refuse(refused);
   redirect("/parent?sent=1");
 }
