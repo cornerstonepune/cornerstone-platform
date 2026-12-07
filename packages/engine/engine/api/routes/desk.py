@@ -3,6 +3,9 @@ with the engine's key. `POST /desk/chatwoot` (ADR 0147 item 6): Chatwoot's webho
 engine's key. Only wiring: finding the parent, filing and routing are `desk/requests.py`'s and `desk/router.py`'s."""
 
 import datetime as dt
+import json
+import os
+import time
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request
 from pydantic import BaseModel
@@ -77,4 +80,23 @@ def chatwoot_event(
     2. `json.loads(body)`; not a dict, or `event` != "conversation_created", or `id` not an int → {"routed": "ignored"}.
     3. The school is the one `db.tenant_slug()` names; `router.route(conn, tenant, chat, event["id"],
        router.phone_of(event), dict(os.environ))` → {"routed": <what it gave>}."""
-    raise NotImplementedError
+    secret = os.environ.get(router.SECRET_ENV)
+    if not secret:
+        raise HTTPException(status_code=500, detail="CHATWOOT_WEBHOOK_SECRET is not configured")
+    if not router.signed(secret, x_chatwoot_timestamp, body, x_chatwoot_signature, time.time()):
+        raise HTTPException(status_code=401, detail="not signed by the school's Chatwoot")
+    try:
+        event = json.loads(body)
+    except ValueError:
+        return {"routed": "ignored"}
+    conversation = event.get("id") if isinstance(event, dict) else None
+    if (
+        not isinstance(event, dict)
+        or event.get("event") != "conversation_created"
+        or not isinstance(conversation, int)
+        or isinstance(conversation, bool)
+    ):
+        return {"routed": "ignored"}
+    tenant = db.one(conn, "select id from tenant where slug = %s", (db.tenant_slug(),))["id"]
+    routed = router.route(conn, tenant, chat, conversation, router.phone_of(event), dict(os.environ))
+    return {"routed": routed}

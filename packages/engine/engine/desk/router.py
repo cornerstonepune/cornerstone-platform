@@ -9,6 +9,11 @@ Chatwoot's webhook signing (checked 7 Dec 2026): https://www.chatwoot.com/docs/p
 `X-Chatwoot-Signature: sha256=<hex HMAC-SHA256(secret, "{timestamp}.{raw_body}")>`, `X-Chatwoot-Timestamp` (seconds).
 """
 
+import hashlib
+import hmac
+import json
+import re
+import secrets
 from typing import Any, Protocol
 
 from engine.core import db
@@ -33,52 +38,76 @@ class Chat(Protocol):
 def ten_digits(raw: str | None) -> str | None:
     """ADR 0147 item 11. Spaces, '-', '(' and ')' removed, then: '+91' or '91' followed by ten digits, or ten digits
     alone → the ten digits. Anything else (another country, too short, letters, None, '') → None (the office's)."""
-    raise NotImplementedError
+    digits = re.sub(r"[\s()-]", "", raw or "")
+    m = re.fullmatch(r"(?:\+?91)?(\d{10})", digits)
+    return m.group(1) if m else None
 
 
 def phone_of(event: dict[str, Any]) -> str | None:
     """The sender's number in a `conversation_created` event: `meta.sender.phone_number` when present and not empty,
     else `contact_inbox.source_id` (a WhatsApp chat's is the number in digits); a missing key at any level → None.
     Not normalised here."""
-    raise NotImplementedError
+    sender = (event.get("meta") or {}).get("sender") or {}
+    return sender.get("phone_number") or (event.get("contact_inbox") or {}).get("source_id") or None
 
 
 def class_label(grade_code: str, section: str) -> str:
     """The Chatwoot label of a class: "class-<grade>-<section>", each part lower-cased with every run of characters
     other than a-z and 0-9 turned into one '-' and '-' trimmed from both ends: ('K2', 'F') → 'class-k2-f',
     ('Grade 3', ' B ') → 'class-grade-3-b'. No name is ever in a label."""
-    raise NotImplementedError
+    part = [re.sub(r"[^a-z0-9]+", "-", x.lower()).strip("-") for x in (grade_code, section)]
+    return "class-" + "-".join(part)
 
 
 def signed(secret: str, timestamp: str | None, body: bytes, signature: str | None, now: float) -> bool:
     """True only when `signature` == "sha256=" + hex HMAC-SHA256(key=secret, msg=f"{timestamp}.".encode() + body),
     compared with `hmac.compare_digest`, and `timestamp` is whole seconds within MAX_AGE_S of `now` either way.
     A missing signature or timestamp, an empty secret, or a timestamp that is not digits → False."""
-    raise NotImplementedError
+    if not (secret and signature and timestamp and timestamp.isascii() and timestamp.isdigit()):
+        return False
+    if abs(now - int(timestamp)) > MAX_AGE_S:
+        return False
+    want = "sha256=" + hmac.new(secret.encode(), f"{timestamp}.".encode() + body, hashlib.sha256).hexdigest()
+    return hmac.compare_digest(want, signature)
 
 
 def sending_on(env: dict[str, str]) -> bool:
     """`env[SEND_ENV]`, stripped and lower-cased, is exactly "on". Default (missing) → False."""
-    raise NotImplementedError
+    return env.get(SEND_ENV, "").strip().lower() == "on"
 
 
 def class_teams(env: dict[str, str]) -> dict[str, int]:
     """`env[TEAMS_ENV]` as JSON {label: team id}; missing, empty or not a JSON object → {}. Values made int."""
-    raise NotImplementedError
+    try:
+        teams = json.loads(env.get(TEAMS_ENV) or "")
+        return {str(k): int(v) for k, v in teams.items()}
+    except (ValueError, AttributeError, TypeError):
+        return {}
 
 
 def new_link(conn: db.Conn, tenant: db.Id, parent: db.Id, phone: str) -> str:
     """Makes one sign-in link → the token. The token is `secrets.token_urlsafe(32)`; the row stores only its sha-256
     hex digest: `insert into parent_wa_link (tenant_id, parent_id, phone, token_hash, expires_at) values (…,
     now() + interval '10 minutes')`. The token itself is returned, never stored, printed or logged."""
-    raise NotImplementedError
+    token = secrets.token_urlsafe(32)
+    conn.execute(
+        "insert into parent_wa_link (tenant_id, parent_id, phone, token_hash, expires_at) "
+        f"values (%s, %s, %s, %s, now() + interval '{LINK_MINUTES} minutes')",
+        (tenant, parent, phone, hashlib.sha256(token.encode()).hexdigest()),
+    )
+    return token
 
 
 def the_class(conn: db.Conn, parent: db.Id) -> str | None:
     """The label of the parent's one class, or None. Rows of `pii.parent_class(parent)` (one per active child); when
     their set of `class_id`s is exactly one id and it is not null → `class_label(grade_code, section)` of that
     `school_class`; no row, a null class_id, or two or more ids → None."""
-    raise NotImplementedError
+    rows = conn.execute("select class_id from pii.parent_class(%s)", (parent,)).fetchall()
+    ids = {r["class_id"] for r in rows}
+    if len(ids) != 1 or None in ids:
+        return None
+    c = db.one(conn, "select grade_code, section from school_class where id = %s", (ids.pop(),))
+    return class_label(c["grade_code"], c["section"])
 
 
 def route(
@@ -100,10 +129,24 @@ def route(
        and `chat.send(conversation, link_words(env[SIGN_IN_ENV], token), private=False)` — for "class" and "office"
        alike. Sending off → no link row and no message.
     → "class" when labelled, else "office"."""
-    raise NotImplementedError
+    phone = ten_digits(raw_phone)
+    found = db.one(conn, "select pii.parent_by_phone(%s, %s) as id", (tenant, phone)) if phone else None
+    if not found or found["id"] is None:
+        return "unknown"
+    parent = found["id"]
+    label = the_class(conn, parent)
+    if label:
+        chat.set_labels(conversation, sorted(set(chat.labels(conversation)) | {label}))
+        team = class_teams(env).get(label)
+        if team is not None:
+            chat.assign_team(conversation, team)
+    if sending_on(env) and env.get(SIGN_IN_ENV):
+        token = new_link(conn, tenant, parent, phone)
+        chat.send(conversation, link_words(env[SIGN_IN_ENV], token), private=False)
+    return "class" if label else "office"
 
 
 def link_words(url: str, token: str) -> str:
     """The message the parent gets: f"Open your family's page: {url}?token={token}\\nThe link works once, for
     {LINK_MINUTES} minutes." (no name)."""
-    raise NotImplementedError
+    return f"Open your family's page: {url}?token={token}\nThe link works once, for {LINK_MINUTES} minutes."
