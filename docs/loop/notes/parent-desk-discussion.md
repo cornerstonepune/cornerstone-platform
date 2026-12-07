@@ -26,3 +26,13 @@ Repository `cornerstonepune/cornerstone-admissions` (fork of wacrm, Meta Cloud A
 
 ## Still open with him
 Who answers (one office person or the class educator); who sees a grievance about an educator; reply-by times; who may send to the whole school and to a class; whether parents' numbers may be loaded into the new copy's database; creating the new database, deployment and Meta test number (his approval).
+
+## Decided by Nimish, 7 Dec (later the same morning). Turn these into an ADR with the next free number.
+1. A parent's ticket, a grievance included, is seen by the child's educator, the coordinator and the principal, and any of them can answer it. This replaces the scoreboard sentence "A grievance is seen only by the roles named for it, never by an educator": change that line.
+2. The system must not be tight. Topics go beyond absence, concern and grievance: admissions, travel and transport, events and others. A ticket can be assigned and reassigned to a person.
+3. Do NOT build a ticketing system. Use an open-source one. The reuse check comes first (five minutes, his rule: maintained in the last 6 months, permissive licence, widely used; say what was picked over what and why). Candidates to check, none verified: Chatwoot, Zammad, FreeScout. The question to settle: can it take WhatsApp through the existing tool or Meta directly, assign tickets, and limit who sees a ticket by class and section, which only the platform knows.
+4. Who may send a message follows access: an educator to their own class; a coordinator to their sections (today all sections); whole school only for those with whole-school access.
+5. Load the real data and the parents' numbers now, on LIVE. Everything is built at console.cornerstoneschool.in with its own menu entries. Nothing is to be left only on this Mac. No fake data for trying things: test on the live data. The portal is hardly used right now, so this is the time.
+   - What this changes in ADR 0142: item 8 (real data only on this Mac) is reversed; he has given the go for the live load.
+   - What stays, the coordinator's call, his to reverse: the repository is public and CI has no personal data, so the automated tests in git keep made-up people; the scoreboard's live checks and every hands-on check run on the real live data. Nothing is sent to a real parent until he says so.
+   - BLOCKED on one thing only he can do: this Mac has no connection to the live database. He puts the live connection string (Supabase dashboard, Database settings) in `/Users/nimishshah/cornerstone/private/live.env` as `LIVE_DATABASE_URL=...`. Never in chat, never in git. Then: `engine family import` dry run and real run against it, counts only; raise the 2027-28 charges once the fee tickets are in.

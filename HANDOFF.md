@@ -46,6 +46,11 @@ Nimish is asleep. He wants to see it working on the real data in the morning. Th
 - Live has no family or fee data: this Mac cannot reach the live database. Needs Nimish.
 - He does not want analogies when a failure is reported. Plain facts, scoreboard first.
 
+## Nimish, 7 Dec ~08:30: decisions (full text: docs/loop/notes/parent-desk-discussion.md, last section)
+- GO for LIVE: load the real families and parents' numbers on live; build everything at console.cornerstoneschool.in; nothing left only on this Mac; test on live data. Blocked until he puts `LIVE_DATABASE_URL` in `~/cornerstone/private/live.env`.
+- Parent tickets: seen and answered by educator, coordinator, principal (grievances too); assignable; topics open-ended. Do NOT build ticketing: reuse check for an open-source one first. F3's tickets (plan/school-os-f3) must be re-read against this before any build; scoreboard line 22 changes.
+- Sending follows access: educator to own class, coordinator to their sections, whole school by whole-school access.
+
 ## Rules for tonight
 - Never stop for Nimish. A question only he can answer: take the careful, reversible answer, write it in an ADR, add a line under "For Nimish", carry on. End with NEEDS NIMISH only when no line above can move.
 - Two lanes at once where files do not overlap (a screen ticket beside a rules ticket). One `loop plan` at a time.
