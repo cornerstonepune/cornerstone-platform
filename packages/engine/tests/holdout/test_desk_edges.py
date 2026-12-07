@@ -107,6 +107,43 @@ def test_a_bad_kind_or_empty_words_file_nothing(school, client):
     assert _count(school) == 0
 
 
+def _reads(s):
+    return (
+        s["c"]
+        .execute(
+            "select count(*) as n from access_log where tenant_id = %s and action = 'parent_read_child'",
+            (s["tenant"],),
+        )
+        .fetchone()["n"]
+    )
+
+
+def test_a_concern_from_outside_reads_no_child(school, client):
+    """`pii.parent_children` logs a read of each child: a concern about no child must not log reads that never
+    happened. An absence still reads the family's children to find its child."""
+    before = _reads(school)
+    got = client.post(
+        "/desk/requests", json={"kind": "concern", "phone": "9000000201", "text": "Bus"}, headers=KEY
+    )
+    assert got.status_code == 200, got.text
+    assert _reads(school) == before
+    got = client.post("/desk/requests", json={**ABSENCE, "phone": "9000000201"}, headers=KEY)
+    assert got.status_code == 200, got.text
+    assert _reads(school) > before
+
+
+def test_absence_dates_counts_the_schools_absences_not_its_own(school):
+    c = school["c"]
+    ok, line = check.check_absence_dates(c, school["tenant"])
+    assert ok and "; 0 absences on record, each with its child and days" in line, line
+    c.execute(
+        "select pii.file_parent_request(%s, %s, 'absence', 'Ill', '2027-01-04', '2027-01-04', 'outside')",
+        (school["a"]["parent"], school["a"]["child"]),
+    )
+    ok, line = check.check_absence_dates(c, school["tenant"])
+    assert ok and "; 1 absences on record, each with its child and days" in line, line
+
+
 def test_own_family_fails_when_a_parent_reaches_another_familys_child(school):
     school["c"].execute(
         "create or replace function pii.parent_children(p_parent uuid)"
@@ -170,32 +207,123 @@ def test_routed_does_not_count_a_child_who_has_left(school):
     assert ok and line.startswith("PASS routed: 1 active children"), line
 
 
-def test_ticket_readers_fails_when_an_educator_sees_another_class(school):
-    desk.enrol(school, school["b"]["child"])
-    school["c"].execute(
-        "create or replace function pii.may_see_ticket(p_child uuid) returns boolean"
+def _ticket_classes(s, all_classes: str, class_ids: str) -> None:
+    """Replaces `pii.my_ticket_classes()` inside the test's transaction with one whose row is (`all_classes`,
+    `class_ids`), two SQL expressions read as the signed-in member of staff."""
+    s["c"].execute(
+        "create or replace function pii.my_ticket_classes() returns table (all_classes boolean, class_ids uuid[])"
         " language sql stable security definer set search_path = pii, public, pg_temp as $$"
-        " select public.my_reach('children') in ('all', 'own') $$"
+        f" select {all_classes}, {class_ids} $$"
     )
+
+
+# the real rule (ADR 0147 item 17), as two expressions: a reader holds a listed role today; anyone else their classes
+READER = (
+    "exists (select 1 from internal.resolve_staff() me"
+    " join public.staff_role_grant g on g.tenant_id = me.tenant_id and g.staff_id = me.staff_id"
+    " and g.valid_from <= internal.school_day(me.tenant_id, now())"
+    " and (g.valid_to is null or g.valid_to > internal.school_day(me.tenant_id, now()))"
+    " join public.desk_reader r on r.tenant_id = g.tenant_id and r.role_code = g.role_code)"
+)
+TAUGHT = f"case when {READER} then '{{}}'::uuid[] else public.my_ids('children', 'class') end"
+PASSED = "PASS ticket-readers: 1 readers tried, each sees every class; 2 others tried, each sees only the classes they teach"
+
+
+def test_ticket_readers_passes_on_the_real_door(school):
+    """The coordinator is the one reader; the class educator sees their class; the special educator, whose role reads
+    every child elsewhere, teaches no class and sees none."""
     ok, line = check.check_ticket_readers(school["c"], school["tenant"])
-    assert not ok and line.startswith("FAIL ticket-readers:"), line
-    assert "1 educators saw another class's child" in line, line
+    assert (ok, line) == (True, PASSED)
 
 
-def test_ticket_readers_fails_when_nobody_sees_the_whole_school(school):
+def test_the_stand_in_is_the_real_rule(school):
+    _ticket_classes(school, READER, TAUGHT)
+    assert check.check_ticket_readers(school["c"], school["tenant"]) == (True, PASSED)
+
+
+def test_ticket_readers_fails_when_someone_sees_a_class_they_do_not_teach(school):
+    _ticket_classes(school, READER, f"({TAUGHT}) || gen_random_uuid()")
+    ok, line = check.check_ticket_readers(school["c"], school["tenant"])
+    assert not ok and line.startswith("FAIL ticket-readers: 1 readers tried"), line
+    assert line.endswith(
+        " (0 readers do not see every class; 2 others see a class they do not teach or miss one of theirs)"
+    ), line
+
+
+def test_ticket_readers_fails_when_a_role_that_reads_every_child_sees_every_class(school):
+    """The special educator's role reads every child elsewhere: it must still not see every class's chats."""
+    _ticket_classes(school, f"{READER} or public.my_reach('children') = 'all'", TAUGHT)
+    ok, line = check.check_ticket_readers(school["c"], school["tenant"])
+    assert not ok and line.endswith(
+        " (0 readers do not see every class; 1 others see a class they do not teach or miss one of theirs)"
+    ), line
+
+
+def test_ticket_readers_fails_when_an_educator_misses_their_class(school):
+    _ticket_classes(school, READER, "'{}'::uuid[]")
+    ok, line = check.check_ticket_readers(school["c"], school["tenant"])
+    assert not ok and line.endswith(
+        " (0 readers do not see every class; 1 others see a class they do not teach or miss one of theirs)"
+    ), line
+
+
+def test_ticket_readers_fails_when_a_reader_does_not_see_every_class(school):
+    _ticket_classes(school, "false", "public.my_ids('children', 'class')")
+    ok, line = check.check_ticket_readers(school["c"], school["tenant"])
+    assert not ok and line.startswith("FAIL ticket-readers: 1 readers tried"), line
+    assert line.endswith(
+        " (1 readers do not see every class; 0 others see a class they do not teach or miss one of theirs)"
+    ), line
+
+
+def test_ticket_readers_fails_when_the_school_lists_no_reader(school):
+    school["c"].execute("delete from desk_reader where tenant_id = %s", (school["tenant"],))
+    ok, line = check.check_ticket_readers(school["c"], school["tenant"])
+    assert not ok and line.startswith("FAIL ticket-readers: 0 readers tried"), line
+    assert "3 others tried" in line, line
+
+
+def test_a_reader_whose_grant_ended_is_no_reader(school):
     school["c"].execute(
-        "update staff set active = false where tenant_id = %s and id <> %s::uuid",
-        (school["tenant"], school["entry"]["teacher"]),
+        "update staff_role_grant set valid_to = current_date - 1 where tenant_id = %s and role_code = 'coordinator'",
+        (school["tenant"],),
     )
     ok, line = check.check_ticket_readers(school["c"], school["tenant"])
-    assert not ok and line.startswith("FAIL ticket-readers:"), line
+    assert not ok and line.startswith("FAIL ticket-readers: 0 readers tried"), line
+
+
+def test_the_readers_are_the_schools_rows(school):
+    """A role becomes a reader by its row in `desk_reader`, and by nothing else."""
+    school["c"].execute(
+        "insert into desk_reader (tenant_id, role_code) values (%s, 'special_educator')", (school["tenant"],)
+    )
+    ok, line = check.check_ticket_readers(school["c"], school["tenant"])
+    assert ok and line.startswith("PASS ticket-readers: 2 readers tried, each sees every class; 1 others"), (
+        line
+    )
 
 
 def test_ticket_readers_passes_with_no_class_educator_to_try(school):
     school["c"].execute("update staff set active = false where id = %s::uuid", (school["entry"]["teacher"],))
     ok, line = check.check_ticket_readers(school["c"], school["tenant"])
-    assert ok and line.startswith("PASS ticket-readers: 0 class educators tried"), line
-    assert "2 with the whole school's reach saw all 3 parents" in line, line
+    assert ok and line.startswith("PASS ticket-readers: 1 readers tried, each sees every class; 1 others"), (
+        line
+    )
+
+
+def test_ticket_readers_writes_nothing_to_the_log(school):
+    c = school["c"]
+    before = c.execute("select count(*) as n from access_log").fetchone()["n"]
+    c.execute(
+        "create function public.t1062_no_log() returns trigger language plpgsql as $$"
+        " begin raise exception 'ticket-readers wrote to access_log'; end $$"
+    )
+    c.execute(
+        "create trigger no_log before insert on access_log for each row execute function public.t1062_no_log()"
+    )
+    ok, line = check.check_ticket_readers(c, school["tenant"])
+    assert ok, line
+    assert c.execute("select count(*) as n from access_log").fetchone()["n"] == before
 
 
 def test_the_checks_leave_no_log_and_no_request_behind(school):

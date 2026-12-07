@@ -1,6 +1,7 @@
 """The single database entry point. Nothing else in the engine opens a connection."""
 
 import os
+import re
 from collections.abc import Generator, Iterable
 from contextlib import contextmanager
 from pathlib import Path
@@ -67,11 +68,19 @@ Id = UUID | str
 """A row's id: a UUID as psycopg reads one, or its text as a caller sends it; Postgres takes either."""
 
 
+READ_ONLY_ASKED = re.compile(r"default_transaction_read_only\s*=\s*(on|true|1)\b")
+
+
 @contextmanager
 def connect(url: str | None = None) -> Generator[Conn, None, None]:
     # `psycopg.connect` is typed for tuple rows whatever factory it is handed; the class named with its row type
     # says what `dict_row` makes, so every `row["id"]` downstream is checked against a dict, not a tuple.
     with Conn.connect(url or dsn(), row_factory=dict_row) as conn:
+        if READ_ONLY_ASKED.search(os.getenv("PGOPTIONS", "")):
+            # `loop scoreboard`/`loop board` ask live for read-only in PGOPTIONS; Supabase's pooler drops it, so say it
+            # in SQL (ADR 0146). Committed: a SET rolled back with its transaction would undo itself.
+            conn.execute("SET SESSION CHARACTERISTICS AS TRANSACTION READ ONLY")
+            conn.commit()
         yield conn
 
 

@@ -2,6 +2,7 @@
 
 Date: 2026-12-07. Status: decided by Nimish in the project thread "Build the WhatsApp parent desk" (cards and messages,
 7 Dec morning) and in `docs/loop/notes/parent-desk-discussion.md` (branch `plan/handoff`, "Decided by Nimish, 7 Dec").
+Goal: none — the goals are the seven lines of slice `parent-desk` in `scoreboard.json` (PROJECT.md M10), four of them rewritten here.
 Supersedes ADR 0145 items 1, 6 and 7 and the scoreboard sentence "A grievance is seen only by the roles named for it,
 never by an educator". ADR 0145 items 2, 3, 4, 5 and 8 stay. Brief: `docs/loop/notes/school-os.md` §4–5.
 
@@ -52,8 +53,43 @@ nothing uses it yet, so it stays and is reconciled in the slice, not reverted (N
 12. **A form opened from the WhatsApp link files with channel `page`** (it is the parent's page); `outside` is only
     what the desk itself files through `POST /desk/requests`.
 
+13. **A note about one child never lands in another class's chat** (review of PR 1087, 7 Dec). The relay posts a
+    form into the parent's chat only as it stands when the chat's class labels are none, or exactly the class of
+    the form's child. Otherwise (a sibling's class, or a form about no child in a class-labelled chat) it first
+    takes the class labels off, so the chat falls to the office (item 10), then posts. The relay reads the
+    child's name only through `pii.requests_to_relay`, which logs it: the engine has no grant on `pii.child`.
+14. **The sign-in link is spent by a press, not by opening it** (review of PR 1088, 7 Dec). WhatsApp and scanners
+    may fetch a link for a preview. Opening the link moves the token into a short httpOnly cookie and shows one
+    button, "Open my family's page"; pressing it spends the link (as the staff's emailed links do). No link is sent
+    to a real parent before this is built.
+15. **The website is given no parents' phones to find chats by, and may only mark a sign-in link used**
+    (independent review of the migration, 7 Dec). The planned door `pii.my_ticket_parents` is not built: item 10
+    replaced it, and it would have shown an educator the phones of parents outside their class (a child whose
+    paper they once uploaded counts as "theirs" in `my_ids`). The website's grant on `parent_wa_link` is
+    `update (used_at)` only, as `password_link`, so a fault on the site cannot point a link at another family.
+    A child's class is read on the school's day (`from_date <= day < to_date`), as `my_ids` reads it.
+16. **A parent's pages are checked as a parent's** (CI on the built pages, 7 Dec). The rule "every page, route and
+    action checks who is asking" holds for them through `requireParent`: every page and action under `app/parent`
+    must call it, and a staff check does not open one. The sign-in page, the route that takes the token off the
+    address, the press that spends the link and signing out are the parent's doors with no session. The educator
+    site's layout rules (`Screen`, a main action and a next step) do not apply to a parent's own pages, as they do
+    not to sign-in: those pages are a phone-width frame of their own.
+17. **Only the coordinator and the principal see every class's chats** (Nimish, 7 Dec, decision card: "Coordinator
+    and principal only"). The roles that see every class's desk chats, grievances included, are rows of
+    `desk_reader`, seeded with `coordinator` and `head` for every school; a role is a reader only while a grant of it
+    holds today. Everyone else, whatever else their role reads (special educator, mentor, ops, curriculum team,
+    co-founder, deputy coordinator), sees only the chats labelled with a class they teach today
+    (`my_ids('children', 'class')`). Co-founder and deputy coordinator are not readers because the card said "only";
+    each is one row to add. `pii.my_ticket_classes()` reads it; the website cannot change it.
+
 ## Open (Nimish)
 - The school's WhatsApp number and its Meta verification; where Chatwoot is hosted.
+- Settled 7 Dec (item 17): who sees every class's chats.
+- "The child's educator" is, in `my_ids('children', 'class')`, everyone with a grant for the class: class educator,
+  assistant, cover educator, specialist and subject educator. So a PE specialist of K2 F sees K2 F's grievances. To
+  confirm with Nimish before the educators' ticket page is built.
+- Later, not blocking: `parent_wa_link.phone` is a phone number outside `pii` (as `parent_link.email` is); keep a
+  hash instead. `parent_request_chat.tenant_id` is not tied to the request's tenant.
 
 ## Consequences
 - Tickets #1063, #1064, #1065 are re-planned: #1063 becomes sign-in by WhatsApp link plus the parent's page;

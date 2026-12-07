@@ -38,9 +38,16 @@ export type Q = {
   answer: string | null;
   /** the reading as it stands: a person's word, else the engine's reading, else its guess */
   read: string;
+  /** the reader's own reading, before anything a person said: what a typed reading is compared with */
+  system: string;
 };
 export type Row = {
-  value: string; mark: Mark; blank: boolean; byHand: boolean; shown: string;
+  value: string; mark: Mark;
+  /** what the box holds when put back (Esc): the last saved or shown value, and the mark it had */
+  kept: string; keptMark: Mark; keptNote: string;
+  /** the saved reading is not the system's own */
+  misread: boolean;
+  blank: boolean; byHand: boolean; shown: string;
   /** a person has said a word of it on this page; typed and not yet saved; being saved; a signed-off or settled answer opened to be changed */
   said: boolean; dirty: boolean; busy: boolean; unlocked: boolean;
   error: string; note: string;
@@ -49,7 +56,7 @@ export type Rows = Record<string, Row>;
 
 export const CHANGED = "changed since you opened this page: look again";
 const fresh = (q: Q, moved: boolean): Row => ({
-  value: q.read, mark: q.mark, blank: q.blank, byHand: q.byHand, shown: q.shown, said: false, dirty: false, busy: false, unlocked: false, error: "", note: moved ? CHANGED : "",
+  value: q.read, mark: q.mark, kept: q.read, keptMark: q.mark, keptNote: moved ? CHANGED : "", misread: false, blank: q.blank, byHand: q.byHand, shown: q.shown, said: false, dirty: false, busy: false, unlocked: false, error: "", note: moved ? CHANGED : "",
 });
 /** A row for each answer the server sent: kept as the person left it where what is stored is what the row was drawn from or last saved;
  *  built again where the answer is new (the paper read again) or another person has since said something of it. */
@@ -118,11 +125,12 @@ export function usePaperRows({ items, paper, next, onShow }: { items: Q[]; paper
         return false;
       }
       const now = blank ? "" : wrote;
+      const note = q.signedOff
+        ? `corrected: ${q.read || "blank"} is now ${now || "blank"}, as new evidence in your name`
+        : now === q.system ? `you confirmed ${now || "blank"}` : `system read ${q.system || "nothing"}, you ${now ? `typed ${now}` : "said blank"}`;
       patch(q.id, {
-        busy: false, said: true, unlocked: false, value: now, mark: r.mark, blank: r.mark === "blank", shown: r.shown,
-        note: q.signedOff
-          ? `corrected: ${q.read || "blank"} is now ${now || "blank"}, as new evidence in your name`
-          : now === q.read ? `you confirmed ${now || "blank"}` : `you changed ${q.read || "nothing"} to ${now || "blank"}`,
+        busy: false, said: true, unlocked: false, value: now, kept: now, keptMark: r.mark, keptNote: note, misread: now !== q.system, mark: r.mark, blank: r.mark === "blank", shown: r.shown,
+        note,
         error: r.mark !== "judge" ? "" : was.byHand ? "Code cannot mark these words: say Right or Wrong." : "Code cannot mark that: type the number the child wrote, or press Blank.",
       });
       return true;
@@ -148,7 +156,7 @@ export function usePaperRows({ items, paper, next, onShow }: { items: Q[]; paper
         // words the engine marked by itself need no judgement
         if (row.dirty && wrote && (!(await saveNow(q, wrote)) || latest.current[q.id].mark !== "judge")) return;
         const r = await markAnswer({ result: q.id, paper, mark: m, shown: latest.current[q.id].shown });
-        patch(q.id, r.ok ? { busy: false, dirty: false, said: true, mark: r.mark, blank: r.mark === "blank", shown: r.shown, error: "" } : { busy: false, error: r.error });
+        patch(q.id, r.ok ? { busy: false, dirty: false, said: true, mark: r.mark, keptMark: r.mark, kept: latest.current[q.id].value, blank: r.mark === "blank", shown: r.shown, error: "" } : { busy: false, error: r.error });
         if (!r.ok && (r.moved || r.locked)) router.refresh();
       } catch {
         patch(q.id, { busy: false, error: "Nothing was saved. Try again." });
@@ -184,7 +192,7 @@ export function usePaperRows({ items, paper, next, onShow }: { items: Q[]; paper
             // mark the engine gave, and one the engine could not mark is the person's to mark, in its row
             if (!sent.has(id) || !r.shown[id] || r.shown[id] === row.shown) return [id, row];
             const mark = r.marks[id] ?? row.mark;
-            return [id, { ...row, mark, blank: mark === "blank", shown: r.shown[id], said: true, dirty: false, busy: false }];
+            return [id, { ...row, mark, keptMark: mark, kept: row.value, blank: mark === "blank", shown: r.shown[id], said: true, dirty: false, busy: false }];
           })),
         );
         if (!r.ok) {
