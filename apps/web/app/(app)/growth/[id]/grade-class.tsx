@@ -4,6 +4,7 @@
 // server (`moveChild`), not in this page.
 import { myRights } from "@/lib/rights";
 import { Card } from "@/components/cards";
+import { EntityLink, EntityText } from "@/components/entity-link";
 import Link from "@/components/link";
 import { Notice, Panel } from "@/components/parts";
 import type { Session } from "@/lib/auth";
@@ -65,6 +66,7 @@ export async function GradeClassPanel({ me, child, q, staff }: { me: Session; ch
   const may = mayUse(me, "move_child", await myRights());
   const [{ rows, total }, classes, step] = await Promise.all([moveHistory(child.id), may ? classChoices() : Promise.resolve([]), may ? review(child, q, g) : Promise.resolve(null)]);
   const here: Place = { band: child.band, section: child.section, roll: child.roll_no };
+  const who = <EntityLink kind="child" id={child.id}>{child.first_name}</EntityLink>;
   const other = classes.filter((c) => c.section !== child.section);
   const to = { section: q.section ?? "", roll: q.roll ?? "" };
   const move = (extra: Record<string, string>) => `/growth/${child.id}?${new URLSearchParams(extra)}#grade-class`;
@@ -73,14 +75,14 @@ export async function GradeClassPanel({ me, child, q, staff }: { me: Session; ch
     <Panel id="grade-class" label="Grade and class" title="Grade and class" aside={may ? undefined : "the coordinator changes these"}>
       {q.moved ? (
         <Notice tone="neem">
-          Done. {child.first_name} is in {said(here)}, working at {g.name(child.band)}. Their answers and results stay with them.
+          Done. {who} is in {said(here)}, working at {g.name(child.band)}. Their answers and results stay with them.
           {Number(q.withdrawn) ? ` ${q.withdrawn} plan${q.withdrawn === "1" ? "" : "s"} for coming weeks will be made again at this grade.` : ""} Papers already printed stay as they are.
         </Notice>
       ) : null}
       {q.refused ? <Notice tone="terracotta">{refusedWords(q.refused, { section: q.section ?? "", roll: q.roll ?? "" })}</Notice> : null}
 
       <p data-testid="where" className="mb-3 text-[length:var(--text-label)]">
-        {child.first_name} is in <b>{child.section}</b>, roll <b>{child.roll_no}</b>, and works at <b>{g.name(child.band)}</b>.
+        {who} is in <b>{child.section}</b>, roll <b>{child.roll_no}</b>, and works at <b>{g.name(child.band)}</b>.
       </p>
 
       {!may ? (
@@ -93,7 +95,7 @@ export async function GradeClassPanel({ me, child, q, staff }: { me: Session; ch
           <input type="hidden" name="section" value={step.asks.section} />
           <input type="hidden" name="roll" value={step.asks.roll} />
           <p className="text-label">
-            {step.asks.section} works at {g.name(step.asks.classBand)}; {child.first_name} works at {g.name(child.band)}. Which grade should {child.first_name} work at?
+            {step.asks.section} works at {g.name(step.asks.classBand)}; {who} works at {g.name(child.band)}. Which grade should {who} work at?
           </p>
           <label className="label" htmlFor="ask-band">Grade</label>
           <select id="ask-band" className="input" name="band" defaultValue={step.asks.classBand}>
@@ -113,7 +115,7 @@ export async function GradeClassPanel({ me, child, q, staff }: { me: Session; ch
           <input type="hidden" name="section" value={step.to.section} />
           <input type="hidden" name="roll" value={step.to.roll} />
           <p data-testid="move-sentence" className="text-[length:var(--text-label)]">
-            {moveSentence({ name: child.first_name, from: here, to: step.to, gradeName: g.name })}
+            <EntityText text={moveSentence({ name: child.first_name, from: here, to: step.to, gradeName: g.name })} name={child.first_name} kind="child" id={child.id} />
           </p>
           <label className="label" htmlFor="move-reason">Reason (optional)</label>
           <input id="move-reason" className="input" name="reason" maxLength={500} />
@@ -129,7 +131,7 @@ export async function GradeClassPanel({ me, child, q, staff }: { me: Session; ch
           <form method="get" action={`/growth/${child.id}`} className="grid content-start gap-2" data-testid="change-grade">
             <input type="hidden" name="act" value="grade" />
             <b className="text-label">Change grade</b>
-            <p className="note">{child.first_name} stays in {child.section} and works at the grade you pick.</p>
+            <p className="note">{who} stays in {child.section} and works at the grade you pick.</p>
             <label className="label" htmlFor="grade-band">Grade</label>
             <select id="grade-band" className="input" name="band" defaultValue={child.band}>
               {g.list.map((x) => (
@@ -141,7 +143,7 @@ export async function GradeClassPanel({ me, child, q, staff }: { me: Session; ch
           <form method="get" action={`/growth/${child.id}`} className="grid content-start gap-2" data-testid="move-class">
             <input type="hidden" name="act" value="class" />
             <b className="text-label">Move to another class</b>
-            <p className="note">{child.first_name} keeps every answer and result.</p>
+            <p className="note">{who} keeps every answer and result.</p>
             <label className="label" htmlFor="move-section">Class</label>
             <select id="move-section" className="input" name="section" defaultValue={q.section && other.some((c) => c.section === q.section) ? q.section : other[0]?.section}>
               {other.map((c) => (

@@ -1,3 +1,4 @@
+import { EntityLink } from "@/components/entity-link";
 import Link from "@/components/link";
 import { DataTable } from "@/components/data-table";
 import { StatusChip, type State } from "@/components/status-chip";
@@ -23,7 +24,7 @@ export function HomeTable({ rows, week, section, draws, differentFor, page, page
   const custom = (id: string) => `/make/custom?child=${id}`;
   const cols: Column<HomeRow>[] = [
     { key: "roll", label: "Roll", num: true, width: "3rem", value: (r) => r.child.roll_no },
-    { key: "who", label: "Child", width: "6rem", value: (r) => r.child.first_name, cell: (r) => <Link href={`/growth/${r.child.id}`}>{r.child.first_name}</Link> },
+    { key: "who", label: "Child", width: "6rem", value: (r) => r.child.first_name, cell: (r) => <EntityLink kind="child" id={r.child.id}>{r.child.first_name}</EntityLink> },
     {
       key: "works",
       label: "Works on",

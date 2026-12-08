@@ -5,16 +5,17 @@ import { ICON_SIZE, Icon } from "@/lib/icons";
 import { StatusChip, type State } from "./status-chip";
 import { Timeline, type Seen } from "./timeline";
 import { Card } from "@/components/cards";
+import { EntityLink } from "@/components/entity-link";
 
-export type Peeked = { no: string; initials: string; name: string; className: string };
+export type Peeked = { no: string; initials: string; name: string; className: string; id?: string };
 export type PeekCount = { state: State; words: string };
 
 /** A child as a chip (a cluster, a group, a list of Sr. Nos.): a button that opens ChildPeek. */
-export function NameChip({ no, name, onOpen }: { no: string; name: string; onOpen: () => void }) {
+export function NameChip({ no, name, onOpen, bare }: { no: string; name: string; onOpen: () => void; bare?: boolean }) {
   return (
-    <button type="button" className="b-nchip" data-peek-open={no} data-press="" onClick={onOpen}>
+    <button type="button" className="b-nchip" data-peek-open={no} data-press="" aria-label={bare ? `${no} Peek at ${name}` : undefined} onClick={onOpen}>
       <span className="b-no b-num">{no}</span>
-      {name}
+      {bare ? null : <EntityLink kind="child" id={null} inside>{name}</EntityLink>}
     </button>
   );
 }
@@ -46,7 +47,7 @@ export function ChildPeek({ child, counts, entries, openHref, onClose }: { child
       <div className="b-peek-h">
         <span className="b-disc" aria-hidden="true">{child.initials}</span>
         <span className="b-who">
-          <b>{child.name}</b>
+          <b><EntityLink kind="child" id={child.id}>{child.name}</EntityLink></b>
           <span className="b-muted">
             <span className="b-num">{child.no}</span> · {child.className}
           </span>

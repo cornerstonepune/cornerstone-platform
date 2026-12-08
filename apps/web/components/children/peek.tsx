@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { ChildPeek, NameChip } from "@/components/child-peek";
+import { EntityLink } from "@/components/entity-link";
 import { STATES } from "@/components/status-chip";
 import { PRACTISING, SECURE } from "@/lib/looks";
 import type { Entry } from "@/lib/children-peek";
@@ -9,7 +10,7 @@ import { initialsOf, peekParam, type Counts } from "@/lib/children-view";
 
 // The child chosen in a table, a grid or a cluster (UI-3b). One provider wraps the screen: any NameChip or square opens the same
 // ChildPeek in the rail (or, where the page has none, a sheet over its right edge: PeekSheet); the history is fetched when it opens (a POST by class and Sr. No., never a name in an address).
-export type Chosen = { classId: string; roll: string; name: string; section: string; counts: Counts };
+export type Chosen = { childId?: string; classId: string; roll: string; name: string; section: string; counts: Counts };
 export const PeekContext = createContext<{ chosen: Chosen | null; open: (c: Chosen) => void; close: () => void }>({ chosen: null, open: () => undefined, close: () => undefined });
 
 /** The address carries the open peek as `peek=<class>:<Sr. No.>`, never a name; a page opened with it shows the peek (`initial`). */
@@ -36,7 +37,16 @@ export function PeekProvider({ initial = null, children }: { initial?: Chosen | 
 /** A child as a chip that opens the peek. */
 export function PeekChip({ child }: { child: Chosen }) {
   const { open } = useContext(PeekContext);
-  return <NameChip no={child.roll} name={child.name} onOpen={() => open(child)} />;
+  const chip = <NameChip no={child.roll} name={child.name} bare={Boolean(child.childId)} onOpen={() => open(child)} />;
+  // the name is the child's link; the Sr. No. chip keeps the peek
+  return child.childId ? (
+    <span className="inline-flex items-center gap-2">
+      {chip}
+      <EntityLink kind="child" id={child.childId}>{child.name}</EntityLink>
+    </span>
+  ) : (
+    chip
+  );
 }
 
 /** The peek itself, drawn where the page puts its rail; nothing until a child is chosen. */
@@ -66,7 +76,7 @@ export function PeekPanel() {
   return (
     <ChildPeek
       key={key}
-      child={{ no: chosen.roll, initials: initialsOf(chosen.name), name: chosen.name, className: chosen.section }}
+      child={{ id: chosen.childId, no: chosen.roll, initials: initialsOf(chosen.name), name: chosen.name, className: chosen.section }}
       counts={counts}
       entries={entries.map((e) => ({ kind: e.kind, title: e.title, line: e.line, when: e.when }))}
       openHref={`/children/${encodeURIComponent(chosen.classId)}/${encodeURIComponent(chosen.roll)}`}

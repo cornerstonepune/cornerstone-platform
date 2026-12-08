@@ -1,7 +1,8 @@
+import type { ReactNode } from "react";
 import { Details } from "./details";
 import { KindTile, type Kind } from "./kind-tile";
 
-export type Seen = { kind: Kind; title: string; line: string; when: string; more?: string };
+export type Seen = { kind: Kind; title: string; line: ReactNode; when: string; more?: string };
 
 /** What was seen, newest last; words beside the mark; a details fold each where there is more. */
 export function Timeline({ entries }: { entries: readonly Seen[] }) {

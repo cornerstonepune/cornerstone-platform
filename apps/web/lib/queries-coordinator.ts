@@ -130,7 +130,7 @@ export async function grantsOf(staffId: string): Promise<Grant[]> {
   return rows.map((r) => ({ id: r.id, roleCode: r.role_code, roleLabel: r.role_label, className: r.class, subject: r.subject, from: r.from, to: r.to, by: r.by, open: r.open }));
 }
 
-export type ClassLine = { id: string; label: string; grade: string; gradeCode: string; children: number; educators: string[] };
+export type ClassLine = { id: string; label: string; grade: string; gradeCode: string; children: number; educators: string[]; educatorIds: string[] };
 
 /** The classes of this academic year with their grade, how many children are in each now and who holds them today. */
 export async function classLines(): Promise<ClassLine[]> {
@@ -150,14 +150,10 @@ export async function classLines(): Promise<ClassLine[]> {
   ]);
   // names come from the staff list (`public.staff_list`), the one function the website may read them through
   const name = new Map(people.map((p) => [p.id, p.name]));
-  return rows.map((r) => ({
-    id: r.id,
-    label: r.label,
-    grade: r.grade,
-    gradeCode: r.grade_code,
-    children: r.children,
-    educators: held.filter((h) => h.class_id === r.id).map((h) => name.get(h.staff_id) ?? "").filter(Boolean).sort(),
-  }));
+  return rows.map((r) => {
+    const mine = held.filter((h) => h.class_id === r.id).map((h) => ({ id: h.staff_id, name: name.get(h.staff_id) ?? "" })).filter((x) => x.name).sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+    return { id: r.id, label: r.label, grade: r.grade, gradeCode: r.grade_code, children: r.children, educators: mine.map((x) => x.name), educatorIds: mine.map((x) => x.id) };
+  });
 }
 
 export type ChildLine = { id: string; roll: string; name: string; since: string; movedFrom: string | null };

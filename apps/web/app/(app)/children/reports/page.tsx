@@ -1,3 +1,4 @@
+import { EntityLink } from "@/components/entity-link";
 import Link from "@/components/link";
 import { Screen } from "@/components/app-frame";
 import { DataTable } from "@/components/data-table";
@@ -82,10 +83,10 @@ export default async function ReportsScreen({ searchParams }: Props) {
       value: (r) => `${r.roll_no} ${r.first_name}`,
       cell: (r) => (
         <>
-          <span className="num">{r.roll_no}</span>{" "}
-          <Link href={openHref(r.child_id)} scroll={false} data-open-key={`report:${r.child_id}`} aria-expanded={open?.child_id === r.child_id} className={open?.child_id === r.child_id ? "font-semibold" : undefined}>
-            {r.first_name}
-          </Link>
+          <Link href={openHref(r.child_id)} scroll={false} data-open-key={`report:${r.child_id}`} aria-label={`Open the report of Sr. No. ${r.roll_no}`} aria-expanded={open?.child_id === r.child_id} className={`num${open?.child_id === r.child_id ? " font-semibold" : ""}`}>
+            {r.roll_no}
+          </Link>{" "}
+          <EntityLink kind="child" id={r.child_id}>{r.first_name}</EntityLink>
         </>
       ),
     },

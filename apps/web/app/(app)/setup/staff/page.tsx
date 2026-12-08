@@ -1,8 +1,8 @@
+import { EntityLink } from "@/components/entity-link";
 import { Screen } from "@/components/app-frame";
 import { DataTable } from "@/components/data-table";
 import { DetailPanel, parseOpen } from "@/components/detail-panel";
 import { FilterBar } from "@/components/filter-bar";
-import Link from "@/components/link";
 import { NotYours } from "@/components/not-yours";
 import { requireStaff } from "@/lib/auth";
 import { givable } from "@/lib/grants";
@@ -54,11 +54,7 @@ export default async function StaffPage({ searchParams }: Props) {
       width: "11rem",
       keep: true,
       value: (p) => p.name,
-      cell: (p) => (
-        <Link href={here({ open: `person:${p.id}` })} scroll={false} data-staff-row data-open-key={`person:${p.id}`} aria-current={open?.id === p.id ? "true" : undefined}>
-          {p.name}
-        </Link>
-      ),
+      cell: (p) => <EntityLink kind="staff" id={p.id} attrs={{ "data-staff-row": "", "data-open-key": `person:${p.id}` }}>{p.name}</EntityLink>,
     },
     { key: "role", label: "Role", width: "9rem", keep: true, value: (p) => p.roleLabel },
     { key: "class", label: "Class", keep: true, value: (p) => (p.classes ? p.classes.join(", ") : "Every class") },

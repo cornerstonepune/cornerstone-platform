@@ -1,3 +1,4 @@
+import { EntityLink } from "@/components/entity-link";
 import { StatusChip, type State } from "@/components/status-chip";
 import type { Opened } from "@/components/detail-panel";
 import type { LineFact, ReportsRow } from "@/lib/queries-report-rows";
@@ -59,6 +60,7 @@ export function reportPanel(
     key: `report:${r.child_id}`,
     kind: "child",
     title: `${r.roll_no} ${r.first_name}`,
+    heading: <>{r.roll_no} <EntityLink kind="child" id={r.child_id}>{r.first_name}</EntityLink></>,
     line: `${o.className} · ${STAGE_WORDS[stageOf(r)]}`,
     full: `/growth/${r.child_id}/parent`,
     closeHref: o.closeHref,

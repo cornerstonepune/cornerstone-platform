@@ -1,3 +1,4 @@
+import { EntityLink } from "@/components/entity-link";
 import { EmptyState } from "@/components/empty-state";
 import { KeyValue } from "@/components/key-value";
 import type { Opened } from "@/components/detail-panel";
@@ -68,6 +69,7 @@ export function personOpened(
     kind: "period",
     icon: "educator",
     title: p.name,
+    heading: <EntityLink kind="staff" id={p.id}>{p.name}</EntityLink>,
     line: `${p.roleLabel} · ${p.classes ? p.classes.join(", ") : "every class"}`,
     closeHref: o.closeHref,
     tabs: [

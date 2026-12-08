@@ -35,6 +35,7 @@ export function cardsOf(kids: readonly PictureKid[], cells: ReadonlyMap<string, 
 /** A card as the class grid draws it: Sr. No., initials, first name, and the state's icon and words. */
 export const cellOf = (c: Card, href: string, chosen: boolean): GridCell => ({
   key: c.roll,
+  childId: c.id,
   no: c.roll,
   initials: c.initials,
   name: c.first,

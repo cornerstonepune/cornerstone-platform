@@ -1,11 +1,12 @@
 "use client";
 
 import { Card } from "@/components/cards";
+import { EntityLink } from "@/components/entity-link";
 import { ICON_SIZE, Icon, type IconName } from "@/lib/icons";
 
 export type Look = "ok" | "wait" | "quiet" | "unseen";
 /** `selected`: a card that is picked (CP-88): a boolean on a tappable grid means the card is a toggle, and says whether it is on. */
-export type GridCell = { key: string; no: string; initials: string; name: string; look: Look; icon: IconName; words: string; href?: string; label?: string; selected?: boolean; attrs?: Record<string, string> };
+export type GridCell = { key: string; no: string; initials: string; name: string; look: Look; icon: IconName; words: string; href?: string; label?: string; selected?: boolean; attrs?: Record<string, string>; childId?: string };
 
 /** A tinted square per child by Sr. No.: the number, the child's initials disc, the name, and the state's icon and word on
  *  the state's tint; not seen is an untinted square with a dashed ring. A tap acts: a link (a child) or, with `onTap`, a
@@ -27,7 +28,7 @@ export function ClassGrid({ cells, label, onTap, showName = true }: { cells: rea
                 <span className="b-disc" aria-hidden="true">{c.initials}</span>
               ) : null}
             </span>
-            {showName ? <span className="b-nm">{c.name}</span> : null}
+            {showName ? <span className="b-nm"><EntityLink kind="child" id={c.childId} inside>{c.name}</EntityLink></span> : null}
             <span className="b-st">
               <Icon name={c.icon} size={ICON_SIZE.table} />
               {c.words}
