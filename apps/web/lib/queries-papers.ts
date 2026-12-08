@@ -83,6 +83,8 @@ export type PaperListRow = {
   scored: number;
   /** Of `scored`, the answers left blank. */
   blank: number;
+  /** Answers whose question is left out of the marks (ADR 0168): in none of the counts above. */
+  left_out: number;
   /** Answers the reader found on it; none while a scan is in but not yet read. */
   answers: number;
   /** Its questions were chosen for this child (a template of its own, not a library worksheet): it may be edited before print. */
@@ -140,10 +142,10 @@ export const papersCte = () => sql`
                   select 1 from sheet_instance n where n.kind = 'focus' and n.child_id = si.child_id
                     and n.week = si.week and n.created_at > si.created_at and n.print_status <> 'void') then 'replaced'
                 when not a.read then case when si.print_status = 'new' then 'made' else 'printed' end
-                when a.n = 0 or a.waiting > 0 then 'scanned'
+                when a.n - a.left_out = 0 or a.waiting > 0 then 'scanned'
                 when a.candidate > 0 then 'checked'
                 else 'signed off' end as stage,
-           a.waiting, a.right, a.scored, a.blank, a.n as answers,
+           a.waiting, a.right, a.scored, a.blank, a.left_out, a.n as answers,
            -- not back, and the educator's newest word on it is "away": held for later (w2_print/given.py)
            not a.read and coalesce(ab.away, false) as away,
            -- one assessment (goals/ui5-assessments-readable.yaml): a kind of paper given to a class in a week on one
@@ -180,12 +182,13 @@ export const papersCte = () => sql`
     cross join lateral (
       select exists (select 1 from capture k where k.sheet_instance_id = si.id and k.superseded_by is null) as read,
              count(r.id)::int as n,
-             count(*) filter (where r.status in ('unreadable', 'needs_teacher'))::int as waiting,
-             count(*) filter (where r.state = 'candidate')::int as candidate,
-             count(*) filter (where r.status = 'correct')::int as right,
-             count(*) filter (where r.status in ('correct', 'wrong', 'blank'))::int as scored,
-             count(*) filter (where r.status = 'blank')::int as blank
-      from capture k join item_result r on r.capture_id = k.id
+             count(*) filter (where r.status in ('unreadable', 'needs_teacher') and lo.item_result_id is null)::int as waiting,
+             count(*) filter (where r.state = 'candidate' and lo.item_result_id is null)::int as candidate,
+             count(*) filter (where r.status = 'correct' and lo.item_result_id is null)::int as right,
+             count(*) filter (where r.status in ('correct', 'wrong', 'blank') and lo.item_result_id is null)::int as scored,
+             count(*) filter (where r.status = 'blank' and lo.item_result_id is null)::int as blank,
+             count(*) filter (where lo.item_result_id is not null)::int as left_out
+      from capture k join item_result r on r.capture_id = k.id left join answer_left_out lo on lo.item_result_id = r.id
       where k.sheet_instance_id = si.id and k.superseded_by is null
     ) a
     cross join lateral (
@@ -246,7 +249,7 @@ export async function paperList(
       where c.id in (select child_id from shown where child_id is not null)
     )
     select s.id, s.qr, s.kind, s.title, s.section, s.band, s.child_id, names.first_name as child, s.roll_no, s.level,
-           s.set_key as set, s.spare, s.extra, s.drawn, s.week, s.stage, s.waiting, s.right, s.scored, s.blank, s.answers
+           s.set_key as set, s.spare, s.extra, s.drawn, s.week, s.stage, s.waiting, s.right, s.scored, s.blank, s.left_out, s.answers
     from shown s left join names on names.id = s.child_id
     order by ${order === "roll" ? sql`s.roll_no is null, roll_order(s.roll_no), s.roll_no, s.qr` : sql`s.day desc nulls last, s.created_at desc, s.section, s.qr`}`;
   return { rows: rows.slice(0, LIMIT), more: rows.length > LIMIT };
@@ -298,6 +301,8 @@ export type AssessmentRow = {
   waiting: number;
   right: number;
   scored: number;
+  /** Answers left out of its marks (ADR 0168), across all its copies. */
+  left_out: number;
   /** Its copies in, with no answer found on them yet. */
   unread: number;
   /** The day it was made (the newest of its copies). */
@@ -351,6 +356,7 @@ export async function assessmentList(
            (array_agg(id order by roll_order(roll_no), qr) filter (where stage = 'checked'))[1] as "signId",
            coalesce(sum("right") filter (where stage in ('checked', 'signed off')), 0)::int as "right",
            coalesce(sum(scored) filter (where stage in ('checked', 'signed off')), 0)::int as scored,
+           coalesce(sum(left_out), 0)::int as left_out,
            jsonb_agg(topics) as topics, jsonb_agg(skill_names) as skills,
            array_agg(roll_no) filter (where not spare and not extra and child_id is not null) as rolls,
            count(*) over ()::int as total
