@@ -75,7 +75,7 @@ export default async function FamiliesPage({ searchParams }: Props) {
       label: "Family",
       keep: true,
       value: (e) => e.familyName,
-      cell: (e) => (e.familyId ? <Link href={keepQ({ open: `family:${e.familyId}` })}>{e.familyName ?? "Family"}</Link> : null),
+      cell: (e) => (e.familyId ? <Link href={keepQ({ open: `family:${e.familyId}` })} data-open-key={`family:${e.familyId}`}>{e.familyName ?? "Family"}</Link> : null),
     },
     {
       key: "why", width: "11rem", label: "Why", keep: true, value: (e) => REASON[e.reason] ?? e.reason,
@@ -171,7 +171,7 @@ export default async function FamiliesPage({ searchParams }: Props) {
       <section aria-label="To fix first" className="mb-6">
         <h2 className="mb-2 text-body">To fix first</h2>
         {open.length ? (
-          <DataTable label="To fix first" columns={fixColumns} rows={open} rowKey={(e) => e.id} counted limit={q.fix === "all" || q.q ? Math.max(1, open.length) : 5} more={{ by: (e) => REASON[e.reason] ?? e.reason, href: () => `${HERE}?fix=all${q.q ? `&q=${encodeURIComponent(q.q)}` : ""}` }} tone={() => "wait"} />
+          <DataTable label="To fix first" columns={fixColumns} rows={open} rowKey={(e) => e.id} counted limit={q.fix === "all" || q.q ? Math.max(1, open.length) : 5} more={{ by: (e) => REASON[e.reason] ?? e.reason, href: () => keepQ({ fix: "all" }) }} tone={() => "wait"} />
         ) : (
           <EmptyState>Nothing on the list.</EmptyState>
         )}
@@ -180,7 +180,7 @@ export default async function FamiliesPage({ searchParams }: Props) {
         <h2 className="mb-2 text-body">All families</h2>
         <FilterBar action={HERE} filters={[]} search={{ name: "q", value: q.q, placeholder: "Find a parent or child" }} />
         {families.length ? (
-          <DataTable label="All families" columns={familyColumns} rows={families} rowKey={(f) => f.id} selected={(f) => opened?.id === f.id} more={{ page: Number(q.page) || 1, href: (n: number) => `${HERE}?${new URLSearchParams({ ...(q.q ? { q: q.q } : {}), ...(n > 1 ? { page: String(n) } : {}) })}` }} />
+          <DataTable label="All families" columns={familyColumns} rows={families} rowKey={(f) => f.id} selected={(f) => opened?.id === f.id} more={{ page: Number(q.page) || 1, href: (n: number) => keepQ({ page: n > 1 ? String(n) : undefined, open: undefined }) }} />
         ) : (
           <p className={`${MUTED} mt-2`}>Nobody matches this search.</p>
         )}

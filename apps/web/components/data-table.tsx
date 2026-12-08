@@ -66,7 +66,7 @@ export function DataTable<T>({
   actions?: (row: T) => React.ReactNode;
   /** A row that is the one chosen (an open panel's): it carries data-selected and takes the highlight. */
   selected?: (row: T) => boolean;
-  /** The row's state (a StatusChip's tone): a 3 px edge in its colour leads the row, and a `lead` column's number takes the colour when it is a problem. */
+  /** The row's state (a StatusChip's tone): the row is tinted with its state, and a `lead` column's number takes the colour when it is a problem. */
   tone?: (row: T) => Tone | null | undefined;
   /** The table may take the page's whole width (a question's words, many columns). Without it a table is as wide as its columns read,
    *  never stretched across the page (Nimish, 8 Dec 2026: "don't make these long stretching tables"). */

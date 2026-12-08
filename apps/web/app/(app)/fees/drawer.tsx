@@ -81,7 +81,7 @@ export async function FeeDrawer({ id, plan, families, years, actor, keep, closeH
         paid={rs(a.paid)}
         remaining={rs(Math.max(0, a.balance))}
         share={a.owed > 0 ? (a.paid / a.owed) * 100 : 0}
-        rest={a.overdue > 0 ? "act" : a.balance > 0 && a.charges.some((l) => l.dueOn > a.today && days(a.today, l.dueOn) <= plan.soon) ? "wait" : "quiet"}
+        rest={a.overdue > 0 ? "act" : steps.some((s) => s.state[0] === "feeSoon") ? "wait" : "quiet"}
         remainingWords={a.overdue > 0 ? `Remaining · ${rs(a.overdue)} overdue` : "Remaining"}
       />
       {byChild.map(([child, ls]) => (

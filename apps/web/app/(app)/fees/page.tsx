@@ -105,7 +105,7 @@ export default async function FeesPage({ searchParams }: Props) {
     { key: "balance", width: "7.5rem", label: "Balance", keep: true, num: true, lead: true, value: (f) => f.balance, cell: (f) => rs(f.balance) },
     { key: "paid", width: "9rem", label: "Paid", keep: true, num: true, value: (f) => f.paid,
       cell: (f) => {
-        const share = Number(f.owed) > 0 ? (Number(f.paid) / Number(f.owed)) * 100 : 0;
+        const share = Number(f.owed) > 0 ? (Number(f.paid) / Number(f.owed)) * 100 : 100;
         return (
           <ShareBar share={share} paid={Number(f.paid) > 0} rest={f.status === "overdue" ? "act" : f.status === "soon" ? "wait" : "quiet"} label={`${Math.round(share)}% of what is owed is paid`}>
             {rs(f.paid)}

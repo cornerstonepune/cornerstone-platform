@@ -692,11 +692,12 @@ table.grid tbody tr[data-tone="wait"] td.lead {
 }
 
 
-/* The same card list wherever a table sits in a narrow box (a side panel), not only on a phone: the box is a container */
-.data-table {
-  container-type: inline-size;
+/* The same card list where a table sits in a side panel, not only on a phone: the panel is the container, so a short
+   table on the page (capped to its columns) never turns into cards on a desktop */
+.b-dpanel {
+  container: dpanel / inline-size;
 }
-@container (max-width: 36rem) {
+@container dpanel (max-width: 36rem) {
   table.grid.list.steady {
     min-width: 0;
   }

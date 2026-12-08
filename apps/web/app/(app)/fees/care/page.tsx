@@ -7,7 +7,6 @@ import { EmptyState } from "@/components/empty-state";
 import Link from "@/components/link";
 import { NotYours } from "@/components/not-yours";
 import { Notice } from "@/components/parts";
-import { ShareBar } from "@/components/share-bar";
 import { StatTiles, type Stat } from "@/components/stat-tile";
 import { WeekStrip } from "@/components/week-strip";
 import { StatusChip } from "@/components/status-chip";
@@ -79,11 +78,7 @@ export default async function CarePage({ searchParams }: Props) {
     },
     { key: "claimed", width: "7.5rem", label: "Claimed", keep: true, num: true, lead: true, value: (r) => r.amount, cell: (r) => rs(r.amount) },
     {
-      key: "owed", width: "9rem", label: "Owed now", keep: true, num: true, value: (r) => r.owedNow,
-      cell: (r) => {
-        const share = Number(r.owedNow) > 0 ? (Number(r.amount) / Number(r.owedNow)) * 100 : 100;
-        return <ShareBar share={share} rest={Number(r.gap) === 0 ? "quiet" : "wait"} label={`The claim covers ${Math.round(share)}% of what is owed`}>{rs(r.owedNow)}</ShareBar>;
-      },
+      key: "owed", width: "9rem", label: "Owed now", keep: true, num: true, value: (r) => r.owedNow, cell: (r) => rs(r.owedNow),
     },
     {
       key: "chip",
