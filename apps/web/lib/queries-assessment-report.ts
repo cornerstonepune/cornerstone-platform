@@ -19,11 +19,18 @@ export const MARKS: Record<Mark, "markRight" | "markWorking" | "markWrong" | "ma
 };
 
 export type ReportAnswer = {
-  id: string; /** the question and box, `item:rid`: what the same question is across copies */ qid: string; /** its question's place on the paper */ at: number; label: string; asks: string; right: string | null; wrote: string; mark: Mark; mistake: string | null; skill: string | null;
+  id: string; /** the question and box, `item:rid`: what the same question is across copies */ qid: string; /** its question's place on the paper */ at: number; label: string; asks: string; right: string | null; wrote: string; mark: Mark; mistake: string | null; /** the named mistake's code, where one is named */ code: string | null; /** a person named it as no mistake (code NONE) */ none: boolean; /** the question's operation, as `operation_sign` folds it */ op: string | null; /** the question type's code (`item.template`) */ part: string; skill: string | null;
 };
 export type ReportCopy = {
   roll: string; childId: string | null; name: string; level: string; template: string; settled: boolean; signedOn: string | null; answers: ReportAnswer[];
+  /** the diagnosis (ADR 0182): each part of the paper, each named mistake, wrong answers with no cause named, what the level asks, the objectives */
+  /** the thresholds (`report.*`, `state.repeat_min`) were all in `config`: when not, no diagnosis is made */ thresholded: boolean; parts: PartResult[]; errors: ErrorSeen[]; noCause: number; looksLike: string | null; objectives: string[];
 };
+export type Verdict = "got-it" | "getting-there" | "not-yet";
+/** One question type of a paper for one child: right over answered (a left-out answer is counted nowhere). */
+export type PartResult = { code: string; words: string; right: number; of: number; verdict: Verdict };
+/** One named mistake on one paper: seen `state.repeat_min` times is a pattern, once may be a slip. */
+export type ErrorSeen = { code: string; name: string; description: string; repair: string; count: number; pattern: boolean; wrote: { label: string; wrote: string; blank: boolean }[] };
 export type Tally = { right: number; working: number; wrong: number; blank: number; scored: number };
 
 export type Report = { key: string; title: string; copies: ReportCopy[] };
@@ -113,10 +120,80 @@ export async function loadReport(key: string, me: Session, roll?: string): Promi
           wrote: x.human_read ?? x.read ?? "",
           mark,
           mistake: mark !== "right" && mark !== "left-out" && c && c !== "NONE" ? mistakeName(mistakes, c, x.op, x.skill_code) : null,
+          code: mark !== "right" && mark !== "left-out" && c && c !== "NONE" ? c : null,
+          none: c === "NONE",
+          op: x.op ?? null,
+          part: "",
           skill: x.set_name,
         };
       }),
+      thresholded: false, parts: [], errors: [], noCause: 0, looksLike: null, objectives: [],
     };
   });
+  await diagnose(copies);
   return { key, title: assessmentTitle(a), copies: copies.sort(byRoll) };
+}
+
+type Facts = {
+  strong: number | null; notYet: number | null; repeat: number | null;
+  items: { id: string; code: string; words: string }[];
+  levels: { template: string; looks_like: string }[];
+  objectives: { template: string; titles: string[] }[];
+  mistakes: { code: string; op: string; description: string; repair_hint: string }[];
+};
+
+/** The diagnosis of ADR 0182 on each settled copy, from one read of the school's rows: question types, thresholds, mistakes' words, level, objectives. All counts here. */
+async function diagnose(copies: ReportCopy[]) {
+  const settled = copies.filter((c) => c.settled);
+  if (!settled.length) return;
+  const items = [...new Set(settled.flatMap((c) => c.answers.map((a) => a.qid.split(":")[0])))];
+  const templates = [...new Set(settled.map((c) => c.template))];
+  const codes = [...new Set(settled.flatMap((c) => c.answers.flatMap((a) => (a.code ? [a.code] : []))))];
+  const [{ f }] = await sql<{ f: Facts }[]>`
+    select json_build_object(
+      'strong', (select value::numeric from config where key = 'report.strong_share')::float,
+      'notYet', (select value::numeric from config where key = 'report.not_yet_share')::float,
+      'repeat', (select value::numeric from config where key = 'state.repeat_min')::float,
+      'items', coalesce((select json_agg(json_build_object('id', i.id::text, 'code', i.template, 'words', coalesce(q.words, i.template)))
+                         from item i left join question_type q on q.tenant_id = i.tenant_id and q.code = i.template where i.id = any(${items}::uuid[])), '[]'),
+      'levels', coalesce((select json_agg(json_build_object('template', t.id::text, 'looks_like', l.looks_like))
+                          from sheet_template t join item i on i.id = t.item_ids[1]
+                          join skill_level l on l.tenant_id = t.tenant_id and l.skill_code = t.skill_set_code and l.difficulty = i.difficulty
+                          where t.id = any(${templates}::uuid[]) and coalesce(l.looks_like, '') <> ''), '[]'),
+      'objectives', coalesce((select json_agg(json_build_object('template', x.template, 'titles', x.titles))
+                              from (select t.id::text as template, array_agg(distinct o.title order by o.title) as titles
+                                    from sheet_template t cross join lateral unnest(t.item_ids) u(id) join item i on i.id = u.id
+                                    cross join lateral unnest(i.skill_codes) s(code)
+                                    join learning_objective_skill l on l.tenant_id = i.tenant_id and l.skill_code = s.code
+                                    join learning_objective o on o.tenant_id = l.tenant_id and o.code = l.lo_code
+                                    where t.id = any(${templates}::uuid[]) group by t.id) x), '[]'),
+      'mistakes', coalesce((select json_agg(json_build_object('code', code, 'op', op, 'description', description, 'repair_hint', repair_hint))
+                            from misconception where code = any(${codes}::text[])), '[]')) as f`;
+  const part = new Map(f.items.map((i) => [i.id, i]));
+  // a mistake has a row for each operation it is seen in: the answer's own operation, else the one for any
+  const why = (code: string, op: string | null) => f.mistakes.find((m) => m.code === code && op && m.op === op) ?? f.mistakes.find((m) => m.code === code && m.op === "any") ?? f.mistakes.find((m) => m.code === code);
+  const { strong, notYet, repeat } = f;
+  if (strong === null || notYet === null || repeat === null) return;
+  for (const c of settled) {
+    c.thresholded = true;
+    for (const a of c.answers) a.part = part.get(a.qid.split(":")[0])?.code ?? "";
+    // the parts of the paper, in the paper's order
+    const seen = new Map<string, PartResult>();
+    for (const a of c.answers.filter((x) => x.mark !== "left-out")) {
+      const p = seen.get(a.part) ?? { code: a.part, words: part.get(a.qid.split(":")[0])?.words ?? a.part, right: 0, of: 0, verdict: "not-yet" as Verdict };
+      p.of += 1;
+      if (a.mark === "right") p.right += 1;
+      seen.set(a.part, p);
+    }
+    c.parts = [...seen.values()].map((p) => ({ ...p, verdict: p.right / p.of >= strong ? "got-it" : p.right / p.of < notYet ? "not-yet" : "getting-there" }));
+    const by = new Map<string, ReportAnswer[]>();
+    for (const a of c.answers) if (a.code) by.set(a.code, [...(by.get(a.code) ?? []), a]);
+    c.errors = [...by].map(([code, xs]) => ({
+      code, name: xs[0].mistake ?? code, description: why(code, xs[0].op)?.description ?? "", repair: why(code, xs[0].op)?.repair_hint ?? "",
+      count: xs.length, pattern: xs.length >= repeat, wrote: xs.map((x) => ({ label: x.label, wrote: x.wrote, blank: x.mark === "blank" })),
+    })).sort((x, y) => y.count - x.count || x.name.localeCompare(y.name));
+    c.noCause = c.answers.filter((a) => (a.mark === "wrong" || a.mark === "working") && !a.code && !a.none).length;
+    c.looksLike = f.levels.find((l) => l.template === c.template)?.looks_like ?? null;
+    c.objectives = f.objectives.find((o) => o.template === c.template)?.titles ?? [];
+  }
 }

@@ -103,6 +103,10 @@ export const STATES = {
   markWrong: { tone: "act", words: "wrong", icon: STATUS_ICONS.act },
   markBlank: { tone: "quiet", words: "blank", icon: STATUS_ICONS.quiet },
   leftOut: { tone: "quiet", words: "left out", icon: STATUS_ICONS.quiet },
+  // a part of an assessment's paper and where a child is on it (ADR 0182): encouraging, so never red; three different shapes
+  partGot: { tone: "ok", words: "Got it", icon: STATUS_ICONS.ok },
+  partGetting: { tone: "wait", words: "Getting there", icon: "leaf" },
+  partNotYet: { tone: "wait", words: "Keep practising", icon: "sprout" },
 } as const satisfies Record<string, StateRow>;
 export type State = keyof typeof STATES;
 
