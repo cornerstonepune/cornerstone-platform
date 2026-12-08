@@ -86,9 +86,9 @@ def overview(
     """The Attendance page's numbers for `class_ids` (None: every class of the school) between two dates. Code computes
     every number; a child is only an id. A percent is present ÷ (present + absent + leave): a school day the child has
     no mark on is counted as `unmarked` and left out of it. A class's school days are the days any child of it has a
-    mark or a report row (care too)."""
+    mark or a report row in a school programme; a day with only care-programme rows is not a school day."""
     marks = days(conn, start, end, class_ids)
-    q = {"a": start, "b": end, "c": class_ids, "t": _tenant(conn)}
+    q = {"a": start, "b": end, "c": class_ids, "t": _tenant(conn), "care": care_programs(conn)}
     classes = conn.execute(
         "select k.id::text as id, k.grade_code as grade, k.section from school_class k where k.tenant_id = %(t)s"
         " and (%(c)s::uuid[] is null or k.id = any(%(c)s::uuid[])) and exists (select 1 from enrolment e where e.class_id = k.id"
@@ -102,10 +102,12 @@ def overview(
         " and e.from_date <= %(b)s and (e.to_date is null or e.to_date >= %(a)s)",
         q,
     ).fetchall()
+    # Care-only report rows are not school days: they are left out here, as in `_DAYS`.
     heard = conn.execute(
         "select distinct e.class_id::text as class_id, a.on_date from attendance a join enrolment e on e.child_id = a.child_id"
         " and e.from_date <= a.on_date and (e.to_date is null or e.to_date >= a.on_date) join school_class k on k.id = e.class_id"
-        " where k.tenant_id = %(t)s and a.on_date between %(a)s and %(b)s and (%(c)s::uuid[] is null or e.class_id = any(%(c)s::uuid[]))",
+        " where k.tenant_id = %(t)s and a.on_date between %(a)s and %(b)s and (%(c)s::uuid[] is null or e.class_id = any(%(c)s::uuid[]))"
+        " and a.program <> all(%(care)s)",
         q,
     ).fetchall()
     class_days: dict[str, set[dt.date]] = defaultdict(set)
