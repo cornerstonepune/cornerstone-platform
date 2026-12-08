@@ -121,7 +121,7 @@ def import_report(body: Import, conn=Depends(get_conn, scope="function")):
 
 @keyed.post("/attendance/overview")
 def overview(body: OverviewAsk, conn=Depends(get_conn, scope="function")):
-    """The Attendance page's numbers: every class for a coordinator, else the classes the person teaches (the website passes them; a grant is the fallback)."""
+    """The Attendance page's numbers: every class for a coordinator, else the classes the person holds a grant on today (the website's list may narrow them, never widen)."""
     _range(body.start, body.end)
     try:
         staff = voice_intake.staff_of(conn, body.actor)
@@ -130,12 +130,16 @@ def overview(body: OverviewAsk, conn=Depends(get_conn, scope="function")):
     today = educator_gate.school_today(conn)
     if educator_gate.sees_all(conn, staff):
         mine = body.class_ids
-    else:  # the website's own scoping of a person to their classes, else the classes she holds a grant on today
-        mine = (
-            body.class_ids
-            if body.class_ids is not None
-            else [c["id"] for c in educator_gate.held(conn, staff, today)]
-        )
+    else:  # the classes she holds a grant on today; the website's list can only narrow it, never widen it
+        held = [  # the rule `_allowed` applies to one class: an open grant on it today, in any role
+            r["id"]
+            for r in conn.execute(
+                "select distinct g.school_class_id::text as id from staff_role_grant g where g.staff_id = %s"
+                " and g.school_class_id is not null and g.valid_from <= %s and (g.valid_to is null or g.valid_to >= %s)",
+                (staff, today, today),
+            ).fetchall()
+        ]
+        mine = held if body.class_ids is None else [c for c in body.class_ids if c in held]
     if body.class_id:
         if mine is not None and body.class_id not in mine:
             raise HTTPException(status_code=403, detail="This class is not yours.")

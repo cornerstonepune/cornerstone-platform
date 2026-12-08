@@ -22,20 +22,22 @@ export function LoadReport() {
   const [open, setOpen] = useState(false);
   const [checked, check, checking] = useActionState(checkReport, null);
   const [loaded, load, loading] = useActionState(loadReport, null);
+  const [changedAt, setChangedAt] = useState<typeof checked>(null);
   if (!open)
     return (
       <Button type="button" variant="outline" icon="upload" onClick={() => setOpen(true)}>
         Load attendance report
       </Button>
     );
-  const dry = checked?.result;
+  // A new file chosen after a check voids that check: "Load N rows" only ever loads the file that was checked.
+  const dry = checked && checked !== changedAt ? checked.result : undefined;
   const done = loaded?.result && loaded.id !== checked?.id ? loaded.result : null;
   return (
     <form action={check} className="grid w-full gap-[var(--space-2)]" aria-label="Load attendance report">
       <div className="flex flex-wrap items-end gap-[var(--space-2)]">
         <label className="grid gap-[var(--space-0)]">
           The school&apos;s attendance export (.xlsx)
-          <input type="file" name="file" accept=".xlsx" className="input" />
+          <input type="file" name="file" accept=".xlsx" className="input" onChange={() => setChangedAt(checked)} />
         </label>
         <Button type="submit" variant="outline" disabled={checking || loading}>
           Check the file

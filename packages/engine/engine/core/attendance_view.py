@@ -71,7 +71,7 @@ def _tally(marks: list[dict[str, Any]]) -> dict[str, Any]:
 
 
 def _in_a_row(marks: list[dict[str, Any]]) -> int:
-    """How many of the child's latest marked days, counting back, are absences (a leave day ends the run)."""
+    """How many of the child's latest marked school days, counting back, are absences (a leave day ends the run; whether a parent told is not asked)."""
     n = 0
     for x in reversed(marks):
         if x["mark"] != "absent":
@@ -176,7 +176,7 @@ def overview(
 def _why(
     mine: list[dict[str, Any]], school_days: set[dt.date], pct: float | None, threshold: float
 ) -> list[dict[str, Any]]:
-    """The reasons one child is to be watched: under the percent; away 3 marked days running; away on the same weekday 3
+    """The reasons one child is to be watched: under the percent; away 3 marked school days running; away on the same weekday 3
     of the class's last 6; late on 5 of the last 20 marked days."""
     out: list[dict[str, Any]] = []
     if pct is not None and pct < threshold:
