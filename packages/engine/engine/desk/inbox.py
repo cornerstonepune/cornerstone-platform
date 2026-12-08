@@ -162,7 +162,7 @@ def _row(c: dict) -> dict:
         "labels": classes(c.get("labels")),
         "topic": _topic(c.get("labels") or []),
         "who": parent_name(_sender(c)),
-        "last": words(m)[:LAST_CHARS],
+        "last": words(m)[:LAST_CHARS] if m else "",
         "last_from": last_from,
         "since": m["created_at"] if m else c.get("timestamp"),
         "state": _state(c, last_from),
