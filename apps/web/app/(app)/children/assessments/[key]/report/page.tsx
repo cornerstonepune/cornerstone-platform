@@ -83,7 +83,7 @@ export default async function ClassReportPage({ params, searchParams }: { params
   if (!report) notFound();
   // the notes of the signed-off children, read from the database in one query: the engine is only asked to act
   const signed = report.copies.filter((c) => c.settled && c.childId).map((c) => c.childId!);
-  const { approved, waiting: unapproved, stale, toWrite, ready } = await classNotes(key, signed);
+  const { approved, waiting: unapproved, stale, toWrite, ready } = await deadline(classNotes(key, signed));
   const run = await runOf(q.writing);
   const waiting = report.copies.filter((c) => !c.settled);
   const done = report.copies.filter((c) => c.settled);

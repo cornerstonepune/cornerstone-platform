@@ -1,5 +1,5 @@
 import { sql } from "./db";
-import { EngineDown, engineGet } from "./engine";
+import { EngineDown, engineGetWithin } from "./engine";
 
 // The assessment note as the engine keeps it (ADR 0182, packages/engine/engine/api/routes/assessment_note.py): three parts of
 // bullets, the child's name left as [child] so no model and no stored row holds it.
@@ -28,7 +28,7 @@ export const noteUrl = (child: string, key: string) => `/child/${child}/assessme
 /** A child's newest note of one assessment, or why it could not be read. */
 export async function loadNote(child: string, key: string): Promise<Got | string> {
   try {
-    const r = await engineGet(noteUrl(child, key), NOTE_WAIT_MS);
+    const r = await engineGetWithin(noteUrl(child, key), NOTE_WAIT_MS);
     if (!r.ok) return `The engine could not find the note (${r.status}).`;
     const j = (await r.json()) as { note: NoteRow | null; facts: unknown; ready: boolean };
     return { note: j.note, ready: j.ready, signedOff: j.facts != null };
@@ -41,7 +41,7 @@ export async function loadNote(child: string, key: string): Promise<Got | string
 export async function runOf(run: string | undefined): Promise<{ status: string; error: string | null } | null> {
   if (!run || !UUID.test(run)) return null;
   try {
-    const r = await engineGet(`/runs/${run}`, NOTE_WAIT_MS);
+    const r = await engineGetWithin(`/runs/${run}`, NOTE_WAIT_MS);
     return r.ok ? await r.json() : null;
   } catch {
     return null;
