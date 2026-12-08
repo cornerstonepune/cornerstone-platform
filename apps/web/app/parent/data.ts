@@ -19,6 +19,12 @@ export type SentRequest = {
 };
 export type ParentHome = { children: ParentChild[]; account: ParentAccount | null; sent: SentRequest[] };
 
+/** `pii.parent_account(parent)` alone: the Pay page's paid split. Null when the family has no account. */
+export async function parentAccount(parent: string): Promise<ParentAccount | null> {
+  const [row] = await sql<ParentAccount[]>`select owed::text, paid::text, balance::text, due_now::text, next_due::text, next_amount::text from pii.parent_account(${parent})`;
+  return row ?? null;
+}
+
 /** The parent's page in three reads, side by side: `pii.parent_children`, `pii.parent_account`, `pii.parent_requests`
  *  (newest first, as the door returns them), each passed `parent` = `requireParent()`'s id. */
 export async function parentHome(parent: string): Promise<ParentHome> {
@@ -123,4 +129,11 @@ export async function parentCareStatus(parent: string, month: string): Promise<C
     select child_id, grade, open, closes_on::text, status, campus, hours_a_day::text, fee::text, paid
     from pii.parent_care_status(${parent}, ${month}::date)`;
   return [...rows];
+}
+
+/** `pii.parent_care_days(parent, <month>)`, month = "YYYY-MM-01": per child with a live booking, its weekdays (1 = Monday), for
+ *  the home page's week strip. A door of its own: the slot table is the office's, and `parentCare` would log a birthday read. */
+export async function parentCareDays(parent: string, month: string): Promise<Map<string, number[]>> {
+  const rows = await sql<{ child_id: string; days: number[] }[]>`select child_id, days from pii.parent_care_days(${parent}, ${month}::date)`;
+  return new Map(rows.map((r) => [r.child_id, r.days]));
 }

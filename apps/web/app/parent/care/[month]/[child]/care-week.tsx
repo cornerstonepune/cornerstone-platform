@@ -54,14 +54,12 @@ export function CareWeek(p: Props) {
     <form data-block="Form" className="b-form" action={bookCare}>
       <input type="hidden" name="month" value={p.month} />
       <input type="hidden" name="child" value={p.child} />
-      <fieldset>
+      <fieldset className="b-chips">
         <legend>Campus</legend>
         {p.campuses.map((c) => (
-          <div key={c.id}>
-            <label>
-              <input type="radio" name="campus" value={c.id} required checked={campus === c.id} onChange={() => setCampus(c.id)} /> {c.name}
-            </label>
-          </div>
+          <label key={c.id} className="b-chip-radio">
+            <input type="radio" name="campus" value={c.id} required checked={campus === c.id} onChange={() => setCampus(c.id)} /> {c.name}
+          </label>
         ))}
       </fieldset>
       <div className="flex gap-2">
@@ -82,33 +80,38 @@ export function CareWeek(p: Props) {
         </button>
       </div>
       {week.map((day, d) => (
-        <fieldset key={DAYS[d]}>
-          <legend>{DAYS[d]}</legend>
-          {day.map((r, n) => (
-            <div key={n} className="b-field">
-              <label htmlFor={`f-from-${d}-${n}`}>{`${DAYS[d]} from${n ? `, ${ord(n)}` : ""}`}</label>
-              <input id={`f-from-${d}-${n}`} name={`from-${d + 1}-${n + 1}`} type="time" step={p.step * 60} min={p.opensAt} max={p.closesAt} value={r.from} onChange={(e) => set(d, n, "from", e.target.value)} />
-              <label htmlFor={`f-to-${d}-${n}`}>{`${DAYS[d]} to${n ? `, ${ord(n)}` : ""}`}</label>
-              <input id={`f-to-${d}-${n}`} name={`to-${d + 1}-${n + 1}`} type="time" step={p.step * 60} min={p.opensAt} max={p.closesAt} value={r.to} onChange={(e) => set(d, n, "to", e.target.value)} />
-            </div>
-          ))}
-          {day.length < 2 ? (
-            <button type="button" className="b-btn b-btn-text" onClick={() => setWeek(week.map((x, i) => (i === d ? [...x, { from: "", to: "" }] : x)))}>
-              Add another time to a day
-            </button>
-          ) : null}
-        </fieldset>
+        <div key={DAYS[d]} role="group" aria-label={DAYS[d]} className="b-dayrow">
+          <span className="b-dayname">{DAYS[d]}</span>
+          <div className="b-dayrow-times">
+            {day.map((r, n) => (
+              <div key={n} className="b-field b-range">
+                <label htmlFor={`f-from-${d}-${n}`} className="sr-only">{`${DAYS[d]} from${n ? `, ${ord(n)}` : ""}`}</label>
+                <input id={`f-from-${d}-${n}`} name={`from-${d + 1}-${n + 1}`} type="time" step={p.step * 60} min={p.opensAt} max={p.closesAt} value={r.from} onChange={(e) => set(d, n, "from", e.target.value)} />
+                <span aria-hidden>–</span>
+                <label htmlFor={`f-to-${d}-${n}`} className="sr-only">{`${DAYS[d]} to${n ? `, ${ord(n)}` : ""}`}</label>
+                <input id={`f-to-${d}-${n}`} name={`to-${d + 1}-${n + 1}`} type="time" step={p.step * 60} min={p.opensAt} max={p.closesAt} value={r.to} onChange={(e) => set(d, n, "to", e.target.value)} />
+              </div>
+            ))}
+            {day.length < 2 ? (
+              <button type="button" className="b-btn b-btn-text b-more-time" onClick={() => setWeek(week.map((x, i) => (i === d ? [...x, { from: "", to: "" }] : x)))}>
+                + Add another time<span className="sr-only"> to a day</span>
+              </button>
+            ) : null}
+          </div>
+        </div>
       ))}
       {weekly > 0 ? (
-        <p>
-          {say(daily)} hours a day · {say(weekly)} hours a week
-        </p>
-      ) : null}
-      {weekly > 0 && p.rate !== null ? (
-        <p>
-          ₹{Math.round(((Math.round(daily * 100) / 100) * p.rate * (100 - off)) / 100).toLocaleString("en-IN")} = {say2(daily)} × ₹{p.rate.toLocaleString("en-IN")}
-          {off ? ` less ${off}% for a full day` : ""}
-        </p>
+        <div className="b-sum">
+          <p>
+            {say(daily)} hours a day · {say(weekly)} hours a week
+          </p>
+          {p.rate !== null ? (
+            <p>
+              ₹{Math.round(((Math.round(daily * 100) / 100) * p.rate * (100 - off)) / 100).toLocaleString("en-IN")} = {say2(daily)} × ₹{p.rate.toLocaleString("en-IN")}
+              {off ? ` less ${off}% for a full day` : ""}
+            </p>
+          ) : null}
+        </div>
       ) : null}
       <p className="text-[length:var(--text-label)] text-[var(--ink-muted)]">{p.rateWords}</p>
       <div className="flex gap-2">

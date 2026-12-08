@@ -2,13 +2,15 @@ import Link from "@/components/link";
 import { BareFrame } from "@/components/app-frame";
 import { DataTable } from "@/components/data-table";
 import { Notice } from "@/components/parts";
+import { PaidSplit } from "@/components/share-bar";
 import { ServiceChip } from "@/components/service-chip";
 import { StatusChip } from "@/components/status-chip";
+import { WeekStrip } from "@/components/week-strip";
 import { rupees } from "@/lib/money-format";
 import { maskedPhone, parentPage } from "@/lib/parent-session";
 import type { Column } from "@/lib/ux-rules";
 import { signOutParent } from "./actions";
-import { parentCareStatus, parentHome, type CareStatus, type SentRequest } from "./data";
+import { parentCareDays, parentCareStatus, parentHome, type CareStatus, type SentRequest } from "./data";
 
 type Props = { searchParams: Promise<Record<string, string | undefined>> };
 
@@ -57,12 +59,17 @@ export default async function ParentHomePage({ searchParams }: Props) {
   const thisName = new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString("en-GB", { month: "long", timeZone: "UTC" });
   const byChild = (rows: CareStatus[]) => new Map(rows.map((c) => [c.child_id, c]));
   const [thisCare, nextCare] = [byChild(await parentCareStatus(me.id, `${thisYm}-01`)), byChild(await parentCareStatus(me.id, `${nextYm}-01`))];
+  const [thisDays, nextDays] = [await parentCareDays(me.id, `${thisYm}-01`), await parentCareDays(me.id, `${nextYm}-01`)];
   const live = (c?: CareStatus) => c?.status === "booked";
   const familyBooks = [...thisCare.values(), ...nextCare.values()].some(live);
   const closes = [...nextCare.values()].find((c) => c.open)?.closes_on;
   const PAID = { paid: ["approved", "Paid"], checking: ["waiting", "Checking"], not_paid: ["feeOverdue", "Not paid"] } as const;
   const dueNow = Number(account?.due_now ?? 0);
   const balance = Number(account?.balance ?? 0);
+  // the paid split: paid is green; what remains is red when due now, amber when the next payment is within a week, quiet otherwise
+  const owed = Number(account?.owed ?? 0);
+  const soon = account?.next_due ? (new Date(account.next_due).getTime() - new Date().getTime()) / 864e5 <= 7 : false;
+  const rest = dueNow > 0 ? "act" : balance > 0 && soon ? "wait" : "quiet";
 
   return (
     <BareFrame view={me}>
@@ -86,7 +93,8 @@ export default async function ParentHomePage({ searchParams }: Props) {
       {account ? (
         <section aria-label="Fees" className="mb-4">
           <h2 className="mb-1 text-[length:var(--text-label)]">Fees</h2>
-          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
+          <PaidSplit paid={rupees(account.paid)} remaining={rupees(Math.max(balance, 0))} share={owed > 0 ? (Number(account.paid) / owed) * 100 : 100} rest={rest} />
+          <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
             <dt>Owed</dt>
             <dd className="text-right">{rupees(account.owed)}</dd>
             <dt>Paid</dt>
@@ -142,15 +150,19 @@ export default async function ParentHomePage({ searchParams }: Props) {
                   <ul className="grid gap-1">
                     {(
                       [
-                        [thisName, t],
-                        [nextName, n],
+                        [thisName, t, thisDays.get(c.child_id)],
+                        [nextName, n, nextDays.get(c.child_id)],
                       ] as const
-                    ).map(([name, x]) => {
+                    ).map(([name, x, days]) => {
                       const [state, words] = live(x) && x?.paid ? PAID[x.paid] : (["notYet", "Not booked"] as const);
                       return (
-                        <li key={name}>
-                          <ServiceChip service="daycare" /> {name}
-                          {live(x) ? ` ${x?.campus} · ${Number(x?.hours_a_day)} h a day · ${rupees(Number(x?.fee))}` : ""} <StatusChip state={state} words={words} compact />
+                        <li key={name} className="flex flex-wrap items-center gap-x-[var(--space-2)] gap-y-[var(--space-1)]">
+                          <ServiceChip service="daycare" />
+                          <strong>{name}</strong>
+                          {live(x) ? <span>{`${x?.campus} · ${Number(x?.hours_a_day)} h a day`}</span> : null}
+                          {live(x) && days ? <WeekStrip days={days} /> : null}
+                          {live(x) ? <span className="num">{rupees(Number(x?.fee))}</span> : null}
+                          <span className="ml-auto"><StatusChip state={state} words={words} compact /></span>
                         </li>
                       );
                     })}

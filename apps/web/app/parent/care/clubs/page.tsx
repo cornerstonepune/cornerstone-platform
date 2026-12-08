@@ -4,6 +4,7 @@ import { DataTable } from "@/components/data-table";
 import { Notice } from "@/components/parts";
 import { ServiceChip } from "@/components/service-chip";
 import { StatusChip } from "@/components/status-chip";
+import { WeekStrip } from "@/components/week-strip";
 import { sql } from "@/lib/db";
 import { rupees } from "@/lib/money-format";
 import { parentPage } from "@/lib/parent-session";
@@ -64,6 +65,12 @@ function refusal(q: Record<string, string | undefined>): string | null {
   return code !== undefined && Object.hasOwn(REFUSED, code) ? REFUSED[code as keyof typeof REFUSED] : null;
 }
 
+/** The place's state, a chip the row is tinted by: "In it" (to a month when it ends), nothing for a club not joined. */
+function stateCell(r: ClubRow): ReactNode {
+  if (!r.place_id) return null;
+  return <StatusChip state="approved" words={r.to_month ? `In it to ${monthName(r.to_month)}` : "In it"} compact />;
+}
+
 function actionCell(r: ClubRow): ReactNode {
   const form = (child: string, month: string, join: boolean, words: string) => (
     <form action={setClub}>
@@ -74,14 +81,10 @@ function actionCell(r: ClubRow): ReactNode {
       <ClubButton>{words}</ClubButton>
     </form>
   );
-  if (r.place_id && r.to_month) return <StatusChip state="approved" words={`In it to ${monthName(r.to_month)}`} compact />;
+  if (r.place_id && r.to_month) return null;
   if (r.place_id) {
     const stop = r.stop_month ?? r.join_month;
-    return (
-      <>
-        <StatusChip state="approved" words="In it" compact /> {form(r.child_id, stop, false, `Stop after ${monthName(monthAfter(stop, -1))}`)}
-      </>
-    );
+    return form(r.child_id, stop, false, `Stop after ${monthName(monthAfter(stop, -1))}`);
   }
   if (!r.old_enough && r.no_birthday) return <span className="text-[var(--ink-muted)]">Birthday not on record</span>;
   if (!r.old_enough) return <span className="text-[var(--ink-muted)]">From age {Math.floor(r.min_age_months / 12)}</span>;
@@ -100,8 +103,14 @@ const COLUMNS: Column<ClubRow>[] = [
       </>
     ),
   },
-  { key: "when", label: "When", value: (r) => whenWords(r.sessions) },
+  {
+    key: "when",
+    label: "When",
+    value: (r) => whenWords(r.sessions),
+    cell: (r) => <WeekStrip days={[...new Set(r.sessions.map((x) => x.weekday))]} words={whenWords(r.sessions)} said="Meets" />,
+  },
   { key: "fee", label: "A month", value: (r) => r.monthly_fee, cell: (r) => rupees(r.monthly_fee), num: true },
+  { key: "state", label: "State", status: true, value: (r) => (r.place_id ? "In it" : ""), cell: stateCell },
   { key: "action", label: "", value: () => "action", cell: actionCell, keep: true },
 ];
 
