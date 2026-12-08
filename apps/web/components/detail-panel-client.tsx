@@ -1,9 +1,10 @@
 "use client";
 
-import { Children, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { Children, useEffect, useLayoutEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { Card } from "@/components/cards";
 import { Icon } from "@/lib/icons";
+import { restorePlace, savePlace } from "@/components/place-link";
 
 // The DetailPanel's behaviour (components/detail-panel.tsx): it takes focus when it opens (its title), Escape or the × closes it and focus
 // goes back to the thing that opened it, and its tabs are a WAI-ARIA tab list (arrow keys, Home, End; one tab stop). The tab chosen is kept
@@ -62,6 +63,7 @@ export function PanelShell({ openKey, closeHref, inline, children }: { openKey: 
 export function PanelDialog({ openKey, closeHref, head, children }: { openKey: string; closeHref: string; head: ReactNode; children: ReactNode }) {
   const router = useRouter();
   const box = useRef<HTMLDialogElement>(null);
+  useLayoutEffect(restorePlace, []);
   useEffect(() => {
     const d = box.current;
     if (d && !d.open) d.showModal();
@@ -70,6 +72,7 @@ export function PanelDialog({ openKey, closeHref, head, children }: { openKey: s
   const close = () => {
     box.current?.close();
     remember(openKey);
+    savePlace();
     router.replace(closeHref, { scroll: false });
   };
   return (

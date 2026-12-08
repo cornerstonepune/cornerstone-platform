@@ -5,6 +5,7 @@ import { DataTable } from "@/components/data-table";
 import { EmptyState } from "@/components/empty-state";
 import { FilterBar } from "@/components/filter-bar";
 import Link from "@/components/link";
+import PlaceLink from "@/components/place-link";
 import { NotYours } from "@/components/not-yours";
 import { ShareBar, shareTone } from "@/components/share-bar";
 import { StatTiles } from "@/components/stat-tile";
@@ -118,10 +119,10 @@ export default async function FeesPage({ searchParams }: Props) {
       cell: (f) => (
         <span className="flex items-center gap-[var(--space-2)]">
           <Avatar name={person(f.first, f.last)} />
-          <Link href={open(f.id)} scroll={false}>
+          <PlaceLink href={open(f.id)}>
             {f.last ?? "Unnamed"} family
             <span className={`${MUTED} block`}>{person(f.first, f.last)}</span>
-          </Link>
+          </PlaceLink>
         </span>
       ),
     },
@@ -261,12 +262,12 @@ export default async function FeesPage({ searchParams }: Props) {
             more={{ page: 1, href: () => href(keep) }}
             selected={(f) => f.id === drawer}
             tone={(f) => (f.status === "overdue" ? "act" : f.status === "soon" ? "wait" : f.status === "full" ? "ok" : undefined)}
-            tableClass="words long"
+            tableClass="words"
             actionsWidth="12.5rem"
             actions={(f) => (
               <>
                 <Button asChild variant="outline" size="sm">
-                  <Link href={open(f.id)} scroll={false}>Details</Link>
+                  <PlaceLink href={open(f.id)}>Details</PlaceLink>
                 </Button>
                 {f.status === "overdue" && !f.held ? (
                   <Button asChild variant="outline" size="sm">

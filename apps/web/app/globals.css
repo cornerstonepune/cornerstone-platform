@@ -838,9 +838,6 @@ table.grid tbody tr[data-tone="wait"] td.lead {
 }
 /* a row's actions that are words ("Details", "Remind") are always there, not faint until the pointer comes (ADR 0185) */
 .data-table table.words td.act .act-row { opacity: 1; }
-/* a long list (the fee desk's every family, ADR 0185 item 7) scrolls in its own box under a head that stays */
-.data-table:has(table.long) { max-height: 70dvh; overflow-y: auto; }
-.data-table table.long thead th { position: sticky; top: 0; z-index: 1; }
 @media (max-width: 767px) {
   .data-table td.act {
     justify-content: flex-end;
