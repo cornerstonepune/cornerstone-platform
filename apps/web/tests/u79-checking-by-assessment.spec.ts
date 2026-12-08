@@ -77,20 +77,19 @@ test("an assessment opens into its papers in roll order, and finishing a paper o
   await expect(copies.locator("tr", { has: page.locator('td[data-label="Child"]', { hasText: /Roll 1$/ }) })).toContainText("Check this paper");
   await expect(copies.locator("tr", { has: page.locator('td[data-label="Child"]', { hasText: /Roll 2$/ }) })).toContainText("Check this paper");
   await openPaper(page, SECTION, "1", "U79-A-WEEK");
-  // Asha's two answers, one after the other: the reader was not sure of either, so each takes a word of its own (Enter keeps what is shown and
-  // goes on to the next), settled in the person's name
+  // Asha's two answers: the reader was not sure of either, and neither needs a press of its own (ADR 0160); each is shown as the system read it
   await expect(page.locator("[data-ready]")).toBeAttached();
-  for (let i = 0; i < 2; i++) {
-    await page.locator(`tr[data-q="${alpha.asha[i]}"] input[data-reading]`).press("Enter");
-    await expect.poll(async () => (await sql`select count(*)::int as n from item_result where id = any(${alpha.asha}) and status = 'needs_teacher'`)[0].n, { timeout: 15_000 }).toBe(1 - i);
-    if (i === 0) await expect(page.locator(`tr[data-q="${alpha.asha[1]}"] input[data-reading]`)).toBeFocused();
+  for (const [i, read] of [[0, "84"], [1, "85"]] as const) {
+    await expect(page.locator(`tr[data-q="${alpha.asha[i]}"] [data-system-read]`)).toHaveText(read);
+    await expect(page.locator(`tr[data-q="${alpha.asha[i]}"] input[data-fix]`)).toHaveValue("");
   }
-  expect([...(await sql`select human_read, by from read_correction where item_result_id = any(${alpha.asha}) order by created_at`)]).toEqual([
+  // her paper is ready: the one button keeps both readings and signs it off in the person's name, and opens the next paper of the same
+  // assessment, Bina's
+  await page.getByRole("button", { name: "Sign off and open the next child" }).click();
+  await expect(page).toHaveURL(/\/2$/);
+  expect([...(await sql`select human_read, by from read_correction where item_result_id = any(${alpha.asha}) order by human_read`)]).toEqual([
     { human_read: "84", by: "e2e@cornerstone.test" }, { human_read: "85", by: "e2e@cornerstone.test" },
   ]);
-  // her paper is done: the one button signs it off in the person's name and opens the next paper of the same assessment, Bina's
-  await page.getByRole("button", { name: "All correct: sign off and open the next child" }).click();
-  await expect(page).toHaveURL(/\/2$/);
   expect([...(await sql`select state, confirmed_by from item_result where id = any(${alpha.asha})`)]).toEqual(Array(2).fill({ state: "confirmed", confirmed_by: "e2e@cornerstone.test" }));
   await expect(page.getByRole("heading", { name: "Check the answers" })).toBeVisible();
   await expect(page.getByRole("heading", { name: /Roll 2\)?'s paper$/ })).toBeVisible();
@@ -108,7 +107,8 @@ test("the three signals stay three on the paper: a wrong and a blank the engine 
   await expect(why(page, beta[1])).toHaveText("Read as blank");
   await expect(focused(page)).toContainText("The reader found nothing written here. Every blank is checked by a person before it counts.");
   await expect(why(page, beta[1])).toHaveAttribute("title", /The reader found nothing written here\. Every blank is checked by a person before it counts\.$/);
-  // a blank is shown as a blank, its box empty: accepted as shown, it says the child wrote nothing
+  // a blank is shown as a blank, its Fix reading empty: accepted as shown, it says the child wrote nothing
   await expect(page.locator(`tr[data-q="${beta[1]}"] [data-chip]`)).toHaveText("Blank");
-  await expect(page.locator(`tr[data-q="${beta[1]}"] input[data-reading]`)).toHaveValue("");
+  await expect(page.locator(`tr[data-q="${beta[1]}"] [data-system-read]`)).toHaveText("blank");
+  await expect(page.locator(`tr[data-q="${beta[1]}"] input[data-fix]`)).toHaveValue("");
 });
