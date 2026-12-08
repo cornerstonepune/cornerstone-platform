@@ -1,4 +1,4 @@
-# 0186 — Families is one table of every family: children, both years' fees, daycare, tickets and phones
+# 0187 — Families is one table of every family: children, both years' fees, daycare, tickets and phones
 
 Date: 2026-12-08
 Goal: none — a screen, proved by `u145-families.spec.ts`.

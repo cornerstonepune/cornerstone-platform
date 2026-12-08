@@ -1,5 +1,5 @@
 /**
- * U145 — SO-families, /setup/families (ADR 0186, School-OS F1, ADR 0143). Three checks, never layout:
+ * U145 — SO-families, /setup/families (ADR 0187, School-OS F1, ADR 0143). Three checks, never layout:
  *   1 the office opens it: one table, a row per family, every family on one page: every parent with the full phone, each child
  *     now and next year, the daycare-only child the record lacks, the fee year paid and balance; no "To fix first" on top;
  *     a family opens over the list
