@@ -164,7 +164,7 @@ test("8. the groups are read from the person, never stored: no teaching, no Toda
 // Carried over from u105 (goals/uxn3-the-menu.yaml): every page of the menu leads on.
 const PAGES = ["/my-day", "/children/assessments", "/setup/curriculum", "/setup/question-bank", "/timetable/rules"] as const;
 
-test("9. no step of the week is a dead end: each page of the menu ends on a next step or opens one", { tag: "@core" }, async ({ page }) => {
+test("9. no step of the week is a dead end: each page of the menu ends on a next step or opens one", async ({ page }) => {
   await page.setViewportSize(WIDE);
   for (const at of PAGES) {
     await page.goto(at);
