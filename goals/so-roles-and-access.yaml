@@ -1,0 +1,29 @@
+name: so-roles-and-access
+goal: >
+  School setup has a Roles and access page where a person who may change roles switches, role by role, which screens it
+  opens and whose records it reads (whole school, its classes, none). A person can hold several roles and gets everything
+  any of them allows. The menu and each page read the same rights; the database checks whose records on every read.
+  A sensitive right asks why before it saves; every change is kept with who and why; nobody can leave the school with
+  no one able to change roles. On the day it ships nobody's access changes; an Office role exists with fees, daycare,
+  receipts, families and the register, and no child's work.
+# Written 2026-12-08, before the code. Nimish, 8 Dec 06:20 UTC: "a simple select/unselect of what a role can see/do and
+# then a person can have multiple roles". Card 06:26 UTC: first release = screens, records, people, log (ADR 0174).
+says:
+  - words: "a simple select/unselect of what a role can see/do"
+    proved_by: "apps/web/tests/u174-roles-and-access.spec.ts::2. a switch saved changes the menu of everyone holding the role, and the change is kept with who and why"
+  - words: "a person can have multiple roles"
+    proved_by: "packages/engine/tests/holdout/test_roles_access_hidden.py::test_a_person_gets_every_right_of_every_role_they_hold"
+  - words: "how we can easily navigate access/screens to each role"
+    proved_by: "apps/web/tests/u174-roles-and-access.spec.ts::5. the office sees the Office lines and no teaching, and a teaching page refuses them"
+manual: []
+scenarios: []
+criteria:
+  - name: the database's rules for roles and access
+    run: cd packages/engine && .venv/bin/python -m pytest tests/holdout/test_roles_access_hidden.py tests/test_roles.py tests/test_table_budget.py -q -p no:cacheprovider -o addopts=
+    expect: "passed"
+  - name: the page, the menu and the doors
+    run: cd apps/web && npx playwright test tests/u174-roles-and-access.spec.ts tests/u171-rail.spec.ts --reporter=line --workers=1
+    expect: "passed"
+  - name: the code sits where the map says; every promise has its command; lint
+    run: bin/check
+    expect: "passed"
