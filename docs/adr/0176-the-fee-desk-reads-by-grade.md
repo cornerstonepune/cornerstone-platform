@@ -18,14 +18,15 @@ its *steps* (family, year, due date), not over its children; a grade is a child'
 1. **A "By grade" table** sits between the summary row and the family table, for the chosen year. One row per grade with
    a child charged in the year (the child's `year_programme` grade for that year), in the grade's order (`grade.ord`),
    then a Total row: Grade · Children · Billed · Collected · Outstanding · % collected ·
-   Overdue · 1–30 days · 31–60 · 61–90 · Over 90. Compact (one line a grade); the family table keeps the space.
+   Overdue · 0–30 days · 31–60 · 61–90 · Over 90. Compact (one line a grade); the family table keeps the space.
 2. **A grade's money is its children's shares of the family's due steps** (ADR 0161: a step = family, year, due date; a
    date whose net is below 0 lowers the earliest steps). Each step is shared over the charges of its date in proportion
-   to their amounts (÷ the date's whole net, lines with no child included): a child's **Billed** = the sum of its shares
+   to each child's own net on that date, counting only children whose net there is above 0 (a child whose benefit
+   outweighs its charge on a date takes no share of it; lines with no child count as one more such share): a child's **Billed** = the sum of its shares
    of the step amounts, **Collected** = of the step paid, **Outstanding** = of the step unpaid. So Billed = Collected +
    Outstanding on every row and no figure is ever below zero; a benefit on a date of its own (referral, switching) is
    shared by the children of the steps it lowers. Charges with no child, and children with no programme for the year,
-   go in one **"No grade"** row (shown only when it holds money). Credit beyond every step (ADR 0161 item 4) is not
+   go in one **"No grade"** row; a child whose every line is reversed is not counted (shown only when it holds money). Credit beyond every step (ADR 0161 item 4) is not
    shared out: **Total** is the year's (`fee_year_account`: Billed = owed, Collected = paid with the credit inside it,
    "credit ₹x" beside it), so the grade rows + No grade + credit = Total. Code computes every number; the table never
    rounds before the sum. (Amended 8 Dec after review: Billed was the child's net charges, which let a grade's
