@@ -13,8 +13,8 @@
 import { expect, test, type Page } from "@playwright/test";
 import postgres from "postgres";
 import { FAKE_FIRST_NAMES } from "./fake-names";
-import { signedInAs } from "./inventory-fixtures";
-import { aClass, aReadPaper, type Read } from "./rows";
+import { EDUCATOR, signedInAs } from "./inventory-fixtures";
+import { aClass, aPerson, aReadPaper, type Read } from "./rows";
 import { isoWeek } from "../lib/week";
 
 test.use({ viewport: { width: 1440, height: 900 } });
@@ -152,6 +152,7 @@ test("3. print every child: one report a signed-off child, in Sr. No. order", as
 
 test("4. refused: an educator who does not teach the class cannot open its report", async ({ browser, page }) => {
   const href = await assessmentPage(page);
+  await aPerson(sql, EDUCATOR); // the inventory's educator, who teaches another class (U70), not this one
   const context = await signedInAs(browser, "educator", { width: 1280, height: 900 });
   const other = await context.newPage();
   for (const url of [`${href}/report`, `${href}/report/2`, `${href}/report/print`]) {
