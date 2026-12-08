@@ -96,7 +96,7 @@ export default async function Receipts({ searchParams }: Props) {
   ) : undefined;
 
   return (
-    <Screen stage="Fees" title="Receipts" purpose="Receipts are made by themselves when a payment is recorded on Fees: there is nothing to upload here. Find one, print it, or send it to the parent on WhatsApp." next={null} panel={panel}>
+    <Screen stage="Fees" title="Receipts" purpose="Made by themselves when a payment is recorded on Fees; nothing to upload. Find a receipt, print it, or send it on WhatsApp." next={null} panel={panel}>
       <p className="m-0 mb-[var(--space-2)]">
         <strong>
           {made} receipts this year: {rupees(totals.sum)} received
