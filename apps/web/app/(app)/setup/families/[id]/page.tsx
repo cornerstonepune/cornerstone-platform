@@ -8,6 +8,7 @@ import { namesMayShow } from "@/lib/queries-coordinator";
 import type { Column } from "@/lib/ux-rules";
 import { dateWords } from "@/lib/week";
 import { choices, nextYear, oneFamily, type Child, type Parent } from "../data";
+import { seeAsParent } from "./actions";
 import { Correct } from "./correct";
 
 type Props = { params: Promise<{ id: string }> };
@@ -79,6 +80,22 @@ export default async function FamilyPage({ params }: Props) {
       keep: true,
       value: (p) => (p.consent ? "yes" : "not asked yet"),
       cell: (p) => <StatusChip state={p.consent ? "approved" : "notYet"} words={p.consent ? "yes" : "not asked yet"} compact />,
+    },
+    {
+      key: "see",
+      keep: true,
+      label: "See as parent",
+      value: (p) => (p.phone ? "See as parent" : ""),
+      cell: (p) =>
+        p.phone ? (
+          <form action={seeAsParent}>
+            <input type="hidden" name="family" value={id} />
+            <input type="hidden" name="parent" value={p.id} />
+            <button type="submit" className="b-btn" aria-label={`See as parent ${p.first}`}>
+              See as parent
+            </button>
+          </form>
+        ) : null,
     },
   ];
 
