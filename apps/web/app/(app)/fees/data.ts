@@ -66,15 +66,16 @@ const yearAcc = (plan: Year) => sql`
   )`;
 
 /**
- * Each charged child's year (ADR 0176): CTE `ch` = billed (net charges), paid (the step's paid shared over its charges by amount, ADR 0161 steps), the unpaid
- * of steps due by today in total (`ov`) and by age (`o30` 0-30 days late, `o60`, `o90`, `o91`), the child's next unpaid step; with the grade of the child's
+ * Each charged child's year (ADR 0176): CTE `ch` = billed, paid and unpaid as the child's shares of the family's steps (ADR 0161: a step's amount, paid and
+ * unpaid, shared over the charges of its date by amount, ÷ the date's whole net; a date whose net is 0 or less has no share), so billed = paid + unpaid; the
+ * unpaid of steps due on or before today in total (`ov`) and by age (`o30` 0-30 days late, `o60`, `o90`, `o91`), the child's next unpaid step; with the grade of the child's
  * `year_programme` and the class of its enrolment on the year's first day. `sel` = the children inside the cut, `ova` = their overdue in the age asked for.
  * The sums are of the exact shares.
  */
 const kids = (plan: Year, c: Cut) => sql`
   yr as (select id, starts_on from academic_year where tenant_id = ${school()} and label = ${plan.label}),
   stp as (
-    select s.family_id, c.child_id, s.due_on, least(s.paid, s.amount) * sum(c.amount) / n.net as paid, greatest(0, s.amount - s.paid) * sum(c.amount) / n.net as unpaid
+    select s.family_id, c.child_id, s.due_on, s.amount * sum(c.amount) / n.net as amt, least(s.paid, s.amount) * sum(c.amount) / n.net as paid, greatest(0, s.amount - s.paid) * sum(c.amount) / n.net as unpaid
     from fee_due_step s
     join (select family_id, plan_id, due_on, sum(amount) as net from fee_charge where tenant_id = ${school()} and plan_id = ${plan.id} group by family_id, plan_id, due_on) n
       on n.family_id = s.family_id and n.plan_id = s.plan_id and n.due_on = s.due_on
@@ -82,19 +83,19 @@ const kids = (plan: Year, c: Cut) => sql`
     where s.tenant_id = ${school()} and s.plan_id = ${plan.id} and s.amount > 0 and n.net > 0
     group by s.family_id, c.child_id, s.due_on, s.amount, s.paid, n.net
   ), ch as (
-    select b.family_id, b.child_id, b.grade_code, b.class_id, b.billed, coalesce(t.paid, 0) as paid, coalesce(t.ov, 0) as ov,
+    select b.family_id, b.child_id, b.grade_code, b.class_id, coalesce(t.billed, 0) as billed, coalesce(t.paid, 0) as paid, coalesce(t.ov, 0) as ov,
            coalesce(t.o30, 0) as o30, coalesce(t.o60, 0) as o60, coalesce(t.o90, 0) as o90, coalesce(t.o91, 0) as o91, n.next_on, n.next_amt
     from (
-      select c.family_id, c.child_id, sum(c.amount) as billed, yp.grade_code,
+      select c.family_id, c.child_id, yp.grade_code,
              (select e.class_id::text from enrolment e join school_class sc on sc.id = e.class_id and sc.academic_year_id = yr.id
               where e.child_id = c.child_id and e.from_date <= yr.starts_on and (e.to_date is null or e.to_date >= yr.starts_on) limit 1) as class_id
-      from fee_charge c cross join yr left join year_programme yp on yp.child_id = c.child_id and yp.academic_year_id = yr.id
+      from fee_charge c left join yr on true left join year_programme yp on yp.child_id = c.child_id and yp.academic_year_id = yr.id
       where c.tenant_id = ${school()} and c.plan_id = ${plan.id}
       group by c.family_id, c.child_id, yp.grade_code, yr.id, yr.starts_on
     ) b
     left join (
-      select family_id, child_id, sum(paid) as paid, sum(unpaid) filter (where due_on < ${today()}) as ov,
-             sum(unpaid) filter (where due_on < ${today()} and ${today()} - due_on <= 30) as o30,
+      select family_id, child_id, sum(amt) as billed, sum(paid) as paid, sum(unpaid) filter (where due_on <= ${today()}) as ov,
+             sum(unpaid) filter (where ${today()} - due_on between 0 and 30) as o30,
              sum(unpaid) filter (where ${today()} - due_on between 31 and 60) as o60, sum(unpaid) filter (where ${today()} - due_on between 61 and 90) as o90,
              sum(unpaid) filter (where ${today()} - due_on > 90) as o91
       from stp group by family_id, child_id

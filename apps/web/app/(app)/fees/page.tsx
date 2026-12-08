@@ -28,7 +28,7 @@ const short = (v: string) => {
   const lakh = (n / 1e5).toFixed(2);
   return n >= 1e7 || lakh === "100.00" ? `₹ ${(n / 1e7).toFixed(2)} cr` : n >= 1e5 ? `₹ ${lakh} L` : `₹ ${n.toLocaleString("en-IN", { maximumFractionDigits: 0 })}`;
 };
-const AGE_WORDS: Record<(typeof AGES)[number], string> = { "30": "1–30 days late", "60": "31–60 days late", "90": "61–90 days late", "90+": "Over 90 days late" };
+const AGE_WORDS: Record<(typeof AGES)[number], string> = { "30": "0–30 days late", "60": "31–60 days late", "90": "61–90 days late", "90+": "Over 90 days late" };
 /** Whole rupees, a step's share is summed whole; "–" for nothing. */
 const whole = (n: number) => (Math.round(n) === 0 ? "–" : rs(Math.round(n)));
 const percent = (collected: number, billed: number) => (billed ? `${((collected / billed) * 100).toFixed(1)}%` : "–");
@@ -48,21 +48,20 @@ export default async function FeesPage({ searchParams }: Props) {
   const status = STATUSES.find((s) => s === q.status);
   const year = q.year === plan.label ? plan.label : undefined;
   const drawer = q.drawer === "new" || UUID.test(q.drawer ?? "") ? q.drawer : undefined;
-  const grades = await gradeTable(plan);
-  const classes = await classOptions(plan);
-  const cut: Cut = {
-    grade: grades.rows.find((g) => g.code === q.grade)?.code ?? undefined,
-    klass: classes.find((c) => c.id === q.class)?.id,
-    age: AGES.find((a) => a === q.age),
-  };
-  const [all, found, fams, day, done, checks] = await Promise.all([
-    feeSummary(plan, cut),
-    feeLines(plan, q.q ?? "", me.email, cut),
+  const [grades, classes, fams, day, done, checks] = await Promise.all([
+    gradeTable(plan),
+    classOptions(plan),
     drawer ? feeFamilies(plan) : [],
     todayText(),
     q.done && UUID.test(q.done) ? recorded(q.done) : null,
     needCheck(),
   ]);
+  const cut: Cut = {
+    grade: grades.rows.find((g) => g.code === q.grade)?.code ?? undefined,
+    klass: classes.find((c) => c.id === q.class)?.id,
+    age: AGES.find((a) => a === q.age),
+  };
+  const [all, found] = await Promise.all([feeSummary(plan, cut), feeLines(plan, q.q ?? "", me.email, cut)]);
   const count = (s: Status) => found.filter((r) => r.status === s).length;
   const list = status ? found.filter((r) => r.status === status) : found;
   const page = Math.min(Math.max(1, Math.ceil(list.length / 10)), Math.max(1, Math.floor(Number(q.page)) || 1));
@@ -78,8 +77,20 @@ export default async function FeesPage({ searchParams }: Props) {
     code: null, name: "Total", children: grades.rows.reduce((n, g) => n + g.children, 0), billed: grades.owed, collected: grades.paid, overdue: grades.rows.reduce((n, g) => n + g.overdue, 0),
     ages: [0, 1, 2, 3].map((i) => grades.rows.reduce((n, g) => n + g.ages[i], 0)) as GradeRow["ages"],
   };
+  // one line says where to look (ADR 0176 item 3): the lowest % collected of the grades billed above 0, the most overdue
+  const billedGrades = grades.rows.filter((g) => g.code && g.billed > 0);
+  const lowest = billedGrades.reduce<GradeRow | undefined>((m, g) => (!m || g.collected / g.billed < m.collected / m.billed ? g : m), undefined);
+  const worst = grades.rows.reduce<GradeRow | undefined>((m, g) => (g.code && g.overdue > 0 && (!m || g.overdue > m.overdue) ? g : m), undefined);
+  const calm = !worst && billedGrades.every((g) => g.collected / g.billed >= grades.paid / grades.owed);
+  const takeaway = calm || !lowest ? "No grade stands out." : `Lowest collected: ${lowest.name}, ${percent(lowest.collected, lowest.billed)} of ${rs(Math.round(lowest.billed))}.${worst ? ` Most overdue: ${worst.name}, ${rs(Math.round(worst.overdue))}.` : ""}`;
+  const watch = (g: GradeRow) => !calm && g.code !== null && (g === lowest || g === worst);
   const gradeColumns: Column<GradeRow>[] = [
-    { key: "grade", width: "9rem", label: "Grade", keep: true, value: (g) => g.name, cell: (g) => (g.code ? <Link href={href({ ...keep, grade: g.code === cut.grade ? undefined : g.code, page: undefined, drawer: undefined })}>{g.name}</Link> : <strong>{g.name}</strong>) },
+    { key: "grade", width: "9rem", label: "Grade", keep: true, value: (g) => g.name, cell: (g) => (
+      <span className="inline-flex items-center gap-[var(--space-1)]">
+        {g.code ? <Link href={href({ ...keep, grade: g.code === cut.grade ? undefined : g.code, page: undefined, drawer: undefined })}>{g.name}</Link> : <strong>{g.name}</strong>}
+        {watch(g) ? <StatusChip state="feeSoon" words="Look here" compact /> : null}
+      </span>
+    ) },
     { key: "children", width: "5.5rem", label: "Children", keep: true, num: true, value: (g) => g.children },
     { key: "billed", width: "7rem", label: "Billed", keep: true, num: true, value: (g) => g.billed, cell: (g) => whole(g.billed) },
     {
@@ -89,7 +100,7 @@ export default async function FeesPage({ searchParams }: Props) {
     { key: "outstanding", width: "7rem", label: "Outstanding", keep: true, num: true, value: (g) => g.billed - g.collected, cell: (g) => whole(g.billed - g.collected) },
     { key: "pct", width: "6rem", label: "% collected", keep: true, num: true, value: (g) => percent(g.collected, g.billed) },
     { key: "overdue", width: "7rem", label: "Overdue", keep: true, num: true, value: (g) => g.overdue, cell: (g) => whole(g.overdue) },
-    ...(["1–30 days", "31–60", "61–90", "Over 90"] as const).map((label, i): Column<GradeRow> => ({
+    ...(["0–30 days", "31–60", "61–90", "Over 90"] as const).map((label, i): Column<GradeRow> => ({
       key: `age${i}`, width: "6.5rem", label, keep: true, num: true, value: (g) => g.ages[i], cell: (g) => whole(g.ages[i]),
     })),
   ];
@@ -195,6 +206,7 @@ export default async function FeesPage({ searchParams }: Props) {
       ) : null}
       {grades.rows.length ? (
         <section aria-label="By grade">
+          <p className="mb-[var(--space-1)]"><strong>{takeaway}</strong></p>
           {plan.rules === "copied" ? <p className={`${MUTED} mb-[var(--space-1)]`}>This year holds only what was still owed on 7-Dec-2026, so Collected is not the year’s collection rate.</p> : null}
           <DataTable
             label="By grade"
