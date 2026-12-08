@@ -2,6 +2,9 @@
 **Updated:** 2026-12-07 · **By:** parent desk thread (desk settings on deploy), incident thread, loop 0.9 switch, S22 R6 + R7 threads, nightly thread (levels) · **Branch:** plan/desk-migration-order
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
+## Core budget after #1209 (8 Dec, class desk thread)
+PR 1212 added 1 engine + 1 browser core test but the merge with main raised CORE_MAX by 1 only, so main's ci went red (363 vs 362). This PR: CORE_MAX 363.
+
 ## S22 R9, leave a question out of the marks (plan/s22-r9, ADR 0168, built night 7-8 Dec)
 - Nimish's ask (lattice 5a-5d blank because the format confused them). Built end to end under his front-end exception; NOT merged.
 - Waits for Nimish: `loop approve S22-check-answers` on plan/s22-r9 (R9a/R9b void S22's approval; loop-guard's only red on the builds), his review of ADR 0168 (proposed) and his OK on the live migration 20270306090000 (views + one partial index on change_log).
