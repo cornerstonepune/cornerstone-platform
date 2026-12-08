@@ -11,9 +11,10 @@ export function ChangeLine({ id, family, from, amount, owed, action }: { id: str
   const [next, setNext] = useState("");
   const [why, setWhy] = useState("");
   const [said, setSaid] = useState("");
-  const to = Number(next.replace(/[,\s]/g, ""));
+  const clean = next.replace(/[,\s]/g, "");
+  const to = Number(clean);
   const review = () => {
-    if (!Number.isFinite(to) || to <= 0) return setSaid("The new amount must be a number above 0.");
+    if (!/^\d{1,8}(\.\d{1,2})?$/.test(clean) || to <= 0) return setSaid("The new amount must be a number above 0, with at most 2 decimals.");
     if (!why.trim()) return setSaid("Say why: it is shown in the history.");
     setSaid("");
     setStep("review");

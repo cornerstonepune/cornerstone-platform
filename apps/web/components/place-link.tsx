@@ -20,10 +20,10 @@ export function restorePlace() {
   try {
     const raw = sessionStorage.getItem(PLACE);
     const p = raw ? (JSON.parse(raw) as { path: string; y: number; at: number }) : null;
-    if (!p || p.path !== location.pathname || Date.now() - p.at > 10_000) return sessionStorage.removeItem(PLACE);
+    // restored once, then gone: a later list (a filter or a tile) never jumps
+    sessionStorage.removeItem(PLACE);
+    if (!p || p.path !== location.pathname || Date.now() - p.at > 10_000) return;
     window.scrollTo(0, p.y);
-    // kept until the place was reached: a page still streaming in is too short at first, and its next part tries again
-    if (Math.abs(window.scrollY - p.y) < 2) sessionStorage.removeItem(PLACE);
   } catch {
     // nothing saved, or storage refused
   }

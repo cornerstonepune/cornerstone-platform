@@ -16,7 +16,7 @@ export function ShareBar({ share, rest = "quiet", children, label, big, paid, ba
     </span>
   );
   return (
-    <span data-block="ShareBar" data-rest={rest} data-band={band ? shareTone(share) : undefined} data-big={big ? "" : undefined} data-paid={paid ? "" : undefined} className="b-share">
+    <span data-block="ShareBar" data-rest={rest} data-band={band ? shareTone(pct) : undefined} data-big={big ? "" : undefined} data-paid={paid ? "" : undefined} className="b-share">
       {children ? <span className="b-share-words">{children}</span> : null}
       {band ? <span className="b-share-line">{bar}<span className="b-share-pct">{pct}%</span></span> : bar}
     </span>
@@ -24,12 +24,12 @@ export function ShareBar({ share, rest = "quiet", children, label, big, paid, ba
 }
 
 /** A money line split in two: what is paid (green) and what remains (its state's colour), each with its word, then the bar. */
-export function PaidSplit({ paid, remaining, share, rest, paidWords, remainingWords, band }: { paid: string; remaining: string; share: number; rest: Tone; paidWords?: string; remainingWords?: string; band?: boolean }) {
+export function PaidSplit({ paid, remaining, share, rest, paidWords, remainingWords, band, credit }: { credit?: string; paid: string; remaining: string; share: number; rest: Tone; paidWords?: string; remainingWords?: string; band?: boolean }) {
   return (
     <div data-block="PaidSplit" data-rest={rest} className="b-split">
       <div className="b-split-figs">
         <span className="b-split-paid"><span className="b-split-label">{paidWords ?? "Paid"}</span><strong className="num">{paid}</strong></span>
-        <span className="b-split-rest"><span className="b-split-label">{remainingWords ?? "Remaining"}</span><strong className="num">{remaining}</strong></span>
+        <span className="b-split-rest"><span className="b-split-label">{credit ? "Credit" : (remainingWords ?? "Remaining")}</span><strong className={`num ${credit ? "text-[var(--state-ok)]" : ""}`}>{credit ?? remaining}</strong></span>
       </div>
       <ShareBar share={share} rest={rest} big band={band} label={`${Math.round(share)}% paid`} />
     </div>

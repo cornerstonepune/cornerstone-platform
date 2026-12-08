@@ -63,6 +63,7 @@ export function PanelShell({ openKey, closeHref, inline, children }: { openKey: 
 export function PanelDialog({ openKey, closeHref, head, actions, children }: { openKey: string; closeHref: string; head: ReactNode; actions?: ReactNode; children: ReactNode }) {
   const router = useRouter();
   const box = useRef<HTMLDialogElement>(null);
+  const down = useRef(false);
   useLayoutEffect(restorePlace, []);
   useEffect(() => {
     const d = box.current;
@@ -85,10 +86,15 @@ export function PanelDialog({ openKey, closeHref, head, actions, children }: { o
       className="b-modal"
       onCancel={(e) => {
         e.preventDefault();
+        if (typing(document.activeElement)) return;
         close();
       }}
+      onPointerDown={(e) => {
+        down.current = e.target === e.currentTarget;
+      }}
       onClick={(e) => {
-        if (e.target === e.currentTarget) close();
+        if (e.target === e.currentTarget && down.current) close();
+        down.current = false;
       }}
     >
       <header className="b-modal-head">

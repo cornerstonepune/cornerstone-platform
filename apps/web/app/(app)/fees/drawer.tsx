@@ -83,9 +83,10 @@ export async function FeeDrawer({ id, plan, families, years, actor, keep, closeH
         band
         paid={rs(a.paid)}
         remaining={rs(Math.max(0, a.balance))}
-        share={a.owed > 0 ? (a.paid / a.owed) * 100 : 0}
+        credit={a.balance < 0 ? rs(-a.balance) : undefined}
+        share={a.owed > 0 ? (a.paid / a.owed) * 100 : 100}
         rest={a.overdue > 0 ? "act" : steps.some((s) => s.state[0] === "feeSoon") ? "wait" : "quiet"}
-        remainingWords={a.overdue > 0 ? `Remaining · ${rs(a.overdue)} overdue` : "Remaining"}
+        remainingWords={a.balance < 0 ? "Paid ahead" : a.overdue > 0 ? `Remaining · ${rs(a.overdue)} overdue` : "Remaining"}
       />
       <p className={ROW}><strong>Owed</strong><strong className="num">{rs(a.owed)}</strong></p>
       <p className={ROW}>
@@ -140,7 +141,7 @@ export async function FeeDrawer({ id, plan, families, years, actor, keep, closeH
                   </span>
                   <span className="num">{rs(l.amount)}</span>
                 </span>
-                {correctable(l) ? <ChangeLine id={l.id} family={id} from={`${here}&tab=fee`} amount={l.amount} owed={a.owed} action={correctCharge} /> : null}
+                {correctable(l) ? <ChangeLine id={l.id} family={id} from={`${here}&tab=fee`} amount={l.amount} owed={a.balance} action={correctCharge} /> : null}
               </li>
             ))}
           </ul>

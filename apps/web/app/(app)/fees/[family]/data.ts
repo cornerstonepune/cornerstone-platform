@@ -54,7 +54,7 @@ export async function oneAccount(id: string, actor: string, year?: string): Prom
   const payments = await sql<Pay[]>`
     select p.id::text, p.paid_on::text as "paidOn", p.route, p.reference, p.bank, p.amount::float8 as amount, p.reverses::text, p.note,
            e.event, r.id::text as "reversedBy", r.note as "reversedNote",
-           (select fr.receipt_no from fee_receipt fr where fr.payment_id = p.id and fr.tenant_id = p.tenant_id limit 1) as receipt
+           p.receipt_no as receipt
     from fee_payment p
     left join fee_cheque_event e on e.payment_id = p.id
     left join fee_payment r on r.reverses = p.id
