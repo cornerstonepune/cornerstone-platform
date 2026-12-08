@@ -245,7 +245,7 @@ test("4. a person who keeps no store sees no Stock line and is refused at its ad
 });
 
 for (const width of [1440, 400]) {
-  test(`5. at ${width} px the Stock pages do not scroll sideways, and on a phone Stock waits in the menu`, async ({ browser }) => {
+  test(`5. at ${width} px the Stock pages do not scroll sideways, and on a phone Stock is a tab`, async ({ browser }) => {
     const page = await as(browser, KEEPER.email, width);
     for (const address of ["/stock", `/stock?open=item:${ITEMS.paper.code}`, "/stock/buy", "/stock/count"]) {
       await page.goto(address);
@@ -254,11 +254,11 @@ for (const width of [1440, 400]) {
       await shot(page, `look-${address.replace(/\W+/g, "-").replace(/^-|-$/g, "")}`);
     }
     if (width === 400) {
-      // the tab bar keeps its five; Stock is a line of the person's menu, beside Money
+      // the tab bar keeps its five; the keeper's lines are few (Claims, Stock), so Stock is a tab, and the person's menu no longer repeats it (ADR 0171)
       await page.goto("/stock");
       expect(await (await menu(page)).getByRole("link").count()).toBeLessThanOrEqual(5);
-      await expect(page.locator("nav[data-tabbar]").getByRole("link", { name: /^Stock/ })).toHaveCount(0);
-      await expect((await you(page)).locator("[data-stock-link] a")).toHaveText("Stock");
+      await expect(page.locator("nav[data-tabbar]").getByRole("link", { name: /^Stock/ })).toHaveCount(1);
+      await expect((await you(page)).locator("[data-stock-link]")).toHaveCount(0);
 
       // the phone gate on the count: the heading within the top 240 px, every control 44 px tall and 8 px from the next
       await page.goto("/stock/count");
@@ -278,7 +278,7 @@ for (const width of [1440, 400]) {
       for (const h of form) expect(h).toBeGreaterThanOrEqual(44);
       await shot(page, "stock-in-form");
     } else {
-      await expect((await you(page)).locator("[data-stock-link]")).toBeHidden();
+      await expect((await you(page)).locator("[data-stock-link]")).toHaveCount(0);
     }
     await page.context().close();
   });

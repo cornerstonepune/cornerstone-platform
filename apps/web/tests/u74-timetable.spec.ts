@@ -266,8 +266,9 @@ test("Timetable rules: the page sits under Setup, in the person's menu, and no p
   expect(locate("/timetable/rules")?.page.label).toBe("Setup");
   await page.goto(`/timetable/rules?class=${f.klass}`);
   await expect(page.getByRole("heading", { name: "Timetable rules", level: 1 })).toBeVisible();
-  // the bar marks none of its five pages here, and the person's menu holds the page's own link
-  await expect((await menu(page)).locator("[aria-current=page]")).toHaveCount(0);
+  // the rail marks none of its lines here (School setup, in its foot, is the one that is marked), and the person's menu holds the page's own link
+  await expect((await menu(page)).locator("[data-section-group] [aria-current=page]")).toHaveCount(0);
+  await expect((await menu(page)).locator("[data-rail-foot] [aria-current=page]")).toHaveText("School setup");
   await expect((await you(page)).getByRole("link", { name: "Timetable rules", exact: true })).toBeVisible();
 });
 

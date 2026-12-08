@@ -49,7 +49,9 @@ for (const width of [1920, 1440]) {
   });
 }
 
-test("at 1440 px the Timetable's filter row is one line with real slack, and at 1280 it wraps without overflowing", async ({ page }) => {
+// The rail (ADR 0171) is 232 px of the width from 1280 px: the row is one line at 1440, with the slack the test asks for from 1600 (the page's own width
+// there is what 1440 was before the rail), and at 1280 it wraps without overflowing.
+test("at 1440 px the Timetable's filter row is one line, with real slack at 1600, and at 1280 it wraps without overflowing", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(`/timetable?class=${f.klass}`);
   await expect(page.locator("[data-block=FortnightGrid]")).toBeVisible();
@@ -58,6 +60,8 @@ test("at 1440 px the Timetable's filter row is one line with real slack, and at 
   expect(tops.length).toBeGreaterThanOrEqual(6);
   expect(Math.max(...tops) - Math.min(...tops), `centres of the row's controls: ${tops.join(", ")}`).toBeLessThan(12);
   // slack, so a wider font on another machine (CI's) cannot wrap it: the controls, each made 10 % wider, still fit the row with their gaps
+  await page.setViewportSize({ width: 1600, height: 900 });
+  await expect(page.locator("[data-block=FortnightGrid]")).toBeVisible();
   const fit = await row.evaluate((el) => {
     const kids = [...el.children] as HTMLElement[];
     const gap = parseFloat(getComputedStyle(el).columnGap) || 0;
