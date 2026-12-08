@@ -33,7 +33,7 @@ const COLUMNS: Column<Row>[] = [
 ];
 
 export default async function ParentReceipts({ searchParams }: Props) {
-  const me = await parentPage(); // the check: parentPage() falls back to requireParent()
+  const me = await parentPage();
   const q = await searchParams;
   const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
   const no = first(q.r).trim().slice(0, 40);

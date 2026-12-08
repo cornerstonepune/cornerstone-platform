@@ -43,7 +43,7 @@ function refusal(code: string | undefined): string | null {
 // - The Send button is `<SendButton>Send</SendButton>`.
 export default async function ParentSendPage({ searchParams }: Props) {
   const q = await searchParams;
-  const me = await parentPage(); // the check: parentPage() falls back to requireParent()
+  const me = await parentPage();
   const children = await sql<{ child_id: string; first_name: string; last_name: string }[]>`select child_id, first_name, last_name from pii.parent_children(${me.id})`;
   const kind = KINDS.find(([k]) => k === q.kind)?.[0] ?? "absence";
   const refused = refusal(q.refused);

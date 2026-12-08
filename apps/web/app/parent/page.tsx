@@ -46,7 +46,7 @@ const SEND = [
 // else balance > 0 → "not due yet" (a grey `quiet` state of STATES, with `words`); else → "paid up" (approved).
 export default async function ParentHomePage({ searchParams }: Props) {
   const q = await searchParams;
-  const me = await parentPage(); // the check: parentPage() falls back to requireParent()
+  const me = await parentPage();
   const { children, account, sent } = await parentHome(me.id);
   // next month's booking link: the school's today is Indian time; the window is the database's
   const [y, m] = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" }).split("-").map(Number);

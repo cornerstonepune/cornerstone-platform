@@ -110,7 +110,7 @@ const COLUMNS: Column<ClubRow>[] = [
 // database (`club_charge` through `pii.parent_club`): the page shows `monthly_fee` and charges nothing itself.
 export default async function ParentClubsPage({ searchParams }: Props) {
   const q = await searchParams;
-  const me = await parentPage(); // the check: parentPage() falls back to requireParent()
+  const me = await parentPage();
   const [children, rows] = await Promise.all([
     sql<{ child_id: string; first_name: string; last_name: string }[]>`select child_id, first_name, last_name from pii.parent_children(${me.id})`,
     sql<ClubRow[]>`select child_id, club_id, club, min_age_months, monthly_fee::text, sessions, join_month::text, old_enough, no_birthday, is_full, place_id, to_month::text, stop_month::text from pii.parent_clubs(${me.id})`,

@@ -11,7 +11,7 @@ import { ClaimForm } from "./claim-form";
 const SERVICE = { school: "School", daycare: "Daycare", after_school: "Club", transport: "Transport" } as const;
 
 export default async function ParentPayPage() {
-  const me = await parentPage(); // the check: parentPage() falls back to requireParent()
+  const me = await parentPage();
   const pay = await parentPay(me.id);
   const lines = pay?.lines ?? [];
   const to = pay?.pay_to ?? null;

@@ -47,7 +47,7 @@ const num = (n: number) => n.toLocaleString("en-IN");
 const say = (n: number) => String(Math.round(n * 10) / 10);
 
 export default async function BookCarePage({ params, searchParams }: Props) {
-  const me = await parentPage(); // the check: parentPage() falls back to requireParent()
+  const me = await parentPage();
   const { month, child } = await params;
   const q = await searchParams;
   const valid = /^\d{4}-(0[1-9]|1[0-2])$/.test(month);
