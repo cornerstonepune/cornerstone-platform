@@ -82,6 +82,29 @@ export async function changeBooking(form: FormData): Promise<void> {
   go(HERE, { said: cancel ? "cancelled" : "booked", ...back });
 }
 
+/** The late fee, one press (ADR 0174 item 1): `care_late_fee(school, booking, today, me.email)` charges what the database says is
+ *  due, once; nothing due charges nothing. The page shows the same number beforehand (the engine's `care_late_fee_due`). */
+export async function chargeLateFee(form: FormData): Promise<void> {
+  const me = await requireStaff();
+  if (!(await namesMayShow())) redirect(HERE);
+  const month = text(form, "month");
+  const booking = text(form, "booking");
+  const back = { show: "bookings", month };
+  if (!MONTH.test(month)) go(HERE, { refused: "month", show: "bookings" });
+  if (!UUID.test(booking)) go(HERE, { refused: "gone", ...back });
+  let charged = 0;
+  try {
+    const [r] = await sql<{ n: string }[]>`select care_late_fee(${school()}, ${booking}, (now() at time zone ${ZONE()})::date, ${me.email})::text as n`;
+    charged = Number(r?.n ?? 0);
+  } catch (e) {
+    const refused = refusalOf(e);
+    if (!refused) throw e;
+    go(HERE, { refused, ...back });
+  }
+  revalidatePath(HERE);
+  go(HERE, { said: charged > 0 ? "late" : "nolate", ...back });
+}
+
 /** A new rate row from a month (an old row is never edited), or the booking window's new value. */
 export async function saveRates(form: FormData): Promise<void> {
   const me = await requireStaff();
