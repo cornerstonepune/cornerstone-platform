@@ -37,7 +37,7 @@ export default async function ParentPayPage() {
         <p>Nothing is due now. Thank you.</p>
       ) : (
         <>
-          {account ? <PaidSplit paid={rupees(account.paid)} remaining={rupees(Math.max(Number(account.balance), 0))} share={owed > 0 ? (Number(account.paid) / owed) * 100 : 100} rest={rest} /> : null}
+          {account ? <div className="mb-[var(--space-3)]"><PaidSplit paid={rupees(account.paid)} remainingWords="Balance" remaining={rupees(Math.max(Number(account.balance), 0))} share={owed > 0 ? (Number(account.paid) / owed) * 100 : 100} rest={rest} /></div> : null}
           <h2 className="text-title-section">Due now</h2>
           <ul className="flex flex-col gap-[var(--space-2)]">
             {lines.map((l) => (
