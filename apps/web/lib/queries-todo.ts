@@ -56,12 +56,12 @@ export const tasksFor = cache(async (me: Session): Promise<Task[]> => {
     may("answers") ? checkQueue(me) : Promise.resolve([]),
     may("papers")
       ? sql<{ id: string; n: number }[]>`
-          select si.id::text, count(*) filter (where r.state = 'candidate')::int as n
+          select si.id::text, count(*) filter (where r.state = 'candidate' and not exists (select 1 from answer_left_out x where x.item_result_id = r.id))::int as n
           from sheet_instance si left join child_now ch on ch.id = si.child_id
           join capture c on c.sheet_instance_id = si.id and c.superseded_by is null
           join item_result r on r.capture_id = c.id
           where ${seesSheet(me, sql`si.id`)}
-          group by si.id having count(*) filter (where r.state = 'candidate') > 0`
+          group by si.id having count(*) filter (where r.state = 'candidate' and not exists (select 1 from answer_left_out x where x.item_result_id = r.id)) > 0`
       : Promise.resolve([]),
     may("class_papers") ? classPacksWaiting(scope) : Promise.resolve([]),
     may("reports") ? reportsWaiting(scope) : Promise.resolve([]),

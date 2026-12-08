@@ -42,7 +42,7 @@ export async function queueByWeek(scope: Scope = EVERY_CLASS): Promise<Week[]> {
     select to_char(c.created_at, 'IYYY-"W"IW') as week, count(*)::int as read,
            count(*) filter (where s.standing = 'engine')::int as alone,
            count(*) filter (where s.standing = 'person')::int as person,
-           count(*) filter (where s.standing = 'waiting')::int as waiting
+           count(*) filter (where s.standing = 'waiting' and not exists (select 1 from answer_left_out x where x.item_result_id = s.item_result_id))::int as waiting
     from answer_standing s join item_result r on r.id = s.item_result_id join capture c on c.id = r.capture_id
     join sheet_instance si on si.id = c.sheet_instance_id left join child_now ch on ch.id = si.child_id
     where ${inScope(scope, sql`coalesce(si.section, ch.section)`)}

@@ -247,7 +247,7 @@ async function childRows(actor: string, where: ReturnType<typeof inScope>): Prom
              where e.child_id = c.id and e.confirmed_by is not null and (k.id is null or k.superseded_by is null)) as n_events,
            (select count(*)::int from item_result r join capture k on k.id = r.capture_id
               join sheet_instance si on si.id = k.sheet_instance_id
-             where si.child_id = c.id and r.state = 'candidate' and k.superseded_by is null) as n_pending,
+             where si.child_id = c.id and r.state = 'candidate' and not exists (select 1 from answer_left_out x where x.item_result_id = r.id) and k.superseded_by is null) as n_pending,
            (select count(*)::int from capture k join sheet_instance si on si.id = k.sheet_instance_id
              where si.child_id = c.id and k.superseded_by is null) as n_papers
     from (select * from child_now c where c.active and ${where}) c, lateral pii.read_child(c.id, ${actor}) p
@@ -320,7 +320,7 @@ export async function pendingResults(id: string, me: Who): Promise<PendingResult
     join capture c on c.id = r.capture_id
     join sheet_instance si on si.id = c.sheet_instance_id
     join sheet_template t on t.id = si.sheet_template_id
-    where si.child_id = ${id}::uuid and r.state = 'candidate' and c.superseded_by is null and ${seesSheet(me, sql`si.id`)}
+    where si.child_id = ${id}::uuid and r.state = 'candidate' and not exists (select 1 from answer_left_out x where x.item_result_id = r.id) and c.superseded_by is null and ${seesSheet(me, sql`si.id`)}
     order by t.key ->> 'date', si.id, page, i.item_key`;
 }
 
