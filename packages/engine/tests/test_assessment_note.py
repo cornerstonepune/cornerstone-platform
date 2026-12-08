@@ -37,7 +37,8 @@ def mistake(conn):
 
 def _paper(conn, t, kid, mistake, qr, reads):
     tpl = conn.execute(
-        "insert into sheet_template (tenant_id, band, week) values (%s, 'G2', '2026-12-07') returning id", (t,)
+        "insert into sheet_template (tenant_id, band, week) values (%s, 'G2', '2026-12-07') returning id",
+        (t,),
     ).fetchone()["id"]
     inst = conn.execute(
         "insert into sheet_instance (tenant_id, qr_code, sheet_template_id, child_id, print_status, kind, section, week)"
@@ -54,7 +55,13 @@ def _paper(conn, t, kid, mistake, qr, reads):
         item = conn.execute(
             "insert into item (tenant_id, item_key, template, rung_code, skill_codes, signal, fmt, spec, responses)"
             " values (%s, %s, %s, 'R24', '{NUM.OPS.02}', 'Procedural', 'inline', %s, %s) returning id",
-            (t, f"an/{qr}/{n}", qt, json.dumps({"op": "+", "a": 3, "b": 5}), json.dumps([{"rid": "a", "answer": 8}])),
+            (
+                t,
+                f"an/{qr}/{n}",
+                qt,
+                json.dumps({"op": "+", "a": 3, "b": 5}),
+                json.dumps([{"rid": "a", "answer": 8}]),
+            ),
         ).fetchone()["id"]
         items.append(item)
         conn.execute(
@@ -73,7 +80,9 @@ def paper(conn, mistake):
     """→ (child id, assessment key)."""
     t = conn.execute("select id from tenant where slug = %s", (db.tenant_slug(),)).fetchone()["id"]
     kid = a_child_in(conn, SECTION, "G2", "1", t)
-    conn.execute("insert into pii.child (tenant_id, child_id, first_name) values (%s, %s, %s)", (t, kid, NAME))
+    conn.execute(
+        "insert into pii.child (tenant_id, child_id, first_name) values (%s, %s, %s)", (t, kid, NAME)
+    )
     m = [mistake["code"]]
     reads = [("QT.A", "correct", "8", [])] * 3 + [
         ("QT.B", "wrong", "5", m),
@@ -99,9 +108,16 @@ def _good(f):
     m = f["mistakes"][0]
     ex = m["example"]
     return {
-        "where_now": ["[child] is comfortable with the first part of this paper.", "The second part is still growing."],
-        "effort_next": [f"The next step is {m['name'].lower()}: on {ex['question']} [child] wrote {ex['wrote']}, and the answer is {ex['answer']}."],
-        "at_home": ["At the shop, ask [child] to find how much more one thing costs than another and explain how."],
+        "where_now": [
+            "[child] is comfortable with the first part of this paper.",
+            "The second part is still growing.",
+        ],
+        "effort_next": [
+            f"The next step is {m['name'].lower()}: on {ex['question']} [child] wrote {ex['wrote']}, and the answer is {ex['answer']}."
+        ],
+        "at_home": [
+            "At the shop, ask [child] to find how much more one thing costs than another and explain how."
+        ],
     }
 
 
@@ -119,7 +135,11 @@ def test_the_facts_are_one_assessments_parts_and_mistakes_and_never_the_childs_n
     parts = {p["id"]: p for p in f["parts"]}
     assert (parts["QT.A"]["right"], parts["QT.A"]["answered"], parts["QT.A"]["verdict"]) == (3, 3, "got_it")
     # a blank is a question answered and not right: the part rests on three questions
-    assert (parts["QT.B"]["right"], parts["QT.B"]["answered"], parts["QT.B"]["verdict"]) == (0, 3, "keep_practising")
+    assert (parts["QT.B"]["right"], parts["QT.B"]["answered"], parts["QT.B"]["verdict"]) == (
+        0,
+        3,
+        "keep_practising",
+    )
     [m] = f["mistakes"]
     assert m["id"] == mistake["code"] and m["times"] == 2 and m["pattern"] is True
     assert m["what_happens"] == mistake["description"] and m["in_class"] == mistake["repair_hint"]
@@ -144,7 +164,9 @@ def test_words_that_say_what_the_facts_do_not_or_the_school_does_not_say_are_cau
         assert N.check(f, d), f"{why} should be caught: {bad}"
 
 
-def test_a_note_is_written_held_to_its_facts_kept_for_its_assessment_and_never_the_whole_child_report(conn, paper):
+def test_a_note_is_written_held_to_its_facts_kept_for_its_assessment_and_never_the_whole_child_report(
+    conn, paper
+):
     child, key = paper
     tries = []
 
@@ -168,7 +190,14 @@ def test_a_note_is_written_held_to_its_facts_kept_for_its_assessment_and_never_t
 
 def test_a_note_that_keeps_breaking_its_facts_is_never_kept(conn, paper):
     child, key = paper
-    got = N.draft(conn, child, key, ask=writer(lambda *a, **k: {**_good(N.facts(conn, child, key)), "where_now": ["[child] got 17 right."]}))
+    got = N.draft(
+        conn,
+        child,
+        key,
+        ask=writer(
+            lambda *a, **k: {**_good(N.facts(conn, child, key)), "where_now": ["[child] got 17 right."]}
+        ),
+    )
     assert got["problems"]
     with pytest.raises(ValueError):
         N.keep(conn, child, key, got)
@@ -196,11 +225,20 @@ def test_an_educators_rewrite_changes_only_its_part_held_to_the_facts_and_a_new_
     assert out["problems"] == [] and asked
     new = N.latest(conn, child, key)["note"]
     assert new["id"] != note["id"]
-    assert new["words"]["where_now"] == ["[child] is comfortable with the first part.", "The second part is next."]
+    assert new["words"]["where_now"] == [
+        "[child] is comfortable with the first part.",
+        "The second part is next.",
+    ]
     assert new["words"]["effort_next"] == note["words"]["effort_next"]
     # a rewrite that says what the facts do not is refused with why, and nothing is kept
     bad = N.rewrite(
-        conn, child, key, new["id"], "where_now", "add that she got 17 right", by="neha",
+        conn,
+        child,
+        key,
+        new["id"],
+        "where_now",
+        "add that she got 17 right",
+        by="neha",
         ask=writer(lambda *a, **k: {"bullets": ["[child] got 17 right."]}),
     )
     assert bad["problems"] and N.latest(conn, child, key)["note"]["id"] == new["id"]
@@ -261,7 +299,9 @@ def test_the_note_over_http_is_written_read_rewritten_and_approved_for_the_class
             assert client.get(f"/runs/{r.json()['run_id']}").json()["status"] == "ok"
             note = client.get(base).json()["note"]
             assert note["approved_by"] is None and note["words"]["where_now"]
-            r = client.post(f"{base}/{note['id']}/rewrite", json={"by": "neha", "part": "where_now", "ask": "simpler"})
+            r = client.post(
+                f"{base}/{note['id']}/rewrite", json={"by": "neha", "part": "where_now", "ask": "simpler"}
+            )
             assert r.status_code == 200 and r.json()["problems"] == [], r.text
             r = client.post(f"/assessment/{key}/notes/approve-all", json={"by": "neha"})
             assert r.status_code == 200 and r.json()["approved"] == 1
