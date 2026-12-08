@@ -21,7 +21,7 @@ const BUILT: Record<Step["built"], { state: State; words: string }> = {
 };
 const byNumber = (a: Step, b: Step) => Number(a.code.slice(1)) - Number(b.code.slice(1));
 
-export function EngineMap({ counts }: { counts: Counts }) {
+export function EngineMap({ counts, idPrefix = "" }: { counts: Counts; idPrefix?: string }) {
   const count = (b: Step["built"]) => STEPS.filter((s) => s.built === b).length;
   return (
       <div>
@@ -34,9 +34,9 @@ export function EngineMap({ counts }: { counts: Counts }) {
 
         <div className="grid min-w-0 gap-5">
           {WORKFLOWS.map((w) => (
-            <section key={w.code} aria-labelledby={`wf-${w.code}`} className="grid gap-3">
+            <section key={w.code} aria-labelledby={`${idPrefix}wf-${w.code}`} className="grid gap-3">
               <div>
-                <h2 id={`wf-${w.code}`} className="text-body">
+                <h2 id={`${idPrefix}wf-${w.code}`} className="text-body">
                   {w.code} · {w.name}
                 </h2>
                 <p className="text-[length:var(--text-label)] text-basalt/80">
@@ -47,7 +47,7 @@ export function EngineMap({ counts }: { counts: Counts }) {
                 {STEPS.filter((s) => s.workflow === w.code)
                   .sort(byNumber)
                   .map((s) => (
-                    <StepCard key={s.code} s={s} counts={counts} />
+                    <StepCard key={s.code} s={s} counts={counts} idPrefix={idPrefix} />
                   ))}
               </div>
             </section>
@@ -81,15 +81,15 @@ export function EngineMap({ counts }: { counts: Counts }) {
   );
 }
 
-function StepCard({ s, counts }: { s: Step; counts: Counts }) {
+function StepCard({ s, counts, idPrefix }: { s: Step; counts: Counts; idPrefix: string }) {
   const shown = s.screens.filter((sc) => !sc.includes("[") && !sc.startsWith("/api/"));
   const next = handsOnTo(s);
   const built = BUILT[s.built];
   return (
-    <Card as="article" id={s.code} aria-labelledby={`step-${s.code}`} className="scroll-mt-6">
+    <Card as="article" id={`${idPrefix}${s.code}`} aria-labelledby={`${idPrefix}step-${s.code}`} className="scroll-mt-6">
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <span className="label">{s.code}</span>
-        <h3 id={`step-${s.code}`} className="text-body">
+        <h3 id={`${idPrefix}step-${s.code}`} className="text-body">
           {s.name}
         </h3>
         <StatusChip state={built.state} words={built.words} />
@@ -109,7 +109,7 @@ function StepCard({ s, counts }: { s: Step; counts: Counts }) {
           {next.map((n, i) => (
             <span key={n.code}>
               {i ? ", " : ""}
-              <a href={`#${n.code}`} data-handon>
+              <a href={`#${idPrefix}${n.code}`} data-handon>
                 {n.code} {n.name}
               </a>
             </span>

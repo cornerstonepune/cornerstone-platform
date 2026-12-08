@@ -67,8 +67,8 @@
   .card[data-tone="quiet"] { border-color: transparent; box-shadow: none; background: var(--card-bg, var(--surface)); }
   .card[data-tone="dashed"] { box-shadow: none; border-style: dashed; border-color: var(--line-control); background: transparent; color: var(--ink-muted); }
   /* no box inside a box: a card in a plain card is a line of it, ruled off from the line above, never a second frame */
-  .card:not([data-tone]) .card:not([data-tone], dialog) { padding: var(--space-2) 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
-  .card:not([data-tone]) .card:not([data-tone], dialog) + .card:not([data-tone], dialog) { border-top: 1px solid var(--line); }
+  .card:not([data-tone], dialog) .card:not([data-tone], dialog) { padding: var(--space-2) 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+  .card:not([data-tone], dialog) .card:not([data-tone], dialog) + .card:not([data-tone], dialog) { border-top: 1px solid var(--line); }
   .card[data-press] { cursor: pointer; transition: transform var(--motion-fast) var(--motion-ease), box-shadow var(--motion-base) var(--motion-ease), border-color var(--motion-fast) ease; }
   .card[data-press]:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
   .card[data-press]:active { transform: scale(0.99); }

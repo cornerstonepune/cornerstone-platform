@@ -6,7 +6,6 @@ import { usePathname } from "next/navigation";
 import Link from "@/components/link";
 import { Dialog } from "@/components/dialog";
 import { ReportForm } from "@/components/report-form";
-import { mapCounts } from "@/lib/workflows-actions";
 import type { Measure } from "@/lib/workflows-map";
 
 const LINK = "inline-flex min-h-[var(--tap)] items-center text-[var(--link)] underline";
@@ -21,12 +20,22 @@ const EngineMap = dynamic(() => import("@/components/engine-map").then((m) => m.
  *  still opens the full page, as any link does. */
 const opensHere = (e: MouseEvent) => e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
 
+/** The map's live numbers, by a plain GET (app/api/how-it-works): null when the database was slow or the request failed. */
+const mapCounts = (): Promise<Record<string, Measure> | null> =>
+  fetch("/api/how-it-works", { cache: "no-store" })
+    .then((r) => (r.ok ? (r.json() as Promise<{ counts: Record<string, Measure> | null }>) : null))
+    .then((b) => b?.counts ?? null)
+    .catch(() => null);
+
 /** "Report a problem or suggest something", on every signed-in page (goals/feed_report_from_the_tool.yaml). It opens the form in a dialog
  *  over the page it was pressed on and carries that page, of which the form keeps only the path with the ids taken out. The full page
  *  (/feedback) also lists the person's own reports. */
 export function ReportLink() {
   const path = usePathname();
-  const [open, setOpen] = useState(false);
+  // the page it was opened on: the footer stays on every page, so the dialog closes when the page changes (a link pressed inside it)
+  const [openAt, setOpenAt] = useState<string | null>(null);
+  const open = openAt === path;
+  const setOpen = (on: boolean) => setOpenAt(on ? path : null);
   const from = path.startsWith("/feedback") ? "/" : path;
   const href = `/feedback?from=${encodeURIComponent(from)}`;
   return (
@@ -60,7 +69,11 @@ export function ReportLink() {
 /** The engineering map: for the groups whose rows name it (lib/access.ts `the_map`), at the foot beside the report link. It opens in a
  *  dialog over the page; its live numbers follow the map and never hold it back. */
 export function MapLink() {
-  const [counts, setCounts] = useState<Promise<Record<string, Measure> | null> | null>(null);
+  const path = usePathname();
+  // the numbers asked for, and the page the dialog was opened on: it closes when the page changes
+  const [asked, setAsked] = useState<{ at: string; counts: Promise<Record<string, Measure> | null> } | null>(null);
+  const counts = asked?.at === path ? asked.counts : null;
+  const setCounts = (c: Promise<Record<string, Measure> | null> | null) => setAsked(c ? { at: path, counts: c } : null);
   return (
     <>
       <Link
@@ -69,7 +82,7 @@ export function MapLink() {
         onClick={(e) => {
           if (!opensHere(e)) return;
           e.preventDefault();
-          setCounts(mapCounts().catch(() => null));
+          setCounts(mapCounts());
         }}
       >
         How it works
@@ -78,7 +91,7 @@ export function MapLink() {
         <p className="b-muted">
           The twelve steps agreed with the school: what each does, what it hands on, what it has made so far, and which work for one subject only.
         </p>
-        {counts ? <EngineMap counts={counts} /> : null}
+        {counts ? <EngineMap counts={counts} idPrefix="d-" /> : null}
       </Dialog>
     </>
   );
