@@ -97,6 +97,12 @@ export const STATES = {
   answered: { tone: "ok", words: "answered", icon: STATUS_ICONS.ok },
   noClassYet: { tone: "quiet", words: "no class yet", icon: STATUS_ICONS.quiet },
   overdue: { tone: "act", words: "overdue", icon: "late" },
+  // a mark on one answer of a signed-off paper (the assessment report, ADR 0181): wrong with working shown, wrong and blank stay three
+  markRight: { tone: "ok", words: "right", icon: STATUS_ICONS.ok },
+  markWorking: { tone: "wait", words: "wrong, working shown", icon: STATUS_ICONS.wait },
+  markWrong: { tone: "act", words: "wrong", icon: STATUS_ICONS.act },
+  markBlank: { tone: "quiet", words: "blank", icon: STATUS_ICONS.quiet },
+  leftOut: { tone: "quiet", words: "left out", icon: STATUS_ICONS.quiet },
 } as const satisfies Record<string, StateRow>;
 export type State = keyof typeof STATES;
 

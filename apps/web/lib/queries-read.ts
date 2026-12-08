@@ -119,6 +119,9 @@ export type CaptureAnswer = {
   /** The skill the question tests, by the name every other page gives it; null on a question no skill holds. */
   set_name: string | null;
   capture_id: string;
+  /** the question and the box of it this answer is (`item_id`, `rid`); `paperAnswers` only */
+  item_id?: string;
+  rid?: string;
   slot: string;
   n: number | null;
   page: number;
@@ -182,7 +185,7 @@ export const shownOf = (a: { status: string; working_shown: string; human_read: 
 // reads them in, with the photograph beside them.
 export async function paperAnswers(id: string): Promise<CaptureAnswer[]> {
   return sql<CaptureAnswer[]>`
-    select r.id, r.capture_id, result_slot(i.item_key, r.raw_read::jsonb) as slot,
+    select r.id, r.capture_id, r.item_id::text as item_id, r.rid, result_slot(i.item_key, r.raw_read::jsonb) as slot,
            nullif(regexp_replace(result_slot(i.item_key, r.raw_read::jsonb), '[^0-9]', '', 'g'), '')::int as n,
            coalesce((r.raw_read::jsonb ->> 'page')::int, (i.spec ->> 'page')::int, 1) as page,
            coalesce((r.raw_read::jsonb ->> 'file_page')::int, (r.raw_read::jsonb ->> 'page')::int, (i.spec ->> 'page')::int, 1) as file_page,

@@ -1,0 +1,43 @@
+import { notFound } from "next/navigation";
+import { Screen } from "@/components/app-frame";
+import { PrintButton } from "@/components/print-button";
+import { requireStaff } from "@/lib/auth";
+import { deadline } from "@/lib/deadline";
+import { assessmentHref } from "@/lib/assessment-ui";
+import { loadReport } from "@/lib/queries-assessment-report";
+import { ChildReport } from "../child-report";
+
+const safeDecode = (v: string) => {
+  try {
+    return decodeURIComponent(v);
+  } catch {
+    return v;
+  }
+};
+
+// Every signed-off child's report in one file, a page each, in Sr. No. order (ADR 0181); printed, never exported.
+export default async function PrintEveryChild({ params }: { params: Promise<{ key: string }> }) {
+  const me = await requireStaff();
+  const key = safeDecode((await params).key);
+  const report = await deadline(loadReport(key, me));
+  if (!report) notFound();
+  const done = report.copies.filter((c) => c.settled);
+  return (
+    <Screen
+      stage={`Report · ${report.title}`}
+      title="Every child's report"
+      purpose="One page a child, in Sr. No. order."
+      next={{ href: `${assessmentHref(key)}/report`, label: "Class report" }}
+      action={<PrintButton label="Print every child" />}
+    >
+      <style>{"@page { size: A4 portrait; margin: 12mm; } @media print { [data-child-report]:not(:last-of-type) { break-after: page; } }"}</style>
+      {done.length === 0 ? <p>No paper is signed off yet.</p> : null}
+      {done.map((c) => (
+        <section key={c.roll} data-child-report={c.roll} className="grid gap-[var(--space-3)]">
+          <h2>{report.title} · Sr. No. {c.roll}{c.name ? ` · ${c.name}` : ""}</h2>
+          <ChildReport keyOf={key} copy={c} />
+        </section>
+      ))}
+    </Screen>
+  );
+}
