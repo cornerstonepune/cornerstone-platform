@@ -18,7 +18,8 @@
 //     "Same as <last month's name>" (a button, shown when last month has a booked week) fills the week and the campus from it;
 //     "Clear" empties it;
 //   * as the parent types: "<h> hours a day · <w> hours a week" (h = w / 5, at most one decimal: "3.6", "3"), and the fee
-//     "₹7,200 = 3.6 × ₹2,000" from `rate` (to the nearest rupee once, as `care_book` does); with the age words of the rate
+//     "₹7,200 = 3.6 × ₹2,000" from `rate` (to the nearest rupee once, as `care_book` does); a week that is one range from
+//     opening to closing every weekday adds " less 5% for a full day" (ADR 0173; the percent is config care.full_day_discount); with the age words of the rate
 //     row ("<first> is over 3: ₹2,000 a month per daily hour. A flat monthly fee: holidays do not change it."); no rate (no
 //     birthday on record) → "The office needs <first>'s birthday before the fee can be shown." and no fee;
 //   * the one primary button "Book <Month>" (submits `bookCare`); with a live booking also "Cancel <Month>" (quiet; submits
@@ -61,6 +62,7 @@ export default async function BookCarePage({ params, searchParams }: Props) {
     );
   }
   const campuses = await sql<{ id: string; name: string }[]>`select id, name from campus where tenant_id = ${school()} order by name`;
+  const [disc] = await sql<{ percent: string | null }[]>`select value ->> 'percent' as percent from config where tenant_id = ${school()} and key = 'care.full_day_discount'`;
   const name = monthOf(month);
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
   const live = row.status === "booked";
@@ -125,6 +127,7 @@ export default async function BookCarePage({ params, searchParams }: Props) {
             opensAt={row.opens_at}
             closesAt={row.closes_at}
             rate={rate}
+            fullDayPercent={Number(disc?.percent ?? 0)}
             rateWords={rateWords}
             live={live}
             last={last}

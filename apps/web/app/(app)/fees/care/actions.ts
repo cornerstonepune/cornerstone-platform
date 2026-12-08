@@ -62,7 +62,7 @@ export async function changeBooking(form: FormData): Promise<void> {
     ? await sql<{ id: string }[]>`select id::text from campus where tenant_id = ${school()} and (id::text = ${text(form, "campus")} or name = ${text(form, "campus")}) limit 1`
     : [];
   if (!campus) go(HERE, { refused: "child", ...back });
-  // a booking that began part-way through the month keeps its start date (and so its half-fee rule)
+  // a booking that began part-way through the month keeps its start date (and so its slabs)
   const fromOn = text(form, "from_on");
   const start = /^\d{4}-\d{2}-\d{2}$/.test(fromOn) && fromOn.startsWith(month) ? { from_on: fromOn } : {};
   // each day's own ranges, exactly as the form shows them (`start<weekday>` beside `end<weekday>`); an empty pair is no range

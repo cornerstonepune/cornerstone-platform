@@ -95,6 +95,10 @@ export default async function CarePage({ searchParams }: Props) {
       cell: (r) => <StatusChip state={r.payment === "Paid" ? "done" : r.payment === "Checking" ? "waiting" : "overdue"} words={r.payment} />,
     },
   ];
+  // a change counts from a date, in 10-day slabs (ADR 0173): the month's 1st when it has not started, else today
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+  const fromDefault = today < `${month}-01` ? `${month}-01` : today;
+  const monthEnd = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0)).toISOString().slice(0, 10);
   // the week's edit form and the cancel form: in the side panel of the row that is open (kit DetailPanel), not in the row
   const changeForms = (r: Booking) => (
     <div key={r.childId} className="grid gap-[var(--space-2)]">
@@ -102,7 +106,10 @@ export default async function CarePage({ searchParams }: Props) {
         <input type="hidden" name="child" value={r.childId} />
         <input type="hidden" name="campus" value={r.campus} />
         <input type="hidden" name="month" value={month} />
-        {r.fromOn ? <input type="hidden" name="from_on" value={r.fromOn} /> : null}
+        <label className="flex flex-col">
+          <span className={MUTED}>From</span>
+          <input type="date" name="from_on" defaultValue={fromDefault} min={`${month}-01`} max={monthEnd} aria-label={`Change of ${r.name} from`} />
+        </label>
         {["Mon", "Tue", "Wed", "Thu", "Fri"].map((d, i) => (
           <fieldset key={d} className="flex flex-col gap-[var(--space-1)]">
             <legend className={MUTED}>{d}</legend>
@@ -116,6 +123,7 @@ export default async function CarePage({ searchParams }: Props) {
           </fieldset>
         ))}
         <Button type="submit" variant="outline" aria-label={`Change booking of ${r.name}`}>Change</Button>
+        <p className={MUTED}>A change counts in 10-day slabs: 1–10, 11–20, 21–end.</p>
       </form>
       <form action={changeBooking}>
         <input type="hidden" name="child" value={r.childId} />

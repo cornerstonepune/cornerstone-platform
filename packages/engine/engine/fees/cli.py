@@ -140,3 +140,23 @@ def care_(month: str = typer.Argument(..., help="The month, as YYYY-MM: 2027-01"
             "not rebooked": len(got["not_rebooked"]),
         }
     )
+
+
+@fees_app.command("care-carry")
+def care_carry_(
+    month: str = typer.Argument(..., help="The month, as YYYY-MM: 2027-01"),
+    load: bool = typer.Option(False, "--load", help="Book them; without it nothing is kept (a dry run)"),
+    by: str = BY,
+) -> None:
+    """No reply means the same hours (ADR 0173 item 4): books last month's week again for each child with a live
+    booking and no version at all in the month, as the office. Prints `  carried: <n>`; counts only, never a name. A
+    month that does not read as YYYY-MM: "a month is YYYY-MM, like 2027-01" and exit 2."""
+    try:
+        first = care.first_of(month)
+    except ValueError as no:
+        typer.echo(str(no))
+        raise typer.Exit(2) from no
+    with db.connect() as conn:
+        tenant = db.one(conn, "select id from tenant where slug = %s", (db.tenant_slug(),))["id"]
+        n = care.carry(conn, tenant, first, load=load, by=by)
+    _echo({"carried": n}, dry_run=not load)

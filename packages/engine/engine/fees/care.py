@@ -180,6 +180,14 @@ def month(conn: db.Conn, tenant: db.Id, first: date) -> Month:
     return Month(month=first.strftime("%Y-%m"), rows=rows, not_rebooked=sorted(back))
 
 
+def carry(conn: db.Conn, tenant: db.Id, first: date, *, load: bool, by: str) -> int:
+    """No reply means the same hours (ADR 0173 item 4): `care_carry` books, as `by`, each child with a live booking last
+    month and no version this month (`first` is the 1st). → how many. Not `load`: the same call inside a transaction
+    that is rolled back (a dry run, a savepoint when the caller is already in one)."""
+    with conn.transaction(force_rollback=not load):
+        return db.one(conn, "select care_carry(%s, %s, %s) as n", (tenant, first, by))["n"]
+
+
 def check_charged(conn: db.Conn, tenant: db.Id) -> tuple[bool, str]:
     """Every child-month's live daycare charge matches its standing version: for each child and month with a
     `care_booking`, the live service lines (kind 'service', `care_booking_id` any version of that child and month, no
