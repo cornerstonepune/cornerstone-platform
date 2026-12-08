@@ -7,8 +7,9 @@ import { WARNING } from "@/lib/feedback-words";
 
 // The form of "Report a problem or suggest something": what happened, where (the page the person came from, editable) and Send. A client
 // component only so the words stay in the boxes when a note is refused; React empties a form once its action has run, so each answer
-// opens the form afresh (`key`) holding what came back. The note's words are never kept with a child's name: the warning says so.
-export function ReportForm({ from, maxChars }: { from: string; maxChars: number }) {
+// opens the form afresh (`key`) holding what came back. The page's own form knows the length limit; the footer's dialog (ADR 0187) does not
+// ask the database for it, so the server's own check (`submitNote`) says when a note is too long. The note's words are never kept with a child's name: the warning says so.
+export function ReportForm({ from, maxChars }: { from: string; maxChars?: number }) {
   const [said, action, pending] = useActionState<Said, FormData>(submitNote, null);
   const kept = said?.kept ?? {};
   return (

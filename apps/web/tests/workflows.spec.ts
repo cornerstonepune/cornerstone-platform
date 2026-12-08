@@ -22,10 +22,13 @@ test.afterAll(async () => sql.end());
 
 test("every step of the map is drawn in its workflow, with what it is doing now and where it hands on", async ({ page }) => {
   await page.goto("/setup/curriculum/skills");
+  // ADR 0187: the footer opens the map over the page as a dialog, the page beneath it unchanged
   await page.locator("[data-frame]").getByRole("link", { name: "How it works" }).first().click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("How it works");
+  const map = page.getByRole("dialog", { name: "How it works" });
+  await expect(map).toBeVisible();
+  await expect(page).toHaveURL(/\/setup\/curriculum\/skills$/);
   for (const w of MAP.workflows) {
-    const section = page.getByRole("region", { name: `${w.code} · ${w.name}` });
+    const section = map.getByRole("region", { name: `${w.code} · ${w.name}` });
     await expect(section).toBeVisible();
     for (const s of MAP.steps.filter((x) => x.workflow === w.code)) {
       const card = section.getByRole("article", { name: s.name });
@@ -41,7 +44,21 @@ test("every step of the map is drawn in its workflow, with what it is doing now 
       }
     }
   }
-  for (const h of MAP.handovers) await expect(page.getByText(h.from).first()).toBeVisible();
+  for (const h of MAP.handovers) await expect(map.getByText(h.from).first()).toBeVisible();
+  // its live numbers arrive in the dialog too
+  await expect(map.locator('[data-measure="N2"]')).toBeVisible();
+  await map.getByRole("button", { name: "Close" }).click();
+  await expect(map).toBeHidden();
+  await expect(page).toHaveURL(/\/setup\/curriculum\/skills$/);
+});
+
+test("the map's page draws the map before its numbers: they never hold it back", async ({ page }) => {
+  // ADR 0187: live, the numbers took past the page's 8 s wait and the whole page said "This page could not load"
+  const src = readFileSync(path.join(__dirname, "..", "app", "(app)", "setup", "how-it-works", "page.tsx"), "utf8");
+  expect(src, "the page does not await the numbers").not.toMatch(/await\s+(deadline\()?\s*(measures|liveMeasures)\(/);
+  await page.goto("/setup/how-it-works");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("How it works");
+  await expect(page.getByRole("article", { name: MAP.steps[0].name })).toBeVisible();
 });
 
 test("a step's number is the database's own, read now", async ({ page }) => {
