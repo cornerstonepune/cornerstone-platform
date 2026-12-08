@@ -18,7 +18,7 @@
 //     "Same as <last month's name>" (a button, shown when last month has a booked week) fills the week and the campus from it;
 //     "Clear" empties it;
 //   * as the parent types: "<h> hours a day · <w> hours a week" (h = w / 5, at most one decimal: "3.6", "3"), and the fee
-//     "₹7,200 = 3.6 × ₹2,000" from `rate` (rounded to the rupee once, as `care_book` does); with the age words of the rate
+//     "₹7,200 = 3.6 × ₹2,000" from `rate` (to the nearest rupee once, as `care_book` does); with the age words of the rate
 //     row ("<first> is over 3: ₹2,000 a month per daily hour. A flat monthly fee: holidays do not change it."); no rate (no
 //     birthday on record) → "The office needs <first>'s birthday before the fee can be shown." and no fee;
 //   * the one primary button "Book <Month>" (submits `bookCare`); with a live booking also "Cancel <Month>" (quiet; submits
@@ -30,15 +30,121 @@
 //   <h> h a day, ₹<fee>." with its state (`paid`: StatusChip "Paid"; `checking`: "Checking"; `not_paid`: "Not paid");
 //   no form, no Book button. Not yet open (today before `opens_on`): "<Month> bookings open on <opens>." and no form.
 import { BareFrame } from "@/components/app-frame";
+import { Notice } from "@/components/parts";
+import { StatusChip } from "@/components/status-chip";
+import { sql } from "@/lib/db";
+import { school } from "@/lib/queries-coordinator";
 import { requireParent } from "@/lib/parent-session";
+import { parentCare } from "../../../data";
+import type { Refusal } from "./actions";
+import { CareWeek } from "./care-week";
 
 type Props = { params: Promise<{ month: string; child: string }>; searchParams: Promise<Record<string, string | undefined>> };
 
+const on = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+const monthOf = (ym: string, year = false) => new Date(`${ym}-01T00:00:00Z`).toLocaleDateString("en-GB", { month: "long", ...(year ? { year: "numeric" } : {}), timeZone: "UTC" });
+const num = (n: number) => n.toLocaleString("en-IN");
+const say = (n: number) => String(Math.round(n * 10) / 10);
+
 export default async function BookCarePage({ params, searchParams }: Props) {
   const me = await requireParent();
-  void me;
-  void params;
-  void searchParams;
-  void BareFrame;
-  throw new Error("not implemented");
+  const { month, child } = await params;
+  const q = await searchParams;
+  const valid = /^\d{4}-(0[1-9]|1[0-2])$/.test(month);
+  const row = valid ? (await parentCare(me.id, `${month}-01`)).find((r) => r.child_id === child) : undefined;
+  const [kid] = row ? await sql<{ first_name: string; last_name: string }[]>`select first_name, last_name from pii.parent_children(${me.id}) where child_id = ${child}` : [];
+  if (!valid || !row || !kid) {
+    return (
+      <BareFrame>
+        <p>This child is not on your family&apos;s record.</p>
+      </BareFrame>
+    );
+  }
+  const campuses = await sql<{ id: string; name: string }[]>`select id, name from campus where tenant_id = ${school()} order by name`;
+  const name = monthOf(month);
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+  const live = row.status === "booked";
+  const refusals: Record<Refusal, string> = {
+    closed: `${name} bookings have closed. To add or change days, message the school on WhatsApp.`,
+    order: "A time ends before it starts.",
+    hours: `Daycare is open ${row.opens_at} to ${row.closes_at}.`,
+    steps: `Times are in ${row.step_minutes}-minute steps.`,
+    overlap: "Two times on one day overlap.",
+    empty: `Pick at least one time, or press Cancel to stop daycare for ${name}.`,
+    office: "This month's booking was set up by the office. To change it, message the school on WhatsApp.",
+    failed: "That could not be booked. Message the school on WhatsApp.",
+  };
+  const officeSet = live && row.slots.some((s) => s.from_on > `${month}-01`);
+  const refused = q.refused !== undefined && Object.hasOwn(refusals, q.refused) && !(q.refused === "closed" && !row.open) ? refusals[q.refused as Refusal] : null;
+
+  const [py, pm] = month.split("-").map(Number);
+  const prev = `${pm === 1 ? py - 1 : py}-${String(pm === 1 ? 12 : pm - 1).padStart(2, "0")}`;
+  const before = (await parentCare(me.id, `${prev}-01`)).find((r) => r.child_id === child);
+  const last = before?.status === "booked" && before.slots.length ? { name: monthOf(prev), campusId: before.campus_id, slots: before.slots } : null;
+
+  const rate = row.rate === null ? null : Number(row.rate);
+  const from = row.rate_from_months === null ? 0 : row.rate_from_months / 12;
+  const to = row.rate_to_months === null ? null : row.rate_to_months / 12;
+  const age = from === 0 ? `under ${to}` : to === null ? `over ${from}` : `${from} to ${to}`;
+  const rateWords =
+    rate === null
+      ? `The office needs ${kid.first_name}'s birthday before the fee can be shown.`
+      : `${kid.first_name} is ${age}: ₹${num(rate)} a month per daily hour. A flat monthly fee: holidays do not change it.`;
+  const campusName = campuses.find((c) => c.id === row.campus_id)?.name;
+  const chip = row.paid === "paid" ? <StatusChip state="approved" words="Paid" compact /> : row.paid === "checking" ? <StatusChip state="waiting" words="Checking" compact /> : row.paid === "not_paid" ? <StatusChip state="toCheck" words="Not paid" compact /> : null;
+
+  return (
+    <BareFrame>
+      <h1 className="text-[length:var(--text-title-page)] leading-tight">
+        {kid.first_name} {kid.last_name}
+      </h1>
+      <p className="mb-4">Daycare, {monthOf(month, true)}</p>
+      {refused ? (
+        <Notice tone="terracotta" alert>
+          {refused}
+        </Notice>
+      ) : null}
+      {q.done === "booked" ? <Notice tone="neem">Booked. You can still change it until {on(row.closes_on)}. The fee moves with it.</Notice> : null}
+      {q.done === "cancelled" ? <Notice tone="neem">Cancelled. Nothing is charged for {name}.</Notice> : null}
+      {row.open && officeSet ? (
+        <p>This month&apos;s booking was set up by the office. To change it, message the school on WhatsApp.</p>
+      ) : row.open ? (
+        <>
+          <p className="mb-2">
+            Open till {on(row.closes_on)}. Times in {row.step_minutes}-minute steps, {row.opens_at} to {row.closes_at}.
+          </p>
+          <CareWeek
+            key={`${row.booking_id}`}
+            month={month}
+            child={child}
+            monthName={name}
+            campuses={campuses}
+            campusId={row.campus_id}
+            slots={live ? row.slots : []}
+            step={row.step_minutes}
+            opensAt={row.opens_at}
+            closesAt={row.closes_at}
+            rate={rate}
+            rateWords={rateWords}
+            live={live}
+            last={last}
+          />
+        </>
+      ) : today < row.opens_on ? (
+        <p>
+          {name} bookings open on {on(row.opens_on)}.
+        </p>
+      ) : (
+        <>
+          <p>{name} bookings closed on {on(row.closes_on)}.</p>
+          <p className="mb-2">To add or change days, message the school on WhatsApp. The office can change a booking; the fee follows.</p>
+          {live ? (
+            <p>
+              Booked: {campusName}, {say(Number(row.hours_a_day))} h a day, ₹{num(Number(row.fee))}. {chip}
+            </p>
+          ) : null}
+        </>
+      )}
+    </BareFrame>
+  );
 }
