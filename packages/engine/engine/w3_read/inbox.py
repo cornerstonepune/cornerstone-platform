@@ -307,13 +307,13 @@ def set_aside(conn, name: str) -> set[int]:  # the pages a person said are not p
     return {n for n, w in _words(conn, name).items() if w.get("skip")}
 
 
-def _word(conn, lines, page, by, child_id, code):
+def _word(conn, lines, page, by, child_id, code, tenant):
     """What a person said of a page, as kept: a child whose paper is in the file, or a code the school printed."""
     if child_id:
         if child_id not in {c["child_id"] for c in lines if c.get("child_id") and c.get("by_code", True)}:
             raise Refused(409, "no paper of that child is in this file, so the page cannot be read as theirs")
         return {"page": page, "child_id": child_id, "by": by}
-    hit, shown = sorting.printed_as(conn, code)
+    hit, shown = sorting.printed_as(conn, code, tenant)
     if not hit:
         raise Refused(409, f"{shown} is not a code the school printed: check the letters, or pick the child")
     if len(hit) > 1:
@@ -340,7 +340,7 @@ def give(conn, run_id, page, child_id, by, *, code=None, skip=False) -> Path | N
     the caller) and the file returned; for a page set aside nothing is read, and the answer is None. Only a page that
     waits, and not while the file is being read."""
     run = conn.execute(
-        f"select status, result, {_FILE} as file from flow_run where id = %s and flow = %s for update",
+        f"select status, tenant_id, result, {_FILE} as file from flow_run where id = %s and flow = %s for update",
         (run_id, FLOW),
     ).fetchone()
     if not run:
@@ -355,7 +355,11 @@ def give(conn, run_id, page, child_id, by, *, code=None, skip=False) -> Path | N
         raise Refused(409, f"page {page} of this file is not one waiting for its child")
     if [bool(child_id), bool(code), skip].count(True) != 1:
         raise Refused(400, "say one thing about the page: a child, a code, or that it is not a paper page")
-    word = {"page": page, "skip": True, "by": by} if skip else _word(conn, lines, page, by, child_id, code)
+    word = (
+        {"page": page, "skip": True, "by": by}
+        if skip
+        else _word(conn, lines, page, by, child_id, code, run["tenant_id"])
+    )
     path = None if skip else _file_to_read(conn, run, run_id)
     conn.execute(
         "update flow_run set"
