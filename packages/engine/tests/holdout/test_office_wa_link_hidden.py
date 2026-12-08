@@ -84,3 +84,58 @@ def test_no_link_lasts_more_than_48_hours(school):
                 " values (%s, %s, %s, now() + interval '49 hours')",
                 (s["tenant"], p, "x" * 64),
             )
+
+
+def opens(c, h):
+    return c.execute("select parent_id from pii.open_wa_link(%s)", (h,)).fetchone()
+
+
+def test_a_new_office_link_closes_the_older_one(school):
+    """Review of #1232: each press must not leave another live 48-hour link behind."""
+    c, s = school
+    p = a_parent(c, s, "9876500004")
+    first = door(c, s["tenant"], p, "a" * 43)
+    second = door(c, s["tenant"], p, "b" * 43)
+    assert opens(c, first) is None
+    assert opens(c, second)["parent_id"] == p
+
+
+def test_a_changed_phone_closes_every_open_link(school):
+    """Review of #1232: a link sent to a wrong number stops working once the office corrects the number."""
+    c, s = school
+    p = a_parent(c, s, "9876500005")
+    office = door(c, s["tenant"], p, "c" * 43)
+    c.execute(
+        "insert into parent_wa_link (tenant_id, parent_id, token_hash, expires_at)"
+        " values (%s, %s, %s, now() + interval '5 minutes')",
+        (s["tenant"], p, "d" * 64),
+    )
+    c.execute("update pii.parent set phone = '9876500095' where parent_id = %s", (p,))
+    assert opens(c, office) is None
+    assert opens(c, "d" * 64) is None
+
+
+def test_made_by_is_never_blank(school):
+    c, s = school
+    p = a_parent(c, s, "9876500006")
+    with pytest.raises(psycopg.errors.CheckViolation):
+        with c.transaction():
+            c.execute(
+                "insert into parent_wa_link (tenant_id, parent_id, token_hash, expires_at, made_by)"
+                " values (%s, %s, %s, now() + interval '1 hour', '')",
+                (s["tenant"], p, "e" * 64),
+            )
+
+
+def test_only_the_office_door_makes_a_48_hour_link(school):
+    """The engine (the bot) still inserts its own 10-minute links, but cannot name an office maker."""
+    c, s = school
+    p = a_parent(c, s, "9876500007")
+    with pytest.raises(psycopg.errors.InsufficientPrivilege):
+        with c.transaction():
+            c.execute("set local role app_engine")
+            c.execute(
+                "insert into parent_wa_link (tenant_id, parent_id, token_hash, expires_at, made_by)"
+                " values (%s, %s, %s, now() + interval '1 hour', 'someone')",
+                (s["tenant"], p, "f" * 64),
+            )
