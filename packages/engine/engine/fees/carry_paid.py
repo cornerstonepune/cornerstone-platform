@@ -6,12 +6,18 @@ Tracker as a `fee_charge` of the copied plan, and what was paid as one carried-i
 on Nimish's Mac and never enters git or a log. Counts and sheet row numbers are printed, never a name. A second run
 adds nothing."""
 
+import csv
+import io
+import re
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 from typing import TypedDict
 
+import psycopg
+
 from engine.core import db
+from engine.fees import carry
 
 # the file's columns (other columns are ignored)
 SHEET_ROW = "Sheet row"
@@ -54,7 +60,36 @@ def read(text: str) -> tuple[list[Row], list[Refusal]]:
     student" (stripped, inner spaces collapsed as `carry`). An amount as `carry` reads one (digits, commas, blank = 0;
     else "bad amount"). A paid cell is `yes` or `no` in any case, blank = no; else "bad paid". A row's `paid` keeps an
     amount only where its paid cell is yes."""
-    raise NotImplementedError
+    cells = csv.DictReader(io.StringIO(text.lstrip("\ufeff")))
+    missing = [c for c in COLUMNS if c not in (cells.fieldnames or [])]
+    if missing:
+        raise ValueError(f"missing column: {', '.join(missing)}")
+    rows: list[Row] = []
+    refused: list[Refusal] = []
+    for r in cells:
+        if not any((r[c] or "").strip() for c in COLUMNS):
+            continue
+        sheet = (r[SHEET_ROW] or "").strip()
+        if not re.fullmatch(r"[0-9]+", sheet):
+            refused.append((0, "bad sheet row"))
+            continue
+        n = int(sheet)
+        student = carry._name(r[STUDENT] or "")
+        if not student:
+            refused.append((n, "no student"))
+            continue
+        try:
+            amounts = [carry._rupees(r[c]) for c in CELLS]
+        except ValueError:
+            refused.append((n, "bad amount"))
+            continue
+        flags = [(r[f"{c} paid"] or "").strip().lower() or "no" for c in CELLS]
+        if any(f not in ("yes", "no") for f in flags):
+            refused.append((n, "bad paid"))
+            continue
+        paid = tuple(a if f == "yes" else Decimal(0) for a, f in zip(amounts, flags, strict=True))
+        rows.append(Row(n, student, paid))  # type: ignore[arg-type]
+    return rows, refused
 
 
 def carry_paid(
@@ -74,4 +109,92 @@ def carry_paid(
     After every row: one `fee_payment` per family that got lines in this run: route 'carried', amount = the sum of
     those lines, `plan_id` = the plan, `paid_on`, reference `REFERENCE`, note `PAYMENT_NOTE`, recorded_by `by`.
     `payments` counts them. No name is printed or logged."""
-    raise NotImplementedError
+    t = db.one(conn, "select id from tenant where slug = %s", (db.tenant_slug(),))["id"]
+    plan = conn.execute(
+        "select id from fee_plan where tenant_id = %s and year_label = %s and rules = 'copied'",
+        (t, year_label),
+    ).fetchone()
+    if plan is None:
+        raise RuntimeError(f"no copied fee plan {year_label}")
+    counts = Counts(
+        rows=len(rows), loaded=0, lines=0, payments=0, already=0, nothing_paid=0, refused=0, paid=0
+    )
+    refused: list[Refusal] = []
+    with conn.transaction() as tx:
+        sums: dict[db.Id, Decimal] = {}  # family -> what this run carried in for it
+        for row in rows:
+            _row(conn, t, plan["id"], row, year_label, paid_on, by, counts, refused, sums)
+        for family, amount in sums.items():
+            conn.execute(
+                "insert into fee_payment (tenant_id, family_id, amount, route, plan_id, paid_on, reference, note,"
+                " recorded_by) values (%s, %s, %s, 'carried', %s, %s, %s, %s, %s)",
+                (t, family, amount, plan["id"], paid_on, REFERENCE, PAYMENT_NOTE, by),
+            )
+            counts["payments"] += 1
+        if dry_run:
+            raise psycopg.Rollback(tx)
+    counts["refused"] = len(refused)
+    return counts, refused
+
+
+def _row(
+    conn: db.Conn,
+    t: db.Id,
+    plan: db.Id,
+    row: Row,
+    year: str,
+    paid_on: date,
+    by: str,
+    counts: Counts,
+    refused: list[Refusal],
+    sums: dict[db.Id, Decimal],
+) -> None:
+    paid = dict(zip(CELLS, row.paid, strict=True))
+    if not any(a > 0 for a in paid.values()):
+        counts["nothing_paid"] += 1
+        return
+    child, why = carry._find(conn, t, row.student, by)
+    if child is None:
+        refused.append((row.sheet_row, why))
+        return
+    families = conn.execute(
+        "select family_id from family_child where child_id = %s and tenant_id = %s", (child, t)
+    ).fetchall()
+    if len(families) != 1:
+        refused.append((row.sheet_row, "not in a family" if not families else "in two families"))
+        return
+    family = families[0]["family_id"]
+    done = conn.execute(
+        "select 1 from fee_charge where plan_id = %s and child_id = %s and (note = %s or starts_with(note, %s))",
+        (plan, child, NOTE.format(year=year, n=row.sheet_row), f"{year} fee tracker, paid,"),
+    ).fetchone()
+    if done:
+        counts["already"] += 1
+        return
+    # the kinds and labels of the owed lines, taken from carry._lines (the paid cells are its OTF/Token/1st/2nd)
+    due = carry.Due(paid_on, paid_on, paid_on, paid_on)
+    owed = carry.Row(row.sheet_row, row.student, *row.paid, Decimal(0), Decimal(0), "")
+    note = NOTE.format(year=year, n=row.sheet_row)
+    for kind, extra, label, amount, due_on in carry._lines(owed, year, due):
+        conn.execute(
+            "insert into fee_charge (tenant_id, plan_id, family_id, child_id, kind, one_time_code, instalment_seq,"
+            " label, amount, due_on, recorded_by, note) values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
+            (
+                t,
+                plan,
+                family,
+                child,
+                kind,
+                extra.get("code"),
+                extra.get("seq"),
+                label,
+                amount,
+                due_on,
+                by,
+                note,
+            ),
+        )
+        counts["lines"] += 1
+        counts["paid"] += int(amount)
+        sums[family] = sums.get(family, Decimal(0)) + amount
+    counts["loaded"] += 1

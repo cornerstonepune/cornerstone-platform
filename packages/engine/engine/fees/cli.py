@@ -6,7 +6,7 @@ from pathlib import Path
 import typer
 
 from engine.core import db, settings
-from engine.fees import care, carry, charges, check, ledger, remind, tally
+from engine.fees import care, carry, carry_paid, charges, check, ledger, remind, tally
 
 fees_app = typer.Typer(help="The fee account (School-OS School wing)", no_args_is_help=True)
 BY = typer.Option("engine fees", "--by", help="Who is running it: recorded on every row")
@@ -95,6 +95,30 @@ def carry_(
     with db.connect() as conn:
         counts, more = carry.carry(conn, rows, year, due, by=by, dry_run=not load)
     counts["refused"] += len(refused)  # the rows read() refused, before any database read
+    _echo(dict(counts), not load)
+    for sheet_row, reason in sorted(refused + more):
+        typer.echo(f"  refused: sheet row {sheet_row}: {reason}")
+
+
+@fees_app.command("carry-paid")
+def carry_paid_(
+    path: Path = typer.Argument(
+        ...,
+        exists=True,
+        dir_okay=False,
+        help="The paid cells of the fee tracker (CSV), outside the repository",
+    ),
+    year: str = typer.Option("2026-27", "--year", help="The copied year, as its label"),
+    due: str = typer.Option(..., "--due", help="Due and paid date of the carried lines (YYYY-MM-DD)"),
+    load: bool = typer.Option(False, "--load", help="Write; without it this is a dry run"),
+    by: str = BY,
+) -> None:
+    """A year's paid cells from the office's sheet, as charges and one carried-in payment per family (ADR 0177). A
+    dry run unless --load. Prints counts and the sheet rows refused, never a name."""
+    rows, refused = carry_paid.read(path.read_text(encoding="utf-8-sig"))
+    with db.connect() as conn:
+        counts, more = carry_paid.carry_paid(conn, rows, year, _day(due), by=by, dry_run=not load)
+    counts["refused"] += len(refused)
     _echo(dict(counts), not load)
     for sheet_row, reason in sorted(refused + more):
         typer.echo(f"  refused: sheet row {sheet_row}: {reason}")
