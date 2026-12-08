@@ -1,15 +1,15 @@
--- A payment carried in from the office's sheet (ADR 0177): route 'carried'.
+-- A payment brought forward from the office's sheet (ADR 0177): route 'brought_forward'.
 --
 -- The 2026-27 Fee Tracker says, by font colour, which of a child's lines are paid, but not when, how or with what
 -- reference. `engine fees carry-paid` enters each paid line as a charge and what was paid as one `fee_payment` per
--- family with route 'carried'. It is not a bank movement: the bank tally never proposes it (tally reads transfer and
+-- family with route 'brought_forward'. It is not a bank movement: the bank tally never proposes it (tally reads transfer and
 -- cheque only), the forms never offer it, and the database never issues a receipt for it (below).
 --
 -- ADDITIVE ONLY: one check widened, the receipt trigger function replaced with one more early return.
 
 alter table fee_payment drop constraint if exists fee_payment_route_check;
 alter table fee_payment add constraint fee_payment_route_check
-  check (route in ('transfer', 'cheque', 'cash', 'carried'));
+  check (route in ('transfer', 'cheque', 'cash', 'brought_forward'));
 
 create or replace function internal.fee_payment_receipt() returns trigger
 language plpgsql security definer set search_path = public, pg_temp as $$
@@ -23,7 +23,7 @@ begin
                   new.receipt_balance_after) > 0 then
     raise exception 'a receipt is made by the database when its payment is recorded, never written by hand';
   end if;
-  if new.amount <= 0 or new.route = 'carried' then  -- a reversal, or money carried in (ADR 0177): no receipt
+  if new.amount <= 0 or new.route = 'brought_forward' then  -- a reversal, or money brought forward (ADR 0177): no receipt
     return new;
   end if;
   select value into s from config where tenant_id = new.tenant_id and key = 'fees.receipts';

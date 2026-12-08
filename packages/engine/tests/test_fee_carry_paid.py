@@ -42,7 +42,7 @@ def _paid_lines(c, child):
 def _carried(c, family):
     return c.execute(
         "select amount, route, plan_id, paid_on, reference, note, receipt_no from fee_payment"
-        " where family_id = %s and route = 'carried'",
+        " where family_id = %s and route = 'brought_forward'",
         (family,),
     ).fetchall()
 
@@ -110,7 +110,7 @@ def test_paid_cells_are_charged_and_carried_in_once_per_family_and_the_balance_i
     ]
     got = _carried(c, s["family"])
     assert [(g["amount"], g["plan_id"], g["paid_on"], g["reference"], g["note"]) for g in got] == [
-        (236000, s["copied"], ON, "Fee tracker AY 26-27", "carried in from the fee tracker")
+        (236000, s["copied"], ON, "Fee tracker AY 26-27", "brought forward from the fee tracker")
     ]
     assert got[0]["receipt_no"] is None
     # owed = carried lines + the red 50,000; paid = what was carried; balance = the red cells only
