@@ -389,7 +389,7 @@
  "fee_payment.fee_payment_recorded_by_check": "CHECK ((btrim(recorded_by) <> ''::text))",
  "fee_payment.fee_payment_reverses_fkey": "FOREIGN KEY (reverses) REFERENCES fee_payment(id)",
  "fee_payment.fee_payment_reverses_key": "UNIQUE (reverses)",
- "fee_payment.fee_payment_route_check": "CHECK ((route = ANY (ARRAY['transfer'::text, 'cheque'::text, 'cash'::text, 'carried'::text])))",
+ "fee_payment.fee_payment_route_check": "CHECK ((route = ANY (ARRAY['transfer'::text, 'cheque'::text, 'cash'::text, 'brought_forward'::text])))",
  "fee_payment.fee_payment_tenant_id_fkey": "FOREIGN KEY (tenant_id) REFERENCES tenant(id) ON DELETE CASCADE",
  "fee_plan.fee_plan_benefit_cap_check": "CHECK ((benefit_cap >= (0)::numeric))",
  "fee_plan.fee_plan_check": "CHECK ((ends_on > starts_on))",

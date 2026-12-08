@@ -121,13 +121,13 @@ def carry_paid(
     )
     refused: list[Refusal] = []
     with conn.transaction() as tx:
-        sums: dict[db.Id, Decimal] = {}  # family -> what this run carried in for it
+        sums: dict[db.Id, Decimal] = {}  # family -> what this run brought forward for it
         for row in rows:
             _row(conn, t, plan["id"], row, year_label, paid_on, by, counts, refused, sums)
         for family, amount in sums.items():
             conn.execute(
                 "insert into fee_payment (tenant_id, family_id, amount, route, plan_id, paid_on, reference, note,"
-                " recorded_by) values (%s, %s, %s, 'carried', %s, %s, %s, %s, %s)",
+                " recorded_by) values (%s, %s, %s, 'brought_forward', %s, %s, %s, %s, %s)",
                 (t, family, amount, plan["id"], paid_on, REFERENCE, PAYMENT_NOTE, by),
             )
             counts["payments"] += 1

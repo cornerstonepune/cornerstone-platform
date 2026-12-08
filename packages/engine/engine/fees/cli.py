@@ -109,11 +109,11 @@ def carry_paid_(
         help="The paid cells of the fee tracker (CSV), outside the repository",
     ),
     year: str = typer.Option("2026-27", "--year", help="The copied year, as its label"),
-    due: str = typer.Option(..., "--due", help="Due and paid date of the carried lines (YYYY-MM-DD)"),
+    due: str = typer.Option(..., "--due", help="Due and paid date of the brought-forward lines (YYYY-MM-DD)"),
     load: bool = typer.Option(False, "--load", help="Write; without it this is a dry run"),
     by: str = BY,
 ) -> None:
-    """A year's paid cells from the office's sheet, as charges and one carried-in payment per family (ADR 0177). A
+    """A year's paid cells from the office's sheet, as charges and one brought-forward payment per family (ADR 0177). A
     dry run unless --load. Prints counts and the sheet rows refused, never a name."""
     rows, refused = carry_paid.read(path.read_text(encoding="utf-8-sig"))
     with db.connect() as conn:
