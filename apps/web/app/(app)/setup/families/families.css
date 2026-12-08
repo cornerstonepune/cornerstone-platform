@@ -4,7 +4,7 @@
 /* the strip: six tiles, each on one brand fill */
 .fam-stats .b-stats { background: none; box-shadow: none; border-radius: 0; overflow: visible; gap: var(--space-2); grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); padding: 0; }
 .fam-stats .b-stats > li::before { content: none; }
-.fam-stats .b-stat { height: auto; min-height: 64px; padding: var(--space-2) var(--space-3); border-radius: var(--radius-control); background: var(--brand-monsoon); color: var(--ground); }
+.fam-stats .b-stat { height: auto; min-height: var(--space-7); padding: var(--space-2) var(--space-3); border-radius: var(--radius-control); background: var(--brand-monsoon); color: var(--ground); }
 .fam-stats .b-stat-i { display: none; }
 .fam-stats .b-stat-t { gap: 0; }
 .fam-stats .b-stat-l { color: inherit; opacity: 0.9; text-transform: uppercase; letter-spacing: 0.05em; font-size: var(--text-caption); }
@@ -32,20 +32,21 @@
 .fam-money .b-share { width: 100%; }
 /* a chip that is wider than its column runs over the next, which is empty on that line */
 .fam-span { position: relative; z-index: 1; }
-.fam-out { display: inline-flex; align-items: center; min-height: 24px; padding: 0 var(--space-2); border-radius: var(--radius-pill); background: var(--state-quiet-bg); color: var(--state-quiet); font-weight: 600; white-space: nowrap; }
+.fam-out { display: inline-flex; align-items: center; min-height: var(--space-5); padding: 0 var(--space-2); border-radius: var(--radius-pill); background: var(--state-quiet-bg); color: var(--state-quiet); font-weight: 600; white-space: nowrap; }
 .fam-chips { display: flex; flex-wrap: wrap; gap: var(--space-1); padding-block: var(--space-0); }
 .fam-ticket { display: inline-flex; align-items: center; gap: var(--space-0); }
 .fam-table [data-service="daycare"] { background: var(--brand-haldi); color: var(--brand-basalt); }
 .fam-table [data-service="club"] { background: var(--brand-sand); color: var(--ink); }
 .fam-table [data-block="TicketChip"] { background: var(--brand-clay); color: var(--ground); }
 
-/* the two fee years: older olive, newer bamboo (the head solid, the cells a light tint of it); fam-yN = how many years are shown */
+/* the fee years: with two the older is olive and the newer bamboo, with one it is bamboo, with none nothing is coloured (head solid, cells a light tint);
+   fam-yN = how many fee years are shown, so the columns 6-7 and 8-9 are fee columns only under that class */
 @media (min-width: 768px) {
-  .data-table table.grid.fam-table thead th:nth-child(n + 6):nth-child(-n + 7) { background: var(--brand-olive); color: var(--ground); }
-  .data-table table.grid.fam-table tbody td:nth-child(n + 6):nth-child(-n + 7) { background-image: linear-gradient(color-mix(in srgb, var(--brand-olive) 7%, transparent), color-mix(in srgb, var(--brand-olive) 7%, transparent)); }
-  .data-table table.grid.fam-table.fam-y1 thead th:nth-child(n + 6):nth-child(-n + 7) { background: color-mix(in srgb, var(--brand-bamboo) 80%, var(--brand-basalt)); }
-  .data-table table.grid.fam-table.fam-y1 tbody td:nth-child(n + 6):nth-child(-n + 7) { background-image: linear-gradient(color-mix(in srgb, color-mix(in srgb, var(--brand-bamboo) 80%, var(--brand-basalt)) 9%, transparent), color-mix(in srgb, color-mix(in srgb, var(--brand-bamboo) 80%, var(--brand-basalt)) 9%, transparent)); }
+  .data-table table.grid.fam-table.fam-y2 thead th:nth-child(n + 6):nth-child(-n + 7) { background: var(--brand-olive); color: var(--ground); }
+  .data-table table.grid.fam-table.fam-y2 tbody td:nth-child(n + 6):nth-child(-n + 7) { background-image: linear-gradient(color-mix(in srgb, var(--brand-olive) 7%, transparent), color-mix(in srgb, var(--brand-olive) 7%, transparent)); }
+  .data-table table.grid.fam-table.fam-y1 thead th:nth-child(n + 6):nth-child(-n + 7),
   .data-table table.grid.fam-table.fam-y2 thead th:nth-child(n + 8):nth-child(-n + 9) { background: color-mix(in srgb, var(--brand-bamboo) 80%, var(--brand-basalt)); color: var(--ground); }
+  .data-table table.grid.fam-table.fam-y1 tbody td:nth-child(n + 6):nth-child(-n + 7),
   .data-table table.grid.fam-table.fam-y2 tbody td:nth-child(n + 8):nth-child(-n + 9) { background-image: linear-gradient(color-mix(in srgb, color-mix(in srgb, var(--brand-bamboo) 80%, var(--brand-basalt)) 9%, transparent), color-mix(in srgb, color-mix(in srgb, var(--brand-bamboo) 80%, var(--brand-basalt)) 9%, transparent)); }
 }
 

@@ -30,7 +30,7 @@ const MUTED = "text-[length:var(--text-label)] text-[var(--ink-muted)]";
 
 // each reason the office sees, in words: what it is and what to do (the reasons are the database's, `pii.family_exception`)
 const REASON: Record<string, string> = {
-  daycare_only: "Daycare only: the school record has no daycare-only child yet; nothing to fix, they show in their family's row.",
+  daycare_only: "Daycare only: the school record has no daycare-only child yet; nothing to fix; they stay in their family's row, dealt with or not.",
   top_grade: "In the top grade: there is no next grade to place them in. Set where they go next, or mark this dealt with if they leave.",
   unknown_programme: "The file's programme word is not one the school knows. Open the family and pick the grade and campus.",
   two_grades: "The file gives two grades. Open the family and pick the right one.",
@@ -225,7 +225,7 @@ export default async function FamiliesPage({ searchParams }: Props) {
       cell: (f) =>
         f.daycare.length || f.clubs.length ? (
           <span className="fam-chips">
-            {[...new Set(f.daycare)].map((h) => <ServiceChip key={h} service="daycare" label={`Daycare ${h} h`} />)}
+            {f.daycare.map((d, i) => <ServiceChip key={`d${i}`} service="daycare" label={`${d.first} · Daycare ${d.hours} h`} />)}
             {[...new Set(f.clubs)].map((c) => <ServiceChip key={c} service="club" label={c} />)}
           </span>
         ) : null,
