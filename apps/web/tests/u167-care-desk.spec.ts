@@ -4,7 +4,8 @@
  *   1 the payments to check list a parent's claim with what the family owes now; its detail shows the reference and the
  *     date paid; Accept records the amount (the family's balance drops by it) and Reject needs a reason, then keeps it and
  *     moves no money
- *   2 the Bookings tab lists the month's booking: the child, the week, hours a day, the month's fee, not paid
+ *   2 the Bookings tab lists the month's booking: the child, the week, hours a day, the month's fee, not paid; the table
+ *     holds no booking form (#1204): a row's Change opens the booking's days and Cancel in the side panel
  *   3 an educator outside the office, and a parent, are refused: no claim, reference or booking shows
  * The rows are tests/care-desk-rows.ts. Claims and money are never deleted; `forgetCareDesk` takes the children out.
  */
@@ -83,6 +84,10 @@ test("2. the Bookings tab lists the month's booking with its week, hours a day a
   await expect(row.getByRole("cell", { name: "4", exact: true })).toBeVisible(); // hours a day
   await expect(row).toContainText("₹8,000");
   await expect(row).toContainText("Not paid");
+  // #1204: the table is for scanning; the booking's time form lives in the side panel the row's Change opens
+  await expect(page.getByRole("region", { name: "Bookings" }).getByRole("table").locator("input[type=time]")).toHaveCount(0);
+  await row.getByRole("link", { name: `Change booking of RiyaB${TAG} Testfamily` }).click();
+  await expect(page.getByRole("button", { name: `Change booking of RiyaB${TAG} Testfamily` })).toBeVisible();
 });
 
 async function educatorSignedIn(browser: Browser) {
