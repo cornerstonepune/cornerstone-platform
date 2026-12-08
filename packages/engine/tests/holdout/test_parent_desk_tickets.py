@@ -179,9 +179,14 @@ def test_the_relay_reads_names_only_through_its_logged_door_as_the_engine(school
         (school["tenant"],),
     )
     read = "select kind, phone, child_first_name, grade_code, section from pii.requests_to_relay(%s, now() - interval '1 day')"
+    got = c.execute(read, (school["tenant"],)).fetchall()
     with c.transaction(force_rollback=True):
         c.execute("set local role app_engine")
-        got = c.execute(read, (school["tenant"],)).fetchall()
+        with pytest.raises(
+            psycopg.errors.InsufficientPrivilege
+        ):  # ADR 0164 item 12: the old door is not the engine's
+            with c.transaction():
+                c.execute(read, (school["tenant"],))
         with pytest.raises(psycopg.errors.InsufficientPrivilege):
             with c.transaction():
                 c.execute("select first_name from pii.child limit 1")

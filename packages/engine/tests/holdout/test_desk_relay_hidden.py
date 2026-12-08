@@ -118,6 +118,45 @@ def test_the_command_prints_counts_only(school, monkeypatch):
         assert secret not in got.output
 
 
+def test_the_command_says_chatwoot_stopped_it_and_fails(school, monkeypatch):
+    from engine import cli_school
+    from engine.adapters.chatwoot import ChatwootError
+    from engine.cli import app
+
+    class Down(FakeChat):
+        def find_conversation(self, phone):
+            raise ChatwootError("chatwoot refused the chat search (HTTP 401)")
+
+    desk.file(school, school["a"]["parent"], "grievance", body="Secret words about AChild")
+    monkeypatch.setattr(cli_school, "relay_chat", lambda: Down({}))
+    monkeypatch.setattr(db, "connect", lambda url=None: _Held(school["c"]))
+    monkeypatch.setattr(school["c"], "commit", lambda: None)
+    got = CliRunner().invoke(app, ["desk", "relay"])
+    assert got.exit_code == 1
+    assert got.output.strip() == "relay stopped: chatwoot refused the chat search (HTTP 401)"
+
+
+def test_the_command_counts_what_could_not_be_posted_and_fails(school, monkeypatch):
+    from engine import cli_school
+    from engine.cli import app
+    from tests.test_desk_relay import Flaky
+
+    desk.file(school, school["a"]["parent"], "grievance", body="Secret words about AChild")
+    desk.file(school, school["b"]["parent"], "concern", body="More secret words")
+    chat = Flaky({"9000000101": 1, "9000000201": 2}, broken={1})
+    monkeypatch.setattr(cli_school, "relay_chat", lambda: chat)
+    monkeypatch.setattr(db, "connect", lambda url=None: _Held(school["c"]))
+    monkeypatch.setattr(school["c"], "commit", lambda: None)
+    got = CliRunner().invoke(app, ["desk", "relay"])
+    assert got.exit_code == 1
+    assert got.output.strip().splitlines() == [
+        "relay: 1 posted, 1 waiting for a chat",
+        "relay: 1 could not be posted",
+    ]
+    for secret in ("AChild", "BChild", "Parent", "9000000", "Secret", "secret"):
+        assert secret not in got.output
+
+
 def test_it_runs_as_the_engines_own_role_which_cannot_read_a_childs_name_directly(school):
     c, a = school["c"], school["a"]
     desk.file(school, a["parent"], "concern", a["child"])
