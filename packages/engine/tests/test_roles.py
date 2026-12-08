@@ -96,6 +96,14 @@ WEB_CALLS = {
     "parent_receipts",  # a parent reads their own family's receipts (ADR 0165)
     "parent_pay",  # the parent's Pay page: due lines, where to pay, their claims (ticket #1136, ADR 0169)
     "payment_claim_decide",
+    # leave and cover (ADR 0167): each rule one door, called by the person's phone and the coordinator's page
+    "leave_ask",
+    "leave_decide",
+    "leave_gaps",
+    "cover_name",
+    # the morning register (ADR 0166): the one door that writes it, and the day read with the parents' absence notices
+    "register_save",
+    "register_day",
     # after-school clubs (ticket #1138, ADR 0170): the parent's read and the one join/stop door, which charges
     "parent_clubs",
     "parent_club",

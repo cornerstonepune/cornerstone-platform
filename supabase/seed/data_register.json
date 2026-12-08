@@ -51,11 +51,11 @@
     },
     {
       "code": "attendance",
-      "what": "Whether your child was present, absent or on leave each school day, and the times they came in and left.",
+      "what": "Whether your child was present, absent or on leave each school day, and the times they came in and left; and the morning register your child's class educator takes: here, away or late, who marked it and when.",
       "why": "So your child's educators and the school can see how often your child is in school and notice a change early.",
       "how_long": "While your child is at the school. How long after they leave is for the school to decide.",
       "who_sees": "Your child's educators and the school's coordinator.",
-      "tables": ["public.attendance"]
+      "tables": ["public.attendance", "public.register_mark"]
     },
     {
       "code": "papers",
