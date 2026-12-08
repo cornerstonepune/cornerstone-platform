@@ -67,7 +67,9 @@ def child(
             raise ValueError(f"There is no {year_label} fee for {name['name'] if name else grade}.")
         family = yp["family_id"]
         charged = fp is not None and family is not None and charges._has_instalment(conn, fp, child_id)
-        before = _family_total(conn, fp, family) if charged else Decimal(0)
+        before = (
+            _family_total(conn, fp, family) if charged and fp is not None and family is not None else Decimal(0)
+        )
         same = (yp["grade_code"], str(yp["campus_id"]), yp["daycare"]) == (grade, str(campus), daycare)
         if same:
             return Repriced(repriced=False, before=before, after=before)
@@ -76,7 +78,7 @@ def child(
             " recorded_by = %s, updated_at = now() where id = %s",
             (grade, campus, daycare, why, by, yp["id"]),
         )
-        if not charged or yp["grade_code"] == grade:
+        if fp is None or family is None or not charged or yp["grade_code"] == grade:
             return Repriced(repriced=False, before=before, after=before)
         note = f"grade {yp['grade_code']} \u2192 {grade}: {why}"
         # a one-time fee does not depend on the grade and is charged once, ever: it stays
@@ -106,9 +108,10 @@ def _computed_plan(conn: db.Conn, tenant: db.Id, year_label: str) -> plan.Plan |
     return fp if computed else None
 
 
-def _family_total(conn: db.Conn, fp: plan.Plan | None, family: db.Id) -> Decimal:
-    return conn.execute(
+def _family_total(conn: db.Conn, fp: plan.Plan, family: db.Id) -> Decimal:
+    return db.one(
+        conn,
         "select coalesce(sum(c.amount), 0) as n from fee_charge c where c.plan_id = %s and c.family_id = %s"
         + charges.LIVE,
-        (fp.id if fp else None, family),
-    ).fetchone()["n"]
+        (fp.id, family),
+    )["n"]
