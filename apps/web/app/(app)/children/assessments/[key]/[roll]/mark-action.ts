@@ -169,7 +169,9 @@ export async function signOffAll(input: { paper: string; rows: { result: string;
   }
   const after = await stored(paper);
   const now = { marks: Object.fromEntries(after.map((r) => [r.id, markOf(r)])), shown: Object.fromEntries(after.map((r) => [r.id, shownOf(r)])) };
-  const left = after.find(waiting);
+  // a question left out of the marks holds nothing (ADR 0168)
+  const out = new Set((await sql<{ id: string }[]>`select item_result_id::text as id from answer_left_out where item_result_id = any(${after.map((r) => r.id)}::uuid[])`).map((r) => r.id));
+  const left = after.find((r) => waiting(r) && !out.has(r.id));
   if (left) return no("An answer still needs you: code could not mark what is written there. Nothing was signed off.", { at: left.id, ...now });
   const signed = await signPaperOff(me, paper);
   if (signed.said === "done") return { ok: true, ...now };

@@ -4,8 +4,12 @@ import { DataTable } from "@/components/data-table";
 import type { Column } from "@/lib/ux-rules";
 import type { Mark as Said } from "./mark-action";
 import { CHANGED, couldNot, noReading, type Mark, type Q, type Rows } from "./check-rows";
+import { LeaveOut } from "./leave-out";
+import { putBack } from "./leave-action";
 import { Cut, type Shape } from "./paper-picture";
 import { Tag } from "./tag";
+import { Button } from "@/components/ui/button";
+import { Menu } from "@/components/ui/menu";
 
 // The Check table (S22 C1; ADR 0137 as amended 4 Dec 2026): one row an answer. The answers that wait come first, in page order, the ones
 // the system settled folded under one line; with nothing waiting, the rows show by page, each page under its own open heading. A number's row asks one thing, is the system's reading what the child wrote: the question,
@@ -40,25 +44,43 @@ const pageOf = (q: Q) => `${q.capture}/${q.page}`;
 /** A number of which a person typed something code cannot mark (a "?"): it waits for a number, never for Right or Wrong. */
 export const unmarked = (q: Q, rows: Rows) => !rows[q.id].byHand && rows[q.id].mark === "judge" && !rows[q.id].dirty && (rows[q.id].said || q.waits?.words === "yours to mark");
 
-/** "5 right · 2 wrong": how a group of rows stands by the marks they hold now. */
-export const tally = (qs: Q[], rows: Rows) =>
-  ([["right", "right"], ["wrong", "wrong"], ["blank", "blank"], ["judge", "no mark yet"]] as const)
-    .map(([m, words]) => [qs.filter((q) => (rows[q.id].mark === "working" ? "wrong" : rows[q.id].mark) === m).length, words] as const)
+/** "5 right · 2 wrong": how a group of rows stands by the marks they hold now; a question left out counts in none of them and is said last.
+ *  `mark`: the right ones as "12 of 19 right", of the questions that count. */
+export const tally = (qs: Q[], rows: Rows, mark = false) => {
+  const counts = qs.filter((q) => !q.leftOut);
+  const out = qs.length - counts.length;
+  return ([["right", "right"], ["wrong", "wrong"], ["blank", "blank"], ["judge", "no mark yet"]] as const)
+    .map(([m, words]) => [counts.filter((q) => (rows[q.id].mark === "working" ? "wrong" : rows[q.id].mark) === m).length, words] as const)
     .filter(([n]) => n)
-    .map(([n, words]) => `${n} ${words}`)
+    .map(([n, words]) => `${mark && words === "right" && out ? `${n} of ${counts.length}` : n} ${words}`)
+    .concat(out ? [`${out} left out of the marks`] : [])
     .join(" · ");
+};
 
-export function CheckTable({ items, rows, at, focus, off, shapes, onShape, isDirty, onType, onSave, onMark, onUnlock }: {
+export function CheckTable({ items, rows, at, focus, off, leave, shapes, onShape, isDirty, onType, onSave, onMark, onUnlock }: {
   items: Q[]; rows: Rows;
   /** the row in focus, and the answer the address named (its group opens) */
   at?: string; focus?: string;
   /** nothing may be written now (a page that may be another child's; the paper just signed off) */
   off: boolean;
+  /** this person may leave a question out of the marks of the whole assessment, and put it back: the assessment, this paper, how it is named, how many children */
+  leave?: { key: string; paper: string; words: string; children: number };
   shapes: Record<string, Shape>; onShape: (page: string, w: number, h: number) => void;
   /** whether a row holds a reading typed and not yet saved, as it stands this instant (a save just asked for has already taken it) */
   isDirty: (id: string) => boolean;
   onType: (q: Q, value: string) => void; onSave: (q: Q, wrote: string, blank?: boolean) => void; onMark: (q: Q, mark: Said) => void; onUnlock: (q: Q) => void;
 }) {
+  const [dialog, setDialog] = useState<Q | null>(null);
+  const [away, setAway] = useState<Record<string, string>>({});
+  const putIt = async (q: Q) => {
+    setAway((a) => ({ ...a, [q.id]: "" }));
+    try {
+      const r = await putBack({ key: leave!.key, paper: leave!.paper, answer: q.id });
+      if (!r.ok) setAway((a) => ({ ...a, [q.id]: r.error }));
+    } catch {
+      setAway((a) => ({ ...a, [q.id]: "Nothing was put back. Try again." }));
+    }
+  };
   const waiting = items.filter((q) => q.waits);
   const settled = items.filter((q) => !q.waits);
   // a settled answer another person has since said something of is not left folded away: its group opens, and stays open
@@ -103,6 +125,20 @@ export function CheckTable({ items, rows, at, focus, off, shapes, onShape, isDir
   };
   // one line a row (4 Dec 2026: "looks unclean and chaotic"): nothing in a cell wraps, a number is right-aligned in tabular figures,
   // and the box and every button of a row are one height
+  // what ⋯ offers: nothing on a page that may not be written now
+  const canCorrect = (q: Q) => !q.byHand && q.signedOff && locked(q);
+  const menu = (q: Q) => !off && (!!leave || canCorrect(q));
+  const more = (q: Q) =>
+    menu(q) ? (
+      <Menu label={`More for question ${q.label}`} data-menu={canCorrect(q) ? "" : undefined}>
+        {leave ? (
+          <Button type="button" variant="secondary" onClick={(e) => { e.currentTarget.closest("details")!.open = false; if (q.leftOut) void putIt(q); else setDialog(q); }}>
+            {q.leftOut ? `Put question ${q.label} back in the marks` : `Leave question ${q.label} out of the marks…`}
+          </Button>
+        ) : null}
+        {canCorrect(q) ? <Button type="button" variant="secondary" onClick={(e) => { e.currentTarget.closest("details")!.open = false; onUnlock(q); }} data-correct="">Correct this answer<span className="b-vh"> (question {q.label})</span></Button> : null}
+      </Menu>
+    ) : null;
   const columns: Column<Q>[] = [
     { key: "q", label: "Q", num: true, width: "3rem", keep: true, value: (q) => q.label, cell: (q) => <span className="whitespace-nowrap">{q.label}</span> },
     { key: "asks", label: "Question", width: "8rem", keep: true, value: (q) => q.asks, cell: (q) => <span className="block truncate" title={q.asks}>{q.asks}</span> },
@@ -161,8 +197,8 @@ export function CheckTable({ items, rows, at, focus, off, shapes, onShape, isDir
         const why = q.waits ? (unmarked(q, rows) ? "Type a number" : (WHY[q.waits.words] ?? q.waits.words)) : "";
         return (
           <>
-            <span className="whitespace-nowrap" title={WORDS[row.mark]} aria-live="polite" aria-busy={row.busy}>
-              <Tag of={RESULT[row.mark].of}><span aria-hidden="true">{RESULT[row.mark].shows}</span><span className="b-vh" data-chip="">{WORDS[row.mark]}</span></Tag>
+            <span className="whitespace-nowrap" title={q.leftOut ? "Left out of the marks" : WORDS[row.mark]} aria-live="polite" aria-busy={row.busy}>
+              {q.leftOut ? <Tag of="quiet">Left out of the marks</Tag> : <Tag of={RESULT[row.mark].of}><span aria-hidden="true">{RESULT[row.mark].shows}</span><span className="b-vh" data-chip="">{WORDS[row.mark]}</span></Tag>}
             </span>
             {/* under the chip: what went wrong with a save, else that it is being saved, else what the person did, else why the row waits */}
             <span className="block" id={`said-${q.id}`} data-reason="">
@@ -170,6 +206,12 @@ export function CheckTable({ items, rows, at, focus, off, shapes, onShape, isDir
                 <span role="alert" className="text-[var(--state-late)]" data-mark-error="">{row.error}</span>
               ) : row.busy ? (
                 <span className="b-caption">saving…</span>
+              ) : q.leftOut ? (
+                <span className="b-caption block" data-left-out="">
+                  By {q.leftOut.by}, {q.leftOut.on}: {q.leftOut.words}.{" "}
+                  {leave && !off ? <Button type="button" variant="link" size="xs" onClick={() => putIt(q)}>Put back</Button> : null}
+                  {away[q.id] ? <span role="alert" className="block text-[var(--state-late)]">{away[q.id]}</span> : null}
+                </span>
               ) : row.note || fixed ? (
                 <span className="b-caption block" data-note="">{row.note || fixed}</span>
               ) : open ? (
@@ -197,27 +239,22 @@ export function CheckTable({ items, rows, at, focus, off, shapes, onShape, isDir
           );
           // signed off, its mark is evidence, and no press here writes evidence again: the buttons are shown and off
           return (
+            <>
             <span className="flex flex-wrap gap-1" role="group" aria-label={`Mark question ${q.label}`} title={q.signedOff ? "Signed off: the mark of a tick or a sentence cannot be changed here" : undefined}>
               {BUTTONS.map((b) => button(b))}
               {button({ mark: "working", state: "late", glyph: "✕", words: "Wrong, with working" })}
             </span>
+            {more(q)}
+            </>
           );
         }
-        // a number's row has nothing to press (ADR 0160); a signed-off one is changed from its "⋯" by Correct this answer, as new evidence
-        if (!off && q.signedOff && locked(q))
-          return (
-            <details data-menu="">
-              <summary className="btn secondary list-none [&::-webkit-details-marker]:hidden" aria-label={`Change question ${q.label}`}>⋯</summary>
-              <span className="mt-1 flex flex-wrap gap-1">
-                <button type="button" className="btn secondary whitespace-nowrap" onClick={() => onUnlock(q)} data-correct="">Correct this answer<span className="b-vh"> (question {q.label})</span></button>
-              </span>
-            </details>
-          );
-        return null;
+        // a number's row has nothing to press (ADR 0160): only ⋯
+        return more(q);
       },
     },
   ];
   return (
+    <>
     <DataTable
       label="The answers on this paper"
       columns={columns}
@@ -231,7 +268,7 @@ export function CheckTable({ items, rows, at, focus, off, shapes, onShape, isDir
           ? [
               { key: "wait", open: true, rows: waiting, head: <><b>{waiting.length} need your eye</b> <span className="b-muted">in page order</span></> },
               ...(settled.length
-                ? [{ key: moved ? "settled, one changed" : "settled", open: moved || settled.some((q) => q.id === focus), rows: settled, head: <><b>{settled.length} read and marked by the system</b> <span className="b-muted">{tally(settled, rows)}</span></> }]
+                ? [{ key: moved ? "settled, one changed" : "settled", open: moved || settled.some((q) => q.id === focus || q.leftOut), rows: settled, head: <><b>{settled.filter((q) => !q.leftOut).length} read and marked by the system</b> <span className="b-muted">{tally(settled, rows)}</span></> }]
                 : []),
             ]
           : [...new Set(items.map((q) => q.page))].sort((a, b) => a - b).map((p) => {
@@ -240,8 +277,10 @@ export function CheckTable({ items, rows, at, focus, off, shapes, onShape, isDir
             })
       }
       extras={{
-        attrs: (q) => ({ "data-q": q.id, "data-mark": rows[q.id].mark, id: `a-${q.id}`, ...(q.id === at ? { "aria-current": "true", className: IN_FOCUS } : {}) }),
+        attrs: (q) => ({ "data-q": q.id, "data-mark": rows[q.id].mark, id: `a-${q.id}`, ...(q.leftOut ? { "data-left-out": "" } : {}), ...(q.id === at || q.leftOut ? { ...(q.id === at ? { "aria-current": "true" } : {}), className: `${q.id === at ? IN_FOCUS : ""} ${q.leftOut ? "text-[color:var(--ink-muted)]" : ""}` } : {}) }),
       }}
     />
+    {dialog && leave ? <LeaveOut q={dialog} assessment={leave.key} paper={leave.paper} words={leave.words} count={leave.children} onClose={() => setDialog(null)} /> : null}
+    </>
   );
 }

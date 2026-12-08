@@ -8,6 +8,8 @@ import { EmptyState } from "@/components/empty-state";
 import { Notice } from "@/components/parts";
 import { StatusChip, type State } from "@/components/status-chip";
 import { requireStaff } from "@/lib/auth";
+import { decidable } from "@/lib/decides";
+import { staffNames } from "@/lib/timetable-ui";
 import { deadline } from "@/lib/deadline";
 import { sees } from "@/lib/reach";
 import { grades } from "@/lib/queries";
@@ -23,6 +25,7 @@ import { assessmentHref, openIdOf, paperHref } from "@/lib/assessment-ui";
 import { assessmentPanel } from "../../assessment-panel";
 import { dateWords, weekWords } from "@/lib/week";
 import { Tag } from "./tag";
+import { childrenIfAll } from "./assessment-reach";
 import { EditPaper } from "./edit-paper";
 import { AnswerPanel } from "./answer-panel";
 import { Lanes } from "./lanes";
@@ -96,7 +99,7 @@ export default async function PaperPage({ params, searchParams }: Props) {
   // child's is not written on, nor the paper signed off, until a person says
   const doubt = [...new Map(answers.map((a) => [`${a.capture_id}/${a.file_page}`, a])).values()];
   const none = Promise.resolve(undefined);
-  const [names, skills, siblings, unnamed, keys, proofs, lost, touched, [spot]] = await deadline(
+  const [names, skills, siblings, unnamed, keys, proofs, lost, touched, [spot], boxes, staff, mayLeave] = await deadline(
     Promise.all([
       misconceptionNames(),
       setSkills(),
@@ -112,8 +115,14 @@ export default async function PaperPage({ params, searchParams }: Props) {
       ids.length
         ? sql<{ id: string }[]>`
             select id::text as id from item_result where id = any(${ids}::uuid[]) and status in ('correct', 'wrong', 'blank')
-              and raw_read::jsonb ->> 'answer_state' = 'written' order by md5(id::text) limit 1`
+              and raw_read::jsonb ->> 'answer_state' = 'written'
+              and not exists (select 1 from answer_left_out x where x.item_result_id = item_result.id) order by md5(id::text) limit 1`
         : [],
+      // each answer's box in its question (`rid`): which other boxes the dialog offers to leave out with it
+      ids.length ? sql<{ id: string; rid: string }[]>`select id::text as id, rid from item_result where id = any(${ids}::uuid[])` : [],
+      answers.some((a) => a.left_out) ? staffNames() : new Map<string, string>(),
+      // whoever may sign off papers may leave a question out of the marks of every paper of the assessment, and put it back: the whole of it in their reach
+      decidable(me).then((may) => (may("papers") ? childrenIfAll(me, key) : null)),
     ]),
   );
   const marks = answers.map((a) => ({ a, m: markOf(a) }));
@@ -132,6 +141,8 @@ export default async function PaperPage({ params, searchParams }: Props) {
     // it waits while the engine has not settled it, and the spot-check while it is a candidate no person has looked at
     const w = waits(x.a, x.a.id === spot?.id && x.a.state === "candidate" && x.a.human_read === null && !judged.has(x.a.id));
     const blank = x.m === "judge" && w?.words === "read as blank";
+    const lo = x.a.left_out;
+    const boxOf = (id: string) => boxes.find((b) => b.id === id)?.rid;
     return {
       id: x.a.id,
       label: String(qLabel(x.a, i)),
@@ -139,7 +150,8 @@ export default async function PaperPage({ params, searchParams }: Props) {
       asks: x.a.asks ?? x.a.question,
       // the engine's mark; for an answer it holds for a person, the mark its own reading earns, which its reason says ("read as a wrong answer")
       mark: x.m === "judge" ? (readAs(x.a) ?? (blank ? "blank" : "judge")) : x.m,
-      waits: w,
+      // a question left out of the marks waits for no one, and no sign-off waits for it
+      waits: lo ? null : w,
       says: reading(x.a),
       signedOff: x.a.state === "confirmed",
       shown: shownOf(x.a),
@@ -155,6 +167,9 @@ export default async function PaperPage({ params, searchParams }: Props) {
       read: x.a.human_read ?? x.a.read ?? x.a.guess ?? "",
       system: x.a.read ?? x.a.guess ?? "",
       // the system had no reading of this box, whatever a person has said of it since
+      leftOut: lo ? { by: (lo.staff_id && staff.get(lo.staff_id)) || "an educator", on: new Date(lo.at).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" }), words: lo.words.charAt(0).toLowerCase() + lo.words.slice(1) } : null,
+      slot: x.a.slot,
+      sisters: x.a.sisters.flatMap((rid) => answers.filter((o) => !o.left_out && o.capture_id === x.a.capture_id && o.slot === x.a.slot && boxOf(o.id) === rid).map((o) => ({ rid, label: qLabel(o, answers.indexOf(o)) }))),
       none: !(x.a.read ?? x.a.guess) && (!!w?.doubt || (!!x.a.answer_state && x.a.answer_state !== "blank" && x.a.answer_state !== "written")),
     };
   });
@@ -242,12 +257,13 @@ export default async function PaperPage({ params, searchParams }: Props) {
           items={items}
           paper={sheet.id}
           here={own}
+          leave={mayLeave !== null ? { key, words: [sheet.band ? g.name(sheet.band) : null, weekWords(week), KIND_WORDS[kind]].filter(Boolean).join(" · "), children: mayLeave } : undefined}
           focus={pick?.id}
           lost={lost}
           lostOn={seen ? `${seen.capture_id}/${seen.file_page}` : undefined}
           bySkill={answers.length > 0 ? (
             <Lanes
-              marks={marks.map((x, at) => ({ a: x.a, at, mark: x.m, chip: CHIP[x.m] }))}
+              marks={marks.map((x, at) => ({ a: x.a, at, mark: x.m, chip: CHIP[x.m], leftOut: !!x.a.left_out }))}
               lane={(a) => a.set_name ?? skillName[a.skill_code] ?? a.skill_code}
               names={names}
             />
