@@ -610,21 +610,27 @@ details[data-more-filters]:not([open]) > :not(summary) {
 .dt-fit {
   max-width: min(100%, var(--table-fit, 100%));
 }
-/* A row's state leads it: a 3 px edge in the state's colour (DataTable `tone`), so the eye finds what needs doing before it reads */
-table.grid tbody tr[data-tone="act"] { --row-tone: var(--state-late); }
-table.grid tbody tr[data-tone="wait"] { --row-tone: var(--state-wait); }
-table.grid tbody tr[data-tone="ok"] { --row-tone: var(--state-ok); }
-table.grid tbody tr[data-tone] > td:first-child {
-  box-shadow: inset 3px 0 0 var(--row-tone, transparent);
+/* A row's state tints it (DataTable `tone`): the row's fill is its state's tint, never a stripe down its edge (docs/ux-rules.md),
+   so the eye finds what needs doing before it reads; a chip on a tinted row sits on the panel colour so it keeps its shape */
+table.grid tbody tr[data-tone="act"] { --row-tone: var(--state-late-bg); }
+table.grid tbody tr[data-tone="wait"] { --row-tone: var(--state-wait-bg); }
+table.grid tbody tr[data-tone="ok"] { --row-tone: var(--state-ok-bg); }
+table.grid tbody tr[data-tone] > td {
+  background: var(--row-tone);
+}
+table.grid tbody tr[data-tone] [data-block="StatusChip"] {
+  background: var(--panel);
 }
 /* the number that matters: ink, weight 600; in the state's colour when the row is a problem */
 table.grid td.lead {
   color: var(--ink);
   font-weight: 600;
 }
-table.grid tbody tr[data-tone="act"] td.lead,
+table.grid tbody tr[data-tone="act"] td.lead {
+  color: var(--state-late);
+}
 table.grid tbody tr[data-tone="wait"] td.lead {
-  color: var(--row-tone);
+  color: var(--state-wait);
 }
 /* On a phone a row is a compact card: the first cell its title, its state at the top right, the rest two to a line, label over value */
 @media (max-width: 767px) {
@@ -635,10 +641,7 @@ table.grid tbody tr[data-tone="wait"] td.lead {
     padding: var(--space-2) var(--space-3);
   }
   table.grid.list tbody tr[data-tone] {
-    box-shadow: inset 3px 0 0 var(--row-tone, transparent);
-  }
-  table.grid.list tbody tr[data-tone] > td:first-child {
-    box-shadow: none;
+    background: var(--row-tone);
   }
   table.grid.list tbody tr:not(.under) > td {
     display: block;
@@ -649,7 +652,7 @@ table.grid tbody tr[data-tone="wait"] td.lead {
   }
   table.grid.list tbody tr:not(.under) > td::before {
     display: block;
-    margin-bottom: 2px;
+    margin-bottom: calc(var(--space-0) / 2);
   }
   table.grid.list tbody tr:not(.under) > td:first-child {
     grid-column: 1 / -1;
@@ -730,10 +733,7 @@ table.grid tbody tr[data-tone="wait"] td.lead {
     padding: var(--space-2) var(--space-3);
   }
   table.grid.list tbody tr[data-tone] {
-    box-shadow: inset 3px 0 0 var(--row-tone, transparent);
-  }
-  table.grid.list tbody tr[data-tone] > td:first-child {
-    box-shadow: none;
+    background: var(--row-tone);
   }
   table.grid.list tbody tr:not(.under) > td {
     display: block;
@@ -744,7 +744,7 @@ table.grid tbody tr[data-tone="wait"] td.lead {
   }
   table.grid.list tbody tr:not(.under) > td::before {
     display: block;
-    margin-bottom: 2px;
+    margin-bottom: calc(var(--space-0) / 2);
   }
   table.grid.list tbody tr:not(.under) > td:first-child {
     grid-column: 1 / -1;
