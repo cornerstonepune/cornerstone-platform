@@ -67,7 +67,8 @@ export async function childrenTable(me: Me): Promise<Table> {
   // the attendance rows (CP-42, the school's own register) are the one source of both "last seen" and "absence noted": a child is
   // last seen on the latest day marked present, and an absence is a day marked absent or on leave, so the two never disagree
   const register = await sql<{ child_id: string; date: string; status: string }[]>`
-    select a.child_id, a.on_date::text as date, a.status from attendance a where a.child_id = any(${ids}::uuid[]) and a.on_date <= ${today}::date`;
+    select a.child_id, a.on_date::text as date, a.status from attendance a where a.child_id = any(${ids}::uuid[]) and a.on_date <= ${today}::date
+      and a.program <> all(coalesce((select array(select jsonb_array_elements_text(value)) from config where key = 'attendance.care_programs'), '{}'))`;
 
   const daysOf = groupBy(days, (d) => d.class_id);
   const registerOf = groupBy(register, (a) => a.child_id);
