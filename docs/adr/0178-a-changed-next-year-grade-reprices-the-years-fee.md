@@ -19,7 +19,7 @@ reversal plus a new line.
    "change next year" action calls it instead of updating `year_programme` itself. In one transaction it updates the
    programme (as today: `set_by 'office'`, note = why) and reprices, or does neither.
 2. **Reprice** only when the year's plan is computed (`rules = 'computed'`) and the child has a live instalment line in
-   it. Then: reverse every live line of the child in that plan (instalments, one-time fee, its own sibling benefit) and
+   it. Then: reverse every live line of the child in that plan (instalments and its own sibling benefit; the one-time fee stays, as it is charged once whatever the grade) and
    every live sibling-benefit line of the child's family in that plan, each reversal noting "grade <old> → <new>:
    <why>"; then raise the family again for the plan (`charges.raise_year`'s rules, limited to that family), so the child
    gets the new grade's lines and the family's sibling benefit is worked out afresh. Payments are untouched; ADR 0161
