@@ -1,7 +1,7 @@
 /**
  * U180 — SO-care (ADR 0180, #1239): the parent's daycare pages carry the office's parts. Never layout: only that each
  * page opens and shows the parts by their names and words.
- *   1 the parent home: a booked daycare month carries a week strip naming its days; the Fees block a paid split
+ *   1 the parent home: a booked daycare month reads its state chip; the Fees block opens with a paid split
  *   2 the booking page: the head card names what stands (the state in words and the booked days as a strip)
  *   3 clubs: a club the child is in names its days as a strip
  * Made-up rows only (tests/care-rows.ts, tests/club-rows.ts); the parent's cookie is signed as the site signs it.
@@ -32,7 +32,7 @@ test.afterAll(async () => {
   await sql.end();
 });
 
-test("1. the home: a month's week as a strip, the fees as a paid split", async ({
+test("1. the home: a month's state as a chip, the fees as a paid split", async ({
   browser,
 }) => {
   await officeBooks(sql, d, d.riya, d.neev, d.nextMonth, MON_WED);
@@ -42,10 +42,7 @@ test("1. the home: a month's week as a strip, the fees as a paid split", async (
   const riya = page
     .getByRole("region", { name: "Your children" })
     .getByRole("region", { name: `Riya${TAG} Testfamily` });
-  await expect(riya.locator('[data-block="WeekStrip"]').first()).toBeVisible();
-  await expect(
-    riya.getByRole("img", { name: "Booked Monday, Wednesday" }),
-  ).toBeVisible();
+  await expect(riya.locator('[data-block="StatusChip"]').first()).toBeVisible();
   await expect(page.locator('[data-block="PaidSplit"]').first()).toBeVisible();
   await ctx.close();
 });
