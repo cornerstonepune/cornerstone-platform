@@ -56,7 +56,7 @@ test("Staff is a Workspace: the staff on the left, the summary on the right unti
   const row = page.locator(`main [data-staff-row][data-open-key="person:${person}"]`);
   await expect(row).toHaveText(PERSON.name);
   await row.click();
-  await expect(page).toHaveURL(new RegExp(`[?&]open=person%3A${person}`));
+  await expect(page).toHaveURL(new RegExp(`[?&]open=person(?:%3A|:)${person}`));
   expect(page.url()).not.toContain(PERSON.name.split(" ")[0]); // the address carries the id, never the name
   await expect(panel(page)).toHaveAttribute("data-panel", "open");
   await expect(panel(page).getByRole("heading", { level: 2 })).toHaveText(PERSON.name);

@@ -114,8 +114,10 @@ test("every parent report waiting on a person is one list, and a child's page en
   await expect(rows.filter({ hasText: "Ishaan" })).toContainText("to approve");
   await expect(rows.filter({ hasText: "Kabir" })).toContainText("to write");
   await expect(rows.filter({ hasText: "Mira" })).toContainText("nothing yet");
-  await rows.filter({ hasText: "Ishaan" }).getByRole("link", { name: /Ishaan/ }).click();
-  // the name opens the report on the right (Parent reports is a Workspace, page charter Part C), the full report one link away
+  // ADR 0186: the name links to the child's page; the Sr. No. opens the report
+  await expect(rows.filter({ hasText: "Ishaan" }).getByRole("link", { name: "Ishaan" })).toHaveAttribute("href", `/growth/${kids.Ishaan}`);
+  await rows.filter({ hasText: "Ishaan" }).getByRole("link", { name: /Open the report of Sr\. No\./ }).click();
+  // the Sr. No. opens the report on the right (Parent reports is a Workspace, page charter Part C), the full report one link away
   await expect(page).toHaveURL(new RegExp(`open=report(:|%3A)${kids.Ishaan}`));
   await expect(panel(page).locator("[data-panel-full]")).toHaveAttribute("href", `/growth/${kids.Ishaan}/parent`);
 
