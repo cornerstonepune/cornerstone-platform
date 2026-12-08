@@ -2,7 +2,7 @@ import Link from "@/components/link";
 import { BareFrame } from "@/components/app-frame";
 import { Notice } from "@/components/parts";
 import { sql } from "@/lib/db";
-import { requireParent } from "@/lib/parent-session";
+import { parentPage } from "@/lib/parent-session";
 import { sendRequest } from "./actions";
 import { SendButton } from "./send-button";
 
@@ -43,14 +43,14 @@ function refusal(code: string | undefined): string | null {
 // - The Send button is `<SendButton>Send</SendButton>`.
 export default async function ParentSendPage({ searchParams }: Props) {
   const q = await searchParams;
-  const me = await requireParent();
+  const me = await parentPage();
   const children = await sql<{ child_id: string; first_name: string; last_name: string }[]>`select child_id, first_name, last_name from pii.parent_children(${me.id})`;
   const kind = KINDS.find(([k]) => k === q.kind)?.[0] ?? "absence";
   const refused = refusal(q.refused);
   const absence = kind === "absence";
 
   return (
-    <BareFrame>
+    <BareFrame view={me}>
       <h1 className="text-[length:var(--text-title-page)] leading-tight">Tell the school</h1>
       {refused ? (
         <Notice tone="terracotta" alert>

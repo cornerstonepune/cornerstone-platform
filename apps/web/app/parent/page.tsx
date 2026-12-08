@@ -5,7 +5,7 @@ import { Notice } from "@/components/parts";
 import { ServiceChip } from "@/components/service-chip";
 import { StatusChip } from "@/components/status-chip";
 import { rupees } from "@/lib/money-format";
-import { maskedPhone, requireParent } from "@/lib/parent-session";
+import { maskedPhone, parentPage } from "@/lib/parent-session";
 import type { Column } from "@/lib/ux-rules";
 import { signOutParent } from "./actions";
 import { parentCareStatus, parentHome, type CareStatus, type SentRequest } from "./data";
@@ -46,7 +46,7 @@ const SEND = [
 // else balance > 0 → "not due yet" (a grey `quiet` state of STATES, with `words`); else → "paid up" (approved).
 export default async function ParentHomePage({ searchParams }: Props) {
   const q = await searchParams;
-  const me = await requireParent();
+  const me = await parentPage();
   const { children, account, sent } = await parentHome(me.id);
   // next month's booking link: the school's today is Indian time; the window is the database's
   const [y, m] = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" }).split("-").map(Number);
@@ -65,7 +65,7 @@ export default async function ParentHomePage({ searchParams }: Props) {
   const balance = Number(account?.balance ?? 0);
 
   return (
-    <BareFrame>
+    <BareFrame view={me}>
       <div className="mb-4 flex items-center justify-between gap-3 text-[length:var(--text-label)] text-[var(--ink-muted)]">
         <p>Signed in as {maskedPhone(me.phone)}</p>
         <form action={signOutParent}>
