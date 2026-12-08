@@ -2,6 +2,7 @@
 
 // The two forms of /notices (ADR 0193), each behind a confirm in the kit Dialog (ADR 0187): Publish says how many families will see the
 // notice first; Withdraw says it leaves their Home.
+import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { Dialog } from "@/components/dialog";
 import { Button } from "@/components/ui/button";
@@ -11,6 +12,7 @@ import { familiesFor, publishNotice, withdrawNotice } from "./actions";
 type Grade = { code: string; name: string };
 
 export function PublishForm({ grades }: { grades: Grade[] }) {
+  const router = useRouter();
   const form = useRef<HTMLFormElement>(null);
   const [picked, setPicked] = useState<string[]>([]);
   const [families, setFamilies] = useState<number | null>(null);
@@ -18,8 +20,12 @@ export function PublishForm({ grades }: { grades: Grade[] }) {
   const toggle = (code: string) => setPicked((p) => (p.includes(code) ? p.filter((c) => c !== code) : [...p, code]));
   const ask = async () => {
     if (!form.current?.reportValidity()) return;
-    setFamilies(await familiesFor(picked));
-    setAsking(true);
+    try {
+      setFamilies(await familiesFor(picked));
+      setAsking(true);
+    } catch {
+      router.push("/notices?refused=other");
+    }
   };
   return (
     <>

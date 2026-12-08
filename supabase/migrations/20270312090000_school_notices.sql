@@ -59,7 +59,7 @@ drop trigger if exists school_notice_no_truncate on school_notice;
 create trigger school_notice_no_truncate before truncate on school_notice
   for each statement execute function internal.forbid_change();
 
--- Publishes a notice, as the signed-in person, who must hold the right `notices`. Refused: a title over 80 characters or words over 600, a grade the school does not have, a last day before today or before the event.
+-- Publishes a notice, as the signed-in person, who must hold the right `notices`. Refused: a title over 80 characters or words over 600, a grade the school does not have, an event day before today, a last day before today or before the event.
 create or replace function public.notice_publish(p_title text, p_body text, p_on date, p_until date, p_grades text[])
 returns uuid
 language plpgsql security definer set search_path = public, pg_temp as $$
@@ -80,6 +80,9 @@ begin
   if g is not null and exists (select from unnest(g) x where not exists (
        select from grade gr where gr.tenant_id = me.tenant_id and gr.code = x)) then
     raise exception 'a notice is for grades the school has';
+  end if;
+  if p_on is not null and p_on < today then
+    raise exception 'the day of an event cannot be before today';
   end if;
   if p_until is not null and (p_until < today or p_until < coalesce(p_on, p_until)) then
     raise exception 'the last day it shows is today or later, and not before the event';
@@ -174,9 +177,9 @@ begin
     and not exists (select from change_log c where c.tenant_id = p_tenant and c.table_name = 'role' and c.row_id = r.code);
 end $$;
 
--- the schools already here: the four roles gain the right, unless someone saved that role's rights on Roles and access
+-- the schools already here: the four roles gain the right (a role still at '{}' is left to internal.role_rights, which fills its defaults), unless someone saved that role's rights on Roles and access
 update role r set rights = array(select distinct x from unnest(r.rights || array['notices']) x order by x), updated_at = now()
-where r.code in ('owner', 'head', 'coordinator', 'office') and not 'notices' = any (r.rights)
+where r.code in ('owner', 'head', 'coordinator', 'office') and r.rights <> '{}' and not 'notices' = any (r.rights)
   and not exists (select from change_log c where c.tenant_id = r.tenant_id and c.table_name = 'role' and c.row_id = r.code);
 
 revoke execute on function public.notice_publish(text, text, date, date, text[]), public.notice_withdraw(uuid),

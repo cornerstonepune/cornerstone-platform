@@ -5,6 +5,7 @@ rolled back."""
 
 import os
 import uuid
+from datetime import timedelta
 
 import psycopg
 import pytest
@@ -166,3 +167,28 @@ def test_the_website_cannot_write_or_delete_a_notice_itself(school):
     ):
         with pytest.raises(psycopg.errors.Error):
             desk.as_web(school, "office", q)
+
+
+def test_an_event_dated_in_the_past_is_refused_today_and_later_are_not(school):
+    # the school's own day (Pune), which can differ from the server's current_date around midnight UTC
+    today = (
+        school["c"].execute("select internal.school_day(%s, now()) as d", (school["tenant"],)).fetchone()["d"]
+    )
+    for on, until in ((today - timedelta(1), None), (today - timedelta(1), today + timedelta(3))):
+        with pytest.raises(psycopg.errors.RaiseException, match="cannot be before today"):
+            desk.as_web(school, "office", "select notice_publish('T', 'Words', %s, %s, null)", (on, until))
+    for on in (today, today + timedelta(9)):
+        got = desk.as_web(
+            school, "office", "select notice_publish('T', 'Words', %s, null, null) as id", (on,)
+        )
+        assert got[0]["id"]
+
+
+def test_the_backfill_leaves_a_role_still_at_empty_rights_to_its_defaults(school):
+    c = school["c"]
+    c.execute("update role set rights = '{}' where tenant_id = %s and code = 'office'", (school["tenant"],))
+    c.execute("select internal.role_rights(%s)", (school["tenant"],))
+    got = c.execute(
+        "select rights from role where tenant_id = %s and code = 'office'", (school["tenant"],)
+    ).fetchone()["rights"]
+    assert "notices" in got and "fees" in got

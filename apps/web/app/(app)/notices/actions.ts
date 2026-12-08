@@ -15,7 +15,7 @@ const REFUSALS: [RegExp, string][] = [
   [/title of up to 80/, "title"],
   [/words of up to 600/, "words"],
   [/grades the school has/, "grades"],
-  [/last day it shows/, "date"],
+  [/last day it shows|cannot be before today/, "date"],
   [/already withdrawn/, "gone"],
   [/may write notices/, "right"],
 ];
