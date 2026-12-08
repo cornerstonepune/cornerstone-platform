@@ -7,18 +7,18 @@ import { namesMayShow } from "@/lib/queries-coordinator";
 import { one } from "../data";
 import { PrintButton } from "./print-button";
 
-type Props = { searchParams: Promise<Record<string, string | undefined>> };
+type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
 // The one receipt, alone, for printing: on paper everything but the receipt is hidden, on A5 portrait.
 export default async function PrintReceipt({ searchParams }: Props) {
   const me = await requireStaff();
   if (!(await namesMayShow())) return <NotYours what="Receipts" />;
-  const { r } = await searchParams;
+  const q = await searchParams;
+  const r = Array.isArray(q.r) ? q.r[0] : q.r;
   const rec = r ? await one(r, me.email) : null;
   if (!rec) notFound();
   return (
     <Screen stage="Fees" title="Print a receipt" purpose="The receipt alone, as it prints on A5." action={<PrintButton />} next={null}>
-      <style>{"@page { size: A5 portrait; margin: 10mm; } @media print { body * { visibility: hidden; } [data-receipt], [data-receipt] * { visibility: visible; } [data-receipt] { position: absolute; inset: 0 auto auto 0; width: 148mm; box-shadow: none; } }"}</style>
       <div className="mx-auto w-full max-w-xl">
         <Receipt r={rec} />
       </div>
