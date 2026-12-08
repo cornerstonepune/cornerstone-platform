@@ -17,7 +17,7 @@ const newest = (child: ReturnType<typeof sql>) => sql`
             'written', n.created_at::date::text,
             'out_of_date', exists (select 1 from evidence_event e where e.child_id = n.child_id
                                     and e.confirmed_by is not null and e.created_at > n.created_at))
-     from parent_note n where n.child_id = ${child} and n.body like '{"facts"%'
+     from parent_note n where n.child_id = ${child} and n.assessment_key is null and n.body like '{"facts"%'
     order by n.created_at desc limit 1)`;
 
 /** Whether an educator has signed off any answer of the child's, read as the engine's `parent_facts.SIGNED` reads it. */
