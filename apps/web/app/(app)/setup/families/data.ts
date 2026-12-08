@@ -6,10 +6,10 @@ import { school, today } from "@/lib/queries-coordinator";
 
 export type Next = { id: string; label: string };
 export type Exception = { id: string; sourceRow: number | null; first: string; last: string; familyId: string | null; familyName: string | null; reason: string; programmeText: string };
-export type Kid = { first: string | null; ng: string | null; nc: string | null; xg: string | null; xc: string | null; xs: string | null };
+export type Kid = { first: string | null; ng: string | null; ngc: string | null; nc: string | null; xg: string | null; xgc: string | null; xc: string | null; xs: string | null };
 export type Who = { relation: string | null; first: string | null; last: string | null; phone: string | null };
-/** A fee year of one family: what is billed, paid and left, and whether a step already past its date is unpaid. */
-export type Money = { owed: number; paid: number; balance: number; late: boolean };
+/** A fee year of one family: what is billed, paid and left, and the date of the oldest step already past its date and unpaid (ISO), or null. */
+export type Money = { owed: number; paid: number; balance: number; lateSince: string | null };
 export type Plan = { id: string; label: string };
 export type FamilyLine = {
   id: string; parents: Who[]; kids: Kid[]; only: string[]; money: Record<string, Money>; daycare: number[]; clubs: string[]; tickets: Record<string, number>;
@@ -148,7 +148,7 @@ export async function familyList(q: string, next: Next | null, plans: Plan[], ti
   const planIds = plans.map((p) => p.id);
   const [kids, only, money, daycare, clubs] = await Promise.all([
     sql<(Kid & { family: string })[]>`
-      select fc.family_id::text as family, n.first_name as first, ag.name as ng, ac.name as nc, bg.name as xg, bc.name as xc, b.set_by as xs
+      select fc.family_id::text as family, n.first_name as first, ag.name as ng, ag.code as ngc, ac.name as nc, bg.name as xg, bg.code as xgc, bc.name as xc, b.set_by as xs
       from family_child fc cross join lateral pii.read_child(fc.child_id, ${actor}) n
       left join year_programme a on a.child_id = fc.child_id and a.academic_year_id = (select id from academic_year where tenant_id = ${school()} and starts_on <= ${today()} order by starts_on desc limit 1)
       left join grade ag on ag.tenant_id = a.tenant_id and ag.code = a.grade_code
@@ -162,9 +162,9 @@ export async function familyList(q: string, next: Next | null, plans: Plan[], ti
       select family_id::text as family, first_name as first from pii.family_exception
       where tenant_id = ${school()} and resolved_at is null and reason = 'daycare_only' and family_id in ${sql(ids)} order by source_row nulls last, created_at`,
     planIds.length
-      ? sql<{ family: string; plan: string; owed: string; paid: string; balance: string; late: boolean }[]>`
+      ? sql<{ family: string; plan: string; owed: string; paid: string; balance: string; lateSince: string | null }[]>`
           select a.family_id::text as family, a.plan_id::text as plan, a.owed::text, a.paid::text, a.balance::text,
-                 exists (select 1 from fee_due_step s where s.family_id = a.family_id and s.plan_id = a.plan_id and s.due_on <= ${today()} and s.amount > s.paid) as late
+                 (select min(s.due_on)::text from fee_due_step s where s.family_id = a.family_id and s.plan_id = a.plan_id and s.due_on <= ${today()} and s.amount > s.paid) as "lateSince"
           from fee_year_account a where a.family_id in ${sql(ids)} and a.plan_id in ${sql(planIds)}`
       : Promise.resolve([]),
     sql<{ family: string; hours: string }[]>`
@@ -184,7 +184,7 @@ export async function familyList(q: string, next: Next | null, plans: Plan[], ti
       parents: (P.get(id) ?? []).filter((p) => p.first || p.last),
       kids: K.get(id) ?? [],
       only: (O.get(id) ?? []).map((o) => o.first),
-      money: Object.fromEntries(money.filter((m) => m.family === id).map((m) => [m.plan, { owed: Number(m.owed), paid: Number(m.paid), balance: Number(m.balance), late: m.late }])),
+      money: Object.fromEntries(money.filter((m) => m.family === id).map((m) => [m.plan, { owed: Number(m.owed), paid: Number(m.paid), balance: Number(m.balance), lateSince: m.lateSince }])),
       daycare: (D.get(id) ?? []).map((d) => Number(d.hours)),
       clubs: (C.get(id) ?? []).map((c) => c.name),
       tickets: Object.fromEntries((T.get(id) ?? []).map((t) => [t.kind, t.n])),
