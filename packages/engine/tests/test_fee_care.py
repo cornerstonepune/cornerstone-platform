@@ -260,3 +260,25 @@ def test_the_route_gives_the_month_to_a_member_of_staff(school, monkeypatch):
             assert "Riya" not in got.text
     finally:
         app.dependency_overrides.clear()
+
+
+@needs_db
+def test_care_carry_is_a_dry_run_without_load_and_books_with_it(school, monkeypatch):
+    # ADR 0173 item 4: `engine fees care-carry <month> [--load]`; counts only, never a name
+    c, s = school
+    book(c, s, s["riya"], DEC, RIYA)
+    book(c, s, s["kabir"], DEC, RIYA)
+    book(c, s, s["kabir"], JAN, [])  # a cancellation is a reply
+    monkeypatch.setattr(cli.db, "connect", lambda *a, **k: _Same(c))
+    jan = "select count(*) as n from care_booking where month = %s and status = 'booked'"
+    dry = CliRunner().invoke(cli.fees_app, ["care-carry", "2027-01"])
+    assert dry.exit_code == 0, dry.output
+    assert dry.output.splitlines()[0] == "  carried: 1"
+    assert "Riya" not in dry.output
+    assert c.execute(jan, (JAN,)).fetchone()["n"] == 0
+    load = CliRunner().invoke(cli.fees_app, ["care-carry", "2027-01", "--load"])
+    assert load.exit_code == 0, load.output
+    assert load.output.splitlines()[0] == "  carried: 1"
+    assert c.execute(jan, (JAN,)).fetchone()["n"] == 1
+    bad = CliRunner().invoke(cli.fees_app, ["care-carry", "January"])
+    assert bad.exit_code == 2 and "a month is YYYY-MM, like 2027-01" in bad.output
