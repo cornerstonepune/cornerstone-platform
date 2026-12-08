@@ -47,3 +47,9 @@ def test_the_queue_and_the_ticket_name_a_photo_instead_of_nothing():
     assert row["last"] == "(no words)"
     t = inbox.ticket(chat, 7, labels=[K2F], every=False)
     assert [m["text"] for m in t["messages"]] == ["(a photo)", "(no words)"]
+
+
+def test_a_chat_with_no_message_at_all_has_no_last_words():
+    chat = FakeChat([conv(8, [K2F], "open", None, name="Pia Pear")], {8: []})
+    (row,) = inbox.queue(chat, labels=[K2F], every=False, show="all")
+    assert row["last"] == ""

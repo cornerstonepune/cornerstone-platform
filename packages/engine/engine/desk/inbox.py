@@ -114,7 +114,8 @@ def words(m: dict | None) -> str:
     """A message's words as the page shows them (#1209): its `content`, stripped, when it has any; else what it was, from
     its first attachment's `file_type` (UNVERIFIED field name, as the message_type mapping above): image "(a photo)",
     audio "(a voice note)", video "(a video)", file "(a file)", location "(a location)", contact "(a contact)"; any other
-    type, no attachment, or `m` None → "(no words)". The queue's `last` is `words(...)` cut to LAST_CHARS; a ticket
+    type, no attachment, or `m` None → "(no words)". The queue's `last` is `words(...)` cut to LAST_CHARS, but "" for
+    a chat with no last message at all (it would read "You: (no words)", a message nobody wrote); a ticket
     message's `text` is `words(m)`."""
     m = m or {}
     if said := (m.get("content") or "").strip():
