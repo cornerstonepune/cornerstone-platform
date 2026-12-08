@@ -30,6 +30,38 @@ export async function parentHome(parent: string): Promise<ParentHome> {
   return { children: [...children], account: accounts[0] ?? null, sent: [...sent] };
 }
 
+/** One line of what is due now on SO-care frame 6 (`pii.parent_pay`): what is still to pay on it after the family's
+ *  payments cover the oldest charges first. Money as a JSON number; dates "YYYY-MM-DD". */
+export type DueLine = {
+  charge_id: string;
+  service: "school" | "daycare" | "after_school" | "transport";
+  label: string;
+  child_first_name: string | null;
+  due_on: string;
+  amount: number;
+  state: "checking" | "not_paid";
+};
+/** One of the family's payment claims, newest first. No screenshot id: the page never needs where the file sits (ADR 0169). */
+export type PayClaim = {
+  id: string;
+  amount: number;
+  paid_on: string;
+  reference: string;
+  status: "submitted" | "accepted" | "rejected";
+  reason: string | null;
+  created_at: string;
+};
+/** config `fees.pay_to`, as the office keeps it. */
+export type PayTo = { upi: string; account_name: string; account_number: string; ifsc: string };
+export type ParentPay = { pay_to: PayTo | null; lines: DueLine[]; claims: PayClaim[] };
+
+/** The Pay page's one read: `pii.parent_pay(parent)`, passed `parent` = `requireParent()`'s id. Null only for an id that
+ *  names no parent. */
+export async function parentPay(parent: string): Promise<ParentPay | null> {
+  const [row] = await sql<{ pay: ParentPay | null }[]>`select pii.parent_pay(${parent}) as pay`;
+  return row?.pay ?? null;
+}
+
 /** One row of `pii.parent_care(parent, month)` (supabase/migrations/20270305090000_parent_care.sql), one per active child
  *  of the parent's own family: the month's booking window, the rate row for the child's age that month (null without a
  *  birthday), the live booking (nulls when none) with its week, and its daycare line's state, worked out, never stored.
@@ -64,5 +96,31 @@ export async function parentCare(parent: string, month: string): Promise<CareMon
            to_char(closes_at, 'HH24:MI') as closes_at, step_minutes, rate::text, rate_from_months, rate_to_months,
            booking_id, status, campus_id, hours_a_day::text, fee::text, slots, paid
     from pii.parent_care(${parent}, ${month}::date)`;
+  return [...rows];
+}
+
+/** One row of `pii.parent_care_status(parent, month)` (supabase/migrations/20270306110000_parent_care_status.sql), one per
+ *  active child of the parent's own family: the child's grade name (null for a daycare-only child, who has no band), the
+ *  month's window (`open`, `closes_on` "YYYY-MM-DD"), the live booking (nulls when none: campus by name, hours a day and
+ *  fee as strings with their decimals) and its daycare line's state. It reads no birthday and logs nothing: the home
+ *  page's door, never `parentCare`. */
+export type CareStatus = {
+  child_id: string;
+  grade: string | null;
+  open: boolean;
+  closes_on: string;
+  status: "booked" | "cancelled" | null;
+  campus: string | null;
+  hours_a_day: string | null;
+  fee: string | null;
+  paid: "paid" | "checking" | "not_paid" | null;
+};
+
+/** `pii.parent_care_status(parent, <month>)` for `month` = "YYYY-MM-01", passed `parent` = `requireParent()`'s id. The
+ *  home page reads this month's and next month's. */
+export async function parentCareStatus(parent: string, month: string): Promise<CareStatus[]> {
+  const rows = await sql<CareStatus[]>`
+    select child_id, grade, open, closes_on::text, status, campus, hours_a_day::text, fee::text, paid
+    from pii.parent_care_status(${parent}, ${month}::date)`;
   return [...rows];
 }

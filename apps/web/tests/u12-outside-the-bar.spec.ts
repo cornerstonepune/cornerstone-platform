@@ -80,7 +80,7 @@ test("sign in shows the large lockup above the form, and the dark-ground one in 
 
 test("the help carries the lockup in its head", async ({ page }) => {
   await page.goto("/guide");
-  await expect(page.locator("[data-bar] [data-brand-mark]")).toBeVisible();
+  await expect(page.locator("nav[data-rail] [data-brand-mark]")).toBeVisible();
 });
 
 // Done when 4 and 8 — after sign in the person lands on Today for them
