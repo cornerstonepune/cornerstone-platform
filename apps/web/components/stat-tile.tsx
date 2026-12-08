@@ -8,13 +8,13 @@ import type { Tone } from "./status-chip";
 // shown beside the count. `tone` tints the icon tile on the one state scale (and the figure red when it needs the educator);
 // `href` opens what it counts. `icon` names the tile's drawing (a tone's own shape when none is given). `change` is a signed
 // string ("+12%", "-3"): drawn as a pill, up in green and down in red; any other text is a quiet line.
-export type Stat = { n: number; line: string; value?: string; tone?: Tone; href?: string; id?: string; icon?: IconName; change?: string };
+export type Stat = { n?: number; line: string; value?: string; tone?: Tone; href?: string; id?: string; icon?: IconName; change?: string };
 const LOOK: Record<Tone, string> = { ok: "ok", wait: "wait", act: "late", quiet: "quiet" };
 
 const TONE_ICON: Record<Tone, IconName | undefined> = { ok: "done", wait: "to-confirm", act: "fix-this", quiet: undefined };
 
 export function StatTile({ n, line, value, tone, href, id, icon, change }: Stat) {
-  if (!Number.isInteger(n) || n < 0) throw new RangeError(`a stat tile shows a whole count, not ${n}`);
+  if (n !== undefined && (!Number.isInteger(n) || n < 0)) throw new RangeError(`a stat tile shows a whole count, not ${n}`);
   const drawn = icon ?? (tone ? TONE_ICON[tone] : undefined);
   const dir = change?.startsWith("+") ? "up" : change && /^[-\u2212]/.test(change) ? "down" : undefined;
   const body = (
@@ -27,7 +27,7 @@ export function StatTile({ n, line, value, tone, href, id, icon, change }: Stat)
       <span className="b-stat-t">
         <span className="b-stat-l">{line}</span>
         <b className="b-stat-n">
-          {n.toLocaleString("en-IN")}
+          {n !== undefined ? n.toLocaleString("en-IN") : value ? null : "—"}
           {value ? <span className="b-stat-v">{value}</span> : null}
         </b>
       </span>
