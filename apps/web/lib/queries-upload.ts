@@ -27,7 +27,7 @@ type Given = { page: number; child_id?: string; code?: string; skip?: boolean };
 type Run = { id: string; file: string; when: string; status: "running" | "ok" | "error"; pages: number | null; mine: boolean; copies: Copy[]; given: Given[] };
 
 /** An assessment as the Assessments page names it: its key, its name, its subject's code and its copies' paper codes. */
-export type AssessmentRef = { key: string; name: string; subject: string | null; qrs: string[] };
+export type AssessmentRef = { key: string; name: string; subject: string | null; qrs: string[]; /** every paper code, spares and extras too */ all: string[] };
 
 export type WentRow = {
   id: string;
@@ -58,6 +58,8 @@ export type Upload = {
   rows: WentRow[];
   offers: Offer[];
   reading: boolean;
+  /** more files were read than are shown: only the latest are */
+  capped: boolean;
 };
 
 const CHILD = (k?: { section: string; roll_no: string }) => (k ? `${k.section} · Sr. No. ${k.roll_no}` : "a child");
@@ -69,15 +71,22 @@ export const rollsSaid = (rolls: string[]): string => {
   return r.length > 2 ? `${r[0]}–${r[r.length - 1]}` : r.join(", ");
 };
 
+const SHOWN = 200;
+
 export async function uploadWeek(me: Session, assessments: AssessmentRef[]): Promise<Upload> {
-  const runs = await sql<Run[]>`
+  const read = await sql<Run[]>`
     select r.id, coalesce(result ->> 'file', substr(trigger, strpos(trigger, ': ') + 2)) as file,
            to_char(started_at at time zone (select value #>> '{}' from config where key = 'school.time_zone'), 'DD-Mon-YYYY HH24:MI') as when,
            status, (result ->> 'pages')::int as pages, ${seesUploader(me, sql`r.uploaded_by`)} as mine,
            coalesce(result -> 'copies', '[]'::jsonb) as copies, coalesce(result -> 'given', '[]'::jsonb) as given
     from flow_run r
     where flow = 'read-scan' and started_at > now() - interval '7 days' and ${seesRun(me, sql`r`)}
-    order by started_at desc limit 30`;
+    order by started_at desc limit ${SHOWN + 1}`;
+  const capped = read.length > SHOWN;
+  // a file read again is one file: the reading that stands is the one going on, else the newest that finished, else the newest (as `byFile`, queries-scans.ts)
+  const byFile = new Map<string, Run[]>();
+  for (const r of read.slice(0, SHOWN)) byFile.set(r.file, [...(byFile.get(r.file) ?? []), r]);
+  const runs = [...byFile.values()].map((all) => all.find((r) => r.status === "running") ?? all.find((r) => r.status === "ok") ?? all[0]);
 
   const copies = runs.flatMap((r) => r.copies);
   const kidIds = [...new Set(copies.flatMap((c) => (c.child_id ? [c.child_id] : [])))];
@@ -99,11 +108,11 @@ export async function uploadWeek(me: Session, assessments: AssessmentRef[]): Pro
           from jsonb_to_recordset(${sql.json(asked)}::jsonb) as k(i text, child uuid, code text, tpl text)
           join sheet_instance si on si.qr_code = k.code or (si.child_id = k.child and (si.sheet_template_id::text = k.tpl
             or exists (select 1 from sheet_template t where t.id = si.sheet_template_id and t.code = k.code)))
-          order by k.i, si.created_at desc`
+          order by k.i, coalesce(si.qr_code = k.code, false) desc, si.created_at desc`
       : []
     ).map((x) => [x.i, x.qr.toUpperCase()]),
   );
-  const owner = new Map(assessments.flatMap((a) => a.qrs.map((q) => [q.toUpperCase(), a] as const)));
+  const owner = new Map(assessments.flatMap((a) => [...a.qrs, ...a.all].map((q) => [q.toUpperCase(), a] as const)));
 
   const standing = new Map<string, number>();
   for (const s of captures.length
@@ -118,6 +127,7 @@ export async function uploadWeek(me: Session, assessments: AssessmentRef[]): Pro
   const touched = new Map<string, AssessmentRef>();
   const shortQr = new Set<string>();
   let placedPages = 0;
+  let otherPages = 0;
   let placedPapers = 0;
   let toCheck = 0;
   const toCheckOn = new Set<string>();
@@ -140,7 +150,7 @@ export async function uploadWeek(me: Session, assessments: AssessmentRef[]): Pro
 
     r.copies.forEach((c, ci) => {
       const placed = new Set(r.given.map((g) => g.page));
-      for (const n of c.no_code ?? (c.skipped && c.code === "?" ? c.pages : []))
+      for (const n of c.no_code ?? [])
         if (!placed.has(n) && !waiting.some((w) => w.run === r.id && w.page === n)) waiting.push({ run: r.id, file: r.file, page: n, running: r.status === "running" });
       if (c.skipped && c.code === "?") return;
       if (!shown(r, c)) {
@@ -155,6 +165,7 @@ export async function uploadWeek(me: Session, assessments: AssessmentRef[]): Pro
         const g = group(`unread:${c.why ?? ""}`, { kind: "unread", why: c.why ?? "no child named", papers: 0 });
         g.papers! += 1;
         g.pages += c.pages.length;
+        otherPages += c.pages.length;
         return;
       }
       const qr = qrOf.get(`${ri}.${ci}`);
@@ -199,7 +210,8 @@ export async function uploadWeek(me: Session, assessments: AssessmentRef[]): Pro
 
   return {
     files: runs.length,
-    pages: runs.reduce((n, r) => n + (r.pages ?? 0), 0),
+    // the pages this person has to account for: placed, not read, or waiting; set-aside and other classes' pages are in neither count
+    pages: placedPages + otherPages + waiting.length,
     placedPages,
     placedPapers,
     toCheck,
@@ -208,5 +220,6 @@ export async function uploadWeek(me: Session, assessments: AssessmentRef[]): Pro
     rows,
     offers,
     reading: runs.some((r) => r.status === "running"),
+    capped,
   };
 }

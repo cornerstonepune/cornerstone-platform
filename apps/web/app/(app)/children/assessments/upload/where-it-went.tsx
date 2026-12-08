@@ -2,7 +2,6 @@ import Link from "@/components/link";
 import { DataTable } from "@/components/data-table";
 import { StatusChip } from "@/components/status-chip";
 import { SubjectTag } from "@/components/subject-tag";
-import { Pill } from "@/components/parts";
 import { assessmentHref } from "@/lib/assessment-ui";
 import { rollsSaid, type WentRow } from "@/lib/queries-upload";
 import type { Looks } from "@/lib/subject-looks";
@@ -22,12 +21,13 @@ export function WhereItWent({ rows, looks, subjects, href }: { rows: WentRow[]; 
           <>
             {r.assessment?.subject ? <SubjectTag look={subjectLook(looks, r.assessment.subject)} words={subjects.get(r.assessment.subject) ?? r.assessment.subject} /> : null}{" "}
             <strong>{r.assessment?.name ?? "An assessment not on your list"}</strong>
-            <small className="block text-ink-soft">{[r.classes.join(", "), r.rolls.length ? `Sr. No. ${rollsSaid(r.rolls)}` : ""].filter(Boolean).join(" · ")}</small>
           </>
         ) : (
           <span className="text-ink-soft">{r.kind === "another" ? "Another class's papers" : r.kind === "aside" ? "Set aside: not a paper page" : `Not read: ${r.why}`}</span>
         ),
     },
+    { key: "class", label: "Class", width: "6rem", value: (r) => r.classes.join(", ") },
+    { key: "roll", label: "Sr. No.", num: true, width: "6rem", value: (r) => (r.rolls.length ? rollsSaid(r.rolls) : "") },
     { key: "from", label: "From", value: (r) => r.file, cell: (r) => <span className="break-all">{r.file}</span> },
     { key: "papers", label: "Papers", num: true, width: "5rem", value: (r) => r.papers },
     { key: "pages", label: "Pages", num: true, width: "5rem", value: (r) => r.pages },
@@ -35,18 +35,14 @@ export function WhereItWent({ rows, looks, subjects, href }: { rows: WentRow[]; 
       key: "how",
       label: "How placed",
       value: (r) => r.qr + r.printed + r.byYou,
-      cell: (r) => (
-        <>
-          {r.qr ? <Pill tone="monsoon">QR {r.qr}</Pill> : null} {r.printed ? <Pill tone="monsoon">printed code {r.printed}</Pill> : null} {r.byYou ? <Pill tone="monsoon">by you {r.byYou}</Pill> : null}
-        </>
-      ),
+      cell: (r) => [r.qr ? `QR ${r.qr}` : "", r.printed ? `printed code ${r.printed}` : "", r.byYou ? `by you ${r.byYou}` : ""].filter(Boolean).join(" · "),
     },
     {
       key: "state",
       label: "Status",
       status: true,
       width: "10rem",
-      value: (r) => (r.kind === "assessment" ? (r.toCheck ? "toCheck" : "done") : r.kind === "another" ? "quiet" : "unreadable"),
+      value: (r) => (r.kind === "assessment" ? (r.toCheck ? "toCheck" : "done") : r.kind === "another" || r.kind === "aside" ? "quiet" : "unreadable"),
       cell: (r) =>
         r.kind === "assessment" ? (
           r.toCheck ? <StatusChip state="toCheck" words={`${r.toCheck} to check`} /> : <StatusChip state="done" words="read" />
@@ -73,7 +69,7 @@ export function WhereItWent({ rows, looks, subjects, href }: { rows: WentRow[]; 
   return (
     <section aria-label="Where each page went" className="grid min-w-0 gap-[var(--space-2)]">
       <h2>Where each page went</h2>
-      <DataTable label="Pages by assessment" columns={columns} rows={rows} rowKey={(r) => r.id} more={{ page: 1, href: () => href }} />
+      <DataTable label="Pages by assessment" columns={columns} rows={rows} rowKey={(r) => r.id} limit={Math.max(rows.length, 1)} tone={() => null} more={{ page: 1, href: () => href }} />
     </section>
   );
 }
