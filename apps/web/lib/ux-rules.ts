@@ -40,6 +40,8 @@ export type Column<T> = {
   width?: string;
   /** A heading that sorts the table (needs the table's `sort`): a link, and the sorted column says so. */
   sortable?: boolean;
+  /** The number that matters in the row (a balance, a shortfall): weight 600, in the row's state colour when it is a problem (DataTable `tone`). */
+  lead?: boolean;
   /** Shown even when every row is empty: a column the educator acts in. */
   keep?: boolean;
 };

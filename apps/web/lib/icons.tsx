@@ -1,6 +1,8 @@
 /** @jsxImportSource react */
 import {
   Package,
+  MessageCircleWarning,
+  Megaphone,
   ArrowDownRight,
   ArrowUpRight,
   ArrowBigDown,
@@ -206,6 +208,9 @@ export const ICONS = {
   "service-school": School,
   "service-daycare": Baby,
   "service-club": Volleyball,
+  // a parent's request kind (tokens.json meanings.ticket): an absence is the absent mark; a concern, a grievance
+  "ticket-concern": MessageCircleWarning,
+  "ticket-grievance": Megaphone,
 } satisfies Record<string, LucideIcon>;
 export type IconName = keyof typeof ICONS;
 

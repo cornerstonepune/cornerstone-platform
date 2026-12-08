@@ -6,6 +6,7 @@ import { FilterBar } from "@/components/filter-bar";
 import { GradeChip } from "@/components/grade-chip";
 import Link from "@/components/link";
 import { NotYours } from "@/components/not-yours";
+import { ShareBar } from "@/components/share-bar";
 import { StatTiles } from "@/components/stat-tile";
 import { StatusChip, type State } from "@/components/status-chip";
 import { Button } from "@/components/ui/button";
@@ -101,8 +102,19 @@ export default async function FeesPage({ searchParams }: Props) {
         return <StatusChip state={state} words={words} />;
       },
     },
+    { key: "balance", width: "7.5rem", label: "Balance", keep: true, num: true, lead: true, value: (f) => f.balance, cell: (f) => rs(f.balance) },
+    { key: "paid", width: "9rem", label: "Paid", keep: true, num: true, value: (f) => f.paid,
+      cell: (f) => {
+        const share = Number(f.owed) > 0 ? (Number(f.paid) / Number(f.owed)) * 100 : 0;
+        return (
+          <ShareBar share={share} paid={Number(f.paid) > 0} rest={f.status === "overdue" ? "act" : f.status === "soon" ? "wait" : "quiet"} label={`${Math.round(share)}% of what is owed is paid`}>
+            {rs(f.paid)}
+          </ShareBar>
+        );
+      } },
+    { key: "owed", width: "7.5rem", label: "Owed", keep: true, num: true, value: (f) => f.owed, cell: (f) => rs(f.owed) },
     {
-      key: "next", width: "13rem", label: "Next due", keep: true, value: (f) => f.nextOn,
+      key: "next", width: "15rem", label: "Next due", keep: true, value: (f) => f.nextOn,
       cell: (f) =>
         f.nextOn ? (
           <>
@@ -113,9 +125,6 @@ export default async function FeesPage({ searchParams }: Props) {
           <span className={MUTED}>Nothing due</span>
         ),
     },
-    { key: "owed", width: "7.5rem", label: "Owed", keep: true, num: true, value: (f) => f.owed, cell: (f) => rs(f.owed) },
-    { key: "paid", width: "7.5rem", label: "Paid", keep: true, num: true, value: (f) => f.paid, cell: (f) => rs(f.paid) },
-    { key: "balance", width: "7.5rem", label: "Balance", keep: true, num: true, value: (f) => f.balance, cell: (f) => rs(f.balance) },
   ];
 
   return (
@@ -191,6 +200,7 @@ export default async function FeesPage({ searchParams }: Props) {
               rowKey={(f) => f.id}
               more={{ page, of: list.length, href: (p: number) => href({ ...keep, page: p > 1 ? String(p) : undefined }) }}
               selected={(f) => f.id === drawer}
+              tone={(f) => (f.status === "overdue" ? "act" : f.status === "soon" ? "wait" : f.status === "full" ? "ok" : undefined)}
               actions={(f) => (
                 <>
                   {f.status === "overdue" && !f.held ? (

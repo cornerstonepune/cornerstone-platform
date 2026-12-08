@@ -145,6 +145,28 @@
   .b-sbar i[data-state="wait"] { background: var(--state-wait-fill); }
   .b-sbar i[data-state="unseen"] { background: var(--line); }
   .b-sbar i[data-subject] { background: var(--s); }
+  .b-share { display: grid; gap: var(--space-0); width: 100%; }
+  .b-share-words { font-family: var(--font-num); font-variant-numeric: tabular-nums; }
+  .b-share-bar { display: block; height: var(--space-0); border-radius: var(--radius-pill); background: var(--line); overflow: hidden; }
+  .b-share[data-paid] .b-share-words { color: var(--state-ok); font-weight: 600; }
+  .b-share[data-big] .b-share-bar { height: var(--space-1); }
+  .b-share[data-rest="act"] .b-share-bar { background: var(--state-late-bg); }
+  .b-share[data-rest="wait"] .b-share-bar { background: var(--state-wait-bg); }
+  .b-share-bar i { display: block; height: 100%; width: calc(var(--share) * 1%); background: var(--state-ok); }
+  .b-split { display: grid; gap: var(--space-1); padding: var(--space-2) var(--space-3); border-radius: var(--radius-control); background: var(--surface); }
+  .b-split-figs { display: flex; justify-content: space-between; gap: var(--space-3); }
+  .b-split-figs > span { display: grid; gap: 2px; }
+  .b-split-rest { text-align: right; }
+  .b-split-label { font-size: var(--text-caption); color: var(--ink-muted); }
+  .b-split strong { font-family: var(--font-num); font-size: var(--text-figure); font-weight: 600; }
+  .b-split-paid strong { color: var(--state-ok); }
+  .b-split[data-rest="act"] .b-split-rest strong { color: var(--state-late); }
+  .b-split[data-rest="wait"] .b-split-rest strong { color: var(--state-wait); }
+  .b-week { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); }
+  .b-week-days { display: inline-flex; gap: calc(var(--space-0) / 2); }
+  .b-week-days i { display: inline-grid; place-items: center; width: var(--space-4); height: var(--space-4); border-radius: var(--radius-small); font: 600 var(--text-caption)/1 var(--font-sans); font-style: normal; color: var(--ink-faint); background: var(--surface); }
+  .b-week-days i[data-on] { color: var(--action-soft-ink); background: var(--action-soft); }
+  .b-week-words { color: var(--ink-muted); font-size: var(--text-caption); }
   .b-lbars { display: grid; gap: var(--space-2); }
   .b-lbar { display: grid; grid-template-columns: 72px 1fr 32px; gap: var(--space-2); align-items: center; }
   .b-lbar i { display: block; height: 12px; width: calc(var(--n) * 1%); border-radius: var(--radius-small); background: var(--series-1); }

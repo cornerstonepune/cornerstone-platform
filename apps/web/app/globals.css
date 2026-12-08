@@ -606,6 +606,183 @@ details[data-more-filters]:not([open]) > :not(summary) {
   contain: inline-size;
 }
 
+/* A table is as wide as its columns read, never stretched across the page (Nimish, 8 Dec 2026; DataTable `wide` opts out) */
+.dt-fit {
+  max-width: min(100%, var(--table-fit, 100%));
+}
+/* A row's state leads it: a 3 px edge in the state's colour (DataTable `tone`), so the eye finds what needs doing before it reads */
+table.grid tbody tr[data-tone="act"] { --row-tone: var(--state-late); }
+table.grid tbody tr[data-tone="wait"] { --row-tone: var(--state-wait); }
+table.grid tbody tr[data-tone="ok"] { --row-tone: var(--state-ok); }
+table.grid tbody tr[data-tone] > td:first-child {
+  box-shadow: inset 3px 0 0 var(--row-tone, transparent);
+}
+/* the number that matters: ink, weight 600; in the state's colour when the row is a problem */
+table.grid td.lead {
+  color: var(--ink);
+  font-weight: 600;
+}
+table.grid tbody tr[data-tone="act"] td.lead,
+table.grid tbody tr[data-tone="wait"] td.lead {
+  color: var(--row-tone);
+}
+/* On a phone a row is a compact card: the first cell its title, its state at the top right, the rest two to a line, label over value */
+@media (max-width: 767px) {
+  table.grid.list tbody tr:not(.under) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--space-1) var(--space-3);
+    padding: var(--space-2) var(--space-3);
+  }
+  table.grid.list tbody tr[data-tone] {
+    box-shadow: inset 3px 0 0 var(--row-tone, transparent);
+  }
+  table.grid.list tbody tr[data-tone] > td:first-child {
+    box-shadow: none;
+  }
+  table.grid.list tbody tr:not(.under) > td {
+    display: block;
+    height: auto;
+    padding: 0;
+    text-align: left;
+    min-width: 0;
+  }
+  table.grid.list tbody tr:not(.under) > td::before {
+    display: block;
+    margin-bottom: 2px;
+  }
+  table.grid.list tbody tr:not(.under) > td:first-child {
+    grid-column: 1 / -1;
+    font-weight: 600;
+  }
+  table.grid.list tbody tr:not(.under):has(> td.state) > td:first-child {
+    grid-column: 1;
+  }
+  table.grid.list tbody tr:not(.under) > td.state {
+    grid-column: 2;
+    grid-row: 1;
+    text-align: right;
+  }
+  table.grid.list tbody tr:not(.under) > td:first-child::before,
+  table.grid.list tbody tr:not(.under) > td.state::before,
+  table.grid.list tbody tr:not(.under) > td.act::before {
+    display: none;
+  }
+  table.grid.list tbody tr:not(.under) > td.act {
+    grid-column: 1 / -1;
+    text-align: right;
+  }
+  table.grid.list tbody tr:not(.under) > td.lead {
+    font-size: var(--text-body);
+  }
+  /* the title cell's link holds its second line under it, not beside it */
+  table.grid.list tbody tr:not(.under) > td:first-child a {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    min-height: 0;
+  }
+  /* a row with no action of its own keeps no empty line for one */
+  table.grid.list tbody tr:not(.under) > td.act:not(:has(a, button)) {
+    display: none;
+  }
+}
+
+
+/* The same card list wherever a table sits in a narrow box (a side panel), not only on a phone: the box is a container */
+.data-table {
+  container-type: inline-size;
+}
+@container (max-width: 36rem) {
+  table.grid.list.steady {
+    min-width: 0;
+  }
+  table.grid.list thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  table.grid.list,
+  table.grid.list tbody {
+    display: block;
+  }
+  table.grid.list colgroup {
+    display: none;
+  }
+  table.grid.list tbody tr:not(.under) {
+    border-bottom: 1px solid var(--line);
+  }
+  table.grid.list tbody tr:not(.under) > td {
+    border-bottom: 0;
+  }
+  table.grid.list tbody tr:not(.under) > td::before {
+    content: attr(data-label);
+    color: var(--ink-faint);
+    font-size: var(--text-caption);
+  }
+
+  table.grid.list tbody tr:not(.under) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--space-1) var(--space-3);
+    padding: var(--space-2) var(--space-3);
+  }
+  table.grid.list tbody tr[data-tone] {
+    box-shadow: inset 3px 0 0 var(--row-tone, transparent);
+  }
+  table.grid.list tbody tr[data-tone] > td:first-child {
+    box-shadow: none;
+  }
+  table.grid.list tbody tr:not(.under) > td {
+    display: block;
+    height: auto;
+    padding: 0;
+    text-align: left;
+    min-width: 0;
+  }
+  table.grid.list tbody tr:not(.under) > td::before {
+    display: block;
+    margin-bottom: 2px;
+  }
+  table.grid.list tbody tr:not(.under) > td:first-child {
+    grid-column: 1 / -1;
+    font-weight: 600;
+  }
+  table.grid.list tbody tr:not(.under):has(> td.state) > td:first-child {
+    grid-column: 1;
+  }
+  table.grid.list tbody tr:not(.under) > td.state {
+    grid-column: 2;
+    grid-row: 1;
+    text-align: right;
+  }
+  table.grid.list tbody tr:not(.under) > td:first-child::before,
+  table.grid.list tbody tr:not(.under) > td.state::before,
+  table.grid.list tbody tr:not(.under) > td.act::before {
+    display: none;
+  }
+  table.grid.list tbody tr:not(.under) > td.act {
+    grid-column: 1 / -1;
+    text-align: right;
+  }
+  table.grid.list tbody tr:not(.under) > td.lead {
+    font-size: var(--text-body);
+  }
+  /* the title cell's link holds its second line under it, not beside it */
+  table.grid.list tbody tr:not(.under) > td:first-child a {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    min-height: 0;
+  }
+  /* a row with no action of its own keeps no empty line for one */
+  table.grid.list tbody tr:not(.under) > td.act:not(:has(a, button)) {
+    display: none;
+  }
+}
+
 /* The old screens' faint text (text-basalt/35 … /55, an ink at a fraction of its strength) measured 3.9:1 on white, under the 4.5:1 of
    docs/design-tokens-contrast.md and axe's color-contrast. Each reads as the one muted ink until the screen is rebuilt on the tokens. */
 @layer utilities {
