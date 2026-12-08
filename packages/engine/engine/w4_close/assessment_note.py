@@ -284,6 +284,8 @@ def rewrite(conn, child_id, key, note_id, part, ask_text, by, ask=None, version=
             version,
         )
         if not problems:
+            if out is None:
+                raise LookupError("the model gave no answer for this part")
             words = {**body["draft"], part: out["bullets"]}
             problems = check(f, words, held_to)
         if not problems:
