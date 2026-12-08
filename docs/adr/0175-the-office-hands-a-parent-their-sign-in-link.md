@@ -18,6 +18,13 @@ own WhatsApp.
 3. **48 hours, once.** The link row's limit moves from 10 minutes to 48 hours for links the office makes
    (`made_by` names the office member); the bot's links stay 10 minutes. Pressing spends it, as today.
 4. The sign-in page adds one line: ask the school's office for a new link.
+5. **One live office link a parent** (review of #1232): a new press closes that parent's older unused office links.
+6. **A changed phone closes every open link** of that parent, the bot's and the office's, so a link sent to a wrong
+   number stops working once the office corrects it.
+7. **Only the door names a maker.** `made_by` is never blank, and app_engine may insert links only without it (a column
+   grant), so a 48-hour link can come only from `pii.office_wa_link`.
+8. **The link's address comes from the site's own setting** (`NEXT_PUBLIC_SITE_URL`), never from a request header; in
+   production the action refuses without it.
 
 ## Consequences
 - A link sent to the wrong number opens that family's page for whoever presses it within 48 hours. The press page
