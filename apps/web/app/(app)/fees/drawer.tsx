@@ -17,6 +17,7 @@ const WHY: Record<string, string> = {
   route: "Choose transfer, cheque or cash.",
   cheque: "A cheque is recorded with its number.",
   cash: "Cash is recorded with its receipt number.",
+  year: "Choose a year from the list.",
   other: "The payment could not be saved.",
 };
 // a refused correction or check, in the family page's words
@@ -30,8 +31,8 @@ const cents = (n: number) => Math.round(n * 100) / 100;
 type Keep = { q?: string; status?: string; year?: string; page?: string };
 
 /** The family's drawer (SO-fee-desk v2): what is open to check, the year's exact calculation (each child's lines, owed, each payment, paid, balance, due now), the instalments, then the payment form. `id` is a family, or "new" to choose one. `here` is this drawer's address, where a correction or a check comes back to. */
-export async function FeeDrawer({ id, plan, families, actor, keep, closeHref, here, day, refused, said, done }: {
-  id: string; plan: Year; families: Option[]; actor: string; keep: Keep; closeHref: string; here: string; day: string; refused?: string; said?: string; done: Recorded | null;
+export async function FeeDrawer({ id, plan, families, years, actor, keep, closeHref, here, day, refused, said, done }: {
+  id: string; plan: Year; families: Option[]; years: string[]; actor: string; keep: Keep; closeHref: string; here: string; day: string; refused?: string; said?: string; done: Recorded | null;
 }) {
   const a = id === "new" ? null : await oneAccount(id, actor, plan.label);
   if (id !== "new" && !a) return null;
@@ -182,6 +183,15 @@ export async function FeeDrawer({ id, plan, families, actor, keep, closeHref, he
         <label className="b-field">
           Paid on
           <input name="paid_on" type="date" defaultValue={day} required />
+        </label>
+        <label className="b-field">
+          For year
+          <select name="for_year" aria-label="For year" defaultValue="">
+            <option value="">Oldest charge first</option>
+            {years.map((y) => (
+              <option key={y} value={y}>{y}</option>
+            ))}
+          </select>
         </label>
         <fieldset className="flex flex-wrap items-center gap-[var(--space-3)]">
           <legend className={MUTED}>Mode</legend>
