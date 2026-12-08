@@ -38,7 +38,8 @@ on the screens and at the edges:
    paper even when the rest of the paper came in another file. Giving to a child whose paper is in the file, as
    before, stays.
 4. **A person may set a page aside** ("Not a paper page"): `{"page", "skip": true, "by"}` on the run. The page stops
-   waiting and is never read. Nothing is read again. It can be put back by giving the page a code.
+   waiting and is never read. Nothing is read again. Setting aside is final for that file: a page set aside by mistake is read by sending
+   it again in a file of its own.
 5. **The same file is read once.** `inbox.start` keeps the file's SHA-256 on the run (`result.sha256`). It refuses a
    file whose bytes match a run that was read or is being read, under any name: "this file was already read on
    <when> as <name>: nothing is read twice". "Read again" (`of_run`) is how a file is read afresh, as before. A child's
