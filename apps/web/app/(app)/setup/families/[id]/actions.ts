@@ -4,7 +4,8 @@ import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireStaff } from "@/lib/auth";
-import { sql, together } from "@/lib/db";
+import { sql } from "@/lib/db";
+import { EngineDown, engineSend } from "@/lib/engine";
 import type { Said } from "@/lib/grants";
 import { newToken } from "@/lib/password-links";
 import { siteUrl } from "@/lib/site-url";
@@ -15,6 +16,13 @@ import { nextYear } from "../data";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const text = (form: FormData, name: string) => String(form.get(name) ?? "").trim();
+// The engine answers a refusal with a text, or a list of {msg} when the request itself was malformed.
+const detailText = (body: { detail?: unknown } | null) => {
+  const d = body?.detail;
+  if (typeof d === "string") return d;
+  if (Array.isArray(d) && typeof d[0]?.msg === "string") return d[0].msg as string;
+  return "That could not be saved.";
+};
 const no = (said: string): Said => ({ ok: false, said });
 
 /** The office corrects a child's programme for next year, with the reason. Checked here, on the server, first: hiding the button is not the check.
@@ -37,20 +45,23 @@ export async function correctNextYear(_before: Said, form: FormData): Promise<Sa
   if (daycare && !offered.daycareOk) return no("Daycare is not offered.");
   const next = await nextYear();
   if (!next) return no("This child has no programme for next year yet.");
-  const done = await together(async (tx) => {
-    const set = await tx`
-      update year_programme set grade_code = ${grade}, campus_id = ${campus}, daycare = ${daycare}, set_by = 'office', note = ${why}, recorded_by = ${me.email}, updated_at = now()
-      where tenant_id = ${school()} and child_id = ${child} and academic_year_id = ${next.id}`;
-    if (set.count !== 1) return false;
-    await tx`
-      update pii.family_exception set resolved_at = now(), resolved_by = ${me.email}, resolved_note = ${why}, updated_at = now()
-      where tenant_id = ${school()} and child_id = ${child} and resolved_at is null
-        and reason in ('daycare_only', 'top_grade', 'unknown_programme', 'two_grades', 'no_campus')`;
-    return true;
-  });
-  if (!done) return no("This child has no programme for next year yet.");
+  // The engine moves the programme and reprices the year's fee in one transaction (ADR 0178).
+  let res: Response;
+  try {
+    res = await engineSend("/fees/reprice", { actor: me.email, child_id: child, year_label: next.label, grade_code: grade, campus_id: campus, daycare, why });
+  } catch (e) {
+    if (e instanceof EngineDown) return no(e.message);
+    throw e;
+  }
+  if (res.status === 404) return no("This child has no programme for next year yet.");
+  if (!res.ok) return no(res.status < 500 ? detailText(await res.json().catch(() => null)) : "That could not be saved. Nothing was changed.");
+  const priced = (await res.json()) as { repriced: boolean; before: string; after: string };
+  await sql`
+    update pii.family_exception set resolved_at = now(), resolved_by = ${me.email}, resolved_note = ${why}, updated_at = now()
+    where tenant_id = ${school()} and child_id = ${child} and resolved_at is null
+      and reason in ('daycare_only', 'top_grade', 'unknown_programme', 'two_grades', 'no_campus')`;
   revalidatePath("/setup/families", "layout");
-  return { ok: true, said: "Saved as the office's." };
+  return { ok: true, said: priced.repriced ? `Saved. ${next.label} fee repriced: ${priced.before} → ${priced.after}.` : "Saved as the office's." };
 }
 
 /** The office opens a parent's page read-only (ADR 0172): the parent must be in this family and school, with a phone that
