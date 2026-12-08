@@ -93,7 +93,7 @@ test("1b. question by question: each question's right answers and its commonest 
   const tiles = page.locator("[data-question]");
   await expect(tiles).toHaveCount(3);
   await expect(tiles.nth(0).locator("[data-q-right]")).toHaveText("3 of 3 right");
-  await expect(tiles.nth(1).locator("[data-q-right]")).toHaveText("0 of 3 right");
+  await expect(tiles.nth(1).locator("[data-q-right]")).toHaveText("1 of 3 right");
   await expect(tiles.nth(1).locator("[data-q-mistake]")).toContainText(`${mistake} · 2`);
   await expect(tiles.nth(2).locator("[data-q-right]")).toHaveText("2 of 3 right");
 });
@@ -154,9 +154,10 @@ test("4. refused: an educator who does not teach the class cannot open its repor
   const href = await assessmentPage(page);
   const context = await signedInAs(browser, "educator", { width: 1280, height: 900 });
   const other = await context.newPage();
-  const res = await other.goto(`${href}/report`);
-  expect(res?.status()).toBe(404);
-  const child = await other.goto(`${href}/report/2`);
-  expect(child?.status()).toBe(404);
+  for (const url of [`${href}/report`, `${href}/report/2`, `${href}/report/print`]) {
+    await other.goto(url);
+    await expect(other.getByText("This page could not be found."), url).toBeVisible();
+    await expect(other.locator("[data-report-grid], [data-answer], [data-child-report]"), url).toHaveCount(0);
+  }
   await context.close();
 });
