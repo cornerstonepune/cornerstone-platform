@@ -169,6 +169,11 @@ export default async function ParentHomePage({ searchParams }: Props) {
                     </Link>
                   </p>
                 ) : null}
+                <p>
+                  <Link href="/parent/care/clubs" className="underline">
+                    Clubs
+                  </Link>
+                </p>
               </section>
             );
           })}
