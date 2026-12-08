@@ -1,6 +1,11 @@
 # HANDOFF
-**Updated:** 2026-12-07 · **By:** parent desk thread (desk settings on deploy), incident thread, loop 0.9 switch, S22 R6 + R7 threads, nightly thread (levels) · **Branch:** plan/desk-migration-order
+**Updated:** 2026-12-08 · **By:** parent console thread, parent desk thread (desk settings on deploy), incident thread, loop 0.9 switch, S22 R6 + R7 threads, nightly thread (levels) · **Branch:** plan/desk-migration-order
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
+
+## Parent console, five tabs (thread "Plan the parent console and its launch", night 8-9 Dec)
+- Nimish approved the v2 drawing ("parent console is good to go"): Home, Progress, Timetable, Messages, Fees; desktop + phone. Walkthrough: claude.ai/artifact/GZ5hED2aZY4yKGFnm1jKj6
+- Stacked plan PRs, each build merged in, independent review PASS: 1269 (#1268 frame + Home, ADR 0190) -> 1275 (#1274 Messages, ADR 0191, engine GET /desk/parent-chats, holdout test_parent_chats_hidden) -> 1281 (#1280 Timetable + Progress, ADR 0192, migration 20270311090000, functions only) -> 1286 (#1285 notices, ADR 0193, migration 20270312090000, table school_notice + right `notices`). merge_method=merge, in that order; 1281/1286 need Nimish's go (live migrations).
+- Before parents get the link: parent-chats lists the whole inbox (cap 500) -> contact lookup (fake-chatwoot.mjs needs /contacts endpoints, plan-side); educator.timetable_enabled on live; Owner role may need Notices switched on if its rights were saved.
 
 ## Fee desk by grade + full 2026-27 (fee desk thread, 8 Dec, plan/fee-by-grade)
 - ADRs 0176 (desk by grade: step shares, No grade row, Total = year, overdue on/before today, takeaway line), 0177 (paid cells + one brought-forward payment, route 'brought_forward', paid lines due 2026-06-01, a cell owed since 7 Dec is listed "owed here"), 0178 (reprice on next-year grade change: instalments + sibling benefit only; pay-in-full family refused). Drawing SO-fee-desk v3: needs Nimish's `loop approve SO-fee-desk`.
