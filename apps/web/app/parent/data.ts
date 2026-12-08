@@ -145,6 +145,7 @@ export type ParentChat = {
   conversation: number;
   state: "waiting" | "answered" | "closed";
   updated: number;
+  older: boolean;
   messages: { at: number; from: "you" | "school"; name?: string; text: string }[];
 };
 

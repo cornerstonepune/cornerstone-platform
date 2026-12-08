@@ -29,14 +29,14 @@ export const CHAT_KIND_WORDS = { note: "Note for staff", form: "From the parent'
 export function ChatThread({ messages, label, empty, view }: { messages: readonly ChatMessage[]; label: string; empty?: ReactNode; view?: "parent" }): ReactNode {
   if (messages.length === 0) return <p data-block="ChatThread" className="text-[color:var(--ink-muted)]">{empty ?? "No messages yet."}</p>;
   return (
-    <ol data-block="ChatThread" aria-label={label} className="m-0 flex list-none flex-col gap-[var(--space-2)] p-0">
+    <ol data-block="ChatThread" data-view={view} aria-label={label} className="m-0 flex list-none flex-col gap-[var(--space-2)] p-0">
       {messages.map((m, i) => {
         const words = m.kind === "note" || m.kind === "form" ? `${CHAT_KIND_WORDS[m.kind]} · ` : "";
         const own = view === "parent" && m.kind === "parent";
         const mine = (m.kind === "parent" || m.kind === "form") !== (view === "parent") ? "self-start" : "self-end";
         const tone = m.kind === "note" ? "dashed" : m.kind === "school" || own ? "quiet" : undefined; // `own` is quiet too, so a card it sits in never flattens it
         return (
-          <Card as="li" key={i} data-kind={m.kind} tone={tone} compact data-own={own ? "" : undefined} className={`flex max-w-full flex-col gap-[var(--space-0)] ${view ? "max-w-9/10" : ""} ${mine}`}>
+          <Card as="li" key={i} data-kind={m.kind} tone={tone} compact data-own={own ? "" : undefined} className={`flex flex-col gap-[var(--space-0)] ${view ? "max-w-9/10" : "max-w-full"} ${mine}`}>
             <p className={`m-0 flex items-center gap-[var(--space-0)] text-[length:var(--text-caption)] ${own ? "text-[color:var(--action-ink)]" : "text-[color:var(--ink-muted)]"}`}>
               {m.kind === "form" ? <Icon name="form" size={ICON_SIZE.table} /> : null}
               {words}{m.who} · {m.when}

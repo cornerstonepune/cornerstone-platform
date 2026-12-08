@@ -75,3 +75,36 @@ def test_chatwoot_not_set_up_is_503(monkeypatch):
     monkeypatch.setenv("ENGINE_KEY", "k")
     with TestClient(app, headers={"X-Engine-Key": "k"}) as c:
         assert c.get("/desk/parent-chats", params={"phone": "9000000101"}).status_code == 503
+
+
+class PagedChat(FakeChat):
+    """A FakeChat whose messages come twenty a page, newest page first, as Chatwoot's `before=` gives them."""
+
+    def messages(self, conversation, before=None):
+        self.calls.append(("messages", conversation, before))
+        every = sorted(self.msgs.get(conversation, []), key=lambda m: m["id"])
+        older = [m for m in every if before is None or m["id"] < before]
+        return older[-20:]
+
+
+def many(n):
+    return [
+        msg(i, 0 if i % 2 else 1, f"line {i}", T0 - 10_000 + i, name="Asha Almond") for i in range(1, n + 1)
+    ]
+
+
+def test_a_long_chat_is_read_back_page_by_page_up_to_a_cap_and_says_older_is_on_whatsapp():
+    for n, older, pages in ((45, False, 3), (200, True, 5)):
+        long = many(n)
+        fake = PagedChat([conv(9, [], "open", long[-1], phone=MINE)], {9: long})
+        got = desk.inbox.parent_chats(fake, "9000000101")
+        assert got[0]["older"] is older
+        assert len([c for c in fake.calls if c[0] == "messages"]) == pages
+        assert len(got[0]["messages"]) == min(n, 20 * pages)
+        assert got[0]["messages"][-1]["text"] == f"line {n}"
+
+
+def test_a_short_chat_is_one_call():
+    fake = PagedChat([conv(9, [], "open", many(3)[-1], phone=MINE)], {9: many(3)})
+    got = desk.inbox.parent_chats(fake, "9000000101")
+    assert got[0]["older"] is False and fake.calls[-1] == ("messages", 9, None)

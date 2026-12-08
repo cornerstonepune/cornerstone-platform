@@ -56,14 +56,15 @@ export default async function ParentMessagesPage() {
       {items.length === 0 ? <p className="mt-[var(--space-4)] text-[var(--ink-muted)]">Nothing yet. Write to us here or on WhatsApp and it will show up in this list.</p> : null}
       <ul className="mt-[var(--space-4)] grid max-w-160 gap-[var(--space-3)]">
         {items.map((i) => {
-          const [state, words] = i.chat ? CHAT_STATE[i.chat.state] : i.sent?.answer ? CHAT_STATE.answered : CHAT_STATE.waiting;
+          const chip = i.chat ? CHAT_STATE[i.chat.state] : i.sent?.answer ? CHAT_STATE.answered : null; // a page request is answered on WhatsApp: no chip until `answer` is set
           return (
             <Card as="li" key={i.key}>
               <p className="flex flex-wrap items-center justify-between gap-[var(--space-2)]">
                 {i.sent ? <TicketChip kind={i.sent.kind} /> : <span className="text-[var(--ink-muted)]">On WhatsApp</span>}
-                <StatusChip state={state} words={words} compact />
+                {chip ? <StatusChip state={chip[0]} words={chip[1]} compact /> : null}
               </p>
               <ChatThread view="parent" label={i.chat ? "WhatsApp chat" : "Sent from this page"} messages={i.chat ? bubbles(i.chat) : asked(i.sent as SentRequest)} />
+              {i.chat?.older ? <p className="m-0 mt-[var(--space-2)] text-[length:var(--text-caption)] text-[color:var(--ink-muted)]">Older messages are on WhatsApp</p> : null}
             </Card>
           );
         })}
