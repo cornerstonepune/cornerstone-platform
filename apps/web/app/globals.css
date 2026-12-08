@@ -610,17 +610,11 @@ details[data-more-filters]:not([open]) > :not(summary) {
 .dt-fit {
   max-width: min(100%, var(--table-fit, 100%));
 }
-/* A row's state tints it (DataTable `tone`): the row's fill is its state's tint, never a stripe down its edge (docs/ux-rules.md),
-   so the eye finds what needs doing before it reads; a chip on a tinted row sits on the panel colour so it keeps its shape */
-table.grid tbody tr[data-tone="act"] { --row-tone: var(--state-late-bg); }
-table.grid tbody tr[data-tone="wait"] { --row-tone: var(--state-wait-bg); }
-table.grid tbody tr[data-tone="ok"] { --row-tone: var(--state-ok-bg); }
-table.grid tbody tr[data-tone] > td {
-  background: var(--row-tone);
-}
-table.grid tbody tr[data-tone] [data-block="StatusChip"] {
-  background: var(--panel);
-}
+/* A row is never tinted (Nimish, 8 Dec 2026: "all the rows are appearing in yellow", ADR 0185). A column's own tone tints its cell: conditional
+   formatting, the state's tint behind the number that carries it, never a stripe down an edge */
+table.grid tbody td[data-tone="act"] { background: var(--state-late-bg); color: var(--state-late); }
+table.grid tbody td[data-tone="wait"] { background: var(--state-wait-bg); color: var(--state-wait); }
+table.grid tbody td[data-tone="ok"] { background: var(--state-ok-bg); color: var(--state-ok); }
 /* the number that matters: ink, weight 600; in the state's colour when the row is a problem */
 table.grid td.lead {
   color: var(--ink);
@@ -639,9 +633,6 @@ table.grid tbody tr[data-tone="wait"] td.lead {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: var(--space-1) var(--space-3);
     padding: var(--space-2) var(--space-3);
-  }
-  table.grid.list tbody tr[data-tone] {
-    background: var(--row-tone);
   }
   table.grid.list tbody tr:not(.under) > td {
     display: block;
@@ -732,9 +723,6 @@ table.grid tbody tr[data-tone="wait"] td.lead {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: var(--space-1) var(--space-3);
     padding: var(--space-2) var(--space-3);
-  }
-  table.grid.list tbody tr[data-tone] {
-    background: var(--row-tone);
   }
   table.grid.list tbody tr:not(.under) > td {
     display: block;
@@ -848,6 +836,8 @@ table.grid tbody tr[data-tone="wait"] td.lead {
     opacity: 1;
   }
 }
+/* a row's actions that are words ("Details", "Remind") are always there, not faint until the pointer comes (ADR 0185) */
+.data-table table.words td.act .act-row { opacity: 1; }
 @media (max-width: 767px) {
   .data-table td.act {
     justify-content: flex-end;

@@ -1,6 +1,7 @@
 import { sql } from "@/lib/db";
 import { EngineDown, engineSend } from "@/lib/engine";
 import { school, today } from "@/lib/queries-coordinator";
+import { rs } from "@/lib/money-format";
 
 // Fee desk (School-OS F2, ADR 0144). Owed, paid and balance of the year shown come from the view `fee_year_account`, the dates and what is left of each from
 // `fee_due_step` (ADR 0161: a payment clears the oldest charge first, across years). A child's name is read only through `pii.read_child`, a parent's is `pii.parent`.
@@ -38,13 +39,7 @@ export async function planYears(): Promise<string[]> {
 /** How a payment's route reads on screen. */
 export const ROUTE: Record<string, string> = { transfer: "Transfer", cheque: "Cheque", cash: "Cash", brought_forward: "Brought forward" };
 
-/** Money for this section (DESIGN.md rule 7): whole rupees with Indian grouping and no paise, paise only when the amount is not whole. */
-export const rs = (amount: string | number): string => {
-  const n = Number(amount);
-  if (!Number.isFinite(n)) return "₹0";
-  const whole = Math.round(n * 100) % 100 === 0;
-  return `${n < 0 ? "−" : ""}₹${Math.abs(n).toLocaleString("en-IN", { minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: whole ? 0 : 2 })}`;
-};
+export { rs };
 
 /** An ISO date as DD-Mon-YYYY. */
 export const dmy = (iso: string): string => {
