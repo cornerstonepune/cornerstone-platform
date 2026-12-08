@@ -83,7 +83,7 @@ export default async function ClassReportPage({ params, searchParams }: { params
   if (!report) notFound();
   // the notes of the signed-off children, read from the database in one query: the engine is only asked to act
   const signed = report.copies.filter((c) => c.settled && c.childId).map((c) => c.childId!);
-  const { approved, waiting: unapproved, toWrite, ready } = await classNotes(key, signed);
+  const { approved, waiting: unapproved, stale, toWrite, ready } = await classNotes(key, signed);
   const run = await runOf(q.writing);
   const waiting = report.copies.filter((c) => !c.settled);
   const done = report.copies.filter((c) => c.settled);
@@ -153,6 +153,7 @@ export default async function ClassReportPage({ params, searchParams }: { params
           {q.approved !== undefined ? (
             <p data-approve-all-done>
               <b>{Number(q.approved) || 0} {Number(q.approved) === 1 ? "note" : "notes"} approved</b>
+              {stale ? `, ${stale} out of date: write again` : ""}
               {toWrite ? `, ${toWrite} still to write` : ""}.
             </p>
           ) : null}
@@ -166,18 +167,18 @@ export default async function ClassReportPage({ params, searchParams }: { params
                   <Button type="submit" icon="confirm" data-approve-all>Approve all notes ({unapproved})</Button>
                 </form>
               ) : null}
-              {toWrite > 0 && ready ? (
+              {toWrite + stale > 0 && ready ? (
                 <form action={writeNotes}>
                   <input type="hidden" name="key" value={key} />
-                  <Button type="submit" variant="outline" icon="send" data-write-notes>Write the missing notes ({toWrite})</Button>
+                  <Button type="submit" variant="outline" icon="send" data-write-notes>Write the missing notes ({toWrite + stale})</Button>
                 </form>
               ) : null}
               <span className="b-caption">
-                {approved} approved · {unapproved} waiting for approval · {toWrite} to write
+                {approved} approved · {unapproved} waiting for approval{stale ? ` · ${stale} out of date: write again` : ""} · {toWrite} still to write
               </span>
             </div>
           )}
-          {signed.length > 0 && !ready && toWrite > 0 ? (
+          {signed.length > 0 && !ready && toWrite + stale > 0 ? (
             <p className="b-caption">The note&apos;s writer has not passed its check yet, so no note can be written until it does.</p>
           ) : null}
         </section>

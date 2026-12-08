@@ -30,8 +30,9 @@ export default async function ChildReportPage({ params, searchParams }: { params
   const copy = report?.copies.find((c) => c.roll === roll);
   if (!report || !copy) notFound();
   // a note is the child's own, written from signed-off answers only
+  // the engine's reads wait for the engine, not for the database: a slow engine leaves a sentence in the note's place, never the error page
   const [got, staff, run] = copy.settled && copy.childId
-    ? await deadline(Promise.all([loadNote(copy.childId, key), staffList(), runOf(q.writing)]))
+    ? await Promise.all([loadNote(copy.childId, key), deadline(staffList()), runOf(q.writing)])
     : [null, [], null];
   return (
     <Screen

@@ -16,13 +16,11 @@ const UUID = /^[0-9a-f-]{36}$/;
 const KEY = /^(practice|assessment|focus|custom|earlier)~[^~]{0,60}~[^~]{0,20}~.{0,2000}$/;
 export type Said = { ok?: true; problems?: string[]; error?: string };
 
-async function who(key: string, child?: string) {
+const kindOf = (key: string) => (key.split("~")[0] === "focus" ? "home_papers" : "class_papers");
+/** The class check, after the action has asked who is asking (`deciding(kindOf(key))`, in the action's own body). */
+async function mine(me: Awaited<ReturnType<typeof deciding>>, key: string, child?: string) {
   await mustHold("assessments");
-  const [kind, section] = key.split("~");
-  const decides = kind === "focus" ? "home_papers" : "class_papers";
-  const me = await deciding(decides);
-  await mustBeMine(me, decides, [child ? await childSection(child) : section || null]);
-  return me;
+  await mustBeMine(me, kindOf(key), [child ? await childSection(child) : key.split("~")[1] || null]);
 }
 function ids(f: FormData) {
   const key = String(f.get("key") ?? "");
@@ -42,7 +40,7 @@ async function refusal(r: Response): Promise<Said> {
   return { error: typeof j?.detail === "string" ? j.detail : `The engine said no (${r.status}). Nothing was changed.` };
 }
 const back = (name: string) => {
-  const named = name ? new RegExp(`(?<![\\p{L}\\p{N}_])${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\p{N}_])`, "gu") : null;
+  const named = name ? new RegExp(`(?<![\\p{L}\\p{N}_])${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\p{N}_])`, "giu") : null;
   return (t: string) => (named ? t.replace(named, "[child]") : t).trim();
 };
 
@@ -51,7 +49,8 @@ export async function editNote(_: Said, f: FormData): Promise<Said> {
   const { key, child, note } = ids(f);
   const part = String(f.get("part") ?? "") as Part;
   if (!PARTS.includes(part) || !UUID.test(note)) return { error: "That part is not on the note." };
-  const me = await who(key, child);
+  const me = await deciding(kindOf(key));
+  await mine(me, key, child);
   const swap = back(String(f.get("name") ?? "").trim());
   const lines = String(f.get(part) ?? "").split("\n").map(swap).filter(Boolean);
   try {
@@ -76,7 +75,8 @@ export async function rewriteNote(_: Said, f: FormData): Promise<Said> {
   const typed = String(f.get("ask") ?? "").trim();
   if (!PARTS.includes(part as Part) || !UUID.test(note)) return { error: "That part is not on the note." };
   if (!typed) return { error: "Say what should change first." };
-  const me = await who(key, child);
+  const me = await deciding(kindOf(key));
+  await mine(me, key, child);
   // a name typed in the request reaches neither the engine nor the model
   const ask = back(String(f.get("name") ?? "").trim())(typed);
   try {
@@ -97,7 +97,8 @@ const land = (key: string, roll: string, q: string) => redirect(`${assessmentHre
 export async function writeNote(f: FormData): Promise<void> {
   const { key, child } = ids(f);
   const roll = String(f.get("roll") ?? "");
-  const me = await who(key, child);
+  const me = await deciding(kindOf(key));
+  await mine(me, key, child);
   const r = await engineSend(noteUrl(child, key) as `/child/${string}/assessment/${string}/note`, { by: me.email }).catch(() => null);
   const run = r?.ok ? ((await r.json().catch(() => null)) as { run_id?: string } | null)?.run_id : null;
   revalidatePath(`${assessmentHref(key)}/report`, "layout");
@@ -109,7 +110,8 @@ export async function approveNote(f: FormData): Promise<void> {
   const { key, child, note } = ids(f);
   const roll = String(f.get("roll") ?? "");
   if (!UUID.test(note)) redirect(`${assessmentHref(key)}/report`);
-  const me = await who(key, child);
+  const me = await deciding(kindOf(key));
+  await mine(me, key, child);
   const r = await engineSend(`${noteUrl(child, key)}/${note}/approve`, { by: me.email }).catch(() => null);
   revalidatePath(`${assessmentHref(key)}/report`, "layout");
   land(key, roll, r?.ok ? "approved=1" : `error=${r?.status ?? "down"}`);
@@ -125,7 +127,8 @@ const classLand = (key: string, q: string) => redirect(`${assessmentHref(key)}/r
 /** Every current, unapproved note of the assessment approved in one tap; a note out of date with its answers is written again, never approved. */
 export async function approveAll(f: FormData): Promise<void> {
   const key = classKey(f);
-  const me = await who(key);
+  const me = await deciding(kindOf(key));
+  await mine(me, key);
   const r = await engineSend(`/assessment/${encodeURIComponent(key)}/notes/approve-all`, { by: me.email }).catch(() => null);
   revalidatePath(`${assessmentHref(key)}/report`, "layout");
   if (!r?.ok) return classLand(key, `error=${r?.status ?? "down"}`);
@@ -135,7 +138,8 @@ export async function approveAll(f: FormData): Promise<void> {
 /** The notes the class lacks, or whose answers have changed, written one at a time; the page watches the run. */
 export async function writeNotes(f: FormData): Promise<void> {
   const key = classKey(f);
-  const me = await who(key);
+  const me = await deciding(kindOf(key));
+  await mine(me, key);
   const r = await engineSend(`/assessment/${encodeURIComponent(key)}/notes/write`, { by: me.email }).catch(() => null);
   const run = r?.ok ? ((await r.json().catch(() => null)) as { run_id?: string } | null)?.run_id : null;
   revalidatePath(`${assessmentHref(key)}/report`, "layout");

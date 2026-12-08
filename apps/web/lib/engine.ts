@@ -63,14 +63,14 @@ function key(): string {
 // Vercel's five-minute limit. Rendering a printed paper takes a few seconds; nothing takes a minute.
 const ENGINE_WAIT_MS = 30_000;
 
-export async function engineGet(path: GetPath): Promise<Response> {
+export async function engineGet(path: GetPath, waitMs = ENGINE_WAIT_MS): Promise<Response> {
   return reached(
     // noted like a POST (lib/test-hooks.ts), inside the call: a read a test refuses is the engine not answering
     noteRead(`engine ${path}`).then(() =>
       fetch(`${base()}${path}`, {
         headers: { "X-Engine-Key": key() },
         cache: "no-store",
-        signal: AbortSignal.timeout(ENGINE_WAIT_MS),
+        signal: AbortSignal.timeout(waitMs),
       }),
     ),
   );
