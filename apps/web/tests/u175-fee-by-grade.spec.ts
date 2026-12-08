@@ -12,6 +12,9 @@
  *     −30,000 referral (Arjun's) on its own date, which lowers the earliest step (50,000 → 20,000). Arjun (own grade):
  *     billed 20,000 × 25,000 ÷ 50,000 + 70,000 + 70,000 = 1,50,000; collected 20,000 × 25,000 ÷ 50,000 + 80,000 × 70,000 ÷
  *     1,22,500 = 55,714; outstanding 42,500 × 70,000 ÷ 1,22,500 + 70,000 = 94,286
+ *   7 a benefit bigger than its child's charge on a date the sibling shares never shows below zero: Riya's −60,000 on
+ *     20-Mar-2027 (her 52,500 there, Arjun's 70,000): Riya takes no share of that step, Arjun takes all of it. Arjun billed
+ *     25,000 + 62,500 + 70,000 = 1,57,500; Riya's row has no figure below zero
  *   6 the Total row is the year's: its Billed and Collected equal the year's owed and paid, with a child who has no grade
  *     for the year (in "No grade") and a family's credit inside Collected
  * Each run makes its own grades so the school's other rows never change the numbers; money is never deleted.
@@ -32,6 +35,9 @@ let share: FeeRows;
 let early: FeeRows; // 10 days late
 let net: FeeRows; // Arjun in NET, Riya with no grade for 2027-28, a referral on its own date
 let credit: FeeRows; // paid 5,000 more than owed
+let big: FeeRows; // a benefit bigger than its child's charge on a shared date
+const BIG_A = { code: `V${TAG}`, name: `Big A grade ${TAG}` };
+const BIG_R = { code: `W${TAG}`, name: `Big R grade ${TAG}` };
 
 async function inGrade(
   f: FeeRows,
@@ -62,9 +68,16 @@ test.beforeAll(async () => {
   // with aFeeAccount's 77,500, 1,00,000 paid
   await sql`insert into fee_payment (tenant_id, family_id, amount, route, paid_on, reference, recorded_by)
             values (${net.tenant}, ${net.family}, 22500, 'transfer', '2026-12-01', ${`UTR${TAG}N2`}, 'a browser test')`;
+  big = await aFeeAccount(sql, `${TAG}B`);
+  await inGrade(big, big.arjun, BIG_A);
+  await inGrade(big, big.riya, BIG_R);
+  await sql`insert into fee_charge (tenant_id, plan_id, family_id, child_id, kind, benefit, label, amount, due_on, recorded_by, note)
+            values (${big.tenant}, ${big.plan}, ${big.family}, ${big.riya}, 'benefit', 'switching', 'Switching benefit', -60000, '2027-03-20',
+                    'a browser test', 'switched from another school')`;
 });
 test.afterAll(async () => {
-  for (const f of [late, share, early, net, credit]) await forgetFees(sql, f);
+  for (const f of [late, share, early, net, credit, big])
+    await forgetFees(sql, f);
   await sql.end();
 });
 
@@ -157,4 +170,14 @@ test("6. the Total row is the year's owed and paid, a child with no grade and a 
   const total = gradeRow(page, "Total");
   for (const words of [rs(owed), rs(paid)])
     await expect(total).toContainText(words);
+});
+
+test("7. a benefit bigger than its child's charge on a shared date never shows below zero", async ({
+  page,
+}) => {
+  await page.goto("/fees?year=2027-28");
+  await expect(gradeRow(page, BIG_A.name)).toContainText("₹1,57,500");
+  const riya = gradeRow(page, BIG_R.name);
+  await expect(riya).toHaveCount(1);
+  await expect(riya).not.toContainText("−");
 });
