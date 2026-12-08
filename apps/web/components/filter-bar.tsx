@@ -48,7 +48,7 @@ export function FilterBar({
   /** The page's own path. */
   action: string;
   filters: readonly Filter[];
-  search?: { name: string; value?: string; placeholder: string; label?: string };
+  search?: { name: string; value?: string; placeholder: string; label?: string; /** Room for a longer placeholder. */ wide?: boolean };
   /** What the page keeps while filtering (a chosen week, a tab) and never shows as a filter. */
   keep?: Record<string, string | undefined>;
   /** How many dropdowns sit in the row before "More filters". */
@@ -181,7 +181,7 @@ export function FilterBar({
               defaultValue={search.value ?? ""}
               placeholder={search.placeholder}
               autoComplete="off"
-              className="min-h-[var(--tap)] w-40 max-w-full rounded-[var(--radius-pill)] border border-[var(--line)] bg-[var(--ground)] pr-[var(--space-3)] pl-9 text-[length:var(--text-body)] text-[var(--ink)] transition-[width,border-color] duration-[var(--motion-fast)] ease-[var(--motion-ease)] placeholder:text-[var(--ink-muted)] focus:w-60 focus:border-[var(--ink)] outline-offset-2 focus-visible:outline-2 focus-visible:outline-[var(--focus)]"
+              className={`min-h-[var(--tap)] ${search.wide ? "w-60" : "w-40"} max-w-full rounded-[var(--radius-pill)] border border-[var(--line)] bg-[var(--ground)] pr-[var(--space-3)] pl-9 text-[length:var(--text-body)] text-[var(--ink)] transition-[width,border-color] duration-[var(--motion-fast)] ease-[var(--motion-ease)] placeholder:text-[var(--ink-muted)] focus:w-60 focus:border-[var(--ink)] outline-offset-2 focus-visible:outline-2 focus-visible:outline-[var(--focus)]`}
             />
           </label>
         ) : null}

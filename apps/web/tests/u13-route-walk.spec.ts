@@ -44,6 +44,8 @@ const NOT_BY_CLICK: Record<string, string> = {
   "/children/[class]/[roll]": "a child's page, opened from the peek of a child in the table",
   "/refused": "where an action sends a person it refused",
   "/children/parents": "Parents' tickets (SO-class-desk, ADR 0150), in the Children section by its address; My day's line linking it when a parent waits (drawing E1) is not built yet. tests/u162-parents-tickets.spec.ts opens it",
+  "/fees/receipts": "Receipts (SO-receipt, ADR 0165), in the Money section by its address; the fee desk's link to it comes once the desk moves to /fees (#1104). tests/u180-receipts-office.spec.ts opens it",
+  "/fees/receipts/print": "one receipt for printing, opened by the Print link of a receipt on /fees/receipts (tests/u180-receipts-office.spec.ts opens it)",
   "/money/pay": "its tab is drawn only for a person who may pay a claim (a founder); tests/u121-money-approve-pay.spec.ts opens it",
   "/children/assessments/[key]": "a link on an assessment's row, which needs an assessment of the class (tests/u73-assessments.spec.ts opens it with rows)",
   "/children/assessments/[key]/[roll]": "a child's copy on that assessment (tests/u73-assessments.spec.ts opens it with rows)",
@@ -62,8 +64,8 @@ const NOT_BY_CLICK: Record<string, string> = {
   "/setup/families/[id]": "a family's row on Families, which needs a family the test database does not hold (tests/u146-family.spec.ts opens it with rows)",
 };
 
-test("5. the sections are exactly Today, Timetable, Children, Assessments, Curriculum, Setup, and every route belongs to one or sits outside the menu by name", () => {
-  expect(SECTIONS.map((g) => g.label)).toEqual(["My day", "Timetable", "Children", "Assessments", "Curriculum", "Money", "Stock", "Setup"]);
+test("5. the sections are exactly the lines of the rail (ADR 0171) and Setup, and every route belongs to one or sits outside the menu by name", () => {
+  expect(SECTIONS.map((g) => g.label)).toEqual(["My day", "Parent tickets", "Timetable", "Children", "Assessments", "Curriculum", "Fees", "Daycare and clubs", "Families", "Claims", "Stock", "Setup"]);
   expect(sectionOf("/children/assessments")?.key).toBe("assessments");
   expect(sectionOf("/children/assessments/x~y~z~w/1")?.key).toBe("assessments");
   expect(sectionOf("/growth/x")?.key).toBe("children");

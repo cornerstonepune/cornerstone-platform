@@ -98,7 +98,7 @@ export async function lastScans(me: Session, n = 5): Promise<Scan[]> {
   for (const s of captures.length ? await sql<{ capture_id: string; engine: number; person: number; waiting: number }[]>`
       select r.capture_id, count(*) filter (where a.standing = 'engine')::int as engine,
              count(*) filter (where a.standing = 'person')::int as person,
-             count(*) filter (where a.standing = 'waiting')::int as waiting
+             count(*) filter (where a.standing = 'waiting' and not exists (select 1 from answer_left_out x where x.item_result_id = a.item_result_id))::int as waiting
       from answer_standing a join item_result r on r.id = a.item_result_id
       where r.capture_id = any(${captures}::uuid[]) group by r.capture_id` : [])
     standing.set(s.capture_id, s);

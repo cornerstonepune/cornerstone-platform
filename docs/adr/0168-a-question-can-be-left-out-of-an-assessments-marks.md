@@ -3,8 +3,7 @@
 Date: 2026-12-07
 Goal: none — a marking rule and a Check-page action, proved by the engine test of ticket 9a (the write, the rebuild), the browser tests of
 ticket 9b (every count, and the key test) and ticket 9c (S22 R9a/R9b) when built.
-Status: proposed. Built under Nimish's 7 Dec exception ("build tonight, I review in the morning"); it stands once he has reviewed the
-drawing S22 R9a/R9b and run `loop approve S22-check-answers`, and said OK to the live migration 20270306090000.
+Status: accepted, 8 Dec 2026. Nimish ran `loop approve S22-check-answers` (drawing S22 R9a/R9b) and asked for all of it to go live ("one command to approve all of this... so that all of them can go live"), which covers the live migration 20270306090000. Built under his 7 Dec night exception.
 
 ## Context
 Nimish, 7 Dec 2026: "if an educator wants to not include that question in the final marks. So if a student left something blank because
@@ -74,4 +73,4 @@ class; a paper drawn for each child (home assessments, chosen papers, a maker's 
   `paper_assessment` and drop the TS fragments.
 - Risk: on papers drawn per child, "the same question" is the same kind at the same number. If Nimish wants it narrower (only the very
   same item) or wider (every box of that kind anywhere on the paper), it is a change to `answer_left_out` alone.
-- Open for Nimish: should only a coordinator leave a question out? Drawn as "whoever may sign off".
+- Settled by Nimish, 8 Dec 2026 (02:39 UTC): not coordinators only. "An educator is not some random person... they should have the power." Item 7 stands: whoever may sign off every paper of the assessment, the class's educators included.
