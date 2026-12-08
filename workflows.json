@@ -213,6 +213,8 @@
       "why": "A refusal the website shows is W3's one Refused, with its words and its code (CP-19)."
     },
     {"from": "engine/w4_close/report.py", "to": "engine/w2_print/focus_paper.py", "why": "A report's next step is the area W2's home paper works on, and its examples print as W2 prints a question."},
+    {"from": "engine/w4_close/assessment_note.py", "to": "engine/w2_print/focus_paper.py", "why": "A note's example prints the child's question as W2 prints it, as the report's examples do."},
+    {"from": "engine/w4_close/assessment_note.py", "to": "engine/w3_read/naming.py", "why": "A wrong answer's mistake is the one a person named for it, where W3 keeps the naming (ADR 0036)."},
     {"from": "engine/w4_close/cli_report.py", "to": "engine/w3_read/gold.py", "why": "The reports are read back against Aseem's transcribed findings, where W3 keeps them."},
     {"from": "engine/w4_close/card.py", "to": "engine/w2_print/focus_paper.py", "why": "The class card names each child's home area as W2 makes the home paper (`home_area`), never a second rule."},
     {"from": "engine/w2_print/library.py", "to": "engine/w1_bank/inventory.py", "why": "A worksheet is dealt from the bank's active questions, each read back as the question it is."},
@@ -318,8 +320,7 @@
         "C901": 12
       },
       "engine/w4_close/parent_check.py::check": {
-        "C901": 26,
-        "PLR0915": 51
+        "C901": 12
       },
       "tests/test_spine_page.py::test_every_link_in_a_thread_says_where_it_comes_from": {
         "C901": 13
