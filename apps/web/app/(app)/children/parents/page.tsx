@@ -9,6 +9,7 @@ import { Screen } from "@/components/app-frame";
 import { ChatThread, type ChatMessage } from "@/components/chat-thread";
 import { DataTable } from "@/components/data-table";
 import { DetailPanel } from "@/components/detail-panel";
+import Link from "@/components/link";
 import { EntityLink } from "@/components/entity-link";
 import { EmptyState } from "@/components/empty-state";
 import { FilterBar } from "@/components/filter-bar";
@@ -170,7 +171,7 @@ async function desk(q: Q): Promise<{ body: ReactNode; panel?: ReactNode }> {
       label: "From",
       keep: true,
       value: (r) => [r.who, r.child].filter(Boolean).join(" · "),
-      cell: (r) => <EntityLink kind="ticket" id={String(r.id)}>{[r.who, r.child].filter(Boolean).join(" · ")}</EntityLink>,
+      cell: (r) => <Link href={at({ t: String(r.id) })}><EntityLink kind="ticket" id={String(r.id)} inside>{[r.who, r.child].filter(Boolean).join(" · ")}</EntityLink></Link>,
     },
     { key: "class", width: "9rem", label: "Class", keep: true, value: (r) => r.labels.map((l) => names.get(l) ?? "").filter(Boolean).join(", ") || "no class yet", cell: (r) => (r.labels.length ? mine(r, all[3]) : <StatusChip state="noClassYet" compact />) },
     { key: "last", label: "Last message", value: (r) => `${r.last_from === "school" ? "You: " : r.last_from === "note" ? "Note: " : ""}${r.last}`, cell: (r) => <span data-said>{`${r.last_from === "school" ? "You: " : r.last_from === "note" ? "Note: " : ""}${r.last}`}</span> },

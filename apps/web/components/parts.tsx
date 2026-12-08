@@ -19,7 +19,7 @@ export const eyebrowSays = (stage: string, title: string) => {
 export function PageHeader({ stage, stageName, title, heading, sub, icon, inColumn, chip, trail }: { stage: string; title: string; /** a name after the eyebrow, drawn as EntityLink */ stageName?: ReactNode; /** the title as drawn, when it is a name that links (EntityLink) */ heading?: ReactNode; sub: string; icon?: IconName; inColumn?: boolean; /** a state chip beside the eyebrow (the Timetable: Live or Planning) */ chip?: ReactNode; /** the page's own path, in place of the door and the thing */ trail?: ReactNode }) {
   return (
     <header className={inColumn ? undefined : "border-b border-[var(--line)] px-[var(--space-3)] pt-3 pb-3 md:px-[var(--space-4)]"}>
-      {trail ?? <Trail thing={heading ?? title} />}
+      {trail ?? <Trail thing={heading ?? title} title={title} />}
       {eyebrowSays(stage, title) ? (
         <div className="mb-1 flex items-center gap-[var(--space-1)] truncate text-[length:var(--text-eyebrow)] text-[var(--ink-muted)] md:whitespace-normal" data-testid="stage">
           {icon ? <Icon name={icon} size={16} /> : <DoorIcon />}

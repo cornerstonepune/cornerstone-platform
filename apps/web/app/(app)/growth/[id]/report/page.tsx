@@ -75,7 +75,9 @@ export default async function ReportCard({ params }: Props) {
       />
       <Body>
         <p className="mb-4 flex flex-wrap gap-2 print:hidden">
-          <EntityLink kind="child" id={id}>← {name}&apos;s page</EntityLink>
+          <Link href={`/growth/${id}`} className="chip">
+            ← <EntityLink kind="child" id={id} inside>{name}</EntityLink>&apos;s page
+          </Link>
           <Link href={`/growth/${id}/parent`} className="chip">
             Parent report →
           </Link>

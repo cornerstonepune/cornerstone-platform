@@ -35,14 +35,12 @@ export function EntityLink({ kind, id, inside, attrs, children }: { kind: Entity
 
 /** A sentence a page wrote that holds one name: each place `name` stands in it is drawn as that entity's EntityLink. */
 export function EntityText({ text, name, kind, id, inside }: { text: string; name: string; kind: EntityKind; id: string | null | undefined; inside?: boolean }) {
-  const parts = name ? text.split(name) : [text];
+  // whole words only: a name inside a longer word or name ("Rose" in "K2 Rose") is not a mention (a lookbehind keeps the match from starting mid-word)
+  const parts = name ? text.split(new RegExp(`(?<![\\p{L}\\p{N}])(${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})(?![\\p{L}\\p{N}])`, "u")) : [text];
   return (
     <>
       {parts.map((p, i) => (
-        <Fragment key={i}>
-          {i > 0 ? <EntityLink kind={kind} id={id} inside={inside}>{name}</EntityLink> : null}
-          {p}
-        </Fragment>
+        <Fragment key={i}>{i % 2 ? <EntityLink kind={kind} id={id} inside={inside}>{name}</EntityLink> : p}</Fragment>
       ))}
     </>
   );

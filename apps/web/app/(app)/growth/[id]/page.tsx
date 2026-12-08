@@ -91,7 +91,11 @@ export default async function ChildPage({ params, searchParams }: Props) {
   const who = <EntityLink kind="child" id={id}>{child.first_name}</EntityLink>;
   const back = (
     <>
-      {cls ? <EntityLink kind="class" id={cls.id}>← {child.section}</EntityLink> : null}
+      {cls ? (
+        <Link href={`/children/${cls.id}`} className="chip">
+          ← <EntityLink kind="class" id={cls.id} inside>{child.section}</EntityLink>
+        </Link>
+      ) : null}
       <Link href="/children" className="chip">
         All classes
       </Link>

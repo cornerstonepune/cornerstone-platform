@@ -296,7 +296,7 @@ export function NextSteps({
             </li>
           ))}
         </ol>
-        <EntityLink kind="child" id={id}>{name}&apos;s page →</EntityLink>
+        <span className="print:hidden"><EntityLink kind="child" id={id}>{name}&apos;s page →</EntityLink></span>
       </Card>
       <Card as="section" aria-label="At home">
         <h3 className="text-[length:var(--text-body)]">At home — for parents</h3>

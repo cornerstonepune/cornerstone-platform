@@ -69,8 +69,8 @@ export async function gaps(from: string, to: string): Promise<Gap[]> {
     away_id: r.away_staff_id,
     away: who.get(r.away_staff_id) ?? "someone",
     lessons: r.lessons,
-    covered: r.covered_by.map((s) => who.get(s) ?? "someone"),
-    coveredIds: r.covered_by,
+    covered: [...new Set(r.covered_by)].map((s) => who.get(s) ?? "someone"),
+    coveredIds: [...new Set(r.covered_by)],
   }));
 }
 

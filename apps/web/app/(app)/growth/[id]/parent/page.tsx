@@ -97,7 +97,9 @@ export default async function ParentReport({ params, searchParams }: Props) {
       </div>
       <Body>
         <div className="mb-4 flex flex-wrap items-center gap-2 print:hidden">
-          <EntityLink kind="child" id={id}>← {name}&apos;s page</EntityLink>
+          <Link href={`/growth/${id}`} className="chip">
+            ← <EntityLink kind="child" id={id} inside>{name}</EntityLink>&apos;s page
+          </Link>
           <Link href={`/growth/${id}/report`} className="chip">
             Report card
           </Link>
