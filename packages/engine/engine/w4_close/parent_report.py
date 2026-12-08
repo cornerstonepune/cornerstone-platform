@@ -134,7 +134,7 @@ def latest(conn, child_id):
     """The child's newest kept report, and whether their signed-off answers have changed since it was written."""
     row = conn.execute(
         "select id, week, body, prompt_version, approved_by, created_at, updated_at from parent_note"
-        " where child_id = %s and body like '{\"facts\"%%' order by created_at desc limit 1",
+        " where child_id = %s and assessment_key is null and body like '{\"facts\"%%' order by created_at desc limit 1",
         (child_id,),
     ).fetchone()
     if not row:

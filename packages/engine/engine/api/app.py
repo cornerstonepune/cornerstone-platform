@@ -15,6 +15,7 @@ from psycopg.errors import DeadlockDetected, LockNotAvailable
 from engine.api.idempotency import InProgress
 from engine.api.routes import (
     approve,
+    assessment_note,
     attendance,
     bank,
     capture,
@@ -90,6 +91,7 @@ app.include_router(maker.router)
 app.include_router(paper_edit.router)
 app.include_router(card.router)
 app.include_router(parent.router)
+app.include_router(assessment_note.router)
 app.include_router(upload.router)
 app.include_router(samples.router)
 app.include_router(timetable.keyed)

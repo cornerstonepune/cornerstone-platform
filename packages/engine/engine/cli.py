@@ -47,13 +47,14 @@ from engine.w3_read.cli_gold import gold_app
 from engine.w3_read.cli_legacy import legacy_app
 from engine.w3_read.cli_read import read_app
 from engine.w3_read.cli_skill_links import skill_links_app
-from engine.w4_close import parent_report, parent_review
+from engine.w4_close import assessment_note, parent_report, parent_review
 from engine.w4_close.cli_card import card_app
 from engine.w4_close.cli_report import report_app
 
 # every purpose `engine eval` scores, each against its bars (`checks.bars`)
 EVALS = (
     parent_report.PURPOSE,
+    assessment_note.PURPOSE,
     parent_review.PURPOSE,
     spec.MISCONCEPTION_PROMPT,
     story_shape.PURPOSE,
