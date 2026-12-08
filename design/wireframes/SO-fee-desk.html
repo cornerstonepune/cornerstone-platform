@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Wireframe: SO-fee-desk v3 · /fees</title></head>
-<!-- v3, ADR 0176: the By grade table and the grade, class and overdue-age filters (Nimish 8 Dec 2026). v2, ADR 0151 (replaces v1 at /setup/fees). Content and order approved by Nimish 7 Dec 2026 (canvas Gb6KjXAsg2UtauQUk5yDBD).
+<!-- v3 (amended 8 Dec after review: takeaway line, No grade row, 0–30 days), ADR 0176: the By grade table and the grade, class and overdue-age filters (Nimish 8 Dec 2026). v2, ADR 0151 (replaces v1 at /setup/fees). Content and order approved by Nimish 7 Dec 2026 (canvas Gb6KjXAsg2UtauQUk5yDBD).
      The look is the design system's, not this file's: docs/frontend/DESIGN.md §0 (ADR 0153) and its reference page
      (claude.ai artifact Rq3NfGvuLpX8SQApfUA6ao), whose top section is this desk drawn in the system: one 64px summary strip,
      verdict tag + sentence, glass sticky head, 52px rows, family initials, children as chips, status dot pill, Balance with a
@@ -26,13 +26,15 @@
 
 <section aria-label="By grade">
 <h2>By grade</h2>
+<p>Takeaway, one line (ADR 0176 item 3): "Lowest collected: <strong>Grade 3, 0.0% of ₹27,00,000</strong>. Most overdue: <strong>K2, ₹1,25,000</strong>." [amber tag on the Grade 3 and K2 rows]</p>
 <p><small>Only for a year loaded as what was still owed (2026-27): "This year holds only what was still owed on 7-Dec-2026, so Collected is not the year's collection rate."</small></p>
 <table style="border-collapse:collapse;width:100%" border="1" cellpadding="4">
-  <thead><tr><th>Grade</th><th>Children</th><th>Billed</th><th>Collected</th><th>Outstanding</th><th>% collected</th><th>Overdue</th><th>1–30 days</th><th>31–60</th><th>61–90</th><th>Over 90</th></tr></thead>
+  <thead><tr><th>Grade</th><th>Children</th><th>Billed</th><th>Collected</th><th>Outstanding</th><th>% collected</th><th>Overdue</th><th>0–30 days</th><th>31–60</th><th>61–90</th><th>Over 90</th></tr></thead>
   <tbody>
     <tr><td>[link: Playgroup]</td><td>14</td><td>₹13,44,000</td><td>₹3,50,000</td><td>₹9,94,000</td><td>26.0%</td><td>₹0</td><td>₹0</td><td>₹0</td><td>₹0</td><td>₹0</td></tr>
     <tr><td>[link: K2] (chosen: row marked)</td><td>22</td><td>₹27,94,000</td><td>₹5,50,000</td><td>₹22,44,000</td><td>19.7%</td><td>₹1,25,000</td><td>₹1,25,000</td><td>₹0</td><td>₹0</td><td>₹0</td></tr>
     <tr><td>[link: Grade 3]</td><td>18</td><td>₹27,00,000</td><td>₹0</td><td>₹27,00,000</td><td>0.0%</td><td>₹0</td><td>₹0</td><td>₹0</td><td>₹0</td><td>₹0</td></tr>
+    <tr><td>No grade <small>(only when it holds money: a late fee with no child, a child with no grade for the year)</small></td><td>1</td><td>₹1,500</td><td>₹1,500</td><td>₹0</td><td>100.0%</td><td>₹0</td><td>₹0</td><td>₹0</td><td>₹0</td><td>₹0</td></tr>
     <tr><td><strong>Total</strong></td><td>133</td><td>₹1,83,44,500</td><td>₹12,40,000 <small>· credit ₹10,000</small></td><td>₹1,71,04,500</td><td>6.8%</td><td>₹1,25,000</td><td>₹1,25,000</td><td>₹0</td><td>₹0</td><td>₹0</td></tr>
   </tbody>
 </table>
@@ -43,7 +45,7 @@ proportion to their amounts (ADR 0176 item 2). Click a grade: the families below
 
 <section aria-label="All families">
 <p>[search: Family, parent, child or mobile] [select: All grades / Playgroup / … ] [select: All classes / K2-A / K2-B … (only when the year has classes)]
-  [select: Any overdue age / 1–30 days / 31–60 / 61–90 / Over 90] <small>(each in the URL; a link reopens the same view)</small></p>
+  [select: Any overdue age / 0–30 days / 31–60 / 61–90 / Over 90] <small>(each in the URL; a link reopens the same view)</small></p>
 <p>[chips: All 131 · Overdue 0 · Due in 15 days 84 · Up to date 41 · Paid in full 6]
   <small>Sorted: needs action first</small></p>
 <table style="border-collapse:collapse;width:100%" border="1" cellpadding="6">
