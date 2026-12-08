@@ -2,6 +2,10 @@
 **Updated:** 2026-12-07 · **By:** parent desk thread (desk settings on deploy), incident thread, loop 0.9 switch, S22 R6 + R7 threads, nightly thread (levels) · **Branch:** plan/desk-migration-order
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
+## Engine box backups (daycare thread, 8 Dec, plan/backup-snapshots)
+Lightsail `cornerstone-engine` had automatic snapshots OFF (addOns null, read by Nimish 8 Dec 02:46 UTC); he is turning them on.
+docs/backup.md records it. Next: confirm on (`aws lightsail get-instances --query "instances[].addOns"`), write the retention, read Supabase Backups.
+
 ## Parent desk hardening (thread "Harden the parent desk before real parents", 7 Dec night, ADR 0164)
 Review follow-ups of ADR 0147 as tickets: #1155 router (bad signature 401, replay routes once via flow_run), #1156 parent form dates +
 resend once (home "Nothing is due now" already settled by #1100). Next: relay (one failure doesn't block; child logged only when posted; migration) and

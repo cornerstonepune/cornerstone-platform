@@ -34,11 +34,12 @@ unreachable while it restores. Custom roles' passwords are not in a backup and a
 ## The box's data folder (AWS Lightsail, Mumbai)
 
 The engine's server holds, outside the database, every scan (`~/cornerstone/assessments`) and every paper it rendered,
-the library's worksheets and the print packs (`~/cornerstone/data`; `deploy/compose.server.yml`).
+the library's worksheets and the print packs (`~/cornerstone/data`; `deploy/compose.server.yml`), and from ADR 0169 a parent's payment screenshot (`~/cornerstone/data/claims`).
+Until automatic snapshots are on, none of it has a copy anywhere else.
 
 | Fact | Status |
 |---|---|
-| Automatic-snapshot add-on switched on for the instance | **not confirmed** |
+| Automatic-snapshot add-on switched on for the instance | **was off** on 2026-12-08 (`aws lightsail get-instances` on Nimish's Mac: instance `cornerstone-engine`, `addOns: null`); Nimish switching it on in the console that day, **on not yet confirmed** |
 | Snapshot retention, in days | **not confirmed** |
 
 **Nimish to read from the console and write the retention here.** The AWS credentials in this environment belong to the
