@@ -81,7 +81,8 @@ export default async function FeesPage({ searchParams }: Props) {
   const billedGrades = grades.rows.filter((g) => g.code && g.billed > 0);
   const lowest = billedGrades.reduce<GradeRow | undefined>((m, g) => (!m || g.collected / g.billed < m.collected / m.billed ? g : m), undefined);
   const worst = grades.rows.reduce<GradeRow | undefined>((m, g) => (g.code && g.overdue > 0 && (!m || g.overdue > m.overdue) ? g : m), undefined);
-  const calm = !worst && billedGrades.every((g) => g.collected / g.billed >= grades.paid / grades.owed);
+  const rowsBilled = grades.rows.reduce((n, g) => n + g.billed, 0), rowsCollected = grades.rows.reduce((n, g) => n + g.collected, 0);
+  const calm = !worst && billedGrades.every((g) => g.collected / g.billed >= rowsCollected / rowsBilled);
   const takeaway = calm || !lowest ? "No grade stands out." : `Lowest collected: ${lowest.name}, ${percent(lowest.collected, lowest.billed)} of ${rs(Math.round(lowest.billed))}.${worst ? ` Most overdue: ${worst.name}, ${rs(Math.round(worst.overdue))}.` : ""}`;
   const watch = (g: GradeRow) => !calm && g.code !== null && (g === lowest || g === worst);
   const gradeColumns: Column<GradeRow>[] = [

@@ -67,21 +67,21 @@ const yearAcc = (plan: Year) => sql`
 
 /**
  * Each charged child's year (ADR 0176): CTE `ch` = billed, paid and unpaid as the child's shares of the family's steps (ADR 0161: a step's amount, paid and
- * unpaid, shared over the charges of its date by amount, ÷ the date's whole net; a date whose net is 0 or less has no share), so billed = paid + unpaid; the
+ * unpaid, shared over the children with a positive net on its date, by that net; a child's net below 0 gets no share; a child whose every line is reversed is not counted), so billed = paid + unpaid; the
  * unpaid of steps due on or before today in total (`ov`) and by age (`o30` 0-30 days late, `o60`, `o90`, `o91`), the child's next unpaid step; with the grade of the child's
  * `year_programme` and the class of its enrolment on the year's first day. `sel` = the children inside the cut, `ova` = their overdue in the age asked for.
  * The sums are of the exact shares.
  */
 const kids = (plan: Year, c: Cut) => sql`
   yr as (select id, starts_on from academic_year where tenant_id = ${school()} and label = ${plan.label}),
-  stp as (
-    select s.family_id, c.child_id, s.due_on, s.amount * sum(c.amount) / n.net as amt, least(s.paid, s.amount) * sum(c.amount) / n.net as paid, greatest(0, s.amount - s.paid) * sum(c.amount) / n.net as unpaid
+  cn as (
+    select family_id, child_id, due_on, greatest(0, sum(amount)) as p from fee_charge where tenant_id = ${school()} and plan_id = ${plan.id} group by family_id, child_id, due_on
+  ), stp as (
+    select s.family_id, cn.child_id, s.due_on, s.amount * cn.p / n.net as amt, least(s.paid, s.amount) * cn.p / n.net as paid, greatest(0, s.amount - s.paid) * cn.p / n.net as unpaid
     from fee_due_step s
-    join (select family_id, plan_id, due_on, sum(amount) as net from fee_charge where tenant_id = ${school()} and plan_id = ${plan.id} group by family_id, plan_id, due_on) n
-      on n.family_id = s.family_id and n.plan_id = s.plan_id and n.due_on = s.due_on
-    join fee_charge c on c.family_id = s.family_id and c.plan_id = s.plan_id and c.due_on = s.due_on
-    where s.tenant_id = ${school()} and s.plan_id = ${plan.id} and s.amount > 0 and n.net > 0
-    group by s.family_id, c.child_id, s.due_on, s.amount, s.paid, n.net
+    join (select family_id, due_on, sum(p) as net from cn group by family_id, due_on) n on n.family_id = s.family_id and n.due_on = s.due_on
+    join cn on cn.family_id = s.family_id and cn.due_on = s.due_on
+    where s.tenant_id = ${school()} and s.plan_id = ${plan.id} and s.amount > 0 and n.net > 0 and cn.p > 0
   ), ch as (
     select b.family_id, b.child_id, b.grade_code, b.class_id, coalesce(t.billed, 0) as billed, coalesce(t.paid, 0) as paid, coalesce(t.ov, 0) as ov,
            coalesce(t.o30, 0) as o30, coalesce(t.o60, 0) as o60, coalesce(t.o90, 0) as o90, coalesce(t.o91, 0) as o91, n.next_on, n.next_amt
@@ -92,6 +92,7 @@ const kids = (plan: Year, c: Cut) => sql`
       from fee_charge c left join yr on true left join year_programme yp on yp.child_id = c.child_id and yp.academic_year_id = yr.id
       where c.tenant_id = ${school()} and c.plan_id = ${plan.id}
       group by c.family_id, c.child_id, yp.grade_code, yr.id, yr.starts_on
+      having bool_or(c.kind <> 'reversal' and not exists (select 1 from fee_charge r where r.reverses = c.id))
     ) b
     left join (
       select family_id, child_id, sum(amt) as billed, sum(paid) as paid, sum(unpaid) filter (where due_on <= ${today()}) as ov,
