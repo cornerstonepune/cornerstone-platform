@@ -7,6 +7,7 @@
 // for anyone but `every` (403). Each ends in `redirect` back to `/children/parents?t=<id>` with what happened in the address
 // (`done=` or `refused=`), read by the page; never a phone or a parent's words in the address.
 
+import { mustHold } from "@/lib/rights";
 import { redirect } from "next/navigation";
 import { requireStaff } from "@/lib/auth";
 import { myDesk, type Desk, type DeskTicket } from "@/lib/desk";
@@ -44,6 +45,7 @@ const refusedBy = async (t: string, res: Response | null): Promise<never> => {
  *  ("Asha (coordinator)"). POST /desk/chats/{t}/answer → {as, why}. */
 export async function answerTicket(form: FormData): Promise<void> {
   const me = await requireStaff();
+  await mustHold("tickets");
   const { desk, t } = await ask(form);
   const text = String(form.get("text") ?? "").trim();
   if (!text) back(t, "refused=empty");
@@ -66,6 +68,7 @@ export async function answerTicket(form: FormData): Promise<void> {
 /** form: t. POST /desk/chats/{t}/close. */
 export async function closeTicket(form: FormData): Promise<void> {
   await requireStaff();
+  await mustHold("tickets");
   const { desk, t } = await ask(form);
   const res = await reach(() => engineSend(`/desk/chats/${t}/close`, whose(desk)));
   if (!res?.ok) return refusedBy(t, res);
@@ -76,6 +79,7 @@ export async function closeTicket(form: FormData): Promise<void> {
  *  the engine is asked. POST /desk/chats/{t}/class with every: true. */
 export async function putInClass(form: FormData): Promise<void> {
   await requireStaff();
+  await mustHold("tickets");
   const { desk, t } = await ask(form);
   const label = String(form.get("label") ?? "");
   if (!desk.every || !desk.classes.some((c) => c.label === label)) back(t, "refused=class");

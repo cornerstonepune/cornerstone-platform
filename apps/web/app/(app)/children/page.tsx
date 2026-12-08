@@ -1,3 +1,5 @@
+import { NotYours } from "@/components/not-yours";
+import { requireRight } from "@/lib/rights";
 import Link from "@/components/link";
 import { Screen } from "@/components/app-frame";
 import { DetailPanel } from "@/components/detail-panel";
@@ -20,6 +22,7 @@ type Q = { q?: string; cls?: string; show?: string; group?: string; page?: strin
 // the page are all in the address, so a reload keeps them. Groups are computed on each visit and never stored.
 export default async function Children({ searchParams }: { searchParams: Promise<Q> }) {
   const me = await requireStaff();
+  if (!(await requireRight("children"))) return <NotYours what="Children" right />;
   if (!(await screensOn())) return <SwitchedOff title="Children" stage="Children" />;
   const sp = await searchParams;
   const t = await childrenTable({ ...me, email: me.email });

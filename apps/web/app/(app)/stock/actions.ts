@@ -1,5 +1,6 @@
 "use server";
 
+import { mustHold } from "@/lib/rights";
 import { requireStaff } from "@/lib/auth";
 import { EngineDown, engineSend } from "@/lib/engine";
 import { said } from "@/lib/money-queue";
@@ -19,6 +20,7 @@ const down = (e: unknown): string => {
 
 export async function record(kind: Kind, v: Sent): Promise<Recorded> {
   const me = await requireStaff();
+  await mustHold("stock");
   const base = { actor: me.email, campus: v.campus, material_code: v.code };
   try {
     const res =
@@ -39,6 +41,7 @@ export async function record(kind: Kind, v: Sent): Promise<Recorded> {
 /** A count: what was typed for each item (the ones left empty are not counted) and, for a difference the engine asked a reason for, the reason. */
 export async function countStore(campus: string, lines: { material_code: string; counted: string; reason: string }[]): Promise<Counted> {
   const me = await requireStaff();
+  await mustHold("stock");
   try {
     const res = await engineSend("/stock/count", {
       actor: me.email,

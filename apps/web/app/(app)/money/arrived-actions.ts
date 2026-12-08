@@ -1,5 +1,6 @@
 "use server";
 
+import { mustHold } from "@/lib/rights";
 import { revalidatePath } from "next/cache";
 import { requireStaff } from "@/lib/auth";
 import type { ArrivedLine } from "@/lib/arrived-words";
@@ -13,6 +14,7 @@ export type Arrives = { ok: true; recorded: number } | { ok: false; error: strin
 
 export async function recordArrived(claim: string, lines: ArrivedLine[]): Promise<Arrives> {
   const me = await requireStaff();
+  await mustHold("money");
   try {
     const res = await engineSend("/stock/arrive", { actor: me.email, id: claim, lines: lines.map((l) => ({ material_code: l.material_code, quantity: typed(l.quantity) })) });
     if (!res.ok) return { ok: false, error: await said(res) };

@@ -1,5 +1,6 @@
 "use server";
 
+import { mustHold } from "@/lib/rights";
 import { revalidatePath } from "next/cache";
 import { requireStaff } from "@/lib/auth";
 import { heldByAnother, sql, together } from "@/lib/db";
@@ -44,6 +45,7 @@ async function recordedFor(q: typeof sql, families: string[]) {
 /** Reads the file in memory (never kept, never logged) and says what each row would be. Nothing is written. */
 export async function checkFile(_prev: CheckState, form: FormData): Promise<CheckState> {
   const me = await requireStaff();
+  await mustHold("fees");
   const id = crypto.randomUUID();
   if (!(await namesMayShow())) return { id, notice: REFUSED };
   const file = form.get("file");
@@ -59,6 +61,7 @@ export async function checkFile(_prev: CheckState, form: FormData): Promise<Chec
 /** Checks every chosen row again, exactly as checkFile does; one that no longer passes means nothing is written. Then one insert saves them all together. */
 export async function savePayments(_prev: SaveState, form: FormData): Promise<SaveState> {
   const me = await requireStaff();
+  await mustHold("fees");
   if (!(await namesMayShow())) return { notice: REFUSED };
   let chosen: Chosen[] = [];
   try {

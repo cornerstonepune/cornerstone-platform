@@ -1,5 +1,6 @@
 "use server";
 
+import { mustHold } from "@/lib/rights";
 import { revalidatePath } from "next/cache";
 import { assessmentHref } from "@/lib/assessment-ui";
 import { deciding, mustSee } from "@/lib/decides";
@@ -49,6 +50,7 @@ const stored = (paper: string, ids?: string[]) => sql<Stored[]>`
  *  older reading back in the box. `shown` is what the page showed of the answer: where its words or its mark have changed since, it is
  *  not judged, and the page is told. A signed-off answer is not judged here: its evidence is not this action's to write again. */
 export async function markAnswer(input: { result: string; paper: string; mark: string; shown: string }): Promise<Saved> {
+  await mustHold("assessments");
   const me = await deciding("answers");
   const { result, paper, mark } = input;
   if (!UUID.test(result) || !UUID.test(paper) || !(mark in STATUS)) return { ok: false, error: "That is not an answer to mark." };
@@ -85,6 +87,7 @@ export async function markAnswer(input: { result: string; paper: string; mark: s
  *  (`moved`). An answer already signed off is written only on purpose (`correct`: the page's "Correct this answer"), and then as new
  *  evidence in this person's name, the old kept. */
 export async function tellWritten(input: { result: string; paper: string; wrote: string; blank?: boolean; shown: string; correct?: boolean }): Promise<Saved> {
+  await mustHold("assessments");
   const me = await deciding("answers");
   const { result, paper } = input;
   const wrote = input.blank ? "" : String(input.wrote ?? "").trim().slice(0, 40);
@@ -125,6 +128,7 @@ export type SignedOff =
  *  names the row. Pressed again (a double press, a retry after an answer that never arrived, two people at once) it writes nothing twice:
  *  the engine writes a word once (`once`), and the sign-off holds the paper while it confirms. */
 export async function signOffAll(input: { paper: string; rows: { result: string; wrote: string; blank?: boolean }[]; shown: Record<string, string> }): Promise<SignedOff> {
+  await mustHold("assessments");
   const me = await deciding("answers");
   await deciding("papers");
   const { paper } = input;
@@ -185,6 +189,7 @@ export async function signOffAll(input: { paper: string; rows: { result: string;
  *  word to the engine as the assessment's own "Away: hold it for later" (`awayThis`, which answers only by sending the browser on, so the
  *  page cannot ask it for several papers); stops at the first one the engine refuses, and says what it said. */
 export async function markAway(input: { key: string; qrs: string[] }): Promise<{ ok: true } | { ok: false; error: string }> {
+  await mustHold("assessments");
   const me = await deciding("papers");
   const qrs = [...new Set(Array.isArray(input.qrs) ? input.qrs.map(String) : [])].slice(0, 200);
   await mustSee(me, "papers", qrs.map((qr) => ({ qr })));

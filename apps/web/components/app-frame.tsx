@@ -20,6 +20,7 @@ import { screenHref } from "@/lib/built";
 import { actingAsEducator } from "@/lib/acting-view";
 import { stockCampuses } from "@/lib/stock-access";
 import { namesMayShow } from "@/lib/queries-coordinator";
+import { myRights } from "@/lib/rights";
 
 // AppFrame (docs/frontend/SPEC.md §5, UI-13; ADR 0171): the one frame of every signed-in page. A left rail at the side holds the school's logo (a link to My day),
 // the menu grouped by the person's job (Today, Teaching, Office, Staff or Me), and School setup and Help at its foot. Right of it, the bar carries
@@ -39,13 +40,13 @@ function sectionsOf(job: Job): FrameSection[] {
 }
 
 export async function AppFrame({ me, waiting, children }: { me: Session; waiting: Promise<number>; children: ReactNode }) {
-  const [acting, kept, office] = await Promise.all([actingAsEducator(me), stockCampuses(me.email), namesMayShow()]);
+  const [acting, kept, office, rights] = await Promise.all([actingAsEducator(me), stockCampuses(me.email), namesMayShow(), myRights()]);
   const coordinator = me.role === "coordinator";
-  const sections = sectionsOf({ keepsStore: !!kept?.length, teaches: coordinator || !!me.classes?.length || office, office, coordinator });
+  const sections = sectionsOf({ rights, keepsStore: !!kept?.length, teaches: coordinator || !!me.classes?.length || office, office });
   return (
     <WalkProvider sections={sections} waiting={waiting}>
       <div data-block="AppFrame" data-frame className="flex min-h-dvh bg-[var(--ground)] text-[var(--ink)]">
-        <MenuRail coordinator={coordinator} setup={coordinator} />
+        <MenuRail coordinator={coordinator} setup={rights.includes("setup")} />
         <div className="flex min-w-0 flex-1 flex-col">
         <header data-bar className="relative z-30 border-b border-[var(--line)] bg-[var(--bar)] text-[var(--bar-ink)] print:hidden">
           <div className="flex h-[72px] w-full items-center gap-[var(--space-3)] px-[var(--space-3)] min-[701px]:gap-[var(--space-4)] md:px-[var(--space-4)]">

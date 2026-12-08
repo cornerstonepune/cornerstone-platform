@@ -1,5 +1,6 @@
 "use server";
 
+import { mustHold } from "@/lib/rights";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireStaff } from "@/lib/auth";
@@ -23,6 +24,7 @@ const wordsOf = (e: unknown) => String((e as { message?: string })?.message ?? "
  *  `payment_claim_decide(school, claim, accept, amount, reason, me.email)`. */
 export async function decideClaim(form: FormData): Promise<void> {
   const me = await requireStaff();
+  await mustHold("care");
   if (!(await namesMayShow())) redirect(HERE);
   const id = text(form, "claim");
   const keep = { claim: id };
@@ -52,6 +54,7 @@ export async function decideClaim(form: FormData): Promise<void> {
 /** Change or cancel (no slots) a child's booking after the window: `care_book(school, child, campus, month, slots, me.email, true)`. */
 export async function changeBooking(form: FormData): Promise<void> {
   const me = await requireStaff();
+  await mustHold("care");
   if (!(await namesMayShow())) redirect(HERE);
   const month = text(form, "month");
   const back = { show: "bookings", month };
@@ -109,6 +112,7 @@ export async function chargeLateFee(form: FormData): Promise<void> {
 /** A new rate row from a month (an old row is never edited), or the booking window's new value. */
 export async function saveRates(form: FormData): Promise<void> {
   const me = await requireStaff();
+  await mustHold("care");
   if (!(await namesMayShow())) redirect(HERE);
   const bad = (refused: string): never => go(HERE, { refused, show: "rates" });
   if (text(form, "what") === "window") {

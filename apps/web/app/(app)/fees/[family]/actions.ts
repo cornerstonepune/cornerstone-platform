@@ -1,5 +1,6 @@
 "use server";
 
+import { mustHold } from "@/lib/rights";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireStaff } from "@/lib/auth";
@@ -45,6 +46,7 @@ async function finish(back: string, add: () => PromiseLike<{ count: number }>, s
 /** The office reverses a payment, with a note saying why. */
 export async function reversePayment(form: FormData): Promise<void> {
   const { me, id, back, family } = await start(form, await requireStaff());
+  await mustHold("fees");
   const note = text(form, "note");
   if (!note) redirect(to(back, "refused=note"));
   await finish(
@@ -60,6 +62,7 @@ export async function reversePayment(form: FormData): Promise<void> {
 /** The office reverses a charge, with a note saying why. */
 export async function reverseCharge(form: FormData): Promise<void> {
   const { me, id, back, family } = await start(form, await requireStaff());
+  await mustHold("fees");
   const note = text(form, "note");
   if (!note) redirect(to(back, "refused=note"));
   await finish(
@@ -75,6 +78,7 @@ export async function reverseCharge(form: FormData): Promise<void> {
 /** The office marks a cheque cleared or bounced. A bounce is reversed in the database, so the amount is read here first to say it. */
 export async function markCheque(form: FormData): Promise<void> {
   const { me, id, back, family } = await start(form, await requireStaff());
+  await mustHold("fees");
   const event = text(form, "event");
   if (event !== "cleared" && event !== "bounced") redirect(back);
   const [p] = await sql<{ amount: string }[]>`select amount::text from fee_payment where id = ${id} and tenant_id = ${school()} and family_id = ${family} and route = 'cheque'`;
@@ -89,6 +93,7 @@ export async function markCheque(form: FormData): Promise<void> {
 /** The office corrects a charge: the database reverses the line and adds the new amount in one go (fee_correct_charge), with a note saying why. */
 export async function correctCharge(form: FormData): Promise<void> {
   const { me, id, back, family } = await start(form, await requireStaff());
+  await mustHold("fees");
   const note = text(form, "note");
   if (!note) redirect(to(back, "refused=note"));
   const amount = text(form, "amount").replace(/[,\s]/g, "");
@@ -106,6 +111,7 @@ export async function correctCharge(form: FormData): Promise<void> {
 /** The office marks a check done, with a note saying what was checked. */
 export async function settleCheck(form: FormData): Promise<void> {
   const { me, id, back, family } = await start(form, await requireStaff());
+  await mustHold("fees");
   const note = text(form, "note");
   if (!note) redirect(to(back, "refused=note"));
   let settled = 0;

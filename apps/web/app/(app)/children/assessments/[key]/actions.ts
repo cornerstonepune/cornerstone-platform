@@ -1,5 +1,6 @@
 "use server";
 
+import { mustHold } from "@/lib/rights";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { deciding, mustBeMine, mustSee } from "@/lib/decides";
@@ -28,6 +29,7 @@ const go = (key: string, said?: string) => redirect(`${assessmentHref(key)}${sai
 
 /** This pack approved in the signer's name: the engine approves the class's papers of that kind and week, once. */
 export async function approveThisPack(f: FormData): Promise<void> {
+  await mustHold("assessments");
   const key = keyOf(f);
   const [kind, section, week] = key.split("~");
   const me = await deciding(kind === "focus" ? "home_papers" : "class_papers");
@@ -47,6 +49,7 @@ export async function approveThisPack(f: FormData): Promise<void> {
 
 /** One child's level changed before print; kept as an override with who and why (the prescriber leaves that child alone). */
 export async function changeLevel(f: FormData): Promise<void> {
+  await mustHold("assessments");
   const key = keyOf(f);
   const sheet = String(f.get("sheet") ?? "");
   const difficulty = String(f.get("difficulty") ?? "");
@@ -68,6 +71,7 @@ export async function changeLevel(f: FormData): Promise<void> {
 
 /** One paper signed off: every answer on it becomes evidence in the signer's name. This paper only. */
 export async function signOffPaper(f: FormData): Promise<void> {
+  await mustHold("assessments");
   const key = keyOf(f);
   const me = await deciding("papers");
   const paper = String(f.get("paper_id") ?? "");
@@ -93,6 +97,7 @@ export async function signOffPaper(f: FormData): Promise<void> {
  *  nothing. Back to where the educator was: the list as it was addressed, or this assessment. */
 export async function renameThisAssessment(f: FormData): Promise<void> {
   const me = await requireStaff();
+  await mustHold("assessments");
   const key = keyOf(f);
   const name = String(f.get("name") ?? "").trim().slice(0, 120);
   const back = String(f.get("back") ?? "");
@@ -132,6 +137,7 @@ async function say(key: string, go_: () => Promise<Response>): Promise<never> {
 
 /** The day this assessment's papers were given out. Only papers of this assessment's class that the person sees: the engine checks they are papers at all. */
 export async function givenOnThis(f: FormData): Promise<void> {
+  await mustHold("assessments");
   const key = keyOf(f);
   const me = await deciding("papers");
   const on = String(f.get("on") ?? "");
@@ -148,6 +154,7 @@ export async function givenOnThis(f: FormData): Promise<void> {
 
 /** A child who was away: their paper is held for later, not counted missing (or back again). One paper. */
 export async function awayThis(f: FormData): Promise<void> {
+  await mustHold("assessments");
   const key = keyOf(f);
   const me = await deciding("papers");
   const qr = String(f.get("qr") ?? "");

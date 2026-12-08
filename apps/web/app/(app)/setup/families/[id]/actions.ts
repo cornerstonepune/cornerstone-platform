@@ -1,6 +1,7 @@
 "use server";
 
 import { cookies } from "next/headers";
+import { mustHold } from "@/lib/rights";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireStaff } from "@/lib/auth";
@@ -29,6 +30,7 @@ const no = (said: string): Said => ({ ok: false, said });
  *  The correction is the office's, and the child's open line on the exceptions list is dealt with by it. */
 export async function correctNextYear(_before: Said, form: FormData): Promise<Said> {
   const me = await requireStaff();
+  await mustHold("families");
   if (!(await namesMayShow())) return no("Only the office can correct a programme.");
   const child = text(form, "child");
   const grade = text(form, "grade");

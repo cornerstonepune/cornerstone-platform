@@ -3,6 +3,8 @@
 // sent an absence notice for today starting on Away with the parent's words. The office (laptop): a day, the children away
 // that no parent has told us of with a WhatsApp link (the site sends nothing), and the classes; a class opens to change
 // its marks, past days included. Built only from the kit (docs/frontend/DESIGN.md §0).
+import { NotYours } from "@/components/not-yours";
+import { requireRight } from "@/lib/rights";
 import type { ReactNode } from "react";
 import { Screen } from "@/components/app-frame";
 import { DataTable } from "@/components/data-table";
@@ -38,6 +40,7 @@ const taken = (d: ClassDay) => d.kids.some((k) => k.mark);
 
 export default async function Register({ searchParams }: { searchParams: Promise<Q> }) {
   const [me, q] = await Promise.all([requireStaff(), searchParams]);
+  if (!(await requireRight("register"))) return <NotYours what="The register" right />;
   const [office, desk, today, zone] = await Promise.all([namesMayShow(), myDesk(), schoolToday(), schoolZone()]);
   const outcome: ReactNode = q.done === "saved" ? (
     <Notice tone="neem">{`Register saved: ${Number(q.here) || 0} here, ${Number(q.away) || 0} away${Number(q.late) ? `, ${Number(q.late)} late` : ""}.`}</Notice>

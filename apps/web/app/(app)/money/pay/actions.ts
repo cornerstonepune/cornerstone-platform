@@ -1,5 +1,6 @@
 "use server";
 
+import { mustHold } from "@/lib/rights";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireStaff } from "@/lib/auth";
@@ -12,6 +13,7 @@ const text = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 
 export async function markPaid(f: FormData): Promise<never> {
   const me = await requireStaff();
+  await mustHold("money");
   const id = text(f, "id");
   let refused: string | null = null;
   try {

@@ -1,5 +1,6 @@
 "use server";
 
+import { mustHold } from "@/lib/rights";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireStaff } from "@/lib/auth";
@@ -15,6 +16,7 @@ type Counts = { lines: number; new: number; already: number; proposed: number };
 /** The office uploads a statement. The engine reads it; nothing is parsed here. */
 export async function uploadStatement(form: FormData): Promise<void> {
   const me = await requireStaff();
+  await mustHold("fees");
   if (!(await namesMayShow())) redirect(HERE);
   const file = form.get("statement");
   if (!(file instanceof File) || file.size === 0) redirect(`${HERE}?said=${encodeURIComponent("Choose the statement file first. Nothing was changed.")}`);
@@ -46,6 +48,7 @@ const refusal = (e: unknown): "done" | "match" => {
 
 export async function confirmMatch(form: FormData): Promise<void> {
   const me = await requireStaff();
+  await mustHold("fees");
   if (!(await namesMayShow())) redirect(HERE);
   const line = String(form.get("line") ?? "");
   if (!UUID.test(line)) redirect(`${HERE}?refused=done`);
@@ -66,6 +69,7 @@ export async function confirmMatch(form: FormData): Promise<void> {
 
 export async function setAside(form: FormData): Promise<void> {
   const me = await requireStaff();
+  await mustHold("fees");
   if (!(await namesMayShow())) redirect(HERE);
   const line = String(form.get("line") ?? "");
   const note = String(form.get("note") ?? "").trim();

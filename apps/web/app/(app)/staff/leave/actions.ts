@@ -5,6 +5,7 @@
 // (`requireStaff()`); the database refuses a person who may not decide, or decides their own, or names a cover on leave.
 // A refusal comes back as `?refused=<code>`, a success as `?done=<what>`, read by page.tsx. Never a name in the address.
 
+import { mustHold } from "@/lib/rights";
 import { redirect } from "next/navigation";
 import { requireStaff } from "@/lib/auth";
 import { sql } from "@/lib/db";
@@ -43,6 +44,7 @@ const go = (to: string, said: Record<string, string>): never => redirect(`${to}$
 /** form: from, to (days), part, kind, note. Always for the signed-in person: leave_ask(me.id, …). */
 export async function askLeave(form: FormData): Promise<void> {
   const me = await requireStaff();
+  await mustHold("leave");
   const [from, to, part, kind] = [text(form, "from"), text(form, "to"), text(form, "part"), text(form, "kind")];
   if (!me.id || !(PARTS as readonly string[]).includes(part) || !(KINDS as readonly string[]).includes(kind)) redirect(HERE);
   if (!realDay(from) || !realDay(to)) go(HERE, { refused: "date" });
@@ -55,6 +57,7 @@ export async function askLeave(form: FormData): Promise<void> {
 /** form: id. leave_decide(id, 'withdrawn', …) by the person who asked. */
 export async function withdrawLeave(form: FormData): Promise<void> {
   const me = await requireStaff();
+  await mustHold("leave");
   const id = text(form, "id");
   if (!me.id || !UUID.test(id)) redirect(HERE);
   const refused = await attempt(() => sql`select leave_decide(${id}::uuid, 'withdrawn', null, ${me.id!}::uuid, ${me.email})`);
@@ -64,6 +67,7 @@ export async function withdrawLeave(form: FormData): Promise<void> {
 /** form: id, reason, and the pressed button's `as`: "approved" or "declined". The database says who may. */
 export async function decideLeave(form: FormData): Promise<void> {
   const me = await requireStaff();
+  await mustHold("leave");
   const id = text(form, "id");
   const as = text(form, "as");
   if (!me.id || !UUID.test(id) || (as !== "approved" && as !== "declined")) redirect(HERE);
@@ -78,6 +82,7 @@ export async function decideLeave(form: FormData): Promise<void> {
 /** form: class, on (a day), staff. cover_name(class, on, staff, me.id, me.email): the database also checks who asks. */
 export async function nameCover(form: FormData): Promise<void> {
   const me = await requireStaff();
+  await mustHold("leave");
   const [cls, on, who] = [text(form, "class"), text(form, "on"), text(form, "staff")];
   if (!UUID.test(cls) || !UUID.test(who)) redirect(HERE);
   if (!realDay(on)) go(HERE, { refused: "date" });

@@ -4,6 +4,7 @@
 // An educator saves only a class they teach today, and only today; the office any class and any past day (never a day
 // ahead: the database refuses that too). Ends in `redirect` back to the page with `done=saved` or `refused=` in the address.
 
+import { mustHold } from "@/lib/rights";
 import { redirect } from "next/navigation";
 import { requireStaff } from "@/lib/auth";
 import { sql } from "@/lib/db";
@@ -19,6 +20,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** form: class, on (YYYY-MM-DD), and one `mark-<child id>` of here, away or late for each child. */
 export async function saveRegister(form: FormData): Promise<void> {
   const me = await requireStaff();
+  await mustHold("register");
   const [desk, office, today] = await Promise.all([myDesk(), namesMayShow(), schoolToday()]);
   const cls = String(form.get("class") ?? "");
   const on = String(form.get("on") ?? "");

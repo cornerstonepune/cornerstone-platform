@@ -1,3 +1,4 @@
+import { requireRight } from "@/lib/rights";
 import { Screen } from "@/components/app-frame";
 import { Avatar } from "@/components/avatar";
 import { DataTable } from "@/components/data-table";
@@ -43,6 +44,7 @@ const href = (p: Record<string, string | undefined>) => {
 export default async function FeesPage({ searchParams }: Props) {
   const me = await requireStaff();
   if (!(await namesMayShow())) return <NotYours what="Fees" />;
+  if (!(await requireRight("fees"))) return <NotYours what="Fees" right />;
   const q = await searchParams;
   const [plan, years] = await Promise.all([newestPlan(q.year), planYears()]);
   if (!plan) return <Screen stage="Fees" title="Fees" purpose="Every family's fees, overdue first."><EmptyState>No fee plan is set up yet.</EmptyState></Screen>;

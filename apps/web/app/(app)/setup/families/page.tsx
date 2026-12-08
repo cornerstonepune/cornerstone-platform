@@ -1,3 +1,4 @@
+import { requireRight } from "@/lib/rights";
 import { Screen } from "@/components/app-frame";
 import { Avatar } from "@/components/avatar";
 import { DataTable } from "@/components/data-table";
@@ -39,6 +40,7 @@ const person = (first: string | null, last: string | null) => [first, last].filt
 export default async function FamiliesPage({ searchParams }: Props) {
   const me = await requireStaff();
   if (!(await namesMayShow())) return <NotYours what="Families" />;
+  if (!(await requireRight("families"))) return <NotYours what="Families" right />;
   const q = await searchParams;
   const next = await nextYear();
   const [open, stats, families] = await Promise.all([openExceptions(), familyStats(next), familyList(q.q ?? "", next, me.email)]);

@@ -1,5 +1,6 @@
 "use server";
 
+import { mustHold } from "@/lib/rights";
 import { redirect } from "next/navigation";
 import { requireStaff } from "@/lib/auth";
 import { EngineDown, engineSend } from "@/lib/engine";
@@ -18,6 +19,7 @@ const text = (f: FormData, k: string) => {
 /** Start a class that has no day from another class's day shape and fixed rows. */
 export async function startFrom(form: FormData): Promise<void> {
   const me = await requireStaff();
+  await mustHold("timetable");
   const classId = text(form, "class_id");
   const from = text(form, "from_class");
   const back = (q: string) => redirect(`/timetable/build?${q}`);
@@ -54,6 +56,7 @@ async function go(me: { email: string }, path: "/timetable/pattern/change" | "/t
  *  its stamp is read first, so the change is made on that class's pattern as it stands. */
 export async function changePattern(classId: string, version: string | null, edits: Edit[], from?: string | null): Promise<Outcome> {
   const me = await requireStaff();
+  await mustHold("timetable");
   let stamp = version;
   if (stamp === null) {
     try {
@@ -70,23 +73,27 @@ export async function changePattern(classId: string, version: string | null, edi
 
 export async function fillPeriod(classId: string, version: string, periodId: string, what: { cell: string; subject_code: string; text: string }, from?: string | null): Promise<Outcome> {
   const me = await requireStaff();
+  await mustHold("timetable");
   return go(me, "/timetable/pattern/fill", { class_id: classId, version, period_id: periodId, ...what, from_date: from ?? null });
 }
 
 export async function copyWeek(classId: string, version: string, from?: string | null): Promise<Outcome> {
   const me = await requireStaff();
+  await mustHold("timetable");
   return go(me, "/timetable/pattern/copy", { class_id: classId, version, mode: "week", from_week: "A", to_week: "B", from_date: from ?? null });
 }
 
 /** Every class's pattern checked again: the page asks after each change. */
 export async function checkPattern(from?: string | null): Promise<Asked<Check>> {
   const me = await requireStaff();
+  await mustHold("timetable");
   return checkOf(me.email, from);
 }
 
 /** A Must problem stands this once, with the coordinator's reason (the engine keeps it as an approval). */
 export async function allowProblem(allowKey: string, reason: string, from?: string | null): Promise<{ ok: true } | { ok: false; why: string }> {
   const me = await requireStaff();
+  await mustHold("timetable");
   try {
     const res = await engineSend("/timetable/pattern/allow", { actor: me.email, class_ids: [], allow_key: allowKey, reason, from_date: from ?? null });
     return res.ok ? { ok: true } : { ok: false, why: await refusal(res, "That was not allowed.") };
@@ -114,6 +121,7 @@ export type RuleBody = {
 };
 export async function saveRule(classId: string, body: RuleBody): Promise<{ ok: true; rules: Rules } | { ok: false; why: string }> {
   const me = await requireStaff();
+  await mustHold("timetable");
   try {
     const res = await engineSend("/timetable/rules/change", { actor: me.email, class_id: classId, ...body });
     if (!res.ok) return { ok: false, why: await refusal(res, "That rule was not saved.") };
@@ -129,6 +137,7 @@ export async function saveRule(classId: string, body: RuleBody): Promise<{ ok: t
 export type Published = { ok: true; written: number; holidays: string[] } | { ok: false; why: string };
 export async function publishPattern(classId: string, fortnight: number, dry: boolean): Promise<Published> {
   const me = await requireStaff();
+  await mustHold("timetable");
   try {
     const res = await engineSend("/timetable/publish", { actor: me.email, class_id: classId, fortnight, dry });
     if (!res.ok) return { ok: false, why: await refusal(res, "That was not published.") };
@@ -154,6 +163,7 @@ export type FillAnswer = {
 };
 export async function fillIn(classId: string, from?: string | null): Promise<{ ok: true; answer: FillAnswer } | { ok: false; why: string }> {
   const me = await requireStaff();
+  await mustHold("timetable");
   try {
     const res = await engineSend("/timetable/solve", { actor: me.email, class_ids: [classId], from_date: from ?? null, seconds: FILL_SECONDS });
     if (!res.ok) return { ok: false, why: await refusal(res, "That could not be worked out.") };
@@ -167,6 +177,7 @@ export async function fillIn(classId: string, from?: string | null): Promise<{ o
 /** The answer written to the pattern, all or none. What comes back is the pattern as it now is and the one inverse that undoes it. */
 export async function acceptFill(classId: string, runIds: string[], from?: string | null): Promise<Outcome> {
   const me = await requireStaff();
+  await mustHold("timetable");
   try {
     const res = await engineSend("/timetable/solve/use", { actor: me.email, run_ids: runIds });
     if (!res.ok) return { ok: false, why: await refusal(res, "That was not saved.") };

@@ -1,5 +1,6 @@
 "use server";
 
+import { myRights } from "@/lib/rights";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireStaff } from "@/lib/auth";
@@ -18,7 +19,7 @@ export async function moveChild(formData: FormData): Promise<void> {
   const id = String(formData.get("child_id") ?? "");
   if (!UUID.test(id)) redirect("/children");
   const back = `/growth/${id}`;
-  if (!mayUse(me, "move_child")) redirect(`${back}?refused=not_coordinator#grade-class`);
+  if (!mayUse(me, "move_child", await myRights())) redirect(`${back}?refused=not_coordinator#grade-class`);
   const band = String(formData.get("band") ?? "").trim();
   const section = String(formData.get("section") ?? "").trim();
   const roll = String(formData.get("roll") ?? "").trim();
