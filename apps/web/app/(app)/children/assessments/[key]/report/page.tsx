@@ -22,22 +22,31 @@ const safeDecode = (v: string) => {
 };
 
 const rolls = (cs: readonly { roll: string }[]) => `Sr. No. ${cs.map((c) => c.roll).join(", ")}`;
+/** "Sr. No. 1, 3", each number a link to that child's report. */
+const Rolls = ({ base, rs }: { base: string; rs: readonly string[] }) => (
+  <>
+    Sr. No.{" "}
+    {rs.map((r, i) => (
+      <span key={r}>{i ? ", " : ""}<Link href={`${base}/report/${encodeURIComponent(r)}`}>{r}</Link></span>
+    ))}
+  </>
+);
 const NO_SKILL = "Other questions";
-const GROUPS = [["ready", "Ready to move on", "got-it"], ["practice", "Needs practice", "getting-there"], ["reteach", "Needs another go", "not-yet"]] as const;
+const GROUPS = [["ready", "got-it"], ["practice", "getting-there"], ["reteach", "not-yet"]] as const;
 
 /** The parts of the paper across the signed-off copies, in paper order, each with the children in its three teaching groups (by Sr. No.). */
 const teaching = (done: readonly ReportCopy[]) => {
   const codes = [...new Map(done.flatMap((c) => c.parts).map((p) => [p.code, p.words])).entries()];
-  return codes.map(([code, words]) => ({ code, words, groups: GROUPS.map(([id, head, verdict]) => ({ id, head, verdict, who: done.filter((c) => c.parts.some((p) => p.code === code && p.verdict === verdict)) })) }));
+  return codes.map(([code, words]) => ({ code, words, groups: GROUPS.map(([id, verdict]) => ({ id, verdict, who: done.filter((c) => c.parts.some((p) => p.code === code && p.verdict === verdict)) })) }));
 };
 
 /** One sentence for the class, from the rules: the part most children need another go at, or failing that more practice. */
 const classSummary = (parts: ReturnType<typeof teaching>) => {
   for (const id of ["reteach", "practice"] as const) {
     const top = parts.map((p) => ({ p, n: p.groups.find((g) => g.id === id)!.who.length })).sort((a, b) => b.n - a.n)[0];
-    if (top && top.n > 0) return `${top.p.words}: ${top.n} ${top.n === 1 ? "child needs" : "children need"} ${id === "reteach" ? "another go" : "more practice"}.`;
+    if (top && top.n > 0) return `${top.p.words}: ${top.n} ${id === "reteach" ? `${top.n === 1 ? "child needs" : "children need"} to keep practising` : `${top.n === 1 ? "child is" : "children are"} getting there`}.`;
   }
-  return parts.length ? "Every child is ready to move on in every part of this paper." : "";
+  return parts.length ? "Every child got it in every part of this paper." : "";
 };
 
 /** Each named mistake across the class: who has it, commonest first. */
@@ -86,13 +95,13 @@ export default async function ClassReportPage({ params }: { params: Promise<{ ke
       <style>{"@page { size: A4 landscape; margin: 10mm; }"}</style>
       <p className="print:hidden"><Link href={`${base}/report/print`}>Print every child</Link> · <Link href={base}>Back to the assessment</Link></p>
       <div className="grid gap-[var(--space-3)]">
-        <p data-summary>{classSummary(parts)}</p>
+        {done.some((c) => !c.thresholded) ? <p data-no-thresholds className="b-caption">The report&apos;s thresholds are not loaded yet.</p> : parts.length ? <p data-summary>{classSummary(parts)}</p> : null}
         {parts.map((p) => (
           <Card key={p.code} compact data-qtype={p.code}>
             <b>{p.words}</b>
             {p.groups.filter((g) => g.who.length).map((g) => (
               <p key={g.id} data-group={g.id} className="m-0">
-                <StatusChip state={VERDICT_STATE[g.verdict]} words={g.head} compact /> {rolls(g.who)}
+                <StatusChip state={VERDICT_STATE[g.verdict]} compact /> <Rolls base={base} rs={g.who.map((c) => c.roll)} />
               </p>
             ))}
           </Card>
@@ -102,7 +111,7 @@ export default async function ClassReportPage({ params }: { params: Promise<{ ke
             <h2>Mistakes to work on</h2>
             {errs.map((e) => (
               <Card key={e.code} compact data-error={e.code}>
-                <b>{e.name}</b> <span className="b-muted">{e.who.length} {e.who.length === 1 ? "child" : "children"} · {rolls(e.who.map((roll) => ({ roll })))}</span>
+                <b>{e.name}</b> <span className="b-muted">{e.who.length} {e.who.length === 1 ? "child" : "children"} · <Rolls base={base} rs={e.who} /></span>
                 <span>{e.description}</span>
                 {e.repair ? <span data-repair>{e.repair}</span> : null}
               </Card>

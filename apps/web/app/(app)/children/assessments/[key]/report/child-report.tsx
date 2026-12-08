@@ -16,11 +16,11 @@ export function childSummary(c: ReportCopy): string {
   const next = c.parts.filter((p) => p.verdict !== "got-it");
   if (!c.parts.length) return "";
   const top = c.errors.find((e) => e.pattern);
-  if (!next.length) return `This child got every part of the paper: ${list(c.parts.map((p) => p.words))}.`;
+  if (!next.length) return `This child got it in every part of the paper: ${list(c.parts.map((p) => p.words))}.`;
   const [notYet, getting] = [next.filter((p) => p.verdict === "not-yet"), next.filter((p) => p.verdict === "getting-there")];
   const bits = [
-    notYet.length ? `${list(notYet.map((p) => p.words))} needs more practice` : "",
-    getting.length ? `${list(getting.map((p) => p.words))} is getting there` : "",
+    notYet.length ? `${list(notYet.map((p) => p.words))} ${notYet.length > 1 ? "need" : "needs"} to keep practising` : "",
+    getting.length ? `${list(getting.map((p) => p.words))} ${getting.length > 1 ? "are" : "is"} getting there` : "",
   ].filter(Boolean);
   return `${bits.join("; ")}.${top ? ` The mistake that shows up again and again: ${top.name}.` : ""}`;
 }
@@ -47,7 +47,7 @@ export function ChildReport({ keyOf, copy }: { keyOf: string; copy: ReportCopy }
   const skills = [...new Set(copy.answers.map((a) => a.skill ?? "Other questions"))];
   return (
     <div className="grid gap-[var(--space-3)]">
-      <Diagnosis copy={copy} />
+      {copy.thresholded ? copy.parts.length ? <Diagnosis copy={copy} /> : null : <p data-no-thresholds className="b-caption">The report&apos;s thresholds are not loaded yet.</p>}
       <StatTiles
         label="This child's paper"
         stats={[
