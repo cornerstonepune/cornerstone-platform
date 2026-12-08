@@ -37,6 +37,10 @@ people until the build merges; loading the real export into live waits for Nimis
 ## Blocked / open
 - Start times for programs other than K2 (no late from the report until the school gives them).
 - Staff export: not this page (ADR 0173's work).
-- Not built: "away, and not told" and "parents told" (told is read from parent notices, not in the engine's overview yet).
 - Child/class links still go through `entity.tsx` (swap to EntityLink when `components/entity-link.tsx` lands).
-- u13 test 5 fails on `/parent/*` routes outside the menu: not from this ticket.
+- u13 route-walk tests 5 and 6 fail on `/parent/*` routes outside the menu: they fail the same on origin/main (clean worktree), not from this ticket.
+
+## Polish round (drawing SO-attendance.html)
+- Overview strip is five StatTiles: School this term (change vs the previous period of the same length, in pts, omitted when that period has no marks), Today here · away · late, Away and not told, Registers not taken "N of M", Children under watch_pct "N of M". Kit CSS: a value-only tile draws its text as the figure (`.b-stat-v:only-child` in `blocks.css`).
+- Classes table gains Today's register (chip "Taken HH:MM" / "Not taken"), Here · away · late, Parents told (chip "N not told" / "all told"). Read by `registerCounts` in `data.ts` from `pii.register_day`: counts only, no name read.
+- Children tab: fixed compact column widths, so the table is as wide as its columns (no sideways scroll at 1440); children with no marked day are left out and one line says "N children have no marked day in these dates".

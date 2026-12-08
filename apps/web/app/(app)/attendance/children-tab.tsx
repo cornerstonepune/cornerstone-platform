@@ -15,18 +15,20 @@ export const sortKey = (s: string | undefined): Key => (KEYS.includes(s as Key) 
 
 export async function ChildrenTab({ ov, email, names, at, sort, desc, load }: { ov: Overview; email: string; names: Map<string, string>; at: (to: Record<string, string | undefined>) => string; sort: Key; desc: boolean; load?: ReactNode }) {
   const val = (c: ChildRow) => c[sort] ?? (desc ? -1 : 101);
-  const rows = [...ov.children].sort((a, b) => (desc ? val(b) - val(a) : val(a) - val(b)));
+  const marked = ov.children.filter((c) => c.pct !== null);
+  const blank = ov.children.length - marked.length;
+  const rows = [...marked].sort((a, b) => (desc ? val(b) - val(a) : val(a) - val(b)));
   const who = await childNames(email, rows.map((c) => c.child_id));
   const cols: Column<ChildRow>[] = [
-    { key: "child", label: "Child", keep: true, value: (c) => who.get(c.child_id), cell: (c) => <ChildLink id={c.child_id} name={who.get(c.child_id) ?? "A child"} /> },
-    { key: "class", label: "Class", keep: true, value: (c) => names.get(c.class_id), cell: (c) => <ClassLink id={c.class_id} name={names.get(c.class_id) ?? ""} /> },
-    { key: "pct", label: "Present", num: true, lead: true, sortable: true, keep: true, value: (c) => say(c.pct), cell: (c) => <Pct p={c.pct} watch={ov.watch_pct} /> },
-    { key: "present", label: "Days present", num: true, sortable: true, value: (c) => c.present },
-    { key: "absent", label: "Absent", num: true, sortable: true, value: (c) => c.absent },
-    { key: "leave", label: "Leave", num: true, sortable: true, value: (c) => c.leave },
-    { key: "late", label: "Late", num: true, sortable: true, value: (c) => c.late },
-    { key: "unmarked", label: "Unmarked", num: true, sortable: true, keep: true, value: (c) => `${c.unmarked} unmarked` },
-    { key: "last", label: "Last away", value: (c) => c.last_away },
+    { key: "child", width: "9rem", label: "Child", keep: true, value: (c) => who.get(c.child_id), cell: (c) => <ChildLink id={c.child_id} name={who.get(c.child_id) ?? "A child"} /> },
+    { key: "class", width: "9rem", label: "Class", keep: true, value: (c) => names.get(c.class_id), cell: (c) => <ClassLink id={c.class_id} name={names.get(c.class_id) ?? ""} /> },
+    { key: "pct", width: "5.5rem", label: "Present", num: true, lead: true, sortable: true, keep: true, value: (c) => say(c.pct), cell: (c) => <Pct p={c.pct} watch={ov.watch_pct} /> },
+    { key: "present", width: "6.5rem", label: "Days present", num: true, sortable: true, value: (c) => c.present },
+    { key: "absent", width: "5rem", label: "Absent", num: true, sortable: true, value: (c) => c.absent },
+    { key: "leave", width: "5rem", label: "Leave", num: true, sortable: true, value: (c) => c.leave },
+    { key: "late", width: "4.5rem", label: "Late", num: true, sortable: true, value: (c) => c.late },
+    { key: "unmarked", width: "7rem", label: "Unmarked", num: true, sortable: true, keep: true, value: (c) => `${c.unmarked} unmarked` },
+    { key: "last", width: "7rem", label: "Last away", value: (c) => c.last_away },
   ];
   return (
     <section aria-label="Children" className="grid gap-[var(--space-2)]">
@@ -46,6 +48,7 @@ export async function ChildrenTab({ ov, email, names, at, sort, desc, load }: { 
       ) : (
         <EmptyState action={load}>No child has a mark in these days. Load the school&apos;s attendance report, or take a register.</EmptyState>
       )}
+      {rows.length && blank ? <p className="text-[var(--ink-muted)]">{blank === 1 ? "1 child has" : `${blank} children have`} no marked day in these dates.</p> : null}
     </section>
   );
 }

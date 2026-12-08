@@ -14,9 +14,9 @@ import { myDesk } from "@/lib/desk";
 import { EngineDown } from "@/lib/engine";
 import { namesMayShow, school } from "@/lib/queries-coordinator";
 import { requireRight } from "@/lib/rights";
-import { schoolToday } from "@/lib/school-clock";
+import { schoolToday, schoolZone } from "@/lib/school-clock";
 import { ChildrenTab, sortKey } from "./children-tab";
-import { realDate } from "./data";
+import { realDate, registerCounts } from "./data";
 import { OverviewTab } from "./overview";
 import { classNames, readOverview } from "./read";
 import { LoadReport } from "./report";
@@ -91,9 +91,20 @@ export default async function Attendance({ searchParams }: { searchParams: Promi
   else if (!ov) body = <Notice tone="terracotta" alert>This class is not yours: nothing is shown.</Notice>;
   else {
     const names = await classNames(ov.classes.map((c) => ({ class_id: c.class_id, grade: c.grade, section: c.section })));
+    const ids = ov.classes.map((c) => c.class_id);
+    const withToday = tab === "overview" && ov.start <= ov.today && ov.today <= ov.end;
+    const reg = withToday ? await registerCounts(ov.today, ids, me.email, await schoolZone()) : new Map();
+    // the same school percent over the period just before this one, of the same length, for the change on the first tile
+    let prev: number | null = null;
+    if (tab === "overview") {
+      const span = Math.round((Date.parse(ov.end) - Date.parse(ov.start)) / DAY) + 1;
+      const pEnd = new Date(Date.parse(ov.start) - DAY).toISOString().slice(0, 10);
+      const pStart = new Date(Date.parse(ov.start) - span * DAY).toISOString().slice(0, 10);
+      prev = (await readOverview(me.email, pStart, pEnd, pick?.id ?? (UUID.test(wanted) ? wanted : null), office ? null : desk.classes.map((c) => c.id)).catch(() => null))?.school_pct ?? null;
+    }
     body =
       tab === "overview" ? (
-        <OverviewTab ov={ov} email={me.email} names={names} at={at} load={office ? <LoadReport /> : undefined} />
+        <OverviewTab ov={ov} email={me.email} names={names} at={at} load={office ? <LoadReport /> : undefined} reg={reg} prev={prev} />
       ) : (
         <ChildrenTab ov={ov} email={me.email} names={names} at={at} sort={sortKey(q.sort)} desc={q.dir === "desc"} load={office ? <LoadReport /> : undefined} />
       );

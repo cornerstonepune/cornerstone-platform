@@ -13,6 +13,7 @@ import { StatusChip } from "@/components/status-chip";
 import type { Column } from "@/lib/ux-rules";
 import { ChildLink, ClassLink } from "./entity";
 import { Pct, PctBlock, Trend } from "./pct";
+import type { Register } from "./data";
 import { childNames, say, WHY, type ChildRow, type ClassRow, type Overview, type Reason } from "./read";
 
 const MONTH = (m: string) => new Date(`${m}-01T00:00:00Z`).toLocaleDateString("en-GB", { month: "short", year: "2-digit", timeZone: "UTC" });
@@ -26,7 +27,7 @@ const none = () => undefined; // no row is tinted: colour goes on the percent an
 
 type Watched = { child: ChildRow; why: Reason[]; words: string[] };
 
-export async function OverviewTab({ ov, email, names, at, load }: { ov: Overview; email: string; names: Map<string, string>; at: (to: Record<string, string | undefined>) => string; load?: ReactNode }) {
+export async function OverviewTab({ ov, email, names, at, load, reg, prev }: { ov: Overview; reg: Map<string, Register>; prev: number | null; email: string; names: Map<string, string>; at: (to: Record<string, string | undefined>) => string; load?: ReactNode }) {
   const named = (r: { class_id: string }) => names.get(r.class_id) ?? "";
   const byChild = new Map(ov.children.map((c) => [`${c.child_id}/${c.class_id}`, c]));
   const reasons = new Map<string, { why: Reason[]; words: string[] }>();
@@ -41,31 +42,49 @@ export async function OverviewTab({ ov, email, names, at, load }: { ov: Overview
   const who = await childNames(email, watched.map((w) => w.child.child_id));
 
   const withToday = ov.start <= ov.today && ov.today <= ov.end;
-  const shown = ov.classes.filter((c) => c.pct !== null || c.today.taken);
-  const taken = shown.filter((c) => c.today.taken);
-  const sum = (k: "here" | "away" | "late") => shown.reduce((n, c) => n + c.today[k], 0);
+  const shown = ov.classes.filter((c) => c.pct !== null || reg.get(c.class_id)?.taken);
+  const onRoll = ov.classes.filter((c) => reg.has(c.class_id));
+  const sum = (k: "here" | "away" | "late" | "notTold") => onRoll.reduce((n, c) => n + (reg.get(c.class_id)?.[k] ?? 0), 0);
+  const notTaken = onRoll.filter((c) => !reg.get(c.class_id)?.taken).length;
   const under = new Set(ov.watch.filter((w) => w.reason === "under").map((w) => w.child_id)).size;
+  const marked = new Set(ov.children.filter((c) => c.pct !== null).map((c) => c.child_id)).size;
+  const move = prev === null || ov.school_pct === null ? null : Math.round((ov.school_pct - prev) * 10) / 10;
   const stats = [
-    { id: "school", line: "School, this term", value: say(ov.school_pct), icon: "class" as const },
+    { id: "school", line: "School, this term", value: say(ov.school_pct), icon: "class" as const, ...(move === null ? {} : { change: `${move > 0 ? "+" : move < 0 ? "-" : ""}${Math.abs(move)} pts` }) },
     ...(withToday
       ? [
-          { id: "here", n: sum("here"), line: "here today", icon: "done" as const },
-          { id: "away", n: sum("away"), line: "away today", icon: "absent" as const },
-          { id: "late", n: sum("late"), line: "late today", icon: "late" as const },
-          { id: "not-taken", n: shown.length - taken.length, line: "registers not taken", icon: "register" as const, tone: shown.length > taken.length ? ("wait" as const) : undefined },
+          { id: "today", line: "Today: here · away · late", value: `${sum("here")} · ${sum("away")} · ${sum("late")}`, icon: "done" as const },
+          { id: "not-told", n: sum("notTold"), line: "Away, and not told", icon: "absent" as const, tone: sum("notTold") ? ("act" as const) : undefined },
+          { id: "not-taken", n: notTaken, value: ` of ${onRoll.length}`, line: "Registers not taken", icon: "register" as const, tone: notTaken ? ("wait" as const) : undefined },
         ]
       : []),
-    { id: "under", n: under, line: `children under ${ov.watch_pct}%`, icon: "child" as const, tone: under ? ("wait" as const) : undefined },
+    { id: "under", n: under, value: ` of ${marked}`, line: `Children under ${ov.watch_pct}%`, icon: "child" as const, tone: under ? ("wait" as const) : undefined },
   ];
 
   const classCols: Column<ClassRow>[] = [
     { key: "class", label: "Class", keep: true, value: named, cell: (c) => <ClassLink id={c.class_id} name={named(c)} /> },
     ...(withToday
       ? ([
-          { key: "reg", label: "Today's register", value: (c) => (c.today.taken ? "taken" : "not taken"), cell: (c) => <StatusChip state={c.today.taken ? "done" : "waiting"} words={c.today.taken ? "taken" : "not taken"} compact /> },
-          { key: "here", label: "Here", num: true, value: (c) => (c.today.taken ? c.today.here : null) },
-          { key: "away", label: "Away", num: true, value: (c) => (c.today.taken ? c.today.away : null) },
-          { key: "late", label: "Late", num: true, value: (c) => (c.today.taken ? c.today.late : null) },
+          {
+            key: "reg",
+            label: "Today's register",
+            value: (c) => (reg.get(c.class_id)?.taken ? "taken" : "not taken"),
+            cell: (c) => {
+              const r = reg.get(c.class_id);
+              return r ? <StatusChip state={r.taken ? "done" : "waiting"} words={r.taken ? `Taken${r.takenAt ? ` ${r.takenAt}` : ""}` : "Not taken"} compact /> : null;
+            },
+          },
+          { key: "hal", label: "Here · away · late", num: true, value: (c) => { const r = reg.get(c.class_id); return r?.taken ? `${r.here} · ${r.away} · ${r.late}` : null; } },
+          {
+            key: "told",
+            label: "Parents told",
+            value: (c) => { const r = reg.get(c.class_id); return r?.taken ? (r.notTold ? `${r.notTold} not told` : "all told") : null; },
+            cell: (c) => {
+              const r = reg.get(c.class_id);
+              if (!r?.taken) return null;
+              return r.notTold ? <StatusChip state="needsHelp" words={`${r.notTold} not told`} compact /> : <span className="text-[var(--ink-muted)]">all told</span>;
+            },
+          },
         ] as Column<ClassRow>[])
       : []),
     { key: "term", label: "This term", num: true, lead: true, keep: true, value: (c) => say(c.pct), cell: (c) => <Pct p={c.pct} watch={ov.watch_pct} /> },
