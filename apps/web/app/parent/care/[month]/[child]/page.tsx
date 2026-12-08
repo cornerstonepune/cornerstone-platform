@@ -117,7 +117,7 @@ export default async function BookCarePage({ params, searchParams }: Props) {
       {row.open && row.status === null && last ? (
         <>
           <Notice tone="bamboo">
-            If you don&apos;t reply by {on(row.closes_on)}, {kid.first_name}&apos;s {last.name} hours carry forward.
+            If you don&apos;t reply by {on(row.closes_on)}, {kid.first_name} keeps {last.name}&apos;s hours in {name}.
           </Notice>
           <form action={notContinuing} className="mb-4">
             <input type="hidden" name="month" value={month} />

@@ -118,35 +118,38 @@ def month(conn: db.Conn, tenant: db.Id, first: date, today: date | None = None) 
     A row: `campus.name`, `week_text()` of the version's `care_booking_slot` rows, the version's `hours_a_day` and `fee`,
     and `payment`, worked out for the version's live service line (`fee_charge.care_booking_id` = the version,
     kind 'service', no row reverses it):
-      * "Paid" when the family's payments cover it oldest first: take the family's live lines (every `fee_charge` of
-        the family that is not a reversal and that no row reverses), in order of `due_on`, `created_at`, `id`; the line
-        is paid when the running sum up to and including it is at most the family's `fee_account.paid`;
+      * "Paid" when the line's step in `fee_due_steps('infinity', family)` (oldest charge
+        first, a year's payments to that year: the rule `care_late_fee` uses, ADR 0174 item 5) has `paid >= amount`;
+        the payments are every one recorded, whatever its date (a payment entered ahead of its day counts as paid);
+        only the late fee reads them by their dates;
       * else "Checking" when the family has a `pii.payment_claim` with status 'submitted';
       * else "Not paid".
     `today` (default: the school's day): a row carries `late_fee`, what the database's `care_late_fee_due` says a press
     would charge on `today` (never worked out here; it reads payments by their dates, so a payment dated later does
-    not stop it), and, when "Not paid", `not_enlisted` once `today` is past the month's 10th (ADR 0174)."""
-    if today is None:
-        today = db.one(
+    not stop it), and, when "Not paid", `not_enlisted` once `today` is past the month's 10th and the line is due the day before the month (ADR 0174)."""
+    day: date = (
+        today
+        or db.one(
             conn,
             "select (now() at time zone (select value #>> '{}' from config where tenant_id = %s"
             " and key = 'school.time_zone'))::date as d",
             (tenant,),
         )["d"]
-    paid_map = {
-        r["family_id"]: r["paid"]
-        for r in conn.execute("select family_id, paid from fee_account where tenant_id = %s", (tenant,))
-    }
-    running: dict[str, Decimal] = {}
-    covered: set[str] = set()  # the live lines the family's payments reach, oldest first
-    for r in conn.execute(
-        "select id, family_id, amount from fee_charge c where tenant_id = %s and kind <> 'reversal'"
-        " and not exists (select 1 from fee_charge x where x.reverses = c.id) order by due_on, created_at, id",
-        (tenant,),
-    ):
-        running[r["family_id"]] = running.get(r["family_id"], Decimal(0)) + r["amount"]
-        if running[r["family_id"]] <= paid_map.get(r["family_id"], Decimal(0)):
-            covered.add(r["id"])
+    )
+    steps: dict[
+        str, dict[tuple[str, date], bool]
+    ] = {}  # per family: (year, due date) -> paid in full by the recorded payments
+
+    def covered(family_id: str, plan_id: str, due_on: date) -> bool:
+        if family_id not in steps:
+            steps[family_id] = {
+                (str(r["plan_id"]), r["due_on"]): r["paid"] >= r["amount"]
+                for r in conn.execute(
+                    "select plan_id, due_on, amount, paid from fee_due_steps('infinity', %s)", (family_id,)
+                )
+            }
+        return steps[family_id].get((str(plan_id), due_on), False)
+
     checking = {
         r["family_id"]
         for r in conn.execute(
@@ -158,13 +161,14 @@ def month(conn: db.Conn, tenant: db.Id, first: date, today: date | None = None) 
         _STANDING + " and b.status = 'booked' order by campus.name, b.child_id", (tenant, first)
     ):
         line = conn.execute(
-            "select c.id from fee_charge c where c.care_booking_id = %s and c.kind = 'service'"
+            "select c.family_id, c.plan_id, c.due_on from fee_charge c where c.care_booking_id = %s and c.kind = 'service'"
             " and not exists (select 1 from fee_charge x where x.reverses = c.id)",
             (b["id"],),
         ).fetchone()
+        whole = bool(line) and line["due_on"] == first - timedelta(days=1)  # due the day before the month
         pay: Payment = (
             "Paid"
-            if line and line["id"] in covered
+            if line and covered(str(line["family_id"]), line["plan_id"], line["due_on"])
             else "Checking"
             if b["family_id"] in checking
             else "Not paid"
@@ -175,7 +179,7 @@ def month(conn: db.Conn, tenant: db.Id, first: date, today: date | None = None) 
                 "select weekday, starts_at, ends_at from care_booking_slot where booking_id = %s", (b["id"],)
             )
         ]
-        late = db.one(conn, "select care_late_fee_due(%s, %s, %s) as n", (tenant, b["id"], today))["n"]
+        late = db.one(conn, "select care_late_fee_due(%s, %s, %s) as n", (tenant, b["id"], day))["n"]
         rows.append(
             BookingRow(
                 child_id=str(b["child_id"]),
@@ -186,7 +190,7 @@ def month(conn: db.Conn, tenant: db.Id, first: date, today: date | None = None) 
                 payment=pay,
                 booking_id=str(b["id"]),
                 late_fee=late,
-                not_enlisted=pay == "Not paid" and today > first + timedelta(days=9),
+                not_enlisted=pay == "Not paid" and whole and day > first + timedelta(days=9),
             )
         )
     before = (first - timedelta(days=1)).replace(day=1)

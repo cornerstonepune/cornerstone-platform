@@ -12,7 +12,11 @@ alter table fee_charge drop constraint if exists fee_charge_service_source_check
 alter table fee_charge add constraint fee_charge_service_source_check
   check ((care_booking_id is null and club_place_id is null)
          or (kind in ('service', 'reversal', 'late_fee') and service_month is not null
-             and (care_booking_id is null or club_place_id is null)));
+             and (care_booking_id is null or club_place_id is null))) not valid;
+alter table fee_charge validate constraint fee_charge_service_source_check;
+
+update config set description = 'Daycare: rupees a day from the 4th to the 10th while the month''s line is unpaid (ADR 0174); charged by the office''s press.'
+where key = 'care.late_fee_per_day';
 
 -- Read only: the rupees a press on p_on would charge now; raises for a booking that is not the standing, booked one.
 create or replace function care_late_fee_due(p_tenant uuid, p_booking uuid, p_on date) returns numeric

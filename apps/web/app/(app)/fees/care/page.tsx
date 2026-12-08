@@ -31,7 +31,7 @@ const shift = (m: string, by: number) => {
   return `${Math.floor(n / 12)}-${String((n % 12) + 1).padStart(2, "0")}`;
 };
 const hours = (h: string) => String(Number(h));
-const SAID: Record<string, string> = { accepted: "Accepted.", rejected: "Rejected.", booked: "Booking changed.", cancelled: "Booking cancelled.", rate: "Rate added.", window: "Booking window saved.", late: "Late fee charged.", nolate: "No late fee is due." };
+const SAID: Record<string, string> = { accepted: "Accepted.", rejected: "Rejected.", booked: "Booking changed.", cancelled: "Booking cancelled.", rate: "Rate added.", window: "Booking window saved.", nolate: "No late fee due now." };
 
 // SO-care, the office's desk (/fees/care, frames 8–9; ticket #1137): payments to check, the month's bookings, rates and
 // the booking window. Office only: the 'everything' group, as the fee desk. Every number is the database's or the engine's.
@@ -53,7 +53,7 @@ export default async function CarePage({ searchParams }: Props) {
       down = e.message || ENGINE_RESTARTING;
     }
   }
-  const said = q.said ? SAID[q.said] : undefined;
+  const said = q.said === "late" ? `Late fee ${rs(String(Number(q.charged) || 0))} charged.` : q.said ? SAID[q.said] : undefined;
   const refused = q.refused ? REFUSED[q.refused] : undefined;
   const page = Math.max(1, Number(q.page) || 1);
   const keep = (extra: Record<string, string | undefined>) => {
@@ -95,6 +95,7 @@ export default async function CarePage({ searchParams }: Props) {
       cell: (r) => (
         <span className="flex flex-wrap items-center gap-[var(--space-1)]">
           <StatusChip state={r.payment === "Paid" ? "done" : r.payment === "Checking" ? "waiting" : "overdue"} words={r.payment} />
+          {r.payment === "Paid" && Number(r.lateFee) > 0 ? <StatusChip state="waiting" words="Paid late" /> : null}
           {r.notEnlisted ? <StatusChip state="overdue" words="Not enlisted: unpaid after the 10th" /> : null}
           {Number(r.lateFee) > 0 ? (
             <form action={chargeLateFee}>

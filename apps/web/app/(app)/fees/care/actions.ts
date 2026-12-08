@@ -97,12 +97,13 @@ export async function chargeLateFee(form: FormData): Promise<void> {
     const [r] = await sql<{ n: string }[]>`select care_late_fee(${school()}, ${booking}, (now() at time zone ${ZONE()})::date, ${me.email})::text as n`;
     charged = Number(r?.n ?? 0);
   } catch (e) {
+    if (/late fee is for the booking that stands|not a booking of this school/.test(wordsOf(e))) go(HERE, { refused: "late", ...back });
     const refused = refusalOf(e);
     if (!refused) throw e;
     go(HERE, { refused, ...back });
   }
   revalidatePath(HERE);
-  go(HERE, { said: charged > 0 ? "late" : "nolate", ...back });
+  go(HERE, charged > 0 ? { said: "late", charged: String(charged), ...back } : { said: "nolate", ...back });
 }
 
 /** A new rate row from a month (an old row is never edited), or the booking window's new value. */

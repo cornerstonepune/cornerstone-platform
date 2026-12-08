@@ -76,9 +76,9 @@ export async function bookCare(form: FormData): Promise<void> {
   back(`done=${cancel ? "cancelled" : "booked"}`);
 }
 
-/** "Not continuing in <Month>" (ADR 0174 item 3): the parent's reply that the child's hours do not carry forward. form: `month`,
+/** "Not continuing in <Month>" (ADR 0174 item 3): the parent's reply that the child's hours stay as they were. form: `month`,
  *  `child`, `campus` (last month's). The database's own cancel with no slots through `pii.parent_book_care` (own child, inside the
- *  window; a cancelled version counts as a reply to the carry). Then `redirect` to the page, or `?refused=failed|closed`. */
+ *  window; a cancelled version counts as a reply, so nothing is booked for it on the 26th). Then `redirect` to the page, or `?refused=failed|office|closed`. */
 export async function notContinuing(form: FormData): Promise<void> {
   const me = await requireParent();
   const text = (name: string) => String(form.get(name) ?? "").trim();
@@ -86,6 +86,16 @@ export async function notContinuing(form: FormData): Promise<void> {
   const child = text("child");
   const back = (q: string): never => redirect(`/parent/care/${month}/${child}${q ? `?${q}` : ""}`);
   if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) back("refused=failed");
+  // the precondition, checked here as `bookCare` checks its own: nothing booked this month (a cancelled one is already the
+  // answer: go back quietly), and last month's booking stands
+  const now = (await parentCare(me.id, `${month}-01`)).find((r) => r.child_id === child);
+  if (!now) return back("refused=failed");
+  if (now.status === "cancelled") return back("");
+  if (now.status !== null) return back("refused=office");
+  const [py, pm] = month.split("-").map(Number);
+  const prev = `${pm === 1 ? py - 1 : py}-${String(pm === 1 ? 12 : pm - 1).padStart(2, "0")}-01`;
+  const before = (await parentCare(me.id, prev)).find((r) => r.child_id === child);
+  if (before?.status !== "booked") return back("refused=failed");
   let refused: Refusal | null = null;
   try {
     await sql`select pii.parent_book_care(${me.id}, ${child}, ${text("campus") || null}, ${`${month}-01`}::date, ${sql.json([])})`;
