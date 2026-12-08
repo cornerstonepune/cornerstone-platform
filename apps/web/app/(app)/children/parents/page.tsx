@@ -145,7 +145,7 @@ async function desk(q: Q): Promise<{ body: ReactNode; panel?: ReactNode }> {
   const mins = oldest == null ? 0 : Math.floor((now - oldest * 1000) / 60000);
   const stats = [
     { id: "waiting", n, line: "waiting on us", tone: n ? ("wait" as const) : undefined, href: `${HERE}?show=waiting` },
-    ...(oldest == null ? [] : [{ id: "oldest", n: mins >= 60 ? Math.floor(mins / 60) : mins, line: `${mins >= 60 ? "hours" : "min"}, the oldest wait${aim != null ? ` · aim: ${aimWords(aim)}` : ""}`, tone: over(oldest) ? ("act" as const) : ("wait" as const) }]),
+    ...(oldest == null ? [] : [{ id: "oldest", n: mins >= 60 ? Math.floor(mins / 60) : mins, line: `oldest wait in ${mins >= 60 ? "hours" : "minutes"}${aim != null ? ` · aim: ${aimWords(aim)}` : ""}`, tone: over(oldest) ? ("act" as const) : ("wait" as const) }]),
     { id: "answered", n: answered, line: "answered", href: `${HERE}?show=answered` },
   ];
   const filter = [{ name: "show", label: "Show", all: "All", required: true, value: show, options: [["waiting", `Waiting on us (${n})`], ["answered", `Answered (${answered})`], ["all", `All (${rows.length})`]] as const }];

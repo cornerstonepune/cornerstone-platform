@@ -159,11 +159,17 @@ def _said(chat: Chat, c: dict) -> dict | None:
     `last_non_activity_message` is not private (or None) it is that message and nothing is called; when it is a note,
     the newest message of `chat.messages(c["id"])` (one call) whose message_type is not 2 and that is not private, or
     None when there is none. A note for staff must not move a ticket: it is not an answer (ADR 0150 item 3)."""
-    raise NotImplementedError
-
-
-def _row(c: dict) -> dict:
     m = _last(c)
+    if m is None or not m.get("private"):
+        return m
+    return next(
+        (x for x in reversed(chat.messages(c["id"])) if x.get("message_type") != 2 and not x.get("private")),
+        None,
+    )
+
+
+def _row(chat: Chat, c: dict) -> dict:
+    m = _said(chat, c)
     last_from = _from(m)
     return {
         "id": c["id"],
@@ -220,7 +226,7 @@ def queue(chat: Chat, *, labels: list[str], every: bool, show: str, kids: Kids |
     seen = {c["id"]: c for c in found}.values()  # one row per chat, whatever the pages and labels brought
     rows = [
         {**r, "child": child_of(c, kids, labels=labels, every=every)}
-        for c, r in ((c, _row(c)) for c in seen)
+        for c, r in ((c, _row(chat, c)) for c in seen)
         if show == "all" or r["state"] == show
     ]
     waiting = sorted((r for r in rows if r["state"] == "waiting"), key=_oldest)
@@ -253,7 +259,7 @@ def ticket(
         "labels": classes(c.get("labels")),
         "topic": _topic(c.get("labels") or []),
         "who": parent_name(_sender(c)),
-        "state": _state(c, kept[-1]["kind"] if kept else _from(None)),
+        "state": _state(c, next((k["kind"] for k in reversed(kept) if k["kind"] != "note"), _from(None))),
         "can_reply": bool(c.get("can_reply")),
         "child": child_of(c, kids, labels=labels, every=every),
         "messages": kept,
