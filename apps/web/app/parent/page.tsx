@@ -112,6 +112,11 @@ export default async function ParentHomePage({ searchParams }: Props) {
               )}
             </dd>
           </dl>
+          <p className="mt-1">
+            <Link href="/parent/receipts" className="underline">
+              Receipts
+            </Link>
+          </p>
         </section>
       ) : null}
 
@@ -169,6 +174,11 @@ export default async function ParentHomePage({ searchParams }: Props) {
                     </Link>
                   </p>
                 ) : null}
+                <p>
+                  <Link href="/parent/care/clubs" className="underline">
+                    Clubs
+                  </Link>
+                </p>
               </section>
             );
           })}

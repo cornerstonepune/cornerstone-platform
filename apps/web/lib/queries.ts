@@ -166,10 +166,12 @@ export async function setSkills(): Promise<Skill[]> {
 // every mistake of the school named on each of its loads took most of that page's time (goals/res_results_by_topic.yaml).
 export async function misconceptionNames(child?: string): Promise<Record<string, string>> {
   const theirs = child
-    ? sql`where code in (select unnest(misconception_codes) from evidence_event where child_id = ${child}::uuid
+    ? sql`where code in (select unnest(misconception_codes) from evidence_event e where child_id = ${child}::uuid
+                           and not exists (select 1 from answer_left_out x where x.item_result_id = e.item_result_id)
                          union
                          select unnest(r.misconception_codes) from item_result r join capture c on c.id = r.capture_id
-                         join sheet_instance si on si.id = c.sheet_instance_id where si.child_id = ${child}::uuid)`
+                         join sheet_instance si on si.id = c.sheet_instance_id where si.child_id = ${child}::uuid
+                         and not exists (select 1 from answer_left_out x where x.item_result_id = r.id))`
     : sql``;
   const rows = await sql<{ key: string; name: string }[]>`
     with codes as (select distinct code from misconception ${theirs}),
