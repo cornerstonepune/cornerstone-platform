@@ -42,7 +42,7 @@ async function refusal(r: Response): Promise<Said> {
   return { error: typeof j?.detail === "string" ? j.detail : `The engine said no (${r.status}). Nothing was changed.` };
 }
 const back = (name: string) => {
-  const named = name ? new RegExp(`\\b${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "g") : null;
+  const named = name ? new RegExp(`(?<![\\p{L}\\p{N}_])${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\p{N}_])`, "gu") : null;
   return (t: string) => (named ? t.replace(named, "[child]") : t).trim();
 };
 
@@ -73,10 +73,12 @@ export async function editNote(_: Said, f: FormData): Promise<Said> {
 export async function rewriteNote(_: Said, f: FormData): Promise<Said> {
   const { key, child, note } = ids(f);
   const part = String(f.get("part") ?? "");
-  const ask = String(f.get("ask") ?? "").trim();
+  const typed = String(f.get("ask") ?? "").trim();
   if (!PARTS.includes(part as Part) || !UUID.test(note)) return { error: "That part is not on the note." };
-  if (!ask) return { error: "Say what should change first." };
+  if (!typed) return { error: "Say what should change first." };
   const me = await who(key, child);
+  // a name typed in the request reaches neither the engine nor the model
+  const ask = back(String(f.get("name") ?? "").trim())(typed);
   try {
     const r = await engineSend(`${noteUrl(child, key)}/${note}/rewrite`, { by: me.email, part, ask });
     if (!r.ok) return await refusal(r);

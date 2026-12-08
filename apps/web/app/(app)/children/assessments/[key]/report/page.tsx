@@ -11,7 +11,7 @@ import { requireStaff } from "@/lib/auth";
 import { deadline } from "@/lib/deadline";
 import { assessmentHref, paperHref } from "@/lib/assessment-ui";
 import { loadReport, MARKS, tally, type ReportAnswer, type ReportCopy } from "@/lib/queries-assessment-report";
-import { loadNote, runOf, WHY } from "@/lib/assessment-note";
+import { classNotes, runOf, WHY } from "@/lib/assessment-note";
 import { Notice } from "@/components/parts";
 import { EmptyState } from "@/components/empty-state";
 import { Refresh } from "@/components/refresh";
@@ -81,15 +81,10 @@ export default async function ClassReportPage({ params, searchParams }: { params
   const q = await searchParams;
   const report = await deadline(loadReport(key, me));
   if (!report) notFound();
-  // the notes of the signed-off children: how many wait for approval, how many are still to write (or to write again)
-  const notes = await deadline(
-    Promise.all(report.copies.filter((c) => c.settled && c.childId).map(async (c) => ({ c, got: await loadNote(c.childId!, key) }))),
-  );
+  // the notes of the signed-off children, read from the database in one query: the engine is only asked to act
+  const signed = report.copies.filter((c) => c.settled && c.childId).map((c) => c.childId!);
+  const { approved, waiting: unapproved, toWrite, ready } = await classNotes(key, signed);
   const run = await runOf(q.writing);
-  const unapproved = notes.filter((n) => typeof n.got !== "string" && n.got.note && !n.got.note.approved_by && !n.got.note.out_of_date).length;
-  const toWrite = notes.filter((n) => typeof n.got !== "string" && n.got.signedOff && (!n.got.note || n.got.note.out_of_date)).length;
-  const approved = notes.filter((n) => typeof n.got !== "string" && n.got.note?.approved_by && !n.got.note.out_of_date).length;
-  const ready = notes.some((n) => typeof n.got !== "string" && n.got.ready);
   const waiting = report.copies.filter((c) => !c.settled);
   const done = report.copies.filter((c) => c.settled);
   const all = done.flatMap((c) => c.answers);
@@ -158,10 +153,10 @@ export default async function ClassReportPage({ params, searchParams }: { params
           {q.approved !== undefined ? (
             <p data-approve-all-done>
               <b>{Number(q.approved) || 0} {Number(q.approved) === 1 ? "note" : "notes"} approved</b>
-              {toWrite ? `, ${toWrite} still to write again` : ""}.
+              {toWrite ? `, ${toWrite} still to write` : ""}.
             </p>
           ) : null}
-          {notes.length === 0 ? (
+          {signed.length === 0 ? (
             <EmptyState>No paper is signed off yet, so there is nothing to write notes from.</EmptyState>
           ) : (
             <div className="flex flex-wrap items-center gap-[var(--space-2)]">
@@ -182,7 +177,7 @@ export default async function ClassReportPage({ params, searchParams }: { params
               </span>
             </div>
           )}
-          {notes.length > 0 && !ready && toWrite > 0 ? (
+          {signed.length > 0 && !ready && toWrite > 0 ? (
             <p className="b-caption">The note&apos;s writer has not passed its check yet, so no note can be written until it does.</p>
           ) : null}
         </section>
