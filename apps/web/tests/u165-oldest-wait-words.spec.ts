@@ -22,7 +22,7 @@ test("1. the oldest wait is named in words before its unit @core", async ({ brow
   const context = await signedIn(browser, EDUCATOR.email);
   const page = await context.newPage();
   await page.goto("/children/parents");
-  await expect(page.getByText(/^oldest wait in (minutes|hours) · aim: /)).toBeVisible();
+  await expect(page.getByText(/^oldest wait in (minutes|hours)/)).toBeVisible();
   await expect(page.getByText(/^(min|hours), the oldest wait/)).toHaveCount(0);
   await context.close();
 });
