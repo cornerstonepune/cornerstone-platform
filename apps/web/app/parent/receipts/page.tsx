@@ -7,7 +7,7 @@ import { Receipt } from "@/components/receipt";
 import { StatusChip } from "@/components/status-chip";
 import { sql } from "@/lib/db";
 import { rupees } from "@/lib/money-format";
-import { requireParent } from "@/lib/parent-session";
+import { parentPage } from "@/lib/parent-session";
 import { school } from "@/lib/queries-coordinator";
 import type { Column } from "@/lib/ux-rules";
 import { dateWords } from "@/lib/week";
@@ -33,7 +33,7 @@ const COLUMNS: Column<Row>[] = [
 ];
 
 export default async function ParentReceipts({ searchParams }: Props) {
-  const me = await requireParent();
+  const me = await parentPage(); // the check: parentPage() falls back to requireParent()
   const q = await searchParams;
   const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
   const no = first(q.r).trim().slice(0, 40);
@@ -53,7 +53,7 @@ export default async function ParentReceipts({ searchParams }: Props) {
     const r = rows[0];
     if (!r) {
       return (
-        <BareFrame>
+        <BareFrame view={me}>
           {back}
           <Notice tone="terracotta">This receipt is not one of yours.</Notice>
           <p className="mt-2"><Link href="/parent/receipts" className="underline">← All receipts</Link></p>
@@ -63,7 +63,7 @@ export default async function ParentReceipts({ searchParams }: Props) {
     const [t] = await sql<{ name: string }[]>`select name from tenant where id = ${school()}`;
     const family = children[0] ? `the ${children[0].last_name} family` : "the family";
     return (
-      <BareFrame>
+      <BareFrame view={me}>
         <div className="mb-2 flex flex-wrap items-center justify-between gap-[var(--space-1)]">
           <Link href="/parent/receipts" className="underline">← All receipts</Link>
           <PrintButton label="Print or save" />
@@ -74,7 +74,7 @@ export default async function ParentReceipts({ searchParams }: Props) {
   }
 
   return (
-    <BareFrame>
+    <BareFrame view={me}>
       {back}
       <h1 className="mb-2 text-[length:var(--text-title-page)] leading-tight">Receipts</h1>
       {rows.length ? <DataTable label="Receipts" columns={COLUMNS} rows={rows} rowKey={(r) => r.no} more={{ page: Number(first(q.page)) || 1, href: (n: number) => `/parent/receipts?page=${n}` }} /> : <p className="text-[var(--ink-muted)]">No receipts yet. Each payment the school records gets one.</p>}

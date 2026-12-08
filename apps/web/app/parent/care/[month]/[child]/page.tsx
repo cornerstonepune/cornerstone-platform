@@ -34,7 +34,7 @@ import { Notice } from "@/components/parts";
 import { StatusChip } from "@/components/status-chip";
 import { sql } from "@/lib/db";
 import { school } from "@/lib/queries-coordinator";
-import { requireParent } from "@/lib/parent-session";
+import { parentPage } from "@/lib/parent-session";
 import { parentCare } from "../../../data";
 import type { Refusal } from "./actions";
 import { CareWeek } from "./care-week";
@@ -47,7 +47,7 @@ const num = (n: number) => n.toLocaleString("en-IN");
 const say = (n: number) => String(Math.round(n * 10) / 10);
 
 export default async function BookCarePage({ params, searchParams }: Props) {
-  const me = await requireParent();
+  const me = await parentPage(); // the check: parentPage() falls back to requireParent()
   const { month, child } = await params;
   const q = await searchParams;
   const valid = /^\d{4}-(0[1-9]|1[0-2])$/.test(month);
@@ -55,7 +55,7 @@ export default async function BookCarePage({ params, searchParams }: Props) {
   const [kid] = row ? await sql<{ first_name: string; last_name: string }[]>`select first_name, last_name from pii.parent_children(${me.id}) where child_id = ${child}` : [];
   if (!valid || !row || !kid) {
     return (
-      <BareFrame>
+      <BareFrame view={me}>
         <p>This child is not on your family&apos;s record.</p>
       </BareFrame>
     );
@@ -94,7 +94,7 @@ export default async function BookCarePage({ params, searchParams }: Props) {
   const chip = row.paid === "paid" ? <StatusChip state="approved" words="Paid" compact /> : row.paid === "checking" ? <StatusChip state="waiting" words="Checking" compact /> : row.paid === "not_paid" ? <StatusChip state="toCheck" words="Not paid" compact /> : null;
 
   return (
-    <BareFrame>
+    <BareFrame view={me}>
       <h1 className="text-[length:var(--text-title-page)] leading-tight">
         {kid.first_name} {kid.last_name}
       </h1>

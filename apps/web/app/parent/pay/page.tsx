@@ -2,7 +2,7 @@ import { BareFrame } from "@/components/app-frame";
 import { Notice } from "@/components/parts";
 import { StatusChip } from "@/components/status-chip";
 import { rupees } from "@/lib/money-format";
-import { requireParent } from "@/lib/parent-session";
+import { parentPage } from "@/lib/parent-session";
 import { parentPay } from "../data";
 import { ClaimForm } from "./claim-form";
 
@@ -11,7 +11,7 @@ import { ClaimForm } from "./claim-form";
 const SERVICE = { school: "School", daycare: "Daycare", after_school: "Club", transport: "Transport" } as const;
 
 export default async function ParentPayPage() {
-  const me = await requireParent();
+  const me = await parentPage(); // the check: parentPage() falls back to requireParent()
   const pay = await parentPay(me.id);
   const lines = pay?.lines ?? [];
   const to = pay?.pay_to ?? null;
@@ -21,7 +21,7 @@ export default async function ParentPayPage() {
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
 
   return (
-    <BareFrame>
+    <BareFrame view={me}>
       <h1 className="text-[length:var(--text-title-page)] leading-tight">Pay the school</h1>
       <p className="b-muted">No payment gateway: pay in your own UPI or bank app, then send the screenshot here.</p>
       {newest?.status === "rejected" ? (
