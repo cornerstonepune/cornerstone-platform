@@ -15,7 +15,11 @@ import { parentSignedIn } from "./parent-desk-rows";
 test.describe.configure({ mode: "serial" });
 const sql = postgres(process.env.DATABASE_URL!, { max: 1 });
 const TAG = `U180${Math.random().toString(36).slice(2, 5).toUpperCase()}`;
-const MON_WED = [1, 3].map((weekday) => ({ weekday, starts_at: "13:00", ends_at: "16:00" }));
+const MON_WED = [1, 3].map((weekday) => ({
+  weekday,
+  starts_at: "13:00",
+  ends_at: "16:00",
+}));
 let d: CareRows;
 let c: ClubRows | undefined;
 
@@ -28,14 +32,20 @@ test.afterAll(async () => {
   await sql.end();
 });
 
-test("1. the home: a month's week as a strip, the fees as a paid split", async ({ browser }) => {
+test("1. the home: a month's week as a strip, the fees as a paid split", async ({
+  browser,
+}) => {
   await officeBooks(sql, d, d.riya, d.neev, d.nextMonth, MON_WED);
   const ctx = await parentSignedIn(browser, d.mother, d.phone);
   const page = await ctx.newPage();
   await page.goto("/parent");
-  const riya = page.getByRole("region", { name: "Your children" }).getByRole("region", { name: `Riya${TAG} Testfamily` });
+  const riya = page
+    .getByRole("region", { name: "Your children" })
+    .getByRole("region", { name: `Riya${TAG} Testfamily` });
   await expect(riya.locator('[data-block="WeekStrip"]').first()).toBeVisible();
-  await expect(riya.getByRole("img", { name: "Booked Monday, Wednesday" })).toBeVisible();
+  await expect(
+    riya.getByRole("img", { name: "Booked Monday, Wednesday" }),
+  ).toBeVisible();
   await expect(page.locator('[data-block="PaidSplit"]').first()).toBeVisible();
   await ctx.close();
 });
@@ -44,12 +54,16 @@ test("2. the booking page opens with what stands", async ({ browser }) => {
   const ctx = await parentSignedIn(browser, d.mother, d.phone);
   const page = await ctx.newPage();
   await page.goto(`/parent/care/${ym(d.nextMonth)}/${d.riya}`);
-  await expect(page.getByRole("img", { name: "Booked Monday, Wednesday" })).toBeVisible();
+  await expect(
+    page.getByRole("img", { name: "Booked Monday, Wednesday" }),
+  ).toBeVisible();
   await expect(page.locator('[data-block="StatusChip"]').first()).toBeVisible();
   await ctx.close();
 });
 
-test("3. clubs: a club the child is in shows its days as a strip", async ({ browser }) => {
+test("3. clubs: a club the child is in shows its days as a strip", async ({
+  browser,
+}) => {
   c = await aClubs(sql, `${TAG}C`);
   await officeJoins(sql, c, c.riya, c.taekwondo, c.nextMonth);
   const ctx = await parentSignedIn(browser, c.mother, c.phone);
@@ -58,6 +72,8 @@ test("3. clubs: a club the child is in shows its days as a strip", async ({ brow
   const riya = page.getByRole("region", { name: new RegExp(`Riya${TAG}C`) });
   const row = riya.getByRole("row", { name: new RegExp(`Taekwondo${TAG}C`) });
   await expect(row.locator('[data-block="WeekStrip"]')).toBeVisible();
-  await expect(row.getByRole("img", { name: /Tuesday, Thursday/ })).toBeVisible();
+  await expect(
+    row.getByRole("img", { name: /Tuesday, Thursday/ }),
+  ).toBeVisible();
   await ctx.close();
 });
