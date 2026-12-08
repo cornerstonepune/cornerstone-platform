@@ -62,7 +62,7 @@ export async function FamilyView({ id, family, next }: { id: string; family: Fam
         c.xg ? (
           <>
             {programme(c.xg, c.xc, c.xd)}{" "}
-            {c.xs === "office" ? <StatusChip state="approved" words={`set by office “${c.xnote}”`} compact wrap /> : <StatusChip state="spot" words="proposed by the rule" compact />}
+            {c.xs === "office" ? <StatusChip state="approved" words={`set by office “${c.xnote}”`} compact wrap /> : <StatusChip state="spot" words="proposed by the rule" compact wrap />}
           </>
         ) : (
           <StatusChip state="toCheck" words="to fix" compact />
