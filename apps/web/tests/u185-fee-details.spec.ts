@@ -121,6 +121,8 @@ test("4. a fee line is changed in place: review, confirm, a reversal and a new l
   await line.getByLabel(/Why/).fill(`discount agreed ${TAG}`);
   await line.getByRole("button", { name: "Review change" }).click();
   await expect(line).toContainText(/₹20,000(\.00)?\s*→\s*₹18,000/);
+  // what the family still owes after the change counts what it has paid: 20,000 owed, 12,000 paid, 2,000 less: 6,000
+  await expect(line).toContainText(/owes ₹6,000(\.00)? after/);
   await line.getByRole("button", { name: "Confirm change" }).click();
   await expect(page.getByText("Corrected.")).toBeVisible();
 
