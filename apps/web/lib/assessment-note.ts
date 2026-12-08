@@ -1,3 +1,4 @@
+import { sql } from "./db";
 import { EngineDown, engineGet } from "./engine";
 
 // The assessment note as the engine keeps it (ADR 0182, packages/engine/engine/api/routes/assessment_note.py): three parts of
@@ -51,3 +52,17 @@ export const WHY: Record<string, string> = {
   "503": "The writer could not be reached, or today's budget for it is spent. Nothing was changed.",
   down: "The engine is not answering. Nothing was changed.",
 };
+
+/** Where the class's notes stand, from the database alone (the engine is only for actions): each child's newest note of the assessment is approved or waiting;
+ *  a child with none is still to write. Whether a note is out of date needs the facts, so the child's page says so. */
+export async function classNotes(key: string, children: readonly string[]) {
+  if (!children.length) return { approved: 0, waiting: 0, toWrite: 0, ready: false };
+  const [rows, [w]] = await Promise.all([
+    sql<{ approved: boolean }[]>`
+      select distinct on (child_id) approved_by is not null as approved from parent_note
+      where assessment_key = ${key} and child_id = any(${children as string[]}::uuid[]) order by child_id, created_at desc`,
+    sql<{ ready: boolean }[]>`select exists (select 1 from prompt where purpose = 'assessment_note' and active) as ready`,
+  ]);
+  const approved = rows.filter((r) => r.approved).length;
+  return { approved, waiting: rows.length - approved, toWrite: children.length - rows.length, ready: w.ready };
+}
