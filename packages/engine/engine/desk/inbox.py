@@ -154,6 +154,14 @@ def _topic(have: list[str]) -> str | None:
     return next((x for x in have if x in TOPICS), None)
 
 
+def _said(chat: Chat, c: dict) -> dict | None:
+    """The chat's newest message the parent can see (#1223): not a note (private) and not activity. When
+    `last_non_activity_message` is not private (or None) it is that message and nothing is called; when it is a note,
+    the newest message of `chat.messages(c["id"])` (one call) whose message_type is not 2 and that is not private, or
+    None when there is none. A note for staff must not move a ticket: it is not an answer (ADR 0150 item 3)."""
+    raise NotImplementedError
+
+
 def _row(c: dict) -> dict:
     m = _last(c)
     last_from = _from(m)
@@ -200,9 +208,9 @@ def queue(chat: Chat, *, labels: list[str], every: bool, show: str, kids: Kids |
     class label included); else `chat.chats(label, status)` once per label of `classes(labels)` (none → no call, []),
     merged by id, and a chat is kept only if its own `labels` hold one of those class labels.
     A row: {"id", "labels": the chat's class labels ([] = no class), "topic": its first label in TOPICS or None,
-    "who": parent_name(meta.sender.name), "last": words(last_non_activity_message) cut to LAST_CHARS,
-    "last_from": "note" if that message is private, "parent" if its message_type is 0, else "school",
-    "since": its created_at (epoch s; the chat's `timestamp` when there is no such message),
+    "who": parent_name(meta.sender.name); with m = `_said(chat, c)` (#1223: a note for staff moves nothing):
+    "last": words(m) cut to LAST_CHARS ("" when m is None), "last_from": "parent" if m's message_type is 0, else
+    "school", "since": m's created_at (epoch s; the chat's `timestamp` when m is None),
     "state": "answered" when the chat's status is "resolved" or last_from is "school", else "waiting"}.
     Then only the rows whose state is `show` (all for "all"). Order: waiting rows first, smallest `since` first (the
     longest wait); then answered rows, largest `since` first. Never a phone number, never `meta.sender` itself."""
@@ -235,7 +243,8 @@ def ticket(
     "messages": [{"at": created_at, "kind", "who", "text": words(message)}]}, oldest first as the adapter gives them.
     Activity messages (message_type 2) are dropped. kind: "note" when private, "parent" when message_type 0, else
     "school". who: parent_name(sender.name) for a parent's message, else sender.name or "School".
-    "who", "topic" and "state" as in `queue` (state from the chat's status and its last kept message)."""
+    "who", "topic" and "state" as in `queue` (state from the chat's status and its last kept message that is not a
+    note, #1223: a note for staff leaves the state as it was)."""
     yours(chat, conversation, labels=labels, every=every)
     c = chat.chat(conversation)
     kept = [_message(m) for m in chat.messages(conversation) if m.get("message_type") != 2]
