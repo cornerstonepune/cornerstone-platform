@@ -44,7 +44,12 @@ test("1. the office sees what to fix first, then every family with its children 
   await expect(row).toContainText(`Arjun${TAG} · Grade 2 Gurukul`);
   await expect(row).toContainText("K2 Gurukul");
   await expect(row).toContainText("Grade 3 Gurukul");
-  await expect(row.getByRole("link", { name: `Priya${TAG} Testfamily` })).toHaveAttribute("href", `/setup/families/${f.family}`);
+  // the family opens beside the list (ADR 0179 item 7): its children, corrected in place, without leaving Families
+  await row.getByRole("link", { name: `Priya${TAG} Testfamily` }).click();
+  await expect(page).toHaveURL(new RegExp(`open=family%3A${f.family}|open=family:${f.family}`));
+  await expect(page.getByRole("heading", { level: 1, name: "Families" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Children" }).getByRole("row").filter({ hasText: `Riya${TAG}` })).toContainText("K2");
+  await expect(page.getByRole("link", { name: /full page/i })).toHaveAttribute("href", `/setup/families/${f.family}`);
   // a child with no class is not a class: Today still opens
   const res = await page.goto("/my-day");
   expect(res?.status()).toBe(200);
