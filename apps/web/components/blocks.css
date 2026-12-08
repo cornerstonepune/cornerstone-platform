@@ -213,6 +213,8 @@
   /* ---------- HeatGrid, FortnightGrid ---------- */
   .b-heat { display: grid; grid-template-columns: 96px repeat(var(--cols), minmax(0, 1fr)); gap: var(--space-0); }
   .b-heat .b-h { font-size: var(--text-label); font-weight: 600; color: var(--chart-axis); padding: var(--space-1); }
+  .b-heat[data-icons] { grid-template-columns: minmax(var(--space-5), max-content) repeat(var(--cols), var(--space-5)) auto; width: max-content; }
+  .b-heat[data-icons] .b-hc { justify-content: center; padding: var(--space-1) var(--space-0); }
   a.b-hc { text-decoration: none; }
   .b-hc { display: flex; align-items: center; gap: var(--space-1); padding: var(--space-1); border-radius: var(--radius-small); background: var(--cb); color: var(--c); font-size: var(--text-label); font-weight: 600; }
   /* A fortnight is two weeks stacked (13 Nov 2026): each a grid of five equal day columns beside one time ruler. Every lesson block is

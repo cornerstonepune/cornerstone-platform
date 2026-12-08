@@ -5,6 +5,7 @@ import { Card } from "@/components/cards";
 import { HeatGrid } from "@/components/heat-grid";
 import { PrintButton } from "@/components/print-button";
 import { StackBar } from "@/components/stack-bar";
+import { StatusChip } from "@/components/status-chip";
 import { StatTiles } from "@/components/stat-tile";
 import { requireStaff } from "@/lib/auth";
 import { deadline } from "@/lib/deadline";
@@ -96,8 +97,12 @@ export default async function ClassReportPage({ params }: { params: Promise<{ ke
                 })}
               </div>
               <h3>Children × questions</h3>
+              <div data-report-legend className="flex flex-wrap gap-[var(--space-2)]">
+                {Object.values(MARKS).map((m) => <StatusChip key={m} state={m} compact />)}
+              </div>
               <div data-report-grid className="overflow-x-auto">
                 <HeatGrid
+                  iconOnly
                   days={qs.map((q) => `Q${q.label}`)}
                   rows={cs.map((c) => {
                     const s = tally(c.answers);
