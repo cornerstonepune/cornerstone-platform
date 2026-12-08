@@ -2,6 +2,14 @@
 **Updated:** 2026-12-07 · **By:** parent desk thread (desk settings on deploy), incident thread, loop 0.9 switch, S22 R6 + R7 threads, nightly thread (levels) · **Branch:** plan/desk-migration-order
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
+## S22 R9, leave a question out of the marks (plan/s22-r9, ADR 0168, built night 7-8 Dec)
+- Nimish's ask (lattice 5a-5d blank because the format confused them). Built end to end under his front-end exception; NOT merged.
+- Waits for Nimish: `loop approve S22-check-answers` on plan/s22-r9 (R9a/R9b void S22's approval; loop-guard's only red on the builds), his review of ADR 0168 (proposed) and his OK on the live migration 20270306090000 (views + one partial index on change_log).
+- PRs, merge in this order (squash; after each, merge the lower build into the next seed/build and set Plan-base, see Traps): plan 1182 -> 1189 (#1183 engine write + rebuild) -> 1190 (#1184 website counts) -> 1201 (#1191 remaining counts) -> 1200 (#1185 Check page, Fable rescue) -> 1203 (#1202 kit Menu, stacked on 1200). All review PASS; tests pass locally incl. hidden.
+- Screenshots: /mnt/project-files/wireframes-draft/r9-built/ (r9-1-menu.png is the spill that #1202 fixed; r9-1-menu-fixed.png, r9-1-menu-last-row.png, r9-2..5).
+- Open for Nimish: may only the coordinator leave a question out (built: whoever may sign off every paper of the assessment)? Drawn papers: "same question" = same kind at the same number. Kit has no Select/Input/Checkbox parts (dialog uses shared .select/.input).
+- Follow-ups from reviews (not built): totals n_results/n_confirmed/n_engine/n_person and Today/Scans read/engine/person still include left-out answers; children last_score; sigSql with an all-left-out paper; cli_file prints answers incl. left-out; paper_assessment computes the key for every sheet_instance (watch Check page cost on live); menu radius-control vs radius-card (TSX_FLOATING_OK in test_design_scale, plan-only).
+
 ## Engine box backups (daycare thread, 8 Dec, plan/backup-snapshots)
 Lightsail `cornerstone-engine` had automatic snapshots OFF (addOns null, read by Nimish 8 Dec 02:46 UTC); turned ON 8 Dec ~08:18 IST: daily 10:30 PM IST, 7 kept.
 docs/backup.md records it. Next: check the first snapshot exists after 8 Dec 22:30 IST; Supabase is on Free, Pro upgrade pending (Nimish 8 Dec); read Database → Backups after the upgrade.
