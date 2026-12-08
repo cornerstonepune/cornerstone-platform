@@ -34,7 +34,7 @@ comment on table school_notice is 'What the school tells parents (ADR 0193). Wri
 -- The last day a notice shows when none is given: its event's day, else 30 days after it is published. And the only change a
 -- notice ever has: being withdrawn, once.
 create or replace function internal.school_notice_guard() returns trigger
-language plpgsql as $$
+language plpgsql set search_path = public, pg_temp as $$
 begin
   if tg_op = 'DELETE' then
     raise exception 'a notice is never deleted: withdraw it';
