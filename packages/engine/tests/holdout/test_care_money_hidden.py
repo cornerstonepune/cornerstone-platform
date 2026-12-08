@@ -249,7 +249,8 @@ def test_a_change_from_a_date_keeps_the_old_week_for_the_slabs_before_it(school)
     due = c.execute(
         "select due_on from fee_charge where care_booking_id = %s and kind = 'service'", (second,)
     ).fetchone()["due_on"]
-    assert due == date(2027, 1, 22)
+    # money for the earlier slabs was already due on 31 Dec: a change never moves it later (least of the two)
+    assert due == date(2026, 12, 31)
     # a third change from the 5th: the first slab counts too, so the whole month is the new week
     third = book(c, s, riya, JAN, starting(RIYA, date(2027, 1, 5)))
     assert fee_of(c, third) == 7200
@@ -518,3 +519,30 @@ def test_the_rates_and_where_to_pay_are_seeded_rows(school):
     ).fetchone()["value"]
     assert pay_to["upi"] == "creducationtechnologies@icici"
     assert (pay_to["account_number"], pay_to["ifsc"]) == ("098505005611", "ICIC0000985")
+
+
+def test_a_version_from_before_slabs_reads_as_its_fee_over_the_slabs_its_start_covered(school):
+    # live rows booked before 20270308120000 have no slab_fees: a half month from the 18th (Rs 3,600) is slabs [0, 1,800, 1,800]
+    c, s = school
+    riya = a_kid(c, s, s["family"], date(2022, 8, 3))
+    first = book(c, s, riya, JAN, starting(RIYA, date(2027, 1, 18)))
+    c.execute("alter table care_booking disable trigger user")
+    c.execute("update care_booking set slab_fees = null, fee = 3600 where id = %s", (first,))
+    c.execute("alter table care_booking enable trigger user")
+    # from the 22nd: 8.5 h x 2,000 = 17,000 a month -> slab 3 = 5,666.67; slab 2 keeps 1,800
+    second = book(c, s, riya, JAN, starting(KABIR, date(2027, 1, 22)))
+    assert fee_of(c, second) == round(1800 + 17000 / 3)
+
+
+def test_one_child_who_cannot_be_carried_does_not_stop_the_others(school):
+    c, s = school
+    fine, no_birthday = (a_kid(c, s, s["family"], date(2022, 8, 3)) for _ in range(2))
+    book(c, s, fine, JAN, RIYA)
+    book(c, s, no_birthday, JAN, RIYA)
+    c.execute("update pii.child set birthday = null where child_id = %s", (no_birthday,))
+    assert c.execute("select care_carry(%s, %s, 'carry test') as n", (s["tenant"], FEB)).fetchone()["n"] == 1
+    booked = {r["child_id"] for r in c.execute("select child_id from care_booking where month = %s", (FEB,))}
+    assert fine in booked and no_birthday not in booked
+    with pytest.raises(psycopg.errors.RaiseException):
+        with c.transaction():
+            c.execute("select care_carry(%s, %s, 'carry test')", (s["tenant"], date(2027, 2, 15)))
