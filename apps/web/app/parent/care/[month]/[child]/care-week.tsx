@@ -15,6 +15,8 @@ type Props = {
   opensAt: string;
   closesAt: string;
   rate: number | null;
+  /** the school's full-day discount (config care.full_day_discount), 0 when it has none */
+  fullDayPercent: number;
   /** "<first> is over 3: ₹2,000 a month per daily hour. A flat monthly fee: holidays do not change it." or the birthday sentence */
   rateWords: string;
   live: boolean;
@@ -44,6 +46,9 @@ export function CareWeek(p: Props) {
 
   const weekly = week.flat().reduce((sum, r) => (r.from && r.to && minutes(r.to) > minutes(r.from) ? sum + (minutes(r.to) - minutes(r.from)) / 60 : sum), 0);
   const daily = weekly / 5;
+  // a full day: one range from opening to closing on each weekday (the database prices it the same way)
+  const fullDay = week.every((day) => day.length === 1 && day[0].from === p.opensAt && day[0].to === p.closesAt);
+  const off = fullDay ? p.fullDayPercent : 0;
 
   return (
     <form data-block="Form" className="b-form" action={bookCare}>
@@ -101,7 +106,8 @@ export function CareWeek(p: Props) {
       ) : null}
       {weekly > 0 && p.rate !== null ? (
         <p>
-          ₹{Math.round(Math.round(daily * 100) / 100 * p.rate).toLocaleString("en-IN")} = {say2(daily)} × ₹{p.rate.toLocaleString("en-IN")}
+          ₹{Math.round(((Math.round(daily * 100) / 100) * p.rate * (100 - off)) / 100).toLocaleString("en-IN")} = {say2(daily)} × ₹{p.rate.toLocaleString("en-IN")}
+          {off ? ` less ${off}% for a full day` : ""}
         </p>
       ) : null}
       <p className="text-[length:var(--text-label)] text-[var(--ink-muted)]">{p.rateWords}</p>

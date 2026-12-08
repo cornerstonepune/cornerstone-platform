@@ -17,10 +17,11 @@ receipts `/fees/receipts`, register `/children/register`, leave `/staff/leave`. 
 with a left rail (argus `apps/web/src/ui/v2/shell.tsx`).
 
 ## Decision
-1. **A left rail** replaces the menu in the top bar. From 1280 px it is open (icon + name, 232 px); from 901 to
-   1279 px it is icons only and opens on hover and keyboard focus; under 901 px it is the tab bar at the foot (four
-   lines of the person's job + More, a sheet with the rest). The top bar keeps search and the person's menu; the logo
-   moves to the rail's head.
+1. **A left rail** replaces the menu in the top bar. From 901 px it is a thin strip of icons (60 px) that opens over the
+   page, never pushing it, on hover and keyboard focus (Nimish, 8 Dec 2026 05:46 UTC: "a thin icon strip by default ... opens
+   when the mouse is hovered over there; so for most part the whole page is fully accessible"; first built open from 1280 px,
+   PR 1208). Under 901 px it is the tab bar at the foot (four lines of the person's job + More, a sheet with the rest). The
+   top bar keeps search and the person's menu; the logo (the mark) moves to the rail's head.
 2. **Groups, in this order**, each with a small heading:
    - **Today**: My day, Register, Parent tickets
    - **Teaching**: Timetable, Children, Assessments, Curriculum

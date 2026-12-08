@@ -25,7 +25,7 @@ const KIT_AND_APP = [...walk(path.join(web, "app")), ...walk(path.join(web, "com
 const src = (f: string) => readFileSync(path.join(web, f), "utf8");
 
 // Custom properties a part sets for itself at run time (a grid's column count, a bar's share), not tokens.
-const RUNTIME = new Set(["--cols", "--h", "--n", "--table-least", "--token", "--lanes", "--share", "--zoom-h"]);
+const RUNTIME = new Set(["--cols", "--h", "--n", "--table-least", "--token", "--lanes", "--share", "--zoom-h", "--table-fit", "--row-tone"]);
 // Names that are neither a token nor set anywhere: each is a bug to fix in its file. Only shrinks.
 const UNKNOWN_TODAY = new Set(["--text-h2", "--surface-2"]);
 // Pages that draw their own <table> instead of DataTable. Only shrinks.

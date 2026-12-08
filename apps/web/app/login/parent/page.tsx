@@ -58,6 +58,8 @@ export default async function ParentSignIn({ searchParams }: Props) {
       ) : (
         <p className="mt-2 mb-4 text-[length:var(--text-label)] text-[var(--ink-muted)]">
           Send &apos;hi&apos; to the school&apos;s WhatsApp. You get a link that opens this page; it works once, for 10 minutes.
+          <br />
+          Or ask the school&apos;s office for a new link. A link from the office works once, for 48 hours.
         </p>
       )}
     </BareFrame>

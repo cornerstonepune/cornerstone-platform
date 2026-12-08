@@ -8,7 +8,9 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { sql, TENANT_SLUG } from "./db";
 import { tokenHash } from "./password-links";
-import { PARENT_COOKIE, parentNamed, parentValue, SESSION_DAYS } from "./session-cookie";
+import { currentStaff } from "./auth";
+import { namesMayShow } from "./queries-coordinator";
+import { PARENT_COOKIE, parentNamed, parentValue, SESSION_DAYS, VIEW_COOKIE, viewNamed } from "./session-cookie";
 
 export { PARENT_COOKIE };
 
@@ -71,8 +73,43 @@ export async function currentParent(): Promise<Parent | null> {
   return row?.id === id ? { id, phone } : null;
 }
 
-/** The signed-in parent, or a redirect to `/login/parent` when there is none. Every parent page and action calls it first. */
+/** The "<parent id>:<staff email>" a good `cs_parent_view` cookie names (signature and expiry only), or null. */
+async function viewIdentity(): Promise<string | null> {
+  try {
+    return viewNamed((await cookies()).get(VIEW_COOKIE)?.value);
+  } catch {
+    return null; // no AUTH_SECRET
+  }
+}
+
+/** The parent the office is seeing as (ADR 0172 item 4): a good view cookie, `currentStaff()` is its email,
+ *  `namesMayShow()`, and the parent's phone still gives that parent back through `pii.parent_by_phone`; else null. */
+export async function viewingParent(): Promise<(Parent & { viewer: string; first: string }) | null> {
+  const named = await viewIdentity();
+  const at = named ? named.indexOf(":") : -1;
+  if (!named || at < 1) return null;
+  const [id, email] = [named.slice(0, at), named.slice(at + 1)];
+  const me = await currentStaff();
+  if (!me || me.email.toLowerCase() !== email.toLowerCase() || !(await namesMayShow())) return null;
+  const [row] = await sql<{ first: string; phone: string | null; id: string | null }[]>`
+    select pp.first_name as first, pp.phone, pii.parent_by_phone(pp.tenant_id, pp.phone) as id
+    from pii.parent pp where pp.parent_id = ${id} and pp.tenant_id = (select id from tenant where slug = ${TENANT_SLUG})`;
+  return row?.phone && row.id === id ? { id, phone: row.phone, viewer: me.email, first: row.first } : null;
+}
+
+/** A parent page's check: the viewed parent for the office (read-only), else the signed-in parent, else `/login/parent`.
+ *  It reads `currentParent()` itself, not `requireParent()`, which would send a view cookie that opens nothing back to
+ *  `/parent` for ever. */
+export async function parentPage(): Promise<Parent & { viewer: string | null; first: string }> {
+  const me = (await viewingParent()) ?? { ...(await currentParent()), viewer: null, first: "" };
+  if (!me.id) redirect("/login/parent");
+  return me as Parent & { viewer: string | null; first: string };
+}
+
+/** The signed-in parent, or a redirect to `/login/parent` when there is none. Every parent action calls it first, and it
+ *  sends the browser to `/parent` whenever a good view cookie is present: a viewer never acts (ADR 0172 item 5). */
 export async function requireParent(): Promise<Parent> {
+  if (await viewIdentity()) redirect("/parent");
   const me = await currentParent();
   if (me) return me;
   redirect("/login/parent");
