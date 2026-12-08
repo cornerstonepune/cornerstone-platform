@@ -60,7 +60,7 @@ export function PanelShell({ openKey, closeHref, inline, children }: { openKey: 
 
 /** The modal window of a DetailPanel (ADR 0185): a native dialog opened over the page. Close, Escape (the dialog's cancel) and a click on the backdrop shut it:
  *  the dialog closes first, so it is gone at once, then the address follows. */
-export function PanelDialog({ openKey, closeHref, head, children }: { openKey: string; closeHref: string; head: ReactNode; children: ReactNode }) {
+export function PanelDialog({ openKey, closeHref, head, actions, children }: { openKey: string; closeHref: string; head: ReactNode; actions?: ReactNode; children: ReactNode }) {
   const router = useRouter();
   const box = useRef<HTMLDialogElement>(null);
   useLayoutEffect(restorePlace, []);
@@ -93,6 +93,7 @@ export function PanelDialog({ openKey, closeHref, head, children }: { openKey: s
     >
       <header className="b-modal-head">
         <div className="b-dpanel-head">{head}</div>
+        {actions}
         <button type="button" onClick={close} className="b-modal-x">
           <Icon name="close" size={20} />
           Close

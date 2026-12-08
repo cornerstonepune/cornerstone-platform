@@ -479,7 +479,9 @@
   .b-modal[open] { display: flex; flex-direction: column; }
   .b-modal::backdrop { background: var(--glass); }
   .b-modal-head { display: flex; align-items: start; justify-content: space-between; gap: var(--space-2); padding: var(--space-3); border-bottom: 1px solid var(--line); background: var(--panel); }
-  .b-modal-head > .b-dpanel-head { min-width: 0; }
+  .b-modal-head > .b-dpanel-head { min-width: 0; margin-right: auto; }
+  .b-modal-head > .b-dpanel-actions { min-height: var(--tap); }
+  .b-modal-head .b-dpanel-full { margin-left: 0; color: var(--ink-muted); font-size: var(--text-label); }
   .b-modal-x { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--tap); padding: 0 var(--space-3); border: 0; border-radius: var(--radius-control); background: var(--surface); color: var(--ink); font-size: var(--text-label); font-weight: 600; cursor: pointer; }
   .b-modal-x:hover { background: var(--line); }
   .b-modal-x:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }

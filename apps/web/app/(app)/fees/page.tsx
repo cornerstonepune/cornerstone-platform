@@ -115,7 +115,7 @@ export default async function FeesPage({ searchParams }: Props) {
 
   const columns: Column<FeeLine>[] = [
     {
-      key: "family", width: "14rem", label: "Family", keep: true, value: (f) => person(f.first, f.last),
+      key: "family", width: "12rem", label: "Family", keep: true, value: (f) => person(f.first, f.last),
       cell: (f) => (
         <span className="flex items-center gap-[var(--space-2)]">
           <Avatar name={person(f.first, f.last)} />
@@ -126,12 +126,12 @@ export default async function FeesPage({ searchParams }: Props) {
         </span>
       ),
     },
-    { key: "kids", width: "11rem", label: "Children", keep: true, value: (f) => f.kids.map((k) => k.name).join(", "),
+    { key: "kids", width: "7.5rem", label: "Children", keep: true, value: (f) => f.kids.map((k) => k.name).join(", "),
       cell: (f) => f.kids.map((k) => <span key={k.id} className="block">{k.name}</span>) },
-    { key: "grade", width: "9rem", label: "Grade", keep: true, value: (f) => f.kids.map((k) => k.grade).join(", "),
+    { key: "grade", width: "6rem", label: "Grade", keep: true, value: (f) => f.kids.map((k) => k.grade).join(", "),
       cell: (f) => f.kids.map((k) => <span key={k.id} className="block whitespace-nowrap">{k.grade ?? "–"}</span>) },
     {
-      key: "status", width: "9.5rem", label: "Status", keep: true, value: (f) => f.status,
+      key: "status", width: "8.5rem", label: "Status", keep: true, value: (f) => f.status,
       cell: (f) => {
         const [state, words]: [State, string | undefined] =
           f.status === "overdue" ? ["feeOverdue", undefined]
@@ -141,8 +141,8 @@ export default async function FeesPage({ searchParams }: Props) {
         return <StatusChip state={state} words={words} />;
       },
     },
-    { key: "balance", width: "7.5rem", label: "Balance", keep: true, num: true, lead: true, value: (f) => f.balance, cell: (f) => rs(f.balance) },
-    { key: "paid", width: "10rem", label: "Paid", keep: true, num: true, value: (f) => f.paid,
+    { key: "balance", width: "6.5rem", label: "Balance", keep: true, num: true, lead: true, value: (f) => f.balance, cell: (f) => rs(f.balance) },
+    { key: "paid", width: "6.5rem", label: "Paid", keep: true, num: true, value: (f) => f.paid,
       cell: (f) => {
         const share = Number(f.owed) > 0 ? (Number(f.paid) / Number(f.owed)) * 100 : 100;
         return (
@@ -151,9 +151,9 @@ export default async function FeesPage({ searchParams }: Props) {
           </ShareBar>
         );
       } },
-    { key: "owed", width: "7.5rem", label: "Owed", keep: true, num: true, value: (f) => f.owed, cell: (f) => rs(f.owed) },
+    { key: "owed", width: "6.5rem", label: "Owed", keep: true, num: true, value: (f) => f.owed, cell: (f) => rs(f.owed) },
     {
-      key: "next", width: "13rem", label: "Next due", keep: true, value: (f) => f.nextOn,
+      key: "next", width: "12rem", label: "Next due", keep: true, value: (f) => f.nextOn,
       cell: (f) => {
         if (!f.nextOn) return <span className={MUTED}>Nothing due</span>;
         const left = between(day, f.nextOn);
@@ -263,7 +263,7 @@ export default async function FeesPage({ searchParams }: Props) {
             selected={(f) => f.id === drawer}
             tone={(f) => (f.status === "overdue" ? "act" : f.status === "soon" ? "wait" : f.status === "full" ? "ok" : undefined)}
             tableClass="words"
-            actionsWidth="12.5rem"
+            actionsWidth="12rem"
             actions={(f) => (
               <>
                 <Button asChild variant="outline" size="sm">

@@ -74,19 +74,22 @@ export function DetailPanel({ open, summary, inline, modal }: { open?: Opened | 
       ) : null}
     </div>
   );
+  const acts =
+    open.full || open.actions ? (
+      <div className="b-dpanel-actions" data-panel-actions>
+        {open.actions}
+        {open.full ? (
+          <Link href={open.full} data-panel-full className="b-dpanel-full">
+            Open full page
+          </Link>
+        ) : null}
+      </div>
+    ) : null;
+  const inHead = modal && !!open.closeHref;
   const body = (
     <>
       {open.lead ? <div data-panel-lead>{open.lead}</div> : null}
-      {open.full || open.actions ? (
-        <div className="b-dpanel-actions" data-panel-actions>
-          {open.actions}
-          {open.full ? (
-            <Link href={open.full} data-panel-full className="b-dpanel-full">
-              Open full page
-            </Link>
-          ) : null}
-        </div>
-      ) : null}
+      {inHead ? null : acts}
       {/* keyed by the thing and the tab the page chose: another thing (or a page that opens on another tab, as after a form) starts the tabs
           and their fields afresh, never with the last thing's tab or typed values; a tab chosen by hand changes only the address */}
       {open.tabs.length ? (
@@ -102,7 +105,7 @@ export function DetailPanel({ open, summary, inline, modal }: { open?: Opened | 
   );
   if (modal && open.closeHref)
     return (
-      <PanelDialog openKey={open.key} closeHref={open.closeHref} head={<><KindTile kind={open.kind} icon={open.icon} />{name}</>}>
+      <PanelDialog openKey={open.key} closeHref={open.closeHref} actions={acts} head={<><KindTile kind={open.kind} icon={open.icon} />{name}</>}>
         {body}
       </PanelDialog>
     );
