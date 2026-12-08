@@ -239,6 +239,10 @@
     "SO-receipt": {
       "date": "2026-12-08",
       "hash": "f8fab21e952802dc"
+    },
+    "SO-register": {
+      "date": "2026-12-08",
+      "hash": "524f6f94c7169fcf"
     }
   }
 }
