@@ -2,6 +2,11 @@
 **Updated:** 2026-12-07 · **By:** parent desk thread (desk settings on deploy), incident thread, loop 0.9 switch, S22 R6 + R7 threads, nightly thread (levels) · **Branch:** plan/desk-migration-order
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
+## Fee desk by grade + full 2026-27 (fee desk thread, 8 Dec, plan/fee-by-grade)
+- Nimish 8 Dec: desk showed 88 (2026-27 holds unpaid lines only, ADR 0158); wants grade summaries, filters, analytics. ADR 0176 (proposed): By grade table, grade/class/age filters, summary obeys filters; drawing SO-fee-desk v3 (voids v2: needs `loop approve SO-fee-desk`).
+- Nimish card 06:49 UTC: load the full 2026-27 year. ADR 0177: paid cells as charges + one carried-in payment per family (route 'carried', out of bank tally/receipts); `engine fees carry-paid` dry run, live load only on his go.
+- Open card: reprice 2027-28 fee when the office changes a next-year grade (setup/families action only updates year_programme today).
+
 ## Core budget after #1209 (8 Dec, class desk thread)
 PR 1212 added 1 engine + 1 browser core test but the merge with main raised CORE_MAX by 1 only, so main's ci went red (363 vs 362). This PR: CORE_MAX 363.
 
