@@ -156,3 +156,61 @@ def test_a_child_with_no_programme_that_year_is_not_found(school):
     ).fetchone()["id"]
     with pytest.raises(LookupError):
         reprice.child(c, stranger, YEAR, "G1", campus=s["gurukul"], daycare=False, by="office@test", why="x")
+
+
+def _line(c, s, child, kind, label, amount, **extra):
+    cols = {"benefit": None, "service": None, "note": None, **extra}
+    c.execute(
+        "insert into fee_charge (tenant_id, plan_id, family_id, child_id, kind, benefit, service, label, amount, due_on,"
+        " note, recorded_by) values (%s, %s, %s, %s, %s, %s, %s, %s, %s, '2027-01-10', %s, 'a test')",
+        (
+            s["tenant"],
+            s["plan"],
+            s["family"],
+            child,
+            kind,
+            cols["benefit"],
+            cols["service"],
+            label,
+            amount,
+            cols["note"],
+        ),
+    )
+
+
+def test_late_fees_other_benefits_and_service_lines_are_kept(school):
+    c, s = school
+    charges.raise_year(c, YEAR, by="a test")
+    _line(c, s, s["riya"], "late_fee", "Late fee", 500, note="paid late")
+    _line(c, s, s["riya"], "benefit", "Referral benefit", -2000, benefit="referral", note="referred a family")
+    _line(c, s, s["riya"], "service", "Transport January", 2500, service="transport")
+    reprice.child(c, s["riya"], YEAR, "G1", campus=s["gurukul"], daycare=False, by="office@test", why="x")
+    riya = _live_lines(c, s["riya"], s["plan"])
+    for kept in (("Late fee", 500), ("Referral benefit", -2000), ("Transport January", 2500)):
+        assert kept in riya
+
+
+def test_a_family_that_paid_the_year_in_full_is_refused_and_nothing_is_saved(school):
+    c, s = school
+    charges.raise_year(c, YEAR, by="a test")
+    _line(c, s, s["arjun"], "benefit", "Pay-in-full benefit", -1000, benefit="pay_in_full")
+    before = _live(c, s["family"], s["plan"])
+    with pytest.raises(ValueError, match="paid the year in full"):
+        reprice.child(c, s["riya"], YEAR, "G1", campus=s["gurukul"], daycare=False, by="office@test", why="x")
+    assert _live(c, s["family"], s["plan"]) == before
+    assert _programme(c, s["riya"])["grade_code"] == "K2"
+
+
+def test_an_uncharged_child_may_move_to_a_grade_with_no_fee(school):
+    c, s = school
+    no_fee = next(
+        r["code"]
+        for r in c.execute(
+            "select code from grade where tenant_id = %s order by ord", (s["tenant"],)
+        ).fetchall()
+        if _fee(c, s, r["code"]) is None
+    )
+    got = reprice.child(
+        c, s["riya"], YEAR, no_fee, campus=s["gurukul"], daycare=False, by="office@test", why="x"
+    )
+    assert got["repriced"] is False and _programme(c, s["riya"])["grade_code"] == no_fee

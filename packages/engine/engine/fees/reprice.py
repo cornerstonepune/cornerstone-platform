@@ -35,13 +35,20 @@ def child(
     Refused (ValueError, nothing written):
     - `why` blank → "Say the reason: the office's correction always has one."
     - the child has no programme for that year in this school → LookupError("This child has no programme for that year.")
-    - the year's plan is computed and has no fee for `grade` (`plan.annual_fee(...)` is None) →
-      ValueError("There is no 2027-28 fee for <grade.name>.")
     - same grade, campus and daycare as now → nothing changes; returns repriced False with before == after.
+    - the year is charged for the child (below) and has no fee for `grade` (`plan.annual_fee(...)` is None) →
+      ValueError("There is no 2027-28 fee for <grade.name>."). An uncharged child may move to such a grade (only the
+      programme moves).
+    - the year is charged for the child and the family holds a live pay-in-full benefit line in the plan →
+      ValueError("This family paid the year in full: correct its fee by hand.") (a new sibling benefit could break the
+      benefit cap the pay-in-full line was sized to).
+    The programme row is read `for update`, so two saves at once run one after the other.
 
     Reprice only when the plan of `year_label` has `rules = 'computed'` and the child has a live instalment line in it:
     1. Reverse (kind 'reversal', `reverses` = the line, amount = minus it, note "grade <old> → <new>: <why>") every live
-       line of the child in that plan and every live sibling-benefit line of the child's family in that plan.
+       instalment line of the child in that plan and every live sibling-benefit line of the child's family in that
+       plan. Nothing else: the one-time fee (charged once whatever the grade), late fees, referral and switching
+       benefits and service lines (daycare, after-school, transport) stay as they are.
     2. Raise the family again for that plan with `charges.raise_year`'s rules limited to this family (the child gets the
        new grade's schedule; the family's sibling benefit is worked out afresh; untouched siblings keep their lines).
     Payments are never touched. `before`/`after` = the sum of the family's live lines in the plan."""
