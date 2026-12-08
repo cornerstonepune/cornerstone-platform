@@ -15,7 +15,7 @@ export type Pay = {
 export type Account = {
   last: string; year: string; owed: number; paid: number; balance: number; today: string;
   charges: Line[]; payments: Pay[]; overdue: number; since: string | null; cum: Map<string, number>;
-  plans: string[]; checks: Check[];
+  plans: string[]; checks: Check[]; elsewhere: { year: string; balance: number }[];
 };
 export type Check = { id: string; child: string; reason: string; raisedAt: string; year: string };
 
@@ -59,6 +59,9 @@ export async function oneAccount(id: string, actor: string, year?: string): Prom
     left join fee_payment r on r.reverses = p.id
     where p.family_id = ${id} and p.tenant_id = ${school()}
     order by p.paid_on, p.created_at, p.id`;
+  const elsewhere = await sql<{ year: string; balance: number }[]>`
+    select p.year_label as year, y.balance::float8 as balance from fee_year_account y join fee_plan p on p.id = y.plan_id
+    where y.family_id = ${id} and y.tenant_id = ${school()} and y.plan_id is distinct from ${plan?.id ?? null}::uuid and y.balance > 0 order by p.starts_on desc`;
   // cum: what this year's steps add up to by each due date; overdue: what is left unpaid on the steps due by today; since: the first such date
   const day = acc?.today ?? "";
   const steps = await sql<{ d: string; amount: number; paid: number }[]>`
@@ -70,6 +73,6 @@ export async function oneAccount(id: string, actor: string, year?: string): Prom
   const paid = Number(acc?.paid ?? 0);
   return {
     last: who?.last ?? "", year: plan?.year ?? "", owed: Number(acc?.owed ?? 0), paid, balance: Number(acc?.balance ?? 0), today: day,
-    charges, payments, overdue: late.reduce((t, r) => t + Math.max(0, r.amount - r.paid), 0), since: late[0]?.d ?? null, cum, plans: plans.map((p) => p.year), checks,
+    charges, payments, overdue: late.reduce((t, r) => t + Math.max(0, r.amount - r.paid), 0), since: late[0]?.d ?? null, cum, plans: plans.map((p) => p.year), checks, elsewhere,
   };
 }

@@ -3,6 +3,7 @@ is made by replacing its function inside the test's transaction. All rows are ma
 
 import os
 
+import psycopg
 import pytest
 
 from engine.core import db
@@ -188,7 +189,9 @@ def test_chat_linked_counts_only_page_requests_since_the_desk(school):
     assert ok and line.startswith("PASS chat-linked: 0 requests"), line
 
 
-def test_chat_linked_fails_on_a_chat_of_another_school(school):
+def test_a_chat_of_another_school_cannot_be_recorded(school):
+    """ADR 0164 item 9 makes the case `chat-linked` once guarded against impossible: the database refuses a chat row
+    whose school is not the request's, so the request stays in no chat and the check still fails it."""
     other = (
         school["c"]
         .execute(
@@ -196,7 +199,9 @@ def test_chat_linked_fails_on_a_chat_of_another_school(school):
         )
         .fetchone()["id"]
     )
-    desk.chat(school, desk.file(school, school["b"]["parent"], "concern"), tenant=other)
+    req = desk.file(school, school["b"]["parent"], "concern")
+    with pytest.raises(psycopg.errors.ForeignKeyViolation), school["c"].transaction():
+        desk.chat(school, req, tenant=other)
     ok, line = check.check_chat_linked(school["c"], school["tenant"])
     assert not ok and "1 in no chat" in line, line
 
