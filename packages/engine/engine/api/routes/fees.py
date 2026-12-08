@@ -12,7 +12,7 @@ from pydantic import BaseModel
 
 from engine.api.deps import get_conn, require_engine_key
 from engine.core import db, signer
-from engine.fees import care, claim_files, remind, tally
+from engine.fees import care, claim_files, remind, reprice, tally
 
 keyed = APIRouter(prefix="/fees", dependencies=[Depends(require_engine_key)])
 
@@ -56,6 +56,44 @@ def reminder(body: Family, conn=Depends(get_conn, scope="function")):
         "reminders": [
             {"parent_first_name": r.parent_first_name, "wa_link": r.wa_link} for r in got["reminders"]
         ],
+    }
+
+
+class Reprice(BaseModel):
+    actor: str
+    child_id: UUID
+    year_label: str
+    grade_code: str
+    campus_id: UUID
+    daycare: bool
+    why: str
+
+
+@keyed.post("/reprice")
+def reprice_child(body: Reprice, conn=Depends(get_conn, scope="function")):
+    """The families page's "change next year": the child's programme moves and the year's fee follows it
+    (`reprice.child`, ADR 0178). A refusal is the engine's words."""
+    if signer.lookup(conn, body.actor) is None:
+        raise HTTPException(status_code=403, detail="This sign-in is not on the staff list.")
+    try:
+        got = reprice.child(
+            conn,
+            str(body.child_id),
+            body.year_label,
+            body.grade_code,
+            campus=str(body.campus_id),
+            daycare=body.daycare,
+            by=body.actor,
+            why=body.why,
+        )
+    except LookupError as no:
+        raise HTTPException(status_code=404, detail="That child was not found.") from no
+    except ValueError as no:
+        raise HTTPException(status_code=422, detail=str(no)) from no
+    return {
+        "repriced": got["repriced"],
+        "before": remind.rupees(got["before"]),
+        "after": remind.rupees(got["after"]),
     }
 
 

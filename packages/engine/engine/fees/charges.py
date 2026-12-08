@@ -34,9 +34,11 @@ class Counts(TypedDict):
     owed: int  # the rupees added by this run, benefits taken off
 
 
-def raise_year(conn: db.Conn, year_label: str, *, by: str, dry_run: bool = False) -> Counts:
+def raise_year(
+    conn: db.Conn, year_label: str, *, by: str, dry_run: bool = False, family: db.Id | None = None
+) -> Counts:
     """Charge the school's children for `year_label`, in one transaction (`with conn.transaction()`; rolled back when
-    `dry_run`, after the counts are read). The school is `tenant.slug = db.tenant_slug()`; `raised_on` is
+    `dry_run`, after the counts are read; only that `family`'s children when given). The school is `tenant.slug = db.tenant_slug()`; `raised_on` is
     `settings.school_today(conn)`. No `academic_year` of that label: RuntimeError("no school year 2027-28: run
     engine family import first").
 
@@ -76,7 +78,7 @@ def raise_year(conn: db.Conn, year_label: str, *, by: str, dry_run: bool = False
         owed=0,
     )
     with conn.transaction() as tx:
-        families = _charge_children(conn, t, fp, year["id"], raised_on, by, counts)
+        families = _charge_children(conn, t, fp, year["id"], raised_on, by, counts, family)
         for family, kids in families.items():
             _sibling_benefit(conn, t, fp, family, kids, by, counts)
         if dry_run:
@@ -88,15 +90,23 @@ Kid = tuple[Any, Decimal]  # a child charged in this plan, and their annual fee
 
 
 def _charge_children(
-    conn: db.Conn, t: db.Id, fp: plan.Plan, year_id: db.Id, raised_on: date, by: str, counts: Counts
+    conn: db.Conn,
+    t: db.Id,
+    fp: plan.Plan,
+    year_id: db.Id,
+    raised_on: date,
+    by: str,
+    counts: Counts,
+    only: db.Id | None = None,
 ) -> dict[Any, list[Kid]]:
     """Charge each child who has no live instalment line; the children charged in the plan by family, now or before."""
     rows = conn.execute(
         "select yp.child_id, yp.grade_code, yp.intake, yp.joined_on, fc.family_id from year_programme yp"
         " join child c on c.id = yp.child_id and c.active"
         " left join family_child fc on fc.child_id = yp.child_id"
-        " where yp.tenant_id = %s and yp.academic_year_id = %s order by yp.child_id",
-        (t, year_id),
+        " where yp.tenant_id = %s and yp.academic_year_id = %s and (%s::uuid is null or fc.family_id = %s)"
+        " order by yp.child_id",
+        (t, year_id, only, only),
     ).fetchall()
     counts["children"] = len(rows)
     families: dict[Any, list[Kid]] = {}

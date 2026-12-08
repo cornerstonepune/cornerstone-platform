@@ -9,6 +9,7 @@ from decimal import Decimal
 from typing import TypedDict
 
 from engine.core import db
+from engine.fees import charges, plan
 
 
 class Repriced(TypedDict):
@@ -45,4 +46,69 @@ def child(
     2. Raise the family again for that plan with `charges.raise_year`'s rules limited to this family (the child gets the
        new grade's schedule; the family's sibling benefit is worked out afresh; untouched siblings keep their lines).
     Payments are never touched. `before`/`after` = the sum of the family's live lines in the plan."""
-    raise NotImplementedError
+    if not why.strip():
+        raise ValueError("Say the reason: the office's correction always has one.")
+    t = db.one(conn, "select id from tenant where slug = %s", (db.tenant_slug(),))["id"]
+    with conn.transaction():
+        yp = conn.execute(
+            "select yp.id, yp.grade_code, yp.campus_id, yp.daycare, yp.joined_on, fc.family_id"
+            " from year_programme yp join academic_year y on y.id = yp.academic_year_id"
+            " left join family_child fc on fc.child_id = yp.child_id"
+            " where yp.tenant_id = %s and yp.child_id = %s and y.label = %s",
+            (t, child_id, year_label),
+        ).fetchone()
+        if yp is None:
+            raise LookupError("This child has no programme for that year.")
+        fp = _computed_plan(conn, t, year_label)
+        if fp is not None and plan.annual_fee(fp, grade, yp["joined_on"]) is None:
+            name = conn.execute(
+                "select name from grade where tenant_id = %s and code = %s", (t, grade)
+            ).fetchone()
+            raise ValueError(f"There is no {year_label} fee for {name['name'] if name else grade}.")
+        family = yp["family_id"]
+        charged = fp is not None and family is not None and charges._has_instalment(conn, fp, child_id)
+        before = _family_total(conn, fp, family) if charged else Decimal(0)
+        same = (yp["grade_code"], str(yp["campus_id"]), yp["daycare"]) == (grade, str(campus), daycare)
+        if same:
+            return Repriced(repriced=False, before=before, after=before)
+        conn.execute(
+            "update year_programme set grade_code = %s, campus_id = %s, daycare = %s, set_by = 'office', note = %s,"
+            " recorded_by = %s, updated_at = now() where id = %s",
+            (grade, campus, daycare, why, by, yp["id"]),
+        )
+        if not charged or yp["grade_code"] == grade:
+            return Repriced(repriced=False, before=before, after=before)
+        note = f"grade {yp['grade_code']} \u2192 {grade}: {why}"
+        # a one-time fee does not depend on the grade and is charged once, ever: it stays
+        for line in conn.execute(
+            "select c.id from fee_charge c where c.plan_id = %s and c.kind <> 'one_time'"
+            " and (c.child_id = %s or (c.family_id = %s and c.benefit = 'sibling'))" + charges.LIVE,
+            (fp.id, child_id, family),
+        ).fetchall():
+            conn.execute(
+                "insert into fee_charge (tenant_id, plan_id, family_id, child_id, kind, label, amount, due_on,"
+                " reverses, note, recorded_by) select tenant_id, plan_id, family_id, child_id, 'reversal', label,"
+                " -amount, due_on, id, %s, %s from fee_charge where id = %s",
+                (note, by, line["id"]),
+            )
+        charges.raise_year(conn, year_label, by=by, family=family)
+        return Repriced(repriced=True, before=before, after=_family_total(conn, fp, family))
+
+
+def _computed_plan(conn: db.Conn, tenant: db.Id, year_label: str) -> plan.Plan | None:
+    try:
+        fp = plan.load(conn, tenant, year_label)
+    except LookupError:
+        return None
+    computed = conn.execute(
+        "select 1 from fee_plan where id = %s and rules = 'computed'", (fp.id,)
+    ).fetchone()
+    return fp if computed else None
+
+
+def _family_total(conn: db.Conn, fp: plan.Plan | None, family: db.Id) -> Decimal:
+    return conn.execute(
+        "select coalesce(sum(c.amount), 0) as n from fee_charge c where c.plan_id = %s and c.family_id = %s"
+        + charges.LIVE,
+        (fp.id if fp else None, family),
+    ).fetchone()["n"]
