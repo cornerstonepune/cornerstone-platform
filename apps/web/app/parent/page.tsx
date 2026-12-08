@@ -70,7 +70,7 @@ export default async function ParentHomePage({ searchParams }: Props) {
   const grade = shown ? gradeOf(shown.child_id) : null;
 
   return (
-    <ParentFrame me={me}>
+    <ParentFrame me={me} child={shown?.child_id}>
       <h1 className="text-[length:var(--text-title-page)] leading-tight">{children[0] ? `${hello}, ${children[0].last_name} family` : "Your family"}</h1>
       {shown ? <p className="text-[var(--ink-muted)]">{shown.first_name} {shown.last_name}{grade ? ` · ${grade}` : ""}</p> : null}
       {account ? (
@@ -210,9 +210,12 @@ export default async function ParentHomePage({ searchParams }: Props) {
                 ))}
               </ul>
             )}
+            <Link href="/parent/messages" className="underline">
+              See all
+            </Link>
           </section>
           <Button asChild>
-            <Link href="/parent/send">Ask the school</Link>
+            <Link href="/parent/send?kind=concern">Ask the school</Link>
           </Button>
           <ul className="flex flex-wrap gap-x-[var(--space-3)] gap-y-[var(--space-1)]">
             {SEND.map(([kind, words]) => (

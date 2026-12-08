@@ -266,6 +266,49 @@ def ticket(
     }
 
 
+def parent_chats(chat: Chat, phone: str) -> list[dict]:
+    """The chats of one parent's number, for that parent's own page (#1274, ADR 0191): every status of the inbox, those whose
+    `meta.sender.phone_number` (digits only) is "91" + the ten-digit `phone`; a phone that is not ten digits → ValueError.
+    Only message_type 0 (the parent) and 1 (the school), never `private` (a staff note) or activity or a template. Each →
+    {"conversation", "state" (closed when resolved, else waiting when the last kept message is the parent's, else answered),
+    "updated" (the last kept message's time), "messages": [{"at", "from": "you" | "school", "name" (school side only), "text"}]};
+    a chat with nothing to show is left out; newest chat first."""
+    if not re.fullmatch(r"[0-9]{10}", phone):
+        raise ValueError("The phone is ten digits.")
+    mine = [
+        c
+        for c in chat.chats(None, "all")
+        if re.sub(r"\D", "", ((c.get("meta") or {}).get("sender") or {}).get("phone_number") or "")
+        == f"91{phone}"
+    ]
+    out = []
+    for c in {c["id"]: c for c in mine}.values():
+        kept = [
+            {
+                "at": m["created_at"],
+                "from": "you" if m["message_type"] == 0 else "school",
+                **(
+                    {"name": (m.get("sender") or {}).get("name") or "School"}
+                    if m["message_type"] == 1
+                    else {}
+                ),
+                "text": words(m),
+            }
+            for m in chat.messages(c["id"])
+            if m.get("message_type") in (0, 1) and not m.get("private")
+        ]
+        if kept:
+            state = (
+                "closed"
+                if c.get("status") == "resolved"
+                else "waiting"
+                if kept[-1]["from"] == "you"
+                else "answered"
+            )
+            out.append({"conversation": c["id"], "state": state, "updated": kept[-1]["at"], "messages": kept})
+    return sorted(out, key=lambda r: -r["updated"])
+
+
 def _why_note(chat: Chat, conversation: int, as_note: bool, env: Mapping[str, str]) -> str | None:
     if as_note:
         return "asked"
