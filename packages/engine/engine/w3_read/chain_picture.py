@@ -28,6 +28,7 @@ _WRITTEN = (
     " left join item i on i.id = ir.item_id"
     " left join skill s on s.tenant_id = ev.tenant_id and s.code = i.skill_set_code"
     " where ev.child_id = %s and ev.confirmed_by is not null and ev.kind = 'written'"
+    " and not exists (select 1 from answer_left_out x where x.item_result_id = ev.item_result_id)"
 )
 _SEEN = (
     "select ao.lo_code, ao.source, o.outcome from activity_observation o"
