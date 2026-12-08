@@ -56,14 +56,14 @@ const table = (page: Page) => page.getByRole("region", { name: "All families" })
 const row = (page: Page, tag: string) => table(page).getByRole("row").filter({ hasText: `Priya${tag} Testfamily` });
 
 test("1. every family that matches is in one list, no pages", async ({ page }) => {
-  await page.goto(`/fees?q=${TAG}`);
+  await page.goto(`/fees?year=2027-28&q=${TAG}`);
   await expect(table(page).getByRole("row").filter({ hasText: "Testfamily" })).toHaveCount(13);
   await expect(page.getByText(/\d+–\d+ of \d+/)).toHaveCount(0);
   await expect(page.getByRole("link", { name: /Later/ })).toHaveCount(0);
 });
 
 test("2. grade has its own column, the paid bar is banded, Next due says how far, rows are not tinted", async ({ page }) => {
-  await page.goto(`/fees?q=${TAG}`);
+  await page.goto(`/fees?year=2027-28&q=${TAG}`);
   await expect(table(page).getByRole("columnheader", { name: "Grade", exact: true })).toBeVisible();
   await expect(row(page, `${TAG}Q`).locator('[data-block="ShareBar"]')).toHaveAttribute("data-band", "act");
   await expect(row(page, `${TAG}M`).locator('[data-block="ShareBar"]')).toHaveAttribute("data-band", "wait");
@@ -77,7 +77,7 @@ test("2. grade has its own column, the paid bar is banded, Next due says how far
 });
 
 test("3. Details opens a window over the page in tabs; Close and Escape shut it at once", async ({ page }) => {
-  await page.goto(`/fees?q=${TAG}`);
+  await page.goto(`/fees?year=2027-28&q=${TAG}`);
   await row(page, `${TAG}P8`).scrollIntoViewIfNeeded();
   const before = await page.evaluate(() => window.scrollY);
   await row(page, `${TAG}Q`).getByRole("link", { name: "Details" }).click();
@@ -102,7 +102,7 @@ test("4. a fee line is changed in place: review, confirm, a reversal and a new l
   const lines = async () =>
     sql<{ kind: string; amount: string; note: string | null; by: string | null }[]>`
       select kind, amount::text, note, recorded_by as by from fee_charge where family_id = ${sixty.family} order by created_at, kind`;
-  await page.goto(`/fees?q=${TAG}M&drawer=${sixty.family}`);
+  await page.goto(`/fees?year=2027-28&q=${TAG}M&drawer=${sixty.family}`);
   const box = page.getByRole("dialog");
   await box.getByRole("tab", { name: "Fee and instalments" }).click();
   const line = box.getByRole("listitem").filter({ hasText: "Seat confirmation" }).first();
@@ -115,7 +115,7 @@ test("4. a fee line is changed in place: review, confirm, a reversal and a new l
   if (await confirm.isVisible()) await confirm.click();
   expect((await lines()).filter((l) => l.kind === "reversal")).toHaveLength(0);
 
-  await page.goto(`/fees?q=${TAG}M&drawer=${sixty.family}&tab=fee`);
+  await page.goto(`/fees?year=2027-28&q=${TAG}M&drawer=${sixty.family}&tab=fee`);
   await box.getByRole("tab", { name: "Fee and instalments" }).click();
   await line.getByRole("button", { name: "Change" }).click();
   await line.getByLabel("New amount").fill("18000");
@@ -135,7 +135,7 @@ test("4. a fee line is changed in place: review, confirm, a reversal and a new l
     expect(l.note).toBe(`discount agreed ${TAG}`);
     expect(l.by).toBeTruthy();
   }
-  await page.goto(`/fees?q=${TAG}M`);
+  await page.goto(`/fees?year=2027-28&q=${TAG}M`);
   await expect(row(page, `${TAG}M`)).toContainText(/₹18,000/);
 });
 
@@ -154,7 +154,7 @@ test("5. the year switch is a segmented control; % collected by grade carries it
 test("6. Payments links each receipt; Receipts says where a receipt comes from and what to do", async ({ page }) => {
   const [r] = await sql<{ no: string }[]>`select receipt_no as no from fee_receipt where payment_id = ${acct.transfer}`;
   expect(r?.no, "the database numbered the transfer").toBeTruthy();
-  await page.goto(`/fees?q=${TAG}A&drawer=${acct.family}`);
+  await page.goto(`/fees?year=2027-28&q=${TAG}A&drawer=${acct.family}`);
   const box = page.getByRole("dialog");
   await box.getByRole("tab", { name: "Payments" }).click();
   await expect(box.getByRole("link", { name: r.no })).toHaveAttribute("href", new RegExp(`/fees/receipts\\?r=${encodeURIComponent(r.no)}`));
