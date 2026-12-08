@@ -338,12 +338,15 @@ class ReadAgainRequest(BaseModel):
 
 class GivePageRequest(BaseModel):
     page: int  # the file's page on which no code could be read
-    child_id: str  # whose a person says it is: a child whose own paper is in the file
+    child_id: str | None = None  # whose a person says it is: a child whose own paper is in the file
+    code: str | None = None  # or the code they read on the page, or of the copy they pick
+    skip: bool = False  # or that it is not a paper page
     by: str
 
 
 class GivePageResponse(BaseModel):
     run_id: str  # the file's run, being read again with the page as the child's
+    read: bool  # False when the page was set aside: nothing is read again
 
 
 class UploadResponse(ReadFileResponse):
