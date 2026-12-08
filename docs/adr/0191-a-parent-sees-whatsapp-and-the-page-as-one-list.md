@@ -25,3 +25,9 @@ answer anywhere but WhatsApp, and staff notes live in the same chat.
   the chat card then holds only the school's public reply). Joining them is a later step once requests carry their
   conversation (`parent_request_chat`).
 - With DESK_SEND off, school answers are private notes, so parents see no reply on the page either: same as WhatsApp.
+- The parent look of the chat bubbles (`ChatThread view="parent"`, `.card[data-own]`) lands with this page, not in a kit
+  ticket first: one small rule, the class desk's look unchanged. Recorded here as the exception.
+- **Before parents get the link**: the route lists the whole inbox and filters by phone (fine for a pilot, slow and capped
+  at 500 chats past that). Follow-up: look the contact up by phone and list only its chats; the test Chatwoot
+  (tests/fake-chatwoot.mjs) first needs `/contacts/search` and `/contacts/{id}/conversations`.
+- Hidden test `tests/holdout/test_parent_chats_hidden.py`: notes, activity, templates and other numbers never reach a parent.
