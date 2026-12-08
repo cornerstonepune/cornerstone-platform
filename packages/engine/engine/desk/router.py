@@ -94,15 +94,16 @@ def class_teams(env: dict[str, str]) -> dict[str, int]:
         return {}
 
 
-def new_link(conn: db.Conn, tenant: db.Id, parent: db.Id, phone: str) -> str:
+def new_link(conn: db.Conn, tenant: db.Id, parent: db.Id) -> str:
     """Makes one sign-in link → the token. The token is `secrets.token_urlsafe(32)`; the row stores only its sha-256
-    hex digest: `insert into parent_wa_link (tenant_id, parent_id, phone, token_hash, expires_at) values (…,
-    now() + interval '10 minutes')`. The token itself is returned, never stored, printed or logged."""
+    hex digest and NO phone (ADR 0164 item 8: the column is gone): `insert into parent_wa_link (tenant_id, parent_id,
+    token_hash, expires_at) values (…, now() + interval '10 minutes')`. The token itself is returned, never stored,
+    printed or logged. `route` calls `new_link(conn, tenant, parent)`."""
     token = secrets.token_urlsafe(32)
     conn.execute(
-        "insert into parent_wa_link (tenant_id, parent_id, phone, token_hash, expires_at) "
-        "values (%s, %s, %s, %s, now() + make_interval(mins => %s))",
-        (tenant, parent, phone, hashlib.sha256(token.encode()).hexdigest(), LINK_MINUTES),
+        "insert into parent_wa_link (tenant_id, parent_id, token_hash, expires_at) "
+        "values (%s, %s, %s, now() + make_interval(mins => %s))",
+        (tenant, parent, hashlib.sha256(token.encode()).hexdigest(), LINK_MINUTES),
     )
     return token
 
@@ -134,7 +135,7 @@ def route(
     2. `the_class(conn, parent)` → label. A label: `chat.set_labels(conversation, sorted(set(chat.labels(conversation))
        | {label}))` (Chatwoot replaces the list, so keep what is there); then, if `class_teams(env)` has the label,
        `chat.assign_team(conversation, team)`. No label → no label and no team.
-    3. Only when `sending_on(env)` and `env.get(SIGN_IN_ENV)` is set: `token = new_link(conn, tenant, parent, phone)`
+    3. Only when `sending_on(env)` and `env.get(SIGN_IN_ENV)` is set: `token = new_link(conn, tenant, parent)`
        and `chat.send(conversation, link_words(env[SIGN_IN_ENV], token), private=False)` — for "class" and "office"
        alike. Sending off → no link row and no message.
     → "class" when labelled, else "office"."""
@@ -152,7 +153,7 @@ def route(
         if team is not None:
             chat.assign_team(conversation, team)
     if sending_on(env) and env.get(SIGN_IN_ENV):
-        token = new_link(conn, tenant, parent, phone)
+        token = new_link(conn, tenant, parent)
         chat.send(conversation, link_words(env[SIGN_IN_ENV], token), private=False)
     return "class" if label else "office"
 
