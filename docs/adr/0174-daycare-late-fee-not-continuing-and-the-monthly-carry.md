@@ -30,8 +30,9 @@ say no open.
    all for the month, so a run that repeats does nothing. Run by hand before the 26th it refuses unless a month is
    given on purpose; skipped children turn the run's summary into a warning.
 5. **Paid means the same thing on the desk and in the late fee** (review of #1231): the desk reads a line as paid from
-   `fee_due_steps` (payments by date, a year's payments to that year), as `care_late_fee` does. A line paid after the
-   3rd reads "Paid late" beside its late-fee press.
+   `fee_due_steps` (oldest charge first, a year's payments to that year, credits netted), as `care_late_fee` does. The
+   desk counts every recorded payment; the late fee counts a payment from its date, so a line paid on the 7th reads
+   "Paid late" beside a 3-day late-fee press.
 
 ## Not decided
 Late pickup (Rs 100 / Rs 200 after three free a month): nothing records pickup times.
