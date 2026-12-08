@@ -243,12 +243,13 @@ def give_page(
     file read again after this answers, the page as that child's (`inbox.give`, `inbox.read`). Until then it is read
     as nobody's: the engine never guesses a page's child."""
     try:
-        path = inbox.give(conn, run_id, body.page, body.child_id, body.by)
+        path = inbox.give(conn, run_id, body.page, body.child_id, body.by, code=body.code, skip=body.skip)
     except inbox.Refused as no:
         raise HTTPException(status_code=no.status, detail=str(no)) from no
     conn.commit()  # the run says "running" before its reading starts, as `inbox.start` does
-    background.add_task(inbox.read, run_id, path, body.by)
-    return {"run_id": run_id}
+    if path:
+        background.add_task(inbox.read, run_id, path, body.by)
+    return {"run_id": run_id, "read": path is not None}
 
 
 @router.post("/read/run/{run_id}/again", response_model=ReadFileResponse)
