@@ -3,6 +3,7 @@
 Date: 2026-12-08
 Status: PROPOSED (Nimish, 8 Dec 2026 06:47 UTC: "on the fees page, we need some better filtration. We need like grade
 level summaries and such ... better analytics on the fees. That's such a critical component.")
+Goal: none — a reading of money already recorded; proved by apps/web/tests/u175-fee-by-grade.spec.ts
 Drawing: `design/wireframes/SO-fee-desk.html` (v3: the "By grade" table and the grade, class and overdue-age filters).
 Builds on: ADR 0151 (fees at /fees), 0153 (one design system), 0161 (payments clear the oldest charge first; views
 `fee_due_step`, `fee_year_account`).
@@ -14,8 +15,9 @@ to one grade or class. Money is held per family (`fee_payment.family_id`), and A
 its *steps* (family, year, due date), not over its children; a grade is a child's, per year (`year_programme.grade_code`).
 
 ## Decision
-1. **A "By grade" table** sits between the summary row and the family table, for the chosen year. One row per grade in
-   the grade's order (`grade.ord`), then a Total row: Grade · Children · Billed · Collected · Outstanding · % collected ·
+1. **A "By grade" table** sits between the summary row and the family table, for the chosen year. One row per grade with
+   a child charged in the year (the child's `year_programme` grade for that year), in the grade's order (`grade.ord`),
+   then a Total row: Grade · Children · Billed · Collected · Outstanding · % collected ·
    Overdue · 1–30 days · 31–60 · 61–90 · Over 90. Compact (one line a grade); the family table keeps the space.
 2. **A step's paid is shared over its charges in proportion to their amounts.** A child's collected for the year = the
    sum, over the steps holding that child's charges, of step paid × charge amount ÷ step amount. Billed = the child's net

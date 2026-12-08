@@ -1,8 +1,8 @@
 """`engine fees carry-paid <csv>`: the paid part of a copied school year, from the office's sheet (ADR 0177).
 
 `engine fees carry` (ADR 0158) entered only what was still owed. This enters the rest: each paid cell of the Fee
-Tracker as a `fee_charge` of the copied plan, and what was paid as one carried-in `fee_payment` per family (route
-'carried', for that plan), so the year lists every family and its collected is real. The file holds names: it is made
+Tracker as a `fee_charge` of the copied plan, and what was paid as one brought-forward `fee_payment` per family (route
+'brought_forward', for that plan), so the year lists every family and its collected is real. The file holds names: it is made
 on Nimish's Mac and never enters git or a log. Counts and sheet row numbers are printed, never a name. A second run
 adds nothing."""
 
@@ -28,7 +28,7 @@ NOTE = (
     "{year} fee tracker, paid, sheet row {n}"  # a paid line's note: how a second run knows the child is done
 )
 REFERENCE = "Fee tracker AY 26-27"
-PAYMENT_NOTE = "carried in from the fee tracker"
+PAYMENT_NOTE = "brought forward from the fee tracker"
 
 
 @dataclass(frozen=True)
@@ -44,11 +44,11 @@ class Counts(TypedDict):
     rows: int  # rows read
     loaded: int  # children given paid lines by this run
     lines: int  # fee_charge rows added
-    payments: int  # carried-in fee_payment rows added (one per family)
+    payments: int  # brought-forward fee_payment rows added (one per family)
     already: int  # children who already have a paid line in the plan: left as they are
     nothing_paid: int  # rows with no paid cell above 0: nothing written
     refused: int  # rows not loaded
-    paid: int  # rupees carried in by this run
+    paid: int  # rupees brought forward by this run
 
 
 Refusal = tuple[int, str]  # (sheet row, reason): as `carry`, plus "bad paid" for a paid cell not yes or no
@@ -106,7 +106,7 @@ def carry_paid(
     4. Else one `fee_charge` per paid amount, kinds and labels as `carry._lines` (one-time fee 'admission', Seat token
        seq 1, 1st seq 2, 2nd seq 3), due `paid_on`, note `NOTE`. `lines`, `paid` count them; the child counts in
        `loaded`.
-    After every row: one `fee_payment` per family that got lines in this run: route 'carried', amount = the sum of
+    After every row: one `fee_payment` per family that got lines in this run: route 'brought_forward', amount = the sum of
     those lines, `plan_id` = the plan, `paid_on`, reference `REFERENCE`, note `PAYMENT_NOTE`, recorded_by `by`.
     `payments` counts them. No name is printed or logged."""
     t = db.one(conn, "select id from tenant where slug = %s", (db.tenant_slug(),))["id"]
