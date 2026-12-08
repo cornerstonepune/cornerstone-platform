@@ -12,6 +12,7 @@ _Domain terms, one line each. Agents use these words exactly in code, tickets an
 | programme | what a child is in for a school year: a grade at a campus, with or without daycare | a class (a grade's section) |
 | programme word | one word of the children file's "Programs" text: a grade at a campus, or daycare | |
 | next year's programme | the next grade up at the same campus (or the one campus that has it), proposed by the rule and corrected by the office | |
+| assessment report | after an assessment's papers are signed off: the class report (question by question, children x questions, by skill, who needs it again) and each child's report (every question with what they wrote and the mark); never a rank (ADR 0181) | the parent report (Reports: a child's term report, line by line, two approvals) |
 | exceptions list | the children the rule cannot place (daycare only, an unknown programme, a name that matches two children, not in the file), for the office to deal with; never guessed | |
 | office | the staff who see Setup's names (coordinators, heads, ops); they keep the family record | educator |
 | fee plan | one school year's fees as the fee sheets give them: fee bands, heads, the three payments and their dates, one-time fees, benefits and their cap; seeded rows | a payment plan of one family |
