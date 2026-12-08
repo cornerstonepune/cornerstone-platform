@@ -33,6 +33,9 @@ In, In Marked by, Out, Out Marked by, Absent, Absent Marked by, Leave, Leave Mar
    rows, rows it would load, children matched, date range, programs with counts, care rows, and the rows not loaded by row
    number, program and reason, never a name. `dry_run: false` loads exactly what the dry run said, by the existing
    matching (CP-42/43). Coordinators only. The page's "Load attendance report" shows the dry run, then "Load N rows".
+   3a. The names are matched inside pii by one door, `pii.match_report_names` (the engine's role may not read
+   `pii.child`; the CP-42 loader did, so it only worked as the owner). It takes the report's distinct names with the
+   grade of each program and answers child ids per name, logging each child matched ('attendance_match').
 4. **A child's day is one mark.** For a child and a school day: the newest register mark when there is one (here and late
    are present; away is absent), else the report's class-program row (present, absent, leave), else unmarked. Late is
    the register's late, or the report's in-time after the program's start (`attendance.start_times`).

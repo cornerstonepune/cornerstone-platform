@@ -63,14 +63,17 @@ def world():
 
 def _rows(c, child):
     return c.execute(
-        "select on_date, program, status, how from attendance where child_id = %s order by on_date, program", (child,)
+        "select on_date, program, status, how from attendance where child_id = %s order by on_date, program",
+        (child,),
     ).fetchall()
 
 
 def test_the_export_is_read_from_its_consolidated_sheet_wherever_the_header_row_is(world):
     c, k, child, name = world
     for title_rows in (4, 2):
-        rows = at.read_xlsx(_xlsx([_line(name, "28 Sept 2026"), _line(name, "29 Sept 2026")], title_rows=title_rows))
+        rows = at.read_xlsx(
+            _xlsx([_line(name, "28 Sept 2026"), _line(name, "29 Sept 2026")], title_rows=title_rows)
+        )
         assert [r["date"] for r in rows] == ["28 Sept 2026", "29 Sept 2026"]
         assert rows[0]["name"] == name and rows[0]["program"] == "K2" and rows[0]["in"] == "09:05 AM"
         assert rows[0]["in_by"] == "Prashant Kaka(QR)"
@@ -98,11 +101,19 @@ def test_a_dry_run_writes_nothing_and_says_what_a_load_would_do_without_a_name(w
 
 def test_a_daycare_row_on_the_same_day_is_kept_beside_the_class_row_never_over_it(world):
     c, k, child, name = world
-    at.load(c, at.read_xlsx(_xlsx([_line(name, "28 Sept 2026"), _line(name, "28 Sept 2026", "Daycare", inn="01:40 PM")])))
+    at.load(
+        c,
+        at.read_xlsx(
+            _xlsx([_line(name, "28 Sept 2026"), _line(name, "28 Sept 2026", "Daycare", inn="01:40 PM")])
+        ),
+    )
     got = [(r["program"], r["status"]) for r in _rows(c, child)]
     assert got == [("Daycare", "present"), ("K2", "present")]
     at.load(c, at.read_xlsx(_xlsx([_line(name, "28 Sept 2026", absent="09:30 AM", inn="---")])))
-    assert [(r["program"], r["status"]) for r in _rows(c, child)] == [("Daycare", "present"), ("K2", "absent")]
+    assert [(r["program"], r["status"]) for r in _rows(c, child)] == [
+        ("Daycare", "present"),
+        ("K2", "absent"),
+    ]
 
 
 def test_how_the_in_time_was_marked_is_kept_never_who(world):
@@ -111,7 +122,9 @@ def test_how_the_in_time_was_marked_is_kept_never_who(world):
                                    _line(name, "29 Sept 2026", by="Radhika(AT)"),
                                    _line(name, "30 Sept 2026", absent="09:00 AM", inn="---")])))  # fmt: skip
     assert [r["how"] for r in _rows(c, child)] == ["gate", "hand", None]
-    held = json.dumps([dict(r) for r in c.execute("select * from attendance where child_id = %s", (child,))], default=str)
+    held = json.dumps(
+        [dict(r) for r in c.execute("select * from attendance where child_id = %s", (child,))], default=str
+    )
     assert "Prashant" not in held and "Radhika" not in held
 
 
@@ -138,7 +151,9 @@ def test_the_percent_leaves_unmarked_days_out_and_counts_them_apart(world):
     at.load(c, at.read_xlsx(_xlsx([_line(name, "01 Dec 2026"), _line(name, "02 Dec 2026"), _line(name, "03 Dec 2026"),
                                    _line(name, "04 Dec 2026", absent="09:10 AM", inn="---"),
                                    _line(name, "07 Dec 2026", "Daycare")])))  # fmt: skip
-    view = at.overview(c, dt.date(2026, 12, 1), dt.date(2026, 12, 7), [str(k["class"])], today=dt.date(2026, 12, 7))
+    view = at.overview(
+        c, dt.date(2026, 12, 1), dt.date(2026, 12, 7), [str(k["class"])], today=dt.date(2026, 12, 7)
+    )
     me = next(r for r in view["children"] if r["child_id"] == str(child))
     assert (me["present"], me["absent"], me["leave"]) == (3, 1, 0)
     assert me["pct"] == 75.0 and me["unmarked"] >= 1
@@ -150,7 +165,9 @@ def test_children_to_watch_say_why(world):
     c.execute("update config set value = '85'::jsonb where key = 'attendance.watch_pct'")
     away = [_line(name, f"0{d} Dec 2026", absent="09:00 AM", inn="---") for d in (2, 3, 4)]
     at.load(c, at.read_xlsx(_xlsx([_line(name, "01 Dec 2026"), *away])))
-    view = at.overview(c, dt.date(2026, 12, 1), dt.date(2026, 12, 4), [str(k["class"])], today=dt.date(2026, 12, 4))
+    view = at.overview(
+        c, dt.date(2026, 12, 1), dt.date(2026, 12, 4), [str(k["class"])], today=dt.date(2026, 12, 4)
+    )
     why = {w["reason"] for w in view["watch"] if w["child_id"] == str(child)}
     assert "under" in why and "away_running" in why
 

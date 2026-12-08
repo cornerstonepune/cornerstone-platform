@@ -1,7 +1,8 @@
 /**
  * U190 — Attendance, /attendance (ADR 0190). Never layout. The checks:
  *   1 the rail lists "Attendance" in the Teaching group; the old /children/register sends the browser to /attendance
- *   2 Overview: the run's class is a row of "Classes" with its term percent; a child away three school days running is
+ *   2 Overview: the run's class is a row of "Classes" with its term percent;
+ *     (5 + 1 present of 5 + 4 marked days = 66.7%; the third child, never marked, counts nowhere) a child away three school days running is
  *     under "Children to watch" with the reason in words, and the name is a link to the child's page (EntityLink)
  *   3 Children: the child's row reads present, absent and the percent of marked days; a day nobody marked is counted
  *     apart, never as an absence
@@ -64,7 +65,7 @@ test("1. Attendance is a line of the Teaching group and the old register address
 test("2. the overview lists the class with its percent, and the child away three days running under Children to watch, linked", async ({ page }) => {
   await page.goto(`/attendance?tab=overview&${span}`);
   const classes = page.getByRole("region", { name: "Classes" });
-  await expect(classes.getByRole("row").filter({ hasText: CLASS })).toContainText("80%");
+  await expect(classes.getByRole("row").filter({ hasText: CLASS })).toContainText("66.7%");
   const watch = page.getByRole("region", { name: "Children to watch" });
   const row = watch.getByRole("row").filter({ hasText: AWAY });
   await expect(row).toContainText("Away 3 days running");
