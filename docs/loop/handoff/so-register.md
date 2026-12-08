@@ -6,7 +6,7 @@ for people until the page is built.
 ## Done
 - design/wireframes/SO-register.html (educator phone before/after; office laptop: away-not-told first, classes, child's
   month; empty and refused). Artifact: https://claude.ai/artifact/DXcNu4ViwTKASEAjSS7iPC
-- supabase/migrations/20270305100000_register_mark.sql: register_mark, register_save, pii.register_day.
+- supabase/migrations/20270308100000_register_mark.sql: register_mark, register_save, pii.register_day.
 - tests/holdout/test_register_hidden.py: 9 red before, 9 green on a fresh schema. data_register (attendance entry),
   table-budget (+1 table, +2 functions), rules.json, test_roles WEB_CALLS.
 

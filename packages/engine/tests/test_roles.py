@@ -54,8 +54,7 @@ WEB_WRITES = {
         "INSERT",
         "UPDATE",
     },  # a parent's emailed sign-in link, as password_link (ADR 0145)
-    # a parent's WhatsApp sign-in link (ADR 0147) is marked used by the website: one column, so no table-wide UPDATE
-    # and it does not show here; which column exactly is tests/holdout/test_parent_desk_tickets.py
+    # a parent's WhatsApp sign-in link is spent only through pii.open_wa_link (ADR 0164 item 8): no write here
     "public.parent_request_chat": {"INSERT"},  # the Chatwoot chat a form was posted into (ADR 0147)
     # the office edits the daycare rates and the clubs, and a child joins a club (ADRs 0157, 0159); a place is stopped
     # in two columns, so no table-wide UPDATE shows for club_place. Bookings and claims go through the functions below.
@@ -83,16 +82,26 @@ WEB_CALLS = {
     "answer_parent_request",
     # the parent desk made WhatsApp first (ADR 0147): a link's phone finds its parent
     "parent_by_phone",
+    "wa_link_number_end",  # the last four digits a sign-in link is for, shown before the press (ADR 0164 item 7)
+    "open_wa_link",  # spends a WhatsApp sign-in link, returns its parent and their phone (ADR 0164 item 8)
     "my_ticket_classes",  # the classes whose desk chats a member of staff may see (ADR 0147)
     "fee_correct_charge",  # the office corrects a fee line: reversal + the same line again (ADR 0158 item 8)
+    "fee_due_steps",  # a family's payments split over its fee years, oldest charge first; reads only (ADR 0161)
     # daycare and payment claims (ADR 0159): one rule each, called by the parent's page and the office's desk alike
     "care_book",
     "parent_book_care",
+    "parent_care",  # the parent reads their own children's daycare month (ticket #1135, ADR 0159 items 3, 6)
+    "parent_care_status",  # the parent home's light read of that month: no birthday, no log (ticket #1162)
     "parent_claim_payment",
+    "parent_receipts",  # a parent reads their own family's receipts (ADR 0165)
+    "parent_pay",  # the parent's Pay page: due lines, where to pay, their claims (ticket #1136, ADR 0169)
     "payment_claim_decide",
     # the morning register (ADR 0166): the one door that writes it, and the day read with the parents' absence notices
     "register_save",
     "register_day",
+    # after-school clubs (ticket #1138, ADR 0170): the parent's read and the one join/stop door, which charges
+    "parent_clubs",
+    "parent_club",
     "find_children",  # the Families search: children found by name inside the database, each logged (ADR 0143 item 18)
     "result_response",
     "result_part",

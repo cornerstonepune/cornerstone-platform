@@ -61,8 +61,8 @@
       "hash": "6c2584d3a54cdd4d"
     },
     "S22-check-answers": {
-      "date": "2026-12-07",
-      "hash": "d85bfe90a304864c"
+      "date": "2026-12-08",
+      "hash": "879afc8913736f36"
     },
     "S23-make": {
       "date": "2026-11-24",
@@ -235,6 +235,14 @@
     "SO-class-desk": {
       "date": "2026-12-07",
       "hash": "401d9ebf55f79894"
+    },
+    "SO-receipt": {
+      "date": "2026-12-08",
+      "hash": "f8fab21e952802dc"
+    },
+    "SO-register": {
+      "date": "2026-12-08",
+      "hash": "524f6f94c7169fcf"
     }
   }
 }

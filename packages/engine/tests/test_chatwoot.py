@@ -143,3 +143,12 @@ def test_a_refusal_says_the_status_but_never_the_words_or_the_token():
     assert (
         "Secret" not in str(no.value) and "9000000101" not in str(no.value) and "tok-1" not in str(no.value)
     )
+
+
+def test_a_refusal_carries_its_status_and_no_answer_carries_none():
+    d = desk({("POST", f"{ACC}/conversations/41/messages"): (401, {"error": "no"})}, [])
+    with pytest.raises(chatwoot.ChatwootError) as no:
+        d.send(41, "Hello", private=True)
+    assert no.value.status == 401
+    assert chatwoot.ChatwootError("chatwoot did not answer (ConnectError)").status is None
+    assert str(chatwoot.ChatwootError("x", status=500)) == "x"

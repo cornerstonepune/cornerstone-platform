@@ -66,16 +66,19 @@ export async function childTable(actor: string, topic: string | null = null, sco
            (select count(*)::int from item_result r join capture k on k.id = r.capture_id
               join sheet_instance si on si.id = k.sheet_instance_id
              where si.child_id = c.id and k.superseded_by is null and si.print_status <> 'void'
-               and r.status in ('unreadable', 'needs_teacher')) as waiting,
-           (select case when count(*) filter (where r.status in ('correct', 'wrong', 'blank')) > 0
-                        then count(*) filter (where r.status = 'correct') || ' of ' ||
-                             count(*) filter (where r.status in ('correct', 'wrong', 'blank')) || ' right' end
+               and r.status in ('unreadable', 'needs_teacher')
+               and not exists (select 1 from answer_left_out x where x.item_result_id = r.id)) as waiting,
+            (select case when count(*) filter (where r.status in ('correct', 'wrong', 'blank') and lo.item_result_id is null) > 0
+                        then count(*) filter (where r.status = 'correct' and lo.item_result_id is null) || ' of ' ||
+                             count(*) filter (where r.status in ('correct', 'wrong', 'blank') and lo.item_result_id is null) || ' right' end
               from item_result r join capture k on k.id = r.capture_id
+              left join answer_left_out lo on lo.item_result_id = r.id
              where k.sheet_instance_id = (
                      select si.id from sheet_instance si join capture k2 on k2.sheet_instance_id = si.id and k2.superseded_by is null
                       where si.child_id = c.id and si.print_status <> 'void'
                         and exists (select 1 from item_result x where x.capture_id = k2.id and x.state = 'confirmed')
-                        and not exists (select 1 from item_result x where x.capture_id = k2.id and x.state = 'candidate')
+                        and not exists (select 1 from item_result x where x.capture_id = k2.id and x.state = 'candidate'
+                                        and not exists (select 1 from answer_left_out lx where lx.item_result_id = x.id))
                       order by k2.created_at desc limit 1)
                and k.superseded_by is null) as last_score,
            ${reportState(sql`c.id`)} as report
