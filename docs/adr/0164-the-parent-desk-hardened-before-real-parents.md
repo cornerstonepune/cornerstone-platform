@@ -18,7 +18,7 @@ Goal: none new — the lines of slice `parent-desk` must stay true once real par
    goes on. The command still prints counts only.
 4. **A child's name is read, and logged, only for a request being posted.** Today `pii.requests_to_relay` logs every
    waiting child on every poll (a parent with no chat yet is logged every minute). Two doors replace it for the relay
-   (migration 20270304100000, additive; the old door stays for its tests and is unused): `pii.relay_waiting(tenant,
+   (migration 20270304130000, additive; the old door stays for its tests and is unused): `pii.relay_waiting(tenant,
    since)` → id and phone only, no child, no log; `pii.relay_request(request)` → the note's fields, logging the child
    (`relay_request`, actor `desk relay`), called only once the parent's chat is found.
 5. **The parent's form takes real dates only and files a resend once.** A day must be `YYYY-MM-DD` and a real date
