@@ -78,6 +78,7 @@ _Domain terms, one line each. Agents use these words exactly in code, tickets an
 | reader | PaddleOCR digit reading | vision models (rejected, ADR 0019) |
 | confirm queue / answers to check | read answers a person must settle | |
 | sign off | an educator's approval that a paper's results stand | |
+| left out of the marks | a question an educator has taken out of an assessment's marks, for every child's paper of it (signed off or not, and any read later), with who, when and why; its answers stay, but no mark, paper count, skill count or skill evidence counts them; "Put back" undoes it (ADR 0168) | a blank (the child wrote nothing; it still counts) · a removed question (taken off a paper before print) |
 | item result | what a child answered on one question | evidence event |
 | evidence event | one append-only signal about a child on a skill; a correction is a new row | item result |
 | child skill state | not_enough_yet, patterned, emerging, practising, secure, stretch_ready; written or observed | |

@@ -6,7 +6,7 @@ until config `fees.receipts` is set.
 ## Done
 - design/wireframes/SO-receipt.html (office list + panel, the receipt A5, parent's list and one receipt, refusals).
   Artifact: https://claude.ai/artifact/FDWwrhkzyeSBxRcqyWfg3r
-- supabase/migrations/20270305090000_fee_receipt.sql: six receipt columns on fee_payment, trigger, view fee_receipt,
+- supabase/migrations/20270308090000_fee_receipt.sql: six receipt columns on fee_payment, trigger, view fee_receipt,
   pii.parent_receipts. rules.json, table-budget.json (+6 functions), test_roles.py WEB_CALLS updated.
 - tests/holdout/test_fee_receipt_hidden.py: 11 pass on a fresh schema.
 
