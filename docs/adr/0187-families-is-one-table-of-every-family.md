@@ -29,6 +29,14 @@ right (ADR 0174: office, owners, the 'everything' group), the people who ring pa
 6. **Full phone numbers** for whoever may open the page (the `families` right). No mask.
 7. A family opens over the list with its full record (`?open=family:<id>`), in the kit's Details dialog (ADR 0185).
 
+8. **Look (Nimish, 8 Dec 2026, 17:20 UTC, on the first mock: "keep things as separate columns ... use the current colour
+   scheme for classes ... be adventurous ... use the cornerstone brand colours ... for elements that are important")**:
+   each child is its own line, with Child, Class now and Next year in separate columns (a grade is a `GradeChip`, its
+   stage colour, then the campus); grouped column heads (Family, Children, each fee year, Services). Brand colours carry
+   the important elements on this page: the stat strip's figures on brand fills (monsoon, olive, basalt, bamboo, haldi,
+   clay), the 2026-27 head olive and the 2027-28 head bamboo, family names clay, daycare haldi, open tickets clay.
+   This widens DESIGN.md's "brand: the logo only" for this page; the rule for other screens waits for Nimish.
+
 ## Consequences
 - Names are still read through `pii.read_child` (logged) and `pii.parent`; no new table or function.
 - A daycare-only child in the record (a `child` with no grade) is a schema change for a later ticket, with Nimish's OK
