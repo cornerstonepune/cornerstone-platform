@@ -3,6 +3,7 @@
 Date: 2026-12-08
 Status: PROPOSED (Nimish, 8 Dec 2026 06:47 UTC: "on the fees page, we need some better filtration. We need like grade
 level summaries and such ... better analytics on the fees. That's such a critical component.")
+Goal: none — a reading of money already recorded; proved by apps/web/tests/u175-fee-by-grade.spec.ts
 Drawing: `design/wireframes/SO-fee-desk.html` (v3: the "By grade" table and the grade, class and overdue-age filters).
 Builds on: ADR 0151 (fees at /fees), 0153 (one design system), 0161 (payments clear the oldest charge first; views
 `fee_due_step`, `fee_year_account`).

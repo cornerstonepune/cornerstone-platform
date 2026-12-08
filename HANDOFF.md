@@ -4,7 +4,7 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
 ## Fee desk by grade + full 2026-27 (fee desk thread, 8 Dec, plan/fee-by-grade)
 - Nimish 8 Dec: desk showed 88 (2026-27 holds unpaid lines only, ADR 0158); wants grade summaries, filters, analytics. ADR 0176 (proposed): By grade table, grade/class/age filters, summary obeys filters; drawing SO-fee-desk v3 (voids v2: needs `loop approve SO-fee-desk`).
-- Nimish card 06:49 UTC: load the full 2026-27 year. ADR 0177: paid cells as charges + one carried-in payment per family (route 'carried', out of bank tally/receipts); `engine fees carry-paid` dry run, live load only on his go.
+- Nimish card 06:49 UTC: load the full 2026-27 year. ADR 0177: paid cells as charges + one brought-forward payment per family (route 'brought_forward', out of bank tally/receipts); `engine fees carry-paid` dry run, live load only on his go.
 - Open card: reprice 2027-28 fee when the office changes a next-year grade (setup/families action only updates year_programme today).
 
 ## Core budget after #1209 (8 Dec, class desk thread)
