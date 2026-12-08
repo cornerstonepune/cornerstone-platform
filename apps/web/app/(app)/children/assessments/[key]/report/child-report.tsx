@@ -6,6 +6,7 @@ import { STATES, StatusChip } from "@/components/status-chip";
 import { paperHref } from "@/lib/assessment-ui";
 import { dateWords } from "@/lib/week";
 import { Card } from "@/components/cards";
+import { Details } from "@/components/details";
 import { MARKS, tally, type ReportAnswer, type ReportCopy, type Verdict } from "@/lib/queries-assessment-report";
 
 export const VERDICT_STATE = { "got-it": "partGot", "getting-there": "partGetting", "not-yet": "partNotYet" } as const satisfies Record<Verdict, "partGot" | "partGetting" | "partNotYet">;
@@ -127,7 +128,7 @@ function Diagnosis({ copy }: { copy: ReportCopy }) {
         </div>
       ) : null}
       {copy.looksLike ? <p data-level><b>What this level asks:</b> {copy.looksLike}</p> : null}
-      {copy.objectives.length ? <details data-objectives><summary><b>What the paper checks ({copy.objectives.length})</b></summary>{copy.objectives.map((o) => <p key={o}>{o}</p>)}</details> : null}
+      {copy.objectives.length ? <div data-objectives><Details summary={`What the paper checks (${copy.objectives.length})`}>{copy.objectives.map((o) => <p key={o}>{o}</p>)}</Details></div> : null}
     </div>
   );
 }
