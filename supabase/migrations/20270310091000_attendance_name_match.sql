@@ -35,7 +35,7 @@ begin
     select q.n, kids.child_id, false as by_grade from q join kids on kids.k = q.k and q.k <> ''
   ), part as (
     select q.n, kids.child_id, true as by_grade from q join kids on q.g is not null and kids.g = q.g and kids.k <> ''
-      and (q.k = kids.k or q.k like kids.k || ' %')
+      and (q.k = kids.k or starts_with(q.k, kids.k || ' '))
     where not exists (select 1 from whole w where w.n = q.n)
   ), found as (
     select * from whole union all select * from part

@@ -29,9 +29,10 @@ In, In Marked by, Out, Out Marked by, Absent, Absent Marked by, Leave, Leave Mar
    class attendance; they stay for the daycare pages. A new column `how` keeps `gate` for `(QR)`, `hand` for `(AT)`,
    else null. The staff name is never kept (CP-42).
 3. **Import with a dry run first.** `POST /attendance/import {actor, file (base64 .xlsx), dry_run}` reads the
-   "Consolidated Report" sheet (the header row is found by its cells, not its number). Dry run writes nothing and answers:
+   "Consolidated Report" sheet (the header row is found by its cells, not its number). Dry run writes no attendance (the
+   name lookup is still logged, item 3a) and answers:
    rows, rows it would load, children matched, date range, programs with counts, care rows, and the rows not loaded by row
-   number, program and reason, never a name. `dry_run: false` loads exactly what the dry run said, by the existing
+   number, program and reason, never a name. `dry_run: false` loads exactly what the dry run said (a new file clears the dry run), by the existing
    matching (CP-42/43). Coordinators only. The page's "Load attendance report" shows the dry run, then "Load N rows".
    3a. The names are matched inside pii by one door, `pii.match_report_names` (the engine's role may not read
    `pii.child`; the CP-42 loader did, so it only worked as the owner). It takes the report's distinct names with the
@@ -44,7 +45,7 @@ In, In Marked by, Out, Out Marked by, Absent, Absent Marked by, Leave, Leave Mar
 6. **Overview** (code computes every number): one stat strip (school %, today here · away · late, away and not told,
    registers not taken, children under `attendance.watch_pct`, seeded 85); Classes (today's register state, here · away ·
    late, parents told, term %, last 8 weeks by week); By month, each class (%, toned ok ≥ 90, wait ≥ watch_pct, late
-   below); Children to watch, each with its reason: under watch_pct; away 3 school days running, not told; away on the
+   below); Children to watch, each with its reason: under watch_pct; away 3 marked school days running (whether a parent told is shown on Today's register, not here); away on the
    same weekday 3 of the last 6; late 5 of the last 20 marked days; By weekday (whole school).
 7. **Children** tab: one table, a row a child: class, %, present, absent, leave, late, unmarked, last away; sortable;
    paged.
