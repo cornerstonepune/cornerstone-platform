@@ -130,10 +130,3 @@ export async function parentCareStatus(parent: string, month: string): Promise<C
     from pii.parent_care_status(${parent}, ${month}::date)`;
   return [...rows];
 }
-
-/** `pii.parent_care_days(parent, <month>)`, month = "YYYY-MM-01": per child with a live booking, its weekdays (1 = Monday), for
- *  the home page's week strip. A door of its own: the slot table is the office's, and `parentCare` would log a birthday read. */
-export async function parentCareDays(parent: string, month: string): Promise<Map<string, number[]>> {
-  const rows = await sql<{ child_id: string; days: number[] }[]>`select child_id, days from pii.parent_care_days(${parent}, ${month}::date)`;
-  return new Map(rows.map((r) => [r.child_id, r.days]));
-}

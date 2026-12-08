@@ -5,12 +5,11 @@ import { Notice } from "@/components/parts";
 import { PaidSplit } from "@/components/share-bar";
 import { ServiceChip } from "@/components/service-chip";
 import { StatusChip } from "@/components/status-chip";
-import { WeekStrip } from "@/components/week-strip";
 import { rupees } from "@/lib/money-format";
 import { maskedPhone, parentPage } from "@/lib/parent-session";
 import type { Column } from "@/lib/ux-rules";
 import { signOutParent } from "./actions";
-import { parentCareDays, parentCareStatus, parentHome, type CareStatus, type SentRequest } from "./data";
+import { parentCareStatus, parentHome, type CareStatus, type SentRequest } from "./data";
 
 type Props = { searchParams: Promise<Record<string, string | undefined>> };
 
@@ -59,7 +58,6 @@ export default async function ParentHomePage({ searchParams }: Props) {
   const thisName = new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString("en-GB", { month: "long", timeZone: "UTC" });
   const byChild = (rows: CareStatus[]) => new Map(rows.map((c) => [c.child_id, c]));
   const [thisCare, nextCare] = [byChild(await parentCareStatus(me.id, `${thisYm}-01`)), byChild(await parentCareStatus(me.id, `${nextYm}-01`))];
-  const [thisDays, nextDays] = [await parentCareDays(me.id, `${thisYm}-01`), await parentCareDays(me.id, `${nextYm}-01`)];
   const live = (c?: CareStatus) => c?.status === "booked";
   const familyBooks = [...thisCare.values(), ...nextCare.values()].some(live);
   const closes = [...nextCare.values()].find((c) => c.open)?.closes_on;
@@ -150,17 +148,16 @@ export default async function ParentHomePage({ searchParams }: Props) {
                   <ul className="grid gap-1">
                     {(
                       [
-                        [thisName, t, thisDays.get(c.child_id)],
-                        [nextName, n, nextDays.get(c.child_id)],
+                        [thisName, t],
+                        [nextName, n],
                       ] as const
-                    ).map(([name, x, days]) => {
+                    ).map(([name, x]) => {
                       const [state, words] = live(x) && x?.paid ? PAID[x.paid] : (["notYet", "Not booked"] as const);
                       return (
                         <li key={name} className="flex flex-wrap items-center gap-x-[var(--space-2)] gap-y-[var(--space-1)]">
                           <ServiceChip service="daycare" />
                           <strong>{name}</strong>
                           {live(x) ? <span>{`${x?.campus} · ${Number(x?.hours_a_day)} h a day`}</span> : null}
-                          {live(x) && days ? <WeekStrip days={days} /> : null}
                           {live(x) ? <span className="num">{rupees(Number(x?.fee))}</span> : null}
                           <span className="ml-auto"><StatusChip state={state} words={words} compact /></span>
                         </li>
