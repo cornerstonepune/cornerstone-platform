@@ -21,12 +21,12 @@ test.afterAll(async () => {
 
 test("Mark dealt with with an empty note is refused and the line stays open", async ({ page }) => {
   await page.goto(`/setup/families?q=${TAG}`);
-  const line = page.getByRole("region", { name: "To fix first" }).getByRole("row").filter({ hasText: `Aarav${TAG}` });
+  const line = page.getByRole("region", { name: "Not in the school record" }).getByRole("row").filter({ hasText: `Aarav${TAG}` });
   const note = line.getByRole("textbox", { name: "Note" });
   await note.evaluate((el) => el.removeAttribute("required"));
   await note.fill("  ");
   await line.getByRole("button", { name: "Mark dealt with" }).click();
-  await expect(page.getByRole("region", { name: "To fix first" }).getByText(`Aarav${TAG}`)).toBeVisible();
+  await expect(page.getByRole("region", { name: "Not in the school record" }).getByText(`Aarav${TAG}`)).toBeVisible();
   const [row] = await sql<{ resolved_at: string | null }[]>`select resolved_at::text from pii.family_exception where id = ${f.exception}`;
   expect(row.resolved_at).toBeNull();
 });
