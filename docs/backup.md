@@ -39,8 +39,8 @@ Until automatic snapshots are on, none of it has a copy anywhere else.
 
 | Fact | Status |
 |---|---|
-| Automatic-snapshot add-on switched on for the instance | **was off** on 2026-12-08 (`aws lightsail get-instances` on Nimish's Mac: instance `cornerstone-engine`, `addOns: null`); Nimish switching it on in the console that day, **on not yet confirmed** |
-| Snapshot retention, in days | **not confirmed** |
+| Automatic-snapshot add-on switched on for the instance | **was off** on 2026-12-08 (`aws lightsail get-instances` on Nimish's Mac: instance `cornerstone-engine`, `addOns: null`); switched **on** by Nimish 2026-12-08 ~08:18 IST (Lightsail console, Snapshots tab: "Automatic snapshots are enabled") |
+| Snapshot time and retention | daily at 10:30 PM IST; the 7 most recent kept (same console page, 2026-12-08). The first runs that night: until then, no copy exists |
 
 **Nimish to read from the console and write the retention here.** The AWS credentials in this environment belong to the
 Textract user, which Lightsail refuses (`lightsail:GetInstances` not authorised). Look at **AWS Lightsail console

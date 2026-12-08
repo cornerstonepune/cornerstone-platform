@@ -3,8 +3,8 @@
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
 ## Engine box backups (daycare thread, 8 Dec, plan/backup-snapshots)
-Lightsail `cornerstone-engine` had automatic snapshots OFF (addOns null, read by Nimish 8 Dec 02:46 UTC); he is turning them on.
-docs/backup.md records it. Next: confirm on (`aws lightsail get-instances --query "instances[].addOns"`), write the retention, read Supabase Backups.
+Lightsail `cornerstone-engine` had automatic snapshots OFF (addOns null, read by Nimish 8 Dec 02:46 UTC); turned ON 8 Dec ~08:18 IST: daily 10:30 PM IST, 7 kept.
+docs/backup.md records it. Next: check the first snapshot exists after 8 Dec 22:30 IST; Nimish reads Supabase Database → Backups.
 
 ## Parent desk hardening (thread "Harden the parent desk before real parents", 7 Dec night, ADR 0164)
 Review follow-ups of ADR 0147 as tickets: #1155 router (bad signature 401, replay routes once via flow_run), #1156 parent form dates +
