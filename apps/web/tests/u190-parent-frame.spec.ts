@@ -87,7 +87,7 @@ test("3. Fees is the current tab on pay and receipts; Home keeps its cards", asy
     await expect(page.getByRole("region", { name })).toBeVisible();
   await expect(
     page.getByRole("link", { name: "Ask the school" }),
-  ).toHaveAttribute("href", "/parent/send");
+  ).toHaveAttribute("href", "/parent/send?kind=concern");
   await ctx.close();
 });
 
