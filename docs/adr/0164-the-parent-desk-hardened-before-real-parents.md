@@ -18,7 +18,7 @@ Goal: none new — the lines of slice `parent-desk` must stay true once real par
    goes on. The command still prints counts only.
 4. **A child's name is read, and logged, only for a request being posted.** Today `pii.requests_to_relay` logs every
    waiting child on every poll (a parent with no chat yet is logged every minute). Two doors replace it for the relay
-   (migration 20270304100000, additive; the old door stays for its tests and is unused): `pii.relay_waiting(tenant,
+   (migration 20270304130000, additive; the old door stays for its tests and is unused): `pii.relay_waiting(tenant,
    since)` → id and phone only, no child, no log; `pii.relay_request(request)` → the note's fields, logging the child
    (`relay_request`, actor `desk relay`), called only once the parent's chat is found.
 5. **The parent's form takes real dates only and files a resend once.** A day must be `YYYY-MM-DD` and a real date
@@ -45,6 +45,21 @@ Goal: none new — the lines of slice `parent-desk` must stay true once real par
    `pii.parent_request (id, tenant_id)` (a composite key, as other tenant tables), so a chat row cannot name another
    school's request. Same migration as item 8.
 
+10. **A Chatwoot outage stops the relay and says so** (review of item 3). Asking Chatwoot for a parent's chat
+    (`find_conversation`) fails the same way for every request when Chatwoot is down, refuses the token or breaks:
+    no answer, HTTP 401, 403 or any 5xx (the adapter's `ChatwootError.status`: None for no answer). The relay then
+    stops (the exception goes up; requests already posted stay recorded) and
+    `engine desk relay` prints `relay stopped: <Chatwoot's error>` and exits 1, so n8n or cron sees a failure, not
+    "waiting". A database connection lost (`psycopg.OperationalError`) stops it too. A failure inside one found chat
+    (labels, the note, the record), or any other refusal of one parent's contact (e.g. HTTP 404 or 422 while
+    finding or opening their chat), still leaves that request waiting and the run going on (item 3), but it is
+    counted: the command adds the line `relay: <n> could not be posted` and exits 1. Neither line names anyone.
+11. **The relay's door takes the school.** `pii.relay_request(tenant, request)` returns nothing for another school's
+    request (the relay then counts it as failed). Same migration as item 4, amended before it merged.
+12. **The engine loses the old relay door.** `pii.requests_to_relay` has no caller; app_engine's execute on it is
+    revoked in the same migration, so the only way the engine reads a child for the relay is the logged one-at-a-time
+    door. The function stays (additive) for its tests.
+
 ## Not now
 - `DESK_SEND` stays off. Moving Chatwoot to the school's own server and the real number are Nimish's (ADR 0147).
-- Items 4, 8 and 9 change the live database: their PRs merge only on Nimish's go.
+- Items 4, 8, 9, 11 and 12 change the live database: their PRs merge only on Nimish's go.
