@@ -39,7 +39,7 @@ in `tokens.json` and nowhere else; this file says what they mean and how to use 
    1–4 pips) are an icon and a word on a neutral chip. A colour means one thing: no two meanings share a value (u160). A child's
    avatar wears its stage tint; an adult's is neutral. A new category is added to `meanings` first, then drawn.
 12. **Colour leads the row; tables are as wide as they read (Nimish, 8 Dec 2026, ADR 0179).** A row in a table with a state
-   starts with a 3 px edge in that state's colour (`DataTable` reads it from the state column, or `tone`); the row's number that
+   is tinted with that state's tint (never a stripe down its edge) (`DataTable` reads it from the state column, or `tone`); the row's number that
    matters (`lead`) is red or amber with it. Paid money is green; what remains takes its state. A table is as wide as its columns
    (`wide` only for words that need the page); in a narrow box or on a phone a row is a compact card. A thing opened from a list
    opens beside it (`DetailPanel`, in the URL) so it is read and corrected without leaving the list; money changes only through

@@ -12,8 +12,8 @@ every exception as a red warning (daycare-only is not an error) with a 44 px but
 rows, spread across the page. A family's page was a separate page: the office left the list to correct a child.
 
 ## Decision
-1. **A row leads with its state.** `DataTable` draws a 3 px edge in the row's state colour (red, amber, green; grey is
-   no edge). A page may pass `tone(row)`; otherwise the row takes the tone of its first state column's `StatusChip`,
+1. **A row leads with its state.** `DataTable` tints the row with its state's tint (red, amber, green; grey is no tint),
+   never a stripe down its edge (docs/ux-rules.md); a chip on a tinted row sits on the panel colour. A page may pass `tone(row)`; otherwise the row takes the tone of its first state column's `StatusChip`,
    so every table with a state column gets it at once. A column marked `lead` (a balance) is weight 600 and takes the
    row's red or amber.
 2. **A table is as wide as it reads.** A table's card is capped at its columns' widths (a free column 18 rem); `wide`
