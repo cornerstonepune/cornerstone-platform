@@ -9,6 +9,7 @@ and a child's day is one mark (the register's, else the report's class row)."""
 
 import datetime as dt
 import io
+import json
 import re
 import zipfile
 from collections import defaultdict
@@ -69,39 +70,33 @@ def status_of(row: dict[str, Any], minutes: int | None, in_time: dt.time | None)
     return "present"
 
 
-def _tokens(name: Any) -> list[str]:
-    return re.sub(r"[^\w\s]", " ", _clean(name)).lower().split()
-
-
-def _key(name: Any) -> str:
-    return " ".join(_tokens(name))
-
-
 class _Index:
-    """The children by name, as `pii.child` holds them: by full name, and by name with the grade each is in now."""
+    """The report's names matched to children by one door inside pii (`pii.match_report_names`): the engine's role never
+    reads `pii.child`. The distinct (name, program) pairs go in with the grade each program is
+    (`attendance.program_grades`); child ids come back, full name first, else by first name in the grade."""
 
-    def __init__(self, conn: db.Conn) -> None:
-        self.full: dict[str, list[Any]] = defaultdict(list)
-        self.people: list[tuple[Any, list[str], str | None]] = []
-        for r in conn.execute(
-            "select p.child_id, p.first_name, p.last_name, (select k.grade_code from enrolment e join school_class k"
-            " on k.id = e.class_id where e.child_id = p.child_id and e.to_date is null limit 1) as grade from pii.child p"
-        ).fetchall():
-            name = f"{r['first_name']} {r['last_name']}"
-            self.full[_key(name)].append(r["child_id"])
-            self.people.append((r["child_id"], _tokens(name), r["grade"]))
-        self.grades: dict[str, str] = dict(settings.config(conn, "attendance.program_grades", {}) or {})
+    def __init__(self, conn: db.Conn, tenant: Any, rows: list[dict[str, Any]], actor: str) -> None:
+        grades: dict[str, str] = dict(settings.config(conn, "attendance.program_grades", {}) or {})
+        pairs = sorted({(_clean(r.get("name")), _clean(r.get("program"))) for r in rows})
+        asked = [
+            {"n": i, "name": name, "grade": grades.get(program)} for i, (name, program) in enumerate(pairs)
+        ]
+        self.found: dict[tuple[str, str], tuple[list[Any], bool]] = {}
+        if asked:
+            hits: dict[int, list[Any]] = defaultdict(list)
+            by_grade: dict[int, bool] = {}
+            for r in conn.execute(
+                "select n, child_id, by_grade from pii.match_report_names(%s, %s::jsonb, %s)",
+                (tenant, json.dumps(asked), actor),
+            ).fetchall():
+                hits[r["n"]].append(r["child_id"])
+                by_grade[r["n"]] = r["by_grade"]
+            self.found = {p: (hits.get(i, []), by_grade.get(i, False)) for i, p in enumerate(pairs)}
 
     def find(self, name: Any, program: str) -> tuple[list[Any], bool]:
-        """The children this report name can be, and whether it was by first name in the grade. The full name first; when
-        no child has it, a child whose stored name is only the start of the report's (a first name, with the surname the
-        report adds), in the grade the program is (`attendance.program_grades`). More than one is never picked."""
-        ids = self.full.get(_key(name), [])
-        grade = self.grades.get(program)
-        if ids or not grade:
-            return ids, False
-        tokens = _tokens(name)
-        return [i for i, t, g in self.people if g == grade and t and tokens[: len(t)] == t], True
+        """The children this report name can be, and whether it was by first name in the grade. More than one is never
+        picked."""
+        return self.found.get((_clean(name), program), ([], False))
 
 
 _COLUMNS = {
@@ -159,13 +154,15 @@ def _how(by: Any) -> str | None:
     return "gate" if t.endswith("(QR)") else "hand" if t.endswith("(AT)") else None
 
 
-def load(conn: db.Conn, rows: list[dict[str, Any]], dry_run: bool = False) -> dict[str, Any]:
+def load(
+    conn: db.Conn, rows: list[dict[str, Any]], dry_run: bool = False, actor: str = "engine"
+) -> dict[str, Any]:
     """Write each row of the report as that child's day in that program. Idempotent: the same report twice leaves the
     same rows. `dry_run` writes nothing and answers what a load would do. The answer counts the rows, the children,
     the care rows, the days it spans and the programs, and lists the rows not loaded by number (from 1) and program:
     never a name."""
     tenant = db.one(conn, "select id from tenant where slug = %s", (db.tenant_slug(),))["id"]
-    known = _Index(conn)
+    known = _Index(conn, tenant, rows, actor)
     care = set(settings.config(conn, "attendance.care_programs", []) or [])
     by_grade = loaded = care_rows = 0
     skipped: list[dict[str, Any]] = []

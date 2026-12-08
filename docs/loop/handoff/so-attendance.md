@@ -23,16 +23,20 @@ people until the build merges; loading the real export into live waits for Nimis
   `register`: it is the right's code in `access.rights`). "Load attendance report" form (dry run, then "Load N rows"). Child/class links
   go through `entity.tsx` (one-line swap to EntityLink when PR 1261 lands). children-reads.ts "last seen" ignores care programs.
 
+## Fix round (builder, 8 Dec 2026, after e02b369eb)
+- Names: `_Index` no longer reads `pii.child`; it sends the distinct (name, program) pairs with the program's grade
+  (`attendance.program_grades`) to `pii.match_report_names` once, then applies the same rules. `load(..., actor="engine")`; the routes pass `body.actor`.
+  u190 test 4 passes with the engine on `app_engine`.
+- u190 test 2 ("66.7%", "Away 3 days running", child link) passes.
+- Page follows Nimish's rules: no paging (Overview, Children, Today tables show every row; filters stay), tables as wide as their columns,
+  no whole-row tint (`tone` off; colour only on percent cells and chips), percent cells toned >= 90 ok, >= watch_pct wait, else late
+  (`pct.tsx`), class its own column, numbers right-aligned, a line of the last 8 weeks per class (`Trend`, inline SVG, series colour),
+  month grid toned, reason a chip, weekday as ShareBars, purpose line and empty states with "Load attendance report" (coordinators).
+- Shots: /mnt/project-files/attendance/shots/built-overview-1440.png, built-children-1440.png, built-overview-phone.png (fake names).
+
 ## Blocked / open
 - Start times for programs other than K2 (no late from the report until the school gives them).
 - Staff export: not this page (ADR 0173's work).
-- BLOCKED (test): u190 test 2 expects the class row to contain "80%". Class: STEADY 5 present; AWAY 1 present, 3 absent, Friday
-  unmarked; third child no marks. ADR item 5 (present / (present+absent+leave), unmarked left out) gives 6/9 = 66.7%, and test 3 in
-  the same file agrees with that rule for a child (25%). 80% only comes from 12/15 (unmarked counted as not absent), which contradicts
-  the ADR. Built to the ADR; the test or the ADR needs the planner's call.
-- BLOCKED (grant): the engine role `app_engine` has no grant on `pii.child`, which the existing name matching (CP-42/43, `_Index`) reads.
-  Under the e2e's default engine role, `POST /attendance/import` answers 500 and u190 test 4 fails; with the engine on the owner
-  role it passes. Needs a migration (a logged, granted door for names, like `pii.match_child`), which the builder may not add.
-- Not built: "away, and not told" and "parents told" columns (told is read from parent notices, not in the engine's overview yet).
-- apps/web/tests/u13 tests 5 fail on `/parent/*` routes outside the menu: not from this ticket.
-- tests/test_attendance_import.py is not `ruff format` clean (line 66); left as is.
+- Not built: "away, and not told" and "parents told" (told is read from parent notices, not in the engine's overview yet).
+- Child/class links still go through `entity.tsx` (swap to EntityLink when `components/entity-link.tsx` lands).
+- u13 test 5 fails on `/parent/*` routes outside the menu: not from this ticket.

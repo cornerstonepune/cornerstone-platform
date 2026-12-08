@@ -32,7 +32,6 @@ const TABS = [
 type Tab = (typeof TABS)[number][0];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DAY = 86_400_000;
-const page = (v: string | undefined) => Math.max(1, Number(v) || 1);
 
 export default async function Attendance({ searchParams }: { searchParams: Promise<Q> }) {
   const [me, q] = await Promise.all([requireStaff(), searchParams]);
@@ -94,9 +93,9 @@ export default async function Attendance({ searchParams }: { searchParams: Promi
     const names = await classNames(ov.classes.map((c) => ({ class_id: c.class_id, grade: c.grade, section: c.section })));
     body =
       tab === "overview" ? (
-        <OverviewTab ov={ov} email={me.email} names={names} at={at} page={page(q.wp)} />
+        <OverviewTab ov={ov} email={me.email} names={names} at={at} load={office ? <LoadReport /> : undefined} />
       ) : (
-        <ChildrenTab ov={ov} email={me.email} names={names} at={at} page={page(q.cp)} sort={sortKey(q.sort)} desc={q.dir === "desc"} />
+        <ChildrenTab ov={ov} email={me.email} names={names} at={at} sort={sortKey(q.sort)} desc={q.dir === "desc"} load={office ? <LoadReport /> : undefined} />
       );
   }
   return frame(

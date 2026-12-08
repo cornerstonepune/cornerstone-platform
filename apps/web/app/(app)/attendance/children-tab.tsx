@@ -1,9 +1,11 @@
 // The Children tab of /attendance (ADR 0190 item 7): one table, a row a child: class, percent of marked days, present, absent, leave, late,
-// unmarked, last away; sortable, paged. The percent leaves unmarked days out; they are counted on their own. A child is named only on the page
+// unmarked, last away; sortable, every row shown (no pages). The percent leaves unmarked days out; they are counted on their own. A child is named only on the page
 // drawn (`pii.read_child`, logged).
 import { DataTable } from "@/components/data-table";
 import { EmptyState } from "@/components/empty-state";
+import type { ReactNode } from "react";
 import type { Column } from "@/lib/ux-rules";
+import { Pct } from "./pct";
 import { ChildLink, ClassLink } from "./entity";
 import { childNames, say, type ChildRow, type Overview } from "./read";
 
@@ -11,15 +13,14 @@ const KEYS = ["pct", "present", "absent", "leave", "late", "unmarked"] as const;
 type Key = (typeof KEYS)[number];
 export const sortKey = (s: string | undefined): Key => (KEYS.includes(s as Key) ? (s as Key) : "pct");
 
-export async function ChildrenTab({ ov, email, names, at, page, sort, desc }: { ov: Overview; email: string; names: Map<string, string>; at: (to: Record<string, string | undefined>) => string; page: number; sort: Key; desc: boolean }) {
+export async function ChildrenTab({ ov, email, names, at, sort, desc, load }: { ov: Overview; email: string; names: Map<string, string>; at: (to: Record<string, string | undefined>) => string; sort: Key; desc: boolean; load?: ReactNode }) {
   const val = (c: ChildRow) => c[sort] ?? (desc ? -1 : 101);
   const rows = [...ov.children].sort((a, b) => (desc ? val(b) - val(a) : val(a) - val(b)));
-  const slice = rows.slice((page - 1) * 10, page * 10);
-  const who = await childNames(email, slice.map((c) => c.child_id));
+  const who = await childNames(email, rows.map((c) => c.child_id));
   const cols: Column<ChildRow>[] = [
     { key: "child", label: "Child", keep: true, value: (c) => who.get(c.child_id), cell: (c) => <ChildLink id={c.child_id} name={who.get(c.child_id) ?? "A child"} /> },
     { key: "class", label: "Class", keep: true, value: (c) => names.get(c.class_id), cell: (c) => <ClassLink id={c.class_id} name={names.get(c.class_id) ?? ""} /> },
-    { key: "pct", label: "Present", num: true, lead: true, sortable: true, keep: true, value: (c) => say(c.pct) },
+    { key: "pct", label: "Present", num: true, lead: true, sortable: true, keep: true, value: (c) => say(c.pct), cell: (c) => <Pct p={c.pct} watch={ov.watch_pct} /> },
     { key: "present", label: "Days present", num: true, sortable: true, value: (c) => c.present },
     { key: "absent", label: "Absent", num: true, sortable: true, value: (c) => c.absent },
     { key: "leave", label: "Leave", num: true, sortable: true, value: (c) => c.leave },
@@ -30,18 +31,20 @@ export async function ChildrenTab({ ov, email, names, at, page, sort, desc }: { 
   return (
     <section aria-label="Children" className="grid gap-[var(--space-2)]">
       <h2>Children</h2>
-      <p>The percent is present days of the days marked. A day nobody marked is counted as unmarked, never as an absence.</p>
+      <p className="text-[var(--ink-muted)]">The percent is present days of the days marked. A day nobody marked is counted as unmarked, never as an absence.</p>
       {rows.length ? (
         <DataTable
           label="Children, attendance"
           columns={cols}
-          rows={slice}
+          rows={rows}
+          limit={rows.length}
+          tone={() => undefined}
           rowKey={(c) => `${c.child_id}/${c.class_id}`}
           sort={{ key: sort, dir: desc ? "descending" : "ascending", href: (k) => at({ sort: k, dir: k === sort && !desc ? "desc" : undefined, cp: undefined }) }}
-          more={{ page, href: (to: number) => at({ cp: String(to) }), of: rows.length }}
+          more={{ page: 1, href: () => at({}) }}
         />
       ) : (
-        <EmptyState>No child is on a class roll in these days.</EmptyState>
+        <EmptyState action={load}>No child has a mark in these days. Load the school&apos;s attendance report, or take a register.</EmptyState>
       )}
     </section>
   );

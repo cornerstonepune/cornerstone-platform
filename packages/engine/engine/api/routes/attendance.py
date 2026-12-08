@@ -72,7 +72,7 @@ def load(body: Load, conn=Depends(get_conn, scope="function")):
         raise _fail(no) from no
     if not educator_gate.sees_all(conn, staff):
         raise HTTPException(status_code=403, detail="Attendance is loaded by the coordinators.")
-    return attendance.load(conn, body.rows)
+    return attendance.load(conn, body.rows, actor=body.actor)
 
 
 @keyed.post("/attendance/child")
@@ -116,7 +116,7 @@ def import_report(body: Import, conn=Depends(get_conn, scope="function")):
         rows = attendance.read_xlsx(base64.b64decode(body.file, validate=True))
     except (ValueError, binascii.Error) as err:
         raise HTTPException(status_code=422, detail=f"This file cannot be read: {err}") from err
-    return attendance.load(conn, rows, dry_run=body.dry_run)
+    return attendance.load(conn, rows, dry_run=body.dry_run, actor=body.actor)
 
 
 @keyed.post("/attendance/overview")

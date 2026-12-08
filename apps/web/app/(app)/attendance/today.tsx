@@ -93,10 +93,9 @@ async function officeView(days: ClassDay[], on: string, open: string | null, tod
   const parents = await firstParents(silentKids.map((k) => k.id));
   const classOf = new Map(days.map((d) => [d.id, d]));
   const silent: Silent[] = silentKids.map((k) => ({ kid: k, className: classOf.get(k.classId)!.name, by: k.by ?? "", parent: parents.get(k.id)?.first ?? null, phone: parents.get(k.id)?.phone ?? null }));
-  const page = (key: string) => Math.max(1, Number(q[key]) || 1);
   const at = (to: Q) => {
     const p = new URLSearchParams();
-    for (const [k, v] of Object.entries({ on: on === today ? undefined : on, class: q.class, ap: q.ap, cp: q.cp, ...to })) if (v) p.set(k, v);
+    for (const [k, v] of Object.entries({ on: on === today ? undefined : on, class: q.class, ...to })) if (v) p.set(k, v);
     return p.size ? `${HERE}?${p}` : HERE;
   };
   const stats = [
@@ -146,11 +145,11 @@ async function officeView(days: ClassDay[], on: string, open: string | null, tod
       <StatTiles label="Register summary" stats={stats} />
       <section aria-label="Away, and no parent has told us" className="grid gap-[var(--space-2)]">
         <h2>Away, and no parent has told us</h2>
-        {silent.length ? <DataTable label="Away, not told" columns={silentCols} rows={silent} rowKey={(r) => r.kid.id} more={{ page: page("ap"), href: (to: number) => at({ ap: String(to) }) }} /> : <EmptyState>No child is away without a word from home.</EmptyState>}
+        {silent.length ? <DataTable label="Away, not told" columns={silentCols} rows={silent} rowKey={(r) => r.kid.id} limit={Math.max(1, silent.length)} tone={() => undefined} more={{ page: 1, href: () => at({}) }} /> : <EmptyState>No child is away without a word from home.</EmptyState>}
       </section>
       <section aria-label="Classes" className="grid gap-[var(--space-2)]">
         <h2>Classes</h2>
-        {days.length ? <DataTable label="Classes, register" columns={classCols} rows={ordered} rowKey={(d) => d.id} more={{ page: page("cp"), href: (to: number) => at({ cp: String(to) }) }} /> : <EmptyState>No class has a child on its roll this day.</EmptyState>}
+        {days.length ? <DataTable label="Classes, register" columns={classCols} rows={ordered} rowKey={(d) => d.id} limit={Math.max(1, ordered.length)} tone={() => undefined} more={{ page: 1, href: () => at({}) }} /> : <EmptyState>No class has a child on its roll this day.</EmptyState>}
       </section>
       {day ? (
         <section aria-label={`${day.name} register`} className="grid gap-[var(--space-2)]">
