@@ -21,6 +21,7 @@ import { actingAsEducator } from "@/lib/acting-view";
 import { stockCampuses } from "@/lib/stock-access";
 import { namesMayShow } from "@/lib/queries-coordinator";
 import { myRights } from "@/lib/rights";
+import { EntityRights } from "./entity-link";
 
 // AppFrame (docs/frontend/SPEC.md §5, UI-13; ADR 0171): the one frame of every signed-in page. A left rail at the side holds the school's logo (a link to My day),
 // the menu grouped by the person's job (Today, Teaching, Office, Staff or Me), and School setup and Help at its foot. Right of it, the bar carries
@@ -76,7 +77,9 @@ export async function AppFrame({ me, waiting, children }: { me: Session; waiting
           </div>
         </header>
         <div className="flex min-w-0 flex-1 flex-col max-[900px]:pb-[calc(56px+env(safe-area-inset-bottom))]">
-          <main className="flex w-full min-w-0 flex-1 flex-col">{children}</main>
+          <main className="flex w-full min-w-0 flex-1 flex-col">
+            <EntityRights rights={rights}>{children}</EntityRights>
+          </main>
           <footer className="w-full px-[var(--space-3)] py-[var(--space-3)] text-[length:var(--text-label)] md:px-[var(--space-4)] print:hidden">
             <span className="flex flex-wrap gap-x-[var(--space-4)]">
               <ReportLink />
