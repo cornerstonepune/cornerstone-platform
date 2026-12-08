@@ -126,3 +126,8 @@ tests/test_desk_no_words.py::test_the_queue_and_the_ticket_name_a_photo_instead_
 
 # 11. A note for staff moves no ticket (#1223, 8 Dec)
 tests/test_desk_note_keeps_state.py::test_a_note_after_an_answer_leaves_the_ticket_answered
+
+# 12. Any papers go in at once; a waiting page is placed by a code or set aside; a file is read once (ADR 0184, 8 Dec)
+tests/test_upload_any_papers.py::test_a_code_the_school_never_printed_is_refused_in_words_and_the_page_keeps_waiting
+tests/test_upload_any_papers.py::test_a_page_set_aside_stops_waiting_and_nothing_is_read_again
+tests/test_upload_any_papers.py::test_the_same_file_is_read_once_under_any_name
