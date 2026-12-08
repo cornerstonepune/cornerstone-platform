@@ -1,4 +1,4 @@
-import { BareFrame } from "@/components/app-frame";
+import { ParentFrame } from "@/components/parent-frame";
 import { Notice } from "@/components/parts";
 import { PaidSplit } from "@/components/share-bar";
 import { StatusChip } from "@/components/status-chip";
@@ -25,7 +25,7 @@ export default async function ParentPayPage() {
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
 
   return (
-    <BareFrame view={me}>
+    <ParentFrame me={me}>
       <h1 className="text-[length:var(--text-title-page)] leading-tight">Pay the school</h1>
       <p className="b-muted">No payment gateway: pay in your own UPI or bank app, then send the screenshot here.</p>
       {newest?.status === "rejected" ? (
@@ -67,6 +67,6 @@ export default async function ParentPayPage() {
           <p className="b-muted b-label">The office checks this against the bank. Until then it shows “Checking”.</p>
         </>
       )}
-    </BareFrame>
+    </ParentFrame>
   );
 }
