@@ -149,7 +149,7 @@ def care_carry_(
     by: str = BY,
 ) -> None:
     """No reply means the same hours (ADR 0173 item 4): books last month's week again for each child with a live
-    booking and no version at all in the month, as the office. Prints `  carried: <n>`; counts only, never a name. A
+    booking and no version at all in the month, as the office. Prints `  carried: <n>` and `  skipped: <n>` (children who could not be booked); counts only, never a name. A
     month that does not read as YYYY-MM: "a month is YYYY-MM, like 2027-01" and exit 2."""
     try:
         first = care.first_of(month)
@@ -158,5 +158,5 @@ def care_carry_(
         raise typer.Exit(2) from no
     with db.connect() as conn:
         tenant = db.one(conn, "select id from tenant where slug = %s", (db.tenant_slug(),))["id"]
-        n = care.carry(conn, tenant, first, load=load, by=by)
-    _echo({"carried": n}, dry_run=not load)
+        n, skipped = care.carry(conn, tenant, first, load=load, by=by)
+    _echo({"carried": n, "skipped": skipped}, dry_run=not load)

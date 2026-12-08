@@ -95,10 +95,10 @@ export default async function CarePage({ searchParams }: Props) {
       cell: (r) => <StatusChip state={r.payment === "Paid" ? "done" : r.payment === "Checking" ? "waiting" : "overdue"} words={r.payment} />,
     },
   ];
-  // a change counts from a date, in 10-day slabs (ADR 0173): the month's 1st when it has not started, else today
+  // a change counts from a date, in 10-day slabs (ADR 0173): the month's 1st when it has not started, its last day when over, else today
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
-  const fromDefault = today < `${month}-01` ? `${month}-01` : today;
   const monthEnd = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0)).toISOString().slice(0, 10);
+  const fromDefault = today < `${month}-01` ? `${month}-01` : today > monthEnd ? monthEnd : today; // always inside the month
   // the week's edit form and the cancel form: in the side panel of the row that is open (kit DetailPanel), not in the row
   const changeForms = (r: Booking) => (
     <div key={r.childId} className="grid gap-[var(--space-2)]">

@@ -19,7 +19,8 @@ on conflict (tenant_id, key) do nothing;
 -- week costs its monthly fee / 3 a slab from the start date's slab, earlier slabs keep what the last version charged;
 -- the unrounded amounts are the version's slab_fees, the fee their sum rounded once). A week that is one range from
 -- opening to closing on every weekday takes the config care.full_day_discount off (item 2). A line is due on the last
--- day of the month before, or on its start date when that is later (item 3). A parent's call (p_office false) is
+-- day of the month before, or on its start date when that is later; a change keeps the earlier of the old line's due
+-- date and that (item 3). A parent's call (p_office false) is
 -- refused outside the booking window. → the version's id.
 create or replace function care_book(p_tenant uuid, p_child uuid, p_campus uuid, p_month date, p_slots jsonb,
                                      p_actor text, p_office boolean) returns uuid
@@ -186,6 +187,9 @@ begin
   end if;
   if minutes > 0 then
     due := case when start_day = p_month then p_month - 1 else start_day end;
+    if live.id is not null then
+      due := least(live.due_on, due);  -- a change never makes money already due later
+    end if;
     insert into fee_charge (tenant_id, plan_id, family_id, child_id, kind, service, label, amount, due_on, recorded_by,
                             care_booking_id, service_month)
     values (p_tenant, plan, fam, p_child, 'service', 'daycare', 'Daycare, ' || to_char(p_month, 'FMMonth YYYY'), fee,
@@ -197,11 +201,15 @@ revoke execute on function care_book(uuid, uuid, uuid, date, jsonb, text, boolea
 
 -- No reply means the same hours (ADR 0173 item 4): every active child with a standing 'booked' version for the month
 -- before and no version at all for p_month is booked for p_month, as the office, with the same campus and week from the
--- 1st. A cancelled version for p_month counts as a reply. Idempotent. -> how many were booked.
+-- 1st. A cancelled version for p_month counts as a reply. Idempotent. A child who cannot be booked is skipped with a
+-- warning (child id only). p_month must be a 1st. -> how many were booked.
 create or replace function care_carry(p_tenant uuid, p_month date, p_actor text) returns integer
 language plpgsql security definer set search_path = public, pg_temp as $$
 declare b care_booking; done integer := 0;
 begin
+  if p_month is null or p_month <> date_trunc('month', p_month)::date then
+    raise exception 'a month is named by its 1st';
+  end if;
   for b in
     select k.* from care_booking k join child c on c.id = k.child_id and c.active
     where k.tenant_id = p_tenant and k.month = (p_month - interval '1 month')::date and k.status = 'booked'
@@ -209,11 +217,15 @@ begin
       and not exists (select 1 from care_booking x where x.child_id = k.child_id and x.month = p_month)
     order by k.child_id
   loop
-    perform care_book(p_tenant, b.child_id, b.campus_id, p_month,
-      (select jsonb_agg(jsonb_build_object('weekday', s.weekday, 'starts_at', s.starts_at, 'ends_at', s.ends_at)
-                        order by s.weekday, s.starts_at)
-       from care_booking_slot s where s.booking_id = b.id), p_actor, true);
-    done := done + 1;
+    begin
+      perform care_book(p_tenant, b.child_id, b.campus_id, p_month,
+        (select jsonb_agg(jsonb_build_object('weekday', s.weekday, 'starts_at', s.starts_at, 'ends_at', s.ends_at)
+                          order by s.weekday, s.starts_at)
+         from care_booking_slot s where s.booking_id = b.id), p_actor, true);
+      done := done + 1;
+    exception when others then
+      raise warning 'care_carry skipped child %: %', b.child_id, sqlerrm;  -- one child never stops the others; no name
+    end;
   end loop;
   return done;
 end $$;
