@@ -72,3 +72,6 @@ Date: 2026-12-08. Plan: drawing, ADR 0174, one additive migration, hidden tests,
   Owner, Owner always keeps `roles`. Hidden tests 18 green.
 - After merge, on live (Nimish's step or with his OK): `bin/engine staff grant <nimish school email> owner --by ...` and
   the same for Aseem. Karthik → Office on live still waits for Nimish's OK.
+
+## Merge (8 Dec 15:06 UTC, Nimish: "yes merge and get both live")
+- Order: this plan PR 1241 (merge commit, so the build's Plan-base stays an ancestor of main), then build PR 1230.
