@@ -101,6 +101,12 @@ WEB_CALLS = {
     "leave_decide",
     "leave_gaps",
     "cover_name",
+    # roles and access (ADR 0174): a person's rights, and the doors that change a role, add one, give or end one
+    "my_rights",
+    "role_save",
+    "role_add",
+    "role_give",
+    "role_end",
     # the morning register (ADR 0166): the one door that writes it, and the day read with the parents' absence notices
     "register_save",
     "register_day",

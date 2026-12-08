@@ -645,6 +645,7 @@
  "role.role_access_group_check": "CHECK ((access_group = ANY (ARRAY['everything'::text, 'own_classes'::text])))",
  "role.role_check": "CHECK (((NOT one_per_class) OR (scope = 'class'::text)))",
  "role.role_pkey": "PRIMARY KEY (tenant_id, code)",
+ "role.role_reach_shape": "CHECK (((jsonb_typeof(reach) = 'object'::text) AND (NOT jsonb_path_exists(reach, '$.*?((@ != \"all\" && @ != \"own\") && @ != \"none\")'::jsonpath)) AND ((reach - ARRAY['children'::text, 'enrolment'::text, 'staff'::text, 'notes'::text, 'papers'::text, 'answers'::text, 'learning'::text, 'reports'::text, 'who_looked'::text, 'consent'::text]) = '{}'::jsonb)))",
  "role.role_scope_check": "CHECK ((scope = ANY (ARRAY['campus'::text, 'class'::text, 'class_subject'::text, 'child'::text])))",
  "role.role_tenant_id_fkey": "FOREIGN KEY (tenant_id) REFERENCES tenant(id) ON DELETE CASCADE",
  "rubric.rubric_pkey": "PRIMARY KEY (id)",
