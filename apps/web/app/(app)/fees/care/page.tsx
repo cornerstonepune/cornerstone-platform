@@ -16,7 +16,7 @@ import { dayWords } from "@/lib/money-claims";
 import { namesMayShow } from "@/lib/queries-coordinator";
 import type { Column } from "@/lib/ux-rules";
 import { rs } from "../data";
-import { changeBooking, decideClaim, saveRates } from "./actions";
+import { changeBooking, chargeLateFee, decideClaim, saveRates } from "./actions";
 import { bookings, claim, claimsToCheck, nextMonth, rates, REFUSED, type Booking, type Claim, type Rate } from "./data";
 
 type Props = { searchParams: Promise<Record<string, string | undefined>> };
@@ -31,7 +31,7 @@ const shift = (m: string, by: number) => {
   return `${Math.floor(n / 12)}-${String((n % 12) + 1).padStart(2, "0")}`;
 };
 const hours = (h: string) => String(Number(h));
-const SAID: Record<string, string> = { accepted: "Accepted.", rejected: "Rejected.", booked: "Booking changed.", cancelled: "Booking cancelled.", rate: "Rate added.", window: "Booking window saved." };
+const SAID: Record<string, string> = { accepted: "Accepted.", rejected: "Rejected.", booked: "Booking changed.", cancelled: "Booking cancelled.", rate: "Rate added.", window: "Booking window saved.", nolate: "No late fee due now." };
 
 // SO-care, the office's desk (/fees/care, frames 8–9; ticket #1137): payments to check, the month's bookings, rates and
 // the booking window. Office only: the 'everything' group, as the fee desk. Every number is the database's or the engine's.
@@ -53,7 +53,7 @@ export default async function CarePage({ searchParams }: Props) {
       down = e.message || ENGINE_RESTARTING;
     }
   }
-  const said = q.said ? SAID[q.said] : undefined;
+  const said = q.said === "late" ? `Late fee ${rs(String(Number(q.charged) || 0))} charged.` : q.said ? SAID[q.said] : undefined;
   const refused = q.refused ? REFUSED[q.refused] : undefined;
   const page = Math.max(1, Number(q.page) || 1);
   const keep = (extra: Record<string, string | undefined>) => {
@@ -87,12 +87,25 @@ export default async function CarePage({ searchParams }: Props) {
     { key: "fee", width: "6rem", label: "Daycare", keep: true, num: true, value: (r) => r.fee, cell: (r) => rs(r.fee) },
     {
       key: "payment",
-      width: "8rem",
+      width: "14rem",
       label: "Payment",
       keep: true,
       status: true,
       value: (r) => r.payment,
-      cell: (r) => <StatusChip state={r.payment === "Paid" ? "done" : r.payment === "Checking" ? "waiting" : "overdue"} words={r.payment} />,
+      cell: (r) => (
+        <span className="flex flex-wrap items-center gap-[var(--space-1)]">
+          <StatusChip state={r.payment === "Paid" ? "done" : r.payment === "Checking" ? "waiting" : "overdue"} words={r.payment} />
+          {r.payment === "Paid" && Number(r.lateFee) > 0 ? <StatusChip state="waiting" words="Paid late" /> : null}
+          {r.notEnlisted ? <StatusChip state="overdue" words="Not enlisted: unpaid after the 10th" /> : null}
+          {Number(r.lateFee) > 0 ? (
+            <form action={chargeLateFee}>
+              <input type="hidden" name="booking" value={r.bookingId} />
+              <input type="hidden" name="month" value={month} />
+              <Button type="submit" variant="outline" size="sm">Late fee {rs(r.lateFee)}</Button>
+            </form>
+          ) : null}
+        </span>
+      ),
     },
   ];
   // a change counts from a date, in 10-day slabs (ADR 0173): the month's 1st when it has not started, its last day when over, else today

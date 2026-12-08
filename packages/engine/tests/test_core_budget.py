@@ -28,7 +28,7 @@ WEB_TESTS = ENGINE.parent.parent / "apps" / "web" / "tests"
 # +1 #1223 (ADR 0150): a note for staff leaves a desk ticket's state and wait as they were
 ENGINE_CORE_MAX = 268
 BROWSER_CORE_MAX = 120
-CORE_MAX = 367  # +1 ADR 0175: the office copies a sign-in link (u175, @core); +1 ADR 0172: see as parent (u172, @core); +1 ADR 0161 item 5: the payment marked for a year (u169, @core); +3 ADR 0165: receipts office and parent pages (@core); +2 ADR 0166: the register pages (@core); +2 ADR 0167: the leave pages (@core); +2 #1209 the desk names a message with no words (engine) and the filter box follows the address (u163); +2 #1223 a note moves no ticket (engine) and the oldest wait in words (u165)
+CORE_MAX = 368  # +1 ADR 0174: not continuing (u174, @core); +1 ADR 0175: the office copies a sign-in link (u175, @core); +1 ADR 0172: see as parent (u172, @core); +1 ADR 0161 item 5: the payment marked for a year (u169, @core); +3 ADR 0165: receipts office and parent pages (@core); +2 ADR 0166: the register pages (@core); +2 ADR 0167: the leave pages (@core); +2 #1209 the desk names a message with no words (engine) and the filter box follows the address (u163); +2 #1223 a note moves no ticket (engine) and the oldest wait in words (u165)
 
 
 def collected():

@@ -2625,7 +2625,7 @@
     {
       "key": "care.late_fee_per_day",
       "seed_once": true,
-      "description": "Daycare: rupees a day after the 25th of the month before (Fee Structure 2027-28). Not charged by anything yet (ADR 0159).",
+      "description": "Daycare: rupees a day from the 4th to the 10th while the month's line is unpaid (ADR 0174); charged by the office's press.",
       "value": 100
     },
     {
