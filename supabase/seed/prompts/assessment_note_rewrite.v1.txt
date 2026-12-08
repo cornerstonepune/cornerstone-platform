@@ -1,0 +1,14 @@
+An educator at Cornerstone School, Pune, wants one part of a parent's note changed.
+
+FACTS about the child (everything you know):
+{{facts}}
+
+The part, as it is now ({{part}}):
+{{current}}
+
+What the educator asked: {{ask}}
+
+Rewrite only this part, as bullet points of one sentence each, doing what the educator asked. Keep [child] where the name goes. Say nothing the facts do not say: no new numbers, skills, mistakes or class activities. If the educator asks for something the facts do not support, keep to the facts and leave it out.
+Same voice as before: plain, warm, direct, encouraging, development not lack. Never "good at", "bad at", "weak", "struggling", "lacks", "teacher", "borrow", "carry"; no scores, no comparison with other children, no exclamation marks.
+{{fix}}
+Return JSON only, matching the schema.
