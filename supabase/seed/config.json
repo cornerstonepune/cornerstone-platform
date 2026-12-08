@@ -603,6 +603,18 @@
       "seed_once": true
     },
     {
+      "key": "attendance.care_programs",
+      "description": "The attendance report's programs that are care, not class (ADR 0190): kept, but never counted in a child's class attendance or 'last seen'. Read from the school's 8 Dec 2026 export.",
+      "value": ["Daycare", "Daycare Gurukul"],
+      "seed_once": true
+    },
+    {
+      "key": "attendance.watch_pct",
+      "description": "A child whose attendance this term is under this percent is listed under Children to watch on the Attendance page (ADR 0190); a class month under it is toned late.",
+      "value": 85,
+      "seed_once": true
+    },
+    {
       "key": "timetable.time_tolerance_pct",
       "description": "How far a subject's lesson minutes may sit from the standing timetable's for the same days and still be called within (CP-41): over or short beyond this percent.",
       "value": 10,
