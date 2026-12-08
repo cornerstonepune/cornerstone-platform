@@ -5,7 +5,7 @@ Date: 2026-12-07 (night). Plan only: drawing, ADR 0167, one additive migration, 
 ## Done
 - design/wireframes/SO-leave.html (educator asks and gets the answer on a phone; coordinator decides and covers on a
   laptop; empty and refused). Artifact: https://claude.ai/artifact/TeC9nUhPwqnXtZ6aYSs2Eb
-- supabase/migrations/20270305110000_leave_request.sql: leave_request, leave_ask, leave_decide, leave_gaps, cover_name.
+- supabase/migrations/20270308110000_leave_request.sql: leave_request, leave_ask, leave_decide, leave_gaps, cover_name.
 - tests/holdout/test_leave_cover_hidden.py: 7 red before, 7 green on a fresh schema. table-budget (+1 table,
   +4 functions), rules.json, test_roles WEB_CALLS.
 

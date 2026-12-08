@@ -1,3 +1,4 @@
+/** @jsxImportSource react */
 import {
   Package,
   ArrowDownRight,
@@ -13,6 +14,7 @@ import {
   Lock,
   AudioLines,
   Bandage,
+  Baby,
   Blocks,
   Columns3,
   History,
@@ -70,12 +72,16 @@ import {
   ClipboardCheck,
   Hash,
   MessagesSquare,
+  ReceiptIndianRupee,
+  Ellipsis,
   MoveRight,
   Palette,
   Upload,
   Menu,
   PanelLeftClose,
   PanelLeftOpen,
+  School,
+  Volleyball,
   Languages,
   Music,
   Footprints,
@@ -128,6 +134,9 @@ export const ICONS = {
   // the frame (UI-13): the four doors reuse today, week (Timetable) and child (Children); Setup, help, sign out and acting-as are these
   setup: Settings,
   money: IndianRupee,
+  claims: ReceiptIndianRupee,
+  tickets: MessagesSquare,
+  more: Ellipsis,
   stock: Warehouse,
   help: CircleHelp,
   "sign-out": LogOut,
@@ -187,6 +196,10 @@ export const ICONS = {
   collapse: PanelLeftClose,
   expand: PanelLeftOpen,
   "chevron-down": ChevronDown,
+  // a service (tokens.json meanings.service): a school, a daycare, a club is a ball (never the activity's Blocks)
+  "service-school": School,
+  "service-daycare": Baby,
+  "service-club": Volleyball,
 } satisfies Record<string, LucideIcon>;
 export type IconName = keyof typeof ICONS;
 

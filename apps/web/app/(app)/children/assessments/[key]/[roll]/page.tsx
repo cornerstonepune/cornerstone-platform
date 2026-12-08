@@ -154,6 +154,8 @@ export default async function PaperPage({ params, searchParams }: Props) {
       answer: x.a.answer,
       read: x.a.human_read ?? x.a.read ?? x.a.guess ?? "",
       system: x.a.read ?? x.a.guess ?? "",
+      // the system had no reading of this box, whatever a person has said of it since
+      none: !(x.a.read ?? x.a.guess) && (!!w?.doubt || (!!x.a.answer_state && x.a.answer_state !== "blank" && x.a.answer_state !== "written")),
     };
   });
   const who = sheet.child_id ? (await deadline(childNames([sheet.child_id], me.email))).get(sheet.child_id) : undefined;

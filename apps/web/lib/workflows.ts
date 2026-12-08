@@ -63,7 +63,8 @@ export async function measures(): Promise<Record<string, Measure>> {
       (select max(created_at)::text from capture) as captured_at,
       (select count(*) from item_result r join capture c on c.id = r.capture_id where c.superseded_by is null)::int as answers,
       (select count(*) from item_result r join capture c on c.id = r.capture_id
-         where c.superseded_by is null and r.state = 'candidate' and r.status in ('unreadable', 'needs_teacher'))::int as waiting,
+         where c.superseded_by is null and r.state = 'candidate' and r.status in ('unreadable', 'needs_teacher')
+           and not exists (select 1 from answer_left_out x where x.item_result_id = r.id))::int as waiting,
       (select count(*) from item_result r join capture c on c.id = r.capture_id where c.superseded_by is null and r.state = 'confirmed')::int as checked,
       (select count(*) from read_correction)::int as corrections,
       (select count(*) from evidence_placed where confirmed_by is not null)::int as evidence,

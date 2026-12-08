@@ -1,8 +1,10 @@
 """The fee account's engine routes (ADR 0144): the office uploads a bank statement on SO-bank-tally and the site sends
-its text here; SO-care reads a month of daycare bookings (ADR 0159). Only wiring: reading the statement and proposing payments is `fees/tally.py`'s. The site calls with the
+its text here; SO-care reads a month of daycare bookings (ADR 0159) and keeps a payment claim's screenshot (ADR 0169). Only wiring: reading the statement and proposing payments is `fees/tally.py`'s. The site calls with the
 engine's key and the person's email as `actor`; payments, reversals, cheques and confirmations are rows the site
 writes itself, which the database holds to its rules."""
 
+import base64
+import binascii
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -10,7 +12,7 @@ from pydantic import BaseModel
 
 from engine.api.deps import get_conn, require_engine_key
 from engine.core import db, signer
-from engine.fees import care, remind, tally
+from engine.fees import care, claim_files, remind, tally
 
 keyed = APIRouter(prefix="/fees", dependencies=[Depends(require_engine_key)])
 
@@ -70,3 +72,24 @@ def care_month(month: str, actor: str, conn=Depends(get_conn, scope="function"))
         raise HTTPException(status_code=422, detail=str(no)) from no
     tenant = db.one(conn, "select id from tenant where slug = %s", (db.tenant_slug(),))["id"]
     return care.month(conn, tenant, first)
+
+
+class ClaimScreenshot(BaseModel):
+    claim_id: UUID
+    b64: str
+    ext: str
+
+
+@keyed.post("/claims/screenshot", status_code=204)
+def claim_screenshot(body: ClaimScreenshot, conn=Depends(get_conn, scope="function")) -> None:
+    """A parent's payment claim's screenshot, sent by the site once the claim is filed (`pii.parent_claim_payment`; the
+    site has checked the parent's session and that the claim is theirs). Kept by `claim_files.keep`; a refusal is its
+    code with its words, which name no file, family or reference. Nothing of the file or its id is logged."""
+    try:
+        data = base64.b64decode(body.b64, validate=True)
+    except (binascii.Error, ValueError) as no:
+        raise HTTPException(status_code=422, detail="the screenshot could not be read") from no
+    try:
+        claim_files.keep(conn, body.claim_id, data, body.ext)
+    except claim_files.Refused as no:
+        raise HTTPException(status_code=no.status, detail=str(no)) from no
