@@ -13,7 +13,7 @@ import { requireStaff } from "@/lib/auth";
 import { Icon } from "@/lib/icons";
 import { namesMayShow } from "@/lib/queries-coordinator";
 import type { Column } from "@/lib/ux-rules";
-import { feeFamilies, feeLines, feeSummary, needCheck, newestPlan, planYears, dmy, recorded, rs, todayText, type FeeLine, type Status } from "./data";
+import { AGES, classOptions, feeFamilies, feeLines, feeSummary, gradeTable, needCheck, newestPlan, planYears, dmy, recorded, rs, todayText, type Cut, type FeeLine, type GradeRow, type Status } from "./data";
 import { FeeDrawer } from "./drawer";
 
 type Props = { searchParams: Promise<Record<string, string | undefined>> };
@@ -28,6 +28,10 @@ const short = (v: string) => {
   const lakh = (n / 1e5).toFixed(2);
   return n >= 1e7 || lakh === "100.00" ? `₹ ${(n / 1e7).toFixed(2)} cr` : n >= 1e5 ? `₹ ${lakh} L` : `₹ ${n.toLocaleString("en-IN", { maximumFractionDigits: 0 })}`;
 };
+const AGE_WORDS: Record<(typeof AGES)[number], string> = { "30": "1–30 days late", "60": "31–60 days late", "90": "61–90 days late", "90+": "Over 90 days late" };
+/** Whole rupees, a step's share is summed whole; "–" for nothing. */
+const whole = (n: number) => (Math.round(n) === 0 ? "–" : rs(Math.round(n)));
+const percent = (collected: number, billed: number) => (billed ? `${((collected / billed) * 100).toFixed(1)}%` : "–");
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const href = (p: Record<string, string | undefined>) => {
   const s = new URLSearchParams(Object.entries(p).flatMap(([k, v]) => (v ? [[k, v]] : [])));
@@ -44,9 +48,16 @@ export default async function FeesPage({ searchParams }: Props) {
   const status = STATUSES.find((s) => s === q.status);
   const year = q.year === plan.label ? plan.label : undefined;
   const drawer = q.drawer === "new" || UUID.test(q.drawer ?? "") ? q.drawer : undefined;
+  const grades = await gradeTable(plan);
+  const classes = await classOptions(plan);
+  const cut: Cut = {
+    grade: grades.rows.find((g) => g.code === q.grade)?.code ?? undefined,
+    klass: classes.find((c) => c.id === q.class)?.id,
+    age: AGES.find((a) => a === q.age),
+  };
   const [all, found, fams, day, done, checks] = await Promise.all([
-    feeSummary(plan),
-    feeLines(plan, q.q ?? "", me.email),
+    feeSummary(plan, cut),
+    feeLines(plan, q.q ?? "", me.email, cut),
     drawer ? feeFamilies(plan) : [],
     todayText(),
     q.done && UUID.test(q.done) ? recorded(q.done) : null,
@@ -62,7 +73,27 @@ export default async function FeesPage({ searchParams }: Props) {
     : all.soon && all.soonOn
       ? `No family is overdue. ${families(all.soon)} owe${all.soon === 1 ? "s" : ""} ${rs(all.soonSum)} by ${dmy(all.soonOn)}.`
       : "No family is overdue.";
-  const keep = { q: q.q, status, year, page: page > 1 ? String(page) : undefined };
+  const keep = { q: q.q, status, year, page: page > 1 ? String(page) : undefined, grade: cut.grade, class: cut.klass, age: cut.age };
+  const total: GradeRow = {
+    code: null, name: "Total", children: grades.rows.reduce((n, g) => n + g.children, 0), billed: grades.rows.reduce((n, g) => n + g.billed, 0),
+    collected: grades.rows.reduce((n, g) => n + g.collected, 0), overdue: grades.rows.reduce((n, g) => n + g.overdue, 0),
+    ages: [0, 1, 2, 3].map((i) => grades.rows.reduce((n, g) => n + g.ages[i], 0)) as GradeRow["ages"],
+  };
+  const gradeColumns: Column<GradeRow>[] = [
+    { key: "grade", width: "9rem", label: "Grade", keep: true, value: (g) => g.name, cell: (g) => (g.code ? <Link href={href({ ...keep, grade: g.code, page: undefined, drawer: undefined })}>{g.name}</Link> : <strong>{g.name}</strong>) },
+    { key: "children", width: "5.5rem", label: "Children", keep: true, num: true, value: (g) => g.children },
+    { key: "billed", width: "7rem", label: "Billed", keep: true, num: true, value: (g) => g.billed, cell: (g) => whole(g.billed) },
+    {
+      key: "collected", width: "7rem", label: "Collected", keep: true, num: true, value: (g) => g.collected,
+      cell: (g) => (<>{whole(g.collected)}{!g.code && grades.credit > 0 ? <span className={`${MUTED} block`}>credit {rs(Math.round(grades.credit))}</span> : null}</>),
+    },
+    { key: "outstanding", width: "7rem", label: "Outstanding", keep: true, num: true, value: (g) => g.billed - g.collected, cell: (g) => whole(g.billed - g.collected) },
+    { key: "pct", width: "6rem", label: "% collected", keep: true, num: true, value: (g) => percent(g.collected, g.billed) },
+    { key: "overdue", width: "7rem", label: "Overdue", keep: true, num: true, value: (g) => g.overdue, cell: (g) => whole(g.overdue) },
+    ...(["1–30 days", "31–60", "61–90", "Over 90"] as const).map((label, i): Column<GradeRow> => ({
+      key: `age${i}`, width: "6.5rem", label, keep: true, num: true, value: (g) => g.ages[i], cell: (g) => whole(g.ages[i]),
+    })),
+  ];
   const open = (id: string) => href({ ...keep, drawer: id });
 
   const columns: Column<FeeLine>[] = [
@@ -163,10 +194,29 @@ export default async function FeesPage({ searchParams }: Props) {
           </ul>
         </section>
       ) : null}
+      {grades.rows.length ? (
+        <section aria-label="By grade">
+          {plan.rules === "copied" ? <p className={`${MUTED} mb-[var(--space-1)]`}>This year holds only what was still owed on 7-Dec-2026, so Collected is not the year’s collection rate.</p> : null}
+          <DataTable
+            label="By grade"
+            columns={gradeColumns}
+            rows={[...grades.rows, total]}
+            rowKey={(g) => g.code ?? "total"}
+            limit={grades.rows.length + 1}
+            more={{ page: 1, href: () => href(keep) }}
+            selected={(g) => g.code !== null && g.code === cut.grade}
+            dense
+          />
+        </section>
+      ) : null}
       <section aria-label="All families">
         <FilterBar
           action={HERE}
-          filters={[]}
+          filters={[
+            { name: "grade", label: "Grade", value: cut.grade, all: "Every grade", options: grades.rows.map((g) => [g.code!, g.name] as const) },
+            ...(classes.length ? [{ name: "class", label: "Class", value: cut.klass, all: "Every class", options: classes.map((c) => [c.id, c.name] as const) }] : []),
+            { name: "age", label: "Overdue age", value: cut.age, all: "Any", options: AGES.map((a) => [a, AGE_WORDS[a]] as const) },
+          ]}
           keep={{ year }}
           search={{ name: "q", value: q.q, placeholder: "Find a parent or child" }}
           segments={{
