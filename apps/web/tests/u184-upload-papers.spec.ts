@@ -2,7 +2,7 @@
  * U184 — SO-upload-papers, /children/assessments/upload (ADR 0184). Nimish, 8 Dec 2026: "The educator can upload any
  * file. The system should be reading the QR code … and then automatically attaching it to the relevant assessment."
  * Checks, never layout:
- *   1 (@core) the page opens from the rail; a file's run says where each paper went (class, how it was placed) and the
+ *   1 (in the core) the page opens from the rail; a file's run says where each paper went (class, how it was placed) and the
  *     page no code was read on waits under Needs you; "Not a paper page" sets it aside, and it no longer waits
  *   2 a code the school never printed is refused in the engine's words, and the page keeps waiting
  *   3 two files dropped at once: the first is read, the same bytes under another name are refused ("already read");
