@@ -19,6 +19,12 @@ export type SentRequest = {
 };
 export type ParentHome = { children: ParentChild[]; account: ParentAccount | null; sent: SentRequest[] };
 
+/** `pii.parent_account(parent)` alone: the Pay page's paid split. Null when the family has no account. */
+export async function parentAccount(parent: string): Promise<ParentAccount | null> {
+  const [row] = await sql<ParentAccount[]>`select owed::text, paid::text, balance::text, due_now::text, next_due::text, next_amount::text from pii.parent_account(${parent})`;
+  return row ?? null;
+}
+
 /** The parent's page in three reads, side by side: `pii.parent_children`, `pii.parent_account`, `pii.parent_requests`
  *  (newest first, as the door returns them), each passed `parent` = `requireParent()`'s id. */
 export async function parentHome(parent: string): Promise<ParentHome> {

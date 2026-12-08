@@ -2,6 +2,7 @@ import Link from "@/components/link";
 import { BareFrame } from "@/components/app-frame";
 import { DataTable } from "@/components/data-table";
 import { Notice } from "@/components/parts";
+import { PaidSplit } from "@/components/share-bar";
 import { ServiceChip } from "@/components/service-chip";
 import { StatusChip } from "@/components/status-chip";
 import { rupees } from "@/lib/money-format";
@@ -63,6 +64,10 @@ export default async function ParentHomePage({ searchParams }: Props) {
   const PAID = { paid: ["approved", "Paid"], checking: ["waiting", "Checking"], not_paid: ["feeOverdue", "Not paid"] } as const;
   const dueNow = Number(account?.due_now ?? 0);
   const balance = Number(account?.balance ?? 0);
+  // the paid split: paid is green; what remains is red when due now, amber when the next payment is within a week, quiet otherwise
+  const owed = Number(account?.owed ?? 0);
+  const soon = account?.next_due ? (new Date(account.next_due).getTime() - new Date().getTime()) / 864e5 <= 7 : false;
+  const rest = dueNow > 0 ? "act" : balance > 0 && soon ? "wait" : "quiet";
 
   return (
     <BareFrame view={me}>
@@ -86,7 +91,8 @@ export default async function ParentHomePage({ searchParams }: Props) {
       {account ? (
         <section aria-label="Fees" className="mb-4">
           <h2 className="mb-1 text-[length:var(--text-label)]">Fees</h2>
-          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
+          <PaidSplit paid={rupees(account.paid)} remaining={rupees(Math.max(balance, 0))} share={owed > 0 ? (Number(account.paid) / owed) * 100 : 100} rest={rest} />
+          <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
             <dt>Owed</dt>
             <dd className="text-right">{rupees(account.owed)}</dd>
             <dt>Paid</dt>
@@ -148,9 +154,12 @@ export default async function ParentHomePage({ searchParams }: Props) {
                     ).map(([name, x]) => {
                       const [state, words] = live(x) && x?.paid ? PAID[x.paid] : (["notYet", "Not booked"] as const);
                       return (
-                        <li key={name}>
-                          <ServiceChip service="daycare" /> {name}
-                          {live(x) ? ` ${x?.campus} · ${Number(x?.hours_a_day)} h a day · ${rupees(Number(x?.fee))}` : ""} <StatusChip state={state} words={words} compact />
+                        <li key={name} className="flex flex-wrap items-center gap-x-[var(--space-2)] gap-y-[var(--space-1)]">
+                          <ServiceChip service="daycare" />
+                          <strong>{name}</strong>
+                          {live(x) ? <span>{`${x?.campus} · ${Number(x?.hours_a_day)} h a day`}</span> : null}
+                          {live(x) ? <span className="num">{rupees(Number(x?.fee))}</span> : null}
+                          <span className="ml-auto"><StatusChip state={state} words={words} compact /></span>
                         </li>
                       );
                     })}

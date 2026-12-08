@@ -31,9 +31,12 @@
 //   <h> h a day, ₹<fee>." with its state (`paid`: StatusChip "Paid"; `checking`: "Checking"; `not_paid`: "Not paid");
 //   no form, no Book button. Not yet open (today before `opens_on`): "<Month> bookings open on <opens>." and no form.
 import { BareFrame } from "@/components/app-frame";
+import { Card } from "@/components/cards";
 import { Notice } from "@/components/parts";
+import { ServiceChip } from "@/components/service-chip";
 import { Button } from "@/components/ui/button";
 import { StatusChip } from "@/components/status-chip";
+import { WeekStrip } from "@/components/week-strip";
 import { sql } from "@/lib/db";
 import { school } from "@/lib/queries-coordinator";
 import { parentPage } from "@/lib/parent-session";
@@ -94,14 +97,34 @@ export default async function BookCarePage({ params, searchParams }: Props) {
       ? `The office needs ${kid.first_name}'s birthday before the fee can be shown.`
       : `${kid.first_name} is ${age}: ₹${num(rate)} a month per daily hour. A flat monthly fee: holidays do not change it.`;
   const campusName = campuses.find((c) => c.id === row.campus_id)?.name;
-  const chip = row.paid === "paid" ? <StatusChip state="approved" words="Paid" compact /> : row.paid === "checking" ? <StatusChip state="waiting" words="Checking" compact /> : row.paid === "not_paid" ? <StatusChip state="toCheck" words="Not paid" compact /> : null;
+  // the one chip of the month: what the parent owes when booked (Paid / Checking / Not paid), else where the month stands
+  const chip =
+    live && row.paid === "paid" ? <StatusChip state="approved" words="Paid" compact /> :
+    live && row.paid === "checking" ? <StatusChip state="waiting" words="Checking" compact /> :
+    live && row.paid === "not_paid" ? <StatusChip state="feeOverdue" words="Not paid" compact /> :
+    live ? <StatusChip state="approved" words="Booked" compact /> :
+    row.status === "cancelled" ? <StatusChip state="notYet" words="Not continuing" compact /> :
+    <StatusChip state="notYet" words="Not booked" compact />;
+  const days = live ? [...new Set(row.slots.map((x) => x.weekday))] : [];
+  const head = (
+    <Card compact className="mb-4">
+      <div className="b-head">
+        <ServiceChip service="daycare" />
+        {chip}
+        <WeekStrip days={days} />
+        {live ? <span className="b-head-fee">₹{num(Number(row.fee))}</span> : null}
+      </div>
+      {live && row.open ? <p className="b-muted">{campusName}, {say(Number(row.hours_a_day))} h a day</p> : null}
+    </Card>
+  );
 
   return (
     <BareFrame view={me}>
       <h1 className="text-[length:var(--text-title-page)] leading-tight">
         {kid.first_name} {kid.last_name}
       </h1>
-      <p className="mb-4">Daycare, {monthOf(month, true)}</p>
+      <p className="mb-2">Daycare, {monthOf(month, true)}</p>
+      {head}
       {refused ? (
         <Notice tone="terracotta" alert>
           {refused}
@@ -164,7 +187,7 @@ export default async function BookCarePage({ params, searchParams }: Props) {
           <p className="mb-2">To add or change days, message the school on WhatsApp. The office can change a booking; the fee follows.</p>
           {live ? (
             <p>
-              Booked: {campusName}, {say(Number(row.hours_a_day))} h a day, ₹{num(Number(row.fee))}. {chip}
+              Booked: {campusName}, {say(Number(row.hours_a_day))} h a day, ₹{num(Number(row.fee))}.
             </p>
           ) : null}
         </>

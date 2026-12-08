@@ -1,9 +1,10 @@
 import { BareFrame } from "@/components/app-frame";
 import { Notice } from "@/components/parts";
+import { PaidSplit } from "@/components/share-bar";
 import { StatusChip } from "@/components/status-chip";
 import { rupees } from "@/lib/money-format";
 import { parentPage } from "@/lib/parent-session";
-import { parentPay } from "../data";
+import { parentAccount, parentPay } from "../data";
 import { ClaimForm } from "./claim-form";
 
 // SO-care frame 6, /parent/pay (drawing design/wireframes/SO-care.html#p6; ticket #1136; ADR 0159 item 6, ADR 0169): what is due now,
@@ -12,12 +13,15 @@ const SERVICE = { school: "School", daycare: "Daycare", after_school: "Club", tr
 
 export default async function ParentPayPage() {
   const me = await parentPage();
-  const pay = await parentPay(me.id);
+  const [pay, account] = await Promise.all([parentPay(me.id), parentAccount(me.id)]);
   const lines = pay?.lines ?? [];
   const to = pay?.pay_to ?? null;
   const bank = to?.account_name && to.account_number && to.ifsc ? to : null; // config may hold only UPI, or only the bank
   const due = Math.round(lines.reduce((sum, l) => sum + Math.round(l.amount * 100), 0)) / 100;
   const newest = pay?.claims[0];
+  // paid is green; what remains is red while a line is not paid, amber when every line waits on the office's check
+  const rest = lines.some((l) => l.state === "not_paid") ? "act" : "wait";
+  const owed = Number(account?.owed ?? 0);
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
 
   return (
@@ -33,6 +37,7 @@ export default async function ParentPayPage() {
         <p>Nothing is due now. Thank you.</p>
       ) : (
         <>
+          {account ? <div className="mb-[var(--space-3)]"><PaidSplit paid={rupees(account.paid)} remainingWords="Balance" remaining={rupees(Math.max(Number(account.balance), 0))} share={owed > 0 ? (Number(account.paid) / owed) * 100 : 100} rest={rest} /></div> : null}
           <h2 className="text-title-section">Due now</h2>
           <ul className="flex flex-col gap-[var(--space-2)]">
             {lines.map((l) => (
