@@ -30,6 +30,9 @@ export async function planYears(): Promise<string[]> {
   return (await sql<{ y: string }[]>`select year_label as y from fee_plan where tenant_id = ${school()} order by starts_on desc`).map((r) => r.y);
 }
 
+/** How a payment's route reads on screen. */
+export const ROUTE: Record<string, string> = { transfer: "Transfer", cheque: "Cheque", cash: "Cash", brought_forward: "Brought forward" };
+
 /** Money for this section (DESIGN.md rule 7): whole rupees with Indian grouping and no paise, paise only when the amount is not whole. */
 export const rs = (amount: string | number): string => {
   const n = Number(amount);
