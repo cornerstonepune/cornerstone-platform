@@ -3,6 +3,7 @@
 Date: 2026-12-08
 Status: ACCEPTED (Nimish, 8 Dec 2026 02:39 UTC, decision card "Move the menu from the top bar to an Uptimo-style left
 rail?": "Left rail, grouped by job"). Drawing: `design/wireframes/SO-menu.html`.
+Goal: goals/uxn3-the-menu.yaml
 Supersedes: CP-66 (the menu in the top bar, 17 Nov 2026) and CP-65 (one line per section, no groups). Narrows Nimish's
 22 Oct 2026 "the same menu for everyone": every person still may open every page their access allows; the menu shows
 the groups of their job.

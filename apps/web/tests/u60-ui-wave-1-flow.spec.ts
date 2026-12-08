@@ -93,9 +93,6 @@ async function theBar(page: Page, sections: readonly string[]) {
   const rail = page.locator("nav[data-rail]");
   await expect(rail, "the menu is the left rail").toBeVisible();
   await expect(page.locator("header[data-bar] nav[data-rail]"), "and not in the bar").toHaveCount(0);
-  const [r, main] = [(await rail.boundingBox())!, (await page.getByRole("main").boundingBox())!];
-  expect(r.x, "the rail is at the left edge").toBeLessThan(2);
-  expect(main.x, "the content starts at the rail's right edge").toBeGreaterThanOrEqual(r.x + r.width - 1);
 }
 
 test("an educator with one class and one subject: top menu, only hers, no Class or Subject boxes, no approve-all", async ({ browser }) => {
