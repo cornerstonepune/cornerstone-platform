@@ -353,6 +353,7 @@ export async function checkQueue(me: Who): Promise<QueueEntry[]> {
       select distinct on (l.sheet_instance_id) l.id, l.state
       from live l
       where l.status in ('correct', 'wrong', 'blank') and l.raw_read::jsonb ->> 'answer_state' = 'written'
+        and not exists (select 1 from answer_left_out x where x.item_result_id = l.id)
       order by l.sheet_instance_id, md5(l.id::text)
     ),
     q as (
