@@ -32,7 +32,10 @@ say no open.
 5. **Paid means the same thing on the desk and in the late fee** (review of #1231): the desk reads a line as paid from
    `fee_due_steps` (oldest charge first, a year's payments to that year, credits netted), as `care_late_fee` does. The
    desk counts every recorded payment; the late fee counts a payment from its date, so a line paid on the 7th reads
-   "Paid late" beside a 3-day late-fee press.
+   "Paid late" beside a 3-day late-fee press. A step is a family's charges due the same day, and it is paid or unpaid
+   as a whole: two children's daycare lines due the same eve are paid together or both read "Not paid".
+6. **The window must close on or before the 25th** (`care.booking_window.closes_on_day`), because the carry runs on the
+   26th; a later close would book children whose parents can still reply.
 
 ## Not decided
 Late pickup (Rs 100 / Rs 200 after three free a month): nothing records pickup times.
