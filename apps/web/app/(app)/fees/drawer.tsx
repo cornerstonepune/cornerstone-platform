@@ -17,6 +17,7 @@ const WHY: Record<string, string> = {
   route: "Choose transfer, cheque or cash.",
   cheque: "A cheque is recorded with its number.",
   cash: "Cash is recorded with its receipt number.",
+  year: "Choose a year from the list.",
   other: "The payment could not be saved.",
 };
 // a refused correction or check, in the family page's words
@@ -30,8 +31,8 @@ const cents = (n: number) => Math.round(n * 100) / 100;
 type Keep = { q?: string; status?: string; year?: string; page?: string };
 
 /** The family's drawer (SO-fee-desk v2): what is open to check, the year's exact calculation (each child's lines, owed, each payment, paid, balance, due now), the instalments, then the payment form. `id` is a family, or "new" to choose one. `here` is this drawer's address, where a correction or a check comes back to. */
-export async function FeeDrawer({ id, plan, families, actor, keep, closeHref, here, day, refused, said, done }: {
-  id: string; plan: Year; families: Option[]; actor: string; keep: Keep; closeHref: string; here: string; day: string; refused?: string; said?: string; done: Recorded | null;
+export async function FeeDrawer({ id, plan, families, years, actor, keep, closeHref, here, day, refused, said, done }: {
+  id: string; plan: Year; families: Option[]; years: string[]; actor: string; keep: Keep; closeHref: string; here: string; day: string; refused?: string; said?: string; done: Recorded | null;
 }) {
   const a = id === "new" ? null : await oneAccount(id, actor, plan.label);
   if (id !== "new" && !a) return null;
@@ -48,6 +49,10 @@ export async function FeeDrawer({ id, plan, families, actor, keep, closeHref, he
         return { on, label: [...new Set(g.map((c) => c.label))].join(", "), amount: sum(g), state };
       })
     : [];
+  const [hereBase, hereQuery] = here.split("?");
+  const inYear = (y: string) => { const u = new URLSearchParams(hereQuery); u.delete("page"); u.delete("status"); u.set("year", y); return `${hereBase}?${u}`; };
+  const elsewhere = a ? cents(a.elsewhere.filter((e) => e.balance > 0).reduce((t, e) => t + e.balance, 0)) : 0;
+  const cleared = a ? cents(a.payments.reduce((t, p) => t + p.amount, 0) - a.paid) : 0;
   const hidden = (k: string, v: string) => <input type="hidden" name={k} value={v} />;
   const notices = (
     <>
@@ -115,6 +120,7 @@ export async function FeeDrawer({ id, plan, families, actor, keep, closeHref, he
           ))}
         </ul>
       ) : <p className={MUTED}>No payment yet.</p>}
+      {cleared > 0 ? <p className={ROW}><span>Cleared to other years</span><span className="num">{rs(cleared)}</span></p> : null}
       <p className={ROW}><strong>Paid</strong><strong className="num">{rs(a.paid)}</strong></p>
       <p className={ROW}><strong>Balance</strong><strong className="num">{rs(a.balance)}</strong></p>
       <p className={ROW}>
@@ -124,6 +130,15 @@ export async function FeeDrawer({ id, plan, families, actor, keep, closeHref, he
           {a.overdue > 0 ? <StatusChip state="feeOverdue" words={a.since ? `Overdue since ${dmy(a.since)}` : undefined} /> : <StatusChip state={a.balance <= 0 ? "feePaid" : "feeUpToDate"} />}
         </span>
       </p>
+      {elsewhere ? (
+        <p className={ROW}>
+          <span>Balance in other years</span>
+          <span className="flex items-center gap-[var(--space-2)]">
+            <span className="num">{rs(elsewhere)}</span>
+            {a?.elsewhere.filter((e) => e.balance > 0).map((e) => <Link key={e.year} href={inYear(e.year)}>{e.year}</Link>)}
+          </span>
+        </p>
+      ) : null}
       {steps.length ? <h3 className={MUTED}>Instalments</h3> : null}
       {steps.length ? (
         <ul aria-label="Instalments" className="grid gap-[var(--space-2)]">
@@ -182,6 +197,15 @@ export async function FeeDrawer({ id, plan, families, actor, keep, closeHref, he
         <label className="b-field">
           Paid on
           <input name="paid_on" type="date" defaultValue={day} required />
+        </label>
+        <label className="b-field">
+          For year
+          <select name="for_year" aria-label="For year" defaultValue="">
+            <option value="">Oldest charge first</option>
+            {years.map((y) => (
+              <option key={y} value={y}>{y}</option>
+            ))}
+          </select>
         </label>
         <fieldset className="flex flex-wrap items-center gap-[var(--space-3)]">
           <legend className={MUTED}>Mode</legend>
