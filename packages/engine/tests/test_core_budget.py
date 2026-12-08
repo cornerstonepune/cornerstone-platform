@@ -27,7 +27,7 @@ WEB_TESTS = ENGINE.parent.parent / "apps" / "web" / "tests"
 # +1 #1209 (ADR 0150): a chat's message with no words is named on the parent desk (one queue + ticket test)
 ENGINE_CORE_MAX = 267
 BROWSER_CORE_MAX = 120
-CORE_MAX = 362  # +1 ADR 0161 item 5: the payment marked for a year (u169, @core); +3 ADR 0165: receipts office and parent pages (@core); +2 ADR 0166: the register pages (@core); +2 ADR 0167: the leave pages (@core); +1 #1209 the desk names a message with no words
+CORE_MAX = 363  # +1 ADR 0161 item 5: the payment marked for a year (u169, @core); +3 ADR 0165: receipts office and parent pages (@core); +2 ADR 0166: the register pages (@core); +2 ADR 0167: the leave pages (@core); +2 #1209 the desk names a message with no words (engine) and the filter box follows the address (u163)
 
 
 def collected():
