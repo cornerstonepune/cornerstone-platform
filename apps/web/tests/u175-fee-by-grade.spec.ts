@@ -5,8 +5,13 @@
  *   2 a family's payments are shared over its children's charges in proportion to their amounts (tests/fee-rows.ts's family:
  *     Arjun's share of 77,500 paid is 25,000 + 27,500 × 70,000 ÷ 1,22,500 = 40,714)
  *   3 a grade's link narrows the families and the summary to that grade (?grade=)
- *   4 the overdue-age filter (?age=60) keeps only families with money 31–60 days late; a year with no classes offers no
- *     class filter
+ *   4 the overdue-age filter (?age=60) keeps only families with money 31–60 days late (not one 10 days late); a year with
+ *     no classes offers no class filter
+ *   5 a step's paid is shared over the whole net of its date, so a benefit on a date of its own never makes money up: a family
+ *     with 1,00,000 paid and a −30,000 referral on its own date. Arjun (own grade): billed 1,35,000; collected
+ *     20,000 × 25,000 ÷ 50,000 + 80,000 × 70,000 ÷ 1,22,500 = 55,714
+ *   6 the Total row is the year's: its Billed and Collected equal the year's owed and paid, with a child who has no grade
+ *     for the year (in "No grade") and a family's credit inside Collected
  * Each run makes its own grades so the school's other rows never change the numbers; money is never deleted.
  */
 import { expect, test } from "@playwright/test";
@@ -19,8 +24,12 @@ const sql = postgres(process.env.DATABASE_URL!, { max: 1 });
 const TAG = `U175${Math.random().toString(36).slice(2, 5).toUpperCase()}`;
 const LATE = { code: `Y${TAG}`, name: `Late grade ${TAG}` };
 const SHARE = { code: `X${TAG}`, name: `Share grade ${TAG}` };
+const NET = { code: `Z${TAG}`, name: `Net grade ${TAG}` };
 let late: FeeRows;
 let share: FeeRows;
+let early: FeeRows; // 10 days late
+let net: FeeRows; // Arjun in NET, Riya with no grade for 2027-28, a referral on its own date
+let credit: FeeRows; // paid 5,000 more than owed
 
 async function inGrade(
   f: FeeRows,
@@ -39,9 +48,21 @@ test.beforeAll(async () => {
   await inGrade(late, late.arjun, LATE);
   share = await aFeeAccount(sql, `${TAG}S`);
   await inGrade(share, share.arjun, SHARE);
+  early = await aFamilyDue(sql, `${TAG}E`, -10, 20000, 0);
+  credit = await aFamilyDue(sql, `${TAG}C`, -10, 20000, 25000);
+  net = await aFeeAccount(sql, `${TAG}N`);
+  await inGrade(net, net.arjun, NET);
+  await sql`delete from year_programme yp using academic_year y
+            where y.id = yp.academic_year_id and y.label = '2027-28' and yp.child_id = ${net.riya}`;
+  await sql`insert into fee_charge (tenant_id, plan_id, family_id, child_id, kind, benefit, label, amount, due_on, recorded_by, note)
+            values (${net.tenant}, ${net.plan}, ${net.family}, ${net.arjun}, 'benefit', 'referral', 'Referral benefit', -30000, '2027-01-10',
+                    'a browser test', 'referred a family')`;
+  // with aFeeAccount's 77,500, 1,00,000 paid
+  await sql`insert into fee_payment (tenant_id, family_id, amount, route, paid_on, reference, recorded_by)
+            values (${net.tenant}, ${net.family}, 22500, 'transfer', '2026-12-01', ${`UTR${TAG}N2`}, 'a browser test')`;
 });
 test.afterAll(async () => {
-  for (const f of [late, share]) await forgetFees(sql, f);
+  for (const f of [late, share, early, net, credit]) await forgetFees(sql, f);
   await sql.end();
 });
 
@@ -91,18 +112,40 @@ test("3. a grade's link narrows the families and the summary to that grade", asy
 test("4. the overdue-age filter keeps money 31–60 days late; a year with no classes offers no class filter", async ({
   page,
 }) => {
-  // the share family owes nothing late until its 1st instalment (20-Mar-2027) is a month past due
   await page.goto(`/fees?year=2027-28&age=60&q=${TAG}`);
   const families = page.getByRole("region", { name: "All families" });
   await expect(
     families.getByRole("row").filter({ hasText: `Arjun${TAG}L` }),
   ).toHaveCount(1);
   await expect(
-    families.getByRole("row").filter({ hasText: `Arjun${TAG}S` }),
+    families.getByRole("row").filter({ hasText: `Arjun${TAG}E` }),
   ).toHaveCount(0);
   await expect(page.getByRole("combobox", { name: "Class" })).toHaveCount(0);
   await expect(page.getByRole("combobox", { name: "Grade" })).toBeVisible();
   await expect(
     page.getByRole("combobox", { name: "Overdue age" }),
   ).toBeVisible();
+});
+
+test("5. a step's paid is shared over the whole net of its date, so a benefit on a date of its own makes no money up", async ({
+  page,
+}) => {
+  await page.goto("/fees?year=2027-28");
+  const row = gradeRow(page, NET.name);
+  for (const words of ["₹1,35,000", "₹55,714", "₹79,286"])
+    await expect(row).toContainText(words);
+});
+
+test("6. the Total row is the year's owed and paid, a child with no grade and a family's credit included", async ({
+  page,
+}) => {
+  const [{ owed, paid }] = await sql<{ owed: string; paid: string }[]>`
+    select coalesce(sum(owed), 0)::text as owed, coalesce(sum(paid), 0)::text as paid from fee_year_account
+    where tenant_id = ${net.tenant} and plan_id = ${net.plan}`;
+  const rs = (n: string) => `₹${Math.round(Number(n)).toLocaleString("en-IN")}`;
+  await page.goto("/fees?year=2027-28");
+  await expect(gradeRow(page, "No grade")).toHaveCount(1);
+  const total = gradeRow(page, "Total");
+  for (const words of [rs(owed), rs(paid)])
+    await expect(total).toContainText(words);
 });
