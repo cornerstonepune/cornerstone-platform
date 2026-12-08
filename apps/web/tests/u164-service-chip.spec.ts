@@ -14,7 +14,7 @@ const html = (el: Parameters<typeof renderToStaticMarkup>[0]) => renderToStaticM
 const MEMBERS = tokens.meanings.service.members as Record<Service, string>;
 const WORDS: Record<Service, string> = { school: "School", daycare: "Daycare", club: "Club" };
 
-test("each service is its icon from tokens.json and its word, on a neutral chip", { tag: "@core" }, () => {
+test("each service is its icon from tokens.json and its word, on a neutral chip", () => {
   expect(Object.keys(MEMBERS).sort()).toEqual(["club", "daycare", "school"]);
   for (const [service, icon] of Object.entries(MEMBERS) as [Service, string][]) {
     const h = html(createElement(ServiceChip, { service }));
