@@ -9,8 +9,9 @@ import { GROUPS, groupLabel, locate, type GroupKey } from "@/lib/menu";
 import { BrandMark } from "../brand-mark";
 import { useWalk, type FrameSection } from "./walk";
 
-// The menu (ADR 0171, Nimish 8 Dec 2026): a left rail grouped by the person's job. From 1280 px it is open (icon and name); from 901 to 1279 it shows
-// icons and opens on hover and keyboard focus (CSS only, globals.css `[data-rail-box]`); under 901 px it is a tab bar at the foot: four lines and More,
+// The menu (ADR 0171, Nimish 8 Dec 2026): a left rail grouped by the person's job. From 901 px it is a thin strip of icons that
+// opens over the page when the pointer rests on it (a short wait, so passing over it does nothing) and on keyboard focus (globals.css
+// `[data-rail-box]`, `data-open`); under 901 px it is a tab bar at the foot: four lines and More,
 // whose sheet holds the rest, grouped. The logo is the rail's head; School setup (the coordinator's) and Help are its foot. The page you are on is
 // `aria-current="page"` on a soft accent wash. Only My day carries a count (docs/ux-rules.md rule 5), drawn quiet: small, after the word.
 
@@ -65,6 +66,9 @@ function grouped(sections: readonly FrameSection[]): { key: GroupKey; lines: Fra
   return GROUPS.map((g) => ({ key: g.key, lines: sections.filter((s) => s.group === g.key) })).filter((g) => g.lines.length);
 }
 
+/** How long the pointer rests on the strip before it opens: passing over it on the way to the page opens nothing. */
+const OPEN_AFTER_MS = 120;
+
 const LINE = "flex min-h-[var(--tap)] items-center gap-[var(--space-2)] whitespace-nowrap rounded-[var(--radius-control)] px-[var(--space-2)] text-[length:var(--text-body)] no-underline focus-visible:outline-2";
 const OFF = "text-[var(--menu-ink)] hover:bg-[var(--menu-hover)] hover:text-[var(--menu-ink)]";
 const ON = "bg-[var(--action-soft)] font-semibold text-[var(--action-soft-ink)] hover:text-[var(--action-soft-ink)]";
@@ -75,9 +79,27 @@ export function MenuRail({ coordinator, setup }: { coordinator: boolean; setup: 
   const path = usePathname();
   const uid = useId();
   const inSetup = lit === "setup" || here === "/setup";
+  // Opened by a pointer that moves over the lines and rests there (OPEN_AFTER_MS); the logo's head never opens it, so a pointer left in
+  // the corner as the page loads does not cover the page. Move, not enter: a pointer that was inside before the page could listen still
+  // opens it once it moves.
+  const [open, setOpen] = useState(false);
+  const wait = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(wait.current), []);
+  const move = (e: React.PointerEvent) => {
+    if (open || wait.current !== undefined || (e.target as Element).closest("[data-rail-head]")) return;
+    wait.current = setTimeout(() => {
+      wait.current = undefined;
+      setOpen(true);
+    }, OPEN_AFTER_MS);
+  };
+  const leave = () => {
+    clearTimeout(wait.current);
+    wait.current = undefined;
+    setOpen(false);
+  };
   return (
     <div data-rail-box className="print:hidden">
-      <nav aria-label="Menu" data-menu data-rail>
+      <nav aria-label="Menu" data-menu data-rail data-open={open ? "" : undefined} onPointerMove={move} onPointerLeave={leave}>
         <div data-rail-head className="rail-head">
           <NextLink href="/my-day" prefetch className="flex shrink-0 items-center rounded-[var(--radius-control)] no-underline focus-visible:outline-2">
             <BrandMark size="rail" />
