@@ -12,11 +12,12 @@ const sha = (b: Buffer | string) => createHash("sha256").update(b).digest("hex")
 /** The file the school's rules ask for. The bar is white since ADR 0153 (it was terracotta, CP-68): it follows the page's ground like the
  *  large one (sign in), and shows the mark on its white tile where the room is small (700 px or less). */
 export const fileFor = (dark: boolean, width: number, size: "bar" | "large" = "bar") =>
-  `Cornerstone-logo-${size === "bar" && width <= 700 ? "mark-on-white-tile" : dark ? "lockup-for-dark-backgrounds" : "lockup-colour"}.svg`;
+  // the logo is the left rail's head from 901 px (ADR 0171): the lockup when the rail is open (1280 px), the mark when it is icons only
+  `Cornerstone-logo-${size === "bar" && (width <= 700 || (width > 900 && width < 1280)) ? "mark-on-white-tile" : dark ? "lockup-for-dark-backgrounds" : "lockup-colour"}.svg`;
 
 export async function brandRules(page: Page, scheme: "light" | "dark", width: number, label: string): Promise<string[]> {
   const out: string[] = [];
-  const img = page.locator("picture[data-brand-mark] img:not([data-sample] *)");
+  const img = page.locator("picture[data-brand-mark] img:not([data-sample] *):visible");
   if ((await img.count()) !== 1) return [`${label}: ${await img.count()} BrandMark images, not one`];
   const got = await img.evaluate((e: HTMLImageElement) => {
     const chain: { filter: string; shadow: string; transform: string }[] = [];
