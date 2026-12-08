@@ -47,6 +47,7 @@ export async function historyOf(childId: string, limit = SIZE, before: string | 
     from sheet_instance si join capture k on k.sheet_instance_id = si.id and k.superseded_by is null
     join item_result r on r.capture_id = k.id and r.confirmed_at is not null
     where si.child_id = ${childId}::uuid and (${before}::timestamptz is null or r.confirmed_at < ${before}::timestamptz)
+      and not exists (select 1 from answer_left_out x where x.item_result_id = r.id)
     group by k.id, si.qr_code order by max(r.confirmed_at) desc limit ${limit}`;
   const held = await sql<{ skill: string; words: string; at: string; kind: string }[]>`
     select rs.name as skill, cs.words, s.last_seen::text as at, s.kind
