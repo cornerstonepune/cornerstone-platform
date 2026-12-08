@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, type ReactNode } from "react";
+import { Card } from "@/components/cards";
 import { Icon } from "@/lib/icons";
 
 // The kit's one dialog (ADR 0187): a window over the page, the page kept beneath it. A native <dialog> opened with showModal, so the
@@ -26,7 +27,9 @@ export function Dialog({ open, onClose, title, wide, children }: { open: boolean
     else told.current();
   };
   return (
-    <dialog
+    <Card
+      as="dialog"
+      flush
       ref={box}
       data-block="Dialog"
       data-wide={wide ? "" : undefined}
@@ -54,6 +57,6 @@ export function Dialog({ open, onClose, title, wide, children }: { open: boolean
           <div className="b-dialog-body">{children}</div>
         </div>
       ) : null}
-    </dialog>
+    </Card>
   );
 }

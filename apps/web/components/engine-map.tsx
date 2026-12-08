@@ -97,7 +97,7 @@ function StepCard({ s, counts }: { s: Step; counts: Counts }) {
       </div>
       <p className="mt-2 text-[length:var(--text-label)] leading-snug">{s.does}</p>
       <p className="mt-1 text-label text-basalt/80">Who: {s.who}</p>
-      <Suspense fallback={<p className="mt-3 text-[length:var(--text-label)] text-basalt/80" data-counting>Counting…</p>}>
+      <Suspense fallback={<p className="b-muted mt-3" data-counting>Counting…</p>}>
         <StepCount code={s.code} counts={counts} />
       </Suspense>
       <p className="mt-2 text-label text-basalt/80">
@@ -150,7 +150,7 @@ function StepCard({ s, counts }: { s: Step; counts: Counts }) {
 
 function StepCount({ code, counts }: { code: string; counts: Counts }) {
   const live = use(counts);
-  if (!live) return <p className="mt-3 text-[length:var(--text-label)] text-basalt/80" data-not-counted>Not counted: the database was slow. Open it again in a minute.</p>;
+  if (!live) return <p className="b-muted mt-3" data-not-counted>Not counted: the database was slow. Open it again in a minute.</p>;
   const m = live[code];
   return m ? (
         <p className="mt-3 text-[length:var(--text-label)]" data-measure={code}>

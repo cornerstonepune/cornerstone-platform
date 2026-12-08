@@ -456,7 +456,8 @@
   .b-dpanel-x { display: inline-grid; place-items: center; min-width: var(--tap); min-height: var(--tap); border-radius: var(--radius-control); color: var(--ink); }
   .b-dpanel-x:hover { background: var(--surface); }
   /* ---------- Dialog (ADR 0187): a window over the page; glass is for what floats, so the dimmed page behind it is the scrim ---------- */
-  .b-dialog { width: min(40rem, calc(100vw - 2 * var(--space-3))); max-height: 85dvh; margin: auto; padding: 0; border: 0; border-radius: var(--radius-card); background: var(--panel); color: var(--ink); box-shadow: var(--shadow-pop); overflow: hidden; }
+  .b-dialog { width: min(40rem, calc(100vw - 2 * var(--space-3))); max-height: 85dvh; margin: auto; box-shadow: var(--shadow-pop); }
+  .b-dialog:not([open]) { display: none; }
   .b-dialog[data-wide] { width: min(64rem, calc(100vw - 2 * var(--space-3))); max-height: 90dvh; }
   .b-dialog::backdrop { background: var(--scrim); }
   .b-dialog-in { display: flex; flex-direction: column; max-height: inherit; }
