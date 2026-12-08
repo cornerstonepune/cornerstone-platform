@@ -1,0 +1,112 @@
+import Link from "@/components/link";
+import { Card } from "@/components/cards";
+import { EmptyState } from "@/components/empty-state";
+import { Refresh } from "@/components/refresh";
+import { StatusChip } from "@/components/status-chip";
+import { Notice } from "@/components/parts";
+import { Button } from "@/components/ui/button";
+import { HEADS, PARTS, WHY, type Got } from "@/lib/assessment-note";
+import { paperHref } from "@/lib/assessment-ui";
+import { dateWords } from "@/lib/week";
+import { approveNote, writeNote } from "./note-actions";
+import { NotePart } from "./note-part";
+
+/** The note for the parent, first on a child's report (ADR 0182 item 4): three parts of bullets, the child's name put in for [child] here, from pii,
+ *  so no model ever saw it. A draft until an educator approves it. */
+export function AssessmentNote({
+  got, name, child, keyOf, roll, run, error, approvedBy,
+}: {
+  got: Got | string;
+  name: string;
+  child: string;
+  keyOf: string;
+  roll: string;
+  run: { status: string; error: string | null } | null;
+  error?: string;
+  /** the approver's name, where the staff list holds it */
+  approvedBy: string | null;
+}) {
+  const put = (t: string) => t.replaceAll("[child]", name);
+  const ids = (note?: string) => (
+    <>
+      <input type="hidden" name="key" value={keyOf} />
+      <input type="hidden" name="child_id" value={child} />
+      <input type="hidden" name="roll" value={roll} />
+      {note ? <input type="hidden" name="note_id" value={note} /> : null}
+    </>
+  );
+  const note = typeof got === "string" ? null : got.note;
+  const writer = (words: string) => (
+    <form action={writeNote}>
+      {ids()}
+      <Button type="submit" icon="send">{words}</Button>
+    </form>
+  );
+  return (
+    <Card as="section" data-note="" aria-label="Note for the parent" className="grid gap-[var(--space-3)]">
+      <div className="flex flex-wrap items-center justify-between gap-[var(--space-2)]">
+        <h2>Note for the parent</h2>
+        {note ? (
+          note.approved_by ? (
+            <span data-note-approved><StatusChip state="approved" words={`Approved by ${approvedBy ?? note.approved_by}${note.approved_at ? `, ${dateWords(note.approved_at.slice(0, 10))}` : ""}`} /></span>
+          ) : (
+            <span data-note-draft><StatusChip state="toApprove" words="Draft until approved" /></span>
+          )
+        ) : null}
+      </div>
+      <p className="b-muted">Written from {name}&apos;s own answers on this paper, held to them. Change a word, or ask for a part to be said differently, then approve it.</p>
+      {run?.status === "running" ? (
+        <Notice tone="neem">
+          <Refresh />
+          Being written and checked against {name}&apos;s answers. This page updates itself; it takes a minute or two.
+        </Notice>
+      ) : null}
+      {run?.status === "error" ? <Notice tone="bamboo">The note was not kept: {run.error}. Nothing was changed; write it again.</Notice> : null}
+      {error ? <Notice tone="bamboo">{WHY[error] ?? `The engine said no (${error}).`}</Notice> : null}
+      {typeof got === "string" ? <Notice tone="bamboo">{got}</Notice> : null}
+      {typeof got !== "string" && !note ? (
+        !got.signedOff ? (
+          <EmptyState next={{ href: paperHref(keyOf, roll), label: "Check this paper" }}>No answer of {name}&apos;s is signed off yet, so there is nothing to write from.</EmptyState>
+        ) : !got.ready ? (
+          <EmptyState>The note&apos;s writer has not passed its check yet (engine eval assessment_note), so nothing can be written until it does.</EmptyState>
+        ) : (
+          <EmptyState action={writer("Write the note")}>No note has been written for {name} yet.</EmptyState>
+        )
+      ) : null}
+      {note?.out_of_date ? (
+        <Notice tone="bamboo">
+          {name}&apos;s answers have changed since this was written, so it is not approved as it stands. Write it again.
+        </Notice>
+      ) : null}
+      {note ? (
+        <>
+          <div className="grid gap-[var(--space-3)] md:grid-cols-3">
+            {PARTS.map((part) => (
+              <NotePart
+                key={part}
+                part={part}
+                head={HEADS(name)[part]}
+                bullets={note.words[part].map(put)}
+                name={name}
+                keyOf={keyOf}
+                child={child}
+                note={note.id}
+                editable={!note.approved_by && !note.out_of_date}
+              />
+            ))}
+          </div>
+          <div className="flex flex-wrap items-center gap-[var(--space-2)]">
+            {!note.approved_by && !note.out_of_date ? (
+              <form action={approveNote}>
+                {ids(note.id)}
+                <Button type="submit" icon="confirm">Approve for {name}&apos;s parents</Button>
+              </form>
+            ) : null}
+            {note.out_of_date ? writer("Write it again") : null}
+            <Link href={`/growth/${child}`} className="b-btn b-btn-text">{name}&apos;s page</Link>
+          </div>
+        </>
+      ) : null}
+    </Card>
+  );
+}
