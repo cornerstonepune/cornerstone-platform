@@ -4,12 +4,14 @@
  *     money's age (a made-up grade holding one child: 20,000 due 40 days ago, 5,000 paid → 31–60 days)
  *   2 a family's payments are shared over its children's charges in proportion to their amounts (tests/fee-rows.ts's family:
  *     Arjun's share of 77,500 paid is 25,000 + 27,500 × 70,000 ÷ 1,22,500 = 40,714)
- *   3 a grade's link narrows the families and the summary to that grade (?grade=)
+ *   3 a grade's link narrows the families and the summary to that grade (?grade=): the summary reads 20,000 owed, 5,000 collected
  *   4 the overdue-age filter (?age=60) keeps only families with money 31–60 days late (not one 10 days late); a year with
  *     no classes offers no class filter
- *   5 a step's paid is shared over the whole net of its date, so a benefit on a date of its own never makes money up: a family
- *     with 1,00,000 paid and a −30,000 referral on its own date. Arjun (own grade): billed 1,35,000; collected
- *     20,000 × 25,000 ÷ 50,000 + 80,000 × 70,000 ÷ 1,22,500 = 55,714
+ *   5 a grade's money is its children's shares of the family's steps, each step shared over the whole net of its date, so a
+ *     benefit on a date of its own never makes money up and nothing goes below zero: a family with 1,00,000 paid and a
+ *     −30,000 referral (Arjun's) on its own date, which lowers the earliest step (50,000 → 20,000). Arjun (own grade):
+ *     billed 20,000 × 25,000 ÷ 50,000 + 70,000 + 70,000 = 1,50,000; collected 20,000 × 25,000 ÷ 50,000 + 80,000 × 70,000 ÷
+ *     1,22,500 = 55,714; outstanding 42,500 × 70,000 ÷ 1,22,500 + 70,000 = 94,286
  *   6 the Total row is the year's: its Billed and Collected equal the year's owed and paid, with a child who has no grade
  *     for the year (in "No grade") and a family's credit inside Collected
  * Each run makes its own grades so the school's other rows never change the numbers; money is never deleted.
@@ -81,6 +83,10 @@ test("1. a grade's row gives its children, billed, collected, outstanding, % col
   for (const words of ["₹20,000", "₹5,000", "₹15,000", "25.0%"])
     await expect(row).toContainText(words);
   await expect(row.getByRole("cell", { name: "₹15,000" })).toHaveCount(3); // outstanding, overdue, 31–60 days
+  // one line says where to look (ADR 0176 item 3): which grade it names depends on the school's other rows
+  await expect(page.getByRole("region", { name: "By grade" })).toContainText(
+    /Lowest collected: .+%|No grade stands out/,
+  );
 });
 
 test("2. a family's payments are shared over its children in proportion to their charges", async ({
@@ -100,6 +106,9 @@ test("3. a grade's link narrows the families and the summary to that grade", asy
     .getByRole("link", { name: LATE.name })
     .click();
   await expect(page).toHaveURL(new RegExp(`[?&]grade=${LATE.code}(&|$)`));
+  // the summary reads the grade's share: owed 20,000, collected 5,000 (ADR 0176 item 5)
+  for (const words of ["₹ 20,000", "₹ 5,000"])
+    await expect(page.getByText(words, { exact: true }).first()).toBeVisible();
   const families = page.getByRole("region", { name: "All families" });
   await expect(
     families.getByRole("row").filter({ hasText: `Arjun${TAG}L` }),
@@ -132,7 +141,7 @@ test("5. a step's paid is shared over the whole net of its date, so a benefit on
 }) => {
   await page.goto("/fees?year=2027-28");
   const row = gradeRow(page, NET.name);
-  for (const words of ["₹1,35,000", "₹55,714", "₹79,286"])
+  for (const words of ["₹1,50,000", "₹55,714", "₹94,286"])
     await expect(row).toContainText(words);
 });
 

@@ -15,12 +15,17 @@ year's applicable amounts (columns O..R: one-time fee, seat token, 1st, 2nd inst
 paid; it has no payment dates or references.
 
 ## Decision
-1. **Every paid (black, non-zero) cell becomes a `fee_charge`** in the copied 2026-27 plan, of the same kind, label and
-   due date as the red cells got (ADR 0158; due 30-Nov-2026 for every line, Nimish 7 Dec), note
-   "2026-27 fee tracker, paid, sheet row <n>". Red cells already loaded are left as they are.
+1. **Every paid (black, non-zero) cell becomes a `fee_charge`** in the copied 2026-27 plan, of the same kind and label as
+   the red cells got (ADR 0158), note "2026-27 fee tracker, paid, sheet row <n>", **due 1-Jun-2026** (the year's start),
+   not 30-Nov like the red lines: a family's paid lines are then its first due step and the brought-forward payment
+   clears exactly them, so a child's collected on the desk by grade (ADR 0176, pro rata within a step) is its own and
+   not an average over siblings. Red cells already loaded are left as they are. **A paid cell the child already holds
+   as a live line of the same kind (one-time code or instalment number) in the plan** (red on 7 Dec, black since) is
+   not charged again: it is listed by sheet row, "<cell> paid on the sheet, owed here", so the office records the
+   payment or checks it was recorded. The run's other cells still load.
 2. **What was paid enters as one brought-forward payment per family**: `fee_payment` with route **'brought_forward'** (new; not "carried": the school's words rule keeps that word out of every string a person may read), amount =
    the family's paid lines added by the run, `plan_id` = the 2026-27 plan (it clears that year, ADR 0161 item 5),
-   `paid_on` = 30-Nov-2026, reference "Fee tracker AY 26-27", note "brought forward from the fee tracker". It is not a real
+   `paid_on` = 1-Jun-2026 (the same date as its lines), reference "Fee tracker AY 26-27" (from the year label), note "brought forward from the fee tracker". It is not a real
    bank movement: the bank tally never matches it, no receipt is issued for it, and the record-payment and upload forms
    never offer the route. A brought-forward payment is reversed like any other (append-only, ADR 0144).
 3. **Command** `engine fees carry-paid <csv> [--load]`: dry run by default, counts and sheet rows printed, never a name
@@ -28,7 +33,8 @@ paid; it has no payment dates or references.
    `fees carry` finds them (`pii.find_children` + `pii.read_child`, logged). A child already holding a "paid" line in
    the plan is left alone, so a second run adds nothing. Refused rows are reported by sheet row, as before.
 4. **Migration**: the `fee_payment.route` check gains 'brought_forward'; nothing else changes. Readers that list payments by
-   route (bank tally, receipts, upload duplicate check) are checked in the same ticket.
+   route (bank tally, receipts, upload duplicate check) are checked in the same ticket, and pages that show a route
+   (the family page, the record drawer) say "Brought forward".
 5. **Live load** is Nimish's step on his Mac (numbered paste blocks): dry run first, its counts sent to him, then
    `--load` only on his go. The reminder click-list is unchanged by the load: balances (red) do not move.
 
