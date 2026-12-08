@@ -69,7 +69,8 @@ library as a fallback. Which library is chosen at build time, and its name is ch
   A "Which child is this about?" button reply is proposed separately.
 
 ## Open questions
-1. Which classes use the gate? Drawn: Playgroup to K2, plus any child whose parent drops them off. A setting.
+1. ~~Which classes use the gate?~~ Nimish, 8 Dec: every class ("keep it relevant for all students"). Every child
+   who comes or goes with an adult passes the gate; bus children go by the bus list (item 10).
 2. Pickup now, or drop-off first? Drawn as a separate part. Recommended: both, because pickup is where the safety is.
 3. Does the gate need to work when the school's internet is down? Drawn: no. The guard writes the paper log, and the
    office enters it later as office events. Working offline would mean keeping family photos on the guard's phone.
