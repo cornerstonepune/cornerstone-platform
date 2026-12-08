@@ -64,8 +64,8 @@ const NOT_BY_CLICK: Record<string, string> = {
   "/setup/families/[id]": "a family's row on Families, which needs a family the test database does not hold (tests/u146-family.spec.ts opens it with rows)",
 };
 
-test("5. the sections are exactly Today, Timetable, Children, Assessments, Curriculum, Setup, and every route belongs to one or sits outside the menu by name", () => {
-  expect(SECTIONS.map((g) => g.label)).toEqual(["My day", "Timetable", "Children", "Assessments", "Curriculum", "Money", "Stock", "Setup"]);
+test("5. the sections are exactly the lines of the rail (ADR 0171) and Setup, and every route belongs to one or sits outside the menu by name", () => {
+  expect(SECTIONS.map((g) => g.label)).toEqual(["My day", "Parent tickets", "Timetable", "Children", "Assessments", "Curriculum", "Fees", "Daycare and clubs", "Families", "Claims", "Stock", "Setup"]);
   expect(sectionOf("/children/assessments")?.key).toBe("assessments");
   expect(sectionOf("/children/assessments/x~y~z~w/1")?.key).toBe("assessments");
   expect(sectionOf("/growth/x")?.key).toBe("children");
