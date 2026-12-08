@@ -100,7 +100,10 @@ export default async function CarePage({ searchParams }: Props) {
   const monthEnd = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0)).toISOString().slice(0, 10);
   const fromDefault = today < `${month}-01` ? `${month}-01` : today > monthEnd ? monthEnd : today; // always inside the month
   // the week's edit form and the cancel form: in the side panel of the row that is open (kit DetailPanel), not in the row
-  const changeForms = (r: Booking) => (
+  const changeForms = (r: Booking) => {
+    const own = r.fromOn ?? `${month}-01`; // the booking's own start: a change never moves it earlier
+    const fromFor = fromDefault > own ? fromDefault : own;
+    return (
     <div key={r.childId} className="grid gap-[var(--space-2)]">
       <form key={r.childId} action={changeBooking} className="flex flex-wrap items-end gap-[var(--space-2)]">
         <input type="hidden" name="child" value={r.childId} />
@@ -108,7 +111,7 @@ export default async function CarePage({ searchParams }: Props) {
         <input type="hidden" name="month" value={month} />
         <label className="flex flex-col">
           <span className={MUTED}>From</span>
-          <input type="date" name="from_on" defaultValue={fromDefault} min={`${month}-01`} max={monthEnd} aria-label={`Change of ${r.name} from`} />
+          <input type="date" name="from_on" defaultValue={fromFor} min={own} max={monthEnd} aria-label={`Change of ${r.name} from`} />
         </label>
         {["Mon", "Tue", "Wed", "Thu", "Fri"].map((d, i) => (
           <fieldset key={d} className="flex flex-col gap-[var(--space-1)]">
@@ -133,7 +136,8 @@ export default async function CarePage({ searchParams }: Props) {
         <Button type="submit" variant="outline" aria-label={`Cancel booking of ${r.name}`}>Cancel booking</Button>
       </form>
     </div>
-  );
+    );
+  };
   const rateColumns: Column<Rate>[] = [
     { key: "from_age", label: "From age (months)", keep: true, num: true, value: (r) => r.fromMonths },
     { key: "to_age", label: "To age (months)", keep: true, num: true, value: (r) => r.toMonths ?? "no upper age" },

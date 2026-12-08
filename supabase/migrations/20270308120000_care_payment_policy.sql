@@ -217,13 +217,19 @@ begin
       and not exists (select 1 from care_booking x where x.child_id = k.child_id and x.month = p_month)
     order by k.child_id
   loop
+    -- a reply that arrived while the run was going is a reply: skip silently
+    if exists (select 1 from care_booking x where x.child_id = b.child_id and x.month = p_month) then
+      continue;
+    end if;
     begin
       perform care_book(p_tenant, b.child_id, b.campus_id, p_month,
         (select jsonb_agg(jsonb_build_object('weekday', s.weekday, 'starts_at', s.starts_at, 'ends_at', s.ends_at)
                           order by s.weekday, s.starts_at)
          from care_booking_slot s where s.booking_id = b.id), p_actor, true);
       done := done + 1;
-    exception when others then
+    exception
+      when sqlstate '40001' or sqlstate '40P01' or sqlstate '55P03' then raise;  -- lock or serialization trouble stops the run
+      when others then
       raise warning 'care_carry skipped child %: %', b.child_id, sqlerrm;  -- one child never stops the others; no name
     end;
   end loop;
