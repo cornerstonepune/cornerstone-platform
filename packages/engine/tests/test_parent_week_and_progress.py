@@ -65,6 +65,39 @@ def test_the_childs_own_parent_sees_the_week(school):
     ]
 
 
+def test_a_child_who_joins_mid_week_has_the_days_from_the_join(school):
+    c, a = school["c"], school["a"]
+    t, klass = school["tenant"], school["class"]
+    c.execute(
+        "set local session_replication_role = replica"
+    )  # move the enrolment, not the school's rules about it
+    c.execute(
+        "update enrolment set from_date = %s::date + 2 where child_id = %s and class_id = %s",
+        (school["monday"], a["child"], klass),
+    )
+    assert (
+        desk.as_web(school, None, WEEK, (a["parent"], a["child"])) == []
+    )  # joined Wednesday: Monday's lessons are not theirs
+    day = c.execute(
+        "select id, campus_id from school_day where tenant_id = %s and on_date = %s::date + 2 and campus_id = (select campus_id from school_class where id = %s)",
+        (t, school["monday"], klass),
+    ).fetchone()
+    if day is None:
+        day = c.execute(
+            "insert into school_day (tenant_id, campus_id, on_date, kind) select %s, campus_id, %s::date + 2, 'teaching' from school_class where id = %s returning id",
+            (t, school["monday"], klass),
+        ).fetchone()
+    per = c.execute("select id from period where tenant_id = %s and label = 'Maths period'", (t,)).fetchone()[
+        "id"
+    ]
+    c.execute(
+        "insert into session (tenant_id, school_class_id, school_day_id, period_id, subject_code, kind) values (%s, %s, %s, %s, 'math', 'subject')",
+        (t, klass, day["id"], per),
+    )
+    rows = desk.as_web(school, None, WEEK, (a["parent"], a["child"]))
+    assert [(r["label"], r["weekday"]) for r in rows] == [("Maths", 3)]
+
+
 def test_the_week_is_empty_while_the_school_has_not_switched_it_on(school):
     a = school["a"]
     school["c"].execute(
@@ -138,7 +171,10 @@ def test_another_familys_parent_gets_no_days_and_no_notes_for_a_child_that_is_no
 
 def test_only_a_sent_note_reaches_its_childs_parent(school):
     c, a, b = school["c"], school["a"], school["b"]
-    lines = '[{"id": "l1", "words": "Adds without exchange", "evidence": []}]'
+    lines = (  # two lines whose words are not in alphabetical order: they come back as the educator wrote them
+        '[{"id": "l1", "words": "Reads with expression", "evidence": []},'
+        ' {"id": "l2", "words": "Adds without exchange", "evidence": []}]'
+    )
     c.execute(
         "set local session_replication_role = replica"
     )  # the approvals a real send needs are not what this test is about
@@ -149,5 +185,5 @@ def test_only_a_sent_note_reaches_its_childs_parent(school):
         )
     c.execute("set local session_replication_role = origin")
     rows = desk.as_web(school, None, NOTES, (a["parent"], a["child"]))
-    assert [r["words"] for r in rows] == [["Adds without exchange"]]
+    assert [r["words"] for r in rows] == [["Reads with expression", "Adds without exchange"]]
     assert desk.as_web(school, None, NOTES, (b["parent"], a["child"])) == []

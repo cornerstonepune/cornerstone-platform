@@ -95,7 +95,7 @@ export default async function ParentHomePage({ searchParams }: Props) {
       ) : null}
       {month.marked ? (
         <p className="mt-[var(--space-1)]">
-          <Link href={q.child ? `/parent/progress?child=${q.child}` : "/parent/progress"} className="underline">
+          <Link href={`/parent/progress?${new URLSearchParams(shown ? { child: shown.child_id } : {})}`} className="underline">
             {month.in} of {month.marked} days in this month
           </Link>
         </p>
@@ -111,7 +111,7 @@ export default async function ParentHomePage({ searchParams }: Props) {
             </h2>
             <section aria-label="Tomorrow">
               <ParentLessons label="Next school day's lessons" lessons={coming.filter((l) => l.on_date === nextDay)} limit={3} looks={await subjectLooks()} />
-              <Link href={q.child ? `/parent/timetable?child=${q.child}&day=${nextDay}` : `/parent/timetable?day=${nextDay}`} className="underline">
+              <Link href={`/parent/timetable?${new URLSearchParams({ ...(shown ? { child: shown.child_id } : {}), day: nextDay })}`} className="underline">
                 Timetable
               </Link>
             </section>

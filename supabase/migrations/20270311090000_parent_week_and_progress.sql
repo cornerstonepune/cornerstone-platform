@@ -15,7 +15,7 @@
 --   `pii.parent_children`, without its name read and log), and returns no rows otherwise. All are security definer with a
 --   fixed search_path, granted as `pii.parent_children` is, and scoped to the parent's school.
 --
--- ADDITIVE ONLY: functions, no table. Written to run twice.
+-- ADDITIVE ONLY: functions and one config row per school, no table. Written to run twice.
 
 create or replace function internal.parent_has_child(p_parent uuid, p_child uuid) returns boolean
 language sql stable security definer set search_path = public, pg_temp as $$
@@ -32,11 +32,13 @@ language sql stable security definer set search_path = pii, public, pg_temp as $
   with me as (
     select p.tenant_id from public.parent p where p.id = p_parent and internal.parent_has_child(p_parent, p_child)
   ), klass as (
-    select k.id, k.campus_id, k.tenant_id
+    -- the class is the child's on each school day (an enrolment covering that day), so a child who joins mid-week has the days from the join
+    select k.id, k.campus_id, k.tenant_id, d.id as day_id, d.on_date
     from me join public.enrolment e on e.child_id = p_child and e.tenant_id = me.tenant_id
-      and e.from_date <= p_day and (e.to_date is null or e.to_date >= p_day)
     join public.school_class k on k.id = e.class_id and k.tenant_id = me.tenant_id
-    order by e.from_date desc limit 1
+    join public.school_day d on d.campus_id = k.campus_id and d.tenant_id = k.tenant_id and d.kind <> 'holiday'
+      and d.on_date between date_trunc('week', p_day)::date and date_trunc('week', p_day)::date + 4
+      and d.on_date >= e.from_date and (e.to_date is null or e.to_date >= d.on_date)
   )
   select d.on_date, extract(isodow from d.on_date)::int, p.starts_at,
          coalesce(p.ends_at, (select min(q.starts_at) from public.period q
@@ -46,9 +48,7 @@ language sql stable security definer set search_path = pii, public, pg_temp as $
                                                 where h ->> 'code' = s.subject_code limit 1), nullif(fr.text, ''), p.label) end,
          s.subject_code, s.kind
   from klass
-  join public.school_day d on d.campus_id = klass.campus_id and d.tenant_id = klass.tenant_id
-    and d.kind <> 'holiday'
-    and d.on_date between date_trunc('week', p_day)::date and date_trunc('week', p_day)::date + 4
+  join public.school_day d on d.id = klass.day_id
   join public.session s on s.school_class_id = klass.id and s.school_day_id = d.id and s.tenant_id = klass.tenant_id
   join public.period p on p.id = s.period_id
   left join public.subject su on su.tenant_id = s.tenant_id and su.code = s.subject_code
@@ -108,13 +108,20 @@ $$;
 create or replace function pii.parent_notes(p_parent uuid, p_child uuid)
 returns table (week date, sent_at timestamptz, words text[])
 language sql stable security definer set search_path = pii, public, pg_temp as $$
-  select n.week, n.sent_at, array(select l ->> 'words' from jsonb_array_elements(n.lines) l order by 1)
+  select n.week, n.sent_at, array(select l.v ->> 'words' from jsonb_array_elements(n.lines) with ordinality as l(v, i) order by l.i)
   from public.parent p
   join public.parent_note n on n.tenant_id = p.tenant_id and n.child_id = p_child
   where p.id = p_parent and internal.parent_has_child(p_parent, p_child)
     and n.sent_at is not null and jsonb_array_length(n.lines) > 0
   order by n.week desc, n.sent_at desc
 $$;
+
+-- The share of days the school hopes a child is in (the Progress bar turns amber below it): a row of the school's own, 0.9 to start, for every school that has none.
+insert into public.config (tenant_id, key, value, description)
+select t.id, 'attendance.hoped_share', '0.9'::jsonb,
+       'The share of days a child is in (here or late) that the school hopes for, from 0 to 1. The parent Progress bar is green at or above it and amber below, never red (ADR 0192).'
+from public.tenant t
+on conflict (tenant_id, key) do nothing;
 
 revoke all on function internal.parent_has_child(uuid, uuid), pii.parent_week(uuid, uuid, date),
   pii.parent_days(uuid, uuid, date, date), pii.parent_notes(uuid, uuid) from public;

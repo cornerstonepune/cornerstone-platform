@@ -6,6 +6,11 @@ import { addDays, schoolToday, schoolWeekOf, weekdayName, dayWords, dayToShow } 
 import { subjectLooks } from "@/lib/subject-looks";
 import { parentCareStatus, parentChildren, parentWeek } from "../data";
 
+const realDay = (d: string) => {
+  const t = Date.parse(`${d}T00:00:00Z`);
+  return !Number.isNaN(t) && new Date(t).toISOString().slice(0, 10) === d;
+};
+
 type Props = { searchParams: Promise<Record<string, string | undefined>> };
 
 // SO-parent-console, /parent/timetable (ADR 0192): the shown child's class's week, one day at a time, as the school's live timetable has it. Day chips Monday to
@@ -17,9 +22,10 @@ export default async function ParentTimetablePage({ searchParams }: Props) {
   const kids = await parentChildren(me.id);
   const shown = kids.find((k) => k.child_id === q.child) ?? kids[0];
   const today = schoolToday();
-  const week = q.day && /^\d{4}-\d{2}-\d{2}$/.test(q.day) ? schoolWeekOf(q.day) : schoolWeekOf(today);
+  const asked = q.day && /^\d{4}-\d{2}-\d{2}$/.test(q.day) && realDay(q.day) ? q.day : undefined; // 2026-13-45 is not a day: today instead
+  const week = schoolWeekOf(asked ?? today);
   const lessons = shown ? await parentWeek(me.id, shown.child_id, week) : [];
-  const day = dayToShow(lessons, today, q.day);
+  const day = dayToShow(lessons, today, asked);
   const grade = shown ? (await parentCareStatus(me.id, `${today.slice(0, 7)}-01`)).find((c) => c.child_id === shown.child_id)?.grade : null;
   const days = [0, 1, 2, 3, 4].map((n) => addDays(week, n));
   const href = (d: string) => `/parent/timetable?${new URLSearchParams({ ...(q.child ? { child: q.child } : {}), day: d })}`;

@@ -21,18 +21,30 @@ let d: DeskRows;
 let was: { tenant_id: string; value: unknown }[];
 let tomorrow: string;
 
+/** What the run made or changed, to put back: the sessions and periods it added, and the kind of a school day that was there already. */
+const made = { sessions: [] as string[], periods: [] as string[], days: [] as { id: string; kind: string }[], newDays: [] as string[] };
+
 /** A lesson of the class on `day`, in its own period (a night time, so no real period of the school is touched). */
 async function aLesson(klass: string, day: string, starts: string, label: string, subject: string | null, kind: string) {
   const [{ t, campus, grade }] = await sql<{ t: string; campus: string; grade: string }[]>`select tenant_id as t, campus_id as campus, grade_code as grade from school_class where id = ${klass}`;
-  const [{ id: school_day }] = await sql<{ id: string }[]>`
-    insert into school_day (tenant_id, campus_id, on_date, kind) values (${t}, ${campus}, ${day}::date, 'teaching')
-    on conflict (tenant_id, campus_id, on_date) do update set kind = 'teaching' returning id`;
-  const [{ id: period }] = await sql<{ id: string }[]>`
-    insert into period (tenant_id, grade_code, ord, starts_at, ends_at, label, fixed) values (${t}, ${grade}, 95, ${starts}::time, ${starts}::time + interval '20 minutes', ${label}, ${kind === "fixed"})
-    on conflict (tenant_id, grade_code, starts_at, valid_from) do update set label = excluded.label returning id`;
-  await sql`
+  let [sd] = await sql<{ id: string; kind: string }[]>`select id, kind from school_day where tenant_id = ${t} and campus_id = ${campus} and on_date = ${day}::date`;
+  if (!sd) {
+    [sd] = await sql<{ id: string; kind: string }[]>`insert into school_day (tenant_id, campus_id, on_date, kind) values (${t}, ${campus}, ${day}::date, 'teaching') returning id, kind`;
+    made.newDays.push(sd.id);
+  } else if (sd.kind !== "teaching" && !made.days.some((x) => x.id === sd.id)) {
+    made.days.push(sd);
+    await sql`update school_day set kind = 'teaching' where id = ${sd.id}`;
+  }
+  let [per] = await sql<{ id: string }[]>`select id from period where tenant_id = ${t} and grade_code = ${grade} and starts_at = ${starts}::time`;
+  if (!per) {
+    [per] = await sql<{ id: string }[]>`
+      insert into period (tenant_id, grade_code, ord, starts_at, ends_at, label, fixed) values (${t}, ${grade}, 95, ${starts}::time, ${starts}::time + interval '20 minutes', ${label}, ${kind === "fixed"}) returning id`;
+    made.periods.push(per.id);
+  }
+  const [s] = await sql<{ id: string }[]>`
     insert into session (tenant_id, school_class_id, school_day_id, period_id, subject_code, kind, text)
-    values (${t}, ${klass}, ${school_day}, ${period}, ${subject}, ${kind}, '') on conflict (school_class_id, school_day_id, period_id) do nothing`;
+    values (${t}, ${klass}, ${sd.id}, ${per.id}, ${subject}, ${kind}, '') on conflict (school_class_id, school_day_id, period_id) do nothing returning id`;
+  if (s) made.sessions.push(s.id);
 }
 
 test.beforeAll(async () => {
@@ -53,6 +65,10 @@ test.beforeAll(async () => {
   await sql`insert into register_mark (tenant_id, child_id, class_id, on_date, mark, marked_by) values (${t}, ${d.arjun}, ${klass}, ${today}::date, 'late', 'u192 rows')`;
 });
 test.afterAll(async () => {
+  if (made.sessions.length) await sql`delete from session where id in ${sql(made.sessions)}`;
+  if (made.periods.length) await sql`delete from period where id in ${sql(made.periods)}`;
+  for (const x of made.days) await sql`update school_day set kind = ${x.kind} where id = ${x.id}`;
+  if (made.newDays.length) await sql`delete from school_day where id in ${sql(made.newDays)} and not exists (select 1 from session where school_day_id = school_day.id)`;
   for (const r of was) await sql`update config set value = ${sql.json(r.value as never)} where key = 'educator.timetable_enabled' and tenant_id = ${r.tenant_id}`;
   await sql`update child set active = false where id = ${d.arjun}`;
   await forgetDesk(sql, d);

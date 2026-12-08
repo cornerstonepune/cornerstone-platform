@@ -185,3 +185,10 @@ export type LearningNote = { week: string; sent_at: string; words: string[] };
 export async function parentNotes(parent: string, child: string): Promise<LearningNote[]> {
   return [...(await sql<LearningNote[]>`select week::text, sent_at::text, words from pii.parent_notes(${parent}, ${child})`)];
 }
+
+/** The share of days the school hopes a child is in, as a percent (config `attendance.hoped_share`, 0 to 1; 90 when the school has none). */
+export async function hopedPercent(): Promise<number> {
+  const [r] = await sql<{ v: string | null }[]>`select value #>> '{}' as v from config where key = 'attendance.hoped_share'`;
+  const n = Number(r?.v);
+  return r?.v != null && n >= 0 && n <= 1 ? Math.round(n * 100) : 90;
+}

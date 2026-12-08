@@ -5,12 +5,11 @@ import { ParentMarks } from "@/components/parent-marks";
 import { ShareBar } from "@/components/share-bar";
 import { parentPage } from "@/lib/parent-session";
 import { dayWords, monthName, schoolToday, tally } from "@/lib/parent-week";
-import { parentChildren, parentDays, parentNotes, type LearningNote } from "../data";
+import { hopedPercent, parentChildren, parentDays, parentNotes, type LearningNote } from "../data";
 
 type Props = { searchParams: Promise<Record<string, string | undefined>> };
 
-// The school hopes for this share of days in (green at or above it, amber below, never red; Nimish 8 Dec: paid-bar style).
-const HOPE = 90;
+// The school hopes for a share of days in (config `attendance.hoped_share`; green at or above it, amber below, never red; Nimish 8 Dec: paid-bar style).
 const times = (n: number) => (n === 1 ? "once" : n === 2 ? "twice" : `${n} times`);
 
 // SO-parent-console, /parent/progress (ADR 0192): how the shown child is doing, in two cards. Attendance: this month's days in of the days marked, late and away, a
@@ -21,6 +20,7 @@ export default async function ParentProgressPage({ searchParams }: Props) {
   const kids = await parentChildren(me.id);
   const shown = kids.find((k) => k.child_id === q.child) ?? kids[0];
   const today = schoolToday();
+  const hope = await hopedPercent();
   const [year, notes] = shown ? await Promise.all([parentDays(me.id, shown.child_id, null, today), parentNotes(me.id, shown.child_id)]) : [[], [] as LearningNote[]];
   const month = year.filter((d) => d.on_date.slice(0, 7) === today.slice(0, 7));
   const [m, y] = [tally(month), tally(year)];
@@ -52,7 +52,7 @@ export default async function ParentProgressPage({ searchParams }: Props) {
               </>
             )}
             {y.percent !== null ? (
-              <ShareBar share={y.percent} amber={y.percent < HOPE} label={`${y.percent}% of days in since ${dayWords(year[0].from_day)}`}>
+              <ShareBar share={y.percent} amber={y.percent < hope} label={`${y.percent}% of days in since ${dayWords(year[0].from_day)}`}>
                 This year, {y.percent}% of days in
               </ShareBar>
             ) : null}
