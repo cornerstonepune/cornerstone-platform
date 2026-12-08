@@ -22,11 +22,16 @@ say no open.
 2. **After the 10th, a chip, not a block:** "Not enlisted: unpaid after the 10th". The daycare team's list reads it;
    nothing stops the office from taking the payment and the child back.
 3. **Not continuing.** A parent whose child was booked last month and has no booking this month sees, while the window
-   is open, that the hours will carry forward and a "Not continuing in <Month>" button. It records a cancelled version
-   (ADR 0173 allows it), which the carry treats as a reply.
+   is open, that the child keeps last month's hours (the screen never says "carry": the school's words) and a "Not continuing in <Month>" button. It records a cancelled version
+   (ADR 0173 allows it), which the carry treats as a reply. The server checks it itself: a month the office already
+   booked is refused, and a second press changes nothing.
 4. **The carry runs on the 26th at 02:00 IST** (`.github/workflows/care-carry.yml`, over SSH on the engine server, as
    the other live jobs run): `engine fees care-carry <next month> --load`. It books only children with no version at
-   all for the month, so a run that repeats does nothing.
+   all for the month, so a run that repeats does nothing. Run by hand before the 26th it refuses unless a month is
+   given on purpose; skipped children turn the run's summary into a warning.
+5. **Paid means the same thing on the desk and in the late fee** (review of #1231): the desk reads a line as paid from
+   `fee_due_steps` (payments by date, a year's payments to that year), as `care_late_fee` does. A line paid after the
+   3rd reads "Paid late" beside its late-fee press.
 
 ## Not decided
 Late pickup (Rs 100 / Rs 200 after three free a month): nothing records pickup times.

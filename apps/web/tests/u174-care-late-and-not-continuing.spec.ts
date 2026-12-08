@@ -1,6 +1,7 @@
 /**
  * U174 — SO-care (ADR 0174, #1231): the office's one-press late fee and the parent's "Not continuing". Never layout.
- *   1 a parent whose child is booked this month and not next sees that the hours carry forward and can say "Not
+ *   1 a parent whose child is booked this month and not next sees that the child keeps this month's hours (the school
+ *     never says "carry" on a screen, tests/test_school_words.py) and can say "Not
  *     continuing in <next month>": the month then holds a cancelled version
  *   2 Karthik's desk: an unpaid booking this month shows "Late fee ₹<n>" after the 3rd (n = Rs 100 a day from the 4th to
  *     today, the 10th at most) and none on or before the 3rd; pressing it charges exactly that once; after the 10th
@@ -49,7 +50,7 @@ test("1. a parent says Not continuing for next month @core", async ({
   const ctx = await parentSignedIn(browser, d.mother, d.phone);
   const page = await ctx.newPage();
   await page.goto(`/parent/care/${ym(d.nextMonth)}/${d.riya}`);
-  await expect(page.getByText(/hours carry forward/)).toBeVisible();
+  await expect(page.getByText(/keeps .+ hours in/)).toBeVisible();
   await page
     .getByRole("button", {
       name: `Not continuing in ${monthName(d.nextMonth)}`,
@@ -61,6 +62,17 @@ test("1. a parent says Not continuing for next month @core", async ({
   expect((await liveBooking(sql, d.riya, d.nextMonth))?.status).toBe(
     "cancelled",
   );
+  // a second visit offers nothing to press again, and the month holds one version
+  await page.reload();
+  await expect(
+    page.getByRole("button", {
+      name: `Not continuing in ${monthName(d.nextMonth)}`,
+    }),
+  ).toHaveCount(0);
+  const [{ n }] = await sql<
+    { n: number }[]
+  >`select count(*)::int as n from care_booking where child_id = ${d.riya} and month = ${d.nextMonth}::date`;
+  expect(n).toBe(1);
   await ctx.close();
 });
 
