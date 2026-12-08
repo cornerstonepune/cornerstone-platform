@@ -41,10 +41,34 @@ test("the report button is on the top bar of every signed-in page", async ({ pag
     await page.goto(at);
     await expect(page.locator("[data-frame]").getByRole("link", { name: "Report a problem or suggest something" })).toBeVisible();
   }
-  await page.locator("[data-frame]").getByRole("link", { name: "Report a problem or suggest something" }).click();
-  await expect(page).toHaveURL(/\/feedback\?from=%2Fchildren/);
+  // ADR 0187: it opens over the page as a dialog, not as a new page; the full page (/feedback) stays for a new tab and the person's reports
+  const report = page.locator("[data-frame]").getByRole("link", { name: "Report a problem or suggest something" });
+  await expect(report).toHaveAttribute("href", "/feedback?from=%2Fchildren");
+  await report.click();
+  const dialog = page.getByRole("dialog", { name: "Report a problem or suggest something" });
+  await expect(dialog).toBeVisible();
+  await expect(page).toHaveURL(/\/children$/);
+  await expect(dialog.getByText("Please do not type a child's name, a parent's name or a phone number here.")).toBeVisible();
+  await expect(dialog.getByLabel("Where (the page you came from)")).toHaveValue("/children");
+  await dialog.getByRole("button", { name: "Close" }).click();
+  await expect(dialog).toBeHidden();
+  await page.goto("/feedback?from=%2Fchildren");
   await expect(page.getByRole("heading", { name: "Report a problem or suggest something" })).toBeVisible();
-  await expect(page.getByText("Please do not type a child's name, a parent's name or a phone number here.")).toBeVisible();
+});
+
+test("a note sent from the dialog is saved with the page it was written on, and the page stays", async ({ page }) => {
+  // ADR 0187: the form opens over the page, so sending it does not leave the page
+  const m = mark();
+  await page.goto("/children/assessments");
+  await page.locator("[data-frame]").getByRole("link", { name: "Report a problem or suggest something" }).click();
+  const dialog = page.getByRole("dialog", { name: "Report a problem or suggest something" });
+  await dialog.getByLabel("What happened, or what you would like").fill(`The list was slow ${m}`);
+  await dialog.getByRole("button", { name: "Send" }).click();
+  await expect(dialog.getByRole("status")).toHaveText("Thanks, it reached the team.");
+  await expect(page).toHaveURL(/\/children\/assessments$/);
+  await expect.poll(async () => (await noteOf(m))?.route).toBe("/children/assessments");
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
 });
 
 test("a phone number is refused, then the note is saved, the person is thanked, and GitHub gets exactly one issue", async ({ page }) => {
