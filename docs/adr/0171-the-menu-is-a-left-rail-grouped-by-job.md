@@ -26,8 +26,10 @@ with a left rail (argus `apps/web/src/ui/v2/shell.tsx`).
    - **Office**: Fees, Daycare and clubs, Receipts, Families
    - **Staff** (a coordinator) / **Me** (anyone else): Leave and cover / Leave, Claims, Stock
    - foot: School setup (the coordinator), Help
-3. **Which groups a person sees** is read, never stored: *teaches* = role coordinator, or classes today;
-   *office* = `public.my_reach('staff') = 'all'` (`namesMayShow`). Today and Teaching need *teaches*; Office needs
+3. **Which groups a person sees** is read, never stored: *teaches* = role coordinator, classes today, or *office*;
+   *office* = `public.my_reach('staff') = 'all'` (`namesMayShow`). (Amended 8 Dec on review: the 'everything' group
+   holds head, mentor, curriculum team and deputy coordinator, who teach without a class grant, so it keeps Today and
+   Teaching. An office person who sees only Office waits for a signal narrower than the group.) Today and Teaching need *teaches*; Office needs
    *office* (a person in the office who does not teach also gets Register in Office); Stock needs a store
    (`stockCampuses`, as CP-82). No new role or column: the grants already say it.
 4. **A line appears once its page is on main.** Receipts, Register and Leave are listed in `lib/menu.ts` by the PR

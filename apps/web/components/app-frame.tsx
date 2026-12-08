@@ -41,7 +41,7 @@ function sectionsOf(job: Job): FrameSection[] {
 export async function AppFrame({ me, waiting, children }: { me: Session; waiting: Promise<number>; children: ReactNode }) {
   const [acting, kept, office] = await Promise.all([actingAsEducator(me), stockCampuses(me.email), namesMayShow()]);
   const coordinator = me.role === "coordinator";
-  const sections = sectionsOf({ keepsStore: !!kept?.length, teaches: coordinator || !!me.classes?.length, office, coordinator });
+  const sections = sectionsOf({ keepsStore: !!kept?.length, teaches: coordinator || !!me.classes?.length || office, office, coordinator });
   return (
     <WalkProvider sections={sections} waiting={waiting}>
       <div data-block="AppFrame" data-frame className="flex min-h-dvh bg-[var(--ground)] text-[var(--ink)]">
