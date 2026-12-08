@@ -103,6 +103,7 @@ export default defineConfig({
         ENGINE_KEY: process.env.E2E_ENGINE_KEY,
         AUTH_SECRET: process.env.E2E_AUTH_SECRET,
         AUTH_DEV_BYPASS: "0",
+        NEXT_PUBLIC_SITE_URL: `http://localhost:${WEB_PORT}`, // lib/site-url.ts: the built site is production, which refuses without it
         SMTP_HOST: "127.0.0.1",
         SMTP_PORT: String(MAIL_PORT),
         SMTP_USER: "tests",
