@@ -1,6 +1,6 @@
 /**
- * U185 — an assessment's report diagnoses before it counts (ADR 0182, amending 0181). For one child and for the class: strong here
- * and not yet here by question type, the conceptual errors (a named mistake: what it looks like, the child's answers that show it,
+ * U185 — an assessment's report diagnoses before it counts (ADR 0182, amending 0181). For one child and for the class: each part
+ * of the paper (question type) got it / getting there / not yet, the conceptual errors (a named mistake: what it looks like, the child's answers that show it,
  * what to do; a pattern when seen `state.repeat_min` times, else maybe a slip), what this level asks and the objectives the paper
  * checks; for the class, teaching groups per question type and each named mistake with its children. Words from the school's rows.
  *
@@ -96,13 +96,15 @@ async function assessmentPage(page: Page): Promise<string> {
   return href;
 }
 
-test("1. a child's report leads with what they understand: strong here, not yet here, by question type", async ({ page }) => {
+test("1. a child's report leads with each part of the paper: got it, getting there, not yet", async ({ page }) => {
   await page.goto(`${await assessmentPage(page)}/report/2`);
   await expect(page.locator("[data-summary]")).toContainText(B.words);
-  const strong = page.locator('[data-verdict="strong"]');
+  const strong = page.locator('[data-verdict="got-it"]');
   await expect(strong.filter({ hasText: A.words })).toContainText("3 of 3");
   const notYet = page.locator('[data-verdict="not-yet"]');
   await expect(notYet.filter({ hasText: B.words })).toContainText("0 of 3");
+  // never the words the school does not use of a child
+  await expect(page.locator("main")).not.toContainText(/\b(good|bad|weak|poor) at\b/i);
   // the diagnosis comes before the evidence
   const order = await page.locator("[data-summary], [data-verdict], [data-errors], [data-answer]").evaluateAll((els) => els.map((e) => (e.hasAttribute("data-answer") ? "evidence" : "diagnosis")));
   expect(order.indexOf("evidence")).toBeGreaterThan(order.lastIndexOf("diagnosis"));
@@ -120,8 +122,9 @@ test("1b. a conceptual error: what it looks like, the child's own answers that s
   await expect(page.locator("[data-summary]")).toContainText(M.name);
 });
 
-test("1c. seen once is said as maybe a slip, not a pattern", async ({ page }) => {
+test("1c. seen once is said as maybe a slip, not a pattern; two of three is getting there", async ({ page }) => {
   await page.goto(`${await assessmentPage(page)}/report/3`);
+  await expect(page.locator('[data-verdict="getting-there"]').filter({ hasText: A.words })).toContainText("2 of 3");
   const err = page.locator(`[data-errors] [data-error="${N.code}"]`);
   await expect(err).toHaveAttribute("data-pattern", "no");
   await expect(err).toContainText("slip");

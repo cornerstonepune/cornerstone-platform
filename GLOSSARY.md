@@ -13,6 +13,8 @@ _Domain terms, one line each. Agents use these words exactly in code, tickets an
 | programme word | one word of the children file's "Programs" text: a grade at a campus, or daycare | |
 | next year's programme | the next grade up at the same campus (or the one campus that has it), proposed by the rule and corrected by the office | |
 | assessment report | after an assessment's papers are signed off: the class report (question by question, children x questions, by skill, who needs it again) and each child's report (every question with what they wrote and the mark); never a rank (ADR 0181) | the parent report (Reports: a child's term report, line by line, two approvals) |
+| part of a paper | the questions of one question type on a paper (`item.template` → `question_type.words`); a child has it as got it / getting there / not yet, by the `report.*_share` thresholds (ADR 0182) | a skill (a paper tests one skill set) |
+| assessment note | the note for a parent on one child's assessment page: written by a model from the code's facts, held to them, edited or rewritten on request by an educator, approved one by one or all at once for a class (ADR 0182) | the parent report (all of a child's answers) |
 | exceptions list | the children the rule cannot place (daycare only, an unknown programme, a name that matches two children, not in the file), for the office to deal with; never guessed | |
 | office | the staff who see Setup's names (coordinators, heads, ops); they keep the family record | educator |
 | fee plan | one school year's fees as the fee sheets give them: fee bands, heads, the three payments and their dates, one-time fees, benefits and their cap; seeded rows | a payment plan of one family |

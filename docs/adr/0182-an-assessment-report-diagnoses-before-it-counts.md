@@ -1,41 +1,58 @@
-# 0182 — An assessment report diagnoses before it counts
+# 0182 — An assessment report diagnoses before it counts, and its child page is written for a parent
 
 Date: 2026-12-08
-Goal: none — a screen, proved by `apps/web/tests/u185-assessment-diagnosis.spec.ts`.
-Status: PROPOSED (Nimish, 8 Dec 2026, on ADR 0181's live reports: "this is not what I meant ... a report where every question,
-because it's linked to a skill, a learning objective, the system would generate a report where the child is lacking, what is
-the child good at, where are the conceptual errors ... both at a class level for that particular assessment and at a child level".
-Outline and limits posted to him the same day; his choice on the card is recorded here when made.)
-Amends ADR 0181 (the score sheet becomes the evidence under the diagnosis). Keeps 0181 items 2, 3, 5, 7, 8.
+Goal: none — screens, proved by `apps/web/tests/u185-assessment-diagnosis.spec.ts` (diagnosis) and the engine and web tests of
+the assessment note ticket.
+Status: ACCEPTED (Nimish, 8 Dec 2026). 16:34 on ADR 0181's live reports: "this is not what I meant ... where the child is
+lacking, what is the child good at, where are the conceptual errors ... both at a class level ... and at a child level".
+16:37: "visual in nature ... next steps ... without using this kind of machine language". 16:40, on the card "who writes the
+parent sentence": "AI writes each child's page". 16:42: an educator can change the wording, or ask the system on the page to
+change a paragraph; minimise the educator's work; plain human language, never "good at / bad at", clear actionables, his
+own way of speaking as the style. 16:45: per assessment only; the across-assessments picture comes later. 16:46: "go ahead
+and build it".
+Amends ADR 0181 (its score sheet becomes the evidence under the diagnosis). Keeps 0181 items 2, 3, 5, 7.
 
 ## Context
-What the data can and cannot say, checked 8 Dec on the seed: a paper tests one skill (skill set) at one level; its questions
-differ by question type (`item.template` → `question_type.words`, e.g. "make both sides equal", "missing number") and by
-signal (Conceptual / Procedural / Application). Every question of a paper carries the same registry skills, so the learning
-objectives (`learning_objective_skill`) describe the paper, not one question. Each named mistake has a description and a repair
-hint (486 rows). Each skill has a descriptor per level (`skill_level.looks_like`, 614 rows). The 282 prerequisite links are all
-`proposed`: nothing may say "go back to" until a person confirms one.
+What the data can say, checked 8 Dec: a paper tests one skill set at one level; its questions differ by question type
+(`item.template` → `question_type.words`) and signal. Every question of a paper carries the same skills, so the learning
+objectives describe the paper, not a question. Each named mistake has a description and a repair hint. Each skill has a
+descriptor per level (`skill_level.looks_like`). The 282 prerequisite links are all `proposed`. On live (8 Dec): 28 children
+have a checked paper, 123 papers, last checked 7 Dec.
+A parent report written by a model already exists (`w4_close/parent_report.py`, goals/w4c-parent-report.yaml): code computes
+the facts, the model writes words given no name, `parent_check` and `parent_review` hold the words to the facts, an educator
+edits (held to the same facts) and approves; stored in `parent_note`. It covers all of a child's answers: that is the
+across-assessments report, parked.
 
 ## Decision
-1. **The report leads with what the child understands**, in this order: in short (one sentence); strong here; not yet here;
-   conceptual errors; what this level asks (the level descriptor) and the objectives the paper checks; then the evidence
-   (ADR 0181's strip, grid and question list).
-2. **Strong / getting there / not yet** is said per question type and per signal on this paper, from right answers over
-   answers: at least `report.strong_share` is strong, below `report.not_yet_share` is not yet (seeded thresholds, never in
-   code). Each verdict says how many questions it rests on. The child's state on the skill across papers (`child_skill_state`)
-   is shown beside it, never replaced by one paper.
-3. **A conceptual error is a named mistake**, shown with what it looks like (`misconception.description`), the child's own
-   answers that show it, and what to do (`repair_hint`). Seen at least `state.repeat_min` times on the paper it is a
-   **pattern**; once, it is "seen once: may be a slip". A wrong answer with no named mistake is counted as "no cause named",
-   never guessed.
-4. **The class report** says the same for the class: one sentence; per question type, the children in three teaching groups
-   (ready to move on / needs practice / needs reteaching, by the same thresholds); per named mistake, how many children, what it
-   looks like, what to do, and who. Groups to teach, never a ranking.
-5. **Words come from rules over the school's rows**, not from a model (CLAUDE.md: a model only reads handwriting or writes
-   words from a seeded, evaluated prompt). A model-written paragraph is a later decision.
-6. **"Go back to" waits** for confirmed prerequisite links; the report does not show proposed ones.
+1. **A part of a paper is a question type.** For each child and each part: right over answered, said as *got it* (at least
+   `report.strong_share`), *getting there*, or *not yet* (below `report.not_yet_share`); seeded thresholds, never in code.
+   Each says how many questions it rests on.
+2. **A conceptual error is a named mistake**: what it looks like, the child's own answers that show it, what to do. Seen
+   `state.repeat_min` times on the paper it is a pattern; once, "seen once: may be a slip". A wrong answer with no named
+   mistake is never guessed.
+3. **The class page** (code only, no model): one sentence; per part, the children in three teaching groups (ready to move on /
+   needs practice / needs reteaching); the commonest named mistakes with how many children, what to do, and who. Groups to
+   teach, never a ranking.
+4. **The child page leads with a note written for a parent**, below it the code's diagnosis, then the evidence. The note is
+   the existing parent report's machinery given one assessment's facts: a new purpose `assessment_note` (prompt seeded,
+   scored by `engine eval` before it is active), words held to the facts by the same checks, plus "good at", "bad at" and the
+   school's banned words refused. Three parts: where the child is, strong points, the one thing to work on with what to do
+   in class and at home. Stored in `parent_note` with the assessment's key (`parent_note.assessment_key`; null is the
+   whole-child report).
+5. **An educator changes words in two ways**: types over a part (held to the facts, kept as a new version, as today), or asks
+   for a change in a sentence ("simpler", "this is not right") and the model rewrites only that part
+   (`assessment_note_rewrite`, seeded and scored), held to the same facts; a rewrite that adds a number, skill or claim the
+   facts do not hold is refused with why. The model never sees a name.
+6. **One tap approves a class**: "Approve all" on the class page approves every kept, current, unapproved note of the
+   assessment in the educator's name; a note out of date with its answers is written again, never approved. Nothing is sent
+   to a parent by this ADR: sending stays behind the second approval (`20261208090000_one_approval_list`).
+7. **The style comes from Nimish's own sample paragraphs** as the prompt's examples (version 2 of `assessment_note`); version
+   1 ships inactive until scored.
+8. **"Go back to" waits** for confirmed prerequisite links.
 
 ## Consequences
-- Two thresholds join `supabase/seed/thresholds.json`; the engine's deploy loads them (`engine load --settings`).
-- The worth of "conceptual errors" depends on how many real wrong answers carry a named mistake; measure it on live.
-- Follow-ups: a parent's copy (ADR 0181 item 8); a model-written summary; "go back to" once prerequisites are confirmed.
+- Migration: `parent_note.assessment_key text` + index (child_id, assessment_key). Thresholds `report.strong_share` 0.8 and
+  `report.not_yet_share` 0.5 join `supabase/seed/thresholds.json`.
+- Two prompts and their gold sets; `engine eval` runs on the server (engine-eval workflow) and spends.
+- The worth of conceptual errors depends on how many wrong answers carry a named mistake; measure on live.
+- Parked: the across-assessments child picture (the existing parent report and a term page).
