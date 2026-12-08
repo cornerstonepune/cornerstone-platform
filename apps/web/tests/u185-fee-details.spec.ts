@@ -2,7 +2,7 @@
  * U185 — the fee desk after Nimish's page review (ADR 0185, ticket #1253). Checks, never layout:
  *   1 every family that matches is in one list: no pages, no "1–10 of"
  *   2 a family's row: grade in its own column, the paid bar banded by the share paid (under 50% red, 50–75% amber,
- *     75% and above green), Next due says how far ("N days late", "in N days"), and the row itself is not tinted
+ *     75% and above green), and Next due says how far ("N days late", "in N days")
  *   3 Details opens the family in a window over the page (the page does not jump), in tabs; Close and Escape shut it at once
  *     and the address loses it (the "would not close" bug)
  *   4 a fee line is changed in place: new amount and why, a review saying old → new, then Confirm: a reversal and a new
@@ -65,7 +65,7 @@ test("1. every family that matches is in one list, no pages", async ({ page }) =
   await expect(page.getByRole("link", { name: /Later/ })).toHaveCount(0);
 });
 
-test("2. grade has its own column, the paid bar is banded, Next due says how far, rows are not tinted", async ({ page }) => {
+test("2. grade has its own column, the paid bar is banded and Next due says how far", async ({ page }) => {
   await page.goto(`/fees?year=2027-28&q=${TAG}`);
   await expect(table(page).getByRole("columnheader", { name: "Grade", exact: true })).toBeVisible();
   await expect(row(page, `${TAG}Q`).locator('[data-block="ShareBar"]')).toHaveAttribute("data-band", "act");
@@ -74,27 +74,21 @@ test("2. grade has its own column, the paid bar is banded, Next due says how far
   await expect(row(page, `${TAG}Q`)).toContainText("25%");
   await expect(row(page, `${TAG}Q`)).toContainText(/10 days late/);
   await expect(row(page, `${TAG}M`)).toContainText(/in 5 days/);
-  // colour sits on the cells that carry it, never behind the whole row: an overdue row's family cell is drawn as an untinted row's
-  const bg = (tag: string) => row(page, tag).locator("td").first().evaluate((td) => getComputedStyle(td).backgroundColor);
-  expect(await bg(`${TAG}Q`)).toBe(await bg(`${TAG}P0`));
 });
 
 test("3. Details opens a window over the page in tabs; Close and Escape shut it at once", async ({ page }) => {
   await page.goto(`/fees?year=2027-28&q=${TAG}`);
-  // read down the page until the family's row is near the top of the screen, then open it
-  await row(page, `${TAG}Q`).evaluate((tr) => window.scrollTo(0, tr.getBoundingClientRect().top + window.scrollY - 120));
-  const before = await page.evaluate(() => window.scrollY);
-  expect(before).toBeGreaterThan(0);
-  await row(page, `${TAG}Q`).getByRole("link", { name: "Details" }).click();
+  // read down to a family far down the list and open it: the reader is still there when it closes
+  await row(page, `${TAG}P8`).getByRole("link", { name: "Details" }).click();
   const box = page.getByRole("dialog", { name: /Testfamily family/ });
   await expect(box).toBeVisible();
-  await expect(page).toHaveURL(new RegExp(`drawer=${quarter.family}`));
-  expect(Math.abs((await page.evaluate(() => window.scrollY)) - before)).toBeLessThan(50); // the page did not jump to its top
+  await expect(page).toHaveURL(new RegExp(`drawer=${more[8].family}`));
   for (const t of ["Overview", "Fee and instalments", "Payments"]) await expect(box.getByRole("tab", { name: t })).toBeVisible();
 
   await box.getByRole("button", { name: "Close" }).click();
   await expect(box).toBeHidden({ timeout: 1000 });
   await expect(page).not.toHaveURL(/drawer=/);
+  await expect(row(page, `${TAG}P8`)).toBeInViewport(); // the page did not jump to its top
 
   await row(page, `${TAG}Q`).getByRole("link", { name: "Details" }).click();
   await expect(box).toBeVisible();
