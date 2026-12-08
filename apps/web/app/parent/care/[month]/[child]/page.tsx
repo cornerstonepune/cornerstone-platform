@@ -32,12 +32,13 @@
 //   no form, no Book button. Not yet open (today before `opens_on`): "<Month> bookings open on <opens>." and no form.
 import { BareFrame } from "@/components/app-frame";
 import { Notice } from "@/components/parts";
+import { Button } from "@/components/ui/button";
 import { StatusChip } from "@/components/status-chip";
 import { sql } from "@/lib/db";
 import { school } from "@/lib/queries-coordinator";
 import { parentPage } from "@/lib/parent-session";
 import { parentCare } from "../../../data";
-import type { Refusal } from "./actions";
+import { notContinuing, type Refusal } from "./actions";
 import { CareWeek } from "./care-week";
 
 type Props = { params: Promise<{ month: string; child: string }>; searchParams: Promise<Record<string, string | undefined>> };
@@ -108,6 +109,26 @@ export default async function BookCarePage({ params, searchParams }: Props) {
       ) : null}
       {q.done === "booked" ? <Notice tone="neem">Booked. You can still change it until {on(row.closes_on)}. The fee moves with it.</Notice> : null}
       {q.done === "cancelled" ? <Notice tone="neem">Cancelled. Nothing is charged for {name}.</Notice> : null}
+      {row.open && row.status === "cancelled" ? (
+        <Notice tone="neem">
+          Not continuing in {name}. You can still book until {on(row.closes_on)}.
+        </Notice>
+      ) : null}
+      {row.open && row.status === null && last ? (
+        <>
+          <Notice tone="bamboo">
+            If you don&apos;t reply by {on(row.closes_on)}, {kid.first_name}&apos;s {last.name} hours carry forward.
+          </Notice>
+          <form action={notContinuing} className="mb-4">
+            <input type="hidden" name="month" value={month} />
+            <input type="hidden" name="child" value={child} />
+            <input type="hidden" name="campus" value={last.campusId ?? ""} />
+            <Button type="submit" variant="outline">
+              Not continuing in {name}
+            </Button>
+          </form>
+        </>
+      ) : null}
       {row.open && officeSet ? (
         <p>This month&apos;s booking was set up by the office. To change it, message the school on WhatsApp.</p>
       ) : row.open ? (

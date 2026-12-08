@@ -28,6 +28,11 @@ class BookingRow(TypedDict):
     hours_a_day: Decimal
     fee: Decimal
     payment: Payment
+    booking_id: str  # the standing version, which the desk's late-fee press names
+    late_fee: (
+        Decimal  # what pressing "Late fee" would charge today (`care_late_fee_due`); 0 = nothing to press
+    )
+    not_enlisted: bool  # unpaid after the 10th (ADR 0174 item 2)
 
 
 class Month(TypedDict):
@@ -106,7 +111,7 @@ def week_text(slots: list[Slot]) -> str:
     return ", ".join(out)
 
 
-def month(conn: db.Conn, tenant: db.Id, first: date) -> Month:
+def month(conn: db.Conn, tenant: db.Id, first: date, today: date | None = None) -> Month:
     """The month (`first` is its 1st) at school `tenant`: one row per child whose standing version for the month is
     `booked`, in order of campus name, then child id; and `not_rebooked`, the children (sorted ids) whose standing
     version for the month before is `booked` and who have no standing `booked` version this month.
@@ -117,7 +122,17 @@ def month(conn: db.Conn, tenant: db.Id, first: date) -> Month:
         the family that is not a reversal and that no row reverses), in order of `due_on`, `created_at`, `id`; the line
         is paid when the running sum up to and including it is at most the family's `fee_account.paid`;
       * else "Checking" when the family has a `pii.payment_claim` with status 'submitted';
-      * else "Not paid"."""
+      * else "Not paid".
+    `today` (default: the school's day): a row carries `late_fee`, what the database's `care_late_fee_due` says a press
+    would charge on `today` (never worked out here; it reads payments by their dates, so a payment dated later does
+    not stop it), and, when "Not paid", `not_enlisted` once `today` is past the month's 10th (ADR 0174)."""
+    if today is None:
+        today = db.one(
+            conn,
+            "select (now() at time zone (select value #>> '{}' from config where tenant_id = %s"
+            " and key = 'school.time_zone'))::date as d",
+            (tenant,),
+        )["d"]
     paid_map = {
         r["family_id"]: r["paid"]
         for r in conn.execute("select family_id, paid from fee_account where tenant_id = %s", (tenant,))
@@ -160,6 +175,7 @@ def month(conn: db.Conn, tenant: db.Id, first: date) -> Month:
                 "select weekday, starts_at, ends_at from care_booking_slot where booking_id = %s", (b["id"],)
             )
         ]
+        late = db.one(conn, "select care_late_fee_due(%s, %s, %s) as n", (tenant, b["id"], today))["n"]
         rows.append(
             BookingRow(
                 child_id=str(b["child_id"]),
@@ -168,6 +184,9 @@ def month(conn: db.Conn, tenant: db.Id, first: date) -> Month:
                 hours_a_day=b["hours_a_day"],
                 fee=b["fee"],
                 payment=pay,
+                booking_id=str(b["id"]),
+                late_fee=late,
+                not_enlisted=pay == "Not paid" and today > first + timedelta(days=9),
             )
         )
     before = (first - timedelta(days=1)).replace(day=1)

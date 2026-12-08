@@ -333,7 +333,7 @@
  "fee_charge.fee_charge_service_check": "CHECK (((service IS NULL) OR (service = ANY (ARRAY['daycare'::text, 'after_school'::text, 'transport'::text]))))",
  "fee_charge.fee_charge_service_kind_check": "CHECK ((((kind = 'service'::text) = (service IS NOT NULL)) AND ((kind <> 'service'::text) OR ((child_id IS NOT NULL) AND (amount > (0)::numeric)))))",
  "fee_charge.fee_charge_service_month_check": "CHECK (((service_month IS NULL) OR (service_month = (date_trunc('month'::text, (service_month)::timestamp with time zone))::date)))",
- "fee_charge.fee_charge_service_source_check": "CHECK ((((care_booking_id IS NULL) AND (club_place_id IS NULL)) OR ((kind = ANY (ARRAY['service'::text, 'reversal'::text])) AND (service_month IS NOT NULL) AND ((care_booking_id IS NULL) OR (club_place_id IS NULL)))))",
+ "fee_charge.fee_charge_service_source_check": "CHECK ((((care_booking_id IS NULL) AND (club_place_id IS NULL)) OR ((kind = ANY (ARRAY['service'::text, 'reversal'::text, 'late_fee'::text])) AND (service_month IS NOT NULL) AND ((care_booking_id IS NULL) OR (club_place_id IS NULL)))))",
  "fee_charge.fee_charge_tenant_id_fkey": "FOREIGN KEY (tenant_id) REFERENCES tenant(id) ON DELETE CASCADE",
  "fee_check.fee_check_check": "CHECK (((settled_at IS NULL) = (settled_by IS NULL)))",
  "fee_check.fee_check_check1": "CHECK (((settled_at IS NULL) = (settle_note IS NULL)))",

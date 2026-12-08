@@ -75,3 +75,26 @@ export async function bookCare(form: FormData): Promise<void> {
   if (refused) refuse(refused);
   back(`done=${cancel ? "cancelled" : "booked"}`);
 }
+
+/** "Not continuing in <Month>" (ADR 0174 item 3): the parent's reply that the child's hours do not carry forward. form: `month`,
+ *  `child`, `campus` (last month's). The database's own cancel with no slots through `pii.parent_book_care` (own child, inside the
+ *  window; a cancelled version counts as a reply to the carry). Then `redirect` to the page, or `?refused=failed|closed`. */
+export async function notContinuing(form: FormData): Promise<void> {
+  const me = await requireParent();
+  const text = (name: string) => String(form.get(name) ?? "").trim();
+  const month = text("month");
+  const child = text("child");
+  const back = (q: string): never => redirect(`/parent/care/${month}/${child}${q ? `?${q}` : ""}`);
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) back("refused=failed");
+  let refused: Refusal | null = null;
+  try {
+    await sql`select pii.parent_book_care(${me.id}, ${child}, ${text("campus") || null}, ${`${month}-01`}::date, ${sql.json([])})`;
+  } catch (e) {
+    const err = e as { code?: string; message?: string };
+    const says = (err.message ?? "").toLowerCase();
+    if (says.includes("closed") || says.includes("open on")) refused = "closed";
+    else if (["42501", "23505", "23514", "22P02", "P0001"].includes(err.code ?? "")) refused = "failed";
+    else throw e;
+  }
+  back(refused ? `refused=${refused}` : "");
+}
