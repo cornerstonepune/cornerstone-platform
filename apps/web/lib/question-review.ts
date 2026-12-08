@@ -22,11 +22,11 @@ export async function outcomesOf(key: string): Promise<Outcomes> {
            count(*) filter (where r.status = 'wrong' and r.working_shown <> 'none')::int as working,
            count(*) filter (where r.status = 'blank')::int as blank
     from item_result r join item i on i.id = r.item_id
-    where i.item_key = current_item_key(${key}) and r.state = 'confirmed'`;
+    where i.item_key = current_item_key(${key}) and r.state = 'confirmed' and not exists (select 1 from answer_left_out x where x.item_result_id = r.id)`;
   const [top] = await sql<{ code: string; times: number }[]>`
     select c as code, count(*)::int as times
     from item_result r join item i on i.id = r.item_id cross join lateral unnest(r.misconception_codes) c
-    where i.item_key = current_item_key(${key}) and r.state = 'confirmed'
+    where i.item_key = current_item_key(${key}) and r.state = 'confirmed' and not exists (select 1 from answer_left_out x where x.item_result_id = r.id)
     group by c order by times desc, c limit 1`;
   return { right: o.right, wrong: o.wrong, wrongWithWorking: o.working, blank: o.blank, topCode: top?.code ?? null, topTimes: top?.times ?? 0 };
 }
