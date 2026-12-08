@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
-import { sectionOf, type SectionKey } from "@/lib/menu";
+import { sectionOf, type GroupKey, type SectionKey } from "@/lib/menu";
 import type { IconName } from "@/lib/icons";
 
 // The section lit in the menu is the section the walk started from (docs/frontend/SPEC.md §3, "Node contract"): a person who opens an
@@ -11,7 +11,7 @@ import type { IconName } from "@/lib/icons";
 // belongs to the section its route is mapped to (lib/menu.ts), and Back returns to the section that page had.
 /** `counted`: the page whose link carries the one count on the site (Today), drawn when it arrives (`Walk.waiting`). */
 export type FramePage = { href: string; label: string; counted?: boolean };
-export type FrameSection = { key: SectionKey; label: string; icon: IconName; pages: readonly FramePage[] };
+export type FrameSection = { key: SectionKey; label: string; icon: IconName; group: GroupKey; pages: readonly FramePage[] };
 /** `waiting`: the Today count, still on its way: the layout starts it and does not wait for it, so a page's first byte is not held by
  *  the school's counts (p6 measured 1.3 s before the first byte on a slow runner, 12 Nov 2026); the badge reads it with `use`. */
 type Walk = { sections: readonly FrameSection[]; lit: SectionKey | undefined; waiting: Promise<number> };
