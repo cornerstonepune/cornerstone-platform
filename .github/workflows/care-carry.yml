@@ -57,7 +57,7 @@ jobs:
           fi
           echo "carrying into $next"
           out=$(ssh -n -i ~/.ssh/server -o ConnectTimeout=15 -o ServerAliveInterval=30 "ubuntu@$HOST" \
-            "sudo docker exec deploy-engine-1 engine fees care-carry $next --load")
+            "sudo docker exec deploy-engine-1 engine fees care-carry $next --load") || { rc=$?; echo "$out"; exit $rc; }
           echo "$out"
           skipped=$(printf '%s\n' "$out" | sed -n 's/^ *skipped: *\([0-9]*\).*/\1/p' | tail -1)
           if [ "${skipped:-0}" -gt 0 ]; then
