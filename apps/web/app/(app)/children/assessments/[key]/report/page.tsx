@@ -63,6 +63,7 @@ export default async function ClassReportPage({ params }: { params: Promise<{ ke
             { id: "settled", line: "papers signed off", n: done.length, value: ` of ${report.copies.length}`, tone: done.length > 0 ? "ok" : undefined },
             { id: "right", line: "answers right", n: t.right, value: ` of ${t.scored}`, tone: t.right > 0 ? "ok" : undefined },
             { id: "working", line: "wrong, working shown", n: t.working, tone: t.working > 0 ? "wait" : undefined },
+            { id: "wrong", line: "wrong", n: t.wrong, tone: t.wrong > 0 ? "act" : undefined },
             { id: "blank", line: "blank", n: t.blank, tone: t.blank > 0 ? "quiet" : undefined },
           ]}
         />
@@ -75,14 +76,15 @@ export default async function ClassReportPage({ params }: { params: Promise<{ ke
           </p>
         ) : null}
         {versions.map((cs) => {
-          const qs = cs[0].answers;
+          // the paper's questions, as the union of what its children answered, in paper order; a child who lacks one has an empty cell
+          const qs = [...new Map(cs.flatMap((c) => c.answers).map((a) => [a.qid, a])).values()].sort((x, y) => x.at - y.at);
           return (
             <section key={cs[0].template} className="grid gap-[var(--space-3)]" aria-label={`${cs[0].level || "Paper"}, ${cs.length} children`}>
               <h2>{cs[0].level || "Paper"} · {cs.length} {cs.length === 1 ? "child" : "children"}</h2>
               <h3>Question by question</h3>
               <div className="grid gap-[var(--space-2)] md:grid-cols-2 xl:grid-cols-4">
-                {qs.map((q, i) => {
-                  const mine = cs.flatMap((c) => (c.answers[i] ? [c.answers[i]] : []));
+                {qs.map((q) => {
+                  const mine = cs.flatMap((c) => c.answers.filter((a) => a.qid === q.qid));
                   const m = tally(mine);
                   const top = commonest(mine);
                   return (
@@ -106,12 +108,13 @@ export default async function ClassReportPage({ params }: { params: Promise<{ ke
                   days={qs.map((q) => `Q${q.label}`)}
                   rows={cs.map((c) => {
                     const s = tally(c.answers);
+                    const own = qs.map((q) => c.answers.find((a) => a.qid === q.qid));
                     return {
                       id: c.roll,
                       label: `Sr. No. ${c.roll}${c.name ? ` · ${c.name}` : ""}`,
                       href: `${base}/report/${encodeURIComponent(c.roll)}`,
-                      cells: c.answers.map((a) => MARKS[a.mark]),
-                      marks: c.answers.map((a) => a.mark),
+                      cells: own.map((a) => (a ? MARKS[a.mark] : "notSeen")),
+                      marks: own.map((a) => a?.mark ?? "none"),
                       score: `${s.right}/${s.scored}`,
                     };
                   })}

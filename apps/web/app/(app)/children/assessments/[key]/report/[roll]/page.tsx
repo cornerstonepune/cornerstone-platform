@@ -22,7 +22,7 @@ export default async function ChildReportPage({ params }: { params: Promise<{ ke
   const raw = await params;
   const key = safeDecode(raw.key);
   const roll = safeDecode(raw.roll);
-  const report = await deadline(loadReport(key, me));
+  const report = await deadline(loadReport(key, me, roll));
   const copy = report?.copies.find((c) => c.roll === roll);
   if (!report || !copy) notFound();
   return (

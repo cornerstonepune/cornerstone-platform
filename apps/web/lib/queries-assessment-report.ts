@@ -19,7 +19,7 @@ export const MARKS: Record<Mark, "markRight" | "markWorking" | "markWrong" | "ma
 };
 
 export type ReportAnswer = {
-  id: string; label: string; asks: string; right: string | null; wrote: string; mark: Mark; mistake: string | null; skill: string | null;
+  id: string; /** the question and box, `item:rid`: what the same question is across copies */ qid: string; /** its question's place on the paper */ at: number; label: string; asks: string; right: string | null; wrote: string; mark: Mark; mistake: string | null; skill: string | null;
 };
 export type ReportCopy = {
   roll: string; childId: string | null; name: string; level: string; template: string; settled: boolean; signedOn: string | null; answers: ReportAnswer[];
@@ -44,7 +44,7 @@ export const tally = (xs: readonly { mark: Mark }[]): Tally => {
 const byRoll = (a: { roll: string }, b: { roll: string }) => Number(a.roll) - Number(b.roll) || a.roll.localeCompare(b.roll);
 
 /** The assessment `key`, as the person may see it, or null where it is not theirs (the page then says not found). */
-export async function loadReport(key: string, me: Session): Promise<Report | null> {
+export async function loadReport(key: string, me: Session, roll?: string): Promise<Report | null> {
   const [kind, section, week, ...rest] = key.split("~");
   const set = rest.join("~");
   if (!kind || key.split("~").length < 4) return null;
@@ -54,7 +54,7 @@ export async function loadReport(key: string, me: Session): Promise<Report | nul
   if (!a) return null;
   // one live copy a child; a twin or a spare is not a second child
   const live = papers.filter((p) => !p.spare && !p.extra && p.stage !== "replaced" && p.roll_no);
-  const copiesOf = [...new Map(live.map((p) => [p.roll_no!, p])).values()];
+  const copiesOf = [...new Map(live.map((p) => [p.roll_no!, p])).values()].filter((p) => roll === undefined || p.roll_no === roll);
   const ids = copiesOf.map((p) => p.id);
   const [facts, names, mistakes] = await Promise.all([
     ids.length
@@ -68,45 +68,49 @@ export async function loadReport(key: string, me: Session): Promise<Report | nul
     misconceptionNames(),
   ]);
   const fact = new Map(facts.map((f) => [f.id, f]));
-  const copies = await Promise.all(
-    copiesOf.map(async (p): Promise<ReportCopy> => {
-      const settled = p.stage === "signed off";
-      const answers = settled ? [...(await paperAnswers(p.id))] : [];
-      // a person's naming of the mistake (code "NONE": no mistake), else the answer's first misconception
-      const named = answers.length
-        ? await sql<{ id: string; item: string; code: string | null }[]>`
-            select id::text as id, item_id::text as item, (select e.value ->> 'code' from jsonb_each(named_mistakes) e limit 1) as code
-            from item_result where id = any(${answers.map((x) => x.id)}::uuid[])`
-        : [];
-      const code = new Map(named.map((n) => [n.id, n.code]));
-      // the paper's own order of questions (its template's), not the order the photographs were read in
-      const items = fact.get(p.id)?.items ?? [];
-      const at = new Map(named.map((n) => [n.id, items.indexOf(n.item) < 0 ? items.length : items.indexOf(n.item)]));
-      answers.sort((x, y) => at.get(x.id)! - at.get(y.id)!);
-      return {
-        roll: p.roll_no!,
-        childId: p.child_id,
-        name: (p.child_id && names.get(p.child_id)) || "",
-        level: p.level ?? "",
-        template: fact.get(p.id)?.template ?? "",
-        settled,
-        signedOn: fact.get(p.id)?.signed ?? null,
-        answers: answers.map((x, i) => {
-          const mark = markOf(x);
-          const c = code.get(x.id) ?? x.misconception_codes[0] ?? null;
-          return {
-            id: x.id,
-            label: String(qLabel(x, i)),
-            asks: x.asks ?? x.question,
-            right: x.answer,
-            wrote: x.human_read ?? x.read ?? "",
-            mark,
-            mistake: mark !== "right" && mark !== "left-out" && c && c !== "NONE" ? mistakeName(mistakes, c, x.op, x.skill_code) : null,
-            skill: x.set_name,
-          };
-        }),
-      };
-    }),
-  );
+  const read = new Map<string, CaptureAnswer[]>();
+  await Promise.all(copiesOf.filter((p) => p.stage === "signed off").map(async (p) => void read.set(p.id, [...(await paperAnswers(p.id))])));
+  // a person's naming of the mistake, on the reading the answer now has (as the engine's `named` does): code "NONE" is no mistake
+  const every = [...read.values()].flat();
+  const reading = (x: CaptureAnswer) => x.human_read ?? x.read ?? "";
+  const named = every.length
+    ? await sql<{ id: string; code: string | null }[]>`
+        select u.id::text as id, r.named_mistakes -> u.reading ->> 'code' as code
+        from unnest(${every.map((x) => x.id)}::uuid[], ${every.map(reading)}::text[]) as u(id, reading)
+        join item_result r on r.id = u.id`
+    : [];
+  const code = new Map(named.map((n) => [n.id, n.code]));
+  const copies = copiesOf.map((p): ReportCopy => {
+    const settled = p.stage === "signed off";
+    // the paper's own order of questions (its template's), not the order the photographs were read in
+    const items = fact.get(p.id)?.items ?? [];
+    const at = (x: CaptureAnswer) => (items.indexOf(x.item_id!) < 0 ? items.length : items.indexOf(x.item_id!));
+    const answers = (read.get(p.id) ?? []).sort((x, y) => at(x) - at(y));
+    return {
+      roll: p.roll_no!,
+      childId: p.child_id,
+      name: (p.child_id && names.get(p.child_id)) || "",
+      level: p.level ?? "",
+      template: fact.get(p.id)?.template ?? "",
+      settled,
+      signedOn: fact.get(p.id)?.signed ?? null,
+      answers: answers.map((x, i) => {
+        const mark = markOf(x);
+        const c = code.get(x.id) ?? x.misconception_codes[0] ?? null;
+        return {
+          id: x.id,
+          qid: `${x.item_id}:${x.rid}`,
+          at: at(x),
+          label: String(qLabel(x, i)),
+          asks: x.asks ?? x.question,
+          right: x.answer,
+          wrote: x.human_read ?? x.read ?? "",
+          mark,
+          mistake: mark !== "right" && mark !== "left-out" && c && c !== "NONE" ? mistakeName(mistakes, c, x.op, x.skill_code) : null,
+          skill: x.set_name,
+        };
+      }),
+    };
+  });
   return { key, title: a.title, copies: copies.sort(byRoll) };
 }
