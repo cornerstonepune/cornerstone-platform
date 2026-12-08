@@ -120,3 +120,6 @@ tests/test_db_plans.py::test_a_guarded_table_is_planned_at_its_own_size_not_at_o
 # 9. The schema's budget and the data register: both ran only at night, so F1 and F2 shipped 21 tables past them (7 Dec)
 tests/test_table_budget.py::test_the_schema_matches_its_budget
 tests/test_data_register.py::test_every_table_that_holds_a_childs_data_is_in_the_register
+
+# 10. The parent desk names a message with no words (#1209, 8 Dec)
+tests/test_desk_no_words.py::test_the_queue_and_the_ticket_name_a_photo_instead_of_nothing

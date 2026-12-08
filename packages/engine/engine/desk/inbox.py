@@ -110,6 +110,28 @@ def child_of(c: dict, kids: Kids | None, *, labels: list[str], every: bool) -> s
     return child_words(kids(phone, which))
 
 
+def words(m: dict | None) -> str:
+    """A message's words as the page shows them (#1209): its `content`, stripped, when it has any; else what it was, from
+    its first attachment's `file_type` (UNVERIFIED field name, as the message_type mapping above): image "(a photo)",
+    audio "(a voice note)", video "(a video)", file "(a file)", location "(a location)", contact "(a contact)"; any other
+    type, no attachment, or `m` None → "(no words)". The queue's `last` is `words(...)` cut to LAST_CHARS, but "" for
+    a chat with no last message at all (it would read "You: (no words)", a message nobody wrote); a ticket
+    message's `text` is `words(m)`."""
+    m = m or {}
+    if said := (m.get("content") or "").strip():
+        return said
+    kinds = {
+        "image": "a photo",
+        "audio": "a voice note",
+        "video": "a video",
+        "file": "a file",
+        "location": "a location",
+        "contact": "a contact",
+    }
+    first = next(iter(m.get("attachments") or []), None) or {}
+    return f"({kinds[k]})" if (k := first.get("file_type")) in kinds else "(no words)"
+
+
 def _sender(c: dict) -> str | None:
     return ((c.get("meta") or {}).get("sender") or {}).get("name")
 
@@ -140,7 +162,7 @@ def _row(c: dict) -> dict:
         "labels": classes(c.get("labels")),
         "topic": _topic(c.get("labels") or []),
         "who": parent_name(_sender(c)),
-        "last": ((m or {}).get("content") or "")[:LAST_CHARS],
+        "last": words(m)[:LAST_CHARS] if m else "",
         "last_from": last_from,
         "since": m["created_at"] if m else c.get("timestamp"),
         "state": _state(c, last_from),
@@ -178,7 +200,7 @@ def queue(chat: Chat, *, labels: list[str], every: bool, show: str, kids: Kids |
     class label included); else `chat.chats(label, status)` once per label of `classes(labels)` (none → no call, []),
     merged by id, and a chat is kept only if its own `labels` hold one of those class labels.
     A row: {"id", "labels": the chat's class labels ([] = no class), "topic": its first label in TOPICS or None,
-    "who": parent_name(meta.sender.name), "last": last_non_activity_message.content cut to LAST_CHARS ("" if none),
+    "who": parent_name(meta.sender.name), "last": words(last_non_activity_message) cut to LAST_CHARS,
     "last_from": "note" if that message is private, "parent" if its message_type is 0, else "school",
     "since": its created_at (epoch s; the chat's `timestamp` when there is no such message),
     "state": "answered" when the chat's status is "resolved" or last_from is "school", else "waiting"}.
@@ -202,7 +224,7 @@ def _message(m: dict) -> dict:
     kind = _from(m)
     name = (m.get("sender") or {}).get("name")
     who = parent_name(name) if kind == "parent" else name or "School"
-    return {"at": m["created_at"], "kind": kind, "who": who, "text": m.get("content") or ""}
+    return {"at": m["created_at"], "kind": kind, "who": who, "text": words(m)}
 
 
 def ticket(
@@ -210,7 +232,7 @@ def ticket(
 ) -> dict:
     """One chat, after `yours()`. Also "child": `child_of(the chat, kids, labels=labels, every=every)` (ADR 0150 item 7). `chat.chat(conversation)` and `chat.messages(conversation)` →
     {"id", "labels" (class ones), "topic", "who", "state", "can_reply": bool(the chat's can_reply),
-    "messages": [{"at": created_at, "kind", "who", "text": content or ""}]}, oldest first as the adapter gives them.
+    "messages": [{"at": created_at, "kind", "who", "text": words(message)}]}, oldest first as the adapter gives them.
     Activity messages (message_type 2) are dropped. kind: "note" when private, "parent" when message_type 0, else
     "school". who: parent_name(sender.name) for a parent's message, else sender.name or "School".
     "who", "topic" and "state" as in `queue` (state from the chat's status and its last kept message)."""

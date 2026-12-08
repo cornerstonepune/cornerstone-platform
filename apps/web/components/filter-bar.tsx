@@ -86,7 +86,7 @@ export function FilterBar({
   const drop = (f: Filter) => (
     <label key={f.name} className={chip}>
       <span className="whitespace-nowrap">{f.label}</span>
-      <select data-filter="" data-chosen={f.value ? "" : undefined} name={f.name} defaultValue={f.value ?? ""} onChange={() => form.current?.requestSubmit()} className={bare}>
+      <select key={`${f.name}=${f.value ?? ""}`} data-filter="" data-chosen={f.value ? "" : undefined} name={f.name} defaultValue={f.value ?? ""} onChange={() => form.current?.requestSubmit()} className={bare}>
         {f.required ? null : <option value="">{f.all}</option>}
         {f.groups
           ? [
