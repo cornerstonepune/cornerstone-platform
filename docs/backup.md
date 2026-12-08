@@ -20,6 +20,7 @@ So the log is archived off the server every two minutes or sooner. That is all t
 
 | Fact | Status |
 |---|---|
+| Supabase plan | **Free**, upgrade to Pro pending (Nimish, 2026-12-08). Daily backups kept on Free: **not confirmed** |
 | Supabase daily backups kept | **not confirmed** |
 | Point-in-Time Recovery add-on switched on, and how many days the project can be restored back to | **not confirmed** |
 
