@@ -110,6 +110,15 @@ def child_of(c: dict, kids: Kids | None, *, labels: list[str], every: bool) -> s
     return child_words(kids(phone, which))
 
 
+def words(m: dict | None) -> str:
+    """A message's words as the page shows them (#1209): its `content`, stripped, when it has any; else what it was, from
+    its first attachment's `file_type` (UNVERIFIED field name, as the message_type mapping above): image "(a photo)",
+    audio "(a voice note)", video "(a video)", file "(a file)", location "(a location)", contact "(a contact)"; any other
+    type, no attachment, or `m` None → "(no words)". The queue's `last` is `words(...)` cut to LAST_CHARS; a ticket
+    message's `text` is `words(m)`."""
+    raise NotImplementedError
+
+
 def _sender(c: dict) -> str | None:
     return ((c.get("meta") or {}).get("sender") or {}).get("name")
 
