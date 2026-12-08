@@ -11,7 +11,7 @@ import { requireStaff } from "@/lib/auth";
 import { deadline } from "@/lib/deadline";
 import { assessmentHref, paperHref } from "@/lib/assessment-ui";
 import { loadReport, MARKS, tally, type ReportAnswer, type ReportCopy } from "@/lib/queries-assessment-report";
-import { bars } from "./child-report";
+import { bars, VERDICT_STATE } from "./child-report";
 
 const safeDecode = (v: string) => {
   try {
@@ -23,6 +23,33 @@ const safeDecode = (v: string) => {
 
 const rolls = (cs: readonly { roll: string }[]) => `Sr. No. ${cs.map((c) => c.roll).join(", ")}`;
 const NO_SKILL = "Other questions";
+const GROUPS = [["ready", "Ready to move on", "got-it"], ["practice", "Needs practice", "getting-there"], ["reteach", "Needs another go", "not-yet"]] as const;
+
+/** The parts of the paper across the signed-off copies, in paper order, each with the children in its three teaching groups (by Sr. No.). */
+const teaching = (done: readonly ReportCopy[]) => {
+  const codes = [...new Map(done.flatMap((c) => c.parts).map((p) => [p.code, p.words])).entries()];
+  return codes.map(([code, words]) => ({ code, words, groups: GROUPS.map(([id, head, verdict]) => ({ id, head, verdict, who: done.filter((c) => c.parts.some((p) => p.code === code && p.verdict === verdict)) })) }));
+};
+
+/** One sentence for the class, from the rules: the part most children need another go at, or failing that more practice. */
+const classSummary = (parts: ReturnType<typeof teaching>) => {
+  for (const id of ["reteach", "practice"] as const) {
+    const top = parts.map((p) => ({ p, n: p.groups.find((g) => g.id === id)!.who.length })).sort((a, b) => b.n - a.n)[0];
+    if (top && top.n > 0) return `${top.p.words}: ${top.n} ${top.n === 1 ? "child needs" : "children need"} ${id === "reteach" ? "another go" : "more practice"}.`;
+  }
+  return parts.length ? "Every child is ready to move on in every part of this paper." : "";
+};
+
+/** Each named mistake across the class: who has it, commonest first. */
+const classErrors = (done: readonly ReportCopy[]) => {
+  const by = new Map<string, { code: string; name: string; description: string; repair: string; who: string[] }>();
+  for (const c of done)
+    for (const e of c.errors) {
+      const had = by.get(e.code) ?? { code: e.code, name: e.name, description: e.description, repair: e.repair, who: [] };
+      by.set(e.code, { ...had, who: [...had.who, c.roll] });
+    }
+  return [...by.values()].sort((a, b) => b.who.length - a.who.length || a.name.localeCompare(b.name));
+};
 
 /** The commonest named mistake among some answers, with its count; none when no mistake is named. */
 const commonest = (xs: readonly ReportAnswer[]) => {
@@ -46,6 +73,8 @@ export default async function ClassReportPage({ params }: { params: Promise<{ ke
   const versions = [...new Set(done.map((c) => c.template))].map((tpl) => done.filter((c) => c.template === tpl));
   const skills = [...new Set(done.flatMap((c) => c.answers.map((a) => a.skill ?? NO_SKILL)))];
   const base = assessmentHref(key);
+  const parts = teaching(done);
+  const errs = classErrors(done);
   return (
     <Screen
       stage="Class report"
@@ -57,6 +86,29 @@ export default async function ClassReportPage({ params }: { params: Promise<{ ke
       <style>{"@page { size: A4 landscape; margin: 10mm; }"}</style>
       <p className="print:hidden"><Link href={`${base}/report/print`}>Print every child</Link> · <Link href={base}>Back to the assessment</Link></p>
       <div className="grid gap-[var(--space-3)]">
+        <p data-summary>{classSummary(parts)}</p>
+        {parts.map((p) => (
+          <Card key={p.code} compact data-qtype={p.code}>
+            <b>{p.words}</b>
+            {p.groups.filter((g) => g.who.length).map((g) => (
+              <p key={g.id} data-group={g.id} className="m-0">
+                <StatusChip state={VERDICT_STATE[g.verdict]} words={g.head} compact /> {rolls(g.who)}
+              </p>
+            ))}
+          </Card>
+        ))}
+        {errs.length ? (
+          <div data-class-errors className="grid gap-[var(--space-2)]">
+            <h2>Mistakes to work on</h2>
+            {errs.map((e) => (
+              <Card key={e.code} compact data-error={e.code}>
+                <b>{e.name}</b> <span className="b-muted">{e.who.length} {e.who.length === 1 ? "child" : "children"} · {rolls(e.who.map((roll) => ({ roll })))}</span>
+                <span>{e.description}</span>
+                {e.repair ? <span data-repair>{e.repair}</span> : null}
+              </Card>
+            ))}
+          </div>
+        ) : null}
         <StatTiles
           label="The class report"
           stats={[
