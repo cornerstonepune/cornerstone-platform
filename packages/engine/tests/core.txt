@@ -123,3 +123,6 @@ tests/test_data_register.py::test_every_table_that_holds_a_childs_data_is_in_the
 
 # 10. The parent desk names a message with no words (#1209, 8 Dec)
 tests/test_desk_no_words.py::test_the_queue_and_the_ticket_name_a_photo_instead_of_nothing
+
+# 11. A note for staff moves no ticket (#1223, 8 Dec)
+tests/test_desk_note_keeps_state.py::test_a_note_after_an_answer_leaves_the_ticket_answered
