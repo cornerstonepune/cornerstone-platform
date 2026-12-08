@@ -14,7 +14,7 @@ from tests.test_fee_carry import _csv as _owed_csv
 
 pytestmark = pytest.mark.skipif(not os.getenv("DATABASE_URL"), reason="needs DATABASE_URL (see .env.example)")
 
-ON = date(2026, 11, 30)
+ON = date(2026, 6, 1)  # ADR 0177: paid lines and the payment are dated the year's start
 HEAD = ",".join(carry_paid.COLUMNS)
 
 
@@ -157,3 +157,33 @@ def test_the_route_is_refused_by_the_database_unless_carried_or_a_real_route(sch
                 " values (%s, %s, 100, %s, 'gift', 'x', 'a test')",
                 (s["tenant"], s["family"], ON),
             )
+
+
+def test_a_cell_owed_since_7_dec_and_paid_on_the_sheet_is_listed_not_charged_twice(school):  # noqa: F811
+    c, s = school
+    # 7 Dec: Arjun's one-time fee and Riya's seat token were red (owed)
+    rows, _ = carry.read(_owed_csv("6,Arjun Up,11000,0,0,0,11000,0,", "7,Riya Up,0,25000,0,0,25000,0,"))
+    carry.carry(c, rows, YEAR, DUE, by="a test")
+    counts, listed = _load(
+        c,
+        _csv(
+            "6,Arjun Up,11000,yes,25000,yes,0,no,0,no",
+            "7,Riya Up,0,no,25000,yes,60000,yes,0,no",
+        ),
+    )
+    assert sorted(listed) == [
+        (6, "OTF paid on the sheet, owed here"),
+        (7, "Token paid on the sheet, owed here"),
+    ]
+    assert (counts["owed_here"], counts["refused"], counts["loaded"], counts["lines"], counts["paid"]) == (
+        2,
+        0,
+        2,
+        2,
+        85000,
+    )
+    note = "2026-27 fee tracker, paid, sheet row 7"
+    assert _paid_lines(c, s["riya"]) == [("instalment", "1st instalment", 60000, ON, note)]
+    assert [g["amount"] for g in _carried(c, s["family"])] == [85000]
+    # still owed: the two red lines, untouched
+    assert _year(c, s["family"], s["copied"]) == (Decimal(121000), Decimal(85000), Decimal(36000))
