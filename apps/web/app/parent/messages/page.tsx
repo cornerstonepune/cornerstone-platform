@@ -32,7 +32,8 @@ function asked(r: SentRequest): ChatMessage[] {
   return out;
 }
 
-export default async function ParentMessagesPage() {
+export default async function ParentMessagesPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
+  const q = await searchParams;
   const me = await parentPage();
   const [chats, { sent }] = await Promise.all([parentChats(me.phone), parentHome(me.id)]);
   const items: Item[] = [
@@ -41,7 +42,7 @@ export default async function ParentMessagesPage() {
   ].sort((a, b) => b.at - a.at);
 
   return (
-    <ParentFrame me={me}>
+    <ParentFrame me={me} child={q.child}>
       <h1 className="text-[length:var(--text-title-page)] leading-tight">Messages</h1>
       <p className="text-[var(--ink-muted)]">Everything you sent us, on WhatsApp or here, and our replies.</p>
       <div className="mt-[var(--space-3)]">
