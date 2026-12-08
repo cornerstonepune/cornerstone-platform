@@ -6,7 +6,7 @@ import { misconceptionNames } from "@/lib/queries";
 import { mistakeName } from "@/lib/mistake-name";
 import { childNames } from "@/lib/queries-children";
 import { qLabel } from "@/app/(app)/children/assessments/[key]/[roll]/question-label";
-import { assessmentKey } from "@/app/(app)/children/assessments/assessment-key";
+import { assessmentKey, assessmentTitle } from "@/app/(app)/children/assessments/assessment-key";
 
 // The assessment report (ADR 0181): one read of an assessment's signed-off copies and their answers, with every count computed here.
 // Only a copy signed off has answers in it; a copy not yet signed off is named and counted nowhere. A left-out answer (ADR 0168) is
@@ -54,7 +54,13 @@ export async function loadReport(key: string, me: Session, roll?: string): Promi
   if (!a) return null;
   // one live copy a child; a twin or a spare is not a second child
   const live = papers.filter((p) => !p.spare && !p.extra && p.stage !== "replaced" && p.roll_no);
-  const copiesOf = [...new Map(live.map((p) => [p.roll_no!, p])).values()].filter((p) => roll === undefined || p.roll_no === roll);
+  // a signed-off copy is never dropped for an unsigned one; otherwise the later copy in the list stands
+  const one = new Map<string, (typeof live)[number]>();
+  for (const p of live) {
+    const had = one.get(p.roll_no!);
+    if (!had || had.stage !== "signed off" || p.stage === "signed off") one.set(p.roll_no!, p);
+  }
+  const copiesOf = [...one.values()].filter((p) => roll === undefined || p.roll_no === roll);
   const ids = copiesOf.map((p) => p.id);
   const [facts, names, mistakes] = await Promise.all([
     ids.length
@@ -112,5 +118,5 @@ export async function loadReport(key: string, me: Session, roll?: string): Promi
       }),
     };
   });
-  return { key, title: a.title, copies: copies.sort(byRoll) };
+  return { key, title: assessmentTitle(a), copies: copies.sort(byRoll) };
 }
