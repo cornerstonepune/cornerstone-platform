@@ -15,17 +15,18 @@ from engine.adapters import llm
 from engine.core import db, mistake_names, settings, weeks
 from engine.w2_print import focus_paper
 from engine.w3_read import naming
-from engine.w4_close import parent_check, parent_report
+from engine.w4_close import parent_check, parent_facts, parent_report
 
 PURPOSE = "assessment_note"
 REWRITE = "assessment_note_rewrite"
 FLOW = "assessment_note_write"
+THRESHOLDS = ("report.strong_share", "report.not_yet_share", "state.repeat_min")
 PARTS = ("where_now", "effort_next", "at_home")
 # what the school never says of a child, on top of the parent report's list (ADR 0182 item 4)
 NOT_SAID = re.compile(r"\b(good|bad) at\b|\blacks?\b|\bthis week\b", re.IGNORECASE)
 
 ANSWERS = """
-select r.id as result, r.rid, r.status, r.misconception_codes, i.template, i.item_key, i.fmt, i.stem, i.spec,
+select r.id as result, r.rid, r.status, r.misconception_codes, r.named_mistakes, i.template, i.item_key, i.fmt, i.stem, i.spec,
        i.skill_codes, i.rung_code, i.difficulty, result_response(i.responses, r.rid) as response,
        coalesce((select rc.human_read from read_correction rc where rc.item_result_id = r.id
                   order by rc.created_at desc limit 1), r.raw_read::jsonb ->> 'child_answer', '') as wrote
@@ -39,16 +40,16 @@ where pa.child_id = %s and pa.assessment_key = %s and r.state = 'confirmed'
 order by i.item_key, r.rid
 """
 
+WORDS = "select code, words from question_type where tenant_id = (select id from tenant where slug = %s)"
+
 
 def facts(conn, child_id, key):
     """Everything the note may say about this assessment, computed; None when the child has no signed-off answer in it."""
     rows = conn.execute(ANSWERS, (child_id, key)).fetchall()
     if not rows:
         return None
-    strong = settings.threshold(conn, "report.strong_share", 0.8)
-    not_yet = settings.threshold(conn, "report.not_yet_share", 0.5)
-    repeat = settings.threshold(conn, "state.repeat_min", 2)
-    words = {r["code"]: r["words"] for r in conn.execute("select code, words from question_type")}
+    strong, not_yet, repeat = (settings.required(conn, k) for k in THRESHOLDS)
+    words = {r["code"]: r["words"] for r in conn.execute(WORDS, (db.tenant_slug(),))}
     name_of, what_of, hint_of = (
         mistake_names.names(conn),
         mistake_names.names(conn, "description"),
@@ -64,13 +65,14 @@ def facts(conn, child_id, key):
         p["right"] = p.get("right", 0) + (r["status"] == "correct")
         if r["status"] != "wrong":
             continue
-        # a person's naming of this answer, else the first mistake the marking found; never a guess
-        code = next(iter(naming.named(conn, r["result"], r["wrote"].strip())), None) or next(
-            iter(r["misconception_codes"] or []), None
-        )
+        # a person's naming, else the marking's first mistake; a person's NONE (a slip) leaves no cause named
+        wrote = r["wrote"].strip()
+        said = ((r["named_mistakes"] or {}).get(wrote) or {}).get("code")
+        machine = next(iter(r["misconception_codes"] or []), None)
+        code = None if said == naming.mistake_guess.NONE else said or machine
         if not code:
             continue
-        op, skill = (r["spec"] or {}).get("op"), next(iter(r["skill_codes"]), None)
+        op, skill = (r["spec"] or {}).get("op"), next(iter(r["skill_codes"] or []), None)
         m = found.setdefault(
             code,
             {
@@ -101,11 +103,7 @@ def facts(conn, child_id, key):
         (db.tenant_slug(), first["difficulty"], first["rung_code"], list(first["skill_codes"] or [])),
     ).fetchone()
     return {
-        "grade": conn.execute(
-            "select g.name from child c join grade g on g.tenant_id = c.tenant_id and g.code = c.band"
-            " where c.id = %s",
-            (child_id,),
-        ).fetchone()["name"],
+        "grade": parent_facts.grade_name(conn, child_id),
         "skill": skill and skill["name"],
         "level_looks_like": skill and skill["looks_like"],
         "parts": list(parts.values()),
@@ -122,9 +120,10 @@ def rules(conn, version=None):
     schema, so a version that allows two at home is held to two; the words let "Maths" be written."""
     # the version asked for, else the active one, else the newest (a prompt not yet made active still has its schema)
     row = conn.execute(
-        "select json_schema from prompt where purpose = %s and subject is null"
+        "select json_schema from prompt where tenant_id = (select id from tenant where slug = %s)"
+        " and purpose = %s and subject is null"
         " order by (version = %s::int) desc nulls last, active desc, version desc limit 1",
-        (PURPOSE, version),
+        (db.tenant_slug(), PURPOSE, version),
     ).fetchone()
     props = row["json_schema"]["properties"] if row else {}
     return (

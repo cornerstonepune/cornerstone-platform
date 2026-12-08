@@ -61,6 +61,7 @@ from engine.api.routes import (
     voice,
     week,
 )
+from engine.core.settings import MissingSetting
 from engine.core.weeks import NotAWeek
 
 
@@ -158,6 +159,12 @@ def at_the_same_moment(request: Request, exc: Exception) -> JSONResponse:
             "detail": "Someone else was changing this, or its scan was being read, at the same moment. Read the page again before trying once more."
         },
     )
+
+
+@app.exception_handler(MissingSetting)
+def missing_setting(request: Request, exc: MissingSetting) -> JSONResponse:
+    # a setting row this database should hold is not there: the school's to load, never a guess (503, with why)
+    return JSONResponse(status_code=503, content={"detail": str(exc)})
 
 
 @app.exception_handler(NotAWeek)
