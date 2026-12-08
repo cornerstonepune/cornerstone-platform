@@ -10,7 +10,7 @@
 
 create or replace function internal.name_key(p text)
 returns text
-language sql immutable as $$
+language sql immutable set search_path = pg_catalog, pg_temp as $$
   select lower(btrim(regexp_replace(regexp_replace(coalesce(p, ''), '[^[:alnum:]_[:space:]]', ' ', 'g'), '\s+', ' ', 'g')))
 $$;
 
