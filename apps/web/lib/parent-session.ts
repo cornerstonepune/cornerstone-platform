@@ -30,18 +30,27 @@ export function maskedPhone(phone: string): string {
   return "••••••" + phone.slice(-4);
 }
 
-/** Spends a WhatsApp sign-in link in ONE statement: the `parent_wa_link` row whose `token_hash` is the token's sha-256,
- *  unused, unexpired, and whose `pii.parent_by_phone(tenant_id, phone)` is still its `parent_id`, gets `used_at = now()`
- *  → that parent and phone. Anything else (no token, unknown, used, run out, the number now nobody's or someone else's)
- *  → null, and nothing changes. */
+/** Spends a WhatsApp sign-in link in ONE statement through the door `pii.open_wa_link(<token's sha-256>)` (ADR 0164 item
+ *  8: `parent_wa_link` holds no phone and the site has no grant on it): the door spends the link only when it is unused,
+ *  unexpired and its parent still has a phone that `pii.parent_by_phone` gives back to them, and returns that parent and
+ *  phone → `{ id: parent_id, phone }`. Anything else (no token, unknown, used, run out, the number now nobody's or
+ *  someone else's) → null, and nothing changes. */
 export async function openWaLink(token: string): Promise<Parent | null> {
   if (!token) return null;
   const [row] = await sql<{ parent_id: string; phone: string }[]>`
-    update parent_wa_link set used_at = now()
-    where token_hash = ${tokenHash(token)} and used_at is null and expires_at > now()
-      and pii.parent_by_phone(tenant_id, phone) = parent_id
-    returning parent_id, phone`;
+    select parent_id, phone from pii.open_wa_link(${tokenHash(token)})`;
   return row ? { id: row.parent_id, phone: row.phone } : null;
+}
+
+/** Who a WhatsApp sign-in link is for, read WITHOUT spending it (ADR 0164 item 7):
+ *  `select parent_id, number_end from pii.wa_link_number_end(<token's sha-256>)` → `{ parent: parent_id, end: number_end }`,
+ *  or null for no token, no row (a link that is unknown, used, run out, or whose number is now nobody's or someone
+ *  else's). `end` is never more than four digits; nothing is logged. */
+export async function linkFor(token: string): Promise<{ parent: string; end: string } | null> {
+  if (!token) return null;
+  const [row] = await sql<{ parent_id: string; number_end: string }[]>`
+    select parent_id, number_end from pii.wa_link_number_end(${tokenHash(token)})`;
+  return row ? { parent: row.parent_id, end: row.number_end } : null;
 }
 
 /** The signed-in parent (the cookie read with `parentNamed`, never `sessionEmail`): the cookie's "<id>:<phone>", kept only while `pii.parent_by_phone(<tenant>, phone)` is that id;

@@ -32,7 +32,9 @@ Goal: none new — the lines of slice `parent-desk` must stay true once real par
    link; pressing it signs the parent in as the sender's family, and what they then send goes to the sender's chat.
    Proposed: the press page names the number the link is for ("for the number ending 5601"), and a browser already
    signed in as another parent is told so before the press replaces it. A visible change to `/login/parent`: drawn
-   for approval, built after `loop approve`.
+   for approval, built after `loop approve`. "Another parent" is decided by parent id, never by the last four digits
+   (two numbers can end alike): `pii.wa_link_number_end` returns the link's parent with the four digits (migration
+   20270304120000, changed before it merged).
 8. **A sign-in link keeps no phone at all** (migration 20270304110000). The follow-up said "hash it", but a sha-256 of a
    ten-digit number is reversed by trying all 10^10 numbers in minutes: a hash is not protection. Instead
    `parent_wa_link.phone` is dropped. Opening a link goes through one door, `pii.open_wa_link(token_hash)` → parent id
