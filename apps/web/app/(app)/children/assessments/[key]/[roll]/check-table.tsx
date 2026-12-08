@@ -3,15 +3,16 @@ import { useState, type KeyboardEvent as RKeyboardEvent } from "react";
 import { DataTable } from "@/components/data-table";
 import type { Column } from "@/lib/ux-rules";
 import type { Mark as Said } from "./mark-action";
-import { CHANGED, type Mark, type Q, type Rows } from "./check-rows";
+import { CHANGED, couldNot, noReading, type Mark, type Q, type Rows } from "./check-rows";
 import { Cut, type Shape } from "./paper-picture";
 import { Tag } from "./tag";
 
 // The Check table (S22 C1; ADR 0137 as amended 4 Dec 2026): one row an answer. The answers that wait come first, in page order, the ones
 // the system settled folded under one line; with nothing waiting, the rows show by page, each page under its own open heading. A number's row asks one thing, is the system's reading what the child wrote: the question,
-// the correct answer, the child's writing cut out of the photograph, the reading in a box a person may type over, the result code gives
-// that reading (shown, never pressed), and the action: Reading correct or Blank on a row that waits, a "⋯" menu on one that does not.
-// Only a tick or a sentence, which code cannot mark, has Right, Wrong and Wrong with working.
+// the correct answer, the child's writing cut out of the photograph, what the system read (shown, never typed in), Fix reading beside it
+// (empty unless the system got it wrong), and the result code gives the fix if there is one, else the system's reading (shown, never pressed).
+// A number's row has no button (ADR 0160); after sign-off a "⋯" menu has Correct this answer. Only a tick or a sentence, which code cannot
+// mark, has Right, Wrong and Wrong with working.
 const WORDS: Record<Mark, string> = { right: "Right", wrong: "Wrong", working: "Wrong, with working", blank: "Blank", judge: "Not marked" };
 // the result as a tag: its colour, and its word where the full one is too long for a row of one line (the full one is still said)
 const RESULT: Record<Mark, { of: "ok" | "late" | "quiet"; shows: string }> = {
@@ -29,6 +30,9 @@ const BUTTONS: { mark: Said; state: "ok" | "late" | "quiet"; glyph: string; word
   { mark: "wrong", state: "late", glyph: "✕", words: "Wrong" },
   { mark: "blank", state: "quiet", glyph: "○", words: "Blank" },
 ];
+// what a row says under its Result (ADR 0160, S22 R8a/R8b), in full
+const UNSURE = "The system was unsure: glance at the picture, fix it only if it is wrong.";
+const NEEDS = "The system could not read this box. Type what the child wrote, or B for blank.";
 const BTN = "btn secondary whitespace-nowrap !gap-[var(--space-1)] !border-[var(--c)] !bg-[var(--cb)] !px-[var(--space-2)] !text-[var(--c)] aria-pressed:!bg-[var(--c)] aria-pressed:!text-[var(--panel)]";
 const IN_FOCUS = "!bg-[var(--highlight)] [&>td]:!bg-[var(--highlight)]";
 const pageOf = (q: Q) => `${q.capture}/${q.page}`;
@@ -66,27 +70,29 @@ export function CheckTable({ items, rows, at, focus, off, shapes, onShape, isDir
   const goNext = (from: HTMLElement) => {
     let next = from.closest("tr")?.nextElementSibling;
     while (next && !next.matches("tr[data-q]")) next = next.nextElementSibling;
-    next?.querySelector<HTMLInputElement>("input[data-reading]:not(:disabled)")?.focus();
+    next?.querySelector<HTMLInputElement>("input[data-fix]:not(:disabled)")?.focus();
+  };
+  /** A fix typed and left (Enter or leaving the box) is saved; a fix cleared puts the system's reading back. Returns whether the row is settled. */
+  const settle = (q: Q, wrote: string): boolean => {
+    if (wrote) onSave(q, wrote);
+    else if (!couldNot(q)) onSave(q, q.system.trim(), !q.system.trim());
+    else return false;
+    return true;
   };
   const typed = (q: Q) => (e: RKeyboardEvent<HTMLInputElement>) => {
     const row = rows[q.id];
     if (e.key === "Enter") {
-      // Enter says "this is what is written" of this row, and goes on to the next row: it never signs the paper off
+      // Enter says "this is what is written" of this row, and goes on to the next row: it never signs the paper off. An untouched box writes nothing.
       e.preventDefault();
-      const wrote = e.currentTarget.value.trim();
-      // an untouched settled box saves nothing: Enter only walks on
-      const owes = row.dirty || (q.waits && !row.said);
-      if (wrote && owes) onSave(q, wrote);
-      // an empty box that is being typed in or waits stays: it needs a reading or Blank
-      if (!wrote && owes) return;
+      if (row.dirty && !settle(q, e.currentTarget.value.trim())) return;
       goNext(e.currentTarget);
     } else if (e.key === "Escape") {
       // the box goes back to what it held; nothing is saved
       if (row.dirty) onType(q, row.kept);
     } else if ((e.key === "b" || e.key === "B") && !row.byHand && !e.altKey && !e.ctrlKey && !e.metaKey) {
-      // B is no digit, so a number's box never takes it as a letter (in a sentence it is one). It says blank only of an answer that waits.
+      // B is no digit, so a number's box never takes it as a letter (in a sentence it is one). In an empty box it says the child wrote nothing.
       e.preventDefault();
-      if (q.waits || row.unlocked) onMark(q, "blank");
+      if (!e.currentTarget.value) onMark(q, "blank");
     }
   };
   const cut = (q: Q) => {
@@ -107,32 +113,34 @@ export function CheckTable({ items, rows, at, focus, off, shapes, onShape, isDir
     },
     { key: "cut", label: "Child\u00a0wrote", width: "5rem", keep: true, value: () => null, cell: cut },
     {
-      key: "read", label: "System\u00a0read · type to fix", num: true, width: "7rem", keep: true, value: (q) => rows[q.id].value,
+      // what the system read, shown and never typed in: its number, "blank", or "could not read" where a box with writing in it gave it nothing
+      key: "system", label: "System\u00a0read", num: true, width: "6rem", keep: true, value: (q) => q.system || (couldNot(q) ? "could not read" : "blank"),
+      cell: (q) => <span className="tabular-nums" data-system-read="">{q.system || (couldNot(q) ? "could not read" : "blank")}</span>,
+    },
+    {
+      key: "fix", label: "Fix\u00a0reading only\u00a0if\u00a0it\u00a0is\u00a0wrong", num: true, width: "7rem", keep: true, value: (q) => rows[q.id].value,
       cell: (q) => {
         const row = rows[q.id];
         return (
           <>
-            <span className={row.byHand ? "relative block" : "relative inline-block"}>
-              {locked(q) || row.byHand ? null : <span className="b-muted pointer-events-none absolute left-1 top-1/2 -translate-y-1/2" aria-hidden="true">✎</span>}
-              <input
-              className={`input scroll-mb-48 tabular-nums max-lg:scroll-mt-[45vh] lg:!h-8 lg:!py-0 ${row.byHand ? "!w-full" : "!w-16 !pl-5 text-right"}`}
+            <input
+              className={`input scroll-mb-48 tabular-nums max-lg:scroll-mt-[45vh] lg:!h-8 lg:!py-0 ${row.byHand ? "!w-full" : "!w-16 text-right"}`}
               type="text"
               inputMode={row.byHand ? "text" : "numeric"}
               maxLength={40}
-              aria-label={`What the child wrote for question ${q.label}`}
+              placeholder={noReading(q, row) ? "type it" : "—"}
+              aria-label={`Fix the reading of question ${q.label}`}
               aria-invalid={row.error ? true : undefined}
               aria-describedby={`said-${q.id} says-${q.id}`}
               value={row.value}
               disabled={locked(q)}
-              data-reading=""
+              data-fix=""
               onChange={(e) => onType(q, e.target.value)}
               onBlur={(e) => {
-                const wrote = e.target.value.trim();
-                if (isDirty(q.id) && wrote) onSave(q, wrote);
+                if (isDirty(q.id)) settle(q, e.target.value.trim());
               }}
               onKeyDown={typed(q)}
-              />
-            </span>
+            />
             {row.dirty && !locked(q) ? <div className="b-caption whitespace-nowrap" data-hint="">Enter saves · Esc puts back {row.kept || "nothing"}</div> : null}
             {/* a row the reader only guessed at says why in full, under the box it asks about: to a screen reader, not as a line breaking the table */}
             {q.waits?.doubt ? <div className="b-vh" id={`says-${q.id}`} data-sentence="">Question {q.label}: {q.says}</div> : null}
@@ -145,27 +153,30 @@ export function CheckTable({ items, rows, at, focus, off, shapes, onShape, isDir
       key: "result", label: "Result", status: true, width: "10.25rem", keep: true, value: (q) => rows[q.id].mark,
       cell: (q) => {
         const row = rows[q.id];
-        // that another person changed it is said whole; what this person did is one line, whole in its title
-        const whole = row.note === CHANGED;
+        // what a person did of the row, said in full: a fix says what the system had read
+        const fixed = row.misread && !row.dirty ? (couldNot(q) ? "You read it: the system could not." : `You fixed it: the system read ${q.system || "blank"}.`) : "";
+        // the row nobody has said anything of yet: a box with no reading needs one, a guess says to glance, any other says why it waits
+        const open = q.waits && !row.said;
+        const needs = open && !row.byHand && noReading(q, row);
         const why = q.waits ? (unmarked(q, rows) ? "Type a number" : (WHY[q.waits.words] ?? q.waits.words)) : "";
         return (
           <>
             <span className="whitespace-nowrap" title={WORDS[row.mark]} aria-live="polite" aria-busy={row.busy}>
               <Tag of={RESULT[row.mark].of}><span aria-hidden="true">{RESULT[row.mark].shows}</span><span className="b-vh" data-chip="">{WORDS[row.mark]}</span></Tag>
             </span>
-            {/* one line under the chip: what went wrong with a save, else that it is being saved, else what the person did, else why the row waits */}
+            {/* under the chip: what went wrong with a save, else that it is being saved, else what the person did, else why the row waits */}
             <span className="block" id={`said-${q.id}`} data-reason="">
               {row.error ? (
                 <span role="alert" className="text-[var(--state-late)]" data-mark-error="">{row.error}</span>
               ) : row.busy ? (
                 <span className="b-caption">saving…</span>
-              ) : row.note ? (
+              ) : row.note || fixed ? (
+                <span className="b-caption block" data-note="">{row.note || fixed}</span>
+              ) : open ? (
                 <>
-                  {row.misread && !whole ? <span data-misread=""><Tag of="late">Misread</Tag> </span> : null}
-                  <span className={`b-caption block${whole ? "" : " truncate"}`} title={row.note} data-note="">{row.note}</span>
+                  <span className="whitespace-nowrap" title={q.says} data-why=""><Tag of={needs ? "late" : q.waits!.tone}>{needs ? "Needs a reading" : why}</Tag></span>
+                  {needs ? <span className="b-caption block">{NEEDS}</span> : q.waits!.doubt && q.system && !row.byHand ? <span className="b-caption block">{UNSURE}</span> : null}
                 </>
-              ) : q.waits ? (
-                <span className="whitespace-nowrap" title={q.says} data-why=""><Tag of={q.waits.tone}>{why}</Tag></span>
               ) : null}
               {q.waits && !q.waits.doubt ? <span className="b-vh" data-says="">Question {q.label}: {q.says}</span> : null}
             </span>
@@ -174,12 +185,10 @@ export function CheckTable({ items, rows, at, focus, off, shapes, onShape, isDir
       },
     },
     {
-      key: "action", label: "Action", width: "14.75rem", keep: true, value: () => null,
+      key: "action", label: "Action", width: "8rem", keep: true, value: () => null,
       cell: (q) => {
         const row = rows[q.id];
-        const wrote = row.value.trim();
         const forQ = <span className="b-vh"> for question {q.label}</span>;
-        const shut = (e: { currentTarget: HTMLElement }) => e.currentTarget.closest("details")?.removeAttribute("open");
         if (row.byHand) {
           const button = (b: { mark: Said; state: string; glyph: string; words: string }) => (
             <button key={b.mark} type="button" className={BTN} data-state={b.state} aria-pressed={row.mark === b.mark} disabled={locked(q)} onClick={() => onMark(q, b.mark)} data-mark-btn={b.mark}>
@@ -194,33 +203,17 @@ export function CheckTable({ items, rows, at, focus, off, shapes, onShape, isDir
             </span>
           );
         }
-        // a signed-off row is changed from its "⋯" by Correct this answer, as new evidence; a settled one has Blank there
-        if (!off && (q.signedOff ? locked(q) : !q.waits && !unmarked(q, rows)))
+        // a number's row has nothing to press (ADR 0160); a signed-off one is changed from its "⋯" by Correct this answer, as new evidence
+        if (!off && q.signedOff && locked(q))
           return (
             <details data-menu="">
               <summary className="btn secondary list-none [&::-webkit-details-marker]:hidden" aria-label={`Change question ${q.label}`}>⋯</summary>
               <span className="mt-1 flex flex-wrap gap-1">
-                {q.signedOff ? (
-                  <button type="button" className="btn secondary whitespace-nowrap" onClick={() => onUnlock(q)} data-correct="">Correct this answer<span className="b-vh"> (question {q.label})</span></button>
-                ) : (
-                  <button type="button" className={BTN} data-state="quiet" onClick={(e) => { shut(e); onMark(q, "blank"); }} data-mark-btn="blank"><span aria-hidden="true">○</span> Blank{forQ}</button>
-                )}
+                <button type="button" className="btn secondary whitespace-nowrap" onClick={() => onUnlock(q)} data-correct="">Correct this answer<span className="b-vh"> (question {q.label})</span></button>
               </span>
             </details>
           );
-        // nothing read and nothing typed, or something typed that code cannot mark: there is no reading to call correct
-        const none = (!wrote && !row.blank) || unmarked(q, rows);
-        const first = unmarked(q, rows) ? "Type the number the child wrote, or press Blank" : "Type what the child wrote, or press Blank";
-        return (
-          <span className="flex gap-1" role="group" aria-label={`Question ${q.label}`}>
-            <button type="button" className={BTN} data-state="quiet" aria-pressed={row.said && !row.dirty && !row.blank && !none} disabled={off || none} title={none ? first : undefined} onClick={() => onSave(q, wrote, !wrote)} data-accept="">
-              <span aria-hidden="true">✓</span> Reading correct{forQ}{none ? <span className="b-vh">. {first}</span> : null}
-            </button>
-            <button type="button" className={BTN} data-state="quiet" aria-pressed={row.said && !row.dirty && row.blank} disabled={off} onClick={() => onMark(q, "blank")} data-mark-btn="blank">
-              <span aria-hidden="true">○</span> Blank{forQ}
-            </button>
-          </span>
-        );
+        return null;
       },
     },
   ];

@@ -1,8 +1,8 @@
 import { sql } from "@/lib/db";
 import { school, today } from "@/lib/queries-coordinator";
 
-// One family's fee account (School-OS F2, SO-fees, ADR 0144). Owed, paid and balance are read from the view `fee_account` and never
-// worked out here; a child's name only through `pii.read_child`, which logs who asked. Nothing here writes: the writes are actions.ts.
+// One family's fee account (School-OS F2, SO-fees, ADR 0144). Owed, paid and balance of the year shown are read from the view `fee_year_account` (ADR 0161: a payment clears the oldest charge
+// first, across years) and never worked out here; a child's name only through `pii.read_child`, which logs who asked. Nothing here writes: the writes are actions.ts.
 
 export type Line = {
   id: string; child: string; code: string | null; grade: string | null; label: string; dueOn: string; amount: number; kind: string; benefit: string | null;
@@ -15,7 +15,7 @@ export type Pay = {
 export type Account = {
   last: string; year: string; owed: number; paid: number; balance: number; today: string;
   charges: Line[]; payments: Pay[]; overdue: number; since: string | null; cum: Map<string, number>;
-  plans: string[]; checks: Check[];
+  plans: string[]; checks: Check[]; elsewhere: { year: string; balance: number }[];
 };
 export type Check = { id: string; child: string; reason: string; raisedAt: string; year: string };
 
@@ -31,7 +31,8 @@ export async function oneAccount(id: string, actor: string, year?: string): Prom
     order by k.raised_at, k.id`;
   const plan = plans.find((p) => p.year === year) ?? plans.find((p) => p.year === checks[0]?.year) ?? plans[0];
   const [acc] = await sql<{ owed: string; paid: string; balance: string; today: string }[]>`
-    select owed::text, paid::text, balance::text, ${today()}::text as today from fee_account where family_id = ${id} and tenant_id = ${school()}`;
+    select coalesce(y.owed, 0)::text as owed, coalesce(y.paid, 0)::text as paid, coalesce(y.balance, 0)::text as balance, ${today()}::text as today
+    from (select 1) one left join fee_year_account y on y.family_id = ${id} and y.tenant_id = ${school()} and y.plan_id = ${plan?.id ?? null}::uuid`;
   const [who] = await sql<{ last: string | null }[]>`
     select (select pp.last_name from parent p join pii.parent pp on pp.parent_id = p.id where p.family_id = ${id} order by p.created_at, p.id limit 1) as last`;
   const charges = await sql<Line[]>`
@@ -58,16 +59,20 @@ export async function oneAccount(id: string, actor: string, year?: string): Prom
     left join fee_payment r on r.reverses = p.id
     where p.family_id = ${id} and p.tenant_id = ${school()}
     order by p.paid_on, p.created_at, p.id`;
-  // cum: what every plan has charged by each due date; overdue: what is charged by today, less what is paid (never below nothing); since: the first due date the payments do not cover
-  const paid = Number(acc?.paid ?? 0);
+  const elsewhere = await sql<{ year: string; balance: number }[]>`
+    select p.year_label as year, y.balance::float8 as balance from fee_year_account y join fee_plan p on p.id = y.plan_id
+    where y.family_id = ${id} and y.tenant_id = ${school()} and y.plan_id is distinct from ${plan?.id ?? null}::uuid and y.balance > 0 order by p.starts_on desc`;
+  // cum: what this year's steps add up to by each due date; overdue: what is left unpaid on the steps due by today; since: the first such date
   const day = acc?.today ?? "";
-  const cum = new Map((await sql<{ d: string; total: number }[]>`
-    select due_on::text as d, sum(sum(amount)) over (order by due_on)::float8 as total from fee_charge
-    where family_id = ${id} and tenant_id = ${school()} group by due_on order by due_on`).map((r) => [r.d, r.total] as const));
-  const past = [...cum].filter(([d]) => d <= day);
-  const since = past.find(([, t]) => t > paid)?.[0] ?? null;
+  const steps = await sql<{ d: string; amount: number; paid: number }[]>`
+    select due_on::text as d, amount::float8 as amount, paid::float8 as paid from fee_due_step
+    where family_id = ${id} and tenant_id = ${school()} and plan_id = ${plan?.id ?? null}::uuid order by due_on`;
+  let run = 0;
+  const cum = new Map(steps.map((r) => [r.d, (run += r.amount)] as const));
+  const late = steps.filter((r) => r.d <= day && r.amount > r.paid);
+  const paid = Number(acc?.paid ?? 0);
   return {
     last: who?.last ?? "", year: plan?.year ?? "", owed: Number(acc?.owed ?? 0), paid, balance: Number(acc?.balance ?? 0), today: day,
-    charges, payments, overdue: Math.max(0, (past.at(-1)?.[1] ?? 0) - paid), since, cum, plans: plans.map((p) => p.year), checks,
+    charges, payments, overdue: late.reduce((t, r) => t + Math.max(0, r.amount - r.paid), 0), since: late[0]?.d ?? null, cum, plans: plans.map((p) => p.year), checks, elsewhere,
   };
 }
