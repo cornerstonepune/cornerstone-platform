@@ -2,8 +2,10 @@
 // the query it carried; this page is only what shows if that redirect does not fire.
 import { Screen } from "@/components/app-frame";
 import Link from "@/components/link";
+import { requireStaff } from "@/lib/auth";
 
-export default function OldRegister() {
+export default async function OldRegister() {
+  await requireStaff();
   return (
     <Screen stage="Teaching" title="Attendance" purpose="The Register is now the Attendance page." next={null}>
       <p>
