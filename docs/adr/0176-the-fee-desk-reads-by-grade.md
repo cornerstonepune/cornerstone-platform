@@ -19,14 +19,24 @@ its *steps* (family, year, due date), not over its children; a grade is a child'
    a child charged in the year (the child's `year_programme` grade for that year), in the grade's order (`grade.ord`),
    then a Total row: Grade · Children · Billed · Collected · Outstanding · % collected ·
    Overdue · 1–30 days · 31–60 · 61–90 · Over 90. Compact (one line a grade); the family table keeps the space.
-2. **A step's paid is shared over its charges in proportion to their amounts.** A child's collected for the year = the
-   sum, over the steps holding that child's charges, of step paid × charge amount ÷ step amount. Billed = the child's net
-   charges for the year (discounts are negative lines of the same child). Outstanding = billed − collected. Credit
-   beyond every step (ADR 0161 item 4) is not shared out: it shows only in Total, as "Credit ₹x" beside Collected, so the
-   grades add up to Total minus credit. Code computes every number; the table never rounds before the sum.
-3. **Overdue and its age** come from unpaid steps due before today: unpaid = step amount − step paid, aged by today −
-   due date, shared over the step's charges the same way. % collected = collected ÷ billed, one decimal; a grade billed ₹0
-   shows "–".
+2. **A grade's money is its children's shares of the family's due steps** (ADR 0161: a step = family, year, due date; a
+   date whose net is below 0 lowers the earliest steps). Each step is shared over the charges of its date in proportion
+   to their amounts (÷ the date's whole net, lines with no child included): a child's **Billed** = the sum of its shares
+   of the step amounts, **Collected** = of the step paid, **Outstanding** = of the step unpaid. So Billed = Collected +
+   Outstanding on every row and no figure is ever below zero; a benefit on a date of its own (referral, switching) is
+   shared by the children of the steps it lowers. Charges with no child, and children with no programme for the year,
+   go in one **"No grade"** row (shown only when it holds money). Credit beyond every step (ADR 0161 item 4) is not
+   shared out: **Total** is the year's (`fee_year_account`: Billed = owed, Collected = paid with the credit inside it,
+   "credit ₹x" beside it), so the grade rows + No grade + credit = Total. Code computes every number; the table never
+   rounds before the sum. (Amended 8 Dec after review: Billed was the child's net charges, which let a grade's
+   Outstanding go below zero when a benefit sat on its own date.)
+3. **Overdue and its age** come from unpaid steps due **on or before today**, the desk's own rule (ADR 0151), so the
+   Overdue number, the table and every filter agree: unpaid aged by today − due date, buckets **0–30 days** (due today
+   counts), 31–60, 61–90, Over 90. % collected = collected ÷ billed, one decimal; a grade billed ₹0 shows "–".
+   **One line above the table says where to look**: the grade with the lowest % collected among grades billed above ₹0
+   ("Lowest collected: Grade 3, 0.0% of ₹27,00,000"), and when anything is overdue, the grade with the most overdue
+   ("Most overdue: K2, ₹1,25,000"); that grade's row carries a warning tag. Nothing is overdue and every grade is above
+   the year's % collected: the line says "No grade stands out."
 4. **Clicking a grade filters the families** (`?grade=<code>`); the table marks the chosen row. Filters on the family
    table, all in the URL so a link reopens the same view: year (exists), status (exists), **grade**, **class**
    (`?class=<school_class id>`, from the child's enrolment on the year's first day; a year with no classes yet, such as
