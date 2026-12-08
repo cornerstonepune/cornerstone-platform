@@ -160,3 +160,27 @@ export async function parentChats(phone: string): Promise<ParentChat[] | null> {
     throw e;
   }
 }
+
+/** One lesson of `pii.parent_week(parent, child, day)` (supabase/migrations/20270311090000_parent_week_and_progress.sql): the child's
+ *  class's Monday-to-Friday as the live timetable shows it. Dates "YYYY-MM-DD", times "HH:MM"; `label` is plain words (a subject, or
+ *  Circle time / Lunch); `subject` is the code the school's colour scheme reads; `kind` "fixed" for a fixed part of the day.
+ *  No rows: not the parent's child, no timetable switched on, or none placed for that week. */
+export type WeekLesson = { on_date: string; weekday: number; starts_at: string; ends_at: string | null; label: string; subject: string | null; kind: "fixed" | "subject" | "specialist" };
+export async function parentWeek(parent: string, child: string, day: string): Promise<WeekLesson[]> {
+  return [...(await sql<WeekLesson[]>`
+    select on_date::text, weekday, to_char(starts_at, 'HH24:MI') as starts_at, to_char(ends_at, 'HH24:MI') as ends_at, label, subject, kind
+    from pii.parent_week(${parent}, ${child}, ${day}::date)`)];
+}
+
+/** One day of `pii.parent_days(parent, child, from, to)`: the child's mark that day (the newest register mark, else the attendance
+ *  report), and whether a parent's absence notice covered it. Oldest first; no rows for a child that is not the parent's. */
+export type DayMark = { on_date: string; mark: "here" | "late" | "away"; told: boolean };
+export async function parentDays(parent: string, child: string, from: string, to: string): Promise<DayMark[]> {
+  return [...(await sql<DayMark[]>`select on_date::text, mark, told from pii.parent_days(${parent}, ${child}, ${from}::date, ${to}::date)`)];
+}
+
+/** One sent note of `pii.parent_notes(parent, child)`: the words of its lines, newest week first. Only what the school approved and sent. */
+export type LearningNote = { week: string; sent_at: string; words: string[] };
+export async function parentNotes(parent: string, child: string): Promise<LearningNote[]> {
+  return [...(await sql<LearningNote[]>`select week::text, sent_at::text, words from pii.parent_notes(${parent}, ${child})`)];
+}
