@@ -21,7 +21,8 @@ COLUMNS = (SHEET_ROW, STUDENT, *(x for c in CELLS for x in (c, f"{c} paid")))
 NOTE = (
     "{year} fee tracker, paid, sheet row {n}"  # a paid line's note: how a second run knows the child is done
 )
-REFERENCE = "Fee tracker AY 26-27"
+REFERENCE = "Fee tracker AY {short}"  # short = the year label without its century: 2026-27 → 26-27
+OWED_HERE = "{cell} paid on the sheet, owed here"  # a paid cell the child already owes in the plan (ADR 0177 item 1)
 PAYMENT_NOTE = "brought forward from the fee tracker"
 
 
@@ -41,7 +42,8 @@ class Counts(TypedDict):
     payments: int  # brought-forward fee_payment rows added (one per family)
     already: int  # children who already have a paid line in the plan: left as they are
     nothing_paid: int  # rows with no paid cell above 0: nothing written
-    refused: int  # rows not loaded
+    refused: int  # rows not loaded (an OWED_HERE entry is not a refusal)
+    owed_here: int  # paid cells not charged because the child already owes that line in the plan
     paid: int  # rupees brought forward by this run
 
 
@@ -68,10 +70,13 @@ def carry_paid(
     2. The child and family exactly as `carry` finds them (same doors, same refusals).
     3. The child already has a live `fee_charge` in the plan whose note is `NOTE` for its row's sheet row, or any line
        whose note starts "<year> fee tracker, paid," → `already`, nothing written.
-    4. Else one `fee_charge` per paid amount, kinds and labels as `carry._lines` (one-time fee 'admission', Seat token
-       seq 1, 1st seq 2, 2nd seq 3), due `paid_on`, note `NOTE`. `lines`, `paid` count them; the child counts in
-       `loaded`.
+    4. A paid cell whose line the child already holds live in the plan (same kind and one-time code, or same instalment
+       seq; red on 7 Dec, black since) is not charged: `owed_here` counts it and the returned list gets
+       (sheet row, OWED_HERE with the cell's name, e.g. "Token paid on the sheet, owed here").
+    5. Else one `fee_charge` per remaining paid amount, kinds and labels as `carry._lines` (one-time fee 'admission',
+       Seat token seq 1, 1st seq 2, 2nd seq 3), due `paid_on` (ADR 0177: the year's start, 1-Jun-2026), note `NOTE`.
+       `lines`, `paid` count them; a child with at least one line counts in `loaded`.
     After every row: one `fee_payment` per family that got lines in this run: route 'brought_forward', amount = the sum of
-    those lines, `plan_id` = the plan, `paid_on`, reference `REFERENCE`, note `PAYMENT_NOTE`, recorded_by `by`.
+    those lines, `plan_id` = the plan, `paid_on`, reference `REFERENCE` (short from `year_label`), note `PAYMENT_NOTE`, recorded_by `by`.
     `payments` counts them. No name is printed or logged."""
     raise NotImplementedError
