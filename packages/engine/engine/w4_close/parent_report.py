@@ -30,6 +30,11 @@ FLOW = "parent_report_write"  # the run a person looks at while a report is writ
 WRITING = threading.Lock()
 
 
+def sent_back(problems):
+    """What a model is told when its answer broke rules: each one, to fix."""
+    return "Your last answer broke these rules. Fix every one:\n- " + "\n- ".join(problems) + "\n"
+
+
 def draft(conn, child_id, ask=None, version=None, review_version=None):
     """→ {"facts", "draft", "problems", "prompt_id", "attempts"}: the model's words for the facts, held to them by code
     and then read against them by a second model (`parent_review`); sent back with what either found, three tries in
@@ -64,7 +69,7 @@ def draft(conn, child_id, ask=None, version=None, review_version=None):
             out, problems = None, [str(e)]
         if not problems:
             break
-        fix = "Your last answer broke these rules. Fix every one:\n- " + "\n- ".join(problems) + "\n"
+        fix = sent_back(problems)
     return {
         "facts": f,
         "draft": out,

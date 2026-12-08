@@ -270,3 +270,36 @@ def check(f, d, subject_words: Iterable[str] = ()):
     for t in _texts(d):
         problems += check_text(t, known, numbers, words)
     return problems
+
+
+def _bullets_shape(d, parts, limits):
+    """Each part a list of sentences, as many as its prompt's schema allows (`limits` {part: (fewest, most)})."""
+    problems = []
+    for k in parts:
+        v, (few, most) = d.get(k), limits.get(k, (1, None))
+        if not (isinstance(v, list) and all(isinstance(t, str) and t.strip() for t in v)):
+            problems.append(f"{k} must be a list of bullets, each a sentence")
+        elif not few <= len(v) <= (most or len(v)):
+            problems.append(
+                f"{k} must have {few if few == most else f'{few} to {most}'} bullets, it has {len(v)}"
+            )
+    return problems
+
+
+def check_bullets(f, d, parts, held_to, not_said):
+    """A note's bulleted parts held to their facts, sentence by sentence (`check_text`), `[child]` named in the first
+    part, and `not_said` (a pattern) refused. `held_to` is ({part: (fewest, most)}, the school's subject words)."""
+    limits, subjects = held_to
+    problems = _bullets_shape(d, parts, limits)
+    if problems:
+        return problems
+    if not any("[child]" in t for t in d[parts[0]]):
+        problems.append(f"{parts[0]} never says [child]")
+    known = json.dumps(f, ensure_ascii=False)
+    held = numbers_in(known)
+    numbers, caps = held[0] | held[1], set(re.findall(r"[A-Za-z]+", known)) | PLAIN_CAPS | set(subjects)
+    for t in (t for k in parts for t in d[k]):
+        problems += check_text(t, known, numbers, caps)
+        if m := not_said.search(t):
+            problems.append(f"the words {m.group(0)!r} are not the school's: {t!r}")
+    return problems

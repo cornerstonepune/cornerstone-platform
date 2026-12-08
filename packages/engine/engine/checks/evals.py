@@ -115,12 +115,7 @@ def _score_notes(conn, version, ask=None, limit=None):
 def _eval_assessment_note(version: int, *_: object) -> None:
     """assessment_note: a note drafted for every child with a signed-off assessment, each held to its facts; the bar is every one."""
     with db.connect() as conn:
-        try:
-            r = _score_notes(conn, version or None)
-        except LLMError as e:
-            conn.commit()
-            typer.echo(f"MODEL  {e}", err=True)
-            raise typer.Exit(1)
+        r = _score_notes(conn, version or None)
         conn.commit()  # the flow_run rows: what the eval spent
     typer.echo(json.dumps(r, indent=2, ensure_ascii=False))
     typer.echo(

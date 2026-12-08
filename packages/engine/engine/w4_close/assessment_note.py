@@ -27,7 +27,7 @@ NOT_SAID = re.compile(r"\b(good|bad) at\b|\blacks?\b|\bthis week\b", re.IGNORECA
 ANSWERS = """
 select r.id as result, r.rid, r.status, r.misconception_codes, i.template, i.item_key, i.fmt, i.stem, i.spec,
        i.skill_codes, i.rung_code, i.difficulty, result_response(i.responses, r.rid) as response,
-       coalesce((select rc.human_read from read_correction rc where rc.item_result_id = r.id and rc.judged is null
+       coalesce((select rc.human_read from read_correction rc where rc.item_result_id = r.id
                   order by rc.created_at desc limit 1), r.raw_read::jsonb ->> 'child_answer', '') as wrote
 from item_result r
 join capture c on c.id = r.capture_id and c.superseded_by is null
@@ -65,7 +65,7 @@ def facts(conn, child_id, key):
         if r["status"] != "wrong":
             continue
         # a person's naming of this answer, else the first mistake the marking found; never a guess
-        code = next(iter(naming.named(conn, r["result"], r["wrote"])), None) or next(
+        code = next(iter(naming.named(conn, r["result"], r["wrote"].strip())), None) or next(
             iter(r["misconception_codes"] or []), None
         )
         if not code:
@@ -93,10 +93,12 @@ def facts(conn, child_id, key):
             "got_it" if share >= strong else "keep_practising" if share < not_yet else "getting_there"
         )
     first = rows[0]
+    # the item's own skill (the paper's first item names it), in this school's skills only, the same one every time
     skill = conn.execute(
-        "select s.name, l.looks_like from skill s left join skill_level l"
-        " on l.skill_code = s.code and l.difficulty = %s where s.rung_code = %s",
-        (first["difficulty"], first["rung_code"]),
+        "select s.name, l.looks_like from skill s join tenant t on t.id = s.tenant_id and t.slug = %s"
+        " left join skill_level l on l.tenant_id = s.tenant_id and l.skill_code = s.code and l.difficulty = %s"
+        " where s.rung_code = %s order by (s.code = any(%s)) desc, s.code limit 1",
+        (db.tenant_slug(), first["difficulty"], first["rung_code"], list(first["skill_codes"] or [])),
     ).fetchone()
     return {
         "grade": conn.execute(
@@ -115,25 +117,26 @@ def facts(conn, child_id, key):
     }
 
 
-def check(f, d):
-    """What the bullets say that the facts do not, or that the school does not say; [] when nothing."""
-    problems = []
-    for k in PARTS:
-        v = d.get(k)
-        if not (isinstance(v, list) and v and all(isinstance(t, str) and t.strip() for t in v)):
-            problems.append(f"{k} must be a list of bullets, each a sentence")
-    if problems:
-        return problems
-    if not any("[child]" in t for t in d["where_now"]):
-        problems.append("where_now never says [child]")
-    known = json.dumps(f, ensure_ascii=False)
-    held = parent_check.numbers_in(known)
-    numbers, caps = held[0] | held[1], set(re.findall(r"[A-Za-z]+", known)) | parent_check.PLAIN_CAPS
-    for t in (t for k in PARTS for t in d[k]):
-        problems += parent_check.check_text(t, known, numbers, caps)
-        if m := NOT_SAID.search(t):
-            problems.append(f"the words {m.group(0)!r} are not the school's: {t!r}")
-    return problems
+def rules(conn, version=None):
+    """→ (each part's (fewest, most) bullets, the school's subject words): the bullet limits are the prompt row's own
+    schema, so a version that allows two at home is held to two; the words let "Maths" be written."""
+    # the version asked for, else the active one, else the newest (a prompt not yet made active still has its schema)
+    row = conn.execute(
+        "select json_schema from prompt where purpose = %s and subject is null"
+        " order by (version = %s::int) desc nulls last, active desc, version desc limit 1",
+        (PURPOSE, version),
+    ).fetchone()
+    props = row["json_schema"]["properties"] if row else {}
+    return (
+        {k: (props[k].get("minItems", 1), props[k].get("maxItems")) for k in props if k in PARTS},
+        parent_check.subject_words(conn),
+    )
+
+
+def check(f, d, held_to=None):
+    """What the bullets say that the facts do not, or that the school does not say; [] when nothing. `held_to` is
+    `rules(conn)`: without it the bullets' count and the subject words go unchecked (a bare test of the words)."""
+    return parent_check.check_bullets(f, d, PARTS, held_to or ({}, ()), NOT_SAID)
 
 
 def _asked(conn, ask, purpose, variables, version=None):
@@ -147,10 +150,6 @@ def _asked(conn, ask, purpose, variables, version=None):
         return None, meta, [str(e)]
 
 
-def _fix(problems):
-    return "Your last answer broke these rules. Fix every one:\n- " + "\n- ".join(problems) + "\n"
-
-
 def draft(conn, child_id, key, ask=None, version=None):
     """→ {"facts", "draft", "problems", "prompt_id", "attempts"}, three tries, each sent back with what it broke;
     None when the child has nothing signed off in the assessment."""
@@ -158,15 +157,15 @@ def draft(conn, child_id, key, ask=None, version=None):
     f = facts(conn, child_id, key)
     if f is None:
         return None
-    fix = ""
+    fix, held_to = "", rules(conn, version)
     for attempt in (1, 2, 3):
         out, meta, problems = _asked(
             conn, ask, PURPOSE, {"grade": f["grade"], "facts": f, "fix": fix}, version
         )
-        problems = problems or check(f, out)
+        problems = problems or check(f, out, held_to)
         if not problems:
             break
-        fix = _fix(problems)
+        fix = parent_report.sent_back(problems)
     return {
         "facts": f,
         "draft": out,
@@ -199,10 +198,6 @@ def keep(conn, child_id, key, got):
         {"facts": got["facts"], "draft": got["draft"]},
         version and version["version"],
     )
-
-
-def _now(conn, child_id, key):
-    return json.loads(json.dumps(facts(conn, child_id, key), default=str))
 
 
 def latest(conn, child_id, key):
@@ -251,7 +246,7 @@ def _open(conn, child_id, key, note_id):
 
 def _keep_words(conn, child_id, key, row, body, words, by):
     f = body["facts"]
-    problems = check(f, words)
+    problems = check(f, words, rules(conn, row["prompt_version"]))
     if problems:
         return {"problems": problems}
     new = _insert(
@@ -279,6 +274,7 @@ def rewrite(conn, child_id, key, note_id, part, ask_text, by, ask=None, version=
     ask = ask or llm.generate
     row, body = _open(conn, child_id, key, note_id)
     f, fix = body["facts"], ""
+    held_to = rules(conn, row["prompt_version"])
     for _ in (1, 2):
         out, _meta, problems = _asked(
             conn,
@@ -289,10 +285,10 @@ def rewrite(conn, child_id, key, note_id, part, ask_text, by, ask=None, version=
         )
         if not problems:
             words = {**body["draft"], part: out["bullets"]}
-            problems = check(f, words)
+            problems = check(f, words, held_to)
         if not problems:
             return _keep_words(conn, child_id, key, row, body, words, by)
-        fix = _fix(problems)
+        fix = parent_report.sent_back(problems)
     return {"problems": problems}
 
 
@@ -301,10 +297,13 @@ def approve(conn, child_id, key, note_id, by):
     if not by:
         raise ValueError("an approval names the educator giving it")
     _open(conn, child_id, key, note_id)
-    return conn.execute(
+    row = conn.execute(
         "update parent_note set approved_by = %s where id::text = %s and approved_by is null returning id",
         (by, note_id),
     ).fetchone()
+    if not row:
+        raise LookupError("no note waiting for approval with that id")
+    return row
 
 
 def approve_all(conn, key, by):
@@ -372,8 +371,8 @@ def write(run_id, child_id, key):
 
 
 def write_class(run_id, key):
-    """A note for every child of the assessment who has none or whose note is out of date, one after another."""
-    whys = []
+    """A note for every child of the assessment who has none or whose note is out of date, one after another: each
+    waits its turn before it holds a connection, as `write` does."""
     with db.connect() as conn:
         kids = [
             r["child_id"]
@@ -381,17 +380,19 @@ def write_class(run_id, key):
                 "select distinct child_id from paper_assessment where assessment_key = %s", (key,)
             ).fetchall()
         ]
-        for child_id in kids:
-            with parent_report.WRITING:
-                try:
-                    got = latest(conn, child_id, key)
-                    if got["facts"] is None or (got["note"] and not got["note"]["out_of_date"]):
-                        continue
-                    why = _write_one(conn, child_id, key)
-                    conn.commit()
-                except Exception as e:
-                    conn.rollback()
-                    why = f"{type(e).__name__}: {e}"
-            if why:
-                whys.append(f"{str(child_id)[:8]}: {why}")
+    whys = []
+    for child_id in kids:
+        with parent_report.WRITING, db.connect() as conn:
+            try:
+                got = latest(conn, child_id, key)
+                if got["facts"] is None or (got["note"] and not got["note"]["out_of_date"]):
+                    continue
+                why = _write_one(conn, child_id, key)
+                conn.commit()
+            except Exception as e:
+                conn.rollback()
+                why = f"{type(e).__name__}: {e}"
+        if why:
+            whys.append(f"{str(child_id)[:8]}: {why}")
+    with db.connect() as conn:
         _finish(conn, run_id, "; ".join(whys))
