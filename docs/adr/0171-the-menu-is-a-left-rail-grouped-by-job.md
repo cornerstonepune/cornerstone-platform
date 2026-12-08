@@ -1,0 +1,50 @@
+# 0171 — The menu is a left rail, grouped by job
+
+Date: 2026-12-08
+Status: ACCEPTED (Nimish, 8 Dec 2026 02:39 UTC, decision card "Move the menu from the top bar to an Uptimo-style left
+rail?": "Left rail, grouped by job"). Drawing: `design/wireframes/SO-menu.html`.
+Supersedes: CP-66 (the menu in the top bar, 17 Nov 2026) and CP-65 (one line per section, no groups). Narrows Nimish's
+22 Oct 2026 "the same menu for everyone": every person still may open every page their access allows; the menu shows
+the groups of their job.
+
+## Context
+The top bar held seven sections (My day, Timetable, Children, Assessments, Curriculum, Money, Stock) and Setup in the
+person's menu. Since 5 Dec the School-OS slices added fee desk `/fees`, payment upload `/fees/upload`, bank tally
+`/fees/bank`, daycare desk `/fees/care`, families `/setup/families`, parent tickets `/children/parents`, and in flight
+receipts `/fees/receipts`, register `/children/register`, leave `/staff/leave`. None is in the menu: the office reaches
+`/fees` by typing it. Fifteen destinations do not fit one row at 1280 px. The Uptimo look (ADR 0153) frames pages
+with a left rail (argus `apps/web/src/ui/v2/shell.tsx`).
+
+## Decision
+1. **A left rail** replaces the menu in the top bar. From 1280 px it is open (icon + name, 232 px); from 901 to
+   1279 px it is icons only and opens on hover and keyboard focus; under 901 px it is the tab bar at the foot (four
+   lines of the person's job + More, a sheet with the rest). The top bar keeps search and the person's menu; the logo
+   moves to the rail's head.
+2. **Groups, in this order**, each with a small heading:
+   - **Today**: My day, Register, Parent tickets
+   - **Teaching**: Timetable, Children, Assessments, Curriculum
+   - **Office**: Fees, Daycare and clubs, Receipts, Families
+   - **Staff** (a coordinator) / **Me** (anyone else): Leave and cover / Leave, Claims, Stock
+   - foot: School setup (the coordinator), Help
+3. **Which groups a person sees** is read, never stored: *teaches* = role coordinator, or classes today;
+   *office* = `public.my_reach('staff') = 'all'` (`namesMayShow`). Today and Teaching need *teaches*; Office needs
+   *office* (a person in the office who does not teach also gets Register in Office); Stock needs a store
+   (`stockCampuses`, as CP-82). No new role or column: the grants already say it.
+4. **A line appears once its page is on main.** Receipts, Register and Leave are listed in `lib/menu.ts` by the PR
+   that adds their page, or by this slice if they are already on main when it merges. A test fails a line whose
+   route has no `page.tsx`.
+5. **Not menu lines**: Upload payments and Bank tally are buttons on Fees; the Check page is reached from its
+   assessment; the parents' own `/parent` is not a staff page. `/money` is staff expense claims: its line reads
+   **Claims**, the page keeps its address.
+6. **Counts**: only My day carries a count (docs/ux-rules.md rule 5), as today. Counts on Register, Parent tickets,
+   Daycare and Leave are a later slice.
+7. Lit line: the longest matching prefix, as `locate()` does now.
+
+## Consequences
+- `apps/web/tests/menu.ts` and the specs that read the bar (`nav[data-topnav]`) read the rail (`nav[data-rail]`).
+- `components/frame/top-nav.tsx` becomes the rail and the tab bar; `app-frame.tsx` becomes a two-column frame.
+- Tokens only (`--menu`, `--menu-ink`, `--menu-hover` already exist). No raw values.
+
+## Open
+- Does the office (Karthik) have a staff login? Without one the Office group has no one to show to but the coordinator.
+- Counts per line (item 6).
