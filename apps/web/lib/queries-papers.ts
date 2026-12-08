@@ -142,7 +142,7 @@ export const papersCte = () => sql`
                   select 1 from sheet_instance n where n.kind = 'focus' and n.child_id = si.child_id
                     and n.week = si.week and n.created_at > si.created_at and n.print_status <> 'void') then 'replaced'
                 when not a.read then case when si.print_status = 'new' then 'made' else 'printed' end
-                when a.n = 0 or a.waiting > 0 then 'scanned'
+                when a.n - a.left_out = 0 or a.waiting > 0 then 'scanned'
                 when a.candidate > 0 then 'checked'
                 else 'signed off' end as stage,
            a.waiting, a.right, a.scored, a.blank, a.left_out, a.n as answers,
