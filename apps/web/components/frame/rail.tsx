@@ -79,21 +79,27 @@ export function MenuRail({ coordinator, setup }: { coordinator: boolean; setup: 
   const path = usePathname();
   const uid = useId();
   const inSetup = lit === "setup" || here === "/setup";
-  // Opened by a pointer that moves onto the rail and rests there (OPEN_AFTER_MS), never by one that was already over it when the page loaded.
+  // Opened by a pointer that moves over the lines and rests there (OPEN_AFTER_MS); the logo's head never opens it, so a pointer left in
+  // the corner as the page loads does not cover the page. Move, not enter: a pointer that was inside before the page could listen still
+  // opens it once it moves.
   const [open, setOpen] = useState(false);
   const wait = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(wait.current), []);
-  const enter = () => {
-    clearTimeout(wait.current);
-    wait.current = setTimeout(() => setOpen(true), OPEN_AFTER_MS);
+  const move = (e: React.PointerEvent) => {
+    if (open || wait.current !== undefined || (e.target as Element).closest("[data-rail-head]")) return;
+    wait.current = setTimeout(() => {
+      wait.current = undefined;
+      setOpen(true);
+    }, OPEN_AFTER_MS);
   };
   const leave = () => {
     clearTimeout(wait.current);
+    wait.current = undefined;
     setOpen(false);
   };
   return (
     <div data-rail-box className="print:hidden">
-      <nav aria-label="Menu" data-menu data-rail data-open={open ? "" : undefined} onPointerEnter={enter} onPointerLeave={leave}>
+      <nav aria-label="Menu" data-menu data-rail data-open={open ? "" : undefined} onPointerMove={move} onPointerLeave={leave}>
         <div data-rail-head className="rail-head">
           <NextLink href="/my-day" prefetch className="flex shrink-0 items-center rounded-[var(--radius-control)] no-underline focus-visible:outline-2">
             <BrandMark size="rail" />
