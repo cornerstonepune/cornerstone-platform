@@ -59,10 +59,10 @@ export default async function ClassReportPage({ params }: { params: Promise<{ ke
         <StatTiles
           label="The class report"
           stats={[
-            { id: "settled", line: "papers signed off", n: done.length, value: ` of ${report.copies.length}`, tone: "ok" },
-            { id: "right", line: "answers right", n: t.right, value: ` of ${t.scored}`, tone: "ok" },
-            { id: "working", line: "wrong, working shown", n: t.working, tone: "wait" },
-            { id: "blank", line: "blank", n: t.blank, tone: "quiet" },
+            { id: "settled", line: "papers signed off", n: done.length, value: ` of ${report.copies.length}`, tone: done.length > 0 ? "ok" : undefined },
+            { id: "right", line: "answers right", n: t.right, value: ` of ${t.scored}`, tone: t.right > 0 ? "ok" : undefined },
+            { id: "working", line: "wrong, working shown", n: t.working, tone: t.working > 0 ? "wait" : undefined },
+            { id: "blank", line: "blank", n: t.blank, tone: t.blank > 0 ? "quiet" : undefined },
           ]}
         />
         {waiting.length ? (
@@ -131,8 +131,9 @@ function SkillBlock({ name, done }: { name: string; done: readonly ReportCopy[] 
   const again = new Map<string, string[]>();
   for (const c of done)
     for (const a of own(c).filter((x) => x.mark === "working" || x.mark === "wrong" || x.mark === "blank")) {
-      const who = again.get(a.mistake ?? "no mistake named") ?? [];
-      if (!who.includes(c.roll)) again.set(a.mistake ?? "no mistake named", [...who, c.roll]);
+      const why = a.mistake ?? (a.mark === "blank" ? "left blank" : "no mistake named");
+      const who = again.get(why) ?? [];
+      if (!who.includes(c.roll)) again.set(why, [...who, c.roll]);
     }
   return (
     <Card compact data-skill={name}>

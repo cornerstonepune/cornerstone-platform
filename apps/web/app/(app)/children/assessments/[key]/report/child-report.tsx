@@ -14,7 +14,7 @@ export const bars = (xs: readonly { mark: ReportAnswer["mark"] }[]) => {
     { state: "markWorking", n: t.working, words: "wrong, working shown" },
     { state: "markWrong", n: t.wrong, words: "wrong" },
     { state: "markBlank", n: t.blank, words: "blank" },
-  ] as const;
+  ].filter((p) => p.n > 0) as { state: "markRight" | "markWorking" | "markWrong" | "markBlank"; n: number; words: string }[];
 };
 
 /** One signed-off child's report, as the child's page and the print page both draw it; a copy not signed off says so and leads to its check. */
@@ -32,10 +32,10 @@ export function ChildReport({ keyOf, copy }: { keyOf: string; copy: ReportCopy }
       <StatTiles
         label="This child's paper"
         stats={[
-          { id: "right", line: "right", n: t.right, value: ` of ${t.scored}`, tone: "ok" },
-          { id: "working", line: "wrong, working shown", n: t.working, tone: "wait" },
-          { id: "wrong", line: "wrong", n: t.wrong, tone: "act" },
-          { id: "blank", line: "blank", n: t.blank, tone: "quiet" },
+          { id: "right", line: "right", n: t.right, value: ` of ${t.scored}`, tone: t.right > 0 ? "ok" : undefined },
+          { id: "working", line: "wrong, working shown", n: t.working, tone: t.working > 0 ? "wait" : undefined },
+          { id: "wrong", line: "wrong", n: t.wrong, tone: t.wrong > 0 ? "act" : undefined },
+          { id: "blank", line: "blank", n: t.blank, tone: t.blank > 0 ? "quiet" : undefined },
         ]}
       />
       <p className="b-caption">
