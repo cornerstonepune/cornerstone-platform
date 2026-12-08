@@ -383,6 +383,8 @@
  "fee_payment.fee_payment_check2": "CHECK (((route = 'transfer'::text) OR (btrim(COALESCE(reference, ''::text)) <> ''::text)))",
  "fee_payment.fee_payment_family_id_fkey": "FOREIGN KEY (family_id) REFERENCES family(id)",
  "fee_payment.fee_payment_pkey": "PRIMARY KEY (id)",
+ "fee_payment.fee_payment_receipt_money_in": "CHECK (((receipt_no IS NULL) OR ((amount > (0)::numeric) AND (receipt_seq > 0) AND (receipt_fy ~ '^[0-9]{2}-[0-9]{2}$'::text) AND (jsonb_typeof(receipt_applied) = 'array'::text))))",
+ "fee_payment.fee_payment_receipt_whole": "CHECK ((((receipt_no IS NULL) = (receipt_fy IS NULL)) AND ((receipt_no IS NULL) = (receipt_seq IS NULL)) AND ((receipt_no IS NULL) = (receipt_words IS NULL)) AND ((receipt_no IS NULL) = (receipt_applied IS NULL)) AND ((receipt_no IS NULL) = (receipt_balance_after IS NULL))))",
  "fee_payment.fee_payment_plan_id_fkey": "FOREIGN KEY (plan_id) REFERENCES fee_plan(id)",
  "fee_payment.fee_payment_recorded_by_check": "CHECK ((btrim(recorded_by) <> ''::text))",
  "fee_payment.fee_payment_reverses_fkey": "FOREIGN KEY (reverses) REFERENCES fee_payment(id)",
