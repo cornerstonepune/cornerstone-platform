@@ -27,9 +27,13 @@ totals) or screenshots alone.
    staff who is also signed in as a parent. On the page every form sits inside `<fieldset disabled>`, so no button but
    "Stop seeing as parent" can be pressed.
 6. **It says so:** every parent page in view mode opens with a Notice "You are seeing <first name>'s page as they see
-   it. Nothing here can be changed." and a "Stop seeing as parent" button (deletes the cookie, back to Families).
+   it. Nothing here can be changed." and a "Stop seeing as parent" button: a plain form POST to the staff-only route
+   `/setup/families/stop-viewing` (deletes the cookie, back to Families). A route, not a server action, so the cookie
+   is gone before the browser's next page loads.
 7. **No migration, no engine change.** Reads go through the same functions the parent's own page uses. Logging each
-   view in `access_log` needs a grant the website does not have: a follow-up, not this decision.
+   view in `access_log` needs a grant the website does not have: a follow-up, not this decision. Known gap: the
+   parent's read functions (`pii.parent_children`, `pii.parent_care`, `pii.parent_clubs`) log their reads as
+   `parent <id>`, so a view today is recorded as the parent reading. The follow-up records the member of staff instead.
 
 ## Consequences
 - The office can check any family's daycare, pay, clubs and fees page on live before a pilot link is sent.

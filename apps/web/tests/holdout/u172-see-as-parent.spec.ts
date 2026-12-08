@@ -6,6 +6,7 @@
  *   d a cs_parent value put under cs_parent_view, and a view value put under cs_parent: no page
  *   e the office also signed in as another parent: the view shows the viewed parent, read-only; after Stop, their own
  *     parent page is theirs again
+ *   f the server refuses a write in view mode even with the form forced open (requireParent, ADR 0172 item 5)
  */
 import { createHmac } from "node:crypto";
 import { expect, test, type Browser } from "@playwright/test";
@@ -130,5 +131,43 @@ test("e. the office signed in as another parent too: the view is read-only, and 
   await page.goto("/parent");
   await expect(page.getByText(`You are seeing Priya${TAG}`)).toHaveCount(0);
   await expect(page.getByText(`Riya${TAG}`)).toHaveCount(0);
+  await ctx.close();
+});
+
+test("f. a form forced open in view mode writes nothing, for either parent", async ({
+  browser,
+}) => {
+  const [{ phone }] = await sql<
+    { phone: string }[]
+  >`select phone from pii.parent where parent_id = ${d.otherMother}`;
+  const count = async () =>
+    (
+      await sql<
+        { n: number }[]
+      >`select count(*)::int as n from pii.parent_request where parent_id in ${sql([d.mother, d.otherMother])}`
+    )[0].n;
+  const before = await count();
+  const ctx = await signedInAs(browser, "coordinator", WIDE);
+  await ctx.addCookies([
+    cookie("cs_parent", signedValue(identity(d.otherMother, phone))),
+  ]);
+  const page = await ctx.newPage();
+  await page.goto(`/setup/families/${d.family}`);
+  await page.getByRole("button", { name: `See as parent Priya${TAG}` }).click();
+  await expect(page).toHaveURL(/\/parent$/);
+  await page.goto("/parent/send?kind=concern");
+  await page.evaluate(() =>
+    document
+      .querySelectorAll("fieldset[disabled], [disabled]")
+      .forEach((e) => e.removeAttribute("disabled")),
+  );
+  await page.locator("#f-body").fill(`Forced ${TAG}`);
+  await page
+    .locator("form", { has: page.locator("#f-body") })
+    .getByRole("button")
+    .last()
+    .click();
+  await page.waitForLoadState("networkidle");
+  expect(await count()).toBe(before);
   await ctx.close();
 });
