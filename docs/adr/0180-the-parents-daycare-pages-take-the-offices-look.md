@@ -11,8 +11,9 @@ ADR 0179 gave the office's screens state colour, icons, week strips and narrow t
 inputs and a link, before the fee shows.
 
 ## Decision
-1. **A month is one row**: on the parent home, each child's daycare month reads Daycare chip, month, campus, a
-   `WeekStrip` of the booked days, the fee and its state chip. The Fees block opens with `PaidSplit`.
+1. **A month is one row**: on the parent home, each child's daycare month reads Daycare chip, month, campus, hours, the
+   fee and its state chip. The Fees block opens with `PaidSplit`. (No week strip on the home: its door returns no days,
+   and a new door is a database change this ticket does not make.)
 2. **The booking page opens with what stands**: a head card with the month's state chip, the `WeekStrip` of what is
    booked now and the fee; the week form puts each day on one line (from and to side by side). The closed month shows
    the same head card instead of a sentence.
