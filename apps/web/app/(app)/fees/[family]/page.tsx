@@ -12,6 +12,7 @@ import { namesMayShow } from "@/lib/queries-coordinator";
 import type { Column } from "@/lib/ux-rules";
 import { dateWords } from "@/lib/week";
 import { correctCharge, markCheque, reverseCharge, reversePayment, settleCheck } from "./actions";
+import { ROUTE } from "../data";
 import { oneAccount, type Line, type Pay } from "./data";
 
 type Props = { params: Promise<{ family: string }>; searchParams: Promise<Record<string, string | undefined>> };
@@ -19,8 +20,6 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MUTED = "text-[length:var(--text-label)] text-[var(--ink-muted)]";
 // a negative line is "−" and the rupees of its size: rupees() of a negative prints "₹-6,500.00". u148 states this page's money with paise, so it keeps rupees().
 const money = (n: number) => (n < 0 ? `−${rupees(-n)}` : rupees(n));
-const ROUTE: Record<string, string> = { transfer: "Transfer", cheque: "Cheque", cash: "Cash" };
-
 function Reverse({ id, family, action }: { id: string; family: string; action: (form: FormData) => Promise<void> }) {
   return (
     <form action={action} className="flex flex-wrap items-center gap-2">

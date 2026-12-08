@@ -3,11 +3,12 @@ import { GradeChip } from "@/components/grade-chip";
 import Link from "@/components/link";
 import { DetailPanel } from "@/components/detail-panel";
 import { Notice } from "@/components/parts";
+import { PaidSplit } from "@/components/share-bar";
 import { StatusChip, type State } from "@/components/status-chip";
 import { Button } from "@/components/ui/button";
 import { recordPayment } from "./actions";
 import { correctCharge, settleCheck } from "./[family]/actions";
-import { dmy, reminder, rs, type Option, type Recorded, type Year } from "./data";
+import { ROUTE, dmy, reminder, rs, type Option, type Recorded, type Year } from "./data";
 import { oneAccount, type Line } from "./[family]/data";
 
 const WHY: Record<string, string> = {
@@ -76,6 +77,13 @@ export async function FeeDrawer({ id, plan, families, years, actor, keep, closeH
   ) : null;
   const calc = a ? (
     <section aria-label="The calculation" className="mb-[var(--space-3)] grid gap-[var(--space-3)]">
+      <PaidSplit
+        paid={rs(a.paid)}
+        remaining={rs(Math.max(0, a.balance))}
+        share={a.owed > 0 ? (a.paid / a.owed) * 100 : 0}
+        rest={a.overdue > 0 ? "act" : steps.some((s) => s.state[0] === "feeSoon") ? "wait" : "quiet"}
+        remainingWords={a.overdue > 0 ? `Remaining · ${rs(a.overdue)} overdue` : "Remaining"}
+      />
       {byChild.map(([child, ls]) => (
         <div key={child} className="grid gap-[var(--space-1)]">
           <p className="flex items-center gap-[var(--space-2)]">
@@ -114,15 +122,15 @@ export async function FeeDrawer({ id, plan, families, years, actor, keep, closeH
         <ul aria-label="Payments" className="grid gap-[var(--space-1)]">
           {a.payments.map((p) => (
             <li key={p.id} className={ROW}>
-              <span>{dmy(p.paidOn)} · {p.route}{p.reference ? ` · ${p.reference}` : ""}</span>
+              <span>{dmy(p.paidOn)} · {ROUTE[p.route] ?? p.route}{p.reference ? ` · ${p.reference}` : ""}</span>
               <span className="num">{rs(p.amount)}</span>
             </li>
           ))}
         </ul>
       ) : <p className={MUTED}>No payment yet.</p>}
       {cleared > 0 ? <p className={ROW}><span>Cleared to other years</span><span className="num">{rs(cleared)}</span></p> : null}
-      <p className={ROW}><strong>Paid</strong><strong className="num">{rs(a.paid)}</strong></p>
-      <p className={ROW}><strong>Balance</strong><strong className="num">{rs(a.balance)}</strong></p>
+      <p className={ROW}><strong>Paid</strong><strong className={`num ${a.paid > 0 ? "text-[var(--state-ok)]" : ""}`}>{rs(a.paid)}</strong></p>
+      <p className={ROW}><strong>Balance</strong><strong className={`num ${a.overdue > 0 ? "text-[var(--state-late)]" : ""}`}>{rs(a.balance)}</strong></p>
       <p className={ROW}>
         <span>Due now</span>
         <span className="flex items-center gap-[var(--space-2)]">
