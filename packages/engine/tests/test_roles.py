@@ -95,6 +95,10 @@ WEB_CALLS = {
     "parent_week",  # the parent's Timetable tab: their own child's class week (ADR 0192)
     "parent_days",  # the parent's Progress tab: their own child's day marks (ADR 0192)
     "parent_notes",  # the parent's Progress tab: their own child's sent learning notes (ADR 0192)
+    "parent_notices",  # the parent's Home: notices for their own children's grades (ADR 0193)
+    "notice_publish",  # staff with the right `notices` publish a notice (ADR 0193)
+    "notice_withdraw",  # ... and withdraw one; the row stays (ADR 0193)
+    "notice_families",  # how many families a notice would reach, for the confirm step (ADR 0193)
     "parent_claim_payment",
     "parent_receipts",  # a parent reads their own family's receipts (ADR 0165)
     "parent_pay",  # the parent's Pay page: due lines, where to pay, their claims (ticket #1136, ADR 0169)
