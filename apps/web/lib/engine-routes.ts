@@ -36,7 +36,9 @@ export type EngineRoutes = {
   "GET /week/{section}/{week}/{kind}/pack.pdf": null;
   "GET /worksheet/{code}.pdf": null;
   "GET /worksheet/{code}/geometry": null;
+  "POST /assessment/leave-out": { by: string; key: string; answer: string; also?: string[]; why: string; words: string };
   "POST /assessment/name": { by: string; key: string; name: string };
+  "POST /assessment/put-back": { by: string; key: string; answer: string };
   "POST /attendance/child": { actor: string; class_id: string; roll_no: string; start: string; end: string };
   "POST /attendance/class": { actor: string; class_id: string; start: string; end: string; by?: "week" | "month" };
   "POST /attendance/load": { actor: string; rows: Record<string, unknown>[] };
