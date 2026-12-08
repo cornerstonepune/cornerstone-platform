@@ -2,7 +2,6 @@ import { Card } from "@/components/cards";
 import type { Offer, Waiting } from "@/lib/queries-upload";
 import { placePage } from "./actions";
 
-const FIELD = "rounded-[var(--radius-control)] border border-line bg-chalk px-[var(--space-2)] py-[var(--space-1)] text-[length:var(--text-label)]";
 
 // Needs you (ADR 0184, SO-upload-papers): every page no code was read on, newest file first, each with its picture and the three ways a
 // person places it: the code printed on it, the child's copy (grouped by assessment, a copy short of a page named first), or "not a paper
@@ -36,14 +35,14 @@ export function NeedsYou({ waiting, offers, from }: { waiting: Waiting[]; offers
                       <input type="hidden" name="from" value={from} />
                       <label className="grid gap-[var(--space-0)] text-[length:var(--text-label)]">
                         Code printed on page {w.page}
-                        <input name="code" size={10} maxLength={20} placeholder="CS 3DB381" autoComplete="off" className={FIELD} />
+                        <input name="code" size={10} maxLength={20} placeholder="CS 3DB381" autoComplete="off" className="input" />
                       </label>
                       <button type="submit" name="how" value="code" className="btn">
                         Use this code
                       </button>
                       <label className="grid gap-[var(--space-0)] text-[length:var(--text-label)]">
                         Assessment and child
-                        <select name="copy" defaultValue="" className={FIELD}>
+                        <select name="copy" defaultValue="" className="select">
                           <option value="">Choose…</option>
                           {offers.map((o) => (
                             <optgroup key={o.assessment} label={o.assessment}>
