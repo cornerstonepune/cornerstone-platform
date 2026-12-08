@@ -25,8 +25,14 @@ library as a fallback. Which library is chosen at build time, and its name is ch
    siblings take one scan.
 2. **The pass on a phone changes every 30 seconds.** It sits on the parent's home page as a code made from the pass's
    secret and the current 30-second window. The engine accepts the current window and the one before it. A
-   screenshot forwarded to someone else stops working within a minute. The pass needs no new sign-in: the parent's
-   page already stays signed in for 30 days.
+   screenshot forwarded to someone else stops working within a minute. The code is not a stored image and is never
+   sent on WhatsApp: the page draws it from the pass, so there is nothing to forward and nothing to lose.
+2a. **Getting to the pass in two seconds at the gate.** The parent signs in once from the WhatsApp link. The parent
+   page then stays signed in, and from now on each visit renews the 30 days, so a parent who uses the gate is never
+   signed out. Today the 30 days count from sign-in. The site gets a web app manifest, so "Add to Home Screen"
+   puts a Cornerstone icon on the phone that opens straight on the pass. If a parent is signed out at the gate anyway,
+   any message to the school's WhatsApp number brings a new link back within seconds, once sending is on. The
+   printed card still covers drop-off, and at pickup the guard finds the child and calls the office.
 3. **A printed card is for drop-off only.** One fixed code per family, printed by the office. It logs a drop-off and
    is refused at pickup. Reprinting a card makes a new code, and the old card stops working.
 4. **The guard has a gate role** (`role_code` `gate`) and a page `/gate` on a school-owned Android phone. That phone

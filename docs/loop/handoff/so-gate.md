@@ -3,7 +3,7 @@
 Date: 2026-12-08. Plan only: two drawings and two ADRs. Nothing changes for people until the pages are built.
 
 ## Done
-- design/wireframes/SO-gate.html (parent pass and collectors, guard drop-off, pickup (separable), office day view,
+- design/wireframes/SO-gate.html (parent pass, signed-out case, collectors, guard drop-off, pickup (separable), office day view,
   register line, bus placeholder, no-internet refusal). ADR 0172.
 - design/wireframes/SO-staff-in.html (educator one-tap check-in on school Wi-Fi, location fallback, refusal; office
   day view; settings). ADR 0173.
