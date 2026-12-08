@@ -153,10 +153,10 @@ test("7. a line is listed only when its page is on the branch (ADR 0171, item 4)
 test("8. the groups are read from the person, never stored: no teaching, no Today or Teaching", async ({ browser }) => {
   const { context, page } = await asEducator(browser);
   try {
-    // the educator teaches CLASS today; with none, Today and Teaching go and Claims stays
+    // the educator teaches CLASS today; with none, Today and Teaching go and Leave and Claims stay
     await sql`update staff set classes = '{}'::text[] where id in (select staff_id from pii.staff where email = ${EDUCATOR.email})`;
     await page.goto("/money");
-    expect(await sectionNames(rail(page))).toEqual(["Claims"]);
+    expect(await sectionNames(rail(page))).toEqual(["Leave", "Claims"]);
     expect(await headings(page)).toEqual(["Me"]);
   } finally {
     await sql`update staff set classes = ${[CLASS]}::text[] where id in (select staff_id from pii.staff where email = ${EDUCATOR.email})`;
