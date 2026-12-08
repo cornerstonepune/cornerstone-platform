@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wireframe: SO-assess-report · /children/assessments/[key]/report</title></head>
+<!-- ADR 0181, issue #1242. Low fidelity: content and order only; the kit (Screen, StatTiles strip, Card, StackBar, HeatGrid,
+     StatusChip with the five mark states, DataTable) holds the look and the colours. Names and numbers are made up.
+     Laptop 1280 and phone 390 (on a phone the grid scrolls sideways inside its card; tiles one a line). -->
+<body style="font-family:system-ui,sans-serif;margin:16px;max-width:1100px">
+<p><small>SO-assess-report · three pages · educator of the class and coordinators (same reach as the assessment) · crumbs: Assessments › &lt;assessment&gt; › Class report</small></p>
+
+<h1>A · Class report: Adding with exchange (Grade 2 A, week 49)</h1>
+<p>[button: Print class report] [link: Print every child] [link: Back to the assessment]</p>
+<p>[stat strip, 64 px: <b>18 of 20</b> papers signed off · <b>142 of 180</b> answers right · <b>9</b> wrong, working shown · <b>6</b> blank]</p>
+<p><small>[line] Sr. No. 7, 12 not signed off yet: they join the report once signed off. [link: Check Sr. No. 7]</small></p>
+
+<h2>Medium · 12 children</h2>
+<h3>Question by question</h3>
+<p>[tiles, 4 a row on a laptop, compact:]</p>
+<table border="1" cellpadding="6" style="border-collapse:collapse">
+<tr>
+ <td><b>Q1</b> 34 + 25 =<br><small>Adding 2-digit, no exchange</small><br>[bar: green 11 | amber 0 | red 1 | grey 0]<br><b>11 of 12 right</b></td>
+ <td><b>Q2</b> 47 + 38 =<br><small>Adding with exchange</small><br>[bar: green 5 | amber 3 | red 3 | grey 1]<br><b>5 of 12 right</b><br>[tag: exchange missed · 4]</td>
+ <td><b>Q3</b> 56 + 27 =<br><small>Adding with exchange</small><br>[bar]<br><b>7 of 12 right</b><br>[tag: added tens only · 2]</td>
+ <td><b>Q4</b> …</td>
+</tr></table>
+
+<h3>Children × questions</h3>
+<table border="1" cellpadding="6" style="border-collapse:collapse">
+<tr><th></th><th>Q1</th><th>Q2</th><th>Q3</th><th>Q4</th><th>Score</th></tr>
+<tr><td><a href="#">Sr. No. 1 · Aarav</a></td><td>✓ right</td><td>✓ right</td><td>✓ right</td><td>✓ right</td><td>4/4</td></tr>
+<tr><td><a href="#">Sr. No. 2 · Bela</a></td><td>✓ right</td><td>~ working</td><td>✗ wrong</td><td>○ blank</td><td>1/4</td></tr>
+<tr><td><a href="#">Sr. No. 3 · Chirag</a></td><td>✓ right</td><td>✗ wrong</td><td>✓ right</td><td>– left out</td><td>2/3</td></tr>
+</table>
+<p><small>Rows by Sr. No. only, never by score. Cell colour from the mark state (green right, amber working shown, red wrong, grey blank/left out). A row opens the child's report.</small></p>
+
+<h2>Easy · 6 children</h2>
+<p>[same two blocks for the Easy paper]</p>
+
+<h2>By skill</h2>
+<table border="1" cellpadding="6" style="border-collapse:collapse">
+<tr><td><b>Adding with exchange</b> [bar] 41 of 72 right<br>
+ <small>Needs it again: [tag: exchange missed] Sr. No. 2, 3, 5, 9 · [tag: added tens only] Sr. No. 4, 11 · [tag: no mistake named] Sr. No. 8</small></td></tr>
+<tr><td><b>Adding 2-digit, no exchange</b> [bar] 33 of 36 right<br><small>Needs it again: Sr. No. 3</small></td></tr>
+</table>
+
+<hr>
+<h1>B · Child report: Sr. No. 2 · Bela · Adding with exchange</h1>
+<p>[button: Print] [link: Class report]</p>
+<p>[stat strip: <b>1 of 4</b> right · <b>1</b> wrong, working shown · <b>1</b> wrong · <b>1</b> blank] <small>Medium paper · signed off 5 Dec 2026</small></p>
+<h2>Skills</h2>
+<p>Adding with exchange [bar] 0 of 3 right · Adding 2-digit, no exchange [bar] 1 of 1 right</p>
+<h2>Every question</h2>
+<table border="1" cellpadding="6" style="border-collapse:collapse;width:100%">
+<tr><th>Q</th><th>Asks</th><th>Right answer</th><th>Wrote</th><th>Mark</th><th>Mistake</th></tr>
+<tr><td>1</td><td>34 + 25 =</td><td>59</td><td>59</td><td>[chip: right]</td><td></td></tr>
+<tr><td>2</td><td>47 + 38 =</td><td>85</td><td>75</td><td>[chip: wrong, working shown]</td><td>exchange missed</td></tr>
+<tr><td>3</td><td>56 + 27 =</td><td>83</td><td>73</td><td>[chip: wrong]</td><td>exchange missed</td></tr>
+<tr><td>4</td><td>68 + 15 =</td><td>83</td><td></td><td>[chip: blank]</td><td></td></tr>
+</table>
+<p><small>Not signed off: "Not signed off yet" + [link: Check this paper]; no numbers.</small></p>
+
+<hr>
+<h1>C · Print every child (/report/print)</h1>
+<p>One A4 page a child, B's content, Sr. No. order; the app frame not printed. Class report prints landscape.</p>
+<p><small>Parents see none of this (ADR 0181 item 8).</small></p>
+</body></html>
