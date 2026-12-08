@@ -143,7 +143,8 @@ def test_with_sending_on_the_parent_gets_a_one_time_link_and_only_its_hash_is_ke
     token = text.split(f"{SIGN_IN}?token=")[1].split()[0]
     (row,) = links(school)
     assert row["token_hash"] == hashlib.sha256(token.encode()).hexdigest()
-    assert (row["parent_id"], row["phone"], row["used_at"]) == (school["a"]["parent"], "9000000101", None)
+    assert (row["parent_id"], row["used_at"]) == (school["a"]["parent"], None)
+    assert "phone" not in row  # ADR 0164 item 8: a link keeps no phone
     assert row["expires_at"] - row["created_at"] <= dt.timedelta(minutes=10)
 
 

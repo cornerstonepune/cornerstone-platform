@@ -30,17 +30,15 @@ export function maskedPhone(phone: string): string {
   return "••••••" + phone.slice(-4);
 }
 
-/** Spends a WhatsApp sign-in link in ONE statement: the `parent_wa_link` row whose `token_hash` is the token's sha-256,
- *  unused, unexpired, and whose `pii.parent_by_phone(tenant_id, phone)` is still its `parent_id`, gets `used_at = now()`
- *  → that parent and phone. Anything else (no token, unknown, used, run out, the number now nobody's or someone else's)
- *  → null, and nothing changes. */
+/** Spends a WhatsApp sign-in link in ONE statement through the door `pii.open_wa_link(<token's sha-256>)` (ADR 0164 item
+ *  8: `parent_wa_link` holds no phone and the site has no grant on it): the door spends the link only when it is unused,
+ *  unexpired and its parent still has a phone that `pii.parent_by_phone` gives back to them, and returns that parent and
+ *  phone → `{ id: parent_id, phone }`. Anything else (no token, unknown, used, run out, the number now nobody's or
+ *  someone else's) → null, and nothing changes. */
 export async function openWaLink(token: string): Promise<Parent | null> {
   if (!token) return null;
   const [row] = await sql<{ parent_id: string; phone: string }[]>`
-    update parent_wa_link set used_at = now()
-    where token_hash = ${tokenHash(token)} and used_at is null and expires_at > now()
-      and pii.parent_by_phone(tenant_id, phone) = parent_id
-    returning parent_id, phone`;
+    select parent_id, phone from pii.open_wa_link(${tokenHash(token)})`;
   return row ? { id: row.parent_id, phone: row.phone } : null;
 }
 
