@@ -14,8 +14,9 @@ to one grade or class. Money is held per family (`fee_payment.family_id`), and A
 its *steps* (family, year, due date), not over its children; a grade is a child's, per year (`year_programme.grade_code`).
 
 ## Decision
-1. **A "By grade" table** sits between the summary row and the family table, for the chosen year. One row per grade in
-   the grade's order (`grade.ord`), then a Total row: Grade · Children · Billed · Collected · Outstanding · % collected ·
+1. **A "By grade" table** sits between the summary row and the family table, for the chosen year. One row per grade with
+   a child charged in the year (the child's `year_programme` grade for that year), in the grade's order (`grade.ord`),
+   then a Total row: Grade · Children · Billed · Collected · Outstanding · % collected ·
    Overdue · 1–30 days · 31–60 · 61–90 · Over 90. Compact (one line a grade); the family table keeps the space.
 2. **A step's paid is shared over its charges in proportion to their amounts.** A child's collected for the year = the
    sum, over the steps holding that child's charges, of step paid × charge amount ÷ step amount. Billed = the child's net
