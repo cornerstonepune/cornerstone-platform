@@ -164,24 +164,19 @@ export function locate(address: string): { section: Section; page: MenuPage } | 
 /** The section a path belongs to when nothing says the walk began elsewhere; none for the pages outside the menu (help, feedback, password). */
 export const sectionOf = (address: string): Section | undefined => locate(address)?.section;
 
-/** What a person's job is, read and never stored (ADR 0171, item 3): `teaches` = the coordinator, or a person with a class today; `office` =
- *  `public.my_reach('staff') = 'all'`; `keepsStore` = the engine's `/stock/access` lists a campus for them; `coordinator` = role coordinator. */
-export type Job = { keepsStore?: boolean; teaches?: boolean; office?: boolean; coordinator?: boolean };
+/** What the menu reads of a person (ADR 0171, ADR 0174): `rights` = `public.my_rights()`, the lines their roles open; and what the page then needs of
+ *  them, so no line is listed that its page would refuse: `teaches` = the coordinator, or a person with a class today (Today and Teaching lines);
+ *  `office` = `public.my_reach('staff') = 'all'` (Office lines); `keepsStore` = the engine's `/stock/access` lists a campus for them (Stock).
+ *  Read and never stored. */
+export type Job = { rights?: readonly string[]; keepsStore?: boolean; teaches?: boolean; office?: boolean };
 
-/** The lines of the rail a person sees, in order, each with its group: Today and Teaching need `teaches`, Office needs `office`, Stock needs a store;
- *  Claims is everyone's. Setup is not here (the rail's foot). */
-export function sectionsFor({ keepsStore = false, teaches = false, office = false }: Job = {}): (Section & { group: GroupKey })[] {
+/** The lines of the rail a person sees, in order, each with its group: a line shows when the person holds its right (the section's key is the right's
+ *  code, config `access.rights`). Setup is not here (the rail's foot, which needs the right `setup`). */
+export function sectionsFor({ rights = [], keepsStore = false, teaches = false, office = false }: Job = {}): (Section & { group: GroupKey })[] {
   return SECTIONS.filter((s): s is Section & { group: GroupKey } => {
-    switch (s.group) {
-      case "today":
-      case "teaching":
-        return teaches;
-      case "office":
-        return office;
-      case "staff":
-        return s.key !== "stock" || keepsStore;
-      default:
-        return false;
-    }
+    if (!s.group || !rights.includes(s.key)) return false;
+    if (s.group === "today" || s.group === "teaching") return teaches;
+    if (s.group === "office") return office;
+    return s.key !== "stock" || keepsStore;
   });
 }

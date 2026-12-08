@@ -1,5 +1,6 @@
 "use server";
 
+import { mustHold } from "@/lib/rights";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireStaff } from "@/lib/auth";
@@ -12,6 +13,7 @@ const HERE = "/fees";
 /** The office records a payment. Checked here, on the server, first; the database refuses a cash payment with no receipt number, a cheque with no number and an amount of 0 as well. */
 export async function recordPayment(form: FormData): Promise<void> {
   const me = await requireStaff();
+  await mustHold("fees");
   if (!(await namesMayShow())) redirect(HERE);
   const family = String(form.get("family") ?? "");
   const keep = (["q", "status", "year", "page", "grade", "class", "age"] as const).flatMap((k) => (String(form.get(k) ?? "").trim() ? [`${k}=${encodeURIComponent(String(form.get(k)).trim())}`] : []));

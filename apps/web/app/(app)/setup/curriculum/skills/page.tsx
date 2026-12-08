@@ -1,3 +1,4 @@
+import { myRights } from "@/lib/rights";
 import Link from "@/components/link";
 import { FilterBar } from "@/components/filter-bar";
 import { Screen } from "@/components/app-frame";
@@ -30,6 +31,7 @@ type Props = { searchParams: Promise<Record<string, string | undefined>> };
 // other ways into the bank are behind "Question bank details", a link (goals/ux10-declutter.yaml).
 export default async function CurriculumPage({ searchParams }: Props) {
   const me = await requireStaff();
+  const rights = await myRights();
   const q = await searchParams;
   // every skill waiting counts, taught or not: one is approved before its topic is switched on (goals/ny1-needs-you.yaml)
   const scope = scopeOf(me);
@@ -124,7 +126,7 @@ export default async function CurriculumPage({ searchParams }: Props) {
             <Link href="/worksheets/taxonomy">
               Every case, with its worksheets
             </Link>
-            {mayUse(me, "blocks") ? (
+            {mayUse(me, "blocks", rights) ? (
               <>
                 {" · "}
                 <Link href="/setup/blocks">The blocks gallery</Link>

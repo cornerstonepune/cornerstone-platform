@@ -1,5 +1,6 @@
 "use server";
 
+import { mustHold } from "@/lib/rights";
 import { revalidatePath } from "next/cache";
 import { requireStaff } from "@/lib/auth";
 import { EngineDown, engineSend } from "@/lib/engine";
@@ -15,6 +16,7 @@ const NOT_A_LESSON = { ok: false as const, why: "That is not a lesson." };
 /** The offers again, for another objective's activities (`lo`) or after a choice. */
 export async function pickerRead(sessionId: string, lo?: string | null): Promise<Asked<Offers>> {
   const me = await requireStaff();
+  await mustHold("timetable");
   if (!UUID.test(sessionId)) return NOT_A_LESSON;
   return offersOf(me.email, sessionId, lo);
 }
@@ -23,6 +25,7 @@ export async function pickerRead(sessionId: string, lo?: string | null): Promise
  *  lesson's activity as it is, empty clears it. What comes back is the lesson as it now stands. */
 export async function pickerChoose(sessionId: string, lo: string, activity: string | undefined, reason: string): Promise<Asked<Offers>> {
   const me = await requireStaff();
+  await mustHold("timetable");
   if (!UUID.test(sessionId)) return NOT_A_LESSON;
   try {
     const res = await engineSend("/timetable/lesson/edit", { actor: me.email, session_id: sessionId, lo_code: lo, activity_code: activity ?? null, reason: reason.trim() || null });
@@ -42,6 +45,7 @@ export type Planned = { written: number; lessons: { id: string; on_date: string;
  *  of this fortnight. `dry`: nothing is written; what comes back is what would be. */
 export async function pickerFill(sessionId: string, mode: "same_as_last_week" | "spread", unit: string | null, dry: boolean, reason: string): Promise<Asked<Planned>> {
   const me = await requireStaff();
+  await mustHold("timetable");
   if (!UUID.test(sessionId)) return NOT_A_LESSON;
   try {
     const res = await engineSend("/timetable/lessons/fill", { actor: me.email, session_id: sessionId, mode, unit, dry, reason: reason.trim() || null });
@@ -60,6 +64,7 @@ export type AtPlace = { lesson: Dated; offers: Asked<Offers> } | { lesson: null;
  *  up for the class in that subject (read through any lesson the subject has had; none when it has had none). */
 export async function pickerAt(place: Place): Promise<AtPlace> {
   const me = await requireStaff();
+  await mustHold("timetable");
   if (!UUID.test(place.classId) || !UUID.test(place.periodId) || !["A", "B"].includes(place.week) || !(place.weekday >= 1 && place.weekday <= 5)) return { lesson: null, next: null };
   const lesson = await lessonAt(place);
   if (lesson) return { lesson, offers: await offersOf(me.email, lesson.id) };
@@ -71,6 +76,7 @@ export async function pickerAt(place: Place): Promise<AtPlace> {
  *  chose for, only in subjects whose order a coordinator has checked. A person's lesson is never written; a second run writes nothing. */
 export async function suggestObjectives(): Promise<Asked<{ written: number }>> {
   await requireStaff();
+  await mustHold("timetable");
   if (!(await isCoordinator())) return { ok: false, why: "Only a coordinator asks for suggestions for the whole school." };
   try {
     const res = await engineSend("/timetable/lessons/suggest", null);

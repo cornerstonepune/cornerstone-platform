@@ -1,0 +1,213 @@
+"use client";
+
+import { useState, useTransition } from "react";
+import { Card } from "@/components/cards";
+import { Button } from "@/components/ui/button";
+import { groupLabel, GROUPS, sectionsFor } from "@/lib/menu";
+import type { RightRow } from "@/lib/rights";
+import { saveRole } from "./actions";
+import { Grants, type Chip, type Choice } from "./grants";
+import { CHOICES, REACH_ORDER, REACH_WORDS, choiceValue, reachWith, rightWords, type ChoiceId, type Reach, type ReachMap } from "./words";
+
+// One role as switches (ADR 0174, design/wireframes/SO-roles.html): its name, who holds it, a switch for each right (grouped as the menu is), the four
+// "whose records" choices, the menu it makes, and a save bar. Nothing is written until Save; a sensitive right turned on asks why first. The switch is
+// written here, with tokens only: the kit has none (components/frame/person.tsx's Acting as is a menu line, not a part).
+
+type Role = { code: string; label: string; scope: string; group: string | null; rights: string[]; own: ReachMap; effective: ReachMap };
+const SETUP_GROUP = { key: "setup", label: "School setup" };
+
+const choicesOf = (reach: ReachMap) => Object.fromEntries(CHOICES.map((c) => [c.id, choiceValue(reach, c.id)])) as Record<ChoiceId, Reach>;
+
+function Switch({ right, on, toggle, locked }: { right: RightRow; on: boolean; toggle: () => void; locked?: boolean }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      aria-label={right.label}
+      data-right={right.code}
+      disabled={locked}
+      onClick={toggle}
+      className="flex min-h-[var(--tap)] w-full cursor-pointer disabled:cursor-not-allowed disabled:opacity-60 items-center justify-between gap-[var(--space-2)] rounded-[var(--radius-control)] border border-transparent px-[var(--space-2)] text-left text-[var(--ink)] hover:bg-[var(--surface)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]"
+    >
+      <span className="flex flex-wrap items-center gap-[var(--space-2)]" aria-hidden="true">
+        {right.label}
+        {right.sensitive ? (
+          <span className="b-gchip" data-sensitive title="Sensitive: turning it on asks why">
+            Sensitive
+          </span>
+        ) : null}
+      </span>
+      <span aria-hidden="true" className={`rounded-[var(--radius-pill)] px-[var(--space-2)] font-semibold ${on ? "bg-[var(--action-soft)] text-[var(--action-soft-ink)]" : "bg-[var(--surface)] text-[var(--ink-muted)]"}`}>
+        {on ? "On" : "Off"}
+      </span>
+    </button>
+  );
+}
+
+export function RoleEditor({ role, vocab, holders, addable, mine, ownerOnly }: { role: Role; vocab: RightRow[]; holders: Chip[]; addable: Choice[] | null; mine?: boolean; ownerOnly?: boolean }) {
+  const [base, setBase] = useState({ label: role.label, rights: [...role.rights].sort(), own: role.own, reach: choicesOf(role.effective) });
+  const [label, setLabel] = useState(role.label);
+  const [rights, setRights] = useState<string[]>(base.rights);
+  const [reach, setReach] = useState(base.reach);
+  const [said, setSaid] = useState<{ ok: boolean; words: string } | null>(null);
+  const [asking, setAsking] = useState(false);
+  const [reason, setReason] = useState("");
+  const [refusal, setRefusal] = useState("");
+  const [busy, go] = useTransition();
+
+  const sensitive = new Set(vocab.filter((r) => r.sensitive).map((r) => r.code));
+  const now = vocab.filter((r) => rights.includes(r.code)).map((r) => r.code);
+  const turnedOn = now.filter((c) => !base.rights.includes(c));
+  // what each choice read before and after, so a choice moved off its group's value shows as a move
+  const reachMoved = CHOICES.filter((c) => reach[c.id] !== base.reach[c.id]).map((c) => `${c.label}: ${REACH_WORDS[base.reach[c.id]]} → ${REACH_WORDS[reach[c.id]]}`);
+  const changes = [...(label.trim() !== base.label ? [`Name: ${base.label} → ${label.trim()}`] : []), ...rightWords(vocab, base.rights, now), ...reachMoved];
+
+  const flip = (code: string) => {
+    setSaid(null);
+    setRights((r) => (r.includes(code) ? r.filter((x) => x !== code) : [...r, code]));
+  };
+  const undo = () => {
+    setLabel(base.label);
+    setRights(base.rights);
+    setReach(base.reach);
+    setSaid(null);
+    setAsking(false);
+    setReason("");
+    setRefusal("");
+  };
+  const write = (why: string) =>
+    go(async () => {
+      const done = await saveRole({ role: role.code, label, rights: now, reach: reachWith(base.own, base.reach, reach), reason: why });
+      if (done?.ok) {
+        setBase({ label: label.trim() || base.label, rights: now, own: reachWith(base.own, base.reach, reach), reach });
+        setAsking(false);
+        setReason("");
+        setRefusal("");
+      }
+      setSaid(done ? { ok: done.ok, words: done.said } : null);
+    });
+  const save = () => (turnedOn.some((c) => sensitive.has(c)) ? (setAsking(true), setRefusal("")) : write(""));
+  const allow = () => {
+    if (!reason.trim()) return setRefusal("Turning on a sensitive right says why: write the reason, then Allow.");
+    write(reason);
+  };
+
+  const menu = sectionsFor({ rights: now, teaches: true, office: true, keepsStore: true });
+  const groups = [...GROUPS.map((g) => ({ key: g.key, label: groupLabel(g.key, false) })), SETUP_GROUP];
+  const asked = turnedOn.filter((c) => sensitive.has(c)).map((c) => vocab.find((r) => r.code === c)!.label);
+
+  return (
+    <div className="grid gap-[var(--space-3)]" data-role-editor={role.code}>
+      <Card className="grid gap-[var(--space-3)]">
+        <label className="grid gap-[var(--space-1)]">
+          <span className="text-[length:var(--text-label)] text-[var(--ink-muted)]">Name</span>
+          <input value={label} readOnly={ownerOnly} onChange={(e) => (setLabel(e.target.value), setSaid(null))} className="min-h-[var(--tap)] max-w-full rounded-[var(--radius-control)] border border-[var(--line-control)] bg-[var(--panel)] px-[var(--space-2)] text-[var(--ink)]" />
+        </label>
+        {ownerOnly ? <p data-owner-only>Only an owner changes this role.</p> : mine ? <p data-holds-role>You hold this role: someone else widens it.</p> : null}
+        <section aria-label="Who has it" className="grid gap-[var(--space-1)]">
+          <h3 className="text-[length:var(--text-label)] text-[var(--ink-muted)]">Who has it</h3>
+          {holders.length || addable?.length ? (
+            <Grants chips={holders} choices={addable ?? []} fixed={{ role: role.code }} addLabel="Add a person" pick="Person" />
+          ) : (
+            <p>Nobody holds this role yet. Give it on Staff and classes.</p>
+          )}
+        </section>
+      </Card>
+
+      {groups.map((g) => {
+        const rows = vocab.filter((r) => r.group === g.key);
+        return rows.length ? (
+          <section key={g.key} aria-label={g.label} className="grid gap-[var(--space-1)]">
+            <h3 className="text-[length:var(--text-label)] text-[var(--ink-muted)]">{g.label}</h3>
+            <Card compact className="grid gap-[var(--space-1)]">
+              {rows.map((r) => (
+                <Switch key={r.code} right={r} on={rights.includes(r.code)} toggle={() => flip(r.code)} locked={ownerOnly || (mine && !rights.includes(r.code))} />
+              ))}
+            </Card>
+          </section>
+        ) : null;
+      })}
+
+      <section aria-label="Whose records" className="grid gap-[var(--space-1)]">
+        <h3 className="text-[length:var(--text-label)] text-[var(--ink-muted)]">Whose records</h3>
+        <p className="text-[length:var(--text-label)] text-[var(--ink-muted)]">Checked by the database on every read, not only hidden here.</p>
+        <Card compact className="grid gap-[var(--space-2)]">
+          {CHOICES.map((c) => (
+            <div key={c.id} role="radiogroup" aria-label={c.label} data-reach={c.id} className="flex flex-wrap items-center justify-between gap-[var(--space-2)]">
+              <span>{c.label}</span>
+              <span className="b-seg">
+                {REACH_ORDER.filter((v) => v !== "own" || role.group === "own_classes").map((v) => (
+                  <button
+                    key={v}
+                    disabled={ownerOnly || (mine && REACH_ORDER.indexOf(v) < REACH_ORDER.indexOf(base.reach[c.id]))}
+                    type="button"
+                    role="radio"
+                    aria-checked={reach[c.id] === v}
+                    data-reach-value={v}
+                    onClick={() => (setReach((r) => ({ ...r, [c.id]: v })), setSaid(null))}
+                    className={`min-h-[var(--tap)] cursor-pointer rounded-[var(--radius-control)] px-[var(--space-3)] font-semibold ${reach[c.id] === v ? "bg-[var(--action-soft)] text-[var(--action-soft-ink)]" : "text-[var(--ink-muted)]"}`}
+                  >
+                    {REACH_WORDS[v]}
+                  </button>
+                ))}
+              </span>
+            </div>
+          ))}
+        </Card>
+      </section>
+
+      <section aria-label="Their menu" className="grid gap-[var(--space-1)]">
+        <h3 className="text-[length:var(--text-label)] text-[var(--ink-muted)]">Their menu</h3>
+        <Card compact tone="quiet" className="grid gap-[var(--space-2)]">
+          {groups.map((g) => {
+            const lines = g.key === "setup" ? (now.includes("setup") ? ["School setup"] : []) : menu.filter((s) => s.group === g.key).map((s) => s.label);
+            return lines.length ? (
+              <div key={g.key} data-menu-group={g.key}>
+                <b className="text-[length:var(--text-label)] text-[var(--ink-muted)]">{g.label}</b>
+                <ul className="flex flex-wrap gap-x-[var(--space-3)]">
+                  {lines.map((l) => (
+                    <li key={l}>{l}</li>
+                  ))}
+                </ul>
+              </div>
+            ) : null;
+          })}
+          {!menu.length && !now.includes("setup") ? <p>This role sees only Help.</p> : null}
+        </Card>
+      </section>
+
+      {asking ? (
+        <Card role="dialog" aria-modal="true" aria-label="Why turn this on" className="grid gap-[var(--space-2)]">
+          <h3 className="font-semibold">Why turn on {asked.join(", ")}?</h3>
+          <p>It shows money, parents&apos; words, children&apos;s details or this page. The reason is kept with the change.</p>
+          <label className="grid gap-[var(--space-1)]">
+            <span className="text-[length:var(--text-label)] text-[var(--ink-muted)]">Reason</span>
+            <input value={reason} onChange={(e) => setReason(e.target.value)} className="min-h-[var(--tap)] rounded-[var(--radius-control)] border border-[var(--line-control)] bg-[var(--panel)] px-[var(--space-2)] text-[var(--ink)]" />
+          </label>
+          {refusal ? <p role="alert">{refusal}</p> : null}
+          <div className="flex gap-[var(--space-2)]">
+            <Button type="button" onClick={allow} disabled={busy}>
+              Allow
+            </Button>
+            <Button type="button" variant="outline" onClick={() => (setAsking(false), setRefusal(""))}>
+              Cancel
+            </Button>
+          </div>
+        </Card>
+      ) : null}
+
+      <Card compact className="flex flex-wrap items-center gap-[var(--space-2)]" data-save-bar>
+        <p className="mr-auto" role="status">
+          {said ? said.words : changes.length ? `${changes.length} ${changes.length === 1 ? "change" : "changes"} waiting: ${changes.join("; ")}` : "Nothing changed."}
+        </p>
+        <Button type="button" variant="outline" onClick={undo} disabled={busy || (!changes.length && !said)}>
+          Undo
+        </Button>
+        <Button type="button" onClick={save} disabled={busy || ownerOnly || !changes.length}>
+          Save
+        </Button>
+      </Card>
+    </div>
+  );
+}

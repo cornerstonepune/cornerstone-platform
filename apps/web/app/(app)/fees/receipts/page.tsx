@@ -1,3 +1,4 @@
+import { requireRight } from "@/lib/rights";
 import { Screen } from "@/components/app-frame";
 import { DataTable } from "@/components/data-table";
 import { DetailPanel } from "@/components/detail-panel";
@@ -31,6 +32,7 @@ function whatsapp(phone: string, first: string, no: string, amount: number, paid
 export default async function Receipts({ searchParams }: Props) {
   const me = await requireStaff();
   if (!(await namesMayShow())) return <NotYours what="Receipts" />;
+  if (!(await requireRight("receipts"))) return <NotYours what="Receipts" right />;
   const q = await searchParams;
   const search = (q.q ?? "").trim().slice(0, 40);
   const page = Math.max(1, Math.floor(Number(q.page)) || 1);

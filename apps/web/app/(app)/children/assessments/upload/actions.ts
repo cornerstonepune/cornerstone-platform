@@ -1,5 +1,6 @@
 "use server";
 
+import { mustHold } from "@/lib/rights";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { deciding, mustSee } from "@/lib/decides";
@@ -26,6 +27,7 @@ function back(from: FormDataEntryValue | null, said: Record<string, string | num
  * the papers appear on the board as they are read. The engine says in words why it will not take a
  * link, and that is what the person sees. */
 export async function readScan(formData: FormData): Promise<void> {
+  await mustHold("assessments");
   const me = await deciding("papers");
   const from = formData.get("from");
   const url = String(formData.get("url") ?? "")
@@ -51,6 +53,7 @@ export async function readScan(formData: FormData): Promise<void> {
  *  engine keeps their word on the file's run and reads the file again, the page as that child's. Until then the page is
  *  read as nobody's — the engine never guesses a page's child. The engine says in words why it will not. */
 export async function givePage(formData: FormData): Promise<void> {
+  await mustHold("assessments");
   const me = await deciding("papers");
   const from = formData.get("from");
   const run = String(formData.get("run") ?? "");
@@ -77,6 +80,7 @@ export async function givePage(formData: FormData): Promise<void> {
  *  every copy no person has worked on anew and supersedes only those readings; a person's checks stay. It takes no link
  *  — the file is the one the engine keeps — and says in words why it will not (still being read, no longer kept). */
 export async function readAgain(formData: FormData): Promise<void> {
+  await mustHold("assessments");
   const me = await deciding("papers");
   const from = formData.get("from");
   const run = String(formData.get("run") ?? "");
@@ -101,6 +105,7 @@ export async function readAgain(formData: FormData): Promise<void> {
  *  token for this person that lives half an hour — asked for as each batch of files starts, so a page left open all
  *  morning still sends. Only someone who may put papers in is given one. */
 export async function scanTicket(): Promise<{ url: string; token: string } | null> {
+  await mustHold("assessments");
   const me = await deciding("papers");
   return uploadTicket(me.email);
 }

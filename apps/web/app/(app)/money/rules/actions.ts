@@ -1,5 +1,6 @@
 "use server";
 
+import { mustHold } from "@/lib/rights";
 import { redirect } from "next/navigation";
 import { requireStaff } from "@/lib/auth";
 import { EngineDown, engineSend } from "@/lib/engine";
@@ -13,6 +14,7 @@ export type Said = { error: string } | null;
 
 export async function saveRules(draft: Draft): Promise<Said> {
   const me = await requireStaff();
+  await mustHold("money");
   try {
     const now = await rulesOf(me.email, false);
     if (now.version !== draft.version) return { error: "Someone changed the rules while you were editing. Reload the page to see their change, then make yours again." };

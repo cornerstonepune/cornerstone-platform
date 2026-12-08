@@ -1,3 +1,4 @@
+import { requireRight } from "@/lib/rights";
 import { Screen } from "@/components/app-frame";
 import { Avatar } from "@/components/avatar";
 import { Crumbs } from "@/components/crumbs";
@@ -40,6 +41,7 @@ const SAID: Record<string, string> = { accepted: "Accepted.", rejected: "Rejecte
 export default async function CarePage({ searchParams }: Props) {
   const me = await requireStaff();
   if (!(await namesMayShow())) return <NotYours what="Daycare and clubs" />;
+  if (!(await requireRight("care"))) return <NotYours what="Daycare and clubs" right />;
   const q = await searchParams;
   const show = TABS.find(([k]) => k === q.show)?.[0] ?? "claims";
   const month = q.month && MONTH.test(q.month) ? q.month : await nextMonth();

@@ -1,3 +1,5 @@
+import { NotYours } from "@/components/not-yours";
+import { requireRight } from "@/lib/rights";
 import Link from "@/components/link";
 import { Screen } from "@/components/app-frame";
 import { DataTable } from "@/components/data-table";
@@ -47,6 +49,7 @@ const HERE = "/children/assessments";
 // chosen the right side is three numbers. Uploading happens on the assessment's Upload tab: the Upload papers page is retired.
 export default async function AssessmentsPage({ searchParams }: Props) {
   const me = await requireStaff();
+  if (!(await requireRight("assessments"))) return <NotYours what="Assessments" right />;
   const q = await searchParams;
   if (q.make) return <Maker way={q.make} q={q} me={me} />;
   const scope = scopeOf(me);

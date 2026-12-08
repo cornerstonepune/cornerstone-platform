@@ -1,5 +1,6 @@
 "use server";
 
+import { mustHold } from "@/lib/rights";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireStaff } from "@/lib/auth";
@@ -18,6 +19,7 @@ const down = (e: unknown): string => {
 
 export async function fileClaim(sent: Sent): Promise<Filing> {
   const me = await requireStaff();
+  await mustHold("money");
   let id: string;
   try {
     // filing a sent-back claim again keeps its bill unless a new one is chosen
@@ -55,6 +57,7 @@ export async function fileClaim(sent: Sent): Promise<Filing> {
 /** The claim's bill, added later: → the words when it was refused, else nothing. */
 export async function addBill(id: string, bill: { b64: string; ext: string }): Promise<string | null> {
   const me = await requireStaff();
+  await mustHold("money");
   try {
     const res = await engineSend("/money/claims/add_bill", { actor: me.email, id, bill_b64: bill.b64, bill_ext: bill.ext });
     if (!res.ok) return await engineWords(res, "The bill was not added.");
@@ -67,6 +70,7 @@ export async function addBill(id: string, bill: { b64: string; ext: string }): P
 
 export async function withdrawClaim(form: FormData): Promise<void> {
   const me = await requireStaff();
+  await mustHold("money");
   const id = String(form.get("id") ?? "");
   const at = (q: string) => redirect(`/money?open=claim:${encodeURIComponent(id)}&${q}`);
   let said: string | null = null;

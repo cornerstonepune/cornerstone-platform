@@ -1,5 +1,6 @@
 "use server";
 
+import { mustHold } from "@/lib/rights";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { assessmentHref } from "@/lib/assessment-ui";
@@ -38,6 +39,7 @@ async function say(send: () => Promise<Response>, key: string, none: string): Pr
 
 /** `answer` (an answer of this paper) and the `also` boxes (their rids) left out of every child's paper of the assessment, with why. */
 export async function leaveOut(input: { key: string; paper: string; answer: string; also: string[]; why: string; words: string }): Promise<Left> {
+  await mustHold("assessments");
   const { key, paper, answer, why } = input;
   const words = input.words.trim();
   if (!KEY.test(key) || !UUID.test(paper) || !UUID.test(answer) || !WHYS.includes(why) || !words) return { ok: false, error: "That is not a question to leave out." };
@@ -47,6 +49,7 @@ export async function leaveOut(input: { key: string; paper: string; answer: stri
 
 /** One question put back into the marks of every child's paper of the assessment. */
 export async function putBack(input: { key: string; paper: string; answer: string }): Promise<Left> {
+  await mustHold("assessments");
   const { key, paper, answer } = input;
   if (!KEY.test(key) || !UUID.test(paper) || !UUID.test(answer)) return { ok: false, error: "That is not a question to put back." };
   const me = await mayTouch(key, paper);

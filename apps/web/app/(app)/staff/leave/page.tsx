@@ -2,6 +2,8 @@
 // and sees their requests (phone first); a person who decides leave (the rule `leave_decide` checks) also sees To decide,
 // with one request open beside the list (`?r=`), and Cover: the next 10 school days (`?on=`) and each day's gaps. Built from
 // the kit only (docs/frontend/DESIGN.md §0). What it shows: names of staff (through `staffList()`), their notes.
+import { NotYours } from "@/components/not-yours";
+import { requireRight } from "@/lib/rights";
 import type { ReactNode } from "react";
 import { Screen } from "@/components/app-frame";
 import { DataTable } from "@/components/data-table";
@@ -48,6 +50,7 @@ const chip = (status: string) =>
 
 export default async function Leave({ searchParams }: { searchParams: Promise<Q> }) {
   const me = await requireStaff();
+  if (!(await requireRight("leave"))) return <NotYours what="Leave" right />;
   const q = await searchParams;
   if (!me.id) return <Screen stage="My day" title="Leave" purpose="Ask for leave and see the answer." next={null}><EmptyState>Leave is asked by a member of staff signed in with their own account.</EmptyState></Screen>;
   const decides = await mayDecide(me.id);

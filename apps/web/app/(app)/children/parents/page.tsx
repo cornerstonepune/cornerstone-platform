@@ -2,6 +2,8 @@
 // of the parents of the classes the signed-in educator teaches today, read and answered through the engine. Built only
 // from the kit (docs/frontend/DESIGN.md §0): Screen, StatTiles, FilterBar + DataTable, DetailPanel (`?t=<id>`), StatusChip,
 // ChatThread, Form, Button, Notice, EmptyState. What it shows: its ticket's body.
+import { NotYours } from "@/components/not-yours";
+import { requireRight } from "@/lib/rights";
 import type { ReactNode } from "react";
 import { Screen } from "@/components/app-frame";
 import { ChatThread, type ChatMessage } from "@/components/chat-thread";
@@ -39,6 +41,7 @@ const WINDOW_CLOSED = (who: string) =>
 
 export default async function ParentsTickets({ searchParams }: Props) {
   await requireStaff();
+  if (!(await requireRight("tickets"))) return <NotYours what="Parent tickets" right />;
   const q = await searchParams;
   const { body, panel } = await desk(q);
   return (

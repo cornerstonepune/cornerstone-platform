@@ -1,5 +1,6 @@
 "use server";
 
+import { mustHold } from "@/lib/rights";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { sql } from "@/lib/db";
@@ -16,6 +17,7 @@ const WEEK = /^\d{4}-W\d{2}$/;
  *  sent twice makes them once (`once`, one per page drawn); a batch the engine refuses comes back with its words, and
  *  one it did not answer on comes back with the same `once`, so sending it again cannot make the papers twice. */
 export async function makePapers(formData: FormData): Promise<void> {
+  await mustHold("assessments");
   const week = String(formData.get("week") ?? "");
   const once = String(formData.get("once") ?? "");
   const seen = String(formData.get("seen") ?? "");
