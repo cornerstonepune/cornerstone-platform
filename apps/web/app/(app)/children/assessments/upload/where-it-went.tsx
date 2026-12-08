@@ -49,7 +49,7 @@ export function WhereItWent({ rows, looks, subjects, href }: { rows: WentRow[]; 
         ) : r.kind === "another" ? (
           <span className="text-ink-soft">read for that class</span>
         ) : (
-          <span className="text-ink-soft">not read</span>
+          <span className="text-ink-soft">{r.kind === "aside" ? "set aside" : "not read"}</span>
         ),
     },
     {

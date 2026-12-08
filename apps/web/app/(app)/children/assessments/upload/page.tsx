@@ -59,7 +59,7 @@ export default async function UploadPapersPage({ searchParams }: Props) {
       <p>
         {u.files === 0
           ? "No papers this week. Put some in below and each page finds its child."
-          : `${u.placedPages} of ${u.pages} pages are on their child\u2019s paper${u.capped ? " (the latest 200 files)" : ""}.`}
+          : `${u.placedPages} of ${u.pages} pages are on their child\u2019s paper${u.capped ? " (the latest 200 readings)" : ""}.`}
       </p>
       <section id="read-scan" aria-label="Put in papers" className="min-w-0">
         <ReadSaid read={q.read} why={q.why} pages={q.pages} />
