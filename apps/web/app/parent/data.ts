@@ -174,9 +174,10 @@ export async function parentWeek(parent: string, child: string, day: string): Pr
 
 /** One day of `pii.parent_days(parent, child, from, to)`: the child's mark that day (the newest register mark, else the attendance
  *  report), and whether a parent's absence notice covered it. Oldest first; no rows for a child that is not the parent's. */
-export type DayMark = { on_date: string; mark: "here" | "late" | "away"; told: boolean };
-export async function parentDays(parent: string, child: string, from: string, to: string): Promise<DayMark[]> {
-  return [...(await sql<DayMark[]>`select on_date::text, mark, told from pii.parent_days(${parent}, ${child}, ${from}::date, ${to}::date)`)];
+export type DayMark = { on_date: string; mark: "here" | "late" | "away"; told: boolean; from_day: string };
+/** `from` null: the start of the school's academic year that holds `to` (`from_day` on each row says which day that was). */
+export async function parentDays(parent: string, child: string, from: string | null, to: string): Promise<DayMark[]> {
+  return [...(await sql<DayMark[]>`select on_date::text, mark, told, from_day::text from pii.parent_days(${parent}, ${child}, ${from}::date, ${to}::date)`)];
 }
 
 /** One sent note of `pii.parent_notes(parent, child)`: the words of its lines, newest week first. Only what the school approved and sent. */

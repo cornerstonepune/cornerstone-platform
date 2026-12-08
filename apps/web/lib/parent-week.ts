@@ -35,6 +35,3 @@ export function tally(days: readonly DayMark[]) {
   const away = days.filter((d) => d.mark === "away").length;
   return { marked: days.length, in: days.length - away, late, away, percent: days.length ? Math.round(((days.length - away) / days.length) * 100) : null };
 }
-
-/** The first day of the school's year that holds `today` (1 April). */
-export const yearStart = (today: string) => `${Number(today.slice(5, 7)) >= 4 ? today.slice(0, 4) : Number(today.slice(0, 4)) - 1}-04-01`;

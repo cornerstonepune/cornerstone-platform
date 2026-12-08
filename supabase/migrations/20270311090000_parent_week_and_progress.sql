@@ -5,7 +5,7 @@
 --     same reads as lib/timetable-ui.ts and engine/w2_print/k2_day.py): shown only while the school's switch
 --     `educator.timetable_enabled` is on, never a holiday, never an empty slot. A fixed part of the day (Circle time,
 --     Lunch) is the period's own label; a lesson its subject's label.
---   * `pii.parent_days(parent, child, from, to)`: one row per school day the child was marked: here, late or away, and
+--   * `pii.parent_days(parent, child, from, to)`: one row per school day the child was marked (a null `from` means the start of the academic year that holds `to`; `from_day` is the start used): here, late or away, and
 --     whether an absence notice of the family covered the day. The day's mark is the newest `register_mark`, else the
 --     school's attendance report (`attendance`, only the class programmes the report names in
 --     `attendance.program_grades`, never Daycare; late by `attendance.start_times`).
@@ -65,16 +65,22 @@ language sql stable security definer set search_path = pii, public, pg_temp as $
   order by d.on_date, p.starts_at
 $$;
 
+drop function if exists pii.parent_days(uuid, uuid, date, date);
 create or replace function pii.parent_days(p_parent uuid, p_child uuid, p_from date, p_to date)
-returns table (on_date date, mark text, told boolean)
+returns table (on_date date, mark text, told boolean, from_day date)
 language sql stable security definer set search_path = pii, public, pg_temp as $$
   with me as (
-    select p.tenant_id, p.family_id from public.parent p
-    where p.id = p_parent and internal.parent_has_child(p_parent, p_child) and p_to - p_from between 0 and 400
+    select p.tenant_id, p.family_id,
+           coalesce(p_from, (select y.starts_on from public.academic_year y
+                             where y.tenant_id = p.tenant_id and p_to between y.starts_on and y.ends_on
+                             order by y.starts_on desc limit 1), p_to - 365) as from_day
+    from public.parent p
+    where p.id = p_parent and internal.parent_has_child(p_parent, p_child)
+      and (p_from is null or p_to - p_from between 0 and 400)
   ), marked as (
     select distinct on (m.on_date) m.on_date, m.mark
     from me join public.register_mark m on m.tenant_id = me.tenant_id and m.child_id = p_child
-      and m.on_date between p_from and p_to
+      and m.on_date between me.from_day and p_to
     order by m.on_date, m.created_at desc, m.id desc
   ), starts as (
     select c.value as v from me join public.config c on c.tenant_id = me.tenant_id and c.key = 'attendance.start_times'
@@ -85,7 +91,7 @@ language sql stable security definer set search_path = pii, public, pg_temp as $
                            when a.in_time > nullif((select s.v ->> a.program from starts s), '')::time then 'late'
                            else 'here' end as mark
     from me join public.attendance a on a.tenant_id = me.tenant_id and a.child_id = p_child
-      and a.on_date between p_from and p_to
+      and a.on_date between me.from_day and p_to
     where exists (select 1 from programs g where g.v ? a.program)
       and not exists (select 1 from marked m where m.on_date = a.on_date)
   ), day_marks as (
@@ -93,7 +99,8 @@ language sql stable security definer set search_path = pii, public, pg_temp as $
   )
   select x.on_date, x.mark, exists (
            select 1 from me join pii.parent_request r on r.family_id = me.family_id and r.child_id = p_child
-           where r.kind = 'absence' and r.absent_from <= x.on_date and r.absent_to >= x.on_date)
+           where r.kind = 'absence' and r.absent_from <= x.on_date and r.absent_to >= x.on_date),
+         (select me.from_day from me)
   from day_marks x
   order by x.on_date
 $$;

@@ -4,7 +4,7 @@ import { ParentFrame } from "@/components/parent-frame";
 import { ParentMarks } from "@/components/parent-marks";
 import { ShareBar } from "@/components/share-bar";
 import { parentPage } from "@/lib/parent-session";
-import { dayWords, monthName, schoolToday, tally, yearStart } from "@/lib/parent-week";
+import { dayWords, monthName, schoolToday, tally } from "@/lib/parent-week";
 import { parentChildren, parentDays, parentNotes, type LearningNote } from "../data";
 
 type Props = { searchParams: Promise<Record<string, string | undefined>> };
@@ -21,7 +21,7 @@ export default async function ParentProgressPage({ searchParams }: Props) {
   const kids = await parentChildren(me.id);
   const shown = kids.find((k) => k.child_id === q.child) ?? kids[0];
   const today = schoolToday();
-  const [year, notes] = shown ? await Promise.all([parentDays(me.id, shown.child_id, yearStart(today), today), parentNotes(me.id, shown.child_id)]) : [[], [] as LearningNote[]];
+  const [year, notes] = shown ? await Promise.all([parentDays(me.id, shown.child_id, null, today), parentNotes(me.id, shown.child_id)]) : [[], [] as LearningNote[]];
   const month = year.filter((d) => d.on_date.slice(0, 7) === today.slice(0, 7));
   const [m, y] = [tally(month), tally(year)];
   const words = [m.late ? `Late ${times(m.late)}` : "", m.away ? `Away ${times(m.away)}` : ""].filter(Boolean).join(" · ");
@@ -52,7 +52,7 @@ export default async function ParentProgressPage({ searchParams }: Props) {
               </>
             )}
             {y.percent !== null ? (
-              <ShareBar share={y.percent} amber={y.percent < HOPE} label={`${y.percent}% of days in since ${dayWords(yearStart(today))}`}>
+              <ShareBar share={y.percent} amber={y.percent < HOPE} label={`${y.percent}% of days in since ${dayWords(year[0].from_day)}`}>
                 This year, {y.percent}% of days in
               </ShareBar>
             ) : null}
