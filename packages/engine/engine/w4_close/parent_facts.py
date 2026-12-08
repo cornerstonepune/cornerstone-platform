@@ -136,15 +136,23 @@ def _mistake(f, what):
     }
 
 
+def grade_name(conn, child_id):
+    """The child's grade in the school's words; LookupError (the route's 409) when its band is not in the grade list."""
+    row = conn.execute(
+        "select g.name from child c join grade g on g.tenant_id = c.tenant_id and g.code = c.band where c.id = %s",
+        (child_id,),
+    ).fetchone()
+    if not row:
+        raise LookupError("this child's grade is not in the school's grade list")
+    return row["name"]
+
+
 def facts(conn, child_id):
     """Everything the report may say, computed; None when an educator has signed off nothing of the child's yet."""
     rows = conn.execute(SIGNED, (child_id,)).fetchall()
     if not rows:
         return None
-    grade = conn.execute(
-        "select g.name from child c join grade g on g.tenant_id = c.tenant_id and g.code = c.band where c.id = %s",
-        (child_id,),
-    ).fetchone()["name"]
+    grade = grade_name(conn, child_id)
     sets, rep = _sets(conn), report.build(conn, child_id)
     by_code = {s["code"]: s for s in sets.values()}
     # each state's rules are its row's (ADR 0086): ready to move up; may be nearly secure; a next paper works on it

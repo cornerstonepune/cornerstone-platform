@@ -139,3 +139,4 @@ per-child table the issue proposed; u66's "records the number" branch goes once 
 - F1 seeds branch from plan/school-os-f1: after #1028 merges, rebase each `plan/t1024…t1027` onto main. Merge #1026 before #1027. Next migration: after `ls supabase/migrations | tail -1`.
 
 ## Other lanes: `git show a6ee33e33:HANDOFF.md` (S22 live, 8 spec reds to triage; nightly; Grades 1-4).
+- #1251: assessment note `facts` treats a person-named NONE as a wrong answer with no cause, never the machine's first misconception code.
