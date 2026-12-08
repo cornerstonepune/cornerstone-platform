@@ -129,6 +129,7 @@ export default async function FeesPage({ searchParams }: Props) {
       action={
         <>
           <Button asChild variant="outline"><Link href="/fees/bank">Bank tally</Link></Button>
+          <Button asChild variant="outline"><Link href="/fees/care">Daycare and clubs</Link></Button>
           <Button asChild variant="outline"><Link href="/fees/upload">Upload payments</Link></Button>
           <Button asChild><Link href={open("new")}><Icon name="money" size={16} />Record a payment</Link></Button>
           {years.length > 1 ? (
