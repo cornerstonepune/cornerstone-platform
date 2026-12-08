@@ -10,6 +10,7 @@ import { dateWords } from "@/lib/week";
 import { choices, nextYear, oneFamily, type Child, type Parent } from "../data";
 import { seeAsParent } from "./actions";
 import { Correct } from "./correct";
+import { SignInLink } from "./sign-in-link";
 
 type Props = { params: Promise<{ id: string }> };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -96,6 +97,13 @@ export default async function FamilyPage({ params }: Props) {
             </button>
           </form>
         ) : null,
+    },
+    {
+      key: "link",
+      keep: true,
+      label: "Sign-in link",
+      value: (p) => (p.phone ? "Copy sign-in link" : ""),
+      cell: (p) => (p.phone ? <SignInLink family={id} parent={p.id} first={p.first} /> : null),
     },
   ];
 

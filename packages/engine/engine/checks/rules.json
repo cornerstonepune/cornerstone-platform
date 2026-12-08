@@ -565,7 +565,7 @@
  "parent_request_reader.parent_request_reader_pkey": "PRIMARY KEY (tenant_id, kind, role_code)",
  "parent_request_reader.parent_request_reader_tenant_id_fkey": "FOREIGN KEY (tenant_id) REFERENCES tenant(id) ON DELETE CASCADE",
  "parent_request_reader.parent_request_reader_tenant_id_role_code_fkey": "FOREIGN KEY (tenant_id, role_code) REFERENCES role(tenant_id, code) ON DELETE CASCADE",
- "parent_wa_link.parent_wa_link_check": "CHECK ((expires_at <= (created_at + '00:10:00'::interval)))",
+ "parent_wa_link.parent_wa_link_check": "CHECK ((expires_at <= (created_at + CASE WHEN (made_by IS NULL) THEN '00:10:00'::interval ELSE '48:00:00'::interval END)))",
  "parent_wa_link.parent_wa_link_parent_id_fkey": "FOREIGN KEY (parent_id) REFERENCES parent(id) ON DELETE CASCADE",
  "parent_wa_link.parent_wa_link_pkey": "PRIMARY KEY (id)",
  "parent_wa_link.parent_wa_link_tenant_id_fkey": "FOREIGN KEY (tenant_id) REFERENCES tenant(id) ON DELETE CASCADE",

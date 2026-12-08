@@ -1,0 +1,43 @@
+-- The office hands a parent their sign-in link for the pilot (ADR 0175, #1232): 48 hours, once.
+--
+--   * `parent_wa_link.made_by` names the office member who made the link; null means the bot made it (its links stay 10
+--     minutes, set by the engine). A bot link still ends within 10 minutes; one the office made may last up to 48 hours (the longest any link may).
+--   * `pii.office_wa_link(tenant, parent, token_hash, actor)` makes one link: only for a parent of that school with a
+--     phone that `pii.parent_by_phone` still gives back to them (the rule `pii.open_wa_link` spends by). The hash only:
+--     the token is made in the website, shown once and kept nowhere. Spending is unchanged (`pii.open_wa_link`).
+-- Written to run twice.
+
+alter table parent_wa_link add column if not exists made_by text;
+alter table parent_wa_link drop constraint if exists parent_wa_link_check;
+alter table parent_wa_link add constraint parent_wa_link_check check (
+  expires_at <= created_at + case when made_by is null then interval '10 minutes' else interval '48 hours' end
+);
+
+create or replace function pii.office_wa_link(p_tenant uuid, p_parent uuid, p_token_hash text, p_actor text) returns void
+language plpgsql volatile security definer set search_path = pii, public, pg_temp as $$
+begin
+  if coalesce(p_actor, '') = '' or coalesce(p_token_hash, '') = '' then
+    raise exception 'a sign-in link names who made it and holds its token''s hash';
+  end if;
+  if not exists (
+    select 1 from pii.parent pp
+    where pp.tenant_id = p_tenant and pp.parent_id = p_parent and pp.phone is not null
+      and pii.parent_by_phone(p_tenant, pp.phone) = p_parent
+  ) then
+    raise exception 'this parent has no number the school can send a link to';
+  end if;
+  insert into public.parent_wa_link (tenant_id, parent_id, token_hash, expires_at, made_by)
+  values (p_tenant, p_parent, p_token_hash, now() + interval '48 hours', p_actor);
+end $$;
+
+revoke all on function pii.office_wa_link(uuid, uuid, text, text) from public;
+do $$ begin
+  if exists (select from pg_roles where rolname = 'app_web') then
+    grant execute on function pii.office_wa_link(uuid, uuid, text, text) to app_web;
+  end if;
+end $$;
+
+update access_table set reason = 'a one-time WhatsApp sign-in link: its token''s hash, its parent, when it ends and was used, who made it (null: the bot); no phone. The website spends one only through pii.open_wa_link and the office makes one only through pii.office_wa_link'
+where schema_name = 'public' and table_name = 'parent_wa_link';
+
+select internal.apply_conventions();
