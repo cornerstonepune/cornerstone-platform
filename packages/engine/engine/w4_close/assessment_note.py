@@ -26,7 +26,7 @@ PARTS = ("where_now", "effort_next", "at_home")
 NOT_SAID = re.compile(r"\b(good|bad) at\b|\blacks?\b|\bthis week\b", re.IGNORECASE)
 
 ANSWERS = """
-select r.id as result, r.rid, r.status, r.misconception_codes, i.template, i.item_key, i.fmt, i.stem, i.spec,
+select r.id as result, r.rid, r.status, r.misconception_codes, r.named_mistakes, i.template, i.item_key, i.fmt, i.stem, i.spec,
        i.skill_codes, i.rung_code, i.difficulty, result_response(i.responses, r.rid) as response,
        coalesce((select rc.human_read from read_correction rc where rc.item_result_id = r.id
                   order by rc.created_at desc limit 1), r.raw_read::jsonb ->> 'child_answer', '') as wrote
@@ -65,10 +65,11 @@ def facts(conn, child_id, key):
         p["right"] = p.get("right", 0) + (r["status"] == "correct")
         if r["status"] != "wrong":
             continue
-        # a person's naming of this answer, else the first mistake the marking found; never a guess
-        code = next(iter(naming.named(conn, r["result"], r["wrote"].strip())), None) or next(
-            iter(r["misconception_codes"] or []), None
-        )
+        # a person's naming, else the marking's first mistake; a person's NONE (a slip) leaves no cause named
+        wrote = r["wrote"].strip()
+        said = ((r["named_mistakes"] or {}).get(wrote) or {}).get("code")
+        machine = next(iter(r["misconception_codes"] or []), None)
+        code = None if said == naming.mistake_guess.NONE else said or machine
         if not code:
             continue
         op, skill = (r["spec"] or {}).get("op"), next(iter(r["skill_codes"] or []), None)
