@@ -47,6 +47,10 @@ test("1. the office sees every column, the family's fees and the right status ta
   await expect(line).toContainText(/₹2,11,000/);
 
   await expect(row(page, `${TAG}L`)).toContainText("Overdue");
+  // a row leads with its state's colour (ADR 0179 item 1): overdue red, due soon amber, paid in full green, up to date none
+  await expect(row(page, `${TAG}L`)).toHaveAttribute("data-tone", "act");
+  await expect(row(page, `${TAG}S`)).toHaveAttribute("data-tone", "wait");
+  await expect(row(page, `${TAG}F`)).toHaveAttribute("data-tone", "ok");
   await expect(row(page, `${TAG}S`)).toContainText(/Due in \d+ days?/);
   await expect(row(page, `${TAG}O`)).toContainText("Up to date");
   await expect(row(page, `${TAG}F`)).toContainText("Paid in full");

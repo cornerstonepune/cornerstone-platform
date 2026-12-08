@@ -20,3 +20,17 @@ export function ServiceChip({ service, label }: { service: Service; label?: stri
     </span>
   );
 }
+
+export type TicketKind = keyof typeof tokens.meanings.ticket.members;
+const TICKET_WORDS: Record<TicketKind, string> = { absence: "Absence", concern: "Concern", grievance: "Grievance" };
+
+/** A parent's request kind (absence, concern, grievance): an icon and a word on the same neutral chip (tokens.json meanings.ticket). Its state is a StatusChip beside it. */
+export function TicketChip({ kind }: { kind: TicketKind }): ReactNode {
+  const icon = tokens.meanings.ticket.members[kind] as IconName;
+  return (
+    <span data-block="TicketChip" data-ticket={kind} className="b-svc">
+      <Icon name={icon} size={ICON_SIZE.table} />
+      {TICKET_WORDS[kind]}
+    </span>
+  );
+}

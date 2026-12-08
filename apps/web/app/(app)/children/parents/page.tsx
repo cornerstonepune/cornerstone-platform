@@ -11,6 +11,7 @@ import { EmptyState } from "@/components/empty-state";
 import { FilterBar } from "@/components/filter-bar";
 import Link from "@/components/link";
 import { Notice } from "@/components/parts";
+import { TicketChip, type TicketKind } from "@/components/service-chip";
 import { StatTiles } from "@/components/stat-tile";
 import { StatusChip } from "@/components/status-chip";
 import { Button } from "@/components/ui/button";
@@ -159,8 +160,8 @@ async function desk(q: Q): Promise<{ body: ReactNode; panel?: ReactNode }> {
 
   const mine = (r: DeskRow, c: Column<DeskRow>) => c.value(r);
   const all: Column<DeskRow>[] = [
-    { key: "waited", label: "Waited", keep: true, value: (r) => (r.since == null ? "" : r.state === "waiting" ? waited(r.since, now) : said(r.since, zone).slice(0, -6)), cell: (r) => (r.since != null && r.state === "waiting" && over(r.since) ? <StatusChip state="overdue" words={waited(r.since, now)} compact /> : mine(r, all[0])) },
-    { key: "topic", label: "Topic", value: (r) => (r.topic ? sentence(r.topic) : "") },
+    { key: "waited", width: "6rem", label: "Waited", keep: true, value: (r) => (r.since == null ? "" : r.state === "waiting" ? waited(r.since, now) : said(r.since, zone).slice(0, -6)), cell: (r) => (r.since != null && r.state === "waiting" && over(r.since) ? <StatusChip state="overdue" words={waited(r.since, now)} compact /> : mine(r, all[0])) },
+    { key: "topic", width: "9rem", label: "Topic", value: (r) => (r.topic ? sentence(r.topic) : ""), cell: (r) => (r.topic && ["absence", "concern", "grievance"].includes(r.topic) ? <TicketChip kind={r.topic as TicketKind} /> : r.topic ? sentence(r.topic) : null) },
     {
       key: "from",
       label: "From",
@@ -168,9 +169,9 @@ async function desk(q: Q): Promise<{ body: ReactNode; panel?: ReactNode }> {
       value: (r) => [r.who, r.child].filter(Boolean).join(" · "),
       cell: (r) => <Link href={at({ t: String(r.id) })}>{[r.who, r.child].filter(Boolean).join(" · ")}</Link>,
     },
-    { key: "class", label: "Class", keep: true, value: (r) => r.labels.map((l) => names.get(l) ?? "").filter(Boolean).join(", ") || "no class yet", cell: (r) => (r.labels.length ? mine(r, all[3]) : <StatusChip state="noClassYet" compact />) },
+    { key: "class", width: "9rem", label: "Class", keep: true, value: (r) => r.labels.map((l) => names.get(l) ?? "").filter(Boolean).join(", ") || "no class yet", cell: (r) => (r.labels.length ? mine(r, all[3]) : <StatusChip state="noClassYet" compact />) },
     { key: "last", label: "Last message", value: (r) => `${r.last_from === "school" ? "You: " : r.last_from === "note" ? "Note: " : ""}${r.last}` },
-    { key: "state", label: "State", status: true, keep: true, value: (r) => r.state, cell: (r) => <StatusChip state={r.state === "waiting" ? "waitingOnUs" : "answered"} compact /> },
+    { key: "state", width: "9rem", label: "State", status: true, keep: true, value: (r) => r.state, cell: (r) => <StatusChip state={r.state === "waiting" ? "waitingOnUs" : "answered"} compact /> },
   ];
 
   // beside an open ticket the queue is narrow and the chat already holds the last message (the hidden spec finds that text
@@ -186,7 +187,7 @@ async function desk(q: Q): Promise<{ body: ReactNode; panel?: ReactNode }> {
       <StatTiles label="Parents' tickets" stats={stats} />
       <FilterBar action={HERE} filters={filter} keep={{ t: t ?? undefined }} />
       {shown.length ? (
-        <DataTable label="Parents' tickets" columns={columns} rows={shown} rowKey={(r) => String(r.id)} more={{ page, href: (to: number) => at({ t: t ?? undefined, page: String(to) }) }} extras={{ attrs: (r): Record<string, string> => (String(r.id) === t ? { "aria-current": "true" } : {}) }} />
+        <DataTable label="Parents' tickets" columns={columns} rows={shown} rowKey={(r) => String(r.id)} tone={(r) => (r.state === "waiting" ? (r.since != null && over(r.since) ? "act" : "wait") : "ok")} more={{ page, href: (to: number) => at({ t: t ?? undefined, page: String(to) }) }} extras={{ attrs: (r): Record<string, string> => (String(r.id) === t ? { "aria-current": "true" } : {}) }} />
       ) : (
         <EmptyState>{show === "waiting" ? "Nobody is waiting." : show === "answered" ? "Nothing is answered yet." : "There are no tickets."}</EmptyState>
       )}

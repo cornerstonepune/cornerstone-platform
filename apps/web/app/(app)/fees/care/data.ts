@@ -32,6 +32,9 @@ export type Booking = {
   slots: { weekday: number; start: string; end: string }[]; // the standing booking's days and times (care_booking_slot)
   fromOn: string | null; // the start date when the booking begins part-way through the month
   payment: "Paid" | "Checking" | "Not paid";
+  bookingId: string; // the standing version, which the late-fee press names
+  lateFee: string; // what a press would charge today: the database's number (`care_late_fee_due`), "0" when nothing is due
+  notEnlisted: boolean; // unpaid after the 10th (ADR 0174)
 };
 
 export type Rate = { id: string; fromMonths: number; toMonths: number | null; rupees: string; from: string };
@@ -61,6 +64,7 @@ export const REFUSED: Record<string, string> = {
   ages: "Ages are whole months, the upper one above the lower. Nothing was changed.",
   rate: "The rate must be a number above 0. Nothing was changed.",
   later: "A new rate starts from a month after this one. Nothing was changed.",
+  late: "A late fee is for the booking that stands, a whole month's. Nothing was changed.",
   other: "The database refused that change. Nothing was changed.",
 };
 
@@ -116,7 +120,7 @@ export async function claim(id: string): Promise<(Claim & { status: string; reas
   return r ?? null;
 }
 
-type EngineRow = { child_id: string; campus: string; week: string; hours_a_day: string | number; fee: string | number; payment: Booking["payment"] };
+type EngineRow = { child_id: string; campus: string; week: string; hours_a_day: string | number; fee: string | number; payment: Booking["payment"]; booking_id: string; late_fee: string | number; not_enlisted: boolean };
 
 /** The month's bookings (`month` is YYYY-MM): the engine's rows with names; and the children not rebooked. */
 export async function bookings(month: string, actor: string): Promise<{ rows: Booking[]; notRebooked: string[] }> {
@@ -153,7 +157,7 @@ export async function bookings(month: string, actor: string): Promise<{ rows: Bo
     }
   }
   return {
-    rows: kept.map((r) => ({ childId: r.child_id, name: names.get(r.child_id)!, campus: r.campus, week: r.week, hoursADay: String(r.hours_a_day), fee: String(r.fee), slots: slots.get(r.child_id)?.slots ?? [], fromOn: slots.get(r.child_id)?.fromOn ?? null, payment: r.payment })),
+    rows: kept.map((r) => ({ childId: r.child_id, name: names.get(r.child_id)!, campus: r.campus, week: r.week, hoursADay: String(r.hours_a_day), fee: String(r.fee), slots: slots.get(r.child_id)?.slots ?? [], fromOn: slots.get(r.child_id)?.fromOn ?? null, payment: r.payment, bookingId: r.booking_id, lateFee: String(r.late_fee), notEnlisted: r.not_enlisted })),
     notRebooked: m.not_rebooked.flatMap((i) => (names.has(i) ? [names.get(i)!] : [])),
   };
 }
