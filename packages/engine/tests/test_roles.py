@@ -90,6 +90,7 @@ WEB_CALLS = {
     # daycare and payment claims (ADR 0159): one rule each, called by the parent's page and the office's desk alike
     "care_book",
     "parent_book_care",
+    "parent_care",  # the parent reads their own children's daycare month (ticket #1135, ADR 0159 items 3, 6)
     "parent_claim_payment",
     "payment_claim_decide",
     "find_children",  # the Families search: children found by name inside the database, each logged (ADR 0143 item 18)
