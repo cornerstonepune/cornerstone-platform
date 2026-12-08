@@ -55,7 +55,7 @@ const yearAcc = (plan: Year) => sql`
     left join late l on l.family_id = a.family_id
     left join lateral (
       select s.due_on, s.amount - s.paid as rest from fee_due_step s
-      where s.family_id = a.family_id and s.plan_id = a.plan_id and s.due_on > ${today()} and s.amount > s.paid order by s.due_on limit 1
+      where s.family_id = a.family_id and s.plan_id = a.plan_id and s.amount > s.paid order by s.due_on limit 1
     ) nx on true
     where a.tenant_id = ${school()} and a.plan_id = ${plan.id}
   )`;
