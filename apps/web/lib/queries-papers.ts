@@ -287,9 +287,8 @@ export type AssessmentRow = {
   title: string;
   /** The code of its subject (`subject.code`), where its questions' topics name one. */
   subject: string | null;
-  /** Its children's copies' paper codes, to list the files read against it. */
-  qrs: string[];
-  /** Every paper code it has, spares and extra copies too (a file's copy may be one of them). */ allQrs?: string[];
+  /** Its children's copies' paper codes, to list the files read against it; allQrs adds spares and extras. */
+  qrs: string[]; allQrs?: string[];
   /** Its children's copies; its spares, not yet written on, apart: they go with the pack. */
   copies: number;
   spares: number;
