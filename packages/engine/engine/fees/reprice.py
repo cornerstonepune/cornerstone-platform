@@ -68,7 +68,9 @@ def child(
         family = yp["family_id"]
         charged = fp is not None and family is not None and charges._has_instalment(conn, fp, child_id)
         before = (
-            _family_total(conn, fp, family) if charged and fp is not None and family is not None else Decimal(0)
+            _family_total(conn, fp, family)
+            if charged and fp is not None and family is not None
+            else Decimal(0)
         )
         same = (yp["grade_code"], str(yp["campus_id"]), yp["daycare"]) == (grade, str(campus), daycare)
         if same:
