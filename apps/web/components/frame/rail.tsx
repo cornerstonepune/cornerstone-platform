@@ -76,7 +76,7 @@ export function MenuRail({ coordinator, setup }: { coordinator: boolean; setup: 
   const uid = useId();
   const inSetup = lit === "setup" || here === "/setup";
   return (
-    <div data-rail-box className="print:hidden max-[900px]:hidden">
+    <div data-rail-box className="print:hidden">
       <nav aria-label="Menu" data-menu data-rail>
         <div data-rail-head className="rail-head">
           <NextLink href="/my-day" prefetch className="flex shrink-0 items-center rounded-[var(--radius-control)] no-underline focus-visible:outline-2">
@@ -177,7 +177,7 @@ export function TabBar({ coordinator }: { coordinator: boolean }) {
       aria-label="Menu"
       data-menu
       data-tabbar
-      className="fixed inset-x-0 bottom-0 z-30 border-t border-[var(--line)] bg-[var(--panel)] pb-[env(safe-area-inset-bottom)] min-[901px]:hidden print:hidden"
+      className="fixed inset-x-0 bottom-0 z-30 border-t border-[var(--line)] bg-[var(--panel)] pb-[env(safe-area-inset-bottom)] print:hidden"
     >
       {open ? (
         <div id={`${uid}-sheet`} data-tabbar-sheet className="tabbar-sheet absolute inset-x-0 bottom-full overflow-y-auto border-t border-[var(--line)] bg-[var(--panel)] p-[var(--space-2)] shadow-[var(--shadow-pop)]">

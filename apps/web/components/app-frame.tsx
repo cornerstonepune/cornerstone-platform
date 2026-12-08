@@ -50,7 +50,7 @@ export async function AppFrame({ me, waiting, children }: { me: Session; waiting
         <header data-bar className="relative z-30 border-b border-[var(--line)] bg-[var(--bar)] text-[var(--bar-ink)] print:hidden">
           <div className="flex h-[72px] w-full items-center gap-[var(--space-3)] px-[var(--space-3)] min-[701px]:gap-[var(--space-4)] md:px-[var(--space-4)]">
             {/* under 901 px the logo is here; from there it is the rail's head */}
-            <Link href="/my-day" prefetch className="flex shrink-0 items-center rounded-[var(--radius-control)] no-underline focus-visible:outline-[var(--bar-ink)] min-[901px]:hidden">
+            <Link href="/my-day" prefetch data-bar-logo className="flex shrink-0 items-center rounded-[var(--radius-control)] no-underline focus-visible:outline-[var(--bar-ink)]">
               <BrandMark />
             </Link>
             <div className="ml-auto flex min-w-0 items-center gap-[var(--space-2)] max-[700px]:flex-1 max-[700px]:justify-end">
