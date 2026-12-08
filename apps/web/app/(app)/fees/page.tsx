@@ -75,17 +75,16 @@ export default async function FeesPage({ searchParams }: Props) {
       : "No family is overdue.";
   const keep = { q: q.q, status, year, page: page > 1 ? String(page) : undefined, grade: cut.grade, class: cut.klass, age: cut.age };
   const total: GradeRow = {
-    code: null, name: "Total", children: grades.rows.reduce((n, g) => n + g.children, 0), billed: grades.rows.reduce((n, g) => n + g.billed, 0),
-    collected: grades.rows.reduce((n, g) => n + g.collected, 0), overdue: grades.rows.reduce((n, g) => n + g.overdue, 0),
+    code: null, name: "Total", children: grades.rows.reduce((n, g) => n + g.children, 0), billed: grades.owed, collected: grades.paid, overdue: grades.rows.reduce((n, g) => n + g.overdue, 0),
     ages: [0, 1, 2, 3].map((i) => grades.rows.reduce((n, g) => n + g.ages[i], 0)) as GradeRow["ages"],
   };
   const gradeColumns: Column<GradeRow>[] = [
-    { key: "grade", width: "9rem", label: "Grade", keep: true, value: (g) => g.name, cell: (g) => (g.code ? <Link href={href({ ...keep, grade: g.code, page: undefined, drawer: undefined })}>{g.name}</Link> : <strong>{g.name}</strong>) },
+    { key: "grade", width: "9rem", label: "Grade", keep: true, value: (g) => g.name, cell: (g) => (g.code ? <Link href={href({ ...keep, grade: g.code === cut.grade ? undefined : g.code, page: undefined, drawer: undefined })}>{g.name}</Link> : <strong>{g.name}</strong>) },
     { key: "children", width: "5.5rem", label: "Children", keep: true, num: true, value: (g) => g.children },
     { key: "billed", width: "7rem", label: "Billed", keep: true, num: true, value: (g) => g.billed, cell: (g) => whole(g.billed) },
     {
       key: "collected", width: "7rem", label: "Collected", keep: true, num: true, value: (g) => g.collected,
-      cell: (g) => (<>{whole(g.collected)}{!g.code && grades.credit > 0 ? <span className={`${MUTED} block`}>credit {rs(Math.round(grades.credit))}</span> : null}</>),
+      cell: (g) => (<>{whole(g.collected)}{g.name === "Total" && grades.credit > 0 ? <span className={`${MUTED} block`}>credit {rs(Math.round(grades.credit))}</span> : null}</>),
     },
     { key: "outstanding", width: "7rem", label: "Outstanding", keep: true, num: true, value: (g) => g.billed - g.collected, cell: (g) => whole(g.billed - g.collected) },
     { key: "pct", width: "6rem", label: "% collected", keep: true, num: true, value: (g) => percent(g.collected, g.billed) },
@@ -201,7 +200,7 @@ export default async function FeesPage({ searchParams }: Props) {
             label="By grade"
             columns={gradeColumns}
             rows={[...grades.rows, total]}
-            rowKey={(g) => g.code ?? "total"}
+            rowKey={(g) => g.code ?? g.name}
             limit={grades.rows.length + 1}
             more={{ page: 1, href: () => href(keep) }}
             selected={(g) => g.code !== null && g.code === cut.grade}
@@ -213,7 +212,7 @@ export default async function FeesPage({ searchParams }: Props) {
         <FilterBar
           action={HERE}
           filters={[
-            { name: "grade", label: "Grade", value: cut.grade, all: "Every grade", options: grades.rows.map((g) => [g.code!, g.name] as const) },
+            { name: "grade", label: "Grade", value: cut.grade, all: "Every grade", options: grades.rows.flatMap((g) => (g.code ? [[g.code, g.name] as const] : [])) },
             ...(classes.length ? [{ name: "class", label: "Class", value: cut.klass, all: "Every class", options: classes.map((c) => [c.id, c.name] as const) }] : []),
             { name: "age", label: "Overdue age", value: cut.age, all: "Any", options: AGES.map((a) => [a, AGE_WORDS[a]] as const) },
           ]}

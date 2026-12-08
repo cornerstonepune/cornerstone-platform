@@ -74,10 +74,13 @@ const yearAcc = (plan: Year) => sql`
 const kids = (plan: Year, c: Cut) => sql`
   yr as (select id, starts_on from academic_year where tenant_id = ${school()} and label = ${plan.label}),
   stp as (
-    select s.family_id, c.child_id, s.due_on, least(s.paid, s.amount) * sum(c.amount) / s.amount as paid, greatest(0, s.amount - s.paid) * sum(c.amount) / s.amount as unpaid
-    from fee_due_step s join fee_charge c on c.family_id = s.family_id and c.plan_id = s.plan_id and c.due_on = s.due_on
-    where s.tenant_id = ${school()} and s.plan_id = ${plan.id} and s.amount > 0 and c.child_id is not null
-    group by s.family_id, c.child_id, s.due_on, s.amount, s.paid
+    select s.family_id, c.child_id, s.due_on, least(s.paid, s.amount) * sum(c.amount) / n.net as paid, greatest(0, s.amount - s.paid) * sum(c.amount) / n.net as unpaid
+    from fee_due_step s
+    join (select family_id, plan_id, due_on, sum(amount) as net from fee_charge where tenant_id = ${school()} and plan_id = ${plan.id} group by family_id, plan_id, due_on) n
+      on n.family_id = s.family_id and n.plan_id = s.plan_id and n.due_on = s.due_on
+    join fee_charge c on c.family_id = s.family_id and c.plan_id = s.plan_id and c.due_on = s.due_on
+    where s.tenant_id = ${school()} and s.plan_id = ${plan.id} and s.amount > 0 and n.net > 0
+    group by s.family_id, c.child_id, s.due_on, s.amount, s.paid, n.net
   ), ch as (
     select b.family_id, b.child_id, b.grade_code, b.class_id, b.billed, coalesce(t.paid, 0) as paid, coalesce(t.ov, 0) as ov,
            coalesce(t.o30, 0) as o30, coalesce(t.o60, 0) as o60, coalesce(t.o90, 0) as o90, coalesce(t.o91, 0) as o91, n.next_on, n.next_amt
@@ -85,35 +88,38 @@ const kids = (plan: Year, c: Cut) => sql`
       select c.family_id, c.child_id, sum(c.amount) as billed, yp.grade_code,
              (select e.class_id::text from enrolment e join school_class sc on sc.id = e.class_id and sc.academic_year_id = yr.id
               where e.child_id = c.child_id and e.from_date <= yr.starts_on and (e.to_date is null or e.to_date >= yr.starts_on) limit 1) as class_id
-      from fee_charge c cross join yr join year_programme yp on yp.child_id = c.child_id and yp.academic_year_id = yr.id
-      where c.tenant_id = ${school()} and c.plan_id = ${plan.id} and c.child_id is not null
+      from fee_charge c cross join yr left join year_programme yp on yp.child_id = c.child_id and yp.academic_year_id = yr.id
+      where c.tenant_id = ${school()} and c.plan_id = ${plan.id}
       group by c.family_id, c.child_id, yp.grade_code, yr.id, yr.starts_on
     ) b
     left join (
-      select family_id, child_id, sum(paid) as paid, sum(unpaid) filter (where due_on <= ${today()}) as ov,
-             sum(unpaid) filter (where due_on <= ${today()} and ${today()} - due_on <= 30) as o30,
+      select family_id, child_id, sum(paid) as paid, sum(unpaid) filter (where due_on < ${today()}) as ov,
+             sum(unpaid) filter (where due_on < ${today()} and ${today()} - due_on <= 30) as o30,
              sum(unpaid) filter (where ${today()} - due_on between 31 and 60) as o60, sum(unpaid) filter (where ${today()} - due_on between 61 and 90) as o90,
              sum(unpaid) filter (where ${today()} - due_on > 90) as o91
       from stp group by family_id, child_id
-    ) t on t.family_id = b.family_id and t.child_id = b.child_id
-    left join lateral (select due_on as next_on, unpaid as next_amt from stp where stp.family_id = b.family_id and stp.child_id = b.child_id and unpaid > 0 order by due_on limit 1) n on true
+    ) t on t.family_id = b.family_id and t.child_id is not distinct from b.child_id
+    left join lateral (select due_on as next_on, unpaid as next_amt from stp where stp.family_id = b.family_id and stp.child_id is not distinct from b.child_id and unpaid > 0 order by due_on limit 1) n on true
   ), sel as (
     select *, case ${c.age ?? ""} when '30' then o30 when '60' then o60 when '90' then o90 when '90+' then o91 else ov end as ova from ch
     where (${c.grade ?? null}::text is null or grade_code = ${c.grade ?? null}) and (${c.klass ?? null}::text is null or class_id = ${c.klass ?? null})
       and (${c.age ?? null}::text is null or case ${c.age ?? ""} when '30' then o30 when '60' then o60 when '90' then o90 else o91 end > 0)
   )`;
 
-/** One row per grade with a child charged in the year, in the grade's order, and the credit no step holds (ADR 0176 item 2). */
-export async function gradeTable(plan: Year): Promise<{ rows: GradeRow[]; credit: number }> {
+/** One row per grade with a child charged in the year, in the grade's order, then "No grade" (a child with no programme for the year, charges with no child) when it has money, the year's totals and the credit no step holds (ADR 0176 item 2). */
+export async function gradeTable(plan: Year): Promise<{ rows: GradeRow[]; credit: number; owed: number; paid: number }> {
   const rows = await sql<{ code: string; name: string; children: number; billed: string; collected: string; overdue: string; a: string; b: string; c: string; d: string }[]>`
     with ${kids(plan, {})}
-    select g.code, g.name, count(distinct ch.child_id)::int as children, sum(ch.billed)::text as billed, sum(ch.paid)::text as collected, sum(ch.ov)::text as overdue,
+    select g.code, coalesce(g.name, 'No grade') as name, count(distinct ch.child_id)::int as children, sum(ch.billed)::text as billed, sum(ch.paid)::text as collected, sum(ch.ov)::text as overdue,
            sum(ch.o30)::text as a, sum(ch.o60)::text as b, sum(ch.o90)::text as c, sum(ch.o91)::text as d
-    from ch join grade g on g.tenant_id = ${school()} and g.code = ch.grade_code group by g.code, g.name, g.ord order by g.ord`;
+    from ch left join grade g on g.tenant_id = ${school()} and g.code = ch.grade_code group by g.code, g.name, g.ord order by g.ord nulls last`;
   const [{ credit }] = await sql<{ credit: string }[]>`
     select coalesce(sum(greatest(0, paid - amount)), 0)::text as credit from fee_due_step where tenant_id = ${school()} and plan_id = ${plan.id}`;
+  const [year] = await sql<{ owed: string; paid: string }[]>`
+    select coalesce(sum(owed), 0)::text as owed, coalesce(sum(paid), 0)::text as paid from fee_year_account where tenant_id = ${school()} and plan_id = ${plan.id}`;
   return {
-    rows: rows.map((r) => ({ code: r.code, name: r.name, children: r.children, billed: Number(r.billed), collected: Number(r.collected), overdue: Number(r.overdue), ages: [Number(r.a), Number(r.b), Number(r.c), Number(r.d)] })),
+    owed: Number(year.owed), paid: Number(year.paid),
+    rows: rows.filter((r) => r.code || [r.billed, r.collected, r.overdue].some((v) => Math.round(Number(v)) !== 0)).map((r) => ({ code: r.code, name: r.name, children: r.children, billed: Number(r.billed), collected: Number(r.collected), overdue: Number(r.overdue), ages: [Number(r.a), Number(r.b), Number(r.c), Number(r.d)] })),
     credit: Number(credit),
   };
 }

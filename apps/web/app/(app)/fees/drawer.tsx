@@ -28,7 +28,7 @@ const ROW = "flex flex-wrap items-baseline justify-between gap-[var(--space-2)]"
 const days = (from: string, to: string) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
 const cents = (n: number) => Math.round(n * 100) / 100;
 
-type Keep = { q?: string; status?: string; year?: string; page?: string };
+type Keep = { q?: string; status?: string; year?: string; page?: string; grade?: string; class?: string; age?: string };
 
 /** The family's drawer (SO-fee-desk v2): what is open to check, the year's exact calculation (each child's lines, owed, each payment, paid, balance, due now), the instalments, then the payment form. `id` is a family, or "new" to choose one. `here` is this drawer's address, where a correction or a check comes back to. */
 export async function FeeDrawer({ id, plan, families, years, actor, keep, closeHref, here, day, refused, said, done }: {
@@ -189,7 +189,7 @@ export async function FeeDrawer({ id, plan, families, years, actor, keep, closeH
         ) : (
           hidden("family", id)
         )}
-        {(["q", "status", "year", "page"] as const).map((k) => <input key={k} type="hidden" name={k} value={keep[k] ?? ""} />)}
+        {(["q", "status", "year", "page", "grade", "class", "age"] as const).map((k) => <input key={k} type="hidden" name={k} value={keep[k] ?? ""} />)}
         <label className="b-field">
           Amount (₹)
           <input name="amount" inputMode="decimal" required />
