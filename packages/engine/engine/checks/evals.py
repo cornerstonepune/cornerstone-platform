@@ -23,6 +23,7 @@ from engine.w1_bank import (
 from engine.w1_bank.k2_upload import curriculum_app
 from engine.w1_bank.map_agents import model_ask, recorded_ask
 from engine.w2_print import cli_plan_author, materials_read_eval, plan_author
+from engine.w4_close import assessment_note
 
 
 def unanswered(r, n):
@@ -81,6 +82,47 @@ def _eval_story_shape(version: int, *_: object) -> None:
     return held(
         story_shape.PURPOSE, {"shape_right": of(r["right"], r["n"]), "wrong_answers": r["wrong_answer"]}
     )
+
+
+def _score_notes(conn, version, ask=None, limit=None):
+    """assessment_note, rule 7: the version drafts a note for every child with a signed-off assessment, code holds each to its facts.
+    The bar is every one. → {"n", "passed", "first_try", "failures", "drafts"}."""
+    out = {"version": version, "n": 0, "passed": 0, "first_try": 0, "failures": [], "drafts": []}
+    pairs = conn.execute(
+        "select distinct pa.child_id, pa.assessment_key from paper_assessment pa join capture c"
+        " on c.sheet_instance_id = pa.sheet_instance_id and c.superseded_by is null"
+        " join item_result r on r.capture_id = c.id and r.state = 'confirmed'"
+        " order by pa.assessment_key, pa.child_id"
+    ).fetchall()[:limit]
+    for k in pairs:
+        try:
+            got = assessment_note.draft(conn, k["child_id"], k["assessment_key"], ask=ask, version=version)
+        except LLMError as e:  # one child's failure is counted, never the end of the others'
+            got = {"problems": [str(e)]}
+        if got is None:
+            continue
+        out["n"] += 1
+        who = str(k["child_id"])[:8]
+        if got["problems"]:
+            out["failures"].append({"child": who, "problems": got["problems"]})
+            continue
+        out["passed"] += 1
+        out["first_try"] += got["attempts"] == 1
+        out["drafts"].append({"child": who, "assessment": k["assessment_key"], "draft": got["draft"]})
+    return out
+
+
+def _eval_assessment_note(version: int, *_: object) -> None:
+    """assessment_note: a note drafted for every child with a signed-off assessment, each held to its facts; the bar is every one."""
+    with db.connect() as conn:
+        r = _score_notes(conn, version or None)
+        conn.commit()  # the flow_run rows: what the eval spent
+    typer.echo(json.dumps(r, indent=2, ensure_ascii=False))
+    typer.echo(
+        f"assessment_note v{version or 'active'}: {r['passed']}/{r['n']} held to their facts, {r['first_try']} first time"
+    )
+    if r["passed"] < r["n"]:
+        raise typer.Exit(1)
 
 
 def _curriculum_map(r: dict[str, float]) -> None:
@@ -164,6 +206,7 @@ def _eval_gold(purpose: str, run, version: int) -> None:
 BY_VERSION = {
     generate.PURPOSE: _eval_english_generate,
     story_shape.PURPOSE: _eval_story_shape,
+    assessment_note.PURPOSE: _eval_assessment_note,
     cli_map.PURPOSE: _eval_curriculum_map,
     materials_read_eval.PURPOSE: _eval_materials_read,
     # inactive at v1: `engine eval lo_skill_match --version 1`; plan_line_kind scores v1 unless told otherwise, as its command
