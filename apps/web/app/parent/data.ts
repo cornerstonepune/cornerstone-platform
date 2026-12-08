@@ -192,3 +192,9 @@ export async function hopedPercent(): Promise<number> {
   const n = Number(r?.v);
   return r?.v != null && n >= 0 && n <= 1 ? Math.round(n * 100) : 90;
 }
+
+/** One notice of `pii.parent_notices(parent)`: the school's words for this family, events first by day, then news newest first. */
+export type ParentNotice = { id: string; title: string; body: string; on_date: string | null; until_date: string; grades: string[] | null };
+export async function parentNotices(parent: string): Promise<ParentNotice[]> {
+  return [...(await sql<ParentNotice[]>`select id::text, title, body, on_date::text, until_date::text, grades from pii.parent_notices(${parent})`)];
+}

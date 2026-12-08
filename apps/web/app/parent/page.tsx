@@ -1,6 +1,7 @@
 import Link from "@/components/link";
 import { Card } from "@/components/cards";
 import { KindTile } from "@/components/kind-tile";
+import { NoticeLine } from "@/components/notice-line";
 import { ParentFrame } from "@/components/parent-frame";
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/parts";
@@ -12,7 +13,7 @@ import { rupees } from "@/lib/money-format";
 import { parentPage } from "@/lib/parent-session";
 import { addDays, schoolToday, schoolWeekOf, tally, weekdayName } from "@/lib/parent-week";
 import { subjectLooks } from "@/lib/subject-looks";
-import { parentCareStatus, parentDays, parentHome, parentWeek, type CareStatus, type SentRequest, type WeekLesson } from "./data";
+import { parentCareStatus, parentDays, parentHome, parentNotices, parentWeek, type CareStatus, type SentRequest, type WeekLesson } from "./data";
 
 type Props = { searchParams: Promise<Record<string, string | undefined>> };
 
@@ -79,7 +80,7 @@ export default async function ParentHomePage({ searchParams }: Props) {
     const after = (await parentWeek(me.id, shown.child_id, schoolWeekOf(today))).filter((l) => l.on_date > today);
     return after.length ? after : (await parentWeek(me.id, shown.child_id, addDays(schoolWeekOf(today), 7))).filter((l) => l.on_date > today);
   };
-  const [coming, marked] = await Promise.all([ahead(), shown ? parentDays(me.id, shown.child_id, `${today.slice(0, 7)}-01`, today) : []]);
+  const [coming, marked, notices] = await Promise.all([ahead(), shown ? parentDays(me.id, shown.child_id, `${today.slice(0, 7)}-01`, today) : [], parentNotices(me.id)]);
   const nextDay = coming[0]?.on_date;
   const month = tally(marked);
 
@@ -113,6 +114,24 @@ export default async function ParentHomePage({ searchParams }: Props) {
               <ParentLessons label="Next school day's lessons" lessons={coming.filter((l) => l.on_date === nextDay)} limit={3} looks={await subjectLooks()} />
               <Link href={`/parent/timetable?${new URLSearchParams({ ...(shown ? { child: shown.child_id } : {}), day: nextDay })}`} className="underline">
                 Timetable
+              </Link>
+            </section>
+          </Card>
+        ) : null}
+        {notices.length ? (
+          <Card>
+            <h2 className="flex items-center gap-[var(--space-2)] text-[length:var(--text-title-small)]">
+              <KindTile kind="activity" icon="notices" />
+              From the school
+            </h2>
+            <section aria-label="From the school" className="grid gap-[var(--space-3)]">
+              <ul className="grid gap-[var(--space-3)]">
+                {notices.slice(0, 3).map((n) => (
+                  <NoticeLine key={n.id} n={n} />
+                ))}
+              </ul>
+              <Link href={`/parent/notices?${new URLSearchParams(shown ? { child: shown.child_id } : {})}`} className="underline">
+                See all
               </Link>
             </section>
           </Card>

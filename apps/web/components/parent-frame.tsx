@@ -9,7 +9,7 @@ import { Icon } from "@/lib/icons";
 
 /** The parent console's tabs (ADR 0190, 0192): Home, Progress, Timetable, Messages, Fees. A tab is current on its own path and the paths under `owns`. */
 export const PARENT_TABS: readonly ParentTab[] = [
-  { href: "/parent", label: "Home", icon: "parent", owns: ["/parent"] },
+  { href: "/parent", label: "Home", icon: "parent", owns: ["/parent", "/parent/notices"] },
   { href: "/parent/progress", label: "Progress", icon: "assessment", owns: ["/parent/progress"] },
   { href: "/parent/timetable", label: "Timetable", icon: "week", owns: ["/parent/timetable"] },
   { href: "/parent/messages", label: "Messages", icon: "tickets", owns: ["/parent/messages", "/parent/send"] },
