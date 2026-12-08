@@ -26,7 +26,7 @@ export function ParentTabs({ tabs }: { tabs: readonly ParentTab[] }) {
               <Link
                 href={t.href}
                 aria-current={on ? "page" : undefined}
-                className={`flex min-h-[var(--tap)] items-center justify-center gap-[var(--space-2)] rounded-[var(--radius-control)] text-[length:var(--text-label)] font-medium no-underline max-md:flex-col max-md:gap-0 max-md:py-[var(--space-1)] md:px-[var(--space-3)] ${on ? "bg-[var(--highlight)] font-bold text-[var(--ink)]" : "text-[var(--ink-muted)]"}`}
+                className={`flex min-h-[var(--tap)] items-center justify-center gap-[var(--space-2)] rounded-[var(--radius-control)] text-[length:var(--text-label)] font-semibold no-underline max-md:flex-col max-md:gap-0 max-md:py-[var(--space-1)] md:px-[var(--space-3)] ${on ? "bg-[var(--highlight)] text-[var(--ink)]" : "text-[var(--ink-muted)]"}`}
               >
                 <Icon name={t.icon} size={20} />
                 {t.label}
