@@ -17,8 +17,8 @@ export function BrandMark({ size = "bar" }: { size?: "bar" | "rail" | "large" })
     <picture data-block="BrandMark" data-brand-mark className="block leading-none">
       {/* the bar is white: the colour lockup, the dark-background one under a dark colour scheme, and on a phone the mark on its white tile */}
       {size === "bar" ? <source media="(max-width: 700px)" srcSet={F("mark-on-white-tile")} /> : null}
-      {/* the left rail (ADR 0171) is open from 1280 px: the lockup; icons only under that, and there the mark alone */}
-      {size === "rail" ? <source media="(max-width: 1279px)" srcSet={F("mark-on-white-tile")} /> : null}
+      {/* the left rail (ADR 0171) is a strip of icons: the mark alone */}
+      {size === "rail" ? <source srcSet={F("mark-on-white-tile")} /> : null}
       <source media="(prefers-color-scheme: dark)" srcSet={F("lockup-for-dark-backgrounds")} />
       {/* a vector, drawn as it is: the server never resizes it */}
       <img src={F("lockup-colour")} alt={BRAND_NAME} height={height} style={{ height, width: "auto" }} />

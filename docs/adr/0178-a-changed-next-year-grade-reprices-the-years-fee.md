@@ -19,16 +19,21 @@ reversal plus a new line.
    "change next year" action calls it instead of updating `year_programme` itself. In one transaction it updates the
    programme (as today: `set_by 'office'`, note = why) and reprices, or does neither.
 2. **Reprice** only when the year's plan is computed (`rules = 'computed'`) and the child has a live instalment line in
-   it. Then: reverse every live line of the child in that plan (instalments and its own sibling benefit; the one-time fee stays, as it is charged once whatever the grade) and
-   every live sibling-benefit line of the child's family in that plan, each reversal noting "grade <old> → <new>:
-   <why>"; then raise the family again for the plan (`charges.raise_year`'s rules, limited to that family), so the child
+   it. Then: reverse every live **instalment** line of the child in that plan and every live sibling-benefit line of
+   the child's family in that plan, each reversal noting "grade <old> → <new>: <why>". Nothing else is reversed: the
+   one-time fee (charged once whatever the grade), late fees, referral and switching benefits and service lines
+   (daycare, after-school, transport) stay. Then raise the family again for the plan (`charges.raise_year`'s rules,
+   limited to that family), so the child
    gets the new grade's lines and the family's sibling benefit is worked out afresh. Payments are untouched; ADR 0161
    re-reads what they clear.
-3. **Refused, nothing saved**: a grade with no fee band in the plan ("There is no 2027-28 fee for <grade name>.");
-   the same grade as now (nothing to do, no lines touched).
+3. **Refused, nothing saved**, when the year is charged for the child: a grade with no fee band in the plan ("There is
+   no 2027-28 fee for <grade name>."); a family holding a live pay-in-full benefit in the plan ("This family paid the
+   year in full: correct its fee by hand.", since a new sibling benefit could break the cap that line was sized to).
+   The same grade, campus and daycare as now: nothing to do, no lines touched. The programme row is locked while it is
+   read, so two saves at once run one after the other. (Amended 8 Dec after review.)
 4. A grade changed before the year is charged (no live instalment line) only updates the programme: the year's
    raise prices it.
-5. The families page says what happened: "Saved. 2027-28 fee repriced: ₹1,38,500 → ₹1,65,000." or "Saved." when
+5. The families page says what happened: "Saved as the office's. 2027-28 fee repriced: ₹1,38,500 → ₹1,65,000." (the family's total) or "Saved as the office's." when
    nothing was charged yet.
 
 ## Consequences
@@ -36,3 +41,7 @@ reversal plus a new line.
 - A sibling's benefit line may be reversed and raised again with the same amount when the eldest does not change; that
   is noise in the history, accepted for a rule that is always right.
 - Copied years (2026-27) are never repriced: their lines are the office's sheet.
+- Known gaps (review 8 Dec, follow-ups): raising the family again also charges a sibling who has a programme but no
+  lines yet, and the page's before → after then includes that sibling; a charged pay-in-full family cannot change only
+  its campus or daycare here (refused, nothing saved); a new joiner's re-raised seat line is dated today, not the
+  original raise date.
