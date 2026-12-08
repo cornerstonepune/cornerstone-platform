@@ -29,7 +29,8 @@ begin
   ) then
     raise exception 'this parent has no number the school can send a link to';
   end if;
-  -- one live office link a parent: the older unused ones close
+  -- one live office link a parent: the older unused ones close (two presses at once wait for each other)
+  perform pg_advisory_xact_lock(hashtext('office_wa_link:' || p_parent::text));
   update public.parent_wa_link set used_at = now()
   where tenant_id = p_tenant and parent_id = p_parent and made_by is not null and used_at is null and expires_at > now();
   insert into public.parent_wa_link (tenant_id, parent_id, token_hash, expires_at, made_by)
@@ -46,7 +47,7 @@ end $$;
 -- only the door names a maker: the bot (app_engine) inserts only the columns its own links use
 do $$ begin
   if exists (select from pg_roles where rolname = 'app_engine') then
-    revoke insert on parent_wa_link from app_engine;
+    revoke insert, update, delete on parent_wa_link from app_engine;
     grant insert (tenant_id, parent_id, token_hash, expires_at) on parent_wa_link to app_engine;
   end if;
 end $$;

@@ -8,7 +8,9 @@ import { makeSignInLink } from "./actions";
  *  The link lives only in this page's state: not in the address, not in the database. */
 export function SignInLink({ family, parent, first }: { family: string; parent: string; first: string }) {
   const [made, act, busy] = useActionState(makeSignInLink, null);
-  const [copied, setCopied] = useState(false);
+  // which link the copy was for: a new link starts uncopied
+  const [copy, setCopy] = useState<{ of: typeof made; ok: boolean } | null>(null);
+  const copied = copy && copy.of === made ? (copy.ok ? "yes" : "no") : "";
   const [gone, setGone] = useState<typeof made>(null);
   // the link is not left on the page: it is cleared 60 seconds after it appears, and when the page is left
   useEffect(() => {
@@ -38,11 +40,15 @@ export function SignInLink({ family, parent, first }: { family: string; parent: 
             type="button"
             className="b-btn"
             onClick={() => {
-              void navigator.clipboard.writeText(shown.link).then(() => setCopied(true));
+              void navigator.clipboard.writeText(shown.link).then(
+                () => setCopy({ of: made, ok: true }),
+                () => setCopy({ of: made, ok: false }),
+              );
             }}
           >
-            {copied ? "Copied" : "Copy"}
+            {copied === "yes" ? "Copied" : "Copy"}
           </button>
+          {copied === "no" ? <p>Select the link and copy it.</p> : null}
           <p className="text-[var(--ink-muted)]">Works once, for 48 hours. Send it from the school&apos;s WhatsApp to {shown.to}.</p>
         </div>
       ) : null}
