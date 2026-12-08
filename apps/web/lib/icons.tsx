@@ -72,6 +72,8 @@ import {
   ClipboardCheck,
   Hash,
   MessagesSquare,
+  ReceiptIndianRupee,
+  Ellipsis,
   MoveRight,
   Palette,
   Upload,
@@ -132,6 +134,9 @@ export const ICONS = {
   // the frame (UI-13): the four doors reuse today, week (Timetable) and child (Children); Setup, help, sign out and acting-as are these
   setup: Settings,
   money: IndianRupee,
+  claims: ReceiptIndianRupee,
+  tickets: MessagesSquare,
+  more: Ellipsis,
   stock: Warehouse,
   help: CircleHelp,
   "sign-out": LogOut,
