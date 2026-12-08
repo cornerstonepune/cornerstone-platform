@@ -47,11 +47,15 @@ export function ChangeLine({ id, family, from, amount, owed, action }: { id: str
       ) : (
         <>
           <p><strong className="num">{rs(amount)} → {rs(to)}</strong></p>
-          <p className="text-[length:var(--text-label)] text-[var(--ink-muted)]">
-            {diff === 0 ? "No difference" : `${rs(Math.abs(diff))} ${diff < 0 ? "less" : "more"}`} · the family owes <span className="num">{rs(owed + diff)}</span> after · {why}
-          </p>
+          {diff === 0 ? (
+            <p className="text-[length:var(--text-label)] text-[var(--ink-muted)]">That is the amount already charged.</p>
+          ) : (
+            <p className="text-[length:var(--text-label)] text-[var(--ink-muted)]">
+              {rs(Math.abs(diff))} {diff < 0 ? "less" : "more"} · {owed + diff < 0 ? <>the family has <span className="num">{rs(-(owed + diff))}</span> credit after</> : <>the family owes <span className="num">{rs(owed + diff)}</span> after</>} · {why}
+            </p>
+          )}
           <div className="flex flex-wrap gap-[var(--space-2)]">
-            <Button type="submit">Confirm change</Button>
+            {diff === 0 ? null : <Button type="submit">Confirm change</Button>}
             <Button type="button" variant="outline" onClick={() => setStep("edit")}>Back</Button>
           </div>
         </>
