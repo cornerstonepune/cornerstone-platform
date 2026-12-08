@@ -61,19 +61,26 @@ def child(
             "select yp.id, yp.grade_code, yp.campus_id, yp.daycare, yp.joined_on, fc.family_id"
             " from year_programme yp join academic_year y on y.id = yp.academic_year_id"
             " left join family_child fc on fc.child_id = yp.child_id"
-            " where yp.tenant_id = %s and yp.child_id = %s and y.label = %s",
+            " where yp.tenant_id = %s and yp.child_id = %s and y.label = %s for update of yp",
             (t, child_id, year_label),
         ).fetchone()
         if yp is None:
             raise LookupError("This child has no programme for that year.")
         fp = _computed_plan(conn, t, year_label)
-        if fp is not None and plan.annual_fee(fp, grade, yp["joined_on"]) is None:
-            name = conn.execute(
-                "select name from grade where tenant_id = %s and code = %s", (t, grade)
-            ).fetchone()
-            raise ValueError(f"There is no {year_label} fee for {name['name'] if name else grade}.")
         family = yp["family_id"]
         charged = fp is not None and family is not None and charges._has_instalment(conn, fp, child_id)
+        if charged and fp is not None and family is not None:
+            if plan.annual_fee(fp, grade, yp["joined_on"]) is None:
+                name = conn.execute(
+                    "select name from grade where tenant_id = %s and code = %s", (t, grade)
+                ).fetchone()
+                raise ValueError(f"There is no {year_label} fee for {name['name'] if name else grade}.")
+            if conn.execute(
+                "select 1 from fee_charge c where c.plan_id = %s and c.family_id = %s and c.kind = 'benefit'"
+                " and c.benefit = 'pay_in_full'" + charges.LIVE,
+                (fp.id, family),
+            ).fetchone():
+                raise ValueError("This family paid the year in full: correct its fee by hand.")
         before = (
             _family_total(conn, fp, family)
             if charged and fp is not None and family is not None
@@ -90,10 +97,10 @@ def child(
         if fp is None or family is None or not charged or yp["grade_code"] == grade:
             return Repriced(repriced=False, before=before, after=before)
         note = f"grade {yp['grade_code']} \u2192 {grade}: {why}"
-        # a one-time fee does not depend on the grade and is charged once, ever: it stays
+        # only the child's instalments and the family's sibling benefit are redone: everything else stays
         for line in conn.execute(
-            "select c.id from fee_charge c where c.plan_id = %s and c.kind <> 'one_time'"
-            " and (c.child_id = %s or (c.family_id = %s and c.benefit = 'sibling'))" + charges.LIVE,
+            "select c.id from fee_charge c where c.plan_id = %s and ((c.child_id = %s and c.kind = 'instalment')"
+            " or (c.family_id = %s and c.kind = 'benefit' and c.benefit = 'sibling'))" + charges.LIVE,
             (fp.id, child_id, family),
         ).fetchall():
             conn.execute(

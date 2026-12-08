@@ -10,6 +10,13 @@ import { nextYear } from "../data";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const text = (form: FormData, name: string) => String(form.get(name) ?? "").trim();
+// The engine answers a refusal with a text, or a list of {msg} when the request itself was malformed.
+const detailText = (body: { detail?: unknown } | null) => {
+  const d = body?.detail;
+  if (typeof d === "string") return d;
+  if (Array.isArray(d) && typeof d[0]?.msg === "string") return d[0].msg as string;
+  return "That could not be saved.";
+};
 const no = (said: string): Said => ({ ok: false, said });
 
 /** The office corrects a child's programme for next year, with the reason. Checked here, on the server, first: hiding the button is not the check.
@@ -41,7 +48,7 @@ export async function correctNextYear(_before: Said, form: FormData): Promise<Sa
     throw e;
   }
   if (res.status === 404) return no("This child has no programme for next year yet.");
-  if (!res.ok) return no(res.status < 500 ? (((await res.json().catch(() => null)) as { detail?: string } | null)?.detail ?? "That could not be saved.") : "That could not be saved. Nothing was changed.");
+  if (!res.ok) return no(res.status < 500 ? detailText(await res.json().catch(() => null)) : "That could not be saved. Nothing was changed.");
   const priced = (await res.json()) as { repriced: boolean; before: string; after: string };
   await sql`
     update pii.family_exception set resolved_at = now(), resolved_by = ${me.email}, resolved_note = ${why}, updated_at = now()
