@@ -7,11 +7,13 @@ import { FilterBar } from "@/components/filter-bar";
 import Link from "@/components/link";
 import { NotYours } from "@/components/not-yours";
 import { Notice } from "@/components/parts";
+import PlaceLink from "@/components/place-link";
 import { ShareBar } from "@/components/share-bar";
 import { GradeChip } from "@/components/grade-chip";
 import { StatTiles } from "@/components/stat-tile";
 import { ServiceChip, TicketChip, type TicketKind } from "@/components/service-chip";
 import { StatusChip } from "@/components/status-chip";
+import { Button } from "@/components/ui/button";
 import { rs } from "@/app/(app)/fees/data";
 import { Icon } from "@/lib/icons";
 import { requireStaff } from "@/lib/auth";
@@ -115,7 +117,7 @@ export default async function FamiliesPage({ searchParams }: Props) {
   // a fee year is two columns, the year in each head (a head is one line of text): what is paid with its bar, and what is left
   const feeCells = (p: Plan): Column<FamilyLine>[] => [
     {
-      key: `paid-${p.id}`, label: `${p.label} paid`, keep: true, num: true, width: "6.5rem",
+      key: `paid-${p.id}`, label: `${p.label} paid`, keep: true, num: true, width: "8rem",
       value: (f) => (f.money[p.id] ? f.money[p.id].paid : null),
       cell: (f) => {
         const m: Money | undefined = f.money[p.id];
@@ -123,7 +125,7 @@ export default async function FamiliesPage({ searchParams }: Props) {
         return (
           <span className="fam-money">
             <strong className="num fam-ln">{rs(m.paid)}</strong>
-            <ShareBar share={m.owed > 0 ? (m.paid / m.owed) * 100 : 0} rest={m.balance > 0 && m.lateSince ? "act" : "quiet"} label={`${rs(m.paid)} of ${rs(m.owed)} paid`} />
+            <ShareBar band share={m.owed > 0 ? (m.paid / m.owed) * 100 : 0} rest={m.balance > 0 && m.lateSince ? "act" : "quiet"} label={`${rs(m.paid)} of ${rs(m.owed)} paid`} />
             <span className={MUTED}>of {rs(m.owed)}</span>
           </span>
         );
@@ -131,6 +133,7 @@ export default async function FamiliesPage({ searchParams }: Props) {
     },
     {
       key: `balance-${p.id}`, label: "Balance", keep: true, num: true, width: "6.5rem",
+      tone: (f) => { const m: Money | undefined = f.money[p.id]; return !m ? undefined : m.balance <= 0 ? "ok" : m.lateSince ? "act" : undefined; },
       value: (f) => (f.money[p.id] ? f.money[p.id].balance : null),
       cell: (f) => {
         const m: Money | undefined = f.money[p.id];
@@ -152,7 +155,7 @@ export default async function FamiliesPage({ searchParams }: Props) {
       value: (f) => f.parents.map((p) => person(p.first, p.last)).join(" "),
       cell: (f) => (
         <span className="fam-money">
-          <Link className="fam-name fam-ln" href={keepQ({ open: `family:${f.id}` })} data-open-key={`family:${f.id}`}>{familyName(f)}</Link>
+          <PlaceLink className="fam-name fam-ln" href={keepQ({ open: `family:${f.id}` })} data-open-key={`family:${f.id}`}>{familyName(f)}</PlaceLink>
           <span className={MUTED}>
             {f.parents.map((p, i) => (
               <span key={i}>
@@ -248,23 +251,22 @@ export default async function FamiliesPage({ searchParams }: Props) {
       stage="Families"
       title="Families"
       purpose="Every family on one page: children, fees for both years, daycare, open tickets, how to reach them."
-      panel={
-        shown && opened ? (
-          <DetailPanel
-            summary={{ title: "", stats: [] }}
-            open={{
-              key: `family:${opened.id}`,
-              kind: "child",
-              title: shown.family.heading,
-              full: `${HERE}/${opened.id}`,
-              closeHref: keepQ({}),
-              lead: <FamilyView id={opened.id} family={shown.family} next={shown.next} />,
-              tabs: [],
-            }}
-          />
-        ) : undefined
-      }
     >
+      {shown && opened ? (
+        <DetailPanel
+          modal
+          summary={{ title: "", stats: [] }}
+          open={{
+            key: `family:${opened.id}`,
+            kind: "child",
+            title: shown.family.heading,
+            full: `${HERE}/${opened.id}`,
+            closeHref: keepQ({}),
+            lead: <FamilyView id={opened.id} family={shown.family} next={shown.next} />,
+            tabs: [],
+          }}
+        />
+      ) : null}
       {q.refused === "note" ? <Notice tone="terracotta" alert>A line is marked dealt with only with the office&rsquo;s note.</Notice> : null}
       <div className="fam-stats">
         <StatTiles
@@ -301,7 +303,7 @@ export default async function FamiliesPage({ searchParams }: Props) {
       />
       <section aria-label="All families">
         {families.length ? (
-          <DataTable label="All families" columns={familyColumns} rows={families} rowKey={(f) => f.id} selected={(f) => opened?.id === f.id} limit={Math.max(1, families.length)} more={{ page: 1, href: () => HERE }} tone={() => null} wide tableClass={`fam-table fam-y${stats.plans.length}`} />
+          <DataTable label="All families" columns={familyColumns} rows={families} rowKey={(f) => f.id} selected={(f) => opened?.id === f.id} limit={Math.max(1, families.length)} more={{ page: 1, href: () => HERE }} wide tableClass={`words fam-table fam-y${stats.plans.length}`} actionsWidth="6rem" actions={(f) => <Button asChild variant="outline" size="sm"><PlaceLink href={keepQ({ open: `family:${f.id}` })}>Details</PlaceLink></Button>} />
         ) : (
           <p className={`${MUTED} mt-2`}>Nobody matches.</p>
         )}
@@ -310,7 +312,7 @@ export default async function FamiliesPage({ searchParams }: Props) {
         <section aria-label="Not in the school record" className="mt-6">
           <h2 className="mb-1 text-body">Not in the school record</h2>
           <p className={`${MUTED} mb-2`}>Children the school&rsquo;s file lists but the record cannot place yet. Each says what it means and what the office does; mark it dealt with, with a note, when done.</p>
-          <DataTable label="Not in the school record" columns={exceptionColumns} rows={open} rowKey={(e) => e.id} limit={Math.max(1, open.length)} more={{ page: 1, href: () => HERE }} tone={() => null} wide />
+          <DataTable label="Not in the school record" columns={exceptionColumns} rows={open} rowKey={(e) => e.id} limit={Math.max(1, open.length)} more={{ page: 1, href: () => HERE }} wide />
         </section>
       ) : null}
     </Screen>
