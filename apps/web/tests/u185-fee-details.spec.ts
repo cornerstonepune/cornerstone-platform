@@ -39,6 +39,12 @@ test.beforeAll(async () => {
   most = await aFamilyDue(sql, `${TAG}H`, -10, 20000, 16000); // 80% paid: green band
   for (let i = 0; i < 9; i++) more.push(await aFamilyDue(sql, `${TAG}P${i}`, 60, 10000, 0));
   acct = await aFeeAccount(sql, `${TAG}A`);
+  // a second year, so the desk has a year to switch to (as u168 makes it)
+  await sql`
+    insert into fee_plan (tenant_id, year_label, starts_on, ends_on, sibling_percent, pay_in_full_percent, benefit_cap,
+                          late_fee_per_day, referral_amount, switching_months, match_days, rules)
+    values (${acct.tenant}, '2026-27', '2026-06-01', '2027-05-31', 0, 0, 0, 0, 0, 0, 0, 'copied')
+    on conflict (tenant_id, year_label) do nothing`;
 });
 test.afterAll(async () => {
   for (const x of [quarter, sixty, most, acct, ...more]) if (x) await forgetFees(sql, x);
@@ -95,7 +101,7 @@ test("3. Details opens a window over the page in tabs; Close and Escape shut it 
 test("4. a fee line is changed in place: review, confirm, a reversal and a new line with the reason; no reason, no change", async ({ page }) => {
   const lines = async () =>
     sql<{ kind: string; amount: string; note: string | null; by: string | null }[]>`
-      select kind, amount::text, note, recorded_by as by from fee_charge where family_id = ${sixty.family} order by recorded_at, kind`;
+      select kind, amount::text, note, recorded_by as by from fee_charge where family_id = ${sixty.family} order by created_at, kind`;
   await page.goto(`/fees?q=${TAG}M&drawer=${sixty.family}`);
   const box = page.getByRole("dialog");
   await box.getByRole("tab", { name: "Fee and instalments" }).click();
@@ -134,7 +140,7 @@ test("4. a fee line is changed in place: review, confirm, a reversal and a new l
 });
 
 test("5. the year switch is a segmented control; % collected by grade carries its band", async ({ page }) => {
-  await page.goto("/fees");
+  await page.goto("/fees?year=2027-28");
   const years = page.getByRole("group", { name: "Year" });
   await expect(years.locator('[aria-current="page"]')).toHaveText("2027-28");
   const pct = page.getByRole("region", { name: "By grade" }).getByRole("row").filter({ hasText: "Total" }).locator("td").filter({ hasText: /%$/ });
@@ -142,6 +148,7 @@ test("5. the year switch is a segmented control; % collected by grade carries it
   await expect(pct).toHaveAttribute("data-tone", n < 50 ? "act" : n < 75 ? "wait" : "ok");
   await years.getByRole("link", { name: "2026-27" }).click();
   await expect(page.getByRole("heading", { level: 1, name: /^Fees 2026-27/ })).toBeVisible();
+  await expect(page.getByRole("group", { name: "Year" }).locator('[aria-current="page"]')).toHaveText("2026-27");
 });
 
 test("6. Payments links each receipt; Receipts says where a receipt comes from and what to do", async ({ page }) => {
