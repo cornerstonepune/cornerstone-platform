@@ -18,7 +18,8 @@
 //     "Same as <last month's name>" (a button, shown when last month has a booked week) fills the week and the campus from it;
 //     "Clear" empties it;
 //   * as the parent types: "<h> hours a day · <w> hours a week" (h = w / 5, at most one decimal: "3.6", "3"), and the fee
-//     "₹7,200 = 3.6 × ₹2,000" from `rate` (to the nearest rupee once, as `care_book` does); with the age words of the rate
+//     "₹7,200 = 3.6 × ₹2,000" from `rate` (to the nearest rupee once, as `care_book` does); a week that is one range from
+//     opening to closing every weekday adds " less 5% for a full day" (ADR 0173; the percent is config care.full_day_discount); with the age words of the rate
 //     row ("<first> is over 3: ₹2,000 a month per daily hour. A flat monthly fee: holidays do not change it."); no rate (no
 //     birthday on record) → "The office needs <first>'s birthday before the fee can be shown." and no fee;
 //   * the one primary button "Book <Month>" (submits `bookCare`); with a live booking also "Cancel <Month>" (quiet; submits
@@ -34,7 +35,7 @@ import { Notice } from "@/components/parts";
 import { StatusChip } from "@/components/status-chip";
 import { sql } from "@/lib/db";
 import { school } from "@/lib/queries-coordinator";
-import { requireParent } from "@/lib/parent-session";
+import { parentPage } from "@/lib/parent-session";
 import { parentCare } from "../../../data";
 import type { Refusal } from "./actions";
 import { CareWeek } from "./care-week";
@@ -47,7 +48,7 @@ const num = (n: number) => n.toLocaleString("en-IN");
 const say = (n: number) => String(Math.round(n * 10) / 10);
 
 export default async function BookCarePage({ params, searchParams }: Props) {
-  const me = await requireParent();
+  const me = await parentPage();
   const { month, child } = await params;
   const q = await searchParams;
   const valid = /^\d{4}-(0[1-9]|1[0-2])$/.test(month);
@@ -55,12 +56,13 @@ export default async function BookCarePage({ params, searchParams }: Props) {
   const [kid] = row ? await sql<{ first_name: string; last_name: string }[]>`select first_name, last_name from pii.parent_children(${me.id}) where child_id = ${child}` : [];
   if (!valid || !row || !kid) {
     return (
-      <BareFrame>
+      <BareFrame view={me}>
         <p>This child is not on your family&apos;s record.</p>
       </BareFrame>
     );
   }
   const campuses = await sql<{ id: string; name: string }[]>`select id, name from campus where tenant_id = ${school()} order by name`;
+  const [disc] = await sql<{ percent: string | null }[]>`select value ->> 'percent' as percent from config where tenant_id = ${school()} and key = 'care.full_day_discount'`;
   const name = monthOf(month);
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
   const live = row.status === "booked";
@@ -94,7 +96,7 @@ export default async function BookCarePage({ params, searchParams }: Props) {
   const chip = row.paid === "paid" ? <StatusChip state="approved" words="Paid" compact /> : row.paid === "checking" ? <StatusChip state="waiting" words="Checking" compact /> : row.paid === "not_paid" ? <StatusChip state="toCheck" words="Not paid" compact /> : null;
 
   return (
-    <BareFrame>
+    <BareFrame view={me}>
       <h1 className="text-[length:var(--text-title-page)] leading-tight">
         {kid.first_name} {kid.last_name}
       </h1>
@@ -125,6 +127,7 @@ export default async function BookCarePage({ params, searchParams }: Props) {
             opensAt={row.opens_at}
             closesAt={row.closes_at}
             rate={rate}
+            fullDayPercent={Number(disc?.percent ?? 0)}
             rateWords={rateWords}
             live={live}
             last={last}

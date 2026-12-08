@@ -7,7 +7,7 @@ import { ActingAsSwitch, AccountLink, Person, SetupLinks } from "./frame/person"
 import { MapLink, ReportLink } from "./frame/foot-links";
 import { SearchBox } from "./frame/search-box";
 import { WalkProvider, type FrameSection } from "./frame/walk";
-import { Body, PageHeader, classesSaid } from "./parts";
+import { Body, Notice, PageHeader, classesSaid } from "./parts";
 import { DetailPanel } from "./detail-panel";
 import { Icon, type IconName as Icon_ } from "@/lib/icons";
 import { KeyValue } from "@/components/key-value";
@@ -322,13 +322,29 @@ export function Screen({
 }
 
 /** The bare frame (`frame: bare` in screens.json: Sign in): the logo large and the form, no bar, no trail, no rail. */
-export function BareFrame({ children }: { children: ReactNode }) {
+/** `view` is set on a parent page the office is seeing as that parent (ADR 0172): the Notice and "Stop seeing as parent"
+ *  on top, and everything else inside a disabled fieldset so no other button can be pressed. */
+export function BareFrame({ children, view }: { children: ReactNode; view?: { viewer: string | null; first: string } }) {
   return (
     <main data-frame="bare" className="mx-auto flex min-h-dvh max-w-105 flex-col justify-center bg-[var(--ground)] px-5 py-10 text-[var(--ink)]">
       <div className="mb-[var(--space-5)]">
         <BrandMark size="large" />
       </div>
-      {children}
+      {view?.viewer ? (
+        <>
+          <Notice tone="bamboo">You are seeing {view.first}&apos;s page as they see it. Nothing here can be changed.</Notice>
+          <form method="post" action="/setup/families/stop-viewing" className="mb-4">
+            <button type="submit" className="b-btn">
+              Stop seeing as parent
+            </button>
+          </form>
+          <fieldset disabled className="contents">
+            {children}
+          </fieldset>
+        </>
+      ) : (
+        children
+      )}
     </main>
   );
 }

@@ -1,4 +1,4 @@
-"""Daycare bookings and payment claims (ADRs 0157, 0159): the money rules the database holds, so the parent's page, the
+"""Daycare bookings and payment claims (ADRs 0157, 0159, 0173): the money rules the database holds, so the parent's page, the
 office's desk and the engine all go through the same three doors (care_book, pii.parent_claim_payment,
 payment_claim_decide). Hidden: money, privacy and the database's own refusals. Every person is made up; rolled back."""
 
@@ -167,12 +167,12 @@ def test_a_months_fee_is_the_weeks_hours_over_five_times_the_rate_for_the_childs
     line = c.execute(
         "select kind, service, amount, due_on, service_month from fee_charge where child_id = %s", (riya,)
     ).fetchone()
-    # payable by the 25th of the month before (Fee Structure 2027-28)
+    # due on the last day of the month before (ADR 0173 item 3: pay between the 25th and the month's end)
     assert line == {
         "kind": "service",
         "service": "daycare",
         "amount": 7200,
-        "due_on": date(2026, 12, 25),
+        "due_on": date(2026, 12, 31),
         "service_month": JAN,
     }
     assert balance(c, s["family"]) == 7200 + 18700 + 3000
@@ -203,36 +203,127 @@ def fee_of(c, booking):
     return c.execute("select fee from care_booking where id = %s", (booking,)).fetchone()["fee"]
 
 
-def test_a_mid_month_start_pays_half_with_15_days_or_fewer_left_and_the_full_month_with_more(school):
-    # Nimish, 7 Dec 2026 (ADR 0159 item 10): days left count from the start date, inclusive. January has 31 days.
+def test_a_mid_month_start_pays_the_10_day_slabs_left(school):
+    # ADR 0173 item 1 (the Daycare Policy, Nimish 8 Dec 2026): slabs 1-10, 11-20, 21-end; the start date's slab counts.
     c, s = school
-    kids = [a_kid(c, s, s["family"], date(2022, 8, 3)) for _ in range(4)]  # over 3: Riya's week is Rs 7,200
-    on_17th = book(c, s, kids[0], JAN, starting(RIYA, date(2027, 1, 17)))  # 17..31: 15 days left
-    on_16th = book(c, s, kids[1], JAN, starting(RIYA, date(2027, 1, 16)))  # 16..31: 16 days left
-    on_1st = book(c, s, kids[2], JAN, starting(RIYA, JAN))
-    on_31st = book(c, s, kids[3], JAN, starting(RIYA, date(2027, 1, 31)))
-    assert [fee_of(c, b) for b in (on_17th, on_16th, on_1st, on_31st)] == [3600, 7200, 7200, 3600]
-    assert care_lines(c, kids[0]) == [("service", 3600)]
-    # the start date is kept on the version's slots
-    starts = {
+    kids = [a_kid(c, s, s["family"], date(2022, 8, 3)) for _ in range(6)]  # over 3: Riya's week is Rs 7,200
+    starts = [
+        JAN,
+        date(2027, 1, 10),
+        date(2027, 1, 11),
+        date(2027, 1, 12),
+        date(2027, 1, 21),
+        date(2027, 1, 31),
+    ]
+    made = [book(c, s, k, JAN, starting(RIYA, on)) for k, on in zip(kids, starts, strict=True)]
+    assert [fee_of(c, b) for b in made] == [7200, 7200, 4800, 4800, 2400, 2400]
+    assert care_lines(c, kids[3]) == [("service", 4800)]
+    # the start date is kept on the version's slots, and a line that starts part-way is due on its start date
+    assert {
         r["from_on"]
-        for r in c.execute("select from_on from care_booking_slot where booking_id = %s", (on_17th,))
-    }
-    assert starts == {date(2027, 1, 17)}
+        for r in c.execute("select from_on from care_booking_slot where booking_id = %s", (made[3],))
+    } == {date(2027, 1, 12)}
+    due = c.execute("select due_on from fee_charge where care_booking_id = %s", (made[3],)).fetchone()[
+        "due_on"
+    ]
+    assert due == date(2027, 1, 12)
 
 
-def test_a_half_month_is_rounded_to_the_rupee_once(school):
+def test_slabs_are_rounded_to_the_rupee_once(school):
     c, s = school
     riya = a_kid(c, s, s["family"], date(2022, 8, 3))
-    c.execute(
-        "insert into care_rate (tenant_id, from_months, to_months, rupees_per_daily_hour, effective_from, recorded_by)"
-        " values (%s, 36, null, 2092, %s, 'a test')",
-        (s["tenant"], FEB),
-    )
-    # 15 minutes a week = 0.05 h a day: 0.05 x 2,092 = 104.60; half = 52.30 -> Rs 52 (rounding twice would say 53).
-    # February 2027 has 28 days: from the 14th, 15 are left.
+    # 15 minutes a week = 0.05 h a day: 0.05 x 2,000 = Rs 100 a month; two slabs = 66.67 -> Rs 67 (per slab: 33 + 33 = 66)
     b = book(c, s, riya, FEB, starting(week((1, "09:00", "09:15")), date(2027, 2, 14)))
-    assert fee_of(c, b) == 52
+    assert fee_of(c, b) == 67
+
+
+def test_a_change_from_a_date_keeps_the_old_week_for_the_slabs_before_it(school):
+    # ADR 0173 item 1: "if the change is from the 22nd, then the applicable fee will be for 20-30th"
+    c, s = school
+    riya = a_kid(c, s, s["family"], date(2022, 8, 3))
+    first = book(c, s, riya, JAN, RIYA)  # Rs 7,200
+    # from the 22nd: Mon-Fri 9:30-6:00 = 8.5 h x 2,000 = Rs 17,000 a month; 7,200 x 2/3 + 17,000 / 3 = 10,466.67
+    second = book(c, s, riya, JAN, starting(KABIR, date(2027, 1, 22)))
+    assert fee_of(c, second) == 10467
+    assert care_lines(c, riya) == [("service", 7200), ("reversal", -7200), ("service", 10467)]
+    due = c.execute(
+        "select due_on from fee_charge where care_booking_id = %s and kind = 'service'", (second,)
+    ).fetchone()["due_on"]
+    # money for the earlier slabs was already due on 31 Dec: a change never moves it later (least of the two)
+    assert due == date(2026, 12, 31)
+    # a third change from the 5th: the first slab counts too, so the whole month is the new week
+    third = book(c, s, riya, JAN, starting(RIYA, date(2027, 1, 5)))
+    assert fee_of(c, third) == 7200
+    # a change in slab 3 after one in slab 2 keeps slab 1 of the first week and slab 2 of the second
+    kid = a_kid(c, s, s["family"], date(2022, 8, 3))
+    book(c, s, kid, JAN, RIYA)  # 2,400 a slab
+    book(c, s, kid, JAN, starting(KABIR, date(2027, 1, 15)))  # 17,000 / 3 a slab from slab 2
+    last = book(c, s, kid, JAN, starting(hours_a_day(1), date(2027, 1, 25)))  # 2,000 / 3 for slab 3
+    assert fee_of(c, last) == round(2400 + 17000 / 3 + 2000 / 3)
+    assert first != second
+
+
+def test_a_full_day_every_weekday_is_5_percent_less_and_nothing_else_is(school):
+    # ADR 0173 item 2: 9 am to 6 pm every weekday -> 5% off (the percent is a config row)
+    c, s = school
+    kids = [a_kid(c, s, s["family"], date(2022, 8, 3)) for _ in range(3)]
+    full = book(c, s, kids[0], JAN, hours_a_day(9))  # 9 x 2,000 = 18,000, less 5% = 17,100
+    almost = book(
+        c, s, kids[1], JAN, week(*[(d, "09:00", "18:00") for d in range(1, 5)], (5, "09:00", "17:45"))
+    )
+    split = book(
+        c,
+        s,
+        kids[2],
+        JAN,
+        week(*[(d, "09:00", "18:00") for d in range(1, 5)], (5, "09:00", "13:00"), (5, "13:00", "18:00")),
+    )
+    assert fee_of(c, full) == 17100
+    assert fee_of(c, almost) == round((36 + 8.75) / 5 * 2000)
+    assert fee_of(c, split) == 18000
+    row = c.execute(
+        "select value from config where tenant_id = %s and key = 'care.full_day_discount'", (s["tenant"],)
+    ).fetchone()
+    assert row is not None and Decimal(str(row["value"]["percent"])) == 5
+
+
+def test_no_reply_carries_last_months_week_forward_once(school):
+    # ADR 0173 item 4: "If there is no confirmation, previous month's hours will be carried forward."
+    c, s = school
+    quiet, joined, replied, cancelled = (a_kid(c, s, s["family"], date(2022, 8, 3)) for _ in range(4))
+    book(c, s, quiet, JAN, RIYA)
+    book(c, s, joined, JAN, starting(RIYA, date(2027, 1, 12)))  # a mid-month join carries as a whole month
+    book(c, s, replied, JAN, RIYA)
+    book(c, s, replied, FEB, hours_a_day(1))
+    book(c, s, cancelled, JAN, RIYA)
+    book(c, s, cancelled, FEB, RIYA)
+    book(c, s, cancelled, FEB, "[]")
+    carried = c.execute("select care_carry(%s, %s, 'carry test') as n", (s["tenant"], FEB)).fetchone()["n"]
+    assert carried == 2
+    feb = {
+        r["child_id"]: r
+        for r in c.execute(
+            "select child_id, status, fee, by_office, recorded_by from care_booking k where month = %s"
+            " and not exists (select 1 from care_booking n where n.supersedes = k.id)",
+            (FEB,),
+        )
+    }
+    assert feb[quiet]["status"] == "booked" and feb[quiet]["fee"] == 7200 and feb[quiet]["by_office"]
+    assert feb[quiet]["recorded_by"] == "carry test"
+    assert feb[joined]["fee"] == 7200
+    assert feb[replied]["fee"] == 2000
+    assert feb[cancelled]["status"] == "cancelled"
+    weeks = {
+        (r["weekday"], r["starts_at"].isoformat(timespec="minutes"), r["from_on"])
+        for r in c.execute(
+            "select x.weekday, x.starts_at, x.from_on from care_booking_slot x join care_booking k on k.id = x.booking_id"
+            " where k.child_id = %s and k.month = %s",
+            (joined, FEB),
+        )
+    }
+    assert {w[2] for w in weeks} == {FEB} and (1, "13:30", FEB) in weeks
+    again = c.execute("select care_carry(%s, %s, 'carry test') as n", (s["tenant"], FEB)).fetchone()["n"]
+    assert again == 0
 
 
 def test_a_start_date_outside_the_month_or_different_slot_starts_are_refused(school):
@@ -428,3 +519,30 @@ def test_the_rates_and_where_to_pay_are_seeded_rows(school):
     ).fetchone()["value"]
     assert pay_to["upi"] == "creducationtechnologies@icici"
     assert (pay_to["account_number"], pay_to["ifsc"]) == ("098505005611", "ICIC0000985")
+
+
+def test_a_version_from_before_slabs_reads_as_its_fee_over_the_slabs_its_start_covered(school):
+    # live rows booked before 20270308120000 have no slab_fees: a half month from the 18th (Rs 3,600) is slabs [0, 1,800, 1,800]
+    c, s = school
+    riya = a_kid(c, s, s["family"], date(2022, 8, 3))
+    first = book(c, s, riya, JAN, starting(RIYA, date(2027, 1, 18)))
+    c.execute("alter table care_booking disable trigger user")
+    c.execute("update care_booking set slab_fees = null, fee = 3600 where id = %s", (first,))
+    c.execute("alter table care_booking enable trigger user")
+    # from the 22nd: 8.5 h x 2,000 = 17,000 a month -> slab 3 = 5,666.67; slab 2 keeps 1,800
+    second = book(c, s, riya, JAN, starting(KABIR, date(2027, 1, 22)))
+    assert fee_of(c, second) == round(1800 + 17000 / 3)
+
+
+def test_one_child_who_cannot_be_carried_does_not_stop_the_others(school):
+    c, s = school
+    fine, no_birthday = (a_kid(c, s, s["family"], date(2022, 8, 3)) for _ in range(2))
+    book(c, s, fine, JAN, RIYA)
+    book(c, s, no_birthday, JAN, RIYA)
+    c.execute("update pii.child set birthday = null where child_id = %s", (no_birthday,))
+    assert c.execute("select care_carry(%s, %s, 'carry test') as n", (s["tenant"], FEB)).fetchone()["n"] == 1
+    booked = {r["child_id"] for r in c.execute("select child_id from care_booking where month = %s", (FEB,))}
+    assert fine in booked and no_birthday not in booked
+    with pytest.raises(psycopg.errors.RaiseException):
+        with c.transaction():
+            c.execute("select care_carry(%s, %s, 'carry test')", (s["tenant"], date(2027, 2, 15)))

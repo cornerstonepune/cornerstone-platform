@@ -712,7 +712,7 @@ details[data-more-filters]:not([open]) > :not(summary) {
 }
 
 /* The left rail (ADR 0171, docs/frontend/DESIGN.md §0: the rail and header on the `menu*` and `bar*` tokens). The widths are the one place the rail names a length:
-   open and 232 px from 1280 px; from 901 to 1279 px 60 px, icons only, opening over the page (never pushing it) on hover and keyboard focus; under 901 px
+   from 901 px a strip of 72 px (the mark and its clear space), icons only, opening to 232 px over the page (never pushing it) on hover and keyboard focus (Nimish, 8 Dec); under 901 px
    the tab bar (components/frame/rail.tsx) and no rail. The head is as tall as the bar beside it (72 px). Which of the two shows, and the bar's
    own logo (only where there is no rail), is said here by width, not in a class, and unlayered so a utility's `flex` cannot undo it. */
 @media (max-width: 900px) {
@@ -733,7 +733,7 @@ details[data-more-filters]:not([open]) > :not(summary) {
     z-index: 40;
     flex: none;
     align-self: flex-start;
-    width: 232px;
+    width: 72px;
     height: 100dvh;
   }
   nav[data-rail] {
@@ -777,25 +777,20 @@ details[data-more-filters]:not([open]) > :not(summary) {
     padding: var(--space-2) 0;
     border-top: 1px solid var(--line);
   }
-  @media (max-width: 1279px) {
-    [data-rail-box] {
-      width: 60px;
-    }
-    nav[data-rail]:is(:hover, :focus-within) {
-      width: 232px;
-      box-shadow: var(--shadow-pop);
-    }
-    nav[data-rail]:not(:hover, :focus-within) :is(.rail-label, .rail-count, .rail-heading) {
-      display: none;
-    }
-    nav[data-rail]:not(:hover, :focus-within) .rail-head {
-      padding-inline: var(--space-2);
-    }
-    nav[data-rail]:not(:hover, :focus-within) .rail-group + .rail-group {
-      margin-top: var(--space-1);
-      padding-top: var(--space-1);
-      border-top: 1px solid var(--line);
-    }
+  nav[data-rail]:is([data-open], :has(:focus-visible)) {
+    width: 232px;
+    box-shadow: var(--shadow-pop);
+  }
+  nav[data-rail]:not([data-open], :has(:focus-visible)) :is(.rail-label, .rail-count, .rail-heading) {
+    display: none;
+  }
+  nav[data-rail]:not([data-open], :has(:focus-visible)) .rail-head {
+    padding-inline: var(--space-2);
+  }
+  nav[data-rail]:not([data-open], :has(:focus-visible)) .rail-group + .rail-group {
+    margin-top: var(--space-1);
+    padding-top: var(--space-1);
+    border-top: 1px solid var(--line);
   }
   .tabbar-sheet {
     max-height: 70dvh;

@@ -1,10 +1,13 @@
 "use server";
 
+import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { requireStaff } from "@/lib/auth";
 import { sql, together } from "@/lib/db";
 import type { Said } from "@/lib/grants";
 import { namesMayShow, school } from "@/lib/queries-coordinator";
+import { VIEW_COOKIE, VIEW_MINUTES, viewValue } from "@/lib/session-cookie";
 import { nextYear } from "../data";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -45,4 +48,27 @@ export async function correctNextYear(_before: Said, form: FormData): Promise<Sa
   if (!done) return no("This child has no programme for next year yet.");
   revalidatePath("/setup/families", "layout");
   return { ok: true, said: "Saved as the office's." };
+}
+
+/** The office opens a parent's page read-only (ADR 0172): the parent must be in this family and school, with a phone that
+ *  `pii.parent_by_phone` gives back to them. Sets `cs_parent_view` for an hour and goes to `/parent`. */
+export async function seeAsParent(form: FormData): Promise<void> {
+  const me = await requireStaff();
+  if (!(await namesMayShow())) redirect("/setup/families");
+  const family = text(form, "family");
+  const parent = text(form, "parent");
+  if (!UUID.test(family) || !UUID.test(parent)) redirect("/setup/families");
+  const [ok] = await sql<{ id: string | null }[]>`
+    select pii.parent_by_phone(pp.tenant_id, pp.phone) as id
+    from parent p join pii.parent pp on pp.parent_id = p.id
+    where p.id = ${parent} and p.family_id = ${family} and p.tenant_id = ${school()} and pp.phone is not null`;
+  if (ok?.id !== parent) redirect(`/setup/families/${family}`);
+  (await cookies()).set(VIEW_COOKIE, viewValue(`${parent}:${me.email}`), {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+    maxAge: VIEW_MINUTES * 60,
+  });
+  redirect("/parent");
 }
