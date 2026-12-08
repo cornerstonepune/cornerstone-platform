@@ -43,7 +43,13 @@ ENV = ("CHATWOOT_URL", "CHATWOOT_ACCOUNT_ID", "CHATWOOT_API_TOKEN", "CHATWOOT_IN
 
 
 class ChatwootError(Exception):
-    """Chatwoot refused or did not answer. Says what and the HTTP status, never a phone, a token or words."""
+    """Chatwoot refused or did not answer. Says what and the HTTP status, never a phone, a token or words.
+    `status`: the HTTP status of a refusal, else None (no answer, an unreadable answer, a missing setting); set by
+    `ChatwootError(message, status=…)`, default None (ADR 0164 item 10: the relay stops on None, 401, 403, 5xx)."""
+
+    def __init__(self, message: str, status: int | None = None):
+        super().__init__(message)
+        self.status = status
 
 
 @dataclass(frozen=True)
@@ -89,7 +95,7 @@ class Chatwoot:
             if self.client is None:
                 client.close()
         if not r.is_success:
-            raise ChatwootError(f"chatwoot refused {what} (HTTP {r.status_code})")
+            raise ChatwootError(f"chatwoot refused {what} (HTTP {r.status_code})", status=r.status_code)
         try:
             return r.json()
         except ValueError:
