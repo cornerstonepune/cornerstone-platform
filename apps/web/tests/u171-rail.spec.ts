@@ -1,8 +1,9 @@
 /**
  * U171 — the menu is a left rail grouped by job (ADR 0171, Nimish 8 Dec 2026; supersedes u105's top bar, CP-66).
  * Drawing: design/wireframes/SO-menu.html. A rail at the left holds the logo, the groups (Today, Teaching, Office, Staff / Me), each line an icon and a
- * name, and School setup and Help at its foot; the bar keeps search and the person's menu. From 1280 px the rail is open; from 901 to 1279 it shows
- * icons and opens on hover and focus; under 901 px it is a tab bar of at most five (four lines and More).
+ * name, and School setup and Help at its foot; the bar keeps search and the person's menu. From 901 px it is a thin strip of icons that opens over the
+ * page on hover and keyboard focus (Nimish, 8 Dec 2026 11:16 IST: "a thin icon strip by default ... opens when the mouse is hovered"); under 901 px it is
+ * a tab bar of at most five (four lines and More).
  */
 import { existsSync } from "node:fs";
 import path from "node:path";
@@ -38,7 +39,7 @@ async function asEducator(browser: Browser, viewport = WIDE) {
 }
 const headings = (page: Page) => rail(page).locator("[data-rail-group] [data-rail-heading]").allTextContents();
 
-test("1. at 1440 the rail is open at the left with the groups in order, outside the bar", { tag: "@core" }, async ({ page }) => {
+test("1. at 1440 the rail is a strip of icons at the left with the groups in order, outside the bar, and opens on hover", { tag: "@core" }, async ({ page }) => {
   await page.setViewportSize(WIDE);
   await page.goto("/my-day");
   const nav = rail(page);
@@ -48,9 +49,11 @@ test("1. at 1440 the rail is open at the left with the groups in order, outside 
   await expect(page.locator("nav[data-tabbar]")).toBeHidden();
   expect(await headings(page)).toEqual([...GROUPS.coordinator]);
   expect(await sectionNames(nav)).toEqual([...SECTIONS.coordinator]);
-  // open: names are drawn, and the logo is at the rail's head
-  await expect(nav.locator("[data-section-label]").first()).toBeVisible();
+  // a strip: the names wait for the pointer or the keyboard; the logo is at the rail's head
+  await expect(nav.locator("[data-section-label]").first()).toBeHidden();
   await expect(nav.locator("[data-brand-mark]")).toBeVisible();
+  await nav.getByRole("link", { name: /^My day/ }).hover();
+  await expect(nav.locator("[data-section-label]").first()).toBeVisible();
   // the foot: School setup for the coordinator, and Help
   await expect(nav.locator("[data-rail-foot]").getByRole("link", { name: "School setup" })).toBeVisible();
   await expect(nav.locator("[data-rail-foot]").getByRole("link", { name: "Help" })).toBeVisible();

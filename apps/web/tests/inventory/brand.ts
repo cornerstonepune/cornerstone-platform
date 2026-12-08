@@ -12,8 +12,8 @@ const sha = (b: Buffer | string) => createHash("sha256").update(b).digest("hex")
 /** The file the school's rules ask for. The bar is white since ADR 0153 (it was terracotta, CP-68): it follows the page's ground like the
  *  large one (sign in), and shows the mark on its white tile where the room is small (700 px or less). */
 export const fileFor = (dark: boolean, width: number, size: "bar" | "large" = "bar") =>
-  // the logo is the left rail's head from 901 px (ADR 0171): the lockup when the rail is open (1280 px), the mark when it is icons only
-  `Cornerstone-logo-${size === "bar" && (width <= 700 || (width > 900 && width < 1280)) ? "mark-on-white-tile" : dark ? "lockup-for-dark-backgrounds" : "lockup-colour"}.svg`;
+  // the logo is the left rail's head from 901 px (ADR 0171): the rail is a strip of icons, so the mark
+  `Cornerstone-logo-${size === "bar" && (width <= 700 || width > 900) ? "mark-on-white-tile" : dark ? "lockup-for-dark-backgrounds" : "lockup-colour"}.svg`;
 
 export async function brandRules(page: Page, scheme: "light" | "dark", width: number, label: string): Promise<string[]> {
   const out: string[] = [];
