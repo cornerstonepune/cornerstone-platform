@@ -107,6 +107,8 @@ WEB_CALLS = {
     # after-school clubs (ticket #1138, ADR 0170): the parent's read and the one join/stop door, which charges
     "parent_clubs",
     "parent_club",
+    "care_late_fee",  # the office presses a daycare late fee; the database computes it (ADR 0174 item 1)
+    "office_wa_link",  # the office makes a parent's sign-in link, the hash only, 48 hours (ADR 0175)
     "find_children",  # the Families search: children found by name inside the database, each logged (ADR 0143 item 18)
     "result_response",
     "result_part",

@@ -1,6 +1,8 @@
 /** @jsxImportSource react */
 import {
   Package,
+  MessageCircleWarning,
+  Megaphone,
   ArrowDownRight,
   ArrowUpRight,
   ArrowBigDown,
@@ -73,6 +75,9 @@ import {
   Hash,
   MessagesSquare,
   ReceiptIndianRupee,
+  ReceiptText,
+  UserCheck,
+  CalendarOff,
   Ellipsis,
   MoveRight,
   Palette,
@@ -135,6 +140,9 @@ export const ICONS = {
   setup: Settings,
   money: IndianRupee,
   claims: ReceiptIndianRupee,
+  receipts: ReceiptText,
+  register: UserCheck,
+  leave: CalendarOff,
   tickets: MessagesSquare,
   more: Ellipsis,
   stock: Warehouse,
@@ -200,6 +208,9 @@ export const ICONS = {
   "service-school": School,
   "service-daycare": Baby,
   "service-club": Volleyball,
+  // a parent's request kind (tokens.json meanings.ticket): an absence is the absent mark; a concern, a grievance
+  "ticket-concern": MessageCircleWarning,
+  "ticket-grievance": Megaphone,
 } satisfies Record<string, LucideIcon>;
 export type IconName = keyof typeof ICONS;
 

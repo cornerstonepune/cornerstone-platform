@@ -62,7 +62,7 @@ export async function changeBooking(form: FormData): Promise<void> {
     ? await sql<{ id: string }[]>`select id::text from campus where tenant_id = ${school()} and (id::text = ${text(form, "campus")} or name = ${text(form, "campus")}) limit 1`
     : [];
   if (!campus) go(HERE, { refused: "child", ...back });
-  // a booking that began part-way through the month keeps its start date (and so its half-fee rule)
+  // a booking that began part-way through the month keeps its start date (and so its slabs)
   const fromOn = text(form, "from_on");
   const start = /^\d{4}-\d{2}-\d{2}$/.test(fromOn) && fromOn.startsWith(month) ? { from_on: fromOn } : {};
   // each day's own ranges, exactly as the form shows them (`start<weekday>` beside `end<weekday>`); an empty pair is no range
@@ -80,6 +80,30 @@ export async function changeBooking(form: FormData): Promise<void> {
   }
   revalidatePath(HERE);
   go(HERE, { said: cancel ? "cancelled" : "booked", ...back });
+}
+
+/** The late fee, one press (ADR 0174 item 1): `care_late_fee(school, booking, today, me.email)` charges what the database says is
+ *  due, once; nothing due charges nothing. The page shows the same number beforehand (the engine's `care_late_fee_due`). */
+export async function chargeLateFee(form: FormData): Promise<void> {
+  const me = await requireStaff();
+  if (!(await namesMayShow())) redirect(HERE);
+  const month = text(form, "month");
+  const booking = text(form, "booking");
+  const back = { show: "bookings", month };
+  if (!MONTH.test(month)) go(HERE, { refused: "month", show: "bookings" });
+  if (!UUID.test(booking)) go(HERE, { refused: "gone", ...back });
+  let charged = 0;
+  try {
+    const [r] = await sql<{ n: string }[]>`select care_late_fee(${school()}, ${booking}, (now() at time zone ${ZONE()})::date, ${me.email})::text as n`;
+    charged = Number(r?.n ?? 0);
+  } catch (e) {
+    if (/late fee is for the booking that stands|not a booking of this school/.test(wordsOf(e))) go(HERE, { refused: "late", ...back });
+    const refused = refusalOf(e);
+    if (!refused) throw e;
+    go(HERE, { refused, ...back });
+  }
+  revalidatePath(HERE);
+  go(HERE, charged > 0 ? { said: "late", charged: String(charged), ...back } : { said: "nolate", ...back });
 }
 
 /** A new rate row from a month (an old row is never edited), or the booking window's new value. */

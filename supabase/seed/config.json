@@ -2625,7 +2625,7 @@
     {
       "key": "care.late_fee_per_day",
       "seed_once": true,
-      "description": "Daycare: rupees a day after the 25th of the month before (Fee Structure 2027-28). Not charged by anything yet (ADR 0159).",
+      "description": "Daycare: rupees a day from the 4th to the 10th while the month's line is unpaid (ADR 0174); charged by the office's press.",
       "value": 100
     },
     {
@@ -2633,6 +2633,12 @@
       "seed_once": true,
       "description": "Where parents pay the school (Fee Structure 2027-28), shown on the parent's Pay page (ADR 0159). The office edits it.",
       "value": {"upi": "creducationtechnologies@icici", "account_name": "Creducation Technologies Pvt Ltd", "account_number": "098505005611", "ifsc": "ICIC0000985"}
+    },
+    {
+      "key": "care.full_day_discount",
+      "seed_once": true,
+      "description": "Daycare (ADR 0173): percent off a month whose week is one range from opening to closing on every weekday (Daycare Process & Payment Policy). The office edits it; the migration 20270308120000 writes the same for every school.",
+      "value": {"percent": 5}
     }
   ]
 }

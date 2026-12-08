@@ -1,0 +1,65 @@
+# Daycare: no reply by the 25th means last month's hours carry forward (Daycare Policy; ADR 0173 item 4, ADR 0174 item 4).
+# At 02:00 IST on the 26th (20:30 UTC on the 25th) the engine on the server books next month for every child with a live
+# booking this month and no version at all next month; a parent who said "Not continuing" has a version, so is left alone.
+# A repeat does nothing. By hand (workflow_dispatch) it refuses before the 26th (IST) unless a month is given, because
+# a run while parents can still reply would book every child who has not replied yet (review of #1231).
+# It prints the engine's counts only (carried, skipped), never a name. A non-zero exit fails the run, which GitHub tells
+# the repository's owner about.
+name: care carry
+on:
+  schedule: [{ cron: "30 20 25 * *" }]
+  workflow_dispatch:
+    inputs:
+      month:
+        description: "YYYY-MM to carry into (only to run it before the 26th on purpose)"
+        required: false
+
+permissions: { contents: read }
+
+# the engine server's group, as deploy-engine.yml and curriculum-run.yml: a deploy replaces the engine and would kill the run
+concurrency: { group: engine-server, cancel-in-progress: false }
+
+jobs:
+  carry:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: a way in
+        env:
+          KEY: "${{ secrets.LIGHTSAIL_SSH_KEY }}"
+          HOST: "${{ secrets.LIGHTSAIL_HOST }}"
+        run: |
+          if [ -z "$KEY" ] || [ -z "$HOST" ]; then
+            echo "::error::LIGHTSAIL_SSH_KEY and LIGHTSAIL_HOST must be set under Settings → Secrets and variables → Actions"
+            exit 1
+          fi
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/server
+          chmod 600 ~/.ssh/server
+          ssh -i ~/.ssh/server -o StrictHostKeyChecking=accept-new -o ConnectTimeout=15 "ubuntu@$HOST" true
+      - name: carry next month's hours forward
+        env:
+          HOST: "${{ secrets.LIGHTSAIL_HOST }}"
+          MONTH: "${{ inputs.month }}"
+        run: |
+          # next month by the school's clock (Asia/Kolkata), not the runner's
+          first=$(TZ=Asia/Kolkata date +%Y-%m-01)
+          next=$(TZ=Asia/Kolkata date -d "$first +1 month" +%Y-%m)
+          day=$(TZ=Asia/Kolkata date +%-d)
+          if [ -n "$MONTH" ]; then
+            if ! printf '%s' "$MONTH" | grep -Eq '^20[0-9]{2}-(0[1-9]|1[0-2])$'; then
+              echo "::error::month must look like 2027-01"; exit 1
+            fi
+            next="$MONTH"
+          elif [ "$day" -lt 26 ]; then
+            echo "::error::parents can still reply until the 25th; run it from the 26th, or give a month on purpose"
+            exit 1
+          fi
+          echo "carrying into $next"
+          out=$(ssh -n -i ~/.ssh/server -o ConnectTimeout=15 -o ServerAliveInterval=30 "ubuntu@$HOST" \
+            "sudo docker exec deploy-engine-1 engine fees care-carry $next --load") || { rc=$?; echo "$out"; exit $rc; }
+          echo "$out"
+          skipped=$(printf '%s\n' "$out" | sed -n 's/^ *skipped: *\([0-9]*\).*/\1/p' | tail -1)
+          if [ "${skipped:-0}" -gt 0 ]; then
+            echo "::warning::$skipped child(ren) were skipped; the engine log on the server says which (by id) and why"
+          fi

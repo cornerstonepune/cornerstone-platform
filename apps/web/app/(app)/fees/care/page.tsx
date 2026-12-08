@@ -1,4 +1,5 @@
 import { Screen } from "@/components/app-frame";
+import { Avatar } from "@/components/avatar";
 import { Crumbs } from "@/components/crumbs";
 import { DataTable } from "@/components/data-table";
 import { DetailPanel, parseOpen } from "@/components/detail-panel";
@@ -7,6 +8,7 @@ import Link from "@/components/link";
 import { NotYours } from "@/components/not-yours";
 import { Notice } from "@/components/parts";
 import { StatTiles, type Stat } from "@/components/stat-tile";
+import { WeekStrip } from "@/components/week-strip";
 import { StatusChip } from "@/components/status-chip";
 import { Button } from "@/components/ui/button";
 import { requireStaff } from "@/lib/auth";
@@ -16,7 +18,7 @@ import { dayWords } from "@/lib/money-claims";
 import { namesMayShow } from "@/lib/queries-coordinator";
 import type { Column } from "@/lib/ux-rules";
 import { rs } from "../data";
-import { changeBooking, decideClaim, saveRates } from "./actions";
+import { changeBooking, chargeLateFee, decideClaim, saveRates } from "./actions";
 import { bookings, claim, claimsToCheck, nextMonth, rates, REFUSED, type Booking, type Claim, type Rate } from "./data";
 
 type Props = { searchParams: Promise<Record<string, string | undefined>> };
@@ -31,7 +33,7 @@ const shift = (m: string, by: number) => {
   return `${Math.floor(n / 12)}-${String((n % 12) + 1).padStart(2, "0")}`;
 };
 const hours = (h: string) => String(Number(h));
-const SAID: Record<string, string> = { accepted: "Accepted.", rejected: "Rejected.", booked: "Booking changed.", cancelled: "Booking cancelled.", rate: "Rate added.", window: "Booking window saved." };
+const SAID: Record<string, string> = { accepted: "Accepted.", rejected: "Rejected.", booked: "Booking changed.", cancelled: "Booking cancelled.", rate: "Rate added.", window: "Booking window saved.", nolate: "No late fee due now." };
 
 // SO-care, the office's desk (/fees/care, frames 8–9; ticket #1137): payments to check, the month's bookings, rates and
 // the booking window. Office only: the 'everything' group, as the fee desk. Every number is the database's or the engine's.
@@ -53,7 +55,7 @@ export default async function CarePage({ searchParams }: Props) {
       down = e.message || ENGINE_RESTARTING;
     }
   }
-  const said = q.said ? SAID[q.said] : undefined;
+  const said = q.said === "late" ? `Late fee ${rs(String(Number(q.charged) || 0))} charged.` : q.said ? SAID[q.said] : undefined;
   const refused = q.refused ? REFUSED[q.refused] : undefined;
   const page = Math.max(1, Number(q.page) || 1);
   const keep = (extra: Record<string, string | undefined>) => {
@@ -62,12 +64,25 @@ export default async function CarePage({ searchParams }: Props) {
   };
 
   const claimColumns: Column<Claim>[] = [
-    { key: "sent", label: "Sent", keep: true, value: (r) => r.sent, cell: (r) => dayWords(r.sent) },
-    { key: "family", label: "Family", keep: true, value: (r) => r.parent, cell: (r) => <Link href={keep({ claim: r.id })}>{r.parent}</Link> },
-    { key: "claimed", label: "Claimed", keep: true, num: true, value: (r) => r.amount, cell: (r) => rs(r.amount) },
-    { key: "owed", label: "Owed now", keep: true, num: true, value: (r) => r.owedNow, cell: (r) => rs(r.owedNow) },
+    {
+      key: "family", width: "16rem", label: "Family", keep: true, value: (r) => r.parent,
+      cell: (r) => (
+        <span className="flex items-center gap-[var(--space-2)]">
+          <Avatar name={r.parent} />
+          <span>
+            <Link href={keep({ claim: r.id })}>{r.parent}</Link>
+            <span className={`${MUTED} block`}>sent {dayWords(r.sent)}</span>
+          </span>
+        </span>
+      ),
+    },
+    { key: "claimed", width: "7.5rem", label: "Claimed", keep: true, num: true, lead: true, value: (r) => r.amount, cell: (r) => rs(r.amount) },
+    {
+      key: "owed", width: "9rem", label: "Owed now", keep: true, num: true, value: (r) => r.owedNow, cell: (r) => rs(r.owedNow),
+    },
     {
       key: "chip",
+      width: "10rem",
       label: "Check",
       keep: true,
       status: true,
@@ -80,29 +95,62 @@ export default async function CarePage({ searchParams }: Props) {
     },
   ];
   const bookingColumns: Column<Booking>[] = [
-    { key: "child", label: "Child", keep: true, value: (r) => r.name },
-    { key: "campus", width: "7rem", label: "Campus", keep: true, value: (r) => r.campus },
-    { key: "week", width: "10rem", label: "Week", keep: true, value: (r) => r.week },
+    {
+      key: "child", width: "14rem", label: "Child", keep: true, value: (r) => r.name,
+      cell: (r) => (
+        <span className="flex items-center gap-[var(--space-2)]">
+          <Avatar name={r.name} />
+          <span>
+            {r.name}
+            <span className={`${MUTED} block`}>{r.campus}</span>
+          </span>
+        </span>
+      ),
+    },
+    { key: "week", width: "15rem", label: "Week", keep: true, value: (r) => r.week, cell: (r) => <WeekStrip days={[...new Set(r.slots.map((x) => x.weekday))]} words={r.week} /> },
     { key: "hours", width: "5rem", label: "Hours a day", keep: true, num: true, value: (r) => hours(r.hoursADay) },
-    { key: "fee", width: "6rem", label: "Daycare", keep: true, num: true, value: (r) => r.fee, cell: (r) => rs(r.fee) },
+    { key: "fee", width: "6rem", label: "Daycare", keep: true, num: true, lead: true, value: (r) => r.fee, cell: (r) => rs(r.fee) },
     {
       key: "payment",
-      width: "8rem",
+      width: "14rem",
       label: "Payment",
       keep: true,
       status: true,
       value: (r) => r.payment,
-      cell: (r) => <StatusChip state={r.payment === "Paid" ? "done" : r.payment === "Checking" ? "waiting" : "overdue"} words={r.payment} />,
+      cell: (r) => (
+        <span className="flex flex-wrap items-center gap-[var(--space-1)]">
+          <StatusChip state={r.payment === "Paid" ? "done" : r.payment === "Checking" ? "waiting" : "overdue"} words={r.payment} />
+          {r.payment === "Paid" && Number(r.lateFee) > 0 ? <StatusChip state="waiting" words="Paid late" /> : null}
+          {r.notEnlisted ? <StatusChip state="overdue" words="Not enlisted: unpaid after the 10th" /> : null}
+          {Number(r.lateFee) > 0 ? (
+            <form action={chargeLateFee}>
+              <input type="hidden" name="booking" value={r.bookingId} />
+              <input type="hidden" name="month" value={month} />
+              <Button type="submit" variant="outline" size="sm">Late fee {rs(r.lateFee)}</Button>
+            </form>
+          ) : null}
+        </span>
+      ),
     },
   ];
+  // a change counts from a date, in 10-day slabs (ADR 0173): the month's 1st when it has not started, its last day when over, else today
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+  const monthEnd = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0)).toISOString().slice(0, 10);
+  const fromDefault = today < `${month}-01` ? `${month}-01` : today > monthEnd ? monthEnd : today; // always inside the month
   // the week's edit form and the cancel form: in the side panel of the row that is open (kit DetailPanel), not in the row
-  const changeForms = (r: Booking) => (
+  const changeForms = (r: Booking) => {
+    const own = r.fromOn ?? `${month}-01`; // the booking's own start: a change never moves it earlier
+    const fromFor = fromDefault > own ? fromDefault : own;
+    return (
     <div key={r.childId} className="grid gap-[var(--space-2)]">
       <form key={r.childId} action={changeBooking} className="flex flex-wrap items-end gap-[var(--space-2)]">
         <input type="hidden" name="child" value={r.childId} />
         <input type="hidden" name="campus" value={r.campus} />
         <input type="hidden" name="month" value={month} />
-        {r.fromOn ? <input type="hidden" name="from_on" value={r.fromOn} /> : null}
+        <label className="flex flex-col">
+          <span className={MUTED}>From</span>
+          <input type="date" name="from_on" defaultValue={fromFor} min={own} max={monthEnd} aria-label={`Change of ${r.name} from`} />
+        </label>
         {["Mon", "Tue", "Wed", "Thu", "Fri"].map((d, i) => (
           <fieldset key={d} className="flex flex-col gap-[var(--space-1)]">
             <legend className={MUTED}>{d}</legend>
@@ -116,6 +164,7 @@ export default async function CarePage({ searchParams }: Props) {
           </fieldset>
         ))}
         <Button type="submit" variant="outline" aria-label={`Change booking of ${r.name}`}>Change</Button>
+        <p className={MUTED}>A change counts in 10-day slabs: 1–10, 11–20, 21–end.</p>
       </form>
       <form action={changeBooking}>
         <input type="hidden" name="child" value={r.childId} />
@@ -125,7 +174,8 @@ export default async function CarePage({ searchParams }: Props) {
         <Button type="submit" variant="outline" aria-label={`Cancel booking of ${r.name}`}>Cancel booking</Button>
       </form>
     </div>
-  );
+    );
+  };
   const rateColumns: Column<Rate>[] = [
     { key: "from_age", label: "From age (months)", keep: true, num: true, value: (r) => r.fromMonths },
     { key: "to_age", label: "To age (months)", keep: true, num: true, value: (r) => r.toMonths ?? "no upper age" },
@@ -196,7 +246,7 @@ export default async function CarePage({ searchParams }: Props) {
       {show === "claims" ? (
         <>
           <section aria-label="Payments to check" className="mb-[var(--space-4)]">
-            {queue.length ? <DataTable label="Payments to check" columns={claimColumns} rows={queue} rowKey={(r) => r.id} more={{ page, href: (n: number) => keep({ claim: q.claim, page: String(n) }) }} /> : <EmptyState>No payments wait to be checked.</EmptyState>}
+            {queue.length ? <DataTable label="Payments to check" columns={claimColumns} rows={queue} rowKey={(r) => r.id} tone={(r) => (r.usedBefore ? "act" : Number(r.gap) === 0 ? "ok" : "wait")} more={{ page, href: (n: number) => keep({ claim: q.claim, page: String(n) }) }} /> : <EmptyState>No payments wait to be checked.</EmptyState>}
           </section>
           {q.claim ? (
             <section aria-label="Claim" className="mb-[var(--space-4)]">
@@ -251,6 +301,7 @@ export default async function CarePage({ searchParams }: Props) {
             <DataTable
               label="Bookings"
               columns={bookingColumns}
+              tone={(r) => (r.payment === "Paid" ? "ok" : r.payment === "Checking" ? "wait" : "act")}
               rows={rows}
               rowKey={(r) => r.childId}
               more={{ page, href: (n: number) => keep({ show: "bookings", month, page: String(n) }) }}
