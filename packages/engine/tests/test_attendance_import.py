@@ -68,6 +68,13 @@ def _rows(c, child):
     ).fetchall()
 
 
+def _save(c, klass, on, marks):
+    c.execute(
+        "select register_save(%s, %s, %s::jsonb, 'Bina Basil', true)",
+        (klass, on, json.dumps([{"child_id": str(kid), "mark": m} for kid, m in marks])),
+    )
+
+
 def test_the_export_is_read_from_its_consolidated_sheet_wherever_the_header_row_is(world):
     c, k, child, name = world
     for title_rows in (4, 2):
@@ -128,13 +135,6 @@ def test_how_the_in_time_was_marked_is_kept_never_who(world):
     assert "Prashant" not in held and "Radhika" not in held
 
 
-def _save(c, klass, on, marks):
-    c.execute(
-        "select register_save(%s, %s, %s::jsonb, 'Bina Basil', true)",
-        (klass, on, json.dumps([{"child_id": str(kid), "mark": m} for kid, m in marks])),
-    )
-
-
 def test_a_childs_day_is_the_registers_mark_when_there_is_one_else_the_reports_class_row(world):
     c, k, child, name = world
     at.load(c, at.read_xlsx(_xlsx([_line(name, "01 Dec 2026"), _line(name, "02 Dec 2026"),
@@ -151,12 +151,19 @@ def test_the_percent_leaves_unmarked_days_out_and_counts_them_apart(world):
     at.load(c, at.read_xlsx(_xlsx([_line(name, "01 Dec 2026"), _line(name, "02 Dec 2026"), _line(name, "03 Dec 2026"),
                                    _line(name, "04 Dec 2026", absent="09:10 AM", inn="---"),
                                    _line(name, "07 Dec 2026", "Daycare")])))  # fmt: skip
+    # 7 Dec: the class took its register for another child, not this one: a school day this child is unmarked on.
+    # 8 Dec: only a Daycare row (this child's): care alone never makes a school day.
+    other = c.execute(
+        "select child_id from enrolment where class_id = %s and child_id <> %s limit 1", (k["class"], child)
+    ).fetchone()["child_id"]
+    _save(c, k["class"], dt.date(2026, 12, 7), [(other, "here")])
+    at.load(c, at.read_xlsx(_xlsx([_line(name, "08 Dec 2026", "Daycare")])))
     view = at.overview(
-        c, dt.date(2026, 12, 1), dt.date(2026, 12, 7), [str(k["class"])], today=dt.date(2026, 12, 7)
+        c, dt.date(2026, 12, 1), dt.date(2026, 12, 8), [str(k["class"])], today=dt.date(2026, 12, 8)
     )
     me = next(r for r in view["children"] if r["child_id"] == str(child))
     assert (me["present"], me["absent"], me["leave"]) == (3, 1, 0)
-    assert me["pct"] == 75.0 and me["unmarked"] >= 1
+    assert me["pct"] == 75.0 and me["unmarked"] == 1
     assert name not in json.dumps(view, default=str)
 
 
