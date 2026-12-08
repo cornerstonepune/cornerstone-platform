@@ -65,7 +65,11 @@ export const SECTIONS: readonly Section[] = [
     label: "Assessments",
     icon: "assessment",
     group: "teaching",
-    pages: [{ href: "/children/assessments", label: "Assessments", match: ["/children/assessments", "/make", "/worksheets/CS", "/setup/question-bank", "/library", "/worksheets/taxonomy"] }],
+    pages: [
+      { href: "/children/assessments", label: "Assessments", match: ["/children/assessments", "/make", "/worksheets/CS", "/setup/question-bank", "/library", "/worksheets/taxonomy"] },
+      // Upload papers (ADR 0184) is a page of Assessments, not a line of its own: the rail's lines are fixed by tests/u171-rail.spec.ts
+      { label: "Upload papers", href: "/children/assessments/upload", match: ["/children/assessments/upload"], guide: false },
+    ],
   },
   {
     key: "curriculum",

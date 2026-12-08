@@ -16,9 +16,11 @@ export function ReadSaid({ read, why, pages }: { read?: string; why?: string; pa
     "not-a-link": "Paste the link to the scan on Google Drive (drive.google.com/…).",
     engine: "The engine is not answering; nothing was read.",
     given: `Page ${n} is being read now as the paper of the child you gave it to.`,
+    placed: `Page ${n} is being read now as the paper its code names.`,
+    aside: `Page ${n} is set aside: it is not read.`,
     again: `Reading ${n} pages again. Answers a person has checked stay as they left them.`,
   }[read ?? ""];
-  return said ? <Notice tone={read === "started" || read === "given" || read === "again" ? "neem" : "terracotta"}>{said}</Notice> : null;
+  return said ? <Notice tone={["started", "given", "again", "placed", "aside"].includes(read ?? "") ? "neem" : "terracotta"}>{said}</Notice> : null;
 }
 
 export function ReadBox({ read, why, pages, reading, from }: { read?: string; why?: string; pages?: string; reading: boolean; from: string }) {
