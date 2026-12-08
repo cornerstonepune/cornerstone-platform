@@ -7,6 +7,14 @@ export function rupees(amount: string | number): string {
   return `₹${n.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
+/** Money for the fee screens (DESIGN.md rule 7): whole rupees with Indian grouping and no paise, paise only when the amount is not whole. */
+export const rs = (amount: string | number): string => {
+  const n = Number(amount);
+  if (!Number.isFinite(n)) return "₹0";
+  const whole = Math.round(n * 100) % 100 === 0;
+  return `${n < 0 ? "−" : ""}₹${Math.abs(n).toLocaleString("en-IN", { minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: whole ? 0 : 2 })}`;
+};
+
 export type ClaimStatus = "submitted" | "sent back" | "approved" | "paid" | "withdrawn" | "voided" | "historic";
 
 /** The one chip word of a status, and the work state it is drawn in (components/status-chip.tsx STATES: green done, amber waiting, red a fix, grey to do). */

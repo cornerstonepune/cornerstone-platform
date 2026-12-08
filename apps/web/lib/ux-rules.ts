@@ -44,6 +44,8 @@ export type Column<T> = {
   lead?: boolean;
   /** Shown even when every row is empty: a column the educator acts in. */
   keep?: boolean;
+  /** Conditional formatting: this cell, and only this one, is tinted with the state it names (never the whole row; ADR 0185). */
+  tone?: (row: T) => "act" | "wait" | "ok" | null | undefined;
 };
 
 export function visibleColumns<T>(columns: readonly Column<T>[], rows: readonly T[]): Column<T>[] {
