@@ -24,6 +24,7 @@ const TAG = `U185${Math.random().toString(36).slice(2, 5).toUpperCase()}`;
 let quarter: FeeRows, sixty: FeeRows, most: FeeRows, acct: FeeRows;
 const more: FeeRows[] = [];
 let made = false;
+let year = false;
 
 test.beforeAll(async () => {
   await inventoryRows(sql);
@@ -44,10 +45,12 @@ test.beforeAll(async () => {
     insert into fee_plan (tenant_id, year_label, starts_on, ends_on, sibling_percent, pay_in_full_percent, benefit_cap,
                           late_fee_per_day, referral_amount, switching_months, match_days, rules)
     values (${acct.tenant}, '2026-27', '2026-06-01', '2027-05-31', 0, 0, 0, 0, 0, 0, 0, 'copied')
-    on conflict (tenant_id, year_label) do nothing`;
+    on conflict (tenant_id, year_label) do nothing returning 1`.then((r) => (year = r.length > 0));
 });
 test.afterAll(async () => {
   for (const x of [quarter, sixty, most, acct, ...more]) if (x) await forgetFees(sql, x);
+  // the second year goes again when this spec made it and nothing was charged on it, so later specs open on 2027-28 as before
+  if (year) await sql`delete from fee_plan p where p.year_label = '2026-27' and not exists (select 1 from fee_charge c where c.plan_id = p.id)`;
   if (made) await sql`delete from config where key = 'fees.receipts' and description = 'u185: receipts on for a test'`;
   await sql.end();
 });
@@ -78,8 +81,10 @@ test("2. grade has its own column, the paid bar is banded, Next due says how far
 
 test("3. Details opens a window over the page in tabs; Close and Escape shut it at once", async ({ page }) => {
   await page.goto(`/fees?year=2027-28&q=${TAG}`);
-  await row(page, `${TAG}P8`).scrollIntoViewIfNeeded();
+  // read down the page until the family's row is near the top of the screen, then open it
+  await row(page, `${TAG}Q`).evaluate((tr) => window.scrollTo(0, tr.getBoundingClientRect().top + window.scrollY - 120));
   const before = await page.evaluate(() => window.scrollY);
+  expect(before).toBeGreaterThan(0);
   await row(page, `${TAG}Q`).getByRole("link", { name: "Details" }).click();
   const box = page.getByRole("dialog", { name: /Testfamily family/ });
   await expect(box).toBeVisible();
