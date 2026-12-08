@@ -98,7 +98,7 @@ def test_a_page_is_given_one_way_only(conn, tmp_path, monkeypatch):
     run = _run(conn, _waiting())
     for ways in ({"code": "CS00AAAA", "skip": True}, {}):
         with pytest.raises(inbox.Refused, match="say one thing about the page") as no:
-            inbox.give(conn, run, 3, str(uuid.uuid4()) if not ways else None, "educator@school", **ways)
+            inbox.give(conn, run, 3, None, "educator@school", **ways)
         assert no.value.status == 400
     with pytest.raises(inbox.Refused, match="say one thing about the page"):
         inbox.give(conn, run, 3, str(uuid.uuid4()), "educator@school", skip=True)
