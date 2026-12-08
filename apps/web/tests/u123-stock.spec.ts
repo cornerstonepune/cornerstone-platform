@@ -16,7 +16,7 @@ import postgres from "postgres";
 import path from "node:path";
 import { FAKE_STAFF } from "./fake-names";
 import { sessionFor } from "./inventory-fixtures";
-import { menu, sectionNames, SECTIONS, you } from "./menu";
+import { menu, sectionNames, you } from "./menu";
 import { aPerson } from "./rows";
 
 test.describe.configure({ mode: "serial" });
@@ -222,7 +222,8 @@ test("3. the buy list says to confirm where a class gave no quantity, names each
 test("4. a person who keeps no store sees no Stock line and is refused at its addresses; a keeper sees only their campus", async ({ browser }) => {
   const outsider = await as(browser, OUTSIDER.email);
   await outsider.goto("/my-day");
-  expect(await sectionNames(await menu(outsider))).toEqual([...SECTIONS.educator]);
+  // a person with no class and no store is shown the lines of a person who teaches none (ADR 0171: Today and Teaching need a class today): Claims alone
+  expect(await sectionNames(await menu(outsider))).toEqual(["Claims"]);
   for (const address of ["/stock", "/stock/buy", "/stock/count"]) {
     await outsider.goto(address);
     await expect(outsider.getByRole("heading", { level: 1, name: "Not for you" }), address).toBeVisible();
@@ -234,7 +235,7 @@ test("4. a person who keeps no store sees no Stock line and is refused at its ad
 
   const lead = await as(browser, KEEPER.email);
   await lead.goto("/stock");
-  expect(await sectionNames(await menu(lead))).toEqual([...SECTIONS.coordinator]);
+  expect(await sectionNames(await menu(lead))).toEqual(["Claims", "Stock"]);
   await expect((await menu(lead)).locator("[aria-current=page] [data-section-label]")).toHaveText("Stock");
   // another campus's address changes nothing: the keeper's own store is what shows, and the other's item is not there
   await lead.goto(`/stock?campus=${encodeURIComponent(OTHER)}`);
