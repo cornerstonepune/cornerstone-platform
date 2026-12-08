@@ -95,14 +95,17 @@ def printed_code(lines, known) -> str | None:
     return found.pop() if len(found) == 1 else None
 
 
-def printed_as(conn, typed: str) -> tuple[set[str], str]:
+def printed_as(conn, typed: str, tenant) -> tuple[set[str], str]:
     """({the codes the school printed that a person's typing means}, the typing cleaned): matched exactly after
     upper-casing, removing spaces and folding the letters a reader mistakes (`_FOLD`) on both sides; the `CS` is
-    optional. Never the closest."""
+    optional. Only this tenant's papers; never the closest."""
     body = "".join(typed.upper().split()).removeprefix("CS")
     hit = {
         r["qr_code"]
-        for r in conn.execute("select distinct qr_code from sheet_instance where qr_code like 'CS%%'")
+        for r in conn.execute(
+            "select distinct qr_code from sheet_instance where qr_code like 'CS%%' and tenant_id = %s",
+            (tenant,),
+        )
         if r["qr_code"][2:].translate(_FOLD) == body.translate(_FOLD)
     }
     return hit, f"CS{body}"
@@ -217,21 +220,22 @@ def codes(path):
 _page_codes = codes  # `sort_file`'s own `codes` argument hides the function
 
 
-def sort_file(conn, path, pages_of=None, read_text=None, codes=None) -> list[dict]:
+def sort_file(conn, path, pages_of=None, read_text=None, codes=None, set_aside=None) -> list[dict]:
     """Each paper in the file: its pages, its QR, and whose paper the database says it is — a child's own sheet
     (`sheet`), a library worksheet (`worksheet`, whose copy it is being written on it, not in the code), or
     neither. Pages are drawn at the resolution the reader uses (`render_pdf.DPI`). `pages_of(code)` is a library
     worksheet's length in pages, by default its printed PDF's (`library.pdf`); a child's own paper is as long as
     it printed (`sheet_instance.key`). `read_text(img)` gives a page's lines of text, for a QR that will not scan.
     `codes` ({page: code}) is what a person said of a page no QR was read on (`inbox.give`): tried before the printed
-    words, and said on the paper as `typed`."""
+    words, and said on the paper as `typed`. `set_aside` ({page}) are pages a person said are not paper pages: never read, no code taken."""
     found = _page_codes(path)  # each page at its own pixels: a code is read from the photograph
     codes = codes or {}
+    aside = set_aside or set()
     how = {n: "qr" for n, c in enumerate(found, 1) if c}
     for n, c in enumerate(found, 1):
-        if not c and n in codes:
+        if not c and n in codes and n not in aside:
             found[n - 1], how[n] = codes[n], "typed"
-    if any(c is None for c in found):
+    if any(c is None and n not in aside for n, c in enumerate(found, 1)):
         # a QR the scan spoiled: the same code is printed beside it in words, read with the page's text — only
         # those pages are drawn again
         mine = [
@@ -239,7 +243,8 @@ def sort_file(conn, path, pages_of=None, read_text=None, codes=None) -> list[dic
         ]
         read_text = read_text or (lambda img, cli=ocr.client(): _text_of(img, cli))
         found = [
-            c or printed_code(read_text(render_pdf.photo(path, n)[0]), mine) for n, c in enumerate(found, 1)
+            c or (None if n in aside else printed_code(read_text(render_pdf.photo(path, n)[0]), mine))
+            for n, c in enumerate(found, 1)
         ]
         how |= {n: "printed" for n, c in enumerate(found, 1) if c and n not in how}
     library = worksheets(conn, {c for c in found if c and WORKSHEET.match(c)})

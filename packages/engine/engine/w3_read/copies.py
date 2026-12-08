@@ -208,7 +208,7 @@ def read(
     `progress(done, of)` is told the file's pages read so far after each copy (goals/s2-the-assessment-card.yaml)."""
     typed = codes() if callable(codes) else codes  # `inbox.read` gives what to ask, not the answer
     aside = (set_aside() if callable(set_aside) else set_aside) or set()
-    papers = sorting.give(sorting.sort_file(conn, scan, pages_of, read_text, typed), given or {})
+    papers = sorting.give(sorting.sort_file(conn, scan, pages_of, read_text, typed, aside), given or {})
     tell = progress or (lambda done, of: None)
     of = sum(len(c["pages"]) for c in papers)
     own, bare = _sorted_out(papers)
