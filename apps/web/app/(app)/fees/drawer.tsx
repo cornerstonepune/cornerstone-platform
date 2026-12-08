@@ -7,7 +7,7 @@ import { StatusChip, type State } from "@/components/status-chip";
 import { Button } from "@/components/ui/button";
 import { recordPayment } from "./actions";
 import { correctCharge, settleCheck } from "./[family]/actions";
-import { dmy, reminder, rs, type Option, type Recorded, type Year } from "./data";
+import { ROUTE, dmy, reminder, rs, type Option, type Recorded, type Year } from "./data";
 import { oneAccount, type Line } from "./[family]/data";
 
 const WHY: Record<string, string> = {
@@ -114,7 +114,7 @@ export async function FeeDrawer({ id, plan, families, years, actor, keep, closeH
         <ul aria-label="Payments" className="grid gap-[var(--space-1)]">
           {a.payments.map((p) => (
             <li key={p.id} className={ROW}>
-              <span>{dmy(p.paidOn)} · {p.route}{p.reference ? ` · ${p.reference}` : ""}</span>
+              <span>{dmy(p.paidOn)} · {ROUTE[p.route] ?? p.route}{p.reference ? ` · ${p.reference}` : ""}</span>
               <span className="num">{rs(p.amount)}</span>
             </li>
           ))}

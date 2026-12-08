@@ -109,7 +109,11 @@ def carry_paid_(
         help="The paid cells of the fee tracker (CSV), outside the repository",
     ),
     year: str = typer.Option("2026-27", "--year", help="The copied year, as its label"),
-    due: str = typer.Option(..., "--due", help="Due and paid date of the brought-forward lines (YYYY-MM-DD)"),
+    due: str = typer.Option(
+        ...,
+        "--due",
+        help="Date of the brought-forward lines and payment: the year's start, 2026-06-01 (ADR 0177)",
+    ),
     load: bool = typer.Option(False, "--load", help="Write; without it this is a dry run"),
     by: str = BY,
 ) -> None:
@@ -121,7 +125,7 @@ def carry_paid_(
     counts["refused"] += len(refused)
     _echo(dict(counts), not load)
     for sheet_row, reason in sorted(refused + more):
-        typer.echo(f"  refused: sheet row {sheet_row}: {reason}")
+        typer.echo(f"  sheet row {sheet_row}: {reason}")
 
 
 @fees_app.command("remind")

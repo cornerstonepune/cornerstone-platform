@@ -17,7 +17,7 @@ from typing import TypedDict
 import psycopg
 
 from engine.core import db
-from engine.fees import carry
+from engine.fees import carry, charges
 
 # the file's columns (other columns are ignored)
 SHEET_ROW = "Sheet row"
@@ -28,7 +28,9 @@ NOTE = (
     "{year} fee tracker, paid, sheet row {n}"  # a paid line's note: how a second run knows the child is done
 )
 REFERENCE = "Fee tracker AY {short}"  # short = the year label without its century: 2026-27 → 26-27
-OWED_HERE = "{cell} paid on the sheet, owed here"  # a paid cell the child already owes in the plan (ADR 0177 item 1)
+OWED_HERE = (
+    "{cell} paid on the sheet, owed here"  # a paid cell the child already owes in the plan (ADR 0177 item 1)
+)
 PAYMENT_NOTE = "brought forward from the fee tracker"
 
 
@@ -122,7 +124,15 @@ def carry_paid(
     if plan is None:
         raise RuntimeError(f"no copied fee plan {year_label}")
     counts = Counts(
-        rows=len(rows), loaded=0, lines=0, payments=0, already=0, nothing_paid=0, refused=0, paid=0
+        rows=len(rows),
+        loaded=0,
+        lines=0,
+        payments=0,
+        already=0,
+        nothing_paid=0,
+        refused=0,
+        owed_here=0,
+        paid=0,
     )
     refused: list[Refusal] = []
     with conn.transaction() as tx:
@@ -133,12 +143,21 @@ def carry_paid(
             conn.execute(
                 "insert into fee_payment (tenant_id, family_id, amount, route, plan_id, paid_on, reference, note,"
                 " recorded_by) values (%s, %s, %s, 'brought_forward', %s, %s, %s, %s, %s)",
-                (t, family, amount, plan["id"], paid_on, REFERENCE, PAYMENT_NOTE, by),
+                (
+                    t,
+                    family,
+                    amount,
+                    plan["id"],
+                    paid_on,
+                    REFERENCE.format(short=year_label[2:]),
+                    PAYMENT_NOTE,
+                    by,
+                ),
             )
             counts["payments"] += 1
         if dry_run:
             raise psycopg.Rollback(tx)
-    counts["refused"] = len(refused)
+    counts["refused"] = len(refused) - counts["owed_here"]
     return counts, refused
 
 
@@ -180,7 +199,19 @@ def _row(
     due = carry.Due(paid_on, paid_on, paid_on, paid_on)
     owed = carry.Row(row.sheet_row, row.student, *row.paid, Decimal(0), Decimal(0), "")
     note = NOTE.format(year=year, n=row.sheet_row)
-    for kind, extra, label, amount, due_on in carry._lines(owed, year, due):
+    wrote = False
+    for (kind, extra, label, amount, due_on), cell in zip(
+        carry._lines(owed, year, due), [c for c in CELLS if paid[c] > 0], strict=True
+    ):
+        if conn.execute(
+            "select 1 from fee_charge c where c.plan_id = %s and c.child_id = %s and c.kind = %s"
+            " and c.one_time_code is not distinct from %s and c.instalment_seq is not distinct from %s"
+            + charges.LIVE,
+            (plan, child, kind, extra.get("code"), extra.get("seq")),
+        ).fetchone():
+            counts["owed_here"] += 1
+            refused.append((row.sheet_row, OWED_HERE.format(cell=cell)))
+            continue
         conn.execute(
             "insert into fee_charge (tenant_id, plan_id, family_id, child_id, kind, one_time_code, instalment_seq,"
             " label, amount, due_on, recorded_by, note) values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
@@ -202,4 +233,5 @@ def _row(
         counts["lines"] += 1
         counts["paid"] += int(amount)
         sums[family] = sums.get(family, Decimal(0)) + amount
-    counts["loaded"] += 1
+        wrote = True
+    counts["loaded"] += wrote
