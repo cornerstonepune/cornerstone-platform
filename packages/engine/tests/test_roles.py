@@ -92,6 +92,9 @@ WEB_CALLS = {
     "parent_book_care",
     "parent_care",  # the parent reads their own children's daycare month (ticket #1135, ADR 0159 items 3, 6)
     "parent_care_status",  # the parent home's light read of that month: no birthday, no log (ticket #1162)
+    "parent_week",  # the parent's Timetable tab: their own child's class week (ADR 0192)
+    "parent_days",  # the parent's Progress tab: their own child's day marks (ADR 0192)
+    "parent_notes",  # the parent's Progress tab: their own child's sent learning notes (ADR 0192)
     "parent_claim_payment",
     "parent_receipts",  # a parent reads their own family's receipts (ADR 0165)
     "parent_pay",  # the parent's Pay page: due lines, where to pay, their claims (ticket #1136, ADR 0169)
