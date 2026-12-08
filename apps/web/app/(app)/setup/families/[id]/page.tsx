@@ -83,27 +83,23 @@ export default async function FamilyPage({ params }: Props) {
       cell: (p) => <StatusChip state={p.consent ? "approved" : "notYet"} words={p.consent ? "yes" : "not asked yet"} compact />,
     },
     {
-      key: "see",
+      key: "actions",
       keep: true,
-      label: "See as parent",
-      value: (p) => (p.phone ? "See as parent" : ""),
+      label: "Actions",
+      value: (p) => (p.phone ? "See as parent, Copy sign-in link" : ""),
       cell: (p) =>
         p.phone ? (
-          <form action={seeAsParent}>
-            <input type="hidden" name="family" value={id} />
-            <input type="hidden" name="parent" value={p.id} />
-            <button type="submit" className="b-btn" aria-label={`See as parent ${p.first}`}>
-              See as parent
-            </button>
-          </form>
+          <div className="grid gap-2">
+            <form action={seeAsParent}>
+              <input type="hidden" name="family" value={id} />
+              <input type="hidden" name="parent" value={p.id} />
+              <button type="submit" className="b-btn" aria-label={`See as parent ${p.first}`}>
+                See as parent
+              </button>
+            </form>
+            <SignInLink family={id} parent={p.id} first={p.first} />
+          </div>
         ) : null,
-    },
-    {
-      key: "link",
-      keep: true,
-      label: "Sign-in link",
-      value: (p) => (p.phone ? "Copy sign-in link" : ""),
-      cell: (p) => (p.phone ? <SignInLink family={id} parent={p.id} first={p.first} /> : null),
     },
   ];
 

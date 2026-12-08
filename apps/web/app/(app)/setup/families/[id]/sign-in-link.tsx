@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { Notice } from "@/components/parts";
 import { makeSignInLink } from "./actions";
 
@@ -9,6 +9,14 @@ import { makeSignInLink } from "./actions";
 export function SignInLink({ family, parent, first }: { family: string; parent: string; first: string }) {
   const [made, act, busy] = useActionState(makeSignInLink, null);
   const [copied, setCopied] = useState(false);
+  const [gone, setGone] = useState<typeof made>(null);
+  // the link is not left on the page: it is cleared 60 seconds after it appears, and when the page is left
+  useEffect(() => {
+    if (!made?.ok) return;
+    const t = setTimeout(() => setGone(made), 60_000);
+    return () => clearTimeout(t);
+  }, [made]);
+  const shown = made && made === gone ? null : made;
   return (
     <div>
       <form action={act}>
@@ -18,24 +26,24 @@ export function SignInLink({ family, parent, first }: { family: string; parent: 
           Copy sign-in link
         </button>
       </form>
-      {made && !made.ok ? (
+      {shown && !shown.ok ? (
         <Notice tone="terracotta" alert>
-          {made.said}
+          {shown.said}
         </Notice>
       ) : null}
-      {made?.ok ? (
+      {shown?.ok ? (
         <div className="mt-2 grid gap-2 text-[length:var(--text-label)]">
-          <input readOnly aria-label="Sign-in link" className="input" value={made.link} onFocus={(e) => e.currentTarget.select()} />
+          <input readOnly aria-label="Sign-in link" className="input" value={shown.link} onFocus={(e) => e.currentTarget.select()} />
           <button
             type="button"
             className="b-btn"
             onClick={() => {
-              void navigator.clipboard.writeText(made.link).then(() => setCopied(true));
+              void navigator.clipboard.writeText(shown.link).then(() => setCopied(true));
             }}
           >
             {copied ? "Copied" : "Copy"}
           </button>
-          <p className="text-[var(--ink-muted)]">Works once, for 48 hours. Send it from the school&apos;s WhatsApp to {made.to}.</p>
+          <p className="text-[var(--ink-muted)]">Works once, for 48 hours. Send it from the school&apos;s WhatsApp to {shown.to}.</p>
         </div>
       ) : null}
     </div>

@@ -4,6 +4,7 @@ import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { requireStaff, startSession } from "./auth";
+import { siteUrl } from "./site-url";
 import { sendMail } from "./mail";
 import { passwordProblem, setPassword } from "./password";
 import { askedTooOften, emailFor, LINK_COOKIE, makeLink, recordAsk, sayMail, spend, tokenHash } from "./password-links";
@@ -12,17 +13,6 @@ import { staffList } from "./queries";
 // Setting your own password: the three things a person does (goals/auth-email-password.yaml) — ask for a link when
 // the password is forgotten, set a new one from the link, and change the one you have. The pages are under /login,
 // which is the only part of the site a request with no session reaches (proxy.ts).
-
-/** The site a link points at: its own name where Vercel says it (`NEXT_PUBLIC_SITE_URL`, docs/deploy.md), otherwise
- *  the address the request arrived on — a Host header is anyone's to send, and a link built from one could be made to
- *  point somewhere else and carry the token there. */
-function from(head: Headers): string {
-  const named = process.env.NEXT_PUBLIC_SITE_URL;
-  if (named) return named.replace(/\/$/, "");
-  const host = head.get("host") ?? "localhost";
-  const proto = head.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
-  return `${proto}://${host}`;
-}
 
 function address(head: Headers): string {
   return head.get("x-forwarded-for")?.split(",")[0]?.trim() || head.get("x-real-ip") || "unknown";
@@ -68,7 +58,7 @@ export async function askForLink(formData: FormData): Promise<void> {
     const known = (await staffList()).some((s) => s.email.toLowerCase() === email);
     if (known && !tooOften) {
       const token = await makeLink(email, "reset");
-      sendAfterAnswering(email, token, "reset", from(head), "an hour");
+      sendAfterAnswering(email, token, "reset", siteUrl(), "an hour");
     }
   }
   redirect("/login?view=forgot&sent=1");
@@ -78,9 +68,8 @@ export async function askForLink(formData: FormData): Promise<void> {
  *  exports is a door of its own, so this one checks who is asking even though the Staff page already has. */
 export async function sendFirstLink(email: string): Promise<void> {
   await requireStaff();
-  const head = await headers();
   const token = await makeLink(email, "first");
-  sendAfterAnswering(email, token, "first", from(head), "seven days");
+  sendAfterAnswering(email, token, "first", siteUrl(), "seven days");
 }
 
 export async function setNewPassword(formData: FormData): Promise<void> {

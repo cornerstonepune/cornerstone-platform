@@ -1,12 +1,13 @@
 "use server";
 
-import { cookies, headers } from "next/headers";
+import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireStaff } from "@/lib/auth";
 import { sql, together } from "@/lib/db";
 import type { Said } from "@/lib/grants";
 import { newToken } from "@/lib/password-links";
+import { siteUrl } from "@/lib/site-url";
 import { maskedPhone } from "@/lib/parent-session";
 import { namesMayShow, school } from "@/lib/queries-coordinator";
 import { VIEW_COOKIE, VIEW_MINUTES, viewValue } from "@/lib/session-cookie";
@@ -80,7 +81,7 @@ export type MadeLink = { ok: true; link: string; to: string; parent: string } | 
 
 /** The office makes a parent's WhatsApp sign-in link (ADR 0175): 48 hours, once. The token is made here and only its sha-256
  *  reaches `pii.office_wa_link`, which refuses a parent not of this school or with no number the school still gives back.
- *  The site is `NEXT_PUBLIC_SITE_URL` where set, else the address the request arrived on (as lib/password-actions.ts). */
+ *  The site is `NEXT_PUBLIC_SITE_URL`, never a request header (lib/site-url.ts). */
 export async function makeSignInLink(_before: MadeLink, form: FormData): Promise<MadeLink> {
   const me = await requireStaff();
   if (!(await namesMayShow())) return { ok: false, said: "Only the office can make a sign-in link." };
@@ -94,12 +95,11 @@ export async function makeSignInLink(_before: MadeLink, form: FormData): Promise
   const { token, hash } = newToken();
   try {
     await sql`select pii.office_wa_link(${school()}, ${parent}, ${hash}, ${me.email})`;
-  } catch {
-    return { ok: false, said: "This parent has no number the school can send a link to." };
+  } catch (e) {
+    // only the function's own refusal is shown as "no number"; anything else (a lost database, a bug) is not hidden
+    if (e instanceof Error && /has no number the school can send a link to/.test(e.message))
+      return { ok: false, said: "This parent has no number the school can send a link to." };
+    throw e;
   }
-  const head = await headers();
-  const named = process.env.NEXT_PUBLIC_SITE_URL;
-  const host = head.get("host") ?? "localhost";
-  const site = named ? named.replace(/\/$/, "") : `${head.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https")}://${host}`;
-  return { ok: true, link: `${site}/login/parent/open?token=${token}`, to: maskedPhone(who.phone), parent: who.first };
+  return { ok: true, link: `${siteUrl()}/login/parent/open?token=${token}`, to: maskedPhone(who.phone), parent: who.first };
 }
