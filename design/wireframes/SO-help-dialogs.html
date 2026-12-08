@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wireframe: SO-help-dialogs · the footer's two links</title></head>
+<!-- ADR 0187, #1259. Low fidelity: greyscale, content and order only; the kit's Dialog (components/dialog.tsx) holds the look.
+     Every signed-in page. Nothing else on the page changes; the page stays beneath, dimmed. Phone and laptop. -->
+<body style="font-family:system-ui,sans-serif;margin:16px;max-width:720px">
+<p><small>SO-help-dialogs · any signed-in page · footer: "Report a problem or suggest something" · "How it works" (the map's groups only)</small></p>
+
+<h2>Press "Report a problem or suggest something"</h2>
+<p><small>A window over the same page; the address does not change.</small></p>
+<pre>
+┌──────────────────────────────────────────────┐
+│ Report a problem or suggest something    [×] │  ← × is "Close"; Escape and a press outside close too
+├──────────────────────────────────────────────┤
+│ Tell us what is broken, what you would like, │
+│ or ask a question. It reaches the team, who  │
+│ decide what is built.                        │
+│ What happened, or what you would like        │
+│ [textarea                                  ] │
+│ Please do not type a child's name, a         │
+│ parent's name or a phone number here.        │
+│ Where (the page you came from)               │
+│ [/children                                 ] │
+│ [Send]                                       │
+│ Your reports shows what you sent, and        │
+│ whether it was taken up or done.             │
+└──────────────────────────────────────────────┘
+</pre>
+<p>After Send: "Thanks, it reached the team." in the window; the page beneath is unchanged.</p>
+
+<h2>Press "How it works"</h2>
+<p><small>A large window (the whole screen on a phone); the heading and × stay while the map scrolls.</small></p>
+<pre>
+┌──────────────────────────────────────────────────────────────┐
+│ How it works                                             [×] │
+├──────────────────────────────────────────────────────────────┤
+│ The twelve steps agreed with the school: …                   │
+│ [7 steps working] [3 partly built] [2 not built] [4 one subj]│
+│ W1 · Make the bank                                           │
+│  ┌ N1 Skill sets  (working) (any subject) ┐ ┌ N2 … ┐         │
+│  │ 120 skill sets, 98 approved           │ │ Counting… │     │
+│  └───────────────────────────────────────┘ └──────┘         │
+│ … every workflow, what every workflow stands on, connections │
+└──────────────────────────────────────────────────────────────┘
+</pre>
+<p>Each step's number arrives after the map. When the database is slow: "Not counted: the database was slow. Open it again in a minute."</p>
+<p>The page /setup/how-it-works (menu: Setup › How it works) draws the same map the same way and always opens.</p>
+</body></html>

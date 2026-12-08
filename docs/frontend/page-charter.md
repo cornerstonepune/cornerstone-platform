@@ -129,8 +129,9 @@ merged into one that does.
   class), one line (date · n of m papers back), one status chip, one next-action button. No repeated stage text.
 - Filters: one row (Class · Subject · Week) + "More filters".
 - **Right (card selected):** the assessment panel: tabs **Copies** (each child's copy and its state) · **Upload**
-  (drop zone, Drive link) · **Check** (answers waiting) · **Results**. **The separate Upload papers page is deleted**;
-  uploading happens inside the assessment it belongs to.
+  (drop zone, Drive link) · **Check** (answers waiting) · **Results**. ~~The separate Upload papers page is deleted~~
+  (superseded by ADR 0184, 8 Dec 2026): the Upload tab stays, and **Upload papers** (`/children/assessments/upload`)
+  is a page again, for the scans of any assessments at once, each page placed by its code.
 - **Right (nothing selected):** stat tiles: papers waiting to check · answers to judge · overdue checks.
 
 ---
@@ -148,7 +149,7 @@ merged into one that does.
 | Parent reports | keep, last (Nimish) | |
 | Across classes | keep its job (Nimish locked it 22 Oct), reshape to Dashboard | stat tiles per class + one table: stage, overdue checks, papers missing > 3 days, children struggling in ≥2 subjects |
 | An assessment / a child's paper | become B6's panel | full-page address kept for links |
-| Upload papers | **delete** | inside B6 |
+| Upload papers | **kept** (ADR 0184) | inside B6 too |
 | Curriculum · Activity (editing) · Objective · Skill | keep for the coordinator under School | Workspace: list left, detail right |
 | Skills to approve | keep, Workspace | one skill at a time on the right |
 | Question bank / a question | keep, Workspace | |
