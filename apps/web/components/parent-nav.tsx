@@ -1,6 +1,6 @@
 "use client";
 
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname } from "next/navigation";
 import Link from "@/components/link";
 import { Icon, type IconName } from "@/lib/icons";
 
@@ -39,9 +39,10 @@ export function ParentTabs({ tabs }: { tabs: readonly ParentTab[] }) {
   );
 }
 
-/** The family's children as chips: one link each to `?child=<id>`; the shown child (the first when none is named) is current. */
-export function ParentKids({ kids }: { kids: readonly ParentKid[] }) {
-  const shown = useSearchParams().get("child") ?? kids[0]?.id;
+/** The family's children as chips: one link each to `?child=<id>`. `shown` is the child on show, worked out by the server from the
+ *  family's own children; the link is the page shown only on Home, so only there is a chip `aria-current`. */
+export function ParentKids({ kids, shown }: { kids: readonly ParentKid[]; shown?: string }) {
+  const home = usePathname() === "/parent";
   if (kids.length === 0) return null;
   return (
     <ul className="flex flex-wrap gap-[var(--space-2)]" aria-label="Your children">
@@ -49,7 +50,7 @@ export function ParentKids({ kids }: { kids: readonly ParentKid[] }) {
         <li key={k.id}>
           <Link
             href={`/parent?child=${k.id}`}
-            aria-current={k.id === shown ? "page" : undefined}
+            aria-current={home && k.id === shown ? "page" : undefined}
             className={`inline-flex items-center gap-[var(--space-1)] rounded-[var(--radius-pill)] px-[var(--space-3)] py-[var(--space-1)] text-[length:var(--text-label)] font-semibold no-underline ${k.id === shown ? "bg-[var(--action)] text-[var(--action-ink)]" : "bg-[var(--action-soft)] text-[var(--action-soft-ink)]"}`}
           >
             <Icon name="child" size={16} />

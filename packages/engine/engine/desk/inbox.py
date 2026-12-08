@@ -41,7 +41,7 @@ class Chat(Protocol):
 
     def chats(self, label: str | None, status: str) -> list[dict]: ...
     def chat(self, conversation: int) -> dict: ...
-    def messages(self, conversation: int) -> list[dict]: ...
+    def messages(self, conversation: int, before: int | None = None) -> list[dict]: ...
     def labels(self, conversation: int) -> list[str]: ...
     def set_labels(self, conversation: int, labels: list[str]) -> None: ...
     def send(self, conversation: int, text: str, *, private: bool) -> None: ...
@@ -264,6 +264,76 @@ def ticket(
         "child": child_of(c, kids, labels=labels, every=every),
         "messages": kept,
     }
+
+
+PARENT_PAGES = 5  # pages of messages read per chat for a parent's page
+MESSAGE_PAGE = 20  # a full page of Chatwoot messages (UNVERIFIED); a shorter one is the oldest
+
+
+def _history(chat: Chat, conversation: int) -> tuple[list[dict], bool]:
+    """The latest PARENT_PAGES pages of a chat's messages, oldest first, and whether older ones remain."""
+    page = got = chat.messages(conversation)
+    for _ in range(PARENT_PAGES - 1):
+        if len(page) < MESSAGE_PAGE:
+            return got, False
+        page = chat.messages(conversation, before=page[0]["id"])
+        if not page or page[0]["id"] >= got[0]["id"]:
+            return got, False
+        got = page + got
+    return got, len(page) >= MESSAGE_PAGE
+
+
+def parent_chats(chat: Chat, phone: str) -> list[dict]:
+    """The chats of one parent's number, for that parent's own page (#1274, ADR 0191): every status of the inbox, those whose
+    `meta.sender.phone_number` (digits only) is "91" + the ten-digit `phone`; a phone that is not ten digits → ValueError.
+    Only message_type 0 (the parent) and 1 (the school), never `private` (a staff note) or activity or a template. Each →
+    {"conversation", "state" (closed when resolved, else waiting when the last kept message is the parent's, else answered),
+    "updated" (the last kept message's time), "older": True when the chat has more messages than the ``PARENT_PAGES`` latest
+    pages (the page then says they are on WhatsApp), "messages": [{"at", "from": "you" | "school", "name" (school side only),
+    "text"}]}; a chat with nothing to show is left out; newest chat first. Messages are read back with `before=<oldest id>`."""
+    if not re.fullmatch(r"[0-9]{10}", phone):
+        raise ValueError("The phone is ten digits.")
+    mine = [
+        c
+        for c in chat.chats(None, "all")
+        if re.sub(r"\D", "", ((c.get("meta") or {}).get("sender") or {}).get("phone_number") or "")
+        == f"91{phone}"
+    ]
+    out = []
+    for c in {c["id"]: c for c in mine}.values():
+        earlier, older = _history(chat, c["id"])
+        kept = [
+            {
+                "at": m["created_at"],
+                "from": "you" if m["message_type"] == 0 else "school",
+                **(
+                    {"name": (m.get("sender") or {}).get("name") or "School"}
+                    if m["message_type"] == 1
+                    else {}
+                ),
+                "text": words(m),
+            }
+            for m in earlier
+            if m.get("message_type") in (0, 1) and not m.get("private")
+        ]
+        if kept:
+            state = (
+                "closed"
+                if c.get("status") == "resolved"
+                else "waiting"
+                if kept[-1]["from"] == "you"
+                else "answered"
+            )
+            out.append(
+                {
+                    "conversation": c["id"],
+                    "state": state,
+                    "updated": kept[-1]["at"],
+                    "older": older,
+                    "messages": kept,
+                }
+            )
+    return sorted(out, key=lambda r: -r["updated"])
 
 
 def _why_note(chat: Chat, conversation: int, as_note: bool, env: Mapping[str, str]) -> str | None:

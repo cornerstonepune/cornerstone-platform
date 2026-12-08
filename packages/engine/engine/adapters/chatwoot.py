@@ -36,6 +36,7 @@ import httpx
 
 TIMEOUT_S = 15
 PAGE = 25  # chats per page of the list (UNVERIFIED): a shorter page is the last
+MESSAGE_PAGE = 20  # messages per page (UNVERIFIED): a shorter page is the last
 MAX_PAGES = 20  # never more pages than this in one list
 STATUSES = ("all", "open", "resolved", "pending", "snoozed")  # what the list may filter by
 SETTABLE = ("open", "resolved")  # what the desk may set a chat to
@@ -186,10 +187,13 @@ class Chatwoot:
         """GET …/conversations/{conversation} → the whole answer, raw (labels, status, can_reply, meta.sender, …)."""
         return self._call("GET", f"/conversations/{conversation}", "reading a chat")
 
-    def messages(self, conversation: int) -> list[dict]:
-        """GET …/conversations/{conversation}/messages (page 1, no `before=`) → its `payload`, oldest first by
-        (`created_at`, `id`)."""
-        got = self._call("GET", f"/conversations/{conversation}/messages", "reading messages")["payload"]
+    def messages(self, conversation: int, before: int | None = None) -> list[dict]:
+        """GET …/conversations/{conversation}/messages (the latest page; with `before` the page of messages older than that
+        message id, `before=<id>`) → its `payload`, oldest first by (`created_at`, `id`)."""
+        params = {} if before is None else {"before": before}
+        got = self._call("GET", f"/conversations/{conversation}/messages", "reading messages", params=params)[
+            "payload"
+        ]
         return sorted(got, key=lambda m: (m["created_at"], m["id"]))
 
     def set_status(self, conversation: int, status: str) -> None:
