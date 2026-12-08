@@ -3,6 +3,7 @@
 Date: 2026-12-08
 Status: PROPOSED (drawn by the "gate check-in and staff attendance" thread, 8 Dec. Nimish approves with
 `loop approve SO-staff-in` and answers the open questions below).
+Goal: none — the sentences proposed for `scoreboard.json` are in "Sentences" below; each goes in when Nimish agrees it.
 
 ## Context
 Today the guard scans a QR for each educator. Nimish, 8 Dec: "the moment they login to wifi of the school, their

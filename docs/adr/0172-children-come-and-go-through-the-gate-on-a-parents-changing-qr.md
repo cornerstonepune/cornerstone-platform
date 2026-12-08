@@ -3,7 +3,7 @@
 Date: 2026-12-08
 Status: PROPOSED (drawn by the "gate check-in and staff attendance" thread at Nimish's request, 8 Dec. Nimish approves
 with `loop approve SO-gate` and answers the open questions below).
-Goal: none yet. The sentences proposed for `scoreboard.json` are in "Sentences" below.
+Goal: none — the sentences proposed for `scoreboard.json` are in "Sentences" below.
 
 ## Context
 Creo, used today, gives each parent a QR code. The guard scans it at drop-off and logs that the child came in. Nimish,
