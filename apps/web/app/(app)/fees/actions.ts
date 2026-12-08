@@ -21,17 +21,24 @@ export async function recordPayment(form: FormData): Promise<void> {
   const route = String(form.get("route") ?? "");
   const reference = String(form.get("reference") ?? "").trim();
   const bank = String(form.get("bank") ?? "").trim();
+  const forYear = String(form.get("for_year") ?? "");
   if (!UUID.test(family)) back("refused=family");
   if (!/^\d{1,8}(\.\d{1,2})?$/.test(amount) || Number(amount) <= 0) back("refused=amount");
   if (!/^\d{4}-\d{2}-\d{2}$/.test(paidOn)) back("refused=date");
   if (!["transfer", "cheque", "cash"].includes(route)) back("refused=route");
   if (route === "cheque" && !reference) back("refused=cheque");
   if (route === "cash" && !reference) back("refused=cash");
+  let planId: string | null = null;
+  if (forYear) {
+    const [p] = await sql<{ id: string }[]>`select id::text from fee_plan where year_label = ${forYear} and tenant_id = ${school()}`;
+    if (!p) back("refused=year");
+    planId = p.id;
+  }
   let id: string;
   try {
     const [r] = await sql<{ id: string }[]>`
-      insert into fee_payment (tenant_id, family_id, amount, paid_on, route, reference, bank, recorded_by)
-      select ${school()}, f.id, ${amount}, ${paidOn}, ${route}, ${reference || null}, ${bank || null}, ${me.email}
+      insert into fee_payment (tenant_id, family_id, amount, paid_on, route, reference, bank, recorded_by, plan_id)
+      select ${school()}, f.id, ${amount}, ${paidOn}, ${route}, ${reference || null}, ${bank || null}, ${me.email}, ${planId}
       from family f where f.id = ${family} and f.tenant_id = ${school()}
       returning id::text`;
     if (!r) return back("refused=family");
