@@ -23,7 +23,7 @@
       "id": "file",
       "title": "File a claim",
       "steps": [
-        "Open Money and press [[New claim]].",
+        "Open Claims and press [[New claim]].",
         "Take a photo of the bill, or choose the file. You may add it later.",
         "Fill in the amount, the date, who was paid and what it was for. The page says in words beside any box that needs a fix.",
         "Press [[File the claim]]. Your claim shows at the top with what happens next."
