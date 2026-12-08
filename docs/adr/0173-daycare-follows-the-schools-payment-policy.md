@@ -24,7 +24,7 @@ absence, and the confirm-by-the-25th window match what is built. Four rules did 
    opts for full day plans, i.e. from 9 am to 6 pm, then they can avail a discount for 5%."
 3. **Due on the last day of the month before** (amends ADR 0159 item 3, "due on the window's close"). Policy: "pay the
    day care fees between 25th & the last day of the previous month"; grace till the 3rd. A line that starts part-way
-   through a month (a mid-month join or change) is due on its start date.
+   through a month (a mid-month join or change) is due on its start date; a change never makes money already due later: its line is due on the earlier of the old line's due date and its start date.
 4. **No reply means the same hours** (new). Policy: "If there is no confirmation, previous month's hours will be
    carried forward." `care_carry(tenant, month, actor)` books, as the office, every active child with a live booking
    last month and no version at all this month: same campus, same week, from the 1st. A cancellation is a reply and is
