@@ -2,6 +2,12 @@
 **Updated:** 2026-12-07 · **By:** parent desk thread (desk settings on deploy), incident thread, loop 0.9 switch, S22 R6 + R7 threads, nightly thread (levels) · **Branch:** plan/desk-migration-order
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
+## Fee desk by grade + full 2026-27 (fee desk thread, 8 Dec, plan/fee-by-grade)
+- ADRs 0176 (desk by grade: step shares, No grade row, Total = year, overdue on/before today, takeaway line), 0177 (paid cells + one brought-forward payment, route 'brought_forward', paid lines due 2026-06-01, a cell owed since 7 Dec is listed "owed here"), 0178 (reprice on next-year grade change: instalments + sibling benefit only; pay-in-full family refused). Drawing SO-fee-desk v3: needs Nimish's `loop approve SO-fee-desk`.
+- PRs, all independent review PASS: plan 1218 -> 1222 (#1219 carry-paid + migration 20270309090000: redate after main's newest at merge) -> 1227 (#1225 desk) -> 1229 (#1228 reprice). Merge one at a time, migrate live + deploy engine green between; core budget / Plan-base traps as usual.
+- Live load after merge, Nimish's Mac: `python3 -I paid_rebuild.py <dues-2026-27-red.csv>` (project files fees-2026-27/scripts) -> paid-2026-27.csv; `bin/engine fees carry-paid paid-2026-27.csv --due 2026-06-01` (dry run, counts to Nimish) -> `--load` only on his go -> `bin/engine fees check year-balance`.
+- Follow-ups: copied-year note stays after the load (hide when a brought-forward payment exists); reprice also charges a sibling with a programme but no lines, refuses campus-only change for a pay-in-full family, dates a new joiner's re-raised seat today; carry dry run rolls back pii access-log rows; class filter untested; overdue ages 30/60/90 are in code.
+
 ## Core budget after #1209 (8 Dec, class desk thread)
 PR 1212 added 1 engine + 1 browser core test but the merge with main raised CORE_MAX by 1 only, so main's ci went red (363 vs 362). This PR: CORE_MAX 363.
 
