@@ -1,5 +1,5 @@
 # HANDOFF
-**Updated:** 2026-12-09 · **By:** reliability thread (deploy starvation), parent note signature thread, parent console thread, parent desk thread (desk settings on deploy), incident thread, loop 0.9 switch, S22 R6 + R7 threads, nightly thread (levels) · **Branch:** plan/parent-signed-notes
+**Updated:** 2026-12-09 · **By:** parent note signature thread (prompt v3), reliability thread (deploy starvation), parent note signature thread, parent console thread, parent desk thread (desk settings on deploy), incident thread, loop 0.9 switch, S22 R6 + R7 threads, nightly thread (levels) · **Branch:** plan/note-prompt-v3
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
 ## Deploy starvation fixed (reliability thread, 9 Dec, plan/deploy-each-green-merge)
@@ -18,6 +18,7 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 - Nimish 9 Dec 06:22 UTC: no bulk approve of parent reports; an educator opens each note and signs it; switch the note on now. ADR 0196 (amends 0182): Approve all removed (page, action, engine route); "I have read every line" tick + Sign; migration 20270317090000 (parent_note.approved_at/approved_sha, trigger assessment_note_signed: hash of exact words, newest only, one per transaction via approved_xact, never inserted signed, signed is frozen incl. lines, no hand delete).
 - Checks added (w4_close/note_words.py): no he/she/him/her, no classroom tool the facts don't name. Prompt assessment_note v2 seeded INACTIVE (example no longer says "he"). Next: after merge + deploy, `engine eval assessment_note --version 1` and `--version 2` on live, switch on the better (seed `active`), rewrite prompt stays v1.
 - Nimish 9 Dec 07:21 UTC: show signed notes to parents. plan/parent-signed-notes: pii.parent_assessment_notes (migration 20270317100000; consent on record, newest signed per assessment) + Progress tab Learning card; u192 rows test 5, holdout test_parent_signed_notes_hidden. Then: objectives in the note's facts (re-map after G2 linking), child knowledge graph across assessments (ADR + drawing first).
+- 9 Dec 08:15 UTC: 1326 + 1336 live (migrations applied). Eval on live: v2 105/117 held (47 first time; misses: 6 over length, 4 made-up sums/people, 2 school words). v3 seeded INACTIVE (30-word bullets, only the facts' numbers anywhere, word problems named by their question, no invented people). Next: eval v1 and v3 on live, activate the best in the seed.
 - Earlier: diagnosis + note (ADR 0181/0182) live 9 Dec 03:07 UTC; follow-ups: objectives fold doesn't print; class "out of date" count approximate; assessments board red for "answers to judge"/"overdue".
 
 ## Parent console, five tabs (thread "Plan the parent console and its launch", night 8-9 Dec)
