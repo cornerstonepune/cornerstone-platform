@@ -31,7 +31,7 @@ def _note(conn: db.Conn, note_id: str, lock: bool = False) -> dict[str, Any]:
     nid = _id(note_id)
     row = conn.execute(
         "select n.*, c.class_id from parent_note n join child_now c on c.id = n.child_id where n.id = %s"
-        + (" for update of n" if lock else ""),
+        " and n.assessment_key is null" + (" for update of n" if lock else ""),
         (nid,),
     ).fetchone()
     if row is None:
@@ -197,7 +197,8 @@ def counts(conn: db.Conn, email: str) -> dict[str, Any]:
     ).fetchall()
     reports = conn.execute(
         "select n.*, cn.class_id from parent_note n join child_now cn on cn.id = n.child_id"
-        " join school_class c on c.id = cn.class_id where c.campus_id = %s",
+        " join school_class c on c.id = cn.class_id where c.campus_id = %s"
+        " and n.assessment_key is null",
         (campus,),
     ).fetchall()
     per_class: dict[Any, dict[str, int]] = {}
