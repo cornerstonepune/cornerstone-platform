@@ -27,6 +27,7 @@ NAMES = [
     "materials",
     "question",
     "question-objective",  # ADR 0195, issue #1305
+    "lesson",  # ADR 0195 step 6
 ]
 SKILLS = {p.name: skill_spec.read(p) for p in skill_spec.folders(ROOT)}
 

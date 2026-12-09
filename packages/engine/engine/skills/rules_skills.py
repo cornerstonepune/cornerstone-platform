@@ -329,8 +329,8 @@ def _lesson_sums(inputs: Data, out: Data) -> list[str]:
     rem = _remainders(inputs)
     faults = [
         f"worked example {ex['expr']!r} cannot be worked out exactly: use whole numbers that divide"
-        for ex in out["worked_examples"]
-        if ex.get("answer") is None
+        for ex in lesson_answers({}, inputs, out)["worked_examples"]
+        if ex["answer"] is None
     ]
     text = [s for p in PARTS for s in out[p]["steps"]] + [out["misconception"]["response"]]
     for t in text:

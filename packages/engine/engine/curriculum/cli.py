@@ -78,28 +78,34 @@ def register(app: typer.Typer) -> None:
     ) -> None:
         """A lesson for each objective of one grade that has a unit and none yet, checked by a separate checker, or the
         gap list. Always priced first; never makes a lesson signed or live (gates G2 and the countersign do)."""
-        from engine.skills import machines
+        run_lessons(grade, lo, limit, estimate_only, max_rupees, stage)
 
-        with db.connect() as conn:
-            t = db.one(conn, "select id from tenant where slug = %s", (db.tenant_slug(),))["id"]
-            try:
-                e = lessons.estimate(conn, t, grade, lo=lo, limit=limit)
-            except lessons.NotInScope as x:
-                typer.echo(str(x), err=True)
-                raise typer.Exit(2) from x
-            typer.echo(
-                f"{grade}: {e.lessons} lessons to make ({e.waiting} objectives wait for a unit); about {e.calls} calls,"
-                f" ₹{e.rupees:.0f} (worst ₹{e.worst_rupees:.0f})"
-            )
-            if estimate_only:
-                return
-            r = lessons.make(
-                conn, t, grade, machines.model_ask(conn, None, stage), max_rupees, lo=lo, limit=limit
-            )
-            conn.commit()
+
+def run_lessons(grade: str, lo: str | None, limit: int | None, estimate_only: bool, max_rupees: float | None,
+                stage: str) -> None:  # fmt: skip
+    """`engine curriculum lessons`: price, then make, then say what happened."""
+    from engine.skills import machines
+
+    with db.connect() as conn:
+        t = db.one(conn, "select id from tenant where slug = %s", (db.tenant_slug(),))["id"]
+        try:
+            e = lessons.estimate(conn, t, grade, lo=lo, limit=limit)
+        except lessons.NotInScope as x:
+            typer.echo(str(x), err=True)
+            raise typer.Exit(2) from x
         typer.echo(
-            f"  {r.checked} checked, {r.refused} refused, {r.left} left; {r.calls} calls, ₹{r.rupees:.0f}"
-            + (f"; stopped: {r.stopped}" if r.stopped else "")
+            f"{grade}: {e.lessons} lessons to make ({e.waiting} objectives wait for a unit); about {e.calls} calls,"
+            f" ₹{e.rupees:.0f} (worst ₹{e.worst_rupees:.0f})"
         )
-        for f in r.faults:
-            typer.echo(f"  {f}")
+        if estimate_only:
+            return
+        r = lessons.make(
+            conn, t, grade, machines.model_ask(conn, None, stage), max_rupees, lo=lo, limit=limit
+        )
+        conn.commit()
+    typer.echo(
+        f"  {r.checked} checked, {r.refused} refused, {r.left} left; {r.calls} calls, ₹{r.rupees:.0f}"
+        + (f"; stopped: {r.stopped}" if r.stopped else "")
+    )
+    for f in r.faults:
+        typer.echo(f"  {f}")

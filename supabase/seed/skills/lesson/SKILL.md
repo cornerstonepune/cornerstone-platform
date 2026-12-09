@@ -36,7 +36,7 @@ checker reads it, an educator signs it and the subject's signer countersigns it 
      written as numbers and signs (abstract). Concept before procedure: the child sees WHY before the quick way. The educator
      asks at least one question that makes children explain, not only answer.
    - **Connect** comes last. Children practise on their own and only here may the maths book or a worksheet be used. Name it
-     in a step ("children work in their maths book"). When a book page is given, cite it in `connect.book_page`; otherwise
+     in a step ("Set children to work in their maths book"). When a book page is given, cite it in `connect.book_page`; otherwise
      leave `book_page` empty. End with one exit question every child answers, so the educator knows who has it.
 3. **Steps are actions.** Each step is one thing the educator or the children do, in the order it happens, beginning with a
    verb, 25 words or fewer. At most 6 steps a part. "Teach the concept" or "Explain addition" is not a step: say what is said,
