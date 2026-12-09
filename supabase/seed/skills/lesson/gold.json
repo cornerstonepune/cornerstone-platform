@@ -645,8 +645,7 @@
      "exchange",
      "subtract",
      "tens",
-     "ones",
-     "difference"
+     "ones"
     ],
     "engage_kind": "story",
     "engage": {
@@ -830,8 +829,6 @@
     ],
     "keywords": [
      "times",
-     "groups of",
-     "multiply",
      "times table"
     ],
     "engage_kind": "game",
@@ -1211,8 +1208,6 @@
     ],
     "keywords": [
      "share",
-     "equal groups",
-     "divide",
      "each"
     ],
     "engage_kind": "story",
@@ -1232,7 +1227,7 @@
       "Ask: both ways used 12 laddoos. What did we find by sharing, and what by grouping? Children explain.",
       "Draw 12 dots in 3 rings on the board and write 12 ÷ 3 = 4 beside it.",
       "Show an answer of 12 for how many on each plate; ask children to point to one plate and count only it.",
-      "Repeat with 15 laddoos on 5 plates, drawing the rings before writing 15 ÷ 5 = 3."
+      "Draw 15 dots, ring groups of 5 and write 15 ÷ 5 = 3; ask how many groups there are."
      ]
     },
     "connect": {
@@ -1399,8 +1394,7 @@
      "change",
      "cost",
      "spend",
-     "budget",
-     "rupees"
+     "budget"
     ],
     "engage_kind": "real_task",
     "engage": {
@@ -1559,11 +1553,11 @@
     "understand": {
      "minutes": 23,
      "steps": [
-      "Give each pair a paper plate and markers; children write 1 to 12 round the edge and fix two hands cut from chart paper.",
-      "Count round the clock in fives with the big hand, touching each number: 5, 10, 15, up to 60.",
+      "Give each pair a paper plate and markers; children write 1 to 12 round the edge and tie on two chart-paper hands with string.",
+      "Start at 7 o'clock; move the minute hand round in fives, touching each number: 5, 10, 15, up to 60.",
       "Draw a clock face on the board, mark the 5 small spaces between 12 and 1; ask why each number stands for 5 minutes.",
       "Set the big hand on 7 and count the fives together: 7 × 5 = 35 minutes past.",
-      "Move the hand 3 small marks past the 7 and count on: 35 + 3 = 38 minutes past.",
+      "Move the minute hand 3 small marks past the 7, hour hand just past 7: read 38 minutes past 7.",
       "Show a time read as 4 minutes past when the big hand is on 4; ask children to count the fives and explain."
      ]
     },
@@ -1571,7 +1565,7 @@
      "minutes": 12,
      "steps": [
       "Ask children to draw hands on six clock faces in their maths book and write each time to the minute.",
-      "Ask the exit question every child answers in the book: the big hand is 2 marks past 9. How many minutes past is it?"
+      "Ask the exit question every child answers: hour hand just past 4, minute hand 2 marks past 9. Write the time."
      ],
      "book_page": ""
     },
@@ -1602,7 +1596,8 @@
      "paper plates",
      "markers",
      "chart paper",
-     "scissors"
+     "scissors",
+     "string"
     ],
     "minutes": 39,
     "sources_used": [
@@ -2004,7 +1999,6 @@
     "prior": [],
     "keywords": [
      "tally",
-     "survey",
      "bundle",
      "total"
     ],
