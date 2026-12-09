@@ -666,6 +666,13 @@ table.grid tbody tr[data-tone="wait"] td.lead {
     grid-column: 1 / -1;
     text-align: right;
   }
+  /* a row with a second state-like cell (an Action column drawn centred on a laptop) gives it its own line: two at the top right
+     stood on each other (nightly 9 Dec, u131) */
+  table.grid.list tbody tr:not(.under) > td.state ~ td.state {
+    grid-column: 1 / -1;
+    grid-row: auto;
+    text-align: left;
+  }
   table.grid.list tbody tr:not(.under) > td.lead {
     font-size: var(--text-body);
   }
@@ -755,6 +762,13 @@ table.grid tbody tr[data-tone="wait"] td.lead {
   table.grid.list tbody tr:not(.under) > td.act {
     grid-column: 1 / -1;
     text-align: right;
+  }
+  /* a row with a second state-like cell (an Action column drawn centred on a laptop) gives it its own line: two at the top right
+     stood on each other (nightly 9 Dec, u131) */
+  table.grid.list tbody tr:not(.under) > td.state ~ td.state {
+    grid-column: 1 / -1;
+    grid-row: auto;
+    text-align: left;
   }
   table.grid.list tbody tr:not(.under) > td.lead {
     font-size: var(--text-body);

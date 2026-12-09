@@ -6,7 +6,8 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 - Nightly 9 Dec (run 48234684151): 9 engine, 21 browser, 1 proof red. This PR (plan/nightly-engine-1209) fixes the 9 engine ones, causes not symptoms:
   care-carry.yml was missing from WORKFLOW_RUNS (a deploy could kill the daycare carry run); Asia/Kolkata hard-coded in 9 web files and 2 engine config reads outside settings.py (now schoolZone/schoolToday and settings.school_today(conn, tenant)); guide quoted removed Check buttons; assessment_note's bar now a row (eval.assessment_note.held = 1, DECISIONS-LOG).
   Test drift updated on plan/: roles office+owner (ADR 0174), parent sign-in pages (ADR 0145/0175), left_out tally, receipt "Advance" label (ADR 0165), u192 reads the zone itself.
-- Next: browser 21 + proof (owner/staff name outside pii), then a feature list with one e2e check each.
+- Proof CP-1 item 6: 5 new tables named in workflows.json. Browser (all reproduced ones pass locally, 53/53): kit Menu draws its panel only while open (stood off a phone, widened the Check table); a phone card's second state cell gets its own line (Action sat on State, u131); home assessments table `wide` + status chip wraps (overlap, u38); Check Question column 7.5rem (table 6 px too wide); tests updated for Notices/Leave menu lines, office rights (u49), /parent outside the staff bar, u183 cover name no longer shared with u123's keeper, u13 does not follow a redirect to wa.me.
+- Left to PR 1326 (parent-note thread): u62 approve-all on the assessment report. Order-dependent in shards, pass alone: u14, u3, m1-09, u44, m4 (next).
 
 ## Fees: receipt seen and sent from the family (#1253 follow-up 2, 9 Dec)
 - Nimish 9 Dec 05:24 UTC: show receipts on Fees, office sends by WhatsApp link (no automatic send). ADR 0185 item 13; u185 test 7 (plan/t1253c).

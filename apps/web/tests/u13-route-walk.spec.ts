@@ -17,7 +17,9 @@ function routes(dir = APP, base = ""): string[] {
   for (const f of readdirSync(dir)) {
     const p = path.join(dir, f);
     if (statSync(p).isDirectory()) {
-      if (f === "api" || f === "login") continue; // the API is not a page; sign-in is the way in, not a destination of the bar
+      // the API is not a page; sign-in is the way in, not a destination of the bar; /parent is the parent console, its own site with its own
+      // tabs (ADR 0190), never reached from the staff bar
+      if (f === "api" || f === "login" || (f === "parent" && dir === APP)) continue;
       const seg = f.startsWith("(") && f.endsWith(")") ? "" : `/${f}`;
       out.push(...routes(p, base + seg));
     } else if (f === "page.tsx") out.push(base || "/");
@@ -71,7 +73,7 @@ const NOT_BY_CLICK: Record<string, string> = {
 };
 
 test("5. the sections are exactly the lines of the rail (ADR 0171) and Setup, and every route belongs to one or sits outside the menu by name", () => {
-  expect(SECTIONS.map((g) => g.label)).toEqual(["My day", "Parent tickets", "Attendance", "Timetable", "Children", "Assessments", "Curriculum", "Fees", "Daycare and clubs", "Receipts", "Families", "Leave", "Claims", "Stock", "Setup"]);
+  expect(SECTIONS.map((g) => g.label)).toEqual(["My day", "Parent tickets", "Attendance", "Timetable", "Children", "Assessments", "Curriculum", "Fees", "Daycare and clubs", "Receipts", "Families", "Notices", "Leave", "Claims", "Stock", "Setup"]);
   expect(sectionOf("/children/assessments")?.key).toBe("assessments");
   expect(sectionOf("/children/assessments/x~y~z~w/1")?.key).toBe("assessments");
   expect(sectionOf("/growth/x")?.key).toBe("children");
@@ -93,7 +95,13 @@ test("5. each route is reached by clicking from the bar in at most three clicks"
   test.setTimeout(300_000);
   const api = await playwright.request.newContext({ baseURL: "http://localhost:3100", extraHTTPHeaders: { cookie: `cs_staff=${sessionFor("e2e@cornerstone.test")}` } });
   const hrefsOf = async (url: string): Promise<string[]> => {
-    const res = await api.get(url);
+    // a redirect inside the site is followed; one out of it (a WhatsApp link, wa.me) is not: it is not a page of the app
+    let res = await api.get(url, { maxRedirects: 0 });
+    for (let hop = 0; hop < 5 && res.status() >= 300 && res.status() < 400; hop++) {
+      const to = new URL(res.headers()["location"] ?? "", "http://localhost:3100");
+      if (to.host !== "localhost:3100") return [];
+      res = await api.get(to.pathname + to.search, { maxRedirects: 0 });
+    }
     if (!res.ok()) return [];
     const html = await res.text();
     return [...html.matchAll(/<a\b[^>]*?\shref="([^"#]*)[^"]*"/g)].map((m) => m[1].replace(/&amp;/g, "&")).filter((h) => h.startsWith("/") && !h.startsWith("//") && !h.startsWith("/api/") && !h.startsWith("/_next") && !FILE.test(h));

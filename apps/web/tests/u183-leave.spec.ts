@@ -17,7 +17,7 @@ test.describe.configure({ mode: "serial" });
 const sql = postgres(process.env.DATABASE_URL!, { max: 1 });
 const TAG = `U183${Math.random().toString(36).slice(2, 5).toUpperCase()}`;
 const CLASS = `L${TAG.slice(4)}`;
-const COVER = { email: "u183-cover@cornerstone.test", name: "Bina Basil", role: "educator" };
+const COVER = { email: "u183-cover@cornerstone.test", name: "Bina Coverdale", role: "educator" };
 let classId: string;
 let educator: string;
 let cover: string;
