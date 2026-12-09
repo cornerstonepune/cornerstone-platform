@@ -38,10 +38,13 @@ export const ENGINE_PORT = 8932;
 export const MAIL_PORT = 8933;
 // The run's own GitHub (tests/github-server.ts): a note from staff is tested on the issue it makes, never on GitHub.
 export const GITHUB_PORT = 8934;
+// The run's own Chatwoot (tests/fake-chatwoot.mjs): the parent desk's tickets are tested on its chats, never a real one.
+export const CHATWOOT_PORT = 8935;
 // Made fresh for each run, in the runner, and inherited by its workers and servers: the servers
 // exist for one run on this machine, and no value here is ever a real secret.
 process.env.E2E_AUTH_SECRET ??= randomBytes(24).toString("hex");
 process.env.E2E_ENGINE_KEY ??= randomBytes(24).toString("hex");
+process.env.E2E_CHATWOOT_TOKEN ??= randomBytes(24).toString("hex");
 export const SIGNED_IN = path.join(__dirname, "test-results", ".signed-in.json");
 
 export default defineConfig({
@@ -66,12 +69,27 @@ export default defineConfig({
   ],
   webServer: [
     {
+      command: "node tests/fake-chatwoot.mjs",
+      url: `http://127.0.0.1:${CHATWOOT_PORT}/__test/health`,
+      reuseExistingServer: false,
+      timeout: 30_000,
+      env: { CHATWOOT_PORT: String(CHATWOOT_PORT), CHATWOOT_TOKEN: process.env.E2E_CHATWOOT_TOKEN },
+    },
+    {
       command: `.venv/bin/uvicorn engine.api.app:app --port ${ENGINE_PORT}`,
       cwd: path.join(root, "packages/engine"),
       url: `http://127.0.0.1:${ENGINE_PORT}/health`,
       reuseExistingServer: false,
       timeout: 60_000,
-      env: { DATABASE_URL: AS_ENGINE, ENGINE_KEY: process.env.E2E_ENGINE_KEY },
+      // DESK_SEND is left unset: sending to parents stays off, as it is until Nimish turns the desk on (ADR 0147 item 8)
+      env: {
+        DATABASE_URL: AS_ENGINE,
+        ENGINE_KEY: process.env.E2E_ENGINE_KEY,
+        CHATWOOT_URL: `http://127.0.0.1:${CHATWOOT_PORT}`,
+        CHATWOOT_ACCOUNT_ID: "1",
+        CHATWOOT_API_TOKEN: process.env.E2E_CHATWOOT_TOKEN,
+        CHATWOOT_INBOX_ID: "3",
+      },
     },
     {
       command: `npx next build && npx next start --port ${WEB_PORT}`,
@@ -85,6 +103,7 @@ export default defineConfig({
         ENGINE_KEY: process.env.E2E_ENGINE_KEY,
         AUTH_SECRET: process.env.E2E_AUTH_SECRET,
         AUTH_DEV_BYPASS: "0",
+        NEXT_PUBLIC_SITE_URL: `http://localhost:${WEB_PORT}`, // lib/site-url.ts: the built site is production, which refuses without it
         SMTP_HOST: "127.0.0.1",
         SMTP_PORT: String(MAIL_PORT),
         SMTP_USER: "tests",

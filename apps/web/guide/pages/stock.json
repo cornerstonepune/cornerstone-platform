@@ -33,7 +33,7 @@
       "id": "arrived",
       "title": "Record what arrived from a claim",
       "steps": [
-        "Open Money and choose the claim that bought the goods. It must be approved or paid, and for your campus.",
+        "Open Claims and choose the claim that bought the goods. It must be approved or paid, and for your campus.",
         "Press [[Record what arrived]]. Pick each item and type how many came.",
         "Press [[Add another item]] for each more, then press [[Save]].",
         "The claim's [[Arrived]] tab lists each item with its day. Press [[Record more]] to add to it later."

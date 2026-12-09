@@ -1,5 +1,6 @@
 "use server";
 
+import { mustHold } from "@/lib/rights";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { mayUse } from "@/lib/access";
@@ -23,6 +24,7 @@ const backOf = (f: FormData) => {
 /** Yes adds the offered skills as links; no closes the offer. */
 export async function answerOffer(form: FormData): Promise<void> {
   const me = await requireStaff();
+  await mustHold("curriculum");
   await mustBeOn(me.email);
   await enginePost("/curriculum/offers/answer", { actor: me.email, id: String(form.get("id") ?? ""), yes: form.get("do") === "yes" });
   revalidatePath(HERE);
@@ -35,6 +37,7 @@ const CODE = /^[A-Za-z0-9._#-]+$/;
 /** CP-51: a reviewer approves what the machine made for one activity or objective; the engine checks the gate as a write. */
 export async function approveLinks(form: FormData): Promise<void> {
   const me = await requireStaff();
+  await mustHold("curriculum");
   await mustBeOn(me.email);
   const kind = form.get("kind") === "objective" ? "objective" : "activity";
   const code = String(form.get("code") ?? "");
@@ -50,6 +53,7 @@ export async function approveLinks(form: FormData): Promise<void> {
  *  other; `engine asks` prints the answer for whoever builds next. */
 export async function answerAsk(formData: FormData): Promise<void> {
   const me = await requireStaff();
+  await mustHold("curriculum");
   const code = String(formData.get("code") ?? "");
   const correction = String(formData.get("correction") ?? "").trim();
   const corrected = formData.get("answer") === "corrected";
@@ -82,6 +86,7 @@ async function edited(back: string): Promise<never> {
 /** An objective's title, subject and unit. */
 export async function saveObjective(form: FormData): Promise<void> {
   const me = await requireStaff();
+  await mustHold("curriculum");
   await mustBeOn(me.email);
   const code = String(form.get("code") ?? "");
   const changes: Record<string, string> = { title: String(form.get("title") ?? ""), unit: String(form.get("unit") ?? "") };
@@ -94,6 +99,7 @@ export async function saveObjective(form: FormData): Promise<void> {
 /** Put an objective in one more grade, or take it out of one. The engine keeps at least one grade on it. */
 export async function changeObjectiveGrade(form: FormData): Promise<void> {
   const me = await requireStaff();
+  await mustHold("curriculum");
   await mustBeOn(me.email);
   const code = String(form.get("code") ?? "");
   const grade = String(form.get("grade") ?? "");
@@ -106,6 +112,7 @@ export async function changeObjectiveGrade(form: FormData): Promise<void> {
  *  says who may; its refusal comes back in its own words. */
 export async function checkOrder(grade: string, subject: string, yes: boolean): Promise<{ ok: true } | { ok: false; why: string }> {
   const me = await requireStaff();
+  await mustHold("curriculum");
   try {
     const res = await engineSend("/timetable/order/check", { actor: me.email, grade, subject, yes });
     if (!res.ok) {

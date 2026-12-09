@@ -1,3 +1,5 @@
+import { NotYours } from "@/components/not-yours";
+import { requireRight } from "@/lib/rights";
 import Link from "@/components/link";
 import { Card } from "@/components/cards";
 import { DetailPanel, parseOpen } from "@/components/detail-panel";
@@ -49,6 +51,7 @@ function ClaimCard({ c, q, open }: { c: Claim; q: Q; open: boolean }) {
 
 export default async function MyClaims({ searchParams }: { searchParams: Promise<Q> }) {
   const me = await requireStaff();
+  if (!(await requireRight("money"))) return <NotYours what="Claims" right />;
   const q = await searchParams;
   const claims = await myClaims(me);
   const chosen = parseOpen(q.open);

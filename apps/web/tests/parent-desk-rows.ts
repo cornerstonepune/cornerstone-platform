@@ -54,12 +54,13 @@ export async function aWaLink(
   phone: string,
   opts: { used?: boolean; expired?: boolean } = {},
 ): Promise<string> {
+  void phone; // a link keeps no phone (ADR 0164 item 8); the argument stays so callers read as before
   const token = randomBytes(32).toString("base64url");
   const made = opts.expired ? sql`now() - interval '20 minutes'` : sql`now()`;
   const ends = opts.expired ? sql`now() - interval '11 minutes'` : sql`now() + interval '10 minutes'`;
   await sql`
-    insert into parent_wa_link (tenant_id, parent_id, phone, token_hash, created_at, expires_at, used_at)
-    values (${tenant}, ${parent}, ${phone}, ${hashOf(token)}, ${made}, ${ends}, ${opts.used ? sql`now()` : null})`;
+    insert into parent_wa_link (tenant_id, parent_id, token_hash, created_at, expires_at, used_at)
+    values (${tenant}, ${parent}, ${hashOf(token)}, ${made}, ${ends}, ${opts.used ? sql`now()` : null})`;
   return token;
 }
 

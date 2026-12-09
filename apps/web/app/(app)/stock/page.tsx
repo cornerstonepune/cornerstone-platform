@@ -1,3 +1,5 @@
+import { NotYours } from "@/components/not-yours";
+import { requireRight } from "@/lib/rights";
 import { Screen } from "@/components/app-frame";
 import { Card } from "@/components/cards";
 import { DetailPanel, parseOpen } from "@/components/detail-panel";
@@ -44,6 +46,7 @@ function ItemCard({ it, href, open }: { it: StockItem; href: string; open: boole
 export default async function OnHand({ searchParams }: { searchParams: Promise<Q> }) {
   const q = await searchParams;
   const me = await requireStaff();
+  if (!(await requireRight("stock"))) return <NotYours what="Stock" right />;
   const k = await keeper(me, "On hand", PURPOSE, q.campus);
   if ("refused" in k) return k.refused;
   const got = await onHand(k.me.email, k.campus);

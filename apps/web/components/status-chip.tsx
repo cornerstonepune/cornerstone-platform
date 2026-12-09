@@ -42,6 +42,11 @@ export const STATES = {
   standingGrey: { tone: "quiet", words: "grey", icon: STATUS_ICONS.quiet },
   notAssessed: { tone: "quiet", words: "not assessed yet", icon: STATUS_ICONS.quiet },
   fine: { tone: "ok", words: "doing well", icon: STATUS_ICONS.ok },
+  // the fee upload (SO-fee-upload): a row of a payments file
+  ready: { tone: "ok", words: "Ready", icon: STATUS_ICONS.ok },
+  pickFamily: { tone: "wait", words: "Pick the family", icon: STATUS_ICONS.wait },
+  alreadyRecorded: { tone: "wait", words: "Already recorded?", icon: STATUS_ICONS.wait },
+  cantSave: { tone: "act", words: "Can't be saved", icon: STATUS_ICONS.act },
   up: { tone: "ok", words: "better", icon: STATUS_ICONS.ok },
   down: { tone: "act", words: "worse", icon: STATUS_ICONS.act },
   trusted: { tone: "ok", words: "trusted", icon: STATUS_ICONS.ok },
@@ -57,6 +62,11 @@ export const STATES = {
   doNow: { tone: "act", words: "do now", icon: STATUS_ICONS.act },
   doSoon: { tone: "wait", words: "this week", icon: STATUS_ICONS.wait },
   whenReady: { tone: "ok", words: "when ready", icon: STATUS_ICONS.ok },
+  // the fee desk (ADR 0151): Overdue is red, Due in N days (the page says N) amber, Up to date and Paid in full green
+  feeOverdue: { tone: "act", words: "Overdue", icon: "late" },
+  feeSoon: { tone: "wait", words: "Due soon", icon: STATUS_ICONS.wait },
+  feeUpToDate: { tone: "ok", words: "Up to date", icon: STATUS_ICONS.ok },
+  feePaid: { tone: "ok", words: "Paid in full", icon: STATUS_ICONS.ok },
   teachingNow: { tone: "wait", words: "teaching now", icon: STATUS_ICONS.wait },
   nextUp: { tone: "quiet", words: "next", icon: STATUS_ICONS.quiet },
   gettingThere: { tone: "wait", words: "getting there", icon: STATUS_ICONS.wait },
@@ -83,13 +93,23 @@ export const STATES = {
   clash: { tone: "act", words: "clash", icon: "clash" },
   notDone: { tone: "quiet", words: "not done", icon: STATUS_ICONS.quiet },
   holiday: { tone: "quiet", words: "holiday", icon: "frozen" },
+  waitingOnUs: { tone: "wait", words: "waiting on us", icon: STATUS_ICONS.wait },
+  answered: { tone: "ok", words: "answered", icon: STATUS_ICONS.ok },
+  noClassYet: { tone: "quiet", words: "no class yet", icon: STATUS_ICONS.quiet },
   overdue: { tone: "act", words: "overdue", icon: "late" },
+  // a mark on one answer of a signed-off paper (the assessment report, ADR 0181): wrong with working shown, wrong and blank stay three
+  markRight: { tone: "ok", words: "right", icon: STATUS_ICONS.ok },
+  markWorking: { tone: "wait", words: "wrong, working shown", icon: STATUS_ICONS.wait },
+  markWrong: { tone: "act", words: "wrong", icon: STATUS_ICONS.act },
+  markBlank: { tone: "quiet", words: "blank", icon: STATUS_ICONS.quiet },
+  leftOut: { tone: "quiet", words: "left out", icon: STATUS_ICONS.quiet },
 } as const satisfies Record<string, StateRow>;
 export type State = keyof typeof STATES;
 
 /** A state's row, whether it is one of STATES or one of the outcomes (components/outcome-states.ts). */
 export const rowOf = (state: State | OutcomeState): StateRow => (state in OUTCOME_STATES ? OUTCOME_STATES[state as OutcomeState] : STATES[state as State]);
 
+// The chip is the state's tint with the state's ink and no edge (a tinted pill, as DS-kit); `unseen` and `onTint` draw the ring.
 const GREEN = "text-[var(--state-ok)] bg-[var(--state-ok-bg)] border-[var(--state-ok)]";
 const AMBER = "text-[var(--state-wait)] bg-[var(--state-wait-bg)] border-[var(--state-wait)]";
 const RED = "text-[var(--state-late)] bg-[var(--state-late-bg)] border-[var(--state-late)]";
@@ -100,10 +120,21 @@ export const TONE_CLASS: Record<Tone, string> = { ok: GREEN, wait: AMBER, act: R
 // none does not compile. The drawings are in lib/icons.tsx, the one lookup of icons, so a new icon library is one file.
 const LOOK: Record<Tone, string> = { ok: "ok", wait: "wait", act: "late", quiet: "quiet" };
 
-/** `wrap`: the words break onto more lines instead of running past a narrow box (a board's card). `round`: a piece of work on the K2 screens (the agreed design: work is a round chip, a child a square cell).
+/** The 6 px dot of a pill, drawn as a mark in `lib/icons` terms (data-icon "dot"): its fill comes from the state on the element holding it (blocks.css). */
+export function StateDot() {
+  return (
+    <svg className="b-sdot" data-icon="dot" width="6" height="6" viewBox="0 0 6 6" aria-hidden="true">
+      <circle cx="3" cy="3" r="3" />
+    </svg>
+  );
+}
+
+/** A dot pill (as DS-kit .pill): a 6 px dot in the state's fill, then the word at weight 500, on the state's tint. The state's own icon leads (never colour alone, DESIGN.md §0 rule 5);
+ *  `dot`: the 6 px dot instead, an explicit opt-in.
+ *  `wrap`: the words break onto more lines instead of running past a narrow box (a board's card). `round`: a piece of work on the K2 screens (the agreed design: work is a round chip, a child a square cell).
  *  `onTint`: the chip sits on a tinted cell or square (a subject's, a child's): the fill is the panel colour with the 1 px
  *  ring in the state's colour, because a state's fill and a subject's fill can be within 5 of each other (CIE76). */
-export function StatusChip({ state, note, words, compact, round, onTint, wrap }: { state: State | OutcomeState; note?: string; words?: string; compact?: boolean; round?: boolean; onTint?: boolean; wrap?: boolean }) {
+export function StatusChip({ state, note, words, compact, onTint, wrap, dot }: { state: State | OutcomeState; note?: string; words?: string; compact?: boolean; round?: boolean; onTint?: boolean; wrap?: boolean; dot?: boolean }) {
   const s: StateRow = rowOf(state);
   const unseen = s.look === "unseen";
   const fill = onTint || unseen ? "!bg-[var(--panel)]" : "";
@@ -114,9 +145,9 @@ export function StatusChip({ state, note, words, compact, round, onTint, wrap }:
       data-tone={s.tone}
       data-state={unseen ? "unseen" : LOOK[s.tone]}
       data-on-tint={onTint ? "" : undefined}
-      className={`inline-flex items-center border py-0.5 ${wrap ? "max-w-full whitespace-normal [overflow-wrap:anywhere] " : "whitespace-nowrap "}${round ? (wrap ? "rounded-[var(--radius-control)]" : "rounded-full") : ""} ${unseen ? "border-dashed" : ""} ${fill} ${compact ? "gap-1 px-1.5 text-label" : "gap-1.5 px-2 text-[length:var(--text-caption)]"} ${TONE_CLASS[s.tone]}`}
+      className={`inline-flex items-center font-[500] ${wrap ? "min-h-[calc(var(--space-3)+var(--space-1))] max-w-full whitespace-normal py-[var(--space-0)] [overflow-wrap:anywhere] " : "h-[calc(var(--space-3)+var(--space-1))] whitespace-nowrap "}${wrap ? "rounded-[var(--radius-control)]" : "rounded-[var(--radius-pill)]"} ${unseen || onTint ? `border ${unseen ? "border-dashed" : ""}` : "border-0"} ${fill} ${compact ? "gap-[var(--space-1)] px-[var(--space-1)] text-[length:var(--text-label)]" : "gap-[var(--space-1)] pl-[var(--space-1)] pr-[var(--space-1)] text-[length:var(--text-label)]"} ${TONE_CLASS[s.tone]}`}
     >
-      <Icon name={s.icon} size={ICON_SIZE.table} />
+      {dot ? <StateDot /> : <Icon name={s.icon} size={ICON_SIZE.table} />}
       {words ?? s.words}
       {note ? ` · ${note}` : ""}
     </span>

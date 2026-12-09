@@ -131,9 +131,9 @@ test("Approve acts on this pack only, and the level can be changed until it is a
   expect(await state(code("O1"))).toEqual(["new"]);
 });
 
-// One page since ADR 0137 (S22 C1): each answer is a row with its mark as a chip. The reader was unsure of the fourth answer, so the one
-// button that signs the paper off is off, and says so, until a person has said what is written there.
-test("a paper shows right, wrong, blank and not yet marked as separate chips, and sign-off waits for the judging (15, 17)", async ({ page }) => {
+// One page since ADR 0137 (S22 C1): each answer is a row with its mark as a chip. The reader was unsure of the fourth answer: since ADR 0160
+// that needs no press of its own, so the one button that signs the paper off is on, and stands behind the reading as shown.
+test("a paper shows right, wrong, blank and not yet marked as separate chips, and an unsure reading does not hold the sign-off (15, 17)", async ({ page }) => {
   await page.goto(paperHref(KEY(), "1"));
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Check the answers");
   const table = page.getByRole("table", { name: "The answers on this paper" });
@@ -142,8 +142,8 @@ test("a paper shows right, wrong, blank and not yet marked as separate chips, an
   for (const mark of ["right", "wrong", "blank", "judge"]) await expect(table.locator(`tr[data-q][data-mark=${mark}]`)).not.toHaveCount(0);
   await expect(table.locator("tr[data-q][data-mark=judge]")).toContainText("Not marked");
   await expect(page.getByRole("button", { name: "Sign this paper off" })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: /^All correct: sign off/ })).toBeDisabled();
-  await expect(page.getByRole("region", { name: "Sign off this paper" })).toContainText(/Question \S+ still needs a click from you/);
+  await expect(page.getByRole("button", { name: /^Sign off/ })).toBeEnabled();
+  await expect(page.getByRole("region", { name: "Sign off this paper" })).toContainText(/\d+ answers: 0 fixed by you, \d+ as the system read them/);
 });
 
 test("a person's answer is a new read_correction row and the engine's read stays (16)", async ({ page }) => {
@@ -151,8 +151,8 @@ test("a person's answer is a new read_correction row and the engine's read stays
   // the answer a person corrects is the one whose read must stay: the engine marks the answers again, and may say more about others
   const judged = paper.results[3];
   const before = await sql<{ raw: string }[]>`select raw_read as raw from item_result where id = ${judged}::uuid`;
-  // typed over the reading in the answer's own row, and saved where it stands (S22 C2)
-  const box = page.locator(`tr[data-q="${judged}"]`).getByLabel(/What the child wrote for question/);
+  // a fix typed in the answer's own row, and saved where it stands (S22 C2, R8)
+  const box = page.locator(`tr[data-q="${judged}"]`).getByLabel(/^Fix the reading of question/);
   await expect(page.locator("[data-ready]")).toBeAttached();
   await box.fill("6");
   await box.press("Enter");

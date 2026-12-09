@@ -15,7 +15,7 @@ says:
   - words: "When the questions also come, the educator is able to see that now this paper is for this child. Otherwise it's very hard for me to even understand whether you are capturing the right image and showing it there."
     proved_by: "apps/web/tests/u78-whose-paper.spec.ts::beside the picture, the page's own proof: the crop outlined, the printed code, the copy and the page"
   - words: "That mark, this as right, what we're putting on top: why are we putting it on top? It should be in that same box where we are asking whether it is what the child wrote. It should just be right there."
-    proved_by: "apps/web/tests/u78-whose-paper.spec.ts::what the child wrote is confirmed in the answer's own row, beside the sentence it answers"
+    proved_by: "apps/web/tests/u78-whose-paper.spec.ts::what the child wrote is said in the answer's own row, beside the sentence it answers"
 manual: []
 scenarios: []
 criteria:

@@ -68,48 +68,44 @@ def test_a_new_chat_is_routed_by_the_childs_class_today_and_the_engine_reads_ids
     assert (row["grade_code"], row["section"]) == ("K2", "F")
 
 
-def test_the_website_marks_a_link_used_and_changes_nothing_else_of_it(school):
+def test_the_website_spends_a_link_only_through_its_door(school):
+    """ADR 0164 item 8: the site reads parent_wa_link but changes nothing of it; it spends a link only through
+    pii.open_wa_link."""
     c, a, b = school["c"], school["a"], school["b"]
     link = c.execute(
-        "insert into parent_wa_link (tenant_id, parent_id, phone, token_hash, expires_at)"
-        " values (%s, %s, '9000000101', %s, now() + interval '5 minutes') returning id",
+        "insert into parent_wa_link (tenant_id, parent_id, token_hash, expires_at)"
+        " values (%s, %s, %s, now() + interval '5 minutes') returning id",
         (school["tenant"], a["parent"], f"h-{school['slug']}"),
     ).fetchone()["id"]
-    for change, value in (
-        ("parent_id = %s", b["parent"]),
-        ("phone = %s", "9000000201"),
-        ("token_hash = %s", "x"),
+    for sql, args in (
+        ("update parent_wa_link set used_at = now() where id = %s returning id", (link,)),
+        ("update parent_wa_link set parent_id = %s where id = %s returning id", (b["parent"], link)),
+        ("delete from parent_wa_link where id = %s returning id", (link,)),
+        (
+            "insert into parent_wa_link (tenant_id, parent_id, token_hash, expires_at)"
+            " values (%s, %s, 'y', now() + interval '5 minutes') returning id",
+            (school["tenant"], b["parent"]),
+        ),
     ):
         with pytest.raises(psycopg.errors.InsufficientPrivilege):
-            desk.as_web(
-                school, None, f"update parent_wa_link set {change} where id = %s returning id", (value, link)
-            )
-    with pytest.raises(psycopg.errors.InsufficientPrivilege):
-        desk.as_web(school, None, "delete from parent_wa_link where id = %s returning id", (link,))
-    with pytest.raises(psycopg.errors.InsufficientPrivilege):
-        desk.as_web(
-            school,
-            None,
-            "insert into parent_wa_link (tenant_id, parent_id, phone, token_hash, expires_at)"
-            " values (%s, %s, '9000000201', 'y', now() + interval '5 minutes') returning id",
-            (school["tenant"], b["parent"]),
-        )
-    used = desk.as_web(
-        school, None, "update parent_wa_link set used_at = now() where id = %s returning id", (link,)
-    )
-    assert [r["id"] for r in used] == [link]
+            desk.as_web(school, None, sql, args)
+    got = desk.as_web(school, None, "select * from pii.open_wa_link(%s)", (f"h-{school['slug']}",))
+    assert [(r["parent_id"], r["phone"]) for r in got] == [(a["parent"], "9000000101")]
 
 
-def test_a_whatsapp_link_holds_a_ten_digit_phone_and_lives_ten_minutes_at_most(school):
+def test_a_whatsapp_link_keeps_no_phone_and_lives_ten_minutes_at_most(school):
     c, a = school["c"], school["a"]
-    insert = (
-        "insert into parent_wa_link (tenant_id, parent_id, phone, token_hash, expires_at)"
-        " values (%s, %s, %s, %s, now() + %s::interval)"
-    )
-    for phone, ttl in (("+919000000101", "5 minutes"), ("9000000101", "11 minutes")):
-        with pytest.raises(psycopg.errors.CheckViolation):
-            with c.transaction(force_rollback=True):
-                c.execute(insert, (school["tenant"], a["parent"], phone, f"h-{phone}-{ttl}", ttl))
+    cols = c.execute(
+        "select column_name from information_schema.columns where table_schema = 'public' and table_name = 'parent_wa_link'"
+    ).fetchall()
+    assert "phone" not in {r["column_name"] for r in cols}
+    with pytest.raises(psycopg.errors.CheckViolation):
+        with c.transaction(force_rollback=True):
+            c.execute(
+                "insert into parent_wa_link (tenant_id, parent_id, token_hash, expires_at)"
+                " values (%s, %s, 'h-long', now() + interval '11 minutes')",
+                (school["tenant"], a["parent"]),
+            )
 
 
 CLASSES = "select all_classes, class_ids from pii.my_ticket_classes()"
@@ -183,9 +179,14 @@ def test_the_relay_reads_names_only_through_its_logged_door_as_the_engine(school
         (school["tenant"],),
     )
     read = "select kind, phone, child_first_name, grade_code, section from pii.requests_to_relay(%s, now() - interval '1 day')"
+    got = c.execute(read, (school["tenant"],)).fetchall()
     with c.transaction(force_rollback=True):
         c.execute("set local role app_engine")
-        got = c.execute(read, (school["tenant"],)).fetchall()
+        with pytest.raises(
+            psycopg.errors.InsufficientPrivilege
+        ):  # ADR 0164 item 12: the old door is not the engine's
+            with c.transaction():
+                c.execute(read, (school["tenant"],))
         with pytest.raises(psycopg.errors.InsufficientPrivilege):
             with c.transaction():
                 c.execute("select first_name from pii.child limit 1")

@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 
 from engine.api.deps import get_conn, require_engine_key
 from engine.w2_print import edit_others, edit_paper
+from engine.w3_read import leave_out
 
 router = APIRouter(dependencies=[Depends(require_engine_key)])
 
@@ -119,3 +120,36 @@ class Name(BaseModel):
 def assessment_name(body: Name, conn=Depends(get_conn, scope="function")) -> dict:
     """The name an educator gives an assessment, by the website's key for it; the newest stands, the older are kept."""
     return _said(lambda: edit_paper.name(conn, body.key, body.name, body.by))
+
+
+_KEY = r"^(practice|assessment|focus|custom|earlier)~[^~]{0,60}~[^~]{0,20}~.{0,2000}$"
+_UUID = r"^[0-9a-f-]{36}$"
+
+
+class LeaveOut(BaseModel):
+    by: str
+    key: str = Field(pattern=_KEY)
+    answer: str = Field(pattern=_UUID)
+    also: list[str] = []
+    why: str
+    words: str
+
+
+@router.post("/assessment/leave-out")
+def assessment_leave_out(body: LeaveOut, conn=Depends(get_conn, scope="function")) -> dict:
+    """A question (and the boxes named) left out of an assessment's marks, for every child's paper of it."""
+    return _said(
+        lambda: leave_out.leave_out(conn, body.key, body.answer, body.also, body.why, body.words, body.by)
+    )
+
+
+class PutBack(BaseModel):
+    by: str
+    key: str = Field(pattern=_KEY)
+    answer: str = Field(pattern=_UUID)
+
+
+@router.post("/assessment/put-back")
+def assessment_put_back(body: PutBack, conn=Depends(get_conn, scope="function")) -> dict:
+    """A question left out put back into the marks."""
+    return _said(lambda: leave_out.put_back(conn, body.key, body.answer, body.by))

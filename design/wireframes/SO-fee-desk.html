@@ -1,34 +1,84 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Wireframe: SO-fee-desk · /setup/fees</title></head>
-<!-- School-OS F2 (docs/loop/notes/school-os.md §3, ADR 0144). Low fidelity: greyscale, content and order only; the site's
-     frame (Screen, DataTable, FilterBar, Form, Notice, StatusChip tags) holds the look. Office only: the 'everything' group;
-     an educator gets the site's "not yours" page. Names and amounts are made up. Laptop and phone: on a phone the table
-     becomes the site's stacked rows; the takeaway and "Record a payment" stay first. -->
-<body style="font-family:system-ui,sans-serif;margin:16px;max-width:1100px">
-<p><small>SO-fee-desk · Fees · /setup/fees · office (coordinator, head, ops) · laptop 1280 and phone 390 · in the site's frame, under Setup</small></p>
+<title>Wireframe: SO-fee-desk v3 · /fees</title></head>
+<!-- v3 (amended 8 Dec after review: takeaway line, No grade row, 0–30 days), ADR 0176: the By grade table and the grade, class and overdue-age filters (Nimish 8 Dec 2026). v2, ADR 0151 (replaces v1 at /setup/fees). Content and order approved by Nimish 7 Dec 2026 (canvas Gb6KjXAsg2UtauQUk5yDBD).
+     The look is the design system's, not this file's: docs/frontend/DESIGN.md §0 (ADR 0153) and its reference page
+     (claude.ai artifact Rq3NfGvuLpX8SQApfUA6ao), whose top section is this desk drawn in the system: one 64px summary strip,
+     verdict tag + sentence, glass sticky head, 52px rows, family initials, children as chips, status dot pill, Balance with a
+     paid bar, row actions as icon buttons (Record payment ₹, WhatsApp, more), segmented filter with counts, pager with arrows.
+     Where the two differ on look, the reference page wins; on content and rules, this file and ADR 0151 win.
+     Names and amounts are made up. Office only; an educator gets the "not yours" page. -->
+<body style="font-family:system-ui,sans-serif;margin:16px;max-width:1280px">
+<p><small>SO-fee-desk v3 · /fees · office · laptop 1280 and phone 390 · inside the site's frame</small></p>
 
 <h1>Fees 2027-28</h1>
-<p><strong>12 families are overdue: ₹4,20,000 past its date. The most is the Shah family, ₹1,11,750.</strong>
-  131 families · owed ₹1,92,40,000 · paid ₹38,10,000 (20% of owed) · balance ₹1,54,30,000 · next due: 1st instalment, 20 March 2027.</p>
-<p><a href="#">Bank tally</a> <small>(SO-bank-tally: 7 bank lines wait for a person)</small></p>
+<p>Verdict, one sentence: "No family is overdue yet. <strong>84 families still owe the seat booking advance due on 15-Dec-2026</strong>,
+  ₹21,00,000 in all." When some are overdue: "12 families are overdue: ₹4,20,000 past its date."</p>
+<p>[link: Bank tally → /fees/bank] [link: Upload payments → /fees/upload] [primary button: Record a payment → drawer with a family picker]</p>
 
-<h2>Record a payment</h2>
-<p>[family: search a parent or child name] [amount ₹] [date, today by default] [route: Transfer / Cheque / Cash]
-  [reference: bank reference · cheque number · receipt number] [bank, for a cheque] [button: Record payment]</p>
-<p><small>Refused, nothing recorded: "A cheque needs its number" · "Cash needs its receipt number" · "Amount must be more than 0".
-  Done: "₹42,500 recorded for the Shah family. Balance now ₹69,250." A payment is never edited: a mistake is reversed on the family's page.</small></p>
+<p>One slim row of four numbers (not tall cards; the space goes to the table), each a link that filters the table:
+  [Owed for the year ₹1.83 Cr · 131 families · 133 children]
+  [Collected ₹12.4 L · 47 families have paid something]
+  [Overdue ₹0 · 0 families → filter Overdue]
+  [Due in the next 15 days ₹21.0 L · 84 families · seat booking advance → filter Due soon]</p>
 
-<h2>All families <small>(131, overdue first, then the largest balance)</small></h2>
-<p>[filter: search a parent or child name · only overdue]</p>
-<table style="border-collapse:collapse;width:100%" border="1" cellpadding="6">
-  <thead><tr><th>Family (first parent)</th><th>Children</th><th>Owed</th><th>Paid</th><th>Balance</th><th>Now</th></tr></thead>
+<p>The four numbers and the verdict obey the grade, class and age filters below (ADR 0176 item 5).</p>
+
+<section aria-label="By grade">
+<h2>By grade</h2>
+<p>Takeaway, one line (ADR 0176 item 3): "Lowest collected: <strong>Grade 3, 0.0% of ₹27,00,000</strong>. Most overdue: <strong>K2, ₹1,25,000</strong>." [amber tag on the Grade 3 and K2 rows]</p>
+<p><small>Only for a year loaded as what was still owed (2026-27): "This year holds only what was still owed on 7-Dec-2026, so Collected is not the year's collection rate."</small></p>
+<table style="border-collapse:collapse;width:100%" border="1" cellpadding="4">
+  <thead><tr><th>Grade</th><th>Children</th><th>Billed</th><th>Collected</th><th>Outstanding</th><th>% collected</th><th>Overdue</th><th>0–30 days</th><th>31–60</th><th>61–90</th><th>Over 90</th></tr></thead>
   <tbody>
-    <tr><td><a href="#">Priya Shah</a></td><td>Riya · K2<br>Arjun · Grade 3</td><td>₹2,88,500</td><td>₹1,76,750</td><td><strong>₹1,11,750</strong></td><td>[tag: overdue since 15 Dec 2026 · ₹25,000]</td></tr>
-    <tr><td><a href="#">Rahul Iyer</a></td><td>Anaya · K1</td><td>₹1,30,000</td><td>₹25,000</td><td>₹1,05,000</td><td>[tag: next ₹52,500 on 20 Mar]</td></tr>
-    <tr><td><a href="#">Sneha Patil</a></td><td>Vihaan · Nursery</td><td>₹1,10,000</td><td>₹1,10,000</td><td>₹0</td><td>[tag: paid up]</td></tr>
+    <tr><td>[link: Playgroup]</td><td>14</td><td>₹13,44,000</td><td>₹3,50,000</td><td>₹9,94,000</td><td>26.0%</td><td>₹0</td><td>₹0</td><td>₹0</td><td>₹0</td><td>₹0</td></tr>
+    <tr><td>[link: K2] (chosen: row marked)</td><td>22</td><td>₹27,94,000</td><td>₹5,50,000</td><td>₹22,44,000</td><td>19.7%</td><td>₹1,25,000</td><td>₹1,25,000</td><td>₹0</td><td>₹0</td><td>₹0</td></tr>
+    <tr><td>[link: Grade 3]</td><td>18</td><td>₹27,00,000</td><td>₹0</td><td>₹27,00,000</td><td>0.0%</td><td>₹0</td><td>₹0</td><td>₹0</td><td>₹0</td><td>₹0</td></tr>
+    <tr><td>No grade <small>(only when it holds money: a late fee with no child, a child with no grade for the year)</small></td><td>1</td><td>₹1,500</td><td>₹1,500</td><td>₹0</td><td>100.0%</td><td>₹0</td><td>₹0</td><td>₹0</td><td>₹0</td><td>₹0</td></tr>
+    <tr><td><strong>Total</strong></td><td>133</td><td>₹1,83,44,500</td><td>₹12,40,000 <small>· credit ₹10,000</small></td><td>₹1,71,04,500</td><td>6.8%</td><td>₹1,25,000</td><td>₹1,25,000</td><td>₹0</td><td>₹0</td><td>₹0</td></tr>
   </tbody>
 </table>
-<p><small>Each family opens SO-fees. Empty: "No charges yet for 2027-28: run engine fees raise 2027-28." Loading: the site's skeleton
-  rows. Error: the site's notice "The fee account could not be read; nothing was changed."</small></p>
+<p><small>One line a grade, in the school's grade order. A family's payments are shared over its children's charges in
+proportion to their amounts (ADR 0176 item 2). Click a grade: the families below narrow to it (?grade=K2); click again or
+"All grades" to clear. On a phone the table scrolls sideways; Grade stays put.</small></p>
+</section>
+
+<section aria-label="All families">
+<p>[search: Family, parent, child or mobile] [select: All grades / Playgroup / … ] [select: All classes / K2-A / K2-B … (only when the year has classes)]
+  [select: Any overdue age / 0–30 days / 31–60 / 61–90 / Over 90] <small>(each in the URL; a link reopens the same view)</small></p>
+<p>[chips: All 131 · Overdue 0 · Due in 15 days 84 · Up to date 41 · Paid in full 6]
+  <small>Sorted: needs action first</small></p>
+<table style="border-collapse:collapse;width:100%" border="1" cellpadding="6">
+  <thead><tr><th>Family</th><th>Children</th><th>Status</th><th>Next due</th><th>Owed</th><th>Paid</th><th>Balance</th><th></th></tr></thead>
+  <tbody>
+    <tr><td>Kulkarni family<br><small>Anita Kulkarni</small></td><td>Ira (K2)</td><td>[amber tag ◷ Due in 8 days]</td>
+      <td>Seat booking advance · 15-Dec-2026<br><small>₹25,000</small></td><td>₹1,38,500</td><td>₹0</td><td>₹1,38,500</td><td>[Record payment]</td></tr>
+    <tr><td>Shah family<br><small>Priya Shah</small></td><td>Riya (K2), Arjun (G3)</td><td>[red tag ! Overdue since 15-Dec-2026]</td>
+      <td>Seat booking advance · 15-Dec-2026<br><small>₹25,000</small></td><td>₹2,88,500</td><td>₹25,000</td><td>₹2,63,500</td><td>[Record payment]</td></tr>
+    <tr><td>Joshi family<br><small>Amit Joshi</small></td><td>Tara (K1)</td><td>[green tag ✓ Up to date]</td>
+      <td>1st instalment · 20-Mar-2027<br><small>₹56,750</small></td><td>₹1,38,500</td><td>₹25,000</td><td>₹1,13,500</td><td>[Record payment]</td></tr>
+    <tr><td>Nair family<br><small>Priya Nair</small></td><td>Zoya (N)</td><td>[green tag ✓ Paid in full]</td>
+      <td>Nothing due</td><td>₹1,21,000</td><td>₹1,21,000</td><td>₹0</td><td>[Record payment]</td></tr>
+  </tbody>
+</table>
+<p>Header sticks while the card scrolls; every column shows (sideways scroll on a narrow screen). Numbers right-aligned.
+  [1–10 of 131] [Previous] [Next]</p>
+</section>
+
+<h2>Drawer (right, 420px, ?drawer=&lt;family&gt;; a click on the row or its Record payment opens it)</h2>
+<p><strong>Joshi family</strong> · Tara (K1) · Amit Joshi · [close]</p>
+<p>[Owed ₹1,38,500] [Paid ₹25,000] [Balance ₹1,13,500]</p>
+<section aria-label="Record a payment">
+<p>Record a payment: [Amount (₹)] [Paid on, today] [For year: Oldest charge first (default) / 2026-27 / 2027-28 …] [Mode: Transfer / Cheque / Cash] [Reference (UTR, cheque or receipt no.)]
+  [Bank (optional)] [primary: Save payment]<br>
+  <small>Saved payments can't be edited. A mistake is reversed with a correcting entry. Refused, nothing recorded: as F2
+  ("A cheque is recorded with its number.", "Cash is recorded with its receipt number.", "The amount must be more than 0.", "Choose a year from the list.").
+  For year (ADR 0161 item 5): a payment marked for a year clears that year first; left as "Oldest charge first" it clears the oldest charge first.
+  Done: "₹10,000 recorded for the Joshi family. Balance now ₹1,03,500."</small></p>
+</section>
+<p>Below Due now, only when other fee years still owe (ADR 0161): [Balance in other years ₹2,11,000] [2027-28 link: the same drawer in that year].
+  Under Payments made, only when the payments listed add up to more than this year's Paid: [Cleared to other years ₹27,500].</p>
+<p>Desk row Next due of an overdue family: the earliest unpaid step of the year, e.g. "2nd instalment · 30-Nov-2026 / ₹72,500", never "Nothing due".</p>
+<p>Instalments: Seat booking advance · 15-Dec-2026 · ₹25,000 · Paid | 1st instalment · 20-Mar-2027 · ₹56,750 · Not yet due | 2nd …</p>
+<p>Payments: 02-Dec-2026 · Transfer · UTR HDFCN52026120245 · ₹25,000 (or "No payment recorded yet.")</p>
 </body></html>

@@ -1,0 +1,153 @@
+import type { ReactNode } from "react";
+import { ParentFrame } from "@/components/parent-frame";
+import { DataTable } from "@/components/data-table";
+import { Notice } from "@/components/parts";
+import { ServiceChip } from "@/components/service-chip";
+import { StatusChip } from "@/components/status-chip";
+import { WeekStrip } from "@/components/week-strip";
+import { sql } from "@/lib/db";
+import { rupees } from "@/lib/money-format";
+import { parentPage } from "@/lib/parent-session";
+import type { Column } from "@/lib/ux-rules";
+import { setClub } from "./actions";
+import { ClubButton } from "./club-button";
+
+type Props = { searchParams: Promise<Record<string, string | undefined>> };
+type Session = { weekday: number; starts_at: string; ends_at: string };
+type ClubRow = {
+  child_id: string;
+  club_id: string;
+  club: string;
+  min_age_months: number;
+  monthly_fee: string;
+  sessions: Session[];
+  join_month: string;
+  old_enough: boolean;
+  no_birthday: boolean;
+  is_full: boolean;
+  place_id: string | null;
+  to_month: string | null;
+  stop_month: string | null;
+};
+
+const DAYS = ["", "Mon", "Tue", "Wed", "Thu", "Fri"];
+const real = (s: string | undefined): s is string => !!s && /^\d{4}-\d{2}-\d{2}$/.test(s) && new Date(`${s}T00:00:00Z`).toISOString().slice(0, 10) === s;
+const monthName = (day: string) => new Date(`${day}T00:00:00Z`).toLocaleDateString("en-GB", { month: "long", timeZone: "UTC" });
+const dayMonth = (day: string) => new Date(`${day}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+/** The 1st of the month after (by) `n` months from a "YYYY-MM-DD" day, as text. */
+const monthAfter = (day: string, n: number) => new Date(Date.UTC(Number(day.slice(0, 4)), Number(day.slice(5, 7)) - 1 + n, 1)).toISOString().slice(0, 10);
+const clock = (t: string) => `${Number(t.slice(0, 2)) % 12 || 12}:${t.slice(3, 5)}`;
+
+/** "Tue, Thu 3:00–4:00": days that share one time are one group, groups are joined by "; ". */
+function whenWords(sessions: Session[]): string {
+  const groups = new Map<string, string[]>();
+  for (const s of sessions) {
+    const k = `${clock(s.starts_at)}–${clock(s.ends_at)}`;
+    groups.set(k, [...(groups.get(k) ?? []), DAYS[s.weekday]]);
+  }
+  return [...groups].map(([time, days]) => `${days.join(", ")} ${time}`).join("; ");
+}
+
+const REFUSED = {
+  age: "That club is for older children: nothing was changed.",
+  birthday: "The school has no birthday on record for your child, so a club cannot be joined yet. Please message the school on WhatsApp.",
+  full: "That club is full: nothing was changed.",
+  failed: "That could not be done: nothing was changed.",
+} as const;
+
+/** `?refused=` → its sentence, or null. The closed sentence uses `month` and `on` only when each is a real day. */
+function refusal(q: Record<string, string | undefined>): string | null {
+  const code = q.refused;
+  if (code === "closed") {
+    const said = real(q.month) && real(q.on) ? `${monthName(q.month)} club places closed on ${dayMonth(q.on)}.` : "Club places have closed.";
+    return `${said} To join or stop a club, message the school on WhatsApp.`;
+  }
+  return code !== undefined && Object.hasOwn(REFUSED, code) ? REFUSED[code as keyof typeof REFUSED] : null;
+}
+
+/** The place's state, a chip the row is tinted by: "In it" (to a month when it ends), nothing for a club not joined. */
+function stateCell(r: ClubRow): ReactNode {
+  if (!r.place_id) return null;
+  return <StatusChip state="approved" words={r.to_month ? `In it to ${monthName(r.to_month)}` : "In it"} compact />;
+}
+
+function actionCell(r: ClubRow): ReactNode {
+  const form = (child: string, month: string, join: boolean, words: string) => (
+    <form action={setClub}>
+      <input type="hidden" name="child" value={child} />
+      <input type="hidden" name="club" value={r.club_id} />
+      <input type="hidden" name="month" value={month} />
+      <input type="hidden" name="join" value={String(join)} />
+      <ClubButton>{words}</ClubButton>
+    </form>
+  );
+  if (r.place_id && r.to_month) return null;
+  if (r.place_id) {
+    const stop = r.stop_month ?? r.join_month;
+    return form(r.child_id, stop, false, `Stop after ${monthName(monthAfter(stop, -1))}`);
+  }
+  if (!r.old_enough && r.no_birthday) return <span className="text-[var(--ink-muted)]">Birthday not on record</span>;
+  if (!r.old_enough) return <span className="text-[var(--ink-muted)]">From age {Math.floor(r.min_age_months / 12)}</span>;
+  if (r.is_full) return <span className="text-[var(--ink-muted)]">Full for {monthName(r.join_month)}</span>;
+  return form(r.child_id, r.join_month, true, `Join from ${monthName(r.join_month)}`);
+}
+
+const COLUMNS: Column<ClubRow>[] = [
+  {
+    key: "club",
+    label: "Club",
+    value: (r) => r.club,
+    cell: (r) => (
+      <>
+        <ServiceChip service="club" label={r.club} /> <span className="text-[var(--ink-muted)]">{Math.floor(r.min_age_months / 12)}+</span>
+      </>
+    ),
+  },
+  {
+    key: "when",
+    label: "When",
+    value: (r) => whenWords(r.sessions),
+    cell: (r) => <WeekStrip days={[...new Set(r.sessions.map((x) => x.weekday))]} words={whenWords(r.sessions)} said="Meets" />,
+  },
+  { key: "fee", label: "A month", value: (r) => r.monthly_fee, cell: (r) => rupees(r.monthly_fee), num: true },
+  { key: "state", label: "State", status: true, value: (r) => (r.place_id ? "In it" : ""), cell: stateCell },
+  { key: "action", label: "", value: () => "action", cell: actionCell, keep: true },
+];
+
+// SO-care frame 7, /parent/care/clubs (drawing design/wireframes/SO-care.html; ADR 0157, ADR 0170): per child of the family,
+// the school's clubs with their times and monthly fee, the child's places, and a form to join or stop. Money is only in the
+// database (`club_charge` through `pii.parent_club`): the page shows `monthly_fee` and charges nothing itself.
+export default async function ParentClubsPage({ searchParams }: Props) {
+  const q = await searchParams;
+  const me = await parentPage();
+  const [children, rows] = await Promise.all([
+    sql<{ child_id: string; first_name: string; last_name: string }[]>`select child_id, first_name, last_name from pii.parent_children(${me.id})`,
+    sql<ClubRow[]>`select child_id, club_id, club, min_age_months, monthly_fee::text, sessions, join_month::text, old_enough, no_birthday, is_full, place_id, to_month::text, stop_month::text from pii.parent_clubs(${me.id})`,
+  ]);
+  const refused = refusal(q);
+
+  return (
+    <ParentFrame me={me}>
+      <h1 className="text-[length:var(--text-title-page)] leading-tight">After-school clubs</h1>
+      {refused ? (
+        <Notice tone="terracotta" alert>
+          {refused}
+        </Notice>
+      ) : null}
+      {rows.length === 0 ? <p className="text-[var(--ink-muted)]">No clubs are open yet.</p> : null}
+      {rows.length === 0
+        ? null
+        : children.map((c) => {
+            const mine = rows.filter((r) => r.child_id === c.child_id);
+            return (
+              <section key={c.child_id} aria-label={`${c.first_name} ${c.last_name}`} className="mb-4">
+                <h2 className="mb-1 text-[length:var(--text-label)]">
+                  {c.first_name} {c.last_name}
+                </h2>
+                <DataTable label={`Clubs for ${c.first_name}`} columns={COLUMNS} rows={mine} rowKey={(r) => r.club_id} limit={mine.length} more={{ page: 1, href: () => "/parent/care/clubs" }} />
+              </section>
+            );
+          })}
+    </ParentFrame>
+  );
+}

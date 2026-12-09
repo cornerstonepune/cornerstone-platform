@@ -107,6 +107,9 @@ tests/test_tt_publish.py::test_only_the_coordinators_publish
 tests/test_family_access.py
 # School-OS F2, the fee account (ADR 0144)
 tests/test_fee_ledger_rules.py
+# A payment clears the oldest charge first, across fee years (ADR 0161)
+tests/test_fee_year_account.py::test_a_payment_clears_last_years_line_before_this_years_advance
+tests/test_fee_year_account.py::test_pay_in_full_waits_for_last_years_debt
 # School-OS F3, the parent desk (ADR 0145)
 tests/test_parent_desk_access.py
 
@@ -117,3 +120,14 @@ tests/test_db_plans.py::test_a_guarded_table_is_planned_at_its_own_size_not_at_o
 # 9. The schema's budget and the data register: both ran only at night, so F1 and F2 shipped 21 tables past them (7 Dec)
 tests/test_table_budget.py::test_the_schema_matches_its_budget
 tests/test_data_register.py::test_every_table_that_holds_a_childs_data_is_in_the_register
+
+# 10. The parent desk names a message with no words (#1209, 8 Dec)
+tests/test_desk_no_words.py::test_the_queue_and_the_ticket_name_a_photo_instead_of_nothing
+
+# 11. A note for staff moves no ticket (#1223, 8 Dec)
+tests/test_desk_note_keeps_state.py::test_a_note_after_an_answer_leaves_the_ticket_answered
+
+# 12. Any papers go in at once; a waiting page is placed by a code or set aside; a file is read once (ADR 0184, 8 Dec)
+tests/test_upload_any_papers.py::test_a_code_the_school_never_printed_is_refused_in_words_and_the_page_keeps_waiting
+tests/test_upload_any_papers.py::test_a_page_set_aside_stops_waiting_and_nothing_is_read_again
+tests/test_upload_any_papers.py::test_the_same_file_is_read_once_under_any_name

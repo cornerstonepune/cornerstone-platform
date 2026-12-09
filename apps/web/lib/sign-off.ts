@@ -44,7 +44,8 @@ export async function signPaperOff(me: Pick<Session, "email">, paper: string): P
         with seen as materialized (
           select si.id, si.child_id as child,
                  (select count(*)::int from item_result r join capture c on c.id = r.capture_id
-                   where c.sheet_instance_id = si.id and c.superseded_by is null and r.status = 'needs_teacher') as left,
+                   where c.sheet_instance_id = si.id and c.superseded_by is null and r.status = 'needs_teacher'
+                     and not exists (select 1 from answer_left_out x where x.item_result_id = r.id)) as left,
                  -- the scans that hold its answers now are the very ones whose pages were just checked
                  (select coalesce(array_agg(distinct c.id::text), '{}') from capture c join item_result r on r.capture_id = c.id
                    where c.sheet_instance_id = si.id and c.superseded_by is null) as live

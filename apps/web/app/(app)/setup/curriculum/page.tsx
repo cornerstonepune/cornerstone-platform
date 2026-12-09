@@ -1,3 +1,5 @@
+import { NotYours } from "@/components/not-yours";
+import { requireRight } from "@/lib/rights";
 import Link from "@/components/link";
 import { DataTable } from "@/components/data-table";
 import { DetailPanel, parseOpen, type Opened } from "@/components/detail-panel";
@@ -52,6 +54,7 @@ const approvalOfRow = (r: CRow) => approvalOf(r.origins, r.status === "waiting")
 // made is edited in place by whoever opens it. Below the list, the skills the machine offers (Yes / No a row) and the engine's questions.
 export default async function Curriculum({ searchParams }: { searchParams: Promise<Q> }) {
   const me = await requireStaff();
+  if (!(await requireRight("curriculum"))) return <NotYours what="Curriculum" right />;
   const q = await searchParams;
   if (q.approve === "1") return <SkillsToApprove q={q} />;
   // CP-72: the tree is the view a click lands on, and it reads only the tree's own (flow.tsx); a skill opened by an old address still goes the long way below

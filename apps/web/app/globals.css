@@ -7,6 +7,12 @@
 @import "../design-system/tokens.css" layer(tokens);
 @import "../components/blocks.css";
 
+/* Inter for every word, Geist for every number (ADR 0153), self-hosted: the variable files are in public/fonts. */
+@font-face { font-family: "Inter"; font-style: normal; font-display: swap; font-weight: 100 900; src: url("/fonts/inter-latin-wght-normal.woff2") format("woff2-variations"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Inter"; font-style: normal; font-display: swap; font-weight: 100 900; src: url("/fonts/inter-latin-ext-wght-normal.woff2") format("woff2-variations"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+20A0-20AB, U+20AD-20C0, U+2113; }
+@font-face { font-family: "Geist"; font-style: normal; font-display: swap; font-weight: 100 900; src: url("/fonts/geist-latin-wght-normal.woff2") format("woff2-variations"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Geist"; font-style: normal; font-display: swap; font-weight: 100 900; src: url("/fonts/geist-latin-ext-wght-normal.woff2") format("woff2-variations"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+20A0-20AB, U+20AD-20C0, U+2113; }
+
 /* Hover changes colour only, and only where there is a real pointer (a mouse or a trackpad), never on a touch screen. */
 @custom-variant hover {
   @media (hover: hover) and (pointer: fine) {
@@ -105,7 +111,7 @@
   --color-monsoon: var(--monsoon);
   --color-chalk: var(--chalk);
   --font-body: var(--font-sans);
-  --font-heading: var(--font-serif);
+  --font-heading: var(--font-sans);
   --radius: 0;
   --color-ring: var(--ring);
   --color-input: var(--input);
@@ -131,7 +137,7 @@ html {
   background: var(--ground);
 }
 
-/* Source Sans 3 for everything a person reads; Source Serif 4 for titles (tokens.json, type). */
+/* Inter for everything a person reads; Geist for every number (tokens.json, type). */
 body {
   background: var(--ground);
   color: var(--ink);
@@ -152,12 +158,14 @@ body {
   h1,
   h2,
   h3 {
-    font-family: var(--font-serif);
+    font-family: var(--font-sans);
     font-weight: 600;
     letter-spacing: var(--tracking-title-small);
     margin: 0;
   }
   h1 {
+    font-size: var(--text-title-page);
+    line-height: var(--lh-title-page);
     letter-spacing: var(--tracking-title-page);
     text-wrap: balance;
   }
@@ -234,12 +242,18 @@ body {
   font-size: var(--text-caption);
  
  
-  color: var(--ink-muted);
+  color: var(--ink-faint);
   font-weight: 600;
 }
 .fact {
   font-size: var(--text-label);
   font-variant-numeric: tabular-nums lining-nums;
+}
+/* A number is Geist in tabular figures at 500 (ADR 0153). */
+.num:not(th) {
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
 }
 
 /* `grid` is also Tailwind's `display: grid` utility. Without `display: table` here, every table drew
@@ -255,15 +269,15 @@ table.grid th {
   font-size: var(--text-caption);
  
  
-  color: var(--ink-55);
+  color: var(--ink-faint);
   font-weight: 600;
   padding: var(--space-1) var(--space-2);
-  border-bottom: 1px solid var(--ink-16);
-  background: var(--ink-03);
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
 }
 table.grid td {
   padding: var(--space-1) var(--space-2);
-  border-bottom: 1px solid var(--ink-09);
+  border-bottom: 1px solid var(--line);
   vertical-align: middle;
 }
 /* Dense rows (Nimish, 11 Nov 2026: "things should look properly dense"): on a desktop with a mouse a row's own button is a compact
@@ -285,7 +299,7 @@ table.grid tbody th {
   text-transform: none;
   color: inherit;
   font-weight: 600;
-  border-bottom: 1px solid var(--ink-09);
+  border-bottom: 1px solid var(--line);
   background: none;
   vertical-align: top;
 }
@@ -298,7 +312,7 @@ table.grid .pin {
   background: var(--chalk);
 }
 table.grid th.pin {
-  background: linear-gradient(var(--ink-03), var(--ink-03)), var(--chalk);
+  background: var(--surface);
 }
 /* One alignment rule for the whole site (docs/ux-rules.md, rule 2): text on the left, numbers on the right, a state in
    the middle, each heading with its column. `table.steady` keeps a column the same width on every page of its kind. */
@@ -315,7 +329,9 @@ table.grid .a-center {
 }
 table.grid td.num,
 table.grid td.a-right {
-  font-variant-numeric: tabular-nums lining-nums;
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
 }
 table.grid.steady {
   table-layout: fixed;
@@ -339,15 +355,19 @@ table.grid.steady thead th {
   position: sticky;
   top: 0;
   z-index: 2;
-  background: linear-gradient(var(--ink-03), var(--ink-03)), var(--chalk);
+  background: var(--surface);
 }
 @media (hover: hover) and (pointer: fine) {
   table.grid.steady tbody tr:not(.under):hover td {
-    background: var(--highlight);
+    background: var(--surface);
   }
 }
+table.grid.steady tbody tr[data-selected] td,
+table.grid.steady tbody tr[data-selected]:hover td {
+  background: var(--highlight);
+}
 table.grid.steady tr.under td {
-  background: var(--ink-03);
+  background: var(--surface);
   padding-left: var(--space-4);
 }
 
@@ -356,6 +376,7 @@ table.grid.steady tr.under td {
   display: inline-block;
   padding: var(--space-0) var(--space-2);
   font-size: var(--text-caption);
+  font-weight: 600;
   border: 1px solid transparent;
   border-radius: var(--radius-pill);
   white-space: nowrap;
@@ -377,20 +398,21 @@ table.grid.steady tr.under td {
   color: var(--state-quiet);
 }
 
-/* Buttons (CP-68): three, and no black slab. `.btn` is the one main action of a view, filled terracotta. `.btn.secondary` and `.chip`
-   (the older pages' quiet button) are an outline. `.btn.tertiary` is text. A chosen chip (`.chip.on`) is the accent as a wash. */
+/* Buttons (ADR 0153, as DS-kit): 40 px tall (44 to hit, the tap token), radius of a control, the accent for the one main action.
+   `.btn` is that main action. `.btn.secondary` and `.chip` (the older pages' quiet button) are an outline with the card's shadow.
+   `.btn.tertiary` is a ghost. A chosen chip (`.chip.on`) is the accent as a wash. Pressing scales to 0.97 (the base layer's press rule). */
 .btn,
 .chip {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: var(--space-2);
+  gap: var(--space-1);
   min-height: var(--tap);
   padding: 0 var(--space-3);
   border: 1px solid transparent;
   border-radius: var(--radius-control);
   font-family: var(--font-sans);
-  font-size: var(--text-label);
+  font-size: var(--text-body);
   font-weight: 600;
   text-decoration: none;
   cursor: pointer;
@@ -398,45 +420,50 @@ table.grid.steady tr.under td {
 .btn {
   background: var(--action);
   color: var(--action-ink);
+  border-color: var(--action);
 }
 .chip,
 .btn.secondary {
   background: var(--panel);
   color: var(--ink);
-  border-color: var(--line-control);
+  border-color: transparent;
+  box-shadow: var(--shadow-card);
 }
 .chip {
   justify-content: flex-start;
 }
 .btn.tertiary {
   background: transparent;
-  color: var(--link);
+  color: var(--ink);
+  border-color: transparent;
+  box-shadow: none;
   padding: 0 var(--space-2);
 }
 .chip.on {
   background: var(--action-soft);
   color: var(--action-soft-ink);
-  border-color: var(--action);
+  border-color: transparent;
 }
 @media (hover: hover) and (pointer: fine) {
   .btn:hover {
     background: var(--action-hover);
+    border-color: var(--action-hover);
     color: var(--action-ink);
   }
   .chip:hover,
   .btn.secondary:hover {
     background: var(--surface);
+    border-color: transparent;
     color: var(--ink);
-    border-color: var(--ink-muted);
   }
   .btn.tertiary:hover {
-    background: var(--highlight);
-    color: var(--link);
+    background: var(--surface);
+    border-color: transparent;
+    color: var(--ink);
   }
   .chip.on:hover {
     background: var(--action-soft);
     color: var(--action-soft-ink);
-    border-color: var(--action);
   }
 }
 .btn:disabled {
@@ -501,7 +528,7 @@ table.grid.steady tr.under td {
 
 .note {
   font-size: var(--text-caption);
-  color: var(--ink-55);
+  color: var(--ink-faint);
   line-height: 1.5;
 }
 
@@ -526,7 +553,7 @@ table.grid.steady tr.under td {
     display: block;
   }
   table.grid.list tr {
-    border-bottom: 1px solid var(--ink-16);
+    border-bottom: 1px solid var(--line);
     padding: var(--space-1) 0;
   }
   table.grid.list td {
@@ -538,7 +565,7 @@ table.grid.steady tr.under td {
   }
   table.grid.list td::before {
     content: attr(data-label);
-    color: var(--ink-55);
+    color: var(--ink-faint);
     font-size: var(--text-caption);
    
    
@@ -579,6 +606,184 @@ details[data-more-filters]:not([open]) > :not(summary) {
   contain: inline-size;
 }
 
+/* A table is as wide as its columns read, never stretched across the page (Nimish, 8 Dec 2026; DataTable `wide` opts out) */
+.dt-fit {
+  max-width: min(100%, var(--table-fit, 100%));
+}
+/* A row's state tints it (DataTable `tone`): the row's fill is its state's tint, never a stripe down its edge (docs/ux-rules.md),
+   so the eye finds what needs doing before it reads; a chip on a tinted row sits on the panel colour so it keeps its shape */
+table.grid tbody tr[data-tone="act"] { --row-tone: var(--state-late-bg); }
+table.grid tbody tr[data-tone="wait"] { --row-tone: var(--state-wait-bg); }
+table.grid tbody tr[data-tone="ok"] { --row-tone: var(--state-ok-bg); }
+table.grid tbody tr[data-tone] > td {
+  background: var(--row-tone);
+}
+table.grid tbody tr[data-tone] [data-block="StatusChip"] {
+  background: var(--panel);
+}
+/* the number that matters: ink, weight 600; in the state's colour when the row is a problem */
+table.grid td.lead {
+  color: var(--ink);
+  font-weight: 600;
+}
+table.grid tbody tr[data-tone="act"] td.lead {
+  color: var(--state-late);
+}
+table.grid tbody tr[data-tone="wait"] td.lead {
+  color: var(--state-wait);
+}
+/* On a phone a row is a compact card: the first cell its title, its state at the top right, the rest two to a line, label over value */
+@media (max-width: 767px) {
+  table.grid.list tbody tr:not(.under) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--space-1) var(--space-3);
+    padding: var(--space-2) var(--space-3);
+  }
+  table.grid.list tbody tr[data-tone] {
+    background: var(--row-tone);
+  }
+  table.grid.list tbody tr:not(.under) > td {
+    display: block;
+    height: auto;
+    padding: 0;
+    text-align: left;
+    min-width: 0;
+  }
+  table.grid.list tbody tr:not(.under) > td::before {
+    display: block;
+    margin-bottom: calc(var(--space-0) / 2);
+  }
+  table.grid.list tbody tr:not(.under) > td:first-child {
+    grid-column: 1 / -1;
+    font-weight: 600;
+  }
+  table.grid.list tbody tr:not(.under):has(> td.state) > td:first-child {
+    grid-column: 1;
+  }
+  table.grid.list tbody tr:not(.under) > td.state {
+    grid-column: 2;
+    grid-row: 1;
+    text-align: right;
+  }
+  table.grid.list tbody tr:not(.under) > td:first-child::before,
+  table.grid.list tbody tr:not(.under) > td.state::before,
+  table.grid.list tbody tr:not(.under) > td.act::before {
+    display: none;
+  }
+  table.grid.list tbody tr:not(.under) > td.act {
+    grid-column: 1 / -1;
+    text-align: right;
+  }
+  table.grid.list tbody tr:not(.under) > td.lead {
+    font-size: var(--text-body);
+  }
+  /* the title cell's link holds its second line under it, not beside it */
+  table.grid.list tbody tr:not(.under) > td:first-child a {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    min-height: 0;
+  }
+  /* a row with no action of its own keeps no empty line for one */
+  table.grid.list tbody tr:not(.under) > td.act:not(:has(a, button)) {
+    display: none;
+  }
+}
+
+
+/* The same card list where a table sits in a side panel, not only on a phone: the panel is the container, so a short
+   table on the page (capped to its columns) never turns into cards on a desktop */
+.b-dpanel {
+  container: dpanel / inline-size;
+}
+@container dpanel (max-width: 36rem) {
+  table.grid.list.steady {
+    min-width: 0;
+  }
+  table.grid.list thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  table.grid.list,
+  table.grid.list tbody {
+    display: block;
+  }
+  table.grid.list colgroup {
+    display: none;
+  }
+  table.grid.list tbody tr:not(.under) {
+    border-bottom: 1px solid var(--line);
+  }
+  table.grid.list tbody tr:not(.under) > td {
+    border-bottom: 0;
+  }
+  table.grid.list tbody tr:not(.under) > td::before {
+    content: attr(data-label);
+    color: var(--ink-faint);
+    font-size: var(--text-caption);
+  }
+
+  table.grid.list tbody tr:not(.under) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--space-1) var(--space-3);
+    padding: var(--space-2) var(--space-3);
+  }
+  table.grid.list tbody tr[data-tone] {
+    background: var(--row-tone);
+  }
+  table.grid.list tbody tr:not(.under) > td {
+    display: block;
+    height: auto;
+    padding: 0;
+    text-align: left;
+    min-width: 0;
+  }
+  table.grid.list tbody tr:not(.under) > td::before {
+    display: block;
+    margin-bottom: calc(var(--space-0) / 2);
+  }
+  table.grid.list tbody tr:not(.under) > td:first-child {
+    grid-column: 1 / -1;
+    font-weight: 600;
+  }
+  table.grid.list tbody tr:not(.under):has(> td.state) > td:first-child {
+    grid-column: 1;
+  }
+  table.grid.list tbody tr:not(.under) > td.state {
+    grid-column: 2;
+    grid-row: 1;
+    text-align: right;
+  }
+  table.grid.list tbody tr:not(.under) > td:first-child::before,
+  table.grid.list tbody tr:not(.under) > td.state::before,
+  table.grid.list tbody tr:not(.under) > td.act::before {
+    display: none;
+  }
+  table.grid.list tbody tr:not(.under) > td.act {
+    grid-column: 1 / -1;
+    text-align: right;
+  }
+  table.grid.list tbody tr:not(.under) > td.lead {
+    font-size: var(--text-body);
+  }
+  /* the title cell's link holds its second line under it, not beside it */
+  table.grid.list tbody tr:not(.under) > td:first-child a {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    min-height: 0;
+  }
+  /* a row with no action of its own keeps no empty line for one */
+  table.grid.list tbody tr:not(.under) > td.act:not(:has(a, button)) {
+    display: none;
+  }
+}
+
 /* The old screens' faint text (text-basalt/35 … /55, an ink at a fraction of its strength) measured 3.9:1 on white, under the 4.5:1 of
    docs/design-tokens-contrast.md and axe's color-contrast. Each reads as the one muted ink until the screen is rebuilt on the tokens. */
 @layer utilities {
@@ -591,31 +796,64 @@ details[data-more-filters]:not([open]) > :not(summary) {
 }
 
 
-/* The shared DataTable's look (components/data-table.tsx), inside a flush Card (the box is the card's): a tinted head in small capitals, rows with room and a
-   hairline between them, a faint band on every other row, and the first column (the row's name) in full ink. */
-.data-table table.grid th {
-  background: var(--surface);
-  color: var(--ink-muted);
-  padding: var(--space-2) var(--space-2);
+/* The shared DataTable's look (components/data-table.tsx), inside a flush Card (the box is the card's; as DS-kit .dt): a sticky glass head, 36 px, in
+   12/500 faint ink; rows 52 px tall with the faintest rule between them; the surface on hover; the highlight when chosen;
+   the first column (the row's name) in full ink. Numbers sit right in Geist. An actions cell (icon buttons) shows on hover or when chosen. */
+.data-table table.grid thead th {
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  color: var(--ink-faint);
+  font-weight: 500;
+  height: 36px;
+  padding: 0 var(--space-2);
   border-bottom: 1px solid var(--line);
 }
-.data-table table.grid td {
-  padding: var(--space-2) var(--space-2);
-  border-bottom: 1px solid var(--line);
-}
-.data-table table.grid tbody tr:last-child td {
-  border-bottom: 0;
-}
-.data-table table.grid tbody tr:not(.under):nth-child(even) td {
-  background: color-mix(in srgb, var(--surface) 40%, var(--panel));
+@media (min-width: 768px) {
+  .data-table table.grid td {
+    height: 52px;
+    padding: var(--space-1) var(--space-2);
+    border-bottom: 1px solid var(--surface);
+  }
+  .data-table table.grid tbody tr:last-child td {
+    border-bottom: 0;
+  }
 }
 .data-table table.grid tbody td:first-child {
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ink);
+}
+.data-table table.grid th.act,
+.data-table table.grid td.act {
+  width: 1%;
+  text-align: right;
+  white-space: nowrap;
+}
+.data-table td.act .act-row {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-0);
 }
 @media (hover: hover) and (pointer: fine) {
   .data-table table.grid tbody tr:not(.under):hover td {
-    background: var(--highlight);
+    background: var(--surface);
+  }
+  .data-table td.act .act-row {
+    opacity: 0;
+    transition: opacity var(--motion-fast) var(--motion-ease);
+  }
+  .data-table tr:hover td.act .act-row,
+  .data-table tr[data-selected] td.act .act-row,
+  .data-table td.act .act-row:focus-within {
+    opacity: 1;
+  }
+}
+@media (max-width: 767px) {
+  .data-table td.act {
+    justify-content: flex-end;
+  }
+  .data-table td.act::before {
+    content: none;
   }
 }
 
@@ -624,12 +862,12 @@ details[data-more-filters]:not([open]) > :not(summary) {
    Scoped to `table.grid.check-table` (components/data-table.tsx's tableClass); the hover rule is restated so the pointer still lights a row. */
 @media (min-width: 768px) {
   .data-table table.grid.check-table tbody tr[data-q] td {
-    border-bottom: 1px solid var(--ink-16);
+    border-bottom: 1px solid var(--line);
     background: none;
   }
   @media (hover: hover) and (pointer: fine) {
     .data-table table.grid.check-table tbody tr[data-q]:hover td {
-      background: var(--highlight);
+      background: var(--surface);
     }
     .data-table table.grid.check-table tbody tr[data-q] td {
       height: var(--tap);
@@ -637,9 +875,102 @@ details[data-more-filters]:not([open]) > :not(summary) {
     }
   }
 }
+/* A chosen row keeps its highlight under the pointer and in the Check table: after both, and at least as specific as each. */
+.data-table table.grid tbody tr[data-selected] td,
+.data-table table.grid tbody tr[data-selected]:hover td,
+.data-table table.grid.check-table tbody tr[data-selected][data-q] td,
+.data-table table.grid.check-table tbody tr[data-selected][data-q]:hover td {
+  background: var(--highlight);
+}
 
 /* One gap between the blocks of a page (CP-65): the column is a grid with the token gap, and a block's own margin never adds to it, so a
    notice, a filter bar, a table and a card are all one scale step apart whatever page they are on (tests/u90-design-system.spec.ts). */
 [data-column] > * {
   margin-block: 0 !important;
+}
+
+/* The left rail (ADR 0171, docs/frontend/DESIGN.md §0: the rail and header on the `menu*` and `bar*` tokens). The widths are the one place the rail names a length:
+   from 901 px a strip of 72 px (the mark and its clear space), icons only, opening to 232 px over the page (never pushing it) on hover and keyboard focus (Nimish, 8 Dec); under 901 px
+   the tab bar (components/frame/rail.tsx) and no rail. The head is as tall as the bar beside it (72 px). Which of the two shows, and the bar's
+   own logo (only where there is no rail), is said here by width, not in a class, and unlayered so a utility's `flex` cannot undo it. */
+@media (max-width: 900px) {
+  [data-rail-box] {
+    display: none;
+  }
+}
+@media (min-width: 901px) {
+  nav[data-tabbar],
+  [data-bar-logo] {
+    display: none;
+  }
+}
+@layer components {
+  [data-rail-box] {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    flex: none;
+    align-self: flex-start;
+    width: 72px;
+    height: 100dvh;
+  }
+  nav[data-rail] {
+    position: absolute;
+    inset: 0 auto 0 0;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    overflow: hidden auto;
+    background: var(--menu);
+    color: var(--menu-ink);
+    border-right: 1px solid var(--line);
+  }
+  nav[data-rail] .rail-head {
+    display: flex;
+    align-items: center;
+    flex: none;
+    height: 72px;
+    padding-inline: var(--space-3);
+  }
+  nav[data-rail] .rail-body {
+    flex: 1;
+    padding: var(--space-1) var(--space-2);
+  }
+  nav[data-rail] .rail-group + .rail-group {
+    margin-top: var(--space-3);
+  }
+  nav[data-rail] .rail-heading {
+    padding: var(--space-1) var(--space-2);
+    font-size: var(--text-eyebrow);
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--menu-ink-muted);
+  }
+  nav[data-rail] .rail-foot {
+    display: grid;
+    flex: none;
+    gap: var(--space-0);
+    margin: 0 var(--space-2);
+    padding: var(--space-2) 0;
+    border-top: 1px solid var(--line);
+  }
+  nav[data-rail]:is([data-open], :has(:focus-visible)) {
+    width: 232px;
+    box-shadow: var(--shadow-pop);
+  }
+  nav[data-rail]:not([data-open], :has(:focus-visible)) :is(.rail-label, .rail-count, .rail-heading) {
+    display: none;
+  }
+  nav[data-rail]:not([data-open], :has(:focus-visible)) .rail-head {
+    padding-inline: var(--space-2);
+  }
+  nav[data-rail]:not([data-open], :has(:focus-visible)) .rail-group + .rail-group {
+    margin-top: var(--space-1);
+    padding-top: var(--space-1);
+    border-top: 1px solid var(--line);
+  }
+  .tabbar-sheet {
+    max-height: 70dvh;
+  }
 }

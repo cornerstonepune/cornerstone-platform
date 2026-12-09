@@ -1,37 +1,11 @@
-import map from "../../../workflows.json";
 import { sql } from "@/lib/db";
+import { deadline } from "@/lib/deadline";
 import { EVERY_CLASS } from "@/lib/scope";
 import { skillTaughtFor } from "@/lib/taught";
+import type { Measure } from "@/lib/workflows-map";
 
-// The map of the engine (`workflows.json` at the top of the repository), read as it is committed — the
-// same file `packages/engine/tests/test_layout.py` holds the code to, so this page cannot draw a step,
-// a file or a connection the code does not have.
-export type Step = {
-  code: string;
-  workflow: string;
-  name: string;
-  does: string;
-  who: string;
-  built: "live" | "partly" | "not built";
-  takes: string[];
-  gives: string[];
-  files: string[];
-  commands: string[];
-  screens: string[];
-  subject: { any: boolean; note: string };
-};
-export type Workflow = { code: string; name: string; folder: string | null; does: string; steps: string[] };
-export type Shared = { code: string; name: string; does: string; folder: string; files?: string[]; subject: { any: boolean; note: string } };
-export type Handover = { from: string; to: string; why: string };
-
-export const WORKFLOWS = map.workflows as Workflow[];
-export const STEPS = map.steps as Step[];
-export const SHARED = map.shared as Shared[];
-export const HANDOVERS = map.handovers as Handover[];
-
-// Each step's live number: what that step has actually produced, read from the database now. A step the
-// map says is not built has none — nothing is invented for it.
-export type Measure = { n: number; words: string; when: string | null };
+// The map itself is `lib/workflows-map.ts` (no database: the footer's "How it works" dialog draws it in the browser, ADR 0187).
+export * from "@/lib/workflows-map";
 
 export async function measures(): Promise<Record<string, Measure>> {
   const [r] = await sql<
@@ -63,7 +37,8 @@ export async function measures(): Promise<Record<string, Measure>> {
       (select max(created_at)::text from capture) as captured_at,
       (select count(*) from item_result r join capture c on c.id = r.capture_id where c.superseded_by is null)::int as answers,
       (select count(*) from item_result r join capture c on c.id = r.capture_id
-         where c.superseded_by is null and r.state = 'candidate' and r.status in ('unreadable', 'needs_teacher'))::int as waiting,
+         where c.superseded_by is null and r.state = 'candidate' and r.status in ('unreadable', 'needs_teacher')
+           and not exists (select 1 from answer_left_out x where x.item_result_id = r.id))::int as waiting,
       (select count(*) from item_result r join capture c on c.id = r.capture_id where c.superseded_by is null and r.state = 'confirmed')::int as checked,
       (select count(*) from read_correction)::int as corrections,
       (select count(*) from evidence_placed where confirmed_by is not null)::int as evidence,
@@ -81,7 +56,10 @@ export async function measures(): Promise<Record<string, Measure>> {
   };
 }
 
-// Where a step's output goes: every later step that takes something this step gives.
-export function handsOnTo(step: Step): Step[] {
-  return STEPS.filter((s) => s.code !== step.code && s.takes.some((t) => step.gives.includes(t)));
+
+/** The live numbers for a page or the dialog: never what holds the map back. Slower than this, or failing, they are said to be not counted
+ *  (ADR 0187: the page used to wait on them and showed "This page could not load" when the database took more than 8 seconds). */
+export const COUNT_WAIT_MS = 20_000;
+export function liveMeasures(): Promise<Record<string, Measure> | null> {
+  return deadline(measures(), COUNT_WAIT_MS).catch(() => null);
 }

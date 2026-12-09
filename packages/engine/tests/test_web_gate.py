@@ -20,8 +20,10 @@ APP = WEB / "app"
 CHECKS = re.compile(r"\b(?:requireStaff|currentStaff|deciding)\(")
 # A parent's pages (ADR 0147 item 16): everything under app/parent is a parent's, never a member of staff's, and checks
 # the parent's own session (`requireParent`, lib/parent-session.ts). A staff check does not open a parent's page.
+# A PAGE may ask `parentPage()` instead (ADR 0172): the parent's own session, or the office's read-only view; a test below
+# holds it to falling back to the parent's session and turning a stranger away.
 PARENT = "app/parent/"
-PARENT_CHECKS = re.compile(r"\brequireParent\(")
+PARENT_CHECKS = re.compile(r"\b(?:requireParent|parentPage)\(")
 # The doors a person with no session must be able to open: signing in, and setting a password they have forgotten
 # (goals/auth-email-password.yaml). Each of the last four is held by the link it is given instead of a session — a
 # token only its owner's email carried, checked by `emailFor` — and a signed-in person must still be able to finish a
@@ -111,6 +113,12 @@ def test_a_parents_door_open_to_anyone_is_held_by_the_whatsapp_link():
     session = (WEB / "lib" / "parent-session.ts").read_text()
     (body,) = re.findall(r"^export async function requireParent\(.*?\{\n(.*?)^\}", session, re.M | re.S)
     assert "currentParent(" in body and "redirect(" in body, "requireParent no longer turns a stranger away"
+    pages = re.findall(r"^export async function parentPage\(.*?\{\n(.*?)^\}", session, re.M | re.S)
+    if pages:
+        (page,) = pages
+        assert "viewingParent(" in page and "currentParent(" in page and "redirect(" in page, (
+            "parentPage no longer falls back to the parent's own session and turns a stranger away"
+        )
 
 
 @pytest.mark.parametrize("file, name", [("decides.ts", "deciding")])

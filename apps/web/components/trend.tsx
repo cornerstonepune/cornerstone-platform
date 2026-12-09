@@ -17,6 +17,7 @@ export function Trend({ sittings, empty = "No sittings yet" }: { sittings: reado
   const r = (n: number) => Math.round(n * 100) / 100;
   return (
     <svg data-block="Trend" className="b-trend" viewBox="0 0 600 120" role="img" aria-label={`Level by sitting: ${sittings.map((s) => s.level).join(", ")}`}>
+      {[10, 40, 70, 100].map((y) => <line key={y} className="b-grid" x1={X.a} x2={X.b} y1={y} y2={y} />)}
       <polyline points={pts.map((p) => `${r(p.x)},${r(p.y)}`).join(" ")} />
       {pts.map((p) => <circle key={`${p.x}-${p.y}`} cx={r(p.x)} cy={r(p.y)} r={4} />)}
       <text x={20} y={118}>{say(first)}</text>

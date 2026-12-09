@@ -1,5 +1,5 @@
 /**
- * U149 — SO-bank-tally, /setup/fees/bank (School-OS F2, docs/loop/notes/school-os.md §3, ADR 0144). Three checks, never layout:
+ * U149 — SO-bank-tally, /fees/bank (School-OS F2, docs/loop/notes/school-os.md §3, ADR 0144). Three checks, never layout:
  *   1 the office uploads a made-up statement (ICICI's net-banking layout, as the engine's tests/fee_bank.py): the notice counts it,
  *     the line that is the family's recorded transfer is proposed, a line with no payment says "no payment recorded", and the
  *     family's cheque with no bank line says "not in the bank"
@@ -50,7 +50,7 @@ test.afterAll(async () => {
 const region = (page: import("@playwright/test").Page, name: string) => page.getByRole("region", { name });
 
 test("1. the office uploads a statement: a line is proposed, one has no payment, the cheque is not in the bank", async ({ page }) => {
-  await page.goto("/setup/fees/bank");
+  await page.goto("/fees/bank");
   await expect(page.getByRole("heading", { level: 1, name: "Bank tally" })).toBeVisible();
   await page.getByLabel("Bank statement (CSV)").setInputFiles({ name: `statement-${TAG}.csv`, mimeType: "text/csv", buffer: Buffer.from(STATEMENT) });
   await page.getByRole("button", { name: "Upload statement" }).click();
@@ -69,11 +69,11 @@ test("1. the office uploads a statement: a line is proposed, one has no payment,
   const cheque = region(page, "Recorded transfers with no bank line").getByRole("row").filter({ hasText: `C${TAG}` });
   await expect(cheque).toContainText("₹52,500.00");
   await expect(cheque).toContainText("not in the bank");
-  await expect(cheque.getByRole("link", { name: /Testfamily/ })).toHaveAttribute("href", `/setup/fees/${f.family}`);
+  await expect(cheque.getByRole("link", { name: /Testfamily/ })).toHaveAttribute("href", `/fees/${f.family}`);
 });
 
 test("2. confirming matches the line; a line is set aside only with a note", async ({ page }) => {
-  await page.goto("/setup/fees/bank");
+  await page.goto("/fees/bank");
   await region(page, "Proposed: confirm").getByRole("row").filter({ hasText: NEFT }).getByRole("button", { name: "Confirm" }).click();
   await expect(region(page, "Proposed: confirm").getByText(NEFT)).toHaveCount(0);
   await page.getByText(/^Matched \(\d+\)/).click();
@@ -94,7 +94,7 @@ test("2. confirming matches the line; a line is set aside only with a note", asy
 test("3. an educator is refused and sees no line @core", async ({ browser }) => {
   const context = await signedInAs(browser, "educator", { width: 1280, height: 800 });
   const page = await context.newPage();
-  await page.goto("/setup/fees/bank");
+  await page.goto("/fees/bank");
   await expect(page.getByRole("heading", { name: "Not one of your classes" })).toBeVisible();
   await expect(page.getByText(NEFT)).toHaveCount(0);
   await expect(page.getByText(inr(PAID))).toHaveCount(0);

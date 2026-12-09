@@ -17,6 +17,9 @@ export type EngineRoutes = {
   "GET /child/{child_id}/parent-report": null;
   "GET /curriculum/checkers.csv": null;
   "GET /curriculum/gold-sheet.csv": null;
+  "GET /desk/chats": null;
+  "GET /desk/chats/{conversation}": null;
+  "GET /fees/care/{month}": null;
   "GET /health": null;
   "GET /paper/{qr}/bank": null;
   "GET /paper/{qr}/others": null;
@@ -33,7 +36,9 @@ export type EngineRoutes = {
   "GET /week/{section}/{week}/{kind}/pack.pdf": null;
   "GET /worksheet/{code}.pdf": null;
   "GET /worksheet/{code}/geometry": null;
+  "POST /assessment/leave-out": { by: string; key: string; answer: string; also?: string[]; why: string; words: string };
   "POST /assessment/name": { by: string; key: string; name: string };
+  "POST /assessment/put-back": { by: string; key: string; answer: string };
   "POST /attendance/child": { actor: string; class_id: string; roll_no: string; start: string; end: string };
   "POST /attendance/class": { actor: string; class_id: string; start: string; end: string; by?: "week" | "month" };
   "POST /attendance/load": { actor: string; rows: Record<string, unknown>[] };
@@ -76,9 +81,15 @@ export type EngineRoutes = {
   "POST /curriculum/page/materials": { actor: string; code: string; items: { name: string; quantity?: number | null }[] };
   "POST /curriculum/page/read": { actor: string; code: string };
   "POST /curriculum/page/revert": { actor: string; code: string; part: string };
+  "POST /desk/chats/{conversation}/answer": { labels?: string[]; every?: boolean; text: string; note?: boolean; signer: string };
+  "POST /desk/chats/{conversation}/class": { every?: boolean; label: string };
+  "POST /desk/chats/{conversation}/close": { labels?: string[]; every?: boolean };
   "POST /desk/requests": { kind: string; phone: string; text: string; child?: string | null; first_day?: string | null; last_day?: string | null };
   "POST /feedback/screenshot": null;
   "POST /feedback/screenshot/get": { note_id: string };
+  "POST /fees/claims/screenshot": { claim_id: string; b64: string; ext: string };
+  "POST /fees/reminder": { actor: string; family_id: string };
+  "POST /fees/reprice": { actor: string; child_id: string; year_label: string; grade_code: string; campus_id: string; daycare: boolean; why: string };
   "POST /fees/statement": { actor: string; file_name: string; text: string };
   "POST /fortnight/move": { actor: string; fortnight_id: string; to_state: string };
   "POST /fortnight/state": { actor: string; fortnight_id: string };
@@ -146,7 +157,7 @@ export type EngineRoutes = {
   "POST /papers/plan": { section: string; week: string; kind: string; way: string; children: string[]; areas?: { skill_set: string; level: string; n: number }[]; changed?: Record<string, { skill_set: string; level: string; n?: number | null }[]>; draw?: number };
   "POST /read/file": { url: string; actor: string; again?: boolean };
   "POST /read/run/{run_id}/again": { by: string };
-  "POST /read/run/{run_id}/page": { page: number; child_id: string; by: string };
+  "POST /read/run/{run_id}/page": { page: number; child_id?: string | null; code?: string | null; skip?: boolean; by: string };
   "POST /read/upload": null;
   "POST /reports/counts": { actor: string };
   "POST /reports/lines": { actor: string; note_id: string };

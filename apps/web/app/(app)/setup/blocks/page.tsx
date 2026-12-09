@@ -1,3 +1,4 @@
+import { myRights } from "@/lib/rights";
 import Link from "@/components/link";
 import { Details } from "@/components/details";
 import { Screen } from "@/components/app-frame";
@@ -16,7 +17,7 @@ type Props = { searchParams: Promise<Record<string, string | undefined>> };
 // anyone else, and linked only from Setup's details.
 export default async function BlocksPage({ searchParams }: Props) {
   const me = await requireStaff();
-  if (!mayUse(me, "blocks")) notFound();
+  if (!mayUse(me, "blocks", await myRights())) notFound();
   const q = await searchParams;
   const first = BLOCKS[0].name;
   return (

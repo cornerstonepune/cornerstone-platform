@@ -1,0 +1,180 @@
+import { sql } from "@/lib/db";
+import { engineGet, EngineDown } from "@/lib/engine";
+import { school } from "@/lib/queries-coordinator";
+
+// SO-care, the office's desk (/fees/care, frames 8–9; ADRs 0157, 0159; ticket #1137). Reads only: every number is the
+// database's (`pii.parent_account` for what a family owes now, `care_booking` for a month's fee) or the engine's month
+// (`GET /fees/care/{month}`, #1134). Names only through `pii.read_child` and `pii.parent`, for the 'everything' group.
+// `school()` keeps every read to this school.
+
+/** A parent's payment claim waiting for the office, oldest first. Money as the database's text. */
+export type Claim = {
+  id: string;
+  sent: string; // the claim's created_at, school day, ISO
+  parent: string; // the claiming parent's first and last name (pii.parent)
+  relation: string | null;
+  amount: string; // what the parent says they paid
+  paidOn: string; // ISO
+  reference: string;
+  owedNow: string; // pii.parent_account(parent).due_now
+  usedBefore: boolean; // the reference is on another claim or a fee_payment of this school
+  gap: string; // owedNow - amount, the database's number (negative: claimed more than owed)
+};
+
+/** One child's standing booking for the month, from the engine's month, with the child's name. */
+export type Booking = {
+  childId: string;
+  name: string;
+  campus: string;
+  week: string;
+  hoursADay: string;
+  fee: string;
+  slots: { weekday: number; start: string; end: string }[]; // the standing booking's days and times (care_booking_slot)
+  fromOn: string | null; // the start date when the booking begins part-way through the month
+  payment: "Paid" | "Checking" | "Not paid";
+  bookingId: string; // the standing version, which the late-fee press names
+  lateFee: string; // what a press would charge today: the database's number (`care_late_fee_due`), "0" when nothing is due
+  notEnlisted: boolean; // unpaid after the 10th (ADR 0174)
+};
+
+export type Rate = { id: string; fromMonths: number; toMonths: number | null; rupees: string; from: string };
+export type BookingWindow = { opens_on_day: number; closes_on_day: number; opens_at: string; closes_at: string; step_minutes: number };
+
+/** The sentences a refusal may show: `?refused=` carries one of these keys, never free text. */
+export const REFUSED: Record<string, string> = {
+  note: "Say why: nothing was changed.",
+  done: "That was already done: nothing was changed.",
+  gone: "That claim was not found: nothing was changed.",
+  amount: "The amount must be a number above 0: nothing was changed.",
+  month: "A month is YYYY-MM. Nothing was changed.",
+  child: "That child or campus was not found. Nothing was changed.",
+  inactive: "That child is no longer on the roll; nothing was changed.",
+  choose: "Give at least one day a start and an end, the start first. Nothing was changed.",
+  hours: "Those times are outside the opening hours, the booking steps, or overlap. Nothing was changed.",
+  start: "A booking starts inside its month and runs to its end. Nothing was changed.",
+  plan: "No fee plan covers that month: add the school year first. Nothing was changed.",
+  birthday: "The child has no birthday on record, so no age band. Nothing was changed.",
+  norate: "No daycare rate fits this child's age in that month. Nothing was changed.",
+  nobooking: "There is no booking to cancel. Nothing was changed.",
+  closed: "The booking window does not allow that change. Nothing was changed.",
+  toolarge: "That rate is too large. Nothing was changed.",
+  window: "The window opens and closes on days 1 to 28, opening first. Nothing was changed.",
+  opening: "Opening hours must start before they end. Nothing was changed.",
+  step: "A time is booked in 5, 10, 15, 30 or 60 minutes. Nothing was changed.",
+  ages: "Ages are whole months, the upper one above the lower. Nothing was changed.",
+  rate: "The rate must be a number above 0. Nothing was changed.",
+  later: "A new rate starts from a month after this one. Nothing was changed.",
+  late: "A late fee is for the booking that stands, a whole month's. Nothing was changed.",
+  other: "The database refused that change. Nothing was changed.",
+};
+
+/** A database refusal (a raise, a value out of range, a broken constraint) as a REFUSED key; null for anything else (an
+ *  outage, a schema or grant fault), which the caller rethrows. `booking`: the call was `care_book`, whose 42501 is a child off the roll. */
+export function refusalOf(e: unknown, booking = false): string | null {
+  const code = (e as { code?: string })?.code ?? "";
+  if (booking && code === "42501") return "inactive";
+  if (!/^(P0|22|23)/.test(code)) return null;
+  const words = String((e as { message?: string })?.message ?? "");
+  if (!booking && code === "22003") return "toolarge";
+  if (!booking && code === "23505") return "done";
+  if (/no booking to cancel/.test(words)) return "nobooking";
+  if (/no fee plan/.test(words)) return "plan";
+  if (/no birthday/.test(words)) return "birthday";
+  if (/no daycare rate/.test(words)) return "norate";
+  if (/closed on|open on/.test(words)) return "closed";
+  if (/daycare is open|minute steps|time range|overlap|Monday to Friday/.test(words)) return "hours";
+  if (/starts inside|start date|early end/.test(words)) return "start";
+  return "other";
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+// The school's zone, read for this school only (the web role cannot call `internal.school_day`).
+export const ZONE = () => sql`(select value #>> '{}' from config where tenant_id = ${school()} and key = 'school.time_zone')`;
+
+// One claim's columns: the parent's name, what the family owes now (the database's number) and whether the reference was seen before.
+const CLAIM = () => sql`
+  cl.id::text, (cl.created_at at time zone ${ZONE()})::date::text as sent,
+  btrim(pp.first_name || ' ' || pp.last_name) as parent, nullif(p.relation, '') as relation,
+  cl.amount::text, cl.paid_on::text as "paidOn", cl.reference,
+  due.due_now::text as "owedNow", (due.due_now - cl.amount)::text as gap,
+  (exists (select 1 from pii.payment_claim o where o.tenant_id = cl.tenant_id and o.id <> cl.id and lower(btrim(o.reference)) = lower(btrim(cl.reference)))
+   or exists (select 1 from fee_payment fp where fp.tenant_id = cl.tenant_id and lower(btrim(fp.reference)) = lower(btrim(cl.reference))
+              and fp.id is distinct from cl.fee_payment_id)) as "usedBefore"`;
+const FROM = () => sql`
+  from pii.payment_claim cl
+  join pii.parent pp on pp.parent_id = cl.parent_id
+  join parent p on p.id = cl.parent_id
+  cross join lateral (select due_now from pii.parent_account(cl.parent_id)) due`;
+
+/** The school's submitted claims, oldest first. */
+export async function claimsToCheck(): Promise<Claim[]> {
+  return sql<Claim[]>`select ${CLAIM()} ${FROM()} where cl.tenant_id = ${school()} and cl.status = 'submitted' order by cl.created_at, cl.id`;
+}
+
+/** One claim of this school, any status, or null (never another school's). */
+export async function claim(id: string): Promise<(Claim & { status: string; reason: string | null }) | null> {
+  if (!UUID.test(id)) return null;
+  const [r] = await sql<(Claim & { status: string; reason: string | null })[]>`
+    select ${CLAIM()}, cl.status, cl.reason ${FROM()} where cl.tenant_id = ${school()} and cl.id = ${id}`;
+  return r ?? null;
+}
+
+type EngineRow = { child_id: string; campus: string; week: string; hours_a_day: string | number; fee: string | number; payment: Booking["payment"]; booking_id: string; late_fee: string | number; not_enlisted: boolean };
+
+/** The month's bookings (`month` is YYYY-MM): the engine's rows with names; and the children not rebooked. */
+export async function bookings(month: string, actor: string): Promise<{ rows: Booking[]; notRebooked: string[] }> {
+  const res = await engineGet(`/fees/care/${month}?actor=${encodeURIComponent(actor)}`);
+  if (!res.ok) throw new EngineDown("The engine could not give this month's bookings. Try again in a minute.");
+  const m = (await res.json()) as { rows: EngineRow[]; not_rebooked: string[] };
+  const ids = [...new Set([...m.rows.map((r) => r.child_id), ...m.not_rebooked])].filter((i) => UUID.test(i));
+  const names = new Map(
+    ids.length
+      ? (
+          await sql<{ id: string; name: string }[]>`
+            select c.id::text, btrim(n.first_name || ' ' || n.last_name) as name from child c
+            cross join lateral pii.read_child(c.id, ${actor}) n
+            where c.tenant_id = ${school()} and c.id in ${sql(ids)}`
+        ).map((r) => [r.id, r.name])
+      : [],
+  );
+  const kept = m.rows.filter((r) => names.has(r.child_id));
+  // each child's standing booking: the latest version of this month that is not superseded, with its slots
+  const slots = new Map<string, { slots: Booking["slots"]; fromOn: string | null }>();
+  if (kept.length) {
+    const found = await sql<{ child: string; weekday: number; start: string; end: string; from_on: string; first: string }[]>`
+      select b.child_id::text as child, s.weekday, to_char(s.starts_at, 'HH24:MI') as start, to_char(s.ends_at, 'HH24:MI') as "end",
+             s.from_on::text
+      from care_booking b join care_booking_slot s on s.booking_id = b.id and s.tenant_id = b.tenant_id
+      where b.tenant_id = ${school()} and b.month = ${month + "-01"}::date and b.status = 'booked'
+        and b.child_id in ${sql(kept.map((r) => r.child_id))}
+        and not exists (select 1 from care_booking n where n.supersedes = b.id)
+      order by s.weekday, s.starts_at`;
+    for (const f of found) {
+      const e = slots.get(f.child) ?? { slots: [], fromOn: f.from_on === `${month}-01` ? null : f.from_on };
+      e.slots.push({ weekday: f.weekday, start: f.start, end: f.end });
+      slots.set(f.child, e);
+    }
+  }
+  return {
+    rows: kept.map((r) => ({ childId: r.child_id, name: names.get(r.child_id)!, campus: r.campus, week: r.week, hoursADay: String(r.hours_a_day), fee: String(r.fee), slots: slots.get(r.child_id)?.slots ?? [], fromOn: slots.get(r.child_id)?.fromOn ?? null, payment: r.payment, bookingId: r.booking_id, lateFee: String(r.late_fee), notEnlisted: r.not_enlisted })),
+    notRebooked: m.not_rebooked.flatMap((i) => (names.has(i) ? [names.get(i)!] : [])),
+  };
+}
+
+/** The rate card as rows, newest first, and the booking window (config `care.booking_window`). */
+export async function rates(): Promise<{ rates: Rate[]; window: BookingWindow | null }> {
+  const [list, [w]] = await Promise.all([
+    sql<Rate[]>`
+      select id::text, from_months as "fromMonths", to_months as "toMonths", rupees_per_daily_hour::text as rupees, to_char(effective_from, 'YYYY-MM') as "from"
+      from care_rate where tenant_id = ${school()} order by effective_from desc, from_months`,
+    sql<{ value: BookingWindow }[]>`select value from config where tenant_id = ${school()} and key = 'care.booking_window'`,
+  ]);
+  return { rates: list, window: w?.value ?? null };
+}
+
+/** The month after the school's today, as YYYY-MM: the month the office books next. */
+export async function nextMonth(): Promise<string> {
+  const [r] = await sql<{ m: string }[]>`select to_char(date_trunc('month', now() at time zone ${ZONE()}) + interval '1 month', 'YYYY-MM') as m`;
+  return r.m;
+}

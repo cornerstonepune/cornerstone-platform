@@ -180,7 +180,7 @@ export async function skillChildren(section: string, skill: string, me: Who & { 
     select x.*, p.first_name,
            (select count(*)::int from item_result r join capture k on k.id = r.capture_id
               join sheet_instance si on si.id = k.sheet_instance_id
-             where si.child_id = x.id and r.state = 'candidate' and k.superseded_by is null and ${seesSheet(me, sql`si.id`)}) as waiting
+             where si.child_id = x.id and r.state = 'candidate' and not exists (select 1 from answer_left_out x where x.item_result_id = r.id) and k.superseded_by is null and ${seesSheet(me, sql`si.id`)}) as waiting
     from x, lateral pii.read_child(x.id, ${me.email}) p
     order by x.sev, roll_order(x.roll_no), x.roll_no`;
   return { rows, of: rows[0]?.total ?? 0 };

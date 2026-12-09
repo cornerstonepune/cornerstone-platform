@@ -6,7 +6,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import postgres from "postgres";
 import { aClass, aWorksheet } from "../rows";
-import { SUMS, SUM_ITEMS, aCopy, blank, open, reading, row, seen, wrong, type Made } from "../check-page";
+import { SUMS, SUM_ITEMS, aCopy, blank, fix, open, row, seen, wrong, type Made } from "../check-page";
 
 test.describe.configure({ mode: "serial" });
 test.use({ viewport: { width: 1280, height: 900 } });
@@ -54,7 +54,7 @@ test("a signed-off paper shows its rows by page, read-only, with nothing to pres
   await expect(page.getByRole("button", { name: "Show them" })).toHaveCount(0);
   for (const id of xia.results) {
     await expect(row(page, id)).toBeVisible();
-    await expect(reading(page, id)).toBeDisabled();
+    await expect(fix(page, id)).toBeDisabled();
   }
 });
 

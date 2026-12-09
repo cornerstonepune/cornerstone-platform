@@ -1,0 +1,90 @@
+"use server";
+
+import { mustHold } from "@/lib/rights";
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { requireStaff } from "@/lib/auth";
+import { sql } from "@/lib/db";
+import { EngineDown, engineSend } from "@/lib/engine";
+import { said } from "@/lib/money-queue";
+import { namesMayShow, school } from "@/lib/queries-coordinator";
+
+const HERE = "/fees/bank";
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+type Counts = { lines: number; new: number; already: number; proposed: number };
+
+/** The office uploads a statement. The engine reads it; nothing is parsed here. */
+export async function uploadStatement(form: FormData): Promise<void> {
+  const me = await requireStaff();
+  await mustHold("fees");
+  if (!(await namesMayShow())) redirect(HERE);
+  const file = form.get("statement");
+  if (!(file instanceof File) || file.size === 0) redirect(`${HERE}?said=${encodeURIComponent("Choose the statement file first. Nothing was changed.")}`);
+  const text = await file.text();
+  let words = "";
+  let counts: Counts | null = null;
+  try {
+    const res = await engineSend("/fees/statement", { actor: me.email, file_name: file.name, text });
+    if (res.ok) counts = (await res.json()) as Counts;
+    else {
+      words = await said(res);
+      if (!/nothing was changed\.?$/i.test(words.trim())) words += " Nothing was changed.";
+    }
+  } catch (e) {
+    if (!(e instanceof EngineDown)) throw e;
+    words = e.message;
+  }
+  revalidatePath(HERE);
+  redirect(counts ? `${HERE}?read=${[counts.lines, counts.new, counts.already, counts.proposed].join(",")}` : `${HERE}?said=${encodeURIComponent(words)}`);
+}
+
+/** 23505 (already matched) is "already done"; P0001 (a trigger: other amount, reversed, cash) is a refused match; anything else is a fault and goes up. */
+const refusal = (e: unknown): "done" | "match" => {
+  const code = (e as { code?: string })?.code ?? "";
+  if (code === "23505") return "done";
+  if (code === "P0001") return "match";
+  throw e;
+};
+
+export async function confirmMatch(form: FormData): Promise<void> {
+  const me = await requireStaff();
+  await mustHold("fees");
+  if (!(await namesMayShow())) redirect(HERE);
+  const line = String(form.get("line") ?? "");
+  if (!UUID.test(line)) redirect(`${HERE}?refused=done`);
+  let done = false;
+  let why = "done";
+  try {
+    const r = await sql`
+      insert into fee_bank_match (tenant_id, line_id, payment_id, matched_by)
+      select tenant_id, id, proposed_payment_id, ${me.email} from pii.fee_bank_line
+      where id = ${line} and tenant_id = ${school()} and proposed_payment_id is not null`;
+    done = r.count === 1;
+  } catch (e) {
+    why = refusal(e);
+  }
+  revalidatePath(HERE);
+  redirect(done ? HERE : `${HERE}?refused=${why}`);
+}
+
+export async function setAside(form: FormData): Promise<void> {
+  const me = await requireStaff();
+  await mustHold("fees");
+  if (!(await namesMayShow())) redirect(HERE);
+  const line = String(form.get("line") ?? "");
+  const note = String(form.get("note") ?? "").trim();
+  if (!note) redirect(`${HERE}?refused=note`);
+  if (!UUID.test(line)) redirect(`${HERE}?refused=done`);
+  let done = false;
+  let why = "done";
+  try {
+    const r = await sql`
+      insert into fee_bank_match (tenant_id, line_id, payment_id, note, matched_by)
+      select tenant_id, id, null, ${note}, ${me.email} from pii.fee_bank_line where id = ${line} and tenant_id = ${school()}`;
+    done = r.count === 1;
+  } catch (e) {
+    why = refusal(e);
+  }
+  revalidatePath(HERE);
+  redirect(done ? HERE : `${HERE}?refused=${why}`);
+}

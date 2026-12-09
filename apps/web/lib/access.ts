@@ -19,7 +19,9 @@ import type { Kind } from "./decides";
  *  here: that is `staff_sees` (lib/reach.ts, goals/own_who_sees_answers.yaml). */
 export type Feature = Kind | "the_map" | "stock" | "any_ask" | "setup" | "move_child" | "blocks";
 
-export function mayUse(me: Pick<Session, "role">, what: Feature): boolean {
-  if (what === "move_child" || what === "blocks") return me.role === "coordinator";
+/** `rights`: the person's rights (lib/rights.ts, ADR 0174): setup, moving a child and the blocks gallery are the right `setup` (School setup). Without
+ *  them, the coordinator's role says. */
+export function mayUse(me: Pick<Session, "role">, what: Feature, rights?: readonly string[]): boolean {
+  if (what === "setup" || what === "move_child" || what === "blocks") return rights ? rights.includes("setup") : me.role === "coordinator";
   return true;
 }

@@ -1,5 +1,6 @@
 "use server";
 
+import { myRights } from "@/lib/rights";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { mayUse } from "@/lib/access";
@@ -19,7 +20,7 @@ export async function moveFromClass(formData: FormData): Promise<void> {
   const back = String(formData.get("back") ?? "/setup/classes");
   const here = back.startsWith("/setup/classes") ? back.split("&moved")[0].split("&refused")[0] : "/setup/classes";
   const sep = here.includes("?") ? "&" : "?";
-  if (!mayUse(me, "move_child")) redirect(`${here}${sep}refused=not_coordinator`);
+  if (!mayUse(me, "move_child", await myRights())) redirect(`${here}${sep}refused=not_coordinator`);
   const id = String(formData.get("child_id") ?? "");
   const section = String(formData.get("section") ?? "").trim();
   const roll = String(formData.get("roll") ?? "").trim();

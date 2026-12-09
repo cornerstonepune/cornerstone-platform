@@ -12,12 +12,19 @@ _Domain terms, one line each. Agents use these words exactly in code, tickets an
 | programme | what a child is in for a school year: a grade at a campus, with or without daycare | a class (a grade's section) |
 | programme word | one word of the children file's "Programs" text: a grade at a campus, or daycare | |
 | next year's programme | the next grade up at the same campus (or the one campus that has it), proposed by the rule and corrected by the office | |
+| assessment report | after an assessment's papers are signed off: the class report (question by question, children x questions, by skill, who needs it again) and each child's report (every question with what they wrote and the mark); never a rank (ADR 0181) | the parent report (Reports: a child's term report, line by line, two approvals) |
 | exceptions list | the children the rule cannot place (daycare only, an unknown programme, a name that matches two children, not in the file), for the office to deal with; never guessed | |
 | office | the staff who see Setup's names (coordinators, heads, ops); they keep the family record | educator |
 | fee plan | one school year's fees as the fee sheets give them: fee bands, heads, the three payments and their dates, one-time fees, benefits and their cap; seeded rows | a payment plan of one family |
 | fee band | an annual fee shared by grades (Playgroup; Nursery; Junior KG & Senior KG; Grade 1; Grade 2, 3 & 4; Grade 5 pays Grade 4's) | band (a grade band G1–G4) |
 | seat confirmation / seat booking advance | the first, fixed payment of the year's annual fee: "seat confirmation" for a child who continues, "seat booking advance" for a new joiner | a one-time fee |
 | one-time fee | the registration and admission fees, charged once to a new joiner | the seat booking advance (part of the annual fee) |
+| place | something a child holds that the family is charged for: a class (school), a month of daycare (a booking) or a club; every place charges the one family account (ADR 0157) | a seat (the seat confirmation payment) |
+| club | an after-school activity a child joins month to month (Chess, Taekwondo...); `club` in the database (ADR 0157) | an activity (the curriculum's learning activity) |
+| hours a day | a daycare booking's week of hours divided by 5; the month's fee is hours a day x the rate for the child's age (ADR 0159) | hours in the month (not used: holidays do not change the fee) |
+| booking window | the days a parent may book or change next month's daycare: from the 1st to the 25th of the month before (a setting); after it only the office changes a booking | the due date (also the 25th) |
+| mid-month start | a daycare booking that starts after the 1st: half the month's fee with 15 days or fewer left (the start date counted), the full fee with more (ADR 0159 item 10) | pro-rating (not used: never by days or hours) |
+| payment claim | a parent's word, with a screenshot and reference, that they paid the school; it never moves a balance until the office accepts it and records the payment | a payment (`fee_payment`, recorded by the office) |
 | part-year fee | the annual fee of a child who joins part-way: only the months left, the joining month included | |
 | sibling benefit | 5% off the younger child's annual fee; every child of a family but the eldest | |
 | pay-in-full benefit | 5% off the annual fee when the whole year is paid by the 1st instalment's date | |
@@ -69,9 +76,13 @@ _Domain terms, one line each. Agents use these words exactly in code, tickets an
 | home paper | a paper sent home after the class picture | |
 | custom paper | a paper made for one child by hand | |
 | capture / scan | a photographed page | |
+| Upload papers | the page where any scans go in at once, each page placed on its child's paper by the code printed on it (ADR 0184) | an assessment's Upload tab (the same drop zone, inside one assessment) |
+| Needs you (pages) | the pages of uploaded files on which no code could be read: each waits until a person gives it a code or sets it aside | answers to check |
+| set aside (a page) | a person said a page is not a paper page (blank, a back side, a cover): it no longer waits and is never read | a paper left out of a reading (ADR 0168) |
 | reader | PaddleOCR digit reading | vision models (rejected, ADR 0019) |
 | confirm queue / answers to check | read answers a person must settle | |
 | sign off | an educator's approval that a paper's results stand | |
+| left out of the marks | a question an educator has taken out of an assessment's marks, for every child's paper of it (signed off or not, and any read later), with who, when and why; its answers stay, but no mark, paper count, skill count or skill evidence counts them; "Put back" undoes it (ADR 0168) | a blank (the child wrote nothing; it still counts) · a removed question (taken off a paper before print) |
 | item result | what a child answered on one question | evidence event |
 | evidence event | one append-only signal about a child on a skill; a correction is a new row | item result |
 | child skill state | not_enough_yet, patterned, emerging, practising, secure, stretch_ready; written or observed | |

@@ -27,11 +27,19 @@
     },
     {
       "code": "fees",
-      "what": "What your family owes and has paid: each child's fee for the year, instalments, one-time fees and any sibling or pay-in-full benefit, and each payment and cheque.",
+      "what": "What your family owes and has paid: each child's fee for the year, instalments, one-time fees and any sibling or pay-in-full benefit, each payment and cheque, and each payment you tell the school you made, with its screenshot and reference.",
       "why": "So the school office can tell you what is due, record what you paid, and give you a receipt.",
       "how_long": "While a child of the family is at the school, and as long as the law asks the school to keep its accounts. How long after they leave is for the school to decide.",
       "who_sees": "The school's coordinator and office, never a child's educators.",
-      "tables": ["public.fee_charge", "public.fee_payment", "public.fee_cheque_event"]
+      "tables": ["public.fee_charge", "public.fee_payment", "public.fee_cheque_event", "public.fee_check", "pii.payment_claim"]
+    },
+    {
+      "code": "care",
+      "what": "Your child's daycare bookings and after-school clubs: which days and times, which campus, the hours a day, the month's fee and the rate it was worked out from, and every change you or the office made.",
+      "why": "So the daycare staff know who comes when, and the school charges each month's fee correctly.",
+      "how_long": "While your child is at the school, and as long as the law asks the school to keep its accounts. How long after they leave is for the school to decide.",
+      "who_sees": "The school's coordinator and office, and you on your own page; never a child's class educators.",
+      "tables": ["public.care_booking", "public.care_booking_slot", "public.club_place"]
     },
     {
       "code": "requests",
@@ -43,11 +51,11 @@
     },
     {
       "code": "attendance",
-      "what": "Whether your child was present, absent or on leave each school day, and the times they came in and left.",
+      "what": "Whether your child was present, absent or on leave each school day, and the times they came in and left; and the morning register your child's class educator takes: here, away or late, who marked it and when.",
       "why": "So your child's educators and the school can see how often your child is in school and notice a change early.",
       "how_long": "While your child is at the school. How long after they leave is for the school to decide.",
       "who_sees": "Your child's educators and the school's coordinator.",
-      "tables": ["public.attendance"]
+      "tables": ["public.attendance", "public.register_mark"]
     },
     {
       "code": "papers",

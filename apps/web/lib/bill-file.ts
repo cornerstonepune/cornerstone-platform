@@ -27,12 +27,13 @@ async function smaller(file: File): Promise<Blob | null> {
   }
 }
 
-/** → the bill ready to send, or the words saying why it cannot be. */
-export async function readBill(file: File): Promise<Bill | { error: string }> {
+/** → the bill ready to send, or the words saying why it cannot be. A file the browser cannot make smaller (a PDF, a phone's
+ *  own format on a desktop) must already be under MOST_BYTES; `instead` is what to do when it is not. */
+export async function readBill(file: File, instead = "Photograph the bill instead."): Promise<Bill | { error: string }> {
   const isPicture = file.type.startsWith("image/");
   const shrunk = isPicture ? await smaller(file) : null;
   const blob = shrunk ?? file;
-  if (blob.size > MOST_BYTES) return { error: isPicture ? "That photo is too large and could not be made smaller. Take it again, or choose another." : "That file is over 2.5 MB. Photograph the bill instead." };
+  if (blob.size > MOST_BYTES) return { error: isPicture ? "That photo is too large and could not be made smaller. Take it again, or choose another." : `That file is over 2.5 MB. ${instead}` };
   const ext = shrunk ? ".jpg" : ending(file.name);
   return { b64: await base64(blob), ext, name: file.name, preview: isPicture && shrunk ? URL.createObjectURL(shrunk) : null };
 }

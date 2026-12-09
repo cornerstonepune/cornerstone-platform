@@ -47,7 +47,7 @@ const openClashes = async () =>
 
 test("the right side is the fortnight's own panel, with no rail: its state as a stepper in the engine's words, and the next step at its top", async ({ page, browser }) => {
   await page.goto(at(AHEAD));
-  await expect(page.locator("[data-rail]")).toHaveCount(0);
+  await expect(page.locator("aside[data-rail]")).toHaveCount(0);
   const panel = panelOf(page);
   await expect(panel).toHaveAttribute("data-open", `fortnight:${AHEAD}`);
   await expect(panel.locator("[data-panel-close]")).toHaveCount(0); // the page's own side: never closed

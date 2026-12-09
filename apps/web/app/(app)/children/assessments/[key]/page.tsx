@@ -200,6 +200,7 @@ export default async function AssessmentPage({ params, searchParams }: Props) {
       <nav aria-label="Where this assessment leads" className="flex flex-wrap gap-x-[var(--space-3)] gap-y-1" data-part="leads">
         <Link href="/children/assessments">All assessments</Link>
         {printHref ? <a href={printHref} target="_blank" rel="noreferrer">The printed pack</a> : null}
+        {settled ? <Link href={`${assessmentHref(key)}/report`}>The class report</Link> : null}
         {a.set ? <Link href={`/setup/skills/${encodeURIComponent(a.set)}`}>The skills</Link> : null}
         {classId ? <Link href={`/children/${classId}`}>The class picture</Link> : null}
         {firstPaper ? <Link href={paperHref(key, firstPaper.p.roll_no!)}>A child&rsquo;s paper</Link> : null}

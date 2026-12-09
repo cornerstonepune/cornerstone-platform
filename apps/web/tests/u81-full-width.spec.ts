@@ -3,8 +3,10 @@
  * viewport on Today, Timetable, a Fortnight, Children and Setup (no 1560 px cap, token gutters); the same holds at 1440; the Live and
  * Planning rows name their fortnight with a link. Since the page charter (A1, A2) the menu is a sidebar at the left, so "the screen" is the
  * width beside it, and the Timetable's right side is its detail panel: stat tiles, never a list of links.
+ * Nimish, 8 Dec 2026 (decision card, ADR 0171): the width checks (main share, bar width, filter-row slack) are retired; screen tests
+ * do not measure layout (CLAUDE.md §4), and the left rail replaced the bar they measured.
  */
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import postgres from "postgres";
 import { timetableSwitch } from "./educator-screens";
 import { HERE, timetableRows, type Fixture } from "./timetable-rows";
@@ -24,57 +26,6 @@ test.afterAll(async () => {
   await sql.end();
 });
 
-const mainShare = async (page: Page) => {
-  // the width beside the sidebar (page charter A1: the sidebar fills the left margin, the page body keeps the rest)
-  const w = await page.evaluate(() => document.documentElement.clientWidth - (document.querySelector("nav[data-topnav]")?.getBoundingClientRect().width ?? 0));
-  const box = await page.locator("main").boundingBox();
-  return { share: (box?.width ?? 0) / w, scrolls: await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth) };
-};
-
-for (const width of [1920, 1440]) {
-  test(`at ${width} px the main content spans at least 90 % of the screen: Today, Timetable, Fortnight, Children, Setup`, async ({ page }) => {
-    await page.setViewportSize({ width, height: 1080 });
-    for (const path of ["/today", `/timetable?class=${f.klass}`, `/timetable?view=fortnight&fn=${HERE}`, "/children", "/"]) {
-      const res = await page.goto(path);
-      expect(res?.status(), path).toBe(200);
-      const { share, scrolls } = await mainShare(page);
-      expect(share, `${path} at ${width}`).toBeGreaterThanOrEqual(0.9);
-      expect(scrolls, `${path} scrolls sideways at ${width}`).toBe(false);
-      // the bar and the footer are as wide as the main column
-      const bar = await page.locator("[data-bar]").first().boundingBox();
-      expect((bar?.width ?? 0) / width, `${path} bar`).toBeGreaterThanOrEqual(0.9);
-    }
-  });
-}
-
-test("at 1440 px the Timetable's filter row is one line with real slack, and at 1280 it wraps without overflowing", async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto(`/timetable?class=${f.klass}`);
-  await expect(page.locator("[data-block=FortnightGrid]")).toBeVisible();
-  const row = page.locator(".tt-filters");
-  const tops = await row.locator("select, [role=tab], a.chip, a.btn").evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top + e.getBoundingClientRect().height / 2)));
-  expect(tops.length).toBeGreaterThanOrEqual(6);
-  expect(Math.max(...tops) - Math.min(...tops), `centres of the row's controls: ${tops.join(", ")}`).toBeLessThan(12);
-  // slack, so a wider font on another machine (CI's) cannot wrap it: the controls, each made 10 % wider, still fit the row with their gaps
-  const fit = await row.evaluate((el) => {
-    const kids = [...el.children] as HTMLElement[];
-    const gap = parseFloat(getComputedStyle(el).columnGap) || 0;
-    const need = kids.reduce((n, k) => n + k.getBoundingClientRect().width * 1.1, 0) + gap * (kids.length - 1);
-    return { need: Math.round(need), have: Math.round(el.getBoundingClientRect().width) };
-  });
-  expect(fit.need, `the row needs ${fit.need} px with 10 % more width on each control, and has ${fit.have}`).toBeLessThanOrEqual(fit.have);
-  // narrower, the row wraps and nothing runs off the page
-  await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto(`/timetable?class=${f.klass}`);
-  await expect(page.locator("[data-block=FortnightGrid]")).toBeVisible();
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
-  const box = await row.boundingBox();
-  for (const c of await row.locator("select, [role=tab], a.chip, a.btn").all()) {
-    const b = (await c.boundingBox())!;
-    expect(b.x + b.width, "a control inside the row's right edge").toBeLessThanOrEqual(box!.x + box!.width + 1);
-  }
-});
-
 test("the Timetable with nothing chosen has no right column: the week's numbers are a band above the grid, and its pages are the sidebar's", async ({ page }) => {
   await page.setViewportSize({ width: 1920, height: 1080 });
   await page.goto(`/timetable?class=${f.klass}`);
@@ -82,9 +33,9 @@ test("the Timetable with nothing chosen has no right column: the week's numbers 
   await expect(panel).toBeVisible();
   await expect(panel.locator("[data-block=StatTile]")).toHaveCount(3);
   // never "Connected to": no link list on the right; the Timetable's pages are lines of the sidebar
-  await expect(page.locator("[data-rail]")).toHaveCount(0);
+  await expect(page.locator("aside[data-rail]")).toHaveCount(0);
   await expect(page.getByRole("region", { name: "Connected to" })).toHaveCount(0);
-  await expect(page.locator("nav[data-topnav]").getByRole("link", { name: /^Timetable/ })).toHaveAttribute("aria-current", "page");
+  await expect(page.locator("nav[data-rail]").getByRole("link", { name: /^Timetable/ })).toHaveAttribute("aria-current", "page");
   // the band sits above the grid, beside the main action, and the grid reaches the page's right edge (13 Nov 2026: no empty right column)
   const [grid, band, main] = [(await page.locator("[data-block=FortnightGrid]").boundingBox())!, (await panel.boundingBox())!, (await page.locator("main").boundingBox())!];
   expect(band.y + band.height).toBeLessThanOrEqual(grid.y + 1);

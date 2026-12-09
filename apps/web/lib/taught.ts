@@ -15,7 +15,7 @@ type Fragment = ReturnType<typeof sql>;
  *  skill, it read the roll 155 times (PR #561's browser shard 1, 10 Nov 2026: the skill list 2.9 s, then 0.25 s; 39 ms
  *  so, at 15 classes and 73 children). */
 const onTheRoll = () => sql`jsonb_to_recordset((select jsonb_agg(distinct jsonb_build_object('t', r.tenant_id, 'section', r.section))
-                                          from child_now r where r.active)) as k(t uuid, section text)`;
+                                          from child_now r where r.active and r.section is not null)) as k(t uuid, section text)`;
 
 /** Taught in this class. `tenant` and `topic` are the row's own columns. */
 export const taughtIn = (tenant: Fragment, topic: Fragment, section: Fragment | string) =>

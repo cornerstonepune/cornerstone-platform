@@ -2,12 +2,12 @@ import { isValidElement, type ReactNode } from "react";
 import Link from "@/components/link";
 import { BrandMark } from "./brand-mark";
 import { HelpLink } from "./frame/help-link";
-import { TabBar, TopNav } from "./frame/top-nav";
-import { ActingAsSwitch, AccountLink, MoneyLink, Person, SetupLinks, StockLink } from "./frame/person";
+import { MenuRail, TabBar } from "./frame/rail";
+import { ActingAsSwitch, AccountLink, Person, SetupLinks } from "./frame/person";
 import { MapLink, ReportLink } from "./frame/foot-links";
 import { SearchBox } from "./frame/search-box";
 import { WalkProvider, type FrameSection } from "./frame/walk";
-import { Body, PageHeader, classesSaid } from "./parts";
+import { Body, Notice, PageHeader, classesSaid } from "./parts";
 import { DetailPanel } from "./detail-panel";
 import { Icon, type IconName as Icon_ } from "@/lib/icons";
 import { KeyValue } from "@/components/key-value";
@@ -15,47 +15,51 @@ import type { Kind } from "@/components/kind-tile";
 import { signOut } from "@/lib/auth-actions";
 import type { Session } from "@/lib/auth";
 import { mayUse } from "@/lib/access";
-import { sectionsFor } from "@/lib/menu";
+import { sectionsFor, type Job } from "@/lib/menu";
 import { screenHref } from "@/lib/built";
 import { actingAsEducator } from "@/lib/acting-view";
 import { stockCampuses } from "@/lib/stock-access";
+import { namesMayShow } from "@/lib/queries-coordinator";
+import { myRights } from "@/lib/rights";
+import { EntityRights } from "./entity-link";
 
-// AppFrame (docs/frontend/SPEC.md §5, UI-13; CP-66; CP-68): the one frame of every signed-in page. One terracotta bar across the top: the school's
-// logo (a link to Today), the menu (Today, Timetable, Children, Assessments, Curriculum), then search and the person's menu (account,
-// Acting as, Setup and its four pages, help, sign out). There is no side menu: the main column and its foot take the whole width. Under
-// 901 px the menu is a tab bar at the foot of the screen. The page itself is `Screen`, which holds the title, the one main action, the right side and the next
-// step. Nothing here names a subject.
+// AppFrame (docs/frontend/SPEC.md §5, UI-13; ADR 0171): the one frame of every signed-in page. A left rail at the side holds the school's logo (a link to My day),
+// the menu grouped by the person's job (Today, Teaching, Office, Staff or Me), and School setup and Help at its foot. Right of it, the bar carries
+// search and the person's menu (account, Acting as, Setup and its pages, help, sign out), and the main column and its foot take the rest of the width.
+// Under 901 px the rail is a tab bar at the foot of the screen and the logo is the bar's. The page itself is `Screen`, which holds the title, the one main
+// action, the right side and the next step. Nothing here names a subject.
 
-/** The menu everyone sees (lib/menu.ts): the same sections for every role, and Stock for a person who keeps a store. Only Today carries a count (docs/ux-rules.md rule 5). */
-function sectionsOf(keepsStore: boolean): FrameSection[] {
-  return sectionsFor(keepsStore).map((s) => ({
+/** The lines a person sees (lib/menu.ts `sectionsFor`): read from their job, never stored. Only My day carries a count (docs/ux-rules.md rule 5). */
+function sectionsOf(job: Job): FrameSection[] {
+  return sectionsFor(job).map((s) => ({
     key: s.key,
     label: s.label,
     icon: s.icon,
+    group: s.group,
     pages: s.pages.map((p) => ({ href: p.href, label: p.label, counted: p.href === "/my-day" })),
   }));
 }
 
 export async function AppFrame({ me, waiting, children }: { me: Session; waiting: Promise<number>; children: ReactNode }) {
-  const [acting, kept] = await Promise.all([actingAsEducator(me), stockCampuses(me.email)]);
-  const keepsStore = !!kept?.length;
-  const sections = sectionsOf(keepsStore);
+  const [acting, kept, office, rights] = await Promise.all([actingAsEducator(me), stockCampuses(me.email), namesMayShow(), myRights()]);
+  const coordinator = me.role === "coordinator";
+  const sections = sectionsOf({ rights, keepsStore: !!kept?.length, teaches: coordinator || !!me.classes?.length || office, office });
   return (
     <WalkProvider sections={sections} waiting={waiting}>
-      <div data-block="AppFrame" data-frame className="flex min-h-dvh flex-col bg-[var(--ground)] text-[var(--ink)]">
-        <header data-bar className="relative z-30 bg-[var(--bar)] text-[var(--bar-ink)] print:hidden">
+      <div data-block="AppFrame" data-frame className="flex min-h-dvh bg-[var(--ground)] text-[var(--ink)]">
+        <MenuRail coordinator={coordinator} setup={rights.includes("setup")} />
+        <div className="flex min-w-0 flex-1 flex-col">
+        <header data-bar className="relative z-30 border-b border-[var(--line)] bg-[var(--bar)] text-[var(--bar-ink)] print:hidden">
           <div className="flex h-[72px] w-full items-center gap-[var(--space-3)] px-[var(--space-3)] min-[701px]:gap-[var(--space-4)] md:px-[var(--space-4)]">
-            <Link href="/my-day" prefetch className="flex shrink-0 items-center rounded-[var(--radius-control)] no-underline focus-visible:outline-[var(--bar-ink)]">
+            {/* under 901 px the logo is here; from there it is the rail's head */}
+            <Link href="/my-day" prefetch data-bar-logo className="flex shrink-0 items-center rounded-[var(--radius-control)] no-underline focus-visible:outline-[var(--bar-ink)]">
               <BrandMark />
             </Link>
-            <TopNav />
             <div className="ml-auto flex min-w-0 items-center gap-[var(--space-2)] max-[700px]:flex-1 max-[700px]:justify-end">
               <SearchBox />
               <Person name={me.name}>
                 <AccountLink name={me.name} classes={classesSaid(me)} />
-                {me.role === "coordinator" ? <ActingAsSwitch on={acting} /> : null}
-                <MoneyLink />
-                {keepsStore ? <StockLink /> : null}
+                {coordinator ? <ActingAsSwitch on={acting} /> : null}
                 <SetupLinks />
                 <HelpLink />
                 {me.devBypass ? (
@@ -73,7 +77,9 @@ export async function AppFrame({ me, waiting, children }: { me: Session; waiting
           </div>
         </header>
         <div className="flex min-w-0 flex-1 flex-col max-[900px]:pb-[calc(56px+env(safe-area-inset-bottom))]">
-          <main className="flex w-full min-w-0 flex-1 flex-col">{children}</main>
+          <main className="flex w-full min-w-0 flex-1 flex-col">
+            <EntityRights rights={rights}>{children}</EntityRights>
+          </main>
           <footer className="w-full px-[var(--space-3)] py-[var(--space-3)] text-[length:var(--text-label)] md:px-[var(--space-4)] print:hidden">
             <span className="flex flex-wrap gap-x-[var(--space-4)]">
               <ReportLink />
@@ -81,7 +87,8 @@ export async function AppFrame({ me, waiting, children }: { me: Session; waiting
             </span>
           </footer>
         </div>
-        <TabBar />
+        </div>
+        <TabBar coordinator={coordinator} />
       </div>
     </WalkProvider>
   );
@@ -319,13 +326,29 @@ export function Screen({
 }
 
 /** The bare frame (`frame: bare` in screens.json: Sign in): the logo large and the form, no bar, no trail, no rail. */
-export function BareFrame({ children }: { children: ReactNode }) {
+/** `view` is set on a parent page the office is seeing as that parent (ADR 0172): the Notice and "Stop seeing as parent"
+ *  on top, and everything else inside a disabled fieldset so no other button can be pressed. */
+export function BareFrame({ children, view }: { children: ReactNode; view?: { viewer: string | null; first: string } }) {
   return (
     <main data-frame="bare" className="mx-auto flex min-h-dvh max-w-105 flex-col justify-center bg-[var(--ground)] px-5 py-10 text-[var(--ink)]">
       <div className="mb-[var(--space-5)]">
         <BrandMark size="large" />
       </div>
-      {children}
+      {view?.viewer ? (
+        <>
+          <Notice tone="bamboo">You are seeing {view.first}&apos;s page as they see it. Nothing here can be changed.</Notice>
+          <form method="post" action="/setup/families/stop-viewing" className="mb-4">
+            <button type="submit" className="b-btn">
+              Stop seeing as parent
+            </button>
+          </form>
+          <fieldset disabled className="contents">
+            {children}
+          </fieldset>
+        </>
+      ) : (
+        children
+      )}
     </main>
   );
 }

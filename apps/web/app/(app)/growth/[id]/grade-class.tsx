@@ -2,6 +2,7 @@
 // do about it (change their grade; move them to another class), what was done, and the history. The coordinator reviews
 // the change in a sentence, then confirms it; a teacher reads the same section and has no buttons. The check is on the
 // server (`moveChild`), not in this page.
+import { myRights } from "@/lib/rights";
 import { Card } from "@/components/cards";
 import Link from "@/components/link";
 import { Notice, Panel } from "@/components/parts";
@@ -61,7 +62,7 @@ async function review(child: ChildRow, q: Q, g: Grades): Promise<{ to: Place } |
 
 export async function GradeClassPanel({ me, child, q, staff }: { me: Session; child: ChildRow; q: Q; staff: Record<string, string> }) {
   const g = await grades();
-  const may = mayUse(me, "move_child");
+  const may = mayUse(me, "move_child", await myRights());
   const [{ rows, total }, classes, step] = await Promise.all([moveHistory(child.id), may ? classChoices() : Promise.resolve([]), may ? review(child, q, g) : Promise.resolve(null)]);
   const here: Place = { band: child.band, section: child.section, roll: child.roll_no };
   const other = classes.filter((c) => c.section !== child.section);

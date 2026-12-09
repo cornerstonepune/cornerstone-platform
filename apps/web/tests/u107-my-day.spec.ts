@@ -241,6 +241,6 @@ test("9. at 400 px the page does not scroll sideways, the columns swipe, the fil
   expect(await bar.evaluate((el) => el.scrollWidth <= el.clientWidth), "the filter bar wraps, it does not scroll sideways").toBe(true);
 });
 
-// 10. u90 (design system): held by tests/u90-design-system.spec.ts, which walks every page; My day joins its list of pages in phase 2.
+// 10. the design system: held by tests/u160-one-design-system.spec.ts and test_design_scale.py (ADR 0153).
 
 // None of these is @core: the browser core is at its budget of 120 (packages/engine/tests/test_core_budget.py); u107 runs in the nightly full suite.

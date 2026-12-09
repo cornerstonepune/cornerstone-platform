@@ -2606,6 +2606,11 @@
       "value": {"keeper": "ops", "every_campus": "coordinator"}
     },
     {
+      "key": "access.rights",
+      "description": "Roles and access (ADR 0174): the rights a role can be given on School setup > Roles and access, in the order the page lists them. `code` is what role.rights holds and what a menu line or page checks; `group` is the menu group it sits in; `sensitive` rights (money, parents' words, children's details, this page) ask for a reason when turned on. A right not here cannot be given.",
+      "value": [{"code": "today", "label": "My day", "group": "today", "sensitive": false}, {"code": "register", "label": "Register", "group": "today", "sensitive": false}, {"code": "tickets", "label": "Parent tickets", "group": "today", "sensitive": true}, {"code": "timetable", "label": "Timetable", "group": "teaching", "sensitive": false}, {"code": "children", "label": "Children", "group": "teaching", "sensitive": true}, {"code": "assessments", "label": "Assessments", "group": "teaching", "sensitive": false}, {"code": "curriculum", "label": "Curriculum", "group": "teaching", "sensitive": false}, {"code": "fees", "label": "Fees", "group": "office", "sensitive": true}, {"code": "care", "label": "Daycare and clubs", "group": "office", "sensitive": false}, {"code": "receipts", "label": "Receipts", "group": "office", "sensitive": false}, {"code": "families", "label": "Families", "group": "office", "sensitive": true}, {"code": "leave", "label": "Leave", "group": "staff", "sensitive": false}, {"code": "money", "label": "Claims", "group": "staff", "sensitive": false}, {"code": "stock", "label": "Stock", "group": "staff", "sensitive": false}, {"code": "setup", "label": "School setup", "group": "setup", "sensitive": false}, {"code": "roles", "label": "Roles and access", "group": "setup", "sensitive": true}]
+    },
+    {
       "key": "materials.category_words",
       "seed_once": true,
       "description": "CP-84: the last word of an item's name, in the singular, and the school's category it files under (one of `money.categories`). `engine materials categorise` gives an item with no category the one its last word names; a plural is read as its singular, so write each word once. A word that is not here leaves the item reading `needs a category`, for a person to choose: only add a word that always means that category. Drafted from the 100 most frequent words of the 1,423 activity notes.",
@@ -2615,6 +2620,30 @@
       "key": "materials.category_role",
       "description": "CP-84: the lowest role on the money ladder (`money.rules`) that may set or change the category of a catalogue item; it and every role above it may. Anyone who may add an item to a list gives a new item its category when adding it.",
       "value": "coordinator"
+    },
+    {
+      "key": "care.booking_window",
+      "seed_once": true,
+      "description": "Daycare booking (ADR 0159): a month's booking opens on opens_on_day of the month before and closes at the end of closes_on_day (or that month's last day); daycare opening hours and the minutes a time is booked in. After it closes only the office changes a booking. The office edits it; the migration 20270303090000 writes the same for every school.",
+      "value": {"opens_on_day": 1, "closes_on_day": 25, "opens_at": "09:00", "closes_at": "18:00", "step_minutes": 15}
+    },
+    {
+      "key": "care.late_fee_per_day",
+      "seed_once": true,
+      "description": "Daycare: rupees a day from the 4th to the 10th while the month's line is unpaid (ADR 0174); charged by the office's press.",
+      "value": 100
+    },
+    {
+      "key": "fees.pay_to",
+      "seed_once": true,
+      "description": "Where parents pay the school (Fee Structure 2027-28), shown on the parent's Pay page (ADR 0159). The office edits it.",
+      "value": {"upi": "creducationtechnologies@icici", "account_name": "Creducation Technologies Pvt Ltd", "account_number": "098505005611", "ifsc": "ICIC0000985"}
+    },
+    {
+      "key": "care.full_day_discount",
+      "seed_once": true,
+      "description": "Daycare (ADR 0173): percent off a month whose week is one range from opening to closing on every weekday (Daycare Process & Payment Policy). The office edits it; the migration 20270308120000 writes the same for every school.",
+      "value": {"percent": 5}
     }
   ]
 }

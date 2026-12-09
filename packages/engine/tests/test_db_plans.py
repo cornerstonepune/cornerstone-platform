@@ -8,6 +8,8 @@ runner, where `/growth` said "This page could not load" (main's browser job on 3
 20261116090000 says the one row; these hold it.
 """
 
+import re
+
 import pytest
 
 from engine.core import db
@@ -157,3 +159,32 @@ def test_a_guarded_table_is_planned_at_its_own_size_not_at_one_row(conn):
     assert guess >= rows / 10, (
         f"the planner expects {guess} of {rows} rows: the website's rule has collapsed the estimate again (ADR 0149)"
     )
+
+
+def _rereads(plan, in_subplan=False):
+    """Where a plan reads an intermediate result (a CTE) again for each row of something else: inside a correlated
+    sub-plan, or as the inner side of a nested loop. Each is work that grows with the square of the rows."""
+    found = []
+    if plan["Node Type"] == "CTE Scan" and in_subplan:
+        found.append(f"a sub-plan reads {plan['CTE Name']} per row")
+    kids = plan.get("Plans", [])
+    if plan["Node Type"] == "Nested Loop" and len(kids) == 2:
+        inner = kids[1]
+        while inner["Node Type"] in ("Materialize", "Hash") and inner.get("Plans"):
+            inner = inner["Plans"][0]
+        if inner["Node Type"] == "CTE Scan":
+            found.append(f"a nested loop reads {inner['CTE Name']} per row")
+    for k in kids:
+        found += _rereads(k, in_subplan or k.get("Parent Relationship") == "SubPlan")
+    return found
+
+
+def test_a_levels_window_reads_each_answer_once(conn):
+    """The levels page and Today's count read every child's level window on each load (ADR 0156). Its old body asked
+    for the latest share, the repeating misconception and the recheck with sub-selects over every answer, once per
+    level: 3,600 answers took 5 s. Planned as the page asks for it (no child), nothing may be read again per row."""
+    body = conn.execute(
+        "select prosrc from pg_proc where oid = 'public.graph_level_window(uuid)'::regprocedure"
+    ).fetchone()
+    plan = _plan(conn, re.sub(r"\bp_child\b", "null::uuid", body["prosrc"]))
+    assert _rereads(plan) == []

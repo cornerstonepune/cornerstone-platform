@@ -1,0 +1,30 @@
+// What the signed-in person's roles let them open (ADR 0174): `public.my_rights()`, the union of every role they hold today. The menu and each
+// page of it read this; the vocabulary of rights (code, label, menu group, sensitive) is the config row `access.rights`, never a list here.
+import { cache } from "react";
+import { currentStaff } from "./auth";
+import { sql, TENANT_SLUG } from "./db";
+
+export type RightRow = { code: string; label: string; group: string; sensitive: boolean };
+
+/** Every right a role can be given, in the order the page lists them. */
+export const rightsVocabulary = cache(async (): Promise<RightRow[]> => {
+  const [row] = await sql<{ value: RightRow[] }[]>`select value from config where key = 'access.rights' and tenant_id = (select id from tenant where slug = ${TENANT_SLUG})`;
+  return row?.value ?? [];
+});
+
+/** The person's rights, asked once per request. Dev bypass (no database identity) holds every right. */
+export const myRights = cache(async (): Promise<string[]> => {
+  if ((await currentStaff())?.devBypass) return (await rightsVocabulary()).map((r) => r.code);
+  const [row] = await sql<{ rights: string[] }[]>`select public.my_rights() as rights`;
+  return row?.rights ?? [];
+});
+
+/** Whether the person holds `code`: the one check at the top of each page of the menu. */
+export async function requireRight(code: string): Promise<boolean> {
+  return (await myRights()).includes(code);
+}
+
+/** The check at the top of a server action of a gated section: hiding the button or the page is not the check. Refuses (throws) without the right. */
+export async function mustHold(code: string): Promise<void> {
+  if (!(await requireRight(code))) throw new Error("Not yours to do.");
+}

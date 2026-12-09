@@ -79,3 +79,26 @@ export function parentNamed(raw: string | undefined, now = Date.now()): string |
   if (Number(expiry) < now) return null;
   return Buffer.from(name, "base64url").toString();
 }
+
+// The office's "see as parent" view (ADR 0172 item 3): `cs_parent_view`, one hour, its own purpose so no other cookie's
+// value passes as one nor one of these as another. Identity "<parent id>:<staff email>".
+export const VIEW_COOKIE = "cs_parent_view";
+export const VIEW_PURPOSE = "view|";
+export const VIEW_MINUTES = 60;
+
+/** The `cs_parent_view` value naming this identity, good for VIEW_MINUTES from `now`. */
+export function viewValue(identity: string, now = Date.now()): string {
+  const body = `${Buffer.from(identity).toString("base64url")}.${now + VIEW_MINUTES * 60_000}`;
+  return `${body}.${sign(VIEW_PURPOSE + body)}`;
+}
+
+/** The identity a `cs_parent_view` value names, or null when missing, edited, expired or signed for another purpose. */
+export function viewNamed(raw: string | undefined, now = Date.now()): string | null {
+  const [name, expiry, mac] = (raw ?? "").split(".");
+  if (!name || !expiry || !mac) return null;
+  const want = Buffer.from(sign(`${VIEW_PURPOSE}${name}.${expiry}`));
+  const got = Buffer.from(mac);
+  if (want.length !== got.length || !timingSafeEqual(want, got)) return null;
+  if (Number(expiry) < now) return null;
+  return Buffer.from(name, "base64url").toString();
+}

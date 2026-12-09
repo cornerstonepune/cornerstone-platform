@@ -30,14 +30,14 @@ One place holds the look: `docs/frontend/tokens.json` (generated into `apps/web/
 - **Subjects.** One fixed colour per look (`subject-<look>`: numeracy, language, language2, arts, music, movement, world, life), used as a
   dot, a chip or a lesson block's fill, always with the subject's word. Which subject wears which is the school's row
   (`config` `timetable.subject_looks`), never a constant in code.
-- **Buttons.** Three: the main action filled terracotta (`.btn`, `.b-btn-main`, `Button`), one per view; a quiet outline (`.btn.secondary`,
+- **Buttons.** Three: the main action filled in the accent (`.btn`, `.b-btn-main`, `Button`), one per view; a quiet outline (`.btn.secondary`,
   `.chip`, `.b-btn`); text (`.btn.tertiary`, `.b-btn-text`). No black fill anywhere.
-- **Card.** One look (`.b-card`, and the older pages' `.panel`): white, 12 px corners, a hairline, 16 to 20 px of padding; a card that is a
+- **Card.** One look (`.b-card`, and the older pages' `.panel`): white, the card radius, a hairline, the card padding; a card that is a
   link rises 1 px under the pointer. No card with an edge inside a card, and no coloured stripe down an edge.
-- **Type.** Three sizes (30 px title, 16 body, 14 small) in two weights; titles are tighter (negative tracking); counts in tabular figures.
-- **Motion.** `motion-fast` (150 ms) for hover, `motion-base` (200 ms) for expand, collapse and a panel opening, one ease-out. Under
+- **Type.** Four sizes (12, 13, 14 and the 20 px figure; values in `docs/frontend/DESIGN.md` §1, ADR 0153); titles are tighter (negative tracking); counts in tabular figures.
+- **Motion.** `motion-fast` for hover, `motion-base` for expand, collapse and a panel opening, one ease-out. Under
   `prefers-reduced-motion` nothing moves; colour still eases.
-- **Held by** `apps/web/tests/u90-design-system.spec.ts` (browser, core), `node apps/web/scripts/contrast.mjs --check` (every pair AA) and
+- **Held by** `apps/web/tests/u160-one-design-system.spec.ts` (static, @core), `node apps/web/scripts/contrast.mjs --check` (every pair AA) and
   `packages/engine/tests/test_design_scale.py`, which counts the one-off colours, corners, shadows, transition times, stripes and older
   classes still in each file (`docs/frontend/one-offs.json`): no file may grow or join, and the list only shrinks.
 

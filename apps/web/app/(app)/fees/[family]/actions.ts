@@ -1,0 +1,128 @@
+"use server";
+
+import { mustHold } from "@/lib/rights";
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { requireStaff } from "@/lib/auth";
+import { sql } from "@/lib/db";
+import { namesMayShow, school, today } from "@/lib/queries-coordinator";
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const text = (form: FormData, name: string) => String(form.get(name) ?? "").trim();
+
+// Money is never edited: every action adds one line, and the database refuses the rest (a second reversal, a second mark on a cheque).
+// Checked here, on the server, first: hiding the button is not the check.
+async function start(form: FormData, me: Awaited<ReturnType<typeof requireStaff>>) {
+  const family = text(form, "family");
+  const id = text(form, "id");
+  if (!(await namesMayShow()) || !UUID.test(family)) redirect("/fees");
+  // the desk's drawer sends its own address as `from`, so the answer comes back to the drawer; only a /fees query is taken
+  const from = text(form, "from");
+  if (!UUID.test(id)) redirect(/^\/fees\?[\w=&%.~+-]*$/.test(from) ? from : `/fees/${family}`);
+  // the family page comes back on the year of the line acted on, not the newest year
+  const [line] = await sql<{ year: string }[]>`
+    select p.year_label as year from fee_charge c join fee_plan p on p.id = c.plan_id where c.id = ${id} and c.family_id = ${family} and c.tenant_id = ${school()}`;
+  const back = /^\/fees\?[\w=&%.~+-]*$/.test(from) ? from : `/fees/${family}${line ? `?year=${encodeURIComponent(line.year)}` : ""}`;
+  return { me, id, back, family };
+}
+
+const to = (back: string, said: string) => `${back}${back.includes("?") ? "&" : "?"}${said}`;
+
+/** Add the insert; a refusal by the database (already reversed, already marked) comes back as `refused=done`, a line that is not this family's as `refused=gone`. */
+async function finish(back: string, add: () => PromiseLike<{ count: number }>, said: string): Promise<never> {
+  let added = 0;
+  try {
+    added = (await add()).count;
+  } catch (e) {
+    const code = (e as { code?: unknown } | null)?.code;
+    if (typeof code === "string" && (code.startsWith("23") || code === "P0001")) redirect(to(back, "refused=done"));
+    throw e;
+  }
+  if (added === 0) redirect(to(back, "refused=gone"));
+  revalidatePath("/fees", "layout");
+  return redirect(to(back, said));
+}
+
+/** The office reverses a payment, with a note saying why. */
+export async function reversePayment(form: FormData): Promise<void> {
+  const { me, id, back, family } = await start(form, await requireStaff());
+  await mustHold("fees");
+  const note = text(form, "note");
+  if (!note) redirect(to(back, "refused=note"));
+  await finish(
+    back,
+    () => sql`
+      insert into fee_payment (tenant_id, family_id, amount, paid_on, route, reference, bank, reverses, note, recorded_by)
+      select tenant_id, family_id, -amount, ${today()}, route, reference, bank, id, ${note}::text, ${me.email}::text
+      from fee_payment where id = ${id} and tenant_id = ${school()} and family_id = ${family}`,
+    "done=reversed",
+  );
+}
+
+/** The office reverses a charge, with a note saying why. */
+export async function reverseCharge(form: FormData): Promise<void> {
+  const { me, id, back, family } = await start(form, await requireStaff());
+  await mustHold("fees");
+  const note = text(form, "note");
+  if (!note) redirect(to(back, "refused=note"));
+  await finish(
+    back,
+    () => sql`
+      insert into fee_charge (tenant_id, plan_id, family_id, child_id, kind, label, amount, due_on, reverses, note, recorded_by)
+      select tenant_id, plan_id, family_id, child_id, 'reversal', 'Reversal: ' || label, -amount, due_on, id, ${note}::text, ${me.email}::text
+      from fee_charge where id = ${id} and tenant_id = ${school()} and family_id = ${family}`,
+    "done=reversed",
+  );
+}
+
+/** The office marks a cheque cleared or bounced. A bounce is reversed in the database, so the amount is read here first to say it. */
+export async function markCheque(form: FormData): Promise<void> {
+  const { me, id, back, family } = await start(form, await requireStaff());
+  await mustHold("fees");
+  const event = text(form, "event");
+  if (event !== "cleared" && event !== "bounced") redirect(back);
+  const [p] = await sql<{ amount: string }[]>`select amount::text from fee_payment where id = ${id} and tenant_id = ${school()} and family_id = ${family} and route = 'cheque'`;
+  if (!p) redirect(back);
+  await finish(
+    back,
+    () => sql`insert into fee_cheque_event (tenant_id, payment_id, event, on_date, recorded_by) values (${school()}, ${id}, ${event}, ${today()}, ${me.email})`,
+    event === "bounced" ? `done=bounced&amount=${encodeURIComponent(p.amount)}` : "done=cleared",
+  );
+}
+
+/** The office corrects a charge: the database reverses the line and adds the new amount in one go (fee_correct_charge), with a note saying why. */
+export async function correctCharge(form: FormData): Promise<void> {
+  const { me, id, back, family } = await start(form, await requireStaff());
+  await mustHold("fees");
+  const note = text(form, "note");
+  if (!note) redirect(to(back, "refused=note"));
+  const amount = text(form, "amount").replace(/[,\s]/g, "");
+  if (!/^\d{1,8}(\.\d{1,2})?$/.test(amount) || Number(amount) <= 0) redirect(to(back, "refused=newamount"));
+  await finish(
+    back,
+    async () => {
+      await sql`select fee_correct_charge(${school()}, ${family}, ${id}, ${amount}, ${note}, ${me.email})`;
+      return { count: 1 };
+    },
+    "done=corrected",
+  );
+}
+
+/** The office marks a check done, with a note saying what was checked. */
+export async function settleCheck(form: FormData): Promise<void> {
+  const { me, id, back, family } = await start(form, await requireStaff());
+  await mustHold("fees");
+  const note = text(form, "note");
+  if (!note) redirect(to(back, "refused=note"));
+  let settled = 0;
+  try {
+    settled = (await sql`update fee_check set settled_at = now(), settled_by = ${me.email}, settle_note = ${note} where id = ${id} and family_id = ${family} and tenant_id = ${school()} and settled_at is null`).count;
+  } catch (e) {
+    const code = (e as { code?: unknown } | null)?.code;
+    if (typeof code === "string" && (code.startsWith("23") || code === "P0001")) redirect(to(back, "refused=done"));
+    throw e;
+  }
+  if (settled === 0) redirect(to(back, "refused=done"));
+  revalidatePath("/fees", "layout");
+  redirect(to(back, "done=checked"));
+}

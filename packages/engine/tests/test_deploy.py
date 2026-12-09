@@ -512,6 +512,75 @@ def test_the_model_key_reaches_the_server_from_the_repositorys_secret():
     assert "::warning::the server has no ANTHROPIC_API_KEY" in script
 
 
+DESK_SETTINGS = (
+    "CHATWOOT_URL",
+    "CHATWOOT_ACCOUNT_ID",
+    "CHATWOOT_API_TOKEN",
+    "CHATWOOT_INBOX_ID",
+    "CHATWOOT_WEBHOOK_SECRET",
+    "DESK_SIGN_IN_URL",
+)
+
+
+def _desk_step() -> dict:
+    steps = _load(WORKFLOWS / "deploy-engine.yml")["jobs"]["deploy"]["steps"]
+    names = [s.get("name", "") for s in steps]
+    i = names.index("the parent desk's settings, from the repository's secrets")
+    assert i < names.index("start the engine")
+    return steps[i]
+
+
+def _run_desk_step(tmp_path, env_file: str, secrets: dict) -> tuple[str, str, list[str]]:
+    """The step's own script, with an `ssh` that runs its remote command here, in a home whose .env is `env_file`."""
+    import os
+    import subprocess
+
+    home = tmp_path / "home"
+    (home / "assessment-engine").mkdir(parents=True)
+    (home / "assessment-engine" / ".env").write_text(env_file)
+    bin_ = tmp_path / "bin"
+    bin_.mkdir()
+    argv = tmp_path / "argv"
+    (bin_ / "ssh").write_text(f'#!/bin/bash\nprintf "%s\\n" "$*" >> {argv}\nexec bash -c "${{@: -1}}"\n')
+    (bin_ / "ssh").chmod(0o755)
+    env = {"PATH": f"{bin_}:{os.environ['PATH']}", "HOME": str(home), "HOST": "server", **secrets}
+    out = subprocess.run(
+        ["bash", "-c", _desk_step()["run"]], env=env, capture_output=True, text=True, check=True
+    )
+    return (home / "assessment-engine" / ".env").read_text(), out.stdout, argv.read_text().splitlines()
+
+
+def test_the_parent_desks_settings_reach_the_server_from_the_repositorys_secrets(tmp_path):
+    """ADR 0147: the Chatwoot settings and the sign-in address were to be put in the server's .env by hand; the model key
+    showed what that costs (three weeks without it, PR #248). Each deploy now writes them from the repository's
+    secrets, the values on stdin, an old line replaced and not doubled; sending stays as set by hand on the server."""
+    step = _desk_step()
+    assert step["if"] == GATED
+    for n in DESK_SETTINGS:
+        assert step["env"][n] == "${{ secrets.%s }}" % n
+    assert "DESK_SEND" not in step["env"] and "CHATWOOT_CLASS_TEAMS" not in step["env"]
+
+    secrets = {n: f"value-of-{n.lower()}" for n in DESK_SETTINGS}
+    old = "ANTHROPIC_API_KEY=k\nCHATWOOT_URL=https://old\nDESK_SEND=off\nCHATWOOT_CLASS_TEAMS={}\n"
+    env_file, out, argv = _run_desk_step(tmp_path, old, secrets)
+    lines = env_file.splitlines()
+    for n in DESK_SETTINGS:
+        assert lines.count(f"{n}={secrets[n]}") == 1, env_file
+    assert "CHATWOOT_URL=https://old" not in lines, "an old line is replaced, not doubled"
+    assert {"ANTHROPIC_API_KEY=k", "DESK_SEND=off", "CHATWOOT_CLASS_TEAMS={}"} <= set(lines), (
+        "other lines kept"
+    )
+    assert not any(v in a for v in secrets.values() for a in argv), "a value on a command line"
+    assert "::warning::" not in out
+
+
+def test_a_secret_not_set_leaves_the_servers_own_line_and_says_so_when_there_is_none(tmp_path):
+    env_file, out, _ = _run_desk_step(tmp_path, "CHATWOOT_URL=https://by-hand\nDESK_SEND=on\n", {})
+    assert env_file == "CHATWOOT_URL=https://by-hand\nDESK_SEND=on\n", "nothing set, nothing changed"
+    assert "the server has no CHATWOOT_URL" not in out
+    assert "::warning::the server has no CHATWOOT_API_TOKEN" in out
+
+
 def test_every_deploy_loads_the_frameworks_from_the_files_of_the_commit_deployed():
     # CP-54: `engine load --settings` runs on every deploy and loads the frameworks; inside the image REPO_ROOT is
     # /app, so the crosswalk and the spine must be mounted where frameworks.py reads them

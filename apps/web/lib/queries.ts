@@ -166,10 +166,12 @@ export async function setSkills(): Promise<Skill[]> {
 // every mistake of the school named on each of its loads took most of that page's time (goals/res_results_by_topic.yaml).
 export async function misconceptionNames(child?: string): Promise<Record<string, string>> {
   const theirs = child
-    ? sql`where code in (select unnest(misconception_codes) from evidence_event where child_id = ${child}::uuid
+    ? sql`where code in (select unnest(misconception_codes) from evidence_event e where child_id = ${child}::uuid
+                           and not exists (select 1 from answer_left_out x where x.item_result_id = e.item_result_id)
                          union
                          select unnest(r.misconception_codes) from item_result r join capture c on c.id = r.capture_id
-                         join sheet_instance si on si.id = c.sheet_instance_id where si.child_id = ${child}::uuid)`
+                         join sheet_instance si on si.id = c.sheet_instance_id where si.child_id = ${child}::uuid
+                         and not exists (select 1 from answer_left_out x where x.item_result_id = r.id))`
     : sql``;
   const rows = await sql<{ key: string; name: string }[]>`
     with codes as (select distinct code from misconception ${theirs}),
@@ -245,16 +247,17 @@ async function childRows(actor: string, where: ReturnType<typeof inScope>): Prom
              where e.child_id = c.id and e.confirmed_by is not null and (k.id is null or k.superseded_by is null)) as n_events,
            (select count(*)::int from item_result r join capture k on k.id = r.capture_id
               join sheet_instance si on si.id = k.sheet_instance_id
-             where si.child_id = c.id and r.state = 'candidate' and k.superseded_by is null) as n_pending,
+             where si.child_id = c.id and r.state = 'candidate' and not exists (select 1 from answer_left_out x where x.item_result_id = r.id) and k.superseded_by is null) as n_pending,
            (select count(*)::int from capture k join sheet_instance si on si.id = k.sheet_instance_id
              where si.child_id = c.id and k.superseded_by is null) as n_papers
     from (select * from child_now c where c.active and ${where}) c, lateral pii.read_child(c.id, ${actor}) p
     order by c.section, roll_order(c.roll_no), c.roll_no`;
 }
 
-/** The children on the roll of the classes a person sees, each name read in their name. */
+/** The children on the roll of the classes a person sees, each name read in their name. A daycare-only child (no grade,
+ *  ADR 0159 item 7) is on no class's roll. */
 export async function childrenOnRoll(actor: string, scope: Scope): Promise<ChildRow[]> {
-  return childRows(actor, inScope(scope, sql`c.section`));
+  return childRows(actor, sql`c.band is not null and ${inScope(scope, sql`c.section`)}`);
 }
 
 /** One child on the roll, the only name read. */
@@ -317,7 +320,7 @@ export async function pendingResults(id: string, me: Who): Promise<PendingResult
     join capture c on c.id = r.capture_id
     join sheet_instance si on si.id = c.sheet_instance_id
     join sheet_template t on t.id = si.sheet_template_id
-    where si.child_id = ${id}::uuid and r.state = 'candidate' and c.superseded_by is null and ${seesSheet(me, sql`si.id`)}
+    where si.child_id = ${id}::uuid and r.state = 'candidate' and not exists (select 1 from answer_left_out x where x.item_result_id = r.id) and c.superseded_by is null and ${seesSheet(me, sql`si.id`)}
     order by t.key ->> 'date', si.id, page, i.item_key`;
 }
 

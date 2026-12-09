@@ -16,7 +16,7 @@ says:
   - words: "go ahead with phase 1"
     proved_by: packages/engine/tests/test_gates.py::test_no_browser_test_can_skip_itself
   - words: "go ahead with phase 1"
-    proved_by: "apps/web/tests/s4-validation-queue.spec.ts::confirming the reader's guess settles the answer in the person's name, and the next one appears"
+    proved_by: "apps/web/tests/s4-validation-queue.spec.ts::the reader's guess is shown as the system read it and needs no press; a fix settles the answer in the person's name, and the count drops"
   - words: "go ahead with phase 1"
     proved_by: "apps/web/tests/s7-paper-from-library.spec.ts::a paper opens from its code: the page as printed, how it was drawn, and its whole key"
   - words: "go ahead with phase 1"

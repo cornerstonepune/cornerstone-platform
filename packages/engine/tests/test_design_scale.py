@@ -1,5 +1,5 @@
 """CP-65, CP-68, CP-68b: the site's look is held in tokens and one card, not typed again in each file. Static: no browser, no database
-(the browser half is apps/web/tests/u90-design-system.spec.ts).
+(the browser half is apps/web/tests/u160-one-design-system.spec.ts).
 
 - No raw `font-size: Npx` or `text-[Npx]`, and no Tailwind size outside the three (title, body, small).
 - One box: a surface with an edge is `Card` (apps/web/components/cards.tsx), whose look is the `.card` rule in components/blocks.css.

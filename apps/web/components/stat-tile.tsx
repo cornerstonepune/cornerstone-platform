@@ -1,18 +1,42 @@
 import Link from "@/components/link";
+import { ICON_SIZE, Icon, type IconName } from "@/lib/icons";
 import type { Tone } from "./status-chip";
 
-// StatTile (docs/frontend/page-charter.md A3): a number that matters on a page, big, with one line saying what it counts. Never a sentence
-// with a number in it. Whole counts only: a figure that is not a whole count is a mistake of the page that passes it, and fails loudly here
-// rather than showing "2.5 lessons". `tone` colours its edge on the one state scale; `href` opens what it counts.
-export type Stat = { n: number; line: string; tone?: Tone; href?: string; id?: string };
+// StatTile (docs/frontend/page-charter.md A3, ADR 0153, as DS-kit .kpis): a number that matters on a page, one cell of a 64 px strip: an icon
+// in a tile tinted by its tone, the label (12 px) and the figure (20 px) beside it, an optional `change` at the right. Never a sentence with a number in it. Whole counts only: a figure that is not a whole count is a mistake of the page that
+// passes it, and fails loudly here rather than showing "2.5 lessons". `value` is money or another code-formatted amount ("₹ 1.83 cr"),
+// shown beside the count. `tone` tints the icon tile on the one state scale (and the figure red when it needs the educator);
+// `href` opens what it counts. `icon` names the tile's drawing (a tone's own shape when none is given). `change` is a signed
+// string ("+12%", "-3"): drawn as a pill, up in green and down in red; any other text is a quiet line.
+export type Stat = { n?: number; line: string; value?: string; tone?: Tone; href?: string; id?: string; icon?: IconName; change?: string };
 const LOOK: Record<Tone, string> = { ok: "ok", wait: "wait", act: "late", quiet: "quiet" };
 
-export function StatTile({ n, line, tone, href, id }: Stat) {
-  if (!Number.isInteger(n) || n < 0) throw new RangeError(`a stat tile shows a whole count, not ${n}`);
+const TONE_ICON: Record<Tone, IconName | undefined> = { ok: "done", wait: "to-confirm", act: "fix-this", quiet: undefined };
+
+export function StatTile({ n, line, value, tone, href, id, icon, change }: Stat) {
+  if (n !== undefined && (!Number.isInteger(n) || n < 0)) throw new RangeError(`a stat tile shows a whole count, not ${n}`);
+  const drawn = icon ?? (tone ? TONE_ICON[tone] : undefined);
+  const dir = change?.startsWith("+") ? "up" : change && /^[-\u2212]/.test(change) ? "down" : undefined;
   const body = (
     <>
-      <b className="b-stat-n b-num">{n.toLocaleString("en-IN")}</b>
-      <span className="b-stat-l">{line}</span>
+      {drawn ? (
+        <span className="b-stat-i" aria-hidden="true">
+          <Icon name={drawn} size={ICON_SIZE.table} />
+        </span>
+      ) : null}
+      <span className="b-stat-t">
+        <span className="b-stat-l">{line}</span>
+        <b className="b-stat-n">
+          {n !== undefined ? n.toLocaleString("en-IN") : value ? null : "—"}
+          {value ? <span className="b-stat-v">{value}</span> : null}
+        </b>
+      </span>
+      {change ? (
+        <span className="b-stat-d" data-dir={dir}>
+          {dir ? <Icon name={dir === "up" ? "rise" : "fall"} size={11} /> : null}
+          {change}
+        </span>
+      ) : null}
     </>
   );
   const attrs = { "data-stat": id ?? line, "data-state": tone ? LOOK[tone] : undefined, className: "b-stat" };
@@ -25,10 +49,10 @@ export function StatTile({ n, line, tone, href, id }: Stat) {
   );
 }
 
-/** A row of three or four tiles: a page's summary, or the right panel's when nothing is chosen. */
+/** One card of two to four cells, each a tile: a page's summary, or the right panel's when nothing is chosen. */
 export function StatTiles({ label, stats }: { label: string; stats: readonly Stat[] }) {
   return (
-    <ul data-block="StatTiles" aria-label={label} className="b-stats">
+    <ul data-block="StatTiles" aria-label={label} className="card b-stats">
       {stats.map((s) => (
         <li key={s.id ?? s.line}>
           <StatTile {...s} />

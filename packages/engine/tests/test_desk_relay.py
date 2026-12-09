@@ -133,3 +133,111 @@ def test_a_note_about_a_sibling_in_another_class_takes_the_class_label_off_first
     assert relay.relay(school["c"], school["tenant"], chat) == (1, 0)
     assert chat.tags == {5: []}
     assert chat.calls == [("labels", 5), ("set_labels", 5, []), ("send", 5)]
+
+
+class Flaky(FakeChat):
+    """Chatwoot that refuses to post into the chats in `broken`."""
+
+    def __init__(self, chats, broken, tags=None):
+        super().__init__(chats, tags)
+        self.broken = set(broken)
+
+    def send(self, conversation, text, *, private):
+        if conversation in self.broken:
+            raise RuntimeError("Chatwoot said no")
+        super().send(conversation, text, private=private)
+
+
+def test_one_request_that_fails_to_post_does_not_stop_the_newer_ones(school):
+    old = desk.file(school, school["a"]["parent"], "concern", body="Older")
+    new = desk.file(school, school["b"]["parent"], "concern", body="Newer")
+    chat = Flaky({"9000000101": 5, "9000000201": 6}, broken={5})
+    assert relay.relay(school["c"], school["tenant"], chat) == (1, 1)
+    assert [r["request_id"] for r in chats_of(school)] == [new]
+    assert old not in [r["request_id"] for r in chats_of(school)]
+
+
+def test_a_parent_with_no_chat_yet_is_waited_for_without_naming_the_child(school):
+    a = school["a"]
+    desk.file(school, a["parent"], "concern", a["child"])
+    for _ in range(3):
+        assert relay.relay(school["c"], school["tenant"], FakeChat({})) == (0, 1)
+    got = school["c"].execute(
+        "select count(*) as n from access_log where tenant_id = %s and action = 'relay_request'",
+        (school["tenant"],),
+    )
+    assert got.fetchone()["n"] == 0
+
+
+class DownFor(FakeChat):
+    """Chatwoot that stops answering when asked for any phone in `down` (ADR 0164 item 10)."""
+
+    def __init__(self, chats, down, tags=None):
+        super().__init__(chats, tags)
+        self.down = set(down)
+
+    def find_conversation(self, phone):
+        if phone in self.down:
+            raise RuntimeError("Chatwoot is not answering")
+        return super().find_conversation(phone)
+
+
+def test_chatwoot_not_answering_stops_the_run_and_keeps_what_was_posted(school):
+    first = desk.file(school, school["a"]["parent"], "concern", body="Older")
+    newer = desk.file(school, school["b"]["parent"], "concern", body="Newer")
+    school["c"].execute(  # one transaction gives both the same now(): make the order certain
+        "update pii.parent_request set created_at = created_at + interval '1 second' where id = %s", (newer,)
+    )
+    called = []
+    chat = DownFor({"9000000101": 5}, down={"9000000201"})
+    with pytest.raises(RuntimeError):
+        relay.relay(school["c"], school["tenant"], chat, lambda: called.append(1))
+    assert [r["request_id"] for r in chats_of(school)] == [first]
+    assert called == [1]
+
+
+def test_a_request_that_fails_to_post_is_counted_as_failed(school):
+    desk.file(school, school["a"]["parent"], "concern", body="Older")
+    desk.file(school, school["b"]["parent"], "concern", body="Newer")
+    failures = []
+    chat = Flaky({"9000000101": 5, "9000000201": 6}, broken={5})
+    assert relay.relay(school["c"], school["tenant"], chat, failed=lambda: failures.append(1)) == (1, 1)
+    assert failures == [1]
+
+
+class Refused(Exception):
+    def __init__(self, status):
+        super().__init__(f"chatwoot refused the chat (HTTP {status})")
+        self.status = status
+
+
+class RefusesOne(FakeChat):
+    """Chatwoot that refuses one contact (`phone`) with HTTP `status` and answers for the rest."""
+
+    def __init__(self, chats, phone, status):
+        super().__init__(chats)
+        self.phone, self.status = phone, status
+
+    def find_conversation(self, phone):
+        if phone == self.phone:
+            raise Refused(self.status)
+        return super().find_conversation(phone)
+
+
+def test_one_contact_chatwoot_refuses_does_not_block_the_newer_requests(school):
+    older = desk.file(school, school["a"]["parent"], "concern", body="Older")
+    newer = desk.file(school, school["b"]["parent"], "concern", body="Newer")
+    school["c"].execute(
+        "update pii.parent_request set created_at = created_at + interval '1 second' where id = %s", (newer,)
+    )
+    failures = []
+    chat = RefusesOne({"9000000201": 6}, "9000000101", 422)
+    assert relay.relay(school["c"], school["tenant"], chat, failed=lambda: failures.append(1)) == (1, 1)
+    assert [r["request_id"] for r in chats_of(school)] == [newer] and older and failures == [1]
+
+
+@pytest.mark.parametrize("status", [None, 401, 403, 500, 503])
+def test_chatwoot_down_or_refusing_the_token_stops_the_run(school, status):
+    desk.file(school, school["a"]["parent"], "concern", body="One")
+    with pytest.raises(Refused):
+        relay.relay(school["c"], school["tenant"], RefusesOne({}, "9000000101", status))

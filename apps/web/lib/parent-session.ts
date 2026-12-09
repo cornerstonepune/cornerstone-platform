@@ -8,7 +8,9 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { sql, TENANT_SLUG } from "./db";
 import { tokenHash } from "./password-links";
-import { PARENT_COOKIE, parentNamed, parentValue, SESSION_DAYS } from "./session-cookie";
+import { currentStaff } from "./auth";
+import { namesMayShow } from "./queries-coordinator";
+import { PARENT_COOKIE, parentNamed, parentValue, SESSION_DAYS, VIEW_COOKIE, viewNamed } from "./session-cookie";
 
 export { PARENT_COOKIE };
 
@@ -30,18 +32,27 @@ export function maskedPhone(phone: string): string {
   return "••••••" + phone.slice(-4);
 }
 
-/** Spends a WhatsApp sign-in link in ONE statement: the `parent_wa_link` row whose `token_hash` is the token's sha-256,
- *  unused, unexpired, and whose `pii.parent_by_phone(tenant_id, phone)` is still its `parent_id`, gets `used_at = now()`
- *  → that parent and phone. Anything else (no token, unknown, used, run out, the number now nobody's or someone else's)
- *  → null, and nothing changes. */
+/** Spends a WhatsApp sign-in link in ONE statement through the door `pii.open_wa_link(<token's sha-256>)` (ADR 0164 item
+ *  8: `parent_wa_link` holds no phone and the site has no grant on it): the door spends the link only when it is unused,
+ *  unexpired and its parent still has a phone that `pii.parent_by_phone` gives back to them, and returns that parent and
+ *  phone → `{ id: parent_id, phone }`. Anything else (no token, unknown, used, run out, the number now nobody's or
+ *  someone else's) → null, and nothing changes. */
 export async function openWaLink(token: string): Promise<Parent | null> {
   if (!token) return null;
   const [row] = await sql<{ parent_id: string; phone: string }[]>`
-    update parent_wa_link set used_at = now()
-    where token_hash = ${tokenHash(token)} and used_at is null and expires_at > now()
-      and pii.parent_by_phone(tenant_id, phone) = parent_id
-    returning parent_id, phone`;
+    select parent_id, phone from pii.open_wa_link(${tokenHash(token)})`;
   return row ? { id: row.parent_id, phone: row.phone } : null;
+}
+
+/** Who a WhatsApp sign-in link is for, read WITHOUT spending it (ADR 0164 item 7):
+ *  `select parent_id, number_end from pii.wa_link_number_end(<token's sha-256>)` → `{ parent: parent_id, end: number_end }`,
+ *  or null for no token, no row (a link that is unknown, used, run out, or whose number is now nobody's or someone
+ *  else's). `end` is never more than four digits; nothing is logged. */
+export async function linkFor(token: string): Promise<{ parent: string; end: string } | null> {
+  if (!token) return null;
+  const [row] = await sql<{ parent_id: string; number_end: string }[]>`
+    select parent_id, number_end from pii.wa_link_number_end(${tokenHash(token)})`;
+  return row ? { parent: row.parent_id, end: row.number_end } : null;
 }
 
 /** The signed-in parent (the cookie read with `parentNamed`, never `sessionEmail`): the cookie's "<id>:<phone>", kept only while `pii.parent_by_phone(<tenant>, phone)` is that id;
@@ -62,8 +73,43 @@ export async function currentParent(): Promise<Parent | null> {
   return row?.id === id ? { id, phone } : null;
 }
 
-/** The signed-in parent, or a redirect to `/login/parent` when there is none. Every parent page and action calls it first. */
+/** The "<parent id>:<staff email>" a good `cs_parent_view` cookie names (signature and expiry only), or null. */
+async function viewIdentity(): Promise<string | null> {
+  try {
+    return viewNamed((await cookies()).get(VIEW_COOKIE)?.value);
+  } catch {
+    return null; // no AUTH_SECRET
+  }
+}
+
+/** The parent the office is seeing as (ADR 0172 item 4): a good view cookie, `currentStaff()` is its email,
+ *  `namesMayShow()`, and the parent's phone still gives that parent back through `pii.parent_by_phone`; else null. */
+export async function viewingParent(): Promise<(Parent & { viewer: string; first: string }) | null> {
+  const named = await viewIdentity();
+  const at = named ? named.indexOf(":") : -1;
+  if (!named || at < 1) return null;
+  const [id, email] = [named.slice(0, at), named.slice(at + 1)];
+  const me = await currentStaff();
+  if (!me || me.email.toLowerCase() !== email.toLowerCase() || !(await namesMayShow())) return null;
+  const [row] = await sql<{ first: string; phone: string | null; id: string | null }[]>`
+    select pp.first_name as first, pp.phone, pii.parent_by_phone(pp.tenant_id, pp.phone) as id
+    from pii.parent pp where pp.parent_id = ${id} and pp.tenant_id = (select id from tenant where slug = ${TENANT_SLUG})`;
+  return row?.phone && row.id === id ? { id, phone: row.phone, viewer: me.email, first: row.first } : null;
+}
+
+/** A parent page's check: the viewed parent for the office (read-only), else the signed-in parent, else `/login/parent`.
+ *  It reads `currentParent()` itself, not `requireParent()`, which would send a view cookie that opens nothing back to
+ *  `/parent` for ever. */
+export async function parentPage(): Promise<Parent & { viewer: string | null; first: string }> {
+  const me = (await viewingParent()) ?? { ...(await currentParent()), viewer: null, first: "" };
+  if (!me.id) redirect("/login/parent");
+  return me as Parent & { viewer: string | null; first: string };
+}
+
+/** The signed-in parent, or a redirect to `/login/parent` when there is none. Every parent action calls it first, and it
+ *  sends the browser to `/parent` whenever a good view cookie is present: a viewer never acts (ADR 0172 item 5). */
 export async function requireParent(): Promise<Parent> {
+  if (await viewIdentity()) redirect("/parent");
   const me = await currentParent();
   if (me) return me;
   redirect("/login/parent");

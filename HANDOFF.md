@@ -1,6 +1,54 @@
 # HANDOFF
-**Updated:** 2026-12-07 · **By:** incident thread, loop 0.9 switch, S22 R6 thread · **Branch:** plan/loop-0-9-finish
+**Updated:** 2026-12-08 · **By:** parent console thread, parent desk thread (desk settings on deploy), incident thread, loop 0.9 switch, S22 R6 + R7 threads, nightly thread (levels) · **Branch:** plan/desk-migration-order
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
+
+## Parent console, five tabs (thread "Plan the parent console and its launch", night 8-9 Dec)
+- Nimish approved the v2 drawing ("parent console is good to go"): Home, Progress, Timetable, Messages, Fees; desktop + phone. Walkthrough: claude.ai/artifact/GZ5hED2aZY4yKGFnm1jKj6
+- Stacked plan PRs, each build merged in, independent review PASS: 1269 (#1268 frame + Home, ADR 0190) -> 1275 (#1274 Messages, ADR 0191, engine GET /desk/parent-chats, holdout test_parent_chats_hidden) -> 1281 (#1280 Timetable + Progress, ADR 0192, migration 20270311090000, functions only) -> 1286 (#1285 notices, ADR 0193, migration 20270312090000, table school_notice + right `notices`). merge_method=merge, in that order; 1281/1286 need Nimish's go (live migrations).
+- Before parents get the link: parent-chats lists the whole inbox (cap 500) -> contact lookup (fake-chatwoot.mjs needs /contacts endpoints, plan-side); educator.timetable_enabled on live; Owner role may need Notices switched on if its rights were saved.
+
+## Fee desk by grade + full 2026-27 (fee desk thread, 8 Dec, plan/fee-by-grade)
+- ADRs 0176 (desk by grade: step shares, No grade row, Total = year, overdue on/before today, takeaway line), 0177 (paid cells + one brought-forward payment, route 'brought_forward', paid lines due 2026-06-01, a cell owed since 7 Dec is listed "owed here"), 0178 (reprice on next-year grade change: instalments + sibling benefit only; pay-in-full family refused). Drawing SO-fee-desk v3: needs Nimish's `loop approve SO-fee-desk`.
+- PRs, all independent review PASS: plan 1218 -> 1222 (#1219 carry-paid + migration 20270309090000: redate after main's newest at merge) -> 1227 (#1225 desk) -> 1229 (#1228 reprice). Merge one at a time, migrate live + deploy engine green between; core budget / Plan-base traps as usual.
+- Live load after merge, Nimish's Mac: `python3 -I paid_rebuild.py <dues-2026-27-red.csv>` (project files fees-2026-27/scripts) -> paid-2026-27.csv; `bin/engine fees carry-paid paid-2026-27.csv --due 2026-06-01` (dry run, counts to Nimish) -> `--load` only on his go -> `bin/engine fees check year-balance`.
+- Follow-ups: copied-year note stays after the load (hide when a brought-forward payment exists); reprice also charges a sibling with a programme but no lines, refuses campus-only change for a pay-in-full family, dates a new joiner's re-raised seat today; carry dry run rolls back pii access-log rows; class filter untested; overdue ages 30/60/90 are in code.
+
+## Core budget after #1209 (8 Dec, class desk thread)
+PR 1212 added 1 engine + 1 browser core test but the merge with main raised CORE_MAX by 1 only, so main's ci went red (363 vs 362). This PR: CORE_MAX 363.
+
+## S22 R9, leave a question out of the marks (plan/s22-r9, ADR 0168, built night 7-8 Dec)
+- Nimish's ask (lattice 5a-5d blank because the format confused them). Built end to end under his front-end exception; NOT merged.
+- Waits for Nimish: `loop approve S22-check-answers` on plan/s22-r9 (R9a/R9b void S22's approval; loop-guard's only red on the builds), his review of ADR 0168 (proposed) and his OK on the live migration 20270306090000 (views + one partial index on change_log).
+- PRs, merge in this order (squash; after each, merge the lower build into the next seed/build and set Plan-base, see Traps): plan 1182 -> 1189 (#1183 engine write + rebuild) -> 1190 (#1184 website counts) -> 1201 (#1191 remaining counts) -> 1200 (#1185 Check page, Fable rescue) -> 1203 (#1202 kit Menu, stacked on 1200). All review PASS; tests pass locally incl. hidden.
+- Screenshots: /mnt/project-files/wireframes-draft/r9-built/ (r9-1-menu.png is the spill that #1202 fixed; r9-1-menu-fixed.png, r9-1-menu-last-row.png, r9-2..5).
+- Open for Nimish: may only the coordinator leave a question out (built: whoever may sign off every paper of the assessment)? Drawn papers: "same question" = same kind at the same number. Kit has no Select/Input/Checkbox parts (dialog uses shared .select/.input).
+- Follow-ups from reviews (not built): totals n_results/n_confirmed/n_engine/n_person and Today/Scans read/engine/person still include left-out answers; children last_score; sigSql with an all-left-out paper; cli_file prints answers incl. left-out; paper_assessment computes the key for every sheet_instance (watch Check page cost on live); menu radius-control vs radius-card (TSX_FLOATING_OK in test_design_scale, plan-only).
+
+## Engine box backups (daycare thread, 8 Dec, plan/backup-snapshots)
+Lightsail `cornerstone-engine` had automatic snapshots OFF (addOns null, read by Nimish 8 Dec 02:46 UTC); turned ON 8 Dec ~08:18 IST: daily 10:30 PM IST, 7 kept.
+docs/backup.md records it. Next: check the first snapshot exists after 8 Dec 22:30 IST; Supabase is on Free, Pro upgrade pending (Nimish 8 Dec); read Database → Backups after the upgrade.
+
+## Parent desk hardening (thread "Harden the parent desk before real parents", 7 Dec night, ADR 0164)
+Review follow-ups of ADR 0147 as tickets: #1155 router (bad signature 401, replay routes once via flow_run), #1156 parent form dates +
+resend once (home "Nothing is due now" already settled by #1100). Next: relay (one failure doesn't block; child logged only when posted; migration) and
+"link keeps no phone" + composite tenant FK (migration): both merge only on Nimish's go. Login CSRF (item 7) needs a drawing approved first.
+
+## One design system (thread "Set up one design system", 7 Dec, plan/design-system, ADR 0153)
+Nimish chose (card) ALL screens at once: existing token names, Uptimo values (slate #25394a, white, Inter/Geist, 12/13/14/20, 64 px stat strip,
+glass only on what floats). DESIGN.md §0 = the rules; PRINCIPLES.md and docs/design-tokens.md deleted; u160 guard test; DS-kit reference page
+(`node docs/frontend/ds-kit/ds-kit.mjs`; published claude.ai/artifact/Rq3NfGvuLpX8SQApfUA6ao), approval asked on a card.
+DS-kit approved; layout tests u90/u968/u121-line retired (his card). u160 @core, stricter. Kit restyle #1113 = PR 1133; merge 1114+1133 together. ADR 0150 §2 (u-*) superseded.
+
+## SO-class-desk, educators' parent tickets (thread "Build the teachers' class tickets page", 7 Dec)
+All merged: 1103 plan, 1109, 1110, 1129 (pii.desk_children, live), 1130, 1132 (page /children/parents, 97035d5).
+1132's config migration was dated 20270302100000, before care_and_clubs (20270303090000) already on live, so migrate live refused it.
+This PR (plan/desk-migration-order) renames it 20270303100000 (same SQL, idempotent). Lesson: date a new migration after main's newest at merge time.
+Live click-through waits on the Chatwoot secrets (Nimish).
+
+## Parent desk settings on deploy (plan/chatwoot-deploy-env, ADR 0147 addendum)
+`deploy-engine.yml` step "the parent desk's settings" writes CHATWOOT_URL, CHATWOOT_ACCOUNT_ID, CHATWOOT_API_TOKEN, CHATWOOT_INBOX_ID,
+CHATWOOT_WEBHOOK_SECRET, DESK_SIGN_IN_URL from repo secrets into the server's .env (stdin, old line replaced). DESK_SEND and CHATWOOT_CLASS_TEAMS untouched.
+Tests: two in `tests/test_deploy.py` run the step's real script against a local stand-in ssh. Next (Nimish): add the six secrets, then Actions → deploy engine → Run workflow.
 
 ## Live outage 7 Dec (plan/live-guards): fixed; guards added
 Live DB password reset by hand 08:15 IST; engine + Vercel kept the old one, then Vercel's DATABASE_URL was re-pasted on :5432 (session pool, 15) and filled it.
@@ -12,6 +60,16 @@ Engine .env and GitHub LIVE_DATABASE_URL updated 09:55; Vercel must be on :6543.
 - `.loop.json`: `live_env`, `plan_check`. `engine.core.db.connect` opens read-only in SQL when PGOPTIONS asks (the Supabase pooler drops PGOPTIONS).
   Test `tests/holdout/test_live_read_only.py` (runs on every PR with the hidden tests; the engine core was 261 of 260 with it): 4 pass; without the db.py change the write test fails. On live via the real pooler: `db.connect` reads `on`, an update is refused.
 - Seeds made before 0.9 need `loop prove <N>` before `loop build`. Not done: a read-only database role for `LIVE_DATABASE_URL` (the lock; this is a guard).
+
+## S22 R8, System read stays and Fix reading sits beside it (ADR 0160)
+- Nimish rejected R8 v1 (still had Reading correct); approved v2 21:57 IST 7 Dec. R8a/R8b in design/wireframes/S22-check-answers.html on plan/s22-r8 (PR 1140).
+- S22 approval void until Nimish runs `loop approve S22-check-answers` on plan/s22-r8. Then ticket + seed, build, review, merge.
+- Next ask (not started): leave a question out of the marks, per assessment, who/when/why, own ADR + drawing.
+
+## S22 R7, a tidy Check page top (ADR 0155)
+- Nimish called the live Check page's top "shabby" after R6 shipped; approved draft /mnt/project-files/wireframes-draft/S22-R7-tidy.html ("ok").
+- R7a/R7b added to design/wireframes/S22-check-answers.html; approved by Nimish (`loop approve`, 6fa637629).
+- Ticket #1112, seed plan/t1112, build PR 1115 (review PASS; chip is the kit's StatusChip); plan PR 1111 merged fe39f19. Colours come from the design-system thread (ADR 0153), not here.
 
 ## S22 R6, fix a misread (thread "Let teachers correct a wrong reading", 7 Dec)
 Nimish approved drawing S22 R6 in chat (ADR 0149): the System read box is the correction on every row not signed off; no new button.
@@ -43,28 +101,17 @@ Nimish is asleep. He wants to see it working on the real data in the morning. Th
 - [ ] 5. `loop plan "Write docs/loop/notes/parent-desk-setup.md per school-os.md section 5"`.
 - [ ] 6. `loop scoreboard`, `loop shots` of each SO- screen against `schoolos`, the live-load commands, and the five-line report in "For Nimish" below.
 
-## M1 nightly green (7 Dec, branch plan/nightly-green, PR 1095; loop-guard allows test, ADR and CI changes only on plan/)
-ROOT CAUSE, not flaky tests (ADR 0149, migration 20270228090000): every `web_rule` compared a sub-select to a constant
-(`(select my_reach('papers')) = 'all'`), which Postgres estimates at 0.5%, so every guarded table was planned as one row
-and each page re-read the roll once per row (44,469 enrolment scans for 183 papers). Asked inside the sub-select the
-estimate is right: paper list 2,440 -> 67 ms, My day's counts 3,530 -> 146 ms, check queue 1,104 -> 29 ms. The cost grows
-with the rows a run writes, so late tests in a shard timed out. All 336 policies, 239 triggers, 3,606 grants and 226
-tables' row security read back identical bar the brackets. Held by `test_access_rules::test_a_rule_asks_for_the_reach...`
-and `test_db_plans::test_a_guarded_table_is_planned_at_its_own_size...`, both core, both proved red on the old wording.
-Before that: 41 stale tests followed today's screens, layout asserts dropped, three lock-held slow-engine tests retired
-(ADR 0148), engine bug #1082, budget 112/145 and the register/owners lines after main's F3 merge, budget + register tests
-made core, browser shards now print Playwright's error context into the job log (CI artifacts sit on a host a cloud
-session cannot reach).
-Two page bugs found on the way, both live today: a child in no class took Today down for everybody (`lib/todo.ts`), and
-the timetable builder threw itself away whenever the window narrowed, losing a publish in flight (`paint.tsx`).
-u66's "under a second" became a comparison with other pages (a slower runner read 2,559 ms), as u65 and u71 already do.
-Runs: #5 all five browser shards green for the first time since 18 Nov (shard 3 back to 14 min). #6 green code, new
-grouping, three failures: adding a spec file re-deals the shards (`bin/ci-shard`) and several specs need rows and
-switches their neighbours leave behind, so the new case joined u96 rather than a file of its own. #7 only u66's
-stopwatch. #8 on 89ebb04 is the proving run.
-OPEN for Nimish: (1) merge is his call, nothing merged; (2) the specs' order dependence is the next ticket — a spec must
-seed what it reads and restore every switch it flips, or the suite stays green-in-one-arrangement; (3) `db/schema.sql` is
-stale on main (no parent_request, no fee_account) and nothing in CI checks it.
+## M1 nightly green: DONE (PR 1095 merged c942b58, 7 Dec; nightly #11 run 47801643645 the first green since 18 Nov)
+Root cause ADR 0149 (row rule planned as one row). migrate live + deploy engine green after the merge. Budgets now in
+the core caught main's WhatsApp desk the same hour (115/150, core 264). OPEN: specs' order dependence (a spec must seed
+what it reads and restore every switch it flips); `db/schema.sql` stale on main and unchecked.
+
+## Levels page #1102 (branch plan/levels-window, ADR 0156, migration 20270301090000)
+`graph_level_window()` used correlated sub-selects over every answer per output row: square growth (3,600 answers 5.0 s).
+Rewritten as one pass (windows + one grouping; the repeating code rides in as a row, no CTE-to-CTE join): 0.18 s, ~3 s
+at 90,000 answers. Same rows as the old body on 9 generated sets. `test_db_plans::test_a_levels_window_reads_each_answer_once`
+(red on the old body). 130 related engine tests + CP-13 proofs pass. Next if a year of answers is still slow: the kept
+per-child table the issue proposed; u66's "records the number" branch goes once a nightly shows the page under 1 s.
 
 ## State 7 Dec, late (coordinator)
 - F1 merged: plan #1028 #1031 #1039 #1044, #1026 SO-families (PR 1040), #1024 import (PR 1045). Scoreboard: 0 of 5 family-record lines live (nothing imported yet).

@@ -25,6 +25,7 @@ import { LevelBars } from "@/components/level-bars";
 import { PageImage } from "@/components/page-image";
 import { PeriodRow } from "@/components/period-row";
 import { Spark } from "@/components/spark";
+import { ChatThread } from "@/components/chat-thread";
 import { StackBar } from "@/components/stack-bar";
 import { Stepper } from "@/components/stepper";
 import { EMERGING, PRACTISING, SECURE, StatusChip, type State } from "@/components/status-chip";
@@ -62,6 +63,20 @@ export function sampleOf(name: string, q: Record<string, string | undefined>, me
           {(["overdue", "toConfirm", "done", "toDo"] as State[]).map((s) => <StatusChip key={s} state={s} round />)}
           <StatusChip state="moved" onTint round />
         </div>
+      );
+    case "ChatThread":
+      return (
+        <>
+          <ChatThread label="Chat with Finn Fox's mother" messages={[
+            { kind: "form", who: "Finn Fox's mother", when: "6 Dec 14:10", text: "Absence · Finn · 9 Dec to 10 Dec" },
+            { kind: "note", who: "Office (Esha Elder)", when: "6 Dec 15:02", text: "Marked on the register." },
+            { kind: "parent", who: "Finn Fox's mother", when: "6 Dec 15:20", text: "Will Finn need to make up the worksheet?" },
+            { kind: "school", who: "Asha Almond (K2 F educator)", when: "6 Dec 16:01", text: "No need.\nWe will go over it on Friday." },
+          ]} />
+          <div className="b-keyrow">
+            {(["waitingOnUs", "answered", "noClassYet"] as State[]).map((s) => <StatusChip key={s} state={s} round />)}
+          </div>
+        </>
       );
     case "DataTable":
       return <DataTable label="Sample classes" rowKey={(r) => r.name} rows={CLASSES} more={{ page: 1, href: () => "/setup/blocks?open=DataTable" }} columns={[

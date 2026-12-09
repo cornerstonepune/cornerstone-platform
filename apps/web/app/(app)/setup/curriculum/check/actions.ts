@@ -1,5 +1,6 @@
 "use server";
 
+import { mustHold } from "@/lib/rights";
 import { redirect } from "next/navigation";
 import { requireStaff } from "@/lib/auth";
 import { curriculumChanged } from "@/lib/curriculum-cache";
@@ -12,6 +13,7 @@ const HERE = "/setup/curriculum/check";
 
 export async function confirmBatch(form: FormData): Promise<void> {
   const me = await requireStaff();
+  await mustHold("curriculum");
   const grade = String(form.get("grade") ?? "").trim();
   const subject = String(form.get("subject") ?? "").trim();
   let res: Response;

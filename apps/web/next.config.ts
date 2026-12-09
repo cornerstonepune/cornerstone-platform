@@ -35,6 +35,10 @@ const nextConfig: NextConfig = {
     { source: "/setup/needs-doing", destination: "/my-day", permanent: true },
     // Today became My day (CP-69, 17 Nov 2026): the old address answers 308 here, the query carried
     { source: "/today", destination: "/my-day", permanent: true },
+    // the fee pages left Setup for /fees (ADR 0151); the query is carried
+    { source: "/setup/fees", destination: "/fees", permanent: true },
+    { source: "/setup/fees/bank", destination: "/fees/bank", permanent: true },
+    { source: "/setup/fees/:family", destination: "/fees/:family", permanent: true },
   ],
   outputFileTracingRoot: repo,
   // a claim's bill is sent with the form (app/(app)/money/new): a shrunk photo is well under this, and Vercel takes 4.5 MB in all

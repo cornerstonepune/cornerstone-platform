@@ -97,3 +97,8 @@ nothing uses it yet, so it stays and is reconciled in the slice, not reverted (N
 - #1062's outside route stays and is what the Chatwoot webhook (or the WhatsApp side) posts to.
 - `parent_request_reader` and the grievance-only rule in PR 1068's functions are replaced by the class rule in a new
   add-only migration in the slice.
+- Added 7 Dec (install thread): the engine's desk settings (`CHATWOOT_URL`, `CHATWOOT_ACCOUNT_ID`, `CHATWOOT_API_TOKEN`,
+  `CHATWOOT_INBOX_ID`, `CHATWOOT_WEBHOOK_SECRET`, `DESK_SIGN_IN_URL`) live in repository secrets and each engine deploy
+  writes them into the server's `.env`, over ssh on stdin, as `ANTHROPIC_API_KEY` is. A secret not set leaves the
+  server's line alone. `DESK_SEND` and `CHATWOOT_CLASS_TEAMS` are never written by a deploy: sending to parents stays
+  a hand change on the server.

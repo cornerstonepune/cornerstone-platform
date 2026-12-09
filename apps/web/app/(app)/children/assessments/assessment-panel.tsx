@@ -116,10 +116,12 @@ export async function assessmentPanel(
   const resultsTab = results.length ? (
     <div className="grid gap-[var(--space-2)]">
       <p data-results-total>{results.length} of {live.length} papers signed off · {right} of {scored} answers right</p>
+      <p><Link href={`${assessmentHref(row.key)}/report`} data-class-report="">Class report</Link></p>
       <ul aria-label="Results" data-results>
         {results.map((p) => (
           <CopyLine key={p.id} k={row.key} p={p} chip={false}>
             <span className="b-num">{p.right} of {p.scored}</span>
+            {p.roll_no ? <Link href={`${assessmentHref(row.key)}/report/${encodeURIComponent(p.roll_no)}`}>Report</Link> : null}
             {p.child_id ? <Link href={`/growth/${p.child_id}`} data-child-link="">The child</Link> : null}
           </CopyLine>
         ))}

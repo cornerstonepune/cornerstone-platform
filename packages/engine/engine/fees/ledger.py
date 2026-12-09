@@ -15,12 +15,9 @@ from engine.core import db
 from engine.fees import plan
 
 PAY_IN_FULL = "pay_in_full"
-# a live charge (alias c) is not a reversal and not reversed; a standing payment (alias p) likewise
+# a live charge (alias c) is not a reversal and not reversed
 _LIVE: LiteralString = (
     "c.kind <> 'reversal' and not exists (select 1 from fee_charge r where r.reverses = c.id)"
-)
-_STANDING: LiteralString = (
-    "p.reverses is null and not exists (select 1 from fee_payment r where r.reverses = p.id)"
 )
 _CHARGED: LiteralString = (
     "exists (select 1 from fee_charge c where c.family_id = a.family_id and " + _LIVE + ")"
@@ -44,13 +41,19 @@ def pay_in_full(conn: db.Conn, year_label: str, *, by: str, dry_run: bool = Fals
     - a family with a live pay-in-full line is `already`;
     - each charged child's `pif` = `capped(cap, sibling, benefit(annual fee, pay_in_full_percent))[1]`, where `sibling`
       is minus the child's live sibling line (0 when none);
-    - the family qualifies when the sum of its standing payments with `paid_on <= due1` is at least the sum of its live
-      charges in the plan minus the sum of the `pif`s;
+    - the family qualifies when the plan's share of its payments as of `due1` (`fee_due_steps(due1, family, plan)`:
+      standing payments dated on or before `due1`; one marked for a year fills it first, the rest the oldest charge
+      first, another year's steps due after `due1` waiting; ADR 0161) is at least the sum of its live charges in the
+      plan minus the sum of the `pif`s;
     - qualifying: one line per child with `pif > 0`: kind 'benefit', benefit 'pay_in_full', label 'Pay-in-full
       benefit', amount `-pif`, due `due1`, recorded_by `by`. Else `not_paid += 1`.
     Prints nothing."""
     tenant = db.one(conn, "select id from tenant where slug = %s", (db.tenant_slug(),))["id"]
     p = plan.load(conn, tenant, year_label)
+    if conn.execute("select 1 from fee_plan where id = %s and rules = 'copied'", (p.id,)).fetchone():
+        raise RuntimeError(
+            f"{year_label} is a copied year: its charges are copied from the office's sheet (ADR 0158)"
+        )
     due1 = _due1(p)
     counts = Counts(families=0, granted=0, already=0, not_paid=0, lines=0)
     with conn.transaction() as tx:
@@ -88,7 +91,7 @@ def _family(
         + _LIVE,
         (p.id, family),
     )["n"]
-    paid = _paid_by(conn, family, due1)
+    paid = _paid_by(conn, family, due1, p.id)
     if paid < charged - sum(pifs.values(), Decimal(0)):
         counts["not_paid"] += 1
         return
@@ -125,12 +128,14 @@ def _pifs(conn: db.Conn, p: plan.Plan, family: db.Id) -> dict[db.Id, Decimal]:
     return out
 
 
-def _paid_by(conn: db.Conn, family: db.Id, due1: date) -> Decimal:
+def _paid_by(conn: db.Conn, family: db.Id, due1: date, plan_id: db.Id) -> Decimal:
+    """What the year's steps have been paid as of `due1`: the family's payments dated on or before `due1`, split by
+    `fee_due_steps` (standing payments only; a payment the office marked for a year fills that year first, the rest
+    the oldest charge first across years, other years' steps due after `due1` waiting, ADR 0161), summed for this plan."""
     return db.one(
         conn,
-        "select coalesce(sum(p.amount), 0) as n from fee_payment p where p.family_id = %s and p.paid_on <= %s and "
-        + _STANDING,
-        (family, due1),
+        "select coalesce(sum(paid), 0) as n from fee_due_steps(%s, %s, %s) where plan_id = %s",
+        (due1, family, plan_id, plan_id),
     )["n"]
 
 
@@ -239,11 +244,11 @@ def check_cheques(conn: db.Conn, tenant: db.Id) -> tuple[bool, str]:
 
 def check_pay_in_full(conn: db.Conn, tenant: db.Id) -> tuple[bool, str]:
     """Scoreboard line 5: every live pay-in-full line is at most `benefit(annual fee, pay_in_full_percent)` of its child,
-    and its family's standing payments dated on or before `due1` cover all its live charges in the plan (the benefit
-    included). → `PASS pay-in-full: <n> families paid in full, each benefit on the annual fee` or FAIL with the count."""
+    and the year's share of its family's payments dated on or before `due1` (`fee_due_steps`: a payment marked for a
+    year fills it first, the rest the oldest charge first across years, ADR 0161) covers all its live charges in the plan (the benefit included). → `PASS pay-in-full: <n> families paid in full, each benefit on the annual fee` or FAIL with the count."""
     families, bad = 0, 0
     for plan_row in conn.execute(
-        "select year_label from fee_plan where tenant_id = %s", (tenant,)
+        "select year_label from fee_plan where tenant_id = %s and rules = 'computed'", (tenant,)
     ).fetchall():
         p = plan.load(conn, tenant, plan_row["year_label"])
         due1 = _due1(p)
@@ -266,10 +271,37 @@ def check_pay_in_full(conn: db.Conn, tenant: db.Id) -> tuple[bool, str]:
                 " and " + _LIVE,
                 (p.id, family),
             )["n"]
-            bad += _paid_by(conn, family, due1) < charged
+            bad += _paid_by(conn, family, due1, p.id) < charged
     if bad:
         return (
             False,
             f"FAIL pay-in-full: {bad} benefit lines or families not on the annual fee or not paid in full",
         )
     return True, f"PASS pay-in-full: {families} families paid in full, each benefit on the annual fee"
+
+
+def check_year_balance(conn: db.Conn, tenant: db.Id) -> tuple[bool, str]:
+    """ADR 0161: for every family of the tenant with a charge, the sum of its `fee_year_account.balance` equals its
+    `fee_account.balance`, and every `fee_due_step` row that is not the family's last (latest `due_on`) has
+    `0 <= paid <= amount`. → `PASS year-balance: <families> families over <family-year rows> years, each year's balance
+    from the oldest charge first` or `FAIL year-balance: <n> of <families> families disagree with their years`
+    (counts only, never a name)."""
+    row = db.one(
+        conn,
+        "select count(*) as n, coalesce(sum(y.years), 0) as years,"
+        " count(*) filter (where y.total <> a.balance or y.bad > 0) as bad"
+        " from fee_account a cross join lateral ("
+        "  select count(*) as years, coalesce(sum(balance), 0) as total,"
+        "   (select count(*) from fee_due_step s where s.family_id = a.family_id"
+        "     and s.due_on < (select max(due_on) from fee_due_step where family_id = a.family_id)"
+        "     and (s.paid < 0 or s.paid > s.amount)) as bad"
+        "  from fee_year_account where family_id = a.family_id) y"
+        " where a.tenant_id = %s and " + _CHARGED,
+        (tenant,),
+    )
+    if row["bad"]:
+        return False, f"FAIL year-balance: {row['bad']} of {row['n']} families disagree with their years"
+    return True, (
+        f"PASS year-balance: {row['n']} families over {row['years']} years, "
+        "each year's balance from the oldest charge first"
+    )

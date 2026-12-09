@@ -9,7 +9,7 @@ goal: >
 # The timings are this machine's and CI's, never live's (docs/notes/perf-slow-site.md).
 says:
   - words: "Once I click what the child has written, it literally takes a few seconds to go to the next one. This wasn't the case previously."
-    proved_by: "apps/web/tests/p6-check-is-quick.spec.ts::one confirmed reading goes on to the next answer within its budget"
+    proved_by: "apps/web/tests/p6-check-is-quick.spec.ts::one fixed reading goes on to the next answer within its budget"
   - words: "slow on all clicks"
     proved_by: "packages/engine/tests/test_whose_paper.py::test_a_page_is_told_once_and_the_card_never_draws_a_photograph_again"
   - words: "Overall the tool and its loading has become slow."

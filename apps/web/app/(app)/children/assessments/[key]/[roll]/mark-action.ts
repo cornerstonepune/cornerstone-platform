@@ -1,5 +1,6 @@
 "use server";
 
+import { mustHold } from "@/lib/rights";
 import { revalidatePath } from "next/cache";
 import { assessmentHref } from "@/lib/assessment-ui";
 import { deciding, mustSee } from "@/lib/decides";
@@ -49,6 +50,7 @@ const stored = (paper: string, ids?: string[]) => sql<Stored[]>`
  *  older reading back in the box. `shown` is what the page showed of the answer: where its words or its mark have changed since, it is
  *  not judged, and the page is told. A signed-off answer is not judged here: its evidence is not this action's to write again. */
 export async function markAnswer(input: { result: string; paper: string; mark: string; shown: string }): Promise<Saved> {
+  await mustHold("assessments");
   const me = await deciding("answers");
   const { result, paper, mark } = input;
   if (!UUID.test(result) || !UUID.test(paper) || !(mark in STATUS)) return { ok: false, error: "That is not an answer to mark." };
@@ -85,6 +87,7 @@ export async function markAnswer(input: { result: string; paper: string; mark: s
  *  (`moved`). An answer already signed off is written only on purpose (`correct`: the page's "Correct this answer"), and then as new
  *  evidence in this person's name, the old kept. */
 export async function tellWritten(input: { result: string; paper: string; wrote: string; blank?: boolean; shown: string; correct?: boolean }): Promise<Saved> {
+  await mustHold("assessments");
   const me = await deciding("answers");
   const { result, paper } = input;
   const wrote = input.blank ? "" : String(input.wrote ?? "").trim().slice(0, 40);
@@ -115,16 +118,17 @@ export type SignedOff =
   | { ok: true; marks: Marks; shown: Record<string, string> }
   | { ok: false; error: string; at?: string; moved?: string[]; locked?: boolean; marks: Marks; shown: Record<string, string> };
 
-/** "All correct": every row the reader stands behind is confirmed as the page shows it (its reading, in the person's name, marked by the
+/** Sign-off: every row nobody said, a guess too, is confirmed as the page shows it (its reading, in the person's name, marked by the
  *  engine as a reading typed is), and the paper is signed off by the one sign-off (`signPaperOff`).
  *
  *  Nothing is written, and the page is told why, where: the paper was read again; a page of it may be another child's; an answer is not
- *  as the page showed it (`shown`: another person has said something since, so a stale page never writes over a newer word); or a row
- *  sent is one the reader only guessed at (`waits().doubt`), which takes a person's own act on its row and never this button.
+ *  as the page showed it (`shown`: another person has said something since, so a stale page never writes over a newer word). A row the
+ *  reader only guessed at is accepted like any other: sign-off is the person's word on the reading shown (ADR 0160, superseding 0137).
  *  A row the engine cannot reach or cannot mark stops it there: what was confirmed stays confirmed, nothing is signed off, and the answer
  *  names the row. Pressed again (a double press, a retry after an answer that never arrived, two people at once) it writes nothing twice:
  *  the engine writes a word once (`once`), and the sign-off holds the paper while it confirms. */
 export async function signOffAll(input: { paper: string; rows: { result: string; wrote: string; blank?: boolean }[]; shown: Record<string, string> }): Promise<SignedOff> {
+  await mustHold("assessments");
   const me = await deciding("answers");
   await deciding("papers");
   const { paper } = input;
@@ -150,7 +154,8 @@ export async function signOffAll(input: { paper: string; rows: { result: string;
     const a = byId.get(r.result)!;
     const n = qLabel(a, answers.indexOf(a));
     if (!wrote.get(r.result) && !r.blank) return no(`Question ${n} has no reading: type what the child wrote, or press Blank.`, { at: a.id });
-    if (waiting(a) && waits(a)?.doubt) return no(`Question ${n} needs a word from you on its own row first: the reader only guessed at it.`, { at: a.id });
+    // a box the system had no reading of (not found, ink unclear, a tick or a sentence) is blank only if a person said so, never by this press
+    if (!wrote.get(r.result) && waiting(a) && waits(a)?.doubt && !(a.read ?? a.guess)) return no(`Question ${n} could not be read by the system: type what the child wrote, or B for blank.`, { at: a.id });
   }
   // the paper as it is stored after what this press wrote, for the page to show
   const standing = async () => {
@@ -168,7 +173,9 @@ export async function signOffAll(input: { paper: string; rows: { result: string;
   }
   const after = await stored(paper);
   const now = { marks: Object.fromEntries(after.map((r) => [r.id, markOf(r)])), shown: Object.fromEntries(after.map((r) => [r.id, shownOf(r)])) };
-  const left = after.find(waiting);
+  // a question left out of the marks holds nothing (ADR 0168)
+  const out = new Set((await sql<{ id: string }[]>`select item_result_id::text as id from answer_left_out where item_result_id = any(${after.map((r) => r.id)}::uuid[])`).map((r) => r.id));
+  const left = after.find((r) => waiting(r) && !out.has(r.id));
   if (left) return no("An answer still needs you: code could not mark what is written there. Nothing was signed off.", { at: left.id, ...now });
   const signed = await signPaperOff(me, paper);
   if (signed.said === "done") return { ok: true, ...now };
@@ -182,6 +189,7 @@ export async function signOffAll(input: { paper: string; rows: { result: string;
  *  word to the engine as the assessment's own "Away: hold it for later" (`awayThis`, which answers only by sending the browser on, so the
  *  page cannot ask it for several papers); stops at the first one the engine refuses, and says what it said. */
 export async function markAway(input: { key: string; qrs: string[] }): Promise<{ ok: true } | { ok: false; error: string }> {
+  await mustHold("assessments");
   const me = await deciding("papers");
   const qrs = [...new Set(Array.isArray(input.qrs) ? input.qrs.map(String) : [])].slice(0, 200);
   await mustSee(me, "papers", qrs.map((qr) => ({ qr })));

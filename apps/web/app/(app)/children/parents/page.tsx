@@ -1,0 +1,276 @@
+// SO-class-desk, /children/parents (ADR 0150; design/wireframes/SO-class-desk.html, approved 7 Dec 2026): the WhatsApp tickets
+// of the parents of the classes the signed-in educator teaches today, read and answered through the engine. Built only
+// from the kit (docs/frontend/DESIGN.md §0): Screen, StatTiles, FilterBar + DataTable, DetailPanel (`?t=<id>`), StatusChip,
+// ChatThread, Form, Button, Notice, EmptyState. What it shows: its ticket's body.
+import { NotYours } from "@/components/not-yours";
+import { requireRight } from "@/lib/rights";
+import type { ReactNode } from "react";
+import { Screen } from "@/components/app-frame";
+import { ChatThread, type ChatMessage } from "@/components/chat-thread";
+import { DataTable } from "@/components/data-table";
+import { DetailPanel } from "@/components/detail-panel";
+import { EmptyState } from "@/components/empty-state";
+import { FilterBar } from "@/components/filter-bar";
+import Link from "@/components/link";
+import { Notice } from "@/components/parts";
+import { TicketChip, type TicketKind } from "@/components/service-chip";
+import { StatTiles } from "@/components/stat-tile";
+import { StatusChip } from "@/components/status-chip";
+import { Button } from "@/components/ui/button";
+import { requireStaff } from "@/lib/auth";
+import { sql } from "@/lib/db";
+import { myDesk, type Desk, type DeskRow, type DeskTicket } from "@/lib/desk";
+import { EngineDown, engineGet } from "@/lib/engine";
+import { Icon } from "@/lib/icons";
+import { schoolZone } from "@/lib/school-clock";
+import type { Column } from "@/lib/ux-rules";
+import { answerTicket, closeTicket, putInClass } from "./actions";
+
+type Props = { searchParams: Promise<Record<string, string | undefined>> };
+type Q = Record<string, string | undefined>;
+const HERE = "/children/parents";
+const SHOWS = ["waiting", "answered", "all"] as const;
+type Show = (typeof SHOWS)[number];
+
+const NOT_SET_UP = "The WhatsApp desk is not set up yet. Tickets will show here once it is.";
+const NOT_ANSWERING = "The school's WhatsApp desk is not answering. Nothing was sent. Try again in a minute; parents' messages wait in the desk meanwhile.";
+const NOT_YOURS = "This ticket is not from a class you teach today: nothing is shown.";
+const SENDING_OFF = "Sending to parents is not switched on yet. Your answer is kept as a note for staff, and the office sends it.";
+const WINDOW_CLOSED = (who: string) =>
+  `${who} last wrote more than 24 hours ago, so WhatsApp lets the school send only an approved message, not free text. Save your answer as a note; the office will send it with the approved opening.`;
+
+export default async function ParentsTickets({ searchParams }: Props) {
+  await requireStaff();
+  if (!(await requireRight("tickets"))) return <NotYours what="Parent tickets" right />;
+  const q = await searchParams;
+  const { body, panel } = await desk(q);
+  return (
+    <Screen stage="Children" title="Parents' tickets" purpose="Parents' WhatsApp messages for the classes you teach today: answer, note for staff, or close." next={null} panel={panel}>
+      {body}
+    </Screen>
+  );
+}
+
+const first = (who: string) => who.trim().split(/\s+/)[0] ?? who;
+const sentence = (s: string) => s.replace(/[-_]+/g, " ");
+/** "1 d 2 h", "3 h", "40 min": how long since `since` (epoch seconds). */
+function waited(since: number, now: number): string {
+  const min = Math.max(0, Math.floor((now - since * 1000) / 60000));
+  const d = Math.floor(min / 1440);
+  const h = Math.floor((min % 1440) / 60);
+  return d ? `${d} d ${h} h` : h ? `${h} h` : `${min} min`;
+}
+/** "6 Dec 15:20" on the school's clock. */
+function said(at: number, zone: string): string {
+  const p = Object.fromEntries(new Intl.DateTimeFormat("en-GB", { timeZone: zone, day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date(at * 1000)).map((x) => [x.type, x.value]));
+  return `${p.day} ${p.month} ${p.hour}:${p.minute}`;
+}
+const refusal = (status: number) => (status === 503 ? NOT_SET_UP : NOT_ANSWERING);
+
+/** The config row `desk.answer_within_hours`, as hours (never a number in code), or null when the row is not there. */
+async function aimHours(): Promise<number | null> {
+  const [row] = await sql<{ v: string }[]>`select value #>> '{}' as v from config where key = 'desk.answer_within_hours'`;
+  const h = Number(row?.v);
+  return Number.isFinite(h) && h > 0 ? h : null;
+}
+const aimWords = (h: number) => (h % 24 === 0 ? `${h / 24} school day${h === 24 ? "" : "s"}` : `${h} hours`);
+
+/** What was just done or refused (`?done=`, `?refused=` from actions.ts), said back. `who` is the parent's name when the ticket is open. */
+function outcome(q: Q, who: string): ReactNode {
+  if (q.refused === "empty") return <Notice tone="bamboo" alert>Write the answer first: nothing was sent.</Notice>;
+  if (q.refused === "down") return <Notice tone="terracotta" alert>{NOT_ANSWERING}</Notice>;
+  if (q.refused === "setup") return <Notice tone="bamboo">{NOT_SET_UP}</Notice>;
+  if (q.refused === "said") return <Notice tone="bamboo" alert>{(q.why ?? "").slice(0, 200) || "The desk did not take that."}</Notice>;
+  if (q.refused === "class") return <Notice tone="terracotta" alert>Only the coordinator or the head puts a chat in a class.</Notice>;
+  if (q.done === "note-sending_off") return <Notice tone="bamboo">{SENDING_OFF}</Notice>;
+  if (q.done === "note-window_closed") return <Notice tone="bamboo">{WINDOW_CLOSED(who)}</Notice>;
+  if (q.done === "note-asked") return <Notice tone="neem">Saved as a note for staff.</Notice>;
+  if (q.done === "sent") return <Notice tone="neem">Sent to {who}.</Notice>;
+  if (q.done === "closed") return <Notice tone="neem">Marked answered and closed.</Notice>;
+  if (q.done === "class") return <Notice tone="neem">Put in the class.</Notice>;
+  return null;
+}
+
+/** Everything under the title: the takeaway line, the counts that filter (`?show=`), the queue, and the open ticket
+ *  (`?t=`) with its chat and its actions, or the refusal or empty state that replaces them. */
+async function desk(q: Q): Promise<{ body: ReactNode; panel?: ReactNode }> {
+  const [staff, me] = await Promise.all([requireStaff(), myDesk()]);
+  if (!me.every && !me.classes.length)
+    return { body: <EmptyState>You teach no class today, so no parents&rsquo; tickets are yours. The coordinator sees every class&rsquo;s.</EmptyState> };
+  const show: Show = SHOWS.find((s) => s === q.show) ?? "waiting";
+  const t = /^\d+$/.test(q.t ?? "") ? q.t! : null;
+  const whose = `labels=${me.classes.map((c) => c.label).join(",")}&every=${me.every}`;
+  const names = new Map(me.classes.map((c) => [c.label, c.name]));
+  let rows: DeskRow[];
+  try {
+    const res = await engineGet(`/desk/chats?${whose}&show=all`);
+    if (!res.ok) return { body: <EmptyState>{refusal(res.status)}</EmptyState> };
+    rows = (await res.json()) as DeskRow[];
+  } catch (e) {
+    if (e instanceof EngineDown) return { body: <EmptyState>{e.message}</EmptyState> };
+    throw e;
+  }
+  const [zone, aim] = await Promise.all([schoolZone(), aimHours()]);
+  const now = Date.now();
+  const waiting = rows.filter((r) => r.state === "waiting");
+  const answered = rows.length - waiting.length;
+  const oldest = waiting.reduce<number | null>((o, r) => (r.since != null && (o == null || r.since < o) ? r.since : o), null);
+  const over = (since: number | null) => aim != null && since != null && now - since * 1000 > aim * 3600000;
+
+  // the open ticket, beside the queue
+  let opened: ReactNode;
+  let who = "the parent";
+  let refused: ReactNode = null;
+  if (t) {
+    try {
+      const res = await engineGet(`/desk/chats/${t}?${whose}`);
+      if (res.ok) {
+        const ticket = (await res.json()) as DeskTicket;
+        who = first(ticket.who);
+        opened = <DetailPanel open={ticketPanel(ticket, me, names, zone, show, signedAs(staff.name, me, ticket))} summary={{ title: "Parents' tickets", stats: [] }} />;
+      } else refused = <Notice tone="terracotta" alert>{res.status === 404 ? NOT_YOURS : refusal(res.status)}</Notice>;
+    } catch (e) {
+      if (!(e instanceof EngineDown)) throw e;
+      refused = <Notice tone="terracotta" alert>{e.message}</Notice>;
+    }
+  }
+
+  const n = waiting.length;
+  const takeaway = n ? (
+    <>
+      {n} {n === 1 ? "parent is" : "parents are"} waiting{me.every ? "" : " on you"}.
+      {oldest != null ? <> The oldest has waited <strong>{waited(oldest, now)}</strong>{over(oldest) ? <> <StatusChip state="overdue" words="over the aim" compact /></> : null}.</> : null}
+    </>
+  ) : me.every ? (
+    "No parent is waiting."
+  ) : (
+    `No parent of ${me.classes.map((c) => c.name).join(" or ")} is waiting.`
+  );
+  const mins = oldest == null ? 0 : Math.floor((now - oldest * 1000) / 60000);
+  const stats = [
+    { id: "waiting", n, line: "waiting on us", tone: n ? ("wait" as const) : undefined, href: `${HERE}?show=waiting` },
+    ...(oldest == null ? [] : [{ id: "oldest", n: mins >= 60 ? Math.floor(mins / 60) : mins, line: `oldest wait in ${mins >= 60 ? "hours" : "minutes"}${aim != null ? ` · aim: ${aimWords(aim)}` : ""}`, tone: over(oldest) ? ("act" as const) : ("wait" as const) }]),
+    { id: "answered", n: answered, line: "answered", href: `${HERE}?show=answered` },
+  ];
+  const filter = [{ name: "show", label: "Show", all: "All", required: true, value: show, options: [["waiting", `Waiting on us (${n})`], ["answered", `Answered (${answered})`], ["all", `All (${rows.length})`]] as const }];
+  const shown = show === "all" ? rows : rows.filter((r) => r.state === show);
+  const page = Math.max(1, Number(q.page) || 1);
+  const at = (to: Q) => {
+    const p = new URLSearchParams();
+    for (const [k, v] of Object.entries({ show: show === "waiting" ? undefined : show, ...to })) if (v) p.set(k, v);
+    return p.size ? `${HERE}?${p}` : HERE;
+  };
+
+  const mine = (r: DeskRow, c: Column<DeskRow>) => c.value(r);
+  const all: Column<DeskRow>[] = [
+    { key: "waited", width: "6rem", label: "Waited", keep: true, value: (r) => (r.since == null ? "" : r.state === "waiting" ? waited(r.since, now) : said(r.since, zone).slice(0, -6)), cell: (r) => (r.since != null && r.state === "waiting" && over(r.since) ? <StatusChip state="overdue" words={waited(r.since, now)} compact /> : mine(r, all[0])) },
+    { key: "topic", width: "9rem", label: "Topic", value: (r) => (r.topic ? sentence(r.topic) : ""), cell: (r) => (r.topic && ["absence", "concern", "grievance"].includes(r.topic) ? <TicketChip kind={r.topic as TicketKind} /> : r.topic ? sentence(r.topic) : null) },
+    {
+      key: "from",
+      label: "From",
+      keep: true,
+      value: (r) => [r.who, r.child].filter(Boolean).join(" · "),
+      cell: (r) => <Link href={at({ t: String(r.id) })}>{[r.who, r.child].filter(Boolean).join(" · ")}</Link>,
+    },
+    { key: "class", width: "9rem", label: "Class", keep: true, value: (r) => r.labels.map((l) => names.get(l) ?? "").filter(Boolean).join(", ") || "no class yet", cell: (r) => (r.labels.length ? mine(r, all[3]) : <StatusChip state="noClassYet" compact />) },
+    { key: "last", label: "Last message", value: (r) => `${r.last_from === "school" ? "You: " : r.last_from === "note" ? "Note: " : ""}${r.last}` },
+    { key: "state", width: "9rem", label: "State", status: true, keep: true, value: (r) => r.state, cell: (r) => <StatusChip state={r.state === "waiting" ? "waitingOnUs" : "answered"} compact /> },
+  ];
+
+  // beside an open ticket the queue is narrow and the chat already holds the last message (the hidden spec finds that text
+  // once): that column waits for the queue alone
+  const columns = t ? all.filter((c) => c.key !== "last") : all;
+  const body = (
+    <>
+      {outcome(q, who)}
+      {refused}
+      <p>
+        <strong>{takeaway}</strong>
+      </p>
+      <StatTiles label="Parents' tickets" stats={stats} />
+      <FilterBar action={HERE} filters={filter} keep={{ t: t ?? undefined }} />
+      {shown.length ? (
+        <DataTable label="Parents' tickets" columns={columns} rows={shown} rowKey={(r) => String(r.id)} tone={(r) => (r.state === "waiting" ? (r.since != null && over(r.since) ? "act" : "wait") : "ok")} more={{ page, href: (to: number) => at({ t: t ?? undefined, page: String(to) }) }} extras={{ attrs: (r): Record<string, string> => (String(r.id) === t ? { "aria-current": "true" } : {}) }} />
+      ) : (
+        <EmptyState>{show === "waiting" ? "Nobody is waiting." : show === "answered" ? "Nothing is answered yet." : "There are no tickets."}</EmptyState>
+      )}
+    </>
+  );
+  return { body, panel: opened };
+}
+
+/** The words an answer is signed with (actions.ts signs the same): first name, then the ticket's class an educator teaches
+ *  (the first of theirs if the ticket has none of theirs), or "coordinator" for a desk reader. */
+function signedAs(name: string, me: Desk, t: DeskTicket): string {
+  const f = first(name);
+  if (me.every) return `${f} (coordinator)`;
+  const mine = me.classes.find((c) => t.labels.includes(c.label)) ?? me.classes[0];
+  return `${f} (${mine?.name ?? ""} educator)`;
+}
+
+/** One ticket opened beside the queue: who, class, topic and state, its chat, then the answer form (and, for the coordinator and
+ *  head on a chat with no class, "Put in class", in a form of its own). */
+function ticketPanel(t: DeskTicket, me: Desk, names: Map<string, string>, zone: string, show: Show, signer: string) {
+  const parent = first(t.who);
+  const classes = t.labels.map((l) => names.get(l)).filter(Boolean).join(", ");
+  const messages: ChatMessage[] = t.messages.map((m) => ({ kind: m.kind, who: m.who, when: said(m.at, zone), text: m.text }));
+  const body = (
+    <div className="grid gap-[var(--space-3)]">
+      <p className="m-0 flex flex-wrap items-center gap-[var(--space-1)] text-[length:var(--text-label)]">
+        <StatusChip state={t.state === "waiting" ? "waitingOnUs" : "answered"} compact />
+        {classes ? <span>{classes}</span> : <StatusChip state="noClassYet" compact />}
+        {t.topic ? <span className="text-[color:var(--ink-muted)]">{sentence(t.topic)}</span> : null}
+      </p>
+      <ChatThread label={`Chat with ${t.who}`} messages={messages} />
+      {me.every && !t.labels.length ? (
+        <form action={putInClass} className="flex flex-wrap items-end gap-[var(--space-2)]">
+          <input type="hidden" name="t" value={t.id} />
+          <div className="b-field">
+            <label htmlFor="put-class">Class to put it in</label>
+            <select id="put-class" name="label" className="select">
+              {me.classes.map((c) => (
+                <option key={c.id} value={c.label}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          </div>
+          <Button type="submit" variant="outline">
+            <Icon name="next" size={16} />
+            Put in class
+          </Button>
+        </form>
+      ) : null}
+      <form action={answerTicket} className="grid gap-[var(--space-2)]">
+        <input type="hidden" name="t" value={t.id} />
+        <div className="b-field">
+          <label htmlFor="answer">Your answer</label>
+          <textarea id="answer" name="text" rows={4} maxLength={2000} className="textarea" />
+        </div>
+        {t.can_reply ? null : <Notice tone="bamboo">{WINDOW_CLOSED(parent)}</Notice>}
+        <div className="flex flex-wrap gap-[var(--space-1)]">
+          <Button type="submit" name="as" value="send" disabled={!t.can_reply}>
+            <Icon name="send" size={16} />
+            Send to {parent}
+          </Button>
+          <Button type="submit" name="as" value="note" variant="outline">
+            <Icon name="form" size={16} />
+            Save as a note for staff
+          </Button>
+          <Button type="submit" formAction={closeTicket} variant="outline">
+            <Icon name="confirm" size={16} />
+            Answered, close it
+          </Button>
+        </div>
+        <p className="m-0 text-[length:var(--text-label)] text-[color:var(--ink-muted)]">Sent as &ldquo;{signer}&rdquo; on the school&rsquo;s WhatsApp. The office and coordinator see it in Chatwoot.</p>
+      </form>
+    </div>
+  );
+  return {
+    key: `ticket:${t.id}`,
+    kind: "note" as const,
+    title: [t.who, t.child].filter(Boolean).join(" · "),
+    closeHref: show === "waiting" ? HERE : `${HERE}?show=${show}`,
+    tabs: [{ key: "ticket", label: "Ticket", body }],
+  };
+}

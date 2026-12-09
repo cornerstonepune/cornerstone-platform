@@ -60,7 +60,10 @@
     "**/tokens.css",
     "**/brand.css",
     "docs/frontend/tokens.json",
-    "apps/web/components/educator/school-tokens.css"
+    "apps/web/components/educator/school-tokens.css",
+    "apps/web/design-system/tokens.json",
+    "docs/frontend/wireframes/kit.css",
+    "docs/frontend/ds-kit/**"
   ],
   "brand_overridable": [
     "--accent",

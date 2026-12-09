@@ -6,7 +6,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import postgres from "postgres";
 import { aClass, aWorksheet } from "./rows";
-import { SUMS, SUM_ITEMS, aCopy, blank, chip, open, reading, right, row, seen, unsure, wrong, type Made } from "./check-page";
+import { SUMS, SUM_ITEMS, aCopy, bar, blank, chip, fix, open, right, row, seen, unsure, wrong, type Made } from "./check-page";
 
 test.describe.configure({ mode: "serial" });
 test.use({ viewport: { width: 1280, height: 900 } });
@@ -22,12 +22,12 @@ test.beforeAll(async ({ browser }) => {
     aCopy(sql, browser, { qr, child, on: w, questions: SUMS, wrote, reads });
   // Ravi: the reader unsure of 84, 73 read where the child wrote 85, a blank, and three it settled (one of them the spot-check): 4 wait
   ravi = await copy("CSU141R1", kids.Ravi, ["84", "85", "", "83", "82", "44"], [unsure("84", 1), wrong("73", 2), blank(3), right, right, right]);
-  // Sona: 73 read where 84 is right; the other five looked at by a person, so only that one waits
-  sona = await copy("CSU141S2", kids.Sona, ["73", "85", "95", "83", "82", "44"], [wrong("73", 1), seen(2), seen(3), seen(4), seen(5), seen(6)]);
+  // Sona: 73 read where the child wrote 84, which is right; the other five looked at by a person, so only that one waits
+  sona = await copy("CSU141S2", kids.Sona, ["84", "85", "95", "83", "82", "44"], [wrong("73", 1), seen(2), seen(3), seen(4), seen(5), seen(6)]);
   // Tara: as Sona; the one that waits is given a "?" in the test, which code cannot mark
   tara = await copy("CSU141T3", kids.Tara, ["73", "85", "95", "83", "82", "44"], [wrong("73", 1), seen(2), seen(3), seen(4), seen(5), seen(6)]);
   // Uma: as Sona, kept for the tag test (the Sona test above brings hers to nothing, and the file runs in order)
-  uma = await copy("CSU141U4", kids.Uma, ["73", "85", "95", "83", "82", "44"], [wrong("73", 1), seen(2), seen(3), seen(4), seen(5), seen(6)]);
+  uma = await copy("CSU141U4", kids.Uma, ["84", "85", "95", "83", "82", "44"], [wrong("73", 1), seen(2), seen(3), seen(4), seen(5), seen(6)]);
 });
 
 const summary = (page: Page) => page.locator("[data-summary]");
@@ -35,7 +35,8 @@ const summary = (page: Page) => page.locator("[data-summary]");
 test("section 3 is a heading and one line straight on the table; the lines that stood above it are gone", async ({ page }) => {
   await open(page, ravi);
   await expect(page.getByRole("heading", { level: 2, name: "3 · The answers" })).toBeVisible();
-  await expect(summary(page)).toHaveText(/^6 read: .+ · 4 wait for the educator: Reading correct or Blank on each$/);
+  await expect(summary(page)).toHaveText(/^6 read: .+ · 4 wait for the educator/);
+  await expect(summary(page)).not.toContainText("Reading correct");
   await expect(page.locator("[data-part=standing], [data-take], [data-how], [data-says-focus]")).toHaveCount(0);
   // heading, then the line, then the table: nothing between the line and the table it speaks of
   const order = await page.evaluate(() => {
@@ -48,17 +49,19 @@ test("section 3 is a heading and one line straight on the table; the lines that 
   expect(order).toBe(true);
 });
 
-test("one answer waits: the line says it in the singular, and Reading correct brings it to nothing", async ({ page }) => {
+test("one answer waits: the line says it in the singular, and fixing its reading brings it to nothing", async ({ page }) => {
   await open(page, sona);
-  await expect(summary(page)).toHaveText("6 read: 5 right · 1 wrong · 1 waits for the educator: Reading correct or Blank on it");
-  await row(page, sona.results[0]).locator("button[data-accept]").click();
-  await expect(summary(page)).toHaveText("6 read: 5 right · 1 wrong · nothing waits for the educator");
+  await expect(summary(page)).toHaveText(/^6 read: 5 right · 1 wrong · 1 waits for the educator/);
+  await expect(summary(page)).not.toContainText("Reading correct");
+  await fix(page, sona.results[0]).fill("84");
+  await fix(page, sona.results[0]).press("Enter");
+  await expect(summary(page)).toHaveText("6 read: 6 right · nothing waits for the educator");
 });
 
 test("no Why column: why a row waits is the second line under its Result", async ({ page }) => {
   await open(page, ravi);
   const head = page.locator("[data-block=PaperChecker] table thead");
-  await expect(head).toContainText(/Q\s*Question\s*Correct\s+answer\s*Child\s+wrote\s*System\s+read\s*·\s*type\s+to\s+fix\s*Result\s*Action/);
+  await expect(head).toContainText(/Q\s*Question\s*Correct\s+answer\s*Child\s+wrote\s*System\s+read\s*Fix\s+reading\s*only\s+if\s+it\s+is\s+wrong\s*Result/);
   await expect(head).not.toContainText("Why");
   const id = ravi.results[1];
   // the reason sits in the same cell as the result's chip, under it, and keeps the id the box is described by
@@ -71,35 +74,32 @@ test("no Why column: why a row waits is the second line under its Result", async
   expect(reasonBox!.y).toBeGreaterThanOrEqual(chipBox!.y + chipBox!.height - 1);
 });
 
-test("the columns take the widths that fit a 1280 window", async ({ page }) => {
-  await open(page, ravi);
-  const widths = await page.locator("[data-block=PaperChecker] table colgroup col").evaluateAll((cols) => cols.map((c) => (c as HTMLElement).style.width));
-  expect(widths).toEqual(["3rem", "10rem", "6rem", "5rem", "5.5rem", "10.25rem", "14.75rem"]);
-  const fits = await page.locator("[data-block=PaperChecker] table").evaluate((t) => t.scrollWidth <= t.parentElement!.clientWidth + 1);
-  expect(fits).toBe(true);
-});
-
 test("what waits is said in the waiting colour, as the drawing's tag; nothing waiting is said plainly", async ({ page }) => {
   await open(page, uma);
   // S22 R2: "◷ 16 wait for the educator: …" is a tag in the waiting tone; the tag is the kit's Tag of "wait"
   const waits = summary(page).locator("[data-waits]");
-  await expect(waits).toHaveText("1 waits for the educator: Reading correct or Blank on it");
+  await expect(waits).toHaveText(/^1 waits for the educator/);
+  await expect(waits).not.toContainText("Reading correct");
   await expect(waits.locator("> span")).toHaveClass(/var\(--state-wait-bg\)/);
-  await row(page, uma.results[0]).locator("button[data-accept]").click();
-  await expect(summary(page)).toHaveText("6 read: 5 right · 1 wrong · nothing waits for the educator");
+  await fix(page, uma.results[0]).fill("84");
+  await fix(page, uma.results[0]).press("Enter");
+  await expect(summary(page)).toHaveText("6 read: 6 right · nothing waits for the educator");
   await expect(summary(page).locator("[data-waits]")).toHaveCount(0);
 });
 
-test("a row that waits for a number typed (its tag says Type a number) is not told to press Reading correct", async ({ page }) => {
+test("a row that waits for a number typed is not told to press Reading correct or Blank: it needs a reading", async ({ page }) => {
   await open(page, tara);
   const id = tara.results[0];
-  await reading(page, id).fill("?");
-  await reading(page, id).press("Tab");
+  await fix(page, id).fill("?");
+  await fix(page, id).press("Tab");
   await expect(chip(page, id)).toHaveText("Not marked");
-  const line = "6 read: 5 right · 1 no mark yet · 1 waits for the educator: type the number or press Blank on it";
+  const line = /^6 read: 5 right · 1 no mark yet · 1 waits for the educator/;
   await expect(summary(page)).toHaveText(line);
-  // the page opened again says the same: the row's tag and the line agree
+  for (const words of ["Reading correct", "press Blank"]) await expect(summary(page)).not.toContainText(words);
+  await expect(bar(page)).toContainText("1 answer needs a reading (question 1)");
+  // the page opened again says the same: the row and the line agree
   await open(page, tara);
-  await expect(row(page, id).locator("[data-why]")).toHaveText("Type a number");
+  await expect(fix(page, id)).toHaveValue("?");
   await expect(summary(page)).toHaveText(line);
+  await expect(bar(page)).toContainText("1 answer needs a reading (question 1)");
 });

@@ -3,12 +3,13 @@ import { Rail, Screen } from "@/components/app-frame";
 import { KeyValue } from "@/components/key-value";
 import { Timeline } from "@/components/timeline";
 import { mayUse } from "@/lib/access";
+import { myRights } from "@/lib/rights";
 import { requireStaff } from "@/lib/auth";
 import { screenHref } from "@/lib/built";
 import { maySetMoneyRules } from "@/lib/money-rules";
 import { namesMayShow, setupCounts } from "@/lib/queries-coordinator";
 import { familyCounts } from "./families/data";
-import { feeCounts } from "./fees/data";
+import { feeCounts } from "../fees/data";
 import { changedLately, setupOverview } from "@/lib/setup-overview";
 
 const n = (x: number) => x.toLocaleString("en-IN");
@@ -20,17 +21,19 @@ const n = (x: number) => x.toLocaleString("en-IN");
 // in lib/queries-coordinator.ts and lib/setup-overview.ts. Statistics and old scans stay behind details.
 export default async function SetupPage() {
   const me = await requireStaff();
+  const rights = await myRights();
   const coordinator = await namesMayShow();
   const [counts, fam, fees, o, changes, money] = await Promise.all([coordinator ? setupCounts() : null, coordinator ? familyCounts() : null, coordinator ? feeCounts() : null,setupOverview(me.email), coordinator ? changedLately() : [], maySetMoneyRules(me.email)]);
   const cards = [
     { kind: "child" as const, title: "Staff", line: counts ? `${counts.staff} staff · ${counts.grantsOpen} grants open` : "", href: screenHref("staff") ?? "/setup/staff", link: "Open Staff", show: coordinator && counts !== null },
     { kind: "child" as const, title: "Classes", line: counts ? `${counts.classes} classes · ${n(counts.children)} children` : "", href: screenHref("classes") ?? "/setup/classes", link: "Open Classes", show: coordinator && counts !== null },
     { kind: "child" as const, title: "Families", line: fam ? `${fam.families} families · ${fam.open} to fix` : "", href: "/setup/families", link: "Open Families", show: coordinator && fam !== null },
-    { kind: "child" as const, title: "Fees", line: fees ? `${fees.families} families · ${fees.overdue} overdue` : "", href: "/setup/fees", link: "Open Fees", show: coordinator && fees !== null },
+    { kind: "child" as const, title: "Fees", line: fees ? `${fees.families} families · ${fees.overdue} overdue` : "", href: "/fees", link: "Open Fees", show: coordinator && fees !== null },
     { kind: "period" as const, title: "Timetable rules", line: "The rules the timetable keeps when a lesson is placed", href: "/timetable/rules", link: "Open Timetable rules", show: true },
     { kind: "period" as const, title: "Money rules", line: "The limits, approvals and categories the school's money follows", href: "/money/rules", link: "Open Money rules", show: money },
     { kind: "activity" as const, title: "Catalogue", line: "Every material the school uses, and the category each files under", href: "/setup/catalogue", link: "Open Catalogue", show: true },
     { kind: "note" as const, title: "How it works", line: "What the site does for you, and what it leaves to you", href: "/setup/how-it-works", link: "Open How it works", show: true },
+    { kind: "child" as const, title: "Roles and access", line: "What each role opens, and who holds it", href: "/setup/roles", link: "Open Roles and access", show: rights.includes("roles") },
     {
       kind: "period" as const,
       title: "School",
@@ -46,14 +49,14 @@ export default async function SetupPage() {
       show: coordinator,
     },
   ].filter((c) => c.show).map((c, i) => ({ ...c, primary: i === 0 })); // the page's one main action is its first card's link
-  const rows = [cards.slice(0, 3), cards.slice(3, 6), cards.slice(6, 9)].filter((r) => r.length);
+  const rows = Array.from({ length: Math.ceil(cards.length / 3) }, (_, i) => cards.slice(i * 3, i * 3 + 3));
   return (
     <Screen
       stage="Changed rarely"
       title="Setup"
       purpose="Pages you change rarely."
       next={{ href: "/setup/staff", label: "Staff" }}
-      details={mayUse(me, "blocks") ? { href: "/setup/blocks", label: "The blocks gallery" } : undefined}
+      details={mayUse(me, "blocks", rights) ? { href: "/setup/blocks", label: "The blocks gallery" } : undefined}
       rail={
         coordinator ? (
           <Rail

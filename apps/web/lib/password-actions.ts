@@ -4,6 +4,7 @@ import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { requireStaff, startSession } from "./auth";
+import { siteUrl } from "./site-url";
 import { sendMail } from "./mail";
 import { passwordProblem, setPassword } from "./password";
 import { askedTooOften, emailFor, LINK_COOKIE, makeLink, recordAsk, sayMail, spend, tokenHash } from "./password-links";
@@ -13,12 +14,11 @@ import { staffList } from "./queries";
 // the password is forgotten, set a new one from the link, and change the one you have. The pages are under /login,
 // which is the only part of the site a request with no session reaches (proxy.ts).
 
-/** The site a link points at: its own name where Vercel says it (`NEXT_PUBLIC_SITE_URL`, docs/deploy.md), otherwise
- *  the address the request arrived on — a Host header is anyone's to send, and a link built from one could be made to
- *  point somewhere else and carry the token there. */
+/** Staff password links keep their old fallback (the request's own address) when the site's name is not set, so a
+ *  missing setting never stops a reset; the office's parent links refuse instead (lib/site-url.ts). */
 function from(head: Headers): string {
-  const named = process.env.NEXT_PUBLIC_SITE_URL;
-  if (named) return named.replace(/\/$/, "");
+  const named = siteUrl();
+  if (named) return named;
   const host = head.get("host") ?? "localhost";
   const proto = head.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
   return `${proto}://${host}`;

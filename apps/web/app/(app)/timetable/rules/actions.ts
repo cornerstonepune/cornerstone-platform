@@ -1,5 +1,6 @@
 "use server";
 
+import { mustHold } from "@/lib/rights";
 import { redirect } from "next/navigation";
 import { requireStaff } from "@/lib/auth";
 import { EngineDown, engineSend } from "@/lib/engine";
@@ -19,6 +20,7 @@ const num = (f: FormData, k: string) => {
 
 export async function changeRule(form: FormData): Promise<void> {
   const me = await requireStaff();
+  await mustHold("timetable");
   const classId = text(form, "class_id");
   const back = (q: string) => redirect(`/timetable/rules?${classId ? `class=${classId}&` : ""}${q}`);
   const date = text(form, "on_date");

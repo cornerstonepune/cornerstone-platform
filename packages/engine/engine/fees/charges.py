@@ -16,6 +16,8 @@ from engine.fees import plan
 SIBLING = "sibling"
 # a fee_charge row (alias c) that nothing reverses: money is never edited, so "live" is read, not stored
 LIVE: Final = " and c.kind <> 'reversal' and not exists (select 1 from fee_charge r where r.reverses = c.id)"
+# a copied year (engine fees carry) has no bands or rules: the 2027-28 checks read only computed plans
+COMPUTED: Final = " and c.plan_id in (select id from fee_plan where rules = 'computed')"
 
 
 class Counts(TypedDict):
@@ -32,9 +34,11 @@ class Counts(TypedDict):
     owed: int  # the rupees added by this run, benefits taken off
 
 
-def raise_year(conn: db.Conn, year_label: str, *, by: str, dry_run: bool = False) -> Counts:
+def raise_year(
+    conn: db.Conn, year_label: str, *, by: str, dry_run: bool = False, family: db.Id | None = None
+) -> Counts:
     """Charge the school's children for `year_label`, in one transaction (`with conn.transaction()`; rolled back when
-    `dry_run`, after the counts are read). The school is `tenant.slug = db.tenant_slug()`; `raised_on` is
+    `dry_run`, after the counts are read; only that `family`'s children when given). The school is `tenant.slug = db.tenant_slug()`; `raised_on` is
     `settings.school_today(conn)`. No `academic_year` of that label: RuntimeError("no school year 2027-28: run
     engine family import first").
 
@@ -52,6 +56,10 @@ def raise_year(conn: db.Conn, year_label: str, *, by: str, dry_run: bool = False
     3. Print nothing; no name, birthday or amount of a child in a log."""
     t = db.one(conn, "select id from tenant where slug = %s", (db.tenant_slug(),))["id"]
     fp = plan.load(conn, t, year_label)
+    if conn.execute("select 1 from fee_plan where id = %s and rules = 'copied'", (fp.id,)).fetchone():
+        raise RuntimeError(
+            f"{year_label} is a copied year: its charges are copied from the office's sheet (ADR 0158)"
+        )
     year = conn.execute(
         "select id from academic_year where tenant_id = %s and label = %s", (t, year_label)
     ).fetchone()
@@ -70,7 +78,7 @@ def raise_year(conn: db.Conn, year_label: str, *, by: str, dry_run: bool = False
         owed=0,
     )
     with conn.transaction() as tx:
-        families = _charge_children(conn, t, fp, year["id"], raised_on, by, counts)
+        families = _charge_children(conn, t, fp, year["id"], raised_on, by, counts, family)
         for family, kids in families.items():
             _sibling_benefit(conn, t, fp, family, kids, by, counts)
         if dry_run:
@@ -82,15 +90,23 @@ Kid = tuple[Any, Decimal]  # a child charged in this plan, and their annual fee
 
 
 def _charge_children(
-    conn: db.Conn, t: db.Id, fp: plan.Plan, year_id: db.Id, raised_on: date, by: str, counts: Counts
+    conn: db.Conn,
+    t: db.Id,
+    fp: plan.Plan,
+    year_id: db.Id,
+    raised_on: date,
+    by: str,
+    counts: Counts,
+    only: db.Id | None = None,
 ) -> dict[Any, list[Kid]]:
     """Charge each child who has no live instalment line; the children charged in the plan by family, now or before."""
     rows = conn.execute(
         "select yp.child_id, yp.grade_code, yp.intake, yp.joined_on, fc.family_id from year_programme yp"
         " join child c on c.id = yp.child_id and c.active"
         " left join family_child fc on fc.child_id = yp.child_id"
-        " where yp.tenant_id = %s and yp.academic_year_id = %s order by yp.child_id",
-        (t, year_id),
+        " where yp.tenant_id = %s and yp.academic_year_id = %s and (%s::uuid is null or fc.family_id = %s)"
+        " order by yp.child_id",
+        (t, year_id, only, only),
     ).fetchall()
     counts["children"] = len(rows)
     families: dict[Any, list[Kid]] = {}
@@ -200,7 +216,7 @@ def check_one_time(conn: db.Conn, tenant: db.Id) -> tuple[bool, str]:
     got: dict[tuple[str, str], list[str]] = {}
     for r in conn.execute(
         "select c.plan_id, c.child_id, c.one_time_code from fee_charge c where c.tenant_id = %s"
-        " and c.kind = 'one_time'" + LIVE,
+        " and c.kind = 'one_time'" + COMPUTED + LIVE,
         (tenant,),
     ):
         got.setdefault((str(r["plan_id"]), str(r["child_id"])), []).append(r["one_time_code"])
@@ -226,7 +242,7 @@ def check_sibling(conn: db.Conn, tenant: db.Id) -> tuple[bool, str]:
     sibling: dict[tuple[str, str], list[Decimal]] = {}
     for r in conn.execute(
         "select c.plan_id, c.child_id, c.amount from fee_charge c where c.tenant_id = %s"
-        " and c.benefit = 'sibling'" + LIVE,
+        " and c.benefit = 'sibling'" + COMPUTED + LIVE,
         (tenant,),
     ):
         sibling.setdefault((str(r["plan_id"]), str(r["child_id"])), []).append(r["amount"])
@@ -265,6 +281,7 @@ def check_cap(conn: db.Conn, tenant: db.Id) -> tuple[bool, str]:
     rows = conn.execute(
         "select -sum(c.amount) as given, max(p.benefit_cap) as cap from fee_charge c join fee_plan p on p.id = c.plan_id"
         " where c.tenant_id = %s and c.kind = 'benefit' and c.benefit in ('sibling', 'pay_in_full')"
+        + COMPUTED
         + LIVE
         + " group by c.plan_id, c.child_id",
         (tenant,),
@@ -306,6 +323,7 @@ def _charged(conn: db.Conn, tenant: db.Id) -> tuple[list[dict[str, Any]], dict[s
         " join academic_year ay on ay.tenant_id = p.tenant_id and ay.label = p.year_label"
         " join year_programme yp on yp.academic_year_id = ay.id and yp.child_id = c.child_id"
         " where c.tenant_id = %s and c.kind = 'instalment'"
+        + COMPUTED
         + LIVE
         + " group by c.plan_id, p.year_label, c.child_id, c.family_id, yp.grade_code, yp.intake, yp.joined_on"
         " order by c.child_id",

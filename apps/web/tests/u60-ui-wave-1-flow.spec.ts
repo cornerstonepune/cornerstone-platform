@@ -84,15 +84,15 @@ async function asEducator(browser: import("@playwright/test").Browser) {
   return { context, page: await context.newPage() };
 }
 
-/** The frame (UI-13, CP-66): the school's mark in the bar, and the menu in the same bar, grouped by the educator's jobs; the main column
- *  takes the whole width under it. */
+/** The frame (UI-13, ADR 0171): the school's mark at the head of the left rail, and the menu in the rail, grouped by the person's job; the main
+ *  column takes the width right of it. */
 async function theBar(page: Page, sections: readonly string[]) {
-  await expect(page.locator("header picture[data-brand-mark] img"), "the school's logo").toBeVisible();
+  await expect(page.locator("nav[data-rail] picture[data-brand-mark] img"), "the school's logo").toBeVisible();
   const nav = await menu(page);
   expect(await sectionNames(nav)).toEqual([...sections]);
-  await expect(page.locator("header[data-bar] nav[data-topnav]"), "the menu is in the bar").toBeVisible();
-  const main = (await page.getByRole("main").boundingBox())!;
-  expect(main.x, "the content starts at the left edge").toBeLessThan(8);
+  const rail = page.locator("nav[data-rail]");
+  await expect(rail, "the menu is the left rail").toBeVisible();
+  await expect(page.locator("header[data-bar] nav[data-rail]"), "and not in the bar").toHaveCount(0);
 }
 
 test("an educator with one class and one subject: top menu, only hers, no Class or Subject boxes, no approve-all", async ({ browser }) => {

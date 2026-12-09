@@ -1,5 +1,6 @@
 "use server";
 
+import { mustHold } from "@/lib/rights";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { deciding, mustSee } from "@/lib/decides";
@@ -80,6 +81,7 @@ async function changed(f: FormData, what: "add" | "remove", res: Response): Prom
 /** The ticked questions off this copy, all in one edit. A refusal stays here and says why. */
 export async function removeFromThisPaper(f: FormData): Promise<void> {
   await requireStaff();
+  await mustHold("assessments");
   const ids = [...new Set(f.getAll("item_ids").map(String))];
   if (f.has("item_id")) redirect(backTo(f, { error: OLD_PAGE, what: "remove" })); // the form before ADR 0131, one question at a time
   if (!ids.length || ids.length > 40 || !ids.every((x) => ITEM.test(x))) redirect("/children/assessments");
@@ -90,6 +92,7 @@ export async function removeFromThisPaper(f: FormData): Promise<void> {
 /** One question from the bank onto this copy. */
 export async function addToThisPaper(f: FormData): Promise<void> {
   await requireStaff();
+  await mustHold("assessments");
   const item = String(f.get("item_id") ?? "");
   const at = Number(f.get("at") ?? "") || null;
   if (!ITEM.test(item)) redirect("/children/assessments");
@@ -100,6 +103,7 @@ export async function addToThisPaper(f: FormData): Promise<void> {
 /** The change just made to this copy, made on each ticked copy too: all of them, or none. The engine reads the change from its own history. */
 export async function applyToOthers(f: FormData): Promise<void> {
   await requireStaff();
+  await mustHold("assessments");
   const qrs = [...new Set(f.getAll("qrs").map(String))];
   if (!qrs.length) redirect(backTo(f, { done: "others" }));
   const { me, qr } = await thisCopy(f, qrs);
@@ -111,6 +115,7 @@ export async function applyToOthers(f: FormData): Promise<void> {
 /** This copy approved in the educator's name: from now on it may be printed. */
 export async function approveThisPaper(f: FormData): Promise<void> {
   await requireStaff();
+  await mustHold("assessments");
   const { me, qr } = await thisCopy(f);
   const res = await answered(f, "approve", () => engineSend(`/paper/${qr}/approve`, { by: me.email }));
   revalidatePath(paperHref(String(f.get("key")), String(f.get("roll"))));
@@ -130,6 +135,7 @@ const ids = (f: FormData) => {
 /** An educator changes the right answer of a question, for every child (ADR 0045). Code checks it first and, refusing, says why in its own
  *  words; otherwise every child's answer to it is marked again, and the page says how many were and how many keep a person's mark. */
 export async function changeThisKey(f: FormData): Promise<void> {
+  await mustHold("assessments");
   const me = await deciding("questions");
   const { result, paper } = ids(f);
   const slot = String(f.get("slot") ?? "").slice(0, 12);
@@ -153,6 +159,7 @@ export async function changeThisKey(f: FormData): Promise<void> {
 
 /** A person names the mistake behind a wrong answer no named mistake explains: one press on Jev's shortlist, another named mistake, or none. */
 export async function nameThisMistake(f: FormData): Promise<void> {
+  await mustHold("assessments");
   const me = await deciding("answers");
   const { result, paper } = ids(f);
   const code = String(f.get("code") ?? "").slice(0, 80);
@@ -182,6 +189,7 @@ export async function nameThisMistake(f: FormData): Promise<void> {
 
 /** A person says a page the engine doubts is, or is not, the child's: a new row each time, the latest standing. */
 export async function chooseThisPage(f: FormData): Promise<void> {
+  await mustHold("assessments");
   const me = await deciding("answers");
   const { result } = ids(f);
   const capture = String(f.get("capture_id") ?? "");

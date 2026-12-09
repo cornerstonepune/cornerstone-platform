@@ -1,5 +1,10 @@
+/** @jsxImportSource react */
 import {
   Package,
+  MessageCircleWarning,
+  Megaphone,
+  ArrowDownRight,
+  ArrowUpRight,
   ArrowBigDown,
   ArrowBigUp,
   ArrowRight,
@@ -11,6 +16,7 @@ import {
   Lock,
   AudioLines,
   Bandage,
+  Baby,
   Blocks,
   Columns3,
   History,
@@ -68,12 +74,19 @@ import {
   ClipboardCheck,
   Hash,
   MessagesSquare,
+  ReceiptIndianRupee,
+  ReceiptText,
+  UserCheck,
+  CalendarOff,
+  Ellipsis,
   MoveRight,
   Palette,
   Upload,
   Menu,
   PanelLeftClose,
   PanelLeftOpen,
+  School,
+  Volleyball,
   Languages,
   Music,
   Footprints,
@@ -98,6 +111,9 @@ export const ICONS = {
   "to-confirm": Clock,
   "fix-this": TriangleAlert,
   "to-do": Circle,
+  // a change in a figure: up and to the right, down and to the right
+  rise: ArrowUpRight,
+  fall: ArrowDownRight,
   late: Hourglass,
   unplanned: CalendarX,
   // a child's growth on a skill (the class picture, M1-03)
@@ -123,6 +139,12 @@ export const ICONS = {
   // the frame (UI-13): the four doors reuse today, week (Timetable) and child (Children); Setup, help, sign out and acting-as are these
   setup: Settings,
   money: IndianRupee,
+  claims: ReceiptIndianRupee,
+  receipts: ReceiptText,
+  register: UserCheck,
+  leave: CalendarOff,
+  tickets: MessagesSquare,
+  more: Ellipsis,
   stock: Warehouse,
   help: CircleHelp,
   "sign-out": LogOut,
@@ -182,6 +204,13 @@ export const ICONS = {
   collapse: PanelLeftClose,
   expand: PanelLeftOpen,
   "chevron-down": ChevronDown,
+  // a service (tokens.json meanings.service): a school, a daycare, a club is a ball (never the activity's Blocks)
+  "service-school": School,
+  "service-daycare": Baby,
+  "service-club": Volleyball,
+  // a parent's request kind (tokens.json meanings.ticket): an absence is the absent mark; a concern, a grievance
+  "ticket-concern": MessageCircleWarning,
+  "ticket-grievance": Megaphone,
 } satisfies Record<string, LucideIcon>;
 export type IconName = keyof typeof ICONS;
 

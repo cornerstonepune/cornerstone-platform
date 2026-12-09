@@ -1,15 +1,21 @@
+import { requireRight } from "@/lib/rights";
 import { Screen } from "@/components/app-frame";
+import { Avatar } from "@/components/avatar";
 import { DataTable } from "@/components/data-table";
+import { DetailPanel, parseOpen } from "@/components/detail-panel";
 import { EmptyState } from "@/components/empty-state";
 import { FilterBar } from "@/components/filter-bar";
 import Link from "@/components/link";
 import { NotYours } from "@/components/not-yours";
 import { Notice } from "@/components/parts";
+import { ServiceChip } from "@/components/service-chip";
 import { StatusChip } from "@/components/status-chip";
+import { Icon } from "@/lib/icons";
 import { requireStaff } from "@/lib/auth";
 import { namesMayShow } from "@/lib/queries-coordinator";
 import type { Column } from "@/lib/ux-rules";
 import { markDealtWith } from "./actions";
+import { FamilyView, readFamily } from "./[id]/family-view";
 import { familyList, familyStats, nextYear, openExceptions, type Exception, type FamilyLine, type Kid } from "./data";
 
 type Props = { searchParams: Promise<Record<string, string | undefined>> };
@@ -34,10 +40,18 @@ const person = (first: string | null, last: string | null) => [first, last].filt
 export default async function FamiliesPage({ searchParams }: Props) {
   const me = await requireStaff();
   if (!(await namesMayShow())) return <NotYours what="Families" />;
+  if (!(await requireRight("families"))) return <NotYours what="Families" right />;
   const q = await searchParams;
   const next = await nextYear();
   const [open, stats, families] = await Promise.all([openExceptions(), familyStats(next), familyList(q.q ?? "", next, me.email)]);
   const label = next?.label ?? "Next year";
+  // a family opens beside the list (?open=family:<id>): its children corrected and its parents seen without leaving the page
+  const opened = parseOpen(q.open);
+  const shown = opened?.kind === "family" ? await readFamily(opened.id, me.email) : null;
+  const keepQ = (extra: Record<string, string | undefined>) => {
+    const p = new URLSearchParams(Object.entries({ q: q.q, page: q.page, fix: q.fix, ...extra }).flatMap(([k, v]) => (v ? [[k, v]] : [])));
+    return p.size ? `${HERE}?${p}` : HERE;
+  };
   const parts = [...Map.groupBy(open, (e) => e.reason)].sort((a, b) => b[1].length - a[1].length).map(([r, rows]) => `${rows.length} ${(REASON[r] ?? r).toLowerCase()}`);
   const takeaway = open.length
     ? `${open.length} children need the office before next year is set: ${parts.join(", ")}.`
@@ -46,27 +60,43 @@ export default async function FamiliesPage({ searchParams }: Props) {
       : `Nothing on the list, but ${stats.children - stats.placed} children have no programme for ${label} yet.`;
 
   const fixColumns: Column<Exception>[] = [
-    { key: "child", label: "Child", keep: true, value: (e) => person(e.first, e.last), cell: (e) => `${person(e.first, e.last)}${e.sourceRow ? ` (row ${e.sourceRow})` : ""}` },
+    {
+      key: "child", label: "Child", keep: true, value: (e) => person(e.first, e.last),
+      cell: (e) => (
+        <span className="flex items-center gap-[var(--space-2)]">
+          <Avatar name={person(e.first, e.last)} />
+          <span>
+            {person(e.first, e.last)}
+            {e.sourceRow ? <span className={`${MUTED} block`}>row {e.sourceRow} of the file</span> : null}
+          </span>
+        </span>
+      ),
+    },
     {
       key: "family",
       label: "Family",
       keep: true,
       value: (e) => e.familyName,
-      cell: (e) => (e.familyId ? <Link href={`${HERE}/${e.familyId}`}>{e.familyName ?? "Family"}</Link> : null),
+      cell: (e) => (e.familyId ? <Link href={keepQ({ open: `family:${e.familyId}` })} data-open-key={`family:${e.familyId}`}>{e.familyName ?? "Family"}</Link> : null),
     },
-    { key: "why", label: "Why", keep: true, value: (e) => REASON[e.reason] ?? e.reason, cell: (e) => <StatusChip state="toCheck" words={REASON[e.reason] ?? e.reason} /> },
-    { key: "text", label: "Programme text", keep: true, value: (e) => e.programmeText },
+    {
+      key: "why", width: "11rem", label: "Why", keep: true, value: (e) => REASON[e.reason] ?? e.reason,
+      cell: (e) => (e.reason === "daycare_only" ? <ServiceChip service="daycare" label="Daycare only" /> : <StatusChip state="waiting" words={REASON[e.reason] ?? e.reason} />),
+    },
+    { key: "text", width: "10rem", label: "In the file", keep: true, value: (e) => e.programmeText, cell: (e) => <span className={MUTED}>{e.programmeText}</span> },
     {
       key: "act",
+      width: "24rem",
       label: "What to do",
       keep: true,
       value: () => "Mark dealt with",
       cell: (e) => (
-        <form action={markDealtWith} className="flex flex-wrap gap-2">
+        <form action={markDealtWith} className="flex items-center gap-[var(--space-1)]">
           <input type="hidden" name="id" value={e.id} />
           <input type="hidden" name="q" value={q.q ?? ""} />
-          <input name="note" aria-label="Note" required placeholder="Note" className="b-field" />
+          <input name="note" aria-label="Note" required placeholder="The office's note" className="b-field min-w-0 flex-1" />
           <button type="submit" className="b-btn">
+            <Icon name="done" size={16} />
             Mark dealt with
           </button>
         </form>
@@ -91,13 +121,16 @@ export default async function FamiliesPage({ searchParams }: Props) {
       keep: true,
       value: (f) => person(f.first, f.last),
       cell: (f) => (
-        <>
-          <Link href={`${HERE}/${f.id}`}>{person(f.first, f.last) || "Family"}</Link>
-          {f.relation ? <span className={MUTED}> {f.relation}</span> : null}
-        </>
+        <span className="flex items-center gap-[var(--space-2)]">
+          <Avatar name={person(f.first, f.last) || "Family"} />
+          <span>
+            <Link href={keepQ({ open: `family:${f.id}` })} data-open-key={`family:${f.id}`}>{person(f.first, f.last) || "Family"}</Link>
+            {f.relation ? <span className={`${MUTED} block`}>{f.relation}</span> : null}
+          </span>
+        </span>
       ),
     },
-    { key: "phone", label: "Phone", keep: true, value: (f) => f.phone ?? "—" },
+    { key: "phone", width: "9rem", label: "Phone", keep: true, value: (f) => f.phone ?? "—" },
     {
       key: "now",
       label: "Children now",
@@ -109,7 +142,27 @@ export default async function FamiliesPage({ searchParams }: Props) {
   ];
 
   return (
-    <Screen stage="Families" title="Families" purpose="Who needs the office first, then every family.">
+    <Screen
+      stage="Families"
+      title="Families"
+      purpose="Who needs the office first, then every family."
+      panel={
+        shown && opened ? (
+          <DetailPanel
+            summary={{ title: "", stats: [] }}
+            open={{
+              key: `family:${opened.id}`,
+              kind: "child",
+              title: shown.family.heading,
+              full: `${HERE}/${opened.id}`,
+              closeHref: keepQ({}),
+              lead: <FamilyView id={opened.id} family={shown.family} next={shown.next} />,
+              tabs: [],
+            }}
+          />
+        ) : undefined
+      }
+    >
       {q.refused === "note" ? <Notice tone="terracotta" alert>A line is marked dealt with only with the office&rsquo;s note.</Notice> : null}
       <p className="mb-1">
         <strong>{takeaway}</strong>
@@ -120,7 +173,7 @@ export default async function FamiliesPage({ searchParams }: Props) {
       <section aria-label="To fix first" className="mb-6">
         <h2 className="mb-2 text-body">To fix first</h2>
         {open.length ? (
-          <DataTable label="To fix first" columns={fixColumns} rows={open} rowKey={(e) => e.id} limit={Math.max(1, open.length)} more={{ page: 1, href: () => HERE }} />
+          <DataTable label="To fix first" columns={fixColumns} rows={open} rowKey={(e) => e.id} counted limit={q.fix === "all" || q.q ? Math.max(1, open.length) : 5} more={{ by: (e) => REASON[e.reason] ?? e.reason, href: () => keepQ({ fix: "all" }) }} tone={() => "wait"} />
         ) : (
           <EmptyState>Nothing on the list.</EmptyState>
         )}
@@ -129,7 +182,7 @@ export default async function FamiliesPage({ searchParams }: Props) {
         <h2 className="mb-2 text-body">All families</h2>
         <FilterBar action={HERE} filters={[]} search={{ name: "q", value: q.q, placeholder: "Find a parent or child" }} />
         {families.length ? (
-          <DataTable label="All families" columns={familyColumns} rows={families} rowKey={(f) => f.id} limit={Math.max(1, families.length)} more={{ page: 1, href: () => HERE }} />
+          <DataTable label="All families" columns={familyColumns} rows={families} rowKey={(f) => f.id} selected={(f) => opened?.id === f.id} more={{ page: Number(q.page) || 1, href: (n: number) => keepQ({ page: n > 1 ? String(n) : undefined, open: undefined }) }} />
         ) : (
           <p className={`${MUTED} mt-2`}>Nobody matches this search.</p>
         )}

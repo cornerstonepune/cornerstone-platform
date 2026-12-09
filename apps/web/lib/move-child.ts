@@ -50,7 +50,7 @@ export async function classChoices(): Promise<ClassChoice[]> {
   return sql<ClassChoice[]>`
     select c.section, class_band(c.tenant_id, c.section) as band, count(*)::int as n
     from child_now c join tenant t on t.id = c.tenant_id and t.slug = ${TENANT_SLUG}
-    where c.active group by c.tenant_id, c.section order by c.section`;
+    where c.active and c.section is not null group by c.tenant_id, c.section order by c.section`;
 }
 
 /** Whether another child already holds this roll number in this class (an inactive child's number is kept too). */

@@ -1,5 +1,6 @@
 "use server";
 
+import { mustHold } from "@/lib/rights";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireStaff } from "@/lib/auth";
@@ -13,6 +14,7 @@ const BACK = /^\/setup\/curriculum\?approve=1&[\w=&.%-]*$/;
  *  shown can be looked at: a form changed by hand for another class is refused. */
 export async function lookedAt(formData: FormData): Promise<void> {
   const me = await requireStaff();
+  await mustHold("curriculum");
   const kind = formData.get("kind") === "grade" ? "grade" : "class";
   const scope = String(formData.get("scope") ?? "");
   const skill = String(formData.get("skill") ?? "");

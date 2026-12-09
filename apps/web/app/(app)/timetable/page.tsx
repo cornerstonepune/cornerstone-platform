@@ -1,3 +1,5 @@
+import { NotYours } from "@/components/not-yours";
+import { requireRight } from "@/lib/rights";
 import { notFound } from "next/navigation";
 import Link from "@/components/link";
 import { Icon } from "@/lib/icons";
@@ -49,6 +51,7 @@ const addDays = (d: string, n: number) => new Date(Date.parse(`${d}T00:00:00Z`) 
 // only what is live, and with nothing live a plain page says so, never "not found" (issue #691).
 export default async function TimetablePage({ searchParams }: Props) {
   const me = await requireStaff();
+  if (!(await requireRight("timetable"))) return <NotYours what="The timetable" right />;
   const q = await searchParams;
   const coordinator = await isCoordinator();
   const today = await schoolToday();

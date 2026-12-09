@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SO-class-desk · /children/parents</title>
+<!-- School-OS F3 (ADR 0147 items 4, 5, 9, 10, 15, 17; ADR 0150). Educators' page for the parent desk: Chatwoot tickets of the
+     classes they teach today, read and answered through the engine. Uptimo's desk grammar (Argus S28/S29) in the site's tokens.
+     Laptop 1280 and phone 390. Names and numbers are made up. -->
+<link rel="stylesheet" href="../tokens.css">
+<link rel="stylesheet" href="../../apps/web/design-system/tokens.css">
+<style>
+
+*{box-sizing:border-box}
+body{margin:0;padding:var(--space-3);background:var(--ground);color:var(--ink);font-family:var(--font-sans);font-size:var(--text-body);line-height:var(--lh-body)}
+.doc{max-width:100%}
+.doc>h1{font-size:var(--text-title-page);line-height:var(--lh-title-page);margin:0 0 var(--space-2);overflow-wrap:anywhere}
+.three{margin:0 0 var(--space-4);padding:var(--space-card);background:var(--surface);border-radius:var(--radius-card);max-width:80ch}
+.three p{margin:0 0 var(--space-1)}
+.toc{columns:18rem;font-size:var(--text-caption);margin:0 0 var(--space-4)}
+section.state{margin:0 0 var(--space-4);padding-top:var(--space-3);border-top:thin solid var(--line)}
+section.state>h2{font-size:var(--text-title-small);line-height:var(--lh-title-small);margin:0 0 var(--space-1)}
+.see{color:var(--ink-muted);font-size:var(--text-caption);margin:0 0 var(--space-2);max-width:80ch}
+.w{font-size:var(--text-caption);color:var(--ink-muted);margin:var(--space-2) 0 var(--space-0)}
+.scroll{max-width:100%;overflow-x:auto}
+.frame{container-type:inline-size;border:thin solid var(--line-control);border-radius:var(--radius-card);background:var(--ground);overflow:hidden}
+.wide{width:1280px}
+.phone{width:390px;max-width:100%}
+.bar{background:var(--bar);color:var(--bar-ink);padding:var(--space-2) var(--space-3);font-weight:var(--weight-label);display:flex;justify-content:space-between;gap:var(--space-2)}
+.pg{padding:var(--space-3)}
+.trail{font-size:var(--text-caption);color:var(--ink-muted);margin:0}
+.pg h1{font-size:var(--text-title-page);line-height:var(--lh-title-page);margin:var(--space-0) 0 var(--space-1)}
+.pg h3{font-size:var(--text-title-small);line-height:var(--lh-title-small);margin:var(--space-3) 0 var(--space-1)}
+.purpose{max-width:62ch;margin:0 0 var(--space-2);color:var(--ink-muted)}
+.row{display:flex;flex-wrap:wrap;gap:var(--space-2);align-items:center;margin:0 0 var(--space-2)}
+.take{font-weight:var(--weight-label);margin:var(--space-2) 0 var(--space-1)}
+.chip{display:inline-flex;align-items:center;gap:var(--space-0);padding:0 var(--space-1);border-radius:var(--radius-pill);font-size:var(--text-caption);line-height:var(--lh-caption);white-space:nowrap;border:thin solid currentColor}
+.chip.ok{background:var(--state-ok-bg);color:var(--state-ok)}
+.chip.wait{background:var(--state-wait-bg);color:var(--state-wait)}
+.chip.late{background:var(--state-late-bg);color:var(--state-late)}
+.chip.quiet{background:var(--state-quiet-bg);color:var(--state-quiet)}
+.tag{display:inline-block;padding:0 var(--space-1);border-radius:var(--radius-small);font-size:var(--text-caption);background:var(--kind-skill-bg);color:var(--kind-skill)}
+.tag.lv{background:var(--kind-assessment-bg);color:var(--kind-assessment)}
+.notice{border-left:var(--space-0) solid;padding:var(--space-2) var(--space-3);border-radius:var(--radius-small);margin:0 0 var(--space-2)}
+.notice p{margin:0 0 var(--space-0)}
+.notice.ok{background:var(--state-ok-bg);border-color:var(--state-ok)}
+.notice.wait{background:var(--state-wait-bg);border-color:var(--state-wait)}
+.notice.late{background:var(--state-late-bg);border-color:var(--state-late)}
+.notice.quiet{background:var(--state-quiet-bg);border-color:var(--state-quiet)}
+table.dt{width:100%;border-collapse:collapse;font-size:var(--text-label);line-height:var(--lh-label)}
+.dt th{text-align:left;font-weight:var(--weight-label);color:var(--ink-muted);padding:var(--space-1) var(--space-2);border-bottom:thin solid var(--line-control)}
+.dt td{padding:var(--space-1) var(--space-2);border-bottom:thin solid var(--line);vertical-align:middle}
+.dt td.n,.dt th.n{text-align:right;font-variant-numeric:tabular-nums}
+.dt tr.sel td{background:var(--highlight)}
+.dt tr.off td{color:var(--ink-muted)}
+.dt tr.grp td{background:var(--surface);font-weight:var(--weight-label)}
+.dt td[data-l="Note"] .chip{white-space:normal}
+.tick{display:inline-flex;align-items:center;justify-content:center;min-width:var(--tap);min-height:var(--tap);cursor:pointer}
+.tick input{width:var(--space-3);height:var(--space-3);accent-color:var(--action);margin:0}
+.tick.lbl{justify-content:flex-start;gap:var(--space-1)}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:var(--tap);padding:0 var(--space-3);border-radius:var(--radius-control);background:var(--action);color:var(--action-ink);border:thin solid var(--action);font:inherit;font-weight:var(--weight-label);cursor:pointer;text-decoration:none}
+.btn.secondary{background:var(--ground);color:var(--ink);border-color:var(--line-control)}
+.btn:disabled{background:var(--state-quiet-bg);color:var(--ink-muted);border-color:var(--line);cursor:not-allowed}
+a{color:var(--link)}
+:focus-visible,.focus{outline:medium solid var(--focus);outline-offset:var(--space-0)}
+.selbar{display:flex;flex-wrap:wrap;gap:var(--space-2);align-items:center;padding:var(--space-2) var(--space-3);background:var(--surface);border:thin solid var(--line-control);border-radius:var(--radius-card);margin:0 0 var(--space-2)}
+.selbar p{margin:0}
+.selbar .grow{flex:1 1 20rem}
+.muted{color:var(--ink-muted)}
+.small{font-size:var(--text-caption);line-height:var(--lh-caption)}
+.split{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:var(--space-3);align-items:start}
+.panel{border:thin solid var(--line-control);border-radius:var(--radius-card);padding:var(--space-card);background:var(--panel);box-shadow:var(--shadow-card)}
+.panel h3{margin-top:0}
+.wf{border:thin dashed var(--line-control);border-radius:var(--radius-small);background:var(--surface);color:var(--ink-muted);font-size:var(--text-caption);line-height:var(--lh-caption);padding:var(--space-1) var(--space-2);margin:var(--space-2) 0 0}
+.wf b{color:var(--ink)}
+.empty{padding:var(--space-4) var(--space-3);text-align:center;color:var(--ink-muted);border:thin dashed var(--line);border-radius:var(--radius-card)}
+ol.keys{margin:0;padding-left:var(--space-3)}
+.built{margin-top:var(--space-6);border-top:thin solid var(--line);padding-top:var(--space-3)}
+.built iframe{width:100%;height:50vh;border:thin solid var(--line-control)}
+@container (max-width: 40rem){
+ .pg{padding:var(--space-2)}
+ .pg h1{font-size:var(--text-title-small);line-height:var(--lh-title-small)}
+ .split{grid-template-columns:minmax(0,1fr)}
+ table.dt,.dt tbody{display:block;width:100%}
+ .dt tr{display:flex;flex-wrap:wrap;align-items:center;column-gap:var(--space-2)}
+ .dt td{display:block}
+ .dt td[colspan]{flex:1 1 100%}
+ .dt caption{display:block}
+ .dt td:empty{display:none}
+ .dt tr.sel{background:var(--highlight)}
+ .dt thead{position:absolute;width:var(--space-0);height:var(--space-0);overflow:hidden;clip-path:inset(50%)}
+ .dt tr{border-bottom:thin solid var(--line);padding:var(--space-1) 0}
+ .dt td{border:0;padding:var(--space-0) var(--space-1)}
+ .dt td[data-l]::before{content:attr(data-l) ": ";color:var(--ink-muted)}
+ .dt td[data-l="Child"]::before{content:none}
+ .dt td[data-l="Note"]{flex:1 1 100%}
+ .dt td.n{text-align:left}
+ .selbar .btn,.actions .btn{width:100%}
+}
+
+.tools{display:flex;flex-wrap:wrap;align-items:center;gap:0;font-size:var(--text-caption)}
+.tools button{min-height:var(--space-4);padding:0 var(--space-2);border:thin solid var(--line-control);margin-left:-1px;background:var(--ground);color:var(--ink);font:inherit}
+.tools button:nth-child(2){border-radius:var(--radius-control) 0 0 var(--radius-control)}
+.tools button:last-child{border-radius:0 var(--radius-control) var(--radius-control) 0}
+.tools button[aria-pressed=true]{background:var(--action);color:var(--action-ink);border-color:var(--action)}
+.segl{margin-right:var(--space-1);color:var(--ink-muted)}
+/* SO-class-desk: the Uptimo queue grammar (takeaway first, count tiles that filter, queue + side panel, action bar) in the site's tokens */
+.status{font-size:var(--text-caption);color:var(--ink-muted);margin:0 0 var(--space-2)}
+.take .late{color:var(--state-late)}
+.take .ok{color:var(--state-ok)}
+.tiles{display:flex;flex-wrap:wrap;gap:0;margin:0 0 var(--space-2);border:thin solid var(--line);border-radius:var(--radius-control);background:var(--panel)}
+.tile{flex:1 1 0;min-width:0;display:flex;align-items:baseline;gap:var(--space-1);padding:var(--space-1) var(--space-2);border-left:thin solid var(--line)}
+.tile:first-child{border-left:0}
+.tile.on{box-shadow:inset 0 calc(-1 * var(--space-0)) 0 var(--action)}
+.tile .k{font-size:var(--text-caption);color:var(--ink);margin:0;order:2;white-space:nowrap}
+.tile .v{font-size:var(--text-lead);font-weight:var(--weight-label);margin:0;white-space:nowrap;font-variant-numeric:tabular-nums;order:1}
+.tile .v.late{color:var(--state-late)}
+.tile .y{font-size:var(--text-caption);color:var(--ink-muted);margin:0;order:3;flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:var(--space-2);margin:0 0 var(--space-2)}
+.split3{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:var(--space-3);align-items:start}
+.chat{display:grid;gap:var(--space-1);margin:var(--space-2) 0}
+.msg{max-width:85%;padding:var(--space-1) var(--space-2);border-radius:var(--radius-card);font-size:var(--text-label);line-height:var(--lh-label)}
+.msg .who{display:block;font-size:var(--text-caption);color:var(--ink-muted)}
+.msg.in{background:var(--surface);justify-self:start}
+.msg.out{background:var(--action-soft);color:var(--action-soft-ink);justify-self:end}
+.msg.note{background:var(--state-wait-bg);color:var(--ink);justify-self:end;border:thin dashed var(--state-wait)}
+.msg.form{background:var(--ground);border:thin solid var(--line-control);justify-self:start}
+.reply{width:100%;min-height:calc(var(--space-6) * 1.5);padding:var(--space-1) var(--space-2);border:thin solid var(--line-control);border-radius:var(--radius-control);font:inherit;background:var(--ground);color:var(--ink)}
+.acts2{display:flex;flex-wrap:wrap;gap:var(--space-1);margin:var(--space-1) 0}
+.cmp{width:100%;border-collapse:collapse;font-size:var(--text-caption)}
+.cmp td,.cmp th{border-bottom:thin solid var(--line);padding:var(--space-0) var(--space-1);text-align:left;vertical-align:top}
+@container (max-width: 40rem){
+ .tile{flex:1 1 45%}
+ .tile .y{display:none}
+ .split3{grid-template-columns:minmax(0,1fr)}
+ .msg{max-width:100%}
+ .acts2 .btn{flex:1 1 100%}
+}
+</style></head>
+<body>
+<div class="doc">
+<h1>SO-class-desk · Parents' tickets for my classes</h1>
+<div class="three">
+<p><b>What it is.</b> An educator sees and answers the WhatsApp tickets of the parents of the classes they teach today, on the platform. The tickets themselves live in Chatwoot (ADR 0147 items 4, 9); this page reads and writes them through the engine. Nothing else is built: no ticket list of our own, no status of our own.</p>
+<p><b>Who sees what.</b> Everyone who teaches the class today (class, assistant, cover, specialist, subject educator; Nimish, 7 Dec) sees the tickets labelled with that class, grievances included. The coordinator and the head see every class's tickets and the ones with no class yet (ADR 0147 item 17). Nobody on this page ever sees a parent's phone number (item 15).</p>
+<p><b>Look.</b> Uptimo's desk grammar (Argus S28/S29): one takeaway sentence with a yardstick, one slim row of counts that filter (Nimish 7 Dec: space goes to the table, not to cards), the queue on the left and the open ticket on the right, the action bar under the reply. Built only from the shared kit (docs/frontend/DESIGN.md §0, ADR 0153): PageHeader, StatTiles, FilterBar + DataTable, DetailPanel (in the URL), StatusChip, Form, Button (Send is the one primary), Notice, EmptyState. The chat bubbles are a new kit part (ChatThread), added to the kit in its own ticket, not drawn in the page. Names and numbers are made up.</p>
+</div>
+<ol class="toc">
+<li><a href="#a">A. Laptop, a class educator, one ticket open</a></li>
+<li><a href="#b">B. The coordinator: every class, and the unlabelled</a></li>
+<li><a href="#c">C. Phone: the list, then one ticket</a></li>
+<li><a href="#d">D. Refusals and empty states</a></li>
+<li><a href="#e">E. To decide (Nimish)</a></li>
+</ol>
+
+<section class="state" id="a">
+<h2>A. Laptop · Asha Kulkarni, class educator of K2 F, specialist for Grade 3 B</h2>
+<p class="see">Address <code>/children/parents</code>, in the Children section (proposal, see E1). My day shows one line when anything waits: "2 parents waiting on you · oldest 1 day 2 h" linking here.</p>
+<p class="w">Laptop, 1280 wide</p>
+<div class="scroll"><div class="frame wide">
+<div class="bar"><span>Cornerstone · My day · Timetable · <b>Children</b> · Assessments</span><span>Asha K ▾</span></div>
+<div class="pg">
+<p class="trail">Children › Parents' tickets</p>
+<div class="head"><h1>Parents' tickets</h1><span class="small muted">K2 F · Grade 3 B</span></div>
+<p class="take"><span class="late">2 parents are waiting on you.</span> The Shah family has waited <b class="late">1 day 2 h</b>, over the one school day the school aims for; the other has waited 40 min.</p>
+<p class="status">Updated 16:24 · from the school's WhatsApp desk · only the classes you teach today</p>
+
+<div class="row">
+<div class="tools" role="group" aria-label="Show"><span class="segl">Show</span><button aria-pressed="true">Waiting on us (2)</button><button>Answered (5)</button><button>All (7)</button></div>
+<div class="tools"><span class="segl">Class</span><button aria-pressed="true">Both</button><button>K2 F</button><button>Grade 3 B</button></div>
+</div>
+
+<div class="tiles">
+<div class="tile on"><p class="k">waiting on us</p><p class="v late">2</p><p class="y">of 7 this week</p></div>
+<div class="tile"><p class="k">oldest</p><p class="v late">1 d 2 h</p><p class="y">aim 1 school day</p></div>
+<div class="tile"><p class="k">grievances open</p><p class="v">0</p><p class="y">of 1 this term</p></div>
+<div class="tile"><p class="k">answered this week</p><p class="v">5</p><p class="y">median 3 h</p></div>
+</div>
+
+<div class="split3">
+<div>
+<table class="dt">
+<thead><tr><th>Waited</th><th>Topic</th><th>From</th><th>Class</th><th>Last message</th><th>State</th></tr></thead>
+<tbody>
+<tr class="sel"><td data-l="Waited"><span class="chip late">1 d 2 h</span></td><td data-l="Topic"><span class="tag wait">absence</span></td><td data-l="From">Priya Shah<br><span class="small muted">Arjun's mother</span></td><td data-l="Class">K2 F</td><td data-l="Last message">"Will Arjun need to make up the…"</td><td data-l="State"><span class="chip wait">waiting on us</span></td></tr>
+<tr><td data-l="Waited"><span class="chip wait">40 min</span></td><td data-l="Topic"><span class="tag">concern</span></td><td data-l="From">R Iyer<br><span class="small muted">Meera's father</span></td><td data-l="Class">Grade 3 B</td><td data-l="Last message">"Meera says the class reading…"</td><td data-l="State"><span class="chip wait">waiting on us</span></td></tr>
+<tr class="off"><td data-l="Waited">5 Dec</td><td data-l="Topic"><span class="tag">events</span></td><td data-l="From">Kavita Mehta<br><span class="small muted">Ishaan's mother</span></td><td data-l="Class">K2 F</td><td data-l="Last message">You: "Yes, parents are welcome from 9…"</td><td data-l="State"><span class="chip ok">answered</span></td></tr>
+</tbody></table>
+<p class="wf"><b>Queue.</b> Waiting on us first, longest wait first; then answered, newest first. "Waiting on us" = the parent wrote last and the chat is open in Chatwoot. "From" is the name Chatwoot holds and the child's first name from the family record (see E2); never a phone number. Tapping a row opens it on the right; the address carries the ticket (<code>?t=…</code>, never shown on screen) so a link to it can be shared with a colleague who also teaches the class.</p>
+</div>
+
+<div class="panel">
+<p class="trail">K2 F · opened 06-Dec-2026 14:10</p>
+<h3>Priya Shah · Arjun's mother</h3>
+<div class="row"><span class="tag wait">absence</span><span class="chip late">waiting 1 d 2 h</span><span class="chip quiet">assigned: K2 F team</span></div>
+<div class="chat">
+<div class="msg form"><span class="who">From her page · 6 Dec 14:10</span><b>Absence</b> · Arjun · 9 Dec to 10 Dec (2 school days)<br>"Family wedding in Nashik."</div>
+<div class="msg note"><span class="who">Note for staff · Office (Sunita) · 6 Dec 15:02</span>Marked on the register for 9 and 10 Dec.</div>
+<div class="msg in"><span class="who">Priya Shah · 6 Dec 15:20</span>Will Arjun need to make up the worksheet on numbers to 20?</div>
+</div>
+<label class="small muted" for="r1">Your answer</label>
+<textarea id="r1" class="reply">No need, Priya. We will go over it with him on Friday.</textarea>
+<div class="acts2"><button class="btn">Send to Priya</button><button class="btn secondary">Save as a note for staff</button><button class="btn secondary">Answered, close it</button></div>
+<p class="small muted">Sent as "Asha (K2 F educator)" on the school's WhatsApp. The office and coordinator see it in Chatwoot.</p>
+<p class="wf"><b>Panel.</b> The whole chat, oldest first: the parent's messages, the school's answers, staff notes (dashed, never shown to the parent), and forms sent from the parent's page. Three actions only. Send puts a message in the chat; a note is a Chatwoot private note; "Answered, close it" resolves the chat in Chatwoot and moves it to Answered (a new message from the parent reopens it there by itself). Assigning to a person and changing topics stay in Chatwoot for the office (E3).</p>
+</div>
+</div>
+</div></div></div>
+</section>
+
+<section class="state" id="b">
+<h2>B. The coordinator (or head): every class, and the tickets with no class yet</h2>
+<p class="see">Same page; the Class filter lists every class with an open ticket, plus "No class yet". A chat has no class when the parent has children in two classes, or none (ADR 0147 item 10).</p>
+<p class="w">Laptop, 1280 wide · only the top of the page differs</p>
+<div class="scroll"><div class="frame wide"><div class="pg">
+<div class="head"><h1>Parents' tickets</h1><span class="small muted">every class · you are the coordinator</span></div>
+<p class="take"><span class="late">9 parents are waiting.</span> 3 have no class yet and wait for someone to pick them up; the oldest, a <b class="late">grievance</b>, has waited <b class="late">2 days 5 h</b>.</p>
+<div class="row"><div class="tools"><span class="segl">Class</span><button aria-pressed="true">All (9)</button><button>No class yet (3)</button><button>K2 F (2)</button><button>Grade 1 A (1)</button><button>Grade 3 B (1)</button><button>… 2 more</button></div></div>
+<div class="tiles">
+<div class="tile on"><p class="k">waiting on us</p><p class="v late">9</p><p class="y">across 5 classes</p></div>
+<div class="tile"><p class="k">no class yet</p><p class="v late">3</p><p class="y">only you, the head, the office</p></div>
+<div class="tile"><p class="k">grievances open</p><p class="v late">1</p><p class="y">waited 2 d 5 h</p></div>
+<div class="tile"><p class="k">answered this week</p><p class="v">23</p><p class="y">median 4 h</p></div>
+</div>
+<table class="dt">
+<thead><tr><th>Waited</th><th>Topic</th><th>From</th><th>Class</th><th>Last message</th><th>State</th></tr></thead>
+<tbody>
+<tr><td data-l="Waited"><span class="chip late">2 d 5 h</span></td><td data-l="Topic"><span class="tag late">grievance</span></td><td data-l="From">Kavita Mehta<br><span class="small muted">Ishaan's and Tara's mother</span></td><td data-l="Class"><span class="chip quiet">no class yet</span></td><td data-l="Last message">"I wrote about the fee receipt…"</td><td data-l="State"><span class="chip wait">waiting on us</span></td></tr>
+<tr><td data-l="Waited"><span class="chip late">1 d 2 h</span></td><td data-l="Topic"><span class="tag wait">absence</span></td><td data-l="From">Priya Shah<br><span class="small muted">Arjun's mother</span></td><td data-l="Class">K2 F</td><td data-l="Last message">"Will Arjun need to make up the…"</td><td data-l="State"><span class="chip wait">waiting on us</span></td></tr>
+</tbody></table>
+<p class="wf"><b>Coordinator.</b> Opening a "no class yet" ticket shows one more control above the reply: <b>[Put in class ▾ K2 F / Grade 3 A …] [Put]</b>, which sets the class label in Chatwoot so that class's educators see it. Only the coordinator and head have it. A ticket stays in "no class yet" until someone puts it in a class or answers it.</p>
+</div></div></div>
+</section>
+
+<section class="state" id="c">
+<h2>C. Phone · Asha</h2>
+<p class="see">The queue is the page; a ticket opens as its own full page with "‹ Parents' tickets" at the top. The three actions stack at the foot.</p>
+<div class="row" style="align-items:start">
+<div class="frame phone"><div class="pg">
+<p class="trail">Children › Parents' tickets</p>
+<h1>Parents' tickets</h1>
+<p class="take"><span class="late">2 parents are waiting on you.</span> The oldest has waited <b class="late">1 day 2 h</b>.</p>
+<div class="tiles">
+<div class="tile on"><p class="k">Waiting</p><p class="v late">2</p><p class="y">of 7</p></div>
+<div class="tile"><p class="k">Oldest</p><p class="v late">1 d 2 h</p><p class="y">aim: 1 school day</p></div>
+</div>
+<table class="dt"><thead><tr><th>Waited</th><th>Topic</th><th>From</th><th>Class</th><th>Last message</th></tr></thead><tbody>
+<tr><td data-l="Waited"><span class="chip late">1 d 2 h</span></td><td data-l="Topic"><span class="tag wait">absence</span></td><td data-l="From">Priya Shah · Arjun's mother</td><td data-l="Class">K2 F</td><td data-l="Last message">"Will Arjun need to make up the…"</td></tr>
+<tr><td data-l="Waited"><span class="chip wait">40 min</span></td><td data-l="Topic"><span class="tag">concern</span></td><td data-l="From">R Iyer · Meera's father</td><td data-l="Class">Grade 3 B</td><td data-l="Last message">"Meera says the class reading…"</td></tr>
+</tbody></table>
+</div></div>
+<div class="frame phone"><div class="pg">
+<p class="trail">‹ Parents' tickets</p>
+<h1>Priya Shah</h1>
+<p class="small muted">Arjun's mother · K2 F</p>
+<div class="row"><span class="tag wait">absence</span><span class="chip late">waiting 1 d 2 h</span></div>
+<div class="chat">
+<div class="msg form"><span class="who">From her page · 6 Dec</span><b>Absence</b> · 9–10 Dec · "Family wedding in Nashik."</div>
+<div class="msg in"><span class="who">6 Dec 15:20</span>Will Arjun need to make up the worksheet?</div>
+</div>
+<textarea class="reply" aria-label="Your answer"></textarea>
+<div class="acts2"><button class="btn">Send to Priya</button><button class="btn secondary">Save as a note for staff</button><button class="btn secondary">Answered, close it</button></div>
+</div></div>
+</div>
+</section>
+
+<section class="state" id="d">
+<h2>D. Refusals and empty states (each replaces the queue or sits above the reply)</h2>
+<div class="notice quiet"><p><b>Sending to parents is not switched on yet.</b> Your answer is kept as a note for staff, and the office sends it. (Until Nimish turns the desk on, "Send to Priya" saves a note with this line; ADR 0147 item 8.)</p></div>
+<div class="notice wait"><p><b>Priya last wrote more than 24 hours ago,</b> so WhatsApp lets the school send only an approved message, not free text. Save your answer as a note; the office will send it with the approved opening. "Send" is greyed out.</p></div>
+<div class="notice late"><p><b>This ticket is not from a class you teach today:</b> nothing is shown. (A shared link to another class's ticket, or one moved to another class since.)</p></div>
+<div class="notice quiet"><p><b>You teach no class today,</b> so no parents' tickets are yours. The coordinator sees every class's.</p></div>
+<div class="notice late"><p><b>The school's WhatsApp desk is not answering.</b> Nothing was sent. Try again in a minute; parents' messages wait in the desk meanwhile.</p></div>
+<div class="notice quiet"><p><b>The WhatsApp desk is not set up yet.</b> Tickets will show here once it is. (Shown until Chatwoot is installed; today's state.)</p></div>
+<div class="notice wait"><p><b>Write the answer first:</b> nothing was sent.</p></div>
+<div class="empty">No parent of K2 F or Grade 3 B is waiting. Answered this week: 5.</div>
+</section>
+
+<section class="state" id="e">
+<h2>E. To decide (Nimish) · my recommendation first</h2>
+<ol class="keys">
+<li><b>E1 Where it lives.</b> Recommend <code>/children/parents</code> in the Children section plus one line on My day when anyone waits. The alternative is a new top-bar section "Parents" (the bar is fixed at its sections by your 17 Nov rule, so I did not add one).</li>
+<li><b>E2 Show the child's first name.</b> Recommend yes: an educator cannot answer "Priya Shah" without knowing it is Arjun's mother. It needs one logged door in <code>pii</code> (chat → the family's children in that class, first names only), as the relay's. Without it, "From" is only the WhatsApp name.</li>
+<li><b>E3 Kept in Chatwoot, not here:</b> assigning to a person, changing topics, templates for the 24-hour rule, the office's full inbox. Educators get answer, note, close; the coordinator also "Put in class".</li>
+<li><b>E4 The yardstick "within one school day"</b> is my proposal; the school has not set an answer time. It only colours the wait (over it = red); change it to any number.</li>
+<li><b>E5 Who it is "from" in WhatsApp.</b> Chatwoot sends everything as the one desk account; the message carries the sender's name and class as its first line ("Asha (K2 F educator)") so the parent knows who answered.</li>
+</ol>
+</section>
+</div>
+</body></html>

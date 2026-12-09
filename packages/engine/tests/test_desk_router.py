@@ -143,7 +143,8 @@ def test_with_sending_on_the_parent_gets_a_one_time_link_and_only_its_hash_is_ke
     token = text.split(f"{SIGN_IN}?token=")[1].split()[0]
     (row,) = links(school)
     assert row["token_hash"] == hashlib.sha256(token.encode()).hexdigest()
-    assert (row["parent_id"], row["phone"], row["used_at"]) == (school["a"]["parent"], "9000000101", None)
+    assert (row["parent_id"], row["used_at"]) == (school["a"]["parent"], None)
+    assert "phone" not in row  # ADR 0164 item 8: a link keeps no phone
     assert row["expires_at"] - row["created_at"] <= dt.timedelta(minutes=10)
 
 
@@ -161,3 +162,32 @@ def test_a_call_not_signed_with_the_schools_secret_is_refused_and_touches_nothin
 def test_any_other_event_is_ignored(school, client, chat):
     assert post(client, event("+91 90000 00101", "message_created")).json() == {"routed": "ignored"}
     assert chat.calls == []
+
+
+def test_a_signature_that_is_not_ascii_is_refused_not_a_crash(school, client, chat):
+    body = event("+91 90000 00101")
+    ts = str(int(time.time()))
+    got = client.post(
+        "/desk/chatwoot",
+        content=body,
+        headers={
+            "X-Chatwoot-Signature": "sha256=é".encode(),
+            "X-Chatwoot-Timestamp": ts,
+            "Content-Type": "application/json",
+        },
+    )
+    assert got.status_code == 401
+    assert chat.calls == [] and links(school) == []
+    assert router.signed(SECRET, ts, body, "sha256=é", float(ts)) is False
+
+
+def test_the_same_chat_arriving_twice_is_routed_once(school, client, chat, monkeypatch):
+    monkeypatch.setenv(router.SEND_ENV, "on")
+    monkeypatch.setenv(router.SIGN_IN_ENV, SIGN_IN)
+    body = event("+91 90000 00101")
+    first = post(client, body)
+    calls = len(chat.calls)
+    again = post(client, body)
+    assert first.json() == again.json() == {"routed": "class"}
+    assert len(chat.calls) == calls
+    assert len(chat.sent()) == 1 and len(links(school)) == 1

@@ -57,6 +57,7 @@ export async function across(actor: string, me: Who): Promise<Across> {
       from item_result r join capture k on k.id = r.capture_id and k.superseded_by is null
       join sheet_instance si on si.id = k.sheet_instance_id left join child_now ch on ch.id = si.child_id
       where r.status in ('unreadable', 'needs_teacher') and coalesce(si.section, ch.section) is not null
+        and not exists (select 1 from answer_left_out x where x.item_result_id = r.id)
         and ${seesSheet(me, sql`si.id`)}
         and k.created_at < now() - make_interval(hours => (select value::numeric from config where key = 'across.check_overdue_hours')::int)
       group by 1, 2 order by min(k.created_at)`,

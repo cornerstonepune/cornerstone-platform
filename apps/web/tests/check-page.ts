@@ -7,7 +7,7 @@ import { paperAt } from "./paper-screen";
 import { aReadPaper, type Read } from "./rows";
 import { TEST_STAFF } from "./global-setup";
 
-// What the specs of the one-page Check (u135, u136; ADR 0137, S22 C1 to C7) share: the kinds of reading a paper is made of, a scan drawn for
+// What the specs of the one-page Check (u135, u136; ADR 0137, S22 C1 to C7; ADR 0160, S22 R8) share: the kinds of reading a paper is made of, a scan drawn for
 // each copy (no child's scan is in the repository), the page's rows, and what the database holds of an answer.
 type Sql = ReturnType<typeof postgres>;
 export const ME = TEST_STAFF.email;
@@ -67,12 +67,21 @@ export const shoot = async (page: Page, label: string, whole = true) => {
   if (process.env.CHECK_SHOTS) await page.screenshot({ path: path.join(process.env.CHECK_SHOTS, `${label}.png`), fullPage: whole });
 };
 export const row = (page: Page, id: string) => page.locator(`tr[data-q="${id}"]`);
-export const reading = (page: Page, id: string) => row(page, id).locator("input[data-reading]");
-/** The row's mark in words, as a screen reader is told it; and one of its buttons (Right, Wrong, Blank, Wrong with working), which is filled (`aria-pressed`) when it is the row's mark. */
+/** What the system read of an answer, shown and never typed in (ADR 0160): its number, "blank", or "could not read". */
+export const systemRead = (page: Page, id: string) => row(page, id).locator("[data-system-read]");
+/** The row's Fix reading box: empty unless a person's reading differs from the system's. Enter or leaving it saves; Esc puts it back; B in it, empty, says blank. */
+export const fix = (page: Page, id: string) => row(page, id).locator("input[data-fix]");
+/** The words under a row's Result (ADR 0160, S22 R8a/R8b), in full: a fix, a reading of a box the system could not read, a guess left alone,
+ *  and a box that holds the sign-off until it has a reading. */
+export const FIXED = (system: string) => `You fixed it: the system read ${system}.`;
+export const READ_IT = "You read it: the system could not.";
+export const UNSURE = "The system was unsure: glance at the picture, fix it only if it is wrong.";
+export const NEEDS = "The system could not read this box. Type what the child wrote, or B for blank.";
+/** The row's mark in words, as a screen reader is told it; and one of its buttons (Right, Wrong, Blank, Wrong with working: a tick or a sentence only), which is filled (`aria-pressed`) when it is the row's mark. */
 export const chip = (page: Page, id: string) => row(page, id).locator("[data-chip]");
 export const mark = (page: Page, id: string, m: "right" | "wrong" | "blank" | "working") => row(page, id).locator(`button[data-mark-btn=${m}]`);
 export const note = (page: Page, id: string) => row(page, id).locator("[data-note]");
-export const signOff = (page: Page) => page.getByRole("button", { name: /^All correct: sign off/ });
+export const signOff = (page: Page) => page.getByRole("button", { name: /^Sign off/ });
 export const bar = (page: Page) => page.locator("[data-part=sign-off]");
 export const outline = (page: Page) => page.getByTestId("crop-outline");
 export const addressOf = async (p: Made) => new RegExp(`${(await paperAt({ sheet: p.sheet })).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`);

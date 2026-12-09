@@ -9,17 +9,19 @@ import { BAR_LOGO_PX } from "@/lib/ux-rules";
 
 export const BRAND_NAME = "Cornerstone Gurukul";
 
-/** `bar`: 48 px high in the 72 px bar (the wireframes' bar height; 48 is the most that keeps a quarter of its height clear above and
+/** `bar`: 48 px high in the 72 px bar (the phone's, under 901 px; from there the logo is the rail's head, `rail`) (the wireframes' bar height; 48 is the most that keeps a quarter of its height clear above and
  *  below), the lockup, the mark alone at 700 px or less. `large`: the sign-in page's, 72 px high, the lockup. */
-export function BrandMark({ size = "bar" }: { size?: "bar" | "large" }) {
-  const height = size === "bar" ? BAR_LOGO_PX : 72;
+export function BrandMark({ size = "bar" }: { size?: "bar" | "rail" | "large" }) {
+  const height = size === "large" ? 72 : BAR_LOGO_PX;
   return (
     <picture data-block="BrandMark" data-brand-mark className="block leading-none">
-      {/* the bar is terracotta (CP-68), a coloured ground: the school's own file for one, and on a phone the mark on its white tile */}
+      {/* the bar is white: the colour lockup, the dark-background one under a dark colour scheme, and on a phone the mark on its white tile */}
       {size === "bar" ? <source media="(max-width: 700px)" srcSet={F("mark-on-white-tile")} /> : null}
-      {size === "bar" ? null : <source media="(prefers-color-scheme: dark)" srcSet={F("lockup-for-dark-backgrounds")} />}
+      {/* the left rail (ADR 0171) is a strip of icons: the mark alone */}
+      {size === "rail" ? <source srcSet={F("mark-on-white-tile")} /> : null}
+      <source media="(prefers-color-scheme: dark)" srcSet={F("lockup-for-dark-backgrounds")} />
       {/* a vector, drawn as it is: the server never resizes it */}
-      <img src={F(size === "bar" ? "lockup-for-dark-backgrounds" : "lockup-colour")} alt={BRAND_NAME} height={height} style={{ height, width: "auto" }} />
+      <img src={F("lockup-colour")} alt={BRAND_NAME} height={height} style={{ height, width: "auto" }} />
     </picture>
   );
 }

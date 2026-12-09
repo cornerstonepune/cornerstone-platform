@@ -20,6 +20,7 @@ So the log is archived off the server every two minutes or sooner. That is all t
 
 | Fact | Status |
 |---|---|
+| Supabase plan | **Free**, upgrade to Pro pending (Nimish, 2026-12-08). Daily backups kept on Free: **not confirmed** |
 | Supabase daily backups kept | **not confirmed** |
 | Point-in-Time Recovery add-on switched on, and how many days the project can be restored back to | **not confirmed** |
 
@@ -34,12 +35,13 @@ unreachable while it restores. Custom roles' passwords are not in a backup and a
 ## The box's data folder (AWS Lightsail, Mumbai)
 
 The engine's server holds, outside the database, every scan (`~/cornerstone/assessments`) and every paper it rendered,
-the library's worksheets and the print packs (`~/cornerstone/data`; `deploy/compose.server.yml`).
+the library's worksheets and the print packs (`~/cornerstone/data`; `deploy/compose.server.yml`), and from ADR 0169 a parent's payment screenshot (`~/cornerstone/data/claims`).
+Until automatic snapshots are on, none of it has a copy anywhere else.
 
 | Fact | Status |
 |---|---|
-| Automatic-snapshot add-on switched on for the instance | **not confirmed** |
-| Snapshot retention, in days | **not confirmed** |
+| Automatic-snapshot add-on switched on for the instance | **was off** on 2026-12-08 (`aws lightsail get-instances` on Nimish's Mac: instance `cornerstone-engine`, `addOns: null`); switched **on** by Nimish 2026-12-08 ~08:18 IST (Lightsail console, Snapshots tab: "Automatic snapshots are enabled") |
+| Snapshot time and retention | daily at 10:30 PM IST; the 7 most recent kept (same console page, 2026-12-08). The first runs that night: until then, no copy exists |
 
 **Nimish to read from the console and write the retention here.** The AWS credentials in this environment belong to the
 Textract user, which Lightsail refuses (`lightsail:GetInstances` not authorised). Look at **AWS Lightsail console

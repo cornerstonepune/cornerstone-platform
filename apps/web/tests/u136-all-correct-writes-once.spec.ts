@@ -1,6 +1,6 @@
 /**
- * U136 — what the paper's one button writes (ADR 0137 point 4; S22 C1 and C6; the review of 4 Dec 2026). "All correct" accepts every reading
- * the reader stands behind as shown, in the person's name, signs the paper off and opens the next child's. It writes each answer once: pressed
+ * U136 — what the paper's one button writes (ADR 0137 point 4; S22 C1 and C6; the review of 4 Dec 2026; ADR 0160, S22 R8). "Sign off"
+ * accepts every reading left alone as shown, a guess too, in the person's name, signs the paper off and opens the next child's. It writes each answer once: pressed
  * twice, pressed again after an answer that never came back, or pressed by two people at once, nothing is written twice; a row whose save
  * fails stops it with nothing signed off; and a page opened before another person's word never writes over that word.
  *
@@ -12,7 +12,7 @@ import { expect, test } from "@playwright/test";
 import postgres from "postgres";
 import { aClass, aReadPaper, aWorksheet } from "./rows";
 import { paperAt } from "./paper-screen";
-import { ME, SUMS, SUM_ITEMS, aCopy, addressOf, bar, blank, box, chip, heldPress, mark, note, open, reading, right, row, sendPress, shoot, signOff, stored, unsure, wrong, type Made } from "./check-page";
+import { ME, SUMS, SUM_ITEMS, aCopy, addressOf, bar, blank, box, chip, fix, heldPress, mark, open, right, row, sendPress, shoot, signOff, stored, systemRead, unsure, wrong, type Made } from "./check-page";
 import { ENGINE_PORT } from "../playwright.config";
 
 // Not @core: the browser core is at its budget of 120. The nightly suite runs it.
@@ -70,19 +70,18 @@ test.beforeAll(async ({ browser }) => {
 const words = async (id: string) => (await db.said(id)).filter((r) => r.judged === null).map(({ human_read, by }) => ({ human_read, by }));
 const states = async (p: Made) => (await Promise.all(p.results.map(db.answer))).map((r) => r.state);
 
-test("All correct confirms every row the reader stands behind in the person's name, signs the paper off and opens the next child's", async ({ page }) => {
+test("Sign off confirms every row left alone in the person's name, the guess too, signs the paper off and opens the next child's", async ({ page }) => {
   await open(page, asha);
   const spot = await db.spotOf(asha);
-  // the reader only guessed at question 1: one act on its row first (Enter keeps 84), and then the button is on
-  await expect(signOff(page)).toBeDisabled();
-  await reading(page, asha.results[0]).press("Enter");
-  await expect(note(page, asha.results[0])).toHaveText("you confirmed 84");
-  await expect(signOff(page)).toHaveText("All correct: sign off and open the next child");
+  // the reader only guessed at question 1: it needs no press of its own (ADR 0160), so the button is on from the start
+  await expect(fix(page, asha.results[0])).toHaveValue("");
+  await expect(signOff(page)).toBeEnabled();
+  await expect(signOff(page)).toHaveText("Sign off and open the next child");
   await signOff(page).click();
   // Bina's paper takes this one's place
   await expect(page).toHaveURL(await addressOf(bina));
   await expect(page.locator("[data-section=details]")).toContainText("Paper 2 of 3 back");
-  // each row is said as it stood, by this person: the guess she confirmed, the wrong reading, the blank, the spot-check
+  // each row is said as it stood, by this person: the guess she left alone, the wrong reading, the blank, the spot-check
   expect(await words(asha.results[0])).toEqual([{ human_read: "84", by: ME }]);
   expect(await words(asha.results[1])).toEqual([{ human_read: "73", by: ME }]);
   expect(await words(asha.results[2])).toEqual([{ human_read: "", by: ME }]);
@@ -101,7 +100,7 @@ test("after the last paper back the page counts the papers, and one button marks
   await signOff(page).click();
   await expect(page).toHaveURL(await addressOf(chitra));
   await expect(page.locator("[data-ready]")).toBeAttached();
-  await expect(signOff(page)).toHaveText("All correct: sign off");
+  await expect(signOff(page)).toHaveText("Sign off");
   await signOff(page).click();
   const line = page.getByRole("status").filter({ hasText: "papers back are signed off" });
   await expect(line).toContainText("3 of 3 papers back are signed off · 2 not back");
@@ -116,28 +115,30 @@ test("after the last paper back the page counts the papers, and one button marks
   expect([...away]).toEqual(OUT.map((qr) => ({ qr, away: true, by: ME })));
 });
 
-// A wrong reading left as it is, a reading typed over, a Blank, the settled rows, and a sentence judged in its row: what is written of each.
-test("All correct writes each answer once: its mark, who confirmed it, the words said of it, one piece of evidence", async ({ page }) => {
+// A wrong reading left as it is, a fix, a B, the settled rows, and a sentence judged in its row: what is written of each.
+test("Sign off writes each answer once: its mark, who confirmed it, the words said of it, one piece of evidence", async ({ page }) => {
   const [held, typed, empty, , , , sentence] = gita.results;
   const spot = await db.spotOf(gita);
   await open(page, gita);
-  await expect(page.locator("[data-summary]")).toHaveText(/^7 read: .+ · 5 wait for the educator: Reading correct or Blank on each$/);
-  // typed over: the reader guessed 35, the child wrote 85. Blank: the reader guessed 9, the box is empty.
-  await reading(page, typed).fill("85");
-  await reading(page, typed).press("Enter");
+  await expect(page.locator("[data-summary]")).toHaveText(/^7 read: .+ · 5 wait for the educator/);
+  await expect(page.locator("[data-summary]")).not.toContainText("Reading correct");
+  // fixed: the reader guessed 35, the child wrote 85. B: the reader guessed 9, the box is empty.
+  await fix(page, typed).fill("85");
+  await fix(page, typed).press("Enter");
   await expect(chip(page, typed)).toHaveText("Right");
-  await row(page, empty).getByRole("button", { name: "Blank for question 3" }).click();
+  await fix(page, empty).press("b");
   await expect(chip(page, empty)).toHaveText("Blank");
   // the sentence is read by a person: until it has a word and a mark the button is off, and says which question
   await expect(row(page, sentence)).toContainText("To read");
   await expect(signOff(page)).toBeDisabled();
-  await expect(bar(page)).toContainText("Question 7 still needs a click from you");
-  await reading(page, sentence).fill("the tens");
+  await expect(bar(page)).toContainText("1 answer needs a reading (question 7)");
+  await fix(page, sentence).fill("the tens");
   await mark(page, sentence, "right").click();
   await expect(chip(page, sentence)).toHaveText("Right");
   await expect(signOff(page)).toBeEnabled();
   // the wrong answer is left exactly as the reader read it
-  await expect(reading(page, held)).toHaveValue("74");
+  await expect(systemRead(page, held)).toHaveText("74");
+  await expect(fix(page, held)).toHaveValue("");
   await expect(chip(page, held)).toHaveText("Wrong");
 
   // the first press reaches the server, and its answer is lost on the way back
@@ -210,7 +211,8 @@ test("a page opened before another person's word does not write over it: the sig
   const OTHER = "another.educator@cornerstone.test";
   const id = kiran.results[0];
   await open(page, kiran); // A's page: the reader read 47
-  await expect(reading(page, id)).toHaveValue("47");
+  await expect(systemRead(page, id)).toHaveText("47");
+  await expect(fix(page, id)).toHaveValue("");
   // B, on another page, says the child wrote 41: the answer is marked and no longer waits
   const res = await fetch(`http://127.0.0.1:${ENGINE_PORT}/capture/correct`, {
     method: "POST", headers: { "X-Engine-Key": process.env.E2E_ENGINE_KEY!, "content-type": "application/json" },
@@ -225,16 +227,16 @@ test("a page opened before another person's word does not write over it: the sig
   expect((await db.evidence(kiran.results)).map((e) => e.n)).toEqual(Array(6).fill(0));
   // the row is drawn again from what is stored, in view (its group opens): B's 41, and it says it changed
   await expect(row(page, id)).toBeVisible();
-  await expect(reading(page, id)).toHaveValue("41");
-  await expect(note(page, id)).toHaveText("changed since you opened this page: look again");
+  await expect(fix(page, id)).toHaveValue("41");
+  await expect(row(page, id)).toContainText("changed since you opened this page: look again");
   // typing over it from a page as stale is refused the same way (the row's own save sends what the page was drawn from)
   await sql`insert into read_correction (tenant_id, child_id, capture_id, item_result_id, model_read, human_read, by)
             select r.tenant_id, si.child_id, c.id, r.id, '47', '14', ${OTHER} from item_result r join capture c on c.id = r.capture_id join sheet_instance si on si.id = c.sheet_instance_id where r.id = ${id}`;
-  // it no longer waits, and its box is open all the same: a misread is typed over straight away (ADR 0149)
-  await reading(page, id).fill("47");
-  await reading(page, id).press("Tab");
-  await expect(note(page, id)).toHaveText("changed since you opened this page: look again");
-  await expect(reading(page, id)).toHaveValue("14");
+  // it no longer waits, and its Fix reading is open all the same: a misread is fixed straight away (ADR 0149, 0160)
+  await fix(page, id).fill("47");
+  await fix(page, id).press("Tab");
+  await expect(row(page, id)).toContainText("changed since you opened this page: look again");
+  await expect(fix(page, id)).toHaveValue("14");
   expect((await db.said(id)).map((r) => r.human_read)).toEqual(["41", "14"]);
 });
 
@@ -272,7 +274,7 @@ test("Right or Wrong pressed on a page opened before another person's words is r
   const OTHER = "another.educator@cornerstone.test";
   const id = mira.results[6];
   await open(page, mira); // A's page: the sentence has no words yet
-  await expect(reading(page, id)).toHaveValue("");
+  await expect(fix(page, id)).toHaveValue("");
   // B says what the child wrote: the answer still waits for its mark, with B's words on it
   const res = await fetch(`http://127.0.0.1:${ENGINE_PORT}/capture/correct`, {
     method: "POST", headers: { "X-Engine-Key": process.env.E2E_ENGINE_KEY!, "content-type": "application/json" },
@@ -281,8 +283,8 @@ test("Right or Wrong pressed on a page opened before another person's words is r
   expect(res.ok).toBe(true);
   // A presses Right for an answer A has not seen the words of: refused, and the row is drawn again with them
   await mark(page, id, "right").click();
-  await expect(reading(page, id)).toHaveValue("the ones");
-  await expect(note(page, id)).toHaveText("changed since you opened this page: look again");
+  await expect(fix(page, id)).toHaveValue("the ones");
+  await expect(row(page, id)).toContainText("changed since you opened this page: look again");
   expect(await db.said(id)).toEqual([{ human_read: "the ones", by: OTHER, judged: null }]);
   expect(await db.answer(id)).toMatchObject({ status: "needs_teacher", state: "candidate" });
   // looked at again, the same press is taken

@@ -40,7 +40,7 @@ const stat = (page: Page, id: string) => page.locator(`[data-panel=summary] [dat
 
 test("the lines are grouped by the day each is needed, on the left, and there is no rail", async ({ page }) => {
   await page.goto(HERE());
-  await expect(page.locator("[data-rail]")).toHaveCount(0);
+  await expect(page.locator("aside[data-rail]")).toHaveCount(0);
   const days = page.locator("#lines [data-day]");
   expect(await days.count()).toBeGreaterThan(1);
   // every line sits under its day's heading, and the days are the list's own

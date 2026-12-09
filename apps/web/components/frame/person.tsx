@@ -7,8 +7,8 @@ import { Icon } from "@/lib/icons";
 import { setActingAs } from "@/lib/acting-as";
 import { SETUP_LINKS } from "@/lib/menu";
 
-// The person's menu, at the right of the bar (CP-66): one button at every width, and behind it the account, Acting as, Setup and its four
-// pages, help and sign out. It closes on Escape, on a click outside it, and when the page changes.
+// The person's menu, at the right of the bar (CP-66): one button at every width, and behind it the account, Acting as, Setup and its
+// pages, help and sign out (Claims and Stock are lines of the left rail since ADR 0171). It closes on Escape, on a click outside it, and when the page changes.
 export function Person({ name, children }: { name: string; children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
@@ -51,28 +51,6 @@ export function Person({ name, children }: { name: string; children: ReactNode }
         {children}
       </div>
     </div>
-  );
-}
-
-/** Money, in the person's menu on a phone: the tab bar holds five lines at most, so the sixth waits here, as Setup does (the desktop bar lists it itself). */
-export function MoneyLink() {
-  return (
-    <nav aria-label="Money" data-money-link className="min-[901px]:hidden">
-      <Link href="/money" className="flex min-h-[var(--tap)] items-center rounded-[var(--radius-control)] px-[var(--space-2)] text-[var(--ink)] no-underline hover:bg-[var(--surface)]">
-        Money
-      </Link>
-    </nav>
-  );
-}
-
-/** Stock, in the person's menu on a phone, for a person who keeps a store: the tab bar holds five lines at most, so it waits here beside Money (the desktop bar lists it itself). */
-export function StockLink() {
-  return (
-    <nav aria-label="Stock" data-stock-link className="min-[901px]:hidden">
-      <Link href="/stock" className="flex min-h-[var(--tap)] items-center rounded-[var(--radius-control)] px-[var(--space-2)] text-[var(--ink)] no-underline hover:bg-[var(--surface)]">
-        Stock
-      </Link>
-    </nav>
   );
 }
 

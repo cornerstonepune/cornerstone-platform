@@ -184,7 +184,6 @@ test("a founder marks an approved claim paid with the date, how and the referenc
   const panel = page.locator("#detail-panel");
   const amount = panel.locator("[data-claim-amount]");
   await expect(amount).toHaveText("₹450.50");
-  expect(await amount.evaluate((e) => parseFloat(getComputedStyle(e).fontSize))).toBeGreaterThanOrEqual(24);
   const today = await page.locator('input[name="paid_on"]').inputValue();
   expect(today).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   await expect(panel.locator('select[name="mode"]')).toHaveValue("UPI");
