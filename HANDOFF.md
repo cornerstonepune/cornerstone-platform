@@ -2,8 +2,6 @@
 **Updated:** 2026-12-09 · **By:** lesson maker thread, reliability thread (check queue per paper), reliability thread (nightly green), parent note signature thread (prompt v3), reliability thread (deploy starvation), parent note signature thread, parent console thread, parent desk thread (desk settings on deploy), incident thread, loop 0.9 switch, S22 R6 + R7 threads, nightly thread (levels) · **Branch:** plan/child-map
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
-## Curriculum signer on live (curriculum thread, 9 Dec, plan/t1375)
-- curriculum_sign_g1 refused on live: config curriculum.signer.NUM was never set (no setter existed). New `engine curriculum signer --by` (run curriculum_signer_maths): names the dispatcher when no one is named, refuses anyone else, logs an approval row. Nimish named himself signer 9 Dec 03:59 UTC.
 ## skill why on live (curriculum thread, 9 Dec, fix/skill-why-hours)
 - `engine skill why` failed on live Postgres: make_interval(hours => float) does not exist; now `%s * interval '1 hour'`.
 
