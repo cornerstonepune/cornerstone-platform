@@ -2,6 +2,9 @@
 **Updated:** 2026-12-08 · **By:** parent console thread, parent desk thread (desk settings on deploy), incident thread, loop 0.9 switch, S22 R6 + R7 threads, nightly thread (levels) · **Branch:** plan/desk-migration-order
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
+## Core budget +1 for #1249 (Fees review thread, 9 Dec 03:35 UTC)
+- Main's engine core went red after #1249 (u184 @core): 379 vs 378. CORE_MAX raised to 379 on plan/core-budget-1249. Then #1295 (Fees, ADR 0185) merges.
+
 ## Assessment reports: diagnosis + parent note (thread "Build per-child and class assessment reports", 9 Dec)
 - Nimish 9 Dec 01:37 UTC: merge all in order, accept the recommendations (budgets raised: #1251 14 files, #1273 9 files/160 lines; sample run on 3 real children OK).
 - Merged: plan 1282 (#1250 diagnosis, ADR 0182) to main; builds 1283 (#1251 engine), 1298 (#1252 pages, replaces 1276), 1300 (#1273, replaces 1279) into their plans. This plan PR (plan/t1273, holds t1251+t1252) brings migration 20270314090000 (parent_note.assessment_key + index).
