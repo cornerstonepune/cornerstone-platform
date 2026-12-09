@@ -169,6 +169,16 @@ def _register_lessons_sign(app: typer.Typer) -> None:
         checked lessons live, each marked pre-educator (ADR 0195 amendment, 9 Dec 2026). Refused, writing nothing, otherwise."""
         run_lessons_sign(grade, by)
 
+    @app.command("lessons-sample")
+    def lessons_sample_(
+        grade: str = typer.Option(..., "--grade", help="One of config curriculum.scope's grades"),
+        n: int = typer.Option(30, "--n", help="How many lessons"),
+    ) -> None:
+        """Read-only, free: n of the grade's checked lessons, picked blind (by a hash of the code), as Markdown (B1)."""
+        with db.connect() as conn:
+            t = db.one(conn, "select id from tenant where slug = %s", (db.tenant_slug(),))["id"]
+            typer.echo(lessons.sample(conn, t, grade, n))
+
 
 def run_signer(by: str) -> None:
     """`engine curriculum signer`: name the person, or say why not; refused writes nothing."""

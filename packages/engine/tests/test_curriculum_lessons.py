@@ -386,3 +386,19 @@ def test_the_database_refuses_a_live_lesson_with_neither_a_countersign_nor_the_p
             (who, t),
         )
     c.execute("rollback to savepoint s")
+
+
+def test_the_blind_sample_shows_checked_lessons_whole_and_the_same_pick_twice(school):
+    c, t = school["c"], school["t"]
+    lessons.make(
+        c, t, "G2", asker(LO_L_A=[good("LO-L-A"), PASS], LO_L_B=[good("LO-L-B", ["LO-L-A"], "M_SEEN"), PASS])
+    )
+    one = lessons.sample(c, t, "G2", 1)
+    assert one == lessons.sample(c, t, "G2", 1) and one.count("\n## ") == 1
+    both = lessons.sample(c, t, "G2", 30)
+    assert (
+        both.startswith("# G2 lessons: blind sample of 3")
+        and "**Engage (" in both
+        and "Show ten counters in a row" in both
+    )
+    assert lessons.sample(c, t, "G3", 30).startswith("# G3 lessons: blind sample of 0")
