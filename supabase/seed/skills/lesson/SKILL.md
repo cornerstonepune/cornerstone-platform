@@ -77,3 +77,5 @@ checker reads it, an educator signs it and the subject's signer countersigns it 
 - Code has already checked, and passed: the arc order, step counts and words, minutes, the codes given, catalogue
   materials, the school's words and every sum's answer. Fail a lesson only for a line a careful educator would see broken,
   quoting it; a different but sound choice is not a fault.
+- `confidence`, `assumption` and `sources_used` are the writer's notes about the work, not the work: never a fault on
+  their own.
