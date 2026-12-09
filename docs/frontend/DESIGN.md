@@ -17,16 +17,17 @@ in `tokens.json` and nowhere else; this file says what they mean and how to use 
    each an icon in its state tint, a label, the figure (20 px Geist 600) and a signed change pill (`StatTiles`). Everything else is
    the table or the work. Never a grid of big cards.
 3a. **Icons carry the scan.** Every stat, every primary and secondary button, every row's thing (an initials avatar for a person or
-   family, the kind icon for anything else) and every row action has an icon from `lib/icons.tsx`. A row action is an icon button
-   with an aria-label, shown on hover and on the selected row.
+   family, the kind icon for anything else) and every row action has an icon from `lib/icons.tsx`. A row action is a small button with its word (and icon), always
+   visible: "Details", "Remind" (ADR 0185; an icon alone read as odd).
 4. **One primary action per page** (`Button` default = `action` slate). Everything else is a quiet button or a row's action.
 5. **A status is a tag**: icon + word + tint (`StatusChip`), never colour alone. Green done/paid, amber waiting/due soon, red
    overdue/do now (work and money only; a child is never red), grey nothing to do. Red is rare.
 6. **Tables** (`DataTable`): sleek, not boxed: a glass sticky header (12 px, weight 500), 52 px rows with the faintest rule,
    hover `surface`, the selected row `highlight` with a 2 px accent edge; status as a dot pill; secondary numbers in `ink-faint`, the
-   number that matters in `ink` weight 600 (in its state colour when it is a problem); a segmented filter with counts; sticky header; text left, numbers right in Geist with tabular figures; at most 10 rows before paging
-   ("1–10 of 131") or grouping; search and 2–4 filter chips (`FilterBar`) when the rows are many; a row opens its detail in the
-   right panel (`DetailPanel`, in the URL); every column shows, a wide table scrolls inside its card, never off the page.
+   number that matters in `ink` weight 600 (in its state colour when it is a problem); a segmented filter with counts; sticky header; text left, numbers right in Geist with tabular figures (a figure's digits line up only when right-aligned; the
+   heading sits over its figures); a list the office scans whole (a few hundred rows at most) is one scrolling list, else
+   10 rows before paging or grouping; search and 2–4 filter chips (`FilterBar`) when the rows are many; a row opens its detail in the
+   right panel or, where it holds a lot, a large window (`DetailPanel` `modal`, in the URL); every column shows, a wide table scrolls inside its card, never off the page.
 7. **Numbers**: Indian grouping (₹ 1,83,44,500; lakh and crore compact in a stat, exact in the table); dates DD-Mon-YYYY;
    changes signed. Code computes every figure; the page prints it.
 8. **Detail on demand**: summary → right panel → full page, three levels at most. Empty, loading and error states are designed.
@@ -38,12 +39,13 @@ in `tokens.json` and nowhere else; this file says what they mean and how to use 
    icon; a **service** (school, daycare, club), a **ticket kind** (absence, concern, grievance) and a **difficulty** (Easy to Advance,
    1–4 pips) are an icon and a word on a neutral chip. A colour means one thing: no two meanings share a value (u160). A child's
    avatar wears its stage tint; an adult's is neutral. A new category is added to `meanings` first, then drawn.
-12. **Colour leads the row; tables are as wide as they read (Nimish, 8 Dec 2026, ADR 0179).** A row in a table with a state
-   is tinted with that state's tint (never a stripe down its edge) (`DataTable` reads it from the state column, or `tone`); the row's number that
-   matters (`lead`) is red or amber with it. Paid money is green; what remains takes its state. A table is as wide as its columns
+12. **Colour leads the row; tables are as wide as they read (Nimish, 8 Dec 2026, ADR 0179).** A row is never tinted whole
+   (ADR 0185): colour sits on the cells that carry it, the state chip, the row's number that matters (`lead`, red or amber with
+   the row's state, `DataTable` reads it from the state column or `tone`) and any cell a column tones (conditional formatting).
+   A share paid or collected is banded: under 50% red, 50–75% amber, 75% and above green. A table is as wide as its columns
    (`wide` only for words that need the page); in a narrow box or on a phone a row is a compact card. A thing opened from a list
-   opens beside it (`DetailPanel`, in the URL) so it is read and corrected without leaving the list; money changes only through
-   the panel's forms, never by clicking a figure.
+   opens beside it or in a large window (`DetailPanel`, in the URL) so it is read and corrected without leaving the list; money
+   changes only through its forms, behind a review and confirm, never by clicking a figure.
 10. **When Nimish corrects a look, it becomes a rule here or a check**, so it is never corrected twice.
 
 | Need | Part (`apps/web/components`) |
