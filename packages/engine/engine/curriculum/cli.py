@@ -5,6 +5,9 @@ import typer
 
 from engine.core import db
 from engine.curriculum import goal, lessons, link_questions, units
+from engine.w1_bank import curriculum_signoff
+from engine.w1_bank.cli_map import staff_of
+from engine.w1_bank.curriculum_confirm import Refused
 
 
 def register(app: typer.Typer) -> None:
@@ -26,6 +29,18 @@ def register(app: typer.Typer) -> None:
         typer.echo(line)
         if not ok:
             raise typer.Exit(1)
+
+    @app.command("sign-off")
+    def sign_off_(
+        grade: str = typer.Option(..., "--grade", help="The grade to sign, e.g. G1"),
+        by: str = typer.Option(..., "--by", help="The email of the maths signer"),
+        drop_odd: bool = typer.Option(
+            False, "--drop-odd", help="First delete the grade's odd links of the extends kind"
+        ),
+    ) -> None:
+        """What the sign-off page's Sign does, as the named signer (#1360). Refused, writing nothing, for anyone else.
+        Prints counts only."""
+        run_sign_off(grade, by, drop_odd)
 
     @app.command("link-questions")
     def link_questions_(
@@ -110,3 +125,27 @@ def run_lessons(grade: str, lo: str | None, limit: int | None, estimate_only: bo
     )
     for f in r.faults:
         typer.echo(f"  {f}")
+
+
+def run_sign_off(grade: str, by: str, drop_odd: bool) -> None:
+    """`engine curriculum sign-off`: drop the odd links if asked, sign, say the counts; refused writes nothing."""
+    with db.connect() as conn:
+        who = staff_of(conn, by)
+        try:
+            dropped = curriculum_signoff.drop_odd(conn, who, by, grade) if drop_odd else 0
+            r = curriculum_signoff.sign(conn, who, by, grade)
+            subject = curriculum_signoff._scope(conn, grade, curriculum_signoff._tenant(conn, who))
+            row = conn.execute(
+                "select id from approval where kind = 'curriculum_link' and target like %s and detail ? 'statements'"
+                " and tenant_id = (select tenant_id from staff where id = %s) order by created_at desc limit 1",
+                (f"{grade}~{subject}~%", who),
+            ).fetchone()
+        except Refused as no:
+            conn.rollback()
+            typer.echo(f"{no}\nNothing was written.")
+            raise typer.Exit(1) from no
+        conn.commit()
+    typer.echo(
+        f"{grade}: {r['links']} links confirmed, {dropped} odd links dropped, {r['tags']} question tags made live,"
+        f" approval {row['id'] if row else 'none'}"
+    )

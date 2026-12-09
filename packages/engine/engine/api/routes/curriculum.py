@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
 from engine.api.deps import get_conn, require_engine_key
-from engine.w1_bank import curriculum_confirm
+from engine.w1_bank import curriculum_confirm, curriculum_signoff
 from engine.w2_print import educator_gate as gate
 from engine.w3_read import voice_intake, voice_store
 
@@ -31,4 +31,47 @@ def confirm(body: Confirm, conn=Depends(get_conn, scope="function")):
     try:
         return curriculum_confirm.confirm(conn, staff, body.actor, body.grade, body.subject)
     except curriculum_confirm.Refused as no:
+        raise HTTPException(status_code=no.status, detail=str(no)) from no
+
+
+class SignOff(BaseModel):
+    actor: str
+    grade: str
+
+
+class SignOffAnswer(SignOff):
+    action: str  # fine, wrong, pick, school_own (w1_bank.curriculum_signoff)
+    lo: str
+    framework: str | None = None
+    statement: str | None = None
+    kind: str | None = None  # "<skill set>/<template>" for a pick
+
+
+@keyed.post("/curriculum/sign-off")
+def sign_off(body: SignOff, conn=Depends(get_conn, scope="function")):
+    """The named signer signs one grade: its machine links and its checked question tags. 409 for anyone else."""
+    try:
+        staff = voice_intake.staff_of(conn, body.actor)
+        return curriculum_signoff.sign(conn, staff, body.actor, body.grade)
+    except (voice_store.Refused, curriculum_confirm.Refused) as no:
+        raise HTTPException(status_code=no.status, detail=str(no)) from no
+
+
+@keyed.post("/curriculum/sign-off/answer")
+def sign_off_answer(body: SignOffAnswer, conn=Depends(get_conn, scope="function")):
+    """One answer on the sign-off page: Fine, Not quite, a pick for a question kind, or the school's own. Signer only."""
+    ref = {
+        k: v
+        for k, v in (
+            ("lo", body.lo),
+            ("framework", body.framework),
+            ("statement", body.statement),
+            ("kind", body.kind),
+        )
+        if v
+    }
+    try:
+        staff = voice_intake.staff_of(conn, body.actor)
+        return curriculum_signoff.answer(conn, staff, body.actor, body.grade, body.action, ref)
+    except (voice_store.Refused, curriculum_confirm.Refused) as no:
         raise HTTPException(status_code=no.status, detail=str(no)) from no
