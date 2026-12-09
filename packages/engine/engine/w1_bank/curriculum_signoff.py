@@ -54,6 +54,38 @@ def _log(
     )
 
 
+def name_signer(conn: db.Conn, staff: Any, email: str) -> str:
+    """#1375: name `staff` the signer of the school's curriculum subject when no one is named; the named person again changes nothing;
+    anyone else is refused. Logged as an approval row. → the subject."""
+    tenant = _tenant(conn, staff)
+    subject = (settings.config(conn, "curriculum.scope", tenant=tenant) or {}).get("subject")
+    if not subject:
+        raise Refused("This school has no curriculum subject in scope.", 422)
+    key = f"curriculum.signer.{subject}"
+    named = settings.config(conn, key, tenant=tenant)
+    if named and str(named) != str(staff):
+        raise Refused(
+            "Another person is already the signer; only they, or a change of setting, can hand it over.", 409
+        )
+    if not named:
+        settings.put(
+            conn,
+            key,
+            str(staff),
+            tenant=tenant,
+            description="the curriculum signer, named by curriculum signer",
+        )
+        _log(
+            conn,
+            staff,
+            email,
+            f"signer~{subject}",
+            "approved",
+            "named themselves the signer by the curriculum run",
+        )
+    return subject
+
+
 def sign(conn: db.Conn, staff: Any, email: str, grade: str) -> dict:
     """Sign one grade: its machine links to a person's, its `checked` question kinds to `live`. → counts."""
     tenant = _tenant(conn, staff)
