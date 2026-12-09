@@ -8,6 +8,24 @@
    "description": "Ceiling of one `engine curriculum link-questions` run: it stops before a kind whose worst case would pass it (issue #1305; --max-rupees overrides)"
   },
   {
+   "key": "curriculum.lessons.max_rupees",
+   "value": 300,
+   "unit": "rupees",
+   "description": "Ceiling of one `engine curriculum lessons` run: it stops before a lesson whose worst case would pass it (ADR 0195 steps 6 and 9; --max-rupees overrides)"
+  },
+  {
+   "key": "curriculum.lessons.minutes_min",
+   "value": 30,
+   "unit": "minutes",
+   "description": "The least a lesson may add up to (Engage + Understand + Connect), given to the lesson skill as minutes_min"
+  },
+  {
+   "key": "curriculum.lessons.minutes_max",
+   "value": 45,
+   "unit": "minutes",
+   "description": "The most a lesson may add up to, given to the lesson skill as minutes_max"
+  },
+  {
    "key": "curriculum.questions_per_level",
    "value": 5,
    "unit": "questions",
@@ -711,6 +729,11 @@
   {"key": "skill_bar.question-objective.catch", "value": 0.75, "unit": "proportion", "description": "CP-54 skill question-objective: of the planted-bad answers, the share the validator fails: a validator that passes everything fails this. Bar set 9 Dec before the first run (issue #1305), the same for every skill until a coordinator's cases say otherwise (DECISIONS-LOG)."},
   {"key": "skill_bar.question-objective.smoke", "value": 0.8, "unit": "proportion", "description": "CP-54 skill question-objective: of the smoke cases (three grades by two subjects), the share the skill answers with something that passes. Bar set 9 Dec before the first run (issue #1305), the same for every skill until a coordinator's cases say otherwise (DECISIONS-LOG)."},
   {"key": "skill_bar.question-objective.not_worse", "value": 1, "unit": "flag", "description": "CP-54 skill question-objective: 1 when the skill's gold score is at least the score of the prompt it replaces, as that prompt's own bar recorded it. Bar set 9 Dec before the first run (issue #1305), the same for every skill until a coordinator's cases say otherwise (DECISIONS-LOG)."},
+  {"key": "skill_bar.lesson.gold", "value": 0.7, "unit": "proportion", "description": "CP-54 skill lesson: of the gold cases, the share the skill answers as the gold does (a WRITE skill: passes every code rule and the validator and matches what the case expects). Bar set 9 Dec before the first run (ADR 0195 B2)."},
+  {"key": "skill_bar.lesson.clean", "value": 0.9, "unit": "proportion", "description": "CP-54 skill lesson: of the gold cases' good answers, the share the validator passes: a validator that fails good work is no use; it wrongly rejects at most 1 good answer in 10 (B2: at most 4 of 40). Bar set 9 Dec before the first run (ADR 0195 B2)."},
+  {"key": "skill_bar.lesson.catch", "value": 0.9, "unit": "proportion", "description": "CP-54 skill lesson: of the planted-bad answers, the share the validator fails: a validator that passes everything fails this; it catches 36 or more of 40 planted faults. Bar set 9 Dec before the first run (ADR 0195 B2)."},
+  {"key": "skill_bar.lesson.smoke", "value": 0.8, "unit": "proportion", "description": "CP-54 skill lesson: of the smoke cases (three grades by two subjects), the share the skill answers with something that passes. Bar set 9 Dec before the first run (ADR 0195 B2)."},
+  {"key": "skill_bar.lesson.not_worse", "value": 1, "unit": "flag", "description": "CP-54 skill lesson: 1 when the skill's gold score is at least the score of the prompt it replaces, as that prompt's own bar recorded it. Bar set 9 Dec before the first run (ADR 0195 B2)."},
   {"key": "skill_bar.capability-link.gold", "value": 0.7, "unit": "proportion", "description": "CP-54 skill capability-link: of the gold cases, the share the skill answers as the gold does (a WRITE skill: passes every code rule and the validator and matches what the case expects). Bar set 16 Nov before the first run, the same for every skill until a coordinator's cases say otherwise (DECISIONS-LOG)."},
   {"key": "skill_bar.capability-link.clean", "value": 0.8, "unit": "proportion", "description": "CP-54 skill capability-link: of the gold cases' good answers, the share the validator passes: a validator that fails good work is no use. Bar set 16 Nov before the first run, the same for every skill until a coordinator's cases say otherwise (DECISIONS-LOG)."},
   {"key": "skill_bar.capability-link.catch", "value": 0.75, "unit": "proportion", "description": "CP-54 skill capability-link: of the planted-bad answers, the share the validator fails: a validator that passes everything fails this. Bar set 16 Nov before the first run, the same for every skill until a coordinator's cases say otherwise (DECISIONS-LOG)."},
