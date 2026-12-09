@@ -146,7 +146,9 @@ type Facts = {
 async function diagnose(copies: ReportCopy[]) {
   const settled = copies.filter((c) => c.settled);
   if (!settled.length) return;
-  const items = [...new Set(settled.flatMap((c) => c.answers.map((a) => a.qid.split(":")[0])))];
+  // an answer with no item id has no question to diagnose: leave it out of the uuid list and the parts
+  const hasItem = (a: ReportAnswer) => !a.qid.startsWith("undefined:") && !a.qid.startsWith("null:");
+  const items = [...new Set(settled.flatMap((c) => c.answers.filter(hasItem).map((a) => a.qid.split(":")[0])))];
   const templates = [...new Set(settled.map((c) => c.template))];
   const codes = [...new Set(settled.flatMap((c) => c.answers.flatMap((a) => (a.code ? [a.code] : []))))];
   const [{ f }] = await sql<{ f: Facts }[]>`
@@ -179,7 +181,7 @@ async function diagnose(copies: ReportCopy[]) {
     for (const a of c.answers) a.part = part.get(a.qid.split(":")[0])?.code ?? "";
     // the parts of the paper, in the paper's order
     const seen = new Map<string, PartResult>();
-    for (const a of c.answers.filter((x) => x.mark !== "left-out")) {
+    for (const a of c.answers.filter((x) => x.mark !== "left-out" && hasItem(x))) {
       const p = seen.get(a.part) ?? { code: a.part, words: part.get(a.qid.split(":")[0])?.words ?? a.part, right: 0, of: 0, verdict: "not-yet" as Verdict };
       p.of += 1;
       if (a.mark === "right") p.right += 1;

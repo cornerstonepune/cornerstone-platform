@@ -2,10 +2,11 @@ import Link from "@/components/link";
 import { DataTable } from "@/components/data-table";
 import { StackBar } from "@/components/stack-bar";
 import { StatTiles } from "@/components/stat-tile";
-import { StatusChip } from "@/components/status-chip";
+import { STATES, StatusChip } from "@/components/status-chip";
 import { paperHref } from "@/lib/assessment-ui";
 import { dateWords } from "@/lib/week";
 import { Card } from "@/components/cards";
+import { Details } from "@/components/details";
 import { MARKS, tally, type ReportAnswer, type ReportCopy, type Verdict } from "@/lib/queries-assessment-report";
 
 export const VERDICT_STATE = { "got-it": "partGot", "getting-there": "partGetting", "not-yet": "partNotYet" } as const satisfies Record<Verdict, "partGot" | "partGetting" | "partNotYet">;
@@ -53,7 +54,7 @@ export function ChildReport({ keyOf, copy }: { keyOf: string; copy: ReportCopy }
         stats={[
           { id: "right", line: "right", n: t.right, value: ` of ${t.scored}`, tone: t.right > 0 ? "ok" : undefined },
           { id: "working", line: "wrong, working shown", n: t.working, tone: t.working > 0 ? "wait" : undefined },
-          { id: "wrong", line: "wrong", n: t.wrong, tone: t.wrong > 0 ? "act" : undefined },
+          { id: "wrong", line: "wrong", n: t.wrong, tone: t.wrong > 0 ? "wait" : undefined },
           { id: "blank", line: "blank", n: t.blank, tone: t.blank > 0 ? "quiet" : undefined },
         ]}
       />
@@ -87,7 +88,7 @@ export function ChildReport({ keyOf, copy }: { keyOf: string; copy: ReportCopy }
           { key: "asks", label: "Asks", value: (a) => a.asks },
           { key: "right", label: "Right answer", width: "10rem", value: (a) => a.right },
           { key: "wrote", label: "Wrote", width: "10rem", value: (a) => a.wrote, keep: true },
-          { key: "mark", label: "Mark", status: true, width: "14rem", value: (a) => a.mark, cell: (a) => <span data-mark={a.mark}><StatusChip state={MARKS[a.mark]} /></span> },
+          { key: "mark", label: "Mark", status: true, width: "14rem", value: (a) => a.mark, cell: (a) => <span data-mark={a.mark} data-tone={STATES[MARKS[a.mark]].tone}><StatusChip state={MARKS[a.mark]} /></span> },
           { key: "mistake", label: "Mistake", value: (a) => a.mistake },
         ]}
       />
@@ -99,7 +100,7 @@ export function ChildReport({ keyOf, copy }: { keyOf: string; copy: ReportCopy }
 function Diagnosis({ copy }: { copy: ReportCopy }) {
   return (
     <div className="grid gap-[var(--space-3)]">
-      <p data-summary>{childSummary(copy)}</p>
+      <p data-summary className="first-letter:uppercase">{childSummary(copy)}</p>
       <h2>Where the effort goes next</h2>
       <div className="grid gap-[var(--space-2)] md:grid-cols-2 xl:grid-cols-4">
         {copy.parts.map((p) => (
@@ -127,7 +128,7 @@ function Diagnosis({ copy }: { copy: ReportCopy }) {
         </div>
       ) : null}
       {copy.looksLike ? <p data-level><b>What this level asks:</b> {copy.looksLike}</p> : null}
-      {copy.objectives.length ? <p data-objectives><b>What the paper checks:</b> {copy.objectives.join("; ")}</p> : null}
+      {copy.objectives.length ? <div data-objectives><Details summary={`What the paper checks (${copy.objectives.length})`}>{copy.objectives.map((o) => <p key={o}>{o}</p>)}</Details></div> : null}
     </div>
   );
 }
