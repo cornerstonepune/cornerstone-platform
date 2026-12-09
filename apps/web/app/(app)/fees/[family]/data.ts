@@ -11,8 +11,27 @@ export type Line = {
 };
 export type Pay = {
   id: string; paidOn: string; route: string; reference: string | null; bank: string | null; amount: number; reverses: string | null; note: string | null;
-  event: string | null; reversedBy: string | null; reversedNote: string | null; receipt: string | null;
+  event: string | null; reversedBy: string | null; reversedNote: string | null; receipt: string | null; forYear: string | null;
+  /** another standing payment with the same reference (ADR 0185 item 14): a warning, not a refusal */
+  twin: Twin | null;
 };
+export type Twin = { last: string | null; amount: number; on: string };
+
+/** The first other standing payment (not a reversal, not reversed, not brought forward) whose reference, trimmed and in any case, is
+ *  this one's; nothing for a reversal, a reversed or a brought-forward payment, or one with no reference. `p` and `r` (its reversal). */
+export const twinJoin = () => sql`
+    left join lateral (
+      select (select pp.last_name from parent pa join pii.parent pp on pp.parent_id = pa.id where pa.family_id = o.family_id order by pa.created_at, pa.id limit 1) as last,
+             o.amount::float8 as amount, o.paid_on::text as on
+      from fee_payment o
+      where o.tenant_id = p.tenant_id and o.id <> p.id and o.reverses is null and o.route <> 'brought_forward'
+        and upper(btrim(o.reference)) = upper(btrim(p.reference))
+        and not exists (select 1 from fee_payment x where x.reverses = o.id)
+      order by o.created_at, o.id limit 1
+    ) t on p.reverses is null and p.route <> 'brought_forward' and btrim(coalesce(p.reference, '')) <> ''
+         and not exists (select 1 from fee_payment x where x.reverses = p.id)`;
+export const twinOf = (t: { twinLast: string | null; twinAmount: number | null; twinOn: string | null }): Twin | null =>
+  t.twinOn ? { last: t.twinLast, amount: Number(t.twinAmount), on: t.twinOn } : null;
 export type Account = {
   last: string; year: string; owed: number; paid: number; balance: number; today: string;
   charges: Line[]; payments: Pay[]; overdue: number; since: string | null; cum: Map<string, number>;
@@ -52,15 +71,18 @@ export async function oneAccount(id: string, actor: string, year?: string): Prom
     left join fee_charge r on r.reverses = c.id
     where c.family_id = ${id} and c.tenant_id = ${school()} and c.plan_id = ${plan?.id ?? null}::uuid
     order by k.first_name nulls last, c.due_on, c.created_at, c.id`;
-  const payments = await sql<Pay[]>`
+  const payments = (await sql<(Omit<Pay, "twin"> & { twinLast: string | null; twinAmount: number | null; twinOn: string | null })[]>`
     select p.id::text, p.paid_on::text as "paidOn", p.route, p.reference, p.bank, p.amount::float8 as amount, p.reverses::text, p.note,
            e.event, r.id::text as "reversedBy", r.note as "reversedNote",
-           p.receipt_no as receipt
+           p.receipt_no as receipt, y.year_label as "forYear",
+           t.last as "twinLast", t.amount as "twinAmount", t.on as "twinOn"
     from fee_payment p
     left join fee_cheque_event e on e.payment_id = p.id
     left join fee_payment r on r.reverses = p.id
+    left join fee_plan y on y.id = p.plan_id
+    ${twinJoin()}
     where p.family_id = ${id} and p.tenant_id = ${school()}
-    order by p.paid_on, p.created_at, p.id`;
+    order by p.paid_on, p.created_at, p.id`).map(({ twinLast, twinAmount, twinOn, ...p }) => ({ ...p, twin: twinOf({ twinLast, twinAmount, twinOn }) }));
   const elsewhere = await sql<{ year: string; balance: number }[]>`
     select p.year_label as year, y.balance::float8 as balance from fee_year_account y join fee_plan p on p.id = y.plan_id
     where y.family_id = ${id} and y.tenant_id = ${school()} and y.plan_id is distinct from ${plan?.id ?? null}::uuid and y.balance > 0 order by p.starts_on desc`;

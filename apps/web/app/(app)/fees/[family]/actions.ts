@@ -4,7 +4,7 @@ import { mustHold } from "@/lib/rights";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireStaff } from "@/lib/auth";
-import { sql } from "@/lib/db";
+import { sql, together } from "@/lib/db";
 import { namesMayShow, school, today } from "@/lib/queries-coordinator";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -56,6 +56,53 @@ export async function reversePayment(form: FormData): Promise<void> {
       select tenant_id, family_id, -amount, ${today()}, route, reference, bank, id, ${note}::text, ${me.email}::text
       from fee_payment where id = ${id} and tenant_id = ${school()} and family_id = ${family}`,
     "done=reversed",
+  );
+}
+
+/** The office corrects a payment (ADR 0185 item 14): in one transaction the old payment is reversed, then the fixed one is recorded, on
+ *  this family or the one it belongs to. The reversal goes first so the new payment's receipt is worked out on the corrected balance. */
+export async function correctPayment(form: FormData): Promise<void> {
+  const { me, id, back, family } = await start(form, await requireStaff());
+  await mustHold("fees");
+  const note = text(form, "note");
+  if (!note) redirect(to(back, "refused=note"));
+  const target = text(form, "to_family");
+  const amount = text(form, "amount").replace(/[,\s]/g, "");
+  const paidOn = text(form, "paid_on");
+  const route = text(form, "route");
+  const reference = text(form, "reference");
+  const bank = text(form, "bank");
+  const forYear = text(form, "for_year");
+  if (!UUID.test(target) || !/^\d{1,8}(\.\d{1,2})?$/.test(amount) || Number(amount) <= 0 || !/^\d{4}-\d{2}-\d{2}$/.test(paidOn)
+      || !["transfer", "cheque", "cash"].includes(route) || (route !== "transfer" && !reference)) redirect(to(back, "refused=payment"));
+  const [there] = await sql`select 1 from family where id = ${target} and tenant_id = ${school()}`;
+  if (!there) redirect(to(back, "refused=gone"));
+  let plan: string | null = null;
+  if (forYear) {
+    const [p] = await sql<{ id: string }[]>`select id::text from fee_plan where year_label = ${forYear} and tenant_id = ${school()}`;
+    if (!p) redirect(to(back, "refused=payment"));
+    plan = p.id;
+  }
+  await finish(
+    back,
+    () =>
+      together(async (tx) => {
+        const [old] = await tx<{ on: string }[]>`
+          insert into fee_payment (tenant_id, family_id, amount, paid_on, route, reference, bank, reverses, note, recorded_by)
+          select tenant_id, family_id, -amount, ${today()}, route, reference, bank, id, ${`Corrected: ${note}`}::text, ${me.email}::text
+          from fee_payment where id = ${id} and tenant_id = ${school()} and family_id = ${family} and reverses is null and route <> 'brought_forward'
+          returning (select o.paid_on::text from fee_payment o where o.id = ${id}) as on`;
+        if (!old) return { count: 0 };
+        const added = await tx`
+          insert into fee_payment (tenant_id, family_id, amount, paid_on, route, reference, bank, note, recorded_by, plan_id)
+          select ${school()}, f.id, ${amount}, ${paidOn}, ${route}, ${reference || null}, ${bank || null},
+                 ${`Corrects the payment of ${old.on}: ${note}`}::text, ${me.email}::text, ${plan}::uuid
+          from family f where f.id = ${target} and f.tenant_id = ${school()}`;
+        // a family that is not this school's: nothing of the two is kept
+        if (added.count === 0) throw Object.assign(new Error("not this school's family"), { code: "P0001" });
+        return { count: 1 };
+      }),
+    "done=corrected",
   );
 }
 
