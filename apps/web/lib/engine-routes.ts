@@ -158,7 +158,7 @@ export type EngineRoutes = {
   "POST /papers/plan": { section: string; week: string; kind: string; way: string; children: string[]; areas?: { skill_set: string; level: string; n: number }[]; changed?: Record<string, { skill_set: string; level: string; n?: number | null }[]>; draw?: number };
   "POST /read/file": { url: string; actor: string; again?: boolean };
   "POST /read/run/{run_id}/again": { by: string };
-  "POST /read/run/{run_id}/page": { page: number; child_id: string; by: string };
+  "POST /read/run/{run_id}/page": { page: number; child_id?: string | null; code?: string | null; skip?: boolean; by: string };
   "POST /read/upload": null;
   "POST /reports/counts": { actor: string };
   "POST /reports/lines": { actor: string; note_id: string };
