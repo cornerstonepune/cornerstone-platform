@@ -11,6 +11,7 @@ import { staffList } from "@/lib/queries";
 import { ChildReport } from "../child-report";
 import { AssessmentNote } from "../note";
 import { needRight } from "@/lib/rights";
+import { schoolZone } from "@/lib/school-clock";
 
 const safeDecode = (v: string) => {
   try {
@@ -24,6 +25,7 @@ const safeDecode = (v: string) => {
 export default async function ChildReportPage({ params, searchParams }: { params: Promise<{ key: string; roll: string }>; searchParams: Promise<Record<string, string | undefined>> }) {
   await needRight("assessments");
   const me = await requireStaff();
+  const zone = await schoolZone();
   const raw = await params;
   const q = await searchParams;
   const key = safeDecode(raw.key);
@@ -57,6 +59,7 @@ export default async function ChildReportPage({ params, searchParams }: { params
               roll={roll}
               run={run}
               error={q.error}
+              zone={zone}
               approvedBy={typeof got !== "string" && got.note?.approved_by ? (staff.find((s) => s.email === got.note!.approved_by)?.name ?? null) : null}
             />
           </div>

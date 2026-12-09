@@ -435,26 +435,32 @@ def test_no_name_email_phone_or_birthday_is_outside_pii_and_no_report_prints_one
 @needs_db
 def test_the_twelve_roles_of_d026_are_rows_with_their_scope_and_the_rule_is_a_config_row(school):
     got = {r["code"]: r["scope"] for r in rows("select code, scope from role")}
-    assert {c for c in got if c != "educator"} == {
-        "subject_educator",
-        "class_teacher",
-        "mentor",
-        "assistant",
-        "coordinator",
-        "deputy_coordinator",
-        "curriculum_team",
-        "head",
-        "ops",
-        "founder",  # MM-1 (CP-77): the co-founders, who change the money rules
-        "cover_educator",
-        "special_educator",
-        "specialist",
-        "profile_approver",  # ADR 0115: approves a skill's capability-profile group; a founder grants it
-    }
+    assert (
+        {c for c in got if c != "educator"}
+        == {
+            "subject_educator",
+            "class_teacher",
+            "mentor",
+            "assistant",
+            "coordinator",
+            "deputy_coordinator",
+            "curriculum_team",
+            "head",
+            "ops",
+            "founder",  # MM-1 (CP-77): the co-founders, who change the money rules
+            "cover_educator",
+            "special_educator",
+            "specialist",
+            "profile_approver",  # ADR 0115: approves a skill's capability-profile group; a founder grants it
+            "office",  # ADR 0174 (roles and access): fees, daycare, receipts, families, the register; no children's work
+            "owner",  # ADR 0174: Nimish and Aseem (8 Dec 2026); manages every role; only an owner grants it
+        }
+    )
     assert got["subject_educator"] == "class_subject" and got["mentor"] == "child" and got["head"] == "campus"
     assert got["class_teacher"] == "class" and got["specialist"] == "class"
     grants = {r["code"]: r["may_grant"] for r in rows("select code, may_grant from role")}
     assert grants.pop("profile_approver") == ["founder"]
+    assert grants.pop("owner") == ["owner"]
     assert all(g == ["head", "coordinator"] for g in grants.values()), grants
     rule = rows("select value from config where key = 'people.class_teacher_rule'")[0]["value"]
     assert rule["from_grade"] == "G1" and set(rule["core_subjects"]) == {"NUM", "ENG"}

@@ -136,3 +136,9 @@ tests/test_family_tidy.py::test_a_dry_run_counts_and_writes_nothing_and_a_second
 tests/test_family_tidy.py::test_records_passes_on_a_tidy_school_and_fails_on_each_kind_of_drift
 tests/test_curriculum_goal.py::test_a_school_whose_questions_answers_and_units_are_whole_passes
 tests/test_curriculum_goal.py::test_a_question_whose_kind_has_no_live_link_is_a_loose_end
+# 13. Cheap rules (text only, under a second) that slipped through PRs and turned the nightly red (9 Dec): the school's clock named once,
+# config read only through settings.py, a deploy waits for every engine command a workflow starts, the guide names buttons that exist
+tests/test_one_clock.py::test_the_zone_is_named_once_in_the_seed_and_nowhere_in_the_code
+tests/test_settings.py::test_every_setting_is_read_through_one_reader
+tests/test_deploy.py::test_the_deploy_waits_for_every_command_the_workflows_start_in_the_engine
+tests/test_guide.py::test_every_button_the_guide_quotes_exists_in_the_app

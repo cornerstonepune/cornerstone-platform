@@ -63,7 +63,7 @@ export function HomeTable({ rows, week, section, draws, differentFor, page, page
       status: true,
       width: "8.5rem",
       value: (r) => r.state,
-      cell: (r) => <StatusChip state={r.state} words={r.state === "done" ? "approved" : undefined} note={r.state === "done" && r.approvedBy ? `by ${r.approvedBy}` : undefined} />,
+      cell: (r) => <StatusChip state={r.state} words={r.state === "done" ? "approved" : undefined} note={r.state === "done" && r.approvedBy ? `by ${r.approvedBy}` : undefined} wrap />,
     },
     {
       key: "next",
@@ -104,6 +104,8 @@ export function HomeTable({ rows, week, section, draws, differentFor, page, page
   return (
     <DataTable
       label="Each child's home assessment"
+      // wide: the Why is a sentence (score, rule, mistake) never cut short; at a column's fitted width it ran to four lines
+      wide
       columns={cols}
       rows={rows}
       rowKey={(r) => r.child.id}

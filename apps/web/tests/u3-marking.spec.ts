@@ -163,7 +163,9 @@ test("the class's answers waiting for a person are where the engine says they st
 test("the queue of answers to check is the board at the stage Read, to check, its count one click away", async ({ page }) => {
   const [{ n }] = await sql<{ n: number }[]>`
     select count(*)::int as n from item_result r join capture c on c.id = r.capture_id join sheet_instance si on si.id = c.sheet_instance_id
-    where c.superseded_by is null and si.print_status <> 'void' and r.status in ('unreadable', 'needs_teacher')`;
+    where c.superseded_by is null and si.print_status <> 'void' and r.status in ('unreadable', 'needs_teacher')
+      -- an answer left out of the marks waits for no one (ADR 0168): the board does not count it
+      and not exists (select 1 from answer_left_out x where x.item_result_id = r.id)`;
   expect(n).toBeGreaterThanOrEqual(3);
   // each card says how many of its answers wait to be judged, and together they are the count
   await page.goto("/children/assessments?status=check");

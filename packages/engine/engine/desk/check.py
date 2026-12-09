@@ -9,7 +9,7 @@ from collections.abc import Callable
 
 import psycopg.errors
 
-from engine.core import db
+from engine.core import db, settings
 from engine.family.check import LIVE_ENV, url
 
 __all__ = ["CHECKS", "LIVE_ENV", "NAMES", "run", "url"]
@@ -233,17 +233,16 @@ def check_ticket_readers(conn: db.Conn, tenant: db.Id) -> tuple[bool, str]:
     → `PASS ticket-readers: <r> readers tried, each sees every class; <e> others tried, each sees only the classes they teach`
     (FAIL: `FAIL ticket-readers: ` and the same words and counts, then
     ` (<m> readers do not see every class; <b> others see a class they do not teach or miss one of theirs)`)."""
+    today = settings.school_today(conn, tenant)
     with conn.transaction(force_rollback=True):
         readers = {
             r["staff_id"]
             for r in conn.execute(
                 "select g.staff_id from staff_role_grant g join staff s on s.id = g.staff_id"
                 " join desk_reader d on d.tenant_id = g.tenant_id and d.role_code = g.role_code"
-                " where g.tenant_id = %s and s.active and g.valid_from <= (now() at time zone"
-                " (select value #>> '{}' from config where tenant_id = %s and key = 'school.time_zone'))::date"
-                " and (g.valid_to is null or g.valid_to > (now() at time zone"
-                " (select value #>> '{}' from config where tenant_id = %s and key = 'school.time_zone'))::date)",
-                (tenant, tenant, tenant),
+                " where g.tenant_id = %s and s.active and g.valid_from <= %s"
+                " and (g.valid_to is null or g.valid_to > %s)",
+                (tenant, today, today),
             ).fetchall()
         }
         staff = conn.execute(

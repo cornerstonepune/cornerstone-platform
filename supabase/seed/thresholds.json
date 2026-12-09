@@ -303,6 +303,12 @@
    "description": "Every draft of the eval held to its facts by code: Nimish's bar, \"the bar is all of them\" (goals/w4c-parent-report.yaml). v12 is active at 11 of 12, with an educator's approval as the last gate (DECISIONS-LOG 2026-09-29)"
   },
   {
+   "key": "eval.assessment_note.held",
+   "value": 1,
+   "unit": "proportion",
+   "description": "Every draft of the eval held to its facts by code, as parent_report's: \"the bar is every one\" (ADR 0182; DECISIONS-LOG 2026-12-09). An educator signs each note before a parent sees it"
+  },
+  {
    "key": "eval.parent_review.caught",
    "value": 1,
    "unit": "proportion",

@@ -74,12 +74,16 @@ function Menu({ label, className, children, onKeyDown, onToggle, ...props }: Omi
       >
         ⋯
       </summary>
+      {/* drawn only while open: a closed panel has no place yet, and left unplaced at its own spot it stood off a phone's screen and
+          widened a table's scroll box (nightly 9 Dec, u43/u137) */}
+      {open ? (
       <div
         ref={panel}
         className="invisible fixed z-40 my-[var(--space-1)] flex flex-col items-stretch gap-[var(--space-1)] rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--panel)] p-[var(--space-2)] whitespace-nowrap shadow-[var(--shadow-pop)]"
       >
         {children}
       </div>
+      ) : null}
     </details>
   )
 }

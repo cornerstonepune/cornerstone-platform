@@ -152,9 +152,10 @@ def test_every_number_and_the_common_list_are_rows_and_seed_files(conn):
 
 def test_nothing_was_added_but_a_password(conn):
     """Nimish, 26 Oct 2026: "No 2FA needed for now, keep it simple." No second factor, no social sign-in, no
-    magic-link-only way in, no "remember me": the only new way to reach the site is a password its owner set."""
+    magic-link-only way in, no "remember me": the only new way to reach the site is a password its owner set. A parent
+    is not staff: `login/parent` (and its `open` press page) is the parent's one-time link (ADR 0145, ADR 0175)."""
     pages = {p.name for p in (WEB / "app" / "login").rglob("*") if p.is_dir()}
-    assert pages == {"link"}, pages
+    assert pages == {"link", "parent", "open"}, pages
     source = "\n".join(
         p.read_text()
         for p in (WEB / "lib").glob("*.ts")
