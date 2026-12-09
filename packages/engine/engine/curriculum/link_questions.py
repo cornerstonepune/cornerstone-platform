@@ -5,6 +5,8 @@ objective all of them count towards. The run, for one grade of config `curriculu
 
 1. kinds    distinct (`item.skill_set_code`, `item.template`) of the school's active items whose `rung_code` names a
             `skill` of that grade whose topic's `subject_code` is the scope's subject. Ordered by skill set, then template.
+            A LEGACY question (made before skill sets: no skill set, template 'legacy') is of the kind (its rung's
+            skill, 'legacy'), so the answers given on the old papers reach an objective too (9 Dec, migration 20270322090000).
 2. skip     a kind holding a `question_objective` row whose status is not `retired` (draft, checked, signed, live, or
             `sent_back`, which waits for the signer at G1), or a gap-list row, is skipped: a run never repeats work.
 3. shortlist by code: the kind's skills' registry links (`skill_registry_link.registry_skill`) → the objectives under
@@ -122,10 +124,21 @@ def subject_of(conn: db.Conn, t: db.Id, grade: str) -> str:
 
 _KINDS = """
 select i.skill_set_code, i.template from item i
-where i.tenant_id = %(t)s and i.status = 'active' and exists (
+where i.tenant_id = %(t)s and i.status = 'active' and i.skill_set_code is not null and exists (
   select 1 from skill s join topic tp on tp.tenant_id = s.tenant_id and tp.code = s.topic_code
   where s.tenant_id = i.tenant_id and s.rung_code = i.rung_code and s.grade = %(grade)s and tp.subject_code = %(subject)s)
+group by 1, 2
+union
+select s.code, i.template from item i
+join skill s on s.tenant_id = i.tenant_id and s.rung_code = i.rung_code and s.grade = %(grade)s
+join topic tp on tp.tenant_id = s.tenant_id and tp.code = s.topic_code and tp.subject_code = %(subject)s
+where i.tenant_id = %(t)s and i.status = 'active' and i.skill_set_code is null and i.template = 'legacy'
 group by 1, 2 order by 1, 2"""
+
+# The questions of one kind: its skill set and template, or (LEGACY, 9 Dec) a question made before skill sets, whose kind
+# is its rung's skill with the template 'legacy' (`item_objective` and `evidence_objective` read the same key)
+_OF_KIND = """(skill_set_code = %(s)s and template = %(m)s or skill_set_code is null and template = 'legacy'
+  and %(m)s = 'legacy' and rung_code in (select rung_code from skill where tenant_id = %(t)s and code = %(s)s))"""
 
 _DONE = """
 select 1 from question_objective where tenant_id = %(t)s and skill_set_code = %(s)s and template = %(m)s
@@ -146,14 +159,14 @@ where o.tenant_id = %(t)s and o.band = %(grade)s and o.subject_code = %(subject)
 
 _EXAMPLES = """
 select item_key, fmt, stem, spec from item where tenant_id = %(t)s and status = 'active'
-  and skill_set_code = %(s)s and template = %(m)s order by item_key limit 2"""
+  and """ + _OF_KIND + """ order by item_key limit 2"""
 
 _WORDS = """
 select coalesce(
   (select words from question_type where tenant_id = %(t)s and code = %(m)s),
   (select q.words from question_type q where q.tenant_id = %(t)s and q.code = (
-     select fmt from item where tenant_id = %(t)s and status = 'active' and skill_set_code = %(s)s
-       and template = %(m)s group by fmt order by count(*) desc, fmt limit 1)),
+     select fmt from item where tenant_id = %(t)s and status = 'active' and """ + _OF_KIND + """
+       group by fmt order by count(*) desc, fmt limit 1)),
   %(m)s) as words"""
 
 
