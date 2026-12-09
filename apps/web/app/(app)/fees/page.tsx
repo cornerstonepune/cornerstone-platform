@@ -145,8 +145,11 @@ export default async function FeesPage({ searchParams }: Props) {
     { key: "paid", width: "6.5rem", label: "Paid", keep: true, num: true, value: (f) => f.paid,
       cell: (f) => {
         const share = Number(f.owed) > 0 ? (Number(f.paid) / Number(f.owed)) * 100 : 100;
+        const due = Number(f.dueSoFar);
+        const bandShare = due > 0 ? ((due - Number(f.overdue)) / due) * 100 : 100;
         return (
-          <ShareBar band share={share} paid={Number(f.paid) > 0} label={`${Math.round(share)}% of what is owed is paid`}>
+          <ShareBar band share={share} bandShare={bandShare} paid={Number(f.paid) > 0}
+            label={`${Math.round(share)}% of the year is paid; ${due > 0 ? `${Math.round(bandShare)}% of what is due so far` : "nothing is due yet"}`}>
             {rs(f.paid)}
           </ShareBar>
         );

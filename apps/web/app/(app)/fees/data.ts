@@ -12,7 +12,7 @@ export type Kid = { id: string; name: string; code: string | null; grade: string
 export type FeeLine = {
   id: string; held: boolean; first: string | null; last: string | null; kids: Kid[]; status: Status; days: number | null; nextLabel: string | null;
   owed: string; paid: string; balance: string;
-  overdue: string; since: string | null; nextOn: string | null; nextAmt: string | null;
+  overdue: string; dueSoFar: string; since: string | null; nextOn: string | null; nextAmt: string | null;
 };
 export type Summary = { families: number; payers: number; owed: string; paid: string; balance: string; late: number; lateSum: string; soon: number; soonSum: string; soonOn: string | null };
 export type Option = { id: string; name: string };
@@ -47,13 +47,13 @@ export const dmy = (iso: string): string => {
   return `${d}-${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][Number(m) - 1]}-${y}`;
 };
 
-/** One year's account per family, as CTEs `acc` (owed, paid, balance, overdue, since, next_on, next_amt) over the views of ADR 0161. */
+/** One year's account per family, as CTEs `acc` (owed, paid, balance, overdue, due_so_far, since, next_on, next_amt) over the views of ADR 0161. */
 const yearAcc = (plan: Year) => sql`
   late as (
-    select s.family_id, sum(greatest(0, s.amount - s.paid)) as overdue, min(s.due_on) filter (where s.amount > s.paid) as since
+    select s.family_id, sum(greatest(0, s.amount - s.paid)) as overdue, sum(s.amount) as due_so_far, min(s.due_on) filter (where s.amount > s.paid) as since
     from fee_due_step s where s.tenant_id = ${school()} and s.plan_id = ${plan.id} and s.due_on <= ${today()} group by s.family_id
   ), acc as (
-    select a.family_id, a.owed, a.paid, a.balance, coalesce(l.overdue, 0) as overdue, l.since, nx.due_on as next_on, nx.rest as next_amt
+    select a.family_id, a.owed, a.paid, a.balance, coalesce(l.overdue, 0) as overdue, coalesce(l.due_so_far, 0) as due_so_far, l.since, nx.due_on as next_on, nx.rest as next_amt
     from fee_year_account a
     left join late l on l.family_id = a.family_id
     left join lateral (
@@ -177,7 +177,7 @@ export async function feeLines(plan: Year, q: string, actor: string, cut: Cut = 
                      where p.family_id = a.family_id and strpos(lower(pp.first_name || ' ' || pp.last_name), lower(${want})) > 0)
           or exists (select 1 from family_child fc where fc.family_id = a.family_id and fc.child_id in (select c from found)))
     ), rows as (
-      select a.family_id, a.owed, a.paid, a.balance, a.overdue, a.since, a.next_on, a.next_amt
+      select a.family_id, a.owed, a.paid, a.balance, a.overdue, a.due_so_far, a.since, a.next_on, a.next_amt
       from acc a join shown on shown.family_id = a.family_id
     )
     select r.family_id::text as id, exists (select 1 from fee_check k where k.family_id = r.family_id and k.settled_at is null) as held, fp.first_name as first, fp.last_name as last,
@@ -192,7 +192,7 @@ export async function feeLines(plan: Year, q: string, actor: string, cut: Cut = 
                 when r.balance <= 0 then 'full' else 'ok' end as status,
            (r.next_on - ${today()})::int as days,
            (select min(c.label) from fee_charge c where c.family_id = r.family_id and c.plan_id = ${plan.id} and c.due_on = r.next_on and c.kind = 'instalment') as "nextLabel",
-           r.owed::text, r.paid::text, r.balance::text, r.overdue::text, r.since::text,
+           r.owed::text, r.paid::text, r.balance::text, r.overdue::text, r.due_so_far::text as "dueSoFar", r.since::text,
            r.next_on::text as "nextOn", r.next_amt::text as "nextAmt"
     from rows r left join first_parent fp on fp.family_id = r.family_id
     order by case when r.overdue > 0 then 0 when r.next_amt > 0 and r.next_on <= ${today()} + ${plan.soon}::int then 1 when r.balance > 0 then 2 else 3 end,
