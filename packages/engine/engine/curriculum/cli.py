@@ -4,7 +4,7 @@ of question in scope gets one objective (ADR 0195)."""
 import typer
 
 from engine.core import db
-from engine.curriculum import goal, link_questions
+from engine.curriculum import goal, lessons, link_questions, units
 from engine.w1_bank import curriculum_signoff
 from engine.w1_bank.cli_map import staff_of
 from engine.w1_bank.curriculum_confirm import Refused
@@ -12,6 +12,7 @@ from engine.w1_bank.curriculum_confirm import Refused
 
 def register(app: typer.Typer) -> None:
     """Adds `goal` and `link-questions` to the `engine curriculum` commands."""
+    units.register(app)
 
     @app.command("goal")
     def goal_(
@@ -39,26 +40,7 @@ def register(app: typer.Typer) -> None:
     ) -> None:
         """What the sign-off page's Sign does, as the named signer (#1360). Refused, writing nothing, for anyone else.
         Prints counts only."""
-        with db.connect() as conn:
-            who = staff_of(conn, by)
-            try:
-                dropped = curriculum_signoff.drop_odd(conn, who, by, grade) if drop_odd else 0
-                r = curriculum_signoff.sign(conn, who, by, grade)
-                subject = curriculum_signoff._scope(conn, grade, curriculum_signoff._tenant(conn, who))
-                row = conn.execute(
-                    "select id from approval where kind = 'curriculum_link' and target like %s and detail ? 'statements'"
-                    " and tenant_id = (select tenant_id from staff where id = %s) order by created_at desc limit 1",
-                    (f"{grade}~{subject}~%", who),
-                ).fetchone()
-            except Refused as no:
-                conn.rollback()
-                typer.echo(f"{no}\nNothing was written.")
-                raise typer.Exit(1) from no
-            conn.commit()
-        typer.echo(
-            f"{grade}: {r['links']} links confirmed, {dropped} odd links dropped, {r['tags']} question tags made live,"
-            f" approval {row['id'] if row else 'none'}"
-        )
+        run_sign_off(grade, by, drop_odd)
 
     @app.command("link-questions")
     def link_questions_(
@@ -96,3 +78,74 @@ def register(app: typer.Typer) -> None:
         )
         for f in r.faults:
             typer.echo(f"  {f}")
+
+    @app.command("lessons")
+    def lessons_(
+        grade: str = typer.Option(..., "--grade", help="One of config curriculum.scope's grades"),
+        lo: str | None = typer.Option(None, "--lo", help="Only this objective"),
+        limit: int | None = typer.Option(None, "--limit", help="Make at most this many lessons"),
+        estimate_only: bool = typer.Option(False, "--estimate", help="Count and price the calls; no call"),
+        max_rupees: float | None = typer.Option(
+            None,
+            "--max-rupees",
+            help=f"Stop before a lesson could pass this (default: threshold {lessons.MAX_RUPEES_KEY})",
+        ),
+        stage: str = typer.Option("draft", "--stage", help="The cp-54 campaign's stage that pays"),
+    ) -> None:
+        """A lesson for each objective of one grade that has a unit and none yet, checked by a separate checker, or the
+        gap list. Always priced first; never makes a lesson signed or live (gates G2 and the countersign do)."""
+        run_lessons(grade, lo, limit, estimate_only, max_rupees, stage)
+
+
+def run_lessons(grade: str, lo: str | None, limit: int | None, estimate_only: bool, max_rupees: float | None,
+                stage: str) -> None:  # fmt: skip
+    """`engine curriculum lessons`: price, then make, then say what happened."""
+    from engine.skills import machines
+
+    with db.connect() as conn:
+        t = db.one(conn, "select id from tenant where slug = %s", (db.tenant_slug(),))["id"]
+        try:
+            e = lessons.estimate(conn, t, grade, lo=lo, limit=limit)
+        except lessons.NotInScope as x:
+            typer.echo(str(x), err=True)
+            raise typer.Exit(2) from x
+        typer.echo(
+            f"{grade}: {e.lessons} lessons to make ({e.waiting} objectives wait for a unit); about {e.calls} calls,"
+            f" ₹{e.rupees:.0f} (worst ₹{e.worst_rupees:.0f})"
+        )
+        if estimate_only:
+            return
+        r = lessons.make(
+            conn, t, grade, machines.model_ask(conn, None, stage), max_rupees, lo=lo, limit=limit
+        )
+        conn.commit()
+    typer.echo(
+        f"  {r.checked} checked, {r.refused} refused, {r.left} left; {r.calls} calls, ₹{r.rupees:.0f}"
+        + (f"; stopped: {r.stopped}" if r.stopped else "")
+    )
+    for f in r.faults:
+        typer.echo(f"  {f}")
+
+
+def run_sign_off(grade: str, by: str, drop_odd: bool) -> None:
+    """`engine curriculum sign-off`: drop the odd links if asked, sign, say the counts; refused writes nothing."""
+    with db.connect() as conn:
+        who = staff_of(conn, by)
+        try:
+            dropped = curriculum_signoff.drop_odd(conn, who, by, grade) if drop_odd else 0
+            r = curriculum_signoff.sign(conn, who, by, grade)
+            subject = curriculum_signoff._scope(conn, grade, curriculum_signoff._tenant(conn, who))
+            row = conn.execute(
+                "select id from approval where kind = 'curriculum_link' and target like %s and detail ? 'statements'"
+                " and tenant_id = (select tenant_id from staff where id = %s) order by created_at desc limit 1",
+                (f"{grade}~{subject}~%", who),
+            ).fetchone()
+        except Refused as no:
+            conn.rollback()
+            typer.echo(f"{no}\nNothing was written.")
+            raise typer.Exit(1) from no
+        conn.commit()
+    typer.echo(
+        f"{grade}: {r['links']} links confirmed, {dropped} odd links dropped, {r['tags']} question tags made live,"
+        f" approval {row['id'] if row else 'none'}"
+    )
