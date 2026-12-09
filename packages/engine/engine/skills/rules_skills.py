@@ -7,6 +7,7 @@ One function per skill, registered under its name (`rules.rule`). The words each
 import re
 from typing import Any
 
+from engine.skills.lesson_maths import evaluate, wrong_equations
 from engine.skills.rules import banned, computes, one_of, rule, too_long
 
 Lists = dict[str, Any]
@@ -250,4 +251,111 @@ def question(lists: Lists, inputs: Data, out: Data) -> list[str]:
     limit = int(lists["max_words"].get(inputs["grade"], lists["max_words"]["default"]))
     faults += too_long(out["stem"], limit)
     faults += [f"uses {b!r}, which is never used" for b in banned(out["stem"], lists["banned"])]
+    return faults
+
+
+PARTS = ("engage", "understand", "connect")
+
+
+def _remainders(inputs: Data) -> bool:
+    return "remainder" in inputs["objective"]["text"].lower()
+
+
+def _strings(value: Any) -> list[str]:
+    if isinstance(value, str):
+        return [value]
+    items = value.values() if isinstance(value, dict) else value if isinstance(value, list) else []
+    return [s for v in items for s in _strings(v)]
+
+
+@computes("lesson")
+def lesson_answers(lists: Lists, inputs: Data, out: Data) -> Data:
+    """Every worked example's answer is code's, as text; an expression code cannot work out gets null."""
+    rem = _remainders(inputs)
+    done = []
+    for ex in out.get("worked_examples", []):
+        try:
+            answer: str | None = evaluate(ex["expr"], rem)
+        except ValueError:
+            answer = None
+        done.append({**ex, "answer": answer})
+    return {**out, "worked_examples": done}
+
+
+@rule("lesson")
+def lesson(lists: Lists, inputs: Data, out: Data) -> list[str]:
+    faults: list[str] = []
+    obj = inputs["objective"]["code"]
+    if out["lo_code"] != obj:
+        faults.append(f"lo_code {out['lo_code']!r} must be the objective given, {obj!r}")
+    if not out["outcome"].startswith(lists["outcome_start"]):
+        faults.append(f"outcome must begin {lists['outcome_start']!r}")
+    faults += one_of(out["engage_kind"], inputs["engage_kinds"], "engage_kind")
+    lo, hi = lists["engage_minutes"]
+    if not lo <= out["engage"]["minutes"] <= hi:
+        faults.append(f"engage takes {out['engage']['minutes']} minutes; {lo} to {hi}")
+    for part in PARTS:
+        steps = out[part]["steps"]
+        if not 1 <= len(steps) <= int(lists["max_steps_per_part"]):
+            faults.append(f"{part} has {len(steps)} steps; 1 to {lists['max_steps_per_part']}")
+        for s in steps:
+            faults += [f"{part} step {s!r}: {f}" for f in too_long(s, int(lists["max_step_words"]))]
+    total = sum(out[p]["minutes"] for p in PARTS)
+    if out["minutes"] != total:
+        faults.append(f"minutes is {out['minutes']} but the three parts add up to {total}")
+    if not inputs["minutes_min"] <= out["minutes"] <= inputs["minutes_max"]:
+        faults.append(
+            f"minutes {out['minutes']} is outside {inputs['minutes_min']} to {inputs['minutes_max']}"
+        )
+    for part in ("engage", "understand"):
+        faults += [
+            f"{part} uses {b!r}: the book and worksheets come only in connect"
+            for b in banned(" ".join(out[part]["steps"]), lists["book_words"])
+        ]
+    if not banned(" ".join(out["connect"]["steps"]), lists["connect_must_name_one_of"]):
+        faults.append(
+            f"connect must name the book or worksheet children use: one of {lists['connect_must_name_one_of']}"
+        )
+    page = out["connect"]["book_page"].strip()
+    if page and page not in inputs.get("book_pages", []):
+        faults.append(f"book_page {page!r} is not one given: {inputs.get('book_pages', [])}")
+    rem = _remainders(inputs)
+    for ex in out["worked_examples"]:
+        if ex.get("answer") is None:
+            faults.append(
+                f"worked example {ex['expr']!r} cannot be worked out exactly: use whole numbers that divide"
+            )
+    text = [s for p in PARTS for s in out[p]["steps"]] + [out["misconception"]["response"]]
+    for t in text:
+        faults += [f"{eq!r} in {t!r} is wrong" for eq in wrong_equations(t, rem)]
+    if not lists["keywords"][0] <= len(out["keywords"]) <= lists["keywords"][1]:
+        faults.append(f"{len(out['keywords'])} keywords; {lists['keywords'][0]} to {lists['keywords'][1]}")
+    before = {b["code"] for b in inputs["before"]}
+    faults += [
+        f"prior {c!r} is not an objective given as just before" for c in out["prior"] if c not in before
+    ]
+    if len(out["prior"]) > int(lists["max_prior"]):
+        faults.append(f"{len(out['prior'])} prior codes; at most {lists['max_prior']}")
+    mis = out["misconception"]["code"]
+    faults += one_of(
+        mis,
+        [m["code"] for m in inputs["misconceptions"]] + [lists["new_misconception"]],
+        "misconception code",
+    )
+    shelf = set(inputs["catalogue"]) | {a.lower() for a in lists["always_there"]}
+    faults += [
+        f"material {m!r} is not in the catalogue"
+        for m in out["materials"]
+        if m not in shelf and m.lower() not in shelf
+    ]
+    for b in banned(" ".join(_strings(out)), list(lists["school_words"])):
+        faults.append(f"{b!r}: the school says {lists['school_words'][b]!r}")
+    said = " ".join(text + [out["outcome"], out["misconception"]["says"]])
+    faults += [f"{b!r} sets one child against another" for b in banned(said, lists["unfair"])]
+    faults += [f'{b!r}: say "the child", never he or she' for b in banned(said, lists["pronouns"])]
+    given = {obj} | {c["code"] for c in inputs["cambridge"]} | before | {a["code"] for a in inputs["after"]}
+    used = set(out["sources_used"])
+    faults += [f"sources_used {c!r} was not given" for c in sorted(used - given)]
+    if obj not in used:
+        faults.append(f"sources_used must include the objective {obj!r}")
     return faults
