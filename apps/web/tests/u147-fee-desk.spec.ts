@@ -2,7 +2,7 @@
  * U147 — SO-fee-desk v2, /fees (ADR 0151; was /setup/fees, ADR 0144). Four checks, never layout:
  *   1 the office opens it: every column's heading shows, the family's owed, paid and balance show as the fee rows state them,
  *     and each of the four status tags is the one its charges and payments call for; the Overdue chip keeps only the overdue family
- *   2 recording a payment from the family's row (its drawer) moves paid and balance; a cheque with no number is refused, nothing recorded
+ *   2 recording a payment from the family's Details window moves paid and balance; a cheque with no number is refused, nothing recorded
  *   3 the old addresses under Setup lead to the new ones
  *   4 an educator is refused and sees no family
  * The tags are proved on made-up families charged relative to the school's today (tests/fee-rows.ts aFamilyDue), so nothing here
@@ -38,7 +38,7 @@ const row = (page: Page, tag: string) => table(page).getByRole("row").filter({ h
 test("1. the office sees every column, the family's fees and the right status tag on each family", async ({ page }) => {
   await page.goto(`/fees?q=${TAG}`);
   await expect(page.getByRole("heading", { level: 1, name: /^Fees 2027-28/ })).toBeVisible();
-  for (const h of ["Family", "Children", "Status", "Next due", "Owed", "Paid", "Balance"])
+  for (const h of ["Family", "Children", "Grade", "Status", "Next due", "Owed", "Paid", "Balance"])
     await expect(table(page).getByRole("columnheader", { name: h, exact: true })).toBeVisible();
   const line = row(page, TAG);
   await expect(line).toContainText(`Riya${TAG}`);
@@ -68,9 +68,10 @@ test("1. the office sees every column, the family's fees and the right status ta
 
 test("2. a payment recorded from the family's row moves paid and balance; a cheque with no number is refused", async ({ page }) => {
   await page.goto(`/fees?q=${TAG}O`);
-  await row(page, `${TAG}O`).getByRole("link", { name: "Record payment" }).click();
+  // the row's Details opens the family in a window (ADR 0185 item 9), its payment form on the first tab
+  await row(page, `${TAG}O`).getByRole("link", { name: "Details" }).click();
   await expect(page).toHaveURL(new RegExp(`drawer=${k.ok.family}`));
-  const form = page.getByRole("region", { name: "Record a payment" });
+  const form = page.getByRole("dialog").getByRole("region", { name: "Record a payment" });
   await form.getByLabel("Amount").fill("10000");
   await form.getByRole("radio", { name: "Cheque" }).check();
   await form.getByRole("button", { name: "Save payment" }).click();

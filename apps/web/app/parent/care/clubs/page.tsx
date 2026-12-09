@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { BareFrame } from "@/components/app-frame";
+import { ParentFrame } from "@/components/parent-frame";
 import { DataTable } from "@/components/data-table";
 import { Notice } from "@/components/parts";
 import { ServiceChip } from "@/components/service-chip";
@@ -127,7 +127,7 @@ export default async function ParentClubsPage({ searchParams }: Props) {
   const refused = refusal(q);
 
   return (
-    <BareFrame view={me}>
+    <ParentFrame me={me}>
       <h1 className="text-[length:var(--text-title-page)] leading-tight">After-school clubs</h1>
       {refused ? (
         <Notice tone="terracotta" alert>
@@ -148,6 +148,6 @@ export default async function ParentClubsPage({ searchParams }: Props) {
               </section>
             );
           })}
-    </BareFrame>
+    </ParentFrame>
   );
 }

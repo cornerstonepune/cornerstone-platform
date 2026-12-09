@@ -22,8 +22,8 @@ import pillow_heif
 import pymupdf
 from PIL import Image, ImageOps
 
-from engine.core import db
-from engine.w3_read import copies
+from engine.core import db, settings
+from engine.w3_read import copies, sorting
 
 INBOX = Path(db.ASSESSMENTS).expanduser() / "inbox"
 FLOW = "read-scan"
@@ -145,13 +145,14 @@ def _one_paper(photos: list[tuple[str, bytes]]) -> Path:
 
 def start(tenant, path: Path, actor: str, pages: int | None = None, of_run: str | None = None) -> str:
     """The run a person or a flow can look at (`/runs/{id}`): what the engine is doing with this file. Written and
-    committed on its own connection, before the reading starts: FastAPI runs a background task BEFORE the
-    request's own transaction commits (2026-09-25, the first live run: `/runs/{id}` said "no run" for minutes,
-    and the reading could not mark a row it could not see). The file's pages are on it from the start, so Marking can
-    say how many were found while the reading goes on. Refused while the file is being read (`_one_at_a_time`).
+    committed on its own connection, before the reading starts: FastAPI runs a background task BEFORE the request's
+    own transaction commits (2026-09-25: `/runs/{id}` said "no run" for minutes). The file's pages are on it from the
+    start, so Marking can say how many were found. Refused while the file is being read (`_one_at_a_time`).
 
     Who put the file in is kept on the run by their staff id (`staff_id`), never guessed: a file read again (`of_run`)
-    keeps the uploader of the run it reads again, none if that had none (goals/own_who_sees_answers.yaml)."""
+    keeps the uploader of the run it reads again, none if that had none (goals/own_who_sees_answers.yaml).
+    The file's SHA-256 is kept on the run: bytes already read, or being read, are refused under any name (ADR 0184)."""
+    sha = hashlib.sha256(path.read_bytes()).hexdigest() if path.exists() else None
     with db.connect() as conn:
         _one_at_a_time(conn, path.name)
         # the email the site signed the upload for, looked up through the one logged door the engine's role may use
@@ -163,23 +164,43 @@ def start(tenant, path: Path, actor: str, pages: int | None = None, of_run: str 
             " and tenant_id = %s and active)"
             " else (select uploaded_by from flow_run where id = %s::uuid) end"
             f" where not exists (select 1 from flow_run where flow = %s and status = 'running' and {_FILE} = %s)"
+            f" and (%s::text is null or not exists (select 1 from flow_run where flow = %s and {_FILE} <> %s"
+            " and tenant_id = %s and status in ('ok', 'running') and result ->> 'sha256' = %s))"
             " returning id",
             (
                 tenant,
                 FLOW,
                 f"{actor}: {path.name}",
-                json.dumps({"pages": pages, "file": path.name}),
+                json.dumps({"pages": pages, "file": path.name} | ({"sha256": sha} if sha else {})),
                 of_run,
                 actor,
                 tenant,
                 of_run,
                 FLOW,
                 path.name,
+                None if of_run else sha,  # a file read again is read afresh
+                FLOW,
+                path.name,
+                tenant,
+                sha,
             ),
         ).fetchone()
         if not run:
-            raise Refused(409, BEING_READ)
+            raise Refused(409, _why_not_started(conn, tenant, path.name, sha))
         return str(run["id"])
+
+
+def _why_not_started(conn, tenant, name: str, sha: str | None) -> str:
+    """Why `start` wrote no run: being read under this name, or its bytes read already under another."""
+    twin = conn.execute(
+        f"select to_char(started_at at time zone %s, 'DD-Mon-YYYY HH24:MI') as at, {_FILE} as file from flow_run"
+        f" where flow = %s and tenant_id = %s and {_FILE} <> %s and status in ('ok', 'running')"
+        " and result ->> 'sha256' = %s order by started_at desc limit 1",
+        (settings.time_zone(conn), FLOW, tenant, name, sha),
+    ).fetchone()
+    if not twin:
+        return BEING_READ
+    return f"this file was already read on {twin['at']} as {twin['file']}: nothing is read twice"
 
 
 BEING_READ = (
@@ -188,12 +209,10 @@ BEING_READ = (
 
 
 def _one_at_a_time(conn, name: str) -> None:
-    """One reading of a file at a time, held to the end of the caller's transaction. A reading writes every copy's
-    `sheet_instance` row in one transaction that stays open until the whole file is read, minutes; a second reading of
-    the same file waits on the first copy's row until the statement timeout stops it (Nimish, 2026-10-26: "Read again"
-    pressed several times on one 23-page file, each later reading "QueryCanceled … while inserting index tuple … in
-    relation "sheet_instance""). The lock makes the look for a run already reading the file and the run that starts
-    one a single step, so two presses at the same moment start one reading."""
+    """One reading of a file at a time, held to the end of the caller's transaction: a reading holds its `sheet_instance`
+    rows for minutes, and a second one waits on them until the statement timeout (Nimish, 2026-10-26: "Read again"
+    pressed several times on one 23-page file). The lock makes the look for a run reading and the run that starts one a
+    single step."""
     conn.execute("select pg_advisory_xact_lock(hashtext(%s))", (f"{FLOW}:{name}",))
 
 
@@ -213,6 +232,8 @@ def read(run_id: str, path: Path, actor: str, again: bool = False) -> list[dict]
                 actor,
                 again=again,
                 given=given(conn, path.name),
+                codes=lambda: given_codes(conn, path.name),  # asked for when the file is sorted
+                set_aside=lambda: set_aside(conn, path.name),
                 progress=_progress(run_id),
             )
             # every paper read from the file is its uploader's too (`staff_sees`); a reading kept from before stays as it was
@@ -262,25 +283,62 @@ def _progress(run_id: str):
 _FILE = "coalesce(result ->> 'file', substr(trigger, strpos(trigger, ': ') + 2))"
 
 
-def given(conn, name: str) -> dict[int, str]:
-    """{page: child} for one file: each page on which no code could be read that a person said is a child's, on any run
-    of the file, the latest word on a page standing (goals/ux9a-no-guessed-pages.yaml)."""
+def _words(conn, name: str) -> dict[int, dict]:
+    """{page: what a person said of it} on any run of the file, the latest word standing (ux9a, ADR 0184)."""
     out = {}
     for r in conn.execute(
         f"select result -> 'given' as given from flow_run where flow = %s and {_FILE} = %s"
         " and result ? 'given' order by started_at",
         (FLOW, name),
     ):
-        out |= {int(g["page"]): g["child_id"] for g in r["given"]}
+        out |= {int(g["page"]): g for g in r["given"]}
     return out
 
 
-def give(conn, run_id: str, page: int, child_id: str, by: str) -> Path:
-    """A person says whose a page with no code is: kept on the file's run, which is marked to be read again (`read`,
-    started by the caller), and the file to read. Only a page of the run that waits for its child, given to a child
-    whose own paper is in the file, and not while the file is being read."""
+def given(conn, name: str) -> dict[int, str]:  # {page: child} a person said it is
+    return {n: w["child_id"] for n, w in _words(conn, name).items() if w.get("child_id")}
+
+
+def given_codes(conn, name: str) -> dict[int, str]:  # {page: code} a person read on it
+    return {n: w["code"] for n, w in _words(conn, name).items() if w.get("code")}
+
+
+def set_aside(conn, name: str) -> set[int]:  # the pages a person said are not paper pages
+    return {n for n, w in _words(conn, name).items() if w.get("skip")}
+
+
+def _word(conn, lines, page, by, child_id, code, run):
+    """What a person said of a page, as kept: a child whose paper is in the file, or a code the school printed."""
+    if child_id:
+        if child_id not in {c["child_id"] for c in lines if c.get("child_id") and c.get("by_code", True)}:
+            raise Refused(409, "no paper of that child is in this file, so the page cannot be read as theirs")
+        return {"page": page, "child_id": child_id, "by": by}
+    hit, shown = sorting.printed_as(conn, code, run["tenant_id"])
+    if not hit:
+        raise Refused(409, f"{shown} is not a code the school printed: check the letters, or pick the child")
+    if len(hit) > 1:
+        raise Refused(409, "that code matches more than one paper: pick the child")
+    return {"page": page, "code": hit.pop(), "by": by}
+
+
+def _file_to_read(conn, run, run_id: str) -> Path:
+    path = INBOX / Path(run["file"]).name
+    if not path.exists():
+        raise Refused(410, f"{path.name} is no longer kept by the engine: send the scan again")
+    _one_at_a_time(conn, run["file"])
+    if conn.execute(
+        f"select 1 from flow_run where flow = %s and status = 'running' and {_FILE} = %s and id <> %s",
+        (FLOW, run["file"], run_id),
+    ).fetchone():
+        raise Refused(409, BEING_READ)
+    return path
+
+
+def give(conn, run_id, page, child_id, by, *, code=None, skip=False) -> Path | None:
+    """A person says what a waiting page is: a child's, the paper a code names, or not a paper page (ADR 0184). Kept on
+    the run; for a child or a code the file is returned to be read again, for a page set aside None."""
     run = conn.execute(
-        f"select status, result, {_FILE} as file from flow_run where id = %s and flow = %s for update",
+        f"select status, tenant_id, result, {_FILE} as file from flow_run where id = %s and flow = %s for update",
         (run_id, FLOW),
     ).fetchone()
     if not run:
@@ -293,21 +351,16 @@ def give(conn, run_id: str, page: int, child_id: str, by: str) -> Path:
     waiting = {n for c in lines for n in (c.get("no_code") or [])} - done
     if page not in waiting:
         raise Refused(409, f"page {page} of this file is not one waiting for its child")
-    if child_id not in {c["child_id"] for c in lines if c.get("child_id") and c.get("by_code", True)}:
-        raise Refused(409, "no paper of that child is in this file, so the page cannot be read as theirs")
-    path = INBOX / Path(run["file"]).name
-    if not path.exists():
-        raise Refused(410, f"{path.name} is no longer kept by the engine: send the scan again")
-    # last: what is wrong with the request itself is said first; this is only "not now"
-    _one_at_a_time(conn, run["file"])
-    if conn.execute(
-        f"select 1 from flow_run where flow = %s and status = 'running' and {_FILE} = %s and id <> %s",
-        (FLOW, run["file"], run_id),
-    ).fetchone():
-        raise Refused(409, BEING_READ)
-    word = {"page": page, "child_id": child_id, "by": by}
+    if [bool(child_id), bool(code), skip].count(True) != 1:
+        raise Refused(400, "say one thing about the page: a child, a code, or that it is not a paper page")
+    word = (
+        {"page": page, "skip": True, "by": by} if skip else _word(conn, lines, page, by, child_id, code, run)
+    )
+    path = None if skip else _file_to_read(conn, run, run_id)
     conn.execute(
-        "update flow_run set status = 'running', error = null, finished_at = null, updated_at = now(),"
+        "update flow_run set"
+        + (" status = 'running', error = null, finished_at = null," if path else "")
+        + " updated_at = now(),"
         " result = result || jsonb_build_object('given', coalesce(result -> 'given', '[]'::jsonb) || %s::jsonb)"
         " where id = %s",
         (json.dumps([word]), run_id),
