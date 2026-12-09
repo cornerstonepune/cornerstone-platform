@@ -19,7 +19,7 @@ import { namesMayShow } from "@/lib/queries-coordinator";
 import { schoolToday, schoolZone } from "@/lib/school-clock";
 import type { Column } from "@/lib/ux-rules";
 import { saveRegister } from "./actions";
-import { firstParents, realDate, registerDay, type ClassDay, type Silent } from "./data";
+import { firstParents, gateCounts, realDate, registerDay, type ClassDay, type Silent } from "./data";
 import { Marks } from "./marks";
 
 type Q = Record<string, string | undefined>;
@@ -47,7 +47,8 @@ export async function Today({ me, q }: { me: { email: string }; q: Q }) {
   let body: ReactNode;
   if (office) {
     const on = realDate(q.on ?? "") && q.on! <= today ? q.on! : today;
-    body = await officeView(await registerDay(on, null, wanted ? new Set([wanted]) : null, me.email, zone), on, wanted, today, q);
+    const [days, gate] = await Promise.all([registerDay(on, null, wanted ? new Set([wanted]) : null, me.email, zone), gateCounts(on, null)]);
+    body = await officeView(days, gate, on, wanted, today, q);
   } else if (!desk.classes.length) {
     body = <EmptyState>You teach no class today, so there is no register for you to take.</EmptyState>;
   } else if (wanted && !desk.classes.some((c) => c.id === wanted)) {
@@ -89,7 +90,7 @@ function marks(day: ClassDay, classId: string, on: string) {
   return <Marks key={`${classId}${on}${day.takenAt}`} rows={rows} action={saveRegister} classId={classId} on={on} />;
 }
 
-async function officeView(days: ClassDay[], on: string, open: string | null, today: string, q: Q) {
+async function officeView(days: ClassDay[], gate: Map<string, { in: number; absent: number }>, on: string, open: string | null, today: string, q: Q) {
   const all = days.flatMap((d) => d.kids);
   const silentKids = all.filter((k) => k.mark === "away" && !k.told);
   const parents = await firstParents(silentKids.map((k) => k.id));
@@ -104,6 +105,7 @@ async function officeView(days: ClassDay[], on: string, open: string | null, tod
     { id: "taken", n: days.filter(taken).length, line: `classes taken, of ${days.length}`, tone: days.every(taken) ? ("ok" as const) : ("wait" as const) },
     { id: "here", n: all.filter((k) => k.mark === "here").length, line: "here" },
     { id: "away", n: all.filter((k) => k.mark === "away").length, line: "away" },
+    { id: "gate", n: days.reduce((n, d) => n + (gate.get(d.id)?.in ?? 0), 0), line: "in at the gate, from the file" },
     { id: "not-told", n: silent.length, line: "away, and not told", tone: silent.length ? ("wait" as const) : undefined },
   ];
   const silentCols: Column<Silent>[] = [
@@ -122,16 +124,20 @@ async function officeView(days: ClassDay[], on: string, open: string | null, tod
   const classCols: Column<ClassDay>[] = [
     { key: "class", label: "Class", keep: true, value: (d) => d.name, cell: (d) => <Link href={at({ class: d.id })}><ClassLink id={d.id} name={d.name} inside /></Link> },
     { key: "taken", label: "Register", keep: true, status: true, value: (d) => (taken(d) ? "taken" : "not taken"), cell: (d) => <StatusChip state={taken(d) ? "done" : "waiting"} words={taken(d) ? "taken" : "not taken"} compact /> },
-    { key: "here", label: "Here", num: true, value: (d) => count(d, "here") },
-    { key: "away", label: "Away", num: true, value: (d) => count(d, "away") },
-    { key: "late", label: "Late", num: true, value: (d) => count(d, "late") },
+    { key: "here", label: "Here", keep: true, num: true, value: (d) => count(d, "here") },
+    { key: "away", label: "Away", keep: true, num: true, value: (d) => count(d, "away") },
+    { key: "late", label: "Late", keep: true, num: true, value: (d) => count(d, "late") },
+    { key: "gate-in", label: "In at the gate", keep: true, num: true, value: (d) => gate.get(d.id)?.in ?? 0 },
+    { key: "gate-absent", label: "Absent in the file", keep: true, num: true, value: (d) => gate.get(d.id)?.absent ?? 0 },
   ];
   const day = open ? days.find((d) => d.id === open) : null;
-  const missing = days.filter((d) => !taken(d)).length;
+  const untaken = days.filter((d) => !taken(d));
+  const missing = untaken.length;
+  const gateIn = untaken.reduce((n, d) => n + (gate.get(d.id)?.in ?? 0), 0);
   const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
   const takeaway = [
     silent.length ? `${plural(silent.length, "child is", "children are")} away and no parent has told us.` : "",
-    missing ? `${plural(missing, "class has", "classes have")} not taken the register.` : "",
+    missing ? `${plural(missing, "class has", "classes have")} not taken the register${gateIn ? `; the gate file shows ${gateIn} in` : ""}.` : "",
   ].filter(Boolean).join(" ") || "Every class has taken the register.";
   const ordered = [...days].sort((a, b) => Number(taken(a)) - Number(taken(b)) || a.name.localeCompare(b.name));
   return (

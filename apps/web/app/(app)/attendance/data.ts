@@ -92,3 +92,18 @@ export async function registerCounts(on: string, classIds: string[] | null, emai
   }
   return out;
 }
+
+/** What the school's own attendance file (the gate) says on `on`, as counts only and no name: per class, how many children are in (present) and how many absent or on leave. Care programmes are left out; a child counts once. */
+export async function gateCounts(on: string, classIds: string[] | null) {
+  const rows = await sql<{ class_id: string; in: number; absent: number }[]>`
+    select e.class_id::text,
+           count(distinct a.child_id) filter (where a.status = 'present')::int as "in",
+           count(distinct a.child_id) filter (where a.status in ('absent', 'leave'))::int as absent
+    from attendance a
+    join enrolment e on e.child_id = a.child_id and e.from_date <= ${on}::date and (e.to_date is null or e.to_date >= ${on}::date)
+    where a.on_date = ${on}::date and a.tenant_id = ${school()}
+      and a.program <> all(coalesce((select array(select jsonb_array_elements_text(value)) from config where key = 'attendance.care_programs'), '{}'))
+      and (${classIds as string[] | null}::uuid[] is null or e.class_id = any(${classIds as string[] | null}::uuid[]))
+    group by e.class_id`;
+  return new Map(rows.map((r) => [r.class_id, { in: r.in, absent: r.absent }]));
+}
