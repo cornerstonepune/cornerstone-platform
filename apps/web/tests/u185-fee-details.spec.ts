@@ -1,8 +1,8 @@
 /**
  * U185 — the fee desk after Nimish's page review (ADR 0185, ticket #1253). Checks, never layout:
  *   1 every family that matches is in one list: no pages, no "1–10 of"
- *   2 a family's row: grade in its own column, the paid bar banded by the share paid (under 50% red, 50–75% amber,
- *     75% and above green), and Next due says how far ("N days late", "in N days")
+ *   2 a family's row: grade in its own column, the paid bar banded by the share paid of what is due so far (under 50% red,
+ *     50–75% amber, 75% and above green; nothing due yet is green), and Next due says how far ("N days late", "in N days")
  *   3 Details opens the family in a window over the page (the page does not jump), in tabs; Close and Escape shut it at once
  *     and the address loses it (the "would not close" bug)
  *   4 a fee line is changed in place: new amount and why, a review saying old → new, then Confirm: a reversal and a new
@@ -21,7 +21,7 @@ import { inventoryRows } from "./inventory-fixtures";
 test.describe.configure({ mode: "serial" });
 const sql = postgres(process.env.DATABASE_URL!, { max: 1 });
 const TAG = `U185${Math.random().toString(36).slice(2, 5).toUpperCase()}`;
-let quarter: FeeRows, sixty: FeeRows, most: FeeRows, acct: FeeRows;
+let quarter: FeeRows, sixty: FeeRows, sixtyLate: FeeRows, most: FeeRows, acct: FeeRows;
 const more: FeeRows[] = [];
 let made = false;
 let year = false;
@@ -36,7 +36,8 @@ test.beforeAll(async () => {
     select count(*)::int as n from x`;
   made = n > 0;
   quarter = await aFamilyDue(sql, `${TAG}Q`, -10, 20000, 5000); // 25% paid, 10 days late: red band
-  sixty = await aFamilyDue(sql, `${TAG}M`, 5, 20000, 12000); // 60% paid, due in 5 days: amber band
+  sixty = await aFamilyDue(sql, `${TAG}M`, 5, 20000, 12000); // 60% paid, nothing due yet (in 5 days): green band
+  sixtyLate = await aFamilyDue(sql, `${TAG}L`, -10, 20000, 12000); // 60% of what is due paid, 10 days late: amber band
   most = await aFamilyDue(sql, `${TAG}H`, -10, 20000, 16000); // 80% paid: green band
   for (let i = 0; i < 9; i++) more.push(await aFamilyDue(sql, `${TAG}P${i}`, 60, 10000, 0));
   acct = await aFeeAccount(sql, `${TAG}A`);
@@ -48,7 +49,7 @@ test.beforeAll(async () => {
     on conflict (tenant_id, year_label) do nothing returning 1`.then((r) => (year = r.length > 0));
 });
 test.afterAll(async () => {
-  for (const x of [quarter, sixty, most, acct, ...more]) if (x) await forgetFees(sql, x);
+  for (const x of [quarter, sixty, sixtyLate, most, acct, ...more]) if (x) await forgetFees(sql, x);
   // the second year goes again when this spec made it and nothing was charged on it, so later specs open on 2027-28 as before
   if (year) await sql`delete from fee_plan p where p.year_label = '2026-27' and not exists (select 1 from fee_charge c where c.plan_id = p.id)`;
   if (made) await sql`delete from config where key = 'fees.receipts' and description = 'u185: receipts on for a test'`;
@@ -60,7 +61,7 @@ const row = (page: Page, tag: string) => table(page).getByRole("row").filter({ h
 
 test("1. every family that matches is in one list, no pages", async ({ page }) => {
   await page.goto(`/fees?year=2027-28&q=${TAG}`);
-  await expect(table(page).getByRole("row").filter({ hasText: "Testfamily" })).toHaveCount(13);
+  await expect(table(page).getByRole("row").filter({ hasText: "Testfamily" })).toHaveCount(14);
   await expect(page.getByText(/\d+–\d+ of \d+/)).toHaveCount(0);
   await expect(page.getByRole("link", { name: /Later/ })).toHaveCount(0);
 });
@@ -69,7 +70,9 @@ test("2. grade has its own column, the paid bar is banded and Next due says how 
   await page.goto(`/fees?year=2027-28&q=${TAG}`);
   await expect(table(page).getByRole("columnheader", { name: "Grade", exact: true })).toBeVisible();
   await expect(row(page, `${TAG}Q`).locator('[data-block="ShareBar"]')).toHaveAttribute("data-band", "act");
-  await expect(row(page, `${TAG}M`).locator('[data-block="ShareBar"]')).toHaveAttribute("data-band", "wait");
+  await expect(row(page, `${TAG}L`).locator('[data-block="ShareBar"]')).toHaveAttribute("data-band", "wait");
+  await expect(row(page, `${TAG}M`).locator('[data-block="ShareBar"]')).toHaveAttribute("data-band", "ok"); // nothing due yet
+  await expect(row(page, `${TAG}P0`).locator('[data-block="ShareBar"]')).toHaveAttribute("data-band", "ok"); // nothing paid, nothing due yet
   await expect(row(page, `${TAG}H`).locator('[data-block="ShareBar"]')).toHaveAttribute("data-band", "ok");
   await expect(row(page, `${TAG}Q`)).toContainText("25%");
   await expect(row(page, `${TAG}Q`)).toContainText(/10 days late/);
