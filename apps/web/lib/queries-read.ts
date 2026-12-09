@@ -365,6 +365,10 @@ export async function checkQueue(me: Who): Promise<QueueEntry[]> {
       union all
       select s.id, true from spot s
       where s.state = 'candidate' and not exists (select 1 from read_correction rc where rc.item_result_id = s.id)
+    ),
+    seen as materialized (  -- the reach rule asked once per paper that has an answer waiting, not once per answer
+      select p.id from (select distinct l.sheet_instance_id as id from q join live l on l.id = q.id) p
+      where ${seesSheet(me, sql`p.id`)}
     )
     select q.id, q.spot, si.id as paper_id, regexp_replace(l.path, '/[^/]*$', '') as scan, ch.roll_no, si.qr_code as code,
            (select concat_ws('~', coalesce(si.kind, 'earlier'), coalesce(si.section, ch.section, ''), coalesce(${weekSql("si", "t")}, ''),
@@ -375,7 +379,7 @@ export async function checkQueue(me: Who): Promise<QueueEntry[]> {
     join sheet_instance si on si.id = l.sheet_instance_id
     join sheet_template t on t.id = si.sheet_template_id
     join child_now ch on ch.id = si.child_id
-    where ${seesSheet(me, sql`si.id`)}
+    where si.id in (select id from seen)
     -- one assessment at a time, the one waiting longest first, its papers in roll order (Nimish, 26 Oct 2026: "everyone
     -- checks the assessment by the last upload that they do")
     order by min(l.captured) over (partition by coalesce(si.kind, 'earlier'), coalesce(si.section, ch.section), ${weekSql("si", "t")}, ${setKeySql("si", "t")}),
