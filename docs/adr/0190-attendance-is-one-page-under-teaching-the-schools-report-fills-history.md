@@ -59,6 +59,13 @@ In, In Marked by, Out, Out Marked by, Absent, Absent Marked by, Leave, Leave Mar
    paged.
 8. **Every child and class name is an `EntityLink`** (ADR 0186). A cell of the month grid opens that class filtered to
    the month.
+10. **Today's register shows the gate file beside the register** (Nimish, 9 Dec: "but why isn't it updated?" after a
+   file that held today). The office view's Classes table gains two columns, "In at the gate" and "Absent in the file":
+   per class, the day's report rows in class programs (care programs left out) of its enrolled children, present and
+   absent + leave. A tile "in at the gate, from the file" counts the school. They sit beside the register's own Here,
+   Away and Late, never folded into them (one fact per column); a class with no register says "Register not taken;
+   the gate file shows N in" in the takeaway line. "Away, and not told" stays the register's: a missing check-in is
+   never taken as an absence, and the file's absent marks carry no parent's word.
 9. **Who sees what**: educators see their classes (ADR 0166's rule); the coordinator and office see the school.
    Analytics read names only through `pii.read_child` (logged), for the children the page draws.
 
