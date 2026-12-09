@@ -18,6 +18,7 @@ from engine.cli_school import register as register_school
 from engine.core import asks, db, levels, loaders, references
 from engine.core.cli_frameworks import frameworks_app
 from engine.core.cli_staff import register as register_staff
+from engine.curriculum.cli import register as register_goal
 from engine.w1_bank import (
     bank,
     cli_chain,  # noqa: F401 — registers `curriculum chain-draft`
@@ -70,6 +71,7 @@ EVALS = (
 
 app = typer.Typer(help="Cornerstone assessment engine", no_args_is_help=True)
 app.add_typer(bank_app, name="bank")
+register_goal(curriculum_app)
 app.add_typer(curriculum_app, name="curriculum")
 app.add_typer(week_app, name="week")
 app.add_typer(timetable_app, name="timetable")

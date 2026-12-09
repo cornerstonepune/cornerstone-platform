@@ -106,3 +106,10 @@ _Domain terms, one line each. Agents use these words exactly in code, tickets an
 | stock move | an append-only change in stock on hand | |
 | buy list | what to buy, from stock and materials lines | |
 | claim | a staff expense filed with its bill, approved then paid (`expense`) | |
+| unit | ordered objectives of one subject and grade under one big idea, with the task that ends it; a project lives here (`curriculum_unit`, ADR 0195) | `learning_objective.unit`, the source's own heading as printed |
+| lesson | one lesson of a unit, always Engage → Understand → Connect, with its outcome, prior knowledge, keywords, misconception and response, materials and minutes (`lesson`, ADR 0195) | an activity (loose, under an objective, no arc) |
+| Engage / Understand / Connect | a lesson's three parts in fixed order: Engage opens with a game, activity, story or real task (3–5 minutes, never the book); Understand builds the idea; Connect practises and links to the book | |
+| kind of question | the questions of one skill set and one template; they lead to one objective (`question_objective`) | a part of a paper (what a paper shows) |
+| signer | the one member of staff named per subject who approves the unit map (G1) and countersigns lessons (G2); `config` `curriculum.signer.<SUBJECT>` | Nimish |
+| gate G1 / G2 | the chain's two human stops: G1 the signer approves a unit map; G2 an educator signs a lesson, then the signer countersigns | gate 0 (ADR 0125's database guards) |
+| maker / checker | the step that made a row and the separate step or person that checked it; never the same | |

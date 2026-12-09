@@ -196,6 +196,10 @@ _Every milestone is a vertical slice Nimish can click through. Goals are yes/no;
 - **Delivers:** a parent signs in and sees their family's fees; absence, concern and grievance forms; the office's list; screens `SO-parent-home`, `SO-parent-request`, `SO-requests`. Brief §4, §5.
 - **Goals:** the seven sentences of slice `parent-desk` in `scoreboard.json`. **Depends on:** M8, M9.
 
+### M11 — Curriculum engine, proved on maths (ADR 0195) · In progress
+- **Delivers:** one spine (source → competency → objective → unit → lesson → question → evidence) built by a fixed chain of 10 steps with two human gates; first run on our own Grades 1–4 maths content and answers, then a textbook chapter; screens `CE-unit-map`, `CE-lesson-sign`, `CE-class-maths`. Spec: `docs/loop/specs/curriculum-engine-maths.md`.
+- **Goals:** the 21 sentences of slice `curriculum-maths` in `scoreboard.json`; done for maths when A1–A7, D1, D2, D5 are LIVE, B1–B4 and D4 passed once, C seen in the maths classes. Baseline 9 Dec: 0 of the 30 Nov goals G1–G8 pass.
+
 ## 6. Open questions (Plan resolves before the milestone they block)
 - Order: M1–M3 (proof) before M4 (money, dated 1 Dec Sports Day / 31 Dec)? The Sports Day date is 8 days away and slices G–L aren't started — blocks M4.
 - Is n8n hosted, and where? (SPEC §14 item 5) — blocks any notify step.

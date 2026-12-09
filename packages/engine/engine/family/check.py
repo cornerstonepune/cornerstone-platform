@@ -3,31 +3,15 @@
 `loop scoreboard` runs these with `--live`: a line is LIVE only when its check reads the live database and passes. Each
 prints one line, `PASS <name>: <counts>` or `FAIL <name>: <counts>`, never a name of a person."""
 
-import os
 from collections.abc import Callable
 from typing import LiteralString
-from urllib.parse import urlparse
 
 from engine.core import db
-
-LIVE_ENV = "LIVE_DATABASE_URL"
+from engine.core.live import LIVE_ENV, url  # noqa: F401 — the one rule for --live, kept here for its callers
 
 # name → the check: (passed, the counts it read, in words). The names are scoreboard.json's.
 CHECKS: dict[str, Callable[[db.Conn], tuple[bool, str]]] = {}
 NAMES = ("one-family", "parent-phone", "siblings-linked", "next-year", "exceptions-listed")
-
-
-def url(live: bool, given: str | None) -> str:
-    """The database to read. `live`: the address in LIVE_DATABASE_URL, refused (RuntimeError) when it is unset or names
-    this machine (127.0.0.1, localhost): a local copy must never pass for live. Else `given`, else DATABASE_URL."""
-    if not live:
-        return given or db.dsn()
-    live_url = os.environ.get(LIVE_ENV, "").strip()
-    if not live_url or urlparse(live_url).hostname in ("127.0.0.1", "localhost"):
-        raise RuntimeError(
-            f"{LIVE_ENV} must name a database that is not this machine: a local copy never passes for live"
-        )
-    return live_url
 
 
 def run(conn: db.Conn, name: str) -> tuple[bool, str]:
