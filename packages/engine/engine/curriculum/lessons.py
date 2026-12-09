@@ -94,6 +94,15 @@ where os.tenant_id = %(t)s and os.lo_code = %(lo)s order by s.code"""
 
 _CATALOGUE = "select name from material_item where tenant_id = %(t)s order by lower(name), code"
 
+
+def _catalogue(held: list[str], kit: list[str]) -> list[str]:
+    """The school's catalogue, then the standard Grade 1-4 maths kit (the lesson skill's lists.json) not already in it by
+    name in any case: a time or measure lesson is never taught without a clock or a ruler. A kit item the school lacks
+    shows on the lesson's materials, where the materials list orders it."""
+    have = {h.lower() for h in held}
+    return held + [k for k in kit if k.lower() not in have]
+
+
 _KINDS = """
 select skill_set_code as s, template as m from question_objective
 where tenant_id = %(t)s and lo_code = %(lo)s and status not in ('retired', 'sent_back') order by 1, 2"""
@@ -142,7 +151,9 @@ def _facts(
         "question_kinds": shown,
         "misconceptions": [dict(r) for r in mistakes[:MISTAKES]],
         "engage_kinds": sk["lists"]["engage_kinds"],
-        "catalogue": [r["name"] for r in conn.execute(_CATALOGUE, p).fetchall()],
+        "catalogue": _catalogue(
+            [r["name"] for r in conn.execute(_CATALOGUE, p).fetchall()], sk["lists"]["maths_kit"]
+        ),
         "book_pages": [],
         "minutes_min": int(settings.required(conn, MINUTES_MIN_KEY)),
         "minutes_max": int(settings.required(conn, MINUTES_MAX_KEY)),

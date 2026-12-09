@@ -241,12 +241,17 @@ def test_the_facts_come_from_the_database_and_meet_the_contract(school):
     assert kind["template"] == "LS.K.T" and len(kind["examples"]) == 2
     # the mistake children made leads; one of the item's own operation follows with none; another operation's is left out
     assert [(m["code"], m["wrong_answers"]) for m in b["misconceptions"]] == [("M_SEEN", 2), ("M_PLUS", 0)]
-    assert b["catalogue"] == ["Beads", "counters"] and b["engage_kinds"] == [
-        "game",
-        "activity",
-        "story",
-        "real_task",
-    ]
+    assert (
+        b["catalogue"][:2] == ["Beads", "counters"]
+        and "analogue clock" in b["catalogue"]
+        and b["engage_kinds"]
+        == [
+            "game",
+            "activity",
+            "story",
+            "real_task",
+        ]
+    )
     assert (b["minutes_min"], b["minutes_max"], b["book_pages"]) == (30, 45, [])
 
 

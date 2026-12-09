@@ -70,5 +70,23 @@
   "hers"
  ],
  "outcome_start": "The child can",
- "new_misconception": "new"
+ "new_misconception": "new",
+ "maths_kit": [
+  "analogue clock",
+  "ruler",
+  "metre scale",
+  "measuring tape",
+  "weighing scale",
+  "measuring jug",
+  "play money coins",
+  "play money notes",
+  "2D shape set",
+  "3D shape set",
+  "base-ten blocks",
+  "counters",
+  "dice",
+  "number cards",
+  "abacus",
+  "geoboard"
+ ]
 }
