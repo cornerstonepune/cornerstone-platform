@@ -8,9 +8,10 @@ import { PaidSplit } from "@/components/share-bar";
 import { StatusChip, type State } from "@/components/status-chip";
 import { Button } from "@/components/ui/button";
 import { recordPayment } from "./actions";
-import { correctCharge, settleCheck } from "./[family]/actions";
+import { correctCharge, correctPayment, reversePayment, settleCheck } from "./[family]/actions";
 import { ROUTE, dmy, reminder, rs, type Option, type Recorded, type Year } from "./data";
-import { oneAccount, type Line } from "./[family]/data";
+import { oneAccount, type Line, type Twin } from "./[family]/data";
+import { FixPayment } from "./fix-payment";
 import { ChangeLine } from "./change-line";
 import { whatsapp } from "./receipts/data";
 
@@ -25,7 +26,7 @@ const WHY: Record<string, string> = {
   other: "The payment could not be saved.",
 };
 // a refused correction or check, in the family page's words
-const UNCHANGED: Record<string, string> = { note: "Say why", done: "That was already done", newamount: "The new amount must be a number above 0", gone: "That line was not found" };
+const UNCHANGED: Record<string, string> = { note: "Say why", done: "That was already done", newamount: "The new amount must be a number above 0", gone: "That line was not found", payment: "The fixed payment needs an amount above 0, a date, a mode, and a number for a cheque or cash" };
 const SAID: Record<string, string> = { corrected: "Corrected.", checked: "Checked.", reversed: "Reversed." };
 const MUTED = "text-[length:var(--text-label)] text-[var(--ink-muted)]";
 const ROW = "flex flex-wrap items-baseline justify-between gap-[var(--space-2)]";
@@ -36,6 +37,8 @@ const sendLinks = (family: string, send: Recorded["send"], no: string, amount: n
   ));
 const days = (from: string, to: string) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
 const cents = (n: number) => Math.round(n * 100) / 100;
+/** One reference saved twice is usually one transfer on two families (9 Dec): said, not refused (ADR 0185 item 14). */
+const sameRef = (t: Twin) => `Same reference as the ${t.last || "unnamed"} family's ${rs(t.amount)} of ${dmy(t.on)}: if one is a mistake, Fix it.`;
 
 type Keep = { q?: string; status?: string; year?: string; page?: string; grade?: string; class?: string; age?: string };
 
@@ -51,6 +54,7 @@ export async function FeeDrawer({ id, plan, families, years, actor, keep, closeH
   const sum = (ls: Line[]) => cents(ls.reduce((t, c) => t + c.amount, 0));
   const other = a ? cents(a.owed - sum(a.charges)) : 0;
   // anyone with the fees right may change a line (ADR 0185); a reversal, a sibling benefit, a one-time fee and a line already reversed are not changed here
+  const fixable = (p: { reverses: string | null; reversedBy: string | null; route: string }) => !p.reverses && !p.reversedBy && p.route !== "brought_forward";
   const correctable = (l: Line) => !l.reverses && !l.reversedBy && l.kind !== "benefit" && l.kind !== "one_time";
   const steps = a
     ? [...Map.groupBy([...a.charges].sort((x, y) => x.dueOn.localeCompare(y.dueOn)), (c) => c.dueOn)].map(([on, g]) => {
@@ -68,6 +72,7 @@ export async function FeeDrawer({ id, plan, families, years, actor, keep, closeH
     <>
       {refused ? <Notice tone="terracotta" alert>{UNCHANGED[refused] ? `${UNCHANGED[refused]}: nothing was changed.` : `${WHY[refused] ?? WHY.other} Nothing was recorded.`}</Notice> : null}
       {done ? <Notice tone="neem">{rs(done.amount)} recorded for the {done.last ? <EntityLink kind="family" id={done.family}>{done.last}</EntityLink> : "unnamed"} family. Balance now {rs(done.balance)}.{done.no ? <> Receipt {done.no}. {sendLinks(done.family, done.send, done.no, Number(done.amount), done.paidOn)}</> : null}</Notice> : null}
+      {done?.twin ? <Notice tone="terracotta" alert>{sameRef(done.twin)}</Notice> : null}
       {said && SAID[said] ? <Notice tone="neem">{SAID[said]}</Notice> : null}
     </>
   );
@@ -165,7 +170,8 @@ export async function FeeDrawer({ id, plan, families, years, actor, keep, closeH
       {a.payments.length ? (
         <ul aria-label="Payments" className="grid gap-[var(--space-2)]">
           {a.payments.map((p) => (
-            <li key={p.id} className={ROW}>
+            <li key={p.id} className="grid gap-[var(--space-1)]">
+              <span className={ROW}>
               <span>
                 {dmy(p.paidOn)} · {ROUTE[p.route] ?? p.route}{p.reference ? ` · ${p.reference}` : ""}
                 <span className={`${MUTED} block`}>
@@ -179,6 +185,10 @@ export async function FeeDrawer({ id, plan, families, years, actor, keep, closeH
                 ) : null}
               </span>
               <span className="num">{rs(p.amount)}</span>
+              </span>
+              {p.reverses || p.reversedBy ? <span className={MUTED}>{p.reverses ? "Reversal" : "Reversed"}{(p.reverses ? p.note : p.reversedNote) ? ` · ${p.reverses ? p.note : p.reversedNote}` : ""}</span> : null}
+              {p.twin ? <span role="note" className="text-[length:var(--text-label)] text-[var(--state-late)]">{sameRef(p.twin)}</span> : null}
+              {fixable(p) ? <FixPayment p={p} family={id} from={`${here}&tab=payments`} families={families} years={years} reverse={reversePayment} correct={correctPayment} /> : null}
             </li>
           ))}
         </ul>
