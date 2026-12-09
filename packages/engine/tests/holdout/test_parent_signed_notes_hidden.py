@@ -102,3 +102,21 @@ def test_another_familys_child_reads_nothing(conn, home):
     _consent(conn, t, theirs)
     _sign(conn, _note(conn, t, theirs, "[child] is theirs."))
     assert _read(conn, parent, theirs) == []
+
+
+def test_of_two_signed_versions_only_the_newer_shows(conn, home):
+    t, parent, kid, _ = home
+    _consent(conn, t, kid)
+    # two signatures need two transactions; a rolled-back test has one, so the second is stamped as the owner would
+    # restore it (triggers off), which is the one way this test may write a signed row by hand
+    _sign(conn, _note(conn, t, kid, "[child] first signed version."))
+    newer = _note(conn, t, kid, "[child] second signed version.")
+    conn.execute("set local session_replication_role = replica")
+    conn.execute(
+        "update parent_note set approved_by = 'neha', approved_at = clock_timestamp(), approved_sha = 'x' where id = %s",
+        (newer["id"],),
+    )
+    conn.execute("set local session_replication_role = origin")
+    got = _read(conn, parent, kid)
+    assert [r["words"]["where_now"] for r in got] == [["[child] second signed version."]]
+    assert set(got[0]["words"]) == {"where_now", "effort_next", "at_home"}

@@ -5,6 +5,7 @@ import { ParentMarks } from "@/components/parent-marks";
 import { ShareBar } from "@/components/share-bar";
 import { parentPage } from "@/lib/parent-session";
 import { dayWords, monthName, schoolToday, tally } from "@/lib/parent-week";
+import { HEADS, PARTS } from "@/lib/assessment-note";
 import { KINDS } from "@/lib/maker";
 import { hopedPercent, parentAssessmentNotes, parentChildren, parentDays, parentNotes, type LearningNote, type SignedNote } from "../data";
 
@@ -14,7 +15,6 @@ type Props = { searchParams: Promise<Record<string, string | undefined>> };
 const times = (n: number) => (n === 1 ? "once" : n === 2 ? "twice" : `${n} times`);
 // A signed note's paper in the school's words ("Class assessment"), from its key (kind~class~week~set).
 const paperWords = (key: string) => KINDS.find(([k]) => k === key.split("~")[0])?.[1] ?? "Assessment";
-const HEADS = { where_now: "Where [child] is", effort_next: "Where the effort goes next", at_home: "One thing to try at home" } as const;
 
 // SO-parent-console, /parent/progress (ADR 0192): how the shown child is doing, in two cards. Attendance: this month's days in of the days marked, late and away, a
 // strip of the marks, and this school year's share. Learning: each assessment note an educator signed (ADR 0196; only with consent on record), then the
@@ -29,7 +29,9 @@ export default async function ParentProgressPage({ searchParams }: Props) {
   const [year, notes, signed] = shown
     ? await Promise.all([parentDays(me.id, shown.child_id, null, today), parentNotes(me.id, shown.child_id), parentAssessmentNotes(me.id, shown.child_id)])
     : [[], [] as LearningNote[], [] as SignedNote[]];
-  const named = (t: string) => t.replaceAll("[child]", shown?.first_name ?? "your child");
+  const name = shown?.first_name ?? "your child";
+  const named = (t: string) => t.replaceAll("[child]", name);
+  const heads = HEADS(name);
   const month = year.filter((d) => d.on_date.slice(0, 7) === today.slice(0, 7));
   const [m, y] = [tally(month), tally(year)];
   const words = [m.late ? `Late ${times(m.late)}` : "", m.away ? `Away ${times(m.away)}` : ""].filter(Boolean).join(" · ");
@@ -77,13 +79,13 @@ export default async function ParentProgressPage({ searchParams }: Props) {
                 <h3>
                   {paperWords(n.assessment_key)}, week of {dayWords(n.week)}
                 </h3>
-                {(Object.keys(HEADS) as (keyof typeof HEADS)[]).map((part) =>
+                {PARTS.map((part) =>
                   n.words[part]?.length ? (
-                    <section key={part} aria-label={named(HEADS[part])} className="grid gap-[var(--space-1)]">
-                      <h4 className="text-[var(--ink-muted)]">{named(HEADS[part])}</h4>
+                    <section key={part} aria-label={heads[part]} className="grid gap-[var(--space-1)]">
+                      <h4 className="text-[var(--ink-muted)]">{heads[part]}</h4>
                       <ul className="grid gap-[var(--space-1)]">
-                        {n.words[part].map((w) => (
-                          <li key={w}>{named(w)}</li>
+                        {n.words[part].map((w, i) => (
+                          <li key={i}>{named(w)}</li>
                         ))}
                       </ul>
                     </section>

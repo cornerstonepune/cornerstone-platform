@@ -9,7 +9,9 @@
 create or replace function pii.parent_assessment_notes(p_parent uuid, p_child uuid)
 returns table (assessment_key text, week date, signed_at timestamptz, words jsonb)
 language sql stable security definer set search_path = pii, public, pg_temp as $$
-  select n.assessment_key, n.week, n.approved_at, (n.body::jsonb) -> 'draft'
+  -- the three parts only, by name: whatever else a draft might ever hold stays in the school
+  select n.assessment_key, n.week, n.approved_at,
+         jsonb_build_object('where_now', d -> 'where_now', 'effort_next', d -> 'effort_next', 'at_home', d -> 'at_home')
   from (
     select distinct on (x.assessment_key) x.*
     from public.parent_note x
@@ -18,6 +20,7 @@ language sql stable security definer set search_path = pii, public, pg_temp as $
       and x.approved_at is not null
     order by x.assessment_key, x.created_at desc, x.id desc
   ) n
+  cross join lateral (select (n.body::jsonb) -> 'draft' as d) b
   where internal.parent_has_child(p_parent, p_child)
     and exists (select 1 from public.consent_now c where c.tenant_id = n.tenant_id and c.child_id = p_child
                 and c.decision = 'given' and c.register_unchanged)
