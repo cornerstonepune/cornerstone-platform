@@ -39,13 +39,24 @@ pick without the reason, and the subject's signer approves it at gate G1 before 
 
 ## Cases (how the files were made)
 
-- `gold.json`: the 37 kinds of Grades 1–4 maths question whose shortlist holds one objective (9 Dec local copy of the
-  school's rows), each with that objective as the answer and up to four sibling objectives of the same grade and unit
-  heading as the other options. Code is certain of these: the registry leaves one objective.
-- `planted_bad_gold.json` (goalpost B2): for each gold kind, two picks made wrong by code: a sibling objective of the same
-  grade and unit heading, and an objective of another grade under the same registry skill (added to the options).
+- `gold.json` (remade 9 Dec 2026): 40 kinds of Grades 1–4 maths question, 20 held and 20 tune, 8 to 11 a grade, over many
+  skill sets (addition, subtraction, missing numbers, word problems, multiplication facts and methods, sharing and
+  division, data from a tally, number patterns, estimating, explaining a claim). Each case's inputs and shortlist are
+  what `engine curriculum link-questions` builds for the kind (`link_questions.plan` on the 9 Dec local copy of the
+  school's rows), with each objective's current title as its name and unit as `what`. A shortlist of more than six keeps
+  the answer and its five nearest objectives; a shortlist of fewer than three gets siblings of the same grade and unit.
+  The answer is the objective this standard picks (the doing, then the range, then the form of the question; same grade
+  only). Only kinds whose answer is clear to a careful educator are kept; kinds with no fitting objective on the list
+  (G3 written subtraction, G3 factors, G4 grid multiplication and others) are left out. The answers are model-judged
+  (Claude Opus, by this standard), to be confirmed at G1 sign-off.
+- Why remade: the first set was one topic (G3 and G4 subtraction, the same three options for every case) and its answers
+  were code's single registry link, so subtraction kinds pointed at an addition objective and missing-number kinds
+  ignored the missing-number objective beside them; its option names were stale titles.
+- `planted_bad_gold.json` (goalpost B2): for each gold kind, two wrong picks: a sibling objective of the same grade and
+  unit (another objective on the list where the unit has none), and an objective of another grade under the same
+  registry skill, added to the options.
 - `smoke.json`: maths kinds with several candidates in three grades, and two English kinds written for the test (made-up
-  words and examples, the grade's real English objectives as options).
-- Made by a one-off query over the local copy: the kinds, shortlists and examples as `engine curriculum link-questions`
-  builds them. The examples are the bank's own printed questions (names come from the maths library's word templates); no
-  textbook text and no child's data.
+  words and examples, the grade's real English objectives as options); option names refreshed to current titles and
+  retired objectives dropped, 9 Dec 2026.
+- The examples are the bank's own printed questions (names come from the maths library's word templates); no textbook
+  text and no child's data.

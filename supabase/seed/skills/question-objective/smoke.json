@@ -17,17 +17,17 @@
    "options": [
     {
      "code": "LO-G1-0008",
-     "name": "Subtraction facts within 20",
+     "name": "The child recalls subtraction facts within 20 from memory.",
      "what": "Addition & Subtraction"
     },
     {
      "code": "LO-G1-0010",
-     "name": "Adding 10 and subtracting 10 from a number",
+     "name": "The child adds 10 to a 2-digit number in their head.",
      "what": "Addition & Subtraction"
     },
     {
      "code": "LO-G1-0011",
-     "name": "Adding and subtracting 2-digit numbers (with and without regrouping)",
+     "name": "The child adds two 2-digit numbers on paper, regrouping the ones when needed.",
      "what": "Addition & Subtraction"
     }
    ]
@@ -49,12 +49,12 @@
    "options": [
     {
      "code": "LO-G3-0937",
-     "name": "Missing numbers in equations",
+     "name": "The child finds the missing number in an addition or subtraction sentence, using counters or a number line.",
      "what": "Addition and Subtraction of Whole Numbers"
     },
     {
      "code": "LO-G3-0939",
-     "name": "Generalising odd & even numbers",
+     "name": "The child explains in a sentence whether the sum of two odd or two even numbers is odd or even, using counters.",
      "what": "Addition and Subtraction of Whole Numbers"
     }
    ]
@@ -76,12 +76,12 @@
    "options": [
     {
      "code": "LO-G4-1334",
-     "name": "Missing numbers in equations",
+     "name": "The child finds the missing number in an addition or subtraction equation.",
      "what": "Addition and Subtraction of Whole Numbers"
     },
     {
      "code": "LO-G4-1336",
-     "name": "Generalising odd & even numbers",
+     "name": "The child explains what happens when two odd or two even numbers are added, using counters.",
      "what": "Addition and Subtraction of Whole Numbers"
     }
    ]
@@ -103,27 +103,22 @@
    "options": [
     {
      "code": "LO-G2-0631",
-     "name": "Reading: Stories by Roald Dahl (e.g., Matilda, Danny the Champion of the World, Charlie and the Chocolate Factory) /",
+     "name": "The child reads aloud a page from a Roald Dahl story.",
      "what": "Unit 1 – Story Writing with Roald Dahl"
     },
     {
      "code": "LO-G2-0632",
-     "name": "Writing: Write a story based on a Roald Dahl character /",
-     "what": "Unit 1 – Story Writing with Roald Dahl"
-    },
-    {
-     "code": "LO-G2-0633",
-     "name": "Speaking",
+     "name": "The child writes a short story about a Roald Dahl character in sentences of their own.",
      "what": "Unit 1 – Story Writing with Roald Dahl"
     },
     {
      "code": "LO-G2-0634",
-     "name": "Listening: Discuss stories, comprehension talk, oral reading /",
+     "name": "The child answers questions about a story after listening to it.",
      "what": "Unit 1 – Story Writing with Roald Dahl"
     },
     {
      "code": "LO-G2-0635",
-     "name": "Grammar & Vocabulary: Story writing, past tense, dialogue, character & setting description",
+     "name": "The child writes sentences in the past tense to tell what happened in a story.",
      "what": "Unit 1 – Story Writing with Roald Dahl"
     }
    ]
@@ -145,27 +140,22 @@
    "options": [
     {
      "code": "LO-G3-1062",
-     "name": "Reading: The Legend of Spud Murphy, When the Sea Turned to Silver, Book description /",
+     "name": "The child tells what a book is about from its description.",
      "what": "Unit 1 – Storybook"
     },
     {
      "code": "LO-G3-1063",
-     "name": "Writing: Story introduction, alternative beginnings /",
-     "what": "Unit 1 – Storybook"
-    },
-    {
-     "code": "LO-G3-1064",
-     "name": "Speaking",
+     "name": "The child writes an introduction for a story in their own words.",
      "what": "Unit 1 – Storybook"
     },
     {
      "code": "LO-G3-1065",
-     "name": "Listening: Read aloud, discuss story elements, oral comprehension /",
+     "name": "The child answers questions about the characters and events after listening to a story read aloud.",
      "what": "Unit 1 – Storybook"
     },
     {
      "code": "LO-G3-1066",
-     "name": "Grammar & Vocabulary: Verb tenses, punctuation, direct speech, story tenses, descriptive words",
+     "name": "The child uses the correct tense of verbs when writing a short story.",
      "what": "Unit 1 – Storybook"
     }
    ]

@@ -1,16 +1,861 @@
 {
  "cases": [
   {
-   "id": "SUB.3D1D/FTM",
+   "id": "ADD.1D1D/ADD.1D1D.REG1",
+   "split": "held",
+   "input": {
+    "grade": "G1",
+    "subject": "Mathematics — Number",
+    "template": "ADD.1D1D.REG1",
+    "words": "horizontal sum",
+    "examples": [
+     "9 + 9 = ? (in columns)",
+     "7 + 5 = ? (in columns)"
+    ]
+   },
+   "options": [
+    {
+     "code": "LO-G1-0007",
+     "name": "Addition facts within 20",
+     "what": "Addition & Subtraction"
+    },
+    {
+     "code": "LO-G1-0009",
+     "name": "Using number bonds for efficient addition",
+     "what": "Addition & Subtraction"
+    },
+    {
+     "code": "LO-G1-0012",
+     "name": "Solving simple word problems",
+     "what": "Addition & Subtraction"
+    },
+    {
+     "code": "LO-G1-0013",
+     "name": "Using number lines for calculations",
+     "what": "Addition & Subtraction"
+    },
+    {
+     "code": "LO-G1-0114",
+     "name": "Simulate a small classroom shop with play money to buy/sell items.",
+     "what": "Projects"
+    }
+   ],
+   "choice": [
+    "LO-G1-0007"
+   ],
+   "source": "orchestrator 9 Dec 2026 (Claude Opus), by SKILL.md standard; to be confirmed at G1 sign-off"
+  },
+  {
+   "id": "ADD.1D1D/NLINE.BRIDGE",
+   "split": "held",
+   "input": {
+    "grade": "G1",
+    "subject": "Mathematics — Number",
+    "template": "NLINE.BRIDGE",
+    "words": "number line",
+    "examples": [
+     "Complete 4 + 7. Use the number line to help you.",
+     "Complete 6 + 8. Use the number line to help you."
+    ]
+   },
+   "options": [
+    {
+     "code": "LO-G1-0007",
+     "name": "Addition facts within 20",
+     "what": "Addition & Subtraction"
+    },
+    {
+     "code": "LO-G1-0009",
+     "name": "Using number bonds for efficient addition",
+     "what": "Addition & Subtraction"
+    },
+    {
+     "code": "LO-G1-0012",
+     "name": "Solving simple word problems",
+     "what": "Addition & Subtraction"
+    },
+    {
+     "code": "LO-G1-0013",
+     "name": "Using number lines for calculations",
+     "what": "Addition & Subtraction"
+    },
+    {
+     "code": "LO-G1-0114",
+     "name": "Simulate a small classroom shop with play money to buy/sell items.",
+     "what": "Projects"
+    }
+   ],
+   "choice": [
+    "LO-G1-0013"
+   ],
+   "source": "orchestrator 9 Dec 2026 (Claude Opus), by SKILL.md standard; to be confirmed at G1 sign-off"
+  },
+  {
+   "id": "SUB.1D1D/SUB.1D1D.REG0",
+   "split": "held",
+   "input": {
+    "grade": "G1",
+    "subject": "Mathematics — Number",
+    "template": "SUB.1D1D.REG0",
+    "words": "horizontal sum",
+    "examples": [
+     "8 − 1 = ? (in columns)",
+     "2 − 2 = ? (in columns)"
+    ]
+   },
+   "options": [
+    {
+     "code": "LO-G1-0008",
+     "name": "Subtraction facts within 20",
+     "what": "Addition & Subtraction"
+    },
+    {
+     "code": "LO-G1-0010",
+     "name": "Adding 10 and subtracting 10 from a number",
+     "what": "Addition & Subtraction"
+    },
+    {
+     "code": "LO-G1-0011",
+     "name": "Adding and subtracting 2-digit numbers (with and without regrouping)",
+     "what": "Addition & Subtraction"
+    }
+   ],
+   "choice": [
+    "LO-G1-0008"
+   ],
+   "source": "orchestrator 9 Dec 2026 (Claude Opus), by SKILL.md standard; to be confirmed at G1 sign-off"
+  },
+  {
+   "id": "DATA.TALLY/TALLY2",
+   "split": "held",
+   "input": {
+    "grade": "G1",
+    "subject": "Mathematics — Number",
+    "template": "TALLY2",
+    "words": "tally marks",
+    "examples": [
+     "How many more kites than shells are there?",
+     "How many more flowers than cars are there?"
+    ]
+   },
+   "options": [
+    {
+     "code": "LO-G1-0037",
+     "name": "Using tally marks for counting",
+     "what": "Data Handling – Sorting & Categorising"
+    },
+    {
+     "code": "LO-G1-0040",
+     "name": "Understanding simple charts and Carroll diagrams",
+     "what": "Data Handling – Sorting & Categorising"
+    },
+    {
+     "code": "LO-G1-0073",
+     "name": "Organising data using tally charts",
+     "what": "Data Handling – Charts & Graphs"
+    },
+    {
+     "code": "LO-G1-0074",
+     "name": "Making and interpreting pictographs",
+     "what": "Data Handling – Charts & Graphs"
+    },
+    {
+     "code": "LO-G1-0075",
+     "name": "Making and interpreting simple bar charts",
+     "what": "Data Handling – Charts & Graphs"
+    },
+    {
+     "code": "LO-G1-0076",
+     "name": "Answering questions based on given data",
+     "what": "Data Handling – Charts & Graphs"
+    }
+   ],
+   "choice": [
+    "LO-G1-0076"
+   ],
+   "source": "orchestrator 9 Dec 2026 (Claude Opus), by SKILL.md standard; to be confirmed at G1 sign-off"
+  },
+  {
+   "id": "ADD.1D1D/ADD.1D1D.REG0",
    "split": "tune",
+   "input": {
+    "grade": "G1",
+    "subject": "Mathematics — Number",
+    "template": "ADD.1D1D.REG0",
+    "words": "horizontal sum",
+    "examples": [
+     "4 + 1 = ? (in columns)",
+     "6 + 2 = ?"
+    ]
+   },
+   "options": [
+    {
+     "code": "LO-G1-0007",
+     "name": "Addition facts within 20",
+     "what": "Addition & Subtraction"
+    },
+    {
+     "code": "LO-G1-0009",
+     "name": "Using number bonds for efficient addition",
+     "what": "Addition & Subtraction"
+    },
+    {
+     "code": "LO-G1-0012",
+     "name": "Solving simple word problems",
+     "what": "Addition & Subtraction"
+    },
+    {
+     "code": "LO-G1-0013",
+     "name": "Using number lines for calculations",
+     "what": "Addition & Subtraction"
+    },
+    {
+     "code": "LO-G1-0114",
+     "name": "Simulate a small classroom shop with play money to buy/sell items.",
+     "what": "Projects"
+    }
+   ],
+   "choice": [
+    "LO-G1-0007"
+   ],
+   "source": "orchestrator 9 Dec 2026 (Claude Opus), by SKILL.md standard; to be confirmed at G1 sign-off"
+  },
+  {
+   "id": "ADD.1D1D/WP1",
+   "split": "tune",
+   "input": {
+    "grade": "G1",
+    "subject": "Mathematics — Number",
+    "template": "WP1",
+    "words": "one-step word problem",
+    "examples": [
+     "Vihaan has 4 marbles. Anaya gives Vihaan 1 more. How many marbles does Vihaan have now?",
+     "There are 1 children in the ground and 6 children in the hall. How many children are there altogether?"
+    ]
+   },
+   "options": [
+    {
+     "code": "LO-G1-0007",
+     "name": "Addition facts within 20",
+     "what": "Addition & Subtraction"
+    },
+    {
+     "code": "LO-G1-0009",
+     "name": "Using number bonds for efficient addition",
+     "what": "Addition & Subtraction"
+    },
+    {
+     "code": "LO-G1-0012",
+     "name": "Solving simple word problems",
+     "what": "Addition & Subtraction"
+    },
+    {
+     "code": "LO-G1-0013",
+     "name": "Using number lines for calculations",
+     "what": "Addition & Subtraction"
+    },
+    {
+     "code": "LO-G1-0114",
+     "name": "Simulate a small classroom shop with play money to buy/sell items.",
+     "what": "Projects"
+    }
+   ],
+   "choice": [
+    "LO-G1-0012"
+   ],
+   "source": "orchestrator 9 Dec 2026 (Claude Opus), by SKILL.md standard; to be confirmed at G1 sign-off"
+  },
+  {
+   "id": "SUB.1D1D/WP1",
+   "split": "tune",
+   "input": {
+    "grade": "G1",
+    "subject": "Mathematics — Number",
+    "template": "WP1",
+    "words": "one-step word problem",
+    "examples": [
+     "Arjun collected 9 shells. Aarav collected 6. How many more shells did Arjun collect than Aarav?",
+     "Anaya had 4 cards. After giving some to Vihaan, Anaya has 2 left. How many cards did Anaya give away?"
+    ]
+   },
+   "options": [
+    {
+     "code": "LO-G1-0008",
+     "name": "Subtraction facts within 20",
+     "what": "Addition & Subtraction"
+    },
+    {
+     "code": "LO-G1-0010",
+     "name": "Adding 10 and subtracting 10 from a number",
+     "what": "Addition & Subtraction"
+    },
+    {
+     "code": "LO-G1-0011",
+     "name": "Adding and subtracting 2-digit numbers (with and without regrouping)",
+     "what": "Addition & Subtraction"
+    }
+   ],
+   "choice": [
+    "LO-G1-0008"
+   ],
+   "source": "orchestrator 9 Dec 2026 (Claude Opus), by SKILL.md standard; to be confirmed at G1 sign-off"
+  },
+  {
+   "id": "MUL.GROUPS/GROUPS",
+   "split": "tune",
+   "input": {
+    "grade": "G1",
+    "subject": "Mathematics — Number",
+    "template": "GROUPS",
+    "words": "equal groups",
+    "examples": [
+     "How many dots are there in all?",
+     "Add the equal groups."
+    ]
+   },
+   "options": [
+    {
+     "code": "LO-G1-0007",
+     "name": "Addition facts within 20",
+     "what": "Addition & Subtraction"
+    },
+    {
+     "code": "LO-G1-0046",
+     "name": "Understanding multiplication as repeated addition",
+     "what": "Multiplication"
+    },
+    {
+     "code": "LO-G1-0047",
+     "name": "Skip counting in 2s, 5s, and 10s",
+     "what": "Multiplication"
+    },
+    {
+     "code": "LO-G1-0048",
+     "name": "Using arrays to represent multiplication",
+     "what": "Multiplication"
+    },
+    {
+     "code": "LO-G1-0049",
+     "name": "Multiplication facts for 2, 5, and 10",
+     "what": "Multiplication"
+    },
+    {
+     "code": "LO-G1-0051",
+     "name": "Solving word problems involving multiplication",
+     "what": "Multiplication"
+    }
+   ],
+   "choice": [
+    "LO-G1-0046"
+   ],
+   "source": "orchestrator 9 Dec 2026 (Claude Opus), by SKILL.md standard; to be confirmed at G1 sign-off"
+  },
+  {
+   "id": "SUB.2D2D/SUB.2D2D.REG1",
+   "split": "held",
+   "input": {
+    "grade": "G2",
+    "subject": "Mathematics — Number",
+    "template": "SUB.2D2D.REG1",
+    "words": "column sum",
+    "examples": [
+     "86 − 27 = ?",
+     "82 − 45 = ?"
+    ]
+   },
+   "options": [
+    {
+     "code": "LO-G2-0487",
+     "name": "Add and subtract 2-digit and 3-digit numbers",
+     "what": "Addition & Subtraction"
+    },
+    {
+     "code": "LO-G2-0489",
+     "name": "Apply column addition and subtraction (progressing from no regrouping to regrouping)",
+     "what": "Addition & Subtraction"
+    },
+    {
+     "code": "LO-G2-0490",
+     "name": "Solve real-life word problems involving addition and subtraction",
+     "what": "Addition & Subtraction"
+    },
+    {
+     "code": "LO-G2-N002",
+     "name": "The child subtracts a 2-digit number from a 3-digit number using a number line.",
+     "what": "Addition & Subtraction"
+    }
+   ],
+   "choice": [
+    "LO-G2-0489"
+   ],
+   "source": "orchestrator 9 Dec 2026 (Claude Opus), by SKILL.md standard; to be confirmed at G1 sign-off"
+  },
+  {
+   "id": "SUB.2D2D/WP1",
+   "split": "held",
+   "input": {
+    "grade": "G2",
+    "subject": "Mathematics — Number",
+    "template": "WP1",
+    "words": "one-step word problem",
+    "examples": [
+     "A park has 99 flowers. 51 of them are red. How many flowers are not red?",
+     "A park has 36 flowers. 12 of them are red. How many flowers are not red?"
+    ]
+   },
+   "options": [
+    {
+     "code": "LO-G2-0487",
+     "name": "Add and subtract 2-digit and 3-digit numbers",
+     "what": "Addition & Subtraction"
+    },
+    {
+     "code": "LO-G2-0488",
+     "name": "Use mental strategies such as number bonds, counting on/back, and bridging through 10/100",
+     "what": "Addition & Subtraction"
+    },
+    {
+     "code": "LO-G2-0489",
+     "name": "Apply column addition and subtraction (progressing from no regrouping to regrouping)",
+     "what": "Addition & Subtraction"
+    },
+    {
+     "code": "LO-G2-0490",
+     "name": "Solve real-life word problems involving addition and subtraction",
+     "what": "Addition & Subtraction"
+    }
+   ],
+   "choice": [
+    "LO-G2-0490"
+   ],
+   "source": "orchestrator 9 Dec 2026 (Claude Opus), by SKILL.md standard; to be confirmed at G1 sign-off"
+  },
+  {
+   "id": "MUL.FACTS/MUL.1D1D",
+   "split": "held",
+   "input": {
+    "grade": "G2",
+    "subject": "Mathematics — Number",
+    "template": "MUL.1D1D",
+    "words": "horizontal sum",
+    "examples": [
+     "5 × 2 = ?",
+     "7 × 9 = ? (in columns)"
+    ]
+   },
+   "options": [
+    {
+     "code": "LO-G2-0492",
+     "name": "Recall multiplication facts for 2, 3, 4, 5 and 10 times tables",
+     "what": "Multiplication & Division"
+    },
+    {
+     "code": "LO-G2-0493",
+     "name": "Understand multiplication as repeated addition",
+     "what": "Multiplication & Division"
+    },
+    {
+     "code": "LO-G2-0495",
+     "name": "Use arrays, equal groups and pictorial models",
+     "what": "Multiplication & Division"
+    },
+    {
+     "code": "LO-G2-0496",
+     "name": "Multiply and divide 2-digit numbers by single-digit numbers (introductory)",
+     "what": "Multiplication & Division"
+    },
+    {
+     "code": "LO-G2-0498",
+     "name": "Apply doubling and halving strategies",
+     "what": "Multiplication & Division"
+    },
+    {
+     "code": "LO-G2-0527",
+     "name": "Recall multiplication facts up to 10 × 10",
+     "what": "Multiplication & Division – Extended & Application"
+    }
+   ],
+   "choice": [
+    "LO-G2-0527"
+   ],
+   "source": "orchestrator 9 Dec 2026 (Claude Opus), by SKILL.md standard; to be confirmed at G1 sign-off"
+  },
+  {
+   "id": "MUL.2D1D/PARTITIONING",
+   "split": "held",
+   "input": {
+    "grade": "G2",
+    "subject": "Mathematics — Number",
+    "template": "PARTITIONING",
+    "words": "partitioning",
+    "examples": [
+     "Partition the larger number. Multiply each part, then add.",
+     "Partition the larger number. Multiply each part, then add."
+    ]
+   },
+   "options": [
+    {
+     "code": "LO-G2-0492",
+     "name": "Recall multiplication facts for 2, 3, 4, 5 and 10 times tables",
+     "what": "Multiplication & Division"
+    },
+    {
+     "code": "LO-G2-0493",
+     "name": "Understand multiplication as repeated addition",
+     "what": "Multiplication & Division"
+    },
+    {
+     "code": "LO-G2-0495",
+     "name": "Use arrays, equal groups and pictorial models",
+     "what": "Multiplication & Division"
+    },
+    {
+     "code": "LO-G2-0496",
+     "name": "Multiply and divide 2-digit numbers by single-digit numbers (introductory)",
+     "what": "Multiplication & Division"
+    },
+    {
+     "code": "LO-G2-0528",
+     "name": "Multiply 2-digit numbers by 1-digit numbers using partitioning, grid/area model, and expanded layouts",
+     "what": "Multiplication & Division – Extended & Application"
+    },
+    {
+     "code": "LO-G2-0530",
+     "name": "Solve multi-step word problems using bar models",
+     "what": "Multiplication & Division – Extended & Application"
+    }
+   ],
+   "choice": [
+    "LO-G2-0528"
+   ],
+   "source": "orchestrator 9 Dec 2026 (Claude Opus), by SKILL.md standard; to be confirmed at G1 sign-off"
+  },
+  {
+   "id": "DIV.GROUPS/GROUPS.DIV",
+   "split": "held",
+   "input": {
+    "grade": "G2",
+    "subject": "Mathematics — Number",
+    "template": "GROUPS.DIV",
+    "words": "equal groups",
+    "examples": [
+     "Share the 16 dots equally into the 4 rings. How many dots go in each ring?",
+     "Share the 15 dots equally into the 3 rings. How many dots go in each ring?"
+    ]
+   },
+   "options": [
+    {
+     "code": "LO-G2-0493",
+     "name": "Understand multiplication as repeated addition",
+     "what": "Multiplication & Division"
+    },
+    {
+     "code": "LO-G2-0494",
+     "name": "Understand division as grouping and sharing",
+     "what": "Multiplication & Division"
+    },
+    {
+     "code": "LO-G2-0495",
+     "name": "Use arrays, equal groups and pictorial models",
+     "what": "Multiplication & Division"
+    },
+    {
+     "code": "LO-G2-0497",
+     "name": "Solve simple multi-step problems",
+     "what": "Multiplication & Division"
+    },
+    {
+     "code": "LO-G2-0527",
+     "name": "Recall multiplication facts up to 10 × 10",
+     "what": "Multiplication & Division – Extended & Application"
+    },
+    {
+     "code": "LO-G2-0529",
+     "name": "Divide using grouping, number lines, and simple short-division logic",
+     "what": "Multiplication & Division – Extended & Application"
+    }
+   ],
+   "choice": [
+    "LO-G2-0494"
+   ],
+   "source": "orchestrator 9 Dec 2026 (Claude Opus), by SKILL.md standard; to be confirmed at G1 sign-off"
+  },
+  {
+   "id": "REASON.EXPLAIN/CLAIM",
+   "split": "held",
+   "input": {
+    "grade": "G2",
+    "subject": "Mathematics — Number",
+    "template": "CLAIM",
+    "words": "explain a claim",
+    "examples": [
+     "Zoya says: “372 + 49 gives the same total as 371 + 50.” Is Zoya correct? Explain your answer.",
+     "Kabir says: “534 + 299 gives the same total as 533 + 300.” Is Kabir correct? Explain your answer."
+    ]
+   },
+   "options": [
+    {
+     "code": "LO-G2-0559",
+     "name": "Estimate and check answers for reasonableness",
+     "what": "Problem Solving & Reasoning"
+    },
+    {
+     "code": "LO-G2-0561",
+     "name": "Explain thinking clearly using mathematical vocabulary",
+     "what": "Problem Solving & Reasoning"
+    },
+    {
+     "code": "LO-G2-0566",
+     "name": "Enhance problem-solving skills. /",
+     "what": "Olympiad Math Sessions"
+    },
+    {
+     "code": "LO-G2-0567",
+     "name": "Practice mock tests to build confidence and exam readiness",
+     "what": "Olympiad Math Sessions"
+    }
+   ],
+   "choice": [
+    "LO-G2-0561"
+   ],
+   "source": "orchestrator 9 Dec 2026 (Claude Opus), by SKILL.md standard; to be confirmed at G1 sign-off"
+  },
+  {
+   "id": "DIV.GROUPS/NLINE.DIV",
+   "split": "tune",
+   "input": {
+    "grade": "G2",
+    "subject": "Mathematics — Number",
+    "template": "NLINE.DIV",
+    "words": "number line",
+    "examples": [
+     "Start at 20. Jump back 4 at a time to 0. How many jumps?",
+     "Start at 16. Jump back 4 at a time to 0. How many jumps?"
+    ]
+   },
+   "options": [
+    {
+     "code": "LO-G2-0492",
+     "name": "Recall multiplication facts for 2, 3, 4, 5 and 10 times tables",
+     "what": "Multiplication & Division"
+    },
+    {
+     "code": "LO-G2-0493",
+     "name": "Understand multiplication as repeated addition",
+     "what": "Multiplication & Division"
+    },
+    {
+     "code": "LO-G2-0494",
+     "name": "Understand division as grouping and sharing",
+     "what": "Multiplication & Division"
+    },
+    {
+     "code": "LO-G2-0495",
+     "name": "Use arrays, equal groups and pictorial models",
+     "what": "Multiplication & Division"
+    },
+    {
+     "code": "LO-G2-0529",
+     "name": "Divide using grouping, number lines, and simple short-division logic",
+     "what": "Multiplication & Division – Extended & Application"
+    },
+    {
+     "code": "LO-G2-0530",
+     "name": "Solve multi-step word problems using bar models",
+     "what": "Multiplication & Division – Extended & Application"
+    }
+   ],
+   "choice": [
+    "LO-G2-0529"
+   ],
+   "source": "orchestrator 9 Dec 2026 (Claude Opus), by SKILL.md standard; to be confirmed at G1 sign-off"
+  },
+  {
+   "id": "ADD.2D2D/WP1",
+   "split": "tune",
+   "input": {
+    "grade": "G2",
+    "subject": "Mathematics — Number",
+    "template": "WP1",
+    "words": "one-step word problem",
+    "examples": [
+     "Riya has 45 marbles. Vihaan gives Riya 36 more. How many marbles does Riya have now?",
+     "Aarav has 82 marbles. Meera gives Aarav 61 more. How many marbles does Aarav have now?"
+    ]
+   },
+   "options": [
+    {
+     "code": "LO-G2-0488",
+     "name": "Use mental strategies such as number bonds, counting on/back, and bridging through 10/100",
+     "what": "Addition & Subtraction"
+    },
+    {
+     "code": "LO-G2-0490",
+     "name": "Solve real-life word problems involving addition and subtraction",
+     "what": "Addition & Subtraction"
+    },
+    {
+     "code": "LO-G2-0491",
+     "name": "Use number lines for jumps and estimation",
+     "what": "Addition & Subtraction"
+    },
+    {
+     "code": "LO-G2-0579",
+     "name": "Students manage a pretend shop ledger with inventory and transactions.",
+     "what": "Projects"
+    }
+   ],
+   "choice": [
+    "LO-G2-0490"
+   ],
+   "source": "orchestrator 9 Dec 2026 (Claude Opus), by SKILL.md standard; to be confirmed at G1 sign-off"
+  },
+  {
+   "id": "SUB.2D1D/SUB.2D1D.REG1",
+   "split": "tune",
+   "input": {
+    "grade": "G2",
+    "subject": "Mathematics — Number",
+    "template": "SUB.2D1D.REG1",
+    "words": "horizontal sum",
+    "examples": [
+     "43 − 7 = ?",
+     "44 − 7 = ?"
+    ]
+   },
+   "options": [
+    {
+     "code": "LO-G2-0487",
+     "name": "Add and subtract 2-digit and 3-digit numbers",
+     "what": "Addition & Subtraction"
+    },
+    {
+     "code": "LO-G2-0488",
+     "name": "Use mental strategies such as number bonds, counting on/back, and bridging through 10/100",
+     "what": "Addition & Subtraction"
+    },
+    {
+     "code": "LO-G2-0489",
+     "name": "Apply column addition and subtraction (progressing from no regrouping to regrouping)",
+     "what": "Addition & Subtraction"
+    },
+    {
+     "code": "LO-G2-0490",
+     "name": "Solve real-life word problems involving addition and subtraction",
+     "what": "Addition & Subtraction"
+    }
+   ],
+   "choice": [
+    "LO-G2-0489"
+   ],
+   "source": "orchestrator 9 Dec 2026 (Claude Opus), by SKILL.md standard; to be confirmed at G1 sign-off"
+  },
+  {
+   "id": "WORD.1_2STEP/WP2",
+   "split": "tune",
+   "input": {
+    "grade": "G2",
+    "subject": "Mathematics — Number",
+    "template": "WP2",
+    "words": "two-step word problem",
+    "examples": [
+     "A train has 63 passengers. At the first station 17 get off and 11 get on. How many passengers are on the train now?",
+     "Anaya has ₹65. Anaya buys a kite for ₹19 and a ball for ₹13. How much money is left?"
+    ]
+   },
+   "options": [
+    {
+     "code": "LO-G2-0490",
+     "name": "Solve real-life word problems involving addition and subtraction",
+     "what": "Addition & Subtraction"
+    },
+    {
+     "code": "LO-G2-0538",
+     "name": "Solve money-based word problems",
+     "what": "Money"
+    },
+    {
+     "code": "LO-G2-0539",
+     "name": "Understand the concept of change and simple budgeting",
+     "what": "Money"
+    },
+    {
+     "code": "LO-G2-0557",
+     "name": "Use diagrams, bar models, and charts to solve problems",
+     "what": "Problem Solving & Reasoning"
+    },
+    {
+     "code": "LO-G2-0558",
+     "name": "Choose appropriate operations for given problems",
+     "what": "Problem Solving & Reasoning"
+    },
+    {
+     "code": "LO-G2-0560",
+     "name": "Apply mathematical reasoning to real-life scenarios",
+     "what": "Problem Solving & Reasoning"
+    }
+   ],
+   "choice": [
+    "LO-G2-0560"
+   ],
+   "source": "orchestrator 9 Dec 2026 (Claude Opus), by SKILL.md standard; to be confirmed at G1 sign-off"
+  },
+  {
+   "id": "NUM.SEQUENCE/SEQ.ON",
+   "split": "tune",
+   "input": {
+    "grade": "G2",
+    "subject": "Mathematics — Number",
+    "template": "SEQ.ON",
+    "words": "from the school's examples",
+    "examples": [
+     "The numbers go up in equal steps. Write the next number.",
+     "The numbers go up in equal steps. Write the next number."
+    ]
+   },
+   "options": [
+    {
+     "code": "LO-G2-0486",
+     "name": "Recognise number patterns and sequences",
+     "what": "Numbers to 1000"
+    },
+    {
+     "code": "LO-G2-0553",
+     "name": "Identify growing and repeating number patterns",
+     "what": "Patterns & Algebraic Thinking"
+    },
+    {
+     "code": "LO-G2-0554",
+     "name": "Understand and apply simple function rules (e.g., add 3 each time)",
+     "what": "Patterns & Algebraic Thinking"
+    },
+    {
+     "code": "LO-G2-0555",
+     "name": "Use input–output rule tables",
+     "what": "Patterns & Algebraic Thinking"
+    },
+    {
+     "code": "LO-G2-0556",
+     "name": "Complete missing numbers in sequences and tables",
+     "what": "Patterns & Algebraic Thinking"
+    }
+   ],
+   "choice": [
+    "LO-G2-0486"
+   ],
+   "source": "orchestrator 9 Dec 2026 (Claude Opus), by SKILL.md standard; to be confirmed at G1 sign-off"
+  },
+  {
+   "id": "ADD.3D3D/ADD.3D3D.REG2",
+   "split": "held",
    "input": {
     "grade": "G3",
     "subject": "Mathematics — Number",
-    "template": "FTM",
-    "words": "find the mistake",
+    "template": "ADD.3D3D.REG2",
+    "words": "column sum",
     "examples": [
-     "Saee worked out 775 − 6 and wrote 779. That is not right.",
-     "Ishaan worked out 422 − 7 and wrote 425. That is not right."
+     "979 + 219 = ? (in columns)",
+     "769 + 918 = ? (in columns)"
     ]
    },
    "options": [
@@ -33,10 +878,10 @@
    "choice": [
     "LO-G3-0938"
    ],
-   "source": "code: the only objective of the grade under the skill's registry links"
+   "source": "orchestrator 9 Dec 2026 (Claude Opus), by SKILL.md standard; to be confirmed at G1 sign-off"
   },
   {
-   "id": "SUB.3D1D/MISSING.NUM",
+   "id": "ADD.3D3D/MISSING.NUM",
    "split": "held",
    "input": {
     "grade": "G3",
@@ -44,8 +889,8 @@
     "template": "MISSING.NUM",
     "words": "missing number",
     "examples": [
-     "469 − 1 = □",
-     "588 − □ = 582"
+     "□ + 675 = 1657",
+     "201 + □ = 968"
     ]
    },
    "options": [
@@ -66,394 +911,9 @@
     }
    ],
    "choice": [
-    "LO-G3-0938"
+    "LO-G3-0937"
    ],
-   "source": "code: the only objective of the grade under the skill's registry links"
-  },
-  {
-   "id": "SUB.3D1D/SUB.3D1D.REG0",
-   "split": "tune",
-   "input": {
-    "grade": "G3",
-    "subject": "Mathematics — Number",
-    "template": "SUB.3D1D.REG0",
-    "words": "horizontal sum",
-    "examples": [
-     "316 − 6 = ?",
-     "359 − 6 = ?"
-    ]
-   },
-   "options": [
-    {
-     "code": "LO-G3-0937",
-     "name": "Missing numbers in equations",
-     "what": "Addition and Subtraction of Whole Numbers"
-    },
-    {
-     "code": "LO-G3-0938",
-     "name": "Addition & subtraction strategies (mental/written)",
-     "what": "Addition and Subtraction of Whole Numbers"
-    },
-    {
-     "code": "LO-G3-0939",
-     "name": "Generalising odd & even numbers",
-     "what": "Addition and Subtraction of Whole Numbers"
-    }
-   ],
-   "choice": [
-    "LO-G3-0938"
-   ],
-   "source": "code: the only objective of the grade under the skill's registry links"
-  },
-  {
-   "id": "SUB.3D1D/SUB.3D1D.REG1",
-   "split": "held",
-   "input": {
-    "grade": "G3",
-    "subject": "Mathematics — Number",
-    "template": "SUB.3D1D.REG1",
-    "words": "horizontal sum",
-    "examples": [
-     "962 − 6 = ?",
-     "776 − 9 = ? (in columns)"
-    ]
-   },
-   "options": [
-    {
-     "code": "LO-G3-0937",
-     "name": "Missing numbers in equations",
-     "what": "Addition and Subtraction of Whole Numbers"
-    },
-    {
-     "code": "LO-G3-0938",
-     "name": "Addition & subtraction strategies (mental/written)",
-     "what": "Addition and Subtraction of Whole Numbers"
-    },
-    {
-     "code": "LO-G3-0939",
-     "name": "Generalising odd & even numbers",
-     "what": "Addition and Subtraction of Whole Numbers"
-    }
-   ],
-   "choice": [
-    "LO-G3-0938"
-   ],
-   "source": "code: the only objective of the grade under the skill's registry links"
-  },
-  {
-   "id": "SUB.3D1D/SUB.3D1D.REG2",
-   "split": "tune",
-   "input": {
-    "grade": "G3",
-    "subject": "Mathematics — Number",
-    "template": "SUB.3D1D.REG2",
-    "words": "horizontal sum",
-    "examples": [
-     "505 − 6 = ? (in columns)",
-     "903 − 8 = ?"
-    ]
-   },
-   "options": [
-    {
-     "code": "LO-G3-0937",
-     "name": "Missing numbers in equations",
-     "what": "Addition and Subtraction of Whole Numbers"
-    },
-    {
-     "code": "LO-G3-0938",
-     "name": "Addition & subtraction strategies (mental/written)",
-     "what": "Addition and Subtraction of Whole Numbers"
-    },
-    {
-     "code": "LO-G3-0939",
-     "name": "Generalising odd & even numbers",
-     "what": "Addition and Subtraction of Whole Numbers"
-    }
-   ],
-   "choice": [
-    "LO-G3-0938"
-   ],
-   "source": "code: the only objective of the grade under the skill's registry links"
-  },
-  {
-   "id": "SUB.3D1D/WP1",
-   "split": "held",
-   "input": {
-    "grade": "G3",
-    "subject": "Mathematics — Number",
-    "template": "WP1",
-    "words": "one-step word problem",
-    "examples": [
-     "The canteen made 660 samosas. At the end of the day 3 were left. How many samosas were sold?",
-     "Vihaan collected 399 shells. Saee collected 2. How many more shells did Vihaan collect than Saee?"
-    ]
-   },
-   "options": [
-    {
-     "code": "LO-G3-0937",
-     "name": "Missing numbers in equations",
-     "what": "Addition and Subtraction of Whole Numbers"
-    },
-    {
-     "code": "LO-G3-0938",
-     "name": "Addition & subtraction strategies (mental/written)",
-     "what": "Addition and Subtraction of Whole Numbers"
-    },
-    {
-     "code": "LO-G3-0939",
-     "name": "Generalising odd & even numbers",
-     "what": "Addition and Subtraction of Whole Numbers"
-    }
-   ],
-   "choice": [
-    "LO-G3-0938"
-   ],
-   "source": "code: the only objective of the grade under the skill's registry links"
-  },
-  {
-   "id": "SUB.3D2D/FTM",
-   "split": "tune",
-   "input": {
-    "grade": "G3",
-    "subject": "Mathematics — Number",
-    "template": "FTM",
-    "words": "find the mistake",
-    "examples": [
-     "Anaya worked out 224 − 59 and wrote 235. That is not right.",
-     "Tara worked out 492 − 74 and wrote 422. That is not right."
-    ]
-   },
-   "options": [
-    {
-     "code": "LO-G3-0937",
-     "name": "Missing numbers in equations",
-     "what": "Addition and Subtraction of Whole Numbers"
-    },
-    {
-     "code": "LO-G3-0938",
-     "name": "Addition & subtraction strategies (mental/written)",
-     "what": "Addition and Subtraction of Whole Numbers"
-    },
-    {
-     "code": "LO-G3-0939",
-     "name": "Generalising odd & even numbers",
-     "what": "Addition and Subtraction of Whole Numbers"
-    }
-   ],
-   "choice": [
-    "LO-G3-0938"
-   ],
-   "source": "code: the only objective of the grade under the skill's registry links"
-  },
-  {
-   "id": "SUB.3D2D/MISSING.NUM",
-   "split": "held",
-   "input": {
-    "grade": "G3",
-    "subject": "Mathematics — Number",
-    "template": "MISSING.NUM",
-    "words": "missing number",
-    "examples": [
-     "□ − 13 = 673",
-     "143 − 44 = □"
-    ]
-   },
-   "options": [
-    {
-     "code": "LO-G3-0937",
-     "name": "Missing numbers in equations",
-     "what": "Addition and Subtraction of Whole Numbers"
-    },
-    {
-     "code": "LO-G3-0938",
-     "name": "Addition & subtraction strategies (mental/written)",
-     "what": "Addition and Subtraction of Whole Numbers"
-    },
-    {
-     "code": "LO-G3-0939",
-     "name": "Generalising odd & even numbers",
-     "what": "Addition and Subtraction of Whole Numbers"
-    }
-   ],
-   "choice": [
-    "LO-G3-0938"
-   ],
-   "source": "code: the only objective of the grade under the skill's registry links"
-  },
-  {
-   "id": "SUB.3D2D/SUB.3D2D.REG0",
-   "split": "tune",
-   "input": {
-    "grade": "G3",
-    "subject": "Mathematics — Number",
-    "template": "SUB.3D2D.REG0",
-    "words": "column sum",
-    "examples": [
-     "547 − 44 = ?",
-     "219 − 14 = ? (in columns)"
-    ]
-   },
-   "options": [
-    {
-     "code": "LO-G3-0937",
-     "name": "Missing numbers in equations",
-     "what": "Addition and Subtraction of Whole Numbers"
-    },
-    {
-     "code": "LO-G3-0938",
-     "name": "Addition & subtraction strategies (mental/written)",
-     "what": "Addition and Subtraction of Whole Numbers"
-    },
-    {
-     "code": "LO-G3-0939",
-     "name": "Generalising odd & even numbers",
-     "what": "Addition and Subtraction of Whole Numbers"
-    }
-   ],
-   "choice": [
-    "LO-G3-0938"
-   ],
-   "source": "code: the only objective of the grade under the skill's registry links"
-  },
-  {
-   "id": "SUB.3D2D/SUB.3D2D.REG1",
-   "split": "held",
-   "input": {
-    "grade": "G3",
-    "subject": "Mathematics — Number",
-    "template": "SUB.3D2D.REG1",
-    "words": "horizontal sum",
-    "examples": [
-     "662 − 33 = ?",
-     "106 − 82 = ? (in columns)"
-    ]
-   },
-   "options": [
-    {
-     "code": "LO-G3-0937",
-     "name": "Missing numbers in equations",
-     "what": "Addition and Subtraction of Whole Numbers"
-    },
-    {
-     "code": "LO-G3-0938",
-     "name": "Addition & subtraction strategies (mental/written)",
-     "what": "Addition and Subtraction of Whole Numbers"
-    },
-    {
-     "code": "LO-G3-0939",
-     "name": "Generalising odd & even numbers",
-     "what": "Addition and Subtraction of Whole Numbers"
-    }
-   ],
-   "choice": [
-    "LO-G3-0938"
-   ],
-   "source": "code: the only objective of the grade under the skill's registry links"
-  },
-  {
-   "id": "SUB.3D2D/SUB.3D2D.REG2",
-   "split": "tune",
-   "input": {
-    "grade": "G3",
-    "subject": "Mathematics — Number",
-    "template": "SUB.3D2D.REG2",
-    "words": "column sum",
-    "examples": [
-     "101 − 99 = ? (in columns)",
-     "524 − 67 = ?"
-    ]
-   },
-   "options": [
-    {
-     "code": "LO-G3-0937",
-     "name": "Missing numbers in equations",
-     "what": "Addition and Subtraction of Whole Numbers"
-    },
-    {
-     "code": "LO-G3-0938",
-     "name": "Addition & subtraction strategies (mental/written)",
-     "what": "Addition and Subtraction of Whole Numbers"
-    },
-    {
-     "code": "LO-G3-0939",
-     "name": "Generalising odd & even numbers",
-     "what": "Addition and Subtraction of Whole Numbers"
-    }
-   ],
-   "choice": [
-    "LO-G3-0938"
-   ],
-   "source": "code: the only objective of the grade under the skill's registry links"
-  },
-  {
-   "id": "SUB.3D2D/WP1",
-   "split": "held",
-   "input": {
-    "grade": "G3",
-    "subject": "Mathematics — Number",
-    "template": "WP1",
-    "words": "one-step word problem",
-    "examples": [
-     "A toy factory made 465 toys this month. 75 toys are still in the store. How many toys were sold?",
-     "Meera scored 249 runs and Riya scored 31 runs. How many more runs did Meera score than Riya?"
-    ]
-   },
-   "options": [
-    {
-     "code": "LO-G3-0937",
-     "name": "Missing numbers in equations",
-     "what": "Addition and Subtraction of Whole Numbers"
-    },
-    {
-     "code": "LO-G3-0938",
-     "name": "Addition & subtraction strategies (mental/written)",
-     "what": "Addition and Subtraction of Whole Numbers"
-    },
-    {
-     "code": "LO-G3-0939",
-     "name": "Generalising odd & even numbers",
-     "what": "Addition and Subtraction of Whole Numbers"
-    }
-   ],
-   "choice": [
-    "LO-G3-0938"
-   ],
-   "source": "code: the only objective of the grade under the skill's registry links"
-  },
-  {
-   "id": "SUB.3D3D/FTM",
-   "split": "tune",
-   "input": {
-    "grade": "G3",
-    "subject": "Mathematics — Number",
-    "template": "FTM",
-    "words": "find the mistake",
-    "examples": [
-     "Arjun worked out 616 − 275 and wrote 441. That is not right.",
-     "Arjun worked out 736 − 483 and wrote 353. That is not right."
-    ]
-   },
-   "options": [
-    {
-     "code": "LO-G3-0937",
-     "name": "Missing numbers in equations",
-     "what": "Addition and Subtraction of Whole Numbers"
-    },
-    {
-     "code": "LO-G3-0938",
-     "name": "Addition & subtraction strategies (mental/written)",
-     "what": "Addition and Subtraction of Whole Numbers"
-    },
-    {
-     "code": "LO-G3-0939",
-     "name": "Generalising odd & even numbers",
-     "what": "Addition and Subtraction of Whole Numbers"
-    }
-   ],
-   "choice": [
-    "LO-G3-0938"
-   ],
-   "source": "code: the only objective of the grade under the skill's registry links"
+   "source": "orchestrator 9 Dec 2026 (Claude Opus), by SKILL.md standard; to be confirmed at G1 sign-off"
   },
   {
    "id": "SUB.3D3D/MISSING.NUM",
@@ -486,117 +946,12 @@
     }
    ],
    "choice": [
-    "LO-G3-0938"
+    "LO-G3-0937"
    ],
-   "source": "code: the only objective of the grade under the skill's registry links"
+   "source": "orchestrator 9 Dec 2026 (Claude Opus), by SKILL.md standard; to be confirmed at G1 sign-off"
   },
   {
-   "id": "SUB.3D3D/SUB.3D3D.REG0",
-   "split": "tune",
-   "input": {
-    "grade": "G3",
-    "subject": "Mathematics — Number",
-    "template": "SUB.3D3D.REG0",
-    "words": "column sum",
-    "examples": [
-     "981 − 981 = ?",
-     "807 − 306 = ?"
-    ]
-   },
-   "options": [
-    {
-     "code": "LO-G3-0937",
-     "name": "Missing numbers in equations",
-     "what": "Addition and Subtraction of Whole Numbers"
-    },
-    {
-     "code": "LO-G3-0938",
-     "name": "Addition & subtraction strategies (mental/written)",
-     "what": "Addition and Subtraction of Whole Numbers"
-    },
-    {
-     "code": "LO-G3-0939",
-     "name": "Generalising odd & even numbers",
-     "what": "Addition and Subtraction of Whole Numbers"
-    }
-   ],
-   "choice": [
-    "LO-G3-0938"
-   ],
-   "source": "code: the only objective of the grade under the skill's registry links"
-  },
-  {
-   "id": "SUB.3D3D/SUB.3D3D.REG1",
-   "split": "held",
-   "input": {
-    "grade": "G3",
-    "subject": "Mathematics — Number",
-    "template": "SUB.3D3D.REG1",
-    "words": "column sum",
-    "examples": [
-     "714 − 107 = ? (in columns)",
-     "942 − 325 = ? (in columns)"
-    ]
-   },
-   "options": [
-    {
-     "code": "LO-G3-0937",
-     "name": "Missing numbers in equations",
-     "what": "Addition and Subtraction of Whole Numbers"
-    },
-    {
-     "code": "LO-G3-0938",
-     "name": "Addition & subtraction strategies (mental/written)",
-     "what": "Addition and Subtraction of Whole Numbers"
-    },
-    {
-     "code": "LO-G3-0939",
-     "name": "Generalising odd & even numbers",
-     "what": "Addition and Subtraction of Whole Numbers"
-    }
-   ],
-   "choice": [
-    "LO-G3-0938"
-   ],
-   "source": "code: the only objective of the grade under the skill's registry links"
-  },
-  {
-   "id": "SUB.3D3D/SUB.3D3D.REG2",
-   "split": "tune",
-   "input": {
-    "grade": "G3",
-    "subject": "Mathematics — Number",
-    "template": "SUB.3D3D.REG2",
-    "words": "horizontal sum",
-    "examples": [
-     "802 − 287 = ? (in columns)",
-     "621 − 597 = ? (in columns)"
-    ]
-   },
-   "options": [
-    {
-     "code": "LO-G3-0937",
-     "name": "Missing numbers in equations",
-     "what": "Addition and Subtraction of Whole Numbers"
-    },
-    {
-     "code": "LO-G3-0938",
-     "name": "Addition & subtraction strategies (mental/written)",
-     "what": "Addition and Subtraction of Whole Numbers"
-    },
-    {
-     "code": "LO-G3-0939",
-     "name": "Generalising odd & even numbers",
-     "what": "Addition and Subtraction of Whole Numbers"
-    }
-   ],
-   "choice": [
-    "LO-G3-0938"
-   ],
-   "source": "code: the only objective of the grade under the skill's registry links"
-  },
-  {
-   "id": "SUB.3D3D/WP1",
+   "id": "ADD.3D3D/WP1",
    "split": "held",
    "input": {
     "grade": "G3",
@@ -604,8 +959,8 @@
     "template": "WP1",
     "words": "one-step word problem",
     "examples": [
-     "Riya had 393 cards. After giving some to Aarav, Riya has 107 left. How many cards did Riya give away?",
-     "Anaya collected 498 shells. Meera collected 323. How many more shells did Anaya collect than Meera?"
+     "The red rope is 696 cm long. The blue rope is 123 cm longer. How long is the blue rope?",
+     "497 people visited the mela on Saturday and 371 on Sunday. How many people visited the mela on the two days?"
     ]
    },
    "options": [
@@ -628,124 +983,239 @@
    "choice": [
     "LO-G3-0938"
    ],
-   "source": "code: the only objective of the grade under the skill's registry links"
+   "source": "orchestrator 9 Dec 2026 (Claude Opus), by SKILL.md standard; to be confirmed at G1 sign-off"
   },
   {
-   "id": "SUB.4D/FTM",
-   "split": "tune",
+   "id": "ESTIMATE.HUNDRED/ESTIMATE",
+   "split": "held",
    "input": {
-    "grade": "G4",
+    "grade": "G3",
     "subject": "Mathematics — Number",
-    "template": "FTM",
-    "words": "find the mistake",
+    "template": "ESTIMATE",
+    "words": "estimate, then work out",
     "examples": [
-     "Anaya worked out 9234 − 6509 and wrote 2635. That is not right.",
-     "Vihaan worked out 5191 − 928 and wrote 4173. That is not right."
+     "Estimate first, then work out 505 + 465.",
+     "Estimate first, then work out 892 - 412."
     ]
    },
    "options": [
     {
-     "code": "LO-G4-1334",
+     "code": "LO-G3-0930",
+     "name": "Place value (reading/writing large numbers, partitioning, rounding)",
+     "what": "Numbers and the Number System"
+    },
+    {
+     "code": "LO-G3-0988",
+     "name": "Estimate and check answers for reasonableness",
+     "what": "Problem Solving & Reasoning"
+    },
+    {
+     "code": "LO-G3-0990",
+     "name": "Explain thinking using mathematical vocabulary",
+     "what": "Problem Solving & Reasoning"
+    },
+    {
+     "code": "LO-G3-0996",
+     "name": "Practice mock tests to build confidence and exam readiness",
+     "what": "Olympiad Math Sessions"
+    }
+   ],
+   "choice": [
+    "LO-G3-0988"
+   ],
+   "source": "orchestrator 9 Dec 2026 (Claude Opus), by SKILL.md standard; to be confirmed at G1 sign-off"
+  },
+  {
+   "id": "ADD.3D2D/ADD.3D2D.REG2",
+   "split": "tune",
+   "input": {
+    "grade": "G3",
+    "subject": "Mathematics — Number",
+    "template": "ADD.3D2D.REG2",
+    "words": "column sum",
+    "examples": [
+     "778 + 46 = ?",
+     "936 + 83 = ? (in columns)"
+    ]
+   },
+   "options": [
+    {
+     "code": "LO-G3-0937",
      "name": "Missing numbers in equations",
      "what": "Addition and Subtraction of Whole Numbers"
     },
     {
-     "code": "LO-G4-1335",
+     "code": "LO-G3-0938",
      "name": "Addition & subtraction strategies (mental/written)",
      "what": "Addition and Subtraction of Whole Numbers"
     },
     {
-     "code": "LO-G4-1336",
+     "code": "LO-G3-0939",
      "name": "Generalising odd & even numbers",
      "what": "Addition and Subtraction of Whole Numbers"
     }
    ],
    "choice": [
-    "LO-G4-1335"
+    "LO-G3-0938"
    ],
-   "source": "code: the only objective of the grade under the skill's registry links"
+   "source": "orchestrator 9 Dec 2026 (Claude Opus), by SKILL.md standard; to be confirmed at G1 sign-off"
   },
   {
-   "id": "SUB.4D/MISSING.NUM",
-   "split": "held",
+   "id": "SUB.3D2D/MISSING.NUM",
+   "split": "tune",
    "input": {
-    "grade": "G4",
+    "grade": "G3",
     "subject": "Mathematics — Number",
     "template": "MISSING.NUM",
     "words": "missing number",
     "examples": [
-     "2123 − □ = 2098",
-     "□ − 9 = 9128"
+     "□ − 13 = 673",
+     "143 − 44 = □"
     ]
    },
    "options": [
     {
-     "code": "LO-G4-1334",
+     "code": "LO-G3-0937",
      "name": "Missing numbers in equations",
      "what": "Addition and Subtraction of Whole Numbers"
     },
     {
-     "code": "LO-G4-1335",
+     "code": "LO-G3-0938",
      "name": "Addition & subtraction strategies (mental/written)",
      "what": "Addition and Subtraction of Whole Numbers"
     },
     {
-     "code": "LO-G4-1336",
+     "code": "LO-G3-0939",
      "name": "Generalising odd & even numbers",
      "what": "Addition and Subtraction of Whole Numbers"
     }
    ],
    "choice": [
-    "LO-G4-1335"
+    "LO-G3-0937"
    ],
-   "source": "code: the only objective of the grade under the skill's registry links"
+   "source": "orchestrator 9 Dec 2026 (Claude Opus), by SKILL.md standard; to be confirmed at G1 sign-off"
   },
   {
-   "id": "SUB.4D/SUB.4D1D.REG0",
+   "id": "ADD.3D2D/WP1",
    "split": "tune",
    "input": {
-    "grade": "G4",
+    "grade": "G3",
     "subject": "Mathematics — Number",
-    "template": "SUB.4D1D.REG0",
-    "words": "horizontal sum",
+    "template": "WP1",
+    "words": "one-step word problem",
     "examples": [
-     "6422 − 2 = ? (in columns)",
-     "2898 − 4 = ? (in columns)"
+     "There are 335 children in the ground and 61 children in the hall. How many children are there altogether?",
+     "Tara had some money. Tara spent ₹183 at the mela and has ₹95 left. How much money did Tara have at the start?"
     ]
    },
    "options": [
     {
-     "code": "LO-G4-1334",
+     "code": "LO-G3-0937",
      "name": "Missing numbers in equations",
      "what": "Addition and Subtraction of Whole Numbers"
     },
     {
-     "code": "LO-G4-1335",
+     "code": "LO-G3-0938",
      "name": "Addition & subtraction strategies (mental/written)",
      "what": "Addition and Subtraction of Whole Numbers"
     },
     {
-     "code": "LO-G4-1336",
+     "code": "LO-G3-0939",
      "name": "Generalising odd & even numbers",
      "what": "Addition and Subtraction of Whole Numbers"
     }
    ],
    "choice": [
-    "LO-G4-1335"
+    "LO-G3-0938"
    ],
-   "source": "code: the only objective of the grade under the skill's registry links"
+   "source": "orchestrator 9 Dec 2026 (Claude Opus), by SKILL.md standard; to be confirmed at G1 sign-off"
   },
   {
-   "id": "SUB.4D/SUB.4D1D.REG1",
+   "id": "ESTIMATE.ROUND10/ESTIMATE",
+   "split": "tune",
+   "input": {
+    "grade": "G3",
+    "subject": "Mathematics — Number",
+    "template": "ESTIMATE",
+    "words": "estimate, then work out",
+    "examples": [
+     "Estimate first, then work out 903 + 174.",
+     "Estimate first, then work out 875 - 427."
+    ]
+   },
+   "options": [
+    {
+     "code": "LO-G3-0930",
+     "name": "Place value (reading/writing large numbers, partitioning, rounding)",
+     "what": "Numbers and the Number System"
+    },
+    {
+     "code": "LO-G3-0988",
+     "name": "Estimate and check answers for reasonableness",
+     "what": "Problem Solving & Reasoning"
+    },
+    {
+     "code": "LO-G3-0990",
+     "name": "Explain thinking using mathematical vocabulary",
+     "what": "Problem Solving & Reasoning"
+    },
+    {
+     "code": "LO-G3-0996",
+     "name": "Practice mock tests to build confidence and exam readiness",
+     "what": "Olympiad Math Sessions"
+    }
+   ],
+   "choice": [
+    "LO-G3-0988"
+   ],
+   "source": "orchestrator 9 Dec 2026 (Claude Opus), by SKILL.md standard; to be confirmed at G1 sign-off"
+  },
+  {
+   "id": "ADD.3D3D/FTM",
+   "split": "tune",
+   "input": {
+    "grade": "G3",
+    "subject": "Mathematics — Number",
+    "template": "FTM",
+    "words": "find the mistake",
+    "examples": [
+     "Saee worked out 772 + 845 and wrote 11517. That is not right.",
+     "Tara worked out 992 + 711 and wrote 603. That is not right."
+    ]
+   },
+   "options": [
+    {
+     "code": "LO-G3-0937",
+     "name": "Missing numbers in equations",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G3-0938",
+     "name": "Addition & subtraction strategies (mental/written)",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G3-0939",
+     "name": "Generalising odd & even numbers",
+     "what": "Addition and Subtraction of Whole Numbers"
+    }
+   ],
+   "choice": [
+    "LO-G3-0938"
+   ],
+   "source": "orchestrator 9 Dec 2026 (Claude Opus), by SKILL.md standard; to be confirmed at G1 sign-off"
+  },
+  {
+   "id": "ADD.4D/ADD.4D4D.REG3",
    "split": "held",
    "input": {
     "grade": "G4",
     "subject": "Mathematics — Number",
-    "template": "SUB.4D1D.REG1",
+    "template": "ADD.4D4D.REG3",
     "words": "horizontal sum",
     "examples": [
-     "2978 − 9 = ? (in columns)",
-     "9861 − 4 = ?"
+     "8819 + 4265 = ?",
+     "7768 + 7163 = ?"
     ]
    },
    "options": [
@@ -763,327 +1233,17 @@
      "code": "LO-G4-1336",
      "name": "Generalising odd & even numbers",
      "what": "Addition and Subtraction of Whole Numbers"
-    }
-   ],
-   "choice": [
-    "LO-G4-1335"
-   ],
-   "source": "code: the only objective of the grade under the skill's registry links"
-  },
-  {
-   "id": "SUB.4D/SUB.4D1D.REG2",
-   "split": "tune",
-   "input": {
-    "grade": "G4",
-    "subject": "Mathematics — Number",
-    "template": "SUB.4D1D.REG2",
-    "words": "column sum",
-    "examples": [
-     "6806 − 7 = ?",
-     "4201 − 2 = ? (in columns)"
-    ]
-   },
-   "options": [
-    {
-     "code": "LO-G4-1334",
-     "name": "Missing numbers in equations",
-     "what": "Addition and Subtraction of Whole Numbers"
     },
     {
-     "code": "LO-G4-1335",
-     "name": "Addition & subtraction strategies (mental/written)",
-     "what": "Addition and Subtraction of Whole Numbers"
-    },
-    {
-     "code": "LO-G4-1336",
-     "name": "Generalising odd & even numbers",
+     "code": "LO-G4-N009",
+     "name": "The child explains why they chose a strategy to add or subtract, using a worked example.",
      "what": "Addition and Subtraction of Whole Numbers"
     }
    ],
    "choice": [
     "LO-G4-1335"
    ],
-   "source": "code: the only objective of the grade under the skill's registry links"
-  },
-  {
-   "id": "SUB.4D/SUB.4D1D.REG3",
-   "split": "held",
-   "input": {
-    "grade": "G4",
-    "subject": "Mathematics — Number",
-    "template": "SUB.4D1D.REG3",
-    "words": "column sum",
-    "examples": [
-     "1000 − 8 = ?",
-     "6005 − 6 = ? (in columns)"
-    ]
-   },
-   "options": [
-    {
-     "code": "LO-G4-1334",
-     "name": "Missing numbers in equations",
-     "what": "Addition and Subtraction of Whole Numbers"
-    },
-    {
-     "code": "LO-G4-1335",
-     "name": "Addition & subtraction strategies (mental/written)",
-     "what": "Addition and Subtraction of Whole Numbers"
-    },
-    {
-     "code": "LO-G4-1336",
-     "name": "Generalising odd & even numbers",
-     "what": "Addition and Subtraction of Whole Numbers"
-    }
-   ],
-   "choice": [
-    "LO-G4-1335"
-   ],
-   "source": "code: the only objective of the grade under the skill's registry links"
-  },
-  {
-   "id": "SUB.4D/SUB.4D2D.REG0",
-   "split": "tune",
-   "input": {
-    "grade": "G4",
-    "subject": "Mathematics — Number",
-    "template": "SUB.4D2D.REG0",
-    "words": "column sum",
-    "examples": [
-     "1173 − 22 = ? (in columns)",
-     "5747 − 24 = ?"
-    ]
-   },
-   "options": [
-    {
-     "code": "LO-G4-1334",
-     "name": "Missing numbers in equations",
-     "what": "Addition and Subtraction of Whole Numbers"
-    },
-    {
-     "code": "LO-G4-1335",
-     "name": "Addition & subtraction strategies (mental/written)",
-     "what": "Addition and Subtraction of Whole Numbers"
-    },
-    {
-     "code": "LO-G4-1336",
-     "name": "Generalising odd & even numbers",
-     "what": "Addition and Subtraction of Whole Numbers"
-    }
-   ],
-   "choice": [
-    "LO-G4-1335"
-   ],
-   "source": "code: the only objective of the grade under the skill's registry links"
-  },
-  {
-   "id": "SUB.4D/SUB.4D2D.REG1",
-   "split": "held",
-   "input": {
-    "grade": "G4",
-    "subject": "Mathematics — Number",
-    "template": "SUB.4D2D.REG1",
-    "words": "horizontal sum",
-    "examples": [
-     "4819 − 64 = ?",
-     "5817 − 66 = ? (in columns)"
-    ]
-   },
-   "options": [
-    {
-     "code": "LO-G4-1334",
-     "name": "Missing numbers in equations",
-     "what": "Addition and Subtraction of Whole Numbers"
-    },
-    {
-     "code": "LO-G4-1335",
-     "name": "Addition & subtraction strategies (mental/written)",
-     "what": "Addition and Subtraction of Whole Numbers"
-    },
-    {
-     "code": "LO-G4-1336",
-     "name": "Generalising odd & even numbers",
-     "what": "Addition and Subtraction of Whole Numbers"
-    }
-   ],
-   "choice": [
-    "LO-G4-1335"
-   ],
-   "source": "code: the only objective of the grade under the skill's registry links"
-  },
-  {
-   "id": "SUB.4D/SUB.4D2D.REG2",
-   "split": "tune",
-   "input": {
-    "grade": "G4",
-    "subject": "Mathematics — Number",
-    "template": "SUB.4D2D.REG2",
-    "words": "column sum",
-    "examples": [
-     "6009 − 18 = ?",
-     "6801 − 14 = ? (in columns)"
-    ]
-   },
-   "options": [
-    {
-     "code": "LO-G4-1334",
-     "name": "Missing numbers in equations",
-     "what": "Addition and Subtraction of Whole Numbers"
-    },
-    {
-     "code": "LO-G4-1335",
-     "name": "Addition & subtraction strategies (mental/written)",
-     "what": "Addition and Subtraction of Whole Numbers"
-    },
-    {
-     "code": "LO-G4-1336",
-     "name": "Generalising odd & even numbers",
-     "what": "Addition and Subtraction of Whole Numbers"
-    }
-   ],
-   "choice": [
-    "LO-G4-1335"
-   ],
-   "source": "code: the only objective of the grade under the skill's registry links"
-  },
-  {
-   "id": "SUB.4D/SUB.4D2D.REG3",
-   "split": "held",
-   "input": {
-    "grade": "G4",
-    "subject": "Mathematics — Number",
-    "template": "SUB.4D2D.REG3",
-    "words": "column sum",
-    "examples": [
-     "6003 − 67 = ? (in columns)",
-     "2008 − 29 = ? (in columns)"
-    ]
-   },
-   "options": [
-    {
-     "code": "LO-G4-1334",
-     "name": "Missing numbers in equations",
-     "what": "Addition and Subtraction of Whole Numbers"
-    },
-    {
-     "code": "LO-G4-1335",
-     "name": "Addition & subtraction strategies (mental/written)",
-     "what": "Addition and Subtraction of Whole Numbers"
-    },
-    {
-     "code": "LO-G4-1336",
-     "name": "Generalising odd & even numbers",
-     "what": "Addition and Subtraction of Whole Numbers"
-    }
-   ],
-   "choice": [
-    "LO-G4-1335"
-   ],
-   "source": "code: the only objective of the grade under the skill's registry links"
-  },
-  {
-   "id": "SUB.4D/SUB.4D3D.REG0",
-   "split": "tune",
-   "input": {
-    "grade": "G4",
-    "subject": "Mathematics — Number",
-    "template": "SUB.4D3D.REG0",
-    "words": "column sum",
-    "examples": [
-     "8863 − 413 = ? (in columns)",
-     "4597 − 241 = ? (in columns)"
-    ]
-   },
-   "options": [
-    {
-     "code": "LO-G4-1334",
-     "name": "Missing numbers in equations",
-     "what": "Addition and Subtraction of Whole Numbers"
-    },
-    {
-     "code": "LO-G4-1335",
-     "name": "Addition & subtraction strategies (mental/written)",
-     "what": "Addition and Subtraction of Whole Numbers"
-    },
-    {
-     "code": "LO-G4-1336",
-     "name": "Generalising odd & even numbers",
-     "what": "Addition and Subtraction of Whole Numbers"
-    }
-   ],
-   "choice": [
-    "LO-G4-1335"
-   ],
-   "source": "code: the only objective of the grade under the skill's registry links"
-  },
-  {
-   "id": "SUB.4D/SUB.4D3D.REG1",
-   "split": "held",
-   "input": {
-    "grade": "G4",
-    "subject": "Mathematics — Number",
-    "template": "SUB.4D3D.REG1",
-    "words": "horizontal sum",
-    "examples": [
-     "6099 − 287 = ? (in columns)",
-     "9464 − 372 = ? (in columns)"
-    ]
-   },
-   "options": [
-    {
-     "code": "LO-G4-1334",
-     "name": "Missing numbers in equations",
-     "what": "Addition and Subtraction of Whole Numbers"
-    },
-    {
-     "code": "LO-G4-1335",
-     "name": "Addition & subtraction strategies (mental/written)",
-     "what": "Addition and Subtraction of Whole Numbers"
-    },
-    {
-     "code": "LO-G4-1336",
-     "name": "Generalising odd & even numbers",
-     "what": "Addition and Subtraction of Whole Numbers"
-    }
-   ],
-   "choice": [
-    "LO-G4-1335"
-   ],
-   "source": "code: the only objective of the grade under the skill's registry links"
-  },
-  {
-   "id": "SUB.4D/SUB.4D3D.REG2",
-   "split": "tune",
-   "input": {
-    "grade": "G4",
-    "subject": "Mathematics — Number",
-    "template": "SUB.4D3D.REG2",
-    "words": "horizontal sum",
-    "examples": [
-     "1014 − 981 = ?",
-     "7107 − 747 = ? (in columns)"
-    ]
-   },
-   "options": [
-    {
-     "code": "LO-G4-1334",
-     "name": "Missing numbers in equations",
-     "what": "Addition and Subtraction of Whole Numbers"
-    },
-    {
-     "code": "LO-G4-1335",
-     "name": "Addition & subtraction strategies (mental/written)",
-     "what": "Addition and Subtraction of Whole Numbers"
-    },
-    {
-     "code": "LO-G4-1336",
-     "name": "Generalising odd & even numbers",
-     "what": "Addition and Subtraction of Whole Numbers"
-    }
-   ],
-   "choice": [
-    "LO-G4-1335"
-   ],
-   "source": "code: the only objective of the grade under the skill's registry links"
+   "source": "orchestrator 9 Dec 2026 (Claude Opus), by SKILL.md standard; to be confirmed at G1 sign-off"
   },
   {
    "id": "SUB.4D/SUB.4D3D.REG3",
@@ -1118,54 +1278,19 @@
    "choice": [
     "LO-G4-1335"
    ],
-   "source": "code: the only objective of the grade under the skill's registry links"
+   "source": "orchestrator 9 Dec 2026 (Claude Opus), by SKILL.md standard; to be confirmed at G1 sign-off"
   },
   {
-   "id": "SUB.4D/SUB.4D4D.REG0",
-   "split": "tune",
-   "input": {
-    "grade": "G4",
-    "subject": "Mathematics — Number",
-    "template": "SUB.4D4D.REG0",
-    "words": "horizontal sum",
-    "examples": [
-     "3497 − 1013 = ?",
-     "3879 − 1524 = ? (in columns)"
-    ]
-   },
-   "options": [
-    {
-     "code": "LO-G4-1334",
-     "name": "Missing numbers in equations",
-     "what": "Addition and Subtraction of Whole Numbers"
-    },
-    {
-     "code": "LO-G4-1335",
-     "name": "Addition & subtraction strategies (mental/written)",
-     "what": "Addition and Subtraction of Whole Numbers"
-    },
-    {
-     "code": "LO-G4-1336",
-     "name": "Generalising odd & even numbers",
-     "what": "Addition and Subtraction of Whole Numbers"
-    }
-   ],
-   "choice": [
-    "LO-G4-1335"
-   ],
-   "source": "code: the only objective of the grade under the skill's registry links"
-  },
-  {
-   "id": "SUB.4D/SUB.4D4D.REG1",
+   "id": "SUB.4D/MISSING.NUM",
    "split": "held",
    "input": {
     "grade": "G4",
     "subject": "Mathematics — Number",
-    "template": "SUB.4D4D.REG1",
-    "words": "horizontal sum",
+    "template": "MISSING.NUM",
+    "words": "missing number",
     "examples": [
-     "4681 − 4023 = ? (in columns)",
-     "8505 − 8415 = ?"
+     "2123 − □ = 2098",
+     "□ − 9 = 9128"
     ]
    },
    "options": [
@@ -1186,56 +1311,146 @@
     }
    ],
    "choice": [
-    "LO-G4-1335"
+    "LO-G4-1334"
    ],
-   "source": "code: the only objective of the grade under the skill's registry links"
+   "source": "orchestrator 9 Dec 2026 (Claude Opus), by SKILL.md standard; to be confirmed at G1 sign-off"
   },
   {
-   "id": "SUB.4D/SUB.4D4D.REG2",
-   "split": "tune",
+   "id": "MUL.3D1D/MUL.3D1D",
+   "split": "held",
    "input": {
     "grade": "G4",
     "subject": "Mathematics — Number",
-    "template": "SUB.4D4D.REG2",
+    "template": "MUL.3D1D",
     "words": "column sum",
     "examples": [
-     "9135 − 7863 = ? (in columns)",
-     "5834 − 4487 = ?"
+     "601 × 4 = ? (in columns)",
+     "292 × 2 = ? (in columns)"
     ]
    },
    "options": [
     {
-     "code": "LO-G4-1334",
-     "name": "Missing numbers in equations",
-     "what": "Addition and Subtraction of Whole Numbers"
+     "code": "LO-G4-1339",
+     "name": "Tables, multiples and factors",
+     "what": "Multiplication, Multiples and Factors"
     },
     {
-     "code": "LO-G4-1335",
-     "name": "Addition & subtraction strategies (mental/written)",
-     "what": "Addition and Subtraction of Whole Numbers"
+     "code": "LO-G4-1340",
+     "name": "Mental strategies",
+     "what": "Multiplication, Multiples and Factors"
     },
     {
-     "code": "LO-G4-1336",
-     "name": "Generalising odd & even numbers",
-     "what": "Addition and Subtraction of Whole Numbers"
+     "code": "LO-G4-1341",
+     "name": "Formal methods for multiplication",
+     "what": "Multiplication, Multiples and Factors"
+    },
+    {
+     "code": "LO-G4-1353",
+     "name": "Recall multiplication facts up to 10 × 10",
+     "what": "Multiplication & Division – Extended & Application"
+    },
+    {
+     "code": "LO-G4-1354",
+     "name": "Multiply 2-digit numbers by 1-digit numbers using partitioning, grid/area model, and expanded layouts",
+     "what": "Multiplication & Division – Extended & Application"
+    },
+    {
+     "code": "LO-G4-1356",
+     "name": "Solve multi-step word problems using bar models",
+     "what": "Multiplication & Division – Extended & Application"
     }
    ],
    "choice": [
-    "LO-G4-1335"
+    "LO-G4-1341"
    ],
-   "source": "code: the only objective of the grade under the skill's registry links"
+   "source": "orchestrator 9 Dec 2026 (Claude Opus), by SKILL.md standard; to be confirmed at G1 sign-off"
   },
   {
-   "id": "SUB.4D/SUB.4D4D.REG3",
+   "id": "MD.ESTIMATE/ESTIMATE",
    "split": "held",
    "input": {
     "grade": "G4",
     "subject": "Mathematics — Number",
-    "template": "SUB.4D4D.REG3",
-    "words": "horizontal sum",
+    "template": "ESTIMATE",
+    "words": "estimate, then work out",
     "examples": [
-     "9000 − 1723 = ?",
-     "7002 − 5513 = ? (in columns)"
+     "Round both numbers to the nearest ten and estimate 49 × 93. Then work it out.",
+     "Round both numbers to the nearest ten and estimate 37 × 57. Then work it out."
+    ]
+   },
+   "options": [
+    {
+     "code": "LO-G4-1327",
+     "name": "Place value (reading/writing large numbers, partitioning, rounding)",
+     "what": "Numbers and the Number System"
+    },
+    {
+     "code": "LO-G4-1385",
+     "name": "Estimate and check answers for reasonableness",
+     "what": "Problem Solving & Reasoning"
+    },
+    {
+     "code": "LO-G4-1387",
+     "name": "Explain thinking using mathematical vocabulary",
+     "what": "Problem Solving & Reasoning"
+    },
+    {
+     "code": "LO-G4-1392",
+     "name": "Enhance problem-solving skills. /",
+     "what": "Olympiad Math Sessions"
+    }
+   ],
+   "choice": [
+    "LO-G4-1385"
+   ],
+   "source": "orchestrator 9 Dec 2026 (Claude Opus), by SKILL.md standard; to be confirmed at G1 sign-off"
+  },
+  {
+   "id": "ADD.4D/MISSING.NUM",
+   "split": "tune",
+   "input": {
+    "grade": "G4",
+    "subject": "Mathematics — Number",
+    "template": "MISSING.NUM",
+    "words": "missing number",
+    "examples": [
+     "□ + 7802 = 7854",
+     "3801 + □ = 3836"
+    ]
+   },
+   "options": [
+    {
+     "code": "LO-G4-1334",
+     "name": "Missing numbers in equations",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G4-1335",
+     "name": "Addition & subtraction strategies (mental/written)",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G4-1336",
+     "name": "Generalising odd & even numbers",
+     "what": "Addition and Subtraction of Whole Numbers"
+    }
+   ],
+   "choice": [
+    "LO-G4-1334"
+   ],
+   "source": "orchestrator 9 Dec 2026 (Claude Opus), by SKILL.md standard; to be confirmed at G1 sign-off"
+  },
+  {
+   "id": "SUB.4D/SUB.4D1D.REG3",
+   "split": "tune",
+   "input": {
+    "grade": "G4",
+    "subject": "Mathematics — Number",
+    "template": "SUB.4D1D.REG3",
+    "words": "column sum",
+    "examples": [
+     "1000 − 8 = ?",
+     "6005 − 6 = ? (in columns)"
     ]
    },
    "options": [
@@ -1258,7 +1473,47 @@
    "choice": [
     "LO-G4-1335"
    ],
-   "source": "code: the only objective of the grade under the skill's registry links"
+   "source": "orchestrator 9 Dec 2026 (Claude Opus), by SKILL.md standard; to be confirmed at G1 sign-off"
+  },
+  {
+   "id": "ADD.4D/ADD.4D2D.REG3",
+   "split": "tune",
+   "input": {
+    "grade": "G4",
+    "subject": "Mathematics — Number",
+    "template": "ADD.4D2D.REG3",
+    "words": "horizontal sum",
+    "examples": [
+     "7935 + 68 = ? (in columns)",
+     "7954 + 96 = ?"
+    ]
+   },
+   "options": [
+    {
+     "code": "LO-G4-1334",
+     "name": "Missing numbers in equations",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G4-1335",
+     "name": "Addition & subtraction strategies (mental/written)",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G4-1336",
+     "name": "Generalising odd & even numbers",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G4-N009",
+     "name": "The child explains why they chose a strategy to add or subtract, using a worked example.",
+     "what": "Addition and Subtraction of Whole Numbers"
+    }
+   ],
+   "choice": [
+    "LO-G4-1335"
+   ],
+   "source": "orchestrator 9 Dec 2026 (Claude Opus), by SKILL.md standard; to be confirmed at G1 sign-off"
   },
   {
    "id": "SUB.4D/WP1",
@@ -1293,7 +1548,87 @@
    "choice": [
     "LO-G4-1335"
    ],
-   "source": "code: the only objective of the grade under the skill's registry links"
+   "source": "orchestrator 9 Dec 2026 (Claude Opus), by SKILL.md standard; to be confirmed at G1 sign-off"
+  },
+  {
+   "id": "DIV.3D1D/CHUNKING",
+   "split": "tune",
+   "input": {
+    "grade": "G4",
+    "subject": "Mathematics — Number",
+    "template": "CHUNKING",
+    "words": "chunking",
+    "examples": [
+     "Take away 2s in hundreds, then in tens, then the 2s left. Add up the 2s.",
+     "Take away 8s in tens, then the 8s left. Add up the 8s."
+    ]
+   },
+   "options": [
+    {
+     "code": "LO-G4-1353",
+     "name": "Recall multiplication facts up to 10 × 10",
+     "what": "Multiplication & Division – Extended & Application"
+    },
+    {
+     "code": "LO-G4-1354",
+     "name": "Multiply 2-digit numbers by 1-digit numbers using partitioning, grid/area model, and expanded layouts",
+     "what": "Multiplication & Division – Extended & Application"
+    },
+    {
+     "code": "LO-G4-1355",
+     "name": "Divide using grouping, number lines, and simple short-division logic",
+     "what": "Multiplication & Division – Extended & Application"
+    },
+    {
+     "code": "LO-G4-1356",
+     "name": "Solve multi-step word problems using bar models",
+     "what": "Multiplication & Division – Extended & Application"
+    }
+   ],
+   "choice": [
+    "LO-G4-1355"
+   ],
+   "source": "orchestrator 9 Dec 2026 (Claude Opus), by SKILL.md standard; to be confirmed at G1 sign-off"
+  },
+  {
+   "id": "MD.ESTIMATE/CLOSEST",
+   "split": "tune",
+   "input": {
+    "grade": "G4",
+    "subject": "Mathematics — Number",
+    "template": "CLOSEST",
+    "words": "closest estimate",
+    "examples": [
+     "Which is closest to 4 × 84? Do not work it out.",
+     "Which is closest to 98 × 7? Do not work it out."
+    ]
+   },
+   "options": [
+    {
+     "code": "LO-G4-1327",
+     "name": "Place value (reading/writing large numbers, partitioning, rounding)",
+     "what": "Numbers and the Number System"
+    },
+    {
+     "code": "LO-G4-1385",
+     "name": "Estimate and check answers for reasonableness",
+     "what": "Problem Solving & Reasoning"
+    },
+    {
+     "code": "LO-G4-1387",
+     "name": "Explain thinking using mathematical vocabulary",
+     "what": "Problem Solving & Reasoning"
+    },
+    {
+     "code": "LO-G4-1392",
+     "name": "Enhance problem-solving skills. /",
+     "what": "Olympiad Math Sessions"
+    }
+   ],
+   "choice": [
+    "LO-G4-1385"
+   ],
+   "source": "orchestrator 9 Dec 2026 (Claude Opus), by SKILL.md standard; to be confirmed at G1 sign-off"
   }
  ]
 }
