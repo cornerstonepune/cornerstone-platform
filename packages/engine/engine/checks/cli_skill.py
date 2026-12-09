@@ -84,7 +84,7 @@ def why_lines(conn, name: str, hours: float) -> list[str]:
     rows = conn.execute(
         "select f.flow, f.status, f.request ->> 'about' as about, f.result -> 'reply' as reply, f.started_at"
         " from flow_run f join tenant t on t.id = f.tenant_id"
-        " where t.slug = %s and f.flow = any(%s) and f.started_at > now() - make_interval(hours => %s)"
+        " where t.slug = %s and f.flow = any(%s) and f.started_at > now() - %s * interval '1 hour'"
         " order by f.started_at",
         (db.tenant_slug(), [skill_spec.purpose(name), skill_spec.purpose(name, True)], hours),
     ).fetchall()

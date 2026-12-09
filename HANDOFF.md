@@ -4,6 +4,8 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
 ## Curriculum signer on live (curriculum thread, 9 Dec, plan/t1375)
 - curriculum_sign_g1 refused on live: config curriculum.signer.NUM was never set (no setter existed). New `engine curriculum signer --by` (run curriculum_signer_maths): names the dispatcher when no one is named, refuses anyone else, logs an approval row. Nimish named himself signer 9 Dec 03:59 UTC.
+## skill why on live (curriculum thread, 9 Dec, fix/skill-why-hours)
+- `engine skill why` failed on live Postgres: make_interval(hours => float) does not exist; now `%s * interval '1 hour'`.
 
 ## Lesson maker (thread "Build maths lessons for G1–G4", 9 Dec, plan/lesson-maker)
 - New WRITE skill `lesson` (supabase/seed/skills/lesson): one objective → Engage (3–5 min game/activity/story/real task, never the book) → Understand (concrete→pictorial→abstract, surfaces the named mistake) → Connect (book last, exit question). Inactive until scored (A6).
