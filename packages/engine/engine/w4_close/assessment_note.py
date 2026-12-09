@@ -27,11 +27,17 @@ ANSWERS = """
 select r.id as result, r.rid, r.status, r.misconception_codes, r.named_mistakes, i.template, i.item_key, i.fmt, i.stem, i.spec,
        i.skill_codes, i.rung_code, i.difficulty, result_response(i.responses, r.rid) as response,
        coalesce((select rc.human_read from read_correction rc where rc.item_result_id = r.id
-                  order by rc.created_at desc limit 1), r.raw_read::jsonb ->> 'child_answer', '') as wrote
+                  order by rc.created_at desc limit 1), r.raw_read::jsonb ->> 'child_answer', '') as wrote,
+       lo.code as lo_code, lo.title as lo_title
 from item_result r
 join capture c on c.id = r.capture_id and c.superseded_by is null
 join paper_assessment pa on pa.sheet_instance_id = c.sheet_instance_id
 join item i on i.id = r.item_id
+-- the objective the question's kind leads to through its live link, whatever the item's status: the same rule as
+-- `evidence_objective`, which the child's graph counts by (ADR 0197 item 3); none until linked
+left join question_objective q on q.tenant_id = i.tenant_id and q.skill_set_code = i.skill_set_code
+                              and q.template = i.template and q.status = 'live'
+left join learning_objective lo on lo.tenant_id = q.tenant_id and lo.code = q.lo_code
 where pa.child_id = %s and pa.assessment_key = %s and r.state = 'confirmed'
   and r.status in ('correct', 'wrong', 'blank')
   and not exists (select 1 from answer_left_out x where x.item_result_id = r.id)
@@ -60,6 +66,10 @@ def facts(conn, child_id, key):
             r["template"], {"id": r["template"], "words": words.get(r["template"]) or r["template"]}
         )
         p["answered"] = p.get("answered", 0) + 1
+        if r[
+            "lo_code"
+        ]:  # what the school teaches here, once linked: a new link makes an unsigned note out of date
+            p.setdefault("objectives", {})[r["lo_code"]] = r["lo_title"]
         p["right"] = p.get("right", 0) + (r["status"] == "correct")
         if r["status"] != "wrong":
             continue
@@ -88,6 +98,7 @@ def facts(conn, child_id, key):
         )
         m["times"] += 1
     for p in parts.values():
+        p["objectives"] = [{"code": c, "title": t} for c, t in sorted(p.get("objectives", {}).items())]
         share = p["right"] / p["answered"]
         p["verdict"] = (
             "got_it" if share >= strong else "keep_practising" if share < not_yet else "getting_there"
