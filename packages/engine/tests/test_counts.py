@@ -39,6 +39,8 @@ def test_counts_give_objectives_and_activities_by_grade_in_scope_and_read_nothin
         "activities",
         "capability_links",
         "answers_to_objectives",
+        "unlinked_answers",
+        "gap_objectives",
         "assessment_notes",
         "apply_seed_runs",
         "spend",
