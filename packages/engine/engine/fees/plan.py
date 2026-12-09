@@ -112,11 +112,11 @@ def _rupees(value: Decimal, rounding: str = ROUND_HALF_UP) -> Decimal:
     return value.quantize(Decimal("1"), rounding=rounding)
 
 
-def annual_fee(plan: Plan, grade: str, joined_on: date | None) -> Decimal | None:
+def annual_fee(plan: Plan, grade: str | None, joined_on: date | None) -> Decimal | None:
     """The child's annual fee: their grade's band's fee (None when the grade has no band). A child who joins part-way,
     `plan.starts_on < joined_on <= plan.ends_on`, pays `annual * part_year[joined_on.month] / 12`, rounded half up to
     the rupee (sheet note 6: joining in December at 1,50,000 = 6 months = 75,000)."""
-    band = plan.band_of.get(grade)
+    band = plan.band_of.get(grade) if grade else None
     if band is None:
         return None
     annual = plan.annual[band]
@@ -125,7 +125,9 @@ def annual_fee(plan: Plan, grade: str, joined_on: date | None) -> Decimal | None
     return annual
 
 
-def schedule(plan: Plan, grade: str, intake: str, joined_on: date | None, raised_on: date) -> list[Line]:
+def schedule(
+    plan: Plan, grade: str | None, intake: str, joined_on: date | None, raised_on: date
+) -> list[Line]:
     """The child's lines for the year, in this order; a line of 0 is left out; `[]` when the grade has no band.
 
     1. A NEW child: each one-time fee in full (`label` its name), due `raised_on`.

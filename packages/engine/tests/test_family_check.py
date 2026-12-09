@@ -72,6 +72,23 @@ def school(monkeypatch):
                 " set_by, recorded_by) values (%s, %s, %s, %s, %s, 'continuing', 'rule', 'a test')",
                 (t, kid, nxt, nxt_grade, camp),
             )
+            # this year too, in a class of its grade (ADR 0194: the sentence `records`)
+            c.execute(
+                "insert into year_programme (tenant_id, child_id, academic_year_id, grade_code, campus_id, intake,"
+                " set_by, recorded_by) values (%s, %s, %s, %s, %s, 'continuing', 'file', 'a test')",
+                (t, kid, this, band, camp),
+            )
+            cls = _one(
+                c,
+                "insert into school_class (tenant_id, campus_id, academic_year_id, grade_code, section, label)"
+                " values (%s, %s, %s, %s, 'A', %s) returning id",
+                t,
+                camp,
+                this,
+                band,
+                band,
+            )
+            c.execute("select enrol_child(%s, %s, '1', current_date - 30, 'a test')", (kid, cls))
             kids.append(kid)
         yield {"c": c, "t": t, "fam": fam, "camp": camp, "next": nxt, "kids": kids}
         c.rollback()

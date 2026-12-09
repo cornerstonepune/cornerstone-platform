@@ -202,7 +202,14 @@ export default async function AssessmentsPage({ searchParams }: Props) {
       title="Assessments"
       purpose="Each assessment, from made to results."
       next={{ href: "/children", label: "Children" }}
-      action={<MakeCard />}
+      action={
+        <>
+          <MakeCard />
+          <Link href={`${HERE}/upload`} className="btn secondary">
+            Upload papers
+          </Link>
+        </>
+      }
       panel={panelShown ? (
         <DetailPanel
           open={panelOpen}
@@ -267,7 +274,7 @@ export default async function AssessmentsPage({ searchParams }: Props) {
               />
             </section>
           ) : (
-            <EmptyState>No file has been read yet. Upload one on an assessment&rsquo;s Upload tab and it appears here.</EmptyState>
+            <EmptyState>No file has been read yet. Put papers in on Upload papers (or an assessment&rsquo;s Upload tab) and they appear here.</EmptyState>
           )}
         </>
       ) : byTopic ? (

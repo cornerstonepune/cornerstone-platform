@@ -42,8 +42,8 @@ export async function oneFamily(id: string, next: Next | null, actor: string): P
     ), this_year as (
       select id from academic_year where tenant_id = ${school()} and starts_on <= ${today()} order by starts_on desc limit 1
     )
-    select k.child_id::text as id, k.first_name as first, k.last_name as last, ag.name as ng, ac.name as nc, coalesce(a.daycare, false) as nd,
-           a.joined_on::text as "joinedOn", a.intake, bg.name as xg, b.grade_code as "xgCode", b.campus_id::text as "xcId", bc.name as xc, coalesce(b.daycare, false) as xd,
+    select k.child_id::text as id, k.first_name as first, k.last_name as last, coalesce(ag.name, case when a.daycare then 'Daycare' end) as ng, ac.name as nc, coalesce(a.daycare, false) as nd,
+           a.joined_on::text as "joinedOn", a.intake, coalesce(bg.name, case when b.daycare then 'Daycare' end) as xg, b.grade_code as "xgCode", b.campus_id::text as "xcId", bc.name as xc, coalesce(b.daycare, false) as xd,
            b.set_by as xs, b.note as xnote
     from kids k
     left join year_programme a on a.child_id = k.child_id and a.academic_year_id = (select id from this_year)
@@ -128,7 +128,7 @@ export async function familyList(q: string, next: Next | null, actor: string): P
     select f.id::text, fp.relation, fp.first_name as first, fp.last_name as last,
            case when fp.phone is null then null else left(fp.phone, 2) || 'xxxxxx' || right(fp.phone, 2) end as phone,
            exists (select 1 from pii.family_exception e where e.family_id = f.id and e.resolved_at is null) as open,
-           (select coalesce(json_agg(json_build_object('first', k.first_name, 'ng', ag.name, 'nc', ac.name, 'xg', bg.name, 'xc', bc.name, 'xs', b.set_by)
+           (select coalesce(json_agg(json_build_object('first', k.first_name, 'ng', coalesce(ag.name, case when a.daycare then 'Daycare' end), 'nc', ac.name, 'xg', coalesce(bg.name, case when b.daycare then 'Daycare' end), 'xc', bc.name, 'xs', b.set_by)
                                      order by k.first_name, k.child_id), '[]'::json)
             from kids k
             left join year_programme a on a.child_id = k.child_id and a.academic_year_id = (select id from this_year)
