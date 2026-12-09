@@ -597,6 +597,12 @@
       "seed_once": true
     },
     {
+      "key": "attendance.hoped_share",
+      "description": "The share of days a child is in (here or late) that the school hopes for, from 0 to 1. The parent Progress bar is green at or above it and amber below, never red (ADR 0192).",
+      "value": 0.9,
+      "seed_once": true
+    },
+    {
       "key": "attendance.start_times",
       "description": "The time school starts for each program (the attendance report's own program names), as HH:MM: a child who comes in after it is late (CP-42). A program not listed has no late count. K2 starts at 09:00 (Nimish, 13 Nov 2026; CP-50); the other programs' times are still to be given by the school.",
       "value": {"K2": "09:00"},
@@ -2620,7 +2626,7 @@
     {
       "key": "access.rights",
       "description": "Roles and access (ADR 0174): the rights a role can be given on School setup > Roles and access, in the order the page lists them. `code` is what role.rights holds and what a menu line or page checks; `group` is the menu group it sits in; `sensitive` rights (money, parents' words, children's details, this page) ask for a reason when turned on. A right not here cannot be given.",
-      "value": [{"code": "today", "label": "My day", "group": "today", "sensitive": false}, {"code": "register", "label": "Register", "group": "today", "sensitive": false}, {"code": "tickets", "label": "Parent tickets", "group": "today", "sensitive": true}, {"code": "timetable", "label": "Timetable", "group": "teaching", "sensitive": false}, {"code": "children", "label": "Children", "group": "teaching", "sensitive": true}, {"code": "assessments", "label": "Assessments", "group": "teaching", "sensitive": false}, {"code": "curriculum", "label": "Curriculum", "group": "teaching", "sensitive": false}, {"code": "fees", "label": "Fees", "group": "office", "sensitive": true}, {"code": "care", "label": "Daycare and clubs", "group": "office", "sensitive": false}, {"code": "receipts", "label": "Receipts", "group": "office", "sensitive": false}, {"code": "families", "label": "Families", "group": "office", "sensitive": true}, {"code": "leave", "label": "Leave", "group": "staff", "sensitive": false}, {"code": "money", "label": "Claims", "group": "staff", "sensitive": false}, {"code": "stock", "label": "Stock", "group": "staff", "sensitive": false}, {"code": "setup", "label": "School setup", "group": "setup", "sensitive": false}, {"code": "roles", "label": "Roles and access", "group": "setup", "sensitive": true}]
+      "value": [{"code": "today", "label": "My day", "group": "today", "sensitive": false}, {"code": "register", "label": "Register", "group": "today", "sensitive": false}, {"code": "tickets", "label": "Parent tickets", "group": "today", "sensitive": true}, {"code": "timetable", "label": "Timetable", "group": "teaching", "sensitive": false}, {"code": "children", "label": "Children", "group": "teaching", "sensitive": true}, {"code": "assessments", "label": "Assessments", "group": "teaching", "sensitive": false}, {"code": "curriculum", "label": "Curriculum", "group": "teaching", "sensitive": false}, {"code": "fees", "label": "Fees", "group": "office", "sensitive": true}, {"code": "care", "label": "Daycare and clubs", "group": "office", "sensitive": false}, {"code": "receipts", "label": "Receipts", "group": "office", "sensitive": false}, {"code": "families", "label": "Families", "group": "office", "sensitive": true}, {"code": "notices", "label": "Notices", "group": "office", "sensitive": false}, {"code": "leave", "label": "Leave", "group": "staff", "sensitive": false}, {"code": "money", "label": "Claims", "group": "staff", "sensitive": false}, {"code": "stock", "label": "Stock", "group": "staff", "sensitive": false}, {"code": "setup", "label": "School setup", "group": "setup", "sensitive": false}, {"code": "roles", "label": "Roles and access", "group": "setup", "sensitive": true}]
     },
     {
       "key": "materials.category_words",
