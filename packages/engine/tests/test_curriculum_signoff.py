@@ -246,3 +246,108 @@ def test_another_schools_identical_link_and_config_are_never_touched(world):
     assert [r["source"] for r in left] == ["machine"]
     assert settings.config(c, f"curriculum.no_statement.{w['b']}", tenant=t2) is None
     assert settings.config(c, f"curriculum.no_statement.{w['b']}", tenant=w["t"])
+
+
+class _Same:
+    """The test's connection standing in for the CLI's own: commit and rollback do nothing, so the fixture's rollback still undoes it all."""
+
+    def __init__(self, c):
+        self._c = c
+
+    def __getattr__(self, name):
+        return getattr(self._c, name)
+
+    def commit(self):
+        pass
+
+    def rollback(self):
+        pass
+
+
+def _run_cli(c, monkeypatch, *args):
+    from contextlib import contextmanager
+
+    from typer.testing import CliRunner
+
+    from engine.cli import app as cli_app
+
+    @contextmanager
+    def fake(*_a, **_k):
+        yield _Same(c)
+
+    monkeypatch.setattr(db, "connect", fake)
+    return CliRunner().invoke(cli_app, ["curriculum", "sign-off", *args])
+
+
+def _links(c, w):
+    return {
+        (r["statement_code"], r["relation"], r["source"])
+        for r in c.execute(
+            "select * from objective_statement where lo_code = any(%s)", ([w["a"], w["b"]],)
+        ).fetchall()
+    }
+
+
+def _odd_world(c, w):
+    """Statements at Stage 2 (odd to extend) and Stage 1 (the grade's first), and the config the page reads them by."""
+    pre = w["st1"].split("-")[1]
+    settings.put(c, "stmt.band_level", {"G9": ["Stage 1", "Stage 2"]})
+    settings.put(
+        c,
+        "stmt.scope",
+        {
+            "CS-PROFILE": {
+                "subject": w["subj"],
+                "kinds": ["learning_objective"],
+                "levels": ["Stage 1", "Stage 2"],
+            }
+        },
+    )
+    for n, lvl in (("X3", "Stage 2"), ("X4", "Stage 1"), ("X5", "Stage 2")):
+        c.execute(
+            "insert into framework_statement (tenant_id, framework_code, code, kind, level_code, text)"
+            " values (%s, 'CS-PROFILE', %s, 'learning_objective', %s, 'placeholder words')",
+            (w["t"], f"S1360-{pre}-{n}", lvl),
+        )
+    for lo, n, rel in ((w["a"], "X3", "extends"), (w["a"], "X4", "extends"), (w["b"], "X5", "partly_meets")):
+        c.execute(
+            "insert into objective_statement (tenant_id, lo_code, framework_code, statement_code, relation, source)"
+            " values (%s, %s, 'CS-PROFILE', %s, %s, 'machine')",
+            (w["t"], lo, f"S1360-{pre}-{n}", rel),
+        )
+    return pre
+
+
+def test_cli_refuses_a_non_signer_and_writes_nothing(world, monkeypatch):
+    c, w = world
+    before = _links(c, w)
+    n = c.execute("select count(*) as n from approval").fetchone()["n"]
+    r = _run_cli(c, monkeypatch, "--grade", "G9", "--by", w["oemail"])
+    assert r.exit_code == 1 and "signer" in r.output and "Nothing was written" in r.output
+    assert _links(c, w) == before and _status(c, w["kinds"]["ck"])["status"] == "checked"
+    assert c.execute("select count(*) as n from approval").fetchone()["n"] == n
+
+
+def test_cli_signs_as_the_signer_and_prints_counts_only(world, monkeypatch):
+    c, w = world
+    r = _run_cli(c, monkeypatch, "--grade", "G9", "--by", w["semail"])
+    assert r.exit_code == 0, r.output
+    assert "3 links confirmed, 0 odd links dropped, 1 question tags made live, approval " in r.output
+    assert "placeholder" not in r.output
+    assert _status(c, w["kinds"]["ck"])["status"] == "live"
+    assert {src for _, _, src in _links(c, w)} == {"person"}
+
+
+def test_cli_drop_odd_drops_only_extends_odd_links(world, monkeypatch):
+    c, w = world
+    pre = _odd_world(c, w)
+    r = _run_cli(c, monkeypatch, "--grade", "G9", "--by", w["semail"], "--drop-odd")
+    assert r.exit_code == 0, r.output
+    assert "1 odd links dropped" in r.output
+    left = {s for s, _, _ in _links(c, w)}
+    assert f"S1360-{pre}-X3" not in left  # extends a later stage: dropped
+    assert {f"S1360-{pre}-X4", f"S1360-{pre}-X5"} <= left  # extends the first stage; single partly: kept
+    assert c.execute(
+        "select 1 from approval where target like %s and decision = 'sent_back'",
+        (f"G9~%wrong:{w['a']}:S1360-{pre}-X3~%",),
+    ).fetchone()

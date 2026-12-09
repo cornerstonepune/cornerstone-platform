@@ -70,6 +70,40 @@ def sign(conn: db.Conn, staff: Any, email: str, grade: str) -> dict:
     return {"links": done["statements"], "tags": tags, "changed": done["changed"] + tags}
 
 
+def odd_extends(conn: db.Conn, staff: Any, grade: str) -> list[dict[str, str]]:
+    """The grade's machine links the page lists as odd of the `extends` kind: relation extends, the statement's level not the grade's
+    first band level (config `stmt.band_level`). Never the `single partly` kind. Each is `{lo, framework, statement}`."""
+    tenant = _tenant(conn, staff)
+    subject = _scope(conn, grade, tenant)
+    first = ((settings.config(conn, "stmt.band_level", tenant=tenant) or {}).get(grade) or [None])[0]
+    frameworks = [
+        f
+        for f, r in (settings.config(conn, "stmt.scope", tenant=tenant) or {}).items()
+        if r.get("subject") == subject
+    ]
+    rows = conn.execute(
+        "select os.lo_code, os.framework_code, os.statement_code from objective_statement os"
+        " join learning_objective lo on lo.tenant_id = os.tenant_id and lo.code = os.lo_code and not lo.retired"
+        " and lo.band = %s and lo.subject_code = %s"
+        " join framework_statement s on s.tenant_id = os.tenant_id and s.framework_code = os.framework_code"
+        " and s.code = os.statement_code"
+        " where os.tenant_id = %s and os.framework_code = any(%s) and os.relation = 'extends' and os.source = 'machine'"
+        " and s.level_code is distinct from %s order by os.lo_code, os.framework_code, os.statement_code",
+        (grade, subject, tenant, frameworks, first),
+    ).fetchall()
+    return [
+        {"lo": r["lo_code"], "framework": r["framework_code"], "statement": r["statement_code"]} for r in rows
+    ]
+
+
+def drop_odd(conn: db.Conn, staff: Any, email: str, grade: str) -> int:
+    """Delete the grade's odd `extends` machine links as "Wrong" answers do (same check, same log). → how many."""
+    links = odd_extends(conn, staff, grade)
+    for ref in links:
+        answer(conn, staff, email, grade, "wrong", ref)
+    return len(links)
+
+
 def _shortlist(conn: db.Conn, grade: str, subject: str, skill_set: str, tenant: db.Id) -> set[str]:
     """The objectives a kind may be given: those under the kind's skill's registry links, of the grade and subject (as
     `curriculum.link_questions` shortlists them)."""
