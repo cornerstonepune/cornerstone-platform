@@ -76,6 +76,33 @@ export async function givePage(formData: FormData): Promise<void> {
   redirect(back(from, { read: "given", pages: n }));
 }
 
+/** A person's word on a waiting page of Upload papers (ADR 0184, `POST /read/run/{id}/page`): a code they read on it, the code of the
+ *  copy they picked, or "not a paper page". The engine checks the code against every code the school printed and says in words why not. */
+export async function placePage(formData: FormData): Promise<void> {
+  const me = await deciding("papers");
+  const from = formData.get("from") ?? "/children/assessments/upload";
+  const run = String(formData.get("run") ?? "");
+  const n = Number(formData.get("page"));
+  const how = String(formData.get("how") ?? "");
+  if (!UUID.test(run) || !Number.isInteger(n) || n < 1 || !["code", "copy", "skip"].includes(how)) redirect(back(from));
+  if (!(await sees(me, [{ run }]))) redirect("/refused?kind=papers&paper=1");
+  const code = String(formData.get(how === "copy" ? "copy" : "code") ?? "").trim();
+  if (how !== "skip" && (!code || code.length > 20))
+    redirect(back(from, { read: "refused", why: how === "copy" ? "Pick a child's copy first." : "Type the code printed on the page (20 letters and digits at most)." }));
+  try {
+    const res = await engineSend(`/read/run/${run}/page`, how === "skip" ? { page: n, by: me.email, skip: true } : { page: n, by: me.email, code });
+    if (!res.ok) {
+      const why = ((await res.json().catch(() => ({}))) as { detail?: string }).detail ?? "";
+      redirect(back(from, { read: "refused", why: why.slice(0, 200) }));
+    }
+  } catch (e) {
+    if (!(e instanceof EngineDown)) throw e;
+    redirect(back(from, { read: "engine" }));
+  }
+  revalidatePath(BOARD, "layout");
+  redirect(back(from, { read: how === "skip" ? "aside" : "placed", pages: n }));
+}
+
 /** A file already sent, read afresh (goals/ck2-photograph-is-its-page.yaml, `POST /read/run/{id}/again`): the engine reads
  *  every copy no person has worked on anew and supersedes only those readings; a person's checks stay. It takes no link
  *  — the file is the one the engine keeps — and says in words why it will not (still being read, no longer kept). */

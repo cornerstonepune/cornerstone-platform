@@ -115,8 +115,8 @@
       "gives": ["capture"],
       "files": ["engine/w3_read/render_pdf.py", "engine/w3_read/lineup.py", "engine/w3_read/placing.py", "engine/w3_read/same_page.py", "engine/w3_read/stencil.py", "engine/w3_read/sorting.py", "engine/w3_read/copies.py", "engine/w3_read/printed_paper.py", "engine/w3_read/copy_scores.py", "engine/w3_read/cli_file.py", "engine/w3_read/inbox.py"],
       "commands": ["engine read stencil", "engine read file", "engine read file-again"],
-      "screens": ["/children/assessments", "/api/scan-run/[run]/[page]"],
-      "subject": {"any": true, "note": "Any subject. Scans are put in on an assessment's Upload tab on the Assessments board (a PDF, or phone photos made one PDF) or by a Drive link (ADR 0092); a photo arriving on its own (WhatsApp) is not built."}
+      "screens": ["/children/assessments", "/children/assessments/upload", "/api/scan-run/[run]/[page]"],
+      "subject": {"any": true, "note": "Any subject. Scans go in on the Upload papers page (any assessments at once) or an assessment's Upload tab on the Assessments board (a PDF, or phone photos made one PDF) or by a Drive link (ADR 0092); a photo arriving on its own (WhatsApp) is not built."}
     },
     {
       "code": "N9", "workflow": "W3", "name": "Read, check and learn",
