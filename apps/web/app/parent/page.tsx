@@ -1,15 +1,19 @@
 import Link from "@/components/link";
 import { Card } from "@/components/cards";
 import { KindTile } from "@/components/kind-tile";
+import { NoticeLine } from "@/components/notice-line";
 import { ParentFrame } from "@/components/parent-frame";
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/parts";
+import { ParentLessons } from "@/components/parent-lessons";
 import { PaidSplit } from "@/components/share-bar";
 import { ServiceChip } from "@/components/service-chip";
 import { StatusChip } from "@/components/status-chip";
 import { rupees } from "@/lib/money-format";
 import { parentPage } from "@/lib/parent-session";
-import { parentCareStatus, parentHome, type CareStatus, type SentRequest } from "./data";
+import { addDays, schoolToday, schoolWeekOf, tally, weekdayName } from "@/lib/parent-week";
+import { subjectLooks } from "@/lib/subject-looks";
+import { parentCareStatus, parentDays, parentHome, parentNotices, parentWeek, type CareStatus, type SentRequest, type WeekLesson } from "./data";
 
 type Props = { searchParams: Promise<Record<string, string | undefined>> };
 
@@ -69,8 +73,19 @@ export default async function ParentHomePage({ searchParams }: Props) {
   const gradeOf = (id: string) => thisCare.get(id)?.grade ?? nextCare.get(id)?.grade;
   const grade = shown ? gradeOf(shown.child_id) : null;
 
+  // Tomorrow (ADR 0192): the next school day's first three lessons, and this month's days in: each only when the school has them
+  const today = schoolToday();
+  const ahead = async (): Promise<WeekLesson[]> => {
+    if (!shown) return [];
+    const after = (await parentWeek(me.id, shown.child_id, schoolWeekOf(today))).filter((l) => l.on_date > today);
+    return after.length ? after : (await parentWeek(me.id, shown.child_id, addDays(schoolWeekOf(today), 7))).filter((l) => l.on_date > today);
+  };
+  const [coming, marked, notices] = await Promise.all([ahead(), shown ? parentDays(me.id, shown.child_id, `${today.slice(0, 7)}-01`, today) : [], parentNotices(me.id)]);
+  const nextDay = coming[0]?.on_date;
+  const month = tally(marked);
+
   return (
-    <ParentFrame me={me}>
+    <ParentFrame me={me} child={q.child}>
       <h1 className="text-[length:var(--text-title-page)] leading-tight">{children[0] ? `${hello}, ${children[0].last_name} family` : "Your family"}</h1>
       {shown ? <p className="text-[var(--ink-muted)]">{shown.first_name} {shown.last_name}{grade ? ` · ${grade}` : ""}</p> : null}
       {account ? (
@@ -79,9 +94,48 @@ export default async function ParentHomePage({ searchParams }: Props) {
           {account.next_due ? ` Next, ${rupees(account.next_amount ?? 0)} on ${day(account.next_due, { day: "numeric", month: "short" })}.` : ""}
         </p>
       ) : null}
+      {month.marked ? (
+        <p className="mt-[var(--space-1)]">
+          <Link href={`/parent/progress?${new URLSearchParams(shown ? { child: shown.child_id } : {})}`} className="underline">
+            {month.in} of {month.marked} days in this month
+          </Link>
+        </p>
+      ) : null}
       {q.sent === "1" ? <Notice tone="neem">Sent. The school will answer you on WhatsApp.</Notice> : null}
 
       <div className="mt-[var(--space-4)] grid items-start gap-[var(--space-3)] md:grid-cols-2 lg:grid-cols-3">
+        {nextDay ? (
+          <Card>
+            <h2 className="flex items-center gap-[var(--space-2)] text-[length:var(--text-title-small)]">
+              <KindTile kind="assessment" icon="week" />
+              {nextDay === addDays(today, 1) ? "Tomorrow" : weekdayName(nextDay, "long")}
+            </h2>
+            <section aria-label="Tomorrow">
+              <ParentLessons label="Next school day's lessons" lessons={coming.filter((l) => l.on_date === nextDay)} limit={3} looks={await subjectLooks()} />
+              <Link href={`/parent/timetable?${new URLSearchParams({ ...(shown ? { child: shown.child_id } : {}), day: nextDay })}`} className="underline">
+                Timetable
+              </Link>
+            </section>
+          </Card>
+        ) : null}
+        {notices.length ? (
+          <Card>
+            <h2 className="flex items-center gap-[var(--space-2)] text-[length:var(--text-title-small)]">
+              <KindTile kind="activity" icon="notices" />
+              From the school
+            </h2>
+            <section aria-label="From the school" className="grid gap-[var(--space-3)]">
+              <ul className="grid gap-[var(--space-3)]">
+                {notices.slice(0, 3).map((n) => (
+                  <NoticeLine key={n.id} n={n} />
+                ))}
+              </ul>
+              <Link href={`/parent/notices?${new URLSearchParams(shown ? { child: shown.child_id } : {})}`} className="underline">
+                See all
+              </Link>
+            </section>
+          </Card>
+        ) : null}
         {account ? (
           <Card>
             <h2 className="flex items-center gap-[var(--space-2)] text-[length:var(--text-title-small)]">
@@ -210,9 +264,12 @@ export default async function ParentHomePage({ searchParams }: Props) {
                 ))}
               </ul>
             )}
+            <Link href="/parent/messages" className="underline">
+              See all
+            </Link>
           </section>
           <Button asChild>
-            <Link href="/parent/send">Ask the school</Link>
+            <Link href="/parent/send?kind=concern">Ask the school</Link>
           </Button>
           <ul className="flex flex-wrap gap-x-[var(--space-3)] gap-y-[var(--space-1)]">
             {SEND.map(([kind, words]) => (

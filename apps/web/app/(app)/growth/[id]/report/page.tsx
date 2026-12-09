@@ -3,6 +3,7 @@
 // next in class and at home. Only answers an educator signed off count; the card says how many are still waiting.
 import Link from "@/components/link";
 import { notFound } from "next/navigation";
+import { EntityLink } from "@/components/entity-link";
 import { Body, Notice, PageHeader, Panel, Tile } from "@/components/parts";
 import { requireStaff } from "@/lib/auth";
 import { deadline } from "@/lib/deadline";
@@ -52,6 +53,7 @@ export default async function ReportCard({ params }: Props) {
   const nodes = around(all, g.ord(child.band));
   const subject = await deadline(subjectOf(nodes.map((n) => n.code)));
   const name = child.first_name;
+  const who = <EntityLink kind="child" id={id}>{name}</EntityLink>;
   const assessed = nodes.filter((n) => n.state);
   const count = (c: string) =>
     assessed.filter((n) => states.of(n.state).colour === c).length;
@@ -68,12 +70,13 @@ export default async function ReportCard({ params }: Props) {
       <PageHeader
         stage={`Children · report card · ${child.section}`}
         title={name}
+        heading={who}
         sub={`Roll ${child.roll_no} · ${g.name(child.band)} · ${subject} · ${when}`}
       />
       <Body>
         <p className="mb-4 flex flex-wrap gap-2 print:hidden">
           <Link href={`/growth/${id}`} className="chip">
-            ← {name}&apos;s page
+            ← <EntityLink kind="child" id={id} inside>{name}</EntityLink>&apos;s page
           </Link>
           <Link href={`/growth/${id}/parent`} className="chip">
             Parent report →
@@ -82,7 +85,7 @@ export default async function ReportCard({ params }: Props) {
         </p>
         {waiting > 0 ? (
           <Notice tone="terracotta">
-            {waiting} of {cov.answers} answers on {name}&apos;s papers still
+            {waiting} of {cov.answers} answers on {who}&apos;s papers still
             wait for an educator; this card counts only the {cov.signed} signed
             off.
           </Notice>

@@ -11,7 +11,7 @@ import { refusedWords } from "@/lib/move-child";
 import { type ClassLine, classChildren, classLines, moveLog, moveTargets, namesMayShow } from "@/lib/queries-coordinator";
 import { schoolToday } from "@/lib/school-clock";
 import type { Column } from "@/lib/ux-rules";
-import { classOpened } from "./class-panel";
+import { classOpened, Said } from "./class-panel";
 
 const HERE = "/setup/classes";
 type Props = { searchParams: Promise<Record<string, string | undefined>> };
@@ -52,7 +52,7 @@ export default async function ClassesPage({ searchParams }: Props) {
     },
     { key: "grade", label: "Grade", width: "9rem", keep: true, value: (c) => c.grade },
     { key: "children", label: "Children", width: "7rem", num: true, keep: true, value: (c) => c.children },
-    { key: "educators", label: "Educators", keep: true, value: (c) => c.educators.join(", ") },
+    { key: "educators", label: "Educators", keep: true, value: (c) => c.educators.join(", "), cell: (c) => <Said c={c} /> },
   ];
   const total = all.reduce((n, c) => n + c.children, 0);
   const stats = [

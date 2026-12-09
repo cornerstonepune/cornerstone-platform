@@ -16,20 +16,20 @@ export const eyebrowSays = (stage: string, title: string) => {
 /** The head of a page: the trail (the door, then the thing), the eyebrow when it says more than the title, the one h1, the purpose
  *  line across the column. `inColumn`: drawn inside a Screen's main column (beside the rail, as the wireframes' `.page` grid), so the
  *  column's own padding holds it and no rule or divider follows it. */
-export function PageHeader({ stage, title, sub, icon, inColumn, chip, trail }: { stage: string; title: string; sub: string; icon?: IconName; inColumn?: boolean; /** a state chip beside the eyebrow (the Timetable: Live or Planning) */ chip?: ReactNode; /** the page's own path, in place of the door and the thing */ trail?: ReactNode }) {
+export function PageHeader({ stage, stageName, title, heading, sub, icon, inColumn, chip, trail }: { stage: string; title: string; /** a name after the eyebrow, drawn as EntityLink */ stageName?: ReactNode; /** the title as drawn, when it is a name that links (EntityLink) */ heading?: ReactNode; sub: string; icon?: IconName; inColumn?: boolean; /** a state chip beside the eyebrow (the Timetable: Live or Planning) */ chip?: ReactNode; /** the page's own path, in place of the door and the thing */ trail?: ReactNode }) {
   return (
     <header className={inColumn ? undefined : "border-b border-[var(--line)] px-[var(--space-3)] pt-3 pb-3 md:px-[var(--space-4)]"}>
-      {trail ?? <Trail thing={title} />}
+      {trail ?? <Trail thing={heading ?? title} title={title} />}
       {eyebrowSays(stage, title) ? (
         <div className="mb-1 flex items-center gap-[var(--space-1)] truncate text-[length:var(--text-eyebrow)] text-[var(--ink-muted)] md:whitespace-normal" data-testid="stage">
           {icon ? <Icon name={icon} size={16} /> : <DoorIcon />}
-          <span>{stage}</span>
+          <span>{stage}{stageName ? <> · {stageName}</> : null}</span>
           {chip ? <span className="ml-[var(--space-1)]">{chip}</span> : null}
         </div>
       ) : chip ? (
         <div className="mb-1">{chip}</div>
       ) : null}
-      <h1 className="text-title-page leading-tight md:text-title-page">{title}</h1>
+      <h1 className="text-title-page leading-tight md:text-title-page">{heading ?? title}</h1>
       <p data-purpose="" className="mt-1 max-w-[62ch] text-[length:var(--text-body)] leading-[1.5] text-[var(--ink-muted)] md:text-body">{sub}</p>
     </header>
   );

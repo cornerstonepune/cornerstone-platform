@@ -1,8 +1,9 @@
+import Link from "@/components/link";
+import { EntityLink, EntityText } from "@/components/entity-link";
 import { Screen } from "@/components/app-frame";
 import { DataTable } from "@/components/data-table";
 import { DetailPanel, parseOpen } from "@/components/detail-panel";
 import { FilterBar } from "@/components/filter-bar";
-import Link from "@/components/link";
 import { NotYours } from "@/components/not-yours";
 import { requireStaff } from "@/lib/auth";
 import { givable } from "@/lib/grants";
@@ -56,7 +57,7 @@ export default async function StaffPage({ searchParams }: Props) {
       value: (p) => p.name,
       cell: (p) => (
         <Link href={here({ open: `person:${p.id}` })} scroll={false} data-staff-row data-open-key={`person:${p.id}`} aria-current={open?.id === p.id ? "true" : undefined}>
-          {p.name}
+          <EntityLink kind="staff" id={p.id} inside>{p.name}</EntityLink>
         </Link>
       ),
     },
@@ -108,9 +109,9 @@ export default async function StaffPage({ searchParams }: Props) {
           <ul className="grid gap-2">
             {changes.map((c) => (
               <li key={c.id}>
-                {c.line}
+                <EntityText text={c.line} name={c.who} kind="staff" id={c.whoId} />
                 <div className="text-[length:var(--text-label)] text-[var(--ink-muted)]">
-                  {c.note} {shortDate(c.at)}
+                  <EntityText text={c.note} name={c.by} kind="staff" id={c.byId} /> {shortDate(c.at)}
                 </div>
               </li>
             ))}
