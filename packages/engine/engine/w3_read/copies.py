@@ -12,6 +12,7 @@ What each copy is read against — the paper as it was printed — is `printed_p
 """
 
 import shutil
+from collections.abc import Callable
 from pathlib import Path
 from typing import NamedTuple
 
@@ -181,7 +182,18 @@ def _owner(conn, scan, k, copy, who, named):
 
 
 def read(
-    conn, scan, section, names, actor, pages_of=None, read_text=None, again=False, given=None, progress=None
+    conn,
+    scan,
+    section,
+    names,
+    actor,
+    pages_of=None,
+    read_text=None,
+    again=False,
+    given=None,
+    progress=None,
+    codes: dict[int, str] | Callable[[], dict[int, str]] | None = None,
+    set_aside: set[int] | Callable[[], set[int]] | None = None,
 ):
     """Every copy in the file, in order, read for its child (`READ`): a copy printed for a child (`handout`, Make papers,
     the paper maker, a home paper) by the code on it; a copy printed bare, or a spare, by the name said for it, in file
@@ -190,8 +202,13 @@ def read(
     → one dict per copy, read or not: its pages, code, child, answers read, questions a person marks — or why it was
     not read — and the file's pages in it on which no code could be read (`no_code`), said by number, never guessed:
     such a page is read only as the child a person gave it to (`given`, {page: child}; `sorting.give`).
+    `codes` ({page: code}) is the code a person read on a page no code could be read on, and `set_aside` the pages a
+    person said are not paper pages: a paper of such pages alone is not read and does not wait (ADR 0184); each copy
+    line says which of its pages came by `printed` words or were `typed`, and the `template_id` it was read for.
     `progress(done, of)` is told the file's pages read so far after each copy (goals/s2-the-assessment-card.yaml)."""
-    papers = sorting.give(sorting.sort_file(conn, scan, pages_of, read_text), given or {})
+    typed = codes() if callable(codes) else codes  # `inbox.read` gives what to ask, not the answer
+    aside = (set_aside() if callable(set_aside) else set_aside) or set()
+    papers = sorting.give(sorting.sort_file(conn, scan, pages_of, read_text, typed, aside), given or {})
     tell = progress or (lambda done, of: None)
     of = sum(len(c["pages"]) for c in papers)
     own, bare = _sorted_out(papers)
@@ -200,6 +217,11 @@ def read(
     out = []
     for k, copy in enumerate(papers, 1):  # every copy in the file has its line: read, or why not
         tell(sum(len(c["pages"]) for c in papers[: k - 1]), of)  # the pages of the copies before this one
+        if not copy["qr"] and set(copy["pages"]) <= aside:
+            out.append({"copy": k, "pages": copy["pages"], "code": "?", "child_id": None, "answers": 0,
+                        "by_code": False, "skipped": True, "why": "set aside by a person: not a paper page",
+                        "no_code": []})  # fmt: skip
+            continue
         if not copy["qr"] or not (any(copy is p for p in own) or id(copy) in who):
             out.append({"copy": k, "pages": copy["pages"], "code": copy["qr"] or "?", "child_id": None, "answers": 0,
                         "by_code": False, "skipped": True, "why": _not_read(copy),
@@ -208,7 +230,9 @@ def read(
         code, name, cid = _owner(conn, scan, k, copy, who, named)
         row = {"copy": k, "pages": copy["pages"], "code": code, "child_id": cid, "answers": 0,
                "by_code": bool(copy["sheet"] and copy["sheet"]["child_id"]),
-               "no_code": copy["unread"], "given": copy.get("given", [])}  # fmt: skip
+               "no_code": copy["unread"], "given": copy.get("given", []), "printed": copy["printed"],
+               "typed": copy["typed"],
+               "template_id": str(copy["sheet"]["template_id"]) if copy["sheet"] else None}  # fmt: skip
         if cid is None:
             out.append(
                 {**row, "skipped": True, "why": "printed with no child's code; say whose it is to read it"}
