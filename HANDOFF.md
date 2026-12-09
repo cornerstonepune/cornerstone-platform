@@ -2,6 +2,9 @@
 **Updated:** 2026-12-09 · **By:** lesson maker thread, reliability thread (check queue per paper), reliability thread (nightly green), parent note signature thread (prompt v3), reliability thread (deploy starvation), parent note signature thread, parent console thread, parent desk thread (desk settings on deploy), incident thread, loop 0.9 switch, S22 R6 + R7 threads, nightly thread (levels) · **Branch:** plan/child-map
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
+## skill why on live (curriculum thread, 9 Dec, fix/skill-why-hours)
+- `engine skill why` failed on live Postgres: make_interval(hours => float) does not exist; now `%s * interval '1 hour'`.
+
 ## Lesson maker (thread "Build maths lessons for G1–G4", 9 Dec, plan/lesson-maker)
 - New WRITE skill `lesson` (supabase/seed/skills/lesson): one objective → Engage (3–5 min game/activity/story/real task, never the book) → Understand (concrete→pictorial→abstract, surfaces the named mistake) → Connect (book last, exit question). Inactive until scored (A6).
 - Code rules (rules_skills.py @rule/@computes "lesson", skills/lesson_maths.py): arc, minutes, book words, codes given, catalogue, school words, every worked example and every "a op b = c" in a step computed by code.
