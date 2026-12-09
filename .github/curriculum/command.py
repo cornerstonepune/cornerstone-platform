@@ -878,6 +878,11 @@ RUNS = {
             ]
         ],
     },
+    # #1375: names the dispatcher as the maths signer (config curriculum.signer.NUM), refused when someone else is named
+    "curriculum_signer_maths": {
+        "spends": False,
+        "commands": [["engine", "curriculum", "signer", "--by", BY]],
+    },
     # #1360: sign one grade's maths links and question tags in the signer's name (the same as the sign-off page's Sign)
     "curriculum_sign_g1": {
         "spends": False,
