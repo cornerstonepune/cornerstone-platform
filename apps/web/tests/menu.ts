@@ -4,8 +4,8 @@ import type { Locator, Page } from "@playwright/test";
  *  page is on this branch. Stock is for a person who keeps a store (CP-82: a coordinator keeps every
  *  campus's, an educator none); Office lines are for the office (`my_reach('staff') = 'all'`). School setup and Help sit in the rail's foot, not here. */
 export const SECTIONS = {
-  coordinator: ["My day", "Register", "Parent tickets", "Timetable", "Children", "Assessments", "Curriculum", "Fees", "Daycare and clubs", "Receipts", "Families", "Notices", "Leave", "Claims", "Stock"],
-  educator: ["My day", "Register", "Parent tickets", "Timetable", "Children", "Assessments", "Curriculum", "Leave", "Claims"],
+  coordinator: ["My day", "Parent tickets", "Attendance", "Timetable", "Children", "Assessments", "Curriculum", "Fees", "Daycare and clubs", "Receipts", "Families", "Notices", "Leave", "Claims", "Stock"],
+  educator: ["My day", "Parent tickets", "Attendance", "Timetable", "Children", "Assessments", "Curriculum", "Leave", "Claims"],
 } as const;
 
 /** The rail's group headings in order, for the coordinator ("Staff") and for anyone else ("Me"). */

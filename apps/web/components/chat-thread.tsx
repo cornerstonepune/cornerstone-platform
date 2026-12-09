@@ -10,7 +10,7 @@ import { ICON_SIZE, Icon } from "@/lib/icons";
 export type ChatKind = "parent" | "school" | "note" | "form";
 /** One message. `when` is already said the school's way by the page (e.g. "6 Dec 15:20"); `text` is shown as written,
  *  its line breaks kept. */
-export type ChatMessage = { kind: ChatKind; who: string; when: string; text: string };
+export type ChatMessage = { kind: ChatKind; who: ReactNode; when: string; text: string };
 
 /** The words before the who line of each kind (`parent` and `school` have none). */
 export const CHAT_KIND_WORDS = { note: "Note for staff", form: "From the parent's page" } as const;
@@ -41,7 +41,7 @@ export function ChatThread({ messages, label, empty, view }: { messages: readonl
               {m.kind === "form" ? <Icon name="form" size={ICON_SIZE.table} /> : null}
               {words}{m.who} · {m.when}
             </p>
-            <p className={`m-0 whitespace-pre-line ${own ? "text-[color:var(--action-ink)]" : "text-[color:var(--ink)]"}`}>{m.text}</p>
+            <p data-said className={`m-0 whitespace-pre-line ${own ? "text-[color:var(--action-ink)]" : "text-[color:var(--ink)]"}`}>{m.text}</p>
             {m.kind === "note" ? <p className="m-0 text-[length:var(--text-caption)] text-[color:var(--ink-muted)]">Not shown to the parent</p> : null}
           </Card>
         );

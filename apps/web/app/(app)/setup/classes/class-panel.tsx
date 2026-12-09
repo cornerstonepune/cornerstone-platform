@@ -1,3 +1,5 @@
+import { Fragment } from "react";
+import { EntityLink } from "@/components/entity-link";
 import { DataTable } from "@/components/data-table";
 import type { Opened } from "@/components/detail-panel";
 import { EmptyState } from "@/components/empty-state";
@@ -20,7 +22,7 @@ export function classOpened(
   o: { children: readonly ChildLine[]; log: readonly LogLine[]; targets: readonly { label: string; grade: string }[]; today: string; back: string; picture: string | null; tab?: string; closeHref: string },
 ): Opened {
   const kid: Column<ChildLine>[] = [
-    { key: "roll", label: "Sr. No. and name", keep: true, value: (k) => `${k.roll} ${k.name}`, cell: (k) => <><strong>{k.roll}</strong> {k.name}</> },
+    { key: "roll", label: "Sr. No. and name", keep: true, value: (k) => `${k.roll} ${k.name}`, cell: (k) => <><strong>{k.roll}</strong> <EntityLink kind="child" id={k.id}>{k.name}</EntityLink></> },
     { key: "since", label: "Since", width: "7rem", keep: true, value: (k) => k.since },
     { key: "from", label: "Moved from", width: "7rem", value: (k) => k.movedFrom },
     {
@@ -53,7 +55,11 @@ export function classOpened(
     kind: "child",
     icon: "class",
     title: c.label,
-    line: `${c.grade} · ${c.children} ${c.children === 1 ? "child" : "children"} · ${c.educators.join(", ") || "no educator yet"}`,
+    line: (
+      <>
+        {c.grade} · {c.children} {c.children === 1 ? "child" : "children"} · {c.educators.length ? <Said c={c} /> : "no educator yet"}
+      </>
+    ),
     closeHref: o.closeHref,
     actions: o.picture ? (
       <Link href={o.picture} className="btn secondary" data-class-picture>
@@ -66,4 +72,14 @@ export function classOpened(
     ],
     tab: o.tab,
   };
+}
+
+/** A class's educators, each a link to their page. */
+export function Said({ c }: { c: ClassLine }) {
+  return c.educators.map((n, i) => (
+    <Fragment key={c.educatorIds[i]}>
+      {i ? ", " : null}
+      <EntityLink kind="staff" id={c.educatorIds[i]}>{n}</EntityLink>
+    </Fragment>
+  ));
 }

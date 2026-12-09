@@ -1,5 +1,6 @@
 import { Card } from "@/components/cards";
 import Link from "@/components/link";
+import { EntityLink, EntityText } from "@/components/entity-link";
 import { notFound } from "next/navigation";
 import { Body, Notice, PageHeader, Panel } from "@/components/parts";
 import { requireStaff } from "@/lib/auth";
@@ -87,11 +88,12 @@ export default async function ChildPage({ params, searchParams }: Props) {
       none: s.n_events === 0,
     };
   });
+  const who = <EntityLink kind="child" id={id}>{child.first_name}</EntityLink>;
   const back = (
     <>
       {cls ? (
         <Link href={`/children/${cls.id}`} className="chip">
-          ← {child.section}
+          ← <EntityLink kind="class" id={cls.id} inside>{child.section}</EntityLink>
         </Link>
       ) : null}
       <Link href="/children" className="chip">
@@ -115,17 +117,17 @@ export default async function ChildPage({ params, searchParams }: Props) {
     });
     return (
       <>
-        <PageHeader stage={`Children · ${child.section}`} title={child.first_name} sub={`Roll ${child.roll_no} · ${g.name(child.band)}`} />
+        <PageHeader stage={`Children · ${child.section}`} title={child.first_name} heading={who} sub={`Roll ${child.roll_no} · ${g.name(child.band)}`} />
         <Body>
           <nav aria-label="Back" className="mb-4 flex flex-wrap gap-2">
             {back}
           </nav>
           <p data-testid="summary" className="mb-4 max-w-3xl text-body leading-snug">
-            {step.said}
+            <EntityText text={step.said} name={child.first_name} kind="child" id={id} />
           </p>
           {step.action ? (
             <Link href={step.action.href} className="btn">
-              {step.action.words}
+              <span><EntityText text={step.action.words} name={child.first_name} kind="child" id={id} inside /></span>
             </Link>
           ) : null}
           <div className="mt-6 max-w-3xl">
@@ -142,6 +144,7 @@ export default async function ChildPage({ params, searchParams }: Props) {
       <PageHeader
         stage={`Children · ${child.section}`}
         title={child.first_name}
+        heading={who}
         sub={`Roll ${child.roll_no} · ${g.name(child.band)} · ${child.n_events} answers signed off over ${read.length} paper${read.length === 1 ? "" : "s"}.`}
       />
       <Body>
@@ -155,7 +158,7 @@ export default async function ChildPage({ params, searchParams }: Props) {
           </Link>
         </nav>
         <p data-testid="summary" className="mb-2 max-w-3xl text-body leading-snug">
-          {summary(child.first_name, shown, notYet, states)}
+          <EntityText text={summary(child.first_name, shown, notYet, states)} name={child.first_name} kind="child" id={id} />
         </p>
         {waiting ? (
           // answers still waiting: the results above may change once they are checked (they are listed below, as this

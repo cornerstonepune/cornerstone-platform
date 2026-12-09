@@ -1,6 +1,6 @@
 "use server";
 
-// Save register (SO-register, ADR 0166): the one door that writes marks, `register_save`, in the signed-in person's name.
+// Save register (SO-register, ADR 0166; the Today tab of Attendance, ADR 0190): the one door that writes marks, `register_save`, in the signed-in person's name.
 // An educator saves only a class they teach today, and only today; the office any class and any past day (never a day
 // ahead: the database refuses that too). Ends in `redirect` back to the page with `done=saved` or `refused=` in the address.
 
@@ -13,7 +13,7 @@ import { namesMayShow } from "@/lib/queries-coordinator";
 import { realDate } from "./data";
 import { schoolToday } from "@/lib/school-clock";
 
-const HERE = "/children/register";
+const HERE = "/attendance";
 const MARKS = ["here", "away", "late"];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 

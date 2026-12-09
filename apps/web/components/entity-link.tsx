@@ -1,7 +1,8 @@
 /** @jsxImportSource react */
 "use client";
 
-import { createContext, useContext, type ReactNode } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
+import { createContext, Fragment, useContext, type ReactNode } from "react";
 import Link from "@/components/link";
 import { homeOf, type EntityKind } from "@/lib/entities";
 
@@ -14,14 +15,33 @@ export function EntityRights({ rights, children }: { rights: readonly string[]; 
   return <Rights.Provider value={rights}>{children}</Rights.Provider>;
 }
 
-export function EntityLink({ kind, id, children }: { kind: EntityKind; id: string | null | undefined; children?: ReactNode }) {
+/** `inside`: the name sits in a card that is itself a link or button: tagged, never a second link. */
+export function EntityLink({ kind, id, inside, attrs, children }: { kind: EntityKind; id: string | null | undefined; inside?: boolean; /** more attributes for the link or span (a row a test or the panel finds by `data-open-key`) */ attrs?: Record<string, string>; children?: ReactNode }) {
   const rights = useContext(Rights);
-  const href = rights ? homeOf(kind, id, rights) : null;
-  return href ? (
-    <Link href={href} data-entity={kind}>
+  const href = rights && !inside ? homeOf(kind, id, rights) : null;
+  // a page does not link to itself: outside Next the hooks give null, and nothing is "here"
+  const path = usePathname();
+  const search = useSearchParams();
+  const [to, query] = (href ?? "").split("?");
+  const here = !!href && path === to && [...new URLSearchParams(query)].every(([k, v]) => search?.get(k) === v);
+  return href && !here ? (
+    <Link href={href} data-entity={kind} {...attrs}>
       {children}
     </Link>
   ) : (
-    <span data-entity={kind}>{children}</span>
+    <span data-entity={kind} {...attrs}>{children}</span>
+  );
+}
+
+/** A sentence a page wrote that holds one name: each place `name` stands in it is drawn as that entity's EntityLink. */
+export function EntityText({ text, name, kind, id, inside }: { text: string; name: string; kind: EntityKind; id: string | null | undefined; inside?: boolean }) {
+  // whole words only: a name inside a longer word or name ("Rose" in "K2 Rose") is not a mention (a lookbehind keeps the match from starting mid-word)
+  const parts = name ? text.split(new RegExp(`(?<![\\p{L}\\p{N}])(${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})(?![\\p{L}\\p{N}])`, "u")) : [text];
+  return (
+    <>
+      {parts.map((p, i) => (
+        <Fragment key={i}>{i % 2 ? <EntityLink kind={kind} id={id} inside={inside}>{name}</EntityLink> : p}</Fragment>
+      ))}
+    </>
   );
 }

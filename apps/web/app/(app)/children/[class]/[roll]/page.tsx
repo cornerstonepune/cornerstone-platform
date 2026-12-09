@@ -1,4 +1,5 @@
 import Link from "@/components/link";
+import { EntityLink } from "@/components/entity-link";
 import { Screen } from "@/components/app-frame";
 import { DetailPanel } from "@/components/detail-panel";
 import { ChildGraph, type GraphSkill } from "@/components/child-graph";
@@ -141,7 +142,8 @@ export default async function TheChild({ params, searchParams }: { params: Promi
   );
   return (
     <Screen
-      stage={`${c.section} · Sr. No. ${c.roll} · ${c.name}`}
+      stage={`${c.section} · Sr. No. ${c.roll}`}
+      stageName={c.name ? <EntityLink kind="child" id={c.id}>{c.name}</EntityLink> : undefined}
       title="Where this child is"
       purpose="The class picture's child panel, full page: each skill by where they stand, what was seen, their papers and report."
       action={<Link href={`/children/${classId}?${new URLSearchParams({ open: `child:${c.roll}` })}`} className="btn secondary">Back to the class</Link>}

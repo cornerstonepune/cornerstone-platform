@@ -1,3 +1,5 @@
+import { EntityLink } from "@/components/entity-link";
+import type { EntityKind } from "@/lib/entities";
 import { Card } from "@/components/cards";
 import { AppFrame } from "@/components/app-frame";
 import { BrandMark } from "@/components/brand-mark";
@@ -43,6 +45,9 @@ const CLASSES = [
   { name: "K2 Blue", children: 23, state: "done" as State, note: "" },
 ];
 
+/** A sample name: it has no page, so it is drawn as a name through EntityLink, not as a link. */
+const Said = ({ kind, children }: { kind: EntityKind; children: string }) => <EntityLink kind={kind} id={null}>{children}</EntityLink>;
+
 export function sampleOf(name: string, q: Record<string, string | undefined>, me: Session): React.ReactNode | null {
   switch (name) {
     case "AttentionStrip":
@@ -68,10 +73,10 @@ export function sampleOf(name: string, q: Record<string, string | undefined>, me
       return (
         <>
           <ChatThread label="Chat with Finn Fox's mother" messages={[
-            { kind: "form", who: "Finn Fox's mother", when: "6 Dec 14:10", text: "Absence · Finn · 9 Dec to 10 Dec" },
-            { kind: "note", who: "Office (Esha Elder)", when: "6 Dec 15:02", text: "Marked on the register." },
-            { kind: "parent", who: "Finn Fox's mother", when: "6 Dec 15:20", text: "Will Finn need to make up the worksheet?" },
-            { kind: "school", who: "Asha Almond (K2 F educator)", when: "6 Dec 16:01", text: "No need.\nWe will go over it on Friday." },
+            { kind: "form", who: <Said kind="ticket">Finn Fox&apos;s mother</Said>, when: "6 Dec 14:10", text: "Absence · Finn · 9 Dec to 10 Dec" },
+            { kind: "note", who: <>Office (<Said kind="staff">Esha Elder</Said>)</>, when: "6 Dec 15:02", text: "Marked on the register." },
+            { kind: "parent", who: <Said kind="ticket">Finn Fox&apos;s mother</Said>, when: "6 Dec 15:20", text: "Will Finn need to make up the worksheet?" },
+            { kind: "school", who: <><Said kind="staff">Asha Almond</Said> (K2 F educator)</>, when: "6 Dec 16:01", text: "No need.\nWe will go over it on Friday." },
           ]} />
           <div className="b-keyrow">
             {(["waitingOnUs", "answered", "noClassYet"] as State[]).map((s) => <StatusChip key={s} state={s} round />)}
@@ -166,7 +171,7 @@ export function sampleOf(name: string, q: Record<string, string | undefined>, me
     case "Form":
       return <Form submit="Save material" fields={[{ name: "material", label: "Material", value: "Bundling sticks", required: true, message: "Say which material" }, { name: "qty", label: "How many", value: "200", numeric: true }]} />;
     case "KeyValue":
-      return <KeyValue rows={[{ label: "Class", value: "K2 Red" }, { label: "Sr. No.", value: "01", num: true }, { label: "Educator", value: "Asha Almond" }, { label: "Since", value: "June 2026" }]} />;
+      return <KeyValue rows={[{ label: "Class", value: "K2 Red" }, { label: "Sr. No.", value: "01", num: true }, { label: "Educator", value: <Said kind="staff">Asha Almond</Said> }, { label: "Since", value: "June 2026" }]} />;
     case "Cards":
       return <Cards cards={[
         { kind: "activity", title: "Counting in tens with bundles", line: "Numeracy · 40 minutes", href: "/setup/blocks?open=Cards", link: "Open the activity", status: { state: "toConfirm" }, count: { n: 12, words: "children" } },
@@ -179,7 +184,7 @@ export function sampleOf(name: string, q: Record<string, string | undefined>, me
           <div className="b-keyrow">{KINDS.map((k) => <KindTile key={k} kind={k} title={KIND_WORDS[k]} />)}</div>
           <ul className="b-rlist" aria-label="Sample rail">
             <li><KindLink kind="objective" href="/setup/blocks?open=KindTile" note="the objective">Counts objects to 20</KindLink></li>
-            <li><KindLink kind="child" href="/setup/blocks?open=KindTile" note="the child">Alba Ant</KindLink></li>
+            <li><KindLink kind="child" href="/setup/blocks?open=KindTile" note="the child"><EntityLink kind="child" id={null} inside>Alba Ant</EntityLink></KindLink></li>
           </ul>
         </div>
       );
