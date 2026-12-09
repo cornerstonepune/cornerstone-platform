@@ -1,6 +1,6 @@
 ---
 name: question-objective
-version: 1
+version: 2
 mode: choose
 writer_model: claude-haiku-4-5
 validator_model: claude-opus-5-5
@@ -36,6 +36,19 @@ pick without the reason, and the subject's signer approves it at gate G1 before 
 8. **On a retry**, `failures` holds the checker's reasons the first pick was refused: answer each of them.
 9. **The reason names the words** of the examples and of the objective that decided it, in one sentence. Say "educator",
    never "teacher".
+
+## What the checker judges
+
+The checker answers one question: **is the chosen code the right objective for these questions?** It faults only lines 1
+to 5 and 7, and only when the choice breaks them: another objective on the list names the doing, the range or the form
+better, or the code is of another grade or not on the list.
+
+- An objective that names a doing and no range of number fits any range of that doing; it is not "inexact" for that.
+- `confidence`, `assumption` and the reason (lines 6, 8, 9) are the maker's notes for the signer. Code fills them in its
+  own words, including "(words: …; chosen: …)" and "no word of the words is in …: the nearest was chosen". They are never
+  a fault on their own: a right choice with a thin or clumsy note passes; a wrong choice fails whatever its note says.
+- The template's words (`words`) are the school's label for the kind and can disagree with how an example is printed;
+  that is not the maker's fault.
 
 ## Cases (how the files were made)
 
