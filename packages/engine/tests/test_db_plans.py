@@ -184,10 +184,11 @@ def test_a_levels_window_reads_each_answer_once(conn):
     for the latest share, the repeating misconception and the recheck with sub-selects over every answer, once per
     level: 3,600 answers took 5 s. Planned as the page asks for it (no child), nothing may be read again per row."""
     body = conn.execute(
-        "select prosrc from pg_proc where oid = 'public.graph_level_window(uuid)'::regprocedure"
+        "select prosrc from pg_proc where oid = 'public.graph_level_window(uuid, boolean)'::regprocedure"
     ).fetchone()
-    plan = _plan(conn, re.sub(r"\bp_child\b", "null::uuid", body["prosrc"]))
-    assert _rereads(plan) == []
+    for objectives in ("false", "true"):  # skills and sets (the page), and objectives (a child's map, ADR 0197)
+        sql = re.sub(r"\bp_objectives\b", objectives, re.sub(r"\bp_child\b", "null::uuid", body["prosrc"]))
+        assert _rereads(_plan(conn, sql)) == [], objectives
 
 
 def _node(plan, key, value):
@@ -206,12 +207,14 @@ def test_a_levels_window_plans_the_school_at_its_size(conn):
     9 Dec 2026). Planned as the function plans it, the school's answers are guessed at the school's size (migration
     20270318090000)."""
     body = conn.execute(
-        "select prosrc from pg_proc where oid = 'public.graph_level_window(uuid)'::regprocedure"
+        "select prosrc from pg_proc where oid = 'public.graph_level_window(uuid, boolean)'::regprocedure"
     ).fetchone()["prosrc"]
     conn.execute("set local plan_cache_mode = force_generic_plan")
-    conn.execute("prepare level_window(uuid) as " + re.sub(r"\bp_child\b", "$1", body))
+    # the window's one body (migration 20270320090000), as `graph_level_window(uuid)` runs it: no objectives
+    sql = re.sub(r"\bp_objectives\b", "$2", re.sub(r"\bp_child\b", "$1", body))
+    conn.execute("prepare level_window(uuid, boolean) as " + sql)
     try:
-        plan = conn.execute("explain (format json) execute level_window(null)").fetchone()["QUERY PLAN"][0][
+        plan = conn.execute("explain (format json) execute level_window(null, false)").fetchone()["QUERY PLAN"][0][
             "Plan"
         ]
     finally:
