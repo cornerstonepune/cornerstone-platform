@@ -76,7 +76,7 @@ test("1. the educator takes the register on a phone: the told child starts away 
   const page = await context.newPage();
   // the educator teaches two classes (the inventory's and this run's): one class shows at a time, `?class=` picks it
   await page.goto(`/children/register?class=${classId}`);
-  await expect(page.getByRole("heading", { level: 1, name: "Register" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Attendance" })).toBeVisible();
   await expect(page.getByText(`${CLASS}: register not taken yet.`)).toBeVisible();
   const told = page.getByRole("group", { name: TOLD });
   await expect(told.getByRole("radio", { name: "Away" })).toBeChecked();
@@ -100,7 +100,7 @@ test("1. the educator takes the register on a phone: the told child starts away 
 test("2. the office sees the child away with no word from a parent, with a WhatsApp link to the mother; the class is taken", async ({ page }) => {
   await sql`select register_save(${classId}, ${today}::date, ${sql.json([{ child_id: kids[SILENT], mark: "away" }])}::jsonb, ${EDUCATOR.email}, false)`;
   await page.goto("/children/register");
-  await expect(page.getByRole("heading", { level: 1, name: "Register" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Attendance" })).toBeVisible();
   const silent = page.getByRole("region", { name: "Away, and no parent has told us" });
   const row = silent.getByRole("row").filter({ hasText: SILENT }).filter({ hasText: CLASS });
   await expect(row).toHaveCount(1);

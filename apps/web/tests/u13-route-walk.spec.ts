@@ -45,7 +45,8 @@ const NOT_BY_CLICK: Record<string, string> = {
   "/refused": "where an action sends a person it refused",
   "/children/parents": "Parents' tickets (SO-class-desk, ADR 0150), in the Children section by its address; My day's line linking it when a parent waits (drawing E1) is not built yet. tests/u162-parents-tickets.spec.ts opens it",
   "/staff/leave": "leave and cover (SO-leave, ADR 0167), in the My day section by its address; a link from My day comes after Nimish sees it. tests/u183-leave.spec.ts opens it",
-  "/children/register": "the morning register (SO-register, ADR 0166), in the Children section by its address; My day's line linking it before the register is taken comes after Nimish sees it. tests/u182-register.spec.ts opens it",
+  "/children/register": "the old address of the register: sends the browser on to /attendance (ADR 0190)",
+  "/attendance": "Attendance (ADR 0190): today's register, the overview and every child's attendance, in the Teaching group. tests/u190-attendance.spec.ts opens it",
   "/fees/receipts": "Receipts (SO-receipt, ADR 0165), in the Money section by its address; the fee desk's link to it comes once the desk moves to /fees (#1104). tests/u180-receipts-office.spec.ts opens it",
   "/fees/receipts/print": "one receipt for printing, opened by the Print link of a receipt on /fees/receipts (tests/u180-receipts-office.spec.ts opens it)",
   "/money/pay": "its tab is drawn only for a person who may pay a claim (a founder); tests/u121-money-approve-pay.spec.ts opens it",
@@ -70,7 +71,7 @@ const NOT_BY_CLICK: Record<string, string> = {
 };
 
 test("5. the sections are exactly the lines of the rail (ADR 0171) and Setup, and every route belongs to one or sits outside the menu by name", () => {
-  expect(SECTIONS.map((g) => g.label)).toEqual(["My day", "Register", "Parent tickets", "Timetable", "Children", "Assessments", "Curriculum", "Fees", "Daycare and clubs", "Receipts", "Families", "Leave", "Claims", "Stock", "Setup"]);
+  expect(SECTIONS.map((g) => g.label)).toEqual(["My day", "Parent tickets", "Attendance", "Timetable", "Children", "Assessments", "Curriculum", "Fees", "Daycare and clubs", "Receipts", "Families", "Leave", "Claims", "Stock", "Setup"]);
   expect(sectionOf("/children/assessments")?.key).toBe("assessments");
   expect(sectionOf("/children/assessments/x~y~z~w/1")?.key).toBe("assessments");
   expect(sectionOf("/growth/x")?.key).toBe("children");
