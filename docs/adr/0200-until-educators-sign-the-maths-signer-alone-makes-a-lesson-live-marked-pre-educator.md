@@ -1,6 +1,7 @@
 # 0200 — Until educators sign on the portal, the maths signer alone makes a lesson live, and the lesson says so
 
 Date: 2026-12-09
+Goal: none — a rule, proved by `packages/engine/tests/test_curriculum_lessons.py::test_the_database_refuses_a_live_lesson_with_neither_a_countersign_nor_the_pre_educator_mark` (the database refuses) and `packages/engine/tests/test_curriculum_lessons.py::test_with_the_exception_off_or_by_anyone_else_nothing_goes_live`.
 Status: ACCEPTED (Nimish, 9 Dec 2026, 23:05 IST, project thread "Build maths lessons for G1–G4": "Let's get it live. I'm giving
 you the authority. Create an exception, maybe, because all of this is right now required. Once the educator starts using the
 portal and all, we'll switch that rule on.")
