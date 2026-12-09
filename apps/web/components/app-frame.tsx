@@ -233,10 +233,12 @@ export function Rail({ edges = [], capture, peek, facts, cards, boxes = [] }: { 
  *  `purpose` is held to PURPOSE_MAX by tests/test_ux_rules.py and the rendered test. */
 export function Screen({
   stage,
+  stageName,
   stageChip,
   trail,
   icon,
   title,
+  heading,
   purpose,
   action,
   next,
@@ -246,6 +248,8 @@ export function Screen({
   children,
 }: {
   stage: string;
+  /** A name after the small-caps line, drawn through EntityLink (a child's page says whose it is). */
+  stageName?: ReactNode;
   /** A state chip beside the small-caps line (the Timetable says Live or Planning there). */
   stageChip?: ReactNode;
   /** The page's own path above the title (components/crumbs.tsx), where the door and the thing are not enough: a curriculum detail page. */
@@ -253,6 +257,8 @@ export function Screen({
   /** The icon before the small-caps line, as the wireframes draw it. */
   icon?: Icon_;
   title: string;
+  /** The title as drawn, when it is a name that links (EntityLink); `title` stays the plain words. */
+  heading?: ReactNode;
   purpose: string;
   /** The one main action; a screen whose main action is one of its own controls marks that control `data-ux="action"` and passes none. */
   action?: ReactNode;
@@ -278,7 +284,7 @@ export function Screen({
   if (closed) panel = undefined;
   const head = (
     <>
-      <PageHeader stage={stage} icon={icon} title={title} sub={purpose} inColumn chip={stageChip} trail={trail} />
+      <PageHeader stage={stage} stageName={stageName} icon={icon} title={title} heading={heading} sub={purpose} inColumn chip={stageChip} trail={trail} />
       <div className={action !== undefined || details || band ? "b-actionrow flex flex-wrap items-center gap-[var(--space-2)]" : "b-actionrow"} data-ux={action !== undefined ? "action" : undefined}>
         {action}
         {band}

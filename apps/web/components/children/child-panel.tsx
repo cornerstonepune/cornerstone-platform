@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "@/components/link";
+import { EntityLink } from "@/components/entity-link";
 import { EmptyState } from "@/components/empty-state";
 import { StatusChip } from "@/components/status-chip";
 import { Timeline } from "@/components/timeline";
@@ -96,6 +97,7 @@ export function childOpened(c: ChildPanel, o: { tab?: string; closeHref?: string
     key: `child:${c.roll}`,
     kind: "child",
     title: c.name || `Sr. No. ${c.roll}`,
+    heading: c.name ? <EntityLink kind="child" id={c.id}>{c.name}</EntityLink> : undefined,
     line: `Sr. No. ${c.roll} · ${c.section} · ${plural(c.skills.length, "skill", "skills")} seen`,
     full: o.full,
     closeHref: o.closeHref,

@@ -10,7 +10,7 @@ export const PARTS = ["whole", "first_half", "second_half"] as const;
 /** A real calendar day as YYYY-MM-DD: it must survive a round trip through a UTC date (2026-02-30 does not). */
 export const realDay = (d: string | undefined): d is string => !!d && /^\d{4}-\d{2}-\d{2}$/.test(d) && new Date(`${d}T00:00:00Z`).toISOString().slice(0, 10) === d;
 export type Request = { id: string; staff_id: string; from_on: string; to_on: string; part: string; kind: string; note: string | null; status: string; reason: string | null; days: number };
-export type Gap = { on: string; class_id: string; class_name: string; away_id: string; away: string; lessons: number; covered: string[] };
+export type Gap = { on: string; class_id: string; class_name: string; away_id: string; away: string; lessons: number; covered: string[]; coveredIds: string[] };
 
 const DECIDERS = ["coordinator", "deputy_coordinator", "head", "founder"];
 /** Weekdays in the request (a half day is half of one), as the school counts days away. */
@@ -69,7 +69,8 @@ export async function gaps(from: string, to: string): Promise<Gap[]> {
     away_id: r.away_staff_id,
     away: who.get(r.away_staff_id) ?? "someone",
     lessons: r.lessons,
-    covered: r.covered_by.map((s) => who.get(s) ?? "someone"),
+    covered: [...new Set(r.covered_by)].map((s) => who.get(s) ?? "someone"),
+    coveredIds: [...new Set(r.covered_by)],
   }));
 }
 

@@ -9,9 +9,10 @@ import { Screen } from "@/components/app-frame";
 import { ChatThread, type ChatMessage } from "@/components/chat-thread";
 import { DataTable } from "@/components/data-table";
 import { DetailPanel } from "@/components/detail-panel";
+import Link from "@/components/link";
+import { EntityLink } from "@/components/entity-link";
 import { EmptyState } from "@/components/empty-state";
 import { FilterBar } from "@/components/filter-bar";
-import Link from "@/components/link";
 import { Notice } from "@/components/parts";
 import { TicketChip, type TicketKind } from "@/components/service-chip";
 import { StatTiles } from "@/components/stat-tile";
@@ -170,10 +171,10 @@ async function desk(q: Q): Promise<{ body: ReactNode; panel?: ReactNode }> {
       label: "From",
       keep: true,
       value: (r) => [r.who, r.child].filter(Boolean).join(" · "),
-      cell: (r) => <Link href={at({ t: String(r.id) })}>{[r.who, r.child].filter(Boolean).join(" · ")}</Link>,
+      cell: (r) => <Link href={at({ t: String(r.id) })}><EntityLink kind="ticket" id={String(r.id)} inside>{[r.who, r.child].filter(Boolean).join(" · ")}</EntityLink></Link>,
     },
     { key: "class", width: "9rem", label: "Class", keep: true, value: (r) => r.labels.map((l) => names.get(l) ?? "").filter(Boolean).join(", ") || "no class yet", cell: (r) => (r.labels.length ? mine(r, all[3]) : <StatusChip state="noClassYet" compact />) },
-    { key: "last", label: "Last message", value: (r) => `${r.last_from === "school" ? "You: " : r.last_from === "note" ? "Note: " : ""}${r.last}` },
+    { key: "last", label: "Last message", value: (r) => `${r.last_from === "school" ? "You: " : r.last_from === "note" ? "Note: " : ""}${r.last}`, cell: (r) => <span data-said>{`${r.last_from === "school" ? "You: " : r.last_from === "note" ? "Note: " : ""}${r.last}`}</span> },
     { key: "state", width: "9rem", label: "State", status: true, keep: true, value: (r) => r.state, cell: (r) => <StatusChip state={r.state === "waiting" ? "waitingOnUs" : "answered"} compact /> },
   ];
 
@@ -213,7 +214,7 @@ function signedAs(name: string, me: Desk, t: DeskTicket): string {
 function ticketPanel(t: DeskTicket, me: Desk, names: Map<string, string>, zone: string, show: Show, signer: string) {
   const parent = first(t.who);
   const classes = t.labels.map((l) => names.get(l)).filter(Boolean).join(", ");
-  const messages: ChatMessage[] = t.messages.map((m) => ({ kind: m.kind, who: m.who, when: said(m.at, zone), text: m.text }));
+  const messages: ChatMessage[] = t.messages.map((m) => ({ kind: m.kind, who: m.kind === "parent" ? <EntityLink kind="ticket" id={String(t.id)}>{m.who}</EntityLink> : <EntityLink kind="staff" id={null}>{m.who}</EntityLink>, when: said(m.at, zone), text: m.text }));
   const body = (
     <div className="grid gap-[var(--space-3)]">
       <p className="m-0 flex flex-wrap items-center gap-[var(--space-1)] text-[length:var(--text-label)]">
@@ -251,7 +252,7 @@ function ticketPanel(t: DeskTicket, me: Desk, names: Map<string, string>, zone: 
         <div className="flex flex-wrap gap-[var(--space-1)]">
           <Button type="submit" name="as" value="send" disabled={!t.can_reply}>
             <Icon name="send" size={16} />
-            Send to {parent}
+            <span>Send to <EntityLink kind="ticket" id={String(t.id)} inside>{parent}</EntityLink></span>
           </Button>
           <Button type="submit" name="as" value="note" variant="outline">
             <Icon name="form" size={16} />
@@ -270,6 +271,7 @@ function ticketPanel(t: DeskTicket, me: Desk, names: Map<string, string>, zone: 
     key: `ticket:${t.id}`,
     kind: "note" as const,
     title: [t.who, t.child].filter(Boolean).join(" · "),
+    heading: <EntityLink kind="ticket" id={String(t.id)}>{[t.who, t.child].filter(Boolean).join(" · ")}</EntityLink>,
     closeHref: show === "waiting" ? HERE : `${HERE}?show=${show}`,
     tabs: [{ key: "ticket", label: "Ticket", body }],
   };

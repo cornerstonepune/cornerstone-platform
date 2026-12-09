@@ -53,7 +53,7 @@ export default async function Children({ searchParams }: { searchParams: Promise
     { name: "group", label: "Group by", value: sp.group === "none" ? "none" : f.group === "doing" ? undefined : f.group, all: "", required: true, options: [["doing", "How they are doing"], ["none", "None: one table in Sr. No. order"], ...(several ? ([["class", "Class"]] as const) : []), ["attention", "Needs attention"]] },
   ];
   const open = t.rows.find((r) => peekParam(r) === sp.peek);
-  const initial = open ? { classId: open.classId, roll: open.roll, name: open.name, section: open.section, counts: open.counts } : null;
+  const initial = open ? { childId: open.childId, classId: open.classId, roll: open.roll, name: open.name, section: open.section, counts: open.counts } : null;
   const first = (f.cls ? t.classes.find((c) => c.id === f.cls) : t.classes[0])?.id;
   const everyone = me.role === "coordinator" || several;
   // a class's header counts show when one class is in view: chosen in the filter, or the person's only class
@@ -72,7 +72,7 @@ export default async function Children({ searchParams }: { searchParams: Promise
             <ul className="b-nchips" data-attention-list>
               {attention.slice(0, 12).map((r) => (
                 <li key={r.childId}>
-                  <PeekChip child={{ classId: r.classId, roll: r.roll, name: r.name, section: r.section, counts: r.counts }} />
+                  <PeekChip child={{ childId: r.childId, classId: r.classId, roll: r.roll, name: r.name, section: r.section, counts: r.counts }} />
                 </li>
               ))}
             </ul>

@@ -59,7 +59,7 @@ export function Strip({ r }: { r: Row }) {
 }
 
 function columns(showClass: boolean, today: string): Column<Row>[] {
-  const name = (r: Row) => ({ classId: r.classId, roll: r.roll, name: r.name, section: r.section, counts: r.counts });
+  const name = (r: Row) => ({ childId: r.childId, classId: r.classId, roll: r.roll, name: r.name, section: r.section, counts: r.counts });
   return [
     { key: "who", label: "Sr. No. and name", keep: true, width: "11rem", value: (r) => `${r.roll} ${r.name}`, cell: (r) => <PeekChip child={name(r)} /> },
     ...(showClass ? [{ key: "class", label: "Class", keep: true, width: "6rem", value: (r: Row) => r.section } satisfies Column<Row>] : []),
