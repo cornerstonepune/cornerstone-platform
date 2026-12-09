@@ -42,15 +42,18 @@ checker reads it, an educator signs it and the subject's signer countersigns it 
    - **Connect** comes last. Children practise on their own and only here may the maths book or a worksheet be used. Name it
      in a step ("Set children to work in their maths book"). When a book page is given, cite it in `connect.book_page`; otherwise
      leave `book_page` empty. End with one exit question every child answers, so the educator knows who has it.
-3. **Steps are actions.** Each step is one thing the educator or the children do, in the order it happens, beginning with a
-   verb, 25 words or fewer. At most 6 steps a part. "Teach the concept" or "Explain addition" is not a step: say what is said,
-   shown or handled.
+3. **Steps are actions.** Each step is one move in the order it happens, beginning with a verb, 25 words or fewer: an
+   action together with the question or instruction that goes with it is one step. At most 6 steps a part. "Teach the
+   concept" or "Explain addition" is not a step: say what is said, shown or handled.
 4. **Time adds up.** Each part says its `minutes`; `minutes` for the lesson is their sum, between the `minutes_min` and
    `minutes_max` given.
-5. **The numbers are code's.** Every calculation a child or educator does in the lesson goes in `worked_examples` as an
-   expression only (for example `47 + 38`, `6 × 4`, `56 ÷ 8`), naming its part. Never write its answer: code works it out.
-   Inside a step, write a sum with its answer only where you are sure; code checks every "a + b = c" it finds and refuses a
-   wrong one. Use numbers inside the objective's range; a division divides exactly unless the objective is about remainders.
+5. **The numbers are code's.** `worked_examples` holds the lesson's key sums, 2 to 8 of them: the ones the educator works
+   with the class and the exit question, each an expression only (for example `47 + 38`, `6 × 4`, `56 ÷ 8`), naming its part.
+   A practice set the children do on their own in Connect is not listed item by item. Never write an answer: code works it
+   out after you, so an `answer` on a worked example is code's, not the writer's. Inside a step, write a sum with its answer
+   only where you are sure; code checks every "a + b = c" it finds and refuses a wrong one. Use numbers inside the
+   objective's range (a count that runs past it, such as a whole class counting in threes, is outside it); a division
+   divides exactly unless the objective is about remainders.
 6. **The mistake it guards against.** `misconception.code` is one of the named mistakes given, the one with the most wrong
    answers that this objective can cause; when none is given or none fits, write "new" and describe it. `misconception.says`
    is what a child does wrong, with an example the child might write. `misconception.response` is what the educator does
@@ -59,7 +62,8 @@ checker reads it, an educator signs it and the subject's signer countersigns it 
 7. **Prior knowledge from the grade's map.** `prior` lists codes from the objectives given as just before (none, one or two),
    the ones a child must already hold. Never a code you were not given.
 8. **Materials from the catalogue.** `materials` names only things in the catalogue given (the children, the educator, the
-   floor, the board and chalk are always there). Every material a step uses is on the list.
+   floor, the board and chalk are always there, and so are each child's maths book or notebook, a pencil and an eraser,
+   and in Connect a worksheet the educator prints). Every material a step uses is on the list.
 9. **Keywords** are 2 to 6 maths words the children will hear and use, in the school's words.
 10. **Fair to every child.** Never set one child against another: no racing, no "first to answer wins", no child sitting out.
    Say "the child", never he or she. Never write a child's name.
@@ -67,3 +71,15 @@ checker reads it, an educator signs it and the subject's signer countersigns it 
     children's word, explained as regrouping; levels are Easy, Medium, Hard and Advance.
 12. **Draw only on what was given.** `sources_used` lists the codes you used: the objective, and any Cambridge statements and
     neighbouring objectives you drew on. A Cambridge statement in the work must be one given.
+
+## For the second reader
+
+- A lesson is judged on this standard. It is activity-based through Engage and Understand; Connect is the child's own
+  practice and may use the maths book or a worksheet (line 2). Book work in Connect is never a fault.
+- An `answer` on a worked example was written by code after the writer finished; the writer wrote only the expression.
+  It is not a fault under line 5.
+- Code has already checked, and passed: the arc order, step counts and words, minutes, the codes given, catalogue
+  materials, the school's words and every sum's answer. Fail a lesson only for a line a careful educator would see broken,
+  quoting it; a different but sound choice is not a fault.
+- `confidence`, `assumption` and `sources_used` are the writer's notes about the work, not the work: never a fault on
+  their own.
