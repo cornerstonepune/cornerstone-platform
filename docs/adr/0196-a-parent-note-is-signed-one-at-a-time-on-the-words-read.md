@@ -1,6 +1,8 @@
 # ADR 0196: a parent note is signed one at a time, on the words read
 
 Date: 2026-12-09. Status: accepted (Nimish, 9 Dec 2026). Amends ADR 0182 items on approval ("one-tap Approve all").
+Goal: none — a rule, proved by `packages/engine/tests/holdout/test_note_signature_hidden.py` (the database refuses),
+`packages/engine/tests/test_assessment_note.py` (engine and HTTP) and `apps/web/tests/u186-assessment-note.spec.ts` (the page).
 
 ## Context
 
