@@ -53,6 +53,11 @@
      "what": "Addition and Subtraction of Whole Numbers"
     },
     {
+     "code": "LO-G3-0938",
+     "name": "Addition & subtraction strategies (mental/written)",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
      "code": "LO-G3-0939",
      "name": "The child explains in a sentence whether the sum of two odd or two even numbers is odd or even, using counters.",
      "what": "Addition and Subtraction of Whole Numbers"
@@ -80,6 +85,11 @@
      "what": "Addition and Subtraction of Whole Numbers"
     },
     {
+     "code": "LO-G4-1335",
+     "name": "Addition & subtraction strategies (mental/written)",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
      "code": "LO-G4-1336",
      "name": "The child explains what happens when two odd or two even numbers are added, using counters.",
      "what": "Addition and Subtraction of Whole Numbers"
@@ -93,11 +103,11 @@
    "input": {
     "grade": "G2",
     "subject": "English",
-    "template": "ENG.CVC.READ",
-    "words": "read the word aloud",
+    "template": "ENG.PUNCT.DIALOGUE",
+    "words": "punctuate the dialogue",
     "examples": [
-     "cat",
-     "pen"
+     "can I play asked Ria",
+     "yes said Mum"
     ]
    },
    "options": [
@@ -107,14 +117,14 @@
      "what": "Unit 1 – Story Writing with Roald Dahl"
     },
     {
-     "code": "LO-G2-0632",
-     "name": "The child writes a short story about a Roald Dahl character in sentences of their own.",
-     "what": "Unit 1 – Story Writing with Roald Dahl"
-    },
-    {
      "code": "LO-G2-0634",
      "name": "The child answers questions about a story after listening to it.",
      "what": "Unit 1 – Story Writing with Roald Dahl"
+    },
+    {
+     "code": "LO-G2-0676",
+     "name": "Grammar & Vocabulary: Dialogue punctuation, playscript structure, conversational vocabulary",
+     "what": "Unit 6 – Bringing Stories Alive"
     },
     {
      "code": "LO-G2-0635",
@@ -155,7 +165,7 @@
     },
     {
      "code": "LO-G3-1066",
-     "name": "The child uses the correct tense of verbs when writing a short story.",
+     "name": "Grammar & Vocabulary: Verb tenses, punctuation, direct speech, story tenses, descriptive words",
      "what": "Unit 1 – Storybook"
     }
    ]
