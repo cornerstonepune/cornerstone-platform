@@ -121,7 +121,7 @@ def a5_maker_checker_signer(conn: db.Conn) -> tuple[bool, str]:
     """Every live or signed `curriculum_unit`, `lesson` and `question_objective` row has a maker, a checker that is not
     the maker and the school's named signer (`config` `curriculum.signer.<subject>`). A signed lesson (an educator signed at G2) needs
     only a signature; a live lesson is countersigned by the named signer. Counts only the scope's subject and grades
-    (`curriculum.scope`). No signer named = FAIL. Fails on 0 such rows."""
+    (`curriculum.scope`), retired objectives included. No signer named = FAIL. Fails on 0 such rows."""
     subject = (settings.config(conn, "curriculum.scope") or {}).get("subject")
     signer = settings.config(conn, f"curriculum.signer.{subject}") if subject else None
     r = _row(
@@ -130,16 +130,19 @@ def a5_maker_checker_signer(conn: db.Conn) -> tuple[bool, str]:
   select status, made_by, checked_by, signed_by::text as signed, signed_by::text as final from curriculum_unit u
     where tenant_id = (select id from t) and u.subject_code = %(subject)s::text and u.grade = any(%(grades)s::text[])
   union all select status, made_by, checked_by, signed_by::text, signed_by::text from question_objective
-    where tenant_id = (select id from t) and lo_code in (select code from los)
+    where tenant_id = (select id from t) and lo_code in (select o.code from learning_objective o where o.tenant_id = (select id from t)
+      and o.band = any(%(grades)s::text[]) and o.subject_code = %(subject)s::text)
   union all select status, made_by, checked_by, signed_by::text, case when status = 'live' then countersigned_by::text
-    else %(signer)s::text end from lesson where tenant_id = (select id from t) and lo_code in (select code from los))
+    else %(signer)s::text end from lesson where tenant_id = (select id from t) and lo_code in (select o.code from learning_objective o where o.tenant_id = (select id from t)
+      and o.band = any(%(grades)s::text[]) and o.subject_code = %(subject)s::text))
 select count(*) as n, count(*) filter (where checked_by is null or checked_by = made_by or signed is null
   or final is distinct from %(signer)s::text) as bad from x where status in ('live', 'signed')""",
         signer=signer,
     )
-    return r["n"] > 0 and r[
-        "bad"
-    ] == 0, f"{r['n']} live or signed rows, {r['bad']} without a maker, a different checker and a signer"
+    line = f"{r['n']} live or signed rows, {r['bad']} without a maker, a different checker and a signer"
+    if signer is None:
+        return False, f"{line}; no signer named (config curriculum.signer.<subject>)"
+    return r["n"] > 0 and r["bad"] == 0, line
 
 
 def a7_one_home(conn: db.Conn) -> tuple[bool, str]:
