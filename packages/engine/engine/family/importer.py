@@ -169,20 +169,19 @@ class _Run:
             )
         ]
 
-    def _family_by_children(self, c: dict[str, str], born: date | None) -> Any:
-        """The family its child (or an exception with its name) already has, else None."""
+    def _family_by_children(self, c: dict[str, str], born: date | None, *, by_name: bool = True) -> Any:
+        """The family its child already has (name and birthday), else, when `by_name`, an exception with the name."""
         first, last = c["Child First Name"], c["Child Last Name"]
-        found = (
-            self.conn.execute(
-                "select family_id from family_child where child_id = any(%s) order by family_id limit 1",
-                (self._named(first, last, born),),
-            ).fetchone()
-            or self.conn.execute(
+        found = self.conn.execute(
+            "select family_id from family_child where child_id = any(%s) order by family_id limit 1",
+            (self._named(first, last, born),),
+        ).fetchone()
+        if not found and by_name:
+            found = self.conn.execute(
                 "select family_id from pii.family_exception where tenant_id = %s and family_id is not null"
                 " and lower(btrim(first_name)) = %s and lower(btrim(last_name)) = %s order by family_id limit 1",
                 (self.t, first.lower(), last.lower()),
             ).fetchone()
-        )
         return found["family_id"] if found else None
 
     def families(self, rows: list[Row]) -> tuple[list[Any], list[bool], int]:
@@ -202,7 +201,8 @@ class _Run:
             ).fetchall()
             fid = None
             for i in group:  # a child the file names keeps its family, whatever the phones (ADR 0194 item 6)
-                fid = fid or self._family_by_children(rows[i][1], self.dates[rows[i][0]][0])
+                # a phone that found a family is not overruled by a name alone: only a known child (name and birthday)
+                fid = fid or self._family_by_children(rows[i][1], self.dates[rows[i][0]][0], by_name=not held)
             if fid is None and held:
                 fid = held[0]["id"]
             if fid is None:

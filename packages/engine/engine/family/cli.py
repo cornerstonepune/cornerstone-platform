@@ -39,7 +39,14 @@ def tidy_(
     with db.connect() as conn:
         c = tidy.run(conn, by=by, apply=apply)
     for k, v in c.items():
-        typer.echo(f"  {k}: {', '.join(v) if isinstance(v, list) else v}")
+        shown = (
+            ", ".join(v)
+            if isinstance(v, list)
+            else ", ".join(f"{a} {n}" for a, n in v.items())
+            if isinstance(v, dict)
+            else v
+        )
+        typer.echo(f"  {k}: {shown}")
     if not apply:
         typer.echo("  dry run: nothing was written")
 

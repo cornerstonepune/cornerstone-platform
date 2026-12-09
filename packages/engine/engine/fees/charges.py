@@ -115,7 +115,9 @@ def _charge_children(
         if r["family_id"] is None:
             counts["no_family"] += 1
         elif fee is None:
-            counts["no_band"] += 1
+            counts["no_band"] += int(
+                r["grade_code"] is not None
+            )  # a daycare-only child has no grade and no fee here
         else:
             families.setdefault(r["family_id"], []).append((r["child_id"], fee))
             if _has_instalment(conn, fp, r["child_id"]):

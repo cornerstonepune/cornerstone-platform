@@ -37,11 +37,12 @@ def run(conn: db.Conn, name: str) -> tuple[bool, str]:
     return ok, f"{'PASS' if ok else 'FAIL'} {name}: {counts}"
 
 
+# The school's day is read from `config` (the engine has no right on schema `internal`, where `school_day` lives).
 # The school's children, with what each has: a family, a place next year, a line open on the exceptions list.
 _KIDS = """
 with t as (select id from tenant where slug = %(slug)s),
 this as (select ends_on from academic_year where tenant_id = (select id from t)
-         and internal.school_day((select id from t), now()) between starts_on and ends_on
+         and (now() at time zone (select value #>> '{}' from config where tenant_id = (select id from t) and key = 'school.time_zone'))::date between starts_on and ends_on
          order by starts_on desc limit 1),
 nxt as (select id, label from academic_year where tenant_id = (select id from t)
         and starts_on > (select ends_on from this) order by starts_on limit 1),
@@ -137,7 +138,7 @@ def _records(conn: db.Conn) -> tuple[bool, str]:
     r = db.one(
         conn,
         "with this as (select id from academic_year where tenant_id = %(t)s"
-        " and internal.school_day(%(t)s, now()) between starts_on and ends_on order by starts_on desc limit 1),"
+        " and (now() at time zone (select value #>> '{}' from config where tenant_id = %(t)s and key = 'school.time_zone'))::date between starts_on and ends_on order by starts_on desc limit 1),"
         " k as (select c.id, c.band, y.id is not null as placed, y.grade_code as grade, s.grade_code as class_grade,"
         "  e.id is not null as enrolled, exists (select 1 from family_child f where f.child_id = c.id) as fam"
         "  from child c left join year_programme y on y.child_id = c.id and y.academic_year_id = (select id from this)"
@@ -152,11 +153,7 @@ def _records(conn: db.Conn) -> tuple[bool, str]:
         "  and resolved_at is null) as daycare_lines,"
         " (select count(*) from staff s where s.tenant_id = %(t)s and s.active and s.role_code is null"
         "  and not exists (select 1 from staff_role_grant g where g.staff_id = s.id"
-        "   and internal.school_day(%(t)s, now()) between g.valid_from and coalesce(g.valid_to, 'infinity'))) as no_role,"
-        " (select count(*) from staff s join pii.staff p on p.staff_id = s.id where s.tenant_id = %(t)s and s.active"
-        "  and split_part(p.email, '@', 2) <> (select split_part(p2.email, '@', 2) from staff s2"
-        "   join pii.staff p2 on p2.staff_id = s2.id where s2.tenant_id = %(t)s and s2.active"
-        "   group by 1 order by count(*) desc, 1 limit 1)) as odd_email",
+        "   and (now() at time zone (select value #>> '{}' from config where tenant_id = %(t)s and key = 'school.time_zone'))::date between g.valid_from and coalesce(g.valid_to, 'infinity'))) as no_role",
         {"t": t},
     )
     junk = len(tidy.unreferenced(conn, t))
@@ -168,7 +165,7 @@ def _records(conn: db.Conn) -> tuple[bool, str]:
         "open daycare-only lines": r["daycare_lines"],
         "inactive and unreferenced": junk,
     }
-    told = f"; staff: {r['no_role']} without a current role, {r['odd_email']} on another email domain"
+    told = f"; staff: {r['no_role']} without a current role"
     return r["kids"] >= 1 and not any(bad.values()), (
         f"{r['kids']} children, " + ", ".join(f"{n} {w}" for w, n in bad.items()) + told
     )
