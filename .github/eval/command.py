@@ -12,6 +12,7 @@ import sys
 SEED = pathlib.Path(__file__).resolve().parents[2] / "supabase" / "seed" / "prompts.json"
 PURPOSES = (
     "parent_report",
+    "assessment_note",
     "parent_review",
     "mistake_guess",
     "story_shape",

@@ -2,6 +2,12 @@
 **Updated:** 2026-12-08 · **By:** parent console thread, parent desk thread (desk settings on deploy), incident thread, loop 0.9 switch, S22 R6 + R7 threads, nightly thread (levels) · **Branch:** plan/desk-migration-order
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
+## Assessment reports: diagnosis + parent note (thread "Build per-child and class assessment reports", 9 Dec)
+- Nimish 9 Dec 01:37 UTC: merge all in order, accept the recommendations (budgets raised: #1251 14 files, #1273 9 files/160 lines; sample run on 3 real children OK).
+- Merged: plan 1282 (#1250 diagnosis, ADR 0182) to main; builds 1283 (#1251 engine), 1298 (#1252 pages, replaces 1276), 1300 (#1273, replaces 1279) into their plans. This plan PR (plan/t1273, holds t1251+t1252) brings migration 20270314090000 (parent_note.assessment_key + index).
+- Next: write 3 sample notes from real children, then `engine eval assessment_note`, then switch the prompt on (seed change) after Nimish reads them. Prompts assessment_note / assessment_note_rewrite v1 stay inactive until then.
+- Follow-ups: objectives fold doesn't print; class "out of date" count is approximate; learning-objective data dirty; assessments board still uses red for "answers to judge"/"overdue"; SO-assess-report drawing unapproved (SO-* waived).
+
 ## Parent console, five tabs (thread "Plan the parent console and its launch", night 8-9 Dec)
 - Nimish approved the v2 drawing ("parent console is good to go"): Home, Progress, Timetable, Messages, Fees; desktop + phone. Walkthrough: claude.ai/artifact/GZ5hED2aZY4yKGFnm1jKj6
 - Stacked plan PRs, each build merged in, independent review PASS: 1269 (#1268 frame + Home, ADR 0190) -> 1275 (#1274 Messages, ADR 0191, engine GET /desk/parent-chats, holdout test_parent_chats_hidden) -> 1281 (#1280 Timetable + Progress, ADR 0192, migration 20270311090000, functions only) -> 1286 (#1285 notices, ADR 0193, migration 20270312090000, table school_notice + right `notices`). merge_method=merge, in that order; 1281/1286 need Nimish's go (live migrations).

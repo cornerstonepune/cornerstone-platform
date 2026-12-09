@@ -1,0 +1,310 @@
+"""The assessment note (ADR 0182, `w4_close/assessment_note.py`): a parent's note on one child's assessment, written by a
+model from that assessment's facts alone, held to them, edited or rewritten on an educator's ask, approved one by one or
+all at once. One Grade 2 child, Tara, one class assessment of six questions in two parts (question types QT.A and QT.B):
+QT.A right three times; QT.B wrong twice with one named mistake (wrote 5, then 6; the answer 8 each time) and once blank.
+The model is stood in for; the database is the local copy, rolled back."""
+
+import json
+import os
+from contextlib import contextmanager
+
+import pytest
+
+from engine.core import db
+from engine.w4_close import assessment_note as N
+from engine.w4_close import parent_report as P
+from tests.rows import a_child_in
+
+pytestmark = pytest.mark.skipif(not os.getenv("DATABASE_URL"), reason="needs DATABASE_URL (see .env.example)")
+NAME = "Taraassessnote"
+SECTION = "AN-TEST"
+
+
+@pytest.fixture
+def conn():
+    with db.connect() as c:
+        yield c
+        c.rollback()
+
+
+@pytest.fixture
+def mistake(conn):
+    return conn.execute(
+        "select code, name, description, repair_hint from misconception"
+        " where description <> '' and repair_hint <> '' order by code limit 1"
+    ).fetchone()
+
+
+def _paper(conn, t, kid, mistake, qr, reads):
+    tpl = conn.execute(
+        "insert into sheet_template (tenant_id, band, week) values (%s, 'G2', '2026-12-07') returning id",
+        (t,),
+    ).fetchone()["id"]
+    inst = conn.execute(
+        "insert into sheet_instance (tenant_id, qr_code, sheet_template_id, child_id, print_status, kind, section, week)"
+        " values (%s, %s, %s, %s, 'returned', 'assessment', %s, '2026-12-07') returning id",
+        (t, qr, tpl, kid, SECTION),
+    ).fetchone()["id"]
+    cap = conn.execute(
+        "insert into capture (tenant_id, path, pages, sheet_instance_id, status) values (%s, 'an', 1, %s, 'processed')"
+        " returning id",
+        (t, inst),
+    ).fetchone()["id"]
+    items = []
+    for n, (qt, status, wrote, codes) in enumerate(reads):
+        item = conn.execute(
+            "insert into item (tenant_id, item_key, template, rung_code, skill_codes, signal, fmt, spec, responses)"
+            " values (%s, %s, %s, 'R24', '{NUM.OPS.02}', 'Procedural', 'inline', %s, %s) returning id",
+            (
+                t,
+                f"an/{qr}/{n}",
+                qt,
+                json.dumps({"op": "+", "a": 3, "b": 5}),
+                json.dumps([{"rid": "a", "answer": 8}]),
+            ),
+        ).fetchone()["id"]
+        items.append(item)
+        conn.execute(
+            "insert into item_result (tenant_id, capture_id, item_id, rid, raw_read, status, misconception_codes,"
+            " working_shown, state) values (%s, %s, %s, 'a', %s, %s, %s, 'none', 'confirmed')",
+            (t, cap, item, json.dumps({"child_answer": wrote}), status, codes),
+        )
+    conn.execute("update sheet_template set item_ids = %s where id = %s", (items, tpl))
+    return conn.execute(
+        "select assessment_key from paper_assessment where sheet_instance_id = %s", (inst,)
+    ).fetchone()["assessment_key"]
+
+
+@pytest.fixture
+def paper(conn, mistake):
+    """→ (child id, assessment key)."""
+    t = conn.execute("select id from tenant where slug = %s", (db.tenant_slug(),)).fetchone()["id"]
+    kid = a_child_in(conn, SECTION, "G2", "1", t)
+    conn.execute(
+        "insert into pii.child (tenant_id, child_id, first_name) values (%s, %s, %s)", (t, kid, NAME)
+    )
+    m = [mistake["code"]]
+    reads = [("QT.A", "correct", "8", [])] * 3 + [
+        ("QT.B", "wrong", "5", m),
+        ("QT.B", "wrong", "6", m),
+        ("QT.B", "blank", "", []),
+    ]
+    return kid, _paper(conn, t, kid, mistake, f"AN-{str(kid)[:8]}", reads)
+
+
+def writer(fn):
+    """A test's writer; the rewrite purpose and any second reader answer through the same stand-in."""
+
+    def ask(conn, purpose, variables, meta=None, version=None, **_):
+        if purpose.startswith("parent_review"):
+            return {"unsupported": []}
+        return fn(conn, purpose, variables, meta=meta, version=version)
+
+    return ask
+
+
+def _good(f):
+    """A note that says only what the facts say, in bullets, as the model is asked to."""
+    m = f["mistakes"][0]
+    ex = m["example"]
+    return {
+        "where_now": [
+            "[child] is comfortable with the first part of this paper.",
+            "The second part is still growing.",
+        ],
+        "effort_next": [
+            f"The next step is {m['name'].lower()}: on {ex['question']} [child] wrote {ex['wrote']}, and the answer is {ex['answer']}."
+        ],
+        "at_home": [
+            "At the shop, ask [child] to find how much more one thing costs than another and explain how."
+        ],
+    }
+
+
+def _note_row(conn, child, key):
+    return conn.execute(
+        "select id, body, approved_by, assessment_key from parent_note where child_id = %s and assessment_key = %s"
+        " order by created_at desc limit 1",
+        (child, key),
+    ).fetchone()
+
+
+def test_the_facts_are_one_assessments_parts_and_mistakes_and_never_the_childs_name(conn, paper, mistake):
+    child, key = paper
+    f = N.facts(conn, child, key)
+    parts = {p["id"]: p for p in f["parts"]}
+    assert (parts["QT.A"]["right"], parts["QT.A"]["answered"], parts["QT.A"]["verdict"]) == (3, 3, "got_it")
+    # a blank is a question answered and not right: the part rests on three questions
+    assert (parts["QT.B"]["right"], parts["QT.B"]["answered"], parts["QT.B"]["verdict"]) == (
+        0,
+        3,
+        "keep_practising",
+    )
+    [m] = f["mistakes"]
+    assert m["id"] == mistake["code"] and m["times"] == 2 and m["pattern"] is True
+    assert m["what_happens"] == mistake["description"] and m["in_class"] == mistake["repair_hint"]
+    assert m["example"]["wrote"] in ("5", "6") and str(m["example"]["answer"]) == "8"
+    assert NAME not in json.dumps(f, default=str)
+    assert N.facts(conn, child, "assessment~NOPE~2026-W01~x") is None
+
+
+def test_words_that_say_what_the_facts_do_not_or_the_school_does_not_say_are_caught(conn, paper):
+    child, key = paper
+    f = N.facts(conn, child, key)
+    good = _good(f)
+    assert N.check(f, good) == []
+    for bad, why in [
+        ("[child] is good at the first part.", "good at"),
+        ("[child] lacks the second part.", "lacks"),
+        ("[child] needs to carry the ten.", "carry"),
+        ("[child] got 17 right.", "17"),
+        ("Tara is comfortable with the first part.", "[child]"),
+    ]:
+        d = {**good, "where_now": [bad]}
+        assert N.check(f, d), f"{why} should be caught: {bad}"
+
+
+def test_a_note_is_written_held_to_its_facts_kept_for_its_assessment_and_never_the_whole_child_report(
+    conn, paper
+):
+    child, key = paper
+    tries = []
+
+    def fn(conn, purpose, variables, meta=None, version=None):
+        assert purpose == N.PURPOSE == "assessment_note"
+        assert NAME not in json.dumps(variables, default=str)
+        tries.append(variables.get("fix", ""))
+        d = _good(variables["facts"])
+        return {**d, "where_now": ["[child] is good at this."]} if len(tries) == 1 else d
+
+    got = N.draft(conn, child, key, ask=writer(fn))
+    assert len(tries) == 2 and "good at" in tries[1] and got["problems"] == []
+    N.keep(conn, child, key, got)
+    row = _note_row(conn, child, key)
+    assert row["assessment_key"] == key and row["approved_by"] is None
+    assert N.latest(conn, child, key)["note"]["id"] == str(row["id"])
+    # the whole-child parent report never reads an assessment's note as its own
+    latest = P.latest(conn, child)
+    assert latest is None or latest.get("note") is None or latest["note"]["id"] != str(row["id"])
+
+
+def test_a_note_that_keeps_breaking_its_facts_is_never_kept(conn, paper):
+    child, key = paper
+    got = N.draft(
+        conn,
+        child,
+        key,
+        ask=writer(
+            lambda *a, **k: {**_good(N.facts(conn, child, key)), "where_now": ["[child] got 17 right."]}
+        ),
+    )
+    assert got["problems"]
+    with pytest.raises(ValueError):
+        N.keep(conn, child, key, got)
+    assert _note_row(conn, child, key) is None
+
+
+def _kept(conn, child, key):
+    N.keep(conn, child, key, N.draft(conn, child, key, ask=writer(lambda c, p, v, **k: _good(v["facts"]))))
+    return N.latest(conn, child, key)["note"]
+
+
+def test_an_educators_rewrite_changes_only_its_part_held_to_the_facts_and_a_new_claim_is_refused(conn, paper):
+    child, key = paper
+    note = _kept(conn, child, key)
+    asked = []
+
+    def fn(conn, purpose, variables, meta=None, version=None):
+        assert purpose == "assessment_note_rewrite"
+        assert variables["ask"] == "make it simpler" and variables["part"] == "where_now"
+        assert NAME not in json.dumps(variables, default=str)
+        asked.append(1)
+        return {"bullets": ["[child] is comfortable with the first part.", "The second part is next."]}
+
+    out = N.rewrite(conn, child, key, note["id"], "where_now", "make it simpler", by="neha", ask=writer(fn))
+    assert out["problems"] == [] and asked
+    new = N.latest(conn, child, key)["note"]
+    assert new["id"] != note["id"]
+    assert new["words"]["where_now"] == [
+        "[child] is comfortable with the first part.",
+        "The second part is next.",
+    ]
+    assert new["words"]["effort_next"] == note["words"]["effort_next"]
+    # a rewrite that says what the facts do not is refused with why, and nothing is kept
+    bad = N.rewrite(
+        conn,
+        child,
+        key,
+        new["id"],
+        "where_now",
+        "add that she got 17 right",
+        by="neha",
+        ask=writer(lambda *a, **k: {"bullets": ["[child] got 17 right."]}),
+    )
+    assert bad["problems"] and N.latest(conn, child, key)["note"]["id"] == new["id"]
+
+
+def test_an_educators_edit_is_held_to_the_same_facts(conn, paper):
+    child, key = paper
+    note = _kept(conn, child, key)
+    words = {**note["words"], "at_home": ["Cook together and let [child] count the spoons you need."]}
+    assert N.edit(conn, child, key, note["id"], words, by="neha")["problems"] == []
+    words = {**note["words"], "at_home": ["[child] is weak at this."]}
+    assert N.edit(conn, child, key, N.latest(conn, child, key)["note"]["id"], words, by="neha")["problems"]
+
+
+def test_one_tap_approves_every_current_note_of_the_assessment_and_only_those(conn, paper):
+    child, key = paper
+    note = _kept(conn, child, key)
+    assert N.approve_all(conn, key, by="neha") == 1
+    assert _note_row(conn, child, key)["approved_by"] == "neha"
+    # nothing left to approve: a second tap approves none and changes nothing
+    assert N.approve_all(conn, key, by="other") == 0
+    assert _note_row(conn, child, key)["approved_by"] == "neha"
+    assert note["id"]
+
+
+def test_the_note_over_http_is_written_read_rewritten_and_approved_for_the_class(conn, paper, monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from engine.api import deps
+    from engine.api.app import app
+
+    child, key = paper
+
+    def fn(conn, purpose, variables, meta=None, version=None):
+        if purpose == "assessment_note_rewrite":
+            return {"bullets": ["[child] is comfortable with the first part."]}
+        return _good(variables["facts"])
+
+    monkeypatch.setattr(N.llm, "generate", writer(fn))
+    monkeypatch.setenv("ENGINE_KEY", "k")
+    app.dependency_overrides[deps.get_conn] = lambda: (yield conn)
+
+    class Shared:
+        def __getattr__(self, name):
+            return getattr(conn, name)
+
+        def commit(self):
+            pass
+
+    monkeypatch.setattr(N.db, "connect", contextmanager(lambda: (yield Shared())))
+    base = f"/child/{child}/assessment/{key}/note"
+    try:
+        with TestClient(app, headers={"X-Engine-Key": "k"}) as client:
+            got = client.get(base).json()
+            assert got["note"] is None and got["facts"]["parts"]
+            r = client.post(base, json={"by": "neha"})
+            assert r.status_code == 202, r.text
+            assert client.get(f"/runs/{r.json()['run_id']}").json()["status"] == "ok"
+            note = client.get(base).json()["note"]
+            assert note["approved_by"] is None and note["words"]["where_now"]
+            r = client.post(
+                f"{base}/{note['id']}/rewrite", json={"by": "neha", "part": "where_now", "ask": "simpler"}
+            )
+            assert r.status_code == 200 and r.json()["problems"] == [], r.text
+            r = client.post(f"/assessment/{key}/notes/approve-all", json={"by": "neha"})
+            assert r.status_code == 200 and r.json()["approved"] == 1
+            assert client.get(base).json()["note"]["approved_by"] == "neha"
+    finally:
+        app.dependency_overrides.clear()

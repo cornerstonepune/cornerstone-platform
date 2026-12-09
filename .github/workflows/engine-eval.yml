@@ -12,7 +12,7 @@ on:
         type: choice
         # read_with_examples: the second reader's opinion where the box reader guessed (ADR 0091), measured with the code of
         # the branch this is run on, piped into the engine (.github/measure/second_opinion.py); the versions are ignored
-        options: [parent_report, parent_review, mistake_guess, story_shape, week_skills, read_with_examples, english_generate]
+        options: [parent_report, assessment_note, parent_review, mistake_guess, story_shape, week_skills, read_with_examples, english_generate]
       version:
         # free text: any version the seed holds, checked by .github/eval/command.py (a typed list went stale)
         description: "its version, active or not; empty: the active one (Jev's decisions score their active version)"

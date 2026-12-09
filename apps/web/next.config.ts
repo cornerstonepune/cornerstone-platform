@@ -20,6 +20,8 @@ const nextConfig: NextConfig = {
     // the site opens on Today (13 Nov 2026); the old skill list that stood here is Curriculum's, at /setup/curriculum/skills
     { source: "/", destination: "/my-day", permanent: false },
     { source: "/capture", destination: "/children/assessments", permanent: true },
+    // the Register is the Today tab of Attendance (ADR 0190); the query (`?class=`, `?on=`) is carried
+    { source: "/children/register", destination: "/attendance", permanent: false },
     { source: "/record", has: [{ type: "query", key: "session", value: "(?<session>[0-9a-f-]{36})" }], destination: "/period/:session", permanent: true },
     { source: "/record", destination: "/my-day", permanent: true },
     { source: "/educator/materials", destination: "/timetable/materials", permanent: true },

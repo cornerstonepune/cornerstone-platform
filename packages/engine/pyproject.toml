@@ -10,6 +10,7 @@ dependencies = [
     "fastapi>=0.115",
     "jsonschema>=4.26.0",
     "numpy>=2.0",
+    "openpyxl>=3.1", # reads the school's attendance export (.xlsx; ADR 0190)
     "opencv-contrib-python>=4.10", # the one OpenCV: PaddleX pins this build, and two cv2 packages overwrite each other
     "playwright>=1.48",
     "psycopg[binary]>=3.2",

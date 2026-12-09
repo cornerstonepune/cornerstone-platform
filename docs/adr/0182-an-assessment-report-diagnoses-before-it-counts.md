@@ -26,7 +26,9 @@ across-assessments report, parked.
 ## Decision
 1. **A part of a paper is a question type.** For each child and each part: right over answered, said as *got it* (at least
    `report.strong_share`), *getting there*, or *not yet* (below `report.not_yet_share`); seeded thresholds, never in code.
-   Each says how many questions it rests on.
+   Each says how many questions it rests on. Shown as *Got it* (green), *Getting there* and *Keep practising* (both amber,
+   told apart by word and icon): **no red** anywhere in these reports (Nimish 16:49: "we don't generally try and use red ...
+   mostly encouraging").
 2. **A conceptual error is a named mistake**: what it looks like, the child's own answers that show it, what to do. Seen
    `state.repeat_min` times on the paper it is a pattern; once, "seen once: may be a slip". A wrong answer with no named
    mistake is never guessed.
@@ -36,8 +38,11 @@ across-assessments report, parked.
 4. **The child page leads with a note written for a parent**, below it the code's diagnosis, then the evidence. The note is
    the existing parent report's machinery given one assessment's facts: a new purpose `assessment_note` (prompt seeded,
    scored by `engine eval` before it is active), words held to the facts by the same checks, plus "good at", "bad at" and the
-   school's banned words refused. Three parts: where the child is, strong points, the one thing to work on with what to do
-   in class and at home. Stored in `parent_note` with the assessment's key (`parent_note.assessment_key`; null is the
+   school's banned words refused. **Bullet points** under three headings (Nimish 16:49): where the child is (strong points
+   first); where the effort goes next, said as development, never as what the child lacks; one small everyday thing to try
+   at home for that topic. A class activity only when the mistake's own `repair_hint` says it: never invented ("I don't know
+   how we will get the bundles and the sticks this week ... don't make those things up"). The prompt is short, built on
+   these rules. Stored in `parent_note` with the assessment's key (`parent_note.assessment_key`; null is the
    whole-child report).
 5. **An educator changes words in two ways**: types over a part (held to the facts, kept as a new version, as today), or asks
    for a change in a sentence ("simpler", "this is not right") and the model rewrites only that part
@@ -46,8 +51,9 @@ across-assessments report, parked.
 6. **One tap approves a class**: "Approve all" on the class page approves every kept, current, unapproved note of the
    assessment in the educator's name; a note out of date with its answers is written again, never approved. Nothing is sent
    to a parent by this ADR: sending stays behind the second approval (`20261208090000_one_approval_list`).
-7. **The style comes from Nimish's own sample paragraphs** as the prompt's examples (version 2 of `assessment_note`); version
-   1 ships inactive until scored.
+7. **The style is Nimish's brief of 16:49** (above), with the coordinator's example he liked as the one example (its "carry"
+   becomes "exchange", the school's word). Version 1 ships inactive; three pages from real papers go to Nimish before it is
+   scored and made active.
 8. **"Go back to" waits** for confirmed prerequisite links.
 
 ## Consequences
