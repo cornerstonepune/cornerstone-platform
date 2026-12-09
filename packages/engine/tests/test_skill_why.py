@@ -55,3 +55,14 @@ def test_faults_and_choices_are_printed_with_a_count_per_rule():
         ]
         assert cli_skill.why_lines(conn, "zznone", 6) == ["no zznone calls in the last 6 hours"]
         conn.rollback()
+
+
+def test_a_write_skill_shows_what_it_wrote_or_why_it_was_refused():
+    with db.connect() as conn:
+        _row(conn, "skill.zzwrite", "case-1", {"title": "Cartons and boxes"})
+        _row(conn, "skill.zzwrite", "case-2", {"_refused": "not JSON"})
+        assert cli_skill.why_lines(conn, "zzwrite", 6) == [
+            "case-1: wrote Cartons and boxes",
+            "case-2: wrote not JSON",
+        ]
+        conn.rollback()

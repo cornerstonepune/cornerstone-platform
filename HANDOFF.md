@@ -6,6 +6,7 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 - `engine skill why` failed on live Postgres: make_interval(hours => float) does not exist; now `%s * interval '1 hour'`.
 
 ## Lesson maker (thread "Build maths lessons for G1–G4", 9 Dec, plan/lesson-maker)
+- 9 Dec ~18:30 UTC: second eval on live scored gold 0, clean 0, catch 1, smoke 0 (≤ ₹180): the checker failed every good lesson. PR plan/lesson-why adds free run `skill_why_lesson` (`engine skill why lesson`, now prints what a WRITE skill wrote or why it was refused) to read the checker's faults before any fix. No lesson written yet.
 - New WRITE skill `lesson` (supabase/seed/skills/lesson): one objective → Engage (3–5 min game/activity/story/real task, never the book) → Understand (concrete→pictorial→abstract, surfaces the named mistake) → Connect (book last, exit question). Inactive until scored (A6).
 - Code rules (rules_skills.py @rule/@computes "lesson", skills/lesson_maths.py): arc, minutes, book words, codes given, catalogue, school words, every worked example and every "a op b = c" in a step computed by code.
 - `engine curriculum lessons --grade G2 [--estimate]` (curriculum/lessons.py): DB facts only (objective, Cambridge links, 2 before/after, question kinds, named mistakes counted from confirmed wrong answers); writes `lesson` rows `checked` or a gap row `curriculum.gap.lesson.<lo>`; needs units (objectives without unit_code wait). Ceiling threshold curriculum.lessons.max_rupees 300.
