@@ -3,6 +3,7 @@
 // The Here / Away / Late choices of one class (SO-register): a fieldset a child, three radios in the `.seg` look, and the save
 // bar's live count. Each child starts as the page says (their mark, else Away when a parent told us, else Here).
 import { useState } from "react";
+import { EntityLink } from "@/components/entity-link";
 import { Card } from "@/components/cards";
 import { Button } from "@/components/ui/button";
 import type { Mark } from "./data";
@@ -21,9 +22,9 @@ export function Marks({ rows, action, classId, on }: { rows: Row[]; action: (for
       <Card compact className="divide-y divide-[var(--line)]">
         {rows.map((r) => (
           <fieldset key={r.id} className="m-0 flex items-center justify-between gap-[var(--space-2)] border-0 py-[var(--space-1)] first:pt-0 last:pb-0 px-0">
-            <legend className="sr-only">{r.name}</legend>
+            <legend className="sr-only"><EntityLink kind="child" id={r.id} inside>{r.name}</EntityLink></legend>
             <span className="grid min-w-0">
-              <b aria-hidden="true">{r.name}</b>
+              <b aria-hidden="true"><EntityLink kind="child" id={r.id}>{r.name}</EntityLink></b>
               {r.words ? <small className="text-[length:var(--text-label)] text-[color:var(--ink-muted)]"><span className="font-semibold">parent told us</span>: {r.words}</small> : null}
             </span>
             <span className="b-seg shrink-0">
