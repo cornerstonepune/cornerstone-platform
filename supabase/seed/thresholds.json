@@ -8,6 +8,24 @@
    "description": "Ceiling of one `engine curriculum link-questions` run: it stops before a kind whose worst case would pass it (issue #1305; --max-rupees overrides)"
   },
   {
+   "key": "curriculum.lessons.max_rupees",
+   "value": 300,
+   "unit": "rupees",
+   "description": "Ceiling of one `engine curriculum lessons` run: it stops before a lesson whose worst case would pass it (ADR 0195 steps 6 and 9; --max-rupees overrides)"
+  },
+  {
+   "key": "curriculum.lessons.minutes_min",
+   "value": 30,
+   "unit": "minutes",
+   "description": "The least a lesson may add up to (Engage + Understand + Connect), given to the lesson skill as minutes_min"
+  },
+  {
+   "key": "curriculum.lessons.minutes_max",
+   "value": 45,
+   "unit": "minutes",
+   "description": "The most a lesson may add up to, given to the lesson skill as minutes_max"
+  },
+  {
    "key": "curriculum.questions_per_level",
    "value": 5,
    "unit": "questions",
