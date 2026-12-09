@@ -70,7 +70,7 @@ export default async function Receipts({ searchParams }: Props) {
                   {open.phone && mobile(open.phone) ? (
                     <Button asChild icon="send" className="min-w-0 shrink whitespace-normal text-center">
                       <a href={whatsapp(open.phone, open.first, open.no, open.amount, open.paidOn, open.school)} target="_blank" rel="noopener">
-                        Send to {open.first} on WhatsApp
+                        Send to <EntityLink kind="family" id={open.link.family} inside>{open.first}</EntityLink> on WhatsApp
                       </a>
                     </Button>
                   ) : (
