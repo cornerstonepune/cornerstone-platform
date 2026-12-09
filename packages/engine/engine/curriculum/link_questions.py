@@ -45,7 +45,8 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from engine.core import db, settings, skill_spec
-from engine.skills import machines
+from engine.skills import machines, spend
+from engine.w2_print.focus_paper import question_text
 
 SKILL = "question-objective"
 CODE_MAKER = "code:shortlist"
@@ -103,37 +104,204 @@ def skill() -> dict[str, Any]:
 def subject_of(conn: db.Conn, t: db.Id, grade: str) -> str:
     """The scope's subject code for `grade` (config `curriculum.scope`, read with `settings.config(..., tenant=t)`);
     raises NotInScope when the school has no scope or `grade` is not among its grades. No grade is named in code."""
-    raise NotImplementedError
+    scope = settings.config(conn, "curriculum.scope", tenant=t) or {}
+    if not scope.get("subject") or grade not in (scope.get("grades") or []):
+        raise NotInScope(f"{grade} is not in this school's curriculum scope")
+    return scope["subject"]
+
+
+_KINDS = """
+select i.skill_set_code, i.template from item i
+where i.tenant_id = %(t)s and i.status = 'active' and exists (
+  select 1 from skill s join topic tp on tp.tenant_id = s.tenant_id and tp.code = s.topic_code
+  where s.tenant_id = i.tenant_id and s.rung_code = i.rung_code and s.grade = %(grade)s and tp.subject_code = %(subject)s)
+group by 1, 2 order by 1, 2"""
+
+_DONE = """
+select 1 from question_objective where tenant_id = %(t)s and skill_set_code = %(s)s and template = %(m)s
+  and status <> 'retired'"""
+
+_SHORTLIST = """
+select distinct o.code, o.title as name, o.unit as what from skill_registry_link l
+join learning_objective_skill los on los.tenant_id = l.tenant_id and los.skill_code = l.registry_skill
+join learning_objective o on o.tenant_id = l.tenant_id and o.code = los.lo_code
+where l.tenant_id = %(t)s and l.skill_code = %(s)s and o.band = %(grade)s and o.subject_code = %(subject)s
+  and not o.retired order by o.code"""
+
+_EXAMPLES = """
+select item_key, fmt, stem, spec from item where tenant_id = %(t)s and status = 'active'
+  and skill_set_code = %(s)s and template = %(m)s order by item_key limit 2"""
+
+_WORDS = """
+select coalesce(
+  (select words from question_type where tenant_id = %(t)s and code = %(m)s),
+  (select q.words from question_type q where q.tenant_id = %(t)s and q.code = (
+     select fmt from item where tenant_id = %(t)s and status = 'active' and skill_set_code = %(s)s
+       and template = %(m)s group by fmt order by count(*) desc, fmt limit 1)),
+  %(m)s) as words"""
+
+
+def _key(kind: Kind) -> str:
+    return f"{kind.skill_set_code}/{kind.template}"
+
+
+def _gap_key(kind: Kind) -> str:
+    return GAP_KEY.format(skill_set=kind.skill_set_code, template=kind.template)
 
 
 def plan(conn: db.Conn, t: db.Id, grade: str) -> tuple[list[Kind], int]:
-    """(the kinds to link, each with its inputs and shortlist; how many were skipped): rules 1–3 of the module.
+    """(the kinds to link, each with its inputs and shortlist; how many were skipped): rules 1-3 of the module.
     Raises NotInScope first (via `subject_of`)."""
-    raise NotImplementedError
+    subject = subject_of(conn, t, grade)
+    row = conn.execute("select name from subject where tenant_id = %s and code = %s", (t, subject)).fetchone()
+    name = row["name"] if row else subject
+    p: dict[str, Any] = {"t": t, "grade": grade, "subject": subject}
+    kinds, skipped = [], 0
+    for r in conn.execute(_KINDS, p).fetchall():
+        q = {**p, "s": r["skill_set_code"], "m": r["template"]}
+        if conn.execute(_DONE, q).fetchone() or settings.config(
+            conn, GAP_KEY.format(skill_set=q["s"], template=q["m"]), tenant=t
+        ):
+            skipped += 1
+            continue
+        inputs = {
+            "grade": grade,
+            "subject": name,
+            "template": q["m"],
+            "words": conn.execute(_WORDS, q).fetchone()["words"],
+            "examples": [question_text(x) for x in conn.execute(_EXAMPLES, q).fetchall()],
+        }
+        kinds.append(Kind(q["s"], q["m"], inputs, [dict(o) for o in conn.execute(_SHORTLIST, q).fetchall()]))
+    return kinds, skipped
+
+
+def _worst(conn: db.Conn, sk: dict[str, Any], kind: Kind) -> tuple[float, float, float]:
+    """(calls' rupees for one try, the worst case) of one kind; a gap costs nothing."""
+    n = len(kind.options)
+    if not n:
+        return 0.0, 0.0, 0.0
+    maker, checker = spend.price(conn, sk, False), spend.price(conn, sk, True)
+    if n == 1:
+        return checker, checker, 0.0
+    return maker + checker, 2 * (maker + checker), 0.0
 
 
 def estimate(conn: db.Conn, t: db.Id, grade: str, sk: dict[str, Any] | None = None) -> Estimate:
     """What a run of `grade` would ask and cost, by code: no call, no row written."""
-    raise NotImplementedError
+    sk = sk or skill()
+    kinds, skipped = plan(conn, t, grade)
+    e = Estimate(len(kinds), skipped, 0, 0, 0, 0, 0.0, 0.0)
+    for k in kinds:
+        one, worst, _ = _worst(conn, sk, k)
+        n = len(k.options)
+        e.by_code += n == 1
+        e.to_choose += n > 1
+        e.gaps += n == 0
+        e.calls += 0 if n == 0 else 1 if n == 1 else 2
+        e.rupees += one
+        e.worst_rupees += worst
+    return e
 
 
 def link(conn: db.Conn, t: db.Id, grade: str, ask: machines.Ask, max_rupees: float = DEFAULT_MAX_RUPEES,
          sk: dict[str, Any] | None = None) -> Report:  # fmt: skip
-    """The run (rules 1–6 and the ceiling): links, sends back or lists each kind of `grade` not yet done."""
-    raise NotImplementedError
+    """The run (rules 1-6 and the ceiling): links, sends back or lists each kind of `grade` not yet done."""
+    sk = sk or skill()
+    kinds, skipped = plan(conn, t, grade)
+    rep = Report(kinds=len(kinds), skipped=skipped)
+
+    def counted(purpose: str, variables: dict[str, Any], about: str) -> dict[str, Any]:
+        rep.calls += 1
+        rep.rupees += spend.price(conn, sk, purpose.endswith(".validate"))
+        return ask(purpose, variables, about)
+
+    for i, kind in enumerate(kinds):
+        if kind.options and rep.rupees + _worst(conn, sk, kind)[1] > max_rupees:
+            rep.left = sum(1 for k in kinds[i:] if k.options)
+            rep.stopped = f"the next kind could pass the ceiling of {max_rupees:g} rupees"
+            kinds = [k for k in kinds[i:] if not k.options]
+            for k in kinds:
+                _gap(conn, t, k, rep)
+            break
+        if not kind.options:
+            _gap(conn, t, kind, rep)
+        else:
+            _link_one(conn, t, sk, kind, counted, rep)
+    return rep
+
+
+def _gap(conn: db.Conn, t: db.Id, kind: Kind, rep: Report) -> None:
+    reason = "no objective of the grade under the skill's registry links"
+    write_gap(conn, t, kind, reason)
+    rep.gaps += 1
+    rep.faults.append(f"{_key(kind)}: {reason}")
+
+
+def _link_one(
+    conn: db.Conn, t: db.Id, sk: dict[str, Any], kind: Kind, ask: machines.Ask, rep: Report
+) -> None:
+    about, checked_by = _key(kind), f"{skill_spec.purpose(SKILL, True)} v{sk['version']}"
+    code, faults = kind.options[0]["code"], []
+    if len(kind.options) == 1:
+        made_by, reason, tries = (
+            CODE_MAKER,
+            "the only objective of the grade under the skill's registry links",
+            1,
+        )
+        rep.by_code += 1
+    else:
+        made_by, reason, tries = f"{skill_spec.purpose(SKILL)} v{sk['version']}", "", 2
+        rep.chosen += 1
+    on_list = {o["code"] for o in kind.options}
+    failures = ""
+    for _ in range(tries):
+        if len(kind.options) > 1:
+            inputs = {**kind.inputs, "failures": failures} if failures else kind.inputs
+            out = machines.choose(sk, inputs, kind.options, ask, about)
+            pick = (out.output or {}).get("choice") or []
+            if pick and pick[0] in on_list:
+                code, reason = pick[0], out.output.get("reason", "")
+            else:
+                code = ""
+            faults = out.faults or ([] if code else ["the pick is not on the list"])
+            if code and not out.faults:
+                faults = check(sk, kind, code, ask)
+        else:
+            faults = check(sk, kind, code, ask)
+        if not faults:
+            break
+        failures = "\n".join(f"- {f}" for f in faults)
+    if not faults:
+        write_link(conn, t, kind, code, "checked", made_by, checked_by, reason)
+        rep.checked += 1
+    elif code:
+        write_link(conn, t, kind, code, "sent_back", made_by, checked_by, "; ".join(faults))
+        rep.sent_back += 1
+        rep.faults.append(f"{about}: {'; '.join(faults)}")
+    else:
+        write_gap(conn, t, kind, "; ".join(faults))
+        rep.gaps += 1
+        rep.faults.append(f"{about}: {'; '.join(faults)}")
 
 
 def check(sk: dict[str, Any], kind: Kind, code: str, ask: machines.Ask) -> list[str]:
     """The checker's faults for linking `kind` to objective `code` (rule 5); [] is a pass. One call."""
-    raise NotImplementedError
+    listing = "\n".join(f"{o['code']} | {o['name']} | {o['what']}" for o in kind.options)
+    return machines.validate(sk, kind.inputs, {"choice": [code]}, ask, _key(kind), listing)
 
 
 def write_link(conn: db.Conn, t: db.Id, kind: Kind, code: str, status: str, made_by: str, checked_by: str,
                reason: str) -> None:  # fmt: skip
     """One `question_objective` row; `status` is `checked` or `sent_back`, anything else raises ValueError."""
-    raise NotImplementedError
+    if status not in ("checked", "sent_back"):
+        raise ValueError(f"a run writes checked or sent_back, never {status}")
+    conn.execute(
+        "insert into question_objective (tenant_id, skill_set_code, template, lo_code, reason, status, made_by,"
+        " checked_by) values (%s, %s, %s, %s, %s, %s, %s, %s)",
+        (t, kind.skill_set_code, kind.template, code, reason, status, made_by, checked_by),
+    )
 
 
 def write_gap(conn: db.Conn, t: db.Id, kind: Kind, reason: str) -> None:
     """The kind's gap-list row (rule 4, none), through `settings.put`."""
-    raise NotImplementedError
+    settings.put(conn, _gap_key(kind), reason, tenant=t, description=f"No objective found for {_key(kind)}")
