@@ -133,6 +133,11 @@ def school(monkeypatch):
         monkeypatch.setenv("TENANT_SLUG", slug)
         signer = _staff(c, t)
         c.execute(
+            "insert into config (tenant_id, key, value, description) select %s, key, value, description from config"
+            " where key = 'curriculum.scope' and tenant_id = (select id from tenant where slug = 'cornerstone-pune')",
+            (t,),
+        )
+        c.execute(
             "insert into subject (tenant_id, code, name) select %s, code, name from subject where code = 'NUM' limit 1",
             (t,),
         )

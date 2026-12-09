@@ -23,6 +23,7 @@ frontend (from #551): do not build a control that needs a table not named here; 
 | `today-educator`, `children`, `picture`, `child`, `skill` | `child_observed_state` | table | **column** | Folds into `child_skill_state`: add `kind` (`written` or `observed`, default `written`) and nullable `named_days`, `adults`, `rechecked_on`. The K2 words (secure, practising, emerging) become rows in `child_state`. The written graph keeps reading `kind = 'written'` only, so written states do not change. | 6 |
 | `picture` | `graph_run` | name | **rows** | A row in `flow_run` with `flow = 'graph_nightly'`; the evidence and state digests go in `result`. `engine live watch` reads it from there. | 6 |
 | `child`, `skill` | `skill_link_confirmed` | view | **derive** | A view over `activity_skill` and `approval`. Survives CP-27. | 3 |
+| `today-educator`, `period`, `children` | `lesson` | table | **none** | In these screens "lesson" is a period on the timetable: a `session` row. The `lesson` table (ADR 0195) is the curriculum's lesson plan, Engage → Understand → Connect; a period points to it through `lesson.session_id`. Nothing in these screens reads it. | — |
 | `notes` | `note_status` | table | **rows** | A rule on `pii.educator_note.status`; the words are a `config` list. | 4 |
 | `timetable` | `timetable_slot` | table | **rows** | `timetable_rule` rows with a `kind`. The `timetable` screen reads dated `session` rows. | 5 |
 | `rules` | `timetable_block`, `timetable_limit` | table | **rows** | The same `timetable_rule` rows, with a `kind`. | 5 |

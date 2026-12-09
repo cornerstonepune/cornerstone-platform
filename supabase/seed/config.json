@@ -2662,6 +2662,11 @@
       "seed_once": true,
       "description": "Daycare (ADR 0173): percent off a month whose week is one range from opening to closing on every weekday (Daycare Process & Payment Policy). The office edits it; the migration 20270308120000 writes the same for every school.",
       "value": {"percent": 5}
+    },
+    {
+      "key": "curriculum.scope",
+      "description": "What the curriculum engine's goalposts count while maths is proved (ADR 0195 item 9): the subject and its grades. K1/K2 join only on Nimish's word.",
+      "value": {"subject": "NUM", "grades": ["G1", "G2", "G3", "G4"]}
     }
   ]
 }

@@ -1,7 +1,7 @@
 # 0195 — The curriculum engine: one spine, a fixed chain with two gates, every lesson Engage → Understand → Connect, proved on maths by 21 goalposts
 
 Date: 2026-12-09
-Goal: the 21 sentences of slice `curriculum-maths` in `scoreboard.json` (`engine curriculum goal <id> --live`). Done for maths =
+Goal: none — proved by the 21 sentences of slice `curriculum-maths` in `scoreboard.json` (`engine curriculum goal <id> --live`). Done for maths =
 A1–A7, D1, D2, D5 PASS on live; B1–B4 and D4 passed once; C1–C5 seen in the maths classes. Then a second subject with no code
 change, only seeded rows.
 Status: ACCEPTED (Nimish, 9 Dec 2026, project thread "Design the curriculum engine spine": "broadly aligned"; "the process is
