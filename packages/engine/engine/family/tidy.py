@@ -28,13 +28,13 @@ class _Tidy:
         self.conn, self.by = conn, by
         self.t = db.one(conn, "select id from tenant where slug = %s", (db.tenant_slug(),))["id"]
         this = conn.execute(
-            "select id, ends_on from academic_year where tenant_id = %s"
+            "select id, starts_on, ends_on from academic_year where tenant_id = %s"
             " and %s between starts_on and ends_on order by starts_on desc limit 1",
             (self.t, settings.school_today(conn)),
         ).fetchone()
         if not this:
             raise RuntimeError("the school has no academic year for today")
-        self.this = this["id"]
+        self.this, self.starts = this["id"], this["starts_on"]
         nxt = conn.execute(
             "select id from academic_year where tenant_id = %s and starts_on > %s order by starts_on limit 1",
             (self.t, this["ends_on"]),
@@ -137,12 +137,14 @@ class _Tidy:
             )["n"]
         )
 
-    def _move(self, child: Any, grade: str, label: str, roll: str, why: str) -> str | None:
-        """None when moved, else the reason `move_child` refused."""
+    def _move(self, child: Any, grade: str, label: str, roll: str, why: str, on: Any = None) -> str | None:
+        """None when moved, else the reason `move_child` refused. `on` dates the move (noon of that school day);
+        None is now."""
         r = db.one(
             self.conn,
-            "select public.move_child(%s, %s, %s, %s, %s, %s) as r",
-            (child, grade, label, roll, self.by, why),
+            "select public.move_child(%s, %s, %s, %s, %s, %s,"
+            " coalesce(%s::date + time '12:00', now())::timestamptz) as r",
+            (child, grade, label, roll, self.by, why, on),
         )
         return None if r["r"]["moved"] else str(r["r"].get("refused", "refused"))
 
@@ -161,7 +163,12 @@ class _Tidy:
         for k in self._by_name(kids):
             label = self._class(k["grade_code"], k["campus_id"])
             why = self._move(
-                k["id"], k["grade_code"], label, self._roll(label), "tidy: enrolled in this year's class"
+                k["id"],
+                k["grade_code"],
+                label,
+                self._roll(label),
+                "tidy: enrolled in this year's class",
+                self.starts,  # in school all year: a first class from the year's start keeps their attendance
             )
             if why:
                 self._refuse(why)
