@@ -43,7 +43,10 @@ def school(monkeypatch):
         }
         fam = _one(c, "insert into family (tenant_id) values (%s) returning id", t)
         par = _one(
-            c, "insert into parent (tenant_id, family_id, relation) values (%s, %s, 'Mother') returning id", t, fam
+            c,
+            "insert into parent (tenant_id, family_id, relation) values (%s, %s, 'Mother') returning id",
+            t,
+            fam,
         )
         c.execute(
             "insert into pii.parent (tenant_id, parent_id, first_name, phone) values (%s, %s, 'Tidyparent', '9000000011')",
@@ -57,9 +60,14 @@ def kid(s, grade, campus, first="Tidyfirst", last="Tidylast", *, band=None, fam=
     """A child placed in `grade` at `campus` this year (and `next_grade` next year when given), in the family."""
     c, t = s["c"], s["t"]
     k = _one(c, "insert into child (tenant_id, band) values (%s, %s) returning id", t, band or grade)
-    c.execute("insert into pii.child (tenant_id, child_id, first_name, last_name) values (%s, %s, %s, %s)", (t, k, first, last))
+    c.execute(
+        "insert into pii.child (tenant_id, child_id, first_name, last_name) values (%s, %s, %s, %s)",
+        (t, k, first, last),
+    )
     if fam:
-        c.execute("insert into family_child (child_id, tenant_id, family_id) values (%s, %s, %s)", (k, t, s["fam"]))
+        c.execute(
+            "insert into family_child (child_id, tenant_id, family_id) values (%s, %s, %s)", (k, t, s["fam"])
+        )
     for year, g in ((s["this"], grade), (s["next"], next_grade or grade)):
         c.execute(
             "insert into year_programme (tenant_id, child_id, academic_year_id, grade_code, campus_id, intake, set_by,"
@@ -74,7 +82,12 @@ def a_class(s, grade, campus, label, section="A"):
         s["c"],
         "insert into school_class (tenant_id, campus_id, academic_year_id, grade_code, section, label)"
         " values (%s, %s, %s, %s, %s, %s) returning id",
-        s["t"], s["camp"][campus], s["this"], grade, section, label,
+        s["t"],
+        s["camp"][campus],
+        s["this"],
+        grade,
+        section,
+        label,
     )
 
 
@@ -87,15 +100,24 @@ def daycare_line(s, first="Daycarekid", words="Daycare Gurukul"):
         s["c"],
         "insert into pii.family_exception (tenant_id, family_id, first_name, last_name, programme_text, reason)"
         " values (%s, %s, %s, 'Tidylast', %s, 'daycare_only') returning id",
-        s["t"], s["fam"], first, words,
+        s["t"],
+        s["fam"],
+        first,
+        words,
     )
 
 
 def junk(s, n=3):
     out = []
     for _ in range(n):
-        k = _one(s["c"], "insert into child (tenant_id, band, active) values (%s, 'G2', false) returning id", s["t"])
-        s["c"].execute("insert into pii.child (tenant_id, child_id, first_name) values (%s, %s, 'Junkkid')", (s["t"], k))
+        k = _one(
+            s["c"],
+            "insert into child (tenant_id, band, active) values (%s, 'G2', false) returning id",
+            s["t"],
+        )
+        s["c"].execute(
+            "insert into pii.child (tenant_id, child_id, first_name) values (%s, %s, 'Junkkid')", (s["t"], k)
+        )
         out.append(k)
     return out
 
@@ -143,11 +165,18 @@ def test_a_daycare_only_line_becomes_a_child_in_its_family_on_its_campus(school,
     assert q(s, "select band, active from child where id = %s", k) == {"band": None, "active": True}
     assert q(s, "select family_id from family_child where child_id = %s", k)["family_id"] == s["fam"]
     assert q(s, "select first_name from pii.child where child_id = %s", k)["first_name"] == "Daycarekid"
-    years = s["c"].execute(
-        "select academic_year_id, grade_code, daycare, campus_id from year_programme where child_id = %s", (k,)
-    ).fetchall()
+    years = (
+        s["c"]
+        .execute(
+            "select academic_year_id, grade_code, daycare, campus_id from year_programme where child_id = %s",
+            (k,),
+        )
+        .fetchall()
+    )
     assert {y["academic_year_id"] for y in years} == {s["this"], s["next"]}
-    assert all(y["grade_code"] is None and y["daycare"] and y["campus_id"] == s["camp"][campus] for y in years)
+    assert all(
+        y["grade_code"] is None and y["daycare"] and y["campus_id"] == s["camp"][campus] for y in years
+    )
     assert q(s, "select count(*) as n from enrolment where child_id = %s", k)["n"] == 0
 
 
@@ -168,9 +197,11 @@ def test_graded_children_without_a_class_get_one_per_grade_and_campus_with_rolls
     assert got["children_enrolled"] == 4
     cls = {
         r["label"]: r
-        for r in s["c"].execute(
+        for r in s["c"]
+        .execute(
             "select label, section, grade_code, campus_id from school_class where tenant_id = %s", (s["t"],)
-        ).fetchall()
+        )
+        .fetchall()
     }
     assert cls["K1 Neev"]["section"] == "Neev" and cls["K1 Neev"]["campus_id"] == s["camp"]["Neev"]
     assert cls["N Gurukul"]["section"] == "Gurukul" and cls["N Gurukul"]["grade_code"] == "N"
@@ -188,7 +219,11 @@ def test_graded_children_without_a_class_get_one_per_grade_and_campus_with_rolls
     assert where(g) == {"label": "K1", "roll_no": "8"}  # after the class's highest roll
     assert where(old) == {"label": "K1", "roll_no": "7"}  # untouched
     assert where(n)["label"] == "N Gurukul"
-    moves = q(s, "select count(*) as n from change_log where table_name = 'child' and op = 'move' and tenant_id = %s", s["t"])
+    moves = q(
+        s,
+        "select count(*) as n from change_log where table_name = 'child' and op = 'move' and tenant_id = %s",
+        s["t"],
+    )
     assert moves["n"] == 4  # each join is recorded like an office move
 
 
@@ -202,7 +237,15 @@ def test_a_child_whose_class_and_band_disagree_with_the_programme_is_moved(schoo
     assert q(s, "select band from child where id = %s", k)["band"] == "G2"
     now = q(s, "select class_id from enrolment where child_id = %s and to_date is null", k)
     assert now["class_id"] == g2
-    assert q(s, "select count(*) as n from enrolment where child_id = %s and class_id = %s and to_date is not null", k, g1)["n"] == 1
+    assert (
+        q(
+            s,
+            "select count(*) as n from enrolment where child_id = %s and class_id = %s and to_date is not null",
+            k,
+            g1,
+        )["n"]
+        == 1
+    )
 
 
 def test_a_band_alone_that_disagrees_is_set_from_the_programme(school):
@@ -223,7 +266,10 @@ def test_inactive_children_that_nothing_references_are_deleted_with_their_names(
     s = school
     gone = junk(s, 3)
     kept = junk(s, 1)[0]
-    s["c"].execute("insert into family_child (child_id, tenant_id, family_id) values (%s, %s, %s)", (kept, s["t"], s["fam"]))
+    s["c"].execute(
+        "insert into family_child (child_id, tenant_id, family_id) values (%s, %s, %s)",
+        (kept, s["t"], s["fam"]),
+    )
     active = kid(s, "G2", "Gurukul")
     got = tidy.run(s["c"], by=BY, apply=True)
     assert got["junk_deleted"] == 3
@@ -240,37 +286,49 @@ def test_a_dry_run_counts_and_writes_nothing_and_a_second_apply_changes_nothing(
     daycare_line(s)
     kid(s, "PG", "Neev")
     junk(s, 2)
-    before = q(s, "select (select count(*) from child where tenant_id = %s) as kids,"
-                  " (select count(*) from school_class where tenant_id = %s) as classes", s["t"], s["t"])
+    before = q(
+        s,
+        "select (select count(*) from child where tenant_id = %s) as kids,"
+        " (select count(*) from school_class where tenant_id = %s) as classes",
+        s["t"],
+        s["t"],
+    )
     dry = tidy.run(s["c"], by=BY, apply=False)
     assert dry["daycare_children_made"] == 1 and dry["children_enrolled"] == 1 and dry["junk_deleted"] == 2
     assert dry["classes_made"] == ["PG Neev"]
-    after = q(s, "select (select count(*) from child where tenant_id = %s) as kids,"
-                 " (select count(*) from school_class where tenant_id = %s) as classes", s["t"], s["t"])
+    after = q(
+        s,
+        "select (select count(*) from child where tenant_id = %s) as kids,"
+        " (select count(*) from school_class where tenant_id = %s) as classes",
+        s["t"],
+        s["t"],
+    )
     assert after == before
     first = tidy.run(s["c"], by=BY, apply=True)
     assert first == dry
     again = tidy.run(s["c"], by=BY, apply=True)
-    assert again == {"daycare_children_made": 0, "classes_made": [], "children_enrolled": 0, "children_moved": 0, "junk_deleted": 0}
+    assert again == {
+        "daycare_children_made": 0,
+        "classes_made": [],
+        "children_enrolled": 0,
+        "children_moved": 0,
+        "junk_deleted": 0,
+    }
     _no_names(first)
 
 
+@pytest.mark.usefixtures("forgets_what_it_commits")
 def test_the_cli_prints_counts_and_labels_only(school):
     from tests.test_cli import run
 
     s = school
     daycare_line(s)
     kid(s, "N", "Neev")
-    s["c"].commit()  # the CLI reads on its own connection
-    try:
-        out = run("family", "tidy")
-        assert out.exit_code == 0, out.output
-        assert "dry run" in out.output and "N Neev" in out.output
-        _no_names(out.output)
-    finally:
-        with db.connect() as c:  # the test's school, made and committed above, goes again
-            c.execute("delete from tenant where id = %s", (s["t"],))
-            c.commit()
+    s["c"].commit()  # the CLI reads on its own connection; the fixture deletes what was committed
+    out = run("family", "tidy")
+    assert out.exit_code == 0, out.output
+    assert "dry run" in out.output and "N Neev" in out.output
+    _no_names(out.output)
 
 
 # --- check records -------------------------------------------------------------------------------------------------------
@@ -343,9 +401,17 @@ def test_a_known_child_keeps_its_family_when_a_later_file_brings_a_new_phone(sch
     k = kid(s, "K2", "Gurukul", "Tidyfirst", "Tidylast")
     path = _file(
         tmp_path,
-        [{"Child First Name": "Tidyfirst", "Child Last Name": "Tidylast", "Programs": "K2",
-          "Parent1 First Name": "Newparent", "Parent1 Last Name": "Tidylast", "Parent1 Mobile": "9000000099",
-          "Parent1 Relation": "Father"}],
+        [
+            {
+                "Child First Name": "Tidyfirst",
+                "Child Last Name": "Tidylast",
+                "Programs": "K2",
+                "Parent1 First Name": "Newparent",
+                "Parent1 Last Name": "Tidylast",
+                "Parent1 Mobile": "9000000099",
+                "Parent1 Relation": "Father",
+            }
+        ],
     )
     got = importer.load(s["c"], path, by=BY)
     assert got["families_new"] == 0
@@ -359,8 +425,16 @@ def test_a_partial_file_lists_no_child_not_in_file_unless_full(school, tmp_path)
     other = kid(s, "G1", "Gurukul", "Otherkid", "Tidylast")
     path = _file(
         tmp_path,
-        [{"Child First Name": "Tidyfirst", "Child Last Name": "Tidylast", "Programs": "K2",
-          "Parent1 First Name": "Tidyparent", "Parent1 Mobile": "9000000011", "Parent1 Relation": "Mother"}],
+        [
+            {
+                "Child First Name": "Tidyfirst",
+                "Child Last Name": "Tidylast",
+                "Programs": "K2",
+                "Parent1 First Name": "Tidyparent",
+                "Parent1 Mobile": "9000000011",
+                "Parent1 Relation": "Mother",
+            }
+        ],
     )
     importer.load(s["c"], path, by=BY)
     listed = "select count(*) as n from pii.family_exception where child_id = %s and reason = 'not_in_file'"
