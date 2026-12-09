@@ -170,7 +170,7 @@ class _Run:
         ]
 
     def _family_by_children(self, c: dict[str, str], born: date | None) -> Any:
-        """A row with no number: the family its child (or an exception with its name) already has, else None."""
+        """The family its child (or an exception with its name) already has, else None."""
         first, last = c["Child First Name"], c["Child Last Name"]
         found = (
             self.conn.execute(
@@ -200,10 +200,11 @@ class _Run:
                 " order by f.created_at, f.id",
                 (self.t, known),
             ).fetchall()
-            fid = held[0]["id"] if held else None
-            if fid is None and not known:  # no number at all: through its child, before making one
-                i = group[0]
-                fid = self._family_by_children(rows[i][1], self.dates[rows[i][0]][0])
+            fid = None
+            for i in group:  # a child the file names keeps its family, whatever the phones (ADR 0194 item 6)
+                fid = fid or self._family_by_children(rows[i][1], self.dates[rows[i][0]][0])
+            if fid is None and held:
+                fid = held[0]["id"]
             if fid is None:
                 fid = db.one(self.conn, "insert into family (tenant_id) values (%s) returning id", (self.t,))[
                     "id"
@@ -346,9 +347,9 @@ class _Run:
         )
 
 
-def load(conn: db.Conn, path: Path, *, by: str, dry_run: bool = False) -> Counts:
+def load(conn: db.Conn, path: Path, *, by: str, dry_run: bool = False, full: bool = False) -> Counts:
     """Reads the file at `path` into the record of the school `db.tenant_slug()` names, in one transaction on `conn`,
-    rolled back when `dry_run`. `by` is recorded as `recorded_by` / who did it. See ADR 0143 for every rule."""
+    rolled back when `dry_run`. `full`: the file is the whole school, so children it leaves out are listed. `by` is recorded as `recorded_by` / who did it. See ADR 0143 for every rule."""
     rows = _read_rows(path)
     with conn.transaction() as tx:
         run = _Run(conn, by)
@@ -356,7 +357,8 @@ def load(conn: db.Conn, path: Path, *, by: str, dry_run: bool = False) -> Counts
         for (n, c), fam, both in zip(rows, family_of, two, strict=True):
             run.parents(c, fam)
             run.child(n, c, fam, both)
-        run.not_in_file()
+        if full:  # a partial file says nothing about the children it leaves out
+            run.not_in_file()
         counts = run.counts(len(rows), families)
         if dry_run:
             raise psycopg.Rollback(tx)

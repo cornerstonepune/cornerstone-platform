@@ -9,12 +9,13 @@ from typing import LiteralString
 from urllib.parse import urlparse
 
 from engine.core import db
+from engine.family import tidy
 
 LIVE_ENV = "LIVE_DATABASE_URL"
 
 # name → the check: (passed, the counts it read, in words). The names are scoreboard.json's.
 CHECKS: dict[str, Callable[[db.Conn], tuple[bool, str]]] = {}
-NAMES = ("one-family", "parent-phone", "siblings-linked", "next-year", "exceptions-listed")
+NAMES = ("one-family", "parent-phone", "siblings-linked", "next-year", "exceptions-listed", "records")
 
 
 def url(live: bool, given: str | None) -> str:
@@ -130,6 +131,49 @@ def _exceptions_listed(conn: db.Conn) -> tuple[bool, str]:
     )
 
 
+def _records(conn: db.Conn) -> tuple[bool, str]:
+    """ADR 0194: the console is the one list. Each kind of drift is counted; staff facts are told, never failed on."""
+    t = db.one(conn, "select id from tenant where slug = %s", (db.tenant_slug(),))["id"]
+    r = db.one(
+        conn,
+        "with this as (select id from academic_year where tenant_id = %(t)s"
+        " and internal.school_day(%(t)s, now()) between starts_on and ends_on order by starts_on desc limit 1),"
+        " k as (select c.id, c.band, y.id is not null as placed, y.grade_code as grade, s.grade_code as class_grade,"
+        "  e.id is not null as enrolled, exists (select 1 from family_child f where f.child_id = c.id) as fam"
+        "  from child c left join year_programme y on y.child_id = c.id and y.academic_year_id = (select id from this)"
+        "  left join enrolment e on e.child_id = c.id and e.to_date is null"
+        "  left join school_class s on s.id = e.class_id where c.tenant_id = %(t)s and c.active)"
+        " select (select count(*) from k) as kids, (select count(*) from k where not fam) as no_family,"
+        " (select count(*) from k where not placed) as no_programme,"
+        " (select count(*) from k where grade is not null and not enrolled) as no_class,"
+        " (select count(*) from k where grade is not null and enrolled"
+        "  and (class_grade <> grade or band is distinct from grade)) as disagree,"
+        " (select count(*) from pii.family_exception where tenant_id = %(t)s and reason = 'daycare_only'"
+        "  and resolved_at is null) as daycare_lines,"
+        " (select count(*) from staff s where s.tenant_id = %(t)s and s.active and s.role_code is null"
+        "  and not exists (select 1 from staff_role_grant g where g.staff_id = s.id"
+        "   and internal.school_day(%(t)s, now()) between g.valid_from and coalesce(g.valid_to, 'infinity'))) as no_role,"
+        " (select count(*) from staff s join pii.staff p on p.staff_id = s.id where s.tenant_id = %(t)s and s.active"
+        "  and split_part(p.email, '@', 2) <> (select split_part(p2.email, '@', 2) from staff s2"
+        "   join pii.staff p2 on p2.staff_id = s2.id where s2.tenant_id = %(t)s and s2.active"
+        "   group by 1 order by count(*) desc, 1 limit 1)) as odd_email",
+        {"t": t},
+    )
+    junk = len(tidy.unreferenced(conn, t))
+    bad = {
+        "without a family": r["no_family"],
+        "without a programme this year": r["no_programme"],
+        "graded without a class": r["no_class"],
+        "class or band differing from the programme": r["disagree"],
+        "open daycare-only lines": r["daycare_lines"],
+        "inactive and unreferenced": junk,
+    }
+    told = f"; staff: {r['no_role']} without a current role, {r['odd_email']} on another email domain"
+    return r["kids"] >= 1 and not any(bad.values()), (
+        f"{r['kids']} children, " + ", ".join(f"{n} {w}" for w, n in bad.items()) + told
+    )
+
+
 CHECKS.update(
     {
         "one-family": _one_family,
@@ -137,5 +181,6 @@ CHECKS.update(
         "siblings-linked": _siblings_linked,
         "next-year": _next_year,
         "exceptions-listed": _exceptions_listed,
+        "records": _records,
     }
 )
