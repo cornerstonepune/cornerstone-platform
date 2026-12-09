@@ -8,6 +8,7 @@ import uuid
 from pathlib import Path
 
 import pytest
+import typer
 
 from engine.core import db
 from engine.w1_bank import cli_stmt_match
@@ -305,3 +306,13 @@ def test_the_band_settings_are_seeded_and_g2_has_a_fixed_capped_run():
     spec.loader.exec_module(cmd)
     line = " ".join(cmd.RUNS["stmt_match_g2"]["commands"][-1])
     assert "--band G2" in line and "--max-inr 100" in line
+    assert "--framework CAM-PRI-MAT-0096" in line
+
+
+def test_every_subject_of_a_band_is_checked_against_the_ceiling_before_any_ask(band_settings, monkeypatch):
+    band_settings["stmt.full_list_max"] = 2  # G2 NUM has 2 objectives, G2 SCI would have 3
+    los = band_los() + [lo("B3", "G2", "SCI", "Name seeds"), lo("B4", "G2", "SCI", "Name roots")]
+    sts = [sm.Statement("ZZ-A", "s1", "Count", "NUM"), sm.Statement("ZZ-A", "s2", "Plants", "SCI")]
+    monkeypatch.setattr(sm, "statements", lambda *a, **k: sts)
+    with pytest.raises(typer.BadParameter, match="G2"):
+        cli_stmt_match._todo(None, None, "ZZ-A", "G2", los)

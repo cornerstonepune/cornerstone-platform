@@ -124,3 +124,36 @@ def test_a8_counts_only_the_three_relations(school):
     _link(c, t, "LO-G1-B", "1X.02")
     ok, _ = goal.run(c, "a8-source-linked")
     assert not ok, "evidence_for is not meets, partly_meets or extends"
+
+
+def test_a8_fails_when_objectives_hold_only_another_grades_statements(school):
+    c, t = school["c"], school["t"]
+    _set(c, t, "curriculum.scope", {"subject": "NUM", "grades": ["G1", "G2"]})
+    c.execute(
+        "insert into learning_objective (tenant_id, code, band, subject, subject_code, unit, title, signal)"
+        " values (%s, 'LO-G2-A', 'G2', 'Maths', 'NUM', 'Numbers', 'counts objects', 'Procedural')",
+        (t,),
+    )
+    _link(c, t, "LO-G1-A", "2X.01")
+    _link(c, t, "LO-G1-B", "2X.01")
+    _link(c, t, "LO-G2-A", "1X.01")
+    _link(c, t, "LO-G2-A", "1X.02")
+    ok, line = goal.run(c, "a8-source-linked")
+    assert not ok, line
+    assert "0 linked" in line and "0 held" in line
+
+
+def test_a8_ignores_a_reason_with_a_blank_value(school):
+    c, t = school["c"], school["t"]
+    _link(c, t, "LO-G1-A", "1X.01")
+    _link(c, t, "LO-G1-A", "1X.02")
+    _set(c, t, "curriculum.no_statement.LO-G1-B", "  ")
+    ok, _ = goal.run(c, "a8-source-linked")
+    assert not ok, "a blank reason is no reason"
+    _set(c, t, "curriculum.no_statement.LO-G1-B", "Indian number names")
+    ok, line = goal.run(c, "a8-source-linked")
+    assert ok, line
+    _link(c, t, "LO-G1-B", "1X.01")
+    _set(c, t, "curriculum.gap.statement.1X.02", "")
+    ok, _ = goal.run(c, "a8-source-linked")
+    assert ok, "1X.02 is held by LO-G1-A"
