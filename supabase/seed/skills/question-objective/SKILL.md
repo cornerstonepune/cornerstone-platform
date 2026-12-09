@@ -71,5 +71,10 @@ better, or the code is of another grade or not on the list.
 - `smoke.json`: maths kinds with several candidates in three grades, and two English kinds written for the test (made-up
   words and examples, the grade's real English objectives as options); option names refreshed to current titles and
   retired objectives dropped, 9 Dec 2026.
+  Second fix (9 Dec evening): that refresh had left three cases with no fitting objective on the list (G3 and G4
+  addition lost their strategies objective; G2 "read the word" had none in G2), so smoke measured nothing but a forced
+  guess. Each case now lists its fitting objective with its title as stored; the G2 English kind is now dialogue
+  punctuation. The G1 missing-number kind keeps its nearest (subtraction facts within 20): G1 has no missing-number
+  objective.
 - The examples are the bank's own printed questions (names come from the maths library's word templates); no textbook
   text and no child's data.
