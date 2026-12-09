@@ -5,3 +5,4 @@ G4 0/85. Tagging covered only active items of G1–G4 maths kinds, so the rest a
 prints `unlinked_answers`: the 40 largest groups of unlinked confirmed answers by item status, the skill's grade and
 subject, skill set, template and the kind's link status (codes and counts only, no child).
 Next: read it on live, then tag the kinds it names (`link-questions` covers active items of the grade only).
+Also prints `gap_objectives`: each objective the last stmt-gaps run made, with band, subject, retired, source, whether worded, unit, link source. Tonight lo-write, units and sign-off all skipped those 36; this shows why.

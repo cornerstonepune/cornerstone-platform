@@ -89,6 +89,16 @@ def gather(conn: db.Conn, t: db.Id) -> dict[str, list[dict]]:
             " where o.tenant_id = %s and o.lo_code is null group by 1, 2, 3, 4, 5, 6 order by answers desc, 4, 5 limit 40",
             t,
         ),
+        # the objectives the last `stmt-gaps` run made, as each now stands (codes and flags only, never a title)
+        "gap_objectives": rows(
+            "select os.statement_code as statement, lo.code, lo.band, coalesce(lo.subject_code, '-') as subject,"
+            " lo.retired, lo.source, lo.title like 'The child%%' as worded, coalesce(lo.unit_code, '-') as unit,"
+            " os.source as link from objective_statement os join learning_objective lo on lo.tenant_id = os.tenant_id"
+            " and lo.code = os.lo_code where os.tenant_id = %s and os.proposal_id = (select id from flow_run where"
+            " tenant_id = %s and flow = 'curriculum.stmt-gaps' order by started_at desc limit 1) order by lo.code",
+            t,
+            t,
+        ),
         # one note per child per assessment (ADR 0182): written, and signed by an educator (ADR 0196)
         "assessment_notes": rows(
             "select count(distinct (child_id, assessment_key)) as notes,"
