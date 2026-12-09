@@ -235,7 +235,7 @@
           "inr_per_usd": 88
         },
         "cp-54": {
-          "purposes": ["skill.placement", "skill.placement.validate", "skill.topic", "skill.topic.validate", "skill.learning-objective", "skill.learning-objective.validate", "skill.skill-link", "skill.skill-link.validate", "skill.capability-link", "skill.capability-link.validate", "skill.behaviour", "skill.behaviour.validate", "skill.activity", "skill.activity.validate", "skill.rubric", "skill.rubric.validate", "skill.materials", "skill.materials.validate", "skill.question", "skill.question.validate", "statement_match"],
+          "purposes": ["skill.placement", "skill.placement.validate", "skill.topic", "skill.topic.validate", "skill.learning-objective", "skill.learning-objective.validate", "skill.skill-link", "skill.skill-link.validate", "skill.capability-link", "skill.capability-link.validate", "skill.behaviour", "skill.behaviour.validate", "skill.activity", "skill.activity.validate", "skill.rubric", "skill.rubric.validate", "skill.materials", "skill.materials.validate", "skill.question", "skill.question.validate", "skill.question-objective", "skill.question-objective.validate", "statement_match"],
           "cap_usd": 150,
           "margin_usd": 1,
           "stages": { "draft": null },

@@ -1,0 +1,60 @@
+{
+ "input": {
+  "type": "object",
+  "required": [
+   "grade",
+   "subject",
+   "template",
+   "words",
+   "examples"
+  ],
+  "properties": {
+   "grade": {
+    "type": "string"
+   },
+   "subject": {
+    "type": "string"
+   },
+   "template": {
+    "type": "string",
+    "description": "the kind's template: its questions are all made by this one rule"
+   },
+   "words": {
+    "type": "string",
+    "description": "the template's words, from question_type (the school's name for the kind of question)"
+   },
+   "examples": {
+    "type": "array",
+    "items": {
+     "type": "string"
+    },
+    "minItems": 1,
+    "maxItems": 2,
+    "description": "two questions of the kind, as printed"
+   },
+   "failures": {
+    "type": "string",
+    "description": "on the one retry only: the checker's reasons the first pick was refused"
+   }
+  }
+ },
+ "output": {
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+   "choice",
+   "reason"
+  ],
+  "properties": {
+   "choice": {
+    "type": "array",
+    "items": {
+     "type": "string"
+    }
+   },
+   "reason": {
+    "type": "string"
+   }
+  }
+ }
+}

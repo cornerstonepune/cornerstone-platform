@@ -26,6 +26,7 @@ NAMES = [
     "rubric",
     "materials",
     "question",
+    "question-objective",  # ADR 0195, issue #1305
 ]
 SKILLS = {p.name: skill_spec.read(p) for p in skill_spec.folders(ROOT)}
 
@@ -43,7 +44,9 @@ def test_a_skill_meets_the_frame(name):
     assert s["validator_model"] != s["writer_model"] or s["mode"] == "choose"
     assert s["sources"], "a skill names the sources it must draw on"
     purposes = [
-        p["purpose"] for p, _ in skill_spec.prompt_rows(ROOT) if p["purpose"].startswith(f"skill.{name}")
+        p["purpose"]
+        for p, _ in skill_spec.prompt_rows(ROOT)
+        if p["purpose"].removesuffix(".validate") == f"skill.{name}"
     ]
     assert sorted(purposes) == [f"skill.{name}", f"skill.{name}.validate"]
     assert not any(c.isupper() and name.startswith(g) for c in name for g in ("G", "K")), (
