@@ -51,7 +51,7 @@ A read-only audit of live on 8 Dec (counts only, report: Claude Doc "Children, f
 7. **`engine family check records`** (one more sentence of slice family-record) fails, with counts only, when any
    active child has no family or no programme this year, a graded child has no open enrolment, the grade homes
    disagree, a `daycare_only` line is open, or an inactive child is referenced by nothing. It also prints, without
-   failing on them, active staff with no role and active staff not on the school's email domain.
+   failing on them, active staff with no role.
 
 ## Consequences
 - The 5 Fee Tracker rows refused on 7-8 Dec are spellings of the 5 live children with no 2026-27 fee line (their grades
