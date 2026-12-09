@@ -161,6 +161,11 @@ def school(monkeypatch):
             "insert into learning_objective_skill (tenant_id, lo_code, skill_code) values (%s, 'LO-G1-T1', %s)",
             (t, rows.a_registry_skill(c, t, "NUM.CNT.01")),
         )
+        c.execute(
+            "insert into config (tenant_id, key, value, description) values (%s, 'curriculum.signer.NUM', %s, 'a test')"
+            " on conflict (tenant_id, key) do update set value = excluded.value",
+            (t, json.dumps(str(signer))),
+        )
         for level in LEVELS:
             _items(c, t, "SS-G1-ADD", "add-within-10", 5, level)
         _link(c, t, "SS-G1-ADD", "add-within-10", "LO-G1-T1", signer)
@@ -290,7 +295,7 @@ def test_a_live_lesson_in_its_arc_passes(school):
             json.dumps({**part, "minutes": 4}),
             json.dumps(part),
             json.dumps(part),
-            school["signer"],
+            _staff(c, t),
             school["signer"],
         ),
     )
@@ -308,3 +313,37 @@ def test_the_command_refuses_an_unknown_goal():
 
     out = CliRunner().invoke(app, ["curriculum", "goal", "z9-nothing"])
     assert out.exit_code == 2
+
+
+def test_a_row_signed_by_anyone_but_the_named_signer_is_not_signed(school):
+    c, t = school["c"], school["t"]
+    c.execute("delete from config where tenant_id = %s and key = 'curriculum.signer.NUM'", (t,))
+    ok, line = goal.run(c, "a5-maker-checker-signer")
+    assert not ok, line
+    other = _staff(c, t)
+    c.execute(
+        "insert into config (tenant_id, key, value, description) values (%s, 'curriculum.signer.NUM', %s, 'a test')",
+        (t, json.dumps(str(other))),
+    )
+    assert not goal.run(c, "a5-maker-checker-signer")[0]
+
+
+def test_a_corrected_answer_counts_once(school):
+    c, t = school["c"], school["t"]
+    ok, before = goal.run(c, "d1-answers-shown")
+    assert ok, before
+    c.execute(
+        "insert into evidence_event (tenant_id, child_id, skill_code, rung_code, correct, channel, item_result_id,"
+        " observed_at, confirmed_by, kind, seen_by, place, source) select tenant_id, child_id, skill_code, rung_code,"
+        " false, channel, item_result_id, observed_at, confirmed_by, kind, seen_by, place, source from evidence_event"
+        " where tenant_id = %s",
+        (t,),
+    )
+    ok, after = goal.run(c, "d1-answers-shown")
+    assert ok and after == before, (before, after)
+
+
+def test_a_retired_objective_is_no_home_for_a_question(school):
+    c, t = school["c"], school["t"]
+    c.execute("update learning_objective set retired = true where tenant_id = %s", (t,))
+    assert not goal.run(c, "a1-question-objective")[0]

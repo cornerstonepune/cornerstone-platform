@@ -34,7 +34,7 @@ create table if not exists curriculum_unit (
   created_at  timestamptz not null default now(),
   updated_at  timestamptz not null default now(),
   unique (tenant_id, code),
-  check (checked_by is null or checked_by <> made_by),
+  check (checked_by is null or (btrim(checked_by) <> '' and lower(btrim(checked_by)) <> lower(btrim(made_by)))),
   check ((signed_by is null) = (signed_at is null)),
   constraint curriculum_unit_live_is_signed check (
     status not in ('signed', 'live') or (checked_by is not null and signed_by is not null))
@@ -99,14 +99,15 @@ create table if not exists lesson (
     and jsonb_typeof(understand -> 'steps') = 'array' and jsonb_array_length(understand -> 'steps') >= 1
     and jsonb_typeof(connect -> 'steps') = 'array' and jsonb_array_length(connect -> 'steps') >= 1),
   constraint lesson_engage_not_book check (
-    not (engage ? 'book_page') and not jsonb_path_exists(engage, '$.steps[*].book_page')
-    and (engage ->> 'minutes')::int between 3 and 5),
+    not jsonb_path_exists(engage, '$.**.book_page')
+    and case when jsonb_typeof(engage -> 'minutes') = 'number' then (engage ->> 'minutes')::numeric between 3 and 5
+             else false end),
   constraint lesson_understand_not_book check (
-    not (understand ? 'book_page') and not jsonb_path_exists(understand, '$.steps[*].book_page')),
-  check (checked_by is null or checked_by <> made_by),
+    not jsonb_path_exists(understand, '$.**.book_page')),
+  check (checked_by is null or (btrim(checked_by) <> '' and lower(btrim(checked_by)) <> lower(btrim(made_by)))),
   check ((signed_by is null) = (signed_at is null)),
   check ((countersigned_by is null) = (countersigned_at is null)),
-  check (countersigned_by is null or signed_by is not null),
+  check (countersigned_by is null or (signed_by is not null and countersigned_by <> signed_by)),
   check ((taught is null) = (taught_at is null)),
   -- A5
   constraint lesson_live_is_signed check (
@@ -132,7 +133,7 @@ create table if not exists question_objective (
   created_at     timestamptz not null default now(),
   updated_at     timestamptz not null default now(),
   foreign key (tenant_id, lo_code) references learning_objective(tenant_id, code),
-  check (checked_by is null or checked_by <> made_by),
+  check (checked_by is null or (btrim(checked_by) <> '' and lower(btrim(checked_by)) <> lower(btrim(made_by)))),
   check ((signed_by is null) = (signed_at is null)),
   constraint question_objective_live_is_signed check (
     status not in ('signed', 'live') or (checked_by is not null and signed_by is not null))
@@ -147,7 +148,8 @@ create or replace view item_objective with (security_invoker = true) as
   select i.tenant_id, i.id as item_id, i.skill_set_code, i.template, i.difficulty, q.lo_code
   from item i
   join question_objective q
-    on q.tenant_id = i.tenant_id and q.skill_set_code = i.skill_set_code and q.template = i.template and q.status = 'live';
+    on q.tenant_id = i.tenant_id and q.skill_set_code = i.skill_set_code and q.template = i.template and q.status = 'live'
+  where i.status = 'active';
 comment on view item_objective is 'Each question with its objective through its kind''s live link (ADR 0195 item 3).';
 
 -- The curriculum is the school's, not a child's: school-wide, read and written by the engine and the staff's pages.
