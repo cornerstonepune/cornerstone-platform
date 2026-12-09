@@ -75,7 +75,7 @@ test("2. an educator who teaches sees Today, Teaching and Me, and no Office", { 
 
 test("3. the line you are on is marked at 1440 and at 1100 (icons only, names on hover)", { tag: "@core" }, async ({ page }) => {
   for (const vp of [WIDE, NARROW])
-    for (const [at, label] of [["/fees", "Fees"], ["/fees/care", "Daycare and clubs"], ["/children", "Children"], ["/children/parents", "Parent tickets"], ["/children/register", "Register"], ["/fees/receipts", "Receipts"], ["/staff/leave", "Leave"], ["/setup/curriculum", "Curriculum"], ["/setup/families", "Families"], ["/money", "Claims"]] as const) {
+    for (const [at, label] of [["/fees", "Fees"], ["/fees/care", "Daycare and clubs"], ["/children", "Children"], ["/children/parents", "Parent tickets"], ["/attendance", "Attendance"], ["/children/register", "Attendance"], ["/fees/receipts", "Receipts"], ["/staff/leave", "Leave"], ["/setup/curriculum", "Curriculum"], ["/setup/families", "Families"], ["/money", "Claims"]] as const) {
       await page.setViewportSize(vp);
       await page.goto(at);
       const on = rail(page).locator("a[aria-current=page]");
