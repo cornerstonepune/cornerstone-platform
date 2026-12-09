@@ -18,37 +18,37 @@ def _tokens(expr: str) -> list[str]:
     return out
 
 
-def _parse(tokens: list[str]) -> int:
-    pos = 0
+class _Parser:
+    def __init__(self, tokens: list[str]):
+        self.tokens, self.pos = tokens, 0
 
-    def peek() -> str:
-        return tokens[pos] if pos < len(tokens) else ""
+    def peek(self) -> str:
+        return self.tokens[self.pos] if self.pos < len(self.tokens) else ""
 
-    def take() -> str:
-        nonlocal pos
-        pos += 1
-        return tokens[pos - 1]
+    def take(self) -> str:
+        self.pos += 1
+        return self.tokens[self.pos - 1]
 
-    def atom() -> int:
-        t = peek()
-        if t == "(":
-            take()
-            v = total()
-            if peek() != ")":
-                raise ValueError("missing )")
-            take()
-            return v
+    def atom(self) -> int:
+        t = self.peek()
         if t == "-":
-            take()
-            return -atom()
+            self.take()
+            return -self.atom()
         if t.isdigit():
-            return int(take())
-        raise ValueError(f"unexpected {t!r}")
+            return int(self.take())
+        if t != "(":
+            raise ValueError(f"unexpected {t!r}")
+        self.take()
+        v = self.total()
+        if self.peek() != ")":
+            raise ValueError("missing )")
+        self.take()
+        return v
 
-    def term() -> int:
-        v = atom()
-        while peek() in ("*", "/"):
-            op, w = take(), atom()
+    def term(self) -> int:
+        v = self.atom()
+        while self.peek() in ("*", "/"):
+            op, w = self.take(), self.atom()
             if op == "*":
                 v *= w
             elif w == 0 or v % w:
@@ -57,16 +57,19 @@ def _parse(tokens: list[str]) -> int:
                 v //= w
         return v
 
-    def total() -> int:
-        v = term()
-        while peek() in ("+", "-"):
-            op, w = take(), term()
+    def total(self) -> int:
+        v = self.term()
+        while self.peek() in ("+", "-"):
+            op, w = self.take(), self.term()
             v = v + w if op == "+" else v - w
         return v
 
-    v = total()
-    if pos != len(tokens):
-        raise ValueError(f"unexpected {peek()!r}")
+
+def _parse(tokens: list[str]) -> int:
+    p = _Parser(tokens)
+    v = p.total()
+    if p.pos != len(tokens):
+        raise ValueError(f"unexpected {p.peek()!r}")
     return v
 
 

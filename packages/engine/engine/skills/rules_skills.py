@@ -282,15 +282,13 @@ def lesson_answers(lists: Lists, inputs: Data, out: Data) -> Data:
     return {**out, "worked_examples": done}
 
 
-@rule("lesson")
-def lesson(lists: Lists, inputs: Data, out: Data) -> list[str]:
-    faults: list[str] = []
+def _lesson_shape(lists: Lists, inputs: Data, out: Data) -> list[str]:
     obj = inputs["objective"]["code"]
+    faults = one_of(out["engage_kind"], inputs["engage_kinds"], "engage_kind")
     if out["lo_code"] != obj:
         faults.append(f"lo_code {out['lo_code']!r} must be the objective given, {obj!r}")
     if not out["outcome"].startswith(lists["outcome_start"]):
         faults.append(f"outcome must begin {lists['outcome_start']!r}")
-    faults += one_of(out["engage_kind"], inputs["engage_kinds"], "engage_kind")
     lo, hi = lists["engage_minutes"]
     if not lo <= out["engage"]["minutes"] <= hi:
         faults.append(f"engage takes {out['engage']['minutes']} minutes; {lo} to {hi}")
@@ -307,6 +305,11 @@ def lesson(lists: Lists, inputs: Data, out: Data) -> list[str]:
         faults.append(
             f"minutes {out['minutes']} is outside {inputs['minutes_min']} to {inputs['minutes_max']}"
         )
+    return faults
+
+
+def _lesson_book(lists: Lists, inputs: Data, out: Data) -> list[str]:
+    faults = []
     for part in ("engage", "understand"):
         faults += [
             f"{part} uses {b!r}: the book and worksheets come only in connect"
@@ -314,48 +317,72 @@ def lesson(lists: Lists, inputs: Data, out: Data) -> list[str]:
         ]
     if not banned(" ".join(out["connect"]["steps"]), lists["connect_must_name_one_of"]):
         faults.append(
-            f"connect must name the book or worksheet children use: one of {lists['connect_must_name_one_of']}"
+            f"connect must name the book or worksheet used: one of {lists['connect_must_name_one_of']}"
         )
     page = out["connect"]["book_page"].strip()
     if page and page not in inputs.get("book_pages", []):
         faults.append(f"book_page {page!r} is not one given: {inputs.get('book_pages', [])}")
+    return faults
+
+
+def _lesson_sums(inputs: Data, out: Data) -> list[str]:
     rem = _remainders(inputs)
-    for ex in out["worked_examples"]:
-        if ex.get("answer") is None:
-            faults.append(
-                f"worked example {ex['expr']!r} cannot be worked out exactly: use whole numbers that divide"
-            )
+    faults = [
+        f"worked example {ex['expr']!r} cannot be worked out exactly: use whole numbers that divide"
+        for ex in out["worked_examples"]
+        if ex.get("answer") is None
+    ]
     text = [s for p in PARTS for s in out[p]["steps"]] + [out["misconception"]["response"]]
     for t in text:
         faults += [f"{eq!r} in {t!r} is wrong" for eq in wrong_equations(t, rem)]
+    return faults
+
+
+def _lesson_given(lists: Lists, inputs: Data, out: Data) -> list[str]:
+    obj = inputs["objective"]["code"]
+    before = {b["code"] for b in inputs["before"]}
+    faults = []
     if not lists["keywords"][0] <= len(out["keywords"]) <= lists["keywords"][1]:
         faults.append(f"{len(out['keywords'])} keywords; {lists['keywords'][0]} to {lists['keywords'][1]}")
-    before = {b["code"] for b in inputs["before"]}
     faults += [
         f"prior {c!r} is not an objective given as just before" for c in out["prior"] if c not in before
     ]
     if len(out["prior"]) > int(lists["max_prior"]):
         faults.append(f"{len(out['prior'])} prior codes; at most {lists['max_prior']}")
-    mis = out["misconception"]["code"]
-    faults += one_of(
-        mis,
-        [m["code"] for m in inputs["misconceptions"]] + [lists["new_misconception"]],
-        "misconception code",
-    )
+    codes = [m["code"] for m in inputs["misconceptions"]] + [lists["new_misconception"]]
+    faults += one_of(out["misconception"]["code"], codes, "misconception code")
     shelf = set(inputs["catalogue"]) | {a.lower() for a in lists["always_there"]}
     faults += [
         f"material {m!r} is not in the catalogue"
         for m in out["materials"]
         if m not in shelf and m.lower() not in shelf
     ]
-    for b in banned(" ".join(_strings(out)), list(lists["school_words"])):
-        faults.append(f"{b!r}: the school says {lists['school_words'][b]!r}")
-    said = " ".join(text + [out["outcome"], out["misconception"]["says"]])
-    faults += [f"{b!r} sets one child against another" for b in banned(said, lists["unfair"])]
-    faults += [f'{b!r}: say "the child", never he or she' for b in banned(said, lists["pronouns"])]
     given = {obj} | {c["code"] for c in inputs["cambridge"]} | before | {a["code"] for a in inputs["after"]}
     used = set(out["sources_used"])
     faults += [f"sources_used {c!r} was not given" for c in sorted(used - given)]
     if obj not in used:
         faults.append(f"sources_used must include the objective {obj!r}")
     return faults
+
+
+def _lesson_words(lists: Lists, out: Data) -> list[str]:
+    faults = [
+        f"{b!r}: the school says {lists['school_words'][b]!r}"
+        for b in banned(" ".join(_strings(out)), list(lists["school_words"]))
+    ]
+    steps = [s for p in PARTS for s in out[p]["steps"]]
+    said = " ".join([*steps, out["outcome"], out["misconception"]["says"], out["misconception"]["response"]])
+    faults += [f"{b!r} sets one child against another" for b in banned(said, lists["unfair"])]
+    faults += [f'{b!r}: say "the child", never he or she' for b in banned(said, lists["pronouns"])]
+    return faults
+
+
+@rule("lesson")
+def lesson(lists: Lists, inputs: Data, out: Data) -> list[str]:
+    return (
+        _lesson_shape(lists, inputs, out)
+        + _lesson_book(lists, inputs, out)
+        + _lesson_sums(inputs, out)
+        + _lesson_given(lists, inputs, out)
+        + _lesson_words(lists, out)
+    )
