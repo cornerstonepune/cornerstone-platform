@@ -81,6 +81,18 @@ def test_the_key_check_prints_whether_the_key_is_there_and_never_the_key():
     assert cmd.RUNS["key"]["spends"] is False
 
 
+def test_a_sign_run_is_the_signers_yes_for_one_grade_and_a_units_apply_names_its_person():
+    """#1360, #1366: these spend nothing, so the spending test below never reads them."""
+    for run in cmd.RUNS:
+        for c in lines(run):
+            if c.startswith("engine curriculum sign-off"):
+                assert re.fullmatch(
+                    r"engine curriculum sign-off --grade G\d --drop-odd --by someone@school\.invalid", c
+                ), c
+            elif c.startswith("engine curriculum units") and "--apply" in c:
+                assert c.endswith("--by someone@school.invalid"), c
+
+
 @pytest.mark.parametrize("run", [r for r, v in cmd.RUNS.items() if v["spends"]])
 def test_a_run_that_spends_is_for_a_named_person_and_its_page_commands_name_their_stage_and_who(run):
     for c in lines(run):
@@ -241,6 +253,8 @@ def test_no_run_can_carry_a_flag_that_changes_a_limit_only_the_known_ones_with_t
         "--gold",  # asks about the school's own links and scores them; writes no link
         "--band",  # which grades' materials notes are split (CP-83); it names the notes to read and raises no limit
         "--framework",  # narrows a statement match to one framework; it only lowers what a run may ask
+        "--hours",  # #1364: how far back skill why reads; it reads only
+        "--drop-odd",  # #1360: drops the odd extends links before a sign, logged as Wrong answers; it raises no limit
         "--revert",  # undoes every link of one earlier run (#1341); it spends nothing
         "--grade",  # one grade of curriculum.scope (ADR 0195 link-questions); it only narrows a run
         "--max-rupees",  # link-questions' ceiling in rupees; it only lowers what a run may spend
