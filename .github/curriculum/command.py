@@ -814,6 +814,10 @@ RUNS = {
         "spends": True,
         "commands": [["engine", "curriculum", "lessons", "--grade", "G2", "--max-rupees", "2200", "--stage", "draft"]],
     },
+    "lessons_sample_g2": {
+        "spends": False,
+        "commands": [["engine", "curriculum", "lessons-sample", "--grade", "G2"]],
+    },
     "lessons_g3": {
         "spends": True,
         "commands": [["engine", "curriculum", "lessons", "--grade", "G3", "--max-rupees", "1500", "--stage", "draft"]],
