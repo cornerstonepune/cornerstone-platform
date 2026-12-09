@@ -2,15 +2,15 @@
 // and each line belongs to one group: Today, Teaching, Office, Staff (Me for anyone but the coordinator). Each existing route belongs to one line by
 // its `match`, the longest matching prefix winning. Pure, so a test can read it. Nothing here names a subject (docs/ux-rules.md rule 6).
 //
-// A line is listed once its page is on main (ADR 0171, item 4; tests/u171-rail.spec.ts fails a line whose route has no page.tsx). Register
-// (/children/register), Receipts (/fees/receipts) and Leave (/staff/leave) are added by the PR that adds their page: Register under "today", and under
-// "office" for a person who works in the office and does not teach (see `sectionsFor`).
+// A line is listed once its page is on main (ADR 0171, item 4; tests/u171-rail.spec.ts fails a line whose route has no page.tsx). Attendance
+// (/attendance, which took the Register's place in Teaching, ADR 0190), Receipts (/fees/receipts) and Leave (/staff/leave) are added by the PR that
+// adds their page (see `sectionsFor`).
 import type { IconName } from "./icons";
 
 /** `guide: false`: the page has no page of the Guide yet (packages/engine/tests/test_guide.py reads the entries written
  *  `{ href, label, ...`). `coordinator`: only the coordinator's menu lists it. */
 export type MenuPage = { href: string; label: string; match: readonly string[]; guide?: false; coordinator?: boolean };
-export type SectionKey = "today" | "register" | "tickets" | "timetable" | "children" | "assessments" | "curriculum" | "fees" | "care" | "receipts" | "families" | "leave" | "money" | "stock" | "setup";
+export type SectionKey = "today" | "register" | "tickets" | "timetable" | "children" | "assessments" | "curriculum" | "fees" | "care" | "receipts" | "families" | "notices" | "leave" | "money" | "stock" | "setup";
 export type GroupKey = "today" | "teaching" | "office" | "staff";
 /** The rail's groups, in order. The last reads "Me" for anyone but the coordinator (`groupLabel`). */
 export const GROUPS: readonly { key: GroupKey; label: string }[] = [
@@ -33,18 +33,18 @@ export const SECTIONS: readonly Section[] = [
     pages: [{ href: "/my-day", label: "My day", match: ["/my-day", "/period", "/notes", "/staff"] }],
   },
   {
-    key: "register",
-    label: "Register",
-    icon: "register",
-    group: "today",
-    pages: [{ label: "Register", href: "/children/register", match: ["/children/register"], guide: false }],
-  },
-  {
     key: "tickets",
     label: "Parent tickets",
     icon: "tickets",
     group: "today",
     pages: [{ label: "Parent tickets", href: "/children/parents", match: ["/children/parents"], guide: false }],
+  },
+  {
+    key: "register", // the right's code (config access.rights), kept so no one loses the line
+    label: "Attendance",
+    icon: "register",
+    group: "teaching",
+    pages: [{ label: "Attendance", href: "/attendance", match: ["/attendance", "/children/register"], guide: false }],
   },
   {
     key: "timetable",
@@ -102,6 +102,13 @@ export const SECTIONS: readonly Section[] = [
     icon: "parent",
     group: "office",
     pages: [{ label: "Families", href: "/setup/families", match: ["/setup/families"], guide: false }],
+  },
+  {
+    key: "notices",
+    label: "Notices",
+    icon: "notices",
+    group: "office",
+    pages: [{ label: "Notices", href: "/notices", match: ["/notices"], guide: false }],
   },
   {
     key: "leave",

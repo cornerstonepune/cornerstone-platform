@@ -11,7 +11,13 @@ import { requireStaff } from "@/lib/auth";
 import { deadline } from "@/lib/deadline";
 import { assessmentHref, paperHref } from "@/lib/assessment-ui";
 import { loadReport, MARKS, tally, type ReportAnswer, type ReportCopy } from "@/lib/queries-assessment-report";
-import { bars } from "./child-report";
+import { classNotes, runOf, WHY } from "@/lib/assessment-note";
+import { Notice } from "@/components/parts";
+import { EmptyState } from "@/components/empty-state";
+import { Refresh } from "@/components/refresh";
+import { Button } from "@/components/ui/button";
+import { bars, VERDICT_STATE } from "./child-report";
+import { approveAll, writeNotes } from "./note-actions";
 
 const safeDecode = (v: string) => {
   try {
@@ -22,7 +28,43 @@ const safeDecode = (v: string) => {
 };
 
 const rolls = (cs: readonly { roll: string }[]) => `Sr. No. ${cs.map((c) => c.roll).join(", ")}`;
+/** "Sr. No. 1, 3", each number a link to that child's report. */
+const Rolls = ({ base, rs }: { base: string; rs: readonly string[] }) => (
+  <>
+    Sr. No.{" "}
+    {rs.map((r, i) => (
+      <span key={r}>{i ? ", " : ""}<Link href={`${base}/report/${encodeURIComponent(r)}`}>{r}</Link></span>
+    ))}
+  </>
+);
 const NO_SKILL = "Other questions";
+const GROUPS = [["ready", "got-it"], ["practice", "getting-there"], ["reteach", "not-yet"]] as const;
+
+/** The parts of the paper across the signed-off copies, in paper order, each with the children in its three teaching groups (by Sr. No.). */
+const teaching = (done: readonly ReportCopy[]) => {
+  const codes = [...new Map(done.flatMap((c) => c.parts).map((p) => [p.code, p.words])).entries()];
+  return codes.map(([code, words]) => ({ code, words, groups: GROUPS.map(([id, verdict]) => ({ id, verdict, who: done.filter((c) => c.parts.some((p) => p.code === code && p.verdict === verdict)) })) }));
+};
+
+/** One sentence for the class, from the rules: the part most children need another go at, or failing that more practice. */
+const classSummary = (parts: ReturnType<typeof teaching>) => {
+  for (const id of ["reteach", "practice"] as const) {
+    const top = parts.map((p) => ({ p, n: p.groups.find((g) => g.id === id)!.who.length })).sort((a, b) => b.n - a.n)[0];
+    if (top && top.n > 0) return `${top.p.words}: ${top.n} ${id === "reteach" ? `${top.n === 1 ? "child needs" : "children need"} to keep practising` : `${top.n === 1 ? "child is" : "children are"} getting there`}.`;
+  }
+  return parts.length ? "Every child got it in every part of this paper." : "";
+};
+
+/** Each named mistake across the class: who has it, commonest first. */
+const classErrors = (done: readonly ReportCopy[]) => {
+  const by = new Map<string, { code: string; name: string; description: string; repair: string; who: string[] }>();
+  for (const c of done)
+    for (const e of c.errors) {
+      const had = by.get(e.code) ?? { code: e.code, name: e.name, description: e.description, repair: e.repair, who: [] };
+      by.set(e.code, { ...had, who: [...had.who, c.roll] });
+    }
+  return [...by.values()].sort((a, b) => b.who.length - a.who.length || a.name.localeCompare(b.name));
+};
 
 /** The commonest named mistake among some answers, with its count; none when no mistake is named. */
 const commonest = (xs: readonly ReportAnswer[]) => {
@@ -33,11 +75,16 @@ const commonest = (xs: readonly ReportAnswer[]) => {
 
 // The class report of one assessment (ADR 0181): signed-off papers only, question by question per paper version, children by Sr. No.
 // (never by score), and by skill with who needs it again grouped by the mistake a person named.
-export default async function ClassReportPage({ params }: { params: Promise<{ key: string }> }) {
+export default async function ClassReportPage({ params, searchParams }: { params: Promise<{ key: string }>; searchParams: Promise<Record<string, string | undefined>> }) {
   const me = await requireStaff();
   const key = safeDecode((await params).key);
+  const q = await searchParams;
   const report = await deadline(loadReport(key, me));
   if (!report) notFound();
+  // the notes of the signed-off children, read from the database in one query: the engine is only asked to act
+  const signed = report.copies.filter((c) => c.settled && c.childId).map((c) => c.childId!);
+  const { approved, waiting: unapproved, stale, toWrite, ready } = await deadline(classNotes(key, signed));
+  const run = await runOf(q.writing);
   const waiting = report.copies.filter((c) => !c.settled);
   const done = report.copies.filter((c) => c.settled);
   const all = done.flatMap((c) => c.answers);
@@ -46,6 +93,8 @@ export default async function ClassReportPage({ params }: { params: Promise<{ ke
   const versions = [...new Set(done.map((c) => c.template))].map((tpl) => done.filter((c) => c.template === tpl));
   const skills = [...new Set(done.flatMap((c) => c.answers.map((a) => a.skill ?? NO_SKILL)))];
   const base = assessmentHref(key);
+  const parts = teaching(done);
+  const errs = classErrors(done);
   return (
     <Screen
       stage="Class report"
@@ -57,16 +106,82 @@ export default async function ClassReportPage({ params }: { params: Promise<{ ke
       <style>{"@page { size: A4 landscape; margin: 10mm; }"}</style>
       <p className="print:hidden"><Link href={`${base}/report/print`}>Print every child</Link> · <Link href={base}>Back to the assessment</Link></p>
       <div className="grid gap-[var(--space-3)]">
+        {done.some((c) => !c.thresholded) ? <p data-no-thresholds className="b-caption">The report&apos;s thresholds are not loaded yet.</p> : parts.length ? <p data-summary>{classSummary(parts)}</p> : null}
+        {parts.map((p) => (
+          <Card key={p.code} compact data-qtype={p.code}>
+            <b>{p.words}</b>
+            {p.groups.filter((g) => g.who.length).map((g) => (
+              <p key={g.id} data-group={g.id} className="m-0">
+                <StatusChip state={VERDICT_STATE[g.verdict]} compact /> <Rolls base={base} rs={g.who.map((c) => c.roll)} />
+              </p>
+            ))}
+          </Card>
+        ))}
+        {errs.length ? (
+          <div data-class-errors className="grid gap-[var(--space-2)]">
+            <h2>Mistakes to work on</h2>
+            {errs.map((e) => (
+              <Card key={e.code} compact data-error={e.code}>
+                <b>{e.name}</b> <span className="b-muted">{e.who.length} {e.who.length === 1 ? "child" : "children"} · <Rolls base={base} rs={e.who} /></span>
+                <span>{e.description}</span>
+                {e.repair ? <span data-repair>{e.repair}</span> : null}
+              </Card>
+            ))}
+          </div>
+        ) : null}
         <StatTiles
           label="The class report"
           stats={[
             { id: "settled", line: "papers signed off", n: done.length, value: ` of ${report.copies.length}`, tone: done.length > 0 ? "ok" : undefined },
             { id: "right", line: "answers right", n: t.right, value: ` of ${t.scored}`, tone: t.right > 0 ? "ok" : undefined },
             { id: "working", line: "wrong, working shown", n: t.working, tone: t.working > 0 ? "wait" : undefined },
-            { id: "wrong", line: "wrong", n: t.wrong, tone: t.wrong > 0 ? "act" : undefined },
+            { id: "wrong", line: "wrong", n: t.wrong, tone: t.wrong > 0 ? "wait" : undefined },
             { id: "blank", line: "blank", n: t.blank, tone: t.blank > 0 ? "quiet" : undefined },
           ]}
         />
+        <section data-notes aria-label="Notes for the parents" className="grid gap-[var(--space-2)]">
+          <h2>Notes for the parents</h2>
+          <p className="b-muted">One note a child, written from their own answers on this paper. Read one from its row below, or approve the ones that are ready.</p>
+          {run?.status === "running" ? (
+            <Notice tone="neem">
+              <Refresh />
+              Notes are being written and checked against each child&apos;s answers. This page updates itself.
+            </Notice>
+          ) : null}
+          {run?.status === "error" ? <Notice tone="bamboo">The notes were not all kept: {run.error}. Nothing approved was changed.</Notice> : null}
+          {q.error ? <Notice tone="bamboo">{WHY[q.error] ?? `The engine said no (${q.error}).`}</Notice> : null}
+          {q.approved !== undefined ? (
+            <p data-approve-all-done>
+              <b>{Number(q.approved) || 0} {Number(q.approved) === 1 ? "note" : "notes"} approved</b>
+              {stale ? `, ${stale} out of date: write again` : ""}
+              {toWrite ? `, ${toWrite} still to write` : ""}.
+            </p>
+          ) : null}
+          {signed.length === 0 ? (
+            <EmptyState>No paper is signed off yet, so there is nothing to write notes from.</EmptyState>
+          ) : (
+            <div className="flex flex-wrap items-center gap-[var(--space-2)]">
+              {unapproved > 0 ? (
+                <form action={approveAll}>
+                  <input type="hidden" name="key" value={key} />
+                  <Button type="submit" icon="confirm" data-approve-all>Approve all notes ({unapproved})</Button>
+                </form>
+              ) : null}
+              {toWrite + stale > 0 && ready ? (
+                <form action={writeNotes}>
+                  <input type="hidden" name="key" value={key} />
+                  <Button type="submit" variant="outline" icon="send" data-write-notes>Write the missing notes ({toWrite + stale})</Button>
+                </form>
+              ) : null}
+              <span className="b-caption">
+                {approved} approved · {unapproved} waiting for approval{stale ? ` · ${stale} out of date: write again` : ""} · {toWrite} still to write
+              </span>
+            </div>
+          )}
+          {signed.length > 0 && !ready && toWrite + stale > 0 ? (
+            <p className="b-caption">The note&apos;s writer has not passed its check yet, so no note can be written until it does.</p>
+          ) : null}
+        </section>
         {waiting.length ? (
           <p data-report-waiting className="b-caption">
             {rolls(waiting)} not signed off yet: joins the report once signed off.{" "}

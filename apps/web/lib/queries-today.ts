@@ -23,7 +23,7 @@ export async function reportsWaiting(scope: Scope = EVERY_CLASS): Promise<Report
   return sql<Report[]>`
     select c.id as child_id, c.band, c.section, c.roll_no
     from child_now c
-    join lateral (select n.approved_by from parent_note n where n.child_id = c.id and n.body like '{"facts"%'
+    join lateral (select n.approved_by from parent_note n where n.child_id = c.id and n.assessment_key is null and n.body like '{"facts"%'
                   order by n.created_at desc limit 1) n on true
     where c.active and n.approved_by is null and ${inScope(scope, sql`c.section`)}
     order by grade_ord(c.tenant_id, c.band), c.section, roll_order(c.roll_no), c.roll_no`;

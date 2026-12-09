@@ -3,6 +3,7 @@
 // before answers were signed off since says so, and is written again rather than approved.
 import Link from "@/components/link";
 import { notFound } from "next/navigation";
+import { EntityLink } from "@/components/entity-link";
 import { Body, Notice, PageHeader } from "@/components/parts";
 import { requireStaff } from "@/lib/auth";
 import { NotYours } from "@/components/not-yours";
@@ -73,6 +74,7 @@ export default async function ParentReport({ params, searchParams }: Props) {
   );
   if (!child) notFound();
   const name = child.first_name;
+  const who = <EntityLink kind="child" id={id}>{name}</EntityLink>;
   const note = typeof got === "string" ? null : got.note;
   const approver = note?.approved_by
     ? (staff.find((s) => s.email === note.approved_by)?.name ?? null)
@@ -89,13 +91,14 @@ export default async function ParentReport({ params, searchParams }: Props) {
         <PageHeader
           stage={`Children · parent report · ${child.section}`}
           title={name}
+        heading={who}
           sub="Written from the answers an educator signed off, held to them by the engine, and approved by an educator before a parent reads it."
         />
       </div>
       <Body>
         <div className="mb-4 flex flex-wrap items-center gap-2 print:hidden">
           <Link href={`/growth/${id}`} className="chip">
-            ← {name}&apos;s page
+            ← <EntityLink kind="child" id={id} inside>{name}</EntityLink>&apos;s page
           </Link>
           <Link href={`/growth/${id}/report`} className="chip">
             Report card
@@ -116,7 +119,7 @@ export default async function ParentReport({ params, searchParams }: Props) {
                 type="submit"
                 className="chip cursor-pointer !border-neem !bg-neem !text-chalk"
               >
-                Approve for {name}&apos;s parents
+                <span>Approve for <EntityLink kind="child" id={id} inside>{name}</EntityLink>&apos;s parents</span>
               </button>
             </form>
           ) : null}
@@ -146,13 +149,13 @@ export default async function ParentReport({ params, searchParams }: Props) {
           {run?.status === "running" ? (
             <Notice tone="neem">
               <Refresh />
-              Being written, then checked against {name}&apos;s answers and read
+              Being written, then checked against {who}&apos;s answers and read
               against them. This page updates itself; it takes a minute or two.
             </Notice>
           ) : null}
           {run?.status === "ok" ? (
             <Notice tone="neem">
-              Written and checked against {name}&apos;s answers. Read it, then
+              Written and checked against {who}&apos;s answers. Read it, then
               approve it.
             </Notice>
           ) : null}
@@ -164,7 +167,7 @@ export default async function ParentReport({ params, searchParams }: Props) {
           ) : null}
           {q.problems ? (
             <Notice tone="terracotta">
-              Not saved. These words say what {name}&apos;s answers do not:{" "}
+              Not saved. These words say what {who}&apos;s answers do not:{" "}
               {q.problems.replaceAll("[child]", name)}
             </Notice>
           ) : null}
@@ -176,13 +179,13 @@ export default async function ParentReport({ params, searchParams }: Props) {
           ) : null}
           {q.approved ? (
             <Notice tone="neem">
-              Approved in your name. It is ready for {name}&apos;s parents.
+              Approved in your name. It is ready for {who}&apos;s parents.
             </Notice>
           ) : null}
           {note?.stale ? (
             <Notice tone="terracotta">
               What this report rests on has changed since it was written
-              (answers of {name}&apos;s signed off since, or how the school
+              (answers of {who}&apos;s signed off since, or how the school
               counts them), so it is out of date and is not printed. Write it
               again
               {note.approved_by
@@ -205,7 +208,7 @@ export default async function ParentReport({ params, searchParams }: Props) {
           />
         ) : typeof got !== "string" ? (
           <p className="text-[length:var(--text-label)] text-basalt/70">
-            No report has been written for {name} yet.
+            No report has been written for {who} yet.
           </p>
         ) : null}
       </Body>

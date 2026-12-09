@@ -7,8 +7,9 @@ export const shareTone = (share: number): "act" | "wait" | "ok" => (share < 50 ?
  *  the part still to go takes `rest`, the state of what remains (red overdue, amber due soon), grey when nothing presses.
  *  `paid`: the words are money in, green and weight 600.
  *  `band`: the bar is filled in the share's band colour (`shareTone`) and drawn short under the figure with the percent beside it, right-aligned (a table's Paid column).
+ *  `amber`: the done part is amber, for a share that is short of what the school hopes for (attendance below its line), never red.
  *  A share is computed by the page (code computes every number); this draws it, clamped to 0–100. `big`: a panel's headline bar. */
-export function ShareBar({ share, rest = "quiet", children, label, big, paid, band }: { share: number; rest?: Tone; children?: React.ReactNode; label: string; big?: boolean; paid?: boolean; band?: boolean }) {
+export function ShareBar({ share, rest = "quiet", children, label, big, paid, band, amber }: { share: number; rest?: Tone; children?: React.ReactNode; label: string; big?: boolean; paid?: boolean; band?: boolean; amber?: boolean }) {
   const pct = Math.max(0, Math.min(100, Math.round(share)));
   const bar = (
     <span className="b-share-bar" role="img" aria-label={label}>
@@ -16,7 +17,7 @@ export function ShareBar({ share, rest = "quiet", children, label, big, paid, ba
     </span>
   );
   return (
-    <span data-block="ShareBar" data-rest={rest} data-band={band ? shareTone(pct) : undefined} data-big={big ? "" : undefined} data-paid={paid ? "" : undefined} className="b-share">
+    <span data-block="ShareBar" data-rest={rest} data-band={band ? shareTone(pct) : undefined} data-big={big ? "" : undefined} data-paid={paid ? "" : undefined} data-amber={amber ? "" : undefined} className="b-share">
       {children ? <span className="b-share-words">{children}</span> : null}
       {band ? <span className="b-share-line">{bar}<span className="b-share-pct">{pct}%</span></span> : bar}
     </span>

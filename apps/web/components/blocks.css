@@ -69,6 +69,7 @@
   /* no box inside a box: a card in a plain card is a line of it, ruled off from the line above, never a second frame */
   .card:not([data-tone], dialog) .card:not([data-tone], dialog) { padding: var(--space-2) 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
   .card:not([data-tone], dialog) .card:not([data-tone], dialog) + .card:not([data-tone], dialog) { border-top: 1px solid var(--line); }
+  .card[data-own] { --card-bg: var(--action); border-color: transparent; }
   .card[data-press] { cursor: pointer; transition: transform var(--motion-fast) var(--motion-ease), box-shadow var(--motion-base) var(--motion-ease), border-color var(--motion-fast) ease; }
   .card[data-press]:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
   .card[data-press]:active { transform: scale(0.99); }
@@ -162,6 +163,7 @@
   .b-share[data-band="act"] .b-share-bar i { background: var(--state-late); }
   .b-share[data-band="wait"] .b-share-bar i { background: var(--state-wait); }
   .b-share-bar i { display: block; height: 100%; width: calc(var(--share) * 1%); background: var(--state-ok); }
+  .b-share[data-amber] .b-share-bar i { background: var(--state-wait-fill); }
   .b-split { display: grid; gap: var(--space-1); padding: var(--space-2) var(--space-3); border-radius: var(--radius-control); background: var(--surface); }
   .b-split-figs { display: flex; justify-content: space-between; gap: var(--space-3); }
   .b-split-figs > span { display: grid; gap: calc(var(--space-0) / 2); }
@@ -422,10 +424,21 @@
   .b-stat-n { font-family: var(--font-num); font-size: var(--text-figure); line-height: var(--lh-figure); font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; white-space: nowrap; color: var(--ink); }
   .b-stat[data-state="late"] .b-stat-n { color: var(--state-late); }
   .b-stat-v { margin-left: var(--space-1); font-family: var(--font-sans); font-size: var(--text-secondary); font-weight: 400; letter-spacing: 0; color: var(--ink-faint); }
+  .b-stat-n > .b-stat-v:only-child { margin-left: 0; font: inherit; letter-spacing: inherit; color: inherit; } /* a figure given as text ("89.4%", "21 · 3 · 1"): drawn as the figure, not as the small suffix */
   .b-stat-d { display: inline-flex; align-items: center; gap: calc(var(--space-0) / 2); margin-left: auto; font-size: var(--text-label); color: var(--ink-faint); white-space: nowrap; }
   .b-stat-d[data-dir] { height: 20px; padding: 0 var(--space-1); border-radius: var(--radius-pill); font-family: var(--font-num); font-weight: 500; }
   .b-stat-d[data-dir="up"] { background: var(--state-ok-bg); color: var(--state-ok); }
   .b-stat-d[data-dir="down"] { background: var(--state-late-bg); color: var(--state-late); }
+
+  /* ---------- Pct: a percent in its state colour (ok from 90, wait from the watch line, late below); PctBlock tints the cell ---------- */
+  .b-pct { font-weight: 600; }
+  .b-pct[data-pct="ok"] { color: var(--state-ok); }
+  .b-pct[data-pct="wait"] { color: var(--state-wait); }
+  .b-pct[data-pct="late"] { color: var(--state-late); }
+  .b-pct-block { display: inline-block; min-width: var(--space-7); padding: var(--space-0) var(--space-1); text-align: right; }
+  .b-pct-block[data-pct="ok"] { background: var(--state-ok-bg); }
+  .b-pct-block[data-pct="wait"] { background: var(--state-wait-bg); }
+  .b-pct-block[data-pct="late"] { background: var(--state-late-bg); }
 
   /* ---------- StatusChip: the 6 px dot, in the state's fill (DS-kit .dot) ---------- */
   .b-sdot { display: inline-block; flex: none; fill: var(--state-quiet); }

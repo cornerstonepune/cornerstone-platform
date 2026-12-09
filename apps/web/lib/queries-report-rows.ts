@@ -43,12 +43,12 @@ export async function reportsRows(actor: string, scope: Scope): Promise<ReportsR
   const rows = await sql<(Omit<ReportsRow, "consent" | "words" | "lines"> & { consent: string | null; draft: string | null; drafted: number; educator: number; coordinator: number })[]>`
     select c.id as child_id, p.first_name, c.band, c.section, c.roll_no, ${reportState(sql`c.id`)} as report,
            (select case when (select public.my_reach('consent')) = 'none' then null else coalesce((select cn.decision from consent_now cn where cn.child_id = c.id), 'none') end) as consent,
-           (select n.body from parent_note n where n.child_id = c.id and n.body like '{"facts"%' order by n.created_at desc limit 1) as draft,
+           (select n.body from parent_note n where n.child_id = c.id and n.assessment_key is null and n.body like '{"facts"%' order by n.created_at desc limit 1) as draft,
            nn.id::text as note_id, nn.sent_at::text as sent_at,
            coalesce((select jsonb_agg(l ->> 'words') from jsonb_array_elements(coalesce(nn.lines, '[]'::jsonb)) l), '[]'::jsonb) as line_words,
            coalesce(ln.drafted, 0)::int as drafted, coalesce(ln.educator, 0)::int as educator, coalesce(ln.coordinator, 0)::int as coordinator
     from child_now c, lateral pii.read_child(c.id, ${actor}) p
-    left join lateral (select n.id, n.sent_at, n.lines from parent_note n where n.child_id = c.id and n.body like '{"facts"%' order by n.created_at desc limit 1) nn on true
+    left join lateral (select n.id, n.sent_at, n.lines from parent_note n where n.child_id = c.id and n.assessment_key is null and n.body like '{"facts"%' order by n.created_at desc limit 1) nn on true
     left join lateral (
       -- a line's approvals now: the approved rows after its last withdrawal (the engine's own reading, report_lines._approvals)
       select count(*) filter (where k = 0) as drafted, count(*) filter (where k = 1) as educator, count(*) filter (where k >= 2) as coordinator

@@ -19,8 +19,10 @@ export type Opened = {
   /** Another icon in the kind's colour, for a thing that is not one of the seven kinds (a class, a member of staff). */
   icon?: IconName;
   title: string;
+  /** The title as drawn, when it holds a name that links (EntityLink); `title` stays the plain words. */
+  heading?: ReactNode;
   /** One line of facts under the title. */
-  line?: string;
+  line?: ReactNode;
   /** A mark beside the line: the machine symbol on a thing the machine made or linked (CP-48). */
   mark?: ReactNode;
   /** The thing's own page (the panel opened full page). */
@@ -63,7 +65,7 @@ export function DetailPanel({ open, summary, inline, modal }: { open?: Opened | 
   const name = (
     <div className="min-w-0">
       <h2 id="panel-h" tabIndex={-1} data-panel-title className="b-dpanel-title">
-        {open.title}
+        {open.heading ?? open.title}
       </h2>
       {open.line || open.mark ? (
         <p className="b-muted b-label" data-panel-line>

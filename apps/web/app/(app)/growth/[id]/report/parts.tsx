@@ -2,6 +2,7 @@
 // report (`w4_close/report.py`: strong, each named mistake with the child's own example and what the school does about
 // it, the next area) and the skill map — so nothing on the card is guessed. Anything a parent reads says "educator".
 import { Card } from "@/components/cards";
+import { EntityLink } from "@/components/entity-link";
 import type { ColourRules } from "@/lib/colours";
 import type { MapNode } from "@/lib/queries-report";
 import { strongWords, type States } from "@/lib/states";
@@ -295,12 +296,7 @@ export function NextSteps({
             </li>
           ))}
         </ol>
-        <a
-          href={`/growth/${id}`}
-          className="inline-block text-label underline print:hidden"
-        >
-          {name}&apos;s page →
-        </a>
+        <span className="print:hidden"><EntityLink kind="child" id={id}>{name}&apos;s page →</EntityLink></span>
       </Card>
       <Card as="section" aria-label="At home">
         <h3 className="text-[length:var(--text-body)]">At home — for parents</h3>
