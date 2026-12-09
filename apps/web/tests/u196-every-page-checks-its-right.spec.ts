@@ -68,6 +68,9 @@ async function as(browser: Browser, email: string) {
 }
 
 const refusal = (page: Page) => page.getByRole("heading", { name: "Not yours to open" });
+// the Office pages (Fees, Daycare, Receipts, Families, Staff, Classes) refuse on the staff reach first, in its own words (ADR 0196 item 3); a
+// page the person may open can still say a class is not theirs, which is whose records, not which pages
+const notTheirs = (page: Page) => page.getByRole("heading", { name: "Not one of your classes" });
 
 /** Every fixed page, opened by `page`: those whose right `rights` holds open, the rest refuse. Returns what went the other way. */
 async function walk(page: Page, rights: readonly string[]): Promise<string[]> {
@@ -85,8 +88,9 @@ async function walk(page: Page, rights: readonly string[]): Promise<string[]> {
       if (new URL(page.url()).pathname === at) wrong.push(`${at} (needs ${right}): stayed`);
       continue;
     }
-    const refused = await refusal(page).isVisible();
-    if (refused === rights.includes(right)) wrong.push(`${at} (needs ${right}): ${refused ? "refused" : "opened"}`);
+    const holds = rights.includes(right);
+    const refused = (await refusal(page).isVisible()) || (!holds && (await notTheirs(page).isVisible()));
+    if (refused === holds) wrong.push(`${at} (needs ${right}): ${refused ? "refused" : "opened"}`);
   }
   return wrong;
 }
