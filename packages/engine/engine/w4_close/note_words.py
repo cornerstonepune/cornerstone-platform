@@ -2,7 +2,6 @@
 parent report's checks (`parent_check`) plus what the note's own evals found. Each bullet limit is the prompt row's own
 schema, so a version is held to what it was asked for."""
 
-import json
 import re
 
 from engine.core import db
@@ -17,11 +16,16 @@ PRONOUN = re.compile(r"\b(he|she|him|his|her|hers|himself|herself)\b", re.IGNORE
 # ADR 0196: v1 sent parents to "counting in tens on a 100-square", a way of teaching the class may not use. A tool or
 # method of the classroom is said only where the facts name it (a mistake's `in_class`, the school's own words)
 CLASS_TOOL = re.compile(
-    r"\b(100|hundred)[- ]squares?\b|\bnumber[- ]lines?\b|\bten[- ]frames?\b|\bbase[- ]ten\b|\bdienes\b"
-    r"|\babacus\b|\bbead[- ]strings?\b|\bplace[- ]value (chart|grid|mat|cards?)s?\b|\bmulti[- ]?links?\b"
-    r"|\bcuisenaire\b|\bnumicon\b|\barrays?\b|\bpart[- ]whole\b|\bbar models?\b",
+    r"\b(?:100|hundred) (?:squares?|charts?|grids?|boards?)\b|\bnumber (?:lines?|grids?|tracks?)\b|\bten frames?\b"
+    r"|\bbase ten\b|\bdienes\b|\babacus\b|\bbead strings?\b|\bplace value (?:charts?|grids?|mats?|cards?|blocks?)\b"
+    r"|\bmulti ?links?\b|\bcuisenaire\b|\bnumicon\b|\bpart whole\b|\bbar models?\b",
     re.IGNORECASE,
 )
+
+
+def _plain(t):
+    """Lower case, a hyphen read as a space: "number-line" is the number line the facts may name."""
+    return re.sub(r"\s+", " ", t.lower().replace("-", " "))
 
 
 def rules(conn, version=None):
@@ -47,11 +51,12 @@ def check(f, d, held_to=None):
     problems = parent_check.check_bullets(f, d, PARTS, held_to or ({}, ()), NOT_SAID)
     if problems and not all(isinstance(d.get(k), list) for k in PARTS):
         return problems
-    known = json.dumps(f, ensure_ascii=False).lower()
+    # a tool is said only where the school's own words for a mistake give it (`in_class`), as the prompt asks
+    known = _plain(" ".join(str(m.get("in_class") or "") for m in f.get("mistakes", [])))
     for t in (t for k in PARTS for t in d[k] if isinstance(t, str)):
         if m := PRONOUN.search(t):
             problems.append(f"{m.group(0)!r} guesses who [child] is: write [child] or they: {t!r}")
-        for m in CLASS_TOOL.finditer(t):
-            if m.group(0).lower() not in known:
+        for m in CLASS_TOOL.finditer(_plain(t)):
+            if m.group(0) not in known:
                 problems.append(f"{m.group(0)!r} is a way of teaching the facts do not give: say none: {t!r}")
     return problems

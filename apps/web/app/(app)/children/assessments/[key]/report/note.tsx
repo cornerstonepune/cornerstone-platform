@@ -9,6 +9,13 @@ import { HEADS, PARTS, WHY, type Got } from "@/lib/assessment-note";
 import { paperHref } from "@/lib/assessment-ui";
 import { dateWords } from "@/lib/week";
 import { approveNote, writeNote } from "./note-actions";
+
+/** When a note was signed, in the school's own time (the database keeps UTC): ", 9 Dec 2026 17:42". */
+const signedAt = (at: string | null) => {
+  if (!at) return "";
+  const t = new Date(at).toLocaleString("en-CA", { timeZone: "Asia/Kolkata", hour12: false });
+  return `, ${dateWords(t.slice(0, 10))} ${t.slice(12, 17)}`;
+};
 import { NotePart } from "./note-part";
 
 /** The note for the parent, first on a child's report (ADR 0182 item 4): three parts of bullets, the child's name put in for [child] here, from pii,
@@ -48,7 +55,7 @@ export function AssessmentNote({
         <h2>Note for the parent</h2>
         {note ? (
           note.approved_by ? (
-            <span data-note-approved><StatusChip state="approved" words={`Signed by ${approvedBy ?? note.approved_by}${note.approved_at ? `, ${dateWords(note.approved_at.slice(0, 10))} ${note.approved_at.slice(11, 16)}` : ""}`} /></span>
+            <span data-note-approved><StatusChip state="approved" words={`Signed by ${approvedBy ?? note.approved_by}${signedAt(note.approved_at)}`} /></span>
           ) : (
             <span data-note-draft><StatusChip state="toApprove" words="Draft until signed" /></span>
           )

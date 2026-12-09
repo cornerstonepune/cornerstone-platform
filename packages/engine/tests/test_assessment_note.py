@@ -163,7 +163,8 @@ def test_words_that_say_what_the_facts_do_not_or_the_school_does_not_say_are_cau
         ("[child] is comfortable with the first part, and he is growing.", "he"),
         ("Let her count the spoons with [child].", "her"),
         ("[child] can count in tens on a 100-square.", "100-square"),
-        ("[child] can jump along a number line.", "number line"),
+        ("[child] can jump along a number-line.", "number line"),
+        ("Count in tens with [child] on a hundred chart.", "hundred chart"),
     ]:
         d = {**good, "where_now": [bad]}
         assert N.check(f, d), f"{why} should be caught: {bad}"

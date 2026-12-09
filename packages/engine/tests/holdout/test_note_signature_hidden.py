@@ -50,29 +50,45 @@ def two(conn):
     return t, _note(conn, t, a), _note(conn, t, b), a
 
 
-def _fresh(conn):
-    """A new signature in a new transaction, as each request is: the test's own transaction stands in for one."""
-    conn.execute("select set_config('app.note_signed', '', true)")
-
-
 def test_one_note_is_signed_per_transaction_so_nothing_signs_a_class_together(conn, two):
-    t, n1, n2, _ = two
+    _, n1, n2, _ = two
     _sign(conn, n1)
     with pytest.raises(psycopg.errors.CheckViolation, match="one note is signed at a time"):
         _sign(conn, n2)
-    row = conn.execute(
-        "select approved_by, approved_at, approved_sha from parent_note where id = %s", (n1["id"],)
-    )
-    got = row.fetchone()
+    got = conn.execute(
+        "select approved_by, approved_at, approved_sha, approved_xact from parent_note where id = %s",
+        (n1["id"],),
+    ).fetchone()
     assert got["approved_by"] == "neha" and got["approved_at"] and got["approved_sha"] == _sha(n1["body"])
-    # one statement over several notes is refused the same way
-    _fresh(conn)
-    with pytest.raises(psycopg.errors.CheckViolation), conn.transaction():
+    # nothing a caller can say resets it: the transaction is the database's own
+    conn.execute("select set_config('app.note_signed', '', true)")
+    with (
+        pytest.raises(psycopg.errors.CheckViolation, match="one note is signed at a time"),
+        conn.transaction(),
+    ):
+        conn.execute("update parent_note set approved_xact = null where id = %s", (n2["id"],))
+        _sign(conn, n2)
+
+
+def test_one_statement_over_a_class_is_refused(conn, two):
+    t, _, n2, kid = two
+    n3 = _note(conn, t, kid, "[child] is growing.")
+    with (
+        pytest.raises(psycopg.errors.CheckViolation, match="one note is signed at a time"),
+        conn.transaction(),
+    ):
         conn.execute(
             "update parent_note set approved_by = 'neha', approved_sha = encode(sha256(convert_to(body, 'UTF8')), 'hex')"
-            " where assessment_key = %s and approved_by is null and id = any(%s)",
-            (KEY, [n2["id"], _note(conn, t, two[3], "[child] is growing.")["id"]]),
+            " where id = any(%s)",
+            ([n2["id"], n3["id"]],),
         )
+    assert (
+        conn.execute(
+            "select count(*) as n from parent_note where assessment_key = %s and approved_by is not null",
+            (KEY,),
+        ).fetchone()["n"]
+        == 0
+    )
 
 
 def test_a_signature_carries_the_hash_of_the_words_and_only_the_newest_note_is_signed(conn, two):
@@ -93,7 +109,20 @@ def test_a_note_is_never_inserted_signed_and_a_signed_note_never_changes(conn, t
             (t, kid, KEY),
         )
     _sign(conn, n1)
-    _fresh(conn)
-    for change in ("body = '{}'", "approved_by = 'other'", "approved_by = null", "approved_sha = null"):
+    for change in (
+        "body = '{}'",
+        """lines = '[{"id": "x", "words": "unsigned words", "evidence": []}]'""",
+        "id = gen_random_uuid()",
+        "approved_by = 'other'",
+        "approved_by = null",
+        "approved_sha = null",
+        "approved_at = now()",
+    ):
         with pytest.raises(psycopg.errors.CheckViolation, match="never changed"), conn.transaction():
             conn.execute(f"update parent_note set {change} where id = %s", (n1["id"],))
+    # nor deleted by hand; erasing the child still takes it with them
+    with pytest.raises(psycopg.errors.CheckViolation, match="never deleted"), conn.transaction():
+        conn.execute("delete from parent_note where id = %s", (n1["id"],))
+    conn.execute("delete from enrolment where child_id = %s", (kid,))
+    conn.execute("delete from child where id = %s", (kid,))
+    assert conn.execute("select 1 from parent_note where id = %s", (n1["id"],)).fetchone() is None

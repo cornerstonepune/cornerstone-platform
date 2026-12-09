@@ -31,16 +31,22 @@ report's "Approve all notes" button broke that rule.
    - `approved_at` is set from the database clock. `approved_sha` must equal sha256 of `body`, or the signing is
      refused ("the note changed since it was read").
    - Only the child's newest note of the assessment can be signed.
-   - One signature per transaction (`app.note_signed`, transaction-local). No loop or statement signs a class.
+   - One signature per transaction: the trigger stamps `approved_xact` with `pg_current_xact_id()`, which no caller can
+     set or reset. A second signature in the same transaction is refused, whether it comes in one statement over many
+     notes or a loop.
    - A note is never inserted already signed.
-   - A signed note never changes. A change is a new row, a new version, and it needs its own signature.
+   - A signed note never changes: its words, its `lines`, its id and its signature are frozen. A change is a new row, a
+     new version, and it needs its own signature.
+   - A signed note is never deleted by hand. Erasing the child or the school still removes it by cascade.
    - Who, when and which version also go to the append-only `approval` list, as before (`approval_from_stamp`).
 
-   What this does not stop: someone with direct owner access to the database can still do anything. The rule binds
-   every code path the school uses: the site, the engine, scripts and future features.
+   What the database cannot prove is that a person read the words. The page asks for that, with a required tick. What
+   stops bulk approval is that no route or page signs more than one note. A script that committed once per note would
+   get past the transaction rule, and someone with owner access can do anything. Neither is used. The rule binds
+   every path the school's code takes.
 4. **Code refuses the eval's faults before an educator sees them** (`w4_close/assessment_note.check`): any he, she,
-   him, her, his, hers, himself or herself, and any classroom tool or method (100-square, number line, ten frame,
-   base ten, abacus and the like) that the facts do not name. A number the facts do not hold was already refused
+   him, her, his, hers, himself or herself, and any classroom tool or method (100-square or hundred chart, number line,
+   ten frame, base ten, abacus and the like) that a mistake's `in_class` words, the school's own, do not name. A number the facts do not hold was already refused
    (`parent_check`). Filler next steps are told to the model (prompt v2) but no code check catches them yet. That is
    recorded as a known gap.
 5. **Prompt `assessment_note` v2** is v1 with the tone example no longer saying "he" or "him", and the new "Never"
