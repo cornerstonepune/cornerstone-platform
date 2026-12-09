@@ -212,6 +212,13 @@
       "built": "bin/engine curriculum goal a7-one-home --db postgresql://postgres:postgres@127.0.0.1:54329/schoolos"
     },
     {
+      "says": "Every Grade 2 maths objective cites a Cambridge 0096 Stage 2 code, and every Stage 2 code is held by an objective or sits on the gap list (every grade in scope, each at its own stage).",
+      "slice": "curriculum-maths",
+      "check": "bin/engine curriculum goal a8-source-linked --live",
+      "expect": "PASS a8-source-linked",
+      "built": "bin/engine curriculum goal a8-source-linked --db postgresql://postgres:postgres@127.0.0.1:54329/schoolos"
+    },
+    {
       "says": "A coordinator reads 30 live rows blind: 27 or more right passes; at 25 or 26, 30 more are read and 54 of 60 are needed.",
       "slice": "curriculum-maths",
       "check": "bin/engine curriculum goal b1-blind-sample --live",

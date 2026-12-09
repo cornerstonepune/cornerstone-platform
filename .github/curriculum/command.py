@@ -372,6 +372,29 @@ RUNS = {
             ]
         ],
     },
+    "stmt_match_g2": {
+        "spends": True,
+        "commands": [
+            [
+                "engine",
+                "curriculum",
+                "stmt-match",
+                "--framework",
+                "CAM-PRI-MAT-0096",
+                "--band",
+                "G2",
+                "--stage",
+                "draft",
+                "--max-inr",
+                "100",
+                "--max-refused",
+                "0.02",
+                "--apply",
+                "--by",
+                BY,
+            ]
+        ],
+    },
     # CP-52: the planner lines the match answered none: routine, or a new activity of the machine's
     "plan_author_gold": {
         "spends": True,
