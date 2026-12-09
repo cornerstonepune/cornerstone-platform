@@ -188,3 +188,37 @@ def test_a_levels_window_reads_each_answer_once(conn):
     ).fetchone()
     plan = _plan(conn, re.sub(r"\bp_child\b", "null::uuid", body["prosrc"]))
     assert _rereads(plan) == []
+
+
+def _node(plan, key, value):
+    if plan.get(key) == value:
+        return plan
+    for k in plan.get("Plans", []):
+        if (hit := _node(k, key, value)) is not None:
+            return hit
+    return None
+
+
+def test_a_levels_window_plans_the_school_at_its_size(conn):
+    """A SQL function's statement is planned once with its argument unknown, so the test above, which writes null in,
+    planned a query that never runs. As run, `p_child is null or g.child_id = p_child` was guessed at 3 answers of the
+    school's 724, the answers met their marks by nested loops, and the levels page passed its 8 s on CI (u66, nightly
+    9 Dec 2026). Planned as the function plans it, the school's answers are guessed at the school's size (migration
+    20270318090000)."""
+    body = conn.execute(
+        "select prosrc from pg_proc where oid = 'public.graph_level_window(uuid)'::regprocedure"
+    ).fetchone()["prosrc"]
+    conn.execute("set local plan_cache_mode = force_generic_plan")
+    conn.execute("prepare level_window(uuid) as " + re.sub(r"\bp_child\b", "$1", body))
+    try:
+        plan = conn.execute("explain (format json) execute level_window(null)").fetchone()["QUERY PLAN"][0][
+            "Plan"
+        ]
+    finally:
+        conn.execute("deallocate level_window")
+    answers = _node(plan, "Subplan Name", "CTE ans")
+    assert answers is not None, "the answers are read once, as `ans`"
+    school = _plan(conn, "select * from graph_answer")["Plan Rows"]
+    assert answers["Plan Rows"] >= school, (
+        f"guessed at {answers['Plan Rows']} of the school's {school} answers"
+    )
