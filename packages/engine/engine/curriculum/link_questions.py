@@ -257,9 +257,7 @@ def _link_one(
         made_by, reason, tries = f"{skill_spec.purpose(SKILL)} v{sk['version']}", "", 2
         rep.chosen += 1
     on_list = {o["code"] for o in kind.options}
-    last: str | None = (
-        None  # the last pick that was on the list, kept through a later try that picks nothing usable
-    )
+    last = ""  # the last pick that was on the list, kept through a later try that picks nothing usable
     failures, checker_ran = "", False
     for _ in range(tries):
         if len(kind.options) > 1:
