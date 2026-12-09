@@ -831,6 +831,23 @@ RUNS = {
             ]
         ],
     },
+    # #1360: sign one grade's maths links and question tags in the signer's name (the same as the sign-off page's Sign)
+    "curriculum_sign_g1": {
+        "spends": False,
+        "commands": [["engine", "curriculum", "sign-off", "--grade", "G1", "--by", BY]],
+    },
+    "curriculum_sign_g2": {
+        "spends": False,
+        "commands": [["engine", "curriculum", "sign-off", "--grade", "G2", "--by", BY]],
+    },
+    "curriculum_sign_g3": {
+        "spends": False,
+        "commands": [["engine", "curriculum", "sign-off", "--grade", "G3", "--by", BY]],
+    },
+    "curriculum_sign_g4": {
+        "spends": False,
+        "commands": [["engine", "curriculum", "sign-off", "--grade", "G4", "--by", BY]],
+    },
     "stmt_match_g2_redo": {
         "spends": True,
         "commands": [
