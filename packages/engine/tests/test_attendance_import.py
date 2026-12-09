@@ -207,3 +207,30 @@ def test_the_import_route_is_for_a_coordinator_and_dry_runs_by_default(world, mo
             assert done.status_code == 200 and done.json()["loaded"] == 1 and len(_rows(c, child)) == 1
     finally:
         app.dependency_overrides.clear()
+
+
+def test_a_daycare_row_follows_the_childs_class_match_when_the_name_matched_by_first_name_in_grade(world):
+    """ADR 0190 item 3b: a care program has no grade, so a child the report names differently from the record (matched in
+    the class by first name in the grade) was refused on every daycare row. A care row now takes the one child its name
+    matched in a class program; a name matched in no class program, or to two children, still loads nothing."""
+    c, k, child, name = world
+    first = name.split()[0]
+    grade = c.execute(
+        "select k.grade_code from enrolment e join school_class k on k.id = e.class_id where e.child_id = %s and e.to_date is null",
+        (child,),
+    ).fetchone()["grade_code"]
+    c.execute(
+        "insert into config (tenant_id, key, value) select id, 'attendance.program_grades', jsonb_build_object('K2', %s::text)"
+        " from tenant where slug = %s on conflict (tenant_id, key) do update set value = excluded.value",
+        (grade, db.tenant_slug()),
+    )
+    other = f"{first} Surnamegiven"
+    out = at.load(c, at.read_xlsx(_xlsx([
+        _line(other, "28 Sept 2026"), _line(other, "28 Sept 2026", "Daycare", inn="01:40 PM"),
+        _line(other, "29 Sept 2026", "Daycare", inn="01:40 PM"), _line("Nobody Atall", "28 Sept 2026", "Daycare"),
+    ])))  # fmt: skip
+    assert [(r["on_date"].isoformat(), r["program"]) for r in _rows(c, child)] == [
+        ("2026-09-28", "Daycare"), ("2026-09-28", "K2"), ("2026-09-29", "Daycare"),
+    ]  # fmt: skip
+    assert out["loaded"] == 3 and out["care_rows"] == 2
+    assert out["skipped"] == [{"row": 4, "program": "Daycare", "why": "no child of that name"}]
