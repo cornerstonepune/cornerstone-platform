@@ -1,4 +1,4 @@
-# 0196 — A role's switch closes every page and action behind its line, and each stakeholder's console is defined
+# 0198 — A role's switch closes every page and action behind its line, and each stakeholder's console is defined
 
 Date: 2026-12-09
 Status: ACCEPTED (Nimish, 9 Dec 2026 11:55 IST, priority b: "the consoles for different stakeholders are properly defined
@@ -22,9 +22,11 @@ Read on 9 Dec from main 0242c0f and the live roles:
 ## Decision
 1. **One map, `lib/page-rights.ts` `rightOf(address)`**: the menu's own map (an address belongs to the line of its longest
    prefix; the line's key is the right's code), with the few addresses the menu puts elsewhere named there (Roles and
-   access: `roles`; Timetable rules and materials: `timetable`; the catalogue: `stock`; "taught" said of a topic:
+   access: `roles`; Timetable rules and materials: `timetable`; Staff and Classes: `families`, the school's records
+   of people (ADR 0194), held by everyone the whole-school staff reach let in before; "taught" said of a topic:
    `curriculum`; voice notes: `today`). Open to every member of staff: Setup's own page, How it works, the Guide,
-   Report a problem, the refusal page.
+   Report a problem, the refusal page, and the Catalogue (Claims and Stock both pick from it). School setup's cards
+   show only what the person can open.
 2. **Every page checks it** (`needRight(code)`, or the existing in-place `requireRight`), and **every server action**
    (`mustHold(code)`), before anything else of theirs. A page refused lands on "Not yours to open" with nothing of it shown.
    The "can do" rules (who signs, approves, decides) stay where they are and are checked after it.
@@ -32,8 +34,8 @@ Read on 9 Dec from main 0242c0f and the live roles:
    tests name that refusal); the wording of that refusal is left for the "can do" PRs.
 4. **Landing**: `/` and sign-in go to My day when the person holds it, else the first line of their rail (the Office:
    Attendance), else the Guide.
-5. **Proof**: `tests/u196-every-page-checks-its-right.spec.ts` fails a page or action that skips its check (read from
-   the files, @core), and walks every fixed page as the office, an educator, a person with only Leave and Claims, and
+5. **Proof**: `tests/u198-every-page-checks-its-right.spec.ts` fails a page, action or route handler that skips its
+   check (read from the files with comments taken out, @core), and walks every fixed page as the office, an educator, a person with only Leave and Claims, and
    the coordinator, expecting open or refused exactly as their roles' rights say.
 
 ## Consequences

@@ -4,15 +4,15 @@ goal: >
   checks the right of its address, so a switch turned off on Roles and access closes the line and everything behind it.
   A person refused sees "Not yours to open" and nothing of the page; a person without My day lands on their own first line.
 # Written 2026-12-09, before the code. Nimish, 9 Dec 11:55 IST: "the consoles for different stakeholders are properly
-# defined with access controls and all sorted" (ADR 0196).
+# defined with access controls and all sorted" (ADR 0198).
 says:
   - words: "the consoles for different stakeholders are properly defined"
-    proved_by: "apps/web/tests/u196-every-page-checks-its-right.spec.ts::1. every page and every server action of the console checks the right of its address"
+    proved_by: "apps/web/tests/u198-every-page-checks-its-right.spec.ts::1. every page and every server action of the console checks the right of its address"
   - words: "with access controls and all sorted"
-    proved_by: "apps/web/tests/u196-every-page-checks-its-right.spec.ts::3. the office, who has no My day, lands on their first line (Attendance) and not on a refusal"
+    proved_by: "apps/web/tests/u198-every-page-checks-its-right.spec.ts::3. the office, who has no My day, lands on their first line (Attendance) and not on a refusal"
 manual: []
 scenarios: []
 criteria:
   - name: every page and action checks its right; each stakeholder opens only theirs
-    run: cd apps/web && npx playwright test tests/u196-every-page-checks-its-right.spec.ts tests/u174-roles-and-access.spec.ts --reporter=line --workers=1
+    run: cd apps/web && npx playwright test tests/u198-every-page-checks-its-right.spec.ts tests/u174-roles-and-access.spec.ts --reporter=line --workers=1
     expect: "passed"

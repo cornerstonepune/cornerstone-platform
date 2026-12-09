@@ -1,5 +1,5 @@
 /**
- * U196 — each person opens only the screens their roles give them (ADR 0196, Nimish 9 Dec 2026: "the consoles for different stakeholders are
+ * U198 — each person opens only the screens their roles give them (ADR 0198, Nimish 9 Dec 2026: "the consoles for different stakeholders are
  * properly defined with access controls and all sorted"). A switch on Roles and access is the truth for the menu line AND every page and action
  * behind it: lib/page-rights.ts `rightOf` names the right each address needs, and every page and every server action checks it.
  *
@@ -19,11 +19,11 @@ import { addressOf, audit } from "./page-rights-audit";
 import { rightOf } from "../lib/page-rights";
 
 const sql = postgres(process.env.DATABASE_URL!, { max: 2 });
-const CLASS = "U196-CLASS";
+const CLASS = "U198-CLASS";
 const PEOPLE = {
-  office: { email: "u196-office@cornerstone.test", name: "Access Office", role: "office", classes: [] as string[] },
-  educator: { email: "u196-educator@cornerstone.test", name: "Access Educator", role: "educator", classes: [CLASS] },
-  other: { email: "u196-other@cornerstone.test", name: "Access Other", role: "profile_approver", classes: [] as string[] },
+  office: { email: "u198-office@cornerstone.test", name: "Access Office", role: "office", classes: [] as string[] },
+  educator: { email: "u198-educator@cornerstone.test", name: "Access Educator", role: "educator", classes: [CLASS] },
+  other: { email: "u198-other@cornerstone.test", name: "Access Other", role: "profile_approver", classes: [] as string[] },
 };
 
 /** Every page of the console with a fixed address (no [segment]), but those every member of staff opens and those that only send on. */
@@ -49,7 +49,7 @@ test.beforeAll(async () => {
     const { id } = await aPerson(sql, { ...p, subjects: [] });
     // a school-wide role is held by a grant too, as Roles and access gives it (u174)
     await sql`insert into staff_role_grant (tenant_id, staff_id, role_code, valid_from, granted_by)
-              select tenant_id, id, ${p.role}, current_date - 1, 'u196' from staff s
+              select tenant_id, id, ${p.role}, current_date - 1, 'u198' from staff s
               where s.id = ${id} and ${p.role} <> 'educator'
                 and not exists (select from staff_role_grant g where g.staff_id = s.id and g.role_code = ${p.role} and g.valid_to is null)`;
   }
@@ -68,7 +68,7 @@ async function as(browser: Browser, email: string) {
 }
 
 const refusal = (page: Page) => page.getByRole("heading", { name: "Not yours to open" });
-// the Office pages (Fees, Daycare, Receipts, Families, Staff, Classes) refuse on the staff reach first, in its own words (ADR 0196 item 3); a
+// the Office pages (Fees, Daycare, Receipts, Families, Staff, Classes) refuse on the staff reach first, in its own words (ADR 0198 item 3); a
 // page the person may open can still say a class is not theirs, which is whose records, not which pages
 const notTheirs = (page: Page) => page.getByRole("heading", { name: "Not one of your classes" });
 
