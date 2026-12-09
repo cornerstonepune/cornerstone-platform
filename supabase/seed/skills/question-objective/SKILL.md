@@ -4,7 +4,7 @@ version: 2
 mode: choose
 writer_model: claude-haiku-4-5
 validator_model: claude-opus-5-5
-active: false
+active: true
 max_choices: 1
 sources:
   - one kind of question (a skill set and one template), its words from the school's question types and two of its questions as printed
