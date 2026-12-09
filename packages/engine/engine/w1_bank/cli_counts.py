@@ -61,6 +61,29 @@ def gather(conn: db.Conn, t: db.Id) -> dict[str, list[dict]]:
             " order by started_at",
             t,
         ),
+        # Nimish, 9 Dec: every marked answer and child linked through question -> objective (ADR 0197 item 3): confirmed
+        # answers, those whose question kind has a live link, and the children with at least one, by the child's grade now
+        "answers_to_objectives": by_grade(
+            rows(
+                "select c.band, count(distinct o.item_result_id) as answers,"
+                " count(distinct o.item_result_id) filter (where o.lo_code is not null) as linked,"
+                " count(distinct o.child_id) as children,"
+                " count(distinct o.child_id) filter (where o.lo_code is not null) as children_linked,"
+                " count(distinct o.lo_code) as objectives_reached"
+                " from evidence_objective o join child_now c on c.id = o.child_id"
+                " where o.tenant_id = %s and c.band = any(%s) group by c.band",
+                t,
+                bands,
+            )
+        ),
+        # one note per child per assessment (ADR 0182): written, and signed by an educator (ADR 0196)
+        "assessment_notes": rows(
+            "select count(distinct (child_id, assessment_key)) as notes,"
+            " count(distinct (child_id, assessment_key)) filter (where approved_at is not null) as signed,"
+            " count(distinct assessment_key) as assessments"
+            " from parent_note where tenant_id = %s and assessment_key is not null",
+            t,
+        ),
         "spend": rows(
             "select flow, count(*) as calls, round(sum(cost_inr)::numeric, 2) as cost_inr, min(started_at)::text as first,"
             " max(started_at)::text as last from flow_run where tenant_id = %s and flow like 'skill.%%' group by flow"
@@ -72,7 +95,8 @@ def gather(conn: db.Conn, t: db.Id) -> dict[str, list[dict]]:
 
 @curriculum_app.command("counts")
 def counts() -> None:
-    """What is live: objectives and activities per band, capability links, apply-seed runs, skill spend. Read-only."""
+    """What is live: objectives and activities per band, capability links, answers and children reaching an objective,
+    assessment notes, apply-seed runs, skill spend. Read-only."""
     with db.connect() as conn:
         t = db.one(conn, "select id from tenant where slug = %s", (db.tenant_slug(),))["id"]
         got = gather(conn, t)

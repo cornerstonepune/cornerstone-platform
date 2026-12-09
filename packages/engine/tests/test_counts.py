@@ -34,4 +34,16 @@ def test_counts_give_objectives_and_activities_by_grade_in_scope_and_read_nothin
     assert all(r["band"] in ("K2", "G1", "G2", "G3", "G4") for r in got["objectives"] + got["activities"])
     act = next(r for r in got["activities"] if r["band"] == "G1")
     assert act["needs_link"] >= 1, "an activity with no objective is what needs_link counts"
-    assert set(got) == {"objectives", "activities", "capability_links", "apply_seed_runs", "spend"}
+    assert set(got) == {
+        "objectives",
+        "activities",
+        "capability_links",
+        "answers_to_objectives",
+        "assessment_notes",
+        "apply_seed_runs",
+        "spend",
+    }
+    for r in got["answers_to_objectives"]:
+        assert r["linked"] <= r["answers"] and r["children_linked"] <= r["children"]
+    (notes,) = got["assessment_notes"]
+    assert notes["signed"] <= notes["notes"]
