@@ -37,6 +37,12 @@ In, In Marked by, Out, Out Marked by, Absent, Absent Marked by, Leave, Leave Mar
    3a. The names are matched inside pii by one door, `pii.match_report_names` (the engine's role may not read
    `pii.child`; the CP-42 loader did, so it only worked as the owner). It takes the report's distinct names with the
    grade of each program and answers child ids per name, logging each child matched ('attendance_match').
+   3b. (9 Dec, after the first live load.) A care program has no grade, so a child whose report name differs from the
+   record (matched in class by first name in the grade) was refused on every daycare row. A care-program row now takes
+   the one child its name matched in a class program; a name with no class match, or two, still loads nothing. Other
+   programs never borrow a match. The load writes its rows in one batch (14,411 rows one by one outlasted the site's
+   30-second wait, and the page said nothing), the site waits up to 5 minutes for a real load, the button reads
+   "Loading…" while it runs, and the result or refusal shows beside the button.
 4. **A child's day is one mark.** For a child and a school day: the newest register mark when there is one (here and late
    are present; away is absent), else the report's class-program row (present, absent, leave), else unmarked. Late is
    the register's late, or the report's in-time after the program's start (`attendance.start_times`).
