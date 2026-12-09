@@ -211,7 +211,7 @@ export default async function FeesPage({ searchParams }: Props) {
           <ul>
             {checks.map((c) => (
               <li key={c.id}>
-                <Link href={`${HERE}/${c.id}`}><EntityLink kind="family" id={c.id} inside>{c.name}</EntityLink></Link>
+                <EntityLink kind="family" id={c.id}>{c.name}</EntityLink>
               </li>
             ))}
           </ul>
