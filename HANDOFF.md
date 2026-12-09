@@ -1,6 +1,9 @@
 # HANDOFF
-**Updated:** 2026-12-09 · **By:** parent note signature thread, parent console thread, parent desk thread (desk settings on deploy), incident thread, loop 0.9 switch, S22 R6 + R7 threads, nightly thread (levels) · **Branch:** plan/parent-signed-notes
+**Updated:** 2026-12-09 · **By:** reliability thread (deploy starvation), parent note signature thread, parent console thread, parent desk thread (desk settings on deploy), incident thread, loop 0.9 switch, S22 R6 + R7 threads, nightly thread (levels) · **Branch:** plan/parent-signed-notes
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
+
+## Deploy starvation fixed (reliability thread, 9 Dec, plan/deploy-each-green-merge)
+- Nothing deployed ~06:28-08:30 UTC: migrate live and deploy engine acted only for main's newest commit, and merges every few minutes kept moving it. ADR 0198: a green commit live is behind applies its own migrations (when live holds nothing it lacks) and deploys the engine unless the server already runs a commit containing it. Never steps back. test_deploy updated (+2 tests). Also carries care-carry.yml in WORKFLOW_RUNS (same fix as PR 1325). Unverified: whether Vercel promotes an older ready deployment once its check is green.
 
 ## Fees: receipt seen and sent from the family (#1253 follow-up 2, 9 Dec)
 - Nimish 9 Dec 05:24 UTC: show receipts on Fees, office sends by WhatsApp link (no automatic send). ADR 0185 item 13; u185 test 7 (plan/t1253c).
