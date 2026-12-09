@@ -15,6 +15,7 @@ from psycopg.errors import DeadlockDetected, LockNotAvailable
 from engine.api.idempotency import InProgress
 from engine.api.routes import (
     approve,
+    assessment_note,
     attendance,
     bank,
     capture,
@@ -60,6 +61,7 @@ from engine.api.routes import (
     voice,
     week,
 )
+from engine.core.settings import MissingSetting
 from engine.core.weeks import NotAWeek
 
 
@@ -90,6 +92,7 @@ app.include_router(maker.router)
 app.include_router(paper_edit.router)
 app.include_router(card.router)
 app.include_router(parent.router)
+app.include_router(assessment_note.router)
 app.include_router(upload.router)
 app.include_router(samples.router)
 app.include_router(timetable.keyed)
@@ -156,6 +159,12 @@ def at_the_same_moment(request: Request, exc: Exception) -> JSONResponse:
             "detail": "Someone else was changing this, or its scan was being read, at the same moment. Read the page again before trying once more."
         },
     )
+
+
+@app.exception_handler(MissingSetting)
+def missing_setting(request: Request, exc: MissingSetting) -> JSONResponse:
+    # a setting row this database should hold is not there: the school's to load, never a guess (503, with why)
+    return JSONResponse(status_code=503, content={"detail": str(exc)})
 
 
 @app.exception_handler(NotAWeek)

@@ -174,6 +174,59 @@ def subject_words(conn) -> set[str]:
     return {w for r in rows for w in re.findall(r"[A-Za-z]+", r["label"])}
 
 
+def check_text(t, known, numbers, words):
+    """What one sentence says that the facts do not, or that the school does not say. `known` is the facts as text,
+    `numbers` the values written in them, `words` the capitalised words they may use."""
+    return _worded(t, numbers) + _held_to(t, known, words)
+
+
+def _worded(t, numbers):
+    """The numbers, words, times, money and marks a sentence may not use."""
+    problems = []
+    digits, spelled = numbers_in(t)
+    # counting in tens aloud ("ten, twenty, thirty"), "a hundred", "a thousand" is the words of counting, not a
+    # count of the child's; any other number over ten said in words is a claim, and must be in the facts
+    counting = {v for v in spelled if (v <= 100 and v % 10 == 0) or v == 1000}
+    for n in sorted(digits - numbers) + sorted(v for v in spelled - numbers - counting if v > 10):
+        problems.append(f"the number {n} is not in the facts: {t!r}")
+    said_of = r"\b(has|have|having|had)\s+(a\s+|some\s+)?problems?\b|\bproblems?\s+(with|in)\b"
+    if m := re.search(said_of, SCHOOLS_OWN.sub("", t), re.IGNORECASE):
+        problems.append(f"the word {m.group(0)!r} is not the school's: {t!r}")
+    for w in BANNED:
+        if m := re.search(rf"\b{w}\b", SCHOOLS_OWN.sub("", t), re.IGNORECASE):
+            problems.append(f"the word {m.group(0)!r} is not the school's: {t!r}")
+    if m := WHEN.search(t):
+        problems.append(f"a time the facts do not give, {m.group(0)!r}: {t!r}")
+    if m := MONEY.search(t):
+        problems.append(f"money the school's parents do not use, {m.group(0)!r}: {t!r}")
+    if "%" in t or re.search(r"\bper ?cent", t, re.IGNORECASE):
+        problems.append(f"a percentage: {t!r}")
+    if "!" in t:
+        problems.append(f"an exclamation mark: {t!r}")
+    return problems
+
+
+def _held_to(t, known, words):
+    """The coins, questions, codes, brackets and names a sentence says that the facts do not hold."""
+    problems = _coins(t)
+    for m in NAMED.finditer(t):
+        if m.group(1).lower() not in NAMES_NOTHING and m.group(1).lower() not in known.lower():
+            problems.append(f"{m.group(0)!r} is not one of [child]'s own questions: {t!r}")
+    if m := CODE.search(t):
+        problems.append(f"a code, {m.group(0)}: {t!r}")
+    if re.search(r"[\[\]]", t.replace("[child]", "")):  # "[child become" printed as it stood (v5)
+        problems.append(f"a bracket other than [child]: {t!r}")
+    plain = t.replace("[child]", "")
+    for m in re.finditer(r"\b[A-Z][a-z]+\b", plain):
+        before = re.sub(r"[\s'\"‘’“”()\-—]+$", "", plain[: m.start()])
+        # a sentence's first word: after a full stop (a closing quote between), or opening a quoted sentence
+        opens = re.search(r"['\"‘“]$", plain[: m.start()].rstrip())
+        starts = not before or before[-1] in ".!?:;" or bool(opens)
+        if not starts and m.group(0) not in words:
+            problems.append(f"{m.group(0)!r} is a name or word the facts do not hold: {t!r}")
+    return problems
+
+
 def check(f, d, subject_words: Iterable[str] = ()):
     """What the words say that the facts do not, or that the school does not say — [] when nothing. `subject_words`
     are the school's own words for its subjects (`subject_words(conn)`)."""
@@ -215,40 +268,38 @@ def check(f, d, subject_words: Iterable[str] = ()):
     numbers = held[0] | held[1]
     words = set(re.findall(r"[A-Za-z]+", known)) | PLAIN_CAPS | set(subject_words)
     for t in _texts(d):
-        digits, spelled = numbers_in(t)
-        # counting in tens aloud ("ten, twenty, thirty"), "a hundred", "a thousand" is the words of counting, not a
-        # count of the child's; any other number over ten said in words is a claim, and must be in the facts
-        counting = {v for v in spelled if (v <= 100 and v % 10 == 0) or v == 1000}
-        for n in sorted(digits - numbers) + sorted(v for v in spelled - numbers - counting if v > 10):
-            problems.append(f"the number {n} is not in the facts: {t!r}")
-        said_of = r"\b(has|have|having|had)\s+(a\s+|some\s+)?problems?\b|\bproblems?\s+(with|in)\b"
-        if m := re.search(said_of, SCHOOLS_OWN.sub("", t), re.IGNORECASE):
-            problems.append(f"the word {m.group(0)!r} is not the school's: {t!r}")
-        for w in BANNED:
-            if m := re.search(rf"\b{w}\b", SCHOOLS_OWN.sub("", t), re.IGNORECASE):
-                problems.append(f"the word {m.group(0)!r} is not the school's: {t!r}")
-        if m := WHEN.search(t):
-            problems.append(f"a time the facts do not give, {m.group(0)!r}: {t!r}")
-        if m := MONEY.search(t):
-            problems.append(f"money the school's parents do not use, {m.group(0)!r}: {t!r}")
-        if "%" in t or re.search(r"\bper ?cent", t, re.IGNORECASE):
-            problems.append(f"a percentage: {t!r}")
-        if "!" in t:
-            problems.append(f"an exclamation mark: {t!r}")
-        problems += _coins(t)
-        for m in NAMED.finditer(t):
-            if m.group(1).lower() not in NAMES_NOTHING and m.group(1).lower() not in known.lower():
-                problems.append(f"{m.group(0)!r} is not one of [child]'s own questions: {t!r}")
-        if m := CODE.search(t):
-            problems.append(f"a code, {m.group(0)}: {t!r}")
-        if re.search(r"[\[\]]", t.replace("[child]", "")):  # "[child become" printed as it stood (v5)
-            problems.append(f"a bracket other than [child]: {t!r}")
-        plain = t.replace("[child]", "")
-        for m in re.finditer(r"\b[A-Z][a-z]+\b", plain):
-            before = re.sub(r"[\s'\"‘’“”()\-—]+$", "", plain[: m.start()])
-            # a sentence's first word: after a full stop (a closing quote between), or opening a quoted sentence
-            opens = re.search(r"['\"‘“]$", plain[: m.start()].rstrip())
-            starts = not before or before[-1] in ".!?:;" or bool(opens)
-            if not starts and m.group(0) not in words:
-                problems.append(f"{m.group(0)!r} is a name or word the facts do not hold: {t!r}")
+        problems += check_text(t, known, numbers, words)
+    return problems
+
+
+def _bullets_shape(d, parts, limits):
+    """Each part a list of sentences, as many as its prompt's schema allows (`limits` {part: (fewest, most)})."""
+    problems = []
+    for k in parts:
+        v, (few, most) = d.get(k), limits.get(k, (1, None))
+        if not (isinstance(v, list) and all(isinstance(t, str) and t.strip() for t in v)):
+            problems.append(f"{k} must be a list of bullets, each a sentence")
+        elif not few <= len(v) <= (most or len(v)):
+            problems.append(
+                f"{k} must have {few if few == most else f'{few} to {most}'} bullets, it has {len(v)}"
+            )
+    return problems
+
+
+def check_bullets(f, d, parts, held_to, not_said):
+    """A note's bulleted parts held to their facts, sentence by sentence (`check_text`), `[child]` named in the first
+    part, and `not_said` (a pattern) refused. `held_to` is ({part: (fewest, most)}, the school's subject words)."""
+    limits, subjects = held_to
+    problems = _bullets_shape(d, parts, limits)
+    if problems:
+        return problems
+    if not any("[child]" in t for t in d[parts[0]]):
+        problems.append(f"{parts[0]} never says [child]")
+    known = json.dumps(f, ensure_ascii=False)
+    held = numbers_in(known)
+    numbers, caps = held[0] | held[1], set(re.findall(r"[A-Za-z]+", known)) | PLAIN_CAPS | set(subjects)
+    for t in (t for k in parts for t in d[k]):
+        problems += check_text(t, known, numbers, caps)
+        if m := not_said.search(t):
+            problems.append(f"the words {m.group(0)!r} are not the school's: {t!r}")
     return problems
