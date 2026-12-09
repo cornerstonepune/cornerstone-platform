@@ -195,7 +195,7 @@ export default async function SignOffPage({ searchParams }: { searchParams: Prom
         <p data-signed={signed ? "" : undefined}>
           {signed
             ? `Signed by ${s.signedBy} on ${day(s.signedAt!)}: ${s.signedLinks} Cambridge links and ${s.live} question tags.`
-            : mine ? `${need} still need you. Signing now signs every other link and tag.` : "Only the person the school named as the maths signer can sign."}
+            : mine ? `${need} still need you. Signing now accepts them and every other link and tag.` : "Only the person the school named as the maths signer can sign."}
         </p>
         {mine && toSign + s.checked.length ? (
           <form action={signGrade}>

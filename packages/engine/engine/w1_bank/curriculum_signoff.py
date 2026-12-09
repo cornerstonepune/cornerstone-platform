@@ -70,15 +70,15 @@ def sign(conn: db.Conn, staff: Any, email: str, grade: str) -> dict:
     return {"links": done["statements"], "tags": tags, "changed": done["changed"] + tags}
 
 
-def _shortlist(conn: db.Conn, grade: str, subject: str, skill_set: str) -> set[str]:
+def _shortlist(conn: db.Conn, grade: str, subject: str, skill_set: str, tenant: db.Id) -> set[str]:
     """The objectives a kind may be given: those under the kind's skill's registry links, of the grade and subject (as
     `curriculum.link_questions` shortlists them)."""
     rows = conn.execute(
         "select distinct o.code from skill_registry_link l"
         " join learning_objective_skill los on los.tenant_id = l.tenant_id and los.skill_code = l.registry_skill"
         " join learning_objective o on o.tenant_id = l.tenant_id and o.code = los.lo_code"
-        " where l.skill_code = %s and o.band = %s and o.subject_code = %s and not o.retired",
-        (skill_set, grade, subject),
+        " where l.tenant_id = %s and l.skill_code = %s and o.band = %s and o.subject_code = %s and not o.retired",
+        (tenant, skill_set, grade, subject),
     ).fetchall()
     return {r["code"] for r in rows}
 
@@ -94,21 +94,24 @@ def answer(conn: db.Conn, staff: Any, email: str, grade: str, action: str, ref: 
     lo = (ref.get("lo") or "").strip()
     with conn.transaction():
         if not conn.execute(
-            "select 1 from learning_objective where code = %s and band = %s and subject_code = %s and not retired",
-            (lo, grade, subject),
+            "select 1 from learning_objective where tenant_id = %s and code = %s and band = %s and subject_code = %s"
+            " and not retired",
+            (tenant, lo, grade, subject),
         ).fetchone():
             raise Refused(f"{lo or 'That objective'} is not a live {grade} objective of this subject.", 422)
         target = f"{grade}~{subject}~{action}:{lo}"
         if action in ("fine", "wrong"):
             fw, st = ref.get("framework", ""), ref.get("statement", "")
-            where = "lo_code = %s and framework_code = %s and statement_code = %s and source = 'machine'"
+            where = "tenant_id = %s and lo_code = %s and framework_code = %s and statement_code = %s and source = 'machine'"
             if action == "fine":
                 n = conn.execute(
                     f"update objective_statement set source = 'person', updated_at = now() where {where}",
-                    (lo, fw, st),
+                    (tenant, lo, fw, st),
                 ).rowcount
             else:
-                n = conn.execute(f"delete from objective_statement where {where}", (lo, fw, st)).rowcount
+                n = conn.execute(
+                    f"delete from objective_statement where {where}", (tenant, lo, fw, st)
+                ).rowcount
             if not n:
                 raise Refused("That link is not one the machine made any more.", 409)
             _log(
@@ -121,14 +124,16 @@ def answer(conn: db.Conn, staff: Any, email: str, grade: str, action: str, ref: 
             )
         elif action == "pick":
             ss, _, tpl = (ref.get("kind") or "").partition("/")
-            if lo not in _shortlist(conn, grade, subject, ss):
+            if lo not in _shortlist(conn, grade, subject, ss, tenant):
                 raise Refused("That objective is not on this kind's shortlist.", 422)
             try:
                 n = conn.execute(
                     "update question_objective set lo_code = %s, status = 'checked', checked_by = %s,"
                     " reason = 'chosen by the signer', updated_at = now()"
-                    " where skill_set_code = %s and template = %s and status = 'sent_back'",
-                    (lo, f"person:{email}", ss, tpl),
+                    " where tenant_id = %s and skill_set_code = %s and template = %s and status = 'sent_back'"
+                    " and exists (select 1 from learning_objective g where g.tenant_id = question_objective.tenant_id"
+                    " and g.code = question_objective.lo_code and g.band = %s and g.subject_code = %s)",
+                    (lo, f"person:{email}", tenant, ss, tpl, grade, subject),
                 ).rowcount
             except psycopg.errors.UniqueViolation:
                 raise Refused("That kind of question already has an objective.", 409) from None
@@ -140,6 +145,7 @@ def answer(conn: db.Conn, staff: Any, email: str, grade: str, action: str, ref: 
                 conn,
                 f"curriculum.no_statement.{lo}",
                 f"The school's own: no Cambridge code (said by {email})",
+                tenant=tenant,
             )
             _log(conn, staff, email, target, "approved")
     return {"done": action}

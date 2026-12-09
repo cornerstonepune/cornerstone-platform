@@ -208,3 +208,41 @@ def test_the_route_refuses_a_non_signer_with_a_plain_409(world, monkeypatch):
             assert ok.status_code == 200 and ok.json()["tags"] == 1
     finally:
         app.dependency_overrides.clear()
+
+
+def test_another_schools_identical_link_and_config_are_never_touched(world):
+    c, w = world
+    t2 = db.one(
+        c,
+        "insert into tenant (slug, name) values (%s, 'Other school') returning id",
+        (f"other-{uuid.uuid4().hex[:8]}",),
+    )["id"]
+    c.execute("insert into subject (tenant_id, code, name) values (%s, %s, 'x')", (t2, w["subj"]))
+    c.execute(
+        "insert into learning_objective (tenant_id, code, band, subject, unit, title, signal, subject_code)"
+        " values (%s, %s, 'G9', 'x', 'x', 'x', 'Foundational', %s)",
+        (t2, w["b"], w["subj"]),
+    )
+    c.execute(
+        "insert into framework (tenant_id, code, name, publisher, kind) values (%s, 'CS-PROFILE', 'x', 'x', 'school')",
+        (t2,),
+    )
+    c.execute(
+        "insert into framework_statement (tenant_id, framework_code, code, kind, level_code, text)"
+        " values (%s, 'CS-PROFILE', %s, 'learning_objective', 'Stage 2', 'placeholder words')",
+        (t2, w["st1"]),
+    )
+    c.execute(
+        "insert into objective_statement (tenant_id, lo_code, framework_code, statement_code, relation, source)"
+        " values (%s, %s, 'CS-PROFILE', %s, 'partly_meets', 'machine')",
+        (t2, w["b"], w["st1"]),
+    )
+    ref = {"lo": w["b"], "framework": "CS-PROFILE", "statement": w["st1"]}
+    so.answer(c, w["signer"], w["semail"], "G9", "wrong", ref)
+    so.answer(c, w["signer"], w["semail"], "G9", "school_own", {"lo": w["b"]})
+    left = c.execute(
+        "select source from objective_statement where tenant_id = %s and lo_code = %s", (t2, w["b"])
+    ).fetchall()
+    assert [r["source"] for r in left] == ["machine"]
+    assert settings.config(c, f"curriculum.no_statement.{w['b']}", tenant=t2) is None
+    assert settings.config(c, f"curriculum.no_statement.{w['b']}", tenant=w["t"])
