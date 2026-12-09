@@ -8,7 +8,7 @@ yet fails and says what is missing; it never passes by default."""
 from collections.abc import Callable
 from typing import LiteralString
 
-from engine.core import db
+from engine.core import db, settings
 from engine.core.live import LIVE_ENV, url  # the one rule for --live (a local copy never passes for live)
 
 __all__ = ["CHECKS", "LIVE_ENV", "NAMES", "run", "url"]
@@ -38,28 +38,37 @@ NAMES = (
     "d5-questions-per-level",
 )
 
-# The school, its maths questions (subject and grades from its `curriculum.scope` config row; none = nothing counted) (any status; `active` is added where it matters) and objectives not retired.
+# The school, its maths questions (subject and grades from its `curriculum.scope` setting, passed in as parameters; none = nothing counted) (any status; `active` is added where it matters) and objectives not retired.
 _WITH = """
 with t as (select id from tenant where slug = %(slug)s),
-scope as (select value from config where tenant_id = (select id from t) and key = 'curriculum.scope'),
 qs as (
   select i.id, i.status, i.difficulty from item i
   where i.tenant_id = (select id from t) and exists (
     select 1 from skill s join topic tp on tp.tenant_id = s.tenant_id and tp.code = s.topic_code
-    where s.tenant_id = i.tenant_id and s.rung_code = i.rung_code and s.grade in (select jsonb_array_elements_text(value -> 'grades') from scope)
-      and tp.subject_code = (select value ->> 'subject' from scope))),
+    where s.tenant_id = i.tenant_id and s.rung_code = i.rung_code and s.grade = any(%(grades)s::text[])
+      and tp.subject_code = %(subject)s::text)),
 los as (
   select o.* from learning_objective o
-  where o.tenant_id = (select id from t) and o.band in (select jsonb_array_elements_text(value -> 'grades') from scope)
-    and o.subject_code = (select value ->> 'subject' from scope) and not o.retired),
+  where o.tenant_id = (select id from t) and o.band = any(%(grades)s::text[])
+    and o.subject_code = %(subject)s::text and not o.retired),
 answers as (
   select distinct on (e.item_result_id) r.item_id from evidence_placed e join item_result r on r.id = e.item_result_id
   where e.tenant_id = (select id from t) and e.confirmed_by is not null and r.item_id in (select id from qs))
 """
 
 
-def _row(conn: db.Conn, select: LiteralString) -> dict:
-    return db.one(conn, _WITH + select, {"slug": db.tenant_slug()})
+def _row(conn: db.Conn, select: LiteralString, **extra: object) -> dict:
+    """The one row of `select` run after `_WITH`; the settings it counts by are read here, through the one reader."""
+    scope = settings.config(conn, "curriculum.scope") or {}
+    subject, grades = scope.get("subject"), scope.get("grades") or []
+    return db.one(
+        conn, _WITH + select, {"slug": db.tenant_slug(), "subject": subject, "grades": grades, **extra}
+    )
+
+
+def _codes(conn: db.Conn, prefix: str) -> list[str]:
+    """The codes after `prefix` of every setting that starts with it (`curriculum.gap.` → the objectives on the gap list)."""
+    return [k.removeprefix(prefix) for k in settings.every(conn, prefix)]
 
 
 def run(conn: db.Conn, name: str) -> tuple[bool, str]:
@@ -77,12 +86,13 @@ def a1_question_objective(conn: db.Conn) -> tuple[bool, str]:
         """, q as (
   select o.code, o.source_text,
     exists (select 1 from objective_statement st where st.tenant_id = o.tenant_id and st.lo_code = o.code) as stmt,
-    exists (select 1 from config c where c.tenant_id = o.tenant_id and c.key = 'curriculum.no_competency.' || o.code) as why
+    o.code = any(%(no_competency)s::text[]) as why
   from qs left join item_objective io on io.item_id = qs.id
   left join los o on o.tenant_id = io.tenant_id and o.code = io.lo_code
   where qs.status = 'active')
 select count(*) as n, count(code) as linked, count(*) filter (where stmt or why) as comp,
   count(*) filter (where (stmt or why) and (stmt or btrim(coalesce(source_text, '')) <> '')) as src from q""",
+        no_competency=_codes(conn, "curriculum.no_competency."),
     )
     ok = r["n"] > 0 and r["n"] == r["linked"] == r["comp"] == r["src"]
     return (
@@ -111,6 +121,8 @@ def a5_maker_checker_signer(conn: db.Conn) -> tuple[bool, str]:
     """Every live or signed `curriculum_unit`, `lesson` and `question_objective` row has a maker, a checker that is not
     the maker and the school's named signer (`config` `curriculum.signer.<subject>`; a live lesson is countersigned by
     that signer). No signer named = FAIL. Fails on 0 such rows."""
+    subject = (settings.config(conn, "curriculum.scope") or {}).get("subject")
+    signer = settings.config(conn, f"curriculum.signer.{subject}") if subject else None
     r = _row(
         conn,
         """, x as (
@@ -119,11 +131,10 @@ def a5_maker_checker_signer(conn: db.Conn) -> tuple[bool, str]:
   union all select status, made_by, checked_by, signed_by::text, signed_by::text from question_objective
     where tenant_id = (select id from t)
   union all select status, made_by, checked_by, signed_by::text, case when status = 'live' then countersigned_by::text
-    else signed_by::text end from lesson where tenant_id = (select id from t)),
-who as (select value #>> '{}' as id from config where tenant_id = (select id from t)
-  and key = 'curriculum.signer.' || (select value ->> 'subject' from scope))
+    else signed_by::text end from lesson where tenant_id = (select id from t))
 select count(*) as n, count(*) filter (where checked_by is null or checked_by = made_by or signed is null
-  or final is distinct from (select id from who)) as bad from x where status in ('live', 'signed')""",
+  or final is distinct from %(signer)s::text) as bad from x where status in ('live', 'signed')""",
+        signer=signer,
     )
     return r["n"] > 0 and r[
         "bad"
@@ -174,12 +185,14 @@ def d5_questions_per_level(conn: db.Conn) -> tuple[bool, str]:
     and not exists (select 1 from difficulty d where d.tenant_id = o.tenant_id and (
       select count(*) from item_objective io join qs on qs.id = io.item_id and qs.status = 'active'
       where io.tenant_id = o.tenant_id and io.lo_code = o.code and io.difficulty = d.code)
-      < (select (value #>> '{}')::int from config where tenant_id = o.tenant_id and key = 'curriculum.questions_per_level'))
-    and exists (select 1 from config where tenant_id = o.tenant_id and key = 'curriculum.questions_per_level') as whole,
-    exists (select 1 from config c where c.tenant_id = o.tenant_id and c.key = 'curriculum.gap.' || o.code) as gap
+      < %(per_level)s::int)
+    and %(per_level)s::int is not null as whole,
+    o.code = any(%(gap)s::text[]) as gap
   from los o)
 select count(*) as n, count(*) filter (where whole) as whole, count(*) filter (where gap and not whole) as gap,
   count(*) filter (where not gap and not whole) as neither from per""",
+        per_level=settings.config(conn, "curriculum.questions_per_level"),
+        gap=_codes(conn, "curriculum.gap."),
     )
     return r["n"] > 0 and r["neither"] == 0, (
         f"{r['n']} objectives, {r['whole']} with 5 or more questions at every level, "
