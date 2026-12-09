@@ -143,7 +143,7 @@ create unique index if not exists question_objective_one_idx
 comment on table question_objective is 'The questions of one skill set and one template lead to one objective (ADR 0195 item 3). A question is shown under an objective only through a live row.';
 
 -- Each active question with its objective, through its kind's live link. A question with no live link has none.
-create or replace view item_objective as
+create or replace view item_objective with (security_invoker = true) as
   select i.tenant_id, i.id as item_id, i.skill_set_code, i.template, i.difficulty, q.lo_code
   from item i
   join question_objective q
