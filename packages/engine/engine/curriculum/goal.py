@@ -38,23 +38,20 @@ NAMES = (
     "d5-questions-per-level",
 )
 
-# Grades 1 to 4 maths (ADR 0195 item 9): the objectives and questions every check of this slice counts.
-GRADES = ("G1", "G2", "G3", "G4")
-SUBJECT = "NUM"
-
-
-# The school, its Grades 1-4 maths questions (any status; `active` is added where it matters) and objectives not retired.
+# The school, its maths questions (subject and grades from its `curriculum.scope` config row; none = nothing counted) (any status; `active` is added where it matters) and objectives not retired.
 _WITH = """
 with t as (select id from tenant where slug = %(slug)s),
+scope as (select value from config where tenant_id = (select id from t) and key = 'curriculum.scope'),
 qs as (
   select i.id, i.status, i.difficulty from item i
   where i.tenant_id = (select id from t) and exists (
     select 1 from skill s join topic tp on tp.tenant_id = s.tenant_id and tp.code = s.topic_code
-    where s.tenant_id = i.tenant_id and s.rung_code = i.rung_code and s.grade in ('G1', 'G2', 'G3', 'G4')
-      and tp.subject_code = 'NUM')),
+    where s.tenant_id = i.tenant_id and s.rung_code = i.rung_code and s.grade in (select jsonb_array_elements_text(value -> 'grades') from scope)
+      and tp.subject_code = (select value ->> 'subject' from scope))),
 los as (
   select o.* from learning_objective o
-  where o.tenant_id = (select id from t) and o.band in ('G1', 'G2', 'G3', 'G4') and o.subject_code = 'NUM' and not o.retired),
+  where o.tenant_id = (select id from t) and o.band in (select jsonb_array_elements_text(value -> 'grades') from scope)
+    and o.subject_code = (select value ->> 'subject' from scope) and not o.retired),
 answers as (
   select r.item_id from evidence_event e join item_result r on r.id = e.item_result_id
   where e.tenant_id = (select id from t) and e.confirmed_by is not null and r.item_id in (select id from qs))
