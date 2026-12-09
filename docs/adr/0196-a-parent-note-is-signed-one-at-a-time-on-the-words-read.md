@@ -61,8 +61,11 @@ report's "Approve all notes" button broke that rule.
    from, the note is out of date, can't be signed, and "Write the missing notes" writes it again. When questions are
    linked to objectives (ADR 0195), the facts will carry each part's objectives (next ticket). Every unsigned note then
    goes out of date and is written again from the new facts. Signed notes stay as signed.
-7. **Parents.** A signed note does not yet show on the parent console. `pii.parent_notes` returns only sent whole-child
-   reports. Showing signed notes there is a separate decision for Nimish.
+7. **Parents see a signed note on the Progress tab** (Nimish, 9 Dec 2026, 07:21 UTC, decision card: "Yes, once
+   signed"). The door is `pii.parent_assessment_notes(parent, child)` (migration `20270317100000`). It returns the
+   parent's own child only, only with the child's consent on record and the data register unchanged (as a sent report
+   needs), and only the newest signed note of each assessment, so a newer draft never shows. It returns the words
+   only, never the facts. The page puts the child's first name in for [child]. Nothing is sent by WhatsApp or email.
 
 ## Consequences
 
