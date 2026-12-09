@@ -126,7 +126,8 @@ from lesson where tenant_id = (select id from t) and status = 'live'""",
 def a5_maker_checker_signer(conn: db.Conn) -> tuple[bool, str]:
     """Every live or signed `curriculum_unit`, `lesson` and `question_objective` row has a maker, a checker that is not
     the maker and the school's named signer (`config` `curriculum.signer.<subject>`). A signed lesson (an educator signed at G2) needs
-    only a signature; a live lesson is countersigned by the named signer. Counts only the scope's subject and grades
+    only a signature; a live lesson is countersigned by the named signer, or signed by the named signer alone and marked pre_educator
+    (ADR 0195 amendment, 9 Dec 2026). Counts only the scope's subject and grades
     (`curriculum.scope`), retired objectives included. No signer named = FAIL. Fails on 0 such rows."""
     subject = (settings.config(conn, "curriculum.scope") or {}).get("subject")
     signer = settings.config(conn, f"curriculum.signer.{subject}") if subject else None
@@ -138,7 +139,7 @@ def a5_maker_checker_signer(conn: db.Conn) -> tuple[bool, str]:
   union all select status, made_by, checked_by, signed_by::text, signed_by::text from question_objective
     where tenant_id = (select id from t) and lo_code in (select o.code from learning_objective o where o.tenant_id = (select id from t)
       and o.band = any(%(grades)s::text[]) and o.subject_code = %(subject)s::text)
-  union all select status, made_by, checked_by, signed_by::text, case when status = 'live' then countersigned_by::text
+  union all select status, made_by, checked_by, signed_by::text, case when status = 'live' then coalesce(countersigned_by, case when pre_educator then signed_by end)::text
     else %(signer)s::text end from lesson where tenant_id = (select id from t) and lo_code in (select o.code from learning_objective o where o.tenant_id = (select id from t)
       and o.band = any(%(grades)s::text[]) and o.subject_code = %(subject)s::text))
 select count(*) as n, count(*) filter (where checked_by is null or checked_by = made_by or signed is null

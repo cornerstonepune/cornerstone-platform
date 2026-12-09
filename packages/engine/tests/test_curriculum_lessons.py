@@ -9,6 +9,7 @@ import os
 import uuid
 
 import jsonschema
+import psycopg
 import pytest
 
 from engine.core import db
@@ -334,3 +335,54 @@ def test_a_second_run_repeats_nothing_and_a_grade_out_of_scope_is_refused(school
     assert lessons.make(c, t, "G2", again).lessons == 0 and again.asked == []
     with pytest.raises(lessons.NotInScope):
         lessons.plan(c, t, "G9")
+
+
+def _signer(c, t, flag=True):
+    campus = _id(
+        c, "insert into campus (tenant_id, name) values (%s, %s) returning id", t, uuid.uuid4().hex[:8]
+    )
+    who = _id(c, "insert into staff (tenant_id, campus_id) values (%s, %s) returning id", t, campus)
+    for key, value in ((lessons.FLAG_KEY, flag), ("curriculum.signer.NUM", str(who))):
+        c.execute(
+            "insert into config (tenant_id, key, value, description) values (%s, %s, %s, '')"
+            " on conflict (tenant_id, key) do update set value = excluded.value",
+            (t, key, json.dumps(value)),
+        )
+    return who
+
+
+def test_under_the_exception_the_named_signer_alone_makes_checked_lessons_live_marked_pre_educator(school):
+    c, t = school["c"], school["t"]
+    who = _signer(c, t)
+    assert lessons.sign_pre_educator(c, t, "G2", who) == 1
+    d = made(c, t)["LO-L-D"]
+    assert (d["status"], str(d["signed_by"]), d["countersigned_by"], d["pre_educator"]) == (
+        "live",
+        str(who),
+        None,
+        True,
+    )
+    assert lessons.sign_pre_educator(c, t, "G2", who) == 0  # nothing checked is left
+
+
+def test_with_the_exception_off_or_by_anyone_else_nothing_goes_live(school):
+    c, t = school["c"], school["t"]
+    who = _signer(c, t, flag=False)
+    with pytest.raises(lessons.NotAllowed):
+        lessons.sign_pre_educator(c, t, "G2", who)
+    _signer(c, t)  # the flag on, and a new named signer: `who` is no longer it
+    with pytest.raises(lessons.NotAllowed):
+        lessons.sign_pre_educator(c, t, "G2", who)
+    assert made(c, t)["LO-L-D"]["status"] == "checked"
+
+
+def test_the_database_refuses_a_live_lesson_with_neither_a_countersign_nor_the_pre_educator_mark(school):
+    c, t = school["c"], school["t"]
+    who = _signer(c, t)
+    with pytest.raises(psycopg.errors.CheckViolation):
+        c.execute("savepoint s")
+        c.execute(
+            "update lesson set status = 'live', signed_by = %s, signed_at = now() where tenant_id = %s",
+            (who, t),
+        )
+    c.execute("rollback to savepoint s")

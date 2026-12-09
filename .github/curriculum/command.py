@@ -790,6 +790,23 @@ RUNS = {
         "spends": True,
         "commands": [["engine", "curriculum", "lessons", "--grade", "G4", "--max-rupees", "1500", "--stage", "draft"]],
     },
+    # ADR 0195 amendment (Nimish, 9 Dec 2026): the named signer alone makes checked lessons live, marked pre-educator
+    "lessons_sign_g1": {
+        "spends": False,
+        "commands": [["engine", "curriculum", "lessons-sign", "--grade", "G1", "--by", BY]],
+    },
+    "lessons_sign_g2": {
+        "spends": False,
+        "commands": [["engine", "curriculum", "lessons-sign", "--grade", "G2", "--by", BY]],
+    },
+    "lessons_sign_g3": {
+        "spends": False,
+        "commands": [["engine", "curriculum", "lessons-sign", "--grade", "G3", "--by", BY]],
+    },
+    "lessons_sign_g4": {
+        "spends": False,
+        "commands": [["engine", "curriculum", "lessons-sign", "--grade", "G4", "--by", BY]],
+    },
     "link_questions_estimate": {
         "spends": False,
         "commands": [
