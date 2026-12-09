@@ -1,7 +1,7 @@
 # ADR 0198: every green merge that moves live forward goes live
 
 Date: 2026-12-09. Status: accepted (coordinator for Nimish, 9 Dec 2026: "fix deploy starvation"). Amends ADR 0074 and CP-73.
-Proved by `packages/engine/tests/test_deploy.py` (the plan steps run with fakes).
+Goal: none — a rule, proved by `packages/engine/tests/test_deploy.py` (the plan steps run with fakes).
 
 ## Context
 
