@@ -15,6 +15,10 @@ export type NoteRow = {
   words: Record<Part, string[]>;
   approved_by: string | null;
   approved_at: string | null;
+  /** the hash of the words as stored: what a signature carries (ADR 0196) */
+  sha: string;
+  /** this note's number among the child's notes of the assessment, 1 the first written */
+  version: number;
   edited_by: string | null;
   out_of_date: boolean;
 };
@@ -50,7 +54,8 @@ export async function runOf(run: string | undefined): Promise<{ status: string; 
 
 /** What each refusal means, in the words of the page it lands on. */
 export const WHY: Record<string, string> = {
-  "409": "Nothing was changed: no answer has been signed off yet, the note was approved or replaced, or its answers changed while this page was open. Read the note below.",
+  "409": "Nothing was changed: no answer has been signed off yet, the note was signed or replaced, or it or its answers changed while this page was open. Read the note below again.",
+  unread: "Not signed: tick that you have read the whole note first.",
   "503": "The writer could not be reached, or today's budget for it is spent. Nothing was changed.",
   down: "The engine is not answering. Nothing was changed.",
 };
@@ -58,7 +63,7 @@ export const WHY: Record<string, string> = {
 /** Where the class's notes stand, from the database alone (the engine is only for actions). Each child's newest note of the assessment is approved,
  *  out of date, or waiting for approval; a child with none is still to write. Out of date is decided the way the engine does (w4_close/assessment_note.py
  *  `latest`: the facts a note rests on have changed), approximated here by time: a child's answer on this assessment's papers (paper_assessment, capture not
- *  superseded, item_result confirmed) was confirmed after the note was written. Such a note is never "waiting": approve-all skips it and it is written again. */
+ *  superseded, item_result confirmed) was confirmed after the note was written. Such a note is never "waiting": it cannot be signed and is written again. */
 export async function classNotes(key: string, children: readonly string[]) {
   if (!children.length) return { approved: 0, waiting: 0, stale: 0, toWrite: 0, ready: false };
   const [rows, [w]] = await Promise.all([

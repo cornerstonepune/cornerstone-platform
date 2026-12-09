@@ -1,5 +1,6 @@
 """The assessment note over HTTP (ADR 0182): a child's note on one assessment — read, written, edited, rewritten on an
-educator's ask, approved — and the class's notes written and approved together (`w4_close/assessment_note.py`)."""
+educator's ask, signed one at a time by an educator who read it (ADR 0196) — and the class's notes written together
+(`w4_close/assessment_note.py`). Nothing signs a class's notes together."""
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 from pydantic import BaseModel, Field
@@ -15,6 +16,11 @@ router = APIRouter(dependencies=[Depends(require_engine_key)])
 class Edit(BaseModel):
     by: str = Field(min_length=1, max_length=200)
     words: dict
+
+
+class Sign(BaseModel):
+    by: str = Field(min_length=1, max_length=200)
+    sha: str = Field(pattern=r"^[0-9a-f]{64}$")
 
 
 class Rewrite(BaseModel):
@@ -80,20 +86,15 @@ def rewrite(child_id: str, key: str, note_id: str, body: Rewrite, conn=Depends(g
 
 
 @router.post("/child/{child_id}/assessment/{key}/note/{note_id}/approve")
-def approve(
-    child_id: str, key: str, note_id: str, body: CardConfirmRequest, conn=Depends(get_conn, scope="function")
-):
+def approve(child_id: str, key: str, note_id: str, body: Sign, conn=Depends(get_conn, scope="function")):
+    """One educator signs one note, carrying the hash of the words their page showed (`note.sha`); 409 with why when
+    the note changed, was replaced, is out of date or is already signed."""
     _child(conn, child_id)
     try:
-        N.approve(conn, child_id, key, note_id, body.by)
+        N.approve(conn, child_id, key, note_id, body.by, body.sha)
     except LookupError as e:
         raise HTTPException(409, str(e))
     return N.latest(conn, child_id, key)
-
-
-@router.post("/assessment/{key}/notes/approve-all")
-def approve_all(key: str, body: CardConfirmRequest, conn=Depends(get_conn, scope="function")):
-    return {"approved": N.approve_all(conn, key, body.by)}
 
 
 @router.post("/assessment/{key}/notes/write", status_code=202)

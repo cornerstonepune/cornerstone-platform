@@ -2490,6 +2490,16 @@
       "value": 3
     },
     {
+      "key": "stmt.band_level",
+      "description": "#1320 (ADR 0195): the level of an outside framework a grade's objectives are held against when `stmt-match --band <grade>` runs: each statement of that level meets every objective of the grade, no word shortlist.",
+      "value": {"G1": "Stage 1", "G2": "Stage 2", "G3": "Stage 3", "G4": "Stage 4"}
+    },
+    {
+      "key": "stmt.full_list_max",
+      "description": "#1320 (ADR 0195): the most objectives one band may hold before `stmt-match --band` refuses it; a band never falls back to a word shortlist silently.",
+      "value": 150
+    },
+    {
       "key": "stmt.plain_words",
       "description": "CP-54: words that never count as shared between a statement and an objective.",
       "value": ["the","and","for","with","from","that","this","into","onto","each","its","their","our","are","can","use","using","used","will","have","has","about","how","what","when","which","who","why","one","two","more","most","some","other","same","different","also","than","then","they","them","there","these","those","show","know","understand","begin","able","identify","recognise","recognize","simple","basic","everyday","words","word"]
