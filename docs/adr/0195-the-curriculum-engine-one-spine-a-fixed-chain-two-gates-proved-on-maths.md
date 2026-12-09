@@ -84,7 +84,7 @@ G8 → the definition of done (a second subject with no code change). `curriculu
 
 ## Consequences
 - Three new tables (`curriculum_unit`, `lesson`, `question_objective`; table budget +3) and one column pair on
-  `learning_objective` (`unit_code`, `unit_ord`). Migration `20270315090000_curriculum_spine.sql`, additive.
+  `learning_objective` (`unit_code`, `unit_ord`). Migration `20270316090000_curriculum_spine.sql`, additive.
 - Screens (need Nimish's `loop approve`): `CE-unit-map` (G1), `CE-lesson-sign` (G2), `CE-class-maths` (D3); then the studio.
 - The B and D4 lines need a person: the subject's signer (B1, B4) and a class educator (D4). Until named they read FAIL with
   the reason, never PASS.

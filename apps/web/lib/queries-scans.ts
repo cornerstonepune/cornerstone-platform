@@ -59,7 +59,7 @@ export type Scan = {
 
 const pagesSaid = (ps: number[]) => (ps.length === 1 ? `page ${ps[0]}` : `pages ${ps.join(", ")}`);
 
-type Run = { mine: boolean } & { id: string; file: string | null; when: string; status: Scan["status"]; error: string | null; copies: Copy[]; pages: number | null; given: { page: number; child_id: string }[] };
+type Run = { mine: boolean } & { id: string; file: string | null; when: string; status: Scan["status"]; error: string | null; copies: Copy[]; pages: number | null; given: { page: number; child_id?: string; code?: string; skip?: boolean }[] };
 
 /** A file's runs, newest first, as one: the reading that stands — the one going on, else the newest that finished,
  *  else the newest — and the others as its attempts. */
@@ -82,7 +82,7 @@ export async function lastScans(me: Session, n = 5): Promise<Scan[]> {
            coalesce(result -> 'copies', '[]'::jsonb) as copies, (result ->> 'pages')::int as pages,
            coalesce(result -> 'given', '[]'::jsonb) as given, ${seesUploader(me, sql`r.uploaded_by`)} as mine
     from flow_run r where flow = 'read-scan' and ${seesRun(me, sql`r`)} order by started_at desc limit ${5 * n}`;
-  const ids = [...new Set(runs.flatMap((r) => [...r.copies.flatMap((c) => (c.child_id ? [c.child_id] : [])), ...r.given.map((g) => g.child_id)]))];
+  const ids = [...new Set(runs.flatMap((r) => [...r.copies.flatMap((c) => (c.child_id ? [c.child_id] : [])), ...r.given.flatMap((g) => (g.child_id ? [g.child_id] : []))]))];
   const kids = new Map(
     (ids.length ? await sql<{ id: string; section: string; roll_no: string }[]>`
       select id, section, roll_no from child_now where id = any(${ids}::uuid[])` : []).map((k) => [k.id, k]),
@@ -111,10 +111,11 @@ export async function lastScans(me: Session, n = 5): Promise<Scan[]> {
       const counted = seen.flatMap((c) => (c.capture_id ? [standing.get(c.capture_id) ?? { engine: 0, person: 0, waiting: 0 }] : []));
       // a page with no code: said by its number (`copies.read`'s no_code), or, on a run read before it was kept, the
       // pages of a copy not read for want of one
-      const given = new Map(r.given.map((g) => [g.page, g.child_id]));
+      const placed = new Set(r.given.map((g) => g.page));
+      const given = new Map(r.given.flatMap((g) => (g.child_id ? [[g.page, g.child_id] as const] : [])));
       const noCode = r.copies
         .flatMap((c) => c.no_code ?? (c.skipped && c.code === "?" ? c.pages : []))
-        .filter((n) => !given.has(n))
+        .filter((n) => !placed.has(n))
         .sort((a, b) => a - b);
       const rollOf = (id: string) => {
         const k = kids.get(id);

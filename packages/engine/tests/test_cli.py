@@ -47,6 +47,7 @@ COMMANDS = [
     ("legacy", "paper", "--help"),
     ("report", "parents", "--help"),  # the write-reports workflow runs it on the server
     ("week", "unapproved", "--help"),  # Nimish runs it against live before F1g ships
+    ("family", "tidy", "--help"),  # ADR 0194: Nimish runs it dry, then with --apply
 ]
 
 

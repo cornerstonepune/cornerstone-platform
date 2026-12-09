@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Card } from "@/components/cards";
 import { scanTicket } from "./actions";
 
@@ -40,10 +40,11 @@ function send(url: string, token: string, files: File[], progress: (done: number
   });
 }
 
-export function UploadScans({ reading }: { reading: boolean }) {
+export function UploadScans({ reading, hint }: { reading: boolean; hint?: string }) {
   const router = useRouter();
   const [sent, setSent] = useState<Sent[]>([]);
   const [over, setOver] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
   const busy = sent.some((s) => s.ok === null);
 
   // while a file is sent or read, the runs below are refreshed: the reading takes a minute or two
@@ -78,6 +79,15 @@ export function UploadScans({ reading }: { reading: boolean }) {
     }
   }
 
+  // files chosen before this page finished loading (a slow phone) are already in the input: send them now
+  useEffect(() => {
+    const el = input.current;
+    if (!el?.files?.length) return;
+    void put([...el.files]);
+    el.value = "";
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on arrival
+  }, []);
+
   return (
     <div className="mb-[var(--space-2)]">
       <Card
@@ -96,8 +106,9 @@ export function UploadScans({ reading }: { reading: boolean }) {
         className={`text-center text-[length:var(--text-label)] ${over ? "border-bamboo bg-chalk" : ""}`}
       >
         <span className="font-semibold">Choose scans or drop them here</span>
-        <span className="block text-[length:var(--text-label)] text-ink-soft">A PDF, or photos of one paper&apos;s pages (JPG, PNG or HEIC), taken in page order.</span>
+        <span className="block text-[length:var(--text-label)] text-ink-soft">{hint ?? "A PDF, or photos of one paper's pages (JPG, PNG or HEIC), taken in page order."}</span>
         <input
+          ref={input}
           type="file"
           multiple
           accept="application/pdf,.pdf,image/jpeg,image/png,image/heic,image/heif,.heic,.heif"
