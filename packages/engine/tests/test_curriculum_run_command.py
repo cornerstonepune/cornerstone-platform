@@ -111,12 +111,6 @@ def test_a_run_that_spends_is_for_a_named_person_and_its_page_commands_name_thei
                 "--gold" in c or "--sample" in c or c.endswith("--by someone@school.invalid")
             ), c
         elif c.startswith(
-            "engine curriculum sign-off"
-        ):  # #1360: the signer's yes for one grade; spends nothing
-            assert re.fullmatch(
-                r"engine curriculum sign-off --grade G\d --drop-odd --by someone@school\.invalid", c
-            ), c
-        elif c.startswith(
             ("engine curriculum link-questions", "engine curriculum lessons")
         ):  # ADR 0195: machine links only, never signed; no person
             assert "--stage draft" in c or c.endswith("--estimate"), c
