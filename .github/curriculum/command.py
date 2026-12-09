@@ -397,6 +397,17 @@ RUNS = {
             ]
         ],
     },
+    # #1346: the statements no objective of their level's grades holds, each given an objective in its home band; no call
+    "stmt_gaps_dry": {
+        "spends": False,
+        "commands": [["engine", "curriculum", "stmt-gaps", "--framework", "CAM-PRI-MAT-0096"]],
+    },
+    "stmt_gaps": {
+        "spends": False,
+        "commands": [
+            ["engine", "curriculum", "stmt-gaps", "--framework", "CAM-PRI-MAT-0096", "--apply", "--by", BY]
+        ],
+    },
     "stmt_match_g2_redo": {
         "spends": True,
         "commands": [

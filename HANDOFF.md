@@ -18,7 +18,7 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 ## Curriculum engine on G2 maths (thread "Build the curriculum engine on maths", 9 Dec)
 - Merged: 1304 (spine, ADR 0195), 1312 (question→objective linker), 1322 (#1320 stmt-match --band G2 + goal a8), 1329 (run dispatchable). Plan: /mnt/project-files/curriculum-engine/maths-slice-plan.md.
 - 9 Dec 10:05 UTC redo LIVE (#1341, PR 1342): run 0da00e3d: 101 Stage 2+3 codes, 82 matched, 19 none, 147 draft links, 78 of 122 G2 objectives linked, ~$1.83. Sign-off page drawing: /mnt/project-files/curriculum-engine/mocks/signoff/g2-signoff.png.
-- Nimish 9 Dec 10:50 UTC: accelerate, fill the gaps yourself, set up maths G1-G4. This PR adds `stmt_match_g1/g3/g4` (same band run, drafts, <= Rs 250 each; campaign cap, not the daily Rs 150). Next: gap drafting (statements no grade covers -> draft objectives), then one approve-by-exception pass per grade.
+- Nimish 9 Dec 10:50 UTC: accelerate, fill the gaps yourself, set up maths G1-G4. This plan PR adds runs `stmt_match_g1/g3/g4` + `stmt_gaps_dry`/`stmt_gaps` (#1346, PR 1347 builds the command; workflow file is plan-only) (same band run, drafts, <= Rs 250 each; campaign cap, not the daily Rs 150). Next: gap drafting (statements no grade covers -> draft objectives), then one approve-by-exception pass per grade.
 - Earlier: `stmt_match_g2` passes `--version 2`: statement_match has no active version, so the 08:40 UTC live run failed "no active prompt" before any call (nothing spent). Estimate: 48 calls, about Rs 19. Nimish OK'd the run 07:00 UTC (<= Rs 100).
 
 ## Deploy starvation fixed (reliability thread, 9 Dec, plan/deploy-each-green-merge)
