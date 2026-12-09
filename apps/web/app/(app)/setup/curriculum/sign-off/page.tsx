@@ -123,7 +123,7 @@ export default async function SignOffPage({ searchParams }: { searchParams: Prom
   const section = (title: string, line: string, body: React.ReactNode, n: number) => (
     <section aria-label={title} className="grid gap-[var(--space-2)]">
       <h2 className="text-[length:var(--text-lead)]">{title} ({n})</h2>
-      <p className="note">{line}</p>
+      <p className="text-[length:var(--text-secondary)] text-[var(--ink-muted)]">{line}</p>
       {body}
     </section>
   );
