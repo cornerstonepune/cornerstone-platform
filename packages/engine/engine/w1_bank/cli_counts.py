@@ -76,6 +76,19 @@ def gather(conn: db.Conn, t: db.Id) -> dict[str, list[dict]]:
                 bands,
             )
         ),
+        # 9 Dec night: the confirmed answers with no objective yet, by what their question is, so the gap has a cause
+        "unlinked_answers": rows(
+            "select i.status as item_status, coalesce(s.grade, '-') as skill_grade, coalesce(tp.subject_code, '-') as subject,"
+            " coalesce(i.skill_set_code, '-') as skill_set, coalesce(i.template, '-') as template,"
+            " coalesce((select q.status from question_objective q where q.tenant_id = i.tenant_id"
+            " and q.skill_set_code = i.skill_set_code and q.template = i.template and q.status <> 'retired'"
+            " order by q.status = 'live' desc limit 1), '-') as link, count(distinct o.item_result_id) as answers"
+            " from evidence_objective o join item_result r on r.id = o.item_result_id join item i on i.id = r.item_id"
+            " left join skill s on s.tenant_id = i.tenant_id and s.rung_code = i.rung_code"
+            " left join topic tp on tp.tenant_id = s.tenant_id and tp.code = s.topic_code"
+            " where o.tenant_id = %s and o.lo_code is null group by 1, 2, 3, 4, 5, 6 order by answers desc, 4, 5 limit 40",
+            t,
+        ),
         # one note per child per assessment (ADR 0182): written, and signed by an educator (ADR 0196)
         "assessment_notes": rows(
             "select count(distinct (child_id, assessment_key)) as notes,"
