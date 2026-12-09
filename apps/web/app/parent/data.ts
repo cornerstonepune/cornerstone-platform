@@ -1,4 +1,6 @@
+import { cache } from "react";
 import { sql } from "@/lib/db";
+import { engineGet, EngineDown } from "@/lib/engine";
 
 // What SO-parent-home reads (ADR 0145 item 3, ADR 0147): only through the `pii` doors that take the signed-in parent's
 // id and work the family out themselves. Never a select from `pii.parent`, `pii.child`, `parent`, `family_child` or
@@ -7,7 +9,7 @@ import { sql } from "@/lib/db";
 export type ParentChild = { child_id: string; first_name: string; last_name: string };
 /** `pii.parent_account(parent)`: money as strings with two decimals; dates as "YYYY-MM-DD". Null when the family has no account. */
 export type ParentAccount = { owed: string; paid: string; balance: string; due_now: string; next_due: string | null; next_amount: string | null };
-/** One row of `pii.parent_requests(parent)` that the page shows (no answer: the school answers in WhatsApp, ADR 0147 item 4). */
+/** One row of `pii.parent_requests(parent)` that the page shows, with the school's answer when there is one. */
 export type SentRequest = {
   id: string;
   kind: "absence" | "concern" | "grievance";
@@ -16,13 +18,15 @@ export type SentRequest = {
   absent_from: string | null;
   absent_to: string | null;
   created_at: string;
+  answer: string | null;
+  answered_at: string | null;
 };
 export type ParentHome = { children: ParentChild[]; account: ParentAccount | null; sent: SentRequest[] };
 
 /** `pii.parent_children(parent)` alone: the frame's child chips, on every parent page. */
-export async function parentChildren(parent: string): Promise<ParentChild[]> {
+export const parentChildren = cache(async (parent: string): Promise<ParentChild[]> => {
   return [...(await sql<ParentChild[]>`select child_id, first_name, last_name from pii.parent_children(${parent})`)];
-}
+});
 
 /** `pii.parent_account(parent)` alone: the Pay page's paid split. Null when the family has no account. */
 export async function parentAccount(parent: string): Promise<ParentAccount | null> {
@@ -36,7 +40,7 @@ export async function parentHome(parent: string): Promise<ParentHome> {
   const [children, accounts, sent] = await Promise.all([
     sql<ParentChild[]>`select child_id, first_name, last_name from pii.parent_children(${parent})`,
     sql<ParentAccount[]>`select owed::text, paid::text, balance::text, due_now::text, next_due::text, next_amount::text from pii.parent_account(${parent})`,
-    sql<SentRequest[]>`select id, kind, child_first_name, body, absent_from::text, absent_to::text, created_at::text from pii.parent_requests(${parent})`,
+    sql<SentRequest[]>`select id, kind, child_first_name, body, absent_from::text, absent_to::text, created_at::text, answer, answered_at::text from pii.parent_requests(${parent})`,
   ]);
   return { children: [...children], account: accounts[0] ?? null, sent: [...sent] };
 }
@@ -134,4 +138,63 @@ export async function parentCareStatus(parent: string, month: string): Promise<C
     select child_id, grade, open, closes_on::text, status, campus, hours_a_day::text, fee::text, paid
     from pii.parent_care_status(${parent}, ${month}::date)`;
   return [...rows];
+}
+
+/** One WhatsApp chat of the parent's own number, as the engine's `GET /desk/parent-chats` gives it (ADR 0191): staff notes never in it. */
+export type ParentChat = {
+  conversation: number;
+  state: "waiting" | "answered" | "closed";
+  updated: number;
+  older: boolean;
+  messages: { at: number; from: "you" | "school"; name?: string; text: string }[];
+};
+
+/** The parent's WhatsApp chats, newest first; null when the engine or the school's desk cannot answer (the page says so calmly).
+ *  `phone` is the signed-in parent's own, never an address's. */
+export async function parentChats(phone: string): Promise<ParentChat[] | null> {
+  try {
+    const res = await engineGet(`/desk/parent-chats?phone=${phone.replace(/\D/g, "").slice(-10)}`);
+    return res.ok ? ((await res.json()) as ParentChat[]) : null;
+  } catch (e) {
+    if (e instanceof EngineDown) return null;
+    throw e;
+  }
+}
+
+/** One lesson of `pii.parent_week(parent, child, day)` (supabase/migrations/20270311090000_parent_week_and_progress.sql): the child's
+ *  class's Monday-to-Friday as the live timetable shows it. Dates "YYYY-MM-DD", times "HH:MM"; `label` is plain words (a subject, or
+ *  Circle time / Lunch); `subject` is the code the school's colour scheme reads; `kind` "fixed" for a fixed part of the day.
+ *  No rows: not the parent's child, no timetable switched on, or none placed for that week. */
+export type WeekLesson = { on_date: string; weekday: number; starts_at: string; ends_at: string | null; label: string; subject: string | null; kind: "fixed" | "subject" | "specialist" };
+export async function parentWeek(parent: string, child: string, day: string): Promise<WeekLesson[]> {
+  return [...(await sql<WeekLesson[]>`
+    select on_date::text, weekday, to_char(starts_at, 'HH24:MI') as starts_at, to_char(ends_at, 'HH24:MI') as ends_at, label, subject, kind
+    from pii.parent_week(${parent}, ${child}, ${day}::date)`)];
+}
+
+/** One day of `pii.parent_days(parent, child, from, to)`: the child's mark that day (the newest register mark, else the attendance
+ *  report), and whether a parent's absence notice covered it. Oldest first; no rows for a child that is not the parent's. */
+export type DayMark = { on_date: string; mark: "here" | "late" | "away"; told: boolean; from_day: string };
+/** `from` null: the start of the school's academic year that holds `to` (`from_day` on each row says which day that was). */
+export async function parentDays(parent: string, child: string, from: string | null, to: string): Promise<DayMark[]> {
+  return [...(await sql<DayMark[]>`select on_date::text, mark, told, from_day::text from pii.parent_days(${parent}, ${child}, ${from}::date, ${to}::date)`)];
+}
+
+/** One sent note of `pii.parent_notes(parent, child)`: the words of its lines, newest week first. Only what the school approved and sent. */
+export type LearningNote = { week: string; sent_at: string; words: string[] };
+export async function parentNotes(parent: string, child: string): Promise<LearningNote[]> {
+  return [...(await sql<LearningNote[]>`select week::text, sent_at::text, words from pii.parent_notes(${parent}, ${child})`)];
+}
+
+/** The share of days the school hopes a child is in, as a percent (config `attendance.hoped_share`, 0 to 1; 90 when the school has none). */
+export async function hopedPercent(): Promise<number> {
+  const [r] = await sql<{ v: string | null }[]>`select value #>> '{}' as v from config where key = 'attendance.hoped_share'`;
+  const n = Number(r?.v);
+  return r?.v != null && n >= 0 && n <= 1 ? Math.round(n * 100) : 90;
+}
+
+/** One notice of `pii.parent_notices(parent)`: the school's words for this family, events first by day, then news newest first. */
+export type ParentNotice = { id: string; title: string; body: string; on_date: string | null; until_date: string; grades: string[] | null };
+export async function parentNotices(parent: string): Promise<ParentNotice[]> {
+  return [...(await sql<ParentNotice[]>`select id::text, title, body, on_date::text, until_date::text, grades from pii.parent_notices(${parent})`)];
 }

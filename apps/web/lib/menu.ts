@@ -10,7 +10,7 @@ import type { IconName } from "./icons";
 /** `guide: false`: the page has no page of the Guide yet (packages/engine/tests/test_guide.py reads the entries written
  *  `{ href, label, ...`). `coordinator`: only the coordinator's menu lists it. */
 export type MenuPage = { href: string; label: string; match: readonly string[]; guide?: false; coordinator?: boolean };
-export type SectionKey = "today" | "register" | "tickets" | "timetable" | "children" | "assessments" | "curriculum" | "fees" | "care" | "receipts" | "families" | "leave" | "money" | "stock" | "setup";
+export type SectionKey = "today" | "register" | "tickets" | "timetable" | "children" | "assessments" | "curriculum" | "fees" | "care" | "receipts" | "families" | "notices" | "leave" | "money" | "stock" | "setup";
 export type GroupKey = "today" | "teaching" | "office" | "staff";
 /** The rail's groups, in order. The last reads "Me" for anyone but the coordinator (`groupLabel`). */
 export const GROUPS: readonly { key: GroupKey; label: string }[] = [
@@ -102,6 +102,13 @@ export const SECTIONS: readonly Section[] = [
     icon: "parent",
     group: "office",
     pages: [{ label: "Families", href: "/setup/families", match: ["/setup/families"], guide: false }],
+  },
+  {
+    key: "notices",
+    label: "Notices",
+    icon: "notices",
+    group: "office",
+    pages: [{ label: "Notices", href: "/notices", match: ["/notices"], guide: false }],
   },
   {
     key: "leave",

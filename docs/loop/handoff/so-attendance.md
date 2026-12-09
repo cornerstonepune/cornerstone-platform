@@ -7,7 +7,7 @@ people until the build merges; loading the real export into live waits for Nimis
 - design/wireframes/SO-attendance.html (Overview tab, laptop). Shots: /mnt/project-files/attendance/shots/.
 - docs/adr/0190: one page /attendance in Teaching, report kept per program, import with dry run, one day-mark rule,
   % leaves unmarked days out (Nimish card 8 Dec), overview + children tabs, EntityLink.
-- supabase/migrations/20270310090000_attendance_by_program.sql: key (tenant, child, day, program), column `how`.
+- supabase/migrations/20270313090000_attendance_by_program.sql: key (tenant, child, day, program), column `how`.
 - supabase/seed/config.json: attendance.care_programs, attendance.watch_pct.
 - Tests (red until built): packages/engine/tests/test_attendance_import.py, apps/web/tests/u190-attendance.spec.ts,
   fixture apps/web/tests/fixtures/attendance-export.xlsx (no real name). Existing tests moved to the new line/heading:
