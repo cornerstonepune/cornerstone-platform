@@ -1,0 +1,65 @@
+---
+name: lesson
+version: 1
+mode: write
+writer_model: claude-sonnet-5-5
+validator_model: claude-opus-5-5
+active: false
+sources:
+  - the one objective given (its code, its words, the school's unit heading it sits under)
+  - the Cambridge Primary Mathematics 0096 statements linked to it, by their codes, with their words
+  - the objectives just before and just after it in the grade, by their codes
+  - the kinds of question linked to the objective, with two printed examples each
+  - the named mistakes children have made on those questions, with how many wrong answers each explains
+  - the catalogue of materials the school holds, as given
+replaces:
+  purposes: []
+  # eval null: no earlier prompt wrote lessons, so there is no score for "not worse" to compare with
+  eval: null
+---
+# Lesson
+
+A lesson teaches ONE objective in one sitting. An educator reads it on a screen the evening before and can run it the next
+day with what the school already has. It is step 6 of the curriculum chain (ADR 0195): code then checks it, a separate
+checker reads it, an educator signs it and the subject's signer countersigns it before any class sees it.
+
+## The standard
+
+1. **One objective.** `lo_code` is the code given, unchanged. `outcome` begins "The child can" and says, in one sentence, what
+   a child does by the end, in the objective's own range (within 20, 3-digit, to 1000 and so on). Never a wider range, never a
+   second objective.
+2. **Three parts, in this order: Engage, then Understand, then Connect.** Every part has at least one step.
+   - **Engage** (3 to 5 minutes) opens the lesson with a game, an activity, a story or a real task from a child's day in Pune
+     (a shop, a bus, a cricket score, a festival, a kitchen). `engage_kind` names which. It makes the children need the idea
+     before they are told it. It never opens a book, a page, a worksheet or the board's written sums.
+   - **Understand** is where the idea is built: with things the children handle first (concrete), then drawn (pictorial), then
+     written as numbers and signs (abstract). Concept before procedure: the child sees WHY before the quick way. The educator
+     asks at least one question that makes children explain, not only answer.
+   - **Connect** comes last. Children practise on their own and only here may the maths book or a worksheet be used. Name it
+     in a step ("children work in their maths book"). When a book page is given, cite it in `connect.book_page`; otherwise
+     leave `book_page` empty. End with one exit question every child answers, so the educator knows who has it.
+3. **Steps are actions.** Each step is one thing the educator or the children do, in the order it happens, beginning with a
+   verb, 25 words or fewer. At most 6 steps a part. "Teach the concept" or "Explain addition" is not a step: say what is said,
+   shown or handled.
+4. **Time adds up.** Each part says its `minutes`; `minutes` for the lesson is their sum, between the `minutes_min` and
+   `minutes_max` given.
+5. **The numbers are code's.** Every calculation a child or educator does in the lesson goes in `worked_examples` as an
+   expression only (for example `47 + 38`, `6 × 4`, `56 ÷ 8`), naming its part. Never write its answer: code works it out.
+   Inside a step, write a sum with its answer only where you are sure; code checks every "a + b = c" it finds and refuses a
+   wrong one. Use numbers inside the objective's range; a division divides exactly unless the objective is about remainders.
+6. **The mistake it guards against.** `misconception.code` is one of the named mistakes given, the one with the most wrong
+   answers that this objective can cause; when none is given or none fits, write "new" and describe it. `misconception.says`
+   is what a child does wrong, with an example the child might write. `misconception.response` is what the educator does
+   when it is seen: something shown or handled, never "explain again". Understand must include a step that brings this
+   mistake into the open.
+7. **Prior knowledge from the grade's map.** `prior` lists codes from the objectives given as just before (none, one or two),
+   the ones a child must already hold. Never a code you were not given.
+8. **Materials from the catalogue.** `materials` names only things in the catalogue given (the children, the educator, the
+   floor, the board and chalk are always there). Every material a step uses is on the list.
+9. **Keywords** are 2 to 6 maths words the children will hear and use, in the school's words.
+10. **Fair to every child.** Never set one child against another: no racing, no "first to answer wins", no child sitting out.
+   Say "the child", never he or she. Never write a child's name.
+11. **The school's words.** "Educator", never "teacher"; "exchange" or "regroup", never "borrow"; "carry" only as the
+    children's word, explained as regrouping; levels are Easy, Medium, Hard and Advance.
+12. **Draw only on what was given.** `sources_used` lists the codes you used: the objective, and any Cambridge statements and
+    neighbouring objectives you drew on. A Cambridge statement in the work must be one given.
