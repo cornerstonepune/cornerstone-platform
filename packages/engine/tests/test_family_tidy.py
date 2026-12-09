@@ -441,3 +441,88 @@ def test_a_partial_file_lists_no_child_not_in_file_unless_full(school, tmp_path)
     assert q(s, listed, other)["n"] == 0
     importer.load(s["c"], path, by=BY, full=True)
     assert q(s, listed, other)["n"] == 1
+
+
+# --- review fixes: the engine's own role, refusals, daycare twins, phone before name -------------------------------------
+
+
+def test_tidy_and_check_records_run_as_the_engines_own_role(school):
+    """Live the engine is `app_engine`: no right on pii.child or pii.staff, names only through the logged doors."""
+    s = school
+    if not s["c"].execute("select 1 from pg_roles where rolname = 'app_engine'").fetchone():
+        pytest.skip("no app_engine role on this copy")
+    kid(s, "PG", "Neev", "Bfirst")
+    kid(s, "PG", "Neev", "Afirst")
+    daycare_line(s)
+    junk(s, 2)
+    s["c"].execute("set local role app_engine")
+    got = tidy.run(s["c"], by=BY, apply=True)
+    assert got["children_enrolled"] == 2 and got["junk_deleted"] == 2 and got["daycare_children_made"] == 1
+    ok, line = check.run(s["c"], "records")
+    assert ok, line
+    s["c"].execute("reset role")
+    rolls = (
+        s["c"]
+        .execute(
+            "select p.first_name, e.roll_no from enrolment e join pii.child p on p.child_id = e.child_id"
+            " where e.tenant_id = %s order by e.roll_no::int",
+            (s["t"],),
+        )
+        .fetchall()
+    )
+    assert [r["first_name"] for r in rolls] == ["Afirst", "Bfirst"]
+
+
+def test_a_child_in_a_class_on_another_campus_is_counted_refused_and_no_class_is_made(school):
+    s = school
+    k = kid(s, "G1", "Gurukul", band="G1")
+    old = a_class(s, "G2", "Neev", "G2 Neev")
+    enrol(s, k, old, "1")
+    got = tidy.run(s["c"], by=BY, apply=True)
+    assert got["children_moved"] == 0 and got["classes_made"] == []
+    assert got["refused"] == {"other_campus": 1}
+    assert q(s, "select count(*) as n from school_class where tenant_id = %s", s["t"])["n"] == 1
+
+
+def test_a_daycare_line_naming_a_child_the_family_has_is_that_child_and_twins_make_one(school):
+    s = school
+    have = kid(s, "PG", "Neev", "Daycarekid", "Tidylast")
+    first = daycare_line(s)
+    twin = daycare_line(s, first="Twinkid")
+    twin2 = daycare_line(s, first="Twinkid")
+    got = tidy.run(s["c"], by=BY, apply=True)
+    assert got["daycare_children_made"] == 1
+    assert q(s, "select child_id as id from pii.family_exception where id = %s", first)["id"] == have
+    a = q(s, "select child_id as id from pii.family_exception where id = %s", twin)["id"]
+    assert a and a == q(s, "select child_id as id from pii.family_exception where id = %s", twin2)["id"]
+
+
+def test_a_phone_that_finds_a_family_is_not_overruled_by_a_name_on_another_family(school, tmp_path):
+    s = school
+    other = _one(s["c"], "insert into family (tenant_id) values (%s) returning id", s["t"])
+    s["c"].execute(
+        "insert into pii.family_exception (tenant_id, family_id, first_name, last_name, programme_text, reason)"
+        " values (%s, %s, 'Namedkid', 'Tidylast', 'Daycare', 'daycare_only')",
+        (s["t"], other),
+    )
+    path = _file(
+        tmp_path,
+        [
+            {
+                "Child First Name": "Namedkid",
+                "Child Last Name": "Tidylast",
+                "Programs": "K2",
+                "Parent1 First Name": "Tidyparent",
+                "Parent1 Last Name": "Tidylast",
+                "Parent1 Mobile": "9000000011",
+                "Parent1 Relation": "Mother",
+            }
+        ],
+    )
+    importer.load(s["c"], path, by=BY)
+    got = q(
+        s,
+        "select f.family_id from family_child f join child c on c.id = f.child_id where c.tenant_id = %s",
+        s["t"],
+    )
+    assert got["family_id"] == s["fam"]

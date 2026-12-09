@@ -1,7 +1,7 @@
 # 0194 — The console is the one list of children, families and staff
 
 Date: 2026-12-09
-Goal: one true record of every child, family and member of staff, with no second list that can disagree
+Goal: none — proved by the scoreboard sentence `records` (`engine family check records --live`) and tests/test_family_tidy.py; one true record of every child, family and member of staff, with no second list that can disagree
 (`engine family check records` passes on live).
 Status: ACCEPTED (Nimish, 8 Dec 2026, project thread "Clean up children, family and staff records": "make sure that this
 entire database of teachers, children, family, all of this is like proper. There are no duplications, there are no
