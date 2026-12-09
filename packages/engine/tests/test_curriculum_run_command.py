@@ -245,6 +245,7 @@ def test_no_run_can_carry_a_flag_that_changes_a_limit_only_the_known_ones_with_t
         "--gold",  # asks about the school's own links and scores them; writes no link
         "--band",  # which grades' materials notes are split (CP-83); it names the notes to read and raises no limit
         "--framework",  # narrows a statement match to one framework; it only lowers what a run may ask
+        "--drop-odd",  # #1360: drops the odd extends links before a sign, logged as Wrong answers; it raises no limit
         "--revert",  # undoes every link of one earlier run (#1341); it spends nothing
         "--grade",  # one grade of curriculum.scope (ADR 0195 link-questions); it only narrows a run
         "--max-rupees",  # link-questions' ceiling in rupees; it only lowers what a run may spend
