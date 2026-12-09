@@ -4,7 +4,7 @@ of question in scope gets one objective (ADR 0195)."""
 import typer
 
 from engine.core import db
-from engine.curriculum import goal, link_questions, units
+from engine.curriculum import goal, lessons, link_questions, units
 
 
 def register(app: typer.Typer) -> None:
@@ -63,3 +63,50 @@ def register(app: typer.Typer) -> None:
         )
         for f in r.faults:
             typer.echo(f"  {f}")
+
+    @app.command("lessons")
+    def lessons_(
+        grade: str = typer.Option(..., "--grade", help="One of config curriculum.scope's grades"),
+        lo: str | None = typer.Option(None, "--lo", help="Only this objective"),
+        limit: int | None = typer.Option(None, "--limit", help="Make at most this many lessons"),
+        estimate_only: bool = typer.Option(False, "--estimate", help="Count and price the calls; no call"),
+        max_rupees: float | None = typer.Option(
+            None,
+            "--max-rupees",
+            help=f"Stop before a lesson could pass this (default: threshold {lessons.MAX_RUPEES_KEY})",
+        ),
+        stage: str = typer.Option("draft", "--stage", help="The cp-54 campaign's stage that pays"),
+    ) -> None:
+        """A lesson for each objective of one grade that has a unit and none yet, checked by a separate checker, or the
+        gap list. Always priced first; never makes a lesson signed or live (gates G2 and the countersign do)."""
+        run_lessons(grade, lo, limit, estimate_only, max_rupees, stage)
+
+
+def run_lessons(grade: str, lo: str | None, limit: int | None, estimate_only: bool, max_rupees: float | None,
+                stage: str) -> None:  # fmt: skip
+    """`engine curriculum lessons`: price, then make, then say what happened."""
+    from engine.skills import machines
+
+    with db.connect() as conn:
+        t = db.one(conn, "select id from tenant where slug = %s", (db.tenant_slug(),))["id"]
+        try:
+            e = lessons.estimate(conn, t, grade, lo=lo, limit=limit)
+        except lessons.NotInScope as x:
+            typer.echo(str(x), err=True)
+            raise typer.Exit(2) from x
+        typer.echo(
+            f"{grade}: {e.lessons} lessons to make ({e.waiting} objectives wait for a unit); about {e.calls} calls,"
+            f" ₹{e.rupees:.0f} (worst ₹{e.worst_rupees:.0f})"
+        )
+        if estimate_only:
+            return
+        r = lessons.make(
+            conn, t, grade, machines.model_ask(conn, None, stage), max_rupees, lo=lo, limit=limit
+        )
+        conn.commit()
+    typer.echo(
+        f"  {r.checked} checked, {r.refused} refused, {r.left} left; {r.calls} calls, ₹{r.rupees:.0f}"
+        + (f"; stopped: {r.stopped}" if r.stopped else "")
+    )
+    for f in r.faults:
+        typer.echo(f"  {f}")

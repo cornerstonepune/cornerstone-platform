@@ -760,6 +760,26 @@ RUNS = {
             ]
         ],
     },
+    # the lesson skill's score before it may go live (ADR 0195 A6; B2: 36 of 40 planted caught, at most 4 good refused)
+    "skill_eval_lesson": {
+        "spends": True,
+        "commands": [["engine", "skill", "eval", "lesson", "--max-inr", "290"]],
+    },
+    "lessons_estimate": {
+        "spends": False,
+        "commands": [
+            ["engine", "curriculum", "lessons", "--grade", g, "--estimate"]
+            for g in ("G1", "G2", "G3", "G4")
+        ],
+    },
+    # G2 lessons up to Rs 290 a run (Nimish's OK is needed above about Rs 300); run again to go on. The first 30 made
+    # are the blind sample the signer reads (ADR 0195 B1). Machine lessons, checked, never signed: no person.
+    "lessons_g2": {
+        "spends": True,
+        "commands": [
+            ["engine", "curriculum", "lessons", "--grade", "G2", "--max-rupees", "290", "--stage", "draft"]
+        ],
+    },
     "link_questions_estimate": {
         "spends": False,
         "commands": [
