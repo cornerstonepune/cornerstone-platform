@@ -1,5 +1,5 @@
 // The Overview tab of /attendance (ADR 0190 item 6; design/wireframes/SO-attendance.html): one compact stat strip, then Classes (with a line of the last
-// 8 weeks), By month each class (a toned grid), Children to watch (the reason a chip) and By weekday (bars). Every number is the engine's
+// 8 weeks), Children to watch (the reason a chip) and By weekday (bars). Every number is the engine's
 // (`POST /attendance/overview`); this only lays them out. No table is paged and no row is tinted: the colour is on the percent cells and the
 // chips. A child is named only on the page of Children to watch being drawn, through `pii.read_child` (logged). Built from the kit (docs/frontend/DESIGN.md §0).
 import type { ReactNode } from "react";
@@ -61,23 +61,26 @@ export async function OverviewTab({ ov, email, names, at, load, reg, prev }: { o
     { id: "under", n: under, value: ` of ${marked}`, line: `Children under ${ov.watch_pct}%`, icon: "child" as const, tone: under ? ("wait" as const) : undefined },
   ];
 
+  const months = [...new Set(shown.flatMap((c) => Object.keys(c.months)))].sort();
   const classCols: Column<ClassRow>[] = [
-    { key: "class", label: "Class", keep: true, value: named, cell: (c) => <ClassLink id={c.class_id} name={named(c)} /> },
+    { key: "class", label: "Class", width: "8rem", keep: true, value: named, cell: (c) => <ClassLink id={c.class_id} name={named(c)} /> },
     ...(withToday
       ? ([
           {
             key: "reg",
             label: "Today's register",
+            width: "7.5rem",
             value: (c) => (reg.get(c.class_id)?.taken ? "taken" : "not taken"),
             cell: (c) => {
               const r = reg.get(c.class_id);
               return r ? <StatusChip state={r.taken ? "done" : "waiting"} words={r.taken ? `Taken${r.takenAt ? ` ${r.takenAt}` : ""}` : "Not taken"} compact /> : null;
             },
           },
-          { key: "hal", label: "Here · away · late", num: true, value: (c) => { const r = reg.get(c.class_id); return r?.taken ? `${r.here} · ${r.away} · ${r.late}` : null; } },
+          { key: "hal", label: "Here · away · late", width: "6.5rem", num: true, value: (c) => { const r = reg.get(c.class_id); return r?.taken ? `${r.here} · ${r.away} · ${r.late}` : null; } },
           {
             key: "told",
             label: "Parents told",
+            width: "7rem",
             value: (c) => { const r = reg.get(c.class_id); return r?.taken ? (r.notTold ? `${r.notTold} not told` : "all told") : null; },
             cell: (c) => {
               const r = reg.get(c.class_id);
@@ -87,16 +90,12 @@ export async function OverviewTab({ ov, email, names, at, load, reg, prev }: { o
           },
         ] as Column<ClassRow>[])
       : []),
-    { key: "term", label: "This term", num: true, lead: true, keep: true, value: (c) => say(c.pct), cell: (c) => <Pct p={c.pct} watch={ov.watch_pct} /> },
-    { key: "weeks", label: "Last 8 weeks", value: (c) => (c.weeks.some((w) => w.pct !== null) ? "trend" : null), cell: (c) => <Trend values={c.weeks.map((w) => w.pct)} label={`${named(c)}, last 8 weeks`} /> },
-  ];
-
-  const months = [...new Set(shown.flatMap((c) => Object.keys(c.months)))].sort();
-  const monthCols: Column<ClassRow>[] = [
-    { key: "class", label: "Class", keep: true, value: named, cell: (c) => <ClassLink id={c.class_id} name={named(c)} /> },
+    { key: "term", label: "This term", width: "5.5rem", num: true, lead: true, keep: true, value: (c) => say(c.pct), cell: (c) => <Pct p={c.pct} watch={ov.watch_pct} /> },
+    { key: "weeks", label: "Last 8 weeks", width: "7rem", value: (c) => (c.weeks.some((w) => w.pct !== null) ? "trend" : null), cell: (c) => <Trend values={c.weeks.map((w) => w.pct)} label={`${named(c)}, last 8 weeks`} /> },
     ...months.map<Column<ClassRow>>((m) => ({
       key: `m${m}`,
       label: MONTH(m),
+      width: "4.5rem",
       num: true,
       value: (c) => (c.months[m] == null ? null : say(c.months[m])),
       cell: (c) =>
@@ -109,12 +108,13 @@ export async function OverviewTab({ ov, email, names, at, load, reg, prev }: { o
   ];
 
   const watchCols: Column<Watched>[] = [
-    { key: "child", label: "Child", keep: true, value: (w) => who.get(w.child.child_id), cell: (w) => <ChildLink id={w.child.child_id} name={who.get(w.child.child_id) ?? "A child"} /> },
-    { key: "class", label: "Class", keep: true, value: (w) => names.get(w.child.class_id), cell: (w) => <ClassLink id={w.child.class_id} name={names.get(w.child.class_id) ?? ""} /> },
-    { key: "term", label: "Term", num: true, value: (w) => say(w.child.pct), cell: (w) => <Pct p={w.child.pct} watch={ov.watch_pct} /> },
+    { key: "child", label: "Child", width: "11rem", keep: true, value: (w) => who.get(w.child.child_id), cell: (w) => <ChildLink id={w.child.child_id} name={who.get(w.child.child_id) ?? "A child"} /> },
+    { key: "class", label: "Class", width: "8rem", keep: true, value: (w) => names.get(w.child.class_id), cell: (w) => <ClassLink id={w.child.class_id} name={names.get(w.child.class_id) ?? ""} /> },
+    { key: "term", label: "Term", width: "5rem", num: true, value: (w) => say(w.child.pct), cell: (w) => <Pct p={w.child.pct} watch={ov.watch_pct} /> },
     {
       key: "why",
       label: "Why",
+      width: "15rem",
       keep: true,
       value: (w) => w.words.join("; "),
       cell: (w) => (
@@ -134,14 +134,10 @@ export async function OverviewTab({ ov, email, names, at, load, reg, prev }: { o
       <StatTiles label="Attendance summary" stats={stats} />
       <section aria-label="Classes" className="grid gap-[var(--space-2)]">
         <h2>Classes</h2>
-        <p className="text-[var(--ink-muted)]">Each class&apos;s percent of marked days present this term, and how its last eight weeks went.</p>
+        <p className="text-[var(--ink-muted)]">Percent present of marked days: this term, the last eight weeks, and each month. Green from 90%, amber from {ov.watch_pct}%, red below. A month cell opens that class&apos;s children for the month.</p>
         {shown.length ? <DataTable label="Classes, attendance" columns={classCols} rows={shown} rowKey={(c) => c.class_id} limit={fill(shown.length)} more={{ page: 1, href: () => at({}) }} tone={none} /> : empty("No class has a mark in these days. Load the school's attendance report, or take a register.")}
       </section>
-      <section aria-label="By month, each class" className="grid gap-[var(--space-2)]">
-        <h2>By month, each class</h2>
-        <p className="text-[var(--ink-muted)]">Percent present of marked days. Green from 90%, amber from {ov.watch_pct}%, red below. A cell opens that class&apos;s children for the month.</p>
-        {months.length ? <DataTable label="By month, each class, % present" columns={monthCols} rows={shown} rowKey={(c) => c.class_id} limit={fill(shown.length)} more={{ page: 1, href: () => at({}) }} tone={none} /> : empty("No month to show yet. Load the school's attendance report.")}
-      </section>
+      <div className="grid items-start gap-[var(--space-4)] lg:grid-cols-2">
       <section aria-label="Children to watch" className="grid gap-[var(--space-2)]">
         <h2>Children to watch</h2>
         <p className="text-[var(--ink-muted)]">Under {ov.watch_pct}% this term, away three school days running, away on the same weekday, or often late.</p>
@@ -166,6 +162,7 @@ export async function OverviewTab({ ov, email, names, at, load, reg, prev }: { o
           empty("No weekday to show yet. Load the school's attendance report.")
         )}
       </section>
+      </div>
     </>
   );
 }

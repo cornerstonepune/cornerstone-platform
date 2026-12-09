@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { Screen } from "@/components/app-frame";
 import { Crumbs } from "@/components/crumbs";
+import { EntityLink } from "@/components/entity-link";
 import { DataTable } from "@/components/data-table";
 import Link from "@/components/link";
 import { NotYours } from "@/components/not-yours";
@@ -86,7 +87,8 @@ export default async function FamilyFeesPage({ params, searchParams }: Props) {
   };
   const correctable = (l: Line) => !l.reverses && !l.reversedBy && l.kind !== "benefit" && l.kind !== "one_time";
   const owedColumns: Column<Line>[] = [
-    { key: "child", width: "10rem", label: "Child", keep: true, value: (l) => [l.child, l.grade].filter(Boolean).join(" · ") },
+    { key: "child", width: "10rem", label: "Child", keep: true, value: (l) => [l.child, l.grade].filter(Boolean).join(" · "),
+      cell: (l) => (<>{l.child ? <EntityLink kind="child" id={l.childId}>{l.child}</EntityLink> : null}{l.child && l.grade ? " · " : null}{l.grade}</>) },
     { key: "line", width: "11rem", label: "Line", keep: true, value: (l) => l.label },
     { key: "due", width: "8rem", label: "Due", keep: true, value: (l) => dateWords(l.dueOn) },
     { key: "amount", width: "8rem", label: "Amount", keep: true, num: true, value: (l) => money(l.amount) },
@@ -146,8 +148,9 @@ export default async function FamilyFeesPage({ params, searchParams }: Props) {
     <Screen
       stage="Fees"
       title={`${a.last} family · fees ${a.year}`}
+      heading={<><EntityLink kind="family" id={family}>{a.last} family</EntityLink> · fees {a.year}</>}
       purpose="What the family owes, what it has paid, and the balance."
-      trail={<Crumbs parts={[{ label: "Fees", href: "/fees" }]} here={a.last} />}
+      trail={<Crumbs parts={[{ label: "Fees", href: "/fees" }]} here={<EntityLink kind="family" id={family}>{a.last}</EntityLink>} />}
     >
       {notice}
       <p className="mb-1">
@@ -173,7 +176,7 @@ export default async function FamilyFeesPage({ params, searchParams }: Props) {
             {a.checks.map((c) => (
               <li key={c.id} className="grid gap-2">
                 <span>
-                  <strong>{c.child}</strong> · {c.year} · {c.reason} <span className={MUTED}>raised {dateWords(c.raisedAt.slice(0, 10))}</span>
+                  <strong><EntityLink kind="child" id={c.childId}>{c.child}</EntityLink></strong> · {c.year} · {c.reason} <span className={MUTED}>raised {dateWords(c.raisedAt.slice(0, 10))}</span>
                 </span>
                 <form action={settleCheck} className="flex flex-wrap gap-2">
                   <input type="hidden" name="id" value={c.id} />

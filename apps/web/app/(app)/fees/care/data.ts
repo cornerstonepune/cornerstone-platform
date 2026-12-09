@@ -11,6 +11,7 @@ import { school } from "@/lib/queries-coordinator";
 export type Claim = {
   id: string;
   sent: string; // the claim's created_at, school day, ISO
+  familyId: string;
   parent: string; // the claiming parent's first and last name (pii.parent)
   relation: string | null;
   amount: string; // what the parent says they paid
@@ -95,7 +96,7 @@ export const ZONE = () => sql`(select value #>> '{}' from config where tenant_id
 // One claim's columns: the parent's name, what the family owes now (the database's number) and whether the reference was seen before.
 const CLAIM = () => sql`
   cl.id::text, (cl.created_at at time zone ${ZONE()})::date::text as sent,
-  btrim(pp.first_name || ' ' || pp.last_name) as parent, nullif(p.relation, '') as relation,
+  p.family_id::text as "familyId", btrim(pp.first_name || ' ' || pp.last_name) as parent, nullif(p.relation, '') as relation,
   cl.amount::text, cl.paid_on::text as "paidOn", cl.reference,
   due.due_now::text as "owedNow", (due.due_now - cl.amount)::text as gap,
   (exists (select 1 from pii.payment_claim o where o.tenant_id = cl.tenant_id and o.id <> cl.id and lower(btrim(o.reference)) = lower(btrim(cl.reference)))
@@ -123,7 +124,7 @@ export async function claim(id: string): Promise<(Claim & { status: string; reas
 type EngineRow = { child_id: string; campus: string; week: string; hours_a_day: string | number; fee: string | number; payment: Booking["payment"]; booking_id: string; late_fee: string | number; not_enlisted: boolean };
 
 /** The month's bookings (`month` is YYYY-MM): the engine's rows with names; and the children not rebooked. */
-export async function bookings(month: string, actor: string): Promise<{ rows: Booking[]; notRebooked: string[] }> {
+export async function bookings(month: string, actor: string): Promise<{ rows: Booking[]; notRebooked: { id: string; name: string }[] }> {
   const res = await engineGet(`/fees/care/${month}?actor=${encodeURIComponent(actor)}`);
   if (!res.ok) throw new EngineDown("The engine could not give this month's bookings. Try again in a minute.");
   const m = (await res.json()) as { rows: EngineRow[]; not_rebooked: string[] };
@@ -158,7 +159,7 @@ export async function bookings(month: string, actor: string): Promise<{ rows: Bo
   }
   return {
     rows: kept.map((r) => ({ childId: r.child_id, name: names.get(r.child_id)!, campus: r.campus, week: r.week, hoursADay: String(r.hours_a_day), fee: String(r.fee), slots: slots.get(r.child_id)?.slots ?? [], fromOn: slots.get(r.child_id)?.fromOn ?? null, payment: r.payment, bookingId: r.booking_id, lateFee: String(r.late_fee), notEnlisted: r.not_enlisted })),
-    notRebooked: m.not_rebooked.flatMap((i) => (names.has(i) ? [names.get(i)!] : [])),
+    notRebooked: m.not_rebooked.flatMap((i) => (names.has(i) ? [{ id: i, name: names.get(i)! }] : [])),
   };
 }
 

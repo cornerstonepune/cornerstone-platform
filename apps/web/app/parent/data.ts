@@ -186,6 +186,13 @@ export async function parentNotes(parent: string, child: string): Promise<Learni
   return [...(await sql<LearningNote[]>`select week::text, sent_at::text, words from pii.parent_notes(${parent}, ${child})`)];
 }
 
+/** One signed assessment note of `pii.parent_assessment_notes(parent, child)` (ADR 0196): the newest signed note of each assessment, only with the
+ *  child's consent on record; its words in three parts, [child] where the name goes. Never a draft, never the facts behind it. */
+export type SignedNote = { assessment_key: string; week: string; signed_at: string; words: { where_now: string[]; effort_next: string[]; at_home: string[] } };
+export async function parentAssessmentNotes(parent: string, child: string): Promise<SignedNote[]> {
+  return [...(await sql<SignedNote[]>`select assessment_key, week::text, signed_at::text, words from pii.parent_assessment_notes(${parent}, ${child})`)];
+}
+
 /** The share of days the school hopes a child is in, as a percent (config `attendance.hoped_share`, 0 to 1; 90 when the school has none). */
 export async function hopedPercent(): Promise<number> {
   const [r] = await sql<{ v: string | null }[]>`select value #>> '{}' as v from config where key = 'attendance.hoped_share'`;

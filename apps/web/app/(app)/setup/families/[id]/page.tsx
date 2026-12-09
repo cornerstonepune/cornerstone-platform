@@ -1,4 +1,5 @@
 import { Screen } from "@/components/app-frame";
+import { EntityLink } from "@/components/entity-link";
 import Link from "@/components/link";
 import { NotYours } from "@/components/not-yours";
 import { requireStaff } from "@/lib/auth";
@@ -19,7 +20,7 @@ export default async function FamilyPage({ params }: Props) {
   const got = await readFamily(id, me.email);
   if (!got) return <NotYours what="Families" />;
   return (
-    <Screen stage="Families" title={got.family.heading} purpose="One family: its children and its parents.">
+    <Screen stage="Families" title={got.family.heading} heading={<EntityLink kind="family" id={id}>{got.family.heading}</EntityLink>} purpose="One family: its children and its parents.">
       <p className="mb-2">
         <Link href="/setup/families">← Families</Link>
       </p>

@@ -4,6 +4,7 @@ import { Avatar } from "@/components/avatar";
 import { Crumbs } from "@/components/crumbs";
 import { DataTable } from "@/components/data-table";
 import { DetailPanel, parseOpen } from "@/components/detail-panel";
+import { EntityLink } from "@/components/entity-link";
 import { EmptyState } from "@/components/empty-state";
 import Link from "@/components/link";
 import { NotYours } from "@/components/not-yours";
@@ -72,7 +73,7 @@ export default async function CarePage({ searchParams }: Props) {
         <span className="flex items-center gap-[var(--space-2)]">
           <Avatar name={r.parent} />
           <span>
-            <Link href={keep({ claim: r.id })}>{r.parent}</Link>
+            <Link href={keep({ claim: r.id })}><EntityLink kind="family" id={r.familyId} inside>{r.parent}</EntityLink></Link>
             <span className={`${MUTED} block`}>sent {dayWords(r.sent)}</span>
           </span>
         </span>
@@ -103,7 +104,7 @@ export default async function CarePage({ searchParams }: Props) {
         <span className="flex items-center gap-[var(--space-2)]">
           <Avatar name={r.name} />
           <span>
-            {r.name}
+            <EntityLink kind="child" id={r.childId}>{r.name}</EntityLink>
             <span className={`${MUTED} block`}>{r.campus}</span>
           </span>
         </span>
@@ -254,7 +255,7 @@ export default async function CarePage({ searchParams }: Props) {
             <section aria-label="Claim" className="mb-[var(--space-4)]">
               {open ? (
                 <>
-                  <h2 className="mb-[var(--space-2)] text-body">{open.parent} · {rs(open.amount)}</h2>
+                  <h2 className="mb-[var(--space-2)] text-body"><EntityLink kind="family" id={open.familyId}>{open.parent}</EntityLink> · {rs(open.amount)}</h2>
                   <p className={MUTED}>[screenshot: opened from the private store once #1136 is merged]</p>
                   <p>Reference {open.reference} · {open.usedBefore ? "used before" : "not seen before"}</p>
                   <p>Paid on {dayWords(open.paidOn)} by the parent{open.relation ? ` (${open.relation})` : ""}</p>
@@ -322,7 +323,7 @@ export default async function CarePage({ searchParams }: Props) {
           {month_?.notRebooked.length ? (
             <ul className="mt-[var(--space-3)]">
               {month_.notRebooked.map((n, i) => (
-                <li key={i}>{n} · <StatusChip state="waiting" words="Not rebooked" /></li>
+                <li key={i}><EntityLink kind="child" id={n.id}>{n.name}</EntityLink> · <StatusChip state="waiting" words="Not rebooked" /></li>
               ))}
             </ul>
           ) : null}

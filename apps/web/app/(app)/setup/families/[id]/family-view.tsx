@@ -1,4 +1,5 @@
 import { Avatar } from "@/components/avatar";
+import { EntityLink } from "@/components/entity-link";
 import { DataTable } from "@/components/data-table";
 import { StatusChip } from "@/components/status-chip";
 import type { Column } from "@/lib/ux-rules";
@@ -37,7 +38,7 @@ export async function FamilyView({ id, family, next }: { id: string; family: Fam
       cell: (c) => (
         <span className="flex items-center gap-[var(--space-2)]">
           <Avatar name={`${c.first} ${c.last}`} />
-          {c.first} {c.last}
+          <EntityLink kind="child" id={c.id}>{c.first} {c.last}</EntityLink>
         </span>
       ),
     },
@@ -77,7 +78,8 @@ export async function FamilyView({ id, family, next }: { id: string; family: Fam
     },
   ];
   const parentColumns: Column<Parent>[] = [
-    { key: "parent", label: "Parent", keep: true, value: (p) => `${p.first} ${p.last}`.trim() },
+    { key: "parent", label: "Parent", keep: true, value: (p) => `${p.first} ${p.last}`.trim(),
+      cell: (p) => <EntityLink kind="family" id={id}>{`${p.first} ${p.last}`.trim()}</EntityLink> },
     { key: "relation", label: "Relation", keep: true, value: (p) => p.relation },
     { key: "phone", label: "Phone", keep: true, value: (p) => p.phone ?? "—" },
     { key: "email", label: "Email", keep: true, value: (p) => p.email ?? "—" },

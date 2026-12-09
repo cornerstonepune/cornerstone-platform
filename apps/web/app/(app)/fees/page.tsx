@@ -3,6 +3,7 @@ import { Screen } from "@/components/app-frame";
 import { Avatar } from "@/components/avatar";
 import { DataTable } from "@/components/data-table";
 import { EmptyState } from "@/components/empty-state";
+import { EntityLink } from "@/components/entity-link";
 import { FilterBar } from "@/components/filter-bar";
 import Link from "@/components/link";
 import PlaceLink from "@/components/place-link";
@@ -120,14 +121,14 @@ export default async function FeesPage({ searchParams }: Props) {
         <span className="flex items-center gap-[var(--space-2)]">
           <Avatar name={person(f.first, f.last)} />
           <PlaceLink href={open(f.id)}>
-            {f.last ?? "Unnamed"} family
-            <span className={`${MUTED} block`}>{person(f.first, f.last)}</span>
+            {f.last ? <EntityLink kind="family" id={f.id} inside>{f.last}</EntityLink> : "Unnamed"} family
+            <span className={`${MUTED} block`}>{f.first || f.last ? <EntityLink kind="family" id={f.id} inside>{person(f.first, f.last)}</EntityLink> : null}</span>
           </PlaceLink>
         </span>
       ),
     },
     { key: "kids", width: "7.5rem", label: "Children", keep: true, value: (f) => f.kids.map((k) => k.name).join(", "),
-      cell: (f) => f.kids.map((k) => <span key={k.id} className="block">{k.name}</span>) },
+      cell: (f) => f.kids.map((k) => <span key={k.id} className="block"><EntityLink kind="child" id={k.id}>{k.name}</EntityLink></span>) },
     { key: "grade", width: "6rem", label: "Grade", keep: true, value: (f) => f.kids.map((k) => k.grade).join(", "),
       cell: (f) => f.kids.map((k) => <span key={k.id} className="block whitespace-nowrap">{k.grade ?? "–"}</span>) },
     {
@@ -210,7 +211,7 @@ export default async function FeesPage({ searchParams }: Props) {
           <ul>
             {checks.map((c) => (
               <li key={c.id}>
-                <Link href={`${HERE}/${c.id}`}>{c.name}</Link>
+                <EntityLink kind="family" id={c.id}>{c.name}</EntityLink>
               </li>
             ))}
           </ul>
