@@ -2,6 +2,10 @@
 **Updated:** 2026-12-09 · **By:** parent note signature thread, parent console thread, parent desk thread (desk settings on deploy), incident thread, loop 0.9 switch, S22 R6 + R7 threads, nightly thread (levels) · **Branch:** plan/note-signature
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
+## Curriculum engine on G2 maths (thread "Build the curriculum engine on maths", 9 Dec)
+- Merged: 1304 (spine, ADR 0195, migration live 06:00 UTC), 1312 (question→objective linker), 1322 (#1320 stmt-match --band G2 + goal a8). Plan: /mnt/project-files/curriculum-engine/maths-slice-plan.md.
+- This PR: `stmt_match_g2` added to the curriculum-run choice (1322 left it out; nightly test_curriculum_run_command caught it) and `--framework` allowed. Nimish OK'd 07:00 UTC: load_settings, frameworks, stmt_match_g2 on live (<= Rs 100).
+
 ## Fees: receipt seen and sent from the family (#1253 follow-up 2, 9 Dec)
 - Nimish 9 Dec 05:24 UTC: show receipts on Fees, office sends by WhatsApp link (no automatic send). ADR 0185 item 13; u185 test 7 (plan/t1253c).
 

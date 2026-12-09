@@ -232,6 +232,7 @@ def test_no_run_can_carry_a_flag_that_changes_a_limit_only_the_known_ones_with_t
         "--sample",  # asks only this many statements and writes nothing; it raises no limit
         "--gold",  # asks about the school's own links and scores them; writes no link
         "--band",  # which grades' materials notes are split (CP-83); it names the notes to read and raises no limit
+        "--framework",  # narrows a statement match to one framework; it only lowers what a run may ask
     }  # no --limit: the size is a row
     for run in cmd.RUNS:
         for c in lines(run, staff=STAFF):
