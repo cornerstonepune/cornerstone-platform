@@ -4,11 +4,12 @@ of question in scope gets one objective (ADR 0195)."""
 import typer
 
 from engine.core import db
-from engine.curriculum import goal, lessons, link_questions
+from engine.curriculum import goal, lessons, link_questions, units
 
 
 def register(app: typer.Typer) -> None:
     """Adds `goal` and `link-questions` to the `engine curriculum` commands."""
+    units.register(app)
 
     @app.command("goal")
     def goal_(
