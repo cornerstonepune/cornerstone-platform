@@ -168,6 +168,11 @@ def test_words_that_say_what_the_facts_do_not_or_the_school_does_not_say_are_cau
     ]:
         d = {**good, "where_now": [bad]}
         assert N.check(f, d), f"{why} should be caught: {bad}"
+    # a tool the school's own words for a mistake name (`in_class`) may be said, however it is hyphenated
+    f2 = {**f, "mistakes": [{**f["mistakes"][0], "in_class": "We jump along a number line."}]}
+    tool = {**good, "where_now": ["[child] is comfortable with the first part, on a number-line."]}
+    assert not [p for p in N.check(f2, tool) if "number line" in p]
+    assert [p for p in N.check(f, tool) if "number line" in p]
 
 
 def test_a_note_is_written_held_to_its_facts_kept_for_its_assessment_and_never_the_whole_child_report(

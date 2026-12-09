@@ -39,7 +39,10 @@ create or replace function internal.assessment_note_signed() returns trigger
 language plpgsql set search_path = public, pg_temp as $$
 begin
   if tg_op = 'DELETE' then
-    if old.assessment_key is not null and old.approved_by is not null and pg_trigger_depth() = 1 then
+    -- during the cascade that erases a child or a school, that row is already gone
+    if old.assessment_key is not null and old.approved_by is not null
+       and exists (select 1 from child c where c.id = old.child_id)
+       and exists (select 1 from tenant t where t.id = old.tenant_id) then
       raise exception 'a signed note is never deleted: it is the record of who signed which words'
         using errcode = 'check_violation';
     end if;
@@ -84,8 +87,9 @@ begin
   if new.approved_sha is distinct from encode(sha256(convert_to(new.body, 'UTF8')), 'hex') then
     raise exception 'the note changed since it was read: read it again before signing' using errcode = 'check_violation';
   end if;
+  -- newest as `latest` reads it: by time written, then by id when two share a time
   if exists (select 1 from parent_note n where n.child_id = new.child_id and n.assessment_key = new.assessment_key
-             and n.created_at > old.created_at) then
+             and (n.created_at, n.id) > (old.created_at, old.id)) then
     raise exception 'a newer note has replaced this one: read and sign that one' using errcode = 'check_violation';
   end if;
   -- a row-level trigger sees the rows this statement and this transaction already changed (PostgreSQL docs, "Visibility

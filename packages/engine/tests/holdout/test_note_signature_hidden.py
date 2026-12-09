@@ -102,7 +102,7 @@ def test_a_signature_carries_the_hash_of_the_words_and_only_the_newest_note_is_s
 
 def test_a_note_is_never_inserted_signed_and_a_signed_note_never_changes(conn, two):
     t, n1, _, kid = two
-    with pytest.raises(psycopg.errors.CheckViolation), conn.transaction():
+    with pytest.raises(psycopg.errors.CheckViolation, match="signed after it is written"), conn.transaction():
         conn.execute(
             "insert into parent_note (tenant_id, child_id, week, body, assessment_key, approved_by)"
             " values (%s, %s, '2026-12-07', '{}', %s, 'neha')",
@@ -126,3 +126,22 @@ def test_a_note_is_never_inserted_signed_and_a_signed_note_never_changes(conn, t
     conn.execute("delete from enrolment where child_id = %s", (kid,))
     conn.execute("delete from child where id = %s", (kid,))
     assert conn.execute("select 1 from parent_note where id = %s", (n1["id"],)).fetchone() is None
+
+
+def test_a_signature_names_someone_and_an_unsigned_note_carries_no_signature(conn, two):
+    _, n1, _, _ = two
+    with pytest.raises(psycopg.errors.CheckViolation, match="signed with a name"):
+        _sign(conn, n1, by=" ")
+    with pytest.raises(psycopg.errors.CheckViolation, match="signed with a name"), conn.transaction():
+        conn.execute("update parent_note set approved_at = now() where id = %s", (n1["id"],))
+
+
+def test_of_two_notes_written_at_the_same_moment_only_the_newer_by_id_is_signed(conn, two):
+    t, _, _, kid = two
+    a, b = (_note(conn, t, kid, w) for w in ("[child] one.", "[child] two."))
+    conn.execute("update parent_note set created_at = %s where id = %s", ("2099-01-01 10:00+00", a["id"]))
+    conn.execute("update parent_note set created_at = %s where id = %s", ("2099-01-01 10:00+00", b["id"]))
+    older, newer = sorted((a, b), key=lambda r: str(r["id"]))
+    with pytest.raises(psycopg.errors.CheckViolation, match="newer note"):
+        _sign(conn, older)
+    _sign(conn, newer)

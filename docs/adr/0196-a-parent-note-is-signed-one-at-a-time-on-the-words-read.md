@@ -30,21 +30,23 @@ report's "Approve all notes" button broke that rule.
    `assessment_note_signed` on `parent_note` rows with an `assessment_key`):
    - `approved_at` is set from the database clock. `approved_sha` must equal sha256 of `body`, or the signing is
      refused ("the note changed since it was read").
-   - Only the child's newest note of the assessment can be signed.
+   - Only the child's newest note of the assessment can be signed (newest by time written, then id).
    - One signature per transaction: the trigger stamps `approved_xact` with `pg_current_xact_id()`, which no caller can
      set or reset. A second signature in the same transaction is refused, whether it comes in one statement over many
      notes or a loop.
    - A note is never inserted already signed.
-   - A signed note never changes: its words, its `lines`, its id and its signature are frozen. A change is a new row, a
+   - A signed note never changes: its words, its `lines`, its id and its signature are frozen (only `sent_at`,
+     `channel` and `updated_at` stay open, for a later send). A change is a new row, a
      new version, and it needs its own signature.
-   - A signed note is never deleted by hand. Erasing the child or the school still removes it by cascade.
+   - A signed note is never deleted while its child and school exist. Erasing the child or the school still removes
+     it by cascade.
    - Who, when and which version also go to the append-only `approval` list, as before (`approval_from_stamp`).
 
    What the database cannot prove is that a person read the words. The page asks for that, with a required tick. What
    stops bulk approval is that no route or page signs more than one note. A script that committed once per note would
    get past the transaction rule, and someone with owner access can do anything. Neither is used. The rule binds
    every path the school's code takes.
-4. **Code refuses the eval's faults before an educator sees them** (`w4_close/assessment_note.check`): any he, she,
+4. **Code refuses the eval's faults before an educator sees them** (`w4_close/note_words.py`, `check`): any he, she,
    him, her, his, hers, himself or herself, and any classroom tool or method (100-square or hundred chart, number line,
    ten frame, base ten, abacus and the like) that a mistake's `in_class` words, the school's own, do not name. A number the facts do not hold was already refused
    (`parent_check`). Filler next steps are told to the model (prompt v2) but no code check catches them yet. That is

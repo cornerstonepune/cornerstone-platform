@@ -180,8 +180,8 @@ def latest(conn, child_id, key):
     row = conn.execute(
         "select id, week, body, prompt_version, approved_by, approved_at, created_at,"
         " (select count(*) from parent_note o where o.child_id = n.child_id and o.assessment_key = n.assessment_key"
-        "  and o.created_at <= n.created_at) as version"
-        " from parent_note n where child_id = %s and assessment_key = %s order by created_at desc limit 1",
+        "  and (o.created_at, o.id) <= (n.created_at, n.id)) as version"
+        " from parent_note n where child_id = %s and assessment_key = %s order by created_at desc, id desc limit 1",
         (child_id, key),
     ).fetchone()
     now = facts(conn, child_id, key)

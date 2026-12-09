@@ -41,8 +41,8 @@ async function keepNote(child: string) {
     at_home: ["At the shop, ask [child] to tell you how much two things cost together and how they worked it out."],
   };
   await sql`
-    insert into parent_note (tenant_id, child_id, week, body, prompt_version, assessment_key)
-    select tenant_id, id, to_date(${isoWeek()}, 'IYYY-"W"IW'), ${JSON.stringify({ facts, draft })}, 1, ${key}
+    insert into parent_note (tenant_id, child_id, week, body, prompt_version, assessment_key, created_at)
+    select tenant_id, id, to_date(${isoWeek()}, 'IYYY-"W"IW'), ${JSON.stringify({ facts, draft })}, 1, ${key}, clock_timestamp()
     from child_now where id = ${child}::uuid`;
 }
 
@@ -75,12 +75,13 @@ test.beforeAll(async () => {
   }
   [{ key }] = await sql<{ key: string }[]>`select assessment_key as key from paper_assessment where sheet_instance_id =
                                            (select id from sheet_instance where qr_code = ${QR[1]})`;
-  await sql`delete from parent_note where assessment_key = ${key}`;
+  // a signed note is never deleted (ADR 0196): an earlier run's signed note stays as history, under the drafts written now
+  await sql`delete from parent_note where assessment_key = ${key} and approved_by is null`;
   await keepNote(kids[ANU]);
   await keepNote(kids[BEN]);
 });
 test.afterAll(async () => {
-  await sql`delete from parent_note where assessment_key = ${key}`;
+  await sql`delete from parent_note where assessment_key = ${key} and approved_by is null`;
   await sql.end();
 });
 

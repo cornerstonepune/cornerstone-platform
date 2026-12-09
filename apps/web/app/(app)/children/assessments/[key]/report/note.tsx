@@ -9,6 +9,7 @@ import { HEADS, PARTS, WHY, type Got } from "@/lib/assessment-note";
 import { paperHref } from "@/lib/assessment-ui";
 import { dateWords } from "@/lib/week";
 import { approveNote, writeNote } from "./note-actions";
+import { NotePart } from "./note-part";
 
 /** When a note was signed, in the school's own time (the database keeps UTC): ", 9 Dec 2026 17:42". */
 const signedAt = (at: string | null) => {
@@ -16,7 +17,6 @@ const signedAt = (at: string | null) => {
   const t = new Date(at).toLocaleString("en-CA", { timeZone: "Asia/Kolkata", hour12: false });
   return `, ${dateWords(t.slice(0, 10))} ${t.slice(12, 17)}`;
 };
-import { NotePart } from "./note-part";
 
 /** The note for the parent, first on a child's report (ADR 0182 item 4): three parts of bullets, the child's name put in for [child] here, from pii,
  *  so no model ever saw it. A draft until one educator, having read it here, signs it (ADR 0196): their name, the time and these exact words. */
