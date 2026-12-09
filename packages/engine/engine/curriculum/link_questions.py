@@ -51,7 +51,9 @@ from engine.w2_print.focus_paper import question_text
 SKILL = "question-objective"
 CODE_MAKER = "code:shortlist"
 GAP_KEY = "curriculum.gap.kind.{skill_set}.{template}"
-DEFAULT_MAX_RUPEES = 1500.0  # issue #1305: a run's ceiling unless --max-rupees says otherwise
+MAX_RUPEES_KEY = (
+    "curriculum.link_questions.max_rupees"  # seeded threshold: a run's ceiling unless --max-rupees says
+)
 
 
 class NotInScope(ValueError):
@@ -164,9 +166,7 @@ def plan(conn: db.Conn, t: db.Id, grade: str) -> tuple[list[Kind], int]:
         ):
             skipped += 1
             continue
-        words = conn.execute(_WORDS, q).fetchone()
-        if words is None:
-            raise RuntimeError(f"no word count for question {q['id']}" if "id" in q else "no word count row")
+        words = db.one(conn, _WORDS, q)
         inputs = {
             "grade": grade,
             "subject": name,
@@ -206,10 +206,12 @@ def estimate(conn: db.Conn, t: db.Id, grade: str, sk: dict[str, Any] | None = No
     return e
 
 
-def link(conn: db.Conn, t: db.Id, grade: str, ask: machines.Ask, max_rupees: float = DEFAULT_MAX_RUPEES,
+def link(conn: db.Conn, t: db.Id, grade: str, ask: machines.Ask, max_rupees: float | None = None,
          sk: dict[str, Any] | None = None) -> Report:  # fmt: skip
     """The run (rules 1-6 and the ceiling): links, sends back or lists each kind of `grade` not yet done."""
     sk = sk or skill()
+    if max_rupees is None:
+        max_rupees = settings.required(conn, MAX_RUPEES_KEY)
     kinds, skipped = plan(conn, t, grade)
     rep = Report(kinds=len(kinds), skipped=skipped)
 
@@ -244,7 +246,6 @@ def _link_one(
     conn: db.Conn, t: db.Id, sk: dict[str, Any], kind: Kind, ask: machines.Ask, rep: Report
 ) -> None:
     about, checked_by = _key(kind), f"{skill_spec.purpose(SKILL, True)} v{sk['version']}"
-    code, faults = kind.options[0]["code"], []
     if len(kind.options) == 1:
         made_by, reason, tries = (
             CODE_MAKER,
@@ -256,29 +257,34 @@ def _link_one(
         made_by, reason, tries = f"{skill_spec.purpose(SKILL)} v{sk['version']}", "", 2
         rep.chosen += 1
     on_list = {o["code"] for o in kind.options}
-    failures = ""
+    last: str | None = (
+        None  # the last pick that was on the list, kept through a later try that picks nothing usable
+    )
+    failures, checker_ran = "", False
     for _ in range(tries):
         if len(kind.options) > 1:
             inputs = {**kind.inputs, "failures": failures} if failures else kind.inputs
             out = machines.choose(sk, inputs, kind.options, ask, about)
             pick = (out.output or {}).get("choice") or []
-            if pick and pick[0] in on_list:
-                code, reason = pick[0], (out.output or {}).get("reason", "")
-            else:
-                code = ""
-            faults = out.faults or ([] if code else ["the pick is not on the list"])
-            if code and not out.faults:
-                faults = check(sk, kind, code, ask)
+            on = bool(pick) and pick[0] in on_list
+            if on:
+                last, reason = pick[0], (out.output or {}).get("reason", "")
+            faults = out.faults or ([] if on else ["the pick is not on the list"])
+            if on and not out.faults:
+                faults, checker_ran = check(sk, kind, last, ask), True
         else:
-            faults = check(sk, kind, code, ask)
+            last = kind.options[0]["code"]
+            faults, checker_ran = check(sk, kind, last, ask), True
         if not faults:
             break
         failures = "\n".join(f"- {f}" for f in faults)
     if not faults:
-        write_link(conn, t, kind, code, "checked", made_by, checked_by, reason)
+        write_link(conn, t, kind, last, "checked", made_by, checked_by, reason)
         rep.checked += 1
-    elif code:
-        write_link(conn, t, kind, code, "sent_back", made_by, checked_by, "; ".join(faults))
+    elif last:
+        write_link(
+            conn, t, kind, last, "sent_back", made_by, checked_by if checker_ran else None, "; ".join(faults)
+        )
         rep.sent_back += 1
         rep.faults.append(f"{about}: {'; '.join(faults)}")
     else:
@@ -293,7 +299,7 @@ def check(sk: dict[str, Any], kind: Kind, code: str, ask: machines.Ask) -> list[
     return machines.validate(sk, kind.inputs, {"choice": [code]}, ask, _key(kind), listing)
 
 
-def write_link(conn: db.Conn, t: db.Id, kind: Kind, code: str, status: str, made_by: str, checked_by: str,
+def write_link(conn: db.Conn, t: db.Id, kind: Kind, code: str, status: str, made_by: str, checked_by: str | None,
                reason: str) -> None:  # fmt: skip
     """One `question_objective` row; `status` is `checked` or `sent_back`, anything else raises ValueError."""
     if status not in ("checked", "sent_back"):

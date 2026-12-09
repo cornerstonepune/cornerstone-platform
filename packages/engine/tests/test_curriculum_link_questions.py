@@ -271,3 +271,44 @@ def test_the_grade_and_subject_come_from_the_schools_scope(school):
     c.execute(scope, (json.dumps({"subject": "ENG", "grades": ["G1"]}), t))
     assert lq.estimate(c, t, "G1").kinds == 0
     assert ask.asked == []
+
+
+def test_on_the_list_then_refused_then_off_the_list_is_sent_back_with_the_first_pick_and_no_gap(school):
+    c, t = school["c"], school["t"]
+    ask = asker(ONE=[PASS], MANY=[pick("LO-LQ-B"), fail("B counts"), pick("LO-NOT-LISTED")])
+    rep = lq.link(c, t, "G1", ask)
+    got = links(c, t)["LQ.MANY"]
+    assert (got["status"], got["lo_code"]) == ("sent_back", "LO-LQ-B")
+    assert gap(c, t, "MANY") is None and rep.gaps == 1 and rep.sent_back == 1  # the one gap is NONE's
+
+
+def test_a_sent_back_by_code_rules_alone_has_no_checker_named(school):
+    c, t = school["c"], school["t"]
+    # try 1 picks off the list (no checker call), try 2 on the list and refused: the checker ran for it
+    ask = asker(ONE=[PASS], MANY=[pick("LO-NOT-LISTED"), pick("LO-LQ-C"), fail("too far")])
+    lq.link(c, t, "G1", ask)
+    assert links(c, t)["LQ.MANY"]["checked_by"].startswith("skill.question-objective.validate")
+    # try 1 on the list and refused, try 2 off the list: still the first checker ran
+    c.execute("delete from question_objective where tenant_id = %s", (t,))
+    c.execute("delete from config where tenant_id = %s and key like 'curriculum.gap.kind.%%'", (t,))
+    lq.link(c, t, "G1", asker(ONE=[PASS], MANY=[pick("LO-LQ-B"), fail("no"), pick("LO-NOT-LISTED")]))
+    assert links(c, t)["LQ.MANY"]["checked_by"].startswith("skill.question-objective.validate")
+
+
+def test_no_checker_ran_leaves_checked_by_null(school):
+    c, t = school["c"], school["t"]
+    weak = {**pick("LO-LQ-B"), "choice": ["LO-LQ-B", "LO-LQ-C"]}  # first on the list; code refuses two picks
+    lq.link(c, t, "G1", asker(ONE=[PASS], MANY=[weak, weak]))
+    got = links(c, t)["LQ.MANY"]
+    assert (got["status"], got["lo_code"], got["checked_by"]) == ("sent_back", "LO-LQ-B", None)
+
+
+def test_the_ceiling_is_a_seeded_threshold_and_max_rupees_overrides_it(school):
+    c, t = school["c"], school["t"]
+    c.execute(
+        "update config set value = '45' where tenant_id = %s and key = 'curriculum.link_questions.max_rupees'",
+        (t,),
+    )
+    ask = asker(MANY=[pick("LO-LQ-B"), fail("x"), pick("LO-LQ-C"), fail("y")])
+    rep = lq.link(c, t, "G1", ask)
+    assert rep.left == 1 and "45" in rep.stopped

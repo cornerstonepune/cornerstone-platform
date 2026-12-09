@@ -30,8 +30,10 @@ def register(app: typer.Typer) -> None:
     def link_questions_(
         grade: str = typer.Option(..., "--grade", help="One of config curriculum.scope's grades"),
         estimate_only: bool = typer.Option(False, "--estimate", help="Count and price the calls; no call"),
-        max_rupees: float = typer.Option(
-            link_questions.DEFAULT_MAX_RUPEES, "--max-rupees", help="Stop before a kind could pass this"
+        max_rupees: float | None = typer.Option(
+            None,
+            "--max-rupees",
+            help=f"Stop before a kind could pass this (default: threshold {link_questions.MAX_RUPEES_KEY})",
         ),
         stage: str = typer.Option("draft", "--stage", help="The cp-54 campaign's stage that pays"),
     ) -> None:

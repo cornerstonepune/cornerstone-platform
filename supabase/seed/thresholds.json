@@ -2,6 +2,12 @@
  "note": "Every threshold the engine reads, as rows (CLAUDE.md rule 1). `engine load` upserts them into `threshold`; a change is an edit here and a load, never a number in code.",
  "thresholds": [
   {
+   "key": "curriculum.link_questions.max_rupees",
+   "value": 1500,
+   "unit": "rupees",
+   "description": "Ceiling of one `engine curriculum link-questions` run: it stops before a kind whose worst case would pass it (issue #1305; --max-rupees overrides)"
+  },
+  {
    "key": "curriculum.questions_per_level",
    "value": 5,
    "unit": "questions",
