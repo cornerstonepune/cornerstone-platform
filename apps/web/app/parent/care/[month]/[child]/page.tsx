@@ -1,6 +1,6 @@
 // SO-care frames 4 and 5, /parent/care/<YYYY-MM>/<child id> (design/wireframes/SO-care.html, approved 7 Dec 2026; ADR 0159;
 // ticket #1135): one child's daycare for one month, booked by the signed-in parent. The URL carries the child's id, never a
-// name. Built from the kit (docs/frontend/DESIGN.md §0) on `BareFrame`, as /parent is: `Notice` (refusals with `alert`),
+// name. Built from the kit (docs/frontend/DESIGN.md §0) in `ParentFrame`, as /parent is: `Notice` (refusals with `alert`),
 // `StatusChip` (with `words`), `Button`, the form fields as /parent/send draws them. No raw colour or size.
 //
 // What it reads: `requireParent()`; `parentChildren` (the name) and `parentCare(me.id, month)` and `parentCare(me.id, the
@@ -30,7 +30,7 @@
 //   school on WhatsApp. The office can change a booking; the fee follows." and, with a live booking, "Booked: <campus>,
 //   <h> h a day, ₹<fee>." with its state (`paid`: StatusChip "Paid"; `checking`: "Checking"; `not_paid`: "Not paid");
 //   no form, no Book button. Not yet open (today before `opens_on`): "<Month> bookings open on <opens>." and no form.
-import { BareFrame } from "@/components/app-frame";
+import { ParentFrame } from "@/components/parent-frame";
 import { Card } from "@/components/cards";
 import { Notice } from "@/components/parts";
 import { ServiceChip } from "@/components/service-chip";
@@ -60,9 +60,9 @@ export default async function BookCarePage({ params, searchParams }: Props) {
   const [kid] = row ? await sql<{ first_name: string; last_name: string }[]>`select first_name, last_name from pii.parent_children(${me.id}) where child_id = ${child}` : [];
   if (!valid || !row || !kid) {
     return (
-      <BareFrame view={me}>
+      <ParentFrame me={me}>
         <p>This child is not on your family&apos;s record.</p>
-      </BareFrame>
+      </ParentFrame>
     );
   }
   const campuses = await sql<{ id: string; name: string }[]>`select id, name from campus where tenant_id = ${school()} order by name`;
@@ -119,7 +119,7 @@ export default async function BookCarePage({ params, searchParams }: Props) {
   );
 
   return (
-    <BareFrame view={me}>
+    <ParentFrame me={me}>
       <h1 className="text-[length:var(--text-title-page)] leading-tight">
         {kid.first_name} {kid.last_name}
       </h1>
@@ -192,6 +192,6 @@ export default async function BookCarePage({ params, searchParams }: Props) {
           ) : null}
         </>
       )}
-    </BareFrame>
+    </ParentFrame>
   );
 }
