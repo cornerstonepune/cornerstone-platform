@@ -220,7 +220,10 @@ def stmt_gaps_(
             for b in bare:
                 typer.echo(f"{b} has no link to {framework} yet: run stmt-match --band {b} first")
             raise typer.Exit(1)
-        placed, left = sg.by_home(conn, sg.gaps(conn, tenant, framework))
+        worded, blank = sg.unworded(sg.gaps(conn, tenant, framework))
+        placed, left = sg.by_home(conn, worded)
+        if blank:
+            typer.echo(f"no words loaded, skipped: {len(blank)} gaps: {', '.join(g.code for g in blank)}")
         for band, items in sorted(placed.items()):
             typer.echo(f"{band}: {len(items)} gaps: {', '.join(g.code for g in items)}")
         if left:

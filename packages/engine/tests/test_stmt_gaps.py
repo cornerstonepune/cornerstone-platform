@@ -195,3 +195,153 @@ def test_a_run_that_is_not_a_gap_run_cannot_be_reverted(school):
     c, t = school
     with pytest.raises(ValueError):
         sm.revert_gaps(c, t, uuid.uuid4())
+
+
+# --- #1346 review: cascades, people's edits, undone gaps, the CLI refusal, the one statement set, blank words -------------
+
+
+def _filled(c, t):
+    placed, _ = sm.by_home(c, sm.gaps(c, t, FW))
+    run = uuid.uuid4()
+    sm.fill(c, t, run, placed, "someone@school.invalid")
+    made = c.execute(
+        "select lo_code, statement_code from objective_statement where tenant_id = %s and proposal_id = %s",
+        (t, run),
+    ).fetchall()
+    return run, {m["statement_code"]: m["lo_code"] for m in made}
+
+
+def test_revert_keeps_an_objective_an_activity_holds_and_its_link(school):
+    c, t = school
+    run, made = _filled(c, t)
+    lo = made["1A"]
+    c.execute(
+        "insert into activity (tenant_id, code, band, strand, name, sheet_no) values (%s, 'ACT-ZZ', 'G1', 'x', 'x', '1')",
+        (t,),
+    )
+    c.execute(
+        "insert into activity_objective (tenant_id, activity_code, lo_code, ord) values (%s, 'ACT-ZZ', %s, 1)",
+        (t, lo),
+    )
+    removed, kept = sm.revert_gaps(c, t, run)
+    assert removed == 2 and kept == [f"{lo} (something else holds it)"]
+    assert (
+        c.execute(
+            "select count(*) as n from activity_objective where tenant_id = %s and lo_code = %s", (t, lo)
+        ).fetchone()["n"]
+        == 1
+    )
+    assert (
+        c.execute(
+            "select count(*) as n from objective_statement where tenant_id = %s and lo_code = %s and proposal_id = %s",
+            (t, lo, run),
+        ).fetchone()["n"]
+        == 1
+    ), "its link survives with it"
+
+
+def test_revert_keeps_an_objective_a_member_of_staff_changed_even_while_its_source_is_machine(school):
+    c, t = school
+    run, made = _filled(c, t)
+    camp = c.execute("insert into campus (tenant_id, name) values (%s, 'c') returning id", (t,)).fetchone()[
+        "id"
+    ]
+    staff = c.execute(
+        "insert into staff (tenant_id, campus_id, active) values (%s, %s, true) returning id", (t, camp)
+    ).fetchone()["id"]
+    c.execute(
+        "insert into change_log (tenant_id, table_name, row_id, op, staff_id) values (%s, 'learning_objective', %s,"
+        " 'update', %s)",
+        (t, made["3A"], staff),
+    )
+    removed, kept = sm.revert_gaps(c, t, run)
+    assert removed == 2 and kept == [f"{made['3A']} (a person has edited it)"]
+
+
+def test_a_gap_with_no_subject_or_in_a_band_teaching_none_of_its_subject_is_undone_and_nothing_is_made(
+    school,
+):
+    c, t = school
+    g = sm.gaps(c, t, FW)[0]
+    no_subject = sm.Gap(FW, "1A", g.level, g.area, "words", None)
+    bare_band = sm.Gap(FW, "2A", "Stage 2", g.area, "words", "NUM")
+    before = c.execute("select count(*) as n from learning_objective where tenant_id = %s", (t,)).fetchone()[
+        "n"
+    ]
+    made, undone = sm.fill(
+        c, t, uuid.uuid4(), {"G1": [no_subject], "G4": [bare_band]}, "someone@school.invalid"
+    )
+    assert (made, sorted(undone)) == (0, ["1A", "2A"])
+    after = c.execute("select count(*) as n from learning_objective where tenant_id = %s", (t,)).fetchone()[
+        "n"
+    ]
+    assert after == before
+
+
+def test_the_cli_refuses_with_exit_1_and_writes_nothing_while_a_band_has_no_link_to_the_framework(
+    school, monkeypatch
+):
+    from contextlib import contextmanager
+
+    from typer.testing import CliRunner
+
+    from engine import cli
+    from engine.w1_bank import cli_stmt_match
+
+    c, t = school
+    c.execute("delete from objective_statement where tenant_id = %s and lo_code = 'LO-G3-A'", (t,))
+
+    @contextmanager
+    def same(*_a, **_k):
+        yield c
+
+    monkeypatch.setattr(cli_stmt_match.db, "connect", same)
+    flows = "select count(*) as n from flow_run where tenant_id = %s"
+    los = "select count(*) as n from learning_objective where tenant_id = %s"
+    before = (c.execute(flows, (t,)).fetchone()["n"], c.execute(los, (t,)).fetchone()["n"])
+    out = CliRunner().invoke(
+        cli.app, ["curriculum", "stmt-gaps", "--framework", FW, "--apply", "--by", "someone@school.invalid"]
+    )
+    assert out.exit_code == 1 and "G3 has no link" in out.output
+    assert (c.execute(flows, (t,)).fetchone()["n"], c.execute(los, (t,)).fetchone()["n"]) == before
+
+
+def _a8(c):
+    from engine.curriculum import goal
+
+    _, line = goal.run(c, "a8-source-linked")
+    return line
+
+
+def test_a_level_only_a_grade_out_of_scope_maps_to_is_neither_a_gap_nor_a_failure_of_a8(school):
+    c, t = school
+    _set(c, t, "curriculum.scope", {"subject": "NUM", "grades": ["G1", "G2"]})  # Stage 5 belongs to G3 alone
+    assert _codes(c, t) == ["1A", "2A", "3A"]
+    assert "4 statements" in _a8(c), "0A, 1A, 2A, 3A: 5A is not counted"
+
+
+def test_the_gaps_are_exactly_the_statements_a8_counts_unheld(school):
+    c, t = school
+    _set(c, t, "curriculum.scope", {"subject": "NUM", "grades": ["G1", "G2"]})
+    _link(c, t, "LO-G2-A", "2A")
+    line = _a8(c)
+    assert "4 statements, 2 held, 0 on the gap list" in line
+    assert _codes(c, t) == ["1A", "3A"]
+    _set(c, t, "curriculum.gap.statement.1A", "not taught here")
+    assert "3 held" not in _a8(c) and "1 on the gap list" in _a8(c)
+    assert _codes(c, t) == ["3A"]
+    _link(c, t, "LO-G3-A", "3A")  # G3 is out of scope: it holds nothing for either count
+    assert _codes(c, t) == ["3A"] and "2 held" in _a8(c)
+
+
+def test_a_statement_with_no_words_is_listed_as_skipped_and_nothing_is_made_for_it(school):
+    c, t = school
+    c.execute(
+        "update framework_statement set text = '  ' where tenant_id = %s and framework_code = %s and code = '1A'",
+        (t, FW),
+    )
+    worded, blank = sm.unworded(sm.gaps(c, t, FW))
+    assert [g.code for g in blank] == ["1A"] and "1A" not in [g.code for g in worded]
+    assert sm.fill(c, t, uuid.uuid4(), {"G1": blank}, "someone@school.invalid") == (0, ["1A"])
+    placed, _ = sm.by_home(c, worded)
+    assert sm.fill(c, t, uuid.uuid4(), placed, "someone@school.invalid")[0] == 2

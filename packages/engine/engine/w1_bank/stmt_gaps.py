@@ -5,10 +5,11 @@ database, so nothing here prints more than a code."""
 import uuid
 from dataclasses import dataclass
 
+from psycopg import sql
 from psycopg.errors import ForeignKeyViolation
 from psycopg.types.json import Jsonb
 
-from engine.core import db, history, settings
+from engine.core import db, history, settings, stmt_scope
 from engine.w1_bank import apply_seed, lo_write
 from engine.w1_bank.seed_activity import by_a_person
 from engine.w1_bank.stmt_match import RELATIONS, subject_of
@@ -49,33 +50,36 @@ def unlinked_bands(conn: db.Conn, tenant: db.Id, framework: str) -> list[str]:
 
 
 def gaps(conn: db.Conn, tenant: db.Id, framework: str) -> list[Gap]:
-    """The in-scope statements (`stmt.scope`) no live objective of the statement's subject holds, in a band whose
-    `stmt.band_level` list has the statement's level. A statement with a gap reason (`curriculum.gap.statement.<code>`,
-    as goal a8 counts it) is a gap on purpose, not listed."""
+    """The statements goal a8 counts (`stmt_scope.scoped_levels`: `stmt.scope` levels some `curriculum.scope` grade maps to)
+    that no live objective of an in-scope grade holds, in a grade whose `stmt.band_level` list has the statement's level,
+    of the statement's subject. A statement with a gap reason (`curriculum.gap.statement.<code>`, as a8 counts it) is a gap
+    on purpose, not listed. One with no words loaded is listed too (a8 counts it); `unworded` sets it aside."""
     rule = settings.config(conn, "stmt.scope", {}).get(framework)
     if not rule:
         return []
     mapped = settings.config(conn, "stmt.band_level", {})
-    reasoned = {
-        k.removeprefix("curriculum.gap.statement.")
-        for k, v in settings.every(conn, "curriculum.gap.statement.").items()
-        if (v.strip() if isinstance(v, str) else v)
-    }
+    grades = set(stmt_scope.scope_grades(conn))
+    reasoned = set(stmt_scope.reasons(conn, "curriculum.gap.statement."))
     links = _live_links(conn, tenant, framework)
     out: list[Gap] = []
     for r in conn.execute(
         "select code, text, area, level_code from framework_statement where tenant_id = %s and framework_code = %s"
-        " and kind = any(%s) and level_code = any(%s) and btrim(coalesce(text, '')) <> '' order by ord nulls last, code",
-        (tenant, framework, rule["kinds"], rule["levels"]),
+        " and kind = any(%s) and level_code = any(%s) order by ord nulls last, code",
+        (tenant, framework, rule["kinds"], stmt_scope.scoped_levels(conn, rule)),
     ):
         subject = subject_of(conn, framework, r["area"])
         held = any(
-            r["level_code"] in mapped.get(b, []) and (subject is None or sub == subject)
+            b in grades and r["level_code"] in mapped.get(b, []) and (subject is None or sub == subject)
             for b, sub in links.get(r["code"], [])
         )
         if not held and r["code"] not in reasoned:
-            out.append(Gap(framework, r["code"], r["level_code"], r["area"] or "", r["text"], subject))
+            out.append(Gap(framework, r["code"], r["level_code"], r["area"] or "", r["text"] or "", subject))
     return out
+
+
+def unworded(found: list[Gap]) -> tuple[list[Gap], list[Gap]]:
+    """→ (gaps with words, gaps with no words loaded): nothing is made for the second."""
+    return [g for g in found if g.text.strip()], [g for g in found if not g.text.strip()]
 
 
 def homes(conn: db.Conn) -> dict[str, str]:
@@ -111,8 +115,8 @@ def fill(
                 (tenant, band, g.subject),
             ).fetchone()
             if (
-                g.subject is None or had is None
-            ):  # no subject to file it under, or none the band already teaches
+                g.subject is None or had is None or not g.text.strip()
+            ):  # no subject to file it under, none the band already teaches, or no words to write from
                 undone.append(g.code)
                 continue
             code = lo_write._next_code(conn, tenant, band, taken.get(band, 0))
@@ -137,9 +141,29 @@ def fill(
     return len(links), undone
 
 
+def _cascades(conn: db.Conn, tenant: db.Id, lo: str) -> bool:
+    """True when a row of any table whose foreign key to `learning_objective` is `on delete cascade` points at `lo`."""
+    for c in conn.execute(
+        "select c.conrelid::regclass::text as tbl, (select attname from pg_attribute where attrelid = c.conrelid"
+        " and attnum = c.conkey[1]) as tcol, (select attname from pg_attribute where attrelid = c.conrelid"
+        " and attnum = c.conkey[2]) as lcol from pg_constraint c where c.contype = 'f' and c.confdeltype = 'c'"
+        " and c.confrelid = 'learning_objective'::regclass"
+    ).fetchall():
+        if conn.execute(
+            sql.SQL("select 1 from {} where {} = %s and {} = %s limit 1").format(
+                sql.SQL(c["tbl"]), sql.Identifier(c["tcol"]), sql.Identifier(c["lcol"])
+            ),
+            (tenant, lo),
+        ).fetchone():
+            return True
+    return False
+
+
 def revert_gaps(conn: db.Conn, tenant: db.Id, run: uuid.UUID) -> tuple[int, list[str]]:
     """Undo one `fill`: its links and the objectives it made, each only where no person has edited the objective since
-    and nothing else holds it. → (objectives removed, the codes kept and why they are kept)."""
+    and nothing else holds it: no other link, and no row of a table whose foreign key to the objective cascades on delete
+    (`learning_objective_skill`, `activity_objective`), which a delete would take silently. → (objectives removed, the
+    codes kept and why they are kept)."""
     got = conn.execute(
         "select result from flow_run where id = %s and tenant_id = %s and flow = %s", (run, tenant, GAP_FLOW)
     ).fetchone()
@@ -154,6 +178,9 @@ def revert_gaps(conn: db.Conn, tenant: db.Id, run: uuid.UUID) -> tuple[int, list
             continue
         if lo["source"] != "machine" or by_a_person(conn, tenant, "learning_objective", m["lo"]):
             kept.append(f"{m['lo']} (a person has edited it)")
+            continue
+        if _cascades(conn, tenant, m["lo"]):
+            kept.append(f"{m['lo']} (something else holds it)")
             continue
         try:
             with conn.transaction():  # a savepoint: anything else that holds the objective keeps it
