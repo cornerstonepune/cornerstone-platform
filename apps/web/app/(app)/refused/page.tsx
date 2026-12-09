@@ -14,7 +14,7 @@ type Props = { searchParams: Promise<Record<string, string | undefined>> };
 export default async function Refused({ searchParams }: Props) {
   await requireStaff();
   const q = await searchParams;
-  // a page whose right the person holds no role for (ADR 0196, lib/rights.ts needRight): its name from the vocabulary, nothing of it shown
+  // a page whose right the person holds no role for (ADR 0198, lib/rights.ts needRight): its name from the vocabulary, nothing of it shown
   if (q.right) {
     const label = (await rightsVocabulary()).find((r) => r.code === q.right)?.label ?? "That page";
     return <NotYours what={label} right />;

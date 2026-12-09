@@ -25,8 +25,8 @@ type Props = { searchParams: Promise<Record<string, string | undefined>> };
 export default async function ClassesPage({ searchParams }: Props) {
   const me = await requireStaff();
   if (!(await namesMayShow())) return <NotYours what="Classes and children" />;
-  // the staff reach refuses first, in its own words (its tests name them); then the line's right (ADR 0196)
-  await needRight("setup");
+  // the staff reach refuses first, in its own words (its tests name them); then the line's right (ADR 0198)
+  await needRight("families");
   const q = await searchParams;
   const [all, targets] = await Promise.all([classLines(), moveTargets()]);
   const text = q.q?.trim().toLowerCase();

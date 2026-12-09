@@ -30,7 +30,7 @@ export async function mustHold(code: string): Promise<void> {
   if (!(await requireRight(code))) throw new Error("Not yours to do.");
 }
 
-/** The check at the top of a page (ADR 0196): the right its address needs (lib/page-rights.ts `rightOf`), or the page "Not yours to open"
+/** The check at the top of a page (ADR 0198): the right its address needs (lib/page-rights.ts `rightOf`), or the page "Not yours to open"
  *  with nothing of it rendered. For a page that shows its own refusal in place, `requireRight` does the same. */
 export async function needRight(code: string): Promise<void> {
   if (!(await requireRight(code))) redirect(`/refused?right=${encodeURIComponent(code)}`);

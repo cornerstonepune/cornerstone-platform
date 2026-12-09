@@ -25,7 +25,7 @@ const TABLES = ["prop", "none", "notin", "done"] as const;
 export default async function BankTallyPage({ searchParams }: Props) {
   await requireStaff();
   if (!(await namesMayShow())) return <NotYours what="Bank tally" />;
-  // the staff reach refuses first, in its own words (its tests name them); then the line's right (ADR 0196)
+  // the staff reach refuses first, in its own words (its tests name them); then the line's right (ADR 0198)
   await needRight("fees");
   const q = await searchParams;
   const [t, prop, none, notIn, done, doneN] = await Promise.all([tally(), proposed(), noPayment(), notInBank(), matched(), matchedCount()]);

@@ -52,7 +52,7 @@ function Correct({ id, family }: { id: string; family: string }) {
 export default async function FamilyFeesPage({ params, searchParams }: Props) {
   const me = await requireStaff();
   if (!(await namesMayShow())) return <NotYours what="Fees" />;
-  // the staff reach refuses first, in its own words (its tests name them); then the line's right (ADR 0196)
+  // the staff reach refuses first, in its own words (its tests name them); then the line's right (ADR 0198)
   await needRight("fees");
   const { family } = await params;
   const q = await searchParams;

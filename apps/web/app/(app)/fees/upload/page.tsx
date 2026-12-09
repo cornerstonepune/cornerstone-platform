@@ -24,7 +24,7 @@ const columns: Column<string[]>[] = ["Column", "Needed", "What goes in it"].map(
 export default async function UploadPage() {
   await requireStaff();
   if (!(await namesMayShow())) return <NotYours what="Fees" />;
-  // the staff reach refuses first, in its own words (its tests name them); then the line's right (ADR 0196)
+  // the staff reach refuses first, in its own words (its tests name them); then the line's right (ADR 0198)
   await needRight("fees");
   return (
     <Screen stage="Fees" title="Upload payments" purpose="Upload a CSV of payments, see every row checked, then save the ones you choose.">

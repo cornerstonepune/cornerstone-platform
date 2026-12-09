@@ -29,7 +29,7 @@ export default async function SetupPage() {
     { kind: "child" as const, title: "Classes", line: counts ? `${counts.classes} classes · ${n(counts.children)} children` : "", href: screenHref("classes") ?? "/setup/classes", link: "Open Classes", show: coordinator && counts !== null },
     { kind: "child" as const, title: "Families", line: fam ? `${fam.families} families · ${fam.open} to fix` : "", href: "/setup/families", link: "Open Families", show: coordinator && fam !== null },
     { kind: "child" as const, title: "Fees", line: fees ? `${fees.families} families · ${fees.overdue} overdue` : "", href: "/fees", link: "Open Fees", show: coordinator && fees !== null },
-    { kind: "period" as const, title: "Timetable rules", line: "The rules the timetable keeps when a lesson is placed", href: "/timetable/rules", link: "Open Timetable rules", show: true },
+    { kind: "period" as const, title: "Timetable rules", line: "The rules the timetable keeps when a lesson is placed", href: "/timetable/rules", link: "Open Timetable rules", show: rights.includes("timetable") },
     { kind: "period" as const, title: "Money rules", line: "The limits, approvals and categories the school's money follows", href: "/money/rules", link: "Open Money rules", show: money },
     { kind: "activity" as const, title: "Catalogue", line: "Every material the school uses, and the category each files under", href: "/setup/catalogue", link: "Open Catalogue", show: true },
     { kind: "note" as const, title: "How it works", line: "What the site does for you, and what it leaves to you", href: "/setup/how-it-works", link: "Open How it works", show: true },

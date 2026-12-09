@@ -12,7 +12,7 @@ import { mustHold } from "@/lib/rights";
  *  here, on the server, first: hiding the button is not the check. The person is put on the list with no password and emailed a link to
  *  set their own; the address carries no name. */
 export async function addPersonHere(formData: FormData): Promise<void> {
-  await mustHold("setup");
+  await mustHold("families");
   await requireStaff();
   if (!(await namesMayShow())) redirect("/setup/staff?denied=1");
   const done = await addStaff(formData);
@@ -29,7 +29,7 @@ const text = (form: FormData, name: string) => String(form.get(name) ?? "").trim
  *  answers in the grant table's own words: they come back as the form's message, never in the address. Checked here first: hiding the
  *  button is not the check. */
 export async function giveGrant(_before: Said, form: FormData): Promise<Said> {
-  await mustHold("setup");
+  await mustHold("families");
   const me = await requireStaff();
   if (!(await namesMayShow())) return { ok: false, said: NOT_YOURS };
   const staff = text(form, "staff_id");
@@ -47,7 +47,7 @@ export async function giveGrant(_before: Said, form: FormData): Promise<Said> {
 
 /** The coordinator ends a grant today (`POST /staff/grants/end`): the row stays, with its dates; nothing is deleted. */
 export async function endGrant(_before: Said, form: FormData): Promise<Said> {
-  await mustHold("setup");
+  await mustHold("families");
   const me = await requireStaff();
   if (!(await namesMayShow())) return { ok: false, said: NOT_YOURS };
   const grant = text(form, "grant_id");

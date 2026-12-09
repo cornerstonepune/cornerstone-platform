@@ -12,7 +12,6 @@ import { catalogueAt, countOf, groupName, needsFirst, NEEDS, NEEDS_VALUE, type G
 import type { Column } from "@/lib/ux-rules";
 import { CategoryForm } from "./category-form";
 import { TeachWord } from "./teach-word";
-import { needRight } from "@/lib/rights";
 
 // The Catalogue (CP-84b, specs/CP-84b/spec.md): the one list of materials, every item under its category with the ones that need a category first, a search, and each
 // item's unit and approved words. A coordinator or above changes an item's category and teaches a word its category (every uncategorised item ending in it takes it);
@@ -40,7 +39,6 @@ function Heading({ group, count }: { group: Group; count: number }) {
 }
 
 export default async function CataloguePage({ searchParams }: { searchParams: Promise<Q> }) {
-  await needRight("stock");
   const me = await requireStaff();
   const q = await searchParams;
   const asked = (q.q ?? "").trim();

@@ -29,7 +29,7 @@ const DOOR: Record<Wait["key"], () => Door> = { clash: DOORS.moves, draft: DOORS
 
 export default async function MyDay({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const me = await requireStaff();
-  // a person without My day (the Office) lands on their own first line, never on a refusal (ADR 0196)
+  // a person without My day (the Office) lands on their own first line, never on a refusal (ADR 0198)
   if (!(await requireRight("today"))) redirect(homeFor(await myRights()));
   const q = await searchParams;
   const today = await schoolToday();
