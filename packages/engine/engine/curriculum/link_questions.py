@@ -164,11 +164,14 @@ def plan(conn: db.Conn, t: db.Id, grade: str) -> tuple[list[Kind], int]:
         ):
             skipped += 1
             continue
+        words = conn.execute(_WORDS, q).fetchone()
+        if words is None:
+            raise RuntimeError(f"no word count for question {q['id']}" if "id" in q else "no word count row")
         inputs = {
             "grade": grade,
             "subject": name,
             "template": q["m"],
-            "words": conn.execute(_WORDS, q).fetchone()["words"],
+            "words": words["words"],
             "examples": [question_text(x) for x in conn.execute(_EXAMPLES, q).fetchall()],
         }
         kinds.append(Kind(q["s"], q["m"], inputs, [dict(o) for o in conn.execute(_SHORTLIST, q).fetchall()]))
@@ -260,7 +263,7 @@ def _link_one(
             out = machines.choose(sk, inputs, kind.options, ask, about)
             pick = (out.output or {}).get("choice") or []
             if pick and pick[0] in on_list:
-                code, reason = pick[0], out.output.get("reason", "")
+                code, reason = pick[0], (out.output or {}).get("reason", "")
             else:
                 code = ""
             faults = out.faults or ([] if code else ["the pick is not on the list"])
