@@ -1,9 +1,10 @@
+import type { ReactNode } from "react";
 import Link from "@/components/link";
 import type { Crumb } from "@/lib/detail-trail";
 
 // The full path above a curriculum page's title: every part a link, the page itself last and plain (Nimish, 19 Nov 2026). On a phone
 // only the first, the parent and the page itself stay, so the path is one line; the parent is the way back.
-export function Crumbs({ parts, here }: { parts: Crumb[]; here: string }) {
+export function Crumbs({ parts, here }: { parts: Crumb[]; here: ReactNode }) {
   const parent = parts.length - 1;
   return (
     <nav aria-label="Where you are" data-trail data-crumbs className="mb-[var(--space-1)] min-w-0 print:hidden">

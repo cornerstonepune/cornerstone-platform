@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+import { EntityLink } from "@/components/entity-link";
 import { rupees } from "@/lib/money-format";
 import { dateWords } from "@/lib/week";
 
@@ -7,9 +9,12 @@ export type Receipt = {
   no: string; school: string; paidOn: string; amount: number; words: string; route: string; reference: string | null; bank: string | null;
   applied: { label: string; amount: number }[]; balanceAfter: number; status: string; why: string | null; on: string | null;
   from: string[]; kids: string[];
+  /** the family and its children, where the page may link their names (ADR 0186); a receipt drawn without it is plain words */
+  link?: { family: string; kids: string[] };
 };
 
-const list = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}` : (xs[0] ?? ""));
+const list = (xs: ReactNode[]): ReactNode[] =>
+  xs.flatMap((x, i) => [i === 0 ? "" : i === xs.length - 1 ? " and " : ", ", <span key={i}>{x}</span>]);
 
 export function modeWords(r: Pick<Receipt, "route" | "reference" | "bank" | "status">): string {
   if (r.route === "cheque") return [`Cheque ${r.reference ?? ""}`.trim(), r.bank ? ` · ${r.bank}` : "", r.status === "cheque_waiting" ? ", subject to clearing" : ""].join("");
@@ -35,8 +40,8 @@ export function Receipt({ r }: { r: Receipt }) {
         </p>
       </header>
       <p className="m-0">
-        Received from {list(r.from)}
-        {r.kids.length ? ` for ${list(r.kids)}` : ""}
+        Received from {list(r.link ? r.from.map((n) => <EntityLink key={n} kind="family" id={r.link?.family}>{n}</EntityLink>) : r.from)}
+        {r.kids.length ? <> for {list(r.link ? r.kids.map((n, i) => <EntityLink key={i} kind="child" id={r.link?.kids[i]}>{n}</EntityLink>) : r.kids)}</> : ""}
       </p>
       <div className={`border-2 ${rule} p-[var(--space-2)]`}>
         <p className="m-0 text-[length:var(--text-title-section)] font-[600]">{rupees(r.amount)}</p>

@@ -6,7 +6,7 @@ import { school, today } from "@/lib/queries-coordinator";
 
 export type Next = { id: string; label: string };
 export type Exception = { id: string; sourceRow: number | null; first: string; last: string; familyId: string | null; familyName: string | null; reason: string; programmeText: string };
-export type Kid = { first: string | null; ng: string | null; ngc: string | null; nc: string | null; xg: string | null; xgc: string | null; xc: string | null; xs: string | null };
+export type Kid = { id: string; first: string | null; ng: string | null; ngc: string | null; nc: string | null; xg: string | null; xgc: string | null; xc: string | null; xs: string | null };
 export type Who = { relation: string | null; first: string | null; last: string | null; phone: string | null };
 /** A fee year of one family: what is billed, paid and left, and the date of the oldest step already past its date and unpaid (ISO), or null. */
 export type Money = { owed: number; paid: number; balance: number; lateSince: string | null };
@@ -149,7 +149,7 @@ export async function familyList(q: string, next: Next | null, plans: Plan[], ti
   const planIds = plans.map((p) => p.id);
   const [kids, only, money, daycare, clubs] = await Promise.all([
     sql<(Kid & { family: string })[]>`
-      select fc.family_id::text as family, n.first_name as first, ag.name as ng, ag.code as ngc, ac.name as nc, bg.name as xg, bg.code as xgc, bc.name as xc, b.set_by as xs
+      select fc.family_id::text as family, fc.child_id::text as id, n.first_name as first, ag.name as ng, ag.code as ngc, ac.name as nc, bg.name as xg, bg.code as xgc, bc.name as xc, b.set_by as xs
       from family_child fc cross join lateral pii.read_child(fc.child_id, ${actor}) n
       left join year_programme a on a.child_id = fc.child_id and a.academic_year_id = (select id from academic_year where tenant_id = ${school()} and starts_on <= ${today()} order by starts_on desc limit 1)
       left join grade ag on ag.tenant_id = a.tenant_id and ag.code = a.grade_code

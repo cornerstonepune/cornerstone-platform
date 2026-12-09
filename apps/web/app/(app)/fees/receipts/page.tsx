@@ -3,6 +3,7 @@ import { Screen } from "@/components/app-frame";
 import { DataTable } from "@/components/data-table";
 import { DetailPanel } from "@/components/detail-panel";
 import { EmptyState } from "@/components/empty-state";
+import { EntityLink } from "@/components/entity-link";
 import { FilterBar } from "@/components/filter-bar";
 import Link from "@/components/link";
 import { NotYours } from "@/components/not-yours";
@@ -41,7 +42,7 @@ export default async function Receipts({ searchParams }: Props) {
   const columns: Column<Row>[] = [
     { key: "no", label: "Receipt", keep: true, width: "9rem", value: (r) => r.no, cell: (r) => <Link href={at({ r: r.no, page: page > 1 ? String(page) : undefined })}>{r.no}</Link> },
     { key: "date", label: "Date", keep: true, width: "8rem", value: (r) => dateWords(r.paidOn) },
-    { key: "family", label: "Family", keep: true, value: (r) => r.family || "—" },
+    { key: "family", label: "Family", keep: true, value: (r) => r.family || "—", cell: (r) => (r.family ? <EntityLink kind="family" id={r.familyId}>{r.family}</EntityLink> : "—") },
     { key: "amount", label: "Amount", keep: true, width: "8rem", num: true, value: (r) => rupees(r.amount) },
     { key: "mode", label: "Mode", keep: true, width: "9rem", value: mode },
     {
