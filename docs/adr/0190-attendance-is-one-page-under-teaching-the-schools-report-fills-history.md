@@ -62,7 +62,7 @@ In, In Marked by, Out, Out Marked by, Absent, Absent Marked by, Leave, Leave Mar
   from the report.
 
 ## Consequences
-- Migration `20270310090000_attendance_by_program.sql`: key change, `how` column; no new table. Existing rows keep their
+- Migration `20270313090000_attendance_by_program.sql`: key change, `how` column; no new table. Existing rows keep their
   program, so the key change loses nothing.
 - `openpyxl` joins the engine's dependencies (reads .xlsx; pure Python).
 - The children table's "last seen" (children-reads.ts) must ignore care programs too.
