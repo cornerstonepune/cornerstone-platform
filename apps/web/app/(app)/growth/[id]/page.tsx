@@ -152,6 +152,9 @@ export default async function ChildPage({ params, searchParams }: Props) {
       <Body>
         <nav aria-label="Back" className="mb-4 flex flex-wrap gap-2">
           {back}
+          <Link href={`/growth/${id}/map`} className="chip">
+            Maths map →
+          </Link>
           <Link href={`/growth/${id}/report`} className="chip">
             Report card →
           </Link>
