@@ -186,7 +186,10 @@ def test_a_levels_window_reads_each_answer_once(conn):
     body = conn.execute(
         "select prosrc from pg_proc where oid = 'public.graph_level_window(uuid, boolean)'::regprocedure"
     ).fetchone()
-    for objectives in ("false", "true"):  # skills and sets (the page), and objectives (a child's map, ADR 0197)
+    for objectives in (
+        "false",
+        "true",
+    ):  # skills and sets (the page), and objectives (a child's map, ADR 0197)
         sql = re.sub(r"\bp_objectives\b", objectives, re.sub(r"\bp_child\b", "null::uuid", body["prosrc"]))
         assert _rereads(_plan(conn, sql)) == [], objectives
 
@@ -214,9 +217,9 @@ def test_a_levels_window_plans_the_school_at_its_size(conn):
     sql = re.sub(r"\bp_objectives\b", "$2", re.sub(r"\bp_child\b", "$1", body))
     conn.execute("prepare level_window(uuid, boolean) as " + sql)
     try:
-        plan = conn.execute("explain (format json) execute level_window(null, false)").fetchone()["QUERY PLAN"][0][
-            "Plan"
-        ]
+        plan = conn.execute("explain (format json) execute level_window(null, false)").fetchone()[
+            "QUERY PLAN"
+        ][0]["Plan"]
     finally:
         conn.execute("deallocate level_window")
     answers = _node(plan, "Subplan Name", "CTE ans")
