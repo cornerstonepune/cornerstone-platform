@@ -30,7 +30,7 @@ const SAID: Record<string, string> = { corrected: "Corrected.", checked: "Checke
 const MUTED = "text-[length:var(--text-label)] text-[var(--ink-muted)]";
 const ROW = "flex flex-wrap items-baseline justify-between gap-[var(--space-2)]";
 /** One WhatsApp link per parent with a mobile; the site sends nothing. */
-const sendLinks = (family: string | null, send: Recorded["send"], no: string, amount: number, paidOn: string) =>
+const sendLinks = (family: string, send: Recorded["send"], no: string, amount: number, paidOn: string) =>
   send.parents.map((q) => (
     <a key={q.phone + q.first} className="mr-[var(--space-2)]" href={whatsapp(q.phone, q.first, no, amount, paidOn, send.school)} target="_blank" rel="noopener">WhatsApp <EntityLink kind="family" id={family} inside>{q.first}</EntityLink></a>
   ));
@@ -67,7 +67,7 @@ export async function FeeDrawer({ id, plan, families, years, actor, keep, closeH
   const notices = (
     <>
       {refused ? <Notice tone="terracotta" alert>{UNCHANGED[refused] ? `${UNCHANGED[refused]}: nothing was changed.` : `${WHY[refused] ?? WHY.other} Nothing was recorded.`}</Notice> : null}
-      {done ? <Notice tone="neem">{rs(done.amount)} recorded for the {done.last ?? "unnamed"} family. Balance now {rs(done.balance)}.{done.no ? <> Receipt {done.no}. {sendLinks(id === "new" ? null : id, done.send, done.no, Number(done.amount), done.paidOn)}</> : null}</Notice> : null}
+      {done ? <Notice tone="neem">{rs(done.amount)} recorded for the {done.last ? <EntityLink kind="family" id={done.family}>{done.last}</EntityLink> : "unnamed"} family. Balance now {rs(done.balance)}.{done.no ? <> Receipt {done.no}. {sendLinks(done.family, done.send, done.no, Number(done.amount), done.paidOn)}</> : null}</Notice> : null}
       {said && SAID[said] ? <Notice tone="neem">{SAID[said]}</Notice> : null}
     </>
   );
@@ -152,7 +152,7 @@ export async function FeeDrawer({ id, plan, families, years, actor, keep, closeH
               </li>
             ))}
           </ul>
-          <p className={`${ROW} ${MUTED}`}><span>{child || "Family"} subtotal</span><span className="num">{rs(sum(ls))}</span></p>
+          <p className={`${ROW} ${MUTED}`}><span>{child ? <EntityLink kind="child" id={ls[0].childId}>{child}</EntityLink> : "Family"} subtotal</span><span className="num">{rs(sum(ls))}</span></p>
         </div>
       ))}
       {other ? <p className={ROW}><span>Other years</span><span className="num">{rs(other)}</span></p> : null}
@@ -273,7 +273,7 @@ export async function FeeDrawer({ id, plan, families, years, actor, keep, closeH
         kind: "child",
         title: a ? `${a.last || "Unnamed"} family` : "Record a payment",
         heading: a && a.last ? <><EntityLink kind="family" id={id}>{a.last}</EntityLink> family</> : undefined,
-        line: a ? [name, a.year].filter(Boolean).join(" · ") : undefined,
+        line: a ? <>{name ? <><EntityLink kind="family" id={id}>{name}</EntityLink> · </> : null}{a.year}</> : undefined,
         closeHref,
         lead: a ? notices : <>{notices}{form}</>,
         actions: a ? <Link href={`/fees/${id}?year=${encodeURIComponent(a.year)}`}>Open the full account</Link> : undefined,
