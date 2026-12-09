@@ -95,7 +95,7 @@ def statements(
     earlier machine links already hold, to score the matcher against; with `band`, only those of the level
     `stmt.band_level` maps the band to."""
     out: list[Statement] = []
-    level = settings.config(conn, "stmt.band_level", {}).get(band) if band else None
+    levels = band_levels(conn, band) if band else []
     for fw, rule in sorted(settings.config(conn, "stmt.scope", {}).items()):
         if framework and fw != framework:
             continue
@@ -106,13 +106,19 @@ def statements(
             + " (select 1 from objective_statement o where o.tenant_id = s.tenant_id and o.framework_code = s.framework_code"
             " and o.statement_code = s.code and o.relation = any(%s)"
             + (" and o.source = 'machine'" if reference else "")
+            + (
+                " and o.lo_code in (select code from learning_objective where tenant_id = s.tenant_id and band = %s)"
+                if band
+                else ""
+            )
             + ") order by s.ord nulls last, s.code",
             (
                 tenant,
                 fw,
                 rule["kinds"],
-                [x for x in rule["levels"] if not band or x == level],
+                [x for x in rule["levels"] if not band or x in levels],
                 list(RELATIONS),
+                *([band] if band else []),
             ),
         ).fetchall()
         out += [Statement(fw, r["code"], r["text"], subject_of(conn, fw, r["area"])) for r in rows]
@@ -142,21 +148,21 @@ def shortlist(conn: db.Conn, st: Statement, los: list[Objective]) -> list[tuple[
 
 def band_levels(conn: db.Conn, band: str) -> list[str]:
     """#1341: the levels `stmt.band_level` holds a band against (a list: its age's stage and the one either side)."""
-    raise NotImplementedError("#1341: band_levels")
+    return list(settings.config(conn, "stmt.band_level", {}).get(band) or [])
 
 
 def most(conn: db.Conn, band: str = "") -> int:
     """#1341: how many objectives one statement may name: `stmt.band_max_matches` in band mode, else `stmt.max_matches`."""
-    raise NotImplementedError("#1341: most")
+    return size(conn, "stmt.band_max_matches", 8) if band else size(conn, "stmt.max_matches", 3)
 
 
 def band_list(conn: db.Conn, st: Statement, los: list[Objective], band: str) -> list[tuple[Objective, int]]:
     """#1320: every live objective of `band` and the statement's subject, no word shortlist (each scored 0). More than
     `stmt.full_list_max` of them raises ValueError naming the band and the ceiling: a band never shortlists silently."""
     near = [(o, 0) for o in los if o.band == band and (st.subject is None or o.subject == st.subject)]
-    most = size(conn, "stmt.full_list_max", 150)
-    if len(near) > most:
-        raise ValueError(f"band {band} has {len(near)} objectives, over the {most} one list may hold")
+    ceiling = size(conn, "stmt.full_list_max", 150)
+    if len(near) > ceiling:
+        raise ValueError(f"band {band} has {len(near)} objectives, over the {ceiling} one list may hold")
     return near
 
 
@@ -173,7 +179,7 @@ def answer(conn: db.Conn, st: Statement, los: list[Objective], ask: Ask, band: s
         return out
     reply = ask(
         {"subject": st.subject or "any subject", "statement": st.text, "candidates": _candidates(out.shortlist),
-         "most": size(conn, "stmt.max_matches", 3)},
+         "most": most(conn, band)},
         st.code,
     )  # fmt: skip
     out.asked = True
@@ -187,8 +193,8 @@ def answer(conn: db.Conn, st: Statement, los: list[Objective], ask: Ask, band: s
             out.problems.append(f"{rel!r} is not one of {list(RELATIONS)}")
         elif any(x.code == code for x in out.matches):
             out.problems.append(f"{code} is named twice")
-        elif len(out.matches) >= size(conn, "stmt.max_matches", 3):
-            out.problems.append(f"more than {size(conn, 'stmt.max_matches', 3)} objectives named")
+        elif len(out.matches) >= most(conn, band):
+            out.problems.append(f"more than {most(conn, band)} objectives named")
         else:
             out.matches.append(
                 Match(code, rel, float(m.get("confidence") or 0.0), str(m.get("reason") or ""))
