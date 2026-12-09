@@ -6,7 +6,7 @@ from typing import Any, NotRequired, TypedDict
 import psycopg
 from psycopg import sql
 
-from engine.core import db
+from engine.core import db, settings
 
 DAYCARE_DEFAULT_CAMPUS = "Neev"  # a daycare line naming no campus ("Daycare") is Neev's
 RESOLVED = "made into a child by engine family tidy"
@@ -29,8 +29,8 @@ class _Tidy:
         self.t = db.one(conn, "select id from tenant where slug = %s", (db.tenant_slug(),))["id"]
         this = conn.execute(
             "select id, ends_on from academic_year where tenant_id = %s"
-            " and (now() at time zone (select value #>> '{}' from config where tenant_id = %s and key = 'school.time_zone'))::date between starts_on and ends_on order by starts_on desc limit 1",
-            (self.t, self.t),
+            " and %s between starts_on and ends_on order by starts_on desc limit 1",
+            (self.t, settings.school_today(conn)),
         ).fetchone()
         if not this:
             raise RuntimeError("the school has no academic year for today")

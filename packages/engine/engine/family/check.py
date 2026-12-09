@@ -8,7 +8,7 @@ from collections.abc import Callable
 from typing import LiteralString
 from urllib.parse import urlparse
 
-from engine.core import db
+from engine.core import db, settings
 from engine.family import tidy
 
 LIVE_ENV = "LIVE_DATABASE_URL"
@@ -42,7 +42,7 @@ def run(conn: db.Conn, name: str) -> tuple[bool, str]:
 _KIDS = """
 with t as (select id from tenant where slug = %(slug)s),
 this as (select ends_on from academic_year where tenant_id = (select id from t)
-         and (now() at time zone (select value #>> '{}' from config where tenant_id = (select id from t) and key = 'school.time_zone'))::date between starts_on and ends_on
+         and %(today)s between starts_on and ends_on
          order by starts_on desc limit 1),
 nxt as (select id, label from academic_year where tenant_id = (select id from t)
         and starts_on > (select ends_on from this) order by starts_on limit 1),
@@ -59,7 +59,7 @@ kids as (
 
 
 def _row(conn: db.Conn, select: LiteralString) -> dict:
-    return db.one(conn, _KIDS + select, {"slug": db.tenant_slug()})
+    return db.one(conn, _KIDS + select, {"slug": db.tenant_slug(), "today": settings.school_today(conn)})
 
 
 def _one_family(conn: db.Conn) -> tuple[bool, str]:
@@ -138,7 +138,7 @@ def _records(conn: db.Conn) -> tuple[bool, str]:
     r = db.one(
         conn,
         "with this as (select id from academic_year where tenant_id = %(t)s"
-        " and (now() at time zone (select value #>> '{}' from config where tenant_id = %(t)s and key = 'school.time_zone'))::date between starts_on and ends_on order by starts_on desc limit 1),"
+        " and %(today)s between starts_on and ends_on order by starts_on desc limit 1),"
         " k as (select c.id, c.band, y.id is not null as placed, y.grade_code as grade, s.grade_code as class_grade,"
         "  e.id is not null as enrolled, exists (select 1 from family_child f where f.child_id = c.id) as fam"
         "  from child c left join year_programme y on y.child_id = c.id and y.academic_year_id = (select id from this)"
@@ -153,8 +153,8 @@ def _records(conn: db.Conn) -> tuple[bool, str]:
         "  and resolved_at is null) as daycare_lines,"
         " (select count(*) from staff s where s.tenant_id = %(t)s and s.active and s.role_code is null"
         "  and not exists (select 1 from staff_role_grant g where g.staff_id = s.id"
-        "   and (now() at time zone (select value #>> '{}' from config where tenant_id = %(t)s and key = 'school.time_zone'))::date between g.valid_from and coalesce(g.valid_to, 'infinity'))) as no_role",
-        {"t": t},
+        "   and %(today)s between g.valid_from and coalesce(g.valid_to, 'infinity'))) as no_role",
+        {"t": t, "today": settings.school_today(conn)},
     )
     junk = len(tidy.unreferenced(conn, t))
     bad = {
