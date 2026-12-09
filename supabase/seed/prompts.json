@@ -4045,6 +4045,54 @@
       }
     },
     {
+      "purpose": "assessment_note",
+      "version": 2,
+      "model": "claude-haiku-4-5",
+      "active": false,
+      "text_file": "prompts/assessment_note.v2.txt",
+      "json_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "where_now",
+          "effort_next",
+          "at_home"
+        ],
+        "properties": {
+          "where_now": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 3,
+            "items": {
+              "type": "string",
+              "minLength": 10,
+              "maxLength": 260
+            }
+          },
+          "effort_next": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 2,
+            "items": {
+              "type": "string",
+              "minLength": 10,
+              "maxLength": 260
+            }
+          },
+          "at_home": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 1,
+            "items": {
+              "type": "string",
+              "minLength": 10,
+              "maxLength": 260
+            }
+          }
+        }
+      }
+    },
+    {
       "purpose": "assessment_note_rewrite",
       "version": 1,
       "model": "claude-haiku-4-5",

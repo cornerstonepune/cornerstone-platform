@@ -11,6 +11,8 @@
  *   5 an educator sees only their own classes on the overview (@core)
  *   6 "Load N rows" after the check loads the file that was checked (React clears a form's file box after its action ran,
  *     so the file must be kept, not read again from the box: Nimish, 9 Dec, "Choose the school's attendance export first")
+ *   7 Today's register on a day with no register taken shows the gate file's counts in their own columns, and nobody under
+ *     "Away, and not told" (ADR 0190 item 10)
  * The class is the run's own with the fake names; its report rows are written straight into `attendance` for past
  * November school days and removed after. The upload's one name matches no child, so the dry run reports it.
  */
@@ -131,4 +133,20 @@ test("6. Load after the check loads the checked file and says how many rows went
   } finally {
     await sql`update pii.child set first_name = ${old.first_name}, last_name = ${old.last_name} where child_id = ${third}`;
   }
+});
+
+test("7. a day with no register taken shows the gate file's counts beside the register, and no one as away and not told", async ({ page }) => {
+  // 4 Nov: STEADY present and AWAY absent in the file (beforeAll), no register mark
+  await page.goto(`/attendance?on=${WEEK[2]}`);
+  const classes = page.getByRole("region", { name: "Classes" });
+  await expect(classes.getByRole("columnheader", { name: "In at the gate" })).toBeVisible();
+  await expect(classes.getByRole("columnheader", { name: "Absent in the file" })).toBeVisible();
+  const row = classes.getByRole("row").filter({ hasText: CLASS });
+  const cells = row.getByRole("cell");
+  await expect(cells.nth(5)).toHaveText("1");
+  await expect(cells.nth(6)).toHaveText("1");
+  await expect(page.getByText("in at the gate, from the file")).toBeVisible();
+  await expect(page.getByText(/the gate file shows \d+ in/)).toBeVisible();
+  const silent = page.getByRole("region", { name: "Away, and no parent has told us" });
+  await expect(silent).not.toContainText(AWAY);
 });

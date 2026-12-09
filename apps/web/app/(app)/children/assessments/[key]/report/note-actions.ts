@@ -10,7 +10,7 @@ import { mustHold } from "@/lib/rights";
 import { childSection } from "@/lib/scope";
 
 // What an educator does to the note of one assessment (ADR 0182): types over a part, asks for a part to be said differently,
-// approves one note or the class's. Whoever may sign the assessment's papers off may do each; the model is the engine's, never the site's.
+// signs one note it has read (ADR 0196: never a class's together). Whoever may sign the assessment's papers off may do each; the model is the engine's, never the site's.
 
 const UUID = /^[0-9a-f-]{36}$/;
 const KEY = /^(practice|assessment|focus|custom|earlier)~[^~]{0,60}~[^~]{0,20}~.{0,2000}$/;
@@ -105,14 +105,16 @@ export async function writeNote(f: FormData): Promise<void> {
   land(key, roll, run ? `writing=${run}` : `error=${r?.status ?? "down"}`);
 }
 
-/** One note approved, in the educator's name. */
+/** One note signed, in the educator's name, on the words their page showed (`sha`), after they ticked that they read it (ADR 0196). */
 export async function approveNote(f: FormData): Promise<void> {
   const { key, child, note } = ids(f);
   const roll = String(f.get("roll") ?? "");
-  if (!UUID.test(note)) redirect(`${assessmentHref(key)}/report`);
+  const sha = String(f.get("sha") ?? "");
+  if (!UUID.test(note) || !/^[0-9a-f]{64}$/.test(sha)) redirect(`${assessmentHref(key)}/report`);
+  if (f.get("read") !== "yes") land(key, roll, "error=unread");
   const me = await deciding(kindOf(key));
   await mine(me, key, child);
-  const r = await engineSend(`${noteUrl(child, key)}/${note}/approve`, { by: me.email }).catch(() => null);
+  const r = await engineSend(`${noteUrl(child, key)}/${note}/approve`, { by: me.email, sha }).catch(() => null);
   revalidatePath(`${assessmentHref(key)}/report`, "layout");
   land(key, roll, r?.ok ? "approved=1" : `error=${r?.status ?? "down"}`);
 }
@@ -123,17 +125,6 @@ const classKey = (f: FormData) => {
   return key;
 };
 const classLand = (key: string, q: string) => redirect(`${assessmentHref(key)}/report?${q}`);
-
-/** Every current, unapproved note of the assessment approved in one tap; a note out of date with its answers is written again, never approved. */
-export async function approveAll(f: FormData): Promise<void> {
-  const key = classKey(f);
-  const me = await deciding(kindOf(key));
-  await mine(me, key);
-  const r = await engineSend(`/assessment/${encodeURIComponent(key)}/notes/approve-all`, { by: me.email }).catch(() => null);
-  revalidatePath(`${assessmentHref(key)}/report`, "layout");
-  if (!r?.ok) return classLand(key, `error=${r?.status ?? "down"}`);
-  classLand(key, `approved=${((await r.json().catch(() => null)) as { approved?: number } | null)?.approved ?? 0}`);
-}
 
 /** The notes the class lacks, or whose answers have changed, written one at a time; the page watches the run. */
 export async function writeNotes(f: FormData): Promise<void> {

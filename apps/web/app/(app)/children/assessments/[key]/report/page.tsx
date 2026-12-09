@@ -17,7 +17,7 @@ import { EmptyState } from "@/components/empty-state";
 import { Refresh } from "@/components/refresh";
 import { Button } from "@/components/ui/button";
 import { bars, VERDICT_STATE } from "./child-report";
-import { approveAll, writeNotes } from "./note-actions";
+import { writeNotes } from "./note-actions";
 
 const safeDecode = (v: string) => {
   try {
@@ -141,7 +141,7 @@ export default async function ClassReportPage({ params, searchParams }: { params
         />
         <section data-notes aria-label="Notes for the parents" className="grid gap-[var(--space-2)]">
           <h2>Notes for the parents</h2>
-          <p className="b-muted">One note a child, written from their own answers on this paper. Read one from its row below, or approve the ones that are ready.</p>
+          <p className="b-muted">One note a child, written from their own answers on this paper. Each note reaches a parent only once an educator has opened it, read it and signed it: open a child from their row below.</p>
           {run?.status === "running" ? (
             <Notice tone="neem">
               <Refresh />
@@ -150,23 +150,10 @@ export default async function ClassReportPage({ params, searchParams }: { params
           ) : null}
           {run?.status === "error" ? <Notice tone="bamboo">The notes were not all kept: {run.error}. Nothing approved was changed.</Notice> : null}
           {q.error ? <Notice tone="bamboo">{WHY[q.error] ?? `The engine said no (${q.error}).`}</Notice> : null}
-          {q.approved !== undefined ? (
-            <p data-approve-all-done>
-              <b>{Number(q.approved) || 0} {Number(q.approved) === 1 ? "note" : "notes"} approved</b>
-              {stale ? `, ${stale} out of date: write again` : ""}
-              {toWrite ? `, ${toWrite} still to write` : ""}.
-            </p>
-          ) : null}
           {signed.length === 0 ? (
             <EmptyState>No paper is signed off yet, so there is nothing to write notes from.</EmptyState>
           ) : (
             <div className="flex flex-wrap items-center gap-[var(--space-2)]">
-              {unapproved > 0 ? (
-                <form action={approveAll}>
-                  <input type="hidden" name="key" value={key} />
-                  <Button type="submit" icon="confirm" data-approve-all>Approve all notes ({unapproved})</Button>
-                </form>
-              ) : null}
               {toWrite + stale > 0 && ready ? (
                 <form action={writeNotes}>
                   <input type="hidden" name="key" value={key} />
@@ -174,7 +161,7 @@ export default async function ClassReportPage({ params, searchParams }: { params
                 </form>
               ) : null}
               <span className="b-caption">
-                {approved} approved · {unapproved} waiting for approval{stale ? ` · ${stale} out of date: write again` : ""} · {toWrite} still to write
+                {approved} signed · {unapproved} to read and sign{stale ? ` · ${stale} out of date: write again` : ""} · {toWrite} still to write
               </span>
             </div>
           )}

@@ -11,8 +11,15 @@ import { dateWords } from "@/lib/week";
 import { approveNote, writeNote } from "./note-actions";
 import { NotePart } from "./note-part";
 
+/** When a note was signed, in the school's own time (the database keeps UTC): ", 9 Dec 2026 17:42". */
+const signedAt = (at: string | null) => {
+  if (!at) return "";
+  const t = new Date(at).toLocaleString("en-CA", { timeZone: "Asia/Kolkata", hour12: false });
+  return `, ${dateWords(t.slice(0, 10))} ${t.slice(12, 17)}`;
+};
+
 /** The note for the parent, first on a child's report (ADR 0182 item 4): three parts of bullets, the child's name put in for [child] here, from pii,
- *  so no model ever saw it. A draft until an educator approves it. */
+ *  so no model ever saw it. A draft until one educator, having read it here, signs it (ADR 0196): their name, the time and these exact words. */
 export function AssessmentNote({
   got, name, child, keyOf, roll, run, error, approvedBy,
 }: {
@@ -48,13 +55,13 @@ export function AssessmentNote({
         <h2>Note for the parent</h2>
         {note ? (
           note.approved_by ? (
-            <span data-note-approved><StatusChip state="approved" words={`Approved by ${approvedBy ?? note.approved_by}${note.approved_at ? `, ${dateWords(note.approved_at.slice(0, 10))}` : ""}`} /></span>
+            <span data-note-approved><StatusChip state="approved" words={`Signed by ${approvedBy ?? note.approved_by}${signedAt(note.approved_at)}`} /></span>
           ) : (
-            <span data-note-draft><StatusChip state="toApprove" words="Draft until approved" /></span>
+            <span data-note-draft><StatusChip state="toApprove" words="Draft until signed" /></span>
           )
         ) : null}
       </div>
-      <p className="b-muted">Written from {name}&apos;s own answers on this paper, held to them. Change a word, or ask for a part to be said differently, then approve it.</p>
+      <p className="b-muted">Written from {name}&apos;s own answers on this paper, held to them. Change a word, or ask for a part to be said differently. Then read it through and sign it: your name goes on these exact words, and nothing else reaches a parent.</p>
       {run?.status === "running" ? (
         <Notice tone="neem">
           <Refresh />
@@ -75,7 +82,7 @@ export function AssessmentNote({
       ) : null}
       {note?.out_of_date ? (
         <Notice tone="bamboo">
-          {name}&apos;s answers have changed since this was written, so it is not approved as it stands. Write it again.
+          {name}&apos;s answers have changed since this was written, so it cannot be signed as it stands. Write it again.
         </Notice>
       ) : null}
       {note ? (
@@ -97,10 +104,20 @@ export function AssessmentNote({
           </div>
           <div className="flex flex-wrap items-center gap-[var(--space-2)]">
             {!note.approved_by && !note.out_of_date ? (
-              <form action={approveNote}>
+              <form action={approveNote} data-note-sign className="flex flex-wrap items-center gap-[var(--space-2)]">
                 {ids(note.id)}
-                <Button type="submit" icon="confirm">Approve for {name}&apos;s parents</Button>
+                <input type="hidden" name="sha" value={note.sha} />
+                <label className="flex items-center gap-[var(--space-2)]">
+                  <input type="checkbox" name="read" value="yes" required data-note-read />
+                  I have read every line of this note, and it goes to {name}&apos;s parents in my name.
+                </label>
+                <Button type="submit" icon="confirm">Sign this note</Button>
               </form>
+            ) : null}
+            {note.approved_by ? (
+              <span className="b-caption" data-note-signature>
+                Version {note.version} of this note, signed as written. A change now is a new version, which needs its own signature.
+              </span>
             ) : null}
             {note.out_of_date ? writer("Write it again") : null}
             <Link href={`/growth/${child}`} className="b-btn b-btn-text">{name}&apos;s page</Link>
