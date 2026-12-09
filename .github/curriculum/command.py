@@ -13,7 +13,9 @@ import re
 import shlex
 import sys
 
-EMAIL = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._%+-]*@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$")
+EMAIL = re.compile(
+    r"^[A-Za-z0-9][A-Za-z0-9._%+-]*@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$"
+)
 BY = "{by}"  # where the dispatcher's email goes; the only substitution
 CHECK_KEY = "import os; print(bool(os.getenv('ANTHROPIC_API_KEY')))"  # True or False: never the key
 RUNS = {
@@ -26,7 +28,10 @@ RUNS = {
             ["engine", "frameworks", "cambridge-words", "--apply"],
         ],
     },
-    "skill_forecast": {"spends": False, "commands": [["engine", "skill", "eval", "all", "--estimate"]]},
+    "skill_forecast": {
+        "spends": False,
+        "commands": [["engine", "skill", "eval", "all", "--estimate"]],
+    },
     "chain_forecast": {
         "spends": False,
         "commands": [
@@ -38,25 +43,64 @@ RUNS = {
     "capability_default": {
         "spends": False,
         "commands": [
-            ["engine", "curriculum", "chain-link", "capability", "--code-only", "--apply", "--by", BY]
+            [
+                "engine",
+                "curriculum",
+                "chain-link",
+                "capability",
+                "--code-only",
+                "--apply",
+                "--by",
+                BY,
+            ]
         ],
     },
     "capability_link": {
         "spends": True,
         "commands": [
-            ["engine", "curriculum", "chain-link", "capability", "--stage", "draft", "--apply", "--by", BY]
+            [
+                "engine",
+                "curriculum",
+                "chain-link",
+                "capability",
+                "--stage",
+                "draft",
+                "--apply",
+                "--by",
+                BY,
+            ]
         ],
     },
     "skill_link_lo": {
         "spends": True,
         "commands": [
-            ["engine", "curriculum", "chain-link", "skill_lo", "--stage", "draft", "--apply", "--by", BY]
+            [
+                "engine",
+                "curriculum",
+                "chain-link",
+                "skill_lo",
+                "--stage",
+                "draft",
+                "--apply",
+                "--by",
+                BY,
+            ]
         ],
     },
     "topic_fold": {
         "spends": True,
         "commands": [
-            ["engine", "curriculum", "chain-link", "topic", "--stage", "draft", "--apply", "--by", BY]
+            [
+                "engine",
+                "curriculum",
+                "chain-link",
+                "topic",
+                "--stage",
+                "draft",
+                "--apply",
+                "--by",
+                BY,
+            ]
         ],
     },
     # the real objective run (Nimish, 18 Nov, #775): the learning-objective skill writes a grade's not-yet-objectives as the machine's,
@@ -67,12 +111,26 @@ RUNS = {
     },
     "lo_write": {
         "spends": True,
-        "commands": [["engine", "curriculum", "lo-write", "--stage", "draft", "--apply", "--by", BY]],
+        "commands": [
+            [
+                "engine",
+                "curriculum",
+                "lo-write",
+                "--stage",
+                "draft",
+                "--apply",
+                "--by",
+                BY,
+            ]
+        ],
     },
     # the held half of every skill that has one (a skill with only tune cases is skipped and said so)
     # the answers the activity skill's gold cases lack: the engine writes, code and the validator check, passing ones are kept
     # what is live, read from the database: counts only, no model, no write
-    "curriculum_counts": {"spends": False, "commands": [["engine", "curriculum", "counts"]]},
+    "curriculum_counts": {
+        "spends": False,
+        "commands": [["engine", "curriculum", "counts"]],
+    },
     "skill_goods_forecast": {
         "spends": False,
         "commands": [["engine", "skill", "seed-goods", "activity", "--estimate"]],
@@ -94,17 +152,35 @@ RUNS = {
     "skill_eval_four": {
         "spends": True,
         "commands": [
-            ["engine", "skill", "eval", "learning-objective,capability-link,placement,skill-link"]
+            [
+                "engine",
+                "skill",
+                "eval",
+                "learning-objective,capability-link,placement,skill-link",
+            ]
             + ["--split", "held", "--max-inr", "600"]
         ],
     },
     "skill_eval_activity": {
         "spends": True,
-        "commands": [["engine", "skill", "eval", "activity", "--split", "held", "--max-inr", "140"]],
+        "commands": [
+            [
+                "engine",
+                "skill",
+                "eval",
+                "activity",
+                "--split",
+                "held",
+                "--max-inr",
+                "140",
+            ]
+        ],
     },
     "skill_eval": {
         "spends": True,
-        "commands": [["engine", "skill", "eval", "all", "--split", "held", "--max-inr", "924"]],
+        "commands": [
+            ["engine", "skill", "eval", "all", "--split", "held", "--max-inr", "924"]
+        ],
     },
     # one skill at a time, so a new prompt version is scored alone: the TUNE half (what a prompt is changed on) and the HELD half (what
     # scores it). Ceilings: about a fifth over the forecast of each skill's half (orchestrator, 17 Nov: ₹600 at most per re-score round).
@@ -112,51 +188,157 @@ RUNS = {
     "skill_tune_four": {
         "spends": True,
         "commands": [
-            ["engine", "skill", "eval", "learning-objective,capability-link,placement,skill-link"]
+            [
+                "engine",
+                "skill",
+                "eval",
+                "learning-objective,capability-link,placement,skill-link",
+            ]
             + ["--split", "tune", "--max-inr", "600"]
         ],
     },
     "skill_tune_lo": {
         "spends": True,
         "commands": [
-            ["engine", "skill", "eval", "learning-objective", "--split", "tune", "--max-inr", "400"]
+            [
+                "engine",
+                "skill",
+                "eval",
+                "learning-objective",
+                "--split",
+                "tune",
+                "--max-inr",
+                "400",
+            ]
         ],
     },
     "skill_held_lo": {
         "spends": True,
         "commands": [
-            ["engine", "skill", "eval", "learning-objective", "--split", "held", "--max-inr", "400"]
+            [
+                "engine",
+                "skill",
+                "eval",
+                "learning-objective",
+                "--split",
+                "held",
+                "--max-inr",
+                "400",
+            ]
         ],
     },
     "skill_tune_cl": {
         "spends": True,
-        "commands": [["engine", "skill", "eval", "capability-link", "--split", "tune", "--max-inr", "200"]],
+        "commands": [
+            [
+                "engine",
+                "skill",
+                "eval",
+                "capability-link",
+                "--split",
+                "tune",
+                "--max-inr",
+                "200",
+            ]
+        ],
     },
     "skill_held_cl": {
         "spends": True,
-        "commands": [["engine", "skill", "eval", "capability-link", "--split", "held", "--max-inr", "200"]],
+        "commands": [
+            [
+                "engine",
+                "skill",
+                "eval",
+                "capability-link",
+                "--split",
+                "held",
+                "--max-inr",
+                "200",
+            ]
+        ],
     },
     "skill_tune_pl": {
         "spends": True,
-        "commands": [["engine", "skill", "eval", "placement", "--split", "tune", "--max-inr", "160"]],
+        "commands": [
+            [
+                "engine",
+                "skill",
+                "eval",
+                "placement",
+                "--split",
+                "tune",
+                "--max-inr",
+                "160",
+            ]
+        ],
     },
     "skill_held_pl": {
         "spends": True,
-        "commands": [["engine", "skill", "eval", "placement", "--split", "held", "--max-inr", "160"]],
+        "commands": [
+            [
+                "engine",
+                "skill",
+                "eval",
+                "placement",
+                "--split",
+                "held",
+                "--max-inr",
+                "160",
+            ]
+        ],
     },
     "skill_tune_sl": {
         "spends": True,
-        "commands": [["engine", "skill", "eval", "skill-link", "--split", "tune", "--max-inr", "100"]],
+        "commands": [
+            [
+                "engine",
+                "skill",
+                "eval",
+                "skill-link",
+                "--split",
+                "tune",
+                "--max-inr",
+                "100",
+            ]
+        ],
     },
     "skill_held_sl": {
         "spends": True,
-        "commands": [["engine", "skill", "eval", "skill-link", "--split", "held", "--max-inr", "100"]],
+        "commands": [
+            [
+                "engine",
+                "skill",
+                "eval",
+                "skill-link",
+                "--split",
+                "held",
+                "--max-inr",
+                "100",
+            ]
+        ],
     },
     "forecast": {
         "spends": False,
         "commands": [
-            ["engine", "curriculum", "draft", "--stage", "dev_eval", "--dev", "--dry-run"],
-            ["engine", "curriculum", "draft", "--stage", "dev_eval", "--dev", "--use-kept", "--dry-run"],
+            [
+                "engine",
+                "curriculum",
+                "draft",
+                "--stage",
+                "dev_eval",
+                "--dev",
+                "--dry-run",
+            ],
+            [
+                "engine",
+                "curriculum",
+                "draft",
+                "--stage",
+                "dev_eval",
+                "--dev",
+                "--use-kept",
+                "--dry-run",
+            ],
             ["engine", "curriculum", "draft", "--stage", "draft", "--dry-run"],
             ["engine", "curriculum", "materials", "--stage", "draft", "--dry-run"],
             [
@@ -183,15 +365,30 @@ RUNS = {
     "map_dev": {
         "spends": True,
         "commands": [
-            ["engine", "eval", "curriculum_map", "--dev", "--version", "3", "--validate-version", "2"]
+            [
+                "engine",
+                "eval",
+                "curriculum_map",
+                "--dev",
+                "--version",
+                "3",
+                "--validate-version",
+                "2",
+            ]
         ],
     },
-    "map_replay": {"spends": False, "commands": [["engine", "curriculum", "map-replay"]]},
+    "map_replay": {
+        "spends": False,
+        "commands": [["engine", "curriculum", "map-replay"]],
+    },
     "map_replay_held_out": {
         "spends": False,
         "commands": [["engine", "curriculum", "map-replay", "--stage", "held_out"]],
     },
-    "checkers": {"spends": False, "commands": [["engine", "curriculum", "checkers", "--stage", "dev_eval"]]},
+    "checkers": {
+        "spends": False,
+        "commands": [["engine", "curriculum", "checkers", "--stage", "dev_eval"]],
+    },
     "draft_replay": {
         "spends": False,
         "commands": [["engine", "curriculum", "draft-replay", "--stage", "dev_eval"]],
@@ -205,21 +402,63 @@ RUNS = {
     },
     "curriculum_apply": {
         "spends": False,
-        "commands": [["engine", "curriculum", "apply", "--kind", "page_part", "--apply", "--by", BY]],
+        "commands": [
+            [
+                "engine",
+                "curriculum",
+                "apply",
+                "--kind",
+                "page_part",
+                "--apply",
+                "--by",
+                BY,
+            ]
+        ],
     },
     "draft_dev": {
         "spends": True,
-        "commands": [["engine", "curriculum", "draft", "--stage", "dev_eval", "--dev", "--by", BY]],
+        "commands": [
+            [
+                "engine",
+                "curriculum",
+                "draft",
+                "--stage",
+                "dev_eval",
+                "--dev",
+                "--by",
+                BY,
+            ]
+        ],
     },
     "draft_dev_kept": {
         "spends": True,
         "commands": [
-            ["engine", "curriculum", "draft", "--stage", "dev_eval", "--dev", "--use-kept", "--by", BY]
+            [
+                "engine",
+                "curriculum",
+                "draft",
+                "--stage",
+                "dev_eval",
+                "--dev",
+                "--use-kept",
+                "--by",
+                BY,
+            ]
         ],
     },
     "map_held_out": {
         "spends": True,
-        "commands": [["engine", "eval", "curriculum_map", "--version", "3", "--validate-version", "2"]],
+        "commands": [
+            [
+                "engine",
+                "eval",
+                "curriculum_map",
+                "--version",
+                "3",
+                "--validate-version",
+                "2",
+            ]
+        ],
     },
     "map_why": {"spends": False, "commands": [["engine", "curriculum", "map-why"]]},
     "map_propose": {
@@ -288,45 +527,131 @@ RUNS = {
     },
     "plan_match_gold": {
         "spends": True,
-        "commands": [["engine", "timetable", "match", "--gold", "--version", "1", "--stage", "draft"]],
+        "commands": [
+            [
+                "engine",
+                "timetable",
+                "match",
+                "--gold",
+                "--version",
+                "1",
+                "--stage",
+                "draft",
+            ]
+        ],
     },
     "plan_match": {
         "spends": True,
         "commands": [
-            ["engine", "timetable", "match", "--version", "1", "--stage", "draft", "--apply", "--by", BY]
+            [
+                "engine",
+                "timetable",
+                "match",
+                "--version",
+                "1",
+                "--stage",
+                "draft",
+                "--apply",
+                "--by",
+                BY,
+            ]
         ],
     },
     # CP-51: objectives no activity ties to one skill; gold scores the prompt first, then the run records proposals
     "lo_match_gold": {
         "spends": True,
-        "commands": [["engine", "curriculum", "lo-match", "--gold", "--version", "1", "--stage", "draft"]],
+        "commands": [
+            [
+                "engine",
+                "curriculum",
+                "lo-match",
+                "--gold",
+                "--version",
+                "1",
+                "--stage",
+                "draft",
+            ]
+        ],
     },
     "lo_match": {
         "spends": True,
         "commands": [
-            ["engine", "curriculum", "lo-match", "--version", "1", "--stage", "draft", "--apply", "--by", BY]
+            [
+                "engine",
+                "curriculum",
+                "lo-match",
+                "--version",
+                "1",
+                "--stage",
+                "draft",
+                "--apply",
+                "--by",
+                BY,
+            ]
         ],
     },
     # CP-54: outside statements held against the school's objectives (any grade): the prompt against the earlier links first,
     # then a sample of 40 shown, writing nothing; the whole run is added only once a person has judged the sample
     "stmt_match_gold": {
         "spends": True,
-        "commands": [["engine", "curriculum", "stmt-match", "--gold", "--version", "1", "--stage", "draft"]],
+        "commands": [
+            [
+                "engine",
+                "curriculum",
+                "stmt-match",
+                "--gold",
+                "--version",
+                "1",
+                "--stage",
+                "draft",
+            ]
+        ],
     },
     "stmt_match_sample": {
         "spends": True,
         "commands": [
-            ["engine", "curriculum", "stmt-match", "--sample", "40", "--version", "1", "--stage", "draft"]
+            [
+                "engine",
+                "curriculum",
+                "stmt-match",
+                "--sample",
+                "40",
+                "--version",
+                "1",
+                "--stage",
+                "draft",
+            ]
         ],
     },
     "stmt_match_gold_v2": {
         "spends": True,
-        "commands": [["engine", "curriculum", "stmt-match", "--gold", "--version", "2", "--stage", "draft"]],
+        "commands": [
+            [
+                "engine",
+                "curriculum",
+                "stmt-match",
+                "--gold",
+                "--version",
+                "2",
+                "--stage",
+                "draft",
+            ]
+        ],
     },
     "stmt_match_sample_v2": {
         "spends": True,
         "commands": [
-            ["engine", "curriculum", "stmt-match", "--sample", "40", "--version", "2", "--stage", "draft"]
+            [
+                "engine",
+                "curriculum",
+                "stmt-match",
+                "--sample",
+                "40",
+                "--version",
+                "2",
+                "--stage",
+                "draft",
+            ]
         ],
     },
     # CP-54: the whole pass, only after a person has judged the sample; one run of machine links, undone whole by --revert
@@ -400,18 +725,122 @@ RUNS = {
     # #1346: the statements no objective of their level's grades holds, each given an objective in its home band; no call
     "stmt_gaps_dry": {
         "spends": False,
-        "commands": [["engine", "curriculum", "stmt-gaps", "--framework", "CAM-PRI-MAT-0096"]],
+        "commands": [
+            ["engine", "curriculum", "stmt-gaps", "--framework", "CAM-PRI-MAT-0096"]
+        ],
     },
     "stmt_gaps": {
         "spends": False,
         "commands": [
-            ["engine", "curriculum", "stmt-gaps", "--framework", "CAM-PRI-MAT-0096", "--apply", "--by", BY]
+            [
+                "engine",
+                "curriculum",
+                "stmt-gaps",
+                "--framework",
+                "CAM-PRI-MAT-0096",
+                "--apply",
+                "--by",
+                BY,
+            ]
+        ],
+    },
+    # ADR 0195 item 3 + A6: Nimish 9 Dec 13:34 UTC "ensure that all questions are tagged properly" (G1-G4 maths); score first
+    "skill_eval_question_objective": {
+        "spends": True,
+        "commands": [
+            [
+                "engine",
+                "skill",
+                "eval",
+                "question-objective",
+                "--split",
+                "held",
+                "--max-inr",
+                "150",
+            ]
+        ],
+    },
+    "link_questions_estimate": {
+        "spends": False,
+        "commands": [
+            ["engine", "curriculum", "link-questions", "--grade", g, "--estimate"]
+            for g in ("G1", "G2", "G3", "G4")
+        ],
+    },
+    "link_questions_g1": {
+        "spends": True,
+        "commands": [
+            [
+                "engine",
+                "curriculum",
+                "link-questions",
+                "--grade",
+                "G1",
+                "--max-rupees",
+                "300",
+                "--stage",
+                "draft",
+            ]
+        ],
+    },
+    "link_questions_g2": {
+        "spends": True,
+        "commands": [
+            [
+                "engine",
+                "curriculum",
+                "link-questions",
+                "--grade",
+                "G2",
+                "--max-rupees",
+                "300",
+                "--stage",
+                "draft",
+            ]
+        ],
+    },
+    "link_questions_g3": {
+        "spends": True,
+        "commands": [
+            [
+                "engine",
+                "curriculum",
+                "link-questions",
+                "--grade",
+                "G3",
+                "--max-rupees",
+                "300",
+                "--stage",
+                "draft",
+            ]
+        ],
+    },
+    "link_questions_g4": {
+        "spends": True,
+        "commands": [
+            [
+                "engine",
+                "curriculum",
+                "link-questions",
+                "--grade",
+                "G4",
+                "--max-rupees",
+                "300",
+                "--stage",
+                "draft",
+            ]
         ],
     },
     "stmt_match_g2_redo": {
         "spends": True,
         "commands": [
-            ["engine", "curriculum", "stmt-match", "--revert", "4a06878e-e92b-47b5-abdd-de3420a5987b"],
+            [
+                "engine",
+                "curriculum",
+                "stmt-match",
+                "--revert",
+                "4a06878e-e92b-47b5-abdd-de3420a5987b",
+            ],
             [
                 "engine",
                 "curriculum",
@@ -515,24 +944,67 @@ RUNS = {
     # CP-52: the planner lines the match answered none: routine, or a new activity of the machine's
     "plan_author_gold": {
         "spends": True,
-        "commands": [["engine", "timetable", "author", "--gold", "--version", "1", "--stage", "draft"]],
+        "commands": [
+            [
+                "engine",
+                "timetable",
+                "author",
+                "--gold",
+                "--version",
+                "1",
+                "--stage",
+                "draft",
+            ]
+        ],
     },
     "plan_author": {
         "spends": True,
         "commands": [
-            ["engine", "timetable", "author", "--version", "1", "--stage", "draft", "--apply", "--by", BY]
+            [
+                "engine",
+                "timetable",
+                "author",
+                "--version",
+                "1",
+                "--stage",
+                "draft",
+                "--apply",
+                "--by",
+                BY,
+            ]
         ],
     },
     "map_apply": {
         "spends": False,
         "commands": [
-            ["engine", "curriculum", "apply", "--kind", k, "--fill", "--apply", "--by", BY]
+            [
+                "engine",
+                "curriculum",
+                "apply",
+                "--kind",
+                k,
+                "--fill",
+                "--apply",
+                "--by",
+                BY,
+            ]
             for k in ("skill", "skill_offer", "objective", "lo_skill")
         ],
     },
     "draft_tranche": {
         "spends": True,
-        "commands": [["engine", "curriculum", "draft", "--stage", "draft", "--tranche", "--by", BY]],
+        "commands": [
+            [
+                "engine",
+                "curriculum",
+                "draft",
+                "--stage",
+                "draft",
+                "--tranche",
+                "--by",
+                BY,
+            ]
+        ],
     },
     "draft_all": {
         "spends": True,
@@ -540,23 +1012,57 @@ RUNS = {
     },
     "materials_all": {
         "spends": True,
-        "commands": [["engine", "curriculum", "materials", "--stage", "draft", "--by", BY]],
+        "commands": [
+            ["engine", "curriculum", "materials", "--stage", "draft", "--by", BY]
+        ],
     },
     # CP-83/84: the materials notes of every grade into the catalogue, in three clicks: what it would cost (nothing is called), the split (the
     # model only proposes: a proposal is written to the ledger and changes no list), then the ones that passed their checks made real and each
     # item given its category (a person's category is never touched; `review` says what still waits for a person)
     "materials_forecast": {
         "spends": False,
-        "commands": [["engine", "curriculum", "materials", "--stage", "draft", "--band", "all", "--dry-run"]],
+        "commands": [
+            [
+                "engine",
+                "curriculum",
+                "materials",
+                "--stage",
+                "draft",
+                "--band",
+                "all",
+                "--dry-run",
+            ]
+        ],
     },
     "materials_bands": {
         "spends": True,
-        "commands": [["engine", "curriculum", "materials", "--stage", "draft", "--band", "all", "--by", BY]],
+        "commands": [
+            [
+                "engine",
+                "curriculum",
+                "materials",
+                "--stage",
+                "draft",
+                "--band",
+                "all",
+                "--by",
+                BY,
+            ]
+        ],
     },
     "materials_apply": {
         "spends": False,
         "commands": [
-            ["engine", "curriculum", "apply", "--kind", "material", "--apply", "--by", BY],
+            [
+                "engine",
+                "curriculum",
+                "apply",
+                "--kind",
+                "material",
+                "--apply",
+                "--by",
+                BY,
+            ],
             ["engine", "materials", "categorise"],
         ],
     },
@@ -566,12 +1072,18 @@ RUNS = {
         "spends": False,
         "commands": [["engine", "materials", "merge", "--dry-run"]],
     },
-    "materials_merge": {"spends": False, "commands": [["engine", "materials", "merge"]]},
+    "materials_merge": {
+        "spends": False,
+        "commands": [["engine", "materials", "merge"]],
+    },
     "review": {"spends": False, "commands": [["engine", "curriculum", "review"]]},
     # CP-48: each link of K2's chain, n of m (read only)
     "chain": {"spends": False, "commands": [["engine", "chain"]]},
     # the screens go on by a logged, signed command, never by hand on live (10 Nov, the founder: all screens on)
-    "switch_status": {"spends": False, "commands": [["engine", "read", "voice", "status"]]},
+    "switch_status": {
+        "spends": False,
+        "commands": [["engine", "read", "voice", "status"]],
+    },
     "switch_screens_on": {
         "spends": False,
         "commands": [
@@ -583,7 +1095,9 @@ RUNS = {
     # a child's voice reaches a speech service once this is on: its own run, so it is never part of another
     "switch_recording_on": {
         "spends": False,
-        "commands": [["engine", "read", "voice", "switch", "recording", "on", "--by", BY]],
+        "commands": [
+            ["engine", "read", "voice", "switch", "recording", "on", "--by", BY]
+        ],
     },
 }
 
@@ -604,8 +1118,15 @@ def watched() -> list[str]:
     """The engine commands a deploy must not cut off: the first word after `engine` of every command above and of WORKFLOW_RUNS, but `load` (quick,
     and a deploy runs it itself). deploy-engine.yml waits for these to finish before it replaces the engine (deploy/commands_running.py);
     taken from the lists, a run added to either is waited for with no other change."""
-    own = {c[1] for run in RUNS.values() for c in run["commands"] if c[0] == "engine" and len(c) > 1}
-    return sorted((own | {w for words in WORKFLOW_RUNS.values() for w in words}) - {"load"})
+    own = {
+        c[1]
+        for run in RUNS.values()
+        for c in run["commands"]
+        if c[0] == "engine" and len(c) > 1
+    }
+    return sorted(
+        (own | {w for words in WORKFLOW_RUNS.values() for w in words}) - {"load"}
+    )
 
 
 def person(actor: str, staff: str) -> str:
@@ -616,7 +1137,9 @@ def person(actor: str, staff: str) -> str:
         mapping = {}
     email = mapping.get(actor) if isinstance(mapping, dict) else None
     if not isinstance(email, str) or not email:
-        sys.exit(f"{actor or 'nobody'} is not on the list in the repository variable CURRICULUM_STAFF")
+        sys.exit(
+            f"{actor or 'nobody'} is not on the list in the repository variable CURRICULUM_STAFF"
+        )
     if not EMAIL.fullmatch(email):
         sys.exit(f"the entry for {actor} in CURRICULUM_STAFF is not an email")
     return email
@@ -634,15 +1157,22 @@ def email(run: str, actor: str, staff: str) -> str:
 def commands(run: str, actor: str, staff: str) -> list[str]:
     """The run's commands, each as one shell line with its words quoted."""
     who = email(run, actor, staff)
-    return [shlex.join(who if word == BY else word for word in c) for c in RUNS[run]["commands"]]
+    return [
+        shlex.join(who if word == BY else word for word in c)
+        for c in RUNS[run]["commands"]
+    ]
 
 
 if __name__ == "__main__":
     e = os.environ
     args = (e.get("RUN", ""), e.get("ACTOR", ""), e.get("STAFF", ""))
-    if "--watch" in sys.argv:  # for the deploy to wait for these before it replaces the engine
+    if (
+        "--watch" in sys.argv
+    ):  # for the deploy to wait for these before it replaces the engine
         print(*watched())
-    elif "--email" in sys.argv:  # for the workflow to mask it in the log before anything runs
+    elif (
+        "--email" in sys.argv
+    ):  # for the workflow to mask it in the log before anything runs
         print(email(*args))
     else:
         print("\n".join(commands(*args)))
