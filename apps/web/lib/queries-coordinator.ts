@@ -130,7 +130,7 @@ export async function grantsOf(staffId: string): Promise<Grant[]> {
   return rows.map((r) => ({ id: r.id, roleCode: r.role_code, roleLabel: r.role_label, className: r.class, subject: r.subject, from: r.from, to: r.to, by: r.by, open: r.open }));
 }
 
-export type ClassLine = { id: string; label: string; grade: string; gradeCode: string; children: number; educators: string[] };
+export type ClassLine = { id: string; label: string; grade: string; gradeCode: string; children: number; educators: string[]; educatorIds: string[] };
 
 /** The classes of this academic year with their grade, how many children are in each now and who holds them today. */
 export async function classLines(): Promise<ClassLine[]> {
@@ -150,14 +150,10 @@ export async function classLines(): Promise<ClassLine[]> {
   ]);
   // names come from the staff list (`public.staff_list`), the one function the website may read them through
   const name = new Map(people.map((p) => [p.id, p.name]));
-  return rows.map((r) => ({
-    id: r.id,
-    label: r.label,
-    grade: r.grade,
-    gradeCode: r.grade_code,
-    children: r.children,
-    educators: held.filter((h) => h.class_id === r.id).map((h) => name.get(h.staff_id) ?? "").filter(Boolean).sort(),
-  }));
+  return rows.map((r) => {
+    const mine = [...new Set(held.filter((h) => h.class_id === r.id).map((h) => h.staff_id))].map((sid) => ({ id: sid, name: name.get(sid) ?? "" })).filter((x) => x.name).sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+    return { id: r.id, label: r.label, grade: r.grade, gradeCode: r.grade_code, children: r.children, educators: mine.map((x) => x.name), educatorIds: mine.map((x) => x.id) };
+  });
 }
 
 export type ChildLine = { id: string; roll: string; name: string; since: string; movedFrom: string | null };
@@ -230,7 +226,7 @@ export const shortDate = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateS
 
 const onDay = () => sql`to_char(l.at at time zone (select value #>> '{}' from config where key = 'school.time_zone'), 'YYYY-MM-DD')`;
 
-export type Change = { id: string; line: string; note: string; at: string };
+export type Change = { id: string; line: string; note: string; at: string; who: string; whoId: string | null; by: string; byId: string | null };
 
 /** The latest changes to grants, newest first: who was given or lost what, and who did it. The change log holds ids and codes; the names
  *  come from the staff list (pii, the everything group only). Nothing is deleted, so an end is a line of its own. */
@@ -249,8 +245,8 @@ export async function grantChanges(limit = 5): Promise<Change[]> {
     const what = [r.role, r.class ?? "every class", r.subject ?? "every subject"].join(", ");
     const by = (r.by && names.get(r.by)) || "the school";
     return r.op === "give"
-      ? { id: r.id, line: `${who}: ${what}, from ${shortDate(r.from ?? r.at)}`, note: `Added by ${by}`, at: r.at }
-      : { id: r.id, line: `${who}: ${what}, ended ${shortDate(r.at)}`, note: `Ended by ${by} · nothing deleted`, at: r.at };
+      ? { id: r.id, line: `${who}: ${what}, from ${shortDate(r.from ?? r.at)}`, note: `Added by ${by}`, at: r.at, who, whoId: r.staff, by, byId: r.by }
+      : { id: r.id, line: `${who}: ${what}, ended ${shortDate(r.at)}`, note: `Ended by ${by} · nothing deleted`, at: r.at, who, whoId: r.staff, by, byId: r.by };
   });
 }
 

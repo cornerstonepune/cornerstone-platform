@@ -2,9 +2,10 @@
 // and sees their requests (phone first); a person who decides leave (the rule `leave_decide` checks) also sees To decide,
 // with one request open beside the list (`?r=`), and Cover: the next 10 school days (`?on=`) and each day's gaps. Built from
 // the kit only (docs/frontend/DESIGN.md §0). What it shows: names of staff (through `staffList()`), their notes.
+import { EntityLink } from "@/components/entity-link";
 import { NotYours } from "@/components/not-yours";
 import { requireRight } from "@/lib/rights";
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import { Screen } from "@/components/app-frame";
 import { DataTable } from "@/components/data-table";
 import { DetailPanel } from "@/components/detail-panel";
@@ -147,14 +148,18 @@ const mineColumns: Column<Request>[] = [
 
 /** What was just done or refused (`?done=`, `?refused=` from actions.ts), said back. */
 async function outcome(q: Q): Promise<ReactNode> {
-  if (q.refused === "notstaff") return <Notice tone="terracotta" alert>{(await who(q.s)) ?? "That person"} is not on the staff.</Notice>;
-  if (q.refused === "onleave") return <Notice tone="terracotta" alert>{(await who(q.s)) ?? "That person"} is on leave that day.</Notice>;
+  if (q.refused === "notstaff") return <Notice tone="terracotta" alert>{await whoLink(q.s, "That person")} is not on the staff.</Notice>;
+  if (q.refused === "onleave") return <Notice tone="terracotta" alert>{await whoLink(q.s, "That person")} is on leave that day.</Notice>;
   if (q.refused) return <Notice tone="terracotta" alert>{REFUSED[q.refused] ?? REFUSED.other}</Notice>;
-  if (q.done === "cover" && UUID.test(q.c ?? "") && realDay(q.on)) return <Notice tone="neem">{(await who(q.s)) ?? "Someone"} covers {await className(q.c!)} on {dateWords(q.on)}.</Notice>;
+  if (q.done === "cover" && UUID.test(q.c ?? "") && realDay(q.on)) return <Notice tone="neem">{await whoLink(q.s, "Someone")} covers {await className(q.c!)} on {dateWords(q.on)}.</Notice>;
   if (q.done && DONE[q.done]) return <Notice tone="neem">{DONE[q.done]}</Notice>;
   return null;
 }
 const who = async (id: string | undefined) => (id && UUID.test(id) ? (await names()).get(id) : undefined);
+const whoLink = async (id: string | undefined, or: string) => {
+  const name = await who(id);
+  return name ? <EntityLink kind="staff" id={id}>{name}</EntityLink> : or;
+};
 
 /** To decide, and Cover: only built for a person who decides. */
 async function deciding(me: string, on: string | null): Promise<{ takeaway: string; node: ReactNode }> {
@@ -171,17 +176,22 @@ async function deciding(me: string, on: string | null): Promise<{ takeaway: stri
   const uncovered = new Set(all.filter((x) => strip.includes(x.on) && !x.covered.length).map((x) => x.class_id)).size;
   const takeaway = `${waiting.length ? `${waiting.length} ${waiting.length === 1 ? "request waits" : "requests wait"} for you.` : "Nothing waits for you."} ${uncovered ? `${uncovered} ${uncovered === 1 ? "class has" : "classes have"} no cover in the next 10 school days.` : "Every class has its educator or a cover in the next 10 school days."}`;
   const people: Column<Request>[] = [
-    { key: "who", label: "Person", keep: true, value: (x) => who.get(x.staff_id) ?? "", cell: (x) => <Link href={`${HERE}?r=${x.id}`}>{who.get(x.staff_id) ?? "Someone"}</Link> },
-    { key: "dates", label: "Dates", keep: true, value: dates },
+    { key: "who", label: "Person", keep: true, value: (x) => who.get(x.staff_id) ?? "", cell: (x) => <EntityLink kind="staff" id={x.staff_id}>{who.get(x.staff_id) ?? "Someone"}</EntityLink> },
+    { key: "dates", label: "Dates", keep: true, value: dates, cell: (x) => <Link href={`${HERE}?r=${x.id}`}>{dates(x)}</Link> },
     { key: "days", label: "Days", num: true, value: daysWords },
     { key: "kind", label: "Kind", value: (x) => KIND[x.kind] ?? x.kind },
     { key: "note", label: "Note", value: (x) => x.note },
   ];
   const row: Column<Gap>[] = [
     { key: "class", label: "Class", keep: true, value: (g) => g.class_name },
-    { key: "away", label: "Away", keep: true, value: (g) => g.away },
+    { key: "away", label: "Away", keep: true, value: (g) => g.away, cell: (g) => <EntityLink kind="staff" id={g.away_id}>{g.away}</EntityLink> },
     { key: "lessons", label: "Lessons", num: true, value: (g) => g.lessons },
-    { key: "covered", label: "Covered by", value: (g) => g.covered.join(", ") || "no one yet" },
+    {
+      key: "covered",
+      label: "Covered by",
+      value: (g) => g.covered.join(", ") || "no one yet",
+      cell: (g) => (g.covered.length ? g.covered.map((n, i) => <Fragment key={g.coveredIds[i]}>{i ? ", " : null}<EntityLink kind="staff" id={g.coveredIds[i]}>{n}</EntityLink></Fragment>) : "no one yet"),
+    },
     {
       key: "name",
       label: "Cover",
@@ -263,5 +273,5 @@ async function requestPanel(id: string, me: string): Promise<ReactNode> {
       ) : null}
     </div>
   );
-  return <DetailPanel open={{ key: `leave:${x.id}`, kind: "note", title: who.get(x.staff_id) ?? "Leave request", closeHref: HERE, tabs: [{ key: "request", label: "Request", body }] }} summary={{ title: "Leave", stats: [] }} />;
+  return <DetailPanel open={{ key: `leave:${x.id}`, kind: "note", title: who.get(x.staff_id) ?? "Leave request", heading: <EntityLink kind="staff" id={x.staff_id}>{who.get(x.staff_id) ?? "Leave request"}</EntityLink>, closeHref: HERE, tabs: [{ key: "request", label: "Request", body }] }} summary={{ title: "Leave", stats: [] }} />;
 }
