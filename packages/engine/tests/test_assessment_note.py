@@ -1,6 +1,6 @@
 """The assessment note (ADR 0182, `w4_close/assessment_note.py`): a parent's note on one child's assessment, written by a
-model from that assessment's facts alone, held to them, edited or rewritten on an educator's ask, approved one by one or
-all at once. One Grade 2 child, Tara, one class assessment of six questions in two parts (question types QT.A and QT.B):
+model from that assessment's facts alone, held to them, edited or rewritten on an educator's ask, signed one at a time by
+an educator who read it (ADR 0196; the database's own refusals are in tests/holdout/test_note_signature_hidden.py). One Grade 2 child, Tara, one class assessment of six questions in two parts (question types QT.A and QT.B):
 QT.A right three times; QT.B wrong twice with one named mistake (wrote 5, then 6; the answer 8 each time) and once blank.
 The model is stood in for; the database is the local copy, rolled back."""
 
@@ -159,6 +159,11 @@ def test_words_that_say_what_the_facts_do_not_or_the_school_does_not_say_are_cau
         ("[child] needs to carry the ten.", "carry"),
         ("[child] got 17 right.", "17"),
         ("Tara is comfortable with the first part.", "[child]"),
+        # ADR 0196: v1's eval guessed the child's sex, and sent parents to a tool the class may not use
+        ("[child] is comfortable with the first part, and he is growing.", "he"),
+        ("Let her count the spoons with [child].", "her"),
+        ("[child] can count in tens on a 100-square.", "100-square"),
+        ("[child] can jump along a number line.", "number line"),
     ]:
         d = {**good, "where_now": [bad]}
         assert N.check(f, d), f"{why} should be caught: {bad}"
@@ -253,18 +258,28 @@ def test_an_educators_edit_is_held_to_the_same_facts(conn, paper):
     assert N.edit(conn, child, key, N.latest(conn, child, key)["note"]["id"], words, by="neha")["problems"]
 
 
-def test_one_tap_approves_every_current_note_of_the_assessment_and_only_those(conn, paper):
+def test_a_note_is_signed_by_one_educator_on_the_words_they_read_and_never_changed_after(conn, paper):
     child, key = paper
     note = _kept(conn, child, key)
-    assert N.approve_all(conn, key, by="neha") == 1
-    assert _note_row(conn, child, key)["approved_by"] == "neha"
-    # nothing left to approve: a second tap approves none and changes nothing
-    assert N.approve_all(conn, key, by="other") == 0
-    assert _note_row(conn, child, key)["approved_by"] == "neha"
-    assert note["id"]
+    with pytest.raises(ValueError):
+        N.approve(conn, child, key, note["id"], by="neha", words_sha="")
+    # words the page did not show are not the words signed
+    with pytest.raises(LookupError):
+        N.approve(conn, child, key, note["id"], by="neha", words_sha="0" * 64)
+    assert _note_row(conn, child, key)["approved_by"] is None
+    N.approve(conn, child, key, note["id"], by="neha", words_sha=note["sha"])
+    signed = N.latest(conn, child, key)["note"]
+    assert signed["approved_by"] == "neha" and signed["approved_at"] and signed["sha"] == note["sha"]
+    assert signed["version"] == 1
+    # signed is final: no edit, no rewrite, no second signature
+    with pytest.raises(LookupError):
+        N.edit(conn, child, key, note["id"], note["words"], by="neha")
+    with pytest.raises(LookupError):
+        N.approve(conn, child, key, note["id"], by="other", words_sha=note["sha"])
+    assert not hasattr(N, "approve_all")
 
 
-def test_the_note_over_http_is_written_read_rewritten_and_approved_for_the_class(conn, paper, monkeypatch):
+def test_the_note_over_http_is_written_read_rewritten_and_signed_one_at_a_time(conn, paper, monkeypatch):
     from fastapi.testclient import TestClient
 
     from engine.api import deps
@@ -303,8 +318,15 @@ def test_the_note_over_http_is_written_read_rewritten_and_approved_for_the_class
                 f"{base}/{note['id']}/rewrite", json={"by": "neha", "part": "where_now", "ask": "simpler"}
             )
             assert r.status_code == 200 and r.json()["problems"] == [], r.text
-            r = client.post(f"/assessment/{key}/notes/approve-all", json={"by": "neha"})
-            assert r.status_code == 200 and r.json()["approved"] == 1
-            assert client.get(base).json()["note"]["approved_by"] == "neha"
+            # nothing approves the class's notes together
+            assert client.post(f"/assessment/{key}/notes/approve-all", json={"by": "neha"}).status_code == 404
+            note = client.get(base).json()["note"]
+            r = client.post(f"{base}/{note['id']}/approve", json={"by": "neha"})
+            assert r.status_code == 422, "a signature without the words' hash is refused"
+            r = client.post(f"{base}/{note['id']}/approve", json={"by": "neha", "sha": "0" * 64})
+            assert r.status_code == 409, r.text
+            r = client.post(f"{base}/{note['id']}/approve", json={"by": "neha", "sha": note["sha"]})
+            assert r.status_code == 200, r.text
+            assert r.json()["note"]["approved_by"] == "neha" and r.json()["note"]["approved_at"]
     finally:
         app.dependency_overrides.clear()
