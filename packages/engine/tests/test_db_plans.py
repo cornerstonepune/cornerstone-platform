@@ -184,10 +184,14 @@ def test_a_levels_window_reads_each_answer_once(conn):
     for the latest share, the repeating misconception and the recheck with sub-selects over every answer, once per
     level: 3,600 answers took 5 s. Planned as the page asks for it (no child), nothing may be read again per row."""
     body = conn.execute(
-        "select prosrc from pg_proc where oid = 'public.graph_level_window(uuid)'::regprocedure"
+        "select prosrc from pg_proc where oid = 'public.graph_level_window(uuid, boolean)'::regprocedure"
     ).fetchone()
-    plan = _plan(conn, re.sub(r"\bp_child\b", "null::uuid", body["prosrc"]))
-    assert _rereads(plan) == []
+    for objectives in (
+        "false",
+        "true",
+    ):  # skills and sets (the page), and objectives (a child's map, ADR 0197)
+        sql = re.sub(r"\bp_objectives\b", objectives, re.sub(r"\bp_child\b", "null::uuid", body["prosrc"]))
+        assert _rereads(_plan(conn, sql)) == [], objectives
 
 
 def _node(plan, key, value):
@@ -206,14 +210,16 @@ def test_a_levels_window_plans_the_school_at_its_size(conn):
     9 Dec 2026). Planned as the function plans it, the school's answers are guessed at the school's size (migration
     20270318090000)."""
     body = conn.execute(
-        "select prosrc from pg_proc where oid = 'public.graph_level_window(uuid)'::regprocedure"
+        "select prosrc from pg_proc where oid = 'public.graph_level_window(uuid, boolean)'::regprocedure"
     ).fetchone()["prosrc"]
     conn.execute("set local plan_cache_mode = force_generic_plan")
-    conn.execute("prepare level_window(uuid) as " + re.sub(r"\bp_child\b", "$1", body))
+    # the window's one body (migration 20270320090000), as `graph_level_window(uuid)` runs it: no objectives
+    sql = re.sub(r"\bp_objectives\b", "$2", re.sub(r"\bp_child\b", "$1", body))
+    conn.execute("prepare level_window(uuid, boolean) as " + sql)
     try:
-        plan = conn.execute("explain (format json) execute level_window(null)").fetchone()["QUERY PLAN"][0][
-            "Plan"
-        ]
+        plan = conn.execute("explain (format json) execute level_window(null, false)").fetchone()[
+            "QUERY PLAN"
+        ][0]["Plan"]
     finally:
         conn.execute("deallocate level_window")
     answers = _node(plan, "Subplan Name", "CTE ans")
@@ -222,3 +228,53 @@ def test_a_levels_window_plans_the_school_at_its_size(conn):
     assert answers["Plan Rows"] >= school, (
         f"guessed at {answers['Plan Rows']} of the school's {school} answers"
     )
+
+
+def test_the_levels_page_window_never_reads_the_objective_links(conn):
+    """The window's one body also carries a child's objectives (ADR 0197), behind a switch. As the levels page runs it
+    (a generic plan, no child, no objectives) the links must not be read at all: a lookup joined to every answer ran
+    once per answer and made the page four times slower (review of migration 20270320090000)."""
+    body = conn.execute(
+        "select prosrc from pg_proc where oid = 'public.graph_level_window(uuid, boolean)'::regprocedure"
+    ).fetchone()["prosrc"]
+    conn.execute("set local plan_cache_mode = force_generic_plan")
+    sql = re.sub(r"\bp_objectives\b", "$2", re.sub(r"\bp_child\b", "$1", body))
+    from tests.test_calibration import LEVEL, SECURE, _a_child_at, _a_skill
+
+    skill = _a_skill(conn)
+    t = conn.execute("select tenant_id from skill where code = %s limit 1", (skill["code"],)).fetchone()[
+        "tenant_id"
+    ]
+    _a_child_at(conn, "PLAN-OBJ", skill, LEVEL, SECURE)  # answers to read, rolled back with the test
+    lo = conn.execute("select code from learning_objective where tenant_id = %s limit 1", (t,)).fetchone()[
+        "code"
+    ]
+    camp = conn.execute("select id from campus where tenant_id = %s limit 1", (t,)).fetchone()["id"]
+    signer = conn.execute(
+        "insert into staff (tenant_id, campus_id) values (%s, %s) returning id", (t, camp)
+    ).fetchone()
+    conn.execute(
+        "insert into question_objective (tenant_id, skill_set_code, template, lo_code, status, made_by, checked_by,"
+        " signed_by, signed_at) values (%s, %s, 'cal', %s, 'live', 'linker', 'checker', %s, now())"
+        " on conflict do nothing",
+        (t, skill["code"], lo, signer["id"]),
+    )
+    conn.execute("prepare level_window_off(uuid, boolean) as " + sql)
+
+    def read(p):
+        here = [p] if p.get("Relation Name") == "question_objective" and p.get("Actual Loops", 0) > 0 else []
+        return here + [n for k in p.get("Plans", []) for n in read(k)]
+
+    try:
+        plans = {
+            on: conn.execute(
+                f"explain (analyze, format json) execute level_window_off(null, {on})"
+            ).fetchone()["QUERY PLAN"][0]["Plan"]
+            for on in ("false", "true")
+        }
+    finally:
+        conn.execute("deallocate level_window_off")
+    assert read(plans["true"]), (
+        "a child's map reads the links"
+    )  # so the levels page's plan had answers to read them for
+    assert read(plans["false"]) == [], "the levels page reads the objective links"
