@@ -955,6 +955,10 @@ RUNS = {
         ],
     },
     # #1364: the checker's faults and the maker's picks of the last hours (reads only)
+    "skill_why_lesson": {
+        "spends": False,
+        "commands": [["engine", "skill", "why", "lesson", "--hours", "6"]],
+    },
     "skill_why_question_objective": {
         "spends": False,
         "commands": [["engine", "skill", "why", "question-objective", "--hours", "6"]],
