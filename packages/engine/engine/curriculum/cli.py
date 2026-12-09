@@ -12,6 +12,8 @@ from engine.w1_bank.curriculum_confirm import Refused
 
 def register(app: typer.Typer) -> None:
     """Adds `goal` and `link-questions` to the `engine curriculum` commands."""
+    _register_lessons_sign(app)
+
     units.register(app)
 
     @app.command("goal")
@@ -149,3 +151,31 @@ def run_sign_off(grade: str, by: str, drop_odd: bool) -> None:
         f"{grade}: {r['links']} links confirmed, {dropped} odd links dropped, {r['tags']} question tags made live,"
         f" approval {row['id'] if row else 'none'}"
     )
+
+
+def run_lessons_sign(grade: str, by: str) -> None:
+    """`engine curriculum lessons-sign`: sign under the exception, say the count; refused writes nothing."""
+    with db.connect() as conn:
+        who = staff_of(conn, by)
+        t = db.one(conn, "select tenant_id from staff where id = %s", (who,))["tenant_id"]
+        try:
+            n = lessons.sign_pre_educator(conn, t, grade, who)
+        except (lessons.NotAllowed, lessons.NotInScope) as no:
+            conn.rollback()
+            typer.echo(f"{no}\nNothing was written.")
+            raise typer.Exit(1) from no
+        conn.commit()
+    typer.echo(f"{grade}: {n} lessons made live by the signer alone, each marked pre-educator")
+
+
+def _register_lessons_sign(app: typer.Typer) -> None:
+    """Adds `lessons-sign` (ADR 0195 amendment, 9 Dec 2026)."""
+
+    @app.command("lessons-sign")
+    def lessons_sign_(
+        grade: str = typer.Option(..., "--grade", help="One of config curriculum.scope's grades"),
+        by: str = typer.Option(..., "--by", help="The email of the subject's named signer"),
+    ) -> None:
+        """While config curriculum.lesson.single_signer_until_educators is on, the named signer alone makes the grade's
+        checked lessons live, each marked pre-educator (ADR 0195 amendment, 9 Dec 2026). Refused, writing nothing, otherwise."""
+        run_lessons_sign(grade, by)

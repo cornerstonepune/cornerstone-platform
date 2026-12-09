@@ -2695,6 +2695,11 @@
         "refer_pattern": "^same unit as (LO-[A-Z0-9-]+)$",
         "not_units": ["Projects", "Olympiad Math Sessions", "Weekly Mental Math Sessions", "Celebrating Ganit Diwas (22 December)", "Field Visit to a Bank", "International Math Day (14 March – Pi Day)", "see source LO", "see linked activity", "Number Games", "Quiz _Every alternate week"]
       }
+    },
+    {
+      "key": "curriculum.lesson.single_signer_until_educators",
+      "description": "ADR 0195 amendment, Nimish 9 Dec 2026 23:05 IST: true lets the subject's named signer alone make a checked lesson live, marked pre_educator. Switch to false once educators sign on the portal; pre-educator lessons then go to their educators for the G2 signature.",
+      "value": true
     }
   ]
 }

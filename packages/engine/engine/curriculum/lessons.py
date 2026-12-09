@@ -243,3 +243,29 @@ def _write_lesson(conn: db.Conn, t: db.Id, sk: dict[str, Any], target: Target, o
             f"{skill_spec.purpose(SKILL)} v{version}", f"{skill_spec.purpose(SKILL, True)} v{version}",
         ),
     )  # fmt: skip
+
+
+FLAG_KEY = "curriculum.lesson.single_signer_until_educators"
+_SIGN = """
+update lesson l set status = 'live', signed_by = %(who)s, signed_at = now(), pre_educator = true, updated_at = now()
+from learning_objective o
+where l.tenant_id = %(t)s and o.tenant_id = l.tenant_id and o.code = l.lo_code and o.band = %(grade)s
+  and o.subject_code = %(subject)s and l.status = 'checked' and l.checked_by is not null"""
+
+
+class NotAllowed(ValueError):
+    """The exception is off, or the one signing is not the subject's named signer: nothing is written."""
+
+
+def sign_pre_educator(conn: db.Conn, t: db.Id, grade: str, who: Any) -> int:
+    """ADR 0195 amendment (Nimish, 9 Dec 2026): while config FLAG_KEY is true, the subject's named signer alone makes every
+    `checked` lesson of `grade` live, each marked `pre_educator` (so it goes to its educator once the flag is off). Rows code
+    or the checker refused never reached `checked`, so they stay out. Returns how many went live; the caller commits."""
+    subject = lq.subject_of(conn, t, grade)
+    if settings.config(conn, FLAG_KEY, tenant=t) is not True:
+        raise NotAllowed(
+            f"config {FLAG_KEY} is not on: a lesson goes live only with an educator's signature and a countersign"
+        )
+    if str(settings.config(conn, f"curriculum.signer.{subject}", tenant=t)) != str(who):
+        raise NotAllowed("only the subject's named signer may make lessons live under the exception")
+    return conn.execute(_SIGN, {"t": t, "grade": grade, "subject": subject, "who": who}).rowcount
