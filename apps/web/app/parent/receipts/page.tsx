@@ -1,5 +1,5 @@
 import { PrintButton } from "@/app/(app)/fees/receipts/print/print-button";
-import { BareFrame } from "@/components/app-frame";
+import { ParentFrame } from "@/components/parent-frame";
 import { DataTable } from "@/components/data-table";
 import Link from "@/components/link";
 import { Notice } from "@/components/parts";
@@ -53,31 +53,31 @@ export default async function ParentReceipts({ searchParams }: Props) {
     const r = rows[0];
     if (!r) {
       return (
-        <BareFrame view={me}>
+        <ParentFrame me={me}>
           {back}
           <Notice tone="terracotta">This receipt is not one of yours.</Notice>
           <p className="mt-2"><Link href="/parent/receipts" className="underline">← All receipts</Link></p>
-        </BareFrame>
+        </ParentFrame>
       );
     }
     const [t] = await sql<{ name: string }[]>`select name from tenant where id = ${school()}`;
     const family = children[0] ? `the ${children[0].last_name} family` : "the family";
     return (
-      <BareFrame view={me}>
+      <ParentFrame me={me}>
         <div className="mb-2 flex flex-wrap items-center justify-between gap-[var(--space-1)]">
           <Link href="/parent/receipts" className="underline">← All receipts</Link>
           <PrintButton label="Print or save" />
         </div>
         <Receipt r={{ ...r, school: t?.name ?? "", bank: null, from: [family], kids: children.map((c) => c.first_name) }} />
-      </BareFrame>
+      </ParentFrame>
     );
   }
 
   return (
-    <BareFrame view={me}>
+    <ParentFrame me={me}>
       {back}
       <h1 className="mb-2 text-[length:var(--text-title-page)] leading-tight">Receipts</h1>
       {rows.length ? <DataTable label="Receipts" columns={COLUMNS} rows={rows} rowKey={(r) => r.no} more={{ page: Number(first(q.page)) || 1, href: (n: number) => `/parent/receipts?page=${n}` }} /> : <p className="text-[var(--ink-muted)]">No receipts yet. Each payment the school records gets one.</p>}
-    </BareFrame>
+    </ParentFrame>
   );
 }

@@ -1,5 +1,5 @@
 import Link from "@/components/link";
-import { BareFrame } from "@/components/app-frame";
+import { ParentFrame } from "@/components/parent-frame";
 import { Notice } from "@/components/parts";
 import { sql } from "@/lib/db";
 import { parentPage } from "@/lib/parent-session";
@@ -50,7 +50,7 @@ export default async function ParentSendPage({ searchParams }: Props) {
   const absence = kind === "absence";
 
   return (
-    <BareFrame view={me}>
+    <ParentFrame me={me}>
       <h1 className="text-[length:var(--text-title-page)] leading-tight">Tell the school</h1>
       {refused ? (
         <Notice tone="terracotta" alert>
@@ -110,6 +110,6 @@ export default async function ParentSendPage({ searchParams }: Props) {
           </Link>
         </div>
       </form>
-    </BareFrame>
+    </ParentFrame>
   );
 }
