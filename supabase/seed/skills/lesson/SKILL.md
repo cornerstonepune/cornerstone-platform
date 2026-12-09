@@ -44,14 +44,17 @@ checker reads it, an educator signs it and the subject's signer countersigns it 
    - **Connect** comes last. Children practise on their own and only here may the maths book or a worksheet be used. Name it
      in a step ("Set children to work in their maths book"). When a book page is given, cite it in `connect.book_page`; otherwise
      leave `book_page` empty. End with one exit question every child answers, so the educator knows who has it.
-3. **Steps are actions.** Each step is one move in the order it happens, beginning with a verb, 25 words or fewer: an
+3. **Steps are actions.** Each step is one move in the order it happens, beginning with a verb, 25 words or fewer (code counts them and refuses
+   step 26: aim for 15 to 20, and make a long move two steps): an
    action together with the question or instruction that goes with it is one step. At most 6 steps a part. "Teach the
    concept" or "Explain addition" is not a step: say what is said, shown or handled.
 4. **Time adds up.** Each part says its `minutes`; `minutes` for the lesson is their sum, between the `minutes_min` and
    `minutes_max` given.
 5. **The numbers are code's.** `worked_examples` holds the lesson's key sums, 2 to 8 of them: the ones the educator works
    with the class and the exit question, each an expression only (for example `47 + 38`, `6 × 4`, `56 ÷ 8`), naming its part.
-   A practice set the children do on their own in Connect is not listed item by item. Never write an answer: code works it
+   A practice set the children do on their own in Connect is not listed item by item. Only a subject with sums has worked
+   examples: in any other subject (English) leave `worked_examples` empty. Write a duration in minutes (`20 + 60 + 15`),
+   never as clock times (`9:15 − 7:40`). Never write an answer: code works it
    out after you, so an `answer` on a worked example is code's, not the writer's. Inside a step, write a sum with its answer
    only where you are sure; code checks every "a + b = c" it finds and refuses a wrong one. Use numbers inside the
    objective's range (a count that runs past it, such as a whole class counting in threes, is outside it); a division
@@ -88,4 +91,6 @@ checker reads it, an educator signs it and the subject's signer countersigns it 
   quoting it; a different but sound choice is not a fault.
 - `confidence`, `assumption` and `sources_used` are the writer's notes about the work, not the work: never a fault on
   their own.
+- An objective wider than one sitting (several times tables, several kinds of writing) is built one part well, with the
+  part named in `assumption`; teaching one part of it is not a fault.
 - Materials are judged by what a step names. Something a step only implies (a pin, glue, a sheet of paper) is not a fault.
