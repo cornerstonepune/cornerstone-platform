@@ -61,3 +61,16 @@ now; but do build an option for Karthik sir to send it the way he is sending the
    (linked to Receipts), Print, and one "WhatsApp <first name>" link per parent with a phone: a wa.me link with the
    Receipts page's words filled in (ADR 0165 item 7). The office presses send; the site sends nothing. A payment just
    saved names its receipt in the saved notice, with the same links. Not a table column: the list is already at its width.
+
+## Amendment, 9 Dec 2026: a wrong payment is fixed from Fees
+Nimish: "Mistakenly saved ₹50,000 for Kaabi Bhatti (we need to delete this entry) ... we also add edit/delete feature to a
+payment entry." On live one transfer (one UTR) had been saved on the wrong family, then again on the right one.
+14. **A wrong payment is fixed in place, never deleted** (#1369). In Details › Payments each standing payment (not a
+   reversal, not reversed, not brought forward) has **Fix**: **Reverse** (why) or **Correct** (family, amount, paid on,
+   mode, reference, bank, for year, why), then a review saying what happens (old → new, the family it moves to, the receipt
+   that is cancelled), then Confirm. Reverse adds the negative payment with the reason and who, dated today. Correct
+   reverses and records the fixed payment in one transaction, the reversal first, so the new receipt is worked out on the
+   corrected balance; the old receipt reads cancelled (`fee_receipt`, unchanged). A payment whose reference is also on
+   another standing payment says so in Payments and in the saved notice: a warning, not a refusal, since one transfer may
+   pay for two families. No database change: `fee_payment` stays append-only, which is what keeps receipts and bank
+   matches true.

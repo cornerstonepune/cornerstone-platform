@@ -851,6 +851,87 @@ RUNS = {
             ]
         ],
     },
+    # #1360: sign one grade's maths links and question tags in the signer's name (the same as the sign-off page's Sign)
+    "curriculum_sign_g1": {
+        "spends": False,
+        "commands": [
+            [
+                "engine",
+                "curriculum",
+                "sign-off",
+                "--grade",
+                "G1",
+                "--drop-odd",
+                "--by",
+                BY,
+            ]
+        ],
+    },
+    "curriculum_sign_g2": {
+        "spends": False,
+        "commands": [
+            [
+                "engine",
+                "curriculum",
+                "sign-off",
+                "--grade",
+                "G2",
+                "--drop-odd",
+                "--by",
+                BY,
+            ]
+        ],
+    },
+    "curriculum_sign_g3": {
+        "spends": False,
+        "commands": [
+            [
+                "engine",
+                "curriculum",
+                "sign-off",
+                "--grade",
+                "G3",
+                "--drop-odd",
+                "--by",
+                BY,
+            ]
+        ],
+    },
+    "curriculum_sign_g4": {
+        "spends": False,
+        "commands": [
+            [
+                "engine",
+                "curriculum",
+                "sign-off",
+                "--grade",
+                "G4",
+                "--drop-odd",
+                "--by",
+                BY,
+            ]
+        ],
+    },
+    # #1366: units by code from the school's unit headings (no call); dry first
+    "units_dry": {
+        "spends": False,
+        "commands": [
+            ["engine", "curriculum", "units", "--grade", g]
+            for g in ("G1", "G2", "G3", "G4")
+        ],
+    },
+    "units_apply": {
+        "spends": False,
+        "commands": [
+            ["engine", "curriculum", "units", "--grade", g, "--apply", "--by", BY]
+            for g in ("G1", "G2", "G3", "G4")
+        ],
+    },
+    # #1364: the checker's faults and the maker's picks of the last hours (reads only)
+    "skill_why_question_objective": {
+        "spends": False,
+        "commands": [["engine", "skill", "why", "question-objective", "--hours", "6"]],
+    },
     "stmt_match_g2_redo": {
         "spends": True,
         "commands": [

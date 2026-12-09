@@ -1,0 +1,76 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="../tokens.css">
+<style>
+body{margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--surface);color:var(--ink)}
+.wrap{max-width:1180px;margin:0 auto;padding:24px 28px 24px}
+.crumb{color:var(--ink-faint);font-size:12px}
+h1{font-size:22px;margin:4px 0 2px}
+.lede{color:var(--ink-muted);margin:0 0 16px;max-width:760px}
+.stats{display:flex;gap:10px;margin-bottom:16px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 14px;min-width:120px}
+.stat b{display:block;font-size:20px}
+.stat span{font-size:12px;color:var(--ink-muted)}
+.stat.ok b{color:var(--state-ok)} .stat.wait b{color:var(--state-wait)} .stat.brand b{color:var(--brand-clay)}
+.seg{display:inline-flex;border:1px solid var(--line-control);border-radius:8px;overflow:hidden;margin:6px 0 10px}
+.seg a{padding:6px 14px;font-weight:600;color:var(--ink-muted);text-decoration:none;border-right:1px solid var(--line-control)}
+.seg a:last-child{border-right:0} .seg a.on{background:var(--action);color:var(--action-ink)}
+h2{font-size:16px;margin:22px 0 4px} .hint{color:var(--ink-muted);margin:0 0 8px;font-size:13px}
+table{border-collapse:collapse;background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+th{font-size:12px;text-align:left;color:var(--ink-muted);font-weight:600;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--surface)}
+td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+.code{font-family:ui-monospace,monospace;font-weight:700;color:var(--kind-assessment)}
+.stage{white-space:nowrap;display:inline-block;font-size:11px;font-weight:700;padding:1px 7px;border-radius:99px;background:var(--kind-period-bg);color:var(--kind-period)}
+.cam{max-width:260px;color:var(--ink)}
+.lo{display:block;margin:0 0 6px;padding:5px 8px;border-radius:6px;background:var(--kind-objective-bg);max-width:430px}
+.lo i{font-style:normal;font-family:ui-monospace,monospace;font-size:11px;color:var(--kind-objective);margin-right:6px}
+.rel{font-size:11px;font-weight:700;padding:1px 6px;border-radius:99px;margin-left:4px}
+.rel.p{background:var(--state-quiet-bg);color:var(--state-quiet)} .rel.m{background:var(--state-ok-bg);color:var(--state-ok)} .rel.x{background:var(--state-wait-bg);color:var(--state-wait)}
+.why{font-size:12px;color:var(--state-wait);font-weight:600;max-width:200px}
+.btn{display:inline-block;padding:5px 10px;border-radius:7px;border:1px solid var(--line-control);font-weight:600;font-size:12px;margin:0 4px 4px 0;background:var(--panel);color:var(--ink)}
+.btn.pri{background:var(--action);color:var(--action-ink);border-color:var(--action)}
+.btn.sel{background:var(--state-ok-bg);color:var(--state-ok);border-color:var(--state-ok)}
+.ok{color:var(--state-ok);font-weight:700}
+.bar{background:var(--brand-basalt);color:var(--action-ink);padding:12px 28px;display:flex;justify-content:center;gap:18px;align-items:center}
+.bar .btn.pri{background:var(--brand-haldi);color:var(--brand-basalt);border-color:var(--brand-haldi);font-size:14px;padding:8px 16px}
+.note{font-size:11px;color:var(--ink-faint);margin-top:18px}
+</style></head><body><div class="wrap">
+<div class="crumb">Curriculum › Cambridge links › Grade 2 maths</div>
+<h1>Does Grade 2 maths cover Cambridge?</h1>
+<p class="lede">The machine has matched each Cambridge code to our Grade 2 objectives. Look only at what needs you. Everything else is signed together at the bottom, unless you mark it "Not quite".</p>
+<div class="stats">
+<div class="stat"><b>101</b><span>Cambridge codes (Stage 2 + 3)</span></div>
+<div class="stat ok"><b>79</b><span>look fine</span></div>
+<div class="stat wait"><b>22</b><span>need you</span></div>
+<div class="stat brand"><b>44</b><span>objectives with no code</span></div>
+<div class="stat"><b>0 / 101</b><span>signed</span></div>
+</div>
+<div class="seg"><a class="on">Needs you · 22</a><a>Looks fine · 79</a><a>Objectives with no code · 44</a></div>
+
+<h2>Odd links (3)</h2>
+<p class="hint">The machine flags a link when a Grade 2 objective "extends" a later stage, or one narrow objective stands for a broad code.</p>
+<table><tr><th>Code</th><th>Stage</th><th>Cambridge says (short)</th><th>Our Grade 2 objectives</th><th>Why flagged</th><th>Your call</th></tr>
+<tr><td class="code">3Nc.03</td><td><span class="stage">Stage 3</span></td><td class="cam">placeholder words</td><td><span class="lo"><i>LO-G2-0484</i>Sorts numbers up to 100 into odd and even by the ones digit.<span class="rel x">extends</span></span></td><td class="why">"Extends" a later stage from a lower grade</td><td><span class="btn">Fine</span><span class="btn">Partly</span><span class="btn">Wrong link</span></td></tr>
+<tr><td class="code">2Ni.07</td><td><span class="stage">Stage 2</span></td><td class="cam">placeholder words</td><td><span class="lo"><i>LO-G2-0492</i>Says the 2–5 and 10 times-table facts from memory.<span class="rel x">extends</span></span><span class="lo"><i>LO-G2-0527</i>Says multiplication facts up to 10 × 10 from memory.<span class="rel x">extends</span></span></td><td class="why">Goes beyond the code: fine if intended</td><td><span class="btn sel">Fine ✓</span><span class="btn">Partly</span><span class="btn">Wrong link</span></td></tr>
+<tr><td class="code">2Nc.04</td><td><span class="stage">Stage 2</span></td><td class="cam">placeholder words</td><td><span class="lo"><i>LO-G2-0483</i>Counts aloud in 2s, 5s or 10s from a given starting number.<span class="rel p">partly</span></span></td><td class="why">One objective, only "partly"</td><td><span class="btn">Fine</span><span class="btn">Partly</span><span class="btn">Wrong link</span></td></tr>
+</table>
+
+<h2>No Grade 2 objective (19)</h2>
+<p class="hint">Say where each one is taught. "Gap" adds a draft objective for an educator to write.</p>
+<table><tr><th>Code</th><th>Stage</th><th>Cambridge says (short)</th><th>Where is it taught?</th></tr>
+<tr><td class="code">2Nc.01</td><td><span class="stage">Stage 2</span></td><td class="cam">placeholder words</td><td><span class="btn sel">Grade 1 ✓</span><span class="btn">Grade 3</span><span class="btn">Gap: add to Grade 2</span><span class="btn">We don't teach it</span></td></tr>
+<tr><td class="code">2Ni.02</td><td><span class="stage">Stage 2</span></td><td class="cam">placeholder words</td><td><span class="btn">Grade 1</span><span class="btn">Grade 3</span><span class="btn">Gap: add to Grade 2</span><span class="btn">We don't teach it</span></td></tr>
+<tr><td class="code">3Np.02</td><td><span class="stage">Stage 3</span></td><td class="cam">placeholder words</td><td><span class="btn">Grade 1</span><span class="btn">Grade 3</span><span class="btn">Gap: add to Grade 2</span><span class="btn">We don't teach it</span></td></tr>
+<tr><td colspan="4" class="hint">… 16 more</td></tr>
+</table>
+
+<h2>Looks fine (79), signed together</h2>
+<p class="hint">Several small objectives together cover one code, so most say "partly". Open a row only if something looks off.</p>
+<table><tr><th>Code</th><th>Stage</th><th>Cambridge says (short)</th><th>Our Grade 2 objectives</th><th></th></tr>
+<tr><td class="code">2Ni.06</td><td><span class="stage">Stage 2</span></td><td class="cam">placeholder words</td><td><span class="lo"><i>LO-G2-0494</i>Shares counters equally into groups using a drawing.<span class="rel p">partly</span></span><span class="lo"><i>LO-G2-0529</i>Divides a number by grouping on a number line.<span class="rel p">partly</span></span><span class="lo"><i>LO-G2-N003</i>Says how many are in each group after sharing.<span class="rel p">partly</span></span></td><td><span class="ok">✓</span> <span class="btn">Not quite</span></td></tr>
+<tr><td class="code">3Ni.04</td><td><span class="stage">Stage 3</span></td><td class="cam">placeholder words</td><td><span class="lo"><i>LO-G2-0489</i>Column addition or subtraction, exchanging when needed.<span class="rel p">partly</span></span><span class="lo"><i>LO-G2-0487</i>Adds a 2-digit number to a 3-digit number on paper.<span class="rel p">partly</span></span><span class="lo"><i>LO-G2-N002</i>Subtracts a 2-digit from a 3-digit number on a number line.<span class="rel p">partly</span></span></td><td><span class="ok">✓</span> <span class="btn">Not quite</span></td></tr>
+<tr><td class="code">2Nf.04</td><td><span class="stage">Stage 2</span></td><td class="cam">placeholder words</td><td><span class="lo"><i>LO-G2-0504</i>Finds a fraction of a small set of objects using counters.<span class="rel m">meets</span></span><span class="lo"><i>LO-G2-N004</i>Halves an even number up to 20 in their head.<span class="rel p">partly</span></span></td><td><span class="ok">✓</span> <span class="btn">Not quite</span></td></tr>
+<tr><td colspan="5" class="hint">… 76 more, scroll</td></tr>
+</table>
+<p class="note">Drawing only. Codes and objective texts are real (from the 9 Dec run). "Cambridge says" is a short paraphrase here; the page shows the full Cambridge words from the database. Counts in "needs you" are illustrative until the odd-link rule is fixed.</p>
+</div>
+<div class="bar"><span>79 look fine · 22 answered: 1 of 22</span><span class="btn pri">Sign 79 links as they are</span><span style="font-size:12px;opacity:.8">Signed as Nimish (maths signer), with date and version</span></div>
+</body></html>
