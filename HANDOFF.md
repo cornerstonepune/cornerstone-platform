@@ -1,13 +1,9 @@
 # HANDOFF
-**Updated:** 2026-12-09 · **By:** reliability thread (deploy starvation), parent note signature thread, parent console thread, parent desk thread (desk settings on deploy), incident thread, loop 0.9 switch, S22 R6 + R7 threads, nightly thread (levels) · **Branch:** plan/child-knowledge-graph
+**Updated:** 2026-12-09 · **By:** reliability thread (deploy starvation), parent note signature thread, parent console thread, parent desk thread (desk settings on deploy), incident thread, loop 0.9 switch, S22 R6 + R7 threads, nightly thread (levels) · **Branch:** plan/parent-signed-notes
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
 ## Deploy starvation fixed (reliability thread, 9 Dec, plan/deploy-each-green-merge)
 - Nothing deployed ~06:28-08:30 UTC: migrate live and deploy engine acted only for main's newest commit, and merges every few minutes kept moving it. ADR 0198: a green commit live is behind applies its own migrations (when live holds nothing it lacks) and deploys the engine unless the server already runs a commit containing it. Never steps back. test_deploy updated (+2 tests). Also carries care-carry.yml in WORKFLOW_RUNS (same fix as PR 1325). Unverified: whether Vercel promotes an older ready deployment once its check is green.
-
-## Curriculum engine on G2 maths (thread "Build the curriculum engine on maths", 9 Dec)
-- Merged: 1304 (spine, ADR 0195, migration live 06:00 UTC), 1312 (question→objective linker), 1322 (#1320 stmt-match --band G2 + goal a8). Plan: /mnt/project-files/curriculum-engine/maths-slice-plan.md.
-- This PR: `stmt_match_g2` added to the curriculum-run choice (1322 left it out; nightly test_curriculum_run_command caught it) and `--framework` allowed. Nimish OK'd 07:00 UTC: load_settings, frameworks, stmt_match_g2 on live (<= Rs 100).
 
 ## Fees: receipt seen and sent from the family (#1253 follow-up 2, 9 Dec)
 - Nimish 9 Dec 05:24 UTC: show receipts on Fees, office sends by WhatsApp link (no automatic send). ADR 0185 item 13; u185 test 7 (plan/t1253c).
@@ -18,14 +14,10 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 ## Core budget +1 for #1249 (Fees review thread, 9 Dec 03:35 UTC)
 - Main's engine core went red after #1249 (u184 @core): 379 vs 378. CORE_MAX raised to 379 on plan/core-budget-1249. Then #1295 (Fees, ADR 0185) merges.
 
-## Child knowledge graph (thread "Switch on parent notes with per-note sign-off", 9 Dec)
-- ADR 0197 + drawing design/wireframes/SO-child-map.html (SO-* waived): objectives as nodes, signed before-edges only, answers via the curriculum thread's view `evidence_objective` (not yet on main), state = graph_state_of per objective (new scope `objective` in graph_level_window, `graph_objective_states` with n_answers), map view on /growth/[id], term report signed per ADR 0196.
-- Blocked on: `evidence_objective` migration from "Build the curriculum engine on maths" (they message when ready). Build order in the ADR.
-
 ## Parent note: signed one at a time; switch-on after eval (thread "Switch on parent notes with per-note sign-off", 9 Dec)
 - Nimish 9 Dec 06:22 UTC: no bulk approve of parent reports; an educator opens each note and signs it; switch the note on now. ADR 0196 (amends 0182): Approve all removed (page, action, engine route); "I have read every line" tick + Sign; migration 20270317090000 (parent_note.approved_at/approved_sha, trigger assessment_note_signed: hash of exact words, newest only, one per transaction via approved_xact, never inserted signed, signed is frozen incl. lines, no hand delete).
 - Checks added (w4_close/note_words.py): no he/she/him/her, no classroom tool the facts don't name. Prompt assessment_note v2 seeded INACTIVE (example no longer says "he"). Next: after merge + deploy, `engine eval assessment_note --version 1` and `--version 2` on live, switch on the better (seed `active`), rewrite prompt stays v1.
-- Not yet: signed notes are NOT on the parent Progress tab (pii.parent_notes shows sent whole-child reports only); Nimish to decide. Then: objectives in the note's facts (re-map after G2 linking), child knowledge graph across assessments (ADR + drawing first).
+- Nimish 9 Dec 07:21 UTC: show signed notes to parents. plan/parent-signed-notes: pii.parent_assessment_notes (migration 20270317100000; consent on record, newest signed per assessment) + Progress tab Learning card; u192 rows test 5, holdout test_parent_signed_notes_hidden. Then: objectives in the note's facts (re-map after G2 linking), child knowledge graph across assessments (ADR + drawing first).
 - Earlier: diagnosis + note (ADR 0181/0182) live 9 Dec 03:07 UTC; follow-ups: objectives fold doesn't print; class "out of date" count approximate; assessments board red for "answers to judge"/"overdue".
 
 ## Parent console, five tabs (thread "Plan the parent console and its launch", night 8-9 Dec)
