@@ -8,13 +8,14 @@ from collections.abc import Callable
 from typing import LiteralString
 from urllib.parse import urlparse
 
-from engine.core import db
+from engine.core import db, settings
+from engine.family import tidy
 
 LIVE_ENV = "LIVE_DATABASE_URL"
 
 # name → the check: (passed, the counts it read, in words). The names are scoreboard.json's.
 CHECKS: dict[str, Callable[[db.Conn], tuple[bool, str]]] = {}
-NAMES = ("one-family", "parent-phone", "siblings-linked", "next-year", "exceptions-listed")
+NAMES = ("one-family", "parent-phone", "siblings-linked", "next-year", "exceptions-listed", "records")
 
 
 def url(live: bool, given: str | None) -> str:
@@ -36,11 +37,12 @@ def run(conn: db.Conn, name: str) -> tuple[bool, str]:
     return ok, f"{'PASS' if ok else 'FAIL'} {name}: {counts}"
 
 
+# The school's day is read from `config` (the engine has no right on schema `internal`, where `school_day` lives).
 # The school's children, with what each has: a family, a place next year, a line open on the exceptions list.
 _KIDS = """
 with t as (select id from tenant where slug = %(slug)s),
 this as (select ends_on from academic_year where tenant_id = (select id from t)
-         and internal.school_day((select id from t), now()) between starts_on and ends_on
+         and %(today)s between starts_on and ends_on
          order by starts_on desc limit 1),
 nxt as (select id, label from academic_year where tenant_id = (select id from t)
         and starts_on > (select ends_on from this) order by starts_on limit 1),
@@ -57,7 +59,7 @@ kids as (
 
 
 def _row(conn: db.Conn, select: LiteralString) -> dict:
-    return db.one(conn, _KIDS + select, {"slug": db.tenant_slug()})
+    return db.one(conn, _KIDS + select, {"slug": db.tenant_slug(), "today": settings.school_today(conn)})
 
 
 def _one_family(conn: db.Conn) -> tuple[bool, str]:
@@ -130,6 +132,47 @@ def _exceptions_listed(conn: db.Conn) -> tuple[bool, str]:
     )
 
 
+def _records(conn: db.Conn) -> tuple[bool, str]:
+    """ADR 0194: the console is the one list. Each kind of drift is counted; staff facts are told, never failed on."""
+    t = db.one(conn, "select id from tenant where slug = %s", (db.tenant_slug(),))["id"]
+    r = db.one(
+        conn,
+        "with this as (select id from academic_year where tenant_id = %(t)s"
+        " and %(today)s between starts_on and ends_on order by starts_on desc limit 1),"
+        " k as (select c.id, c.band, y.id is not null as placed, y.grade_code as grade, s.grade_code as class_grade,"
+        "  e.id is not null as enrolled, exists (select 1 from family_child f where f.child_id = c.id) as fam"
+        "  from child c left join year_programme y on y.child_id = c.id and y.academic_year_id = (select id from this)"
+        "  left join enrolment e on e.child_id = c.id and e.to_date is null"
+        "  left join school_class s on s.id = e.class_id where c.tenant_id = %(t)s and c.active"
+        "  and not exists (select 1 from pii.family_exception x where x.child_id = c.id"
+        "   and x.reason = 'not_in_file' and x.resolved_at is not null))"
+        " select (select count(*) from k) as kids, (select count(*) from k where not fam) as no_family,"
+        " (select count(*) from k where not placed) as no_programme,"
+        " (select count(*) from k where grade is not null and not enrolled) as no_class,"
+        " (select count(*) from k where grade is not null and enrolled"
+        "  and (class_grade <> grade or band is distinct from grade)) as disagree,"
+        " (select count(*) from pii.family_exception where tenant_id = %(t)s and reason = 'daycare_only'"
+        "  and resolved_at is null) as daycare_lines,"
+        " (select count(*) from staff s where s.tenant_id = %(t)s and s.active and s.role_code is null"
+        "  and not exists (select 1 from staff_role_grant g where g.staff_id = s.id"
+        "   and %(today)s between g.valid_from and coalesce(g.valid_to, 'infinity'))) as no_role",
+        {"t": t, "today": settings.school_today(conn)},
+    )
+    junk = len(tidy.unreferenced(conn, t))
+    bad = {
+        "without a family": r["no_family"],
+        "without a programme this year": r["no_programme"],
+        "graded without a class": r["no_class"],
+        "class or band differing from the programme": r["disagree"],
+        "open daycare-only lines": r["daycare_lines"],
+        "inactive and unreferenced": junk,
+    }
+    told = f"; staff: {r['no_role']} without a current role"
+    return r["kids"] >= 1 and not any(bad.values()), (
+        f"{r['kids']} children, " + ", ".join(f"{n} {w}" for w, n in bad.items()) + told
+    )
+
+
 CHECKS.update(
     {
         "one-family": _one_family,
@@ -137,5 +180,6 @@ CHECKS.update(
         "siblings-linked": _siblings_linked,
         "next-year": _next_year,
         "exceptions-listed": _exceptions_listed,
+        "records": _records,
     }
 )

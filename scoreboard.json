@@ -37,6 +37,13 @@
       "built": "bin/engine family check exceptions-listed --db postgresql://postgres:postgres@127.0.0.1:54329/schoolos"
     },
     {
+      "says": "Every child is on one list: in a family, placed this year, a graded child in a class of that grade, no second grade, no test rows.",
+      "slice": "family-record",
+      "check": "bin/engine family check records --live",
+      "expect": "PASS records",
+      "built": "bin/engine family check records --db postgresql://postgres:postgres@127.0.0.1:54329/schoolos"
+    },
+    {
       "says": "Each family's account shows what is owed, what is paid and the balance.",
       "slice": "fee-account",
       "check": "bin/engine fees check account-balance --live",

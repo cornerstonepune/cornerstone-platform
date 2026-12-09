@@ -287,8 +287,8 @@ export type AssessmentRow = {
   title: string;
   /** The code of its subject (`subject.code`), where its questions' topics name one. */
   subject: string | null;
-  /** Its children's copies' paper codes, to list the files read against it. */
-  qrs: string[];
+  /** Its children's copies' paper codes, to list the files read against it; allQrs adds spares and extras. */
+  qrs: string[]; allQrs?: string[];
   /** Its children's copies; its spares, not yet written on, apart: they go with the pack. */
   copies: number;
   spares: number;
@@ -341,7 +341,7 @@ export async function assessmentList(
     -- the lowest grade of its copies, by the grades' order (grade_ord), never as text
     select kind, section, coalesce((array_agg(class_band order by grade_ord(tenant_id, class_band)) filter (where class_band is not null))[1],
                                    (array_agg(band order by grade_ord(tenant_id, band)))[1]) as band, week, set_key as set, min(set_name) as title,
-           min(subject_code) as subject, array_agg(qr) filter (where not spare and not extra) as qrs,
+           min(subject_code) as subject, array_agg(qr) filter (where not spare and not extra) as qrs, array_agg(qr) as "allQrs",
            count(*) filter (where not spare and not extra)::int as copies, count(*) filter (where spare)::int as spares,
            count(*) filter (where extra)::int as extras,
            jsonb_build_object('made', count(*) filter (where stage = 'made' and not spare and not extra),
