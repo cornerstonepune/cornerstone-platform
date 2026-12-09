@@ -134,7 +134,8 @@ def school(monkeypatch):
         signer = _staff(c, t)
         c.execute(
             "insert into config (tenant_id, key, value, description) select %s, key, value, description from config"
-            " where key = 'curriculum.scope' and tenant_id = (select id from tenant where slug = 'cornerstone-pune')",
+            " where key = 'curriculum.scope' and tenant_id = (select id from tenant where slug = 'cornerstone-pune')"
+            " on conflict do nothing",  # a new school copies the oldest school's settings (school_settings_on_new_school)
             (t,),
         )
         c.execute(
