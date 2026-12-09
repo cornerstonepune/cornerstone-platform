@@ -95,17 +95,35 @@ def printed_code(lines, known) -> str | None:
     return found.pop() if len(found) == 1 else None
 
 
+def printed_as(conn, typed: str, tenant) -> tuple[set[str], str]:
+    """({the codes the school printed that a person's typing means}, the typing cleaned): matched exactly after
+    upper-casing, removing spaces and folding the letters a reader mistakes (`_FOLD`) on both sides; the `CS` is
+    optional. Only this tenant's papers; never the closest."""
+    body = "".join(typed.upper().split()).removeprefix("CS")
+    hit = {
+        r["qr_code"]
+        for r in conn.execute(
+            "select distinct qr_code from sheet_instance where qr_code like 'CS%%' and tenant_id = %s",
+            (tenant,),
+        )
+        if r["qr_code"][2:].translate(_FOLD) == body.translate(_FOLD)
+    }
+    return hit, f"CS{body}"
+
+
 def _text_of(img, cli):
     ok, jpg = cv2.imencode(".jpg", img, [cv2.IMWRITE_JPEG_QUALITY, 90])
     return [line["text"] for line in ocr.read(jpg.tobytes(), cli)["lines"]]
 
 
-def group(codes: list[str | None], length=lambda code: 0) -> list[dict]:
+def group(codes: list[str | None], length=lambda code: 0, how: dict[int, str] | None = None) -> list[dict]:
     """Pages in file order → papers: a run of pages with one code is one paper. `length(code)` is how many pages one
     copy has when every child's copy carries the same code (a library worksheet); such a run is cut into copies of that
     many pages. A page with no code joins no paper: it is a paper of its own, unread, until a person says whose it is
     (`give`). Until 2026-10-22 it joined the paper before it, and a page that was not that child's was read as theirs;
-    Nimish, that day: "yes, stop guessing" (goals/ux9a-no-guessed-pages.yaml)."""
+    Nimish, that day: "yes, stop guessing" (goals/ux9a-no-guessed-pages.yaml). `how` ({page: "qr", "printed" or
+    "typed"}) says how each page's code came; a paper lists its `printed` and `typed` pages."""
+    how = how or {}
     out = []
     for n, code in enumerate(codes, 1):
         last = out[-1] if out else None
@@ -113,7 +131,10 @@ def group(codes: list[str | None], length=lambda code: 0) -> list[dict]:
         if code and last and last["qr"] == code and not full:
             last["pages"].append(n)
         else:
-            out.append({"qr": code, "pages": [n], "unread": [] if code else [n]})
+            last = {"qr": code, "pages": [n], "unread": [] if code else [n]}
+            out.append(last)
+        if how.get(n) in ("printed", "typed"):
+            last.setdefault(how[n], []).append(n)
     return out
 
 
@@ -158,9 +179,18 @@ def gather(papers: list[dict]) -> list[dict]:
             one = mine[p["qr"]]
             one["pages"] += p["pages"]
             one["unread"] += p["unread"]
+            one["printed"] += p.get("printed", [])
+            one["typed"] += p.get("typed", [])
             one["runs"].append(list(p["pages"]))
             continue
-        one = {**p, "pages": list(p["pages"]), "unread": list(p["unread"]), "runs": [list(p["pages"])]}
+        one = {
+            **p,
+            "pages": list(p["pages"]),
+            "unread": list(p["unread"]),
+            "printed": list(p.get("printed", [])),
+            "typed": list(p.get("typed", [])),
+            "runs": [list(p["pages"])],
+        }
         out.append(one)
         if own:
             mine[p["qr"]] = one
@@ -187,14 +217,25 @@ def codes(path):
     return [qr_of(img) for img in render_pdf.photos(path)]
 
 
-def sort_file(conn, path, pages_of=None, read_text=None) -> list[dict]:
+_page_codes = codes  # `sort_file`'s own `codes` argument hides the function
+
+
+def sort_file(conn, path, pages_of=None, read_text=None, codes=None, set_aside=None) -> list[dict]:
     """Each paper in the file: its pages, its QR, and whose paper the database says it is — a child's own sheet
     (`sheet`), a library worksheet (`worksheet`, whose copy it is being written on it, not in the code), or
     neither. Pages are drawn at the resolution the reader uses (`render_pdf.DPI`). `pages_of(code)` is a library
     worksheet's length in pages, by default its printed PDF's (`library.pdf`); a child's own paper is as long as
-    it printed (`sheet_instance.key`). `read_text(img)` gives a page's lines of text, for a QR that will not scan."""
-    found = codes(path)  # each page at its own pixels: a code is read from the photograph
-    if any(c is None for c in found):
+    it printed (`sheet_instance.key`). `read_text(img)` gives a page's lines of text, for a QR that will not scan.
+    `codes` ({page: code}) is what a person said of a page no QR was read on (`inbox.give`): tried before the printed
+    words, and said on the paper as `typed`. `set_aside` ({page}) are pages a person said are not paper pages: never read, no code taken."""
+    found = _page_codes(path)  # each page at its own pixels: a code is read from the photograph
+    codes = codes or {}
+    aside = set_aside or set()
+    how = {n: "qr" for n, c in enumerate(found, 1) if c}
+    for n, c in enumerate(found, 1):
+        if not c and n in codes and n not in aside:
+            found[n - 1], how[n] = codes[n], "typed"
+    if any(c is None and n not in aside for n, c in enumerate(found, 1)):
         # a QR the scan spoiled: the same code is printed beside it in words, read with the page's text — only
         # those pages are drawn again
         mine = [
@@ -202,8 +243,10 @@ def sort_file(conn, path, pages_of=None, read_text=None) -> list[dict]:
         ]
         read_text = read_text or (lambda img, cli=ocr.client(): _text_of(img, cli))
         found = [
-            c or printed_code(read_text(render_pdf.photo(path, n)[0]), mine) for n, c in enumerate(found, 1)
+            c or (None if n in aside else printed_code(read_text(render_pdf.photo(path, n)[0]), mine))
+            for n, c in enumerate(found, 1)
         ]
+        how |= {n: "printed" for n, c in enumerate(found, 1) if c and n not in how}
     library = worksheets(conn, {c for c in found if c and WORKSHEET.match(c)})
     if pages_of is None:
         from engine.w2_print import library as printed
@@ -218,7 +261,7 @@ def sort_file(conn, path, pages_of=None, read_text=None) -> list[dict]:
             ([c for c in found if c and OURS.match(c)],),
         )
     }
-    papers = gather(group(found, lambda c: length.get(c, 0)))
+    papers = gather(group(found, lambda c: length.get(c, 0), how))
     qrs = [p["qr"] for p in papers if p["qr"]]
     known = {
         r["qr_code"]: dict(r)

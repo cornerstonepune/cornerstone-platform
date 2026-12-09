@@ -45,7 +45,7 @@ test("1. the panel and the row open each parent's chat with the reminder for wha
 
   await page.goto(`/fees?q=${TAG}L`);
   const row = page.getByRole("region", { name: "All families" }).getByRole("row").filter({ hasText: `Priya${TAG}L Testfamily` });
-  const href = await row.getByRole("link", { name: "WhatsApp" }).getAttribute("href");
+  const href = await row.getByRole("link", { name: /^Remind/ }).getAttribute("href"); // a row action is a word (ADR 0185 item 8)
   const res = await page.request.get(href!, { maxRedirects: 0 });
   expect(res.status()).toBeGreaterThanOrEqual(300);
   expect(res.status()).toBeLessThan(400);

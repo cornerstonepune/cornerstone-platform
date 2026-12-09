@@ -19,6 +19,11 @@ export type SentRequest = {
 };
 export type ParentHome = { children: ParentChild[]; account: ParentAccount | null; sent: SentRequest[] };
 
+/** `pii.parent_children(parent)` alone: the frame's child chips, on every parent page. */
+export async function parentChildren(parent: string): Promise<ParentChild[]> {
+  return [...(await sql<ParentChild[]>`select child_id, first_name, last_name from pii.parent_children(${parent})`)];
+}
+
 /** `pii.parent_account(parent)` alone: the Pay page's paid split. Null when the family has no account. */
 export async function parentAccount(parent: string): Promise<ParentAccount | null> {
   const [row] = await sql<ParentAccount[]>`select owed::text, paid::text, balance::text, due_now::text, next_due::text, next_amount::text from pii.parent_account(${parent})`;

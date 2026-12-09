@@ -117,6 +117,14 @@ def threshold(conn: db.Conn, key: str, default: float, tenant: db.Id | None = No
     return default if value is None else float(value)
 
 
+def required(conn: db.Conn, key: str) -> float:
+    """A number setting with no default: a database without its row is an error (`MissingSetting`), never a guess."""
+    value = config(conn, key)
+    if value is None:
+        raise MissingSetting(f"this database has no {key} setting: run the migrations and `engine load`")
+    return float(value)
+
+
 def numbers(conn: db.Conn, prefix: str, tenant: db.Id | None = None) -> dict[str, float]:
     """Every number setting whose key starts with `prefix`, by the rest of its key: `numbers(conn, "watch.")`."""
     out: dict[str, float] = {}

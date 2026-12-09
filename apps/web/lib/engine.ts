@@ -64,13 +64,18 @@ function key(): string {
 const ENGINE_WAIT_MS = 30_000;
 
 export async function engineGet(path: GetPath): Promise<Response> {
+  return engineGetWithin(path, ENGINE_WAIT_MS);
+}
+
+/** engineGet with its own, shorter wait, for a page that must render within a deadline. */
+export async function engineGetWithin(path: GetPath, waitMs: number): Promise<Response> {
   return reached(
     // noted like a POST (lib/test-hooks.ts), inside the call: a read a test refuses is the engine not answering
     noteRead(`engine ${path}`).then(() =>
       fetch(`${base()}${path}`, {
         headers: { "X-Engine-Key": key() },
         cache: "no-store",
-        signal: AbortSignal.timeout(ENGINE_WAIT_MS),
+        signal: AbortSignal.timeout(waitMs),
       }),
     ),
   );

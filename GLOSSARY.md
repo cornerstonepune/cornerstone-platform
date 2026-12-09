@@ -78,6 +78,9 @@ _Domain terms, one line each. Agents use these words exactly in code, tickets an
 | home paper | a paper sent home after the class picture | |
 | custom paper | a paper made for one child by hand | |
 | capture / scan | a photographed page | |
+| Upload papers | the page where any scans go in at once, each page placed on its child's paper by the code printed on it (ADR 0184) | an assessment's Upload tab (the same drop zone, inside one assessment) |
+| Needs you (pages) | the pages of uploaded files on which no code could be read: each waits until a person gives it a code or sets it aside | answers to check |
+| set aside (a page) | a person said a page is not a paper page (blank, a back side, a cover): it no longer waits and is never read | a paper left out of a reading (ADR 0168) |
 | reader | PaddleOCR digit reading | vision models (rejected, ADR 0019) |
 | confirm queue / answers to check | read answers a person must settle | |
 | sign off | an educator's approval that a paper's results stand | |
