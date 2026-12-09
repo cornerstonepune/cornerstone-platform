@@ -4,7 +4,7 @@ import { Icon } from "@/lib/icons";
 import type { IconName } from "@/lib/icons";
 import { KindTile, type Kind } from "./kind-tile";
 import { StatTiles, type Stat } from "./stat-tile";
-import { PanelReturn, PanelShell, PanelTabs } from "./detail-panel-client";
+import { PanelDialog, PanelReturn, PanelShell, PanelTabs } from "./detail-panel-client";
 
 // DetailPanel (docs/frontend/page-charter.md A2): the right side of a page. Choosing a thing on the page (a lesson block, a child, a paper)
 // opens its detail here, in tabs, without leaving the page; the address carries `?open=<kind>:<id>` (and `tab=`), so it can be linked,
@@ -44,8 +44,10 @@ export function parseOpen(v: string | undefined): { kind: string; id: string } |
   return m ? { kind: m[1], id: m[2] } : null;
 }
 
-/** `inline`: drawn where it stands, never as a sheet over the page, and it takes no focus (the blocks gallery's sample). */
-export function DetailPanel({ open, summary, inline }: { open?: Opened | null; summary: { title: string; stats: readonly Stat[]; after?: ReactNode }; inline?: boolean }) {
+/** `inline`: drawn where it stands, never as a sheet over the page, and it takes no focus (the blocks gallery's sample).
+ *  `modal`: a large window over the page (a native dialog, ADR 0185): the page behind does not move, Close stays at the top while the body scrolls,
+ *  Escape or a click outside closes it at once and the address follows; the full screen on a phone. Needs `closeHref`. */
+export function DetailPanel({ open, summary, inline, modal }: { open?: Opened | null; summary: { title: string; stats: readonly Stat[]; after?: ReactNode }; inline?: boolean; modal?: boolean }) {
   // Nothing chosen: no right column (Nimish, 13 Nov 2026: "the right panel is as useless as it gets"). The page's few numbers and its extra
   // facts sit in one band under the title, across the page's width; Screen draws this band there (components/app-frame.tsx).
   if (!open)
@@ -60,48 +62,67 @@ export function DetailPanel({ open, summary, inline }: { open?: Opened | null; s
       </section>
     );
   const tab = open.tabs.some((t) => t.key === open.tab) ? open.tab! : open.tabs[0]?.key;
+  const name = (
+    <div className="min-w-0">
+      <h2 id="panel-h" tabIndex={-1} data-panel-title className="b-dpanel-title">
+        {open.heading ?? open.title}
+      </h2>
+      {open.line || open.mark ? (
+        <p className="b-muted b-label" data-panel-line>
+          {open.mark}
+          {open.mark && open.line ? " " : null}
+          {open.line}
+        </p>
+      ) : null}
+    </div>
+  );
+  const acts =
+    open.full || open.actions ? (
+      <div className="b-dpanel-actions" data-panel-actions>
+        {open.actions}
+        {open.full ? (
+          <Link href={open.full} data-panel-full className="b-dpanel-full">
+            Open full page
+          </Link>
+        ) : null}
+      </div>
+    ) : null;
+  const inHead = modal && !!open.closeHref;
+  const body = (
+    <>
+      {open.lead ? <div data-panel-lead>{open.lead}</div> : null}
+      {inHead ? null : acts}
+      {/* keyed by the thing and the tab the page chose: another thing (or a page that opens on another tab, as after a form) starts the tabs
+          and their fields afresh, never with the last thing's tab or typed values; a tab chosen by hand changes only the address */}
+      {open.tabs.length ? (
+        <PanelTabs key={open.key} tabs={open.tabs.map((t) => ({ key: t.key, label: t.label }))} initial={tab}>
+          {open.tabs.map((t) => (
+            <div key={t.key} data-tab-body={t.key}>
+              {t.body}
+            </div>
+          ))}
+        </PanelTabs>
+      ) : null}
+    </>
+  );
+  if (modal && open.closeHref)
+    return (
+      <PanelDialog openKey={open.key} closeHref={open.closeHref} actions={acts} head={<><KindTile kind={open.kind} icon={open.icon} />{name}</>}>
+        {body}
+      </PanelDialog>
+    );
   return (
     <PanelShell openKey={open.key} closeHref={open.closeHref} inline={inline}>
       <header className="b-dpanel-head">
         <KindTile kind={open.kind} icon={open.icon} />
-        <div className="min-w-0">
-          <h2 id="panel-h" tabIndex={-1} data-panel-title className="b-dpanel-title">
-            {open.heading ?? open.title}
-          </h2>
-          {open.line || open.mark ? (
-            <p className="b-muted b-label" data-panel-line>
-              {open.mark}
-              {open.mark && open.line ? " " : null}
-              {open.line}
-            </p>
-          ) : null}
-        </div>
+        {name}
         {open.closeHref ? (
           <Link href={open.closeHref} scroll={false} data-panel-close aria-label="Close the panel" title="Close (Esc)" className="b-dpanel-x">
             <Icon name="close" size={20} />
           </Link>
         ) : null}
       </header>
-      {open.lead ? <div data-panel-lead>{open.lead}</div> : null}
-      {open.full || open.actions ? (
-        <div className="b-dpanel-actions" data-panel-actions>
-          {open.actions}
-          {open.full ? (
-            <Link href={open.full} data-panel-full className="b-dpanel-full">
-              Open full page
-            </Link>
-          ) : null}
-        </div>
-      ) : null}
-      {/* keyed by the thing and the tab the page chose: another thing (or a page that opens on another tab, as after a form) starts the tabs
-          and their fields afresh, never with the last thing's tab or typed values; a tab chosen by hand changes only the address */}
-      <PanelTabs key={open.key} tabs={open.tabs.map((t) => ({ key: t.key, label: t.label }))} initial={tab}>
-        {open.tabs.map((t) => (
-          <div key={t.key} data-tab-body={t.key}>
-            {t.body}
-          </div>
-        ))}
-      </PanelTabs>
+      {body}
     </PanelShell>
   );
 }

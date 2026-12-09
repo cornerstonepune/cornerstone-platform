@@ -10,6 +10,7 @@ import { recordPayment } from "./actions";
 import { correctCharge, settleCheck } from "./[family]/actions";
 import { ROUTE, dmy, reminder, rs, type Option, type Recorded, type Year } from "./data";
 import { oneAccount, type Line } from "./[family]/data";
+import { ChangeLine } from "./change-line";
 
 const WHY: Record<string, string> = {
   family: "Choose the family.",
@@ -32,8 +33,8 @@ const cents = (n: number) => Math.round(n * 100) / 100;
 type Keep = { q?: string; status?: string; year?: string; page?: string; grade?: string; class?: string; age?: string };
 
 /** The family's drawer (SO-fee-desk v2): what is open to check, the year's exact calculation (each child's lines, owed, each payment, paid, balance, due now), the instalments, then the payment form. `id` is a family, or "new" to choose one. `here` is this drawer's address, where a correction or a check comes back to. */
-export async function FeeDrawer({ id, plan, families, years, actor, keep, closeHref, here, day, refused, said, done }: {
-  id: string; plan: Year; families: Option[]; years: string[]; actor: string; keep: Keep; closeHref: string; here: string; day: string; refused?: string; said?: string; done: Recorded | null;
+export async function FeeDrawer({ id, plan, families, years, actor, keep, closeHref, here, day, refused, said, done, tab }: {
+  id: string; tab?: string; plan: Year; families: Option[]; years: string[]; actor: string; keep: Keep; closeHref: string; here: string; day: string; refused?: string; said?: string; done: Recorded | null;
 }) {
   const a = id === "new" ? null : await oneAccount(id, actor, plan.label);
   if (id !== "new" && !a) return null;
@@ -42,7 +43,8 @@ export async function FeeDrawer({ id, plan, families, years, actor, keep, closeH
   const byChild = a ? [...Map.groupBy(a.charges, (c) => c.child)] : [];
   const sum = (ls: Line[]) => cents(ls.reduce((t, c) => t + c.amount, 0));
   const other = a ? cents(a.owed - sum(a.charges)) : 0;
-  const correctable = (l: Line) => !!a?.checks.length && !l.reverses && !l.reversedBy && l.kind !== "benefit" && l.kind !== "one_time";
+  // anyone with the fees right may change a line (ADR 0185); a reversal, a sibling benefit, a one-time fee and a line already reversed are not changed here
+  const correctable = (l: Line) => !l.reverses && !l.reversedBy && l.kind !== "benefit" && l.kind !== "one_time";
   const steps = a
     ? [...Map.groupBy([...a.charges].sort((x, y) => x.dueOn.localeCompare(y.dueOn)), (c) => c.dueOn)].map(([on, g]) => {
         const left = days(a.today, on);
@@ -75,62 +77,18 @@ export async function FeeDrawer({ id, plan, families, years, actor, keep, closeH
       ))}
     </section>
   ) : null;
-  const calc = a ? (
-    <section aria-label="The calculation" className="mb-[var(--space-3)] grid gap-[var(--space-3)]">
+  const overview = a ? (
+    <section aria-label="The calculation" className="grid gap-[var(--space-3)]">
       <PaidSplit
+        band
         paid={rs(a.paid)}
         remaining={rs(Math.max(0, a.balance))}
-        share={a.owed > 0 ? (a.paid / a.owed) * 100 : 0}
+        credit={a.balance < 0 ? rs(-a.balance) : undefined}
+        share={a.owed > 0 ? (a.paid / a.owed) * 100 : 100}
         rest={a.overdue > 0 ? "act" : steps.some((s) => s.state[0] === "feeSoon") ? "wait" : "quiet"}
-        remainingWords={a.overdue > 0 ? `Remaining · ${rs(a.overdue)} overdue` : "Remaining"}
+        remainingWords={a.balance < 0 ? "Paid ahead" : a.overdue > 0 ? `Remaining · ${rs(a.overdue)} overdue` : "Remaining"}
       />
-      {byChild.map(([child, ls]) => (
-        <div key={child} className="grid gap-[var(--space-1)]">
-          <p className="flex items-center gap-[var(--space-2)]">
-            <Avatar name={child || a.last} grade={ls[0].code ?? undefined} />
-            <strong>{child || "The family"}</strong>
-            {ls[0].code && ls[0].grade ? <GradeChip grade={ls[0].code} label={ls[0].grade} /> : null}
-          </p>
-          <ul aria-label={`${child || "Family"}'s charges`} className="grid gap-[var(--space-1)]">
-            {ls.map((l) => (
-              <li key={l.id}>
-                <span className={ROW}>
-                  <span>{l.label}<span className={`${MUTED} block`}>{dmy(l.dueOn)}</span></span>
-                  <span className="num">{rs(l.amount)}</span>
-                </span>
-                {correctable(l) ? (
-                  <details>
-                    <summary className={MUTED}>Correct</summary>
-                    <form action={correctCharge} className="grid gap-[var(--space-1)]">
-                      {hidden("id", l.id)}{hidden("family", id)}{hidden("from", here)}
-                      <div className="b-field"><input name="amount" aria-label="New amount" placeholder="New amount" inputMode="decimal" /></div>
-                      <div className="b-field"><input name="note" aria-label="Comment" placeholder="Comment" /></div>
-                      <div><Button type="submit" variant="outline">Save correction</Button></div>
-                    </form>
-                  </details>
-                ) : null}
-              </li>
-            ))}
-          </ul>
-          <p className={`${ROW} ${MUTED}`}><span>{child || "Family"} subtotal</span><span className="num">{rs(sum(ls))}</span></p>
-        </div>
-      ))}
-      {other ? <p className={ROW}><span>Other years</span><span className="num">{rs(other)}</span></p> : null}
       <p className={ROW}><strong>Owed</strong><strong className="num">{rs(a.owed)}</strong></p>
-      <h3 className={MUTED}>Payments made</h3>
-      {a.payments.length ? (
-        <ul aria-label="Payments" className="grid gap-[var(--space-1)]">
-          {a.payments.map((p) => (
-            <li key={p.id} className={ROW}>
-              <span>{dmy(p.paidOn)} · {ROUTE[p.route] ?? p.route}{p.reference ? ` · ${p.reference}` : ""}</span>
-              <span className="num">{rs(p.amount)}</span>
-            </li>
-          ))}
-        </ul>
-      ) : <p className={MUTED}>No payment yet.</p>}
-      {cleared > 0 ? <p className={ROW}><span>Cleared to other years</span><span className="num">{rs(cleared)}</span></p> : null}
-      <p className={ROW}><strong>Paid</strong><strong className={`num ${a.paid > 0 ? "text-[var(--state-ok)]" : ""}`}>{rs(a.paid)}</strong></p>
-      <p className={ROW}><strong>Balance</strong><strong className={`num ${a.overdue > 0 ? "text-[var(--state-late)]" : ""}`}>{rs(a.balance)}</strong></p>
       <p className={ROW}>
         <span>Due now</span>
         <span className="flex items-center gap-[var(--space-2)]">
@@ -138,6 +96,8 @@ export async function FeeDrawer({ id, plan, families, years, actor, keep, closeH
           {a.overdue > 0 ? <StatusChip state="feeOverdue" words={a.since ? `Overdue since ${dmy(a.since)}` : undefined} /> : <StatusChip state={a.balance <= 0 ? "feePaid" : "feeUpToDate"} />}
         </span>
       </p>
+      {other ? <p className={ROW}><span>Other years</span><span className="num">{rs(other)}</span></p> : null}
+      {cleared > 0 ? <p className={ROW}><span>Cleared to other years</span><span className="num">{rs(cleared)}</span></p> : null}
       {elsewhere ? (
         <p className={ROW}>
           <span>Balance in other years</span>
@@ -160,6 +120,58 @@ export async function FeeDrawer({ id, plan, families, years, actor, keep, closeH
         </ul>
       ) : null}
     </section>
+  ) : null;
+  // each child's lines, each one changed in place (ADR 0185 item 11)
+  const lines = a ? (
+    <div className="grid gap-[var(--space-3)]">
+      {byChild.map(([child, ls]) => (
+        <div key={child} className="grid gap-[var(--space-1)]">
+          <p className="flex items-center gap-[var(--space-2)]">
+            <Avatar name={child || a.last} grade={ls[0].code ?? undefined} />
+            <strong>{child || "The family"}</strong>
+            {ls[0].code && ls[0].grade ? <GradeChip grade={ls[0].code} label={ls[0].grade} /> : null}
+          </p>
+          <ul aria-label={`${child || "Family"}'s charges`} className="grid gap-[var(--space-2)]">
+            {ls.map((l) => (
+              <li key={l.id} className="grid gap-[var(--space-1)]">
+                <span className={ROW}>
+                  <span>
+                    {l.label}
+                    <span className={`${MUTED} block`}>{dmy(l.dueOn)}{l.reverses ? " · reversal" : l.reversedBy ? " · reversed" : ""}{l.note ? ` · ${l.note}` : ""}</span>
+                  </span>
+                  <span className="num">{rs(l.amount)}</span>
+                </span>
+                {correctable(l) ? <ChangeLine id={l.id} family={id} from={`${here}&tab=fee`} amount={l.amount} owed={a.balance} action={correctCharge} /> : null}
+              </li>
+            ))}
+          </ul>
+          <p className={`${ROW} ${MUTED}`}><span>{child || "Family"} subtotal</span><span className="num">{rs(sum(ls))}</span></p>
+        </div>
+      ))}
+      {other ? <p className={ROW}><span>Other years</span><span className="num">{rs(other)}</span></p> : null}
+      <p className={ROW}><strong>Owed</strong><strong className="num">{rs(a.owed)}</strong></p>
+    </div>
+  ) : null;
+  // each payment, its receipt linked where it has one
+  const paid = a ? (
+    <div className="grid gap-[var(--space-2)]">
+      {a.payments.length ? (
+        <ul aria-label="Payments" className="grid gap-[var(--space-2)]">
+          {a.payments.map((p) => (
+            <li key={p.id} className={ROW}>
+              <span>
+                {dmy(p.paidOn)} · {ROUTE[p.route] ?? p.route}{p.reference ? ` · ${p.reference}` : ""}
+                <span className={`${MUTED} block`}>
+                  {p.route === "brought_forward" ? "Brought forward, no receipt" : p.receipt ? <Link href={`/fees/receipts?r=${encodeURIComponent(p.receipt)}`}>{p.receipt}</Link> : "No receipt"}
+                </span>
+              </span>
+              <span className="num">{rs(p.amount)}</span>
+            </li>
+          ))}
+        </ul>
+      ) : <p className={MUTED}>No payment yet.</p>}
+      <p className={ROW}><strong>Paid</strong><strong className={`num ${a.paid > 0 ? "text-[var(--state-ok)]" : ""}`}>{rs(a.paid)}</strong></p>
+    </div>
   ) : null;
   const remind = wa ? (
     <section aria-label="Remind on WhatsApp" className="mb-[var(--space-3)] grid gap-[var(--space-2)]">
@@ -241,6 +253,7 @@ export async function FeeDrawer({ id, plan, families, years, actor, keep, closeH
   );
   return (
     <DetailPanel
+      modal
       summary={{ title: "", stats: [] }}
       open={{
         key: `family:${id}`,
@@ -248,9 +261,16 @@ export async function FeeDrawer({ id, plan, families, years, actor, keep, closeH
         title: a ? `${a.last || "Unnamed"} family` : "Record a payment",
         line: a ? [name, a.year].filter(Boolean).join(" · ") : undefined,
         closeHref,
-        lead: <>{notices}{check}{calc}{remind}{form}</>,
+        lead: a ? notices : <>{notices}{form}</>,
         actions: a ? <Link href={`/fees/${id}?year=${encodeURIComponent(a.year)}`}>Open the full account</Link> : undefined,
-        tabs: [],
+        tab: tab ?? undefined,
+        tabs: a
+          ? [
+              { key: "overview", label: "Overview", body: <div className="b-pair"><div className="grid gap-[var(--space-3)]">{check}{overview}{remind}</div>{form}</div> },
+              { key: "fee", label: "Fee and instalments", body: lines },
+              { key: "payments", label: "Payments", body: paid },
+            ]
+          : [],
       }}
     />
   );
