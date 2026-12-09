@@ -4096,7 +4096,7 @@
       "purpose": "assessment_note",
       "version": 3,
       "model": "claude-haiku-4-5",
-      "active": false,
+      "active": true,
       "text_file": "prompts/assessment_note.v3.txt",
       "json_schema": {
         "type": "object",
@@ -4144,7 +4144,7 @@
       "purpose": "assessment_note_rewrite",
       "version": 1,
       "model": "claude-haiku-4-5",
-      "active": false,
+      "active": true,
       "text_file": "prompts/assessment_note_rewrite.v1.txt",
       "json_schema": {
         "type": "object",
