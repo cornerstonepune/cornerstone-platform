@@ -93,10 +93,22 @@ class _Index:
                 by_grade[r["n"]] = r["by_grade"]
             self.found = {p: (hits.get(i, []), by_grade.get(i, False)) for i, p in enumerate(pairs)}
 
-    def find(self, name: Any, program: str) -> tuple[list[Any], bool]:
+    def find(
+        self, name: Any, program: str, care: frozenset[str] | set[str] = frozenset()
+    ) -> tuple[list[Any], bool]:
         """The children this report name can be, and whether it was by first name in the grade. More than one is never
-        picked."""
-        return self.found.get((_clean(name), program), ([], False))
+        picked. A care program has no grade: when its own lookup found no child, it takes the one child the same name
+        matched in the file's class programs (ADR 0190 item 3b); no class match, or two children, stays as it was."""
+        ids, in_grade = self.found.get((_clean(name), program), ([], False))
+        if ids or program not in care:
+            return ids, in_grade
+        n = _clean(name)
+        hit = {c for (nm, p), (cs, _) in self.found.items() if nm == n and p not in care for c in cs}
+        if len(hit) != 1:
+            return ids, in_grade
+        return list(hit), any(
+            g for (nm, p), (cs, g) in self.found.items() if nm == n and p not in care and cs
+        )
 
 
 _COLUMNS = {
@@ -169,12 +181,13 @@ def load(
     seen: set[tuple[Any, dt.date]] = set()
     kids: set[Any] = set()
     seen_days: list[dt.date] = []
+    batch: dict[tuple[Any, dt.date, str], tuple[Any, ...]] = {}
     programs: dict[str, int] = defaultdict(int)
     for n, row in enumerate(rows, 1):
         day, program = parse_date(row.get("date")), _clean(row.get("program"))
         if program:
             programs[program] += 1
-        ids, in_grade = known.find(row.get("name"), program)
+        ids, in_grade = known.find(row.get("name"), program, care)
         if day is None or not program:
             skipped.append({"row": n, "program": program or None, "why": "not a date or no program"})
             continue
@@ -189,14 +202,9 @@ def load(
             continue
         in_time, minutes = parse_time(row.get("in")), parse_minutes(row.get("total_hours"), row.get("hours"))
         if not dry_run:
-            conn.execute(
-                "insert into attendance (tenant_id, child_id, on_date, program, status, in_time, out_time, minutes, how)"
-                " values (%s, %s, %s, %s, %s, %s, %s, %s, %s)"
-                " on conflict (tenant_id, child_id, on_date, program) do update set status = excluded.status,"
-                " in_time = excluded.in_time, out_time = excluded.out_time, minutes = excluded.minutes,"
-                " how = excluded.how, updated_at = now()",
-                (tenant, ids[0], day, program, status_of(row, minutes, in_time), in_time, parse_time(row.get("out")),
-                 minutes, _how(row.get("in_by"))),
+            batch[(ids[0], day, program)] = (
+                tenant, ids[0], day, program, status_of(row, minutes, in_time), in_time, parse_time(row.get("out")),
+                minutes, _how(row.get("in_by")),
             )  # fmt: skip
         seen.add((ids[0], day))
         kids.add(ids[0])
@@ -204,6 +212,15 @@ def load(
         loaded += 1
         by_grade += int(in_grade)
         care_rows += int(program in care)
+    if batch:
+        conn.cursor().executemany(
+            "insert into attendance (tenant_id, child_id, on_date, program, status, in_time, out_time, minutes, how)"
+            " values (%s, %s, %s, %s, %s, %s, %s, %s, %s)"
+            " on conflict (tenant_id, child_id, on_date, program) do update set status = excluded.status,"
+            " in_time = excluded.in_time, out_time = excluded.out_time, minutes = excluded.minutes,"
+            " how = excluded.how, updated_at = now()",
+            list(batch.values()),
+        )
     return {
         "dry_run": dry_run, "rows": len(rows), "loaded": loaded, "by_first_name_in_grade": by_grade,
         "days_written": len(seen), "not_loaded": len(skipped), "children": len(kids), "care_rows": care_rows,

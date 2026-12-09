@@ -48,3 +48,8 @@ people until the build merges; loading the real export into live waits for Nimis
 ## State 9 Dec
 - Split per Nimish ("split it"): plan PR 1290 (plan/so-attendance, tip ec76b09) + this build PR. Main merged in; migrations re-dated to 20270313* so they apply after main's 20270311/20270312. Fresh DB: rules.json unchanged (858 rules), rules/privileges/table-budget/core-budget and attendance engine tests green locally.
 - After merge: load the history on live from the page ("Load attendance report", dry run first). This cloud session cannot reach live.
+
+## Load fix (9 Dec, ADR 0190 item 3b, PR 1308)
+- First live load: Nimish pressed "Load 14,411 rows"; the site gave up at 30 s and its notice sat above the long table, so nothing seemed to happen (the engine likely finished anyway; upsert makes a repeat safe).
+- Fixed: daycare rows follow the child's class match; one batch write (executemany); real load waits 280 s; buttons say Checking…/Loading…; result under the Load button.
+- After merge: Nimish loads the file once more; then check Overview spans May-Dec.
