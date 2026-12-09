@@ -25,10 +25,7 @@ import { aClass, aPerson } from "./rows";
 const APP = path.resolve(__dirname, "../app/(app)");
 
 /** Areas reworked by another thread tonight: not walked until that thread sweeps them; each line goes when it does. */
-const LATER: Record<string, string> = {
-  "/fees": "Fees rework thread, PR 1255",
-  "/setup/families": "Families rebuild thread, plan PR 1256",
-};
+const LATER: Record<string, string> = {};
 
 /** Every console route: each page.tsx under app/(app), as its address pattern. */
 function routes(dir = APP, base = ""): string[] {
