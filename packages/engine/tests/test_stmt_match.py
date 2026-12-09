@@ -252,7 +252,7 @@ def test_a_run_stops_when_it_spends_past_its_ceiling_or_too_many_answers_are_ref
 
 @pytest.fixture
 def band_settings(monkeypatch):
-    more = {**SETTINGS, "stmt.band_level": {"G2": "L2"}, "stmt.full_list_max": 3}
+    more = {**SETTINGS, "stmt.band_level": {"G2": ["L2"]}, "stmt.full_list_max": 3}
     monkeypatch.setattr(
         sm.settings, "config", lambda conn, key, default=None, tenant=None: more.get(key, default)
     )
@@ -298,7 +298,7 @@ def test_a_band_with_more_objectives_than_the_ceiling_is_refused_never_shortlist
 
 def test_the_band_settings_are_seeded_and_g2_has_a_fixed_capped_run():
     cfg = {c["key"]: c["value"] for c in json.loads((SEED / "config.json").read_text())["config"]}
-    assert cfg["stmt.band_level"]["G2"] == "Stage 2" and cfg["stmt.full_list_max"] >= 109
+    assert cfg["stmt.band_level"]["G2"] == ["Stage 2", "Stage 3"] and cfg["stmt.full_list_max"] >= 109
     from importlib import util
 
     spec = util.spec_from_file_location("cmd", SEED.parents[1] / ".github" / "curriculum" / "command.py")
@@ -316,3 +316,95 @@ def test_every_subject_of_a_band_is_checked_against_the_ceiling_before_any_ask(b
     monkeypatch.setattr(sm, "statements", lambda *a, **k: sts)
     with pytest.raises(typer.BadParameter, match="G2"):
         cli_stmt_match._todo(None, None, "ZZ-A", "G2", los)
+
+
+# --- #1341: two stages per grade, up to stmt.band_max_matches objectives per statement, and the G2 redo ----------------
+
+
+def test_band_levels_reads_the_bands_list(band_settings):
+    band_settings["stmt.band_level"] = {"G2": ["L2", "L3"]}
+    assert sm.band_levels(None, "G2") == ["L2", "L3"]
+    assert sm.band_levels(None, "G9") == []
+
+
+def test_in_band_mode_up_to_band_max_matches_objectives_are_named_and_the_next_is_refused(band_settings):
+    band_settings.update({"stmt.band_max_matches": 8, "stmt.full_list_max": 20})
+    los = [lo(f"C{i}", "G2", "NUM", f"Objective {i}") for i in range(1, 10)]
+    st = sm.Statement("ZZ-A", "s9", "A broad statement", "NUM")
+    ask = fake({"matches": [pick(f"C{i}", "partly_meets") for i in range(1, 10)]})
+    a = sm.answer(None, st, los, ask, band="G2")
+    assert ask.calls[0]["most"] == 8, "the model is told the band's ceiling"
+    assert len(a.matches) == 8 and len(a.problems) == 1, "the 9th is refused"
+    assert sm.most(None, "G2") == 8 and sm.most(None) == 3, "the shortlist mode keeps stmt.max_matches"
+
+
+@pytest.fixture
+def two_level_world(conn_, monkeypatch):
+    """A placeholder framework with one statement at each of L1, L2, L3; a G1 and a G2 objective of the test grades."""
+    conn = conn_
+    t = conn.execute("select id from tenant where slug = %s", (db.tenant_slug(),)).fetchone()["id"]
+    tag = uuid.uuid4().hex[:6].upper()
+    g1, g2, fw = f"Y{tag[:3]}", f"Z{tag[:3]}", f"ZT-{tag}"
+    for i, g in enumerate((g1, g2)):
+        conn.execute(
+            "insert into grade (tenant_id, code, name, ord) values (%s, %s, 'Placeholder grade', %s)",
+            (t, g, 900 + i),
+        )
+    conn.execute(
+        "insert into framework (tenant_id, code, name, publisher, kind) values (%s, %s, 'Placeholder', 'Placeholder', 'national')",
+        (t, fw),
+    )
+    for c, lv in (("S1", "L1"), ("S2", "L2"), ("S3", "L3")):
+        conn.execute(
+            "insert into framework_statement (tenant_id, framework_code, code, kind, level_code, text)"
+            " values (%s,%s,%s,'competency',%s,'placeholder words')",
+            (t, fw, c, lv),
+        )
+    for code, g in ((f"LO-{tag}-A", g1), (f"LO-{tag}-B", g2)):
+        conn.execute(
+            "insert into learning_objective (tenant_id, code, band, subject, unit, title, signal)"
+            " values (%s,%s,%s,'Maths','Number','Count things','Foundational')",
+            (t, code, g),
+        )
+    more = {
+        **SETTINGS,
+        "stmt.scope": {fw: {"kinds": ["competency"], "levels": ["L1", "L2", "L3"], "subject": None}},
+        "stmt.band_level": {g1: ["L1", "L2"], g2: ["L2", "L3"]},
+    }
+    monkeypatch.setattr(
+        sm.settings, "config", lambda conn, key, default=None, tenant=None: more.get(key, default)
+    )
+    return conn, t, fw, g1, g2, f"LO-{tag}-A", f"LO-{tag}-B"
+
+
+def test_band_mode_asks_every_level_of_the_bands_list(two_level_world):
+    conn, t, fw, g1, g2, _, _ = two_level_world
+    assert {s.code for s in sm.statements(conn, t, fw, band=g2)} == {"S2", "S3"}
+    assert {s.code for s in sm.statements(conn, t, fw, band=g1)} == {"S1", "S2"}
+
+
+def test_a_statement_linked_only_to_another_bands_objective_is_still_asked_for_this_band(two_level_world):
+    conn, t, fw, g1, g2, lo_a, lo_b = two_level_world
+    conn.execute(
+        "insert into objective_statement (tenant_id, lo_code, framework_code, statement_code, relation, source)"
+        " values (%s,%s,%s,'S2','partly_meets','machine')",
+        (t, lo_b, fw),
+    )
+    assert "S2" in {s.code for s in sm.statements(conn, t, fw, band=g1)}, (
+        "G2's link does not answer S2 for G1"
+    )
+    assert "S2" not in {s.code for s in sm.statements(conn, t, fw, band=g2)}, "G2 already holds S2"
+
+
+def test_the_g2_redo_run_reverts_the_first_run_then_asks_again_and_is_in_the_workflow_choice():
+    from importlib import util
+
+    spec = util.spec_from_file_location("cmd", SEED.parents[1] / ".github" / "curriculum" / "command.py")
+    cmd = util.module_from_spec(spec)
+    spec.loader.exec_module(cmd)
+    first, second = (" ".join(c) for c in cmd.RUNS["stmt_match_g2_redo"]["commands"])
+    assert "--revert 4a06878e-e92b-47b5-abdd-de3420a5987b" in first
+    assert "--band G2" in second and "--framework CAM-PRI-MAT-0096" in second and "--version 2" in second
+    assert "--max-inr 200" in second and "--apply" in second
+    wf = (SEED.parents[1] / ".github" / "workflows" / "curriculum-run.yml").read_text()
+    assert "stmt_match_g2_redo" in wf

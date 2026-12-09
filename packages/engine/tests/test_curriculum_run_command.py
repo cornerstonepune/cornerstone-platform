@@ -90,6 +90,10 @@ def test_a_run_that_spends_is_for_a_named_person_and_its_page_commands_name_thei
             )  # its stage, dev_eval, is fixed in the engine
         elif c.startswith("engine curriculum lo-match"):  # CP-51: a gold run records no one's proposals
             assert "--stage draft" in c and ("--gold" in c or c.endswith("--by someone@school.invalid")), c
+        elif c.startswith(
+            "engine curriculum stmt-match --revert"
+        ):  # #1341: undoes one run whole, asks nothing
+            assert re.fullmatch(r"engine curriculum stmt-match --revert [0-9a-f-]{36}", c), c
         elif c.startswith("engine curriculum stmt-match"):  # CP-54: gold and sample record no one's links
             assert "--stage draft" in c and (
                 "--gold" in c or "--sample" in c or c.endswith("--by someone@school.invalid")
@@ -233,6 +237,7 @@ def test_no_run_can_carry_a_flag_that_changes_a_limit_only_the_known_ones_with_t
         "--gold",  # asks about the school's own links and scores them; writes no link
         "--band",  # which grades' materials notes are split (CP-83); it names the notes to read and raises no limit
         "--framework",  # narrows a statement match to one framework; it only lowers what a run may ask
+        "--revert",  # undoes every link of one earlier run (#1341); it spends nothing
     }  # no --limit: the size is a row
     for run in cmd.RUNS:
         for c in lines(run, staff=STAFF):

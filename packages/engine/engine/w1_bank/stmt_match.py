@@ -140,6 +140,16 @@ def shortlist(conn: db.Conn, st: Statement, los: list[Objective]) -> list[tuple[
     return ranked[: size(conn, "stmt.shortlist_size", 8)]
 
 
+def band_levels(conn: db.Conn, band: str) -> list[str]:
+    """#1341: the levels `stmt.band_level` holds a band against (a list: its age's stage and the one either side)."""
+    raise NotImplementedError("#1341: band_levels")
+
+
+def most(conn: db.Conn, band: str = "") -> int:
+    """#1341: how many objectives one statement may name: `stmt.band_max_matches` in band mode, else `stmt.max_matches`."""
+    raise NotImplementedError("#1341: most")
+
+
 def band_list(conn: db.Conn, st: Statement, los: list[Objective], band: str) -> list[tuple[Objective, int]]:
     """#1320: every live objective of `band` and the statement's subject, no word shortlist (each scored 0). More than
     `stmt.full_list_max` of them raises ValueError naming the band and the ceiling: a band never shortlists silently."""

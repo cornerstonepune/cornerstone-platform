@@ -55,7 +55,7 @@ def school(empty):
         "stmt.scope",
         {FW: {"kinds": ["learning_objective"], "levels": ["Stage 1", "Stage 2"], "subject": "NUM"}},
     )
-    _set(c, t, "stmt.band_level", {"G1": "Stage 1", "G2": "Stage 2"})
+    _set(c, t, "stmt.band_level", {"G1": ["Stage 1"], "G2": ["Stage 2"]})
     c.execute(
         "insert into framework (tenant_id, code, name, publisher, kind) values (%s, %s, 'A test framework', 'test',"
         " 'international')",
@@ -157,3 +157,77 @@ def test_a8_ignores_a_reason_with_a_blank_value(school):
     _set(c, t, "curriculum.gap.statement.1X.02", "")
     ok, _ = goal.run(c, "a8-source-linked")
     assert ok, "1X.02 is held by LO-G1-A"
+
+
+# --- #1341: a grade is held against two stages (its age's and the one either side) -----------------------------------
+
+
+@pytest.fixture
+def two_stages(school):
+    """G1 -> Stage 1 and 2, G2 -> Stage 2 and 3; scope G1 and G2; one G2 objective and one Stage 3 statement more."""
+    c, t = school["c"], school["t"]
+    _set(c, t, "curriculum.scope", {"subject": "NUM", "grades": ["G1", "G2"]})
+    _set(
+        c,
+        t,
+        "stmt.band_level",
+        {"G1": ["Stage 1", "Stage 2"], "G2": ["Stage 2", "Stage 3"], "G3": ["Stage 3", "Stage 4"]},
+    )
+    _set(
+        c,
+        t,
+        "stmt.scope",
+        {
+            FW: {
+                "kinds": ["learning_objective"],
+                "levels": ["Stage 1", "Stage 2", "Stage 3", "Stage 4"],
+                "subject": "NUM",
+            }
+        },
+    )
+    for code, level in (("3X.01", "Stage 3"), ("4X.01", "Stage 4")):
+        c.execute(
+            "insert into framework_statement (tenant_id, framework_code, code, kind, level_code, text)"
+            " values (%s, %s, %s, 'learning_objective', %s, 'a placeholder line')",
+            (t, FW, code, level),
+        )
+    c.execute(
+        "insert into learning_objective (tenant_id, code, band, subject, subject_code, unit, title, signal)"
+        " values (%s, 'LO-G2-A', 'G2', 'Maths', 'NUM', 'Numbers', 'counts to 1000', 'Procedural')",
+        (t,),
+    )
+    return school
+
+
+def test_a8_a_g2_objective_linked_by_a_stage_3_statement_is_linked(two_stages):
+    c, t = two_stages["c"], two_stages["t"]
+    _link(c, t, "LO-G1-A", "1X.01")
+    _link(c, t, "LO-G1-A", "1X.02")
+    _link(c, t, "LO-G1-B", "2X.01")
+    _link(c, t, "LO-G2-A", "3X.01", "partly_meets")
+    ok, line = goal.run(c, "a8-source-linked")
+    assert ok, line
+    assert "3 objectives, 3 linked" in line
+    assert "4 statements, 4 held" in line, "Stage 1, 2 and 3 are some in-scope grade's levels; Stage 4 is not"
+
+
+def test_a8_a_stage_2_statement_held_only_by_a_g1_objective_is_held(two_stages):
+    c, t = two_stages["c"], two_stages["t"]
+    _link(c, t, "LO-G1-A", "1X.01")
+    _link(c, t, "LO-G1-A", "1X.02")
+    _link(c, t, "LO-G1-B", "2X.01")
+    _link(c, t, "LO-G2-A", "3X.01")
+    ok, line = goal.run(c, "a8-source-linked")
+    assert ok, "2X.01 is Stage 2, in G1's list: G1's link holds it for G2 too"
+
+
+def test_a8_a_g1_objective_linked_only_by_a_stage_4_statement_still_fails(two_stages):
+    c, t = two_stages["c"], two_stages["t"]
+    _link(c, t, "LO-G1-A", "1X.01")
+    _link(c, t, "LO-G1-A", "1X.02")
+    _link(c, t, "LO-G1-B", "4X.01")
+    _link(c, t, "LO-G2-A", "2X.01")
+    _link(c, t, "LO-G2-A", "3X.01")
+    ok, line = goal.run(c, "a8-source-linked")
+    assert not ok, line
+    assert "2 linked" in line, "LO-G1-B holds only Stage 4, outside G1's Stage 1 and 2"
