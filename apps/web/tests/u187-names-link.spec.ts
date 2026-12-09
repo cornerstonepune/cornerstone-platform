@@ -25,10 +25,7 @@ import { aClass, aPerson } from "./rows";
 const APP = path.resolve(__dirname, "../app/(app)");
 
 /** Areas reworked by another thread tonight: not walked until that thread sweeps them; each line goes when it does. */
-const LATER: Record<string, string> = {
-  "/fees": "Fees rework thread, PR 1255",
-  "/setup/families": "Families rebuild thread, plan PR 1256",
-};
+const LATER: Record<string, string> = {};
 
 /** Every console route: each page.tsx under app/(app), as its address pattern. */
 function routes(dir = APP, base = ""): string[] {
@@ -123,9 +120,11 @@ test.describe("1. every fixture name is drawn through EntityLink", () => {
     });
     const addresses = [
       ...filled,
-      // the open panels: a child (the Children table's peek), a family, a receipt, a ticket, a leave request
+      // the open panels: a child (the Children table's peek), a family (Families panel, Fees drawer and its fee tab), a receipt, a ticket, a leave request
       `/children?cls=${rows.classId}&peek=${encodeURIComponent(`${rows.classId}:1`)}`,
       `/setup/families?open=${encodeURIComponent(`family:${fee.family}`)}`,
+      `/fees?drawer=${fee.family}`,
+      `/fees?drawer=${fee.family}&tab=fee`,
       `/fees/receipts?r=${encodeURIComponent(receipt)}`,
       `/children/parents?show=all`,
       `/children/parents?t=${MINE}`,

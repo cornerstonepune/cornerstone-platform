@@ -77,7 +77,7 @@ export async function sendTo(family: string): Promise<{ parents: { first: string
 }
 
 /** One receipt by its number, with who it is from; null when there is none. */
-export async function one(no: string, actor: string): Promise<(Receipt & { phone: string | null; first: string }) | null> {
+export async function one(no: string, actor: string): Promise<(Receipt & { phone: string | null; first: string; link: { family: string; kids: string[] } }) | null> {
   const [r] = await sql<(Omit<Receipt, "from" | "kids" | "school"> & { family: string })[]>`
     select r.receipt_no as no, r.paid_on::text as "paidOn", r.amount::float8 as amount, r.receipt_words as words, r.route, r.reference, r.bank,
            r.receipt_applied as applied, r.receipt_balance_after::float8 as "balanceAfter", r.status, r.cancelled_why as "why", r.cancelled_on::text as "on", r.family_id::text as family
@@ -86,12 +86,12 @@ export async function one(no: string, actor: string): Promise<(Receipt & { phone
   const parents = await sql<{ first: string; last: string; phone: string | null }[]>`
     select pp.first_name as first, pp.last_name as last, pp.phone from parent p join pii.parent pp on pp.parent_id = p.id
     where p.family_id = ${r.family} order by (p.relation = 'Mother') desc, p.created_at, p.id`;
-  const kids = await sql<{ first: string }[]>`
-    select n.first_name as first from family_child fc cross join lateral pii.read_child(fc.child_id, ${actor}) n
+  const kids = await sql<{ first: string; id: string }[]>`
+    select n.first_name as first, fc.child_id::text as id from family_child fc cross join lateral pii.read_child(fc.child_id, ${actor}) n
     where fc.family_id = ${r.family} order by n.first_name`;
   const who = parents.find((p) => mobile(p.phone)) ?? null;
   const [t] = await sql<{ name: string }[]>`select name from tenant where id = ${school()}`;
   const rest: Omit<typeof r, "family"> = { ...r };
   delete (rest as { family?: string }).family;
-  return { ...rest, school: t?.name ?? "", from: parents.map((p) => `${p.first} ${p.last}`), kids: kids.map((k) => k.first), phone: who?.phone ?? null, first: (who ?? parents[0])?.first ?? "" };
+  return { ...rest, school: t?.name ?? "", from: parents.map((p) => `${p.first} ${p.last}`), kids: kids.map((k) => k.first), link: { family: r.family, kids: kids.map((k) => k.id) }, phone: who?.phone ?? null, first: (who ?? parents[0])?.first ?? "" };
 }

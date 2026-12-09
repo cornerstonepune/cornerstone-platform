@@ -1,5 +1,5 @@
 # HANDOFF
-**Updated:** 2026-12-09 · **By:** reliability thread (nightly green), parent note signature thread, parent console thread, parent desk thread (desk settings on deploy), incident thread, loop 0.9 switch, S22 R6 + R7 threads, nightly thread (levels) · **Branch:** plan/note-signature
+**Updated:** 2026-12-09 · **By:** reliability thread (nightly green), parent note signature thread, parent console thread, parent desk thread (desk settings on deploy), incident thread, loop 0.9 switch, S22 R6 + R7 threads, nightly thread (levels) · **Branch:** plan/child-knowledge-graph
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
 ## Nightly green, part 1: the engine's 9 (thread "Make every live feature work reliably", 9 Dec)
@@ -22,6 +22,10 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
 ## Core budget +1 for #1249 (Fees review thread, 9 Dec 03:35 UTC)
 - Main's engine core went red after #1249 (u184 @core): 379 vs 378. CORE_MAX raised to 379 on plan/core-budget-1249. Then #1295 (Fees, ADR 0185) merges.
+
+## Child knowledge graph (thread "Switch on parent notes with per-note sign-off", 9 Dec)
+- ADR 0197 + drawing design/wireframes/SO-child-map.html (SO-* waived): objectives as nodes, signed before-edges only, answers via the curriculum thread's view `evidence_objective` (not yet on main), state = graph_state_of per objective (new scope `objective` in graph_level_window, `graph_objective_states` with n_answers), map view on /growth/[id], term report signed per ADR 0196.
+- Blocked on: `evidence_objective` migration from "Build the curriculum engine on maths" (they message when ready). Build order in the ADR.
 
 ## Parent note: signed one at a time; switch-on after eval (thread "Switch on parent notes with per-note sign-off", 9 Dec)
 - Nimish 9 Dec 06:22 UTC: no bulk approve of parent reports; an educator opens each note and signs it; switch the note on now. ADR 0196 (amends 0182): Approve all removed (page, action, engine route); "I have read every line" tick + Sign; migration 20270317090000 (parent_note.approved_at/approved_sha, trigger assessment_note_signed: hash of exact words, newest only, one per transaction via approved_xact, never inserted signed, signed is frozen incl. lines, no hand delete).

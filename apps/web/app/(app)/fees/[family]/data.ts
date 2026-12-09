@@ -6,7 +6,7 @@ import { sendTo } from "../receipts/data";
 // first, across years) and never worked out here; a child's name only through `pii.read_child`, which logs who asked. Nothing here writes: the writes are actions.ts.
 
 export type Line = {
-  id: string; child: string; code: string | null; grade: string | null; label: string; dueOn: string; amount: number; kind: string; benefit: string | null;
+  id: string; child: string; childId: string | null; code: string | null; grade: string | null; label: string; dueOn: string; amount: number; kind: string; benefit: string | null;
   reverses: string | null; note: string | null; reversedBy: string | null; reversedNote: string | null;
 };
 export type Pay = {
@@ -18,7 +18,7 @@ export type Account = {
   charges: Line[]; payments: Pay[]; overdue: number; since: string | null; cum: Map<string, number>;
   plans: string[]; checks: Check[]; send: Awaited<ReturnType<typeof sendTo>>; elsewhere: { year: string; balance: number }[];
 };
-export type Check = { id: string; child: string; reason: string; raisedAt: string; year: string };
+export type Check = { id: string; child: string; childId: string; reason: string; raisedAt: string; year: string };
 
 /** One family's account for the plan asked for (`year`), else the plan of its oldest open check, else the newest; null when the family is not this school's. */
 export async function oneAccount(id: string, actor: string, year?: string): Promise<Account | null> {
@@ -26,7 +26,7 @@ export async function oneAccount(id: string, actor: string, year?: string): Prom
   if (!f) return null;
   const plans = await sql<{ id: string; year: string }[]>`select id::text, year_label as year from fee_plan where tenant_id = ${school()} order by starts_on desc`;
   const checks = await sql<Check[]>`
-    select k.id::text, n.first_name as child, k.reason, k.raised_at::text as "raisedAt", p.year_label as year
+    select k.id::text, n.first_name as child, k.child_id::text as "childId", k.reason, k.raised_at::text as "raisedAt", p.year_label as year
     from fee_check k join fee_plan p on p.id = k.plan_id cross join lateral pii.read_child(k.child_id, ${actor}) n
     where k.family_id = ${id} and k.tenant_id = ${school()} and k.settled_at is null
     order by k.raised_at, k.id`;
@@ -41,7 +41,7 @@ export async function oneAccount(id: string, actor: string, year?: string): Prom
       select fc.child_id, n.first_name from family_child fc cross join lateral pii.read_child(fc.child_id, ${actor}) n
       where fc.family_id = ${id} and fc.tenant_id = ${school()}
     )
-    select c.id::text, coalesce(k.first_name, '') as child, g.code, g.name as grade, c.label, c.due_on::text as "dueOn", c.amount::float8 as amount, c.kind, c.benefit,
+    select c.id::text, coalesce(k.first_name, '') as child, c.child_id::text as "childId", g.code, g.name as grade, c.label, c.due_on::text as "dueOn", c.amount::float8 as amount, c.kind, c.benefit,
            c.reverses::text, c.note, r.id::text as "reversedBy", r.note as "reversedNote"
     from fee_charge c
     left join kids k on k.child_id = c.child_id

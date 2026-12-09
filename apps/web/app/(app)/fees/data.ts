@@ -22,7 +22,7 @@ export type Cut = { grade?: string; klass?: string; age?: string };
 export const AGES = ["30", "60", "90", "90+"] as const;
 export const cutOn = (c: Cut) => Boolean(c.grade || c.klass || c.age);
 export type GradeRow = { code: string | null; name: string; children: number; billed: number; collected: number; overdue: number; ages: [number, number, number, number] };
-export type Recorded = { amount: string; last: string | null; balance: string; no: string | null; paidOn: string; send: Awaited<ReturnType<typeof sendTo>> };
+export type Recorded = { family: string; amount: string; last: string | null; balance: string; no: string | null; paidOn: string; send: Awaited<ReturnType<typeof sendTo>> };
 
 /** The school's fee plan for the year asked for, else the one whose period holds today, else its newest by start. */
 export async function newestPlan(year?: string): Promise<Year | null> {
@@ -217,15 +217,14 @@ export const todayText = async (): Promise<string> => (await sql<{ d: string }[]
 
 /** A payment just recorded, for the notice: its amount, the family's last name and the family's balance now, every year. */
 export async function recorded(id: string): Promise<Recorded | null> {
-  const [r] = await sql<(Omit<Recorded, "send"> & { family: string })[]>`
+  const [r] = await sql<Omit<Recorded, "send">[]>`
     select p.amount::text as amount, p.receipt_no as no, p.paid_on::text as "paidOn", p.family_id::text as family,
            coalesce((select a.balance from fee_account a where a.family_id = p.family_id and a.tenant_id = p.tenant_id), 0)::text as balance,
            (select pp.last_name from parent pa join pii.parent pp on pp.parent_id = pa.id where pa.family_id = p.family_id order by pa.created_at, pa.id limit 1) as last
     from fee_payment p
     where p.id = ${id} and p.tenant_id = ${school()}`;
   if (!r) return null;
-  const { family, ...rest } = r;
-  return { ...rest, send: await sendTo(family) };
+  return { ...r, send: await sendTo(r.family) };
 }
 
 /** The setup card's line: families with a charge in the newest plan, and how many are overdue. */
