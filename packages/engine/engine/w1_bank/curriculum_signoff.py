@@ -1,0 +1,145 @@
+"""#1360: the maths signer signs one grade's Cambridge links and question tags (ADR 0195 A5; Nimish, 9 Dec 2026).
+
+The page `/setup/curriculum/sign-off` shows what the machine linked; this is the one door it writes through. Only the person config
+`curriculum.signer.<subject>` names answers or signs here: anyone else is refused (409) in plain words. The grade must be one of config
+`curriculum.scope`'s grades, and its subject is that scope's. Code decides everything; no model, no name in code.
+
+`sign`: `curriculum_confirm.confirm` (the grade's machine rows become a person's, one approval row) and every `question_objective` of the
+grade's objectives with status `checked` becomes `live` (signed_by the signer, signed_at now): one transaction. `sent_back` and `draft` rows
+are never touched. A second sign changes nothing.
+`answer`: one answer on one row, each kept as an `approval` row (kind `curriculum_link`) so it is logged:
+  fine       a machine link of the grade becomes the person's (the `source` word only)
+  wrong      that one machine link is deleted ("Not quite" on the Looks fine list is the same)
+  pick       a `sent_back` kind takes an objective from its shortlist and becomes `checked`
+  school_own an objective with no Cambridge code gets its reason (`curriculum.no_statement.<lo>`, goal a8 reads it)
+"""
+
+import uuid
+from typing import Any
+
+import psycopg.errors
+
+from engine.core import db, settings
+from engine.w1_bank import curriculum_confirm
+from engine.w1_bank.curriculum_confirm import Refused
+
+ACTIONS = ("fine", "wrong", "pick", "school_own")
+
+
+def _tenant(conn: db.Conn, staff: Any) -> db.Id:
+    """The school the signer works for: every setting is read and written for it, never for a default."""
+    return db.one(conn, "select tenant_id from staff where id = %s", (staff,))["tenant_id"]
+
+
+def _scope(conn: db.Conn, grade: str, tenant: db.Id) -> str:
+    scope = settings.config(conn, "curriculum.scope", tenant=tenant) or {}
+    if not scope.get("subject") or grade not in (scope.get("grades") or []):
+        raise Refused(f"{grade or 'That grade'} is not in this school's curriculum scope.", 422)
+    return scope["subject"]
+
+
+def _signer(conn: db.Conn, staff: Any, subject: str, tenant: db.Id) -> None:
+    named = settings.config(conn, f"curriculum.signer.{subject}", tenant=tenant)
+    if not named or str(named) != str(staff):
+        raise Refused("Only the person the school named as the maths signer can sign or answer here.", 409)
+
+
+def _log(
+    conn: db.Conn, staff: Any, email: str, target: str, decision: str, reason: str | None = None
+) -> None:
+    conn.execute(
+        "insert into approval (tenant_id, kind, target, decision, reason, by)"
+        " select tenant_id, 'curriculum_link', %s, %s, %s, %s from staff where id = %s",
+        (f"{target}~{uuid.uuid4().hex[:8]}", decision, reason, email, staff),
+    )
+
+
+def sign(conn: db.Conn, staff: Any, email: str, grade: str) -> dict:
+    """Sign one grade: its machine links to a person's, its `checked` question kinds to `live`. → counts."""
+    tenant = _tenant(conn, staff)
+    subject = _scope(conn, grade, tenant)
+    _signer(conn, staff, subject, tenant)
+    with conn.transaction():
+        done = curriculum_confirm.confirm(conn, staff, email, grade, subject)
+        tags = conn.execute(
+            "update question_objective q set status = 'live', signed_by = %s, signed_at = now(), updated_at = now()"
+            " where q.tenant_id = %s and q.status = 'checked' and exists (select 1 from learning_objective lo where lo.tenant_id = q.tenant_id"
+            " and lo.code = q.lo_code and not lo.retired and lo.band = %s and lo.subject_code = %s)",
+            (staff, tenant, grade, subject),
+        ).rowcount
+    return {"links": done["statements"], "tags": tags, "changed": done["changed"] + tags}
+
+
+def _shortlist(conn: db.Conn, grade: str, subject: str, skill_set: str) -> set[str]:
+    """The objectives a kind may be given: those under the kind's skill's registry links, of the grade and subject (as
+    `curriculum.link_questions` shortlists them)."""
+    rows = conn.execute(
+        "select distinct o.code from skill_registry_link l"
+        " join learning_objective_skill los on los.tenant_id = l.tenant_id and los.skill_code = l.registry_skill"
+        " join learning_objective o on o.tenant_id = l.tenant_id and o.code = los.lo_code"
+        " where l.skill_code = %s and o.band = %s and o.subject_code = %s and not o.retired",
+        (skill_set, grade, subject),
+    ).fetchall()
+    return {r["code"] for r in rows}
+
+
+def answer(conn: db.Conn, staff: Any, email: str, grade: str, action: str, ref: dict[str, str]) -> dict:
+    """One answer on the page (see the module words). `ref`: lo, framework, statement for a link; kind ("<skill set>/<template>") and lo
+    for a pick; lo for school_own."""
+    tenant = _tenant(conn, staff)
+    subject = _scope(conn, grade, tenant)
+    _signer(conn, staff, subject, tenant)
+    if action not in ACTIONS:
+        raise Refused("That is not an answer this page takes.", 422)
+    lo = (ref.get("lo") or "").strip()
+    with conn.transaction():
+        if not conn.execute(
+            "select 1 from learning_objective where code = %s and band = %s and subject_code = %s and not retired",
+            (lo, grade, subject),
+        ).fetchone():
+            raise Refused(f"{lo or 'That objective'} is not a live {grade} objective of this subject.", 422)
+        target = f"{grade}~{subject}~{action}:{lo}"
+        if action in ("fine", "wrong"):
+            fw, st = ref.get("framework", ""), ref.get("statement", "")
+            where = "lo_code = %s and framework_code = %s and statement_code = %s and source = 'machine'"
+            if action == "fine":
+                n = conn.execute(
+                    f"update objective_statement set source = 'person', updated_at = now() where {where}",
+                    (lo, fw, st),
+                ).rowcount
+            else:
+                n = conn.execute(f"delete from objective_statement where {where}", (lo, fw, st)).rowcount
+            if not n:
+                raise Refused("That link is not one the machine made any more.", 409)
+            _log(
+                conn,
+                staff,
+                email,
+                f"{target}:{st}",
+                "approved" if action == "fine" else "sent_back",
+                None if action == "fine" else f"Link to {st} taken away: not quite.",
+            )
+        elif action == "pick":
+            ss, _, tpl = (ref.get("kind") or "").partition("/")
+            if lo not in _shortlist(conn, grade, subject, ss):
+                raise Refused("That objective is not on this kind's shortlist.", 422)
+            try:
+                n = conn.execute(
+                    "update question_objective set lo_code = %s, status = 'checked', checked_by = %s,"
+                    " reason = 'chosen by the signer', updated_at = now()"
+                    " where skill_set_code = %s and template = %s and status = 'sent_back'",
+                    (lo, f"person:{email}", ss, tpl),
+                ).rowcount
+            except psycopg.errors.UniqueViolation:
+                raise Refused("That kind of question already has an objective.", 409) from None
+            if not n:
+                raise Refused("That kind of question is not waiting for you.", 409)
+            _log(conn, staff, email, f"{grade}~{subject}~pick:{ss}/{tpl}", "approved")
+        else:
+            settings.put(
+                conn,
+                f"curriculum.no_statement.{lo}",
+                f"The school's own: no Cambridge code (said by {email})",
+            )
+            _log(conn, staff, email, target, "approved")
+    return {"done": action}
