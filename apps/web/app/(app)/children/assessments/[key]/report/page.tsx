@@ -11,7 +11,13 @@ import { requireStaff } from "@/lib/auth";
 import { deadline } from "@/lib/deadline";
 import { assessmentHref, paperHref } from "@/lib/assessment-ui";
 import { loadReport, MARKS, tally, type ReportAnswer, type ReportCopy } from "@/lib/queries-assessment-report";
+import { classNotes, runOf, WHY } from "@/lib/assessment-note";
+import { Notice } from "@/components/parts";
+import { EmptyState } from "@/components/empty-state";
+import { Refresh } from "@/components/refresh";
+import { Button } from "@/components/ui/button";
 import { bars, VERDICT_STATE } from "./child-report";
+import { approveAll, writeNotes } from "./note-actions";
 
 const safeDecode = (v: string) => {
   try {
@@ -69,11 +75,16 @@ const commonest = (xs: readonly ReportAnswer[]) => {
 
 // The class report of one assessment (ADR 0181): signed-off papers only, question by question per paper version, children by Sr. No.
 // (never by score), and by skill with who needs it again grouped by the mistake a person named.
-export default async function ClassReportPage({ params }: { params: Promise<{ key: string }> }) {
+export default async function ClassReportPage({ params, searchParams }: { params: Promise<{ key: string }>; searchParams: Promise<Record<string, string | undefined>> }) {
   const me = await requireStaff();
   const key = safeDecode((await params).key);
+  const q = await searchParams;
   const report = await deadline(loadReport(key, me));
   if (!report) notFound();
+  // the notes of the signed-off children, read from the database in one query: the engine is only asked to act
+  const signed = report.copies.filter((c) => c.settled && c.childId).map((c) => c.childId!);
+  const { approved, waiting: unapproved, stale, toWrite, ready } = await deadline(classNotes(key, signed));
+  const run = await runOf(q.writing);
   const waiting = report.copies.filter((c) => !c.settled);
   const done = report.copies.filter((c) => c.settled);
   const all = done.flatMap((c) => c.answers);
@@ -124,10 +135,53 @@ export default async function ClassReportPage({ params }: { params: Promise<{ ke
             { id: "settled", line: "papers signed off", n: done.length, value: ` of ${report.copies.length}`, tone: done.length > 0 ? "ok" : undefined },
             { id: "right", line: "answers right", n: t.right, value: ` of ${t.scored}`, tone: t.right > 0 ? "ok" : undefined },
             { id: "working", line: "wrong, working shown", n: t.working, tone: t.working > 0 ? "wait" : undefined },
-            { id: "wrong", line: "wrong", n: t.wrong, tone: t.wrong > 0 ? "act" : undefined },
+            { id: "wrong", line: "wrong", n: t.wrong, tone: t.wrong > 0 ? "wait" : undefined },
             { id: "blank", line: "blank", n: t.blank, tone: t.blank > 0 ? "quiet" : undefined },
           ]}
         />
+        <section data-notes aria-label="Notes for the parents" className="grid gap-[var(--space-2)]">
+          <h2>Notes for the parents</h2>
+          <p className="b-muted">One note a child, written from their own answers on this paper. Read one from its row below, or approve the ones that are ready.</p>
+          {run?.status === "running" ? (
+            <Notice tone="neem">
+              <Refresh />
+              Notes are being written and checked against each child&apos;s answers. This page updates itself.
+            </Notice>
+          ) : null}
+          {run?.status === "error" ? <Notice tone="bamboo">The notes were not all kept: {run.error}. Nothing approved was changed.</Notice> : null}
+          {q.error ? <Notice tone="bamboo">{WHY[q.error] ?? `The engine said no (${q.error}).`}</Notice> : null}
+          {q.approved !== undefined ? (
+            <p data-approve-all-done>
+              <b>{Number(q.approved) || 0} {Number(q.approved) === 1 ? "note" : "notes"} approved</b>
+              {stale ? `, ${stale} out of date: write again` : ""}
+              {toWrite ? `, ${toWrite} still to write` : ""}.
+            </p>
+          ) : null}
+          {signed.length === 0 ? (
+            <EmptyState>No paper is signed off yet, so there is nothing to write notes from.</EmptyState>
+          ) : (
+            <div className="flex flex-wrap items-center gap-[var(--space-2)]">
+              {unapproved > 0 ? (
+                <form action={approveAll}>
+                  <input type="hidden" name="key" value={key} />
+                  <Button type="submit" icon="confirm" data-approve-all>Approve all notes ({unapproved})</Button>
+                </form>
+              ) : null}
+              {toWrite + stale > 0 && ready ? (
+                <form action={writeNotes}>
+                  <input type="hidden" name="key" value={key} />
+                  <Button type="submit" variant="outline" icon="send" data-write-notes>Write the missing notes ({toWrite + stale})</Button>
+                </form>
+              ) : null}
+              <span className="b-caption">
+                {approved} approved · {unapproved} waiting for approval{stale ? ` · ${stale} out of date: write again` : ""} · {toWrite} still to write
+              </span>
+            </div>
+          )}
+          {signed.length > 0 && !ready && toWrite + stale > 0 ? (
+            <p className="b-caption">The note&apos;s writer has not passed its check yet, so no note can be written until it does.</p>
+          ) : null}
+        </section>
         {waiting.length ? (
           <p data-report-waiting className="b-caption">
             {rolls(waiting)} not signed off yet: joins the report once signed off.{" "}
