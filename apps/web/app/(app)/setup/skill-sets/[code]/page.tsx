@@ -32,6 +32,7 @@ import { KindStops } from "../../../skill-sets/[code]/kind-stops";
 import { MathsMore } from "../../../skill-sets/[code]/more-like-this";
 import { Changed, editingOf, EnglishLevel, MadeByCode, SentenceLink } from "../../../skill-sets/[code]/editing";
 import { dateWords } from "@/lib/week";
+import { needRight } from "@/lib/rights";
 
 type Props = {
   params: Promise<{ code: string }>;
@@ -44,6 +45,7 @@ type Props = {
 // its worksheets. Codes are provenance at the foot of the page, never the lead. An English skill's samples and the kinds
 // each level asks are changed here by whoever may change the skill (goals/edt_edit_samples_and_kinds.yaml).
 export default async function SkillPage({ params, searchParams }: Props) {
+  await needRight("curriculum");
   const me = await requireStaff();
   const [mayApprove, mayChange] = await deadline(Promise.all([mayDecide(me, "skills"), mayDecide(me, "skill_drafts")]));
   const [{ code }, q] = await Promise.all([params, searchParams]);

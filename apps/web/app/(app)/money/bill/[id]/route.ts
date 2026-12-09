@@ -1,9 +1,12 @@
+import { requireRight } from "@/lib/rights";
 import { currentStaff } from "@/lib/auth";
 import { EngineDown, engineSend } from "@/lib/engine";
 import { engineWords } from "@/lib/money-claims";
 
 // A claim's bill, read through the engine, which says who may see it: its claimant, a person who may approve it, a person who may pay.
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
+  // the right of its page (ADR 0198): a handler is a door like any page
+  if (!(await requireRight("money"))) return new Response("Not yours to open.", { status: 403 });
   const me = await currentStaff();
   if (!me) return new Response("sign in first", { status: 401 });
   const { id } = await params;

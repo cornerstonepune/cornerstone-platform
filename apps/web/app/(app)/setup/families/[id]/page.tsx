@@ -5,6 +5,7 @@ import { NotYours } from "@/components/not-yours";
 import { requireStaff } from "@/lib/auth";
 import { namesMayShow } from "@/lib/queries-coordinator";
 import { FamilyView, readFamily } from "./family-view";
+import { needRight } from "@/lib/rights";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -13,6 +14,8 @@ type Props = { params: Promise<{ id: string }> };
 export default async function FamilyPage({ params }: Props) {
   const me = await requireStaff();
   if (!(await namesMayShow())) return <NotYours what="Families" />;
+  // the staff reach refuses first, in its own words (its tests name them); then the line's right (ADR 0198)
+  await needRight("families");
   const { id } = await params;
   const got = await readFamily(id, me.email);
   if (!got) return <NotYours what="Families" />;

@@ -8,6 +8,7 @@ import { engineGet, engineSend } from "@/lib/engine";
 import { schoolWeek } from "@/lib/school-clock";
 import { weekWords } from "@/lib/week";
 import { confirmWeek } from "./actions";
+import { needRight } from "@/lib/rights";
 
 type Props = { params: Promise<{ section: string }>; searchParams: Promise<Record<string, string | undefined>> };
 type Row = { code: string; about: string; yes: number | null; ticked: boolean };
@@ -36,6 +37,7 @@ async function proposal(section: string, note: string): Promise<{ skill_sets: Ro
 }
 
 export default async function WeekDeclaration({ params, searchParams }: Props) {
+  await needRight("assessments");
   const me = await requireStaff();
   const [{ section: raw }, q] = await Promise.all([params, searchParams]);
   const section = decodeURIComponent(raw);

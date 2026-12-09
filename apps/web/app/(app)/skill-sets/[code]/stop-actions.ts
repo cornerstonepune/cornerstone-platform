@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { deciding } from "@/lib/decides";
 import { EngineDown, engineSend } from "@/lib/engine";
 import { levels as schoolLevels } from "@/lib/levels";
+import { mustHold } from "@/lib/rights";
 
 // A kind of question stopped at a level, or at every level, or used again (goals/gen_retire_a_kind.yaml), by whoever may
 // change the skill. The engine refuses in words (a level keeps one kind in use); what it did comes back to the page:
@@ -40,12 +41,14 @@ function back(code: string, a: Answer, said: string): never {
 }
 
 export async function stopKind(fd: FormData): Promise<void> {
+  await mustHold("curriculum");
   const me = await deciding("skill_drafts");
   const { code, level, kind } = await where(fd);
   back(code, await send(`/skill/${code}/kind/stop`, { level, kind, by: me.name }), "kind_stopped");
 }
 
 export async function startKind(fd: FormData): Promise<void> {
+  await mustHold("curriculum");
   const me = await deciding("skill_drafts");
   const { code, level, kind } = await where(fd);
   back(code, await send(`/skill/${code}/kind/start`, { level, kind, by: me.name }), "kind_started");

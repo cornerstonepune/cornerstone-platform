@@ -35,6 +35,7 @@ import { childNames } from "@/lib/queries-children";
 import { Extras } from "./extras";
 import { RenameForm } from "../rename-form";
 import { ApprovalLedger, madeWords, packsOf } from "./ledger";
+import { needRight } from "@/lib/rights";
 
 const safeDecode = (v: string) => {
   try {
@@ -57,6 +58,7 @@ const approvesWords = (papers: number, spares: number) =>
 // print, the day it was given) and where it leads; the Copies tab says more here: the seven steps, the papers, what it asks, and each child's
 // copy as its own row with its own action. There is no button over all of the copies.
 export default async function AssessmentPage({ params, searchParams }: Props) {
+  await needRight("assessments");
   const me = await requireStaff();
   // the address arrives as it was written, percent-encoded where the key holds a character an address cannot
   const key = safeDecode((await params).key);

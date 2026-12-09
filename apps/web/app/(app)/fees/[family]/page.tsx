@@ -15,6 +15,7 @@ import { dateWords } from "@/lib/week";
 import { correctCharge, markCheque, reverseCharge, reversePayment, settleCheck } from "./actions";
 import { ROUTE } from "../data";
 import { oneAccount, type Line, type Pay } from "./data";
+import { needRight } from "@/lib/rights";
 
 type Props = { params: Promise<{ family: string }>; searchParams: Promise<Record<string, string | undefined>> };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -52,6 +53,8 @@ function Correct({ id, family }: { id: string; family: string }) {
 export default async function FamilyFeesPage({ params, searchParams }: Props) {
   const me = await requireStaff();
   if (!(await namesMayShow())) return <NotYours what="Fees" />;
+  // the staff reach refuses first, in its own words (its tests name them); then the line's right (ADR 0198)
+  await needRight("fees");
   const { family } = await params;
   const q = await searchParams;
   const a = UUID.test(family) ? await oneAccount(family, me.email, q.year) : null;

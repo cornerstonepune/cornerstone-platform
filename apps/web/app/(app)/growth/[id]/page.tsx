@@ -27,12 +27,14 @@ import { GradeClassPanel } from "./grade-class";
 import { reportOf } from "@/lib/queries-reports";
 import { paperScreensOf } from "@/lib/queries-assessment-extras";
 import { sql } from "@/lib/db";
+import { needRight } from "@/lib/rights";
 
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | undefined>> };
 const MACHINE = ["correct", "wrong", "blank"];
 const FIRST = 3; // a child's first check: as many skills as one paper holds (the maker's lines)
 
 export default async function ChildPage({ params, searchParams }: Props) {
+  await needRight("children");
   const me = await requireStaff();
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();

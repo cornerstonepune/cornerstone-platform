@@ -6,6 +6,7 @@ import { deciding } from "@/lib/decides";
 import { type BodyOf, EngineDown, engineSend, type PostPath } from "@/lib/engine";
 import { levels as schoolLevels } from "@/lib/levels";
 import { NEW_PASSAGE } from "./sample-shape";
+import { mustHold } from "@/lib/rights";
 
 // An educator changes an English skill's samples, or the kinds a level asks (goals/edt_edit_samples_and_kinds.yaml).
 // Nimish, 2026-10-24: "It should simply have the capability to edit the skill, where the nature or the description of
@@ -71,6 +72,7 @@ const unreachable = (e: unknown, fd: FormData): SampleState => ({
 
 /** One sample changed (it names its number) or added (it names none). */
 export async function saveSample(_: SampleState, fd: FormData): Promise<SampleState> {
+  await mustHold("curriculum");
   const me = await deciding("skill_drafts");
   const { code, level, kind } = await where(fd);
   const ord = Number(fd.get("ord")) || null;
@@ -103,6 +105,7 @@ async function taking<P extends PostPath>(
 
 /** One sample taken off its level; a level keeps three of each kind. */
 export async function removeSample(fd: FormData): Promise<void> {
+  await mustHold("curriculum");
   const me = await deciding("skill_drafts");
   const { code, level, kind } = await where(fd);
   const ord = Number(fd.get("ord"));
@@ -112,6 +115,7 @@ export async function removeSample(fd: FormData): Promise<void> {
 
 /** A kind added to a level, with the three samples it needs; each is checked. */
 export async function addKind(_: SampleState, fd: FormData): Promise<SampleState> {
+  await mustHold("curriculum");
   const me = await deciding("skill_drafts");
   const { code, level, kind } = await where(fd);
   const n = Math.min(Number(fd.get("samples")) || 0, 6);
@@ -129,6 +133,7 @@ export async function addKind(_: SampleState, fd: FormData): Promise<SampleState
 
 /** A kind taken from a level; a level asks at least one. */
 export async function removeKind(fd: FormData): Promise<void> {
+  await mustHold("curriculum");
   const me = await deciding("skill_drafts");
   const { code, level, kind } = await where(fd);
   await taking(code, level, `/skill/${code}/kind/remove`, { level, kind, by: me.name }, "kind_removed");

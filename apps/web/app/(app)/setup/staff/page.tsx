@@ -14,6 +14,7 @@ import { Notice } from "@/components/parts";
 import { AddPerson } from "./add-person";
 import { personOpened } from "./person-panel";
 import type { Column } from "@/lib/ux-rules";
+import { needRight } from "@/lib/rights";
 
 type Props = { searchParams: Promise<Record<string, string | undefined>> };
 const HERE = "/setup/staff";
@@ -26,6 +27,8 @@ const HERE = "/setup/staff";
 export default async function StaffPage({ searchParams }: Props) {
   const me = await requireStaff();
   if (!(await namesMayShow())) return <NotYours what="Staff" />;
+  // the staff reach refuses first, in its own words (its tests name them); then the line's right (ADR 0198)
+  await needRight("families");
   const q = await searchParams;
   const { lines: all, answered } = await staffLines(me.email);
   const text = q.q?.trim().toLowerCase();

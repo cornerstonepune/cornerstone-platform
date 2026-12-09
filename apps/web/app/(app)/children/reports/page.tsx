@@ -18,6 +18,7 @@ import { lineFacts, reportsRows, seesConsent, STAGES, STAGE_WORDS, STATE_OF, sta
 import { workScope } from "@/lib/reach";
 import { classWords } from "@/lib/needs-you";
 import type { Column } from "@/lib/ux-rules";
+import { needRight } from "@/lib/rights";
 
 type Props = { searchParams: Promise<Record<string, string | undefined>> };
 const HERE = "/children/reports";
@@ -38,6 +39,7 @@ const openedId = (v: string | undefined) => {
 };
 
 export default async function ReportsScreen({ searchParams }: Props) {
+  await needRight("children");
   const me = await requireStaff();
   const q = await searchParams;
   const [all, g, coordinator] = await deadline(Promise.all([reportsRows(me.email, await workScope(me)), grades(), seesConsent()]));

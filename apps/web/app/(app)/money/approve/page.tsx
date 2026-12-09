@@ -6,10 +6,12 @@ import { ClaimQueue, type Q } from "../claim-queue";
 import { NotForYou } from "@/components/not-for-you";
 import { SubmitOnce } from "../submit-once";
 import { approve, sendBack } from "./actions";
+import { needRight } from "@/lib/rights";
 
 // To approve (CP-80, specs/CP-80/spec.md): the claims waiting for this person, oldest first. A claim opens in the detail panel with its bill large and two
 // buttons: Approve, and Send back, which asks the reason in place. After either the next claim opens by itself. Only for a person who may approve.
 export default async function ToApprove({ searchParams }: { searchParams: Promise<Q> }) {
+  await needRight("money");
   const me = await requireStaff();
   const [access, queue, q] = await Promise.all([moneyAccess(me), moneyQueue(me), searchParams]);
   if (access.ok && !access.value.can.approve) return <NotForYou stage="Money" title="To approve" who="operations leads and the founders" back={{ href: "/money", label: "Back to My claims" }} />;

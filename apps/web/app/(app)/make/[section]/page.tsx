@@ -16,6 +16,7 @@ import { classPacksWaiting } from "@/lib/queries-today";
 import { schoolWeek } from "@/lib/school-clock";
 import { weekWords } from "@/lib/week";
 import { byNeed, HomeTable, type HomeRow } from "./home-table";
+import { needRight } from "@/lib/rights";
 
 type Props = { params: Promise<{ section: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
 
@@ -27,6 +28,7 @@ const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 // alone, making nothing (goals/preview-before-print.yaml); approving prints the questions shown. The address carries
 // each child's draw as `draw=<child>~<n>`. The children already approved fold under one line.
 export default async function ClassHomePapers({ params, searchParams }: Props) {
+  await needRight("assessments");
   const me = await requireStaff();
   const [{ section: raw }, q] = await Promise.all([params, searchParams]);
   const section = decodeURIComponent(raw);

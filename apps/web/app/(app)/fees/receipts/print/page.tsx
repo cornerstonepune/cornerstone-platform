@@ -6,6 +6,7 @@ import { requireStaff } from "@/lib/auth";
 import { namesMayShow } from "@/lib/queries-coordinator";
 import { one } from "../data";
 import { PrintButton } from "./print-button";
+import { needRight } from "@/lib/rights";
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
@@ -13,6 +14,8 @@ type Props = { searchParams: Promise<Record<string, string | string[] | undefine
 export default async function PrintReceipt({ searchParams }: Props) {
   const me = await requireStaff();
   if (!(await namesMayShow())) return <NotYours what="Receipts" />;
+  // the staff reach refuses first, in its own words (its tests name them); then the line's right (ADR 0198)
+  await needRight("receipts");
   const q = await searchParams;
   const r = Array.isArray(q.r) ? q.r[0] : q.r;
   const rec = r ? await one(r, me.email) : null;

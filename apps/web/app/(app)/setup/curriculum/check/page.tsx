@@ -8,11 +8,13 @@ import { toCheck, type Check } from "@/lib/curriculum-objectives";
 import { isCoordinator } from "@/lib/timetable-ui";
 import { confirmBatch } from "./actions";
 import type { Column } from "@/lib/ux-rules";
+import { needRight } from "@/lib/rights";
 
 // Check this week (CP-64, Nimish 16 Nov 2026: the coordinators check the machine-made rows weekly): by grade and subject, what the machine made
 // and a person has not yet looked at, counted from the tables themselves. A group opens the objectives behind it. One action per group, for a coordinator, confirms the batch: the rows' source goes
 // machine to person and one approval row keeps the yes (the engine's `/curriculum/confirm`).
 export default async function CheckPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
+  await needRight("curriculum");
   await requireStaff();
   const q = await searchParams;
   const [rows, coordinator] = await Promise.all([toCheck(), isCoordinator()]);

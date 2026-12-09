@@ -5,6 +5,7 @@ import { requireStaff } from "@/lib/auth";
 import { engineSend } from "@/lib/engine";
 import { saveLevels, type ChildMark, type LevelsSaved } from "@/lib/educator/data";
 import { isCoordinator, refusal } from "@/lib/timetable-ui";
+import { mustHold } from "@/lib/rights";
 
 // The lesson page's writes (PR 3 after CP-35, CP-39, CP-40). Nothing is decided here: the engine says who may and why not, and its words
 // come back to the page. A person is found by their sign-in (`requireStaff`, in the action itself); the engine is given their email as `actor`.
@@ -13,6 +14,7 @@ export type Result = { error: string } | { done: string };
 
 /** The coordinator chooses the lesson's activity (`/timetable/lesson/edit` with `activity_code`); past planning the engine asks a reason. */
 export async function chooseActivity(sessionId: string, activity: string, reason: string): Promise<Result> {
+  await mustHold("today");
   const me = await requireStaff();
   if (!UUID.test(sessionId)) return { error: "That is not a lesson." };
   if (!(await isCoordinator())) return { error: "Only the coordinator chooses a lesson's activity." };
@@ -28,6 +30,7 @@ export type Filled = { level: number; rest: boolean; lists: Record<string, strin
 
 /** Save the lesson's marks as a form (`/voice/form`, with the lesson, whose activity and day it is about). */
 export async function saveLessonForm(sessionId: string, classId: string, day: string, f: Filled): Promise<Result> {
+  await mustHold("today");
   const me = await requireStaff();
   if (!UUID.test(sessionId) || !UUID.test(classId)) return { error: "That is not a lesson." };
   if (!Number.isInteger(f.level) || f.level < 0 || f.level > 3) return { error: "Choose the expected level." };
@@ -45,6 +48,7 @@ export async function saveLessonForm(sessionId: string, classId: string, day: st
 
 /** The coordinator changes the lesson's words (`/timetable/lesson/edit` with `text`); past planning the engine asks a reason. */
 export async function editLesson(sessionId: string, text: string, reason: string): Promise<Result> {
+  await mustHold("today");
   const me = await requireStaff();
   if (!UUID.test(sessionId)) return { error: "That is not a lesson." };
   if (!(await isCoordinator())) return { error: "Only the coordinator edits a lesson." };
@@ -65,6 +69,7 @@ export type LevelsResult = Result & { note?: string };
 /** Save what children showed against the activity's rubric (CP-49): one child's mark, or with `rest` every child not yet marked at that level,
  *  in one save. `count` is the rubric's number of levels as the page drew it; the engine checks the rest (who may, who is in the class that day). */
 export async function saveLessonLevels(sessionId: string, classId: string, day: string, marks: ChildMark[], count: number, rest?: number): Promise<LevelsResult> {
+  await mustHold("today");
   const me = await requireStaff();
   if (!UUID.test(sessionId) || !UUID.test(classId)) return { error: "That is not a lesson." };
   if ((!marks.length && rest === undefined) || !marks.every((m) => isMark(m, count)) || !isLevel(rest, count)) return { error: "Choose a level for a child." };

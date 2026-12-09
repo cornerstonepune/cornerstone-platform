@@ -1,6 +1,6 @@
 "use server";
 
-import { myRights } from "@/lib/rights";
+import { myRights, mustHold } from "@/lib/rights";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireStaff } from "@/lib/auth";
@@ -15,6 +15,7 @@ type Said = { moved: boolean; refused?: string; prescriptions_withdrawn?: number
  *  the server, before anything is written: a form can be changed by hand, so hiding the button is not the check. The rule
  *  itself is the database's (`move_child`): it says why it refused, and a refusal changes nothing. */
 export async function moveChild(formData: FormData): Promise<void> {
+  await mustHold("children");
   const me = await requireStaff();
   const id = String(formData.get("child_id") ?? "");
   if (!UUID.test(id)) redirect("/children");

@@ -1,5 +1,6 @@
-import { NotYours } from "@/components/not-yours";
-import { requireRight } from "@/lib/rights";
+import { redirect } from "next/navigation";
+import { myRights, requireRight } from "@/lib/rights";
+import { homeFor } from "@/lib/page-rights";
 import { DetailPanel, parseOpen } from "@/components/detail-panel";
 import { EmptyState } from "@/components/empty-state";
 import { Screen } from "@/components/app-frame";
@@ -28,7 +29,8 @@ const DOOR: Record<Wait["key"], () => Door> = { clash: DOORS.moves, draft: DOORS
 
 export default async function MyDay({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const me = await requireStaff();
-  if (!(await requireRight("today"))) return <NotYours what="My day" right />;
+  // a person without My day (the Office) lands on their own first line, never on a refusal (ADR 0198)
+  if (!(await requireRight("today"))) redirect(homeFor(await myRights()));
   const q = await searchParams;
   const today = await schoolToday();
   // a day in the address that is not a date is no day: the page opens on today rather than on "not found"

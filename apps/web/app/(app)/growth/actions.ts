@@ -9,12 +9,14 @@ import { sql } from "@/lib/db";
 import { engineSend, markWhatTrustSettles } from "@/lib/engine";
 import { makePaper, readDraw } from "@/lib/next-paper";
 import { paperScreenOf } from "@/lib/queries-assessment-extras";
+import { mustHold } from "@/lib/rights";
 
 const UUID = /^[0-9a-f-]{36}$/;
 
 /** A person stands behind the machine's marking of this child's papers: every candidate the
  *  marker could settle becomes evidence, and the map is rebuilt from it. */
 export async function confirmChild(formData: FormData): Promise<void> {
+  await mustHold("children");
   const me = await deciding("answers");
   const id = String(formData.get("child_id") ?? "");
   if (!UUID.test(id)) redirect("/children");
@@ -32,6 +34,7 @@ export async function confirmChild(formData: FormData): Promise<void> {
 
 /** A person settles one answer the machine could not read or mark. */
 export async function resolveOne(formData: FormData): Promise<void> {
+  await mustHold("children");
   const me = await deciding("answers");
   const id = String(formData.get("result_id") ?? "");
   const child = String(formData.get("child_id") ?? "");
@@ -50,6 +53,7 @@ export async function resolveOne(formData: FormData): Promise<void> {
  *  proposes and prints the questions the teacher saw (goals/preview-before-print.yaml); this is the approval, in the
  *  person's name. */
 export async function approveNextPaper(formData: FormData): Promise<void> {
+  await mustHold("children");
   const me = await deciding("home_papers");
   const id = String(formData.get("child_id") ?? "");
   const week = String(formData.get("week") ?? "");
@@ -70,6 +74,7 @@ export async function approveNextPaper(formData: FormData): Promise<void> {
 /** An educator asks for the parent report to be written from the child's signed-off answers (goals/w4c-parent-report.yaml).
  *  The engine writes it and holds it to the facts; a draft that breaks them is never kept, and the page says why. */
 export async function writeParentReport(formData: FormData): Promise<void> {
+  await mustHold("children");
   const me = await deciding("reports");
   const id = String(formData.get("child_id") ?? "");
   if (!UUID.test(id)) redirect("/children");
@@ -89,6 +94,7 @@ export async function writeParentReport(formData: FormData): Promise<void> {
 
 /** An educator approves the parent report, in their own name; only then is it the parents' to read. */
 export async function approveParentReport(formData: FormData): Promise<void> {
+  await mustHold("children");
   const me = await deciding("reports");
   const id = String(formData.get("child_id") ?? "");
   const note = String(formData.get("note_id") ?? "");
@@ -106,6 +112,7 @@ export async function approveParentReport(formData: FormData): Promise<void> {
 /** An educator's own words become the report: the draft's every part, the child's name turned back into [child] so
  *  no name is stored (rule 6), held by the engine to the same facts as the model's words. */
 export async function editParentReport(formData: FormData): Promise<void> {
+  await mustHold("children");
   const me = await deciding("reports");
   const id = String(formData.get("child_id") ?? "");
   const note = String(formData.get("note_id") ?? "");

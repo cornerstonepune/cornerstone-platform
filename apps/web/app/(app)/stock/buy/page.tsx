@@ -9,6 +9,7 @@ import { monthChoices, qty, stockAt, type BuyLine } from "@/lib/stock-words";
 import type { Column } from "@/lib/ux-rules";
 import { requireStaff } from "@/lib/auth";
 import { keeper } from "../gate";
+import { needRight } from "@/lib/rights";
 
 // Stock, Buy list (CP-82, specs/CP-82/spec.md): for a campus and a month, what its classes' lists need, less what the store holds, plus the top-up to the
 // minimum, as the engine works it out. A need no class gave a quantity for is "to confirm", never a smaller number. Each line names the classes and activities
@@ -35,6 +36,7 @@ function From({ line }: { line: BuyLine }) {
 const sayWithout = (labels: string[]) => `No materials list yet for ${labels.slice(0, 4).join(", ")}${labels.length > 4 ? ` and ${labels.length - 4} more` : ""}.`;
 
 export default async function BuyListPage({ searchParams }: { searchParams: Promise<Q> }) {
+  await needRight("stock");
   const q = await searchParams;
   const me = await requireStaff();
   const k = await keeper(me, "Buy list", PURPOSE, q.campus);

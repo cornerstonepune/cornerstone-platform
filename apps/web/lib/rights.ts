@@ -1,5 +1,6 @@
 // What the signed-in person's roles let them open (ADR 0174): `public.my_rights()`, the union of every role they hold today. The menu and each
 // page of it read this; the vocabulary of rights (code, label, menu group, sensitive) is the config row `access.rights`, never a list here.
+import { redirect } from "next/navigation";
 import { cache } from "react";
 import { currentStaff } from "./auth";
 import { sql, TENANT_SLUG } from "./db";
@@ -27,4 +28,10 @@ export async function requireRight(code: string): Promise<boolean> {
 /** The check at the top of a server action of a gated section: hiding the button or the page is not the check. Refuses (throws) without the right. */
 export async function mustHold(code: string): Promise<void> {
   if (!(await requireRight(code))) throw new Error("Not yours to do.");
+}
+
+/** The check at the top of a page (ADR 0198): the right its address needs (lib/page-rights.ts `rightOf`), or the page "Not yours to open"
+ *  with nothing of it rendered. For a page that shows its own refusal in place, `requireRight` does the same. */
+export async function needRight(code: string): Promise<void> {
+  if (!(await requireRight(code))) redirect(`/refused?right=${encodeURIComponent(code)}`);
 }

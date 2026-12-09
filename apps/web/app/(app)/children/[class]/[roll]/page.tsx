@@ -24,6 +24,7 @@ import { initialsOf } from "@/lib/children-view";
 import { childEvidence, misconceptionNames } from "@/lib/queries";
 import { dateWords } from "@/lib/week";
 import type { Column } from "@/lib/ux-rules";
+import { needRight } from "@/lib/rights";
 
 const PAGE = 10;
 const DOMAIN_SLOTS = ["numeracy", "language", "arts"] as const;
@@ -32,6 +33,7 @@ const DOMAIN_SLOTS = ["numeracy", "language", "arts"] as const;
 // a name is never in it), so it can be linked. The tabs are the panel's, Skills · Notes · Papers · Report, each saying more here: the graph
 // and the skills table (on a phone the graph is not drawn and the table is the list), every entry seen, the answers behind the papers.
 export default async function TheChild({ params, searchParams }: { params: Promise<{ class: string; roll: string }>; searchParams: Promise<{ skill?: string; before?: string; answers?: string; tab?: string }> }) {
+  await needRight("children");
   const me = await requireStaff();
   if (!(await screensOn())) return <SwitchedOff title="Where this child is" stage="Children" />;
   const { class: classId, roll } = await params;

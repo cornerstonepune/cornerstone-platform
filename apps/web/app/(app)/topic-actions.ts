@@ -5,6 +5,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { deciding, mustBeMine } from "@/lib/decides";
 import { sql } from "@/lib/db";
+import { mustHold } from "@/lib/rights";
 
 // a topic's code, like a skill's, may carry a dot (ENG.GRAM): most of the school's topics do
 const CODE = /^[A-Z0-9_.]+$/;
@@ -17,6 +18,7 @@ const SKILL = CODE;
  *  class changes. Taught, a skill is on the class's pages and can go on its children's papers; not taught, it is kept
  *  out of its sight. A class no child is in is no class: nothing is said (`say_taught`). */
 export async function switchTopic(formData: FormData): Promise<void> {
+  await mustHold("curriculum");
   const me = await deciding("topics");
   const code = String(formData.get("code") ?? "");
   const skill = String(formData.get("skill") ?? "") || null;

@@ -14,6 +14,7 @@ import { schoolToday } from "@/lib/voice-page";
 import { dateWords } from "@/lib/week";
 import "../timetable.css";
 import { TtError } from "../tt-error";
+import { needRight } from "@/lib/rights";
 
 type Props = { searchParams: Promise<Record<string, string | undefined>> };
 const HERE = "/timetable/delayed";
@@ -27,6 +28,7 @@ const placeWords = (p: Place) => `${shortDate(p.day)} · ${p.starts_at} ${p.labe
 // one Move for all that are ticked. What moved, what changed and what was not taught are the week's ledger beneath. The engine decides
 // every move and says why when it refuses (`/timetable/delayed`): a place taken, a lesson taught, a holiday; one refusal moves none.
 export default async function DelayedPage({ searchParams }: Props) {
+  await needRight("timetable");
   const me = await requireStaff();
   const q = await searchParams;
   const today = await schoolToday();

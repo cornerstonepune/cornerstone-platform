@@ -29,5 +29,11 @@ async function decide(f: FormData, did: "approved" | "sent_back"): Promise<never
   redirect(queueAt("approve", { open: left.ok ? afterDecision(left.value.approve, text(f, "next")) : null, did }));
 }
 
-export const approve = async (f: FormData) => decide(f, "approved");
-export const sendBack = async (f: FormData) => decide(f, "sent_back");
+export const approve = async (f: FormData) => {
+  await mustHold("money");
+  return decide(f, "approved");
+};
+export const sendBack = async (f: FormData) => {
+  await mustHold("money");
+  return decide(f, "sent_back");
+};

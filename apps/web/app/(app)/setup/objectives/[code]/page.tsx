@@ -17,6 +17,7 @@ import { openTo } from "@/lib/educator/data";
 import { objectiveOf } from "@/lib/teaching";
 import { chainOf } from "@/lib/objective-chain";
 import { ObjectiveChain } from "./chain";
+import { needRight } from "@/lib/rights";
 
 // One learning objective (Nimish, 19 Nov 2026; CP-64 before it): the path, the title, grade and subject, a slim bar (Approve and Edit for a
 // reviewer), and two lists side by side: the skills it builds and the activities that build toward it, each row a link; where it sits is
@@ -26,6 +27,7 @@ const day = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en
 const SHOWN = 5;
 
 export default async function ObjectiveScreen({ params, searchParams }: { params: Promise<{ code: string }>; searchParams: Promise<{ edit?: string; all?: string }> }) {
+  await needRight("curriculum");
   const me = await requireStaff();
   await openTo(me);
   const o = await objectiveOf(me, decodeURIComponent((await params).code));

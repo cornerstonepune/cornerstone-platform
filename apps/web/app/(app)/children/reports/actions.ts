@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireStaff } from "@/lib/auth";
 import { engineSend } from "@/lib/engine";
+import { mustHold } from "@/lib/rights";
 
 // CP-19's three acts on a report's lines, each a call to the engine in the signed-in person's name. The engine holds the rules (an
 // educator of the child's class writes and gives the first approval, a coordinator gives the second, never the same person, a send
@@ -18,6 +19,7 @@ async function done(child: string, r: Response | null, ok: string): Promise<neve
 }
 
 export async function saveLine(formData: FormData): Promise<void> {
+  await mustHold("children");
   const me = await requireStaff();
   const [child, note, line] = ["child_id", "note_id", "line_id"].map((k) => String(formData.get(k) ?? ""));
   const words = String(formData.get("words") ?? "").trim();
@@ -31,6 +33,7 @@ export async function saveLine(formData: FormData): Promise<void> {
 }
 
 export async function approveLine(formData: FormData): Promise<void> {
+  await mustHold("children");
   const me = await requireStaff();
   const [child, note, line] = ["child_id", "note_id", "line_id"].map((k) => String(formData.get(k) ?? ""));
   if (!UUID.test(child) || !UUID.test(note) || !UUID.test(line)) redirect(HERE);
@@ -38,6 +41,7 @@ export async function approveLine(formData: FormData): Promise<void> {
 }
 
 export async function sendReport(formData: FormData): Promise<void> {
+  await mustHold("children");
   const me = await requireStaff();
   const [child, note] = ["child_id", "note_id"].map((k) => String(formData.get(k) ?? ""));
   if (!UUID.test(child) || !UUID.test(note)) redirect(HERE);

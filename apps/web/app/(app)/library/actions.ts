@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { deciding } from "@/lib/decides";
 import { EngineDown, engineSend } from "@/lib/engine";
+import { mustHold } from "@/lib/rights";
 
 // Any staff member, any question, one line of reason. The engine retires it and, in the same
 // transaction, the worksheets it was on — dealing new ones — so no worksheet ever holds a question
@@ -12,6 +13,7 @@ import { EngineDown, engineSend } from "@/lib/engine";
 const baseOf = (f: FormData) => (f.get("base") === "/setup/question-bank" ? "/setup/question-bank" : "/library");
 
 export async function flagItem(formData: FormData): Promise<void> {
+  await mustHold("assessments");
   const me = await deciding("questions");
   const base = baseOf(formData);
   const itemKey = String(formData.get("item_key") ?? "");
@@ -35,6 +37,7 @@ export async function flagItem(formData: FormData): Promise<void> {
 // change — saves the new wording as a new question and retires the old one. A refusal comes back
 // in the engine's own words and is shown on the question's page; nothing has changed.
 export async function correctItem(formData: FormData): Promise<void> {
+  await mustHold("assessments");
   const me = await deciding("questions");
   const base = baseOf(formData);
   const key = String(formData.get("item_key") ?? "");
@@ -63,6 +66,7 @@ const VERDICTS = ["remove", "keep", "adopt", "reject"] as const;
 // A person decides one of the bank's proposals, once (goals/s21-real-difficulty.yaml): remove the question — the
 // engine rebuilds its worksheets in the same transaction — or keep it. A refusal comes back in the engine's words.
 export async function decideProposal(formData: FormData): Promise<void> {
+  await mustHold("assessments");
   const me = await deciding("questions");
   const id = String(formData.get("id") ?? "");
   const verdict = VERDICTS.find((v) => v === formData.get("verdict"));

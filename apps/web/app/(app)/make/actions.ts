@@ -6,6 +6,7 @@ import { paperScreenOf } from "@/lib/queries-assessment-extras";
 import { deciding, mustBeMine } from "@/lib/decides";
 import { childSection, childrenSections } from "@/lib/scope";
 import { customHref, makePaper, readArea, readDraw, type Area } from "@/lib/next-paper";
+import { mustHold } from "@/lib/rights";
 
 const UUID = /^[0-9a-f-]{36}$/;
 const WEEK = /^\d{4}-W\d{2}$/;
@@ -14,6 +15,7 @@ const WEEK = /^\d{4}-W\d{2}$/;
  *  the teacher saw (`draw`, `seen`, one per child in the same order). A child whose questions changed since is not
  *  printed; the page shows theirs again. */
 export async function approveHome(formData: FormData): Promise<void> {
+  await mustHold("assessments");
   const me = await deciding("home_papers");
   const week = String(formData.get("week") ?? "");
   const section = String(formData.get("section") ?? "");
@@ -44,6 +46,7 @@ export async function approveHome(formData: FormData): Promise<void> {
 /** The paper a teacher chose for one child, approved in their name exactly as they saw it; it opens on its review page,
  *  its questions to remove or add (goals/paper_review_add_remove.yaml). */
 export async function approveCustom(formData: FormData): Promise<void> {
+  await mustHold("assessments");
   const me = await deciding("home_papers");
   const child = String(formData.get("child") ?? "");
   const week = String(formData.get("week") ?? "");
