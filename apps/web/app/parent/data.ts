@@ -1,4 +1,6 @@
+import { cache } from "react";
 import { sql } from "@/lib/db";
+import { engineGet, EngineDown } from "@/lib/engine";
 
 // What SO-parent-home reads (ADR 0145 item 3, ADR 0147): only through the `pii` doors that take the signed-in parent's
 // id and work the family out themselves. Never a select from `pii.parent`, `pii.child`, `parent`, `family_child` or
@@ -7,7 +9,7 @@ import { sql } from "@/lib/db";
 export type ParentChild = { child_id: string; first_name: string; last_name: string };
 /** `pii.parent_account(parent)`: money as strings with two decimals; dates as "YYYY-MM-DD". Null when the family has no account. */
 export type ParentAccount = { owed: string; paid: string; balance: string; due_now: string; next_due: string | null; next_amount: string | null };
-/** One row of `pii.parent_requests(parent)` that the page shows (no answer: the school answers in WhatsApp, ADR 0147 item 4). */
+/** One row of `pii.parent_requests(parent)` that the page shows, with the school's answer when there is one. */
 export type SentRequest = {
   id: string;
   kind: "absence" | "concern" | "grievance";
@@ -16,13 +18,15 @@ export type SentRequest = {
   absent_from: string | null;
   absent_to: string | null;
   created_at: string;
+  answer: string | null;
+  answered_at: string | null;
 };
 export type ParentHome = { children: ParentChild[]; account: ParentAccount | null; sent: SentRequest[] };
 
 /** `pii.parent_children(parent)` alone: the frame's child chips, on every parent page. */
-export async function parentChildren(parent: string): Promise<ParentChild[]> {
+export const parentChildren = cache(async (parent: string): Promise<ParentChild[]> => {
   return [...(await sql<ParentChild[]>`select child_id, first_name, last_name from pii.parent_children(${parent})`)];
-}
+});
 
 /** `pii.parent_account(parent)` alone: the Pay page's paid split. Null when the family has no account. */
 export async function parentAccount(parent: string): Promise<ParentAccount | null> {
@@ -36,7 +40,7 @@ export async function parentHome(parent: string): Promise<ParentHome> {
   const [children, accounts, sent] = await Promise.all([
     sql<ParentChild[]>`select child_id, first_name, last_name from pii.parent_children(${parent})`,
     sql<ParentAccount[]>`select owed::text, paid::text, balance::text, due_now::text, next_due::text, next_amount::text from pii.parent_account(${parent})`,
-    sql<SentRequest[]>`select id, kind, child_first_name, body, absent_from::text, absent_to::text, created_at::text from pii.parent_requests(${parent})`,
+    sql<SentRequest[]>`select id, kind, child_first_name, body, absent_from::text, absent_to::text, created_at::text, answer, answered_at::text from pii.parent_requests(${parent})`,
   ]);
   return { children: [...children], account: accounts[0] ?? null, sent: [...sent] };
 }
@@ -134,4 +138,25 @@ export async function parentCareStatus(parent: string, month: string): Promise<C
     select child_id, grade, open, closes_on::text, status, campus, hours_a_day::text, fee::text, paid
     from pii.parent_care_status(${parent}, ${month}::date)`;
   return [...rows];
+}
+
+/** One WhatsApp chat of the parent's own number, as the engine's `GET /desk/parent-chats` gives it (ADR 0191): staff notes never in it. */
+export type ParentChat = {
+  conversation: number;
+  state: "waiting" | "answered" | "closed";
+  updated: number;
+  older: boolean;
+  messages: { at: number; from: "you" | "school"; name?: string; text: string }[];
+};
+
+/** The parent's WhatsApp chats, newest first; null when the engine or the school's desk cannot answer (the page says so calmly).
+ *  `phone` is the signed-in parent's own, never an address's. */
+export async function parentChats(phone: string): Promise<ParentChat[] | null> {
+  try {
+    const res = await engineGet(`/desk/parent-chats?phone=${phone.replace(/\D/g, "").slice(-10)}`);
+    return res.ok ? ((await res.json()) as ParentChat[]) : null;
+  } catch (e) {
+    if (e instanceof EngineDown) return null;
+    throw e;
+  }
 }

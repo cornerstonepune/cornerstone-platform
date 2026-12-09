@@ -119,7 +119,7 @@ export default async function BookCarePage({ params, searchParams }: Props) {
   );
 
   return (
-    <ParentFrame me={me}>
+    <ParentFrame me={me} child={child}>
       <h1 className="text-[length:var(--text-title-page)] leading-tight">
         {kid.first_name} {kid.last_name}
       </h1>
