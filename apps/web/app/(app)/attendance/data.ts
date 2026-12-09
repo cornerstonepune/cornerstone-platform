@@ -9,6 +9,7 @@ const STAFF = "a member of staff";
 export type Mark = "here" | "away" | "late";
 export type Kid = { id: string; classId: string; name: string; mark: Mark | null; by: string | null; at: string | null; told: boolean; words: string | null };
 export type ClassDay = { id: string; name: string; kids: Kid[]; takenAt: string | null; takenBy: string | null };
+export type Register = { taken: boolean; takenAt: string | null; here: number; away: number; late: number; notTold: number };
 export type Silent = { kid: Kid; className: string; by: string; parent: string | null; phone: string | null };
 
 /** True for a real calendar day written YYYY-MM-DD (2026-02-30 is not): a round trip through Date, in UTC. */
@@ -66,6 +67,25 @@ export async function firstParents(childIds: string[]): Promise<Map<string, { fi
   for (const r of rows) {
     const phone = waDigits(r.phone ?? "");
     if (phone && !out.has(r.child_id)) out.set(r.child_id, { first: r.first_name, phone });
+  }
+  return out;
+}
+
+/** What each class's register says on `on`, as counts only and with no name read: how many are here, away, late, how many away with no word from a parent, and when the first mark was made. */
+export async function registerCounts(on: string, classIds: string[] | null, email: string, zone: string) {
+  const rows = await sql<{ class_id: string; mark: Mark | null; told: boolean; marked_at: Date | null }[]>`
+    select r.class_id::text, r.mark, r.told, r.marked_at from pii.register_day(${school()}, ${on}::date, ${classIds as string[] | null}::uuid[], ${email}) r`;
+  const hhmm = (d: Date) => d.toLocaleTimeString("en-GB", { timeZone: zone, hour: "2-digit", minute: "2-digit", hour12: false });
+  const out = new Map<string, Register>();
+  for (const r of rows) {
+    const c = out.get(r.class_id) ?? { taken: false, takenAt: null, here: 0, away: 0, late: 0, notTold: 0 };
+    if (r.mark) {
+      c.taken = true;
+      c[r.mark] += 1;
+      if (r.mark === "away" && !r.told) c.notTold += 1;
+    }
+    if (r.marked_at && (!c.takenAt || hhmm(r.marked_at) < c.takenAt)) c.takenAt = hhmm(r.marked_at);
+    out.set(r.class_id, c);
   }
   return out;
 }
