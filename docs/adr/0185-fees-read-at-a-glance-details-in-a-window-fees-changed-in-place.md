@@ -24,6 +24,9 @@ receipt comes from.
 4. **Families table**: Family, Children, Grade, Status, Balance, Paid, Owed, Next due. Grade is its own column, one line
    per child level with the child's name, in plain words.
 5. **Paid**: the figure, then directly under it a short bar in the band's colour and the percent beside it.
+   The bar and the percent show the share of the year paid; the **band** is the share paid of what is due so far (steps
+   due on or before today), and green when nothing is due yet (amended 9 Dec 2026, Nimish OK'd: a family up to date at
+   27% of the year read red, as if late).
 6. **Next due**: the amount and the instalment, then the date and how far it is ("in 7 days" amber within the plan's
    due-soon days, "38 days late" red).
 7. **One list**: the fee desk shows every family that matches in one list that scrolls under its sticky header; filters

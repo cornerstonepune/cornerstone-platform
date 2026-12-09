@@ -2,6 +2,9 @@
 **Updated:** 2026-12-08 · **By:** parent console thread, parent desk thread (desk settings on deploy), incident thread, loop 0.9 switch, S22 R6 + R7 threads, nightly thread (levels) · **Branch:** plan/desk-migration-order
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
+## Fees: paid bar band by what is due so far (#1253 follow-up, 9 Dec)
+- ADR 0185 item 5 amended (Nimish OK'd 9 Dec 01:37): band = share paid of steps due on/before today; nothing due yet = green. Bar fill and percent stay the year's share. u185 test 2 updated (plan). Receipts switched on live 9 Dec 05:10 UTC: config fees.receipts {prefix CS, from 2026-12-09, first_number 1} -> CS/26-27/0001.
+
 ## Core budget +1 for #1249 (Fees review thread, 9 Dec 03:35 UTC)
 - Main's engine core went red after #1249 (u184 @core): 379 vs 378. CORE_MAX raised to 379 on plan/core-budget-1249. Then #1295 (Fees, ADR 0185) merges.
 
