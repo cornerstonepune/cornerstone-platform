@@ -53,7 +53,7 @@ los as (
   where o.tenant_id = (select id from t) and o.band in (select jsonb_array_elements_text(value -> 'grades') from scope)
     and o.subject_code = (select value ->> 'subject' from scope) and not o.retired),
 answers as (
-  select r.item_id from evidence_event e join item_result r on r.id = e.item_result_id
+  select distinct on (e.item_result_id) r.item_id from evidence_placed e join item_result r on r.id = e.item_result_id
   where e.tenant_id = (select id from t) and e.confirmed_by is not null and r.item_id in (select id from qs))
 """
 
@@ -79,7 +79,7 @@ def a1_question_objective(conn: db.Conn) -> tuple[bool, str]:
     exists (select 1 from objective_statement st where st.tenant_id = o.tenant_id and st.lo_code = o.code) as stmt,
     exists (select 1 from config c where c.tenant_id = o.tenant_id and c.key = 'curriculum.no_competency.' || o.code) as why
   from qs left join item_objective io on io.item_id = qs.id
-  left join learning_objective o on o.tenant_id = io.tenant_id and o.code = io.lo_code
+  left join los o on o.tenant_id = io.tenant_id and o.code = io.lo_code
   where qs.status = 'active')
 select count(*) as n, count(code) as linked, count(*) filter (where stmt or why) as comp,
   count(*) filter (where (stmt or why) and (stmt or btrim(coalesce(source_text, '')) <> '')) as src from q""",
@@ -109,16 +109,21 @@ from lesson where tenant_id = (select id from t) and status = 'live'""",
 
 def a5_maker_checker_signer(conn: db.Conn) -> tuple[bool, str]:
     """Every live or signed `curriculum_unit`, `lesson` and `question_objective` row has a maker, a checker that is not
-    the maker and a signer (a live lesson also a countersigner). Fails on 0 such rows."""
+    the maker and the school's named signer (`config` `curriculum.signer.<subject>`; a live lesson is countersigned by
+    that signer). No signer named = FAIL. Fails on 0 such rows."""
     r = _row(
         conn,
         """, x as (
-  select status, made_by, checked_by, signed_by, true as counter from curriculum_unit where tenant_id = (select id from t)
-  union all select status, made_by, checked_by, signed_by, true from question_objective where tenant_id = (select id from t)
-  union all select status, made_by, checked_by, signed_by, countersigned_by is not null from lesson
-    where tenant_id = (select id from t))
-select count(*) as n, count(*) filter (where checked_by is null or checked_by = made_by or signed_by is null
-  or (not counter and status = 'live')) as bad from x where status in ('live', 'signed')""",
+  select status, made_by, checked_by, signed_by::text as signed, signed_by::text as final from curriculum_unit
+    where tenant_id = (select id from t)
+  union all select status, made_by, checked_by, signed_by::text, signed_by::text from question_objective
+    where tenant_id = (select id from t)
+  union all select status, made_by, checked_by, signed_by::text, case when status = 'live' then countersigned_by::text
+    else signed_by::text end from lesson where tenant_id = (select id from t)),
+who as (select value #>> '{}' as id from config where tenant_id = (select id from t)
+  and key = 'curriculum.signer.' || (select value ->> 'subject' from scope))
+select count(*) as n, count(*) filter (where checked_by is null or checked_by = made_by or signed is null
+  or final is distinct from (select id from who)) as bad from x where status in ('live', 'signed')""",
     )
     return r["n"] > 0 and r[
         "bad"
@@ -159,16 +164,18 @@ def d1_answers_shown(conn: db.Conn) -> tuple[bool, str]:
 
 
 def d5_questions_per_level(conn: db.Conn) -> tuple[bool, str]:
-    """Every Grades 1–4 maths objective not retired has 5 or more active questions (through `item_objective`) at each of
-    Easy, Medium, Hard and Advance, or a gap-list row (`config` `curriculum.gap.<lo code>` with a reason). Counts:
+    """Every Grades 1–4 maths objective not retired has at least `curriculum.questions_per_level` (config) active questions
+    (through `item_objective`) at each level of the `difficulty` table, or a gap-list row (`config` `curriculum.gap.<lo code>` with a reason). Counts:
     objectives, full, on the gap list, neither."""
     r = _row(
         conn,
         """, per as (
-  select o.code, (select count(distinct io.difficulty) from (
-      select io.difficulty from item_objective io join qs on qs.id = io.item_id and qs.status = 'active'
-      where io.tenant_id = o.tenant_id and io.lo_code = o.code and io.difficulty in ('Easy', 'Medium', 'Hard', 'Advance')
-      group by io.difficulty having count(*) >= 5) io) = 4 as whole,
+  select o.code, (select count(*) from difficulty d where d.tenant_id = o.tenant_id) > 0
+    and not exists (select 1 from difficulty d where d.tenant_id = o.tenant_id and (
+      select count(*) from item_objective io join qs on qs.id = io.item_id and qs.status = 'active'
+      where io.tenant_id = o.tenant_id and io.lo_code = o.code and io.difficulty = d.code)
+      < (select (value #>> '{}')::int from config where tenant_id = o.tenant_id and key = 'curriculum.questions_per_level'))
+    and exists (select 1 from config where tenant_id = o.tenant_id and key = 'curriculum.questions_per_level') as whole,
     exists (select 1 from config c where c.tenant_id = o.tenant_id and c.key = 'curriculum.gap.' || o.code) as gap
   from los o)
 select count(*) as n, count(*) filter (where whole) as whole, count(*) filter (where gap and not whole) as gap,
