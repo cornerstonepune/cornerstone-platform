@@ -6,6 +6,7 @@ import { rupees } from "@/lib/money-format";
 import { parentPage } from "@/lib/parent-session";
 import { parentAccount, parentPay } from "../data";
 import { ClaimForm } from "./claim-form";
+import { schoolToday } from "@/lib/school-clock";
 
 // SO-care frame 6, /parent/pay (drawing design/wireframes/SO-care.html#p6; ticket #1136; ADR 0159 item 6, ADR 0169): what is due now,
 // where to pay (config fees.pay_to), and "After you pay": the claim with its screenshot. A claim moves no balance.
@@ -22,7 +23,7 @@ export default async function ParentPayPage() {
   // paid is green; what remains is red while a line is not paid, amber when every line waits on the office's check
   const rest = lines.some((l) => l.state === "not_paid") ? "act" : "wait";
   const owed = Number(account?.owed ?? 0);
-  const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+  const today = await schoolToday();
 
   return (
     <ParentFrame me={me}>

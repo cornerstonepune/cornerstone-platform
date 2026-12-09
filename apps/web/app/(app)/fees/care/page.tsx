@@ -21,6 +21,7 @@ import type { Column } from "@/lib/ux-rules";
 import { rs } from "../data";
 import { changeBooking, chargeLateFee, decideClaim, saveRates } from "./actions";
 import { bookings, claim, claimsToCheck, nextMonth, rates, REFUSED, type Booking, type Claim, type Rate } from "./data";
+import { schoolToday } from "@/lib/school-clock";
 
 type Props = { searchParams: Promise<Record<string, string | undefined>> };
 const HERE = "/fees/care";
@@ -136,7 +137,7 @@ export default async function CarePage({ searchParams }: Props) {
     },
   ];
   // a change counts from a date, in 10-day slabs (ADR 0173): the month's 1st when it has not started, its last day when over, else today
-  const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+  const today = await schoolToday();
   const monthEnd = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0)).toISOString().slice(0, 10);
   const fromDefault = today < `${month}-01` ? `${month}-01` : today > monthEnd ? monthEnd : today; // always inside the month
   // the week's edit form and the cancel form: in the side panel of the row that is open (kit DetailPanel), not in the row

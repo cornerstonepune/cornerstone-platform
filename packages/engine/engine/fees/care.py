@@ -10,7 +10,7 @@ from datetime import date, time, timedelta
 from decimal import Decimal
 from typing import Literal, TypedDict
 
-from engine.core import db
+from engine.core import db, settings
 
 Payment = Literal["Paid", "Checking", "Not paid"]
 
@@ -127,15 +127,7 @@ def month(conn: db.Conn, tenant: db.Id, first: date, today: date | None = None) 
     `today` (default: the school's day): a row carries `late_fee`, what the database's `care_late_fee_due` says a press
     would charge on `today` (never worked out here; it reads payments by their dates, so a payment dated later does
     not stop it), and, when "Not paid", `not_enlisted` once `today` is past the month's 10th and the line is due the day before the month (ADR 0174)."""
-    day: date = (
-        today
-        or db.one(
-            conn,
-            "select (now() at time zone (select value #>> '{}' from config where tenant_id = %s"
-            " and key = 'school.time_zone'))::date as d",
-            (tenant,),
-        )["d"]
-    )
+    day: date = today or settings.school_today(conn, tenant)
     steps: dict[
         str, dict[tuple[str, date], bool]
     ] = {}  # per family: (year, due date) -> paid in full by the recorded payments

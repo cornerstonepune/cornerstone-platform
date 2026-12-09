@@ -150,10 +150,10 @@
       "steps": [
         "Press the card's [[Check … answers]] button, or [[Check this paper]] on a child's row.",
         "The page shows the photographed paper, with each answer as the engine read it.",
-        "If the engine read it right, press [[Reading correct]] on that row.",
-        "If not, type what the child wrote in its box. For an empty box, press [[Blank]].",
+        "If the engine read it right, leave that row as it is.",
+        "If not, type what the child wrote in its Fix reading box. For an empty box, press [[Blank]].",
         "For an answer only a person can mark, press [[Right]], [[Wrong]], [[Wrong, with working]] or [[Blank]].",
-        "When every row is checked, press [[All correct: sign off]]. A row already signed off changes only with [[Correct this answer]]."
+        "When every row is checked, press [[Sign off]]. Every reading you did not fix is kept as the engine read it. A row already signed off changes only with [[Correct this answer]]."
       ]
     },
     {
@@ -255,13 +255,8 @@
       "doesNot": "Other children keep their levels."
     },
     {
-      "label": "Reading correct",
-      "does": "Keeps the engine's reading as what the child wrote, in your name. The engine then marks it by the answer key.",
-      "doesNot": "A tick or a sentence is not marked by the engine: press Right or Wrong for it."
-    },
-    {
-      "label": "All correct: sign off",
-      "does": "Signs off the paper's answers in your name. Only signed off answers count.",
+      "label": "Sign off",
+      "does": "Signs off the paper's answers in your name: each reading as the engine read it, except the ones you fixed. Only signed off answers count.",
       "doesNot": "A signed off answer is never edited afterwards. A correction is added as a new one."
     },
     {

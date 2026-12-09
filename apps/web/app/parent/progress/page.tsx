@@ -4,8 +4,9 @@ import { ParentFrame } from "@/components/parent-frame";
 import { ParentMarks } from "@/components/parent-marks";
 import { ShareBar } from "@/components/share-bar";
 import { parentPage } from "@/lib/parent-session";
-import { dayWords, monthName, schoolToday, tally } from "@/lib/parent-week";
+import { dayWords, monthName, tally } from "@/lib/parent-week";
 import { hopedPercent, parentChildren, parentDays, parentNotes, type LearningNote } from "../data";
+import { schoolToday } from "@/lib/school-clock";
 
 type Props = { searchParams: Promise<Record<string, string | undefined>> };
 
@@ -19,7 +20,7 @@ export default async function ParentProgressPage({ searchParams }: Props) {
   const me = await parentPage();
   const kids = await parentChildren(me.id);
   const shown = kids.find((k) => k.child_id === q.child) ?? kids[0];
-  const today = schoolToday();
+  const today = await schoolToday();
   const hope = await hopedPercent();
   const [year, notes] = shown ? await Promise.all([parentDays(me.id, shown.child_id, null, today), parentNotes(me.id, shown.child_id)]) : [[], [] as LearningNote[]];
   const month = year.filter((d) => d.on_date.slice(0, 7) === today.slice(0, 7));

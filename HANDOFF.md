@@ -1,6 +1,12 @@
 # HANDOFF
-**Updated:** 2026-12-08 · **By:** parent console thread, parent desk thread (desk settings on deploy), incident thread, loop 0.9 switch, S22 R6 + R7 threads, nightly thread (levels) · **Branch:** plan/desk-migration-order
+**Updated:** 2026-12-09 · **By:** reliability thread (nightly engine), parent console thread, parent desk thread (desk settings on deploy), incident thread, loop 0.9 switch, S22 R6 + R7 threads, nightly thread (levels) · **Branch:** plan/desk-migration-order
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
+
+## Nightly green, part 1: the engine's 9 (thread "Make every live feature work reliably", 9 Dec)
+- Nightly 9 Dec (run 48234684151): 9 engine, 21 browser, 1 proof red. This PR (plan/nightly-engine-1209) fixes the 9 engine ones, causes not symptoms:
+  care-carry.yml was missing from WORKFLOW_RUNS (a deploy could kill the daycare carry run); Asia/Kolkata hard-coded in 9 web files and 2 engine config reads outside settings.py (now schoolZone/schoolToday and settings.school_today(conn, tenant)); guide quoted removed Check buttons; assessment_note's bar now a row (eval.assessment_note.held = 1, DECISIONS-LOG).
+  Test drift updated on plan/: roles office+owner (ADR 0174), parent sign-in pages (ADR 0145/0175), left_out tally, receipt "Advance" label (ADR 0165), u192 reads the zone itself.
+- Next: browser 21 + proof (owner/staff name outside pii), then a feature list with one e2e check each.
 
 ## Fees: receipt seen and sent from the family (#1253 follow-up 2, 9 Dec)
 - Nimish 9 Dec 05:24 UTC: show receipts on Fees, office sends by WhatsApp link (no automatic send). ADR 0185 item 13; u185 test 7 (plan/t1253c).

@@ -121,8 +121,8 @@ def _eval_assessment_note(version: int, *_: object) -> None:
     typer.echo(
         f"assessment_note v{version or 'active'}: {r['passed']}/{r['n']} held to their facts, {r['first_try']} first time"
     )
-    if r["passed"] < r["n"]:
-        raise typer.Exit(1)
+    if r["n"]:  # the share held to its facts against its bar row (eval.assessment_note.held)
+        held(assessment_note.PURPOSE, {"held": of(r["passed"], r["n"])})
 
 
 def _curriculum_map(r: dict[str, float]) -> None:

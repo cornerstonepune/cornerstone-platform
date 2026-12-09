@@ -177,10 +177,10 @@ def lock(conn: db.Conn, key: str) -> None:
     conn.execute("select 1 from config where key = %s for update", (key,))
 
 
-def time_zone(conn: db.Conn) -> str:
-    """The school's clock, the `school.time_zone` row. No default: a database without it is an error, never the
-    server's clock (CP-24, audit F5)."""
-    zone = config(conn, "school.time_zone")
+def time_zone(conn: db.Conn, tenant: db.Id | None = None) -> str:
+    """The school's clock, the `school.time_zone` row (of `tenant` when named, else the engine's school's). No default:
+    a database without it is an error, never the server's clock (CP-24, audit F5)."""
+    zone = config(conn, "school.time_zone", tenant=tenant)
     if not zone:
         raise MissingSetting(
             "this database has no school.time_zone setting: run the migrations and `engine load`"
@@ -188,14 +188,14 @@ def time_zone(conn: db.Conn) -> str:
     return zone
 
 
-def school_day(conn: db.Conn, at: dt.datetime) -> dt.date:
+def school_day(conn: db.Conn, at: dt.datetime, tenant: db.Id | None = None) -> dt.date:
     """The day a moment falls on by the school's clock: a note heard at 03:54 in Pune is about that morning, though it
     is still the night before in UTC."""
-    return at.astimezone(ZoneInfo(time_zone(conn))).date()
+    return at.astimezone(ZoneInfo(time_zone(conn, tenant))).date()
 
 
-def school_today(conn: db.Conn) -> dt.date:
-    return school_day(conn, dt.datetime.now(dt.UTC))
+def school_today(conn: db.Conn, tenant: db.Id | None = None) -> dt.date:
+    return school_day(conn, dt.datetime.now(dt.UTC), tenant)
 
 
 def exposure_days(conn: db.Conn) -> int:

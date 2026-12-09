@@ -31,6 +31,7 @@ import { AnswerPanel } from "./answer-panel";
 import { Lanes } from "./lanes";
 import { MarkAway, PaperChecker, type Q } from "./paper-checker";
 import { keysOn, pageLost, proofOf, unnamedOn } from "./answer-data";
+import { schoolZone } from "@/lib/school-clock";
 
 const safeDecode = (v: string) => {
   try {
@@ -67,6 +68,7 @@ const BACK = ["scanned", "checked", "signed off"];
 // Upload, Results) are the assessment's, as on the board.
 export default async function PaperPage({ params, searchParams }: Props) {
   const me = await requireStaff();
+  const zone = await schoolZone();
   const raw = await params;
   // the address arrives percent-encoded where the key or the Sr. No. holds a character an address cannot
   const key = safeDecode(raw.key);
@@ -167,7 +169,7 @@ export default async function PaperPage({ params, searchParams }: Props) {
       read: x.a.human_read ?? x.a.read ?? x.a.guess ?? "",
       system: x.a.read ?? x.a.guess ?? "",
       // the system had no reading of this box, whatever a person has said of it since
-      leftOut: lo ? { by: (lo.staff_id && staff.get(lo.staff_id)) || "an educator", on: new Date(lo.at).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" }), words: lo.words.charAt(0).toLowerCase() + lo.words.slice(1) } : null,
+      leftOut: lo ? { by: (lo.staff_id && staff.get(lo.staff_id)) || "an educator", on: new Date(lo.at).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: zone }), words: lo.words.charAt(0).toLowerCase() + lo.words.slice(1) } : null,
       slot: x.a.slot,
       sisters: x.a.sisters.flatMap((rid) => answers.filter((o) => !o.left_out && o.capture_id === x.a.capture_id && o.slot === x.a.slot && boxOf(o.id) === rid).map((o) => ({ rid, label: qLabel(o, answers.indexOf(o)) }))),
       none: !(x.a.read ?? x.a.guess) && (!!w?.doubt || (!!x.a.answer_state && x.a.answer_state !== "blank" && x.a.answer_state !== "written")),

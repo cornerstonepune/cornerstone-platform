@@ -9,13 +9,13 @@
  */
 import { expect, test } from "@playwright/test";
 import postgres from "postgres";
-import { addDays, isoDay, schoolToday, schoolWeekOf } from "../lib/parent-week";
+import { addDays, isoDay, schoolWeekOf } from "../lib/parent-week";
 import { aDesk, forgetDesk, parentSignedIn, type DeskRows } from "./parent-desk-rows";
 
 test.describe.configure({ mode: "serial" });
 const sql = postgres(process.env.DATABASE_URL!, { max: 1 });
 const TAG = `U1R${Math.random().toString(36).slice(2, 5).toUpperCase()}`;
-const today = schoolToday();
+const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" }); // the seed's school.time_zone
 const monday = schoolWeekOf(today);
 let d: DeskRows;
 let was: { tenant_id: string; value: unknown }[];

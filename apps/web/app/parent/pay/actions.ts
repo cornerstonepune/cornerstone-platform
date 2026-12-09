@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { engineSend } from "@/lib/engine";
 import { sql } from "@/lib/db";
 import { requireParent } from "@/lib/parent-session";
+import { schoolToday } from "@/lib/school-clock";
 
 /** What the claim form sends: the amount in rupees, the day paid ("YYYY-MM-DD"), the UPI or bank reference, and one
  *  screenshot as base64 with its file ending (".jpg" after `readBill` shrinks a photo, else the file's own). */
@@ -16,8 +17,6 @@ const MOST = 5 * 2 ** 20; // "one image, under 5 MB"
 const HEIC = new Set(["heic", "heix", "mif1", "msf1"]); // the brand after `ftyp`: an MP4 or MOV also starts with ftyp
 const ENDINGS = new Set([".jpg", ".jpeg", ".png", ".webp", ".heic", ".pdf"]);
 
-/** The school's day today ("YYYY-MM-DD", India). */
-const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
 
 /** A photo or a PDF by its first bytes (as the engine's `claim_files.is_photo_or_pdf`). */
 function isPhotoOrPdf(b: Buffer): boolean {
@@ -35,7 +34,7 @@ export async function claimPayment(input: ClaimInput): Promise<ClaimSaid> {
   if (!/^\d+(\.\d{1,2})?$/.test(text) || !(amount > 0) || amount >= 1e10) return { error: "Not sent. Type the amount you paid, in rupees." };
   const paid_on = String(input.paid_on ?? "");
   const day = new Date(`${paid_on}T00:00:00Z`);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(paid_on) || Number.isNaN(day.getTime()) || day.toISOString().slice(0, 10) !== paid_on || paid_on > today()) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(paid_on) || Number.isNaN(day.getTime()) || day.toISOString().slice(0, 10) !== paid_on || paid_on > (await schoolToday())) {
     return { error: "Not sent. Choose the day you paid." };
   }
   const reference = String(input.reference ?? "").trim();

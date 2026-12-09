@@ -423,7 +423,7 @@ def test_a_copys_tally_counts_what_a_reason_settled_as_wrong_or_blank(conn):  # 
         ],
     )
     got = copy_scores.tally(conn, paper["capture"])
-    assert dict(got) == {"right": 1, "right_waiting": 1, "wrong": 2, "blank": 2, "unclear": 1, "waiting": 4}
+    assert dict(got) == {"right": 1, "right_waiting": 1, "wrong": 2, "blank": 2, "unclear": 1, "waiting": 4, "left_out": 0}
     waits = (
         "select count(*) as n from answer_standing where standing = 'waiting' and item_result_id = any(%s)"
     )

@@ -1,12 +1,10 @@
 import type { DayMark, WeekLesson } from "@/app/parent/data";
 
-// The date and time words of the parent's Timetable, Progress and Home (ADR 0192). Plain dates "YYYY-MM-DD" throughout; the school's day is Indian time.
+// The date and time words of the parent's Timetable, Progress and Home (ADR 0192). Plain dates "YYYY-MM-DD" throughout; the school's day is `schoolToday` (lib/school-clock.ts).
 
 const DAY = 864e5;
 const utc = (d: string) => Date.parse(`${d}T00:00:00Z`);
 
-/** The school's today, "YYYY-MM-DD" (Indian time, as every parent page reads it). */
-export const schoolToday = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
 export const addDays = (d: string, n: number) => new Date(utc(d) + n * DAY).toISOString().slice(0, 10);
 /** 1 Monday … 7 Sunday. */
 export const isoDay = (d: string) => new Date(utc(d)).getUTCDay() || 7;

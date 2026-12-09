@@ -2,9 +2,10 @@ import { Card } from "@/components/cards";
 import { ParentFrame } from "@/components/parent-frame";
 import { DayChips, ParentLessons } from "@/components/parent-lessons";
 import { parentPage } from "@/lib/parent-session";
-import { addDays, schoolToday, schoolWeekOf, weekdayName, dayWords, dayToShow } from "@/lib/parent-week";
+import { addDays, schoolWeekOf, weekdayName, dayWords, dayToShow } from "@/lib/parent-week";
 import { subjectLooks } from "@/lib/subject-looks";
 import { parentCareStatus, parentChildren, parentWeek } from "../data";
+import { schoolToday } from "@/lib/school-clock";
 
 const realDay = (d: string) => {
   const t = Date.parse(`${d}T00:00:00Z`);
@@ -21,7 +22,7 @@ export default async function ParentTimetablePage({ searchParams }: Props) {
   const me = await parentPage();
   const kids = await parentChildren(me.id);
   const shown = kids.find((k) => k.child_id === q.child) ?? kids[0];
-  const today = schoolToday();
+  const today = await schoolToday();
   const asked = q.day && /^\d{4}-\d{2}-\d{2}$/.test(q.day) && realDay(q.day) ? q.day : undefined; // 2026-13-45 is not a day: today instead
   const week = schoolWeekOf(asked ?? today);
   const lessons = shown ? await parentWeek(me.id, shown.child_id, week) : [];
