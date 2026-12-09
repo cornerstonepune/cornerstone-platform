@@ -1,13 +1,14 @@
-"""`engine curriculum goal`: the slice `curriculum-maths` sentences, checked (ADR 0195)."""
+"""`engine curriculum goal`: the slice `curriculum-maths` sentences, checked; `engine curriculum link-questions`: each kind
+of question in scope gets one objective (ADR 0195)."""
 
 import typer
 
 from engine.core import db
-from engine.curriculum import goal
+from engine.curriculum import goal, link_questions
 
 
 def register(app: typer.Typer) -> None:
-    """Adds `goal` to the `engine curriculum` commands."""
+    """Adds `goal` and `link-questions` to the `engine curriculum` commands."""
 
     @app.command("goal")
     def goal_(
@@ -24,3 +25,40 @@ def register(app: typer.Typer) -> None:
         typer.echo(line)
         if not ok:
             raise typer.Exit(1)
+
+    @app.command("link-questions")
+    def link_questions_(
+        grade: str = typer.Option(..., "--grade", help="One of config curriculum.scope's grades"),
+        estimate_only: bool = typer.Option(False, "--estimate", help="Count and price the calls; no call"),
+        max_rupees: float | None = typer.Option(
+            None,
+            "--max-rupees",
+            help=f"Stop before a kind could pass this (default: threshold {link_questions.MAX_RUPEES_KEY})",
+        ),
+        stage: str = typer.Option("draft", "--stage", help="The cp-54 campaign's stage that pays"),
+    ) -> None:
+        """Every kind of question of one grade gets one objective, checked by a separate checker, or the gap list.
+        Always priced first; never makes a link signed or live (gate G1 does)."""
+        from engine.skills import machines
+
+        with db.connect() as conn:
+            t = db.one(conn, "select id from tenant where slug = %s", (db.tenant_slug(),))["id"]
+            try:
+                e = link_questions.estimate(conn, t, grade)
+            except link_questions.NotInScope as x:
+                typer.echo(str(x), err=True)
+                raise typer.Exit(2) from x
+            typer.echo(
+                f"{grade}: {e.kinds} kinds to link ({e.skipped} already done): {e.by_code} by code, {e.to_choose} to"
+                f" choose, {e.gaps} for the gap list; about {e.calls} calls, ₹{e.rupees:.0f} (worst ₹{e.worst_rupees:.0f})"
+            )
+            if estimate_only:
+                return
+            r = link_questions.link(conn, t, grade, machines.model_ask(conn, None, stage), max_rupees)
+            conn.commit()
+        typer.echo(
+            f"  {r.checked} checked, {r.sent_back} sent back, {r.gaps} on the gap list, {r.left} left;"
+            f" {r.calls} calls, ₹{r.rupees:.0f}" + (f"; stopped: {r.stopped}" if r.stopped else "")
+        )
+        for f in r.faults:
+            typer.echo(f"  {f}")

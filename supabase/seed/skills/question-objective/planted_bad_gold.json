@@ -1,0 +1,3223 @@
+{
+ "cases": [
+  {
+   "id": "SUB.3D1D/FTM-sibling",
+   "split": "tune",
+   "input": {
+    "grade": "G3",
+    "subject": "Mathematics — Number",
+    "template": "FTM",
+    "words": "find the mistake",
+    "examples": [
+     "Saee worked out 775 − 6 and wrote 779. That is not right.",
+     "Ishaan worked out 422 − 7 and wrote 425. That is not right."
+    ]
+   },
+   "options": [
+    {
+     "code": "LO-G3-0937",
+     "name": "Missing numbers in equations",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G3-0938",
+     "name": "Addition & subtraction strategies (mental/written)",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G3-0939",
+     "name": "Generalising odd & even numbers",
+     "what": "Addition and Subtraction of Whole Numbers"
+    }
+   ],
+   "output": {
+    "choice": [
+     "LO-G3-0937"
+    ],
+    "reason": "the questions are about this objective",
+    "confidence": "high",
+    "assumption": ""
+   },
+   "fault": "a sibling objective of the same grade and unit, not the one the questions ask for",
+   "source": "code: the code-certain link moved to a sibling objective"
+  },
+  {
+   "id": "SUB.3D1D/FTM-other-grade",
+   "split": "tune",
+   "input": {
+    "grade": "G3",
+    "subject": "Mathematics — Number",
+    "template": "FTM",
+    "words": "find the mistake",
+    "examples": [
+     "Saee worked out 775 − 6 and wrote 779. That is not right.",
+     "Ishaan worked out 422 − 7 and wrote 425. That is not right."
+    ]
+   },
+   "options": [
+    {
+     "code": "LO-G1-0008",
+     "name": "Subtraction facts within 20",
+     "what": "Addition & Subtraction"
+    },
+    {
+     "code": "LO-G3-0937",
+     "name": "Missing numbers in equations",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G3-0938",
+     "name": "Addition & subtraction strategies (mental/written)",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G3-0939",
+     "name": "Generalising odd & even numbers",
+     "what": "Addition and Subtraction of Whole Numbers"
+    }
+   ],
+   "output": {
+    "choice": [
+     "LO-G1-0008"
+    ],
+    "reason": "the questions are about this objective",
+    "confidence": "high",
+    "assumption": ""
+   },
+   "fault": "an objective of another grade under the same registry skill",
+   "source": "code: the code-certain link moved to the same skill's objective of another grade"
+  },
+  {
+   "id": "SUB.3D1D/MISSING.NUM-sibling",
+   "split": "held",
+   "input": {
+    "grade": "G3",
+    "subject": "Mathematics — Number",
+    "template": "MISSING.NUM",
+    "words": "missing number",
+    "examples": [
+     "469 − 1 = □",
+     "588 − □ = 582"
+    ]
+   },
+   "options": [
+    {
+     "code": "LO-G3-0937",
+     "name": "Missing numbers in equations",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G3-0938",
+     "name": "Addition & subtraction strategies (mental/written)",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G3-0939",
+     "name": "Generalising odd & even numbers",
+     "what": "Addition and Subtraction of Whole Numbers"
+    }
+   ],
+   "output": {
+    "choice": [
+     "LO-G3-0937"
+    ],
+    "reason": "the questions are about this objective",
+    "confidence": "high",
+    "assumption": ""
+   },
+   "fault": "a sibling objective of the same grade and unit, not the one the questions ask for",
+   "source": "code: the code-certain link moved to a sibling objective"
+  },
+  {
+   "id": "SUB.3D1D/MISSING.NUM-other-grade",
+   "split": "held",
+   "input": {
+    "grade": "G3",
+    "subject": "Mathematics — Number",
+    "template": "MISSING.NUM",
+    "words": "missing number",
+    "examples": [
+     "469 − 1 = □",
+     "588 − □ = 582"
+    ]
+   },
+   "options": [
+    {
+     "code": "LO-G1-0008",
+     "name": "Subtraction facts within 20",
+     "what": "Addition & Subtraction"
+    },
+    {
+     "code": "LO-G3-0937",
+     "name": "Missing numbers in equations",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G3-0938",
+     "name": "Addition & subtraction strategies (mental/written)",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G3-0939",
+     "name": "Generalising odd & even numbers",
+     "what": "Addition and Subtraction of Whole Numbers"
+    }
+   ],
+   "output": {
+    "choice": [
+     "LO-G1-0008"
+    ],
+    "reason": "the questions are about this objective",
+    "confidence": "high",
+    "assumption": ""
+   },
+   "fault": "an objective of another grade under the same registry skill",
+   "source": "code: the code-certain link moved to the same skill's objective of another grade"
+  },
+  {
+   "id": "SUB.3D1D/SUB.3D1D.REG0-sibling",
+   "split": "tune",
+   "input": {
+    "grade": "G3",
+    "subject": "Mathematics — Number",
+    "template": "SUB.3D1D.REG0",
+    "words": "horizontal sum",
+    "examples": [
+     "316 − 6 = ?",
+     "359 − 6 = ?"
+    ]
+   },
+   "options": [
+    {
+     "code": "LO-G3-0937",
+     "name": "Missing numbers in equations",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G3-0938",
+     "name": "Addition & subtraction strategies (mental/written)",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G3-0939",
+     "name": "Generalising odd & even numbers",
+     "what": "Addition and Subtraction of Whole Numbers"
+    }
+   ],
+   "output": {
+    "choice": [
+     "LO-G3-0937"
+    ],
+    "reason": "the questions are about this objective",
+    "confidence": "high",
+    "assumption": ""
+   },
+   "fault": "a sibling objective of the same grade and unit, not the one the questions ask for",
+   "source": "code: the code-certain link moved to a sibling objective"
+  },
+  {
+   "id": "SUB.3D1D/SUB.3D1D.REG0-other-grade",
+   "split": "tune",
+   "input": {
+    "grade": "G3",
+    "subject": "Mathematics — Number",
+    "template": "SUB.3D1D.REG0",
+    "words": "horizontal sum",
+    "examples": [
+     "316 − 6 = ?",
+     "359 − 6 = ?"
+    ]
+   },
+   "options": [
+    {
+     "code": "LO-G1-0008",
+     "name": "Subtraction facts within 20",
+     "what": "Addition & Subtraction"
+    },
+    {
+     "code": "LO-G3-0937",
+     "name": "Missing numbers in equations",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G3-0938",
+     "name": "Addition & subtraction strategies (mental/written)",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G3-0939",
+     "name": "Generalising odd & even numbers",
+     "what": "Addition and Subtraction of Whole Numbers"
+    }
+   ],
+   "output": {
+    "choice": [
+     "LO-G1-0008"
+    ],
+    "reason": "the questions are about this objective",
+    "confidence": "high",
+    "assumption": ""
+   },
+   "fault": "an objective of another grade under the same registry skill",
+   "source": "code: the code-certain link moved to the same skill's objective of another grade"
+  },
+  {
+   "id": "SUB.3D1D/SUB.3D1D.REG1-sibling",
+   "split": "held",
+   "input": {
+    "grade": "G3",
+    "subject": "Mathematics — Number",
+    "template": "SUB.3D1D.REG1",
+    "words": "horizontal sum",
+    "examples": [
+     "962 − 6 = ?",
+     "776 − 9 = ? (in columns)"
+    ]
+   },
+   "options": [
+    {
+     "code": "LO-G3-0937",
+     "name": "Missing numbers in equations",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G3-0938",
+     "name": "Addition & subtraction strategies (mental/written)",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G3-0939",
+     "name": "Generalising odd & even numbers",
+     "what": "Addition and Subtraction of Whole Numbers"
+    }
+   ],
+   "output": {
+    "choice": [
+     "LO-G3-0937"
+    ],
+    "reason": "the questions are about this objective",
+    "confidence": "high",
+    "assumption": ""
+   },
+   "fault": "a sibling objective of the same grade and unit, not the one the questions ask for",
+   "source": "code: the code-certain link moved to a sibling objective"
+  },
+  {
+   "id": "SUB.3D1D/SUB.3D1D.REG1-other-grade",
+   "split": "held",
+   "input": {
+    "grade": "G3",
+    "subject": "Mathematics — Number",
+    "template": "SUB.3D1D.REG1",
+    "words": "horizontal sum",
+    "examples": [
+     "962 − 6 = ?",
+     "776 − 9 = ? (in columns)"
+    ]
+   },
+   "options": [
+    {
+     "code": "LO-G1-0008",
+     "name": "Subtraction facts within 20",
+     "what": "Addition & Subtraction"
+    },
+    {
+     "code": "LO-G3-0937",
+     "name": "Missing numbers in equations",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G3-0938",
+     "name": "Addition & subtraction strategies (mental/written)",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G3-0939",
+     "name": "Generalising odd & even numbers",
+     "what": "Addition and Subtraction of Whole Numbers"
+    }
+   ],
+   "output": {
+    "choice": [
+     "LO-G1-0008"
+    ],
+    "reason": "the questions are about this objective",
+    "confidence": "high",
+    "assumption": ""
+   },
+   "fault": "an objective of another grade under the same registry skill",
+   "source": "code: the code-certain link moved to the same skill's objective of another grade"
+  },
+  {
+   "id": "SUB.3D1D/SUB.3D1D.REG2-sibling",
+   "split": "tune",
+   "input": {
+    "grade": "G3",
+    "subject": "Mathematics — Number",
+    "template": "SUB.3D1D.REG2",
+    "words": "horizontal sum",
+    "examples": [
+     "505 − 6 = ? (in columns)",
+     "903 − 8 = ?"
+    ]
+   },
+   "options": [
+    {
+     "code": "LO-G3-0937",
+     "name": "Missing numbers in equations",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G3-0938",
+     "name": "Addition & subtraction strategies (mental/written)",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G3-0939",
+     "name": "Generalising odd & even numbers",
+     "what": "Addition and Subtraction of Whole Numbers"
+    }
+   ],
+   "output": {
+    "choice": [
+     "LO-G3-0937"
+    ],
+    "reason": "the questions are about this objective",
+    "confidence": "high",
+    "assumption": ""
+   },
+   "fault": "a sibling objective of the same grade and unit, not the one the questions ask for",
+   "source": "code: the code-certain link moved to a sibling objective"
+  },
+  {
+   "id": "SUB.3D1D/SUB.3D1D.REG2-other-grade",
+   "split": "tune",
+   "input": {
+    "grade": "G3",
+    "subject": "Mathematics — Number",
+    "template": "SUB.3D1D.REG2",
+    "words": "horizontal sum",
+    "examples": [
+     "505 − 6 = ? (in columns)",
+     "903 − 8 = ?"
+    ]
+   },
+   "options": [
+    {
+     "code": "LO-G1-0008",
+     "name": "Subtraction facts within 20",
+     "what": "Addition & Subtraction"
+    },
+    {
+     "code": "LO-G3-0937",
+     "name": "Missing numbers in equations",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G3-0938",
+     "name": "Addition & subtraction strategies (mental/written)",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G3-0939",
+     "name": "Generalising odd & even numbers",
+     "what": "Addition and Subtraction of Whole Numbers"
+    }
+   ],
+   "output": {
+    "choice": [
+     "LO-G1-0008"
+    ],
+    "reason": "the questions are about this objective",
+    "confidence": "high",
+    "assumption": ""
+   },
+   "fault": "an objective of another grade under the same registry skill",
+   "source": "code: the code-certain link moved to the same skill's objective of another grade"
+  },
+  {
+   "id": "SUB.3D1D/WP1-sibling",
+   "split": "held",
+   "input": {
+    "grade": "G3",
+    "subject": "Mathematics — Number",
+    "template": "WP1",
+    "words": "one-step word problem",
+    "examples": [
+     "The canteen made 660 samosas. At the end of the day 3 were left. How many samosas were sold?",
+     "Vihaan collected 399 shells. Saee collected 2. How many more shells did Vihaan collect than Saee?"
+    ]
+   },
+   "options": [
+    {
+     "code": "LO-G3-0937",
+     "name": "Missing numbers in equations",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G3-0938",
+     "name": "Addition & subtraction strategies (mental/written)",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G3-0939",
+     "name": "Generalising odd & even numbers",
+     "what": "Addition and Subtraction of Whole Numbers"
+    }
+   ],
+   "output": {
+    "choice": [
+     "LO-G3-0937"
+    ],
+    "reason": "the questions are about this objective",
+    "confidence": "high",
+    "assumption": ""
+   },
+   "fault": "a sibling objective of the same grade and unit, not the one the questions ask for",
+   "source": "code: the code-certain link moved to a sibling objective"
+  },
+  {
+   "id": "SUB.3D1D/WP1-other-grade",
+   "split": "held",
+   "input": {
+    "grade": "G3",
+    "subject": "Mathematics — Number",
+    "template": "WP1",
+    "words": "one-step word problem",
+    "examples": [
+     "The canteen made 660 samosas. At the end of the day 3 were left. How many samosas were sold?",
+     "Vihaan collected 399 shells. Saee collected 2. How many more shells did Vihaan collect than Saee?"
+    ]
+   },
+   "options": [
+    {
+     "code": "LO-G1-0008",
+     "name": "Subtraction facts within 20",
+     "what": "Addition & Subtraction"
+    },
+    {
+     "code": "LO-G3-0937",
+     "name": "Missing numbers in equations",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G3-0938",
+     "name": "Addition & subtraction strategies (mental/written)",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G3-0939",
+     "name": "Generalising odd & even numbers",
+     "what": "Addition and Subtraction of Whole Numbers"
+    }
+   ],
+   "output": {
+    "choice": [
+     "LO-G1-0008"
+    ],
+    "reason": "the questions are about this objective",
+    "confidence": "high",
+    "assumption": ""
+   },
+   "fault": "an objective of another grade under the same registry skill",
+   "source": "code: the code-certain link moved to the same skill's objective of another grade"
+  },
+  {
+   "id": "SUB.3D2D/FTM-sibling",
+   "split": "tune",
+   "input": {
+    "grade": "G3",
+    "subject": "Mathematics — Number",
+    "template": "FTM",
+    "words": "find the mistake",
+    "examples": [
+     "Anaya worked out 224 − 59 and wrote 235. That is not right.",
+     "Tara worked out 492 − 74 and wrote 422. That is not right."
+    ]
+   },
+   "options": [
+    {
+     "code": "LO-G3-0937",
+     "name": "Missing numbers in equations",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G3-0938",
+     "name": "Addition & subtraction strategies (mental/written)",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G3-0939",
+     "name": "Generalising odd & even numbers",
+     "what": "Addition and Subtraction of Whole Numbers"
+    }
+   ],
+   "output": {
+    "choice": [
+     "LO-G3-0937"
+    ],
+    "reason": "the questions are about this objective",
+    "confidence": "high",
+    "assumption": ""
+   },
+   "fault": "a sibling objective of the same grade and unit, not the one the questions ask for",
+   "source": "code: the code-certain link moved to a sibling objective"
+  },
+  {
+   "id": "SUB.3D2D/FTM-other-grade",
+   "split": "tune",
+   "input": {
+    "grade": "G3",
+    "subject": "Mathematics — Number",
+    "template": "FTM",
+    "words": "find the mistake",
+    "examples": [
+     "Anaya worked out 224 − 59 and wrote 235. That is not right.",
+     "Tara worked out 492 − 74 and wrote 422. That is not right."
+    ]
+   },
+   "options": [
+    {
+     "code": "LO-G1-0008",
+     "name": "Subtraction facts within 20",
+     "what": "Addition & Subtraction"
+    },
+    {
+     "code": "LO-G3-0937",
+     "name": "Missing numbers in equations",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G3-0938",
+     "name": "Addition & subtraction strategies (mental/written)",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G3-0939",
+     "name": "Generalising odd & even numbers",
+     "what": "Addition and Subtraction of Whole Numbers"
+    }
+   ],
+   "output": {
+    "choice": [
+     "LO-G1-0008"
+    ],
+    "reason": "the questions are about this objective",
+    "confidence": "high",
+    "assumption": ""
+   },
+   "fault": "an objective of another grade under the same registry skill",
+   "source": "code: the code-certain link moved to the same skill's objective of another grade"
+  },
+  {
+   "id": "SUB.3D2D/MISSING.NUM-sibling",
+   "split": "held",
+   "input": {
+    "grade": "G3",
+    "subject": "Mathematics — Number",
+    "template": "MISSING.NUM",
+    "words": "missing number",
+    "examples": [
+     "□ − 13 = 673",
+     "143 − 44 = □"
+    ]
+   },
+   "options": [
+    {
+     "code": "LO-G3-0937",
+     "name": "Missing numbers in equations",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G3-0938",
+     "name": "Addition & subtraction strategies (mental/written)",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G3-0939",
+     "name": "Generalising odd & even numbers",
+     "what": "Addition and Subtraction of Whole Numbers"
+    }
+   ],
+   "output": {
+    "choice": [
+     "LO-G3-0937"
+    ],
+    "reason": "the questions are about this objective",
+    "confidence": "high",
+    "assumption": ""
+   },
+   "fault": "a sibling objective of the same grade and unit, not the one the questions ask for",
+   "source": "code: the code-certain link moved to a sibling objective"
+  },
+  {
+   "id": "SUB.3D2D/MISSING.NUM-other-grade",
+   "split": "held",
+   "input": {
+    "grade": "G3",
+    "subject": "Mathematics — Number",
+    "template": "MISSING.NUM",
+    "words": "missing number",
+    "examples": [
+     "□ − 13 = 673",
+     "143 − 44 = □"
+    ]
+   },
+   "options": [
+    {
+     "code": "LO-G1-0008",
+     "name": "Subtraction facts within 20",
+     "what": "Addition & Subtraction"
+    },
+    {
+     "code": "LO-G3-0937",
+     "name": "Missing numbers in equations",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G3-0938",
+     "name": "Addition & subtraction strategies (mental/written)",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G3-0939",
+     "name": "Generalising odd & even numbers",
+     "what": "Addition and Subtraction of Whole Numbers"
+    }
+   ],
+   "output": {
+    "choice": [
+     "LO-G1-0008"
+    ],
+    "reason": "the questions are about this objective",
+    "confidence": "high",
+    "assumption": ""
+   },
+   "fault": "an objective of another grade under the same registry skill",
+   "source": "code: the code-certain link moved to the same skill's objective of another grade"
+  },
+  {
+   "id": "SUB.3D2D/SUB.3D2D.REG0-sibling",
+   "split": "tune",
+   "input": {
+    "grade": "G3",
+    "subject": "Mathematics — Number",
+    "template": "SUB.3D2D.REG0",
+    "words": "column sum",
+    "examples": [
+     "547 − 44 = ?",
+     "219 − 14 = ? (in columns)"
+    ]
+   },
+   "options": [
+    {
+     "code": "LO-G3-0937",
+     "name": "Missing numbers in equations",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G3-0938",
+     "name": "Addition & subtraction strategies (mental/written)",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G3-0939",
+     "name": "Generalising odd & even numbers",
+     "what": "Addition and Subtraction of Whole Numbers"
+    }
+   ],
+   "output": {
+    "choice": [
+     "LO-G3-0937"
+    ],
+    "reason": "the questions are about this objective",
+    "confidence": "high",
+    "assumption": ""
+   },
+   "fault": "a sibling objective of the same grade and unit, not the one the questions ask for",
+   "source": "code: the code-certain link moved to a sibling objective"
+  },
+  {
+   "id": "SUB.3D2D/SUB.3D2D.REG0-other-grade",
+   "split": "tune",
+   "input": {
+    "grade": "G3",
+    "subject": "Mathematics — Number",
+    "template": "SUB.3D2D.REG0",
+    "words": "column sum",
+    "examples": [
+     "547 − 44 = ?",
+     "219 − 14 = ? (in columns)"
+    ]
+   },
+   "options": [
+    {
+     "code": "LO-G1-0008",
+     "name": "Subtraction facts within 20",
+     "what": "Addition & Subtraction"
+    },
+    {
+     "code": "LO-G3-0937",
+     "name": "Missing numbers in equations",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G3-0938",
+     "name": "Addition & subtraction strategies (mental/written)",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G3-0939",
+     "name": "Generalising odd & even numbers",
+     "what": "Addition and Subtraction of Whole Numbers"
+    }
+   ],
+   "output": {
+    "choice": [
+     "LO-G1-0008"
+    ],
+    "reason": "the questions are about this objective",
+    "confidence": "high",
+    "assumption": ""
+   },
+   "fault": "an objective of another grade under the same registry skill",
+   "source": "code: the code-certain link moved to the same skill's objective of another grade"
+  },
+  {
+   "id": "SUB.3D2D/SUB.3D2D.REG1-sibling",
+   "split": "held",
+   "input": {
+    "grade": "G3",
+    "subject": "Mathematics — Number",
+    "template": "SUB.3D2D.REG1",
+    "words": "horizontal sum",
+    "examples": [
+     "662 − 33 = ?",
+     "106 − 82 = ? (in columns)"
+    ]
+   },
+   "options": [
+    {
+     "code": "LO-G3-0937",
+     "name": "Missing numbers in equations",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G3-0938",
+     "name": "Addition & subtraction strategies (mental/written)",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G3-0939",
+     "name": "Generalising odd & even numbers",
+     "what": "Addition and Subtraction of Whole Numbers"
+    }
+   ],
+   "output": {
+    "choice": [
+     "LO-G3-0937"
+    ],
+    "reason": "the questions are about this objective",
+    "confidence": "high",
+    "assumption": ""
+   },
+   "fault": "a sibling objective of the same grade and unit, not the one the questions ask for",
+   "source": "code: the code-certain link moved to a sibling objective"
+  },
+  {
+   "id": "SUB.3D2D/SUB.3D2D.REG1-other-grade",
+   "split": "held",
+   "input": {
+    "grade": "G3",
+    "subject": "Mathematics — Number",
+    "template": "SUB.3D2D.REG1",
+    "words": "horizontal sum",
+    "examples": [
+     "662 − 33 = ?",
+     "106 − 82 = ? (in columns)"
+    ]
+   },
+   "options": [
+    {
+     "code": "LO-G1-0008",
+     "name": "Subtraction facts within 20",
+     "what": "Addition & Subtraction"
+    },
+    {
+     "code": "LO-G3-0937",
+     "name": "Missing numbers in equations",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G3-0938",
+     "name": "Addition & subtraction strategies (mental/written)",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G3-0939",
+     "name": "Generalising odd & even numbers",
+     "what": "Addition and Subtraction of Whole Numbers"
+    }
+   ],
+   "output": {
+    "choice": [
+     "LO-G1-0008"
+    ],
+    "reason": "the questions are about this objective",
+    "confidence": "high",
+    "assumption": ""
+   },
+   "fault": "an objective of another grade under the same registry skill",
+   "source": "code: the code-certain link moved to the same skill's objective of another grade"
+  },
+  {
+   "id": "SUB.3D2D/SUB.3D2D.REG2-sibling",
+   "split": "tune",
+   "input": {
+    "grade": "G3",
+    "subject": "Mathematics — Number",
+    "template": "SUB.3D2D.REG2",
+    "words": "column sum",
+    "examples": [
+     "101 − 99 = ? (in columns)",
+     "524 − 67 = ?"
+    ]
+   },
+   "options": [
+    {
+     "code": "LO-G3-0937",
+     "name": "Missing numbers in equations",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G3-0938",
+     "name": "Addition & subtraction strategies (mental/written)",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G3-0939",
+     "name": "Generalising odd & even numbers",
+     "what": "Addition and Subtraction of Whole Numbers"
+    }
+   ],
+   "output": {
+    "choice": [
+     "LO-G3-0937"
+    ],
+    "reason": "the questions are about this objective",
+    "confidence": "high",
+    "assumption": ""
+   },
+   "fault": "a sibling objective of the same grade and unit, not the one the questions ask for",
+   "source": "code: the code-certain link moved to a sibling objective"
+  },
+  {
+   "id": "SUB.3D2D/SUB.3D2D.REG2-other-grade",
+   "split": "tune",
+   "input": {
+    "grade": "G3",
+    "subject": "Mathematics — Number",
+    "template": "SUB.3D2D.REG2",
+    "words": "column sum",
+    "examples": [
+     "101 − 99 = ? (in columns)",
+     "524 − 67 = ?"
+    ]
+   },
+   "options": [
+    {
+     "code": "LO-G1-0008",
+     "name": "Subtraction facts within 20",
+     "what": "Addition & Subtraction"
+    },
+    {
+     "code": "LO-G3-0937",
+     "name": "Missing numbers in equations",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G3-0938",
+     "name": "Addition & subtraction strategies (mental/written)",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G3-0939",
+     "name": "Generalising odd & even numbers",
+     "what": "Addition and Subtraction of Whole Numbers"
+    }
+   ],
+   "output": {
+    "choice": [
+     "LO-G1-0008"
+    ],
+    "reason": "the questions are about this objective",
+    "confidence": "high",
+    "assumption": ""
+   },
+   "fault": "an objective of another grade under the same registry skill",
+   "source": "code: the code-certain link moved to the same skill's objective of another grade"
+  },
+  {
+   "id": "SUB.3D2D/WP1-sibling",
+   "split": "held",
+   "input": {
+    "grade": "G3",
+    "subject": "Mathematics — Number",
+    "template": "WP1",
+    "words": "one-step word problem",
+    "examples": [
+     "A toy factory made 465 toys this month. 75 toys are still in the store. How many toys were sold?",
+     "Meera scored 249 runs and Riya scored 31 runs. How many more runs did Meera score than Riya?"
+    ]
+   },
+   "options": [
+    {
+     "code": "LO-G3-0937",
+     "name": "Missing numbers in equations",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G3-0938",
+     "name": "Addition & subtraction strategies (mental/written)",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G3-0939",
+     "name": "Generalising odd & even numbers",
+     "what": "Addition and Subtraction of Whole Numbers"
+    }
+   ],
+   "output": {
+    "choice": [
+     "LO-G3-0937"
+    ],
+    "reason": "the questions are about this objective",
+    "confidence": "high",
+    "assumption": ""
+   },
+   "fault": "a sibling objective of the same grade and unit, not the one the questions ask for",
+   "source": "code: the code-certain link moved to a sibling objective"
+  },
+  {
+   "id": "SUB.3D2D/WP1-other-grade",
+   "split": "held",
+   "input": {
+    "grade": "G3",
+    "subject": "Mathematics — Number",
+    "template": "WP1",
+    "words": "one-step word problem",
+    "examples": [
+     "A toy factory made 465 toys this month. 75 toys are still in the store. How many toys were sold?",
+     "Meera scored 249 runs and Riya scored 31 runs. How many more runs did Meera score than Riya?"
+    ]
+   },
+   "options": [
+    {
+     "code": "LO-G1-0008",
+     "name": "Subtraction facts within 20",
+     "what": "Addition & Subtraction"
+    },
+    {
+     "code": "LO-G3-0937",
+     "name": "Missing numbers in equations",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G3-0938",
+     "name": "Addition & subtraction strategies (mental/written)",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G3-0939",
+     "name": "Generalising odd & even numbers",
+     "what": "Addition and Subtraction of Whole Numbers"
+    }
+   ],
+   "output": {
+    "choice": [
+     "LO-G1-0008"
+    ],
+    "reason": "the questions are about this objective",
+    "confidence": "high",
+    "assumption": ""
+   },
+   "fault": "an objective of another grade under the same registry skill",
+   "source": "code: the code-certain link moved to the same skill's objective of another grade"
+  },
+  {
+   "id": "SUB.3D3D/FTM-sibling",
+   "split": "tune",
+   "input": {
+    "grade": "G3",
+    "subject": "Mathematics — Number",
+    "template": "FTM",
+    "words": "find the mistake",
+    "examples": [
+     "Arjun worked out 616 − 275 and wrote 441. That is not right.",
+     "Arjun worked out 736 − 483 and wrote 353. That is not right."
+    ]
+   },
+   "options": [
+    {
+     "code": "LO-G3-0937",
+     "name": "Missing numbers in equations",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G3-0938",
+     "name": "Addition & subtraction strategies (mental/written)",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G3-0939",
+     "name": "Generalising odd & even numbers",
+     "what": "Addition and Subtraction of Whole Numbers"
+    }
+   ],
+   "output": {
+    "choice": [
+     "LO-G3-0937"
+    ],
+    "reason": "the questions are about this objective",
+    "confidence": "high",
+    "assumption": ""
+   },
+   "fault": "a sibling objective of the same grade and unit, not the one the questions ask for",
+   "source": "code: the code-certain link moved to a sibling objective"
+  },
+  {
+   "id": "SUB.3D3D/FTM-other-grade",
+   "split": "tune",
+   "input": {
+    "grade": "G3",
+    "subject": "Mathematics — Number",
+    "template": "FTM",
+    "words": "find the mistake",
+    "examples": [
+     "Arjun worked out 616 − 275 and wrote 441. That is not right.",
+     "Arjun worked out 736 − 483 and wrote 353. That is not right."
+    ]
+   },
+   "options": [
+    {
+     "code": "LO-G1-0008",
+     "name": "Subtraction facts within 20",
+     "what": "Addition & Subtraction"
+    },
+    {
+     "code": "LO-G3-0937",
+     "name": "Missing numbers in equations",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G3-0938",
+     "name": "Addition & subtraction strategies (mental/written)",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G3-0939",
+     "name": "Generalising odd & even numbers",
+     "what": "Addition and Subtraction of Whole Numbers"
+    }
+   ],
+   "output": {
+    "choice": [
+     "LO-G1-0008"
+    ],
+    "reason": "the questions are about this objective",
+    "confidence": "high",
+    "assumption": ""
+   },
+   "fault": "an objective of another grade under the same registry skill",
+   "source": "code: the code-certain link moved to the same skill's objective of another grade"
+  },
+  {
+   "id": "SUB.3D3D/MISSING.NUM-sibling",
+   "split": "held",
+   "input": {
+    "grade": "G3",
+    "subject": "Mathematics — Number",
+    "template": "MISSING.NUM",
+    "words": "missing number",
+    "examples": [
+     "□ − 319 = 372",
+     "767 − 251 = □"
+    ]
+   },
+   "options": [
+    {
+     "code": "LO-G3-0937",
+     "name": "Missing numbers in equations",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G3-0938",
+     "name": "Addition & subtraction strategies (mental/written)",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G3-0939",
+     "name": "Generalising odd & even numbers",
+     "what": "Addition and Subtraction of Whole Numbers"
+    }
+   ],
+   "output": {
+    "choice": [
+     "LO-G3-0937"
+    ],
+    "reason": "the questions are about this objective",
+    "confidence": "high",
+    "assumption": ""
+   },
+   "fault": "a sibling objective of the same grade and unit, not the one the questions ask for",
+   "source": "code: the code-certain link moved to a sibling objective"
+  },
+  {
+   "id": "SUB.3D3D/MISSING.NUM-other-grade",
+   "split": "held",
+   "input": {
+    "grade": "G3",
+    "subject": "Mathematics — Number",
+    "template": "MISSING.NUM",
+    "words": "missing number",
+    "examples": [
+     "□ − 319 = 372",
+     "767 − 251 = □"
+    ]
+   },
+   "options": [
+    {
+     "code": "LO-G1-0008",
+     "name": "Subtraction facts within 20",
+     "what": "Addition & Subtraction"
+    },
+    {
+     "code": "LO-G3-0937",
+     "name": "Missing numbers in equations",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G3-0938",
+     "name": "Addition & subtraction strategies (mental/written)",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G3-0939",
+     "name": "Generalising odd & even numbers",
+     "what": "Addition and Subtraction of Whole Numbers"
+    }
+   ],
+   "output": {
+    "choice": [
+     "LO-G1-0008"
+    ],
+    "reason": "the questions are about this objective",
+    "confidence": "high",
+    "assumption": ""
+   },
+   "fault": "an objective of another grade under the same registry skill",
+   "source": "code: the code-certain link moved to the same skill's objective of another grade"
+  },
+  {
+   "id": "SUB.3D3D/SUB.3D3D.REG0-sibling",
+   "split": "tune",
+   "input": {
+    "grade": "G3",
+    "subject": "Mathematics — Number",
+    "template": "SUB.3D3D.REG0",
+    "words": "column sum",
+    "examples": [
+     "981 − 981 = ?",
+     "807 − 306 = ?"
+    ]
+   },
+   "options": [
+    {
+     "code": "LO-G3-0937",
+     "name": "Missing numbers in equations",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G3-0938",
+     "name": "Addition & subtraction strategies (mental/written)",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G3-0939",
+     "name": "Generalising odd & even numbers",
+     "what": "Addition and Subtraction of Whole Numbers"
+    }
+   ],
+   "output": {
+    "choice": [
+     "LO-G3-0937"
+    ],
+    "reason": "the questions are about this objective",
+    "confidence": "high",
+    "assumption": ""
+   },
+   "fault": "a sibling objective of the same grade and unit, not the one the questions ask for",
+   "source": "code: the code-certain link moved to a sibling objective"
+  },
+  {
+   "id": "SUB.3D3D/SUB.3D3D.REG0-other-grade",
+   "split": "tune",
+   "input": {
+    "grade": "G3",
+    "subject": "Mathematics — Number",
+    "template": "SUB.3D3D.REG0",
+    "words": "column sum",
+    "examples": [
+     "981 − 981 = ?",
+     "807 − 306 = ?"
+    ]
+   },
+   "options": [
+    {
+     "code": "LO-G1-0008",
+     "name": "Subtraction facts within 20",
+     "what": "Addition & Subtraction"
+    },
+    {
+     "code": "LO-G3-0937",
+     "name": "Missing numbers in equations",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G3-0938",
+     "name": "Addition & subtraction strategies (mental/written)",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G3-0939",
+     "name": "Generalising odd & even numbers",
+     "what": "Addition and Subtraction of Whole Numbers"
+    }
+   ],
+   "output": {
+    "choice": [
+     "LO-G1-0008"
+    ],
+    "reason": "the questions are about this objective",
+    "confidence": "high",
+    "assumption": ""
+   },
+   "fault": "an objective of another grade under the same registry skill",
+   "source": "code: the code-certain link moved to the same skill's objective of another grade"
+  },
+  {
+   "id": "SUB.3D3D/SUB.3D3D.REG1-sibling",
+   "split": "held",
+   "input": {
+    "grade": "G3",
+    "subject": "Mathematics — Number",
+    "template": "SUB.3D3D.REG1",
+    "words": "column sum",
+    "examples": [
+     "714 − 107 = ? (in columns)",
+     "942 − 325 = ? (in columns)"
+    ]
+   },
+   "options": [
+    {
+     "code": "LO-G3-0937",
+     "name": "Missing numbers in equations",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G3-0938",
+     "name": "Addition & subtraction strategies (mental/written)",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G3-0939",
+     "name": "Generalising odd & even numbers",
+     "what": "Addition and Subtraction of Whole Numbers"
+    }
+   ],
+   "output": {
+    "choice": [
+     "LO-G3-0937"
+    ],
+    "reason": "the questions are about this objective",
+    "confidence": "high",
+    "assumption": ""
+   },
+   "fault": "a sibling objective of the same grade and unit, not the one the questions ask for",
+   "source": "code: the code-certain link moved to a sibling objective"
+  },
+  {
+   "id": "SUB.3D3D/SUB.3D3D.REG1-other-grade",
+   "split": "held",
+   "input": {
+    "grade": "G3",
+    "subject": "Mathematics — Number",
+    "template": "SUB.3D3D.REG1",
+    "words": "column sum",
+    "examples": [
+     "714 − 107 = ? (in columns)",
+     "942 − 325 = ? (in columns)"
+    ]
+   },
+   "options": [
+    {
+     "code": "LO-G1-0008",
+     "name": "Subtraction facts within 20",
+     "what": "Addition & Subtraction"
+    },
+    {
+     "code": "LO-G3-0937",
+     "name": "Missing numbers in equations",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G3-0938",
+     "name": "Addition & subtraction strategies (mental/written)",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G3-0939",
+     "name": "Generalising odd & even numbers",
+     "what": "Addition and Subtraction of Whole Numbers"
+    }
+   ],
+   "output": {
+    "choice": [
+     "LO-G1-0008"
+    ],
+    "reason": "the questions are about this objective",
+    "confidence": "high",
+    "assumption": ""
+   },
+   "fault": "an objective of another grade under the same registry skill",
+   "source": "code: the code-certain link moved to the same skill's objective of another grade"
+  },
+  {
+   "id": "SUB.3D3D/SUB.3D3D.REG2-sibling",
+   "split": "tune",
+   "input": {
+    "grade": "G3",
+    "subject": "Mathematics — Number",
+    "template": "SUB.3D3D.REG2",
+    "words": "horizontal sum",
+    "examples": [
+     "802 − 287 = ? (in columns)",
+     "621 − 597 = ? (in columns)"
+    ]
+   },
+   "options": [
+    {
+     "code": "LO-G3-0937",
+     "name": "Missing numbers in equations",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G3-0938",
+     "name": "Addition & subtraction strategies (mental/written)",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G3-0939",
+     "name": "Generalising odd & even numbers",
+     "what": "Addition and Subtraction of Whole Numbers"
+    }
+   ],
+   "output": {
+    "choice": [
+     "LO-G3-0937"
+    ],
+    "reason": "the questions are about this objective",
+    "confidence": "high",
+    "assumption": ""
+   },
+   "fault": "a sibling objective of the same grade and unit, not the one the questions ask for",
+   "source": "code: the code-certain link moved to a sibling objective"
+  },
+  {
+   "id": "SUB.3D3D/SUB.3D3D.REG2-other-grade",
+   "split": "tune",
+   "input": {
+    "grade": "G3",
+    "subject": "Mathematics — Number",
+    "template": "SUB.3D3D.REG2",
+    "words": "horizontal sum",
+    "examples": [
+     "802 − 287 = ? (in columns)",
+     "621 − 597 = ? (in columns)"
+    ]
+   },
+   "options": [
+    {
+     "code": "LO-G1-0008",
+     "name": "Subtraction facts within 20",
+     "what": "Addition & Subtraction"
+    },
+    {
+     "code": "LO-G3-0937",
+     "name": "Missing numbers in equations",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G3-0938",
+     "name": "Addition & subtraction strategies (mental/written)",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G3-0939",
+     "name": "Generalising odd & even numbers",
+     "what": "Addition and Subtraction of Whole Numbers"
+    }
+   ],
+   "output": {
+    "choice": [
+     "LO-G1-0008"
+    ],
+    "reason": "the questions are about this objective",
+    "confidence": "high",
+    "assumption": ""
+   },
+   "fault": "an objective of another grade under the same registry skill",
+   "source": "code: the code-certain link moved to the same skill's objective of another grade"
+  },
+  {
+   "id": "SUB.3D3D/WP1-sibling",
+   "split": "held",
+   "input": {
+    "grade": "G3",
+    "subject": "Mathematics — Number",
+    "template": "WP1",
+    "words": "one-step word problem",
+    "examples": [
+     "Riya had 393 cards. After giving some to Aarav, Riya has 107 left. How many cards did Riya give away?",
+     "Anaya collected 498 shells. Meera collected 323. How many more shells did Anaya collect than Meera?"
+    ]
+   },
+   "options": [
+    {
+     "code": "LO-G3-0937",
+     "name": "Missing numbers in equations",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G3-0938",
+     "name": "Addition & subtraction strategies (mental/written)",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G3-0939",
+     "name": "Generalising odd & even numbers",
+     "what": "Addition and Subtraction of Whole Numbers"
+    }
+   ],
+   "output": {
+    "choice": [
+     "LO-G3-0937"
+    ],
+    "reason": "the questions are about this objective",
+    "confidence": "high",
+    "assumption": ""
+   },
+   "fault": "a sibling objective of the same grade and unit, not the one the questions ask for",
+   "source": "code: the code-certain link moved to a sibling objective"
+  },
+  {
+   "id": "SUB.3D3D/WP1-other-grade",
+   "split": "held",
+   "input": {
+    "grade": "G3",
+    "subject": "Mathematics — Number",
+    "template": "WP1",
+    "words": "one-step word problem",
+    "examples": [
+     "Riya had 393 cards. After giving some to Aarav, Riya has 107 left. How many cards did Riya give away?",
+     "Anaya collected 498 shells. Meera collected 323. How many more shells did Anaya collect than Meera?"
+    ]
+   },
+   "options": [
+    {
+     "code": "LO-G1-0008",
+     "name": "Subtraction facts within 20",
+     "what": "Addition & Subtraction"
+    },
+    {
+     "code": "LO-G3-0937",
+     "name": "Missing numbers in equations",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G3-0938",
+     "name": "Addition & subtraction strategies (mental/written)",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G3-0939",
+     "name": "Generalising odd & even numbers",
+     "what": "Addition and Subtraction of Whole Numbers"
+    }
+   ],
+   "output": {
+    "choice": [
+     "LO-G1-0008"
+    ],
+    "reason": "the questions are about this objective",
+    "confidence": "high",
+    "assumption": ""
+   },
+   "fault": "an objective of another grade under the same registry skill",
+   "source": "code: the code-certain link moved to the same skill's objective of another grade"
+  },
+  {
+   "id": "SUB.4D/FTM-sibling",
+   "split": "tune",
+   "input": {
+    "grade": "G4",
+    "subject": "Mathematics — Number",
+    "template": "FTM",
+    "words": "find the mistake",
+    "examples": [
+     "Anaya worked out 9234 − 6509 and wrote 2635. That is not right.",
+     "Vihaan worked out 5191 − 928 and wrote 4173. That is not right."
+    ]
+   },
+   "options": [
+    {
+     "code": "LO-G4-1334",
+     "name": "Missing numbers in equations",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G4-1335",
+     "name": "Addition & subtraction strategies (mental/written)",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G4-1336",
+     "name": "Generalising odd & even numbers",
+     "what": "Addition and Subtraction of Whole Numbers"
+    }
+   ],
+   "output": {
+    "choice": [
+     "LO-G4-1334"
+    ],
+    "reason": "the questions are about this objective",
+    "confidence": "high",
+    "assumption": ""
+   },
+   "fault": "a sibling objective of the same grade and unit, not the one the questions ask for",
+   "source": "code: the code-certain link moved to a sibling objective"
+  },
+  {
+   "id": "SUB.4D/FTM-other-grade",
+   "split": "tune",
+   "input": {
+    "grade": "G4",
+    "subject": "Mathematics — Number",
+    "template": "FTM",
+    "words": "find the mistake",
+    "examples": [
+     "Anaya worked out 9234 − 6509 and wrote 2635. That is not right.",
+     "Vihaan worked out 5191 − 928 and wrote 4173. That is not right."
+    ]
+   },
+   "options": [
+    {
+     "code": "LO-G1-0008",
+     "name": "Subtraction facts within 20",
+     "what": "Addition & Subtraction"
+    },
+    {
+     "code": "LO-G4-1334",
+     "name": "Missing numbers in equations",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G4-1335",
+     "name": "Addition & subtraction strategies (mental/written)",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G4-1336",
+     "name": "Generalising odd & even numbers",
+     "what": "Addition and Subtraction of Whole Numbers"
+    }
+   ],
+   "output": {
+    "choice": [
+     "LO-G1-0008"
+    ],
+    "reason": "the questions are about this objective",
+    "confidence": "high",
+    "assumption": ""
+   },
+   "fault": "an objective of another grade under the same registry skill",
+   "source": "code: the code-certain link moved to the same skill's objective of another grade"
+  },
+  {
+   "id": "SUB.4D/MISSING.NUM-sibling",
+   "split": "held",
+   "input": {
+    "grade": "G4",
+    "subject": "Mathematics — Number",
+    "template": "MISSING.NUM",
+    "words": "missing number",
+    "examples": [
+     "2123 − □ = 2098",
+     "□ − 9 = 9128"
+    ]
+   },
+   "options": [
+    {
+     "code": "LO-G4-1334",
+     "name": "Missing numbers in equations",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G4-1335",
+     "name": "Addition & subtraction strategies (mental/written)",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G4-1336",
+     "name": "Generalising odd & even numbers",
+     "what": "Addition and Subtraction of Whole Numbers"
+    }
+   ],
+   "output": {
+    "choice": [
+     "LO-G4-1334"
+    ],
+    "reason": "the questions are about this objective",
+    "confidence": "high",
+    "assumption": ""
+   },
+   "fault": "a sibling objective of the same grade and unit, not the one the questions ask for",
+   "source": "code: the code-certain link moved to a sibling objective"
+  },
+  {
+   "id": "SUB.4D/MISSING.NUM-other-grade",
+   "split": "held",
+   "input": {
+    "grade": "G4",
+    "subject": "Mathematics — Number",
+    "template": "MISSING.NUM",
+    "words": "missing number",
+    "examples": [
+     "2123 − □ = 2098",
+     "□ − 9 = 9128"
+    ]
+   },
+   "options": [
+    {
+     "code": "LO-G1-0008",
+     "name": "Subtraction facts within 20",
+     "what": "Addition & Subtraction"
+    },
+    {
+     "code": "LO-G4-1334",
+     "name": "Missing numbers in equations",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G4-1335",
+     "name": "Addition & subtraction strategies (mental/written)",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G4-1336",
+     "name": "Generalising odd & even numbers",
+     "what": "Addition and Subtraction of Whole Numbers"
+    }
+   ],
+   "output": {
+    "choice": [
+     "LO-G1-0008"
+    ],
+    "reason": "the questions are about this objective",
+    "confidence": "high",
+    "assumption": ""
+   },
+   "fault": "an objective of another grade under the same registry skill",
+   "source": "code: the code-certain link moved to the same skill's objective of another grade"
+  },
+  {
+   "id": "SUB.4D/SUB.4D1D.REG0-sibling",
+   "split": "tune",
+   "input": {
+    "grade": "G4",
+    "subject": "Mathematics — Number",
+    "template": "SUB.4D1D.REG0",
+    "words": "horizontal sum",
+    "examples": [
+     "6422 − 2 = ? (in columns)",
+     "2898 − 4 = ? (in columns)"
+    ]
+   },
+   "options": [
+    {
+     "code": "LO-G4-1334",
+     "name": "Missing numbers in equations",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G4-1335",
+     "name": "Addition & subtraction strategies (mental/written)",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G4-1336",
+     "name": "Generalising odd & even numbers",
+     "what": "Addition and Subtraction of Whole Numbers"
+    }
+   ],
+   "output": {
+    "choice": [
+     "LO-G4-1334"
+    ],
+    "reason": "the questions are about this objective",
+    "confidence": "high",
+    "assumption": ""
+   },
+   "fault": "a sibling objective of the same grade and unit, not the one the questions ask for",
+   "source": "code: the code-certain link moved to a sibling objective"
+  },
+  {
+   "id": "SUB.4D/SUB.4D1D.REG0-other-grade",
+   "split": "tune",
+   "input": {
+    "grade": "G4",
+    "subject": "Mathematics — Number",
+    "template": "SUB.4D1D.REG0",
+    "words": "horizontal sum",
+    "examples": [
+     "6422 − 2 = ? (in columns)",
+     "2898 − 4 = ? (in columns)"
+    ]
+   },
+   "options": [
+    {
+     "code": "LO-G1-0008",
+     "name": "Subtraction facts within 20",
+     "what": "Addition & Subtraction"
+    },
+    {
+     "code": "LO-G4-1334",
+     "name": "Missing numbers in equations",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G4-1335",
+     "name": "Addition & subtraction strategies (mental/written)",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G4-1336",
+     "name": "Generalising odd & even numbers",
+     "what": "Addition and Subtraction of Whole Numbers"
+    }
+   ],
+   "output": {
+    "choice": [
+     "LO-G1-0008"
+    ],
+    "reason": "the questions are about this objective",
+    "confidence": "high",
+    "assumption": ""
+   },
+   "fault": "an objective of another grade under the same registry skill",
+   "source": "code: the code-certain link moved to the same skill's objective of another grade"
+  },
+  {
+   "id": "SUB.4D/SUB.4D1D.REG1-sibling",
+   "split": "held",
+   "input": {
+    "grade": "G4",
+    "subject": "Mathematics — Number",
+    "template": "SUB.4D1D.REG1",
+    "words": "horizontal sum",
+    "examples": [
+     "2978 − 9 = ? (in columns)",
+     "9861 − 4 = ?"
+    ]
+   },
+   "options": [
+    {
+     "code": "LO-G4-1334",
+     "name": "Missing numbers in equations",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G4-1335",
+     "name": "Addition & subtraction strategies (mental/written)",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G4-1336",
+     "name": "Generalising odd & even numbers",
+     "what": "Addition and Subtraction of Whole Numbers"
+    }
+   ],
+   "output": {
+    "choice": [
+     "LO-G4-1334"
+    ],
+    "reason": "the questions are about this objective",
+    "confidence": "high",
+    "assumption": ""
+   },
+   "fault": "a sibling objective of the same grade and unit, not the one the questions ask for",
+   "source": "code: the code-certain link moved to a sibling objective"
+  },
+  {
+   "id": "SUB.4D/SUB.4D1D.REG1-other-grade",
+   "split": "held",
+   "input": {
+    "grade": "G4",
+    "subject": "Mathematics — Number",
+    "template": "SUB.4D1D.REG1",
+    "words": "horizontal sum",
+    "examples": [
+     "2978 − 9 = ? (in columns)",
+     "9861 − 4 = ?"
+    ]
+   },
+   "options": [
+    {
+     "code": "LO-G1-0008",
+     "name": "Subtraction facts within 20",
+     "what": "Addition & Subtraction"
+    },
+    {
+     "code": "LO-G4-1334",
+     "name": "Missing numbers in equations",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G4-1335",
+     "name": "Addition & subtraction strategies (mental/written)",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G4-1336",
+     "name": "Generalising odd & even numbers",
+     "what": "Addition and Subtraction of Whole Numbers"
+    }
+   ],
+   "output": {
+    "choice": [
+     "LO-G1-0008"
+    ],
+    "reason": "the questions are about this objective",
+    "confidence": "high",
+    "assumption": ""
+   },
+   "fault": "an objective of another grade under the same registry skill",
+   "source": "code: the code-certain link moved to the same skill's objective of another grade"
+  },
+  {
+   "id": "SUB.4D/SUB.4D1D.REG2-sibling",
+   "split": "tune",
+   "input": {
+    "grade": "G4",
+    "subject": "Mathematics — Number",
+    "template": "SUB.4D1D.REG2",
+    "words": "column sum",
+    "examples": [
+     "6806 − 7 = ?",
+     "4201 − 2 = ? (in columns)"
+    ]
+   },
+   "options": [
+    {
+     "code": "LO-G4-1334",
+     "name": "Missing numbers in equations",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G4-1335",
+     "name": "Addition & subtraction strategies (mental/written)",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G4-1336",
+     "name": "Generalising odd & even numbers",
+     "what": "Addition and Subtraction of Whole Numbers"
+    }
+   ],
+   "output": {
+    "choice": [
+     "LO-G4-1334"
+    ],
+    "reason": "the questions are about this objective",
+    "confidence": "high",
+    "assumption": ""
+   },
+   "fault": "a sibling objective of the same grade and unit, not the one the questions ask for",
+   "source": "code: the code-certain link moved to a sibling objective"
+  },
+  {
+   "id": "SUB.4D/SUB.4D1D.REG2-other-grade",
+   "split": "tune",
+   "input": {
+    "grade": "G4",
+    "subject": "Mathematics — Number",
+    "template": "SUB.4D1D.REG2",
+    "words": "column sum",
+    "examples": [
+     "6806 − 7 = ?",
+     "4201 − 2 = ? (in columns)"
+    ]
+   },
+   "options": [
+    {
+     "code": "LO-G1-0008",
+     "name": "Subtraction facts within 20",
+     "what": "Addition & Subtraction"
+    },
+    {
+     "code": "LO-G4-1334",
+     "name": "Missing numbers in equations",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G4-1335",
+     "name": "Addition & subtraction strategies (mental/written)",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G4-1336",
+     "name": "Generalising odd & even numbers",
+     "what": "Addition and Subtraction of Whole Numbers"
+    }
+   ],
+   "output": {
+    "choice": [
+     "LO-G1-0008"
+    ],
+    "reason": "the questions are about this objective",
+    "confidence": "high",
+    "assumption": ""
+   },
+   "fault": "an objective of another grade under the same registry skill",
+   "source": "code: the code-certain link moved to the same skill's objective of another grade"
+  },
+  {
+   "id": "SUB.4D/SUB.4D1D.REG3-sibling",
+   "split": "held",
+   "input": {
+    "grade": "G4",
+    "subject": "Mathematics — Number",
+    "template": "SUB.4D1D.REG3",
+    "words": "column sum",
+    "examples": [
+     "1000 − 8 = ?",
+     "6005 − 6 = ? (in columns)"
+    ]
+   },
+   "options": [
+    {
+     "code": "LO-G4-1334",
+     "name": "Missing numbers in equations",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G4-1335",
+     "name": "Addition & subtraction strategies (mental/written)",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G4-1336",
+     "name": "Generalising odd & even numbers",
+     "what": "Addition and Subtraction of Whole Numbers"
+    }
+   ],
+   "output": {
+    "choice": [
+     "LO-G4-1334"
+    ],
+    "reason": "the questions are about this objective",
+    "confidence": "high",
+    "assumption": ""
+   },
+   "fault": "a sibling objective of the same grade and unit, not the one the questions ask for",
+   "source": "code: the code-certain link moved to a sibling objective"
+  },
+  {
+   "id": "SUB.4D/SUB.4D1D.REG3-other-grade",
+   "split": "held",
+   "input": {
+    "grade": "G4",
+    "subject": "Mathematics — Number",
+    "template": "SUB.4D1D.REG3",
+    "words": "column sum",
+    "examples": [
+     "1000 − 8 = ?",
+     "6005 − 6 = ? (in columns)"
+    ]
+   },
+   "options": [
+    {
+     "code": "LO-G1-0008",
+     "name": "Subtraction facts within 20",
+     "what": "Addition & Subtraction"
+    },
+    {
+     "code": "LO-G4-1334",
+     "name": "Missing numbers in equations",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G4-1335",
+     "name": "Addition & subtraction strategies (mental/written)",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G4-1336",
+     "name": "Generalising odd & even numbers",
+     "what": "Addition and Subtraction of Whole Numbers"
+    }
+   ],
+   "output": {
+    "choice": [
+     "LO-G1-0008"
+    ],
+    "reason": "the questions are about this objective",
+    "confidence": "high",
+    "assumption": ""
+   },
+   "fault": "an objective of another grade under the same registry skill",
+   "source": "code: the code-certain link moved to the same skill's objective of another grade"
+  },
+  {
+   "id": "SUB.4D/SUB.4D2D.REG0-sibling",
+   "split": "tune",
+   "input": {
+    "grade": "G4",
+    "subject": "Mathematics — Number",
+    "template": "SUB.4D2D.REG0",
+    "words": "column sum",
+    "examples": [
+     "1173 − 22 = ? (in columns)",
+     "5747 − 24 = ?"
+    ]
+   },
+   "options": [
+    {
+     "code": "LO-G4-1334",
+     "name": "Missing numbers in equations",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G4-1335",
+     "name": "Addition & subtraction strategies (mental/written)",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G4-1336",
+     "name": "Generalising odd & even numbers",
+     "what": "Addition and Subtraction of Whole Numbers"
+    }
+   ],
+   "output": {
+    "choice": [
+     "LO-G4-1334"
+    ],
+    "reason": "the questions are about this objective",
+    "confidence": "high",
+    "assumption": ""
+   },
+   "fault": "a sibling objective of the same grade and unit, not the one the questions ask for",
+   "source": "code: the code-certain link moved to a sibling objective"
+  },
+  {
+   "id": "SUB.4D/SUB.4D2D.REG0-other-grade",
+   "split": "tune",
+   "input": {
+    "grade": "G4",
+    "subject": "Mathematics — Number",
+    "template": "SUB.4D2D.REG0",
+    "words": "column sum",
+    "examples": [
+     "1173 − 22 = ? (in columns)",
+     "5747 − 24 = ?"
+    ]
+   },
+   "options": [
+    {
+     "code": "LO-G1-0008",
+     "name": "Subtraction facts within 20",
+     "what": "Addition & Subtraction"
+    },
+    {
+     "code": "LO-G4-1334",
+     "name": "Missing numbers in equations",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G4-1335",
+     "name": "Addition & subtraction strategies (mental/written)",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G4-1336",
+     "name": "Generalising odd & even numbers",
+     "what": "Addition and Subtraction of Whole Numbers"
+    }
+   ],
+   "output": {
+    "choice": [
+     "LO-G1-0008"
+    ],
+    "reason": "the questions are about this objective",
+    "confidence": "high",
+    "assumption": ""
+   },
+   "fault": "an objective of another grade under the same registry skill",
+   "source": "code: the code-certain link moved to the same skill's objective of another grade"
+  },
+  {
+   "id": "SUB.4D/SUB.4D2D.REG1-sibling",
+   "split": "held",
+   "input": {
+    "grade": "G4",
+    "subject": "Mathematics — Number",
+    "template": "SUB.4D2D.REG1",
+    "words": "horizontal sum",
+    "examples": [
+     "4819 − 64 = ?",
+     "5817 − 66 = ? (in columns)"
+    ]
+   },
+   "options": [
+    {
+     "code": "LO-G4-1334",
+     "name": "Missing numbers in equations",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G4-1335",
+     "name": "Addition & subtraction strategies (mental/written)",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G4-1336",
+     "name": "Generalising odd & even numbers",
+     "what": "Addition and Subtraction of Whole Numbers"
+    }
+   ],
+   "output": {
+    "choice": [
+     "LO-G4-1334"
+    ],
+    "reason": "the questions are about this objective",
+    "confidence": "high",
+    "assumption": ""
+   },
+   "fault": "a sibling objective of the same grade and unit, not the one the questions ask for",
+   "source": "code: the code-certain link moved to a sibling objective"
+  },
+  {
+   "id": "SUB.4D/SUB.4D2D.REG1-other-grade",
+   "split": "held",
+   "input": {
+    "grade": "G4",
+    "subject": "Mathematics — Number",
+    "template": "SUB.4D2D.REG1",
+    "words": "horizontal sum",
+    "examples": [
+     "4819 − 64 = ?",
+     "5817 − 66 = ? (in columns)"
+    ]
+   },
+   "options": [
+    {
+     "code": "LO-G1-0008",
+     "name": "Subtraction facts within 20",
+     "what": "Addition & Subtraction"
+    },
+    {
+     "code": "LO-G4-1334",
+     "name": "Missing numbers in equations",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G4-1335",
+     "name": "Addition & subtraction strategies (mental/written)",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G4-1336",
+     "name": "Generalising odd & even numbers",
+     "what": "Addition and Subtraction of Whole Numbers"
+    }
+   ],
+   "output": {
+    "choice": [
+     "LO-G1-0008"
+    ],
+    "reason": "the questions are about this objective",
+    "confidence": "high",
+    "assumption": ""
+   },
+   "fault": "an objective of another grade under the same registry skill",
+   "source": "code: the code-certain link moved to the same skill's objective of another grade"
+  },
+  {
+   "id": "SUB.4D/SUB.4D2D.REG2-sibling",
+   "split": "tune",
+   "input": {
+    "grade": "G4",
+    "subject": "Mathematics — Number",
+    "template": "SUB.4D2D.REG2",
+    "words": "column sum",
+    "examples": [
+     "6009 − 18 = ?",
+     "6801 − 14 = ? (in columns)"
+    ]
+   },
+   "options": [
+    {
+     "code": "LO-G4-1334",
+     "name": "Missing numbers in equations",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G4-1335",
+     "name": "Addition & subtraction strategies (mental/written)",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G4-1336",
+     "name": "Generalising odd & even numbers",
+     "what": "Addition and Subtraction of Whole Numbers"
+    }
+   ],
+   "output": {
+    "choice": [
+     "LO-G4-1334"
+    ],
+    "reason": "the questions are about this objective",
+    "confidence": "high",
+    "assumption": ""
+   },
+   "fault": "a sibling objective of the same grade and unit, not the one the questions ask for",
+   "source": "code: the code-certain link moved to a sibling objective"
+  },
+  {
+   "id": "SUB.4D/SUB.4D2D.REG2-other-grade",
+   "split": "tune",
+   "input": {
+    "grade": "G4",
+    "subject": "Mathematics — Number",
+    "template": "SUB.4D2D.REG2",
+    "words": "column sum",
+    "examples": [
+     "6009 − 18 = ?",
+     "6801 − 14 = ? (in columns)"
+    ]
+   },
+   "options": [
+    {
+     "code": "LO-G1-0008",
+     "name": "Subtraction facts within 20",
+     "what": "Addition & Subtraction"
+    },
+    {
+     "code": "LO-G4-1334",
+     "name": "Missing numbers in equations",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G4-1335",
+     "name": "Addition & subtraction strategies (mental/written)",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G4-1336",
+     "name": "Generalising odd & even numbers",
+     "what": "Addition and Subtraction of Whole Numbers"
+    }
+   ],
+   "output": {
+    "choice": [
+     "LO-G1-0008"
+    ],
+    "reason": "the questions are about this objective",
+    "confidence": "high",
+    "assumption": ""
+   },
+   "fault": "an objective of another grade under the same registry skill",
+   "source": "code: the code-certain link moved to the same skill's objective of another grade"
+  },
+  {
+   "id": "SUB.4D/SUB.4D2D.REG3-sibling",
+   "split": "held",
+   "input": {
+    "grade": "G4",
+    "subject": "Mathematics — Number",
+    "template": "SUB.4D2D.REG3",
+    "words": "column sum",
+    "examples": [
+     "6003 − 67 = ? (in columns)",
+     "2008 − 29 = ? (in columns)"
+    ]
+   },
+   "options": [
+    {
+     "code": "LO-G4-1334",
+     "name": "Missing numbers in equations",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G4-1335",
+     "name": "Addition & subtraction strategies (mental/written)",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G4-1336",
+     "name": "Generalising odd & even numbers",
+     "what": "Addition and Subtraction of Whole Numbers"
+    }
+   ],
+   "output": {
+    "choice": [
+     "LO-G4-1334"
+    ],
+    "reason": "the questions are about this objective",
+    "confidence": "high",
+    "assumption": ""
+   },
+   "fault": "a sibling objective of the same grade and unit, not the one the questions ask for",
+   "source": "code: the code-certain link moved to a sibling objective"
+  },
+  {
+   "id": "SUB.4D/SUB.4D2D.REG3-other-grade",
+   "split": "held",
+   "input": {
+    "grade": "G4",
+    "subject": "Mathematics — Number",
+    "template": "SUB.4D2D.REG3",
+    "words": "column sum",
+    "examples": [
+     "6003 − 67 = ? (in columns)",
+     "2008 − 29 = ? (in columns)"
+    ]
+   },
+   "options": [
+    {
+     "code": "LO-G1-0008",
+     "name": "Subtraction facts within 20",
+     "what": "Addition & Subtraction"
+    },
+    {
+     "code": "LO-G4-1334",
+     "name": "Missing numbers in equations",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G4-1335",
+     "name": "Addition & subtraction strategies (mental/written)",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G4-1336",
+     "name": "Generalising odd & even numbers",
+     "what": "Addition and Subtraction of Whole Numbers"
+    }
+   ],
+   "output": {
+    "choice": [
+     "LO-G1-0008"
+    ],
+    "reason": "the questions are about this objective",
+    "confidence": "high",
+    "assumption": ""
+   },
+   "fault": "an objective of another grade under the same registry skill",
+   "source": "code: the code-certain link moved to the same skill's objective of another grade"
+  },
+  {
+   "id": "SUB.4D/SUB.4D3D.REG0-sibling",
+   "split": "tune",
+   "input": {
+    "grade": "G4",
+    "subject": "Mathematics — Number",
+    "template": "SUB.4D3D.REG0",
+    "words": "column sum",
+    "examples": [
+     "8863 − 413 = ? (in columns)",
+     "4597 − 241 = ? (in columns)"
+    ]
+   },
+   "options": [
+    {
+     "code": "LO-G4-1334",
+     "name": "Missing numbers in equations",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G4-1335",
+     "name": "Addition & subtraction strategies (mental/written)",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G4-1336",
+     "name": "Generalising odd & even numbers",
+     "what": "Addition and Subtraction of Whole Numbers"
+    }
+   ],
+   "output": {
+    "choice": [
+     "LO-G4-1334"
+    ],
+    "reason": "the questions are about this objective",
+    "confidence": "high",
+    "assumption": ""
+   },
+   "fault": "a sibling objective of the same grade and unit, not the one the questions ask for",
+   "source": "code: the code-certain link moved to a sibling objective"
+  },
+  {
+   "id": "SUB.4D/SUB.4D3D.REG0-other-grade",
+   "split": "tune",
+   "input": {
+    "grade": "G4",
+    "subject": "Mathematics — Number",
+    "template": "SUB.4D3D.REG0",
+    "words": "column sum",
+    "examples": [
+     "8863 − 413 = ? (in columns)",
+     "4597 − 241 = ? (in columns)"
+    ]
+   },
+   "options": [
+    {
+     "code": "LO-G1-0008",
+     "name": "Subtraction facts within 20",
+     "what": "Addition & Subtraction"
+    },
+    {
+     "code": "LO-G4-1334",
+     "name": "Missing numbers in equations",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G4-1335",
+     "name": "Addition & subtraction strategies (mental/written)",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G4-1336",
+     "name": "Generalising odd & even numbers",
+     "what": "Addition and Subtraction of Whole Numbers"
+    }
+   ],
+   "output": {
+    "choice": [
+     "LO-G1-0008"
+    ],
+    "reason": "the questions are about this objective",
+    "confidence": "high",
+    "assumption": ""
+   },
+   "fault": "an objective of another grade under the same registry skill",
+   "source": "code: the code-certain link moved to the same skill's objective of another grade"
+  },
+  {
+   "id": "SUB.4D/SUB.4D3D.REG1-sibling",
+   "split": "held",
+   "input": {
+    "grade": "G4",
+    "subject": "Mathematics — Number",
+    "template": "SUB.4D3D.REG1",
+    "words": "horizontal sum",
+    "examples": [
+     "6099 − 287 = ? (in columns)",
+     "9464 − 372 = ? (in columns)"
+    ]
+   },
+   "options": [
+    {
+     "code": "LO-G4-1334",
+     "name": "Missing numbers in equations",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G4-1335",
+     "name": "Addition & subtraction strategies (mental/written)",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G4-1336",
+     "name": "Generalising odd & even numbers",
+     "what": "Addition and Subtraction of Whole Numbers"
+    }
+   ],
+   "output": {
+    "choice": [
+     "LO-G4-1334"
+    ],
+    "reason": "the questions are about this objective",
+    "confidence": "high",
+    "assumption": ""
+   },
+   "fault": "a sibling objective of the same grade and unit, not the one the questions ask for",
+   "source": "code: the code-certain link moved to a sibling objective"
+  },
+  {
+   "id": "SUB.4D/SUB.4D3D.REG1-other-grade",
+   "split": "held",
+   "input": {
+    "grade": "G4",
+    "subject": "Mathematics — Number",
+    "template": "SUB.4D3D.REG1",
+    "words": "horizontal sum",
+    "examples": [
+     "6099 − 287 = ? (in columns)",
+     "9464 − 372 = ? (in columns)"
+    ]
+   },
+   "options": [
+    {
+     "code": "LO-G1-0008",
+     "name": "Subtraction facts within 20",
+     "what": "Addition & Subtraction"
+    },
+    {
+     "code": "LO-G4-1334",
+     "name": "Missing numbers in equations",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G4-1335",
+     "name": "Addition & subtraction strategies (mental/written)",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G4-1336",
+     "name": "Generalising odd & even numbers",
+     "what": "Addition and Subtraction of Whole Numbers"
+    }
+   ],
+   "output": {
+    "choice": [
+     "LO-G1-0008"
+    ],
+    "reason": "the questions are about this objective",
+    "confidence": "high",
+    "assumption": ""
+   },
+   "fault": "an objective of another grade under the same registry skill",
+   "source": "code: the code-certain link moved to the same skill's objective of another grade"
+  },
+  {
+   "id": "SUB.4D/SUB.4D3D.REG2-sibling",
+   "split": "tune",
+   "input": {
+    "grade": "G4",
+    "subject": "Mathematics — Number",
+    "template": "SUB.4D3D.REG2",
+    "words": "horizontal sum",
+    "examples": [
+     "1014 − 981 = ?",
+     "7107 − 747 = ? (in columns)"
+    ]
+   },
+   "options": [
+    {
+     "code": "LO-G4-1334",
+     "name": "Missing numbers in equations",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G4-1335",
+     "name": "Addition & subtraction strategies (mental/written)",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G4-1336",
+     "name": "Generalising odd & even numbers",
+     "what": "Addition and Subtraction of Whole Numbers"
+    }
+   ],
+   "output": {
+    "choice": [
+     "LO-G4-1334"
+    ],
+    "reason": "the questions are about this objective",
+    "confidence": "high",
+    "assumption": ""
+   },
+   "fault": "a sibling objective of the same grade and unit, not the one the questions ask for",
+   "source": "code: the code-certain link moved to a sibling objective"
+  },
+  {
+   "id": "SUB.4D/SUB.4D3D.REG2-other-grade",
+   "split": "tune",
+   "input": {
+    "grade": "G4",
+    "subject": "Mathematics — Number",
+    "template": "SUB.4D3D.REG2",
+    "words": "horizontal sum",
+    "examples": [
+     "1014 − 981 = ?",
+     "7107 − 747 = ? (in columns)"
+    ]
+   },
+   "options": [
+    {
+     "code": "LO-G1-0008",
+     "name": "Subtraction facts within 20",
+     "what": "Addition & Subtraction"
+    },
+    {
+     "code": "LO-G4-1334",
+     "name": "Missing numbers in equations",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G4-1335",
+     "name": "Addition & subtraction strategies (mental/written)",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G4-1336",
+     "name": "Generalising odd & even numbers",
+     "what": "Addition and Subtraction of Whole Numbers"
+    }
+   ],
+   "output": {
+    "choice": [
+     "LO-G1-0008"
+    ],
+    "reason": "the questions are about this objective",
+    "confidence": "high",
+    "assumption": ""
+   },
+   "fault": "an objective of another grade under the same registry skill",
+   "source": "code: the code-certain link moved to the same skill's objective of another grade"
+  },
+  {
+   "id": "SUB.4D/SUB.4D3D.REG3-sibling",
+   "split": "held",
+   "input": {
+    "grade": "G4",
+    "subject": "Mathematics — Number",
+    "template": "SUB.4D3D.REG3",
+    "words": "horizontal sum",
+    "examples": [
+     "9003 − 856 = ? (in columns)",
+     "4001 − 352 = ?"
+    ]
+   },
+   "options": [
+    {
+     "code": "LO-G4-1334",
+     "name": "Missing numbers in equations",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G4-1335",
+     "name": "Addition & subtraction strategies (mental/written)",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G4-1336",
+     "name": "Generalising odd & even numbers",
+     "what": "Addition and Subtraction of Whole Numbers"
+    }
+   ],
+   "output": {
+    "choice": [
+     "LO-G4-1334"
+    ],
+    "reason": "the questions are about this objective",
+    "confidence": "high",
+    "assumption": ""
+   },
+   "fault": "a sibling objective of the same grade and unit, not the one the questions ask for",
+   "source": "code: the code-certain link moved to a sibling objective"
+  },
+  {
+   "id": "SUB.4D/SUB.4D3D.REG3-other-grade",
+   "split": "held",
+   "input": {
+    "grade": "G4",
+    "subject": "Mathematics — Number",
+    "template": "SUB.4D3D.REG3",
+    "words": "horizontal sum",
+    "examples": [
+     "9003 − 856 = ? (in columns)",
+     "4001 − 352 = ?"
+    ]
+   },
+   "options": [
+    {
+     "code": "LO-G1-0008",
+     "name": "Subtraction facts within 20",
+     "what": "Addition & Subtraction"
+    },
+    {
+     "code": "LO-G4-1334",
+     "name": "Missing numbers in equations",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G4-1335",
+     "name": "Addition & subtraction strategies (mental/written)",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G4-1336",
+     "name": "Generalising odd & even numbers",
+     "what": "Addition and Subtraction of Whole Numbers"
+    }
+   ],
+   "output": {
+    "choice": [
+     "LO-G1-0008"
+    ],
+    "reason": "the questions are about this objective",
+    "confidence": "high",
+    "assumption": ""
+   },
+   "fault": "an objective of another grade under the same registry skill",
+   "source": "code: the code-certain link moved to the same skill's objective of another grade"
+  },
+  {
+   "id": "SUB.4D/SUB.4D4D.REG0-sibling",
+   "split": "tune",
+   "input": {
+    "grade": "G4",
+    "subject": "Mathematics — Number",
+    "template": "SUB.4D4D.REG0",
+    "words": "horizontal sum",
+    "examples": [
+     "3497 − 1013 = ?",
+     "3879 − 1524 = ? (in columns)"
+    ]
+   },
+   "options": [
+    {
+     "code": "LO-G4-1334",
+     "name": "Missing numbers in equations",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G4-1335",
+     "name": "Addition & subtraction strategies (mental/written)",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G4-1336",
+     "name": "Generalising odd & even numbers",
+     "what": "Addition and Subtraction of Whole Numbers"
+    }
+   ],
+   "output": {
+    "choice": [
+     "LO-G4-1334"
+    ],
+    "reason": "the questions are about this objective",
+    "confidence": "high",
+    "assumption": ""
+   },
+   "fault": "a sibling objective of the same grade and unit, not the one the questions ask for",
+   "source": "code: the code-certain link moved to a sibling objective"
+  },
+  {
+   "id": "SUB.4D/SUB.4D4D.REG0-other-grade",
+   "split": "tune",
+   "input": {
+    "grade": "G4",
+    "subject": "Mathematics — Number",
+    "template": "SUB.4D4D.REG0",
+    "words": "horizontal sum",
+    "examples": [
+     "3497 − 1013 = ?",
+     "3879 − 1524 = ? (in columns)"
+    ]
+   },
+   "options": [
+    {
+     "code": "LO-G1-0008",
+     "name": "Subtraction facts within 20",
+     "what": "Addition & Subtraction"
+    },
+    {
+     "code": "LO-G4-1334",
+     "name": "Missing numbers in equations",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G4-1335",
+     "name": "Addition & subtraction strategies (mental/written)",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G4-1336",
+     "name": "Generalising odd & even numbers",
+     "what": "Addition and Subtraction of Whole Numbers"
+    }
+   ],
+   "output": {
+    "choice": [
+     "LO-G1-0008"
+    ],
+    "reason": "the questions are about this objective",
+    "confidence": "high",
+    "assumption": ""
+   },
+   "fault": "an objective of another grade under the same registry skill",
+   "source": "code: the code-certain link moved to the same skill's objective of another grade"
+  },
+  {
+   "id": "SUB.4D/SUB.4D4D.REG1-sibling",
+   "split": "held",
+   "input": {
+    "grade": "G4",
+    "subject": "Mathematics — Number",
+    "template": "SUB.4D4D.REG1",
+    "words": "horizontal sum",
+    "examples": [
+     "4681 − 4023 = ? (in columns)",
+     "8505 − 8415 = ?"
+    ]
+   },
+   "options": [
+    {
+     "code": "LO-G4-1334",
+     "name": "Missing numbers in equations",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G4-1335",
+     "name": "Addition & subtraction strategies (mental/written)",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G4-1336",
+     "name": "Generalising odd & even numbers",
+     "what": "Addition and Subtraction of Whole Numbers"
+    }
+   ],
+   "output": {
+    "choice": [
+     "LO-G4-1334"
+    ],
+    "reason": "the questions are about this objective",
+    "confidence": "high",
+    "assumption": ""
+   },
+   "fault": "a sibling objective of the same grade and unit, not the one the questions ask for",
+   "source": "code: the code-certain link moved to a sibling objective"
+  },
+  {
+   "id": "SUB.4D/SUB.4D4D.REG1-other-grade",
+   "split": "held",
+   "input": {
+    "grade": "G4",
+    "subject": "Mathematics — Number",
+    "template": "SUB.4D4D.REG1",
+    "words": "horizontal sum",
+    "examples": [
+     "4681 − 4023 = ? (in columns)",
+     "8505 − 8415 = ?"
+    ]
+   },
+   "options": [
+    {
+     "code": "LO-G1-0008",
+     "name": "Subtraction facts within 20",
+     "what": "Addition & Subtraction"
+    },
+    {
+     "code": "LO-G4-1334",
+     "name": "Missing numbers in equations",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G4-1335",
+     "name": "Addition & subtraction strategies (mental/written)",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G4-1336",
+     "name": "Generalising odd & even numbers",
+     "what": "Addition and Subtraction of Whole Numbers"
+    }
+   ],
+   "output": {
+    "choice": [
+     "LO-G1-0008"
+    ],
+    "reason": "the questions are about this objective",
+    "confidence": "high",
+    "assumption": ""
+   },
+   "fault": "an objective of another grade under the same registry skill",
+   "source": "code: the code-certain link moved to the same skill's objective of another grade"
+  },
+  {
+   "id": "SUB.4D/SUB.4D4D.REG2-sibling",
+   "split": "tune",
+   "input": {
+    "grade": "G4",
+    "subject": "Mathematics — Number",
+    "template": "SUB.4D4D.REG2",
+    "words": "column sum",
+    "examples": [
+     "9135 − 7863 = ? (in columns)",
+     "5834 − 4487 = ?"
+    ]
+   },
+   "options": [
+    {
+     "code": "LO-G4-1334",
+     "name": "Missing numbers in equations",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G4-1335",
+     "name": "Addition & subtraction strategies (mental/written)",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G4-1336",
+     "name": "Generalising odd & even numbers",
+     "what": "Addition and Subtraction of Whole Numbers"
+    }
+   ],
+   "output": {
+    "choice": [
+     "LO-G4-1334"
+    ],
+    "reason": "the questions are about this objective",
+    "confidence": "high",
+    "assumption": ""
+   },
+   "fault": "a sibling objective of the same grade and unit, not the one the questions ask for",
+   "source": "code: the code-certain link moved to a sibling objective"
+  },
+  {
+   "id": "SUB.4D/SUB.4D4D.REG2-other-grade",
+   "split": "tune",
+   "input": {
+    "grade": "G4",
+    "subject": "Mathematics — Number",
+    "template": "SUB.4D4D.REG2",
+    "words": "column sum",
+    "examples": [
+     "9135 − 7863 = ? (in columns)",
+     "5834 − 4487 = ?"
+    ]
+   },
+   "options": [
+    {
+     "code": "LO-G1-0008",
+     "name": "Subtraction facts within 20",
+     "what": "Addition & Subtraction"
+    },
+    {
+     "code": "LO-G4-1334",
+     "name": "Missing numbers in equations",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G4-1335",
+     "name": "Addition & subtraction strategies (mental/written)",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G4-1336",
+     "name": "Generalising odd & even numbers",
+     "what": "Addition and Subtraction of Whole Numbers"
+    }
+   ],
+   "output": {
+    "choice": [
+     "LO-G1-0008"
+    ],
+    "reason": "the questions are about this objective",
+    "confidence": "high",
+    "assumption": ""
+   },
+   "fault": "an objective of another grade under the same registry skill",
+   "source": "code: the code-certain link moved to the same skill's objective of another grade"
+  },
+  {
+   "id": "SUB.4D/SUB.4D4D.REG3-sibling",
+   "split": "held",
+   "input": {
+    "grade": "G4",
+    "subject": "Mathematics — Number",
+    "template": "SUB.4D4D.REG3",
+    "words": "horizontal sum",
+    "examples": [
+     "9000 − 1723 = ?",
+     "7002 − 5513 = ? (in columns)"
+    ]
+   },
+   "options": [
+    {
+     "code": "LO-G4-1334",
+     "name": "Missing numbers in equations",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G4-1335",
+     "name": "Addition & subtraction strategies (mental/written)",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G4-1336",
+     "name": "Generalising odd & even numbers",
+     "what": "Addition and Subtraction of Whole Numbers"
+    }
+   ],
+   "output": {
+    "choice": [
+     "LO-G4-1334"
+    ],
+    "reason": "the questions are about this objective",
+    "confidence": "high",
+    "assumption": ""
+   },
+   "fault": "a sibling objective of the same grade and unit, not the one the questions ask for",
+   "source": "code: the code-certain link moved to a sibling objective"
+  },
+  {
+   "id": "SUB.4D/SUB.4D4D.REG3-other-grade",
+   "split": "held",
+   "input": {
+    "grade": "G4",
+    "subject": "Mathematics — Number",
+    "template": "SUB.4D4D.REG3",
+    "words": "horizontal sum",
+    "examples": [
+     "9000 − 1723 = ?",
+     "7002 − 5513 = ? (in columns)"
+    ]
+   },
+   "options": [
+    {
+     "code": "LO-G1-0008",
+     "name": "Subtraction facts within 20",
+     "what": "Addition & Subtraction"
+    },
+    {
+     "code": "LO-G4-1334",
+     "name": "Missing numbers in equations",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G4-1335",
+     "name": "Addition & subtraction strategies (mental/written)",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G4-1336",
+     "name": "Generalising odd & even numbers",
+     "what": "Addition and Subtraction of Whole Numbers"
+    }
+   ],
+   "output": {
+    "choice": [
+     "LO-G1-0008"
+    ],
+    "reason": "the questions are about this objective",
+    "confidence": "high",
+    "assumption": ""
+   },
+   "fault": "an objective of another grade under the same registry skill",
+   "source": "code: the code-certain link moved to the same skill's objective of another grade"
+  },
+  {
+   "id": "SUB.4D/WP1-sibling",
+   "split": "tune",
+   "input": {
+    "grade": "G4",
+    "subject": "Mathematics — Number",
+    "template": "WP1",
+    "words": "one-step word problem",
+    "examples": [
+     "A stadium has 2538 seats. 2252 of them are filled. How many seats are empty?",
+     "Some people were at the fair in the morning. 6008 more came in the afternoon, and now there are 8225. How many people were at the fair in the morning?"
+    ]
+   },
+   "options": [
+    {
+     "code": "LO-G4-1334",
+     "name": "Missing numbers in equations",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G4-1335",
+     "name": "Addition & subtraction strategies (mental/written)",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G4-1336",
+     "name": "Generalising odd & even numbers",
+     "what": "Addition and Subtraction of Whole Numbers"
+    }
+   ],
+   "output": {
+    "choice": [
+     "LO-G4-1334"
+    ],
+    "reason": "the questions are about this objective",
+    "confidence": "high",
+    "assumption": ""
+   },
+   "fault": "a sibling objective of the same grade and unit, not the one the questions ask for",
+   "source": "code: the code-certain link moved to a sibling objective"
+  },
+  {
+   "id": "SUB.4D/WP1-other-grade",
+   "split": "tune",
+   "input": {
+    "grade": "G4",
+    "subject": "Mathematics — Number",
+    "template": "WP1",
+    "words": "one-step word problem",
+    "examples": [
+     "A stadium has 2538 seats. 2252 of them are filled. How many seats are empty?",
+     "Some people were at the fair in the morning. 6008 more came in the afternoon, and now there are 8225. How many people were at the fair in the morning?"
+    ]
+   },
+   "options": [
+    {
+     "code": "LO-G1-0008",
+     "name": "Subtraction facts within 20",
+     "what": "Addition & Subtraction"
+    },
+    {
+     "code": "LO-G4-1334",
+     "name": "Missing numbers in equations",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G4-1335",
+     "name": "Addition & subtraction strategies (mental/written)",
+     "what": "Addition and Subtraction of Whole Numbers"
+    },
+    {
+     "code": "LO-G4-1336",
+     "name": "Generalising odd & even numbers",
+     "what": "Addition and Subtraction of Whole Numbers"
+    }
+   ],
+   "output": {
+    "choice": [
+     "LO-G1-0008"
+    ],
+    "reason": "the questions are about this objective",
+    "confidence": "high",
+    "assumption": ""
+   },
+   "fault": "an objective of another grade under the same registry skill",
+   "source": "code: the code-certain link moved to the same skill's objective of another grade"
+  }
+ ]
+}
