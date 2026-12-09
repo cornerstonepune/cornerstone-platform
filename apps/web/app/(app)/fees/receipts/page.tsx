@@ -15,19 +15,12 @@ import { rupees } from "@/lib/money-format";
 import { namesMayShow } from "@/lib/queries-coordinator";
 import type { Column } from "@/lib/ux-rules";
 import { dateWords } from "@/lib/week";
-import { list, mobile, one, PER_PAGE, receiptsOn, type Row, yearOther, yearTotals } from "./data";
+import { list, mobile, one, whatsapp, PER_PAGE, receiptsOn, type Row, yearOther, yearTotals } from "./data";
 
 type Props = { searchParams: Promise<Record<string, string | undefined>> };
 const HERE = "/fees/receipts";
 const ROUTE: Record<string, string> = { transfer: "Transfer", cheque: "Cheque", cash: "Cash" };
 const mode = (r: Row) => (r.route === "cheque" && r.bank ? `Cheque · ${r.bank}` : (ROUTE[r.route] ?? r.route));
-
-/** The office's WhatsApp link: the words are filled in, the site sends nothing. */
-function whatsapp(phone: string, first: string, no: string, amount: number, paidOn: string, school: string): string {
-  const to = mobile(phone) as string;
-  const text = `Dear ${first}, thank you. Receipt ${no} for ${rupees(amount)} received on ${dateWords(paidOn)}. ${school}`;
-  return `https://wa.me/${to}?text=${encodeURIComponent(text)}`;
-}
 
 export default async function Receipts({ searchParams }: Props) {
   const me = await requireStaff();
