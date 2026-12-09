@@ -4,11 +4,12 @@ its bars (rows `skill_bar.<name>.*`) with the model, recording what it spent in 
 import json
 from collections import Counter
 
+import jsonschema
 import typer
 
 from engine.checks import bars
 from engine.core import db, settings, skill_spec
-from engine.skills import evals, machines, pool, spend
+from engine.skills import evals, machines, pool, rules, spend
 
 skill_app = typer.Typer(help="The skills that make every curriculum artefact", no_args_is_help=True)
 
@@ -79,6 +80,23 @@ def _run(
     return not missed
 
 
+def _code_faults(skill: dict | None, about: str | None, reply: dict) -> list[str]:
+    """What code says of a WRITE reply to one of the skill's own eval cases (gold or smoke): the faults that stopped it
+    before the validator, which no flow_run row records. Nothing where the case or the skill is not known."""
+    if not skill or "_refused" in reply:
+        return []
+    case = next(
+        (c for f in ("gold.json", "smoke.json") for c in evals.cases(skill, f) if c["id"] == about), None
+    )
+    if case is None:
+        return []
+    try:
+        jsonschema.validate(reply, skill["contract"]["output"])
+    except jsonschema.ValidationError as e:
+        return [f"off its contract: {e.message}"]
+    return rules.check(skill, case["input"], rules.compute(skill, case["input"], reply))
+
+
 def why_lines(conn, name: str, hours: float) -> list[str]:
     """What the checker faulted, and what the maker chose and why, in the skill's `flow_run` rows of the last `hours`."""
     rows = conn.execute(
@@ -88,25 +106,26 @@ def why_lines(conn, name: str, hours: float) -> list[str]:
         " order by f.started_at",
         (db.tenant_slug(), [skill_spec.purpose(name), skill_spec.purpose(name, True)], hours),
     ).fetchall()
-    out, rules = [], Counter()
+    out, counts, skill = [], Counter(), _all().get(name)
     for r in rows:
         reply = r["reply"] or {}
         if r["flow"].endswith(".validate"):
             out.append(f"{r['about'] or '-'}: {reply.get('verdict') or r['status']}")
             for f in reply.get("faults") or []:
                 out.append(f"  {f['rule']}: {f['why']}")
-                rules[f["rule"]] += 1
+                counts[f["rule"]] += 1
         elif "choice" not in reply:  # a WRITE skill: what it wrote, or why its reply was refused
             out.append(
                 f"{r['about'] or '-'}: wrote {reply.get('title') or reply.get('_refused') or r['status']}"
             )
+            out += [f"  code: {f}" for f in _code_faults(skill, r["about"], reply)]
         else:
             out.append(
                 f"{r['about'] or '-'}: chose {', '.join(map(str, reply.get('choice') or [])) or 'none'}"
             )
             if reply.get("reason"):
                 out.append(f"  reason: {reply['reason']}")
-    out += [f"{n} x {rule}" for rule, n in rules.most_common()]
+    out += [f"{n} x {rule}" for rule, n in counts.most_common()]
     return out or [f"no {name} calls in the last {hours:g} hours"]
 
 
