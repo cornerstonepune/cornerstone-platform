@@ -101,7 +101,9 @@ def test_a_run_that_spends_is_for_a_named_person_and_its_page_commands_name_thei
         elif c.startswith(
             "engine curriculum sign-off"
         ):  # #1360: the signer's yes for one grade; spends nothing
-            assert re.fullmatch(r"engine curriculum sign-off --grade G\d --drop-odd --by someone@school\.invalid", c), c
+            assert re.fullmatch(
+                r"engine curriculum sign-off --grade G\d --drop-odd --by someone@school\.invalid", c
+            ), c
         elif c.startswith(
             "engine curriculum link-questions"
         ):  # ADR 0195: machine links only, never signed; no person
@@ -245,6 +247,7 @@ def test_no_run_can_carry_a_flag_that_changes_a_limit_only_the_known_ones_with_t
         "--gold",  # asks about the school's own links and scores them; writes no link
         "--band",  # which grades' materials notes are split (CP-83); it names the notes to read and raises no limit
         "--framework",  # narrows a statement match to one framework; it only lowers what a run may ask
+        "--hours",  # #1364: how far back skill why reads; it reads only
         "--drop-odd",  # #1360: drops the odd extends links before a sign, logged as Wrong answers; it raises no limit
         "--revert",  # undoes every link of one earlier run (#1341); it spends nothing
         "--grade",  # one grade of curriculum.scope (ADR 0195 link-questions); it only narrows a run
