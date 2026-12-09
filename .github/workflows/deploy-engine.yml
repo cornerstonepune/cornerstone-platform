@@ -57,25 +57,27 @@ jobs:
           printf '%s\n' "$KEY" > ~/.ssh/server
           chmod 600 ~/.ssh/server
           ssh -i ~/.ssh/server -o StrictHostKeyChecking=accept-new -o ConnectTimeout=15 "ubuntu@$HOST" true
-      - name: this commit is main's newest, and it changes what the server runs
+      - name: this commit moves the server forward, and it changes what the server runs
         id: plan
         env: { HOST: "${{ secrets.LIGHTSAIL_HOST }}", EVENT: "${{ github.event_name }}" }
-        # Two merges close together: the older one's CI can finish last. Only main's newest is deployed — it carries
-        # every older merge — so the server never goes back to older code. The server records the commit it runs, and
-        # a merge that changes nothing it runs (the website alone) leaves it as it is. A run started by hand deploys.
+        # Two merges close together: the older one's CI can finish last. The server never goes back: a commit the
+        # server's own commit already contains is not deployed. Any other green merge is, even when main has moved on
+        # (9 Dec 2026: deploying only main's newest starved while merges landed every few minutes; nothing deployed
+        # for two hours). The server records the commit it runs, and a merge that changes nothing it runs (the website
+        # alone) leaves it as it is. A run started by hand deploys.
         run: |
           S="ssh -i $HOME/.ssh/server -o ConnectTimeout=15 ubuntu@$HOST"
           if [ "$EVENT" = workflow_run ]; then
-            tip=$(git ls-remote origin refs/heads/main | cut -f1)
-            if [ "$tip" != "$SHA" ]; then
-              echo "main has moved on to ${tip::7}; its own run deploys this merge with it"
-              echo "go=no" >> "$GITHUB_OUTPUT"; exit 0
-            fi
             was=$($S 'cat ~/cornerstone/engine-commit 2>/dev/null' || true)
-            if [ -n "$was" ] && git cat-file -e "$was^{commit}" 2>/dev/null \
-               && git diff --quiet "$was" "$SHA" -- packages/engine deploy supabase/seed .github/workflows/deploy-engine.yml; then
-              echo "the engine runs ${was::7}, and nothing it runs has changed since"
-              echo "go=no" >> "$GITHUB_OUTPUT"; exit 0
+            if [ -n "$was" ] && git cat-file -e "$was^{commit}" 2>/dev/null; then
+              if git merge-base --is-ancestor "$SHA" "$was"; then
+                echo "the engine runs ${was::7}, which already has ${SHA::7}"
+                echo "go=no" >> "$GITHUB_OUTPUT"; exit 0
+              fi
+              if git diff --quiet "$was" "$SHA" -- packages/engine deploy supabase/seed .github/workflows/deploy-engine.yml; then
+                echo "the engine runs ${was::7}, and nothing it runs has changed since"
+                echo "go=no" >> "$GITHUB_OUTPUT"; exit 0
+              fi
             fi
           fi
           echo "deploying ${SHA::7}"

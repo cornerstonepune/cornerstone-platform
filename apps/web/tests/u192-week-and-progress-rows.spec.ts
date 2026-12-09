@@ -4,9 +4,11 @@
  *   2 the tabs keep the chosen child; another family's child in the address is never shown
  *   3 Progress counts this month's days in from the newest register mark, says it in words and shows the year's share
  *   4 Home says what is on tomorrow and this month's days in
+ *   5 Progress shows an assessment note once an educator signed it and the child's consent is on record (ADR 0196); a draft never shows
  * The lessons are the run's own (periods at night times no school uses), in a class made for the run; the switch `educator.timetable_enabled` is
  * put back as it was. Marks are never deleted (the table is append-only); the child leaves the school when the run ends.
  */
+import { createHash } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import postgres from "postgres";
 import { addDays, isoDay, schoolWeekOf } from "../lib/parent-week";
@@ -120,5 +122,32 @@ test("4. Home says what is on tomorrow and this month's days in", async ({ brows
   const card = page.getByRole("region", { name: "Tomorrow" });
   await expect(card).toContainText("Maths");
   await expect(card.getByRole("link", { name: "Timetable" })).toHaveAttribute("href", `/parent/timetable?child=${d.arjun}&day=${tomorrow}`);
+  await ctx.close();
+});
+
+test("5. Progress shows a signed assessment note with consent on record, never a draft", async ({ browser }) => {
+  const [{ t, first }] = await sql<{ t: string; first: string }[]>`select c.tenant_id as t, p.first_name as first from child c join pii.child p on p.child_id = c.id where c.id = ${d.arjun}`;
+  const key = `assessment~${TAG}~${monday}~u192`;
+  const note = async (words: string) => {
+    const body = JSON.stringify({ facts: {}, draft: { where_now: [words], effort_next: ["The next step is exchanging a ten first."], at_home: [] } });
+    const [n] = await sql<{ id: string }[]>`insert into parent_note (tenant_id, child_id, week, body, assessment_key, created_at)
+      values (${t}, ${d.arjun}, ${monday}::date, ${body}, ${key}, clock_timestamp()) returning id`;
+    return { id: n.id, sha: createHash("sha256").update(body).digest("hex") };
+  };
+  const signed = await note("[child] is comfortable adding two-digit numbers.");
+  await sql`update parent_note set approved_by = 'u192 rows', approved_sha = ${signed.sha} where id = ${signed.id}`;
+  await note("[child] draft words that no educator signed.");
+  if (!(await sql`select 1 from data_register where tenant_id = ${t} limit 1`).length)
+    await sql`insert into data_register (tenant_id, code, ord, what, why, how_long, who_sees, tables) values (${t}, 'u192', 1, 'a note', 'to tell parents', 'a year', 'the parent', ${["parent_note"]})`;
+  await sql`insert into consent (tenant_id, child_id, decision, given_by, how, recorded_by) values (${t}, ${d.arjun}, 'given', 'mother', 'a signed form', 'u192 rows')`;
+  const ctx = await parentSignedIn(browser, d.mother, d.phone);
+  const page = await ctx.newPage();
+  await page.goto(`/parent/progress?child=${d.arjun}`);
+  const card = page.getByRole("region", { name: "Learning" });
+  await expect(card).toContainText("Class assessment");
+  await expect(card).toContainText(`${first} is comfortable adding two-digit numbers.`);
+  await expect(card).toContainText("Where the effort goes next");
+  await expect(card).not.toContainText("draft words");
+  await expect(card).not.toContainText("[child]");
   await ctx.close();
 });
