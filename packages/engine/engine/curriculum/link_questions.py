@@ -157,17 +157,25 @@ where o.tenant_id = %(t)s and o.band = %(grade)s and o.subject_code = %(subject)
   and o.unit in (select unit from learning_objective where tenant_id = %(t)s and code = any(%(have)s))
   and o.code <> all(%(have)s) order by o.code"""
 
-_EXAMPLES = """
+_EXAMPLES = (
+    """
 select item_key, fmt, stem, spec from item where tenant_id = %(t)s and status = 'active'
-  and """ + _OF_KIND + """ order by item_key limit 2"""
+  and """
+    + _OF_KIND
+    + """ order by item_key limit 2"""
+)
 
-_WORDS = """
+_WORDS = (
+    """
 select coalesce(
   (select words from question_type where tenant_id = %(t)s and code = %(m)s),
   (select q.words from question_type q where q.tenant_id = %(t)s and q.code = (
-     select fmt from item where tenant_id = %(t)s and status = 'active' and """ + _OF_KIND + """
+     select fmt from item where tenant_id = %(t)s and status = 'active' and """
+    + _OF_KIND
+    + """
        group by fmt order by count(*) desc, fmt limit 1)),
   %(m)s) as words"""
+)
 
 
 def _key(kind: Kind) -> str:
