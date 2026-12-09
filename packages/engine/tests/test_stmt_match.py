@@ -244,3 +244,64 @@ def test_a_run_stops_when_it_spends_past_its_ceiling_or_too_many_answers_are_ref
     assert stop(100, 2, 50.0, 400, 0.02) == "" and stop(100, 3, 50.0, 400, 0.02) != ""
     assert "past the" in stop(100, 0, 401.0, 400, 0.02)
     assert stop(100, 50, 9999.0, 0, 0) == "", "0 turns both guards off (a sample)"
+
+
+# --- #1320: a band's whole list, no word shortlist (ADR 0195 goal 22) -------------------------------------------------
+
+
+@pytest.fixture
+def band_settings(monkeypatch):
+    more = {**SETTINGS, "stmt.band_level": {"G2": "L2"}, "stmt.full_list_max": 3}
+    monkeypatch.setattr(
+        sm.settings, "config", lambda conn, key, default=None, tenant=None: more.get(key, default)
+    )
+    return more
+
+
+def band_los():
+    return make_los() + [
+        lo("A4", "G2", "NUM", "Read a clock face"),
+        lo("B2", "G2", "SCI", "Name the parts of a plant"),
+    ]
+
+
+def test_in_band_mode_the_candidates_are_exactly_the_bands_objectives_of_the_subject_whatever_words_they_share(
+    band_settings,
+):
+    st = sm.Statement("ZZ-A", "s9", "Zebras gallop", "NUM")  # shares no word with any objective
+    ask = fake({"matches": [pick("A4")]})
+    a = sm.answer(None, st, band_los(), ask, band="G2")
+    assert [o.code for o, _ in a.shortlist] == ["A3", "A4"], (
+        "every G2 NUM objective, none of G1/G3, not the G2 SCI one"
+    )
+    assert a.asked and len(ask.calls) == 1, "no min-shared rule in band mode: it is asked"
+    assert "A3" in ask.calls[0]["candidates"] and "A4" in ask.calls[0]["candidates"]
+    assert [m.code for m in a.matches] == ["A4"]
+
+
+def test_in_band_mode_an_objective_off_the_bands_list_is_refused(band_settings):
+    st = sm.Statement("ZZ-A", "s9", "Count objects", "NUM")
+    a = sm.answer(None, st, band_los(), fake({"matches": [pick("A1"), pick("A3")]}), band="G2")
+    assert [m.code for m in a.matches] == ["A3"]
+    assert len(a.problems) == 1 and "A1" in a.problems[0]
+
+
+def test_a_band_with_more_objectives_than_the_ceiling_is_refused_never_shortlisted(band_settings):
+    band_settings["stmt.full_list_max"] = 1
+    st = sm.Statement("ZZ-A", "s9", "Count objects", "NUM")
+    with pytest.raises(ValueError, match="G2"):
+        sm.band_list(None, st, band_los(), "G2")
+    with pytest.raises(ValueError, match="1"):
+        sm.answer(None, st, band_los(), fake({"matches": []}), band="G2")
+
+
+def test_the_band_settings_are_seeded_and_g2_has_a_fixed_capped_run():
+    cfg = {c["key"]: c["value"] for c in json.loads((SEED / "config.json").read_text())["config"]}
+    assert cfg["stmt.band_level"]["G2"] == "Stage 2" and cfg["stmt.full_list_max"] >= 109
+    from importlib import util
+
+    spec = util.spec_from_file_location("cmd", SEED.parents[1] / ".github" / "curriculum" / "command.py")
+    cmd = util.module_from_spec(spec)
+    spec.loader.exec_module(cmd)
+    line = " ".join(cmd.RUNS["stmt_match_g2"]["commands"][-1])
+    assert "--band G2" in line and "--max-inr 100" in line

@@ -22,6 +22,7 @@ NAMES = (
     "a5-maker-checker-signer",
     "a6-prompt-scored",
     "a7-one-home",
+    "a8-source-linked",
     "b1-blind-sample",
     "b2-checker-catches",
     "b3-same-twice",
@@ -205,6 +206,13 @@ select count(*) as n, count(*) filter (where whole) as whole, count(*) filter (w
     )
 
 
+def a8_source_linked(conn: db.Conn) -> tuple[bool, str]:
+    """#1320 (ADR 0195 goal 22): every in-scope objective holds a statement of its subject's framework (`stmt.scope`) at
+    its grade's level (`stmt.band_level`) as meets, partly_meets or extends, or has a `curriculum.no_statement.<lo>`
+    reason; every such statement is held, or has a `curriculum.gap.statement.<code>` reason. Counts only."""
+    raise NotImplementedError("#1320: a8-source-linked")
+
+
 def not_measured(what: str) -> Callable[[db.Conn], tuple[bool, str]]:
     """A line whose step or person is not in place yet: always FAIL, saying what is missing."""
 
@@ -222,6 +230,7 @@ CHECKS: dict[str, Callable[[db.Conn], tuple[bool, str]]] = {
     "a5-maker-checker-signer": a5_maker_checker_signer,
     "a6-prompt-scored": not_measured("prompt scores are not recorded in the database"),
     "a7-one-home": a7_one_home,
+    "a8-source-linked": a8_source_linked,
     "b1-blind-sample": not_measured("no blind sample read by the signer"),
     "b2-checker-catches": not_measured("no planted-bad run recorded"),
     "b3-same-twice": not_measured("no repeat run recorded"),

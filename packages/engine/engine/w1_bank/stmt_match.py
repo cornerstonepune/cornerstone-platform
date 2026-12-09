@@ -130,13 +130,23 @@ def shortlist(conn: db.Conn, st: Statement, los: list[Objective]) -> list[tuple[
     return ranked[: size(conn, "stmt.shortlist_size", 8)]
 
 
+def band_list(conn: db.Conn, st: Statement, los: list[Objective], band: str) -> list[tuple[Objective, int]]:
+    """#1320: every live objective of `band` and the statement's subject, no word shortlist (each scored 0). More than
+    `stmt.full_list_max` of them raises ValueError naming the band and the ceiling: a band never shortlists silently."""
+    raise NotImplementedError("#1320: band_list")
+
+
 def _candidates(short: list[tuple[Objective, int]]) -> str:
     return "\n".join(f"{o.code} | {o.band} | {o.unit} | {o.title}" for o, _ in short)
 
 
-def answer(conn: db.Conn, st: Statement, los: list[Objective], ask: Ask) -> Answer:
+def answer(conn: db.Conn, st: Statement, los: list[Objective], ask: Ask, band: str = "") -> Answer:
     """One statement's answer, checked. Below `stmt.min_shared` words with every objective: code writes 'no match' with
     no call. A code off the shortlist, a relation off the three, or a repeat is refused and kept as a problem."""
+    if (
+        band
+    ):  # #1320: the band's whole list (band_list), no min-shared rule; an off-list code is refused as before
+        raise NotImplementedError("#1320: answer in band mode")
     out = Answer(st, shortlist(conn, st, los))
     if not out.shortlist or out.shortlist[0][1] < size(conn, "stmt.min_shared", 2):
         out.reason = "no objective shares enough words with it: no match (written by code, no model asked)"

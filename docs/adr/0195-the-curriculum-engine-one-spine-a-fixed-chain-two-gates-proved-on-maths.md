@@ -77,6 +77,13 @@ says "not enough yet" · D3 every maths class with a marked paper has one page: 
 / not seen, and who to regroup · D4 the class educator writes her own view of 10 children first, then agrees with 8 states in
 10 · D5 every Grade 1–4 maths objective has 5+ questions at each level or is on a named gap list.
 
+**Goal 22, A8 (9 Dec, #1320):** every Grade 1–4 maths objective holds a Cambridge Primary Mathematics 0096 statement of its own
+stage (G2 → Stage 2) as meets, partly_meets or extends, or has a reason; every such statement is held, or sits on the gap
+list. This is the Source step of the G2 slice (Nimish, 9 Dec: one vertical slice, goals in maths terms; no Cambridge login,
+so the public framework is the source). It reuses `engine curriculum stmt-match`, with no second linker. Its v1 failed in
+November because a word shortlist of 8 lost the right objective (recall 0.35, DECISIONS-LOG.md:92). With one grade's
+objectives (109 for G2), the model sees them all (`--band`), and Nimish's signed G2 page becomes its gold.
+
 ## The 30 Nov goals, retired into these lines (one scoreboard)
 G1 → A6 · G2 → A1 and D5 (a gap is named, never silent) · G3 → B3 · G4 → B1 and B2 · G4a (under 1 in 10 held) → dropped: a
 held row is a gap-list or sent-back row that A1, D5 and C1 already count · G4b → B4 · G5 → A7 and A1 · G6 → A5 · G7 → A7 ·

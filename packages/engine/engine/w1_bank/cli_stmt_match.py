@@ -89,6 +89,12 @@ def price(conn: db.Conn, calls: int) -> str:
     )
 
 
+def _band_only(band: str) -> None:
+    """#1320: a `--band` run (the band's statements, each against the band's whole list)."""
+    if band:
+        raise NotImplementedError("#1320: stmt-match --band")
+
+
 @curriculum_app.command("stmt-match")
 def stmt_match_(
     framework: str = typer.Option("", "--framework", help="Only this framework's statements"),
@@ -103,12 +109,18 @@ def stmt_match_(
     max_inr: float = typer.Option(
         0, "--max-inr", help="stop once this run has spent more rupees (0: no ceiling)"
     ),
+    band: str = typer.Option(
+        "",
+        "--band",
+        help="#1320: only the statements of this grade's level (stmt.band_level), each held against every objective of the grade",
+    ),
     max_refused: float = typer.Option(
         0, "--max-refused", help="stop once more than this share of answers is refused (0: never)"
     ),
 ) -> None:
     """CP-54: each outside statement held against the school's objectives of any grade, or none."""
     _needs_by(write, by)
+    _band_only(band)
     if write and (gold or sample):
         raise typer.BadParameter("--apply is never a --gold or --sample run")
     with db.connect() as conn:
