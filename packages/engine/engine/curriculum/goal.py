@@ -6,6 +6,7 @@ school: nothing to count is never done. A line that needs a person (a sample, a 
 yet fails and says what is missing; it never passes by default."""
 
 from collections.abc import Callable
+from typing import LiteralString
 
 from engine.core import db
 from engine.core.live import LIVE_ENV, url  # the one rule for --live (a local copy never passes for live)
@@ -42,6 +43,28 @@ GRADES = ("G1", "G2", "G3", "G4")
 SUBJECT = "NUM"
 
 
+# The school, its Grades 1-4 maths questions (any status; `active` is added where it matters) and objectives not retired.
+_WITH = """
+with t as (select id from tenant where slug = %(slug)s),
+qs as (
+  select i.id, i.status, i.difficulty from item i
+  where i.tenant_id = (select id from t) and exists (
+    select 1 from skill s join topic tp on tp.tenant_id = s.tenant_id and tp.code = s.topic_code
+    where s.tenant_id = i.tenant_id and s.rung_code = i.rung_code and s.grade in ('G1', 'G2', 'G3', 'G4')
+      and tp.subject_code = 'NUM')),
+los as (
+  select o.* from learning_objective o
+  where o.tenant_id = (select id from t) and o.band in ('G1', 'G2', 'G3', 'G4') and o.subject_code = 'NUM' and not o.retired),
+answers as (
+  select r.item_id from evidence_event e join item_result r on r.id = e.item_result_id
+  where e.tenant_id = (select id from t) and e.confirmed_by is not null and r.item_id in (select id from qs))
+"""
+
+
+def _row(conn: db.Conn, select: LiteralString) -> dict:
+    return db.one(conn, _WITH + select, {"slug": db.tenant_slug()})
+
+
 def run(conn: db.Conn, name: str) -> tuple[bool, str]:
     """→ (passed, the line to print) for the check called `name`; an unknown name raises KeyError."""
     ok, counts = CHECKS[name](conn)
@@ -52,40 +75,112 @@ def a1_question_objective(conn: db.Conn) -> tuple[bool, str]:
     """Every active Grades 1–4 maths question leads, through a live `question_objective`, to one objective that has a
     competency (an `objective_statement`) or says "none" with a reason, and a source (`source_text` or a statement).
     Counts: questions, with an objective, of those with a competency or a reason, with a source. Fails on 0 questions."""
-    raise NotImplementedError
+    r = _row(
+        conn,
+        """, q as (
+  select o.code, o.source_text,
+    exists (select 1 from objective_statement st where st.tenant_id = o.tenant_id and st.lo_code = o.code) as stmt,
+    exists (select 1 from config c where c.tenant_id = o.tenant_id and c.key = 'curriculum.no_competency.' || o.code) as why
+  from qs left join item_objective io on io.item_id = qs.id
+  left join learning_objective o on o.tenant_id = io.tenant_id and o.code = io.lo_code
+  where qs.status = 'active')
+select count(*) as n, count(code) as linked, count(*) filter (where stmt or why) as comp,
+  count(*) filter (where (stmt or why) and (stmt or btrim(coalesce(source_text, '')) <> '')) as src from q""",
+    )
+    ok = r["n"] > 0 and r["n"] == r["linked"] == r["comp"] == r["src"]
+    return (
+        ok,
+        f"{r['n']} questions, {r['linked']} with an objective, {r['comp']} of those with a competency or a reason, {r['src']} with a source",
+    )
 
 
 def a2_lesson_arc(conn: db.Conn) -> tuple[bool, str]:
     """Every live lesson has Engage, Understand and Connect each with a step, and Engage names a kind and no book page.
     The database already refuses the rest (ADR 0195 item 6); this counts live lessons and any that slipped past. Fails on
     0 live lessons: no lesson is not done."""
-    raise NotImplementedError
+    r = _row(
+        conn,
+        """select count(*) as n, count(*) filter (where not (
+  engage_kind is not null and jsonb_array_length(engage -> 'steps') >= 1 and jsonb_array_length(understand -> 'steps') >= 1
+  and jsonb_array_length(connect -> 'steps') >= 1 and not engage ? 'book_page')) as bad
+from lesson where tenant_id = (select id from t) and status = 'live'""",
+    )
+    return r["n"] > 0 and r[
+        "bad"
+    ] == 0, f"{r['n']} live lessons, {r['bad']} outside Engage, Understand, Connect"
 
 
 def a5_maker_checker_signer(conn: db.Conn) -> tuple[bool, str]:
     """Every live or signed `curriculum_unit`, `lesson` and `question_objective` row has a maker, a checker that is not
     the maker and a signer (a live lesson also a countersigner). Fails on 0 such rows."""
-    raise NotImplementedError
+    r = _row(
+        conn,
+        """, x as (
+  select status, made_by, checked_by, signed_by, true as counter from curriculum_unit where tenant_id = (select id from t)
+  union all select status, made_by, checked_by, signed_by, true from question_objective where tenant_id = (select id from t)
+  union all select status, made_by, checked_by, signed_by, countersigned_by is not null from lesson
+    where tenant_id = (select id from t))
+select count(*) as n, count(*) filter (where checked_by is null or checked_by = made_by or signed_by is null
+  or (not counter and status = 'live')) as bad from x where status in ('live', 'signed')""",
+    )
+    return r["n"] > 0 and r[
+        "bad"
+    ] == 0, f"{r['n']} live or signed rows, {r['bad']} without a maker, a different checker and a signer"
 
 
 def a7_one_home(conn: db.Conn) -> tuple[bool, str]:
     """Among Grades 1–4 maths objectives not retired: none under two or more skills, none in no unit, no two with the same
     title in one grade; and every confirmed maths answer (`evidence_event` with `confirmed_by`, from an `item_result`) still
     reaches an active question. Counts each."""
-    raise NotImplementedError
+    r = _row(
+        conn,
+        """select (select count(*) from los) as n,
+  (select count(*) from los where (select count(*) from learning_objective_skill k
+     where k.tenant_id = los.tenant_id and k.lo_code = los.code) >= 2) as multi,
+  (select count(*) from los where unit_code is null) as no_unit,
+  (select count(*) from (select 1 from los group by band, lower(btrim(title)) having count(*) > 1) d) as dup,
+  (select count(*) from answers where item_id not in (select id from qs where status = 'active')) as lost""",
+    )
+    ok = r["n"] > 0 and r["multi"] == r["no_unit"] == r["dup"] == r["lost"] == 0
+    return ok, (
+        f"{r['n']} objectives, {r['multi']} under two or more skills, {r['no_unit']} in no unit, "
+        f"{r['dup']} repeated titles, {r['lost']} confirmed answers no longer reaching an active question"
+    )
 
 
 def d1_answers_shown(conn: db.Conn) -> tuple[bool, str]:
     """Every confirmed maths answer (`evidence_event` → `item_result` → `item`) reaches an objective and a level through
     `item_objective`. Counts: confirmed answers, reaching an objective. Fails on 0 confirmed answers."""
-    raise NotImplementedError
+    r = _row(
+        conn,
+        """select count(*) as n, count(*) filter (where exists (
+  select 1 from item_objective io where io.item_id = answers.item_id and io.difficulty is not null)) as shown from answers""",
+    )
+    return r["n"] > 0 and r["n"] == r[
+        "shown"
+    ], f"{r['n']} confirmed answers, {r['shown']} reaching an objective and a level"
 
 
 def d5_questions_per_level(conn: db.Conn) -> tuple[bool, str]:
     """Every Grades 1–4 maths objective not retired has 5 or more active questions (through `item_objective`) at each of
     Easy, Medium, Hard and Advance, or a gap-list row (`config` `curriculum.gap.<lo code>` with a reason). Counts:
     objectives, full, on the gap list, neither."""
-    raise NotImplementedError
+    r = _row(
+        conn,
+        """, per as (
+  select o.code, (select count(distinct io.difficulty) from (
+      select io.difficulty from item_objective io join qs on qs.id = io.item_id and qs.status = 'active'
+      where io.tenant_id = o.tenant_id and io.lo_code = o.code and io.difficulty in ('Easy', 'Medium', 'Hard', 'Advance')
+      group by io.difficulty having count(*) >= 5) io) = 4 as whole,
+    exists (select 1 from config c where c.tenant_id = o.tenant_id and c.key = 'curriculum.gap.' || o.code) as gap
+  from los o)
+select count(*) as n, count(*) filter (where whole) as whole, count(*) filter (where gap and not whole) as gap,
+  count(*) filter (where not gap and not whole) as neither from per""",
+    )
+    return r["n"] > 0 and r["neither"] == 0, (
+        f"{r['n']} objectives, {r['whole']} with 5 or more questions at every level, "
+        f"{r['gap']} on the gap list, {r['neither']} neither"
+    )
 
 
 def not_measured(what: str) -> Callable[[db.Conn], tuple[bool, str]]:
