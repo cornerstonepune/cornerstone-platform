@@ -20,7 +20,7 @@ export default async function PrintReceipt({ searchParams }: Props) {
   return (
     <Screen stage="Fees" title="Print a receipt" purpose="The receipt alone, as it prints on A5." action={<PrintButton />} next={null}>
       <div className="mx-auto w-full max-w-xl">
-        <Receipt r={rec} />
+        <Receipt r={{ ...rec, link: undefined }} />
       </div>
     </Screen>
   );

@@ -1,4 +1,5 @@
 import { Avatar } from "@/components/avatar";
+import { EntityLink } from "@/components/entity-link";
 import { GradeChip } from "@/components/grade-chip";
 import Link from "@/components/link";
 import { DetailPanel } from "@/components/detail-panel";
@@ -29,9 +30,9 @@ const SAID: Record<string, string> = { corrected: "Corrected.", checked: "Checke
 const MUTED = "text-[length:var(--text-label)] text-[var(--ink-muted)]";
 const ROW = "flex flex-wrap items-baseline justify-between gap-[var(--space-2)]";
 /** One WhatsApp link per parent with a mobile; the site sends nothing. */
-const sendLinks = (send: Recorded["send"], no: string, amount: number, paidOn: string) =>
+const sendLinks = (family: string, send: Recorded["send"], no: string, amount: number, paidOn: string) =>
   send.parents.map((q) => (
-    <a key={q.phone + q.first} className="mr-[var(--space-2)]" href={whatsapp(q.phone, q.first, no, amount, paidOn, send.school)} target="_blank" rel="noopener">WhatsApp {q.first}</a>
+    <a key={q.phone + q.first} className="mr-[var(--space-2)]" href={whatsapp(q.phone, q.first, no, amount, paidOn, send.school)} target="_blank" rel="noopener">WhatsApp <EntityLink kind="family" id={family} inside>{q.first}</EntityLink></a>
   ));
 const days = (from: string, to: string) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
 const cents = (n: number) => Math.round(n * 100) / 100;
@@ -66,7 +67,7 @@ export async function FeeDrawer({ id, plan, families, years, actor, keep, closeH
   const notices = (
     <>
       {refused ? <Notice tone="terracotta" alert>{UNCHANGED[refused] ? `${UNCHANGED[refused]}: nothing was changed.` : `${WHY[refused] ?? WHY.other} Nothing was recorded.`}</Notice> : null}
-      {done ? <Notice tone="neem">{rs(done.amount)} recorded for the {done.last ?? "unnamed"} family. Balance now {rs(done.balance)}.{done.no ? <> Receipt {done.no}. {sendLinks(done.send, done.no, Number(done.amount), done.paidOn)}</> : null}</Notice> : null}
+      {done ? <Notice tone="neem">{rs(done.amount)} recorded for the {done.last ? <EntityLink kind="family" id={done.family}>{done.last}</EntityLink> : "unnamed"} family. Balance now {rs(done.balance)}.{done.no ? <> Receipt {done.no}. {sendLinks(done.family, done.send, done.no, Number(done.amount), done.paidOn)}</> : null}</Notice> : null}
       {said && SAID[said] ? <Notice tone="neem">{SAID[said]}</Notice> : null}
     </>
   );
@@ -76,7 +77,7 @@ export async function FeeDrawer({ id, plan, families, years, actor, keep, closeH
       {a.checks.map((c) => (
         <form key={c.id} action={settleCheck} className="grid gap-[var(--space-1)]">
           {hidden("id", c.id)}{hidden("family", id)}{hidden("from", here)}
-          <span><strong>{c.child}</strong> · {c.year} · {c.reason}</span>
+          <span><strong><EntityLink kind="child" id={c.childId}>{c.child}</EntityLink></strong> · {c.year} · {c.reason}</span>
           <div className="b-field"><input name="note" aria-label="Comment" placeholder="Comment" /></div>
           <div><Button type="submit" variant="outline" icon="confirm">Mark checked</Button></div>
         </form>
@@ -134,7 +135,7 @@ export async function FeeDrawer({ id, plan, families, years, actor, keep, closeH
         <div key={child} className="grid gap-[var(--space-1)]">
           <p className="flex items-center gap-[var(--space-2)]">
             <Avatar name={child || a.last} grade={ls[0].code ?? undefined} />
-            <strong>{child || "The family"}</strong>
+            <strong>{child ? <EntityLink kind="child" id={ls[0].childId}>{child}</EntityLink> : "The family"}</strong>
             {ls[0].code && ls[0].grade ? <GradeChip grade={ls[0].code} label={ls[0].grade} /> : null}
           </p>
           <ul aria-label={`${child || "Family"}'s charges`} className="grid gap-[var(--space-2)]">
@@ -151,7 +152,7 @@ export async function FeeDrawer({ id, plan, families, years, actor, keep, closeH
               </li>
             ))}
           </ul>
-          <p className={`${ROW} ${MUTED}`}><span>{child || "Family"} subtotal</span><span className="num">{rs(sum(ls))}</span></p>
+          <p className={`${ROW} ${MUTED}`}><span>{child ? <EntityLink kind="child" id={ls[0].childId}>{child}</EntityLink> : "Family"} subtotal</span><span className="num">{rs(sum(ls))}</span></p>
         </div>
       ))}
       {other ? <p className={ROW}><span>Other years</span><span className="num">{rs(other)}</span></p> : null}
@@ -173,7 +174,7 @@ export async function FeeDrawer({ id, plan, families, years, actor, keep, closeH
                 {p.receipt ? (
                   <span className={`${MUTED} flex flex-wrap gap-[var(--space-2)]`}>
                     <Link href={`/fees/receipts/print?r=${encodeURIComponent(p.receipt)}`}>Print</Link>
-                    {sendLinks(a.send, p.receipt, p.amount, p.paidOn)}
+                    {sendLinks(id, a.send, p.receipt, p.amount, p.paidOn)}
                   </span>
                 ) : null}
               </span>
@@ -194,7 +195,7 @@ export async function FeeDrawer({ id, plan, families, years, actor, keep, closeH
         <ul aria-label="WhatsApp reminders" className="grid gap-[var(--space-1)]">
           {wa.reminders.map((r) => (
             <li key={r.wa_link} className={ROW}>
-              <a href={r.wa_link} target="_blank" rel="noopener" aria-label={`WhatsApp ${r.parent_first_name}`}>WhatsApp {r.parent_first_name}</a>
+              <a href={r.wa_link} target="_blank" rel="noopener" aria-label={`WhatsApp ${r.parent_first_name}`}>WhatsApp <EntityLink kind="family" id={id} inside>{r.parent_first_name}</EntityLink></a>
               <span className="num">{wa.due}</span>
             </li>
           ))}
@@ -271,7 +272,8 @@ export async function FeeDrawer({ id, plan, families, years, actor, keep, closeH
         key: `family:${id}`,
         kind: "child",
         title: a ? `${a.last || "Unnamed"} family` : "Record a payment",
-        line: a ? [name, a.year].filter(Boolean).join(" · ") : undefined,
+        heading: a && a.last ? <><EntityLink kind="family" id={id}>{a.last}</EntityLink> family</> : undefined,
+        line: a ? <>{name ? <><EntityLink kind="family" id={id}>{name}</EntityLink> · </> : null}{a.year}</> : undefined,
         closeHref,
         lead: a ? notices : <>{notices}{form}</>,
         actions: a ? <Link href={`/fees/${id}?year=${encodeURIComponent(a.year)}`}>Open the full account</Link> : undefined,
