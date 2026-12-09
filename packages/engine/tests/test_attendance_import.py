@@ -215,6 +215,7 @@ def test_a_daycare_row_follows_the_childs_class_match_when_the_name_matched_by_f
     matched in a class program; a name matched in no class program, or to two children, still loads nothing."""
     c, k, child, name = world
     first = name.split()[0]
+    c.execute("update pii.child set last_name = '' where child_id = %s", (child,))  # kept by first name, as some are
     grade = c.execute(
         "select k.grade_code from enrolment e join school_class k on k.id = e.class_id where e.child_id = %s and e.to_date is null",
         (child,),
