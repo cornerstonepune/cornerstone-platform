@@ -379,6 +379,8 @@ RUNS = {
                 "engine",
                 "curriculum",
                 "stmt-match",
+                "--version",
+                "2",
                 "--framework",
                 "CAM-PRI-MAT-0096",
                 "--band",
