@@ -423,6 +423,84 @@ RUNS = {
             ],
         ],
     },
+    # 9 Dec: Nimish "set up math for grade 1-4"; same band run as G2 (#1341), drafts only
+    "stmt_match_g1": {
+        "spends": True,
+        "commands": [
+            [
+                "engine",
+                "curriculum",
+                "stmt-match",
+                "--version",
+                "2",
+                "--framework",
+                "CAM-PRI-MAT-0096",
+                "--band",
+                "G1",
+                "--stage",
+                "draft",
+                "--max-inr",
+                "250",
+                "--max-refused",
+                "0.05",
+                "--apply",
+                "--by",
+                BY,
+            ]
+        ],
+    },
+    # 9 Dec: Nimish "set up math for grade 1-4"; same band run as G2 (#1341), drafts only
+    "stmt_match_g3": {
+        "spends": True,
+        "commands": [
+            [
+                "engine",
+                "curriculum",
+                "stmt-match",
+                "--version",
+                "2",
+                "--framework",
+                "CAM-PRI-MAT-0096",
+                "--band",
+                "G3",
+                "--stage",
+                "draft",
+                "--max-inr",
+                "250",
+                "--max-refused",
+                "0.05",
+                "--apply",
+                "--by",
+                BY,
+            ]
+        ],
+    },
+    # 9 Dec: Nimish "set up math for grade 1-4"; same band run as G2 (#1341), drafts only
+    "stmt_match_g4": {
+        "spends": True,
+        "commands": [
+            [
+                "engine",
+                "curriculum",
+                "stmt-match",
+                "--version",
+                "2",
+                "--framework",
+                "CAM-PRI-MAT-0096",
+                "--band",
+                "G4",
+                "--stage",
+                "draft",
+                "--max-inr",
+                "250",
+                "--max-refused",
+                "0.05",
+                "--apply",
+                "--by",
+                BY,
+            ]
+        ],
+    },
     # CP-52: the planner lines the match answered none: routine, or a new activity of the machine's
     "plan_author_gold": {
         "spends": True,
