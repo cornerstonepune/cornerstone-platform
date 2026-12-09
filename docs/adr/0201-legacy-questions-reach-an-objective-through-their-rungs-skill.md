@@ -19,8 +19,9 @@ LEGACY question: `item.skill_set_code` null, `template` 'legacy' (G2 573, G3 439
    registry links), examples from the rung's active legacy questions, maker + separate checker, `checked`; gate G1
    (`curriculum_sign_g<N>`) makes them live. One objective per rung's legacy questions: the old papers' questions on one
    rung are judged together, like any kind.
-3. `item_objective` and `evidence_objective` read the key `coalesce(item.skill_set_code, rung's skill)`. Views only.
+3. `item_objective`, `evidence_objective` and the child's objective window (`graph_level_window(p_child, true)`, read by
+   `graph_objective_states`) read the key `coalesce(item.skill_set_code, rung's skill)`. Two views and one function.
 
 ## Undo
-Retire the `question_objective` rows whose template is 'legacy', or re-create the two views from 20270316090000 and
-20270320090000. No table or row of answers changes.
+Retire the `question_objective` rows whose template is 'legacy', or re-create the two views and the function from
+20270316090000 and 20270320090000. No table or row of answers changes.

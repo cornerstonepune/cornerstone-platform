@@ -21,8 +21,14 @@ def _legacy(c, t, rung, n=2):
         c.execute(
             "insert into item (tenant_id, item_key, template, rung_code, skill_codes, signal, fmt, spec, responses,"
             " difficulty) values (%s, %s, 'legacy', %s, %s, 'Procedural', 'bare_sum', %s, %s, 'Easy')",
-            (t, f"lq/legacy/{rung}/{k}", rung, ["NUM.OPS.01"], json.dumps({"op": "+", "a": 7 + k, "b": 1}),
-             json.dumps([{"rid": "a", "answer": 8 + k}])),  # fmt: skip
+            (
+                t,
+                f"lq/legacy/{rung}/{k}",
+                rung,
+                ["NUM.OPS.01"],
+                json.dumps({"op": "+", "a": 7 + k, "b": 1}),
+                json.dumps([{"rid": "a", "answer": 8 + k}]),
+            ),  # fmt: skip
         )
 
 
@@ -33,8 +39,12 @@ def test_a_legacy_question_is_a_kind_of_its_rungs_skill_with_its_own_examples_an
     got = {(k.skill_set_code, k.template): k for k in kinds}
     legacy = got[("LQ.ONE", "legacy")]
     assert ("LQ.ONE", "LQ.ONE.T") in got, "the skill set's own kind is still planned"
-    assert len(legacy.inputs["examples"]) == 2 and all("7" in e or "8" in e for e in legacy.inputs["examples"])
-    assert [o["code"] for o in legacy.options] == ["LO-LQ-A"], "the rung's skill's shortlist, of the grade only"
+    assert len(legacy.inputs["examples"]) == 2 and all(
+        "7" in e or "8" in e for e in legacy.inputs["examples"]
+    )
+    assert [o["code"] for o in legacy.options] == ["LO-LQ-A"], (
+        "the rung's skill's shortlist, of the grade only"
+    )
 
 
 def test_a_live_legacy_link_reaches_the_legacy_questions_and_nothing_else(school):  # noqa: F811
@@ -58,3 +68,21 @@ def test_a_live_legacy_link_reaches_the_legacy_questions_and_nothing_else(school
     assert got == {"lq/legacy/RLQ1/0": "LO-LQ-A", "lq/legacy/RLQ1/1": "LO-LQ-A", "lq/legacy/RLQ2/0": None}
     kinds, skipped = lq.plan(c, t, "G1")
     assert ("LQ.ONE", "legacy") not in {(k.skill_set_code, k.template) for k in kinds} and skipped >= 1
+
+
+def test_every_reader_of_a_live_link_reads_the_legacy_key(school):  # noqa: F811
+    """The answer view and the child's objective window read the same key as `item_objective` (one rule, three readers)."""
+    c = school["c"]
+    bodies = {
+        "evidence_objective": c.execute(
+            "select pg_get_viewdef('evidence_objective'::regclass) as d"
+        ).fetchone()["d"],
+        "item_objective": c.execute("select pg_get_viewdef('item_objective'::regclass) as d").fetchone()["d"],
+        "graph_level_window": c.execute(
+            "select pg_get_functiondef('public.graph_level_window(uuid, boolean)'::regprocedure) as d"
+        ).fetchone()["d"],
+    }
+    for name, body in bodies.items():
+        assert "COALESCE(i.skill_set_code, s.code)" in body or "coalesce(i.skill_set_code, s.code)" in body, (
+            name
+        )
