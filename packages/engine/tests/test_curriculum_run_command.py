@@ -81,6 +81,18 @@ def test_the_key_check_prints_whether_the_key_is_there_and_never_the_key():
     assert cmd.RUNS["key"]["spends"] is False
 
 
+def test_a_sign_run_is_the_signers_yes_for_one_grade_and_a_units_apply_names_its_person():
+    """#1360, #1366: these spend nothing, so the spending test below never reads them."""
+    for run in cmd.RUNS:
+        for c in lines(run):
+            if c.startswith("engine curriculum sign-off"):
+                assert re.fullmatch(
+                    r"engine curriculum sign-off --grade G\d --drop-odd --by someone@school\.invalid", c
+                ), c
+            elif c.startswith("engine curriculum units") and "--apply" in c:
+                assert c.endswith("--by someone@school.invalid"), c
+
+
 @pytest.mark.parametrize("run", [r for r, v in cmd.RUNS.items() if v["spends"]])
 def test_a_run_that_spends_is_for_a_named_person_and_its_page_commands_name_their_stage_and_who(run):
     for c in lines(run):
