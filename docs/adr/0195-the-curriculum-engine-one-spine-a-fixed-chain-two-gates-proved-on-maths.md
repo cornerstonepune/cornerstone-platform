@@ -93,6 +93,10 @@ per statement; a statement held by another grade's objective is still asked for 
 objective holds a statement of one of its grade's levels and every statement of any in-scope grade's levels is held, on the gap
 list, or reasoned. The redo is one fixed run, `stmt_match_g2_redo`: revert run 4a06878e, then the band run (ceiling INR 200).
 
+## Amended 2026-12-09: which statements must be held, and gaps (#1346)
+- Statements counted by a8 = a framework's `stmt.scope` levels and kinds that some `curriculum.scope` grade's `stmt.band_level` list holds. Stage 5 only widens what G4's objectives may link to; the school has no G5, so Stage 5 is never a gap.
+- `engine curriculum stmt-gaps` drafts one machine objective (home band from `stmt.gap_home`) for each statement a8 counts as held by nobody; a8 and stmt-gaps read one helper (`engine/core/stmt_scope.py`). Drafts only; the educator sign-off pass per grade decides. Nimish 9 Dec 10:50 UTC: "whatever gaps are there in the mapping … fill in those gaps … set up math for grade 1-4".
+
 ## The 30 Nov goals, retired into these lines (one scoreboard)
 G1 → A6 · G2 → A1 and D5 (a gap is named, never silent) · G3 → B3 · G4 → B1 and B2 · G4a (under 1 in 10 held) → dropped: a
 held row is a gap-list or sent-back row that A1, D5 and C1 already count · G4b → B4 · G5 → A7 and A1 · G6 → A5 · G7 → A7 ·

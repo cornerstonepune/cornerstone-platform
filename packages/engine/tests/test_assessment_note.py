@@ -336,3 +336,34 @@ def test_the_note_over_http_is_written_read_rewritten_and_signed_one_at_a_time(c
             assert r.json()["note"]["approved_by"] == "neha" and r.json()["note"]["approved_at"]
     finally:
         app.dependency_overrides.clear()
+
+
+def test_every_assessments_missing_notes_are_written_unsigned_and_a_true_note_is_left_alone(
+    conn, paper, monkeypatch
+):
+    """`engine report notes` (the write-reports workflow's "assessment notes"): what the Report page's button writes,
+    for every assessment at once; each note waits for an educator's signature, and a second run writes nothing."""
+    from typer.testing import CliRunner
+
+    from engine.cli import app
+
+    child, key = paper
+    monkeypatch.setattr(N.llm, "generate", writer(lambda c, p, v, **k: _good(v["facts"])))
+
+    class Shared:
+        def __getattr__(self, name):
+            return getattr(conn, name)
+
+        def commit(self):
+            pass
+
+    monkeypatch.setattr(N.db, "connect", contextmanager(lambda: (yield Shared())))
+    assert key in N.assessments()
+    monkeypatch.setattr(N, "assessments", lambda: [key])  # other tests' papers may sit in the same database
+    r = CliRunner().invoke(app, ["report", "notes", "--by", "neha"])
+    assert r.exit_code == 0, r.output
+    row = _note_row(conn, child, key)
+    assert row is not None and row["approved_by"] is None
+    assert "note(s) written, 0 not kept" in r.output
+    again = CliRunner().invoke(app, ["report", "notes", "--by", "neha"])
+    assert again.exit_code == 0 and _note_row(conn, child, key)["id"] == row["id"]

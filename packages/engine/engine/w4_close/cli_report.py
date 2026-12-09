@@ -5,7 +5,7 @@ import typer
 
 from engine.core import db
 from engine.w3_read import gold
-from engine.w4_close import every_report, report
+from engine.w4_close import assessment_note, every_report, report
 
 report_app = typer.Typer(help="W4 — a child's report, in the shape of Aseem's", no_args_is_help=True)
 
@@ -79,4 +79,30 @@ def report_parents(
     kept = sum(d["kept"] for d in done)
     typer.echo(f"  {kept} of {len(done)} kept, each a draft waiting for an educator to approve")
     if kept < len(done):
+        raise typer.Exit(1)
+
+
+@report_app.command("notes")
+def report_notes(
+    by: str = typer.Option(
+        ..., "--by", help="who asked: each class's run carries it, as the Report page's button does"
+    ),
+) -> None:
+    """Every assessment's missing or out-of-date parent notes, written class by class, exactly as the Report page's
+    "Write the missing notes" does (ADR 0182, 0196). Each note is held to its facts and kept unsigned: an educator
+    reads and signs each one before a parent can see it. Names no child. Exits 1 while any note was not kept."""
+    keys = assessment_note.assessments()
+    typer.echo(f"  {len(keys)} assessment(s)")
+    total, missed = 0, 0
+    for key in keys:
+        kept, whys = assessment_note.write_class(assessment_note.start(f"{by}: class {key}"), key)
+        total, missed = total + kept, missed + len(whys)
+        typer.echo(
+            f"  {key[:60]}  {kept} written"
+            + (f", {len(whys)} not kept: " + "; ".join(whys)[:400] if whys else "")
+        )
+    typer.echo(
+        f"  {total} note(s) written, {missed} not kept; each waits for an educator to read and sign it"
+    )
+    if missed:
         raise typer.Exit(1)
