@@ -221,3 +221,7 @@ def test_unfair_and_pronouns():
 def test_sources_used():
     rule_fires("was not given", sources_used=["M2.AD.3", "ZZ"])
     rule_fires("must include the objective", sources_used=["2Nc.05"])
+
+
+def test_a_missing_number_sum_is_not_read_as_its_tail():
+    assert wrong_equations("Sums such as 400 + □ + 7 = 427 and □ − 3 = 5, then 6 × 4 = 25.") == ["6 × 4 = 25"]

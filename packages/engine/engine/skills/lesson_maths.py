@@ -4,6 +4,7 @@ import re
 
 OPS = {"−": "-", "–": "-", "×": "*", "x": "*", "X": "*", "÷": "/"}
 TOKEN = re.compile(r"\s*(\d+|[-+*/()×xX÷−–])")
+FRAGMENT = set("+-−–×*÷/□_?")
 EQUATION = re.compile(r"((?:\d|\()[\d\s+\-−–×xX*÷/()]*?)\s*=\s*(\d+(?:\s*r\s*\d+)?)(?![\d])", re.I)
 
 
@@ -88,6 +89,10 @@ def wrong_equations(text: str, remainder: bool = False) -> list[str]:
     """Every `<expr> = <number>` in `text` that is not true, quoted as found. What cannot be read is left alone."""
     bad = []
     for m in EQUATION.finditer(text or ""):
+        if (
+            text[: m.start()].rstrip()[-1:] in FRAGMENT
+        ):  # the tail of a longer sum, such as "400 + □ + 7 = 427"
+            continue
         try:
             right = evaluate(m.group(1), remainder)
         except ValueError:
