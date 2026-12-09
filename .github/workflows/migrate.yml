@@ -49,40 +49,52 @@ jobs:
             echo "::error::LIVE_DATABASE_URL is not set; add it under Settings → Secrets and variables → Actions"
             exit 1
           fi
-      - name: this commit is main's newest, or live already has all it carries
+      - name: this commit is main's newest, or live is behind it, or live already has all it carries
         id: plan
         env:
           EVENT: "${{ github.event_name }}"
           LIVE: "${{ secrets.LIVE_DATABASE_URL }}"
           GH_TOKEN: "${{ github.token }}"
         # Two merges close together: the older one's CI can finish last, and `db push` from a commit that lacks a
-        # migration live already has refuses. Only main's newest pushes (go=yes); it carries every older merge's
-        # migrations. A green commit main has moved on from never pushes, but is released (release=yes: the status
-        # Vercel waits on, set below) when live ALREADY holds every migration it carries and no newer commit has been
-        # released before it — otherwise, with merges landing every few minutes, built work waited for ever (CP-73,
-        # 17 Nov 2026). If live lacks one of its migrations, it waits for the newer run, as before.
+        # migration live already has refuses. Main's newest pushes (go=yes). A green commit main has moved on from pushes
+        # too when live is simply behind it (holds nothing it lacks), so live moves forward with each green merge instead
+        # of waiting for a newest that keeps moving; it is released (release=yes, the status Vercel waits on, set below)
+        # when live ALREADY holds every migration it carries (CP-73, 17 Nov 2026). Neither happens once a newer commit has
+        # been released: the website never steps back to older code.
         run: |
           tip=$(git ls-remote origin refs/heads/main | cut -f1)
           if [ "$EVENT" != workflow_run ] || [ "$tip" = "$SHA" ]; then
             echo "go=yes" >> "$GITHUB_OUTPUT"; exit 0
           fi
-          echo "go=no" >> "$GITHUB_OUTPUT"
-          echo "main has moved on to ${tip::7}; only its run pushes migrations"
+          echo "main has moved on to ${tip::7}"
           command -v psql >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client; }
-          want=$(ls supabase/migrations/*.sql | sed 's#.*/##; s#_.*##' | sort)
-          have=$(psql "$LIVE" -Atc "select version from supabase_migrations.schema_migrations") \
-            || { echo "could not ask live which migrations it has; ${SHA::7} waits for ${tip::7}'s run, as before"; exit 0; }
-          missing=$(comm -23 <(echo "$want") <(echo "$have" | sort) | tr '\n' ' ')
-          if [ -n "${missing// }" ]; then
-            echo "live lacks $missing; ${tip::7}'s own run applies it and releases the newer build"; exit 0
-          fi
           for c in $(gh api "repos/$GITHUB_REPOSITORY/compare/$SHA...$tip" --jq '.commits[].sha'); do
             if gh api "repos/$GITHUB_REPOSITORY/commits/$c/statuses" --jq '.[] | select(.context == "live database") | .state' | grep -qx success; then
+              echo "go=no" >> "$GITHUB_OUTPUT"
               echo "${c::7} is already released and is newer than ${SHA::7}; the website does not step back to older code"; exit 0
             fi
           done
-          echo "${SHA::7} is released: main has moved on to ${tip::7}, but live already has all $(echo "$want" | wc -l) of its migrations and nothing newer is released yet"
-          echo "release=yes" >> "$GITHUB_OUTPUT"
+          want=$(ls supabase/migrations/*.sql | sed 's#.*/##; s#_.*##' | sort)
+          have=$(psql "$LIVE" -Atc "select version from supabase_migrations.schema_migrations") \
+            || { echo "go=no" >> "$GITHUB_OUTPUT"; echo "could not ask live which migrations it has; ${SHA::7} waits for ${tip::7}'s run"; exit 0; }
+          have=$(echo "$have" | sort)
+          missing=$(comm -23 <(echo "$want") <(echo "$have") | tr '\n' ' ')
+          extra=$(comm -13 <(echo "$want") <(echo "$have") | tr '\n' ' ')
+          if [ -z "${missing// }" ]; then
+            echo "go=no" >> "$GITHUB_OUTPUT"
+            echo "${SHA::7} is released: live already has all $(echo "$want" | wc -l) of its migrations and nothing newer is released yet"
+            echo "release=yes" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          # A green commit that live is behind pushes its own migrations, so live moves forward with every green merge
+          # (9 Dec 2026: merges every few minutes kept each older run waiting for a newest whose CI had not finished, and
+          # nothing deployed for two hours). Safe exactly when live holds no migration this commit lacks: then `db push`
+          # from it does not refuse, and every migration it applies sorts after live's newest (ci.yml checks that order).
+          if [ -z "${extra// }" ]; then
+            echo "go=yes" >> "$GITHUB_OUTPUT"
+            echo "live lacks ${missing% } and holds nothing ${SHA::7} lacks; this green commit applies them"; exit 0
+          fi
+          echo "go=no" >> "$GITHUB_OUTPUT"
+          echo "live lacks $missing but already holds $extra from a newer merge; ${tip::7}'s own run applies them"
       # Pinned: the settings below travel inside each migration because this CLI runs a migration's statements and its
       # history row as one batch, in one transaction. 2.121.0 is the version that was rehearsed doing so
       # (docs/notes/l14b-timeouts-in-band.md); a newer one is pinned here only after the same rehearsal.
@@ -99,7 +111,7 @@ jobs:
 
   # The status Vercel's Deployment Checks wait on (ADR 0074), set once live has the commit's migrations AND the engine
   # server runs the commit's code or a later one (CP-73b, 17 Nov 2026: My day reached the website 1-2 minutes before
-  # `deploy engine` had its route, and every lesson read "Not Found"). On main's newest commit (go=yes): green when the
+  # `deploy engine` had its route, and every lesson read "Not Found"). On a commit that pushed (go=yes): green when the
   # migrations are in and the engine is ready, red when the migration failed. On a commit main has moved on from, green
   # only when the push job found live holding all its migrations (release=yes, CP-73); one that live lacks migrations for
   # gets none — its build waits, and the newer merge's run releases the newer build.

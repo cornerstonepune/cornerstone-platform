@@ -1,6 +1,9 @@
 # HANDOFF
-**Updated:** 2026-12-09 · **By:** parent note signature thread, parent console thread, parent desk thread (desk settings on deploy), incident thread, loop 0.9 switch, S22 R6 + R7 threads, nightly thread (levels) · **Branch:** plan/child-knowledge-graph
+**Updated:** 2026-12-09 · **By:** reliability thread (deploy starvation), parent note signature thread, parent console thread, parent desk thread (desk settings on deploy), incident thread, loop 0.9 switch, S22 R6 + R7 threads, nightly thread (levels) · **Branch:** plan/child-knowledge-graph
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
+
+## Deploy starvation fixed (reliability thread, 9 Dec, plan/deploy-each-green-merge)
+- Nothing deployed ~06:28-08:30 UTC: migrate live and deploy engine acted only for main's newest commit, and merges every few minutes kept moving it. ADR 0198: a green commit live is behind applies its own migrations (when live holds nothing it lacks) and deploys the engine unless the server already runs a commit containing it. Never steps back. test_deploy updated (+2 tests). Also carries care-carry.yml in WORKFLOW_RUNS (same fix as PR 1325). Unverified: whether Vercel promotes an older ready deployment once its check is green.
 
 ## Curriculum engine on G2 maths (thread "Build the curriculum engine on maths", 9 Dec)
 - Merged: 1304 (spine, ADR 0195, migration live 06:00 UTC), 1312 (question→objective linker), 1322 (#1320 stmt-match --band G2 + goal a8). Plan: /mnt/project-files/curriculum-engine/maths-slice-plan.md.
