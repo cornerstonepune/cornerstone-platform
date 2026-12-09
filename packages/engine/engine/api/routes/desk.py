@@ -169,6 +169,12 @@ def list_chats(
     return _run(lambda: inbox.queue(chat, labels=_split(labels), every=every, show=show, kids=kids))
 
 
+@keyed.get("/parent-chats")
+def parent_chats(phone: str = "", chat=Depends(get_chat)) -> list[dict]:
+    """→ `inbox.parent_chats(chat, phone)`: the parent's own WhatsApp chats, without staff notes (ADR 0191). Not ten digits → 422."""
+    return _run(lambda: inbox.parent_chats(chat, phone))
+
+
 @keyed.get("/chats/{conversation}")
 def one_chat(
     conversation: int, labels: str = "", every: bool = False, chat=Depends(get_chat), kids=Depends(get_kids)
