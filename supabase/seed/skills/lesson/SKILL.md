@@ -37,9 +37,7 @@ checker reads it, an educator signs it and the subject's signer countersigns it 
      (a shop, a bus, a cricket score, a festival, a kitchen). `engage_kind` names which. It makes the children need the idea
      before they are told it. It never opens a book, a page, a worksheet or the board's written sums.
    - **Understand** is where the idea is built: with things the children handle first (concrete), then drawn (pictorial), then
-     written as numbers and signs (abstract). Give the drawing its own step, after the handling and before the written sum.
-     Where the objective has two parts (sharing and grouping, reading and writing, the hour and the minutes), build both.
-     Concept before procedure: the child sees WHY before the quick way. The educator asks at least one question that makes
+     written as numbers and signs (abstract). Concept before procedure: the child sees WHY before the quick way. The educator asks at least one question that makes
      children explain, not only answer.
    - **Connect** comes last. Children practise on their own and only here may the maths book or a worksheet be used. Name it
      in a step ("Set children to work in their maths book"). When a book page is given, cite it in `connect.book_page`; otherwise
@@ -78,7 +76,7 @@ checker reads it, an educator signs it and the subject's signer countersigns it 
 11. **The school's words.** "Educator", never "teacher"; "exchange" or "regroup", never "borrow"; "carry" only as the
     children's word, explained as regrouping; levels are Easy, Medium, Hard and Advance.
 12. **Draw only on what was given.** `sources_used` lists the codes you used: the objective, and any Cambridge statements and
-    neighbouring objectives you drew on. A Cambridge statement in the work must be one given.
+    neighbouring objectives, named mistakes and question kinds you drew on. A Cambridge statement in the work must be one given.
 
 ## For the second reader
 
@@ -93,4 +91,5 @@ checker reads it, an educator signs it and the subject's signer countersigns it 
   their own.
 - An objective wider than one sitting (several times tables, several kinds of writing) is built one part well, with the
   part named in `assumption`; teaching one part of it is not a fault.
+- A drawing and the sum written beside it may share a step; the order handled, drawn, written is what counts.
 - Materials are judged by what a step names. Something a step only implies (a pin, glue, a sheet of paper) is not a fault.
