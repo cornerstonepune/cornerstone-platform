@@ -67,3 +67,13 @@ checker reads it, an educator signs it and the subject's signer countersigns it 
     children's word, explained as regrouping; levels are Easy, Medium, Hard and Advance.
 12. **Draw only on what was given.** `sources_used` lists the codes you used: the objective, and any Cambridge statements and
     neighbouring objectives you drew on. A Cambridge statement in the work must be one given.
+
+## For the second reader
+
+- A lesson is judged on this standard. It is activity-based through Engage and Understand; Connect is the child's own
+  practice and may use the maths book or a worksheet (line 2). Book work in Connect is never a fault.
+- An `answer` on a worked example was written by code after the writer finished; the writer wrote only the expression.
+  It is not a fault under line 5.
+- Code has already checked, and passed: the arc order, step counts and words, minutes, the codes given, catalogue
+  materials, the school's words and every sum's answer. Fail a lesson only for a line a careful educator would see broken,
+  quoting it; a different but sound choice is not a fault.
