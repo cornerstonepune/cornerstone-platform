@@ -2,20 +2,12 @@ import { sql } from "@/lib/db";
 import { school, today } from "@/lib/queries-coordinator";
 
 // Families (School-OS F1, ADR 0143). A child's name is read only through `pii.read_child`, which logs who asked; the exceptions carry their
-// own names (`pii.family_exception`), parents' are `pii.parent`. The office page shows full phones (ADR 0187): it is only for holders of the `families` right.
+// own names (`pii.family_exception`), parents' are `pii.parent`. A phone is masked here, in the database: the full number never leaves it.
 
 export type Next = { id: string; label: string };
 export type Exception = { id: string; sourceRow: number | null; first: string; last: string; familyId: string | null; familyName: string | null; reason: string; programmeText: string };
-export type Kid = { first: string | null; ng: string | null; ngc: string | null; nc: string | null; xg: string | null; xgc: string | null; xc: string | null; xs: string | null };
-export type Who = { relation: string | null; first: string | null; last: string | null; phone: string | null };
-/** A fee year of one family: what is billed, paid and left, and the date of the oldest step already past its date and unpaid (ISO), or null. */
-export type Money = { owed: number; paid: number; balance: number; lateSince: string | null };
-export type Plan = { id: string; label: string };
-export type FamilyLine = {
-  id: string; parents: Who[]; kids: Kid[]; only: string[]; money: Record<string, Money>; daycare: { first: string; hours: number }[]; clubs: string[]; tickets: Record<string, number>;
-};
-export type Ticket = { family: string; kind: string; n: number };
-export type Stats = { families: number; children: number; siblings: number; daycare: number; tickets: number; plans: (Plan & { owed: number; paid: number; balance: number })[] };
+export type Kid = { first: string | null; ng: string | null; nc: string | null; xg: string | null; xc: string | null; xs: string | null };
+export type FamilyLine = { id: string; relation: string | null; first: string | null; last: string | null; phone: string | null; open: boolean; kids: Kid[] };
 
 export type Child = {
   id: string; first: string; last: string; ng: string | null; nc: string | null; nd: boolean; joinedOn: string | null; intake: string | null;
@@ -98,97 +90,56 @@ export async function familyCounts(): Promise<{ families: number; open: number }
   return r;
 }
 
-/** The two newest fee years, oldest first (the page's two money columns). */
-export async function feePlans(): Promise<Plan[]> {
-  const r = await sql<Plan[]>`select id::text, year_label as label from fee_plan where tenant_id = ${school()} order by starts_on desc limit 2`;
-  return r.reverse();
-}
-
-/** The unanswered requests the signed-in office may see, by family and kind: through the database's own door (`pii.office_requests`, which applies who may read a grievance and logs the read). */
-export async function openTickets(actor: string): Promise<Ticket[]> {
-  return sql<Ticket[]>`select family_id::text as family, kind, count(*)::int as n from pii.office_requests(${actor}) where answered_at is null group by family_id, kind`;
-}
-
-/** The yardsticks of the strip: counts of the whole school, never of a search. */
-export async function familyStats(plans: Plan[], tickets: Ticket[]): Promise<Stats> {
-  const ids = plans.map((p) => p.id);
-  const [r] = await sql<Omit<Stats, "plans" | "tickets">[]>`
+/** The yardsticks under the takeaway. */
+export async function familyStats(next: Next | null): Promise<{ families: number; children: number; siblings: number; placed: number }> {
+  const [r] = await sql<{ families: number; children: number; siblings: number; placed: number }[]>`
     select (select count(*)::int from family where tenant_id = ${school()}) as families,
            (select count(*)::int from family_child where tenant_id = ${school()}) as children,
            (select count(*)::int from (select 1 from family_child where tenant_id = ${school()} group by family_id having count(*) > 1) s) as siblings,
-           (select count(distinct child_id)::int from care_booking b where b.tenant_id = ${school()} and b.month = date_trunc('month', ${today()})::date and b.status = 'booked'
-              and b.version = (select max(version) from care_booking x where x.child_id = b.child_id and x.month = b.month)) as daycare`;
-  const sums = ids.length
-    ? await sql<{ id: string; owed: string; paid: string; balance: string }[]>`
-        select plan_id::text as id, sum(owed)::text as owed, sum(paid)::text as paid, sum(greatest(balance, 0))::text as balance
-        from fee_year_account where tenant_id = ${school()} and plan_id in ${sql(ids)} group by plan_id`
-    : [];
-  return { ...r, tickets: tickets.reduce((a, t) => a + t.n, 0), plans: plans.map((p) => { const s = sums.find((x) => x.id === p.id); return { ...p, owed: Number(s?.owed ?? 0), paid: Number(s?.paid ?? 0), balance: Number(s?.balance ?? 0) }; }) };
+           (select count(*)::int from year_programme yp join family_child fc on fc.child_id = yp.child_id
+            where fc.tenant_id = ${school()} and yp.academic_year_id = ${next?.id ?? null}::uuid) as placed`;
+  return r;
 }
 
-/** Every family, sorted by the first parent's name: one query for each concern, joined here by family. A search matches a parent's name, a phone number (only when the query is one) or a child. A daycare-only child is read whether or not its exception is resolved. */
-export async function familyList(q: string, next: Next | null, plans: Plan[], tickets: Ticket[], actor: string): Promise<FamilyLine[]> {
+/** Every family with its first parent, masked phone and children now and next year; families with an open exception first, then by the first parent's name. */
+export async function familyList(q: string, next: Next | null, actor: string): Promise<FamilyLine[]> {
   const want = q.trim();
-  // phone digits are matched only when the query is itself a phone number (digits, spaces, + ( ) -), never the digits inside a word
-  const digits = /^[\d\s+()-]+$/.test(want) ? want.replace(/\D/g, "") : "";
-  const parents = await sql<(Who & { family: string })[]>`
-    with found as (select c from pii.find_children(${school()}, ${want}, ${actor}) c)
-    select f.id::text as family, p.relation, pp.first_name as first, pp.last_name as last, pp.phone
+  return sql<FamilyLine[]>`
+    with found as (select c from pii.find_children(${school()}, ${want}, ${actor}) c),
+    shown as (
+      select f.id from family f
+      where f.tenant_id = ${school()}
+        and (${want} = ''
+          or exists (select 1 from parent p join pii.parent pp on pp.parent_id = p.id
+                     where p.family_id = f.id and strpos(lower(pp.first_name || ' ' || pp.last_name), lower(${want})) > 0)
+          or exists (select 1 from family_child fc where fc.family_id = f.id and fc.child_id in (select c from found)))
+    ), shown_kids as materialized (
+      select fc.family_id, fc.child_id from family_child fc where fc.family_id in (select id from shown)
+    ), kids as (
+      select k.family_id, k.child_id, n.first_name, n.last_name from shown_kids k cross join lateral pii.read_child(k.child_id, ${actor}) n
+    ), first_parent as (
+      select distinct on (p.family_id) p.family_id, p.relation, pp.first_name, pp.last_name, pp.phone
+      from parent p join pii.parent pp on pp.parent_id = p.id
+      where p.tenant_id = ${school()}
+      order by p.family_id, p.created_at, p.id
+    ), this_year as (
+      select id from academic_year where tenant_id = ${school()} and starts_on <= ${today()} order by starts_on desc limit 1
+    )
+    select f.id::text, fp.relation, fp.first_name as first, fp.last_name as last,
+           case when fp.phone is null then null else left(fp.phone, 2) || 'xxxxxx' || right(fp.phone, 2) end as phone,
+           exists (select 1 from pii.family_exception e where e.family_id = f.id and e.resolved_at is null) as open,
+           (select coalesce(json_agg(json_build_object('first', k.first_name, 'ng', ag.name, 'nc', ac.name, 'xg', bg.name, 'xc', bc.name, 'xs', b.set_by)
+                                     order by k.first_name, k.child_id), '[]'::json)
+            from kids k
+            left join year_programme a on a.child_id = k.child_id and a.academic_year_id = (select id from this_year)
+            left join grade ag on ag.tenant_id = a.tenant_id and ag.code = a.grade_code
+            left join campus ac on ac.id = a.campus_id
+            left join year_programme b on b.child_id = k.child_id and b.academic_year_id = ${next?.id ?? null}::uuid
+            left join grade bg on bg.tenant_id = b.tenant_id and bg.code = b.grade_code
+            left join campus bc on bc.id = b.campus_id
+            where k.family_id = f.id) as kids
     from family f
-    left join parent p on p.family_id = f.id
-    left join pii.parent pp on pp.parent_id = p.id
-    where f.tenant_id = ${school()}
-      and (${want} = ''
-        or exists (select 1 from parent p2 join pii.parent q2 on q2.parent_id = p2.id
-                   where p2.family_id = f.id and (strpos(lower(q2.first_name || ' ' || q2.last_name), lower(${want})) > 0
-                     or (length(${digits}) >= 3 and strpos(regexp_replace(coalesce(q2.phone, ''), '\\D', '', 'g'), ${digits}) > 0)))
-        or exists (select 1 from family_child fc where fc.family_id = f.id and fc.child_id in (select c from found)))
-    order by f.id, p.created_at, p.id`;
-  const ids = [...new Set(parents.map((p) => p.family))];
-  if (!ids.length) return [];
-  const planIds = plans.map((p) => p.id);
-  const [kids, only, money, daycare, clubs] = await Promise.all([
-    sql<(Kid & { family: string })[]>`
-      select fc.family_id::text as family, n.first_name as first, ag.name as ng, ag.code as ngc, ac.name as nc, bg.name as xg, bg.code as xgc, bc.name as xc, b.set_by as xs
-      from family_child fc cross join lateral pii.read_child(fc.child_id, ${actor}) n
-      left join year_programme a on a.child_id = fc.child_id and a.academic_year_id = (select id from academic_year where tenant_id = ${school()} and starts_on <= ${today()} order by starts_on desc limit 1)
-      left join grade ag on ag.tenant_id = a.tenant_id and ag.code = a.grade_code
-      left join campus ac on ac.id = a.campus_id
-      left join year_programme b on b.child_id = fc.child_id and b.academic_year_id = ${next?.id ?? null}::uuid
-      left join grade bg on bg.tenant_id = b.tenant_id and bg.code = b.grade_code
-      left join campus bc on bc.id = b.campus_id
-      where fc.family_id in ${sql(ids)}
-      order by fc.family_id, n.first_name, fc.child_id`,
-    sql<{ family: string; first: string }[]>`
-      select family_id::text as family, first_name as first from pii.family_exception
-      where tenant_id = ${school()} and reason = 'daycare_only' and family_id in ${sql(ids)} order by source_row nulls last, created_at`,
-    planIds.length
-      ? sql<{ family: string; plan: string; owed: string; paid: string; balance: string; lateSince: string | null }[]>`
-          select a.family_id::text as family, a.plan_id::text as plan, a.owed::text, a.paid::text, a.balance::text,
-                 (select min(s.due_on)::text from fee_due_step s where s.family_id = a.family_id and s.plan_id = a.plan_id and s.due_on <= ${today()} and s.amount > s.paid) as "lateSince"
-          from fee_year_account a where a.family_id in ${sql(ids)} and a.plan_id in ${sql(planIds)}`
-      : Promise.resolve([]),
-    sql<{ family: string; first: string; hours: string }[]>`
-      select fc.family_id::text as family, n.first_name as first, b.hours_a_day::text as hours
-      from care_booking b join family_child fc on fc.child_id = b.child_id cross join lateral pii.read_child(fc.child_id, ${actor}) n
-      where fc.family_id in ${sql(ids)} and b.month = date_trunc('month', ${today()})::date and b.status = 'booked'
-        and b.version = (select max(version) from care_booking x where x.child_id = b.child_id and x.month = b.month)`,
-    sql<{ family: string; name: string }[]>`
-      select fc.family_id::text as family, c.name from club_place cp join club c on c.id = cp.club_id join family_child fc on fc.child_id = cp.child_id
-      where fc.family_id in ${sql(ids)} and cp.from_month <= date_trunc('month', ${today()})::date and (cp.to_month is null or cp.to_month >= date_trunc('month', ${today()})::date)`,
-  ]);
-  const by = <T extends { family: string }>(rows: T[]) => Map.groupBy(rows, (r) => r.family);
-  const [K, O, D, C, T, P] = [by(kids), by(only), by(daycare), by(clubs), by(tickets), by(parents)];
-  return ids
-    .map((id): FamilyLine => ({
-      id,
-      parents: (P.get(id) ?? []).filter((p) => p.first || p.last),
-      kids: K.get(id) ?? [],
-      only: (O.get(id) ?? []).map((o) => o.first),
-      money: Object.fromEntries(money.filter((m) => m.family === id).map((m) => [m.plan, { owed: Number(m.owed), paid: Number(m.paid), balance: Number(m.balance), lateSince: m.lateSince }])),
-      daycare: (D.get(id) ?? []).map((d) => ({ first: d.first, hours: Number(d.hours) })),
-      clubs: (C.get(id) ?? []).map((c) => c.name),
-      tickets: Object.fromEntries((T.get(id) ?? []).map((t) => [t.kind, t.n])),
-    }))
-    .sort((a, b) => (a.parents[0]?.last ?? "\uffff").toLowerCase().localeCompare((b.parents[0]?.last ?? "\uffff").toLowerCase()) || (a.parents[0]?.first ?? "").toLowerCase().localeCompare((b.parents[0]?.first ?? "").toLowerCase()) || a.id.localeCompare(b.id));
+    join shown s on s.id = f.id
+    left join first_parent fp on fp.family_id = f.id
+    order by open desc, lower(fp.last_name) nulls last, lower(fp.first_name) nulls last, f.id`;
 }

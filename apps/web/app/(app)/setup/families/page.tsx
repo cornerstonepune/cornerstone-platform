@@ -3,84 +3,63 @@ import { Screen } from "@/components/app-frame";
 import { Avatar } from "@/components/avatar";
 import { DataTable } from "@/components/data-table";
 import { DetailPanel, parseOpen } from "@/components/detail-panel";
+import { EmptyState } from "@/components/empty-state";
 import { FilterBar } from "@/components/filter-bar";
 import Link from "@/components/link";
 import { NotYours } from "@/components/not-yours";
 import { Notice } from "@/components/parts";
-import PlaceLink from "@/components/place-link";
-import { ShareBar } from "@/components/share-bar";
-import { GradeChip } from "@/components/grade-chip";
-import { StatTiles } from "@/components/stat-tile";
-import { ServiceChip, TicketChip, type TicketKind } from "@/components/service-chip";
+import { ServiceChip } from "@/components/service-chip";
 import { StatusChip } from "@/components/status-chip";
-import { Button } from "@/components/ui/button";
-import { rs } from "@/app/(app)/fees/data";
 import { Icon } from "@/lib/icons";
 import { requireStaff } from "@/lib/auth";
 import { namesMayShow } from "@/lib/queries-coordinator";
 import type { Column } from "@/lib/ux-rules";
-import "./families.css";
 import { markDealtWith } from "./actions";
 import { FamilyView, readFamily } from "./[id]/family-view";
-import { familyList, familyStats, feePlans, nextYear, openExceptions, openTickets, type Exception, type FamilyLine, type Money, type Plan } from "./data";
+import { familyList, familyStats, nextYear, openExceptions, type Exception, type FamilyLine, type Kid } from "./data";
 
 type Props = { searchParams: Promise<Record<string, string | undefined>> };
 const HERE = "/setup/families";
 const MUTED = "text-[length:var(--text-label)] text-[var(--ink-muted)]";
 
-// each reason the office sees, in words: what it is and what to do (the reasons are the database's, `pii.family_exception`)
 const REASON: Record<string, string> = {
-  daycare_only: "Daycare only: the school record has no daycare-only child yet; nothing to fix; they stay in their family's row, dealt with or not.",
-  top_grade: "In the top grade: there is no next grade to place them in. Set where they go next, or mark this dealt with if they leave.",
-  unknown_programme: "The file's programme word is not one the school knows. Open the family and pick the grade and campus.",
-  two_grades: "The file gives two grades. Open the family and pick the right one.",
-  no_campus: "The file gives no campus. Open the family and pick the campus.",
-  name_matches_two: "The name matches two children. Open the family and check which child this is.",
-  not_in_file: "The child is not in the file. Check whether they have left, or add them to the family.",
-  two_families: "The child appears under two families. Open both and keep the right one.",
+  daycare_only: "Daycare only",
+  top_grade: "Top grade",
+  unknown_programme: "Programme not known",
+  two_grades: "Two grades",
+  no_campus: "No campus",
+  name_matches_two: "Matches two children",
+  not_in_file: "Not in the file",
+  two_families: "Two families",
 };
-const person = (first: string | null, last: string | null) => [first, last].filter(Boolean).join(" ");
+// the grade's name comes from the `grade` table (data.ts), never written here
 const words = (grade: string | null, campus: string | null) => [grade, campus].filter(Boolean).join(" ");
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-/** "2026-10-10" as "10-Oct". */
-const dayMon = (iso: string) => `${iso.slice(8, 10)}-${MONTHS[Number(iso.slice(5, 7)) - 1]}`;
-/** A grade on its stage colour, then its campus in faint words; a space between them (a row reads "K1 Neev"). */
-const Class = ({ code, grade, campus }: { code: string; grade: string; campus: string | null }) => (
-  <>
-    <GradeChip grade={code} label={grade} />
-    {campus ? <>{" "}<span className="fam-camp">{campus}</span></> : null}
-  </>
-);
-/** ₹ 1.83 cr, ₹ 4.50 L, ₹ 12,345: the stat strip's short money. */
-const short = (n: number) => (n >= 1e7 ? `₹ ${(n / 1e7).toFixed(2)} cr` : n >= 1e5 ? `₹ ${(n / 1e5).toFixed(2)} L` : `₹ ${n.toLocaleString("en-IN", { maximumFractionDigits: 0 })}`);
-const SHOW = {
-  due: (f: FamilyLine) => Object.values(f.money).some((m) => m.balance > 0),
-  care: (f: FamilyLine) => f.daycare.length > 0 || f.clubs.length > 0,
-  tickets: (f: FamilyLine) => Object.keys(f.tickets).length > 0,
-  record: (f: FamilyLine) => f.only.length > 0,
-} as const;
+const person = (first: string | null, last: string | null) => [first, last].filter(Boolean).join(" ");
 
-// Families (SO-families, ADR 0187): one table of every family. Office only: the 'families' right.
+// Families (docs/loop/notes/school-os.md §2, SO-families): who needs the office first, then every family. Office only: the 'everything' group.
 export default async function FamiliesPage({ searchParams }: Props) {
   const me = await requireStaff();
   if (!(await namesMayShow())) return <NotYours what="Families" />;
   if (!(await requireRight("families"))) return <NotYours what="Families" right />;
   const q = await searchParams;
-  const [next, plans] = await Promise.all([nextYear(), feePlans()]);
-  const tickets = await openTickets(me.email);
-  const [open, stats, all] = await Promise.all([openExceptions(), familyStats(plans, tickets), familyList(q.q ?? "", next, plans, tickets, me.email)]);
-  const show = q.show && q.show in SHOW ? (q.show as keyof typeof SHOW) : "";
-  const families = show ? all.filter(SHOW[show]) : all;
-  const count = (k: keyof typeof SHOW) => all.filter(SHOW[k]).length;
-  // a family opens over the list (?open=family:<id>): its children corrected and its parents seen without leaving the page
+  const next = await nextYear();
+  const [open, stats, families] = await Promise.all([openExceptions(), familyStats(next), familyList(q.q ?? "", next, me.email)]);
+  const label = next?.label ?? "Next year";
+  // a family opens beside the list (?open=family:<id>): its children corrected and its parents seen without leaving the page
   const opened = parseOpen(q.open);
   const shown = opened?.kind === "family" ? await readFamily(opened.id, me.email) : null;
   const keepQ = (extra: Record<string, string | undefined>) => {
-    const p = new URLSearchParams(Object.entries({ q: q.q, show: show || undefined, ...extra }).flatMap(([k, v]) => (v ? [[k, v]] : [])));
+    const p = new URLSearchParams(Object.entries({ q: q.q, page: q.page, fix: q.fix, ...extra }).flatMap(([k, v]) => (v ? [[k, v]] : [])));
     return p.size ? `${HERE}?${p}` : HERE;
   };
+  const parts = [...Map.groupBy(open, (e) => e.reason)].sort((a, b) => b[1].length - a[1].length).map(([r, rows]) => `${rows.length} ${(REASON[r] ?? r).toLowerCase()}`);
+  const takeaway = open.length
+    ? `${open.length} children need the office before next year is set: ${parts.join(", ")}.`
+    : !next || stats.placed === stats.children
+      ? "Nothing to fix: every child has a family and next year's programme."
+      : `Nothing on the list, but ${stats.children - stats.placed} children have no programme for ${label} yet.`;
 
-  const exceptionColumns: Column<Exception>[] = [
+  const fixColumns: Column<Exception>[] = [
     {
       key: "child", label: "Child", keep: true, value: (e) => person(e.first, e.last),
       cell: (e) => (
@@ -94,12 +73,23 @@ export default async function FamiliesPage({ searchParams }: Props) {
       ),
     },
     {
-      key: "family", label: "Family", keep: true, value: (e) => e.familyName,
+      key: "family",
+      label: "Family",
+      keep: true,
+      value: (e) => e.familyName,
       cell: (e) => (e.familyId ? <Link href={keepQ({ open: `family:${e.familyId}` })} data-open-key={`family:${e.familyId}`}>{e.familyName ?? "Family"}</Link> : null),
     },
-    { key: "why", label: "What it means", keep: true, value: (e) => REASON[e.reason] ?? e.reason },
     {
-      key: "act", width: "24rem", label: "Dealt with?", keep: true, value: () => "Mark dealt with",
+      key: "why", width: "11rem", label: "Why", keep: true, value: (e) => REASON[e.reason] ?? e.reason,
+      cell: (e) => (e.reason === "daycare_only" ? <ServiceChip service="daycare" label="Daycare only" /> : <StatusChip state="waiting" words={REASON[e.reason] ?? e.reason} />),
+    },
+    { key: "text", width: "10rem", label: "In the file", keep: true, value: (e) => e.programmeText, cell: (e) => <span className={MUTED}>{e.programmeText}</span> },
+    {
+      key: "act",
+      width: "24rem",
+      label: "What to do",
+      keep: true,
+      value: () => "Mark dealt with",
       cell: (e) => (
         <form action={markDealtWith} className="flex items-center gap-[var(--space-1)]">
           <input type="hidden" name="id" value={e.id} />
@@ -114,207 +104,89 @@ export default async function FamiliesPage({ searchParams }: Props) {
     },
   ];
 
-  // a fee year is two columns, the year in each head (a head is one line of text): what is paid with its bar, and what is left
-  const feeCells = (p: Plan): Column<FamilyLine>[] => [
-    {
-      key: `paid-${p.id}`, label: `${p.label} paid`, keep: true, num: true, width: "8rem",
-      value: (f) => (f.money[p.id] ? f.money[p.id].paid : null),
-      cell: (f) => {
-        const m: Money | undefined = f.money[p.id];
-        if (!m) return <span className={`${MUTED} fam-ln`}>no fees</span>;
-        return (
-          <span className="fam-money">
-            <strong className="num fam-ln">{rs(m.paid)}</strong>
-            <ShareBar band share={m.owed > 0 ? (m.paid / m.owed) * 100 : 0} rest={m.balance > 0 && m.lateSince ? "act" : "quiet"} label={`${rs(m.paid)} of ${rs(m.owed)} paid`} />
-            <span className={MUTED}>of {rs(m.owed)}</span>
-          </span>
-        );
-      },
-    },
-    {
-      key: `balance-${p.id}`, label: "Balance", keep: true, num: true, width: "6.5rem",
-      tone: (f) => { const m: Money | undefined = f.money[p.id]; return !m ? undefined : m.balance <= 0 ? "ok" : m.lateSince ? "act" : undefined; },
-      value: (f) => (f.money[p.id] ? f.money[p.id].balance : null),
-      cell: (f) => {
-        const m: Money | undefined = f.money[p.id];
-        if (!m) return <span className={`${MUTED} fam-ln`}>—</span>;
-        if (m.balance <= 0) return <strong className="fam-ln fam-ok">paid up</strong>;
-        return (
-          <span className="fam-money">
-            <strong className={`num fam-ln${m.lateSince ? " fam-late" : ""}`}>{rs(m.balance)}</strong>
-            {m.lateSince ? <span className="fam-late">late since {dayMon(m.lateSince)}</span> : null}
-          </span>
-        );
-      },
-    },
-  ];
-  const familyName = (f: FamilyLine) => f.parents[0]?.last || f.parents[0]?.first || "Family";
+  const nextLine = (k: Kid, i: number) =>
+    k.xg ? (
+      <div key={i}>
+        {words(k.xg, k.xc)} <StatusChip state={k.xs === "office" ? "approved" : "spot"} words={k.xs === "office" ? "set by office" : "proposed"} compact />
+      </div>
+    ) : (
+      <div key={i}>
+        <StatusChip state="toCheck" words="to fix" compact />
+      </div>
+    );
   const familyColumns: Column<FamilyLine>[] = [
     {
-      key: "family", label: "Family · parents", keep: true, width: "9rem",
-      value: (f) => f.parents.map((p) => person(p.first, p.last)).join(" "),
+      key: "family",
+      label: "Family",
+      keep: true,
+      value: (f) => person(f.first, f.last),
       cell: (f) => (
-        <span className="fam-money">
-          <PlaceLink className="fam-name fam-ln" href={keepQ({ open: `family:${f.id}` })} data-open-key={`family:${f.id}`}>{familyName(f)}</PlaceLink>
-          <span className={MUTED}>
-            {f.parents.map((p, i) => (
-              <span key={i}>
-                {i ? " · " : ""}
-                {p.last && p.last !== f.parents[0]?.last ? person(p.first, p.last) : p.first}
-                {p.relation ? ` (${p.relation})` : ""}
-              </span>
-            ))}
+        <span className="flex items-center gap-[var(--space-2)]">
+          <Avatar name={person(f.first, f.last) || "Family"} />
+          <span>
+            <Link href={keepQ({ open: `family:${f.id}` })} data-open-key={`family:${f.id}`}>{person(f.first, f.last) || "Family"}</Link>
+            {f.relation ? <span className={`${MUTED} block`}>{f.relation}</span> : null}
           </span>
         </span>
       ),
     },
+    { key: "phone", width: "9rem", label: "Phone", keep: true, value: (f) => f.phone ?? "—" },
     {
-      key: "phone", width: "6.5rem", label: "Phone", keep: true, value: (f) => f.parents.map((p) => p.phone).join(" "),
-      cell: (f) => (
-        <span className="fam-lines">
-          {f.parents.map((p, i) => <span key={i} className={`num fam-ln${i ? " fam-faint" : ""}`}>{p.phone ?? "—"}</span>)}
-        </span>
-      ),
+      key: "now",
+      label: "Children now",
+      keep: true,
+      value: (f) => f.kids.map((k) => k.first).join(" "),
+      cell: (f) => f.kids.map((k, i) => <div key={i}>{[k.first, words(k.ng, k.nc)].filter(Boolean).join(" · ")}</div>),
     },
-    {
-      // each child is a line of its own, and Class now and Next year draw the same lines at the same height, so a child reads across
-      key: "child", label: "Child", keep: true, width: "5.25rem",
-      value: (f) => f.kids.length + f.only.length,
-      cell: (f) => (
-        <span className="fam-lines">
-          {f.kids.map((k, i) => <strong key={i} className="fam-ln">{k.first}</strong>)}
-          {f.only.map((n, i) => <strong key={`o${i}`} className="fam-ln">{n}</strong>)}
-        </span>
-      ),
-    },
-    {
-      key: "now", label: "Class now", keep: true, width: "8.5rem",
-      value: (f) => f.kids.map((k) => words(k.ng, k.nc)).join(" "),
-      cell: (f) => (
-        <span className="fam-lines">
-          {f.kids.map((k, i) => <span key={i} className="fam-ln">{k.ng && k.ngc ? <Class code={k.ngc} grade={k.ng} campus={k.nc} /> : <span className="fam-faint">—</span>}</span>)}
-          {f.only.map((_, i) => <span key={`o${i}`} className="fam-ln fam-span"><span className="fam-out">Daycare only · not in the school record</span></span>)}
-        </span>
-      ),
-    },
-    {
-      key: "next", label: "Next year", keep: true, width: "8.5rem",
-      value: (f) => f.kids.map((k) => words(k.xg, k.xc)).join(" "),
-      cell: (f) => (
-        <span className="fam-lines">
-          {f.kids.map((k, i) => (
-            <span key={i} className="fam-ln">
-              {k.xg && k.xgc ? (
-                <>
-                  <Class code={k.xgc} grade={k.xg} campus={k.xc} />
-                  {k.xs === "office" ? <StatusChip state="approved" words="set by office" compact /> : null}
-                </>
-              ) : (
-                <StatusChip state="toCheck" words="to fix" compact />
-              )}
-            </span>
-          ))}
-          {f.only.map((_, i) => <span key={`o${i}`} className="fam-ln" />)}
-        </span>
-      ),
-    },
-    ...plans.flatMap(feeCells),
-    {
-      key: "care", label: "Daycare · clubs", keep: true, width: "8rem",
-      value: (f) => f.daycare.length + f.clubs.length,
-      cell: (f) =>
-        f.daycare.length || f.clubs.length ? (
-          <span className="fam-chips">
-            {f.daycare.map((d, i) => <ServiceChip key={`d${i}`} service="daycare" label={`${d.first} · Daycare ${d.hours} h`} />)}
-            {[...new Set(f.clubs)].map((c) => <ServiceChip key={c} service="club" label={c} />)}
-          </span>
-        ) : null,
-    },
-    {
-      key: "tickets", label: "Tickets", keep: true, width: "7.5rem",
-      value: (f) => Object.values(f.tickets).reduce((a, b) => a + b, 0),
-      cell: (f) =>
-        Object.entries(f.tickets).length ? (
-          <span className="fam-chips">
-            {Object.entries(f.tickets).map(([k, n]) => (
-              <span key={k} className="fam-ticket">{n} <TicketChip kind={k as TicketKind} /></span>
-            ))}
-          </span>
-        ) : null,
-    },
+    { key: "next", label: label, keep: true, value: (f) => f.kids.map((k) => k.xg).join(" "), cell: (f) => f.kids.map((k, i) => nextLine(k, i)) },
   ];
-  // the stat strip, one brand material each: the older year's fees, the newer year's bill
-  const [older, newer] = stats.plans.length > 1 ? [stats.plans[0], stats.plans[stats.plans.length - 1]] : [undefined, stats.plans[0]];
 
   return (
     <Screen
       stage="Families"
       title="Families"
-      purpose="Every family on one page: children, fees for both years, daycare, open tickets, how to reach them."
+      purpose="Who needs the office first, then every family."
+      panel={
+        shown && opened ? (
+          <DetailPanel
+            summary={{ title: "", stats: [] }}
+            open={{
+              key: `family:${opened.id}`,
+              kind: "child",
+              title: shown.family.heading,
+              full: `${HERE}/${opened.id}`,
+              closeHref: keepQ({}),
+              lead: <FamilyView id={opened.id} family={shown.family} next={shown.next} />,
+              tabs: [],
+            }}
+          />
+        ) : undefined
+      }
     >
-      {shown && opened ? (
-        <DetailPanel
-          modal
-          summary={{ title: "", stats: [] }}
-          open={{
-            key: `family:${opened.id}`,
-            kind: "child",
-            title: shown.family.heading,
-            full: `${HERE}/${opened.id}`,
-            closeHref: keepQ({}),
-            lead: <FamilyView id={opened.id} family={shown.family} next={shown.next} />,
-            tabs: [],
-          }}
-        />
-      ) : null}
       {q.refused === "note" ? <Notice tone="terracotta" alert>A line is marked dealt with only with the office&rsquo;s note.</Notice> : null}
-      <div className="fam-stats">
-        <StatTiles
-          label="Families summary"
-          stats={[
-            { id: "families", line: "Families", n: stats.families, value: `${stats.children} children · ${stats.siblings} with siblings` },
-            ...(older
-              ? [
-                  { id: "collected", line: `${older.label} collected`, value: `${short(older.paid)} of ${short(older.owed)}` },
-                  { id: "due", line: `${older.label} still due`, value: short(older.balance) },
-                ]
-              : []),
-            ...(newer ? [{ id: "billed", line: `${newer.label} billed`, value: `${short(newer.owed)} · ${short(newer.paid)} collected` }] : []),
-            { id: "daycare", line: "Daycare this month", n: stats.daycare, value: "children" },
-            { id: "tickets", line: "Open tickets", n: stats.tickets },
-          ]}
-        />
-      </div>
-      <FilterBar
-        action={HERE}
-        filters={[]}
-        keep={{}}
-        segments={{
-          name: "show", label: "Show", value: show,
-          all: { value: "", label: "All", count: all.length },
-          options: [
-            { value: "due", label: "Balance due", count: count("due") },
-            { value: "care", label: "Daycare or clubs", count: count("care") },
-            { value: "tickets", label: "Open tickets", count: count("tickets") },
-            { value: "record", label: "Child not in record", count: count("record") },
-          ],
-        }}
-        search={{ name: "q", value: q.q, placeholder: "Find a parent, child or phone", wide: true }}
-      />
-      <section aria-label="All families">
-        {families.length ? (
-          <DataTable label="All families" columns={familyColumns} rows={families} rowKey={(f) => f.id} selected={(f) => opened?.id === f.id} limit={Math.max(1, families.length)} more={{ page: 1, href: () => HERE }} wide tableClass={`words fam-table fam-y${stats.plans.length}`} actionsWidth="6rem" actions={(f) => <Button asChild variant="outline" size="sm"><PlaceLink href={keepQ({ open: `family:${f.id}` })}>Details</PlaceLink></Button>} />
+      <p className="mb-1">
+        <strong>{takeaway}</strong>
+      </p>
+      <p className={`${MUTED} mb-4`}>
+        {stats.families} families · {stats.children} children · {stats.siblings} families with brothers or sisters · {label} proposed for {stats.placed} of {stats.children}
+      </p>
+      <section aria-label="To fix first" className="mb-6">
+        <h2 className="mb-2 text-body">To fix first</h2>
+        {open.length ? (
+          <DataTable label="To fix first" columns={fixColumns} rows={open} rowKey={(e) => e.id} counted limit={q.fix === "all" || q.q ? Math.max(1, open.length) : 5} more={{ by: (e) => REASON[e.reason] ?? e.reason, href: () => keepQ({ fix: "all" }) }} tone={() => "wait"} />
         ) : (
-          <p className={`${MUTED} mt-2`}>Nobody matches.</p>
+          <EmptyState>Nothing on the list.</EmptyState>
         )}
       </section>
-      {open.length ? (
-        <section aria-label="Not in the school record" className="mt-6">
-          <h2 className="mb-1 text-body">Not in the school record</h2>
-          <p className={`${MUTED} mb-2`}>Children the school&rsquo;s file lists but the record cannot place yet. Each says what it means and what the office does; mark it dealt with, with a note, when done.</p>
-          <DataTable label="Not in the school record" columns={exceptionColumns} rows={open} rowKey={(e) => e.id} limit={Math.max(1, open.length)} more={{ page: 1, href: () => HERE }} wide />
-        </section>
-      ) : null}
+      <section aria-label="All families">
+        <h2 className="mb-2 text-body">All families</h2>
+        <FilterBar action={HERE} filters={[]} search={{ name: "q", value: q.q, placeholder: "Find a parent or child" }} />
+        {families.length ? (
+          <DataTable label="All families" columns={familyColumns} rows={families} rowKey={(f) => f.id} selected={(f) => opened?.id === f.id} more={{ page: Number(q.page) || 1, href: (n: number) => keepQ({ page: n > 1 ? String(n) : undefined, open: undefined }) }} />
+        ) : (
+          <p className={`${MUTED} mt-2`}>Nobody matches this search.</p>
+        )}
+      </section>
     </Screen>
   );
 }
