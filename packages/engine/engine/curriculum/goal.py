@@ -9,8 +9,9 @@ import json
 from collections.abc import Callable
 from typing import LiteralString
 
-from engine.core import db, settings
+from engine.core import db, settings, stmt_scope
 from engine.core.live import LIVE_ENV, url  # the one rule for --live (a local copy never passes for live)
+from engine.core.stmt_scope import scoped_levels
 
 __all__ = ["CHECKS", "LIVE_ENV", "NAMES", "run", "url"]
 
@@ -73,13 +74,7 @@ def _codes(conn: db.Conn, prefix: str) -> list[str]:
     return [k.removeprefix(prefix) for k in settings.every(conn, prefix)]
 
 
-def _reasons(conn: db.Conn, prefix: str) -> list[str]:
-    """`_codes`, only those with a reason written: a blank value is no reason."""
-    return [
-        k.removeprefix(prefix)
-        for k, v in settings.every(conn, prefix).items()
-        if (v.strip() if isinstance(v, str) else v)
-    ]
+_reasons = stmt_scope.reasons  # the one reading of a reason (a blank value is no reason)
 
 
 def run(conn: db.Conn, name: str) -> tuple[bool, str]:
@@ -219,7 +214,7 @@ select count(*) as n, count(*) filter (where whole) as whole, count(*) filter (w
 def a8_source_linked(conn: db.Conn) -> tuple[bool, str]:
     """#1320, #1341 (ADR 0195 goal 22): every in-scope objective holds a statement of its subject's framework
     (`stmt.scope`) at one of its grade's levels (`stmt.band_level`, a list) as meets, partly_meets or extends, or has a
-    `curriculum.no_statement.<lo>` reason; every statement of a level some in-scope grade maps to is held by an in-scope
+    `curriculum.no_statement.<lo>` reason; every statement of a `stmt.scope` level some in-scope grade maps to (`scoped_levels`) is held by an in-scope
     objective whose grade maps to that level, or has a `curriculum.gap.statement.<code>` reason. Counts only."""
     scope = settings.config(conn, "stmt.scope") or {}
     subject = (settings.config(conn, "curriculum.scope") or {}).get("subject")
@@ -233,9 +228,12 @@ def a8_source_linked(conn: db.Conn) -> tuple[bool, str]:
   where h.tenant_id = (select id from t) and h.relation in ('meets', 'partly_meets', 'extends')),
 sts as (
   select distinct s.framework_code, s.code, s.level_code
-  from framework_statement s, jsonb_each(%(levels)s::jsonb) l, jsonb_array_elements_text(l.value) v
+  from framework_statement s, jsonb_each(%(levels)s::jsonb) l,
+    jsonb_array_elements_text(case when jsonb_typeof(l.value) = 'array' then l.value else '[]'::jsonb end) v
   where s.tenant_id = (select id from t) and s.framework_code = any(%(fws)s::text[]) and s.level_code = v
-    and s.kind = any(%(kinds)s::text[]) and l.key = any(%(grades)s::text[])),
+    and (%(fwscope)s::jsonb -> s.framework_code -> 'kinds') @> to_jsonb(s.kind)
+    and (%(fwscope)s::jsonb -> s.framework_code -> 'levels') @> to_jsonb(s.level_code)
+    and l.key = any(%(grades)s::text[])),
 links as (
   select h.lo_code, sts.framework_code, sts.code as statement_code, sts.level_code
   from held h join sts on sts.framework_code = h.framework_code and sts.code = h.statement_code
@@ -251,7 +249,12 @@ select (select count(*) from los) as n,
      where k.framework_code = sts.framework_code and k.statement_code = sts.code)) as gapped""",
         levels=json.dumps(levels),
         fws=frameworks,
-        kinds=sorted({k for fw in frameworks for k in scope[fw].get("kinds", [])}),
+        fwscope=json.dumps(
+            {
+                fw: {"kinds": scope[fw].get("kinds", []), "levels": scoped_levels(conn, scope[fw])}
+                for fw in frameworks
+            }
+        ),
         no_lo=_reasons(conn, "curriculum.no_statement."),
         gap=_reasons(conn, "curriculum.gap.statement."),
     )

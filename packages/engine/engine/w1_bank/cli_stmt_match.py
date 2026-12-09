@@ -12,7 +12,8 @@ import uuid
 import typer
 
 from engine.adapters import llm, llm_budget
-from engine.core import db, settings
+from engine.core import db, history, settings
+from engine.w1_bank import stmt_gaps as sg
 from engine.w1_bank import stmt_match as sm
 from engine.w1_bank.cli_map import APPLY, BY, _needs_by, _tenant, staff_of
 from engine.w1_bank.k2_upload import curriculum_app
@@ -191,3 +192,53 @@ def stmt_match_(
         )
         if stopped:
             raise typer.Exit(1)  # the run is red on GitHub; what it made is one run, undone whole by --revert
+
+
+@curriculum_app.command("stmt-gaps")
+def stmt_gaps_(
+    framework: str = typer.Option("", "--framework", help="the framework whose gaps are listed or filled"),
+    write: bool = APPLY,
+    by: str = BY,
+    revert: str = typer.Option("", "--revert", help="undo every objective and link of this run id"),
+) -> None:
+    """#1346: the statements no objective of their level's grades holds; each filled with a new objective in its home
+    band (`stmt.gap_home`). No model is called. Prints codes and counts only."""
+    _needs_by(write, by)
+    with db.connect() as conn:
+        tenant = _tenant(conn)
+        if revert:
+            history.by(conn, f"engine:stmt-gaps {by or 'revert'}")
+            removed, kept = sg.revert_gaps(conn, tenant, uuid.UUID(revert))
+            typer.echo(
+                f"{removed} objectives of run {revert} undone with their links; {len(kept)} kept {kept or ''}"
+            )
+            conn.commit()
+            return
+        if not framework:
+            raise typer.BadParameter("--framework is required")
+        if bare := sg.unlinked_bands(conn, tenant, framework):
+            for b in bare:
+                typer.echo(f"{b} has no link to {framework} yet: run stmt-match --band {b} first")
+            raise typer.Exit(1)
+        worded, blank = sg.unworded(sg.gaps(conn, tenant, framework))
+        placed, left = sg.by_home(conn, worded)
+        if blank:
+            typer.echo(f"no words loaded, skipped: {len(blank)} gaps: {', '.join(g.code for g in blank)}")
+        for band, items in sorted(placed.items()):
+            typer.echo(f"{band}: {len(items)} gaps: {', '.join(g.code for g in items)}")
+        if left:
+            typer.echo(
+                f"no home, skipped: {len(left)} gaps at {sorted({g.level for g in left})}: {', '.join(g.code for g in left)}"
+            )
+        typer.echo(
+            f"{sum(map(len, placed.values()))} gaps to fill" + ("" if write else " (dry: nothing recorded)")
+        )
+        if not write or not placed:
+            return
+        staff_of(conn, by)
+        run = uuid.uuid4()
+        made, undone = sg.fill(conn, tenant, run, placed, by)
+        typer.echo(
+            f"{made} objectives made, each held as meets; no subject or band to file under: {undone or 'none'}; run {run}"
+        )
+        conn.commit()
