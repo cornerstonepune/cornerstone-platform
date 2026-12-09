@@ -43,8 +43,8 @@ const GROUPS = [["ready", "got-it"], ["practice", "getting-there"], ["reteach", 
 
 /** The parts of the paper across the signed-off copies, in paper order, each with the children in its three teaching groups (by Sr. No.). */
 const teaching = (done: readonly ReportCopy[]) => {
-  const codes = [...new Map(done.flatMap((c) => c.parts).map((p) => [p.code, p.words])).entries()];
-  return codes.map(([code, words]) => ({ code, words, groups: GROUPS.map(([id, verdict]) => ({ id, verdict, who: done.filter((c) => c.parts.some((p) => p.code === code && p.verdict === verdict)) })) }));
+  const codes = [...new Map(done.flatMap((c) => c.parts).map((p) => [p.code, p])).entries()].map(([code, p]) => [code, p.words, p.objective] as const);
+  return codes.map(([code, words, objective]) => ({ code, words, objective, groups: GROUPS.map(([id, verdict]) => ({ id, verdict, who: done.filter((c) => c.parts.some((p) => p.code === code && p.verdict === verdict)) })) }));
 };
 
 /** One sentence for the class, from the rules: the part most children need another go at, or failing that more practice. */
@@ -112,6 +112,7 @@ export default async function ClassReportPage({ params, searchParams }: { params
         {parts.map((p) => (
           <Card key={p.code} compact data-qtype={p.code}>
             <b>{p.words}</b>
+            {p.objective ? <span data-part-objective className="b-caption">{p.objective}</span> : null}
             {p.groups.filter((g) => g.who.length).map((g) => (
               <p key={g.id} data-group={g.id} className="m-0">
                 <StatusChip state={VERDICT_STATE[g.verdict]} compact /> <Rolls base={base} rs={g.who.map((c) => c.roll)} />

@@ -98,6 +98,10 @@ def test_a_run_that_spends_is_for_a_named_person_and_its_page_commands_name_thei
             assert "--stage draft" in c and (
                 "--gold" in c or "--sample" in c or c.endswith("--by someone@school.invalid")
             ), c
+        elif c.startswith(
+            "engine curriculum link-questions"
+        ):  # ADR 0195: machine links only, never signed; no person
+            assert "--stage draft" in c or c.endswith("--estimate"), c
         elif c.startswith("engine curriculum"):
             assert "--stage" in c and c.endswith("--by someone@school.invalid"), c
         elif c.startswith(("engine timetable match", "engine timetable author")):  # CP-48, CP-52: plan lines
@@ -238,6 +242,8 @@ def test_no_run_can_carry_a_flag_that_changes_a_limit_only_the_known_ones_with_t
         "--band",  # which grades' materials notes are split (CP-83); it names the notes to read and raises no limit
         "--framework",  # narrows a statement match to one framework; it only lowers what a run may ask
         "--revert",  # undoes every link of one earlier run (#1341); it spends nothing
+        "--grade",  # one grade of curriculum.scope (ADR 0195 link-questions); it only narrows a run
+        "--max-rupees",  # link-questions' ceiling in rupees; it only lowers what a run may spend
     }  # no --limit: the size is a row
     for run in cmd.RUNS:
         for c in lines(run, staff=STAFF):
