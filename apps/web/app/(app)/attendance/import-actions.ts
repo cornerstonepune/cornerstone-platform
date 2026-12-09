@@ -5,7 +5,7 @@
 // The engine refuses anyone but a coordinator; a refusal is said in words.
 import { revalidatePath } from "next/cache";
 import { requireStaff } from "@/lib/auth";
-import { EngineDown, engineSend } from "@/lib/engine";
+import { EngineDown, engineSend, engineSendWithin } from "@/lib/engine";
 import { mustHold } from "@/lib/rights";
 
 export type DryRun = {
@@ -30,7 +30,9 @@ async function send(form: FormData, dry: boolean): Promise<ImportState> {
   if (!(file instanceof File) || !file.size) return { id, notice: "Choose the school's attendance export (.xlsx) first." };
   let res: Response;
   try {
-    res = await engineSend("/attendance/import", { actor: me.email, file: Buffer.from(await file.arrayBuffer()).toString("base64"), dry_run: dry });
+    const body = { actor: me.email, file: Buffer.from(await file.arrayBuffer()).toString("base64"), dry_run: dry };
+    // A real load writes every row, so the site waits up to 5 minutes for it; the check keeps the usual wait.
+    res = dry ? await engineSend("/attendance/import", body) : await engineSendWithin("/attendance/import", body, 280_000);
   } catch (e) {
     if (e instanceof EngineDown) return { id, notice: e.message };
     throw e;

@@ -40,7 +40,7 @@ export function LoadReport() {
           <input type="file" name="file" accept=".xlsx" className="input" onChange={() => setChangedAt(checked)} />
         </label>
         <Button type="submit" variant="outline" disabled={checking || loading}>
-          Check the file
+          {checking ? "Checking…" : "Check the file"}
         </Button>
         <Button type="button" variant="outline" onClick={() => setOpen(false)}>
           Close
@@ -51,13 +51,7 @@ export function LoadReport() {
           {checked.notice}
         </Notice>
       ) : null}
-      {loaded?.notice ? (
-        <Notice tone="terracotta" alert>
-          {loaded.notice}
-        </Notice>
-      ) : null}
-      {done ? <Notice tone="neem">{`Loaded ${plural(done.loaded, "row", "rows")} for ${plural(done.children, "child", "children")}. ${done.not_loaded ? `${plural(done.not_loaded, "row was", "rows were")} not loaded.` : ""}`}</Notice> : null}
-      {dry && !done ? (
+      {dry ? (
         <section aria-label="What this file would load" className="grid gap-[var(--space-2)]">
           <h2>What this file would load</h2>
           <p>
@@ -67,13 +61,19 @@ export function LoadReport() {
           </p>
           <p>{Object.entries(dry.programs).map(([p, n]) => `${p} ${n.toLocaleString("en-IN")}`).join(" · ")}</p>
           {dry.skipped.length ? <DataTable label="Rows not loaded" columns={SKIPPED} rows={dry.skipped} rowKey={(r) => String(r.row)} limit={dry.skipped.length} more={{ page: 1, href: () => "#" }} /> : null}
-          {(
+          {done ? null : (
             <p>
               <Button type="submit" formAction={load} disabled={loading || !dry.loaded}>
-                {`Load ${dry.loaded.toLocaleString("en-IN")} ${dry.loaded === 1 ? "row" : "rows"}`}
+                {loading ? "Loading…" : `Load ${dry.loaded.toLocaleString("en-IN")} ${dry.loaded === 1 ? "row" : "rows"}`}
               </Button>
             </p>
           )}
+          {loaded?.notice ? (
+            <Notice tone="terracotta" alert>
+              {loaded.notice}
+            </Notice>
+          ) : null}
+          {done ? <Notice tone="neem">{`Loaded ${plural(done.loaded, "row", "rows")} for ${plural(done.children, "child", "children")}. ${done.not_loaded ? `${plural(done.not_loaded, "row was", "rows were")} not loaded.` : ""}`}</Notice> : null}
         </section>
       ) : null}
     </form>
