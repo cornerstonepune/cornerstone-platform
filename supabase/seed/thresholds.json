@@ -8,6 +8,12 @@
    "description": "Ceiling of one `engine curriculum link-questions` run: it stops before a kind whose worst case would pass it (issue #1305; --max-rupees overrides)"
   },
   {
+   "key": "curriculum.link_questions.max_shortlist",
+   "value": 25,
+   "unit": "objectives",
+   "description": "Most objectives `engine curriculum link-questions` offers for one kind: registry candidates first, then same-unit ones by code (issue #1357)"
+  },
+  {
    "key": "curriculum.questions_per_level",
    "value": 5,
    "unit": "questions",

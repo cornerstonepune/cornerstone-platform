@@ -15,14 +15,14 @@ class SpendStop(Exception):
     """The next call would cross the run's ceiling: nothing more is asked."""
 
 
-def price(conn: db.Conn, skill: dict[str, Any], validator: bool, n: int = 1) -> float:
+def price(conn: db.Conn, skill: dict[str, Any], validator: bool, n: int = 1, extra_chars: int = 0) -> float:
     """What `n` calls of the skill's writer (or validator) cost, in rupees."""
     model = skill["validator_model"] if validator else skill["writer_model"]
     measured = (settings.config(conn, "skill.measured_inr_per_call") or {}).get(model)
     if measured is not None:  # what a call of this model really cost in flow_run beats a count of tokens
         return n * float(measured)
     p = (settings.config(conn, "llm.prices") or {}).get(model, {"in": 0, "out": 0})
-    tokens_in = (len(skill["standard"]) + 1500) / 3.5 + 600  # the frame, the standard, the case
+    tokens_in = (len(skill["standard"]) + 1500 + extra_chars) / 3.5 + 600  # the frame, the standard, the case
     return n * (tokens_in * p["in"] + 400 * p["out"]) / 1_000_000
 
 

@@ -9,7 +9,9 @@ objective all of them count towards. The run, for one grade of config `curriculu
             `sent_back`, which waits for the signer at G1), or a gap-list row, is skipped: a run never repeats work.
 3. shortlist by code: the kind's skills' registry links (`skill_registry_link.registry_skill`) → the objectives under
             those registry skills (`learning_objective_skill`), of the same grade (`learning_objective.band`), the
-            scope's subject, not retired; each as {code, name: title, what: unit}, ordered by code, no repeats.
+            scope's subject, not retired; each as {code, name: title, what: unit}, ordered by code, no repeats. Then every other
+            such objective whose `unit` is a unit of those candidates (a registry link can be missing). Over config
+            `curriculum.link_questions.max_shortlist`: registry candidates first, then by code; the fault "shortlist cut at N".
 4. one      → the link is code's: `made_by` CODE_MAKER. The checker reads it (5). Refused → `sent_back` at once with the
             checker's reasons: code would make the same link again, so there is nothing to retry.
    several  → the CHOOSE machine (`machines.choose`, skill `question-objective`, no second reader inside it): `made_by`
@@ -54,6 +56,9 @@ GAP_KEY = "curriculum.gap.kind.{skill_set}.{template}"
 MAX_RUPEES_KEY = (
     "curriculum.link_questions.max_rupees"  # seeded threshold: a run's ceiling unless --max-rupees says
 )
+MAX_SHORTLIST_KEY = (
+    "curriculum.link_questions.max_shortlist"  # seeded threshold: the most objectives a kind is offered
+)
 
 
 class NotInScope(ValueError):
@@ -65,7 +70,10 @@ class Kind:
     skill_set_code: str
     template: str
     inputs: dict[str, Any]  # the skill's input, as contract.json says (no `failures`)
-    options: list[dict[str, str]]  # the shortlist: {code, name, what}, by code
+    options: list[
+        dict[str, str]
+    ]  # the shortlist: {code, name, what}, registry candidates first, then by code
+    cut: int = 0  # the cap, when the shortlist was cut to it; else 0
 
 
 @dataclass
@@ -130,6 +138,12 @@ join learning_objective o on o.tenant_id = l.tenant_id and o.code = los.lo_code
 where l.tenant_id = %(t)s and l.skill_code = %(s)s and o.band = %(grade)s and o.subject_code = %(subject)s
   and not o.retired order by o.code"""
 
+_SAME_UNIT = """
+select o.code, o.title as name, o.unit as what from learning_objective o
+where o.tenant_id = %(t)s and o.band = %(grade)s and o.subject_code = %(subject)s and not o.retired
+  and o.unit in (select unit from learning_objective where tenant_id = %(t)s and code = any(%(have)s))
+  and o.code <> all(%(have)s) order by o.code"""
+
 _EXAMPLES = """
 select item_key, fmt, stem, spec from item where tenant_id = %(t)s and status = 'active'
   and skill_set_code = %(s)s and template = %(m)s order by item_key limit 2"""
@@ -158,6 +172,7 @@ def plan(conn: db.Conn, t: db.Id, grade: str) -> tuple[list[Kind], int]:
     row = conn.execute("select name from subject where tenant_id = %s and code = %s", (t, subject)).fetchone()
     name = row["name"] if row else subject
     p: dict[str, Any] = {"t": t, "grade": grade, "subject": subject}
+    cap = int(settings.required(conn, MAX_SHORTLIST_KEY))
     kinds, skipped = [], 0
     for r in conn.execute(_KINDS, p).fetchall():
         q = {**p, "s": r["skill_set_code"], "m": r["template"]}
@@ -174,7 +189,12 @@ def plan(conn: db.Conn, t: db.Id, grade: str) -> tuple[list[Kind], int]:
             "words": words["words"],
             "examples": [question_text(x) for x in conn.execute(_EXAMPLES, q).fetchall()],
         }
-        kinds.append(Kind(q["s"], q["m"], inputs, [dict(o) for o in conn.execute(_SHORTLIST, q).fetchall()]))
+        options = [dict(o) for o in conn.execute(_SHORTLIST, q).fetchall()]
+        if options:  # step 3b: the registry candidates, then every other objective of their units, by code
+            have = [o["code"] for o in options]
+            options += [dict(o) for o in conn.execute(_SAME_UNIT, {**q, "have": have}).fetchall()]
+        cut = cap if len(options) > cap else 0
+        kinds.append(Kind(q["s"], q["m"], inputs, options[:cap], cut))
     return kinds, skipped
 
 
@@ -183,7 +203,13 @@ def _worst(conn: db.Conn, sk: dict[str, Any], kind: Kind) -> tuple[float, float,
     n = len(kind.options)
     if not n:
         return 0.0, 0.0, 0.0
-    maker, checker = spend.price(conn, sk, False), spend.price(conn, sk, True)
+    listing = sum(
+        len(o["code"]) + len(o["name"]) + len(o["what"]) for o in kind.options
+    )  # the shortlist is sent too
+    maker, checker = (
+        spend.price(conn, sk, False, extra_chars=listing),
+        spend.price(conn, sk, True, extra_chars=listing),
+    )
     if n == 1:
         return checker, checker, 0.0
     return maker + checker, 2 * (maker + checker), 0.0
@@ -231,6 +257,8 @@ def link(conn: db.Conn, t: db.Id, grade: str, ask: machines.Ask, max_rupees: flo
         if not kind.options:
             _gap(conn, t, kind, rep)
         else:
+            if kind.cut:
+                rep.faults.append(f"{_key(kind)}: shortlist cut at {kind.cut}")
             _link_one(conn, t, sk, kind, counted, rep)
     return rep
 
