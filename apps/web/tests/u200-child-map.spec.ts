@@ -1,0 +1,81 @@
+/**
+ * U200 — a child's maths map (ADR 0197 item 4, drawing SO-child-map). Every objective of the child's grade, in teaching order,
+ * coloured only by answers whose question kind has a live link to it (`evidence_objective`); answers on unlinked questions are
+ * counted once, under the map; one objective over time opens in a dialog from its row.
+ *
+ * A class of the spec's own (U200-MAP, Grade 2), one child, one library worksheet with two question types (A, B), three of each:
+ * A right ×3, B right, wrong, right; signed off. A is linked (live) to a Grade 2 maths objective for the test only.
+ */
+import { expect, test } from "@playwright/test";
+import postgres from "postgres";
+import { FAKE_FIRST_NAMES } from "./fake-names";
+import { aClass, aReadPaper, type Read } from "./rows";
+
+test.use({ viewport: { width: 1440, height: 900 } });
+test.describe.configure({ mode: "serial" });
+const sql = postgres(process.env.DATABASE_URL!, { max: 2 });
+const SECTION = "U200-MAP";
+const [ANU] = FAKE_FIRST_NAMES;
+let child = "";
+let SET = "", A = "";
+
+test.beforeAll(async () => {
+  const kids = await aClass(sql, SECTION, "G2", [ANU]);
+  child = kids[ANU];
+  const [ws] = await sql<{ id: string; set: string; a: string; items: string[] }[]>`
+    with q as (
+      select t.id, t.skill_set_code as set, t.code, i.template, array_agg(i.id order by u.o) as items
+      from sheet_template t, unnest(t.item_ids) with ordinality u(id, o) join item i on i.id = u.id
+      where t.source = 'library' and t.retired_at is null and t.band = 'G2'
+      group by t.id, t.skill_set_code, t.code, i.template having count(*) >= 3)
+    select x.id, x.set, x.template as a, x.items[1:3] || y.items[1:3] as items
+    from q x join q y on y.id = x.id and y.template > x.template
+    order by x.code limit 1`;
+  if (!ws) throw new Error("needs a library worksheet of Grade 2 with two question types, three questions each");
+  [SET, A] = [ws.set, ws.a];
+  const [done] = await sql`select 1 from sheet_instance si join capture c on c.sheet_instance_id = si.id and c.superseded_by is null
+                           join item_result r on r.capture_id = c.id and r.state = 'confirmed' where si.qr_code = 'CS200A01' limit 1`;
+  if (done) return; // signed off once: evidence is append-only, so a second run reads the first run's paper
+  const by = "e2e@cornerstone.test";
+  const R: Read = { status: "correct", key: true };
+  const reads: Read[] = [R, R, R, R, { status: "wrong", read: "5", checkedBy: by }, R];
+  const p = await aReadPaper(sql, { qr: "CS200A01", child, template: ws.id, items: ws.items, reads });
+  await sql`select confirm_results(${child}::uuid, ${by}, ${p.capture}::uuid)`;
+});
+test.afterAll(async () => {
+  await sql.end();
+});
+
+test("1. no links yet: every objective of the grade is not seen yet, and the answers are counted under the map", async ({ page }) => {
+  const [{ n }] = await sql<{ n: number }[]>`
+    select count(*)::int as n from learning_objective where band = 'G2' and subject_code = 'NUM' and not retired`;
+  await page.goto(`/growth/${child}/map`);
+  await expect(page.locator("[data-lo]")).toHaveCount(n);
+  await expect(page.locator("[data-testid=unlinked]")).toContainText("6 of");
+});
+
+test("2. a live link colours its objective with the child's answers; the dialog shows them by paper", async ({ page }) => {
+  const [lo] = await sql<{ tenant: string; code: string; title: string }[]>`
+    select tenant_id as tenant, code, title from learning_objective where band = 'G2' and subject_code = 'NUM' and not retired order by code limit 1`;
+  const [st] = await sql<{ id: string }[]>`select id from staff where tenant_id = ${lo.tenant} order by id limit 1`;
+  const [link] = await sql<{ id: string }[]>`
+    insert into question_objective (tenant_id, skill_set_code, template, lo_code, status, made_by, checked_by, signed_by, signed_at)
+    values (${lo.tenant}, ${SET}, ${A}, ${lo.code}, 'live', 'u200 linker', 'u200 checker', ${st.id}, now())
+    on conflict do nothing returning id`;
+  test.skip(!link, "this question kind already has a link");
+  try {
+    await page.goto(`/growth/${child}/map`);
+    const row = page.locator(`[data-lo="${lo.code}"]`);
+    await expect(row).toContainText("3"); // its three answers
+    await expect(row.locator("[data-block=StatusChip]")).not.toContainText("not seen yet");
+    await expect(page.locator("[data-testid=unlinked]")).toContainText("3 of");
+    await row.getByRole("link", { name: lo.title }).click();
+    const dialog = page.locator("[data-block=Dialog][open]");
+    await expect(dialog).toBeVisible();
+    await expect(dialog).toContainText("3 of 3");
+    await dialog.getByRole("button", { name: "Close" }).click();
+    await expect(page).toHaveURL(new RegExp(`/growth/${child}/map$`));
+  } finally {
+    await sql`delete from question_objective where id = ${link.id}`;
+  }
+});
