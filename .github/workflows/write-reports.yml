@@ -2,14 +2,20 @@
 # Nimish, 2026-09-30: "the reports havent been generated for grade 3; please go ahead and generate all the reports".
 # Run by hand. For each child due in turn, it writes what the Parent report page's button writes: a draft held to its
 # facts and kept for an educator to approve, or not kept, with why. No parent sees one before an educator approves it.
-# The input is a fixed list, so this runs `engine report parents` and nothing else.
+# The input is a fixed list, so this runs `engine report parents` or `engine report notes` and nothing else.
+# Nimish, 2026-12-09: "go ahead and build the reports" — every assessment's parent notes, each kept unsigned until an
+# educator reads and signs it (ADR 0196).
 name: write reports
 
 on:
   workflow_dispatch:
     inputs:
+      what:
+        description: "parent reports (one per child), or assessment notes (one per child per assessment)"
+        type: choice
+        options: [parent reports, assessment notes]
       band:
-        description: "whose reports: every band, or one"
+        description: "parent reports only: every band, or one"
         type: choice
         options: [all, G2, G3, G4]
 
@@ -23,8 +29,8 @@ concurrency: { group: engine-server, cancel-in-progress: false }
 jobs:
   write:
     runs-on: ubuntu-24.04
-    # one report at a time, each a minute or two with its checks: twenty children fit well inside this
-    timeout-minutes: 120
+    # one report at a time, each a minute or two with its checks: every assessment's notes (about 120 today) fit inside this
+    timeout-minutes: 300
     steps:
       - name: a way in
         env:
@@ -39,8 +45,12 @@ jobs:
         env:
           HOST: "${{ secrets.LIGHTSAIL_HOST }}"
           BAND: "${{ inputs.band }}"
+          WHAT: "${{ inputs.what }}"
           ACTOR: "${{ github.actor }}"
         run: |
           S="ssh -i $HOME/.ssh/server -o ConnectTimeout=15 -o ServerAliveInterval=30 ubuntu@$HOST"
+          if [ "$WHAT" = "assessment notes" ]; then
+            $S "sudo docker exec deploy-engine-1 engine report notes --by '$ACTOR, write-reports'"; exit
+          fi
           case "$BAND" in all) only="" ;; *) only="--band $BAND" ;; esac
           $S "sudo docker exec deploy-engine-1 engine report parents --by '$ACTOR, write-reports' $only"
