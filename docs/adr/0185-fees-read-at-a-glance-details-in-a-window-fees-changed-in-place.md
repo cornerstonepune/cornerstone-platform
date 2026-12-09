@@ -53,3 +53,11 @@ receipt comes from.
 - Receipts stay off on live until the office switches them on (config `fees.receipts`: prefix, start date, first number,
   ADR 0165 item 6). That is a live change and waits for Nimish.
 - No database change; no token change.
+
+## Amendment, 9 Dec 2026: the office sends a receipt from Fees
+Nimish: "the receipt should also be shown to Karthik sir on the fees page ... don't build automated WhatsApp receipts for
+now; but do build an option for Karthik sir to send it the way he is sending the fee update right now."
+13. **A receipt is seen and sent from the family.** In Details › Payments each payment with a receipt shows its number
+   (linked to Receipts), Print, and one "WhatsApp <first name>" link per parent with a phone: a wa.me link with the
+   Receipts page's words filled in (ADR 0165 item 7). The office presses send; the site sends nothing. A payment just
+   saved names its receipt in the saved notice, with the same links. Not a table column: the list is already at its width.
