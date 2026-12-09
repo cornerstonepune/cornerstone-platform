@@ -7,6 +7,7 @@ import { expect, test, type Page } from "@playwright/test";
 import postgres from "postgres";
 import { loadFortnight10, materialsFor, shoot, tapsAreBig, timetableSwitch } from "./educator-screens";
 import { SECTION, k2Class } from "./k2-rows";
+import { gate } from "./m1-13-rows";
 
 const sql = postgres(process.env.DATABASE_URL!, { max: 2 });
 const TUESDAY = "2026-12-01"; // Fortnight 10, week B: tulips today, the dustbin tomorrow, beads on Thursday
@@ -15,6 +16,9 @@ let staff = "";
 
 test.beforeAll(async () => {
   ({ klass, staff } = await k2Class(sql));
+  // the tester holds no head or coordinator grant here: inventoryRows (most specs' fixture) leaves her head, the K2 gate's reviewer, and a
+  // head previews the screens while the switch is off and reads the school's list (nightly 9 Dec, after holdout/u146 in one shard)
+  await gate(sql, "closed");
   loadFortnight10(SECTION);
   await materialsFor(sql);
   // a grant is never deleted, only ended (the table refuses a delete): end any this test left open
