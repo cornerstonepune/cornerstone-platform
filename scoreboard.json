@@ -161,6 +161,153 @@
       "check": "bin/engine desk check ticket-readers --live",
       "expect": "PASS ticket-readers",
       "built": "bin/engine desk check ticket-readers --db postgresql://postgres:postgres@127.0.0.1:54329/schoolos"
+    },
+    {
+      "says": "Every live question leads to one objective, its competency (or \"none\" with a reason) and a source.",
+      "slice": "curriculum-maths",
+      "check": "bin/engine curriculum goal a1-question-objective --live",
+      "expect": "PASS a1-question-objective",
+      "built": "bin/engine curriculum goal a1-question-objective --db postgresql://postgres:postgres@127.0.0.1:54329/schoolos"
+    },
+    {
+      "says": "Every live lesson has Engage, Understand and Connect in that order, and none opens with the book.",
+      "slice": "curriculum-maths",
+      "check": "bin/engine curriculum goal a2-lesson-arc --live",
+      "expect": "PASS a2-lesson-arc",
+      "built": "bin/engine curriculum goal a2-lesson-arc --db postgresql://postgres:postgres@127.0.0.1:54329/schoolos"
+    },
+    {
+      "says": "Every page of an uploaded book is read or flagged, and every printed exercise number is found.",
+      "slice": "curriculum-maths",
+      "check": "bin/engine curriculum goal a3-book-pages --live",
+      "expect": "PASS a3-book-pages",
+      "built": "bin/engine curriculum goal a3-book-pages --db postgresql://postgres:postgres@127.0.0.1:54329/schoolos"
+    },
+    {
+      "says": "Every maths answer is worked out by code, never by a model.",
+      "slice": "curriculum-maths",
+      "check": "bin/engine curriculum goal a4-answers-by-code --live",
+      "expect": "PASS a4-answers-by-code",
+      "built": "bin/engine curriculum goal a4-answers-by-code --db postgresql://postgres:postgres@127.0.0.1:54329/schoolos"
+    },
+    {
+      "says": "The database refuses a curriculum row with no maker, checker and signer.",
+      "slice": "curriculum-maths",
+      "check": "bin/engine curriculum goal a5-maker-checker-signer --live",
+      "expect": "PASS a5-maker-checker-signer",
+      "built": "bin/engine curriculum goal a5-maker-checker-signer --db postgresql://postgres:postgres@127.0.0.1:54329/schoolos"
+    },
+    {
+      "says": "No prompt version is live without a recorded passing score.",
+      "slice": "curriculum-maths",
+      "check": "bin/engine curriculum goal a6-prompt-scored --live",
+      "expect": "PASS a6-prompt-scored",
+      "built": "bin/engine curriculum goal a6-prompt-scored --db postgresql://postgres:postgres@127.0.0.1:54329/schoolos"
+    },
+    {
+      "says": "No objective has two homes and none is a duplicate; every confirmed answer a child gave still counts.",
+      "slice": "curriculum-maths",
+      "check": "bin/engine curriculum goal a7-one-home --live",
+      "expect": "PASS a7-one-home",
+      "built": "bin/engine curriculum goal a7-one-home --db postgresql://postgres:postgres@127.0.0.1:54329/schoolos"
+    },
+    {
+      "says": "A coordinator reads 30 live rows blind: 27 or more right passes; at 25 or 26, 30 more are read and 54 of 60 are needed.",
+      "slice": "curriculum-maths",
+      "check": "bin/engine curriculum goal b1-blind-sample --live",
+      "expect": "PASS b1-blind-sample",
+      "built": "bin/engine curriculum goal b1-blind-sample --db postgresql://postgres:postgres@127.0.0.1:54329/schoolos"
+    },
+    {
+      "says": "The checker catches at least 36 of 40 planted bad rows and wrongly rejects at most 4 of 40 good ones.",
+      "slice": "curriculum-maths",
+      "check": "bin/engine curriculum goal b2-checker-catches --live",
+      "expect": "PASS b2-checker-catches",
+      "built": "bin/engine curriculum goal b2-checker-catches --db postgresql://postgres:postgres@127.0.0.1:54329/schoolos"
+    },
+    {
+      "says": "The same input run twice gives the same objectives for at least 9 rows in 10.",
+      "slice": "curriculum-maths",
+      "check": "bin/engine curriculum goal b3-same-twice --live",
+      "expect": "PASS b3-same-twice",
+      "built": "bin/engine curriculum goal b3-same-twice --db postgresql://postgres:postgres@127.0.0.1:54329/schoolos"
+    },
+    {
+      "says": "At least 7 lessons in 10 are signed with under a fifth of the words changed; a step past its edit limit switches itself off.",
+      "slice": "curriculum-maths",
+      "check": "bin/engine curriculum goal b4-lessons-signed-lightly --live",
+      "expect": "PASS b4-lessons-signed-lightly",
+      "built": "bin/engine curriculum goal b4-lessons-signed-lightly --db postgresql://postgres:postgres@127.0.0.1:54329/schoolos"
+    },
+    {
+      "says": "Nothing waits at a gate more than 7 days.",
+      "slice": "curriculum-maths",
+      "check": "bin/engine curriculum goal c1-gate-wait --live",
+      "expect": "PASS c1-gate-wait",
+      "built": "bin/engine curriculum goal c1-gate-wait --db postgresql://postgres:postgres@127.0.0.1:54329/schoolos"
+    },
+    {
+      "says": "A chapter goes from upload to the first gate in 30 minutes, and an educator signs a lesson in 10 minutes (median).",
+      "slice": "curriculum-maths",
+      "check": "bin/engine curriculum goal c2-gate-speed --live",
+      "expect": "PASS c2-gate-speed",
+      "built": "bin/engine curriculum goal c2-gate-speed --db postgresql://postgres:postgres@127.0.0.1:54329/schoolos"
+    },
+    {
+      "says": "At least 8 in 10 published maths lessons are marked taught or not taught within their week.",
+      "slice": "curriculum-maths",
+      "check": "bin/engine curriculum goal c3-lessons-taught --live",
+      "expect": "PASS c3-lessons-taught",
+      "built": "bin/engine curriculum goal c3-lessons-taught --db postgresql://postgres:postgres@127.0.0.1:54329/schoolos"
+    },
+    {
+      "says": "Among objectives with 20 or more answers, Easy is answered right more often than Medium and Medium more than Hard for at least 8 in 10.",
+      "slice": "curriculum-maths",
+      "check": "bin/engine curriculum goal c4-level-order --live",
+      "expect": "PASS c4-level-order",
+      "built": "bin/engine curriculum goal c4-level-order --db postgresql://postgres:postgres@127.0.0.1:54329/schoolos"
+    },
+    {
+      "says": "Cost per chapter stays under the ceiling set after the first run.",
+      "slice": "curriculum-maths",
+      "check": "bin/engine curriculum goal c5-cost-ceiling --live",
+      "expect": "PASS c5-cost-ceiling",
+      "built": "bin/engine curriculum goal c5-cost-ceiling --db postgresql://postgres:postgres@127.0.0.1:54329/schoolos"
+    },
+    {
+      "says": "Every confirmed maths answer shows on the child's page under its objective and level.",
+      "slice": "curriculum-maths",
+      "check": "bin/engine curriculum goal d1-answers-shown --live",
+      "expect": "PASS d1-answers-shown",
+      "built": "bin/engine curriculum goal d1-answers-shown --db postgresql://postgres:postgres@127.0.0.1:54329/schoolos"
+    },
+    {
+      "says": "Every state on a child's page says how many answers it rests on; nothing is secure on too few, and under 3 it says not enough yet.",
+      "slice": "curriculum-maths",
+      "check": "bin/engine curriculum goal d2-state-rests-on --live",
+      "expect": "PASS d2-state-rests-on",
+      "built": "bin/engine curriculum goal d2-state-rests-on --db postgresql://postgres:postgres@127.0.0.1:54329/schoolos"
+    },
+    {
+      "says": "Every maths class with a marked paper has one page: per objective, children secure, getting there, not yet and not seen, and who to regroup.",
+      "slice": "curriculum-maths",
+      "check": "bin/engine curriculum goal d3-class-page --live",
+      "expect": "PASS d3-class-page",
+      "built": "bin/engine curriculum goal d3-class-page --db postgresql://postgres:postgres@127.0.0.1:54329/schoolos"
+    },
+    {
+      "says": "The class educator writes her own view of 10 children first, then agrees with at least 8 of their states in 10.",
+      "slice": "curriculum-maths",
+      "check": "bin/engine curriculum goal d4-educator-agrees --live",
+      "expect": "PASS d4-educator-agrees",
+      "built": "bin/engine curriculum goal d4-educator-agrees --db postgresql://postgres:postgres@127.0.0.1:54329/schoolos"
+    },
+    {
+      "says": "Every Grade 1 to 4 maths objective has 5 or more questions at each level, or is on a named gap list.",
+      "slice": "curriculum-maths",
+      "check": "bin/engine curriculum goal d5-questions-per-level --live",
+      "expect": "PASS d5-questions-per-level",
+      "built": "bin/engine curriculum goal d5-questions-per-level --db postgresql://postgres:postgres@127.0.0.1:54329/schoolos"
     }
   ]
 }

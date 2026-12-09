@@ -2,6 +2,12 @@
  "note": "Every threshold the engine reads, as rows (CLAUDE.md rule 1). `engine load` upserts them into `threshold`; a change is an edit here and a load, never a number in code.",
  "thresholds": [
   {
+   "key": "curriculum.questions_per_level",
+   "value": 5,
+   "unit": "questions",
+   "description": "Fewest active questions an objective needs at each level before it is full; under it, it must be on the named gap list (ADR 0195, goalpost D5)"
+  },
+  {
    "key": "state.min_events",
    "value": 3,
    "unit": "events",

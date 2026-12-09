@@ -134,3 +134,5 @@ tests/test_upload_any_papers.py::test_the_same_file_is_read_once_under_any_name
 # ADR 0194: the console is the one list (tidy runs twice to the same end; check records)
 tests/test_family_tidy.py::test_a_dry_run_counts_and_writes_nothing_and_a_second_apply_changes_nothing
 tests/test_family_tidy.py::test_records_passes_on_a_tidy_school_and_fails_on_each_kind_of_drift
+tests/test_curriculum_goal.py::test_a_school_whose_questions_answers_and_units_are_whole_passes
+tests/test_curriculum_goal.py::test_a_question_whose_kind_has_no_live_link_is_a_loose_end
