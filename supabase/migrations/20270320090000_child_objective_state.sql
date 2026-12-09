@@ -39,14 +39,9 @@ language sql stable set search_path = public as $$
            coalesce((select value::numeric from config where tenant_id = t.id and key = 'next_sheet.promote_at'), 0.8)   as promote
     from tenant t
   ), ans as (  -- the answers, read once: one arm for a child, one for the school, each planned at its own size
-    -- each with its objective, looked up only when asked (otherwise a one-time switch turns the lookup off)
-    select g.*, o.lo_code from graph_answer g
-    left join evidence_objective o on p_objectives and o.evidence_id = g.id
-    where g.child_id = p_child
+    select g.* from graph_answer g where g.child_id = p_child
     union all
-    select g.*, o.lo_code from graph_answer g
-    left join evidence_objective o on p_objectives and o.evidence_id = g.id
-    where p_child is null
+    select g.* from graph_answer g where p_child is null
   ), a as (  -- skills and sets, or objectives: p_objectives is one switch on each arm, so only one side is read
     select 'skill'::text as scope, g.tenant_id, g.child_id, g.skill_code as unit, g.rung_code, g.difficulty,
            g.level_ord, g.correct, g.misconception_codes, g.observed_at, g.seen_by, g.day, g.pos, g.id
@@ -61,11 +56,17 @@ language sql stable set search_path = public as $$
       order by g.answer, g.id
     ) s
     union all
-    select * from (  -- each answer once under the objective its question's kind leads to (ADR 0197 item 3)
-      select distinct on (g.answer) 'objective'::text, g.tenant_id, g.child_id, g.lo_code, null::text, g.difficulty,
+    select * from (  -- each answer once under the objective its question's kind leads to (ADR 0197 item 3): the
+      -- live link, whatever the item's status, as `evidence_objective` says it; joined here to the small tables only,
+      -- inside the arm the switch turns off, so the levels page never reads them (a join in `ans` ran per answer)
+      select distinct on (g.answer) 'objective'::text, g.tenant_id, g.child_id, q.lo_code, null::text, g.difficulty,
              g.level_ord, g.correct, g.misconception_codes, g.observed_at, g.seen_by, g.day, g.pos, g.id
       from ans g
-      where g.lo_code is not null and p_objectives
+      join item_result r on r.id = g.answer
+      join item i on i.id = r.item_id
+      join question_objective q on q.tenant_id = i.tenant_id and q.skill_set_code = i.skill_set_code
+                                and q.template = i.template and q.status = 'live'
+      where p_objectives
       order by g.answer, g.id
     ) o
   ), k as (  -- one key per unit and level that hashes: rung and difficulty may be null, so they are said as '' here
