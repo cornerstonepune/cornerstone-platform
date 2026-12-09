@@ -367,3 +367,39 @@ def test_every_assessments_missing_notes_are_written_unsigned_and_a_true_note_is
     assert "note(s) written, 0 not kept" in r.output
     again = CliRunner().invoke(app, ["report", "notes", "--by", "neha"])
     assert again.exit_code == 0 and _note_row(conn, child, key)["id"] == row["id"]
+
+
+def test_a_part_names_the_objectives_its_questions_lead_to_and_a_new_link_puts_an_unsigned_note_out_of_date(
+    conn, paper
+):
+    """ADR 0197 item 9: when the curriculum links a question kind to an objective, the facts name it, so a note written
+    before the link is out of date and "Write the missing notes" writes it again; a link not yet live changes nothing."""
+    child, key = paper
+    assert all(p["objectives"] == [] for p in N.facts(conn, child, key)["parts"])
+    _kept(conn, child, key)
+    t = conn.execute("select id from tenant where slug = %s", (db.tenant_slug(),)).fetchone()["id"]
+    conn.execute(
+        "update item set skill_set_code = 'AN.SET' where item_key like %s", (f"an/AN-{str(child)[:8]}/%",)
+    )
+    lo = conn.execute(
+        "select code, title from learning_objective where tenant_id = %s order by code limit 1", (t,)
+    ).fetchone()
+    camp = conn.execute("select id from campus where tenant_id = %s limit 1", (t,)).fetchone()["id"]
+    signer = conn.execute(
+        "insert into staff (tenant_id, campus_id) values (%s, %s) returning id", (t, camp)
+    ).fetchone()["id"]
+    link = conn.execute(
+        "insert into question_objective (tenant_id, skill_set_code, template, lo_code, made_by) values"
+        " (%s, 'AN.SET', 'QT.B', %s, 'linker v1') returning id",
+        (t, lo["code"]),
+    ).fetchone()["id"]
+    assert not N.latest(conn, child, key)["note"]["out_of_date"]  # a draft link leads nowhere
+    conn.execute(
+        "update question_objective set status = 'live', checked_by = 'checker v1', signed_by = %s, signed_at = now()"
+        " where id = %s",
+        (signer, link),
+    )
+    parts = {p["id"]: p for p in N.facts(conn, child, key)["parts"]}
+    assert parts["QT.B"]["objectives"] == [{"code": lo["code"], "title": lo["title"]}]
+    assert parts["QT.A"]["objectives"] == []
+    assert N.latest(conn, child, key)["note"]["out_of_date"]
