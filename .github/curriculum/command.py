@@ -772,11 +772,11 @@ RUNS = {
             for g in ("G1", "G2", "G3", "G4")
         ],
     },
-    # Each grade's lessons, one run each (Nimish 9 Dec 17:19 UTC: about Rs 10,000 in all for scoring and G1-G4 lessons). Machine lessons,
+    # Each grade's lessons, one run each (Nimish 9 Dec 17:19 UTC: about Rs 10,000 shared; lessons get about Rs 8,000 with scoring, caps scaled to each grade's objectives). Machine lessons,
     # checked, never signed: no person. The first 30 G2 lessons made are the blind sample the signer reads (ADR 0195 B1).
     "lessons_g1": {
         "spends": True,
-        "commands": [["engine", "curriculum", "lessons", "--grade", "G1", "--max-rupees", "2200", "--stage", "draft"]],
+        "commands": [["engine", "curriculum", "lessons", "--grade", "G1", "--max-rupees", "2000", "--stage", "draft"]],
     },
     "lessons_g2": {
         "spends": True,
@@ -784,11 +784,11 @@ RUNS = {
     },
     "lessons_g3": {
         "spends": True,
-        "commands": [["engine", "curriculum", "lessons", "--grade", "G3", "--max-rupees", "2200", "--stage", "draft"]],
+        "commands": [["engine", "curriculum", "lessons", "--grade", "G3", "--max-rupees", "1500", "--stage", "draft"]],
     },
     "lessons_g4": {
         "spends": True,
-        "commands": [["engine", "curriculum", "lessons", "--grade", "G4", "--max-rupees", "2200", "--stage", "draft"]],
+        "commands": [["engine", "curriculum", "lessons", "--grade", "G4", "--max-rupees", "1500", "--stage", "draft"]],
     },
     "link_questions_estimate": {
         "spends": False,
