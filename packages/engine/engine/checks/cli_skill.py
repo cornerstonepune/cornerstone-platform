@@ -96,6 +96,10 @@ def why_lines(conn, name: str, hours: float) -> list[str]:
             for f in reply.get("faults") or []:
                 out.append(f"  {f['rule']}: {f['why']}")
                 rules[f["rule"]] += 1
+        elif "choice" not in reply:  # a WRITE skill: what it wrote, or why its reply was refused
+            out.append(
+                f"{r['about'] or '-'}: wrote {reply.get('title') or reply.get('_refused') or r['status']}"
+            )
         else:
             out.append(
                 f"{r['about'] or '-'}: chose {', '.join(map(str, reply.get('choice') or [])) or 'none'}"
