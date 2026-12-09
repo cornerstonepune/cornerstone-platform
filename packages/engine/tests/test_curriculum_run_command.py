@@ -117,7 +117,7 @@ def test_a_run_that_spends_is_for_a_named_person_and_its_page_commands_name_thei
                 r"engine curriculum sign-off --grade G\d --drop-odd --by someone@school\.invalid", c
             ), c
         elif c.startswith(
-            "engine curriculum link-questions"
+            ("engine curriculum link-questions", "engine curriculum lessons")
         ):  # ADR 0195: machine links only, never signed; no person
             assert "--stage draft" in c or c.endswith("--estimate"), c
         elif c.startswith("engine curriculum"):

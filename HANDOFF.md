@@ -1,6 +1,13 @@
 # HANDOFF
-**Updated:** 2026-12-09 · **By:** reliability thread (check queue per paper), reliability thread (nightly green), parent note signature thread (prompt v3), reliability thread (deploy starvation), parent note signature thread, parent console thread, parent desk thread (desk settings on deploy), incident thread, loop 0.9 switch, S22 R6 + R7 threads, nightly thread (levels) · **Branch:** plan/child-map
+**Updated:** 2026-12-09 · **By:** lesson maker thread, reliability thread (check queue per paper), reliability thread (nightly green), parent note signature thread (prompt v3), reliability thread (deploy starvation), parent note signature thread, parent console thread, parent desk thread (desk settings on deploy), incident thread, loop 0.9 switch, S22 R6 + R7 threads, nightly thread (levels) · **Branch:** plan/child-map
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
+
+## Lesson maker (thread "Build maths lessons for G1–G4", 9 Dec, plan/lesson-maker)
+- New WRITE skill `lesson` (supabase/seed/skills/lesson): one objective → Engage (3–5 min game/activity/story/real task, never the book) → Understand (concrete→pictorial→abstract, surfaces the named mistake) → Connect (book last, exit question). Inactive until scored (A6).
+- Code rules (rules_skills.py @rule/@computes "lesson", skills/lesson_maths.py): arc, minutes, book words, codes given, catalogue, school words, every worked example and every "a op b = c" in a step computed by code.
+- `engine curriculum lessons --grade G2 [--estimate]` (curriculum/lessons.py): DB facts only (objective, Cambridge links, 2 before/after, question kinds, named mistakes counted from confirmed wrong answers); writes `lesson` rows `checked` or a gap row `curriculum.gap.lesson.<lo>`; needs units (objectives without unit_code wait). Ceiling threshold curriculum.lessons.max_rupees 300.
+- Eval set: 12 gold (G2), 40 planted bad (20 code, 20 checker), smoke 6; bars skill_bar.lesson.* (catch/clean 0.9 = B2). Runs: skill_eval_lesson (≤Rs 290), lessons_estimate, lessons_g2 (≤Rs 290 a run).
+- Known gaps: Cambridge words are null in the repo seed (cases use none); catalogue lacks clock/ruler/scales.
 
 ## Check answers count asked once per paper (reliability thread, 9 Dec, plan/check-queue-speed)
 - checkQueue (lib/queries-read.ts) asked staff_sees_sheet of every waiting answer; for anyone but a coordinator that is 3 lookups per answer (4-10 s a page on CI PG17; menu, What needs doing, Assessments all run it). Now a materialized `seen` CTE asks it once per paper with an answer waiting; same rule, same rows, same order. u199 (nightly) holds an educator's queue = the coordinator's cut to her class. Unverified: the speed on CI/live (not reproducible on local PG16 data); read the shard's slow-statement log on the next nightly.

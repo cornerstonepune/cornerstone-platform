@@ -1,0 +1,92 @@
+{
+ "engage_kinds": [
+  "game",
+  "activity",
+  "story",
+  "real_task"
+ ],
+ "engage_minutes": [
+  3,
+  5
+ ],
+ "max_steps_per_part": 6,
+ "max_step_words": 25,
+ "keywords": [
+  2,
+  6
+ ],
+ "max_prior": 2,
+ "book_words": [
+  "book",
+  "books",
+  "textbook",
+  "textbooks",
+  "page",
+  "pages",
+  "worksheet",
+  "worksheets",
+  "exercise",
+  "exercises",
+  "workbook"
+ ],
+ "connect_must_name_one_of": [
+  "book",
+  "textbook",
+  "worksheet",
+  "workbook",
+  "notebook",
+  "exercise"
+ ],
+ "always_there": [
+  "the children",
+  "the educator",
+  "the floor",
+  "the board",
+  "chalk"
+ ],
+ "school_words": {
+  "teacher": "educator",
+  "teachers": "educators",
+  "borrow": "exchange or regroup",
+  "borrowing": "exchanging or regrouping"
+ },
+ "unfair": [
+  "race",
+  "racing",
+  "fastest",
+  "first to",
+  "winner",
+  "loser",
+  "sit out",
+  "sits out",
+  "eliminated"
+ ],
+ "pronouns": [
+  "he",
+  "she",
+  "him",
+  "her",
+  "his",
+  "hers"
+ ],
+ "outcome_start": "The child can",
+ "new_misconception": "new",
+ "maths_kit": [
+  "analogue clock",
+  "ruler",
+  "metre scale",
+  "measuring tape",
+  "weighing scale",
+  "measuring jug",
+  "play money coins",
+  "play money notes",
+  "2D shape set",
+  "3D shape set",
+  "base-ten blocks",
+  "counters",
+  "dice",
+  "number cards",
+  "abacus",
+  "geoboard"
+ ]
+}
