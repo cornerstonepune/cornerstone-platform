@@ -41,7 +41,9 @@ export type EngineRoutes = {
   "POST /assessment/put-back": { by: string; key: string; answer: string };
   "POST /attendance/child": { actor: string; class_id: string; roll_no: string; start: string; end: string };
   "POST /attendance/class": { actor: string; class_id: string; start: string; end: string; by?: "week" | "month" };
+  "POST /attendance/import": { actor: string; file: string; dry_run?: boolean };
   "POST /attendance/load": { actor: string; rows: Record<string, unknown>[] };
+  "POST /attendance/overview": { actor: string; start: string; end: string; class_id?: string | null; class_ids?: string[] | null };
   "POST /bank/fill": { skill_set: string; difficulty: string; count: number };
   "POST /bank/item/{item_key}/correct": { stem: string; by: string; reason: string };
   "POST /bank/item/{item_key}/remove": { by: string; note: string };
