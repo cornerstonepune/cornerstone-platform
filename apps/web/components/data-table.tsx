@@ -43,6 +43,7 @@ export function DataTable<T>({
   folds,
   tableClass,
   actions,
+  actionsWidth,
   selected,
   tone,
   wide,
@@ -64,9 +65,11 @@ export function DataTable<T>({
   tableClass?: string;
   /** A last cell of icon buttons (components/ui/icon-button.tsx), faint until the row is under the pointer or chosen. It has no heading of its own (a screen reader hears "Actions"). */
   actions?: (row: T) => React.ReactNode;
+  /** The width of the actions cell when its buttons carry words (a CSS length); the icon buttons' room without it. */
+  actionsWidth?: string;
   /** A row that is the one chosen (an open panel's): it carries data-selected and takes the highlight. */
   selected?: (row: T) => boolean;
-  /** The row's state (a StatusChip's tone): the row is tinted with its state, and a `lead` column's number takes the colour when it is a problem. */
+  /** The row's state (a StatusChip's tone): the row is not tinted (ADR 0185); a `lead` column's number takes the colour when it is a problem. A column's own `tone` tints just its cell. */
   tone?: (row: T) => Tone | null | undefined;
   /** The table may take the page's whole width (a question's words, many columns). Without it a table is as wide as its columns read,
    *  never stretched across the page (Nimish, 8 Dec 2026: "don't make these long stretching tables"). */
@@ -90,7 +93,7 @@ export function DataTable<T>({
                 </>
               ) : null}
             </h3>
-            <Grid label={`${label} · ${g.name}`} cols={cols} rows={g.rows.slice(0, limit)} rowKey={rowKey} extras={extras} sort={sort} dense={dense} tableClass={tableClass} actions={actions} selected={selected} tone={tone} wide={wide} />
+            <Grid label={`${label} · ${g.name}`} cols={cols} rows={g.rows.slice(0, limit)} rowKey={rowKey} extras={extras} sort={sort} dense={dense} tableClass={tableClass} actions={actions} actionsWidth={actionsWidth} selected={selected} tone={tone} wide={wide} />
             {g.rows.length > limit ? (
               <p className="note mt-1">
                 {g.rows.length - limit} more in {g.name}
@@ -107,14 +110,14 @@ export function DataTable<T>({
       </div>
     );
   }
-  if (folds) return <div data-block="DataTable"><Grid label={label} cols={cols} rows={rows} folds={folds} rowKey={rowKey} extras={extras} sort={sort} dense={dense} tableClass={tableClass} actions={actions} selected={selected} tone={tone} wide={wide} /></div>;
+  if (folds) return <div data-block="DataTable"><Grid label={label} cols={cols} rows={rows} folds={folds} rowKey={rowKey} extras={extras} sort={sort} dense={dense} tableClass={tableClass} actions={actions} actionsWidth={actionsWidth} selected={selected} tone={tone} wide={wide} /></div>;
   const p =
     "of" in more
       ? { rows: rows.slice(0, limit), page: Math.max(1, more.page), pages: Math.max(1, Math.ceil(more.of / limit)) }
       : pageOf(rows, more.page, limit);
   return (
     <div data-block="DataTable">
-      <Grid label={label} cols={cols} rows={p.rows} rowKey={rowKey} extras={extras} sort={sort} dense={dense} tableClass={tableClass} actions={actions} selected={selected} tone={tone} wide={wide} />
+      <Grid label={label} cols={cols} rows={p.rows} rowKey={rowKey} extras={extras} sort={sort} dense={dense} tableClass={tableClass} actions={actions} actionsWidth={actionsWidth} selected={selected} tone={tone} wide={wide} />
       {p.pages > 1 ? (
         <nav className="mt-2 flex items-center gap-3 text-[length:var(--text-label)]" aria-label={`${label} pages`}>
           {p.page > 1 ? <Link href={more.href(p.page - 1)} className="chip">← Earlier</Link> : null}
@@ -134,7 +137,7 @@ const ACTIONS_REM = "5rem";
 /** In a table that is not `wide`, a free column's width, in rem: a name and a line under it, a short sentence. */
 const FIT_COLUMN_REM = 18;
 
-function Grid<T>({ label, cols, rows, folds, rowKey, extras, sort, dense, tableClass, actions, selected, tone, wide }: { label: string; cols: Column<T>[]; rows: readonly T[]; folds?: Folds<T>; rowKey: (r: T) => string; extras?: RowExtras<T>; sort?: Sort; dense?: boolean; tableClass?: string; actions?: (r: T) => React.ReactNode; selected?: (r: T) => boolean; tone?: (r: T) => Tone | null | undefined; wide?: boolean }) {
+function Grid<T>({ label, cols, rows, folds, rowKey, extras, sort, dense, tableClass, actions, actionsWidth = ACTIONS_REM, selected, tone, wide }: { label: string; cols: Column<T>[]; rows: readonly T[]; folds?: Folds<T>; rowKey: (r: T) => string; extras?: RowExtras<T>; sort?: Sort; dense?: boolean; tableClass?: string; actions?: (r: T) => React.ReactNode; actionsWidth?: string; selected?: (r: T) => boolean; tone?: (r: T) => Tone | null | undefined; wide?: boolean }) {
   const span = cols.length + (actions ? 1 : 0);
   const cls = (c: Column<T>) => `a-${alignOf(c)}`;
   // never narrower than its fixed columns plus room for each free one (globals.css reads it from 768 px): narrower, a fixed layout gave
@@ -145,7 +148,7 @@ function Grid<T>({ label, cols, rows, folds, rowKey, extras, sort, dense, tableC
     return [
       <tr key={rowKey(r)} data-selected={selected?.(r) ? "" : undefined} data-tone={tone?.(r) ?? undefined} {...(extras?.attrs?.(r) ?? {})}>
         {cols.map((c) => (
-          <td key={c.key} data-label={c.label} className={`${cls(c)}${c.num ? " num" : ""}${c.lead ? " lead" : ""}${c.status ? " state" : ""}`}>
+          <td key={c.key} data-label={c.label} data-tone={c.tone?.(r) ?? undefined} className={`${cls(c)}${c.num ? " num" : ""}${c.lead ? " lead" : ""}${c.status ? " state" : ""}`}>
             {c.cell ? c.cell(r) : <Value v={c.value(r)} />}
           </td>
         ))}
@@ -162,9 +165,9 @@ function Grid<T>({ label, cols, rows, folds, rowKey, extras, sort, dense, tableC
       ) : null,
     ];
   };
-  const least = `calc(${[...cols.flatMap((c) => (c.width ? [c.width] : [])), ...(actions ? [ACTIONS_REM] : []), `${free * FREE_COLUMN_REM}rem`].join(" + ")})`;
+  const least = `calc(${[...cols.flatMap((c) => (c.width ? [c.width] : [])), ...(actions ? [actionsWidth] : []), `${free * FREE_COLUMN_REM}rem`].join(" + ")})`;
   // not wide: the card is as wide as its columns read (fixed widths, FIT_COLUMN_REM a free one), so a short table never runs across the page
-  const fit = wide ? undefined : `calc(${[...cols.flatMap((c) => (c.width ? [c.width] : [])), ...(actions ? [ACTIONS_REM] : []), `${free * FIT_COLUMN_REM}rem`, "2px"].join(" + ")})`;
+  const fit = wide ? undefined : `calc(${[...cols.flatMap((c) => (c.width ? [c.width] : [])), ...(actions ? [actionsWidth] : []), `${free * FIT_COLUMN_REM}rem`, "2px"].join(" + ")})`;
   return (
     // a box that scrolls sideways is reached by the keyboard too: tab to it, then the arrow keys (axe: scrollable-region-focusable)
     <div className="dt-fit" style={fit ? ({ "--table-fit": fit } as React.CSSProperties) : undefined}>
@@ -175,7 +178,7 @@ function Grid<T>({ label, cols, rows, folds, rowKey, extras, sort, dense, tableC
           {cols.map((c) => (
             <col key={c.key} style={c.width ? { width: c.width } : undefined} />
           ))}
-          {actions ? <col style={{ width: ACTIONS_REM }} /> : null}
+          {actions ? <col style={{ width: actionsWidth }} /> : null}
         </colgroup>
         <thead>
           <tr>

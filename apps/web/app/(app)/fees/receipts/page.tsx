@@ -96,7 +96,7 @@ export default async function Receipts({ searchParams }: Props) {
   ) : undefined;
 
   return (
-    <Screen stage="Fees" title="Receipts" purpose="Every numbered receipt the school has made: find one, print it, or send it to the parent on WhatsApp." next={null} panel={panel}>
+    <Screen stage="Fees" title="Receipts" purpose="Made by themselves when a payment is recorded on Fees; nothing to upload. Find a receipt, print it, or send it on WhatsApp." next={null} panel={panel}>
       <p className="m-0 mb-[var(--space-2)]">
         <strong>
           {made} receipts this year: {rupees(totals.sum)} received
@@ -114,9 +114,25 @@ export default async function Receipts({ searchParams }: Props) {
       />
       <FilterBar action={HERE} filters={[]} search={{ name: "q", value: search, placeholder: "Receipt number or family", label: "Search receipts", wide: true }} keep={{ r: open?.no }} />
       {rows.length ? (
-        <DataTable label="Receipts" columns={columns} rows={rows} rowKey={(r) => r.no} limit={PER_PAGE} more={{ page, href: (to: number) => at({ r: open?.no, page: String(to) }, ), of }} selected={(r) => r.no === open?.no} />
+        <DataTable
+          label="Receipts"
+          tableClass="words"
+          actionsWidth="11rem"
+          actions={(r) => (
+            <>
+              <Button asChild variant="outline" size="sm"><Link href={at({ r: r.no, page: page > 1 ? String(page) : undefined })}>Open</Link></Button>
+              <Button asChild variant="outline" size="sm"><Link href={`${HERE}/print?r=${encodeURIComponent(r.no)}`}>Print</Link></Button>
+            </>
+          )}
+          columns={columns} rows={rows} rowKey={(r) => r.no} limit={PER_PAGE} more={{ page, href: (to: number) => at({ r: open?.no, page: String(to) }, ), of }} selected={(r) => r.no === open?.no} />
       ) : (
-        <EmptyState>{on ? "No receipt matches." : "Receipts are not switched on yet: none has been made."}</EmptyState>
+        on ? (
+          <EmptyState next={{ href: "/fees?drawer=new", label: "Record a payment" }}>
+            {search ? "No receipt matches. " : ""}Receipts appear here when a payment is recorded on Fees.
+          </EmptyState>
+        ) : (
+          <EmptyState>Receipts are switched off until the office turns them on. Payments recorded on Fees get no receipt until then.</EmptyState>
+        )
       )}
     </Screen>
   );

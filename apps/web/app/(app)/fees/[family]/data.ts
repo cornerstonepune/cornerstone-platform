@@ -10,7 +10,7 @@ export type Line = {
 };
 export type Pay = {
   id: string; paidOn: string; route: string; reference: string | null; bank: string | null; amount: number; reverses: string | null; note: string | null;
-  event: string | null; reversedBy: string | null; reversedNote: string | null;
+  event: string | null; reversedBy: string | null; reversedNote: string | null; receipt: string | null;
 };
 export type Account = {
   last: string; year: string; owed: number; paid: number; balance: number; today: string;
@@ -53,7 +53,8 @@ export async function oneAccount(id: string, actor: string, year?: string): Prom
     order by k.first_name nulls last, c.due_on, c.created_at, c.id`;
   const payments = await sql<Pay[]>`
     select p.id::text, p.paid_on::text as "paidOn", p.route, p.reference, p.bank, p.amount::float8 as amount, p.reverses::text, p.note,
-           e.event, r.id::text as "reversedBy", r.note as "reversedNote"
+           e.event, r.id::text as "reversedBy", r.note as "reversedNote",
+           p.receipt_no as receipt
     from fee_payment p
     left join fee_cheque_event e on e.payment_id = p.id
     left join fee_payment r on r.reverses = p.id

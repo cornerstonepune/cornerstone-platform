@@ -1,8 +1,10 @@
 "use client";
 
-import { Children, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { Children, useEffect, useLayoutEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { Card } from "@/components/cards";
+import { Icon } from "@/lib/icons";
+import { restorePlace, savePlace } from "@/components/place-link";
 
 // The DetailPanel's behaviour (components/detail-panel.tsx): it takes focus when it opens (its title), Escape or the × closes it and focus
 // goes back to the thing that opened it, and its tabs are a WAI-ARIA tab list (arrow keys, Home, End; one tab stop). The tab chosen is kept
@@ -53,6 +55,58 @@ export function PanelShell({ openKey, closeHref, inline, children }: { openKey: 
     >
       {children}
     </Card>
+  );
+}
+
+/** The modal window of a DetailPanel (ADR 0185): a native dialog opened over the page. Close, Escape (the dialog's cancel) and a click on the backdrop shut it:
+ *  the dialog closes first, so it is gone at once, then the address follows. */
+export function PanelDialog({ openKey, closeHref, head, actions, children }: { openKey: string; closeHref: string; head: ReactNode; actions?: ReactNode; children: ReactNode }) {
+  const router = useRouter();
+  const box = useRef<HTMLDialogElement>(null);
+  const down = useRef(false);
+  useLayoutEffect(restorePlace, []);
+  useEffect(() => {
+    const d = box.current;
+    if (d && !d.open) d.showModal();
+    return () => d?.close();
+  }, [openKey]);
+  const close = () => {
+    box.current?.close();
+    remember(openKey);
+    savePlace();
+    router.replace(closeHref, { scroll: false });
+  };
+  return (
+    <dialog
+      ref={box}
+      aria-labelledby="panel-h"
+      data-block="DetailPanel"
+      data-panel="open"
+      data-open={openKey}
+      className="b-modal"
+      onCancel={(e) => {
+        e.preventDefault();
+        if (typing(document.activeElement)) return;
+        close();
+      }}
+      onPointerDown={(e) => {
+        down.current = e.target === e.currentTarget;
+      }}
+      onClick={(e) => {
+        if (e.target === e.currentTarget && down.current) close();
+        down.current = false;
+      }}
+    >
+      <header className="b-modal-head">
+        <div className="b-dpanel-head">{head}</div>
+        {actions}
+        <button type="button" onClick={close} className="b-modal-x">
+          <Icon name="close" size={20} />
+          Close
+        </button>
+      </header>
+      <div className="b-modal-body">{children}</div>
+    </dialog>
   );
 }
 
