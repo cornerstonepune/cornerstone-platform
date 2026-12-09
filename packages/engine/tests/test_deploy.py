@@ -53,9 +53,14 @@ def test_only_mains_newest_commit_changes_live():
         job = _the_job(_load(WORKFLOWS / name))
         steps = job["steps"]
         at = next(i for i, s in enumerate(steps) if s.get("id") == "plan")
-        assert "git ls-remote origin refs/heads/main" in steps[at]["run"], (
-            f"{name} never asks what main holds"
+        # migrate live asks what main holds; deploy engine asks whether the server already runs a commit that has this
+        # one (ADR 0198: every green merge that moves live forward goes live, none takes it back)
+        asks = (
+            "git ls-remote origin refs/heads/main"
+            if name == "migrate.yml"
+            else 'git merge-base --is-ancestor "$SHA" "$was"'
         )
+        assert asks in steps[at]["run"], f"{name} never asks whether live is already past this commit"
         after = [s.get("name") or s.get("uses") for s in steps[at + 1 :] if GATED not in s.get("if", "")]
         assert after == [], f"{name} runs {after} even when a newer merge is on main"
 
@@ -914,17 +919,35 @@ def _run_step(
 def test_a_green_commit_main_has_moved_on_from_is_released_when_live_has_all_its_migrations(tmp_path):
     code, log, out, calls = _run_step(tmp_path, _step("plan"), live=["1", "2", "3"], newer=[TIP])
     assert code == 0
-    assert out["go"] == "no", "a commit that is not main's newest must never push migrations"
+    assert out["go"] == "no", "a commit live already has needs no push"
     assert out["release"] == "yes"
     assert f"{X[:7]} is released" in log and f"main has moved on to {TIP[:7]}" in log
     assert "live already has all 2 of its migrations" in log
 
 
 def test_a_green_commit_carrying_a_migration_live_lacks_waits_for_the_newer_run(tmp_path):
-    code, log, out, calls = _run_step(tmp_path, _step("plan"), live=["1"], newer=[TIP])
+    """Only when live already holds a migration this commit lacks (a newer merge's), since `db push` from it would refuse."""
+    code, log, out, calls = _run_step(tmp_path, _step("plan"), live=["1", "3"], newer=[TIP])
     assert code == 0
     assert out["go"] == "no" and "release" not in out
     assert "live lacks 2" in log and f"{TIP[:7]}'s own run applies" in log
+
+
+def test_a_green_commit_live_is_simply_behind_applies_its_own_migrations(tmp_path):
+    """ADR 0198 (9 Dec 2026): with merges every few minutes, each older run waited for a newest whose CI had not finished,
+    and nothing went live for two hours. A green commit live is behind (it holds nothing the commit lacks) pushes."""
+    code, log, out, calls = _run_step(tmp_path, _step("plan"), live=["1"], newer=[TIP])
+    assert code == 0
+    assert out == {"go": "yes"}
+    assert "live lacks 2 and holds nothing" in log
+
+
+def test_a_green_commit_live_is_behind_does_not_push_once_a_newer_one_is_released(tmp_path):
+    code, log, out, calls = _run_step(
+        tmp_path, _step("plan"), live=["1"], newer=["c" * 40, TIP], released=["c" * 40]
+    )
+    assert code == 0 and out["go"] == "no" and "release" not in out
+    assert f"{'c' * 7} is already released" in log
 
 
 def test_a_commit_is_not_released_after_a_newer_one_already_has(tmp_path):
