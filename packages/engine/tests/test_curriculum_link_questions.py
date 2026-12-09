@@ -62,7 +62,8 @@ def _kind(c, t, name, rung, registry, objectives):
             "insert into learning_objective (tenant_id, code, band, subject, subject_code, unit, title, signal,"
             " source_text) values (%s, %s, %s, 'Maths', 'NUM', %s, %s, 'Procedural', 'a line')"
             " on conflict do nothing",
-            (t, code, band, f"Unit {name}", f"objective {code}"),  # #1357: one unit a kind, so widening adds none
+            # #1357: one unit a kind, so widening adds none
+            (t, code, band, f"Unit {name}", f"objective {code}"),
         )
         c.execute(
             "insert into learning_objective_skill (tenant_id, lo_code, skill_code) values (%s, %s, %s)",
