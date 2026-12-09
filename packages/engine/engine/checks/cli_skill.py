@@ -79,6 +79,42 @@ def _run(
     return not missed
 
 
+def why_lines(conn, name: str, hours: float) -> list[str]:
+    """What the checker faulted, and what the maker chose and why, in the skill's `flow_run` rows of the last `hours`."""
+    rows = conn.execute(
+        "select f.flow, f.status, f.request ->> 'about' as about, f.result -> 'reply' as reply, f.started_at"
+        " from flow_run f join tenant t on t.id = f.tenant_id"
+        " where t.slug = %s and f.flow = any(%s) and f.started_at > now() - make_interval(hours => %s)"
+        " order by f.started_at",
+        (db.tenant_slug(), [skill_spec.purpose(name), skill_spec.purpose(name, True)], hours),
+    ).fetchall()
+    out, rules = [], Counter()
+    for r in rows:
+        reply = r["reply"] or {}
+        if r["flow"].endswith(".validate"):
+            out.append(f"{r['about'] or '-'}: {reply.get('verdict') or r['status']}")
+            for f in reply.get("faults") or []:
+                out.append(f"  {f['rule']}: {f['why']}")
+                rules[f["rule"]] += 1
+        else:
+            out.append(
+                f"{r['about'] or '-'}: chose {', '.join(map(str, reply.get('choice') or [])) or 'none'}"
+            )
+            if reply.get("reason"):
+                out.append(f"  reason: {reply['reason']}")
+    out += [f"{n} x {rule}" for rule, n in rules.most_common()]
+    return out or [f"no {name} calls in the last {hours:g} hours"]
+
+
+@skill_app.command("why")
+def why(name: str, hours: float = typer.Option(6.0, help="How far back to read")) -> None:
+    """Read-only, free: the checker's faults (rule: why) and the maker's choices from the last hours of calls."""
+    _one(name)
+    with db.connect() as conn:
+        for line in why_lines(conn, name, hours):
+            typer.echo(line)
+
+
 @skill_app.command("eval")
 def eval_(
     name: str = typer.Argument(
