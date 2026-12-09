@@ -1,6 +1,8 @@
 import type { Receipt } from "@/components/receipt";
 import { sql } from "@/lib/db";
+import { rupees } from "@/lib/money-format";
 import { school, today } from "@/lib/queries-coordinator";
+import { dateWords } from "@/lib/week";
 
 // The office's receipts (SO-receipt, ADR 0165). Every figure and word is read from the view `fee_receipt`, which the database
 // wrote when the payment was recorded; nothing is worked out here and nothing is written. Names: parents from `pii.parent`,
@@ -56,6 +58,22 @@ export async function list(q: string, page: number): Promise<{ rows: Row[]; of: 
 export function mobile(phone: string | null): string | null {
   const d = (phone ?? "").replace(/[\s+-]/g, "");
   return /^\d{10}$/.test(d) ? `91${d}` : /^91\d{10}$/.test(d) ? d : null;
+}
+
+/** The office's WhatsApp link: the words are filled in, the site sends nothing. Only for a phone `mobile` accepts. */
+export function whatsapp(phone: string, first: string, no: string, amount: number, paidOn: string, school: string): string {
+  const to = mobile(phone) as string;
+  const text = `Dear ${first}, thank you. Receipt ${no} for ${rupees(amount)} received on ${dateWords(paidOn)}. ${school}`;
+  return `https://wa.me/${to}?text=${encodeURIComponent(text)}`;
+}
+
+/** Who a family's receipt can be sent to (parents with a real mobile, first name and phone) and the school's name for the words. */
+export async function sendTo(family: string): Promise<{ parents: { first: string; phone: string }[]; school: string }> {
+  const rows = await sql<{ first: string; phone: string | null }[]>`
+    select pp.first_name as first, pp.phone from parent p join pii.parent pp on pp.parent_id = p.id
+    where p.family_id = ${family} order by (p.relation = 'Mother') desc, p.created_at, p.id`;
+  const [t] = await sql<{ name: string }[]>`select name from tenant where id = ${school()}`;
+  return { parents: rows.filter((r) => mobile(r.phone)).map((r) => ({ first: r.first, phone: r.phone as string })), school: t?.name ?? "" };
 }
 
 /** One receipt by its number, with who it is from; null when there is none. */

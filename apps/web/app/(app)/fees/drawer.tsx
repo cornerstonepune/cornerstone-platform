@@ -11,6 +11,7 @@ import { correctCharge, settleCheck } from "./[family]/actions";
 import { ROUTE, dmy, reminder, rs, type Option, type Recorded, type Year } from "./data";
 import { oneAccount, type Line } from "./[family]/data";
 import { ChangeLine } from "./change-line";
+import { whatsapp } from "./receipts/data";
 
 const WHY: Record<string, string> = {
   family: "Choose the family.",
@@ -27,6 +28,11 @@ const UNCHANGED: Record<string, string> = { note: "Say why", done: "That was alr
 const SAID: Record<string, string> = { corrected: "Corrected.", checked: "Checked.", reversed: "Reversed." };
 const MUTED = "text-[length:var(--text-label)] text-[var(--ink-muted)]";
 const ROW = "flex flex-wrap items-baseline justify-between gap-[var(--space-2)]";
+/** One WhatsApp link per parent with a mobile; the site sends nothing. */
+const sendLinks = (send: Recorded["send"], no: string, amount: number, paidOn: string) =>
+  send.parents.map((q) => (
+    <a key={q.phone + q.first} className="mr-[var(--space-2)]" href={whatsapp(q.phone, q.first, no, amount, paidOn, send.school)} target="_blank" rel="noopener">WhatsApp {q.first}</a>
+  ));
 const days = (from: string, to: string) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
 const cents = (n: number) => Math.round(n * 100) / 100;
 
@@ -60,7 +66,7 @@ export async function FeeDrawer({ id, plan, families, years, actor, keep, closeH
   const notices = (
     <>
       {refused ? <Notice tone="terracotta" alert>{UNCHANGED[refused] ? `${UNCHANGED[refused]}: nothing was changed.` : `${WHY[refused] ?? WHY.other} Nothing was recorded.`}</Notice> : null}
-      {done ? <Notice tone="neem">{rs(done.amount)} recorded for the {done.last ?? "unnamed"} family. Balance now {rs(done.balance)}.</Notice> : null}
+      {done ? <Notice tone="neem">{rs(done.amount)} recorded for the {done.last ?? "unnamed"} family. Balance now {rs(done.balance)}.{done.no ? <> Receipt {done.no}. {sendLinks(done.send, done.no, Number(done.amount), done.paidOn)}</> : null}</Notice> : null}
       {said && SAID[said] ? <Notice tone="neem">{SAID[said]}</Notice> : null}
     </>
   );
@@ -164,6 +170,12 @@ export async function FeeDrawer({ id, plan, families, years, actor, keep, closeH
                 <span className={`${MUTED} block`}>
                   {p.route === "brought_forward" ? "Brought forward, no receipt" : p.receipt ? <Link href={`/fees/receipts?r=${encodeURIComponent(p.receipt)}`}>{p.receipt}</Link> : "No receipt"}
                 </span>
+                {p.receipt ? (
+                  <span className={`${MUTED} flex flex-wrap gap-[var(--space-2)]`}>
+                    <Link href={`/fees/receipts/print?r=${encodeURIComponent(p.receipt)}`}>Print</Link>
+                    {sendLinks(a.send, p.receipt, p.amount, p.paidOn)}
+                  </span>
+                ) : null}
               </span>
               <span className="num">{rs(p.amount)}</span>
             </li>

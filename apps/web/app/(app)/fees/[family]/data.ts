@@ -1,5 +1,6 @@
 import { sql } from "@/lib/db";
 import { school, today } from "@/lib/queries-coordinator";
+import { sendTo } from "../receipts/data";
 
 // One family's fee account (School-OS F2, SO-fees, ADR 0144). Owed, paid and balance of the year shown are read from the view `fee_year_account` (ADR 0161: a payment clears the oldest charge
 // first, across years) and never worked out here; a child's name only through `pii.read_child`, which logs who asked. Nothing here writes: the writes are actions.ts.
@@ -15,7 +16,7 @@ export type Pay = {
 export type Account = {
   last: string; year: string; owed: number; paid: number; balance: number; today: string;
   charges: Line[]; payments: Pay[]; overdue: number; since: string | null; cum: Map<string, number>;
-  plans: string[]; checks: Check[]; elsewhere: { year: string; balance: number }[];
+  plans: string[]; checks: Check[]; send: Awaited<ReturnType<typeof sendTo>>; elsewhere: { year: string; balance: number }[];
 };
 export type Check = { id: string; child: string; reason: string; raisedAt: string; year: string };
 
@@ -74,6 +75,6 @@ export async function oneAccount(id: string, actor: string, year?: string): Prom
   const paid = Number(acc?.paid ?? 0);
   return {
     last: who?.last ?? "", year: plan?.year ?? "", owed: Number(acc?.owed ?? 0), paid, balance: Number(acc?.balance ?? 0), today: day,
-    charges, payments, overdue: late.reduce((t, r) => t + Math.max(0, r.amount - r.paid), 0), since: late[0]?.d ?? null, cum, plans: plans.map((p) => p.year), checks, elsewhere,
+    charges, payments, overdue: late.reduce((t, r) => t + Math.max(0, r.amount - r.paid), 0), since: late[0]?.d ?? null, cum, plans: plans.map((p) => p.year), checks, send: await sendTo(id), elsewhere,
   };
 }
