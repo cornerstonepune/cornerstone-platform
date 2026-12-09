@@ -353,7 +353,7 @@ def write_class(run_id, key):
                 "select distinct child_id from paper_assessment where assessment_key = %s", (key,)
             ).fetchall()
         ]
-    whys = []
+    whys, kept = [], 0
     for child_id in kids:
         with parent_report.WRITING, db.connect() as conn:
             try:
@@ -367,5 +367,19 @@ def write_class(run_id, key):
                 why = f"{type(e).__name__}: {e}"
         if why:
             whys.append(f"{str(child_id)[:8]}: {why}")
+        else:
+            kept += 1
     with db.connect() as conn:
         _finish(conn, run_id, "; ".join(whys))
+    return kept, whys
+
+
+def assessments():
+    """Every assessment that has a paper read for a child: the ones a class's notes can be written for."""
+    with db.connect() as conn:
+        return [
+            r["assessment_key"]
+            for r in conn.execute(
+                "select distinct assessment_key from paper_assessment order by assessment_key"
+            ).fetchall()
+        ]

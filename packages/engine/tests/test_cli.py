@@ -46,6 +46,7 @@ COMMANDS = [
     ("legacy", "import", "--help"),
     ("legacy", "paper", "--help"),
     ("report", "parents", "--help"),  # the write-reports workflow runs it on the server
+    ("report", "notes", "--help"),  # so does its "assessment notes" choice (ADR 0196)
     ("week", "unapproved", "--help"),  # Nimish runs it against live before F1g ships
     ("family", "tidy", "--help"),  # ADR 0194: Nimish runs it dry, then with --apply
 ]
