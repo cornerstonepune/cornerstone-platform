@@ -1,30 +1,28 @@
 """The assessment note (ADR 0182): a parent's note on one child's assessment, in three bulleted parts, written by a model
 from that assessment's facts alone and held to them as the parent report's words are (`parent_report.py`,
 `parent_check.py`); edited or rewritten on an educator's ask, kept as a new `parent_note` row naming its assessment,
-approved one by one or all at once.
+signed one at a time by an educator who read it (ADR 0196): who, when, and the exact words, held by the database.
 
 Code computes every fact (`facts`): per question type the answers right over answered and a verdict from the seeded
 thresholds, each named mistake with the child's own example. The model gets the facts and never the child's name.
 A note or a rewrite that says what the facts do not is never kept. Nothing here sends anything to a parent.
 """
 
+import hashlib
 import json
-import re
+
+import psycopg
 
 from engine.adapters import llm
 from engine.core import db, mistake_names, settings, weeks
 from engine.w2_print import focus_paper
 from engine.w3_read import naming
-from engine.w4_close import parent_check, parent_facts, parent_report
+from engine.w4_close import parent_facts, parent_report
+from engine.w4_close.note_words import PARTS, PURPOSE, check, rules
 
-PURPOSE = "assessment_note"
 REWRITE = "assessment_note_rewrite"
 FLOW = "assessment_note_write"
 THRESHOLDS = ("report.strong_share", "report.not_yet_share", "state.repeat_min")
-PARTS = ("where_now", "effort_next", "at_home")
-# what the school never says of a child, on top of the parent report's list (ADR 0182 item 4)
-NOT_SAID = re.compile(r"\b(good|bad) at\b|\blacks?\b|\bthis week\b", re.IGNORECASE)
-
 ANSWERS = """
 select r.id as result, r.rid, r.status, r.misconception_codes, r.named_mistakes, i.template, i.item_key, i.fmt, i.stem, i.spec,
        i.skill_codes, i.rung_code, i.difficulty, result_response(i.responses, r.rid) as response,
@@ -115,29 +113,6 @@ def facts(conn, child_id, key):
     }
 
 
-def rules(conn, version=None):
-    """→ (each part's (fewest, most) bullets, the school's subject words): the bullet limits are the prompt row's own
-    schema, so a version that allows two at home is held to two; the words let "Maths" be written."""
-    # the version asked for, else the active one, else the newest (a prompt not yet made active still has its schema)
-    row = conn.execute(
-        "select json_schema from prompt where tenant_id = (select id from tenant where slug = %s)"
-        " and purpose = %s and subject is null"
-        " order by (version = %s::int) desc nulls last, active desc, version desc limit 1",
-        (db.tenant_slug(), PURPOSE, version),
-    ).fetchone()
-    props = row["json_schema"]["properties"] if row else {}
-    return (
-        {k: (props[k].get("minItems", 1), props[k].get("maxItems")) for k in props if k in PARTS},
-        parent_check.subject_words(conn),
-    )
-
-
-def check(f, d, held_to=None):
-    """What the bullets say that the facts do not, or that the school does not say; [] when nothing. `held_to` is
-    `rules(conn)`: without it the bullets' count and the subject words go unchecked (a bare test of the words)."""
-    return parent_check.check_bullets(f, d, PARTS, held_to or ({}, ()), NOT_SAID)
-
-
 def _asked(conn, ask, purpose, variables, version=None):
     """→ (answer, meta, problems): the model's answer; a draft over its schema is a rule broken, sent back like any."""
     meta = {}
@@ -203,8 +178,10 @@ def latest(conn, child_id, key):
     """→ {"note": the child's newest note of this assessment or None, "facts": the facts a note written now rests on}.
     `out_of_date`: the answers it rests on have changed since it was written."""
     row = conn.execute(
-        "select id, week, body, prompt_version, approved_by, created_at, updated_at from parent_note"
-        " where child_id = %s and assessment_key = %s order by created_at desc limit 1",
+        "select id, week, body, prompt_version, approved_by, approved_at, created_at,"
+        " (select count(*) from parent_note o where o.child_id = n.child_id and o.assessment_key = n.assessment_key"
+        "  and (o.created_at, o.id) <= (n.created_at, n.id)) as version"
+        " from parent_note n where child_id = %s and assessment_key = %s order by created_at desc, id desc limit 1",
         (child_id, key),
     ).fetchone()
     now = facts(conn, child_id, key)
@@ -218,13 +195,21 @@ def latest(conn, child_id, key):
             "words": body["draft"],
             "prompt_version": row["prompt_version"],
             "approved_by": row["approved_by"],
-            "approved_at": row["approved_by"] and row["updated_at"].isoformat(),
+            "approved_at": row["approved_at"] and row["approved_at"].isoformat(),
+            # the hash a signature must carry: these words, as stored (ADR 0196)
+            "sha": sha(row["body"]),
+            "version": row["version"],
             "written_at": row["created_at"].isoformat(),
             "edited_by": body.get("edited_by"),
             "out_of_date": json.loads(json.dumps(now, default=str)) != body["facts"],
         },
         "facts": now,
     }
+
+
+def sha(body):
+    """The hash of a note's words as stored: what an educator signs (ADR 0196, `approved_sha`)."""
+    return hashlib.sha256(body.encode("utf-8")).hexdigest()
 
 
 def _open(conn, child_id, key, note_id):
@@ -293,40 +278,27 @@ def rewrite(conn, child_id, key, note_id, part, ask_text, by, ask=None, version=
     return {"problems": problems}
 
 
-def approve(conn, child_id, key, note_id, by):
-    """An educator approves the note, by name, once; what they approved is what a parent will see."""
+def approve(conn, child_id, key, note_id, by, words_sha):
+    """An educator signs one note they read: their name, the database's time, and the hash of the words they were shown.
+    The database refuses a second signature in the same transaction, a hash that is not the note's words, and any change
+    to a signed note (ADR 0196); there is no way to approve a class's notes together."""
     if not by:
-        raise ValueError("an approval names the educator giving it")
+        raise ValueError("a signature names the educator giving it")
+    if not words_sha:
+        raise ValueError("a signature carries the words it signs: read the note first")
     _open(conn, child_id, key, note_id)
-    row = conn.execute(
-        "update parent_note set approved_by = %s where id::text = %s and approved_by is null returning id",
-        (by, note_id),
-    ).fetchone()
-    if not row:
-        raise LookupError("no note waiting for approval with that id")
-    return row
-
-
-def approve_all(conn, key, by):
-    """Every child's newest note of the assessment that is unapproved and still true of its answers, approved in the
-    educator's name → how many. A note out of date is written again, never approved."""
-    if not by:
-        raise ValueError("an approval names the educator giving it")
-    n = 0
-    for r in conn.execute(
-        "select distinct on (child_id) id, child_id, approved_by from parent_note where assessment_key = %s"
-        " order by child_id, created_at desc",
-        (key,),
-    ).fetchall():
-        if r["approved_by"] or latest(conn, r["child_id"], key)["note"]["out_of_date"]:
-            continue
-        n += bool(
-            conn.execute(
-                "update parent_note set approved_by = %s where id = %s and approved_by is null returning id",
-                (by, r["id"]),
+    try:
+        with conn.transaction():
+            row = conn.execute(
+                "update parent_note set approved_by = %s, approved_sha = %s where id::text = %s and approved_by is null"
+                " returning id, approved_at",
+                (by, words_sha, note_id),
             ).fetchone()
-        )
-    return n
+    except psycopg.errors.CheckViolation as e:
+        raise LookupError(e.diag.message_primary or str(e)) from e
+    if not row:
+        raise LookupError("no note waiting for a signature with that id")
+    return row
 
 
 def start(trigger):

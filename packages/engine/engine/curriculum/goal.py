@@ -5,6 +5,7 @@ one line, `PASS <name>: <counts>` or `FAIL <name>: <counts>`, never a child's or
 school: nothing to count is never done. A line that needs a person (a sample, a signer, an educator's view) or a step not built
 yet fails and says what is missing; it never passes by default."""
 
+import json
 from collections.abc import Callable
 from typing import LiteralString
 
@@ -22,6 +23,7 @@ NAMES = (
     "a5-maker-checker-signer",
     "a6-prompt-scored",
     "a7-one-home",
+    "a8-source-linked",
     "b1-blind-sample",
     "b2-checker-catches",
     "b3-same-twice",
@@ -69,6 +71,15 @@ def _row(conn: db.Conn, select: LiteralString, **extra: object) -> dict:
 def _codes(conn: db.Conn, prefix: str) -> list[str]:
     """The codes after `prefix` of every setting that starts with it (`curriculum.gap.` → the objectives on the gap list)."""
     return [k.removeprefix(prefix) for k in settings.every(conn, prefix)]
+
+
+def _reasons(conn: db.Conn, prefix: str) -> list[str]:
+    """`_codes`, only those with a reason written: a blank value is no reason."""
+    return [
+        k.removeprefix(prefix)
+        for k, v in settings.every(conn, prefix).items()
+        if (v.strip() if isinstance(v, str) else v)
+    ]
 
 
 def run(conn: db.Conn, name: str) -> tuple[bool, str]:
@@ -205,6 +216,53 @@ select count(*) as n, count(*) filter (where whole) as whole, count(*) filter (w
     )
 
 
+def a8_source_linked(conn: db.Conn) -> tuple[bool, str]:
+    """#1320 (ADR 0195 goal 22): every in-scope objective holds a statement of its subject's framework (`stmt.scope`) at
+    its grade's level (`stmt.band_level`) as meets, partly_meets or extends, or has a `curriculum.no_statement.<lo>`
+    reason; every such statement is held, or has a `curriculum.gap.statement.<code>` reason. Counts only."""
+    scope = settings.config(conn, "stmt.scope") or {}
+    subject = (settings.config(conn, "curriculum.scope") or {}).get("subject")
+    levels = settings.config(conn, "stmt.band_level") or {}
+    frameworks = [fw for fw, rule in scope.items() if rule.get("subject") == subject]
+    r = _row(
+        conn,
+        """, held as (
+  select h.lo_code, h.framework_code, h.statement_code from objective_statement h
+  where h.tenant_id = (select id from t) and h.relation in ('meets', 'partly_meets', 'extends')),
+sts as (
+  select s.framework_code, s.code, s.level_code from framework_statement s, jsonb_each_text(%(levels)s::jsonb) l
+  where s.tenant_id = (select id from t) and s.framework_code = any(%(fws)s::text[]) and s.level_code = l.value
+    and s.kind = any(%(kinds)s::text[]) and l.key = any(%(grades)s::text[]))
+select (select count(*) from los) as n,
+  (select count(*) from los o where exists (select 1 from held h join sts on sts.framework_code = h.framework_code
+     and sts.code = h.statement_code and sts.level_code = %(levels)s::jsonb ->> o.band where h.lo_code = o.code)) as linked,
+  (select count(*) from los o where o.code = any(%(no_lo)s::text[]) and not exists (select 1 from held h
+     join sts on sts.framework_code = h.framework_code and sts.code = h.statement_code
+     and sts.level_code = %(levels)s::jsonb ->> o.band where h.lo_code = o.code)) as reasoned,
+  (select count(*) from sts) as m,
+  (select count(*) from sts where exists (select 1 from held h join los o on o.code = h.lo_code
+     and %(levels)s::jsonb ->> o.band = sts.level_code where h.framework_code = sts.framework_code and h.statement_code = sts.code)) as held,
+  (select count(*) from sts where sts.code = any(%(gap)s::text[]) and not exists (select 1 from held h
+     join los o on o.code = h.lo_code and %(levels)s::jsonb ->> o.band = sts.level_code where h.framework_code = sts.framework_code
+     and h.statement_code = sts.code)) as gapped""",
+        levels=json.dumps(levels),
+        fws=frameworks,
+        kinds=sorted({k for fw in frameworks for k in scope[fw].get("kinds", [])}),
+        no_lo=_reasons(conn, "curriculum.no_statement."),
+        gap=_reasons(conn, "curriculum.gap.statement."),
+    )
+    ok = (
+        r["n"] > 0
+        and r["m"] > 0
+        and r["n"] == r["linked"] + r["reasoned"]
+        and r["m"] == r["held"] + r["gapped"]
+    )
+    return ok, (
+        f"{r['n']} objectives, {r['linked']} linked, {r['reasoned']} with a reason; "
+        f"{r['m']} statements, {r['held']} held, {r['gapped']} on the gap list"
+    )
+
+
 def not_measured(what: str) -> Callable[[db.Conn], tuple[bool, str]]:
     """A line whose step or person is not in place yet: always FAIL, saying what is missing."""
 
@@ -222,6 +280,7 @@ CHECKS: dict[str, Callable[[db.Conn], tuple[bool, str]]] = {
     "a5-maker-checker-signer": a5_maker_checker_signer,
     "a6-prompt-scored": not_measured("prompt scores are not recorded in the database"),
     "a7-one-home": a7_one_home,
+    "a8-source-linked": a8_source_linked,
     "b1-blind-sample": not_measured("no blind sample read by the signer"),
     "b2-checker-catches": not_measured("no planted-bad run recorded"),
     "b3-same-twice": not_measured("no repeat run recorded"),

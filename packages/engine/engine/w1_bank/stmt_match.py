@@ -88,10 +88,14 @@ def subject_of(conn: db.Conn, framework: str, area: str | None) -> str | None:
     return settings.config(conn, "stmt.area_subject", {}).get(head)
 
 
-def statements(conn: db.Conn, tenant: db.Id, framework: str = "", reference: bool = False) -> list[Statement]:
+def statements(
+    conn: db.Conn, tenant: db.Id, framework: str = "", reference: bool = False, band: str = ""
+) -> list[Statement]:
     """The statements in scope (`stmt.scope`) with no link of the three relations yet; with `reference`, those the
-    earlier machine links already hold, to score the matcher against."""
+    earlier machine links already hold, to score the matcher against; with `band`, only those of the level
+    `stmt.band_level` maps the band to."""
     out: list[Statement] = []
+    level = settings.config(conn, "stmt.band_level", {}).get(band) if band else None
     for fw, rule in sorted(settings.config(conn, "stmt.scope", {}).items()):
         if framework and fw != framework:
             continue
@@ -103,7 +107,13 @@ def statements(conn: db.Conn, tenant: db.Id, framework: str = "", reference: boo
             " and o.statement_code = s.code and o.relation = any(%s)"
             + (" and o.source = 'machine'" if reference else "")
             + ") order by s.ord nulls last, s.code",
-            (tenant, fw, rule["kinds"], rule["levels"], list(RELATIONS)),
+            (
+                tenant,
+                fw,
+                rule["kinds"],
+                [x for x in rule["levels"] if not band or x == level],
+                list(RELATIONS),
+            ),
         ).fetchall()
         out += [Statement(fw, r["code"], r["text"], subject_of(conn, fw, r["area"])) for r in rows]
     return out
@@ -130,15 +140,25 @@ def shortlist(conn: db.Conn, st: Statement, los: list[Objective]) -> list[tuple[
     return ranked[: size(conn, "stmt.shortlist_size", 8)]
 
 
+def band_list(conn: db.Conn, st: Statement, los: list[Objective], band: str) -> list[tuple[Objective, int]]:
+    """#1320: every live objective of `band` and the statement's subject, no word shortlist (each scored 0). More than
+    `stmt.full_list_max` of them raises ValueError naming the band and the ceiling: a band never shortlists silently."""
+    near = [(o, 0) for o in los if o.band == band and (st.subject is None or o.subject == st.subject)]
+    most = size(conn, "stmt.full_list_max", 150)
+    if len(near) > most:
+        raise ValueError(f"band {band} has {len(near)} objectives, over the {most} one list may hold")
+    return near
+
+
 def _candidates(short: list[tuple[Objective, int]]) -> str:
     return "\n".join(f"{o.code} | {o.band} | {o.unit} | {o.title}" for o, _ in short)
 
 
-def answer(conn: db.Conn, st: Statement, los: list[Objective], ask: Ask) -> Answer:
+def answer(conn: db.Conn, st: Statement, los: list[Objective], ask: Ask, band: str = "") -> Answer:
     """One statement's answer, checked. Below `stmt.min_shared` words with every objective: code writes 'no match' with
     no call. A code off the shortlist, a relation off the three, or a repeat is refused and kept as a problem."""
-    out = Answer(st, shortlist(conn, st, los))
-    if not out.shortlist or out.shortlist[0][1] < size(conn, "stmt.min_shared", 2):
+    out = Answer(st, band_list(conn, st, los, band) if band else shortlist(conn, st, los))
+    if not band and (not out.shortlist or out.shortlist[0][1] < size(conn, "stmt.min_shared", 2)):
         out.reason = "no objective shares enough words with it: no match (written by code, no model asked)"
         return out
     reply = ask(

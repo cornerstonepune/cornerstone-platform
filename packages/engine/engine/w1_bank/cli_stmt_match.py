@@ -12,7 +12,7 @@ import uuid
 import typer
 
 from engine.adapters import llm, llm_budget
-from engine.core import db
+from engine.core import db, settings
 from engine.w1_bank import stmt_match as sm
 from engine.w1_bank.cli_map import APPLY, BY, _needs_by, _tenant, staff_of
 from engine.w1_bank.k2_upload import curriculum_app
@@ -25,12 +25,15 @@ def _ask(conn: db.Conn, version: int | None, stage: str | None) -> sm.Ask:
     return ask
 
 
-def _answer(conn: db.Conn, st: sm.Statement, los: list[sm.Objective], ask: sm.Ask) -> sm.Answer:
+def _answer(
+    conn: db.Conn, st: sm.Statement, los: list[sm.Objective], ask: sm.Ask, band: str = ""
+) -> sm.Answer:
     """The model's answer for one statement; a reply off its schema is a refusal, kept with its shortlist."""
     try:
-        return sm.answer(conn, st, los, ask)
+        return sm.answer(conn, st, los, ask, band)
     except llm.LLMSchemaError as e:
-        return sm.Answer(st, sm.shortlist(conn, st, los), asked=True, problems=[f"reply refused: {e}"])
+        short = sm.band_list(conn, st, los, band) if band else sm.shortlist(conn, st, los)
+        return sm.Answer(st, short, asked=True, problems=[f"reply refused: {e}"])
 
 
 def spread(items: list[sm.Statement], n: int) -> list[sm.Statement]:
@@ -89,6 +92,23 @@ def price(conn: db.Conn, calls: int) -> str:
     )
 
 
+def _todo(
+    conn: db.Conn, tenant: db.Id, framework: str, band: str, los: list[sm.Objective]
+) -> tuple[list[sm.Statement], list[sm.Statement]]:
+    """The statements to ask and those of them a model is asked about: in band mode all, after the band's list passes
+    its ceiling; else those sharing `stmt.min_shared` words with an objective."""
+    if band and band not in settings.config(conn, "stmt.band_level", {}):
+        raise typer.BadParameter(f"{band} has no level in stmt.band_level")
+    todo = sm.statements(conn, tenant, framework, band=band)
+    for subject in dict.fromkeys(s.subject for s in todo if band):
+        try:  # a band over its ceiling, in any subject, is refused before any call
+            sm.band_list(conn, next(s for s in todo if s.subject == subject), los, band)
+        except ValueError as e:
+            raise typer.BadParameter(str(e)) from e
+    need = sm.size(conn, "stmt.min_shared", 2)
+    return todo, [s for s in todo if band or ((sl := sm.shortlist(conn, s, los)) and sl[0][1] >= need)]
+
+
 @curriculum_app.command("stmt-match")
 def stmt_match_(
     framework: str = typer.Option("", "--framework", help="Only this framework's statements"),
@@ -102,6 +122,11 @@ def stmt_match_(
     estimate_only: bool = typer.Option(False, "--estimate", help="count and price; no call"),
     max_inr: float = typer.Option(
         0, "--max-inr", help="stop once this run has spent more rupees (0: no ceiling)"
+    ),
+    band: str = typer.Option(
+        "",
+        "--band",
+        help="#1320: only the statements of this grade's level (stmt.band_level), each held against every objective of the grade",
     ),
     max_refused: float = typer.Option(
         0, "--max-refused", help="stop once more than this share of answers is refused (0: never)"
@@ -122,16 +147,11 @@ def stmt_match_(
             typer.echo(f"gold (a reference, not a gold): {scores}")
             return
         los = sm.objectives(conn, tenant)
-        todo = sm.statements(conn, tenant, framework)
-        askable = [
-            s
-            for s in todo
-            if (sl := sm.shortlist(conn, s, los)) and sl[0][1] >= sm.size(conn, "stmt.min_shared", 2)
-        ]
+        todo, askable = _todo(conn, tenant, framework, band, los)
         if sample:
             todo = spread(askable, sample)
         typer.echo(
-            f"{len(todo)} statements, {len(askable)} askable of {len(sm.statements(conn, tenant, framework))};"
+            f"{len(todo)} statements, {len(askable)} askable of {len(sm.statements(conn, tenant, framework, band=band))};"
             f" {price(conn, len(askable) if not sample else len(todo))}; {campaign(conn)}"
         )
         if estimate_only:
@@ -141,7 +161,7 @@ def stmt_match_(
         began = db.one(conn, "select clock_timestamp() as t", ())["t"]
         stopped = ""
         for s in todo:
-            a = _answer(conn, s, los, ask)
+            a = _answer(conn, s, los, ask, band)
             made.append(a)
             typer.echo(
                 f"  {s.framework} {s.code} -> "

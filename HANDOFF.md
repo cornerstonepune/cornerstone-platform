@@ -1,6 +1,10 @@
 # HANDOFF
-**Updated:** 2026-12-08 · **By:** parent console thread, parent desk thread (desk settings on deploy), incident thread, loop 0.9 switch, S22 R6 + R7 threads, nightly thread (levels) · **Branch:** plan/desk-migration-order
+**Updated:** 2026-12-09 · **By:** parent note signature thread, parent console thread, parent desk thread (desk settings on deploy), incident thread, loop 0.9 switch, S22 R6 + R7 threads, nightly thread (levels) · **Branch:** plan/note-signature
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
+
+## Curriculum engine on G2 maths (thread "Build the curriculum engine on maths", 9 Dec)
+- Merged: 1304 (spine, ADR 0195, migration live 06:00 UTC), 1312 (question→objective linker), 1322 (#1320 stmt-match --band G2 + goal a8). Plan: /mnt/project-files/curriculum-engine/maths-slice-plan.md.
+- This PR: `stmt_match_g2` added to the curriculum-run choice (1322 left it out; nightly test_curriculum_run_command caught it) and `--framework` allowed. Nimish OK'd 07:00 UTC: load_settings, frameworks, stmt_match_g2 on live (<= Rs 100).
 
 ## Fees: receipt seen and sent from the family (#1253 follow-up 2, 9 Dec)
 - Nimish 9 Dec 05:24 UTC: show receipts on Fees, office sends by WhatsApp link (no automatic send). ADR 0185 item 13; u185 test 7 (plan/t1253c).
@@ -11,11 +15,11 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 ## Core budget +1 for #1249 (Fees review thread, 9 Dec 03:35 UTC)
 - Main's engine core went red after #1249 (u184 @core): 379 vs 378. CORE_MAX raised to 379 on plan/core-budget-1249. Then #1295 (Fees, ADR 0185) merges.
 
-## Assessment reports: diagnosis + parent note (thread "Build per-child and class assessment reports", 9 Dec)
-- Nimish 9 Dec 01:37 UTC: merge all in order, accept the recommendations (budgets raised: #1251 14 files, #1273 9 files/160 lines; sample run on 3 real children OK).
-- Merged: plan 1282 (#1250 diagnosis, ADR 0182) to main; builds 1283 (#1251 engine), 1298 (#1252 pages, replaces 1276), 1300 (#1273, replaces 1279) into their plans. This plan PR (plan/t1273, holds t1251+t1252) brings migration 20270314090000 (parent_note.assessment_key + index).
-- Next: write 3 sample notes from real children, then `engine eval assessment_note`, then switch the prompt on (seed change) after Nimish reads them. Prompts assessment_note / assessment_note_rewrite v1 stay inactive until then.
-- Follow-ups: objectives fold doesn't print; class "out of date" count is approximate; learning-objective data dirty; assessments board still uses red for "answers to judge"/"overdue"; SO-assess-report drawing unapproved (SO-* waived).
+## Parent note: signed one at a time; switch-on after eval (thread "Switch on parent notes with per-note sign-off", 9 Dec)
+- Nimish 9 Dec 06:22 UTC: no bulk approve of parent reports; an educator opens each note and signs it; switch the note on now. ADR 0196 (amends 0182): Approve all removed (page, action, engine route); "I have read every line" tick + Sign; migration 20270317090000 (parent_note.approved_at/approved_sha, trigger assessment_note_signed: hash of exact words, newest only, one per transaction via approved_xact, never inserted signed, signed is frozen incl. lines, no hand delete).
+- Checks added (w4_close/note_words.py): no he/she/him/her, no classroom tool the facts don't name. Prompt assessment_note v2 seeded INACTIVE (example no longer says "he"). Next: after merge + deploy, `engine eval assessment_note --version 1` and `--version 2` on live, switch on the better (seed `active`), rewrite prompt stays v1.
+- Not yet: signed notes are NOT on the parent Progress tab (pii.parent_notes shows sent whole-child reports only); Nimish to decide. Then: objectives in the note's facts (re-map after G2 linking), child knowledge graph across assessments (ADR + drawing first).
+- Earlier: diagnosis + note (ADR 0181/0182) live 9 Dec 03:07 UTC; follow-ups: objectives fold doesn't print; class "out of date" count approximate; assessments board red for "answers to judge"/"overdue".
 
 ## Parent console, five tabs (thread "Plan the parent console and its launch", night 8-9 Dec)
 - Nimish approved the v2 drawing ("parent console is good to go"): Home, Progress, Timetable, Messages, Fees; desktop + phone. Walkthrough: claude.ai/artifact/GZ5hED2aZY4yKGFnm1jKj6

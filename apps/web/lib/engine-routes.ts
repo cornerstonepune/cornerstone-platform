@@ -41,7 +41,6 @@ export type EngineRoutes = {
   "POST /assessment/leave-out": { by: string; key: string; answer: string; also?: string[]; why: string; words: string };
   "POST /assessment/name": { by: string; key: string; name: string };
   "POST /assessment/put-back": { by: string; key: string; answer: string };
-  "POST /assessment/{key}/notes/approve-all": { by: string };
   "POST /assessment/{key}/notes/write": { by: string };
   "POST /attendance/child": { actor: string; class_id: string; roll_no: string; start: string; end: string };
   "POST /attendance/class": { actor: string; class_id: string; start: string; end: string; by?: "week" | "month" };
@@ -59,7 +58,7 @@ export type EngineRoutes = {
   "POST /capture/trusted": null;
   "POST /card/{section}/{week}/confirm": { by: string };
   "POST /child/{child_id}/assessment/{key}/note": { by: string };
-  "POST /child/{child_id}/assessment/{key}/note/{note_id}/approve": { by: string };
+  "POST /child/{child_id}/assessment/{key}/note/{note_id}/approve": { by: string; sha: string };
   "POST /child/{child_id}/assessment/{key}/note/{note_id}/edit": { by: string; words: Record<string, unknown> };
   "POST /child/{child_id}/assessment/{key}/note/{note_id}/rewrite": { by: string; part: string; ask: string };
   "POST /child/{child_id}/focus": { week: string; by: string; replaces?: string | null; draw?: number; seen: string };

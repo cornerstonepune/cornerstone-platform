@@ -1,8 +1,8 @@
 /**
  * U186 — the assessment note (ADR 0182 items 4-6): on a child's assessment report, a note for the parent in three bulleted
  * parts (where the child is, where the effort goes next, one thing at home), the child's name put in for [child], marked a
- * draft until approved; an educator edits a part (held to the facts by the engine) or asks for a part to be rewritten; the
- * class report approves every current note of the assessment with one tap. The copy's engine has no model key and the
+ * draft until signed; an educator edits a part (held to the facts by the engine) or asks for a part to be rewritten; each
+ * note is signed on its own page by an educator who ticks that they read it (ADR 0196), never the class's together. The copy's engine has no model key and the
  * note's prompt is not active, so the test keeps a note of its own written only from the engine's facts, and a rewrite
  * asked here is refused with why, the words unchanged.
  *
@@ -41,8 +41,8 @@ async function keepNote(child: string) {
     at_home: ["At the shop, ask [child] to tell you how much two things cost together and how they worked it out."],
   };
   await sql`
-    insert into parent_note (tenant_id, child_id, week, body, prompt_version, assessment_key)
-    select tenant_id, id, to_date(${isoWeek()}, 'IYYY-"W"IW'), ${JSON.stringify({ facts, draft })}, 1, ${key}
+    insert into parent_note (tenant_id, child_id, week, body, prompt_version, assessment_key, created_at)
+    select tenant_id, id, to_date(${isoWeek()}, 'IYYY-"W"IW'), ${JSON.stringify({ facts, draft })}, 1, ${key}, clock_timestamp()
     from child_now where id = ${child}::uuid`;
 }
 
@@ -75,12 +75,13 @@ test.beforeAll(async () => {
   }
   [{ key }] = await sql<{ key: string }[]>`select assessment_key as key from paper_assessment where sheet_instance_id =
                                            (select id from sheet_instance where qr_code = ${QR[1]})`;
-  await sql`delete from parent_note where assessment_key = ${key}`;
+  // a signed note is never deleted (ADR 0196): an earlier run's signed note stays as history, under the drafts written now
+  await sql`delete from parent_note where assessment_key = ${key} and approved_by is null`;
   await keepNote(kids[ANU]);
   await keepNote(kids[BEN]);
 });
 test.afterAll(async () => {
-  await sql`delete from parent_note where assessment_key = ${key}`;
+  await sql`delete from parent_note where assessment_key = ${key} and approved_by is null`;
   await sql.end();
 });
 
@@ -129,14 +130,21 @@ test("3. an educator asks for a part to be rewritten; with no writer here it is 
   await expect(page.locator('[data-note-part="where_now"]')).toHaveText(before);
 });
 
-test("4. one tap on the class report approves every current note of the assessment", async ({ page }) => {
+test("4. the class report has no approve-all: each note is signed on its child's page, after ticking it was read", async ({ page }) => {
   await report(page);
-  const all = page.locator("[data-approve-all]");
-  await expect(all).toContainText("2");
-  await all.click();
-  await expect(page.locator("[data-approve-all-done]")).toContainText("2");
+  await expect(page.locator("[data-notes]")).toContainText("0 signed · 2 to read and sign");
+  await expect(page.locator("[data-notes] button", { hasText: /approve/i })).toHaveCount(0);
   await report(page, 2);
-  await expect(page.locator("[data-note] [data-note-draft]")).toHaveCount(0);
-  await expect(page.locator("[data-note] [data-note-approved]")).toBeVisible();
+  const note = page.locator("[data-note]");
+  // the box must be ticked: the form will not send without it
+  await note.locator("[data-note-sign] button").click();
+  await expect(note.locator("[data-note-draft]")).toBeVisible();
+  await note.locator("[data-note-read]").check();
+  await note.locator("[data-note-sign] button").click();
+  await expect(note.locator("[data-note-approved]")).toContainText("Signed by");
+  await expect(note.locator("[data-note-signature]")).toContainText("signed as written");
+  await expect(note.locator("[data-note-sign]")).toHaveCount(0);
+  // the other child's note is still a draft: one signature, one note
+  await report(page, 1);
+  await expect(page.locator("[data-note] [data-note-draft]")).toBeVisible();
 });
-
