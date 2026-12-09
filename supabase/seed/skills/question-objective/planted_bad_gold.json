@@ -16,27 +16,27 @@
    "options": [
     {
      "code": "LO-G1-0007",
-     "name": "The child recalls addition facts within 20 from memory.",
+     "name": "Addition facts within 20",
      "what": "Addition & Subtraction"
     },
     {
      "code": "LO-G1-0009",
-     "name": "The child adds two numbers by using a number bond they know.",
+     "name": "Using number bonds for efficient addition",
      "what": "Addition & Subtraction"
     },
     {
      "code": "LO-G1-0012",
-     "name": "The child solves a one-step addition or subtraction word problem using objects or drawings.",
+     "name": "Solving simple word problems",
      "what": "Addition & Subtraction"
     },
     {
      "code": "LO-G1-0013",
-     "name": "The child works out a sum or difference by jumping along a number line.",
+     "name": "Using number lines for calculations",
      "what": "Addition & Subtraction"
     },
     {
      "code": "LO-G1-0114",
-     "name": "The child buys classroom shop items using play money.",
+     "name": "Simulate a small classroom shop with play money to buy/sell items.",
      "what": "Projects"
     }
    ],
@@ -67,32 +67,32 @@
    "options": [
     {
      "code": "LO-G1-0007",
-     "name": "The child recalls addition facts within 20 from memory.",
+     "name": "Addition facts within 20",
      "what": "Addition & Subtraction"
     },
     {
      "code": "LO-G1-0009",
-     "name": "The child adds two numbers by using a number bond they know.",
+     "name": "Using number bonds for efficient addition",
      "what": "Addition & Subtraction"
     },
     {
      "code": "LO-G1-0012",
-     "name": "The child solves a one-step addition or subtraction word problem using objects or drawings.",
+     "name": "Solving simple word problems",
      "what": "Addition & Subtraction"
     },
     {
      "code": "LO-G1-0013",
-     "name": "The child works out a sum or difference by jumping along a number line.",
+     "name": "Using number lines for calculations",
      "what": "Addition & Subtraction"
     },
     {
      "code": "LO-G1-0114",
-     "name": "The child buys classroom shop items using play money.",
+     "name": "Simulate a small classroom shop with play money to buy/sell items.",
      "what": "Projects"
     },
     {
      "code": "LO-G2-0488",
-     "name": "The child adds two numbers in their head by bridging through 10 or 100.",
+     "name": "Use mental strategies such as number bonds, counting on/back, and bridging through 10/100",
      "what": "Addition & Subtraction"
     }
    ],
@@ -123,27 +123,27 @@
    "options": [
     {
      "code": "LO-G1-0007",
-     "name": "The child recalls addition facts within 20 from memory.",
+     "name": "Addition facts within 20",
      "what": "Addition & Subtraction"
     },
     {
      "code": "LO-G1-0009",
-     "name": "The child adds two numbers by using a number bond they know.",
+     "name": "Using number bonds for efficient addition",
      "what": "Addition & Subtraction"
     },
     {
      "code": "LO-G1-0012",
-     "name": "The child solves a one-step addition or subtraction word problem using objects or drawings.",
+     "name": "Solving simple word problems",
      "what": "Addition & Subtraction"
     },
     {
      "code": "LO-G1-0013",
-     "name": "The child works out a sum or difference by jumping along a number line.",
+     "name": "Using number lines for calculations",
      "what": "Addition & Subtraction"
     },
     {
      "code": "LO-G1-0114",
-     "name": "The child buys classroom shop items using play money.",
+     "name": "Simulate a small classroom shop with play money to buy/sell items.",
      "what": "Projects"
     }
    ],
@@ -174,32 +174,32 @@
    "options": [
     {
      "code": "LO-G1-0007",
-     "name": "The child recalls addition facts within 20 from memory.",
+     "name": "Addition facts within 20",
      "what": "Addition & Subtraction"
     },
     {
      "code": "LO-G1-0009",
-     "name": "The child adds two numbers by using a number bond they know.",
+     "name": "Using number bonds for efficient addition",
      "what": "Addition & Subtraction"
     },
     {
      "code": "LO-G1-0012",
-     "name": "The child solves a one-step addition or subtraction word problem using objects or drawings.",
+     "name": "Solving simple word problems",
      "what": "Addition & Subtraction"
     },
     {
      "code": "LO-G1-0013",
-     "name": "The child works out a sum or difference by jumping along a number line.",
+     "name": "Using number lines for calculations",
      "what": "Addition & Subtraction"
     },
     {
      "code": "LO-G1-0114",
-     "name": "The child buys classroom shop items using play money.",
+     "name": "Simulate a small classroom shop with play money to buy/sell items.",
      "what": "Projects"
     },
     {
      "code": "LO-G2-0488",
-     "name": "The child adds two numbers in their head by bridging through 10 or 100.",
+     "name": "Use mental strategies such as number bonds, counting on/back, and bridging through 10/100",
      "what": "Addition & Subtraction"
     }
    ],
@@ -230,17 +230,17 @@
    "options": [
     {
      "code": "LO-G1-0008",
-     "name": "The child recalls subtraction facts within 20 from memory.",
+     "name": "Subtraction facts within 20",
      "what": "Addition & Subtraction"
     },
     {
      "code": "LO-G1-0010",
-     "name": "The child adds 10 to a 2-digit number in their head.",
+     "name": "Adding 10 and subtracting 10 from a number",
      "what": "Addition & Subtraction"
     },
     {
      "code": "LO-G1-0011",
-     "name": "The child adds two 2-digit numbers on paper, regrouping the ones when needed.",
+     "name": "Adding and subtracting 2-digit numbers (with and without regrouping)",
      "what": "Addition & Subtraction"
     }
    ],
@@ -271,22 +271,22 @@
    "options": [
     {
      "code": "LO-G1-0008",
-     "name": "The child recalls subtraction facts within 20 from memory.",
+     "name": "Subtraction facts within 20",
      "what": "Addition & Subtraction"
     },
     {
      "code": "LO-G1-0010",
-     "name": "The child adds 10 to a 2-digit number in their head.",
+     "name": "Adding 10 and subtracting 10 from a number",
      "what": "Addition & Subtraction"
     },
     {
      "code": "LO-G1-0011",
-     "name": "The child adds two 2-digit numbers on paper, regrouping the ones when needed.",
+     "name": "Adding and subtracting 2-digit numbers (with and without regrouping)",
      "what": "Addition & Subtraction"
     },
     {
      "code": "LO-G2-0487",
-     "name": "The child adds a 2-digit number to a 3-digit number on paper.",
+     "name": "Add and subtract 2-digit and 3-digit numbers",
      "what": "Addition & Subtraction"
     }
    ],
@@ -317,32 +317,32 @@
    "options": [
     {
      "code": "LO-G1-0037",
-     "name": "The child counts objects by making tally marks in groups of five.",
+     "name": "Using tally marks for counting",
      "what": "Data Handling – Sorting & Categorising"
     },
     {
      "code": "LO-G1-0040",
-     "name": "The child says what a simple chart or Carroll diagram shows when asked by the educator.",
+     "name": "Understanding simple charts and Carroll diagrams",
      "what": "Data Handling – Sorting & Categorising"
     },
     {
      "code": "LO-G1-0073",
-     "name": "The child organises data in a tally chart by making a mark for each answer.",
+     "name": "Organising data using tally charts",
      "what": "Data Handling – Charts & Graphs"
     },
     {
      "code": "LO-G1-0074",
-     "name": "The child draws a pictograph from a tally chart using one picture for each item.",
+     "name": "Making and interpreting pictographs",
      "what": "Data Handling – Charts & Graphs"
     },
     {
      "code": "LO-G1-0075",
-     "name": "The child draws a simple bar chart from a tally chart on squared paper.",
+     "name": "Making and interpreting simple bar charts",
      "what": "Data Handling – Charts & Graphs"
     },
     {
      "code": "LO-G1-0076",
-     "name": "The child answers a question using the data shown in a table or chart.",
+     "name": "Answering questions based on given data",
      "what": "Data Handling – Charts & Graphs"
     }
    ],
@@ -373,37 +373,37 @@
    "options": [
     {
      "code": "LO-G1-0037",
-     "name": "The child counts objects by making tally marks in groups of five.",
+     "name": "Using tally marks for counting",
      "what": "Data Handling – Sorting & Categorising"
     },
     {
      "code": "LO-G1-0040",
-     "name": "The child says what a simple chart or Carroll diagram shows when asked by the educator.",
+     "name": "Understanding simple charts and Carroll diagrams",
      "what": "Data Handling – Sorting & Categorising"
     },
     {
      "code": "LO-G1-0073",
-     "name": "The child organises data in a tally chart by making a mark for each answer.",
+     "name": "Organising data using tally charts",
      "what": "Data Handling – Charts & Graphs"
     },
     {
      "code": "LO-G1-0074",
-     "name": "The child draws a pictograph from a tally chart using one picture for each item.",
+     "name": "Making and interpreting pictographs",
      "what": "Data Handling – Charts & Graphs"
     },
     {
      "code": "LO-G1-0075",
-     "name": "The child draws a simple bar chart from a tally chart on squared paper.",
+     "name": "Making and interpreting simple bar charts",
      "what": "Data Handling – Charts & Graphs"
     },
     {
      "code": "LO-G1-0076",
-     "name": "The child answers a question using the data shown in a table or chart.",
+     "name": "Answering questions based on given data",
      "what": "Data Handling – Charts & Graphs"
     },
     {
      "code": "LO-G2-0544",
-     "name": "The child collects data with tally marks in a class survey.",
+     "name": "Collect data using tallies and surveys",
      "what": "Data Handling (Statistics)"
     }
    ],
@@ -434,27 +434,27 @@
    "options": [
     {
      "code": "LO-G1-0007",
-     "name": "The child recalls addition facts within 20 from memory.",
+     "name": "Addition facts within 20",
      "what": "Addition & Subtraction"
     },
     {
      "code": "LO-G1-0009",
-     "name": "The child adds two numbers by using a number bond they know.",
+     "name": "Using number bonds for efficient addition",
      "what": "Addition & Subtraction"
     },
     {
      "code": "LO-G1-0012",
-     "name": "The child solves a one-step addition or subtraction word problem using objects or drawings.",
+     "name": "Solving simple word problems",
      "what": "Addition & Subtraction"
     },
     {
      "code": "LO-G1-0013",
-     "name": "The child works out a sum or difference by jumping along a number line.",
+     "name": "Using number lines for calculations",
      "what": "Addition & Subtraction"
     },
     {
      "code": "LO-G1-0114",
-     "name": "The child buys classroom shop items using play money.",
+     "name": "Simulate a small classroom shop with play money to buy/sell items.",
      "what": "Projects"
     }
    ],
@@ -485,32 +485,32 @@
    "options": [
     {
      "code": "LO-G1-0007",
-     "name": "The child recalls addition facts within 20 from memory.",
+     "name": "Addition facts within 20",
      "what": "Addition & Subtraction"
     },
     {
      "code": "LO-G1-0009",
-     "name": "The child adds two numbers by using a number bond they know.",
+     "name": "Using number bonds for efficient addition",
      "what": "Addition & Subtraction"
     },
     {
      "code": "LO-G1-0012",
-     "name": "The child solves a one-step addition or subtraction word problem using objects or drawings.",
+     "name": "Solving simple word problems",
      "what": "Addition & Subtraction"
     },
     {
      "code": "LO-G1-0013",
-     "name": "The child works out a sum or difference by jumping along a number line.",
+     "name": "Using number lines for calculations",
      "what": "Addition & Subtraction"
     },
     {
      "code": "LO-G1-0114",
-     "name": "The child buys classroom shop items using play money.",
+     "name": "Simulate a small classroom shop with play money to buy/sell items.",
      "what": "Projects"
     },
     {
      "code": "LO-G2-0488",
-     "name": "The child adds two numbers in their head by bridging through 10 or 100.",
+     "name": "Use mental strategies such as number bonds, counting on/back, and bridging through 10/100",
      "what": "Addition & Subtraction"
     }
    ],
@@ -541,27 +541,27 @@
    "options": [
     {
      "code": "LO-G1-0007",
-     "name": "The child recalls addition facts within 20 from memory.",
+     "name": "Addition facts within 20",
      "what": "Addition & Subtraction"
     },
     {
      "code": "LO-G1-0009",
-     "name": "The child adds two numbers by using a number bond they know.",
+     "name": "Using number bonds for efficient addition",
      "what": "Addition & Subtraction"
     },
     {
      "code": "LO-G1-0012",
-     "name": "The child solves a one-step addition or subtraction word problem using objects or drawings.",
+     "name": "Solving simple word problems",
      "what": "Addition & Subtraction"
     },
     {
      "code": "LO-G1-0013",
-     "name": "The child works out a sum or difference by jumping along a number line.",
+     "name": "Using number lines for calculations",
      "what": "Addition & Subtraction"
     },
     {
      "code": "LO-G1-0114",
-     "name": "The child buys classroom shop items using play money.",
+     "name": "Simulate a small classroom shop with play money to buy/sell items.",
      "what": "Projects"
     }
    ],
@@ -592,32 +592,32 @@
    "options": [
     {
      "code": "LO-G1-0007",
-     "name": "The child recalls addition facts within 20 from memory.",
+     "name": "Addition facts within 20",
      "what": "Addition & Subtraction"
     },
     {
      "code": "LO-G1-0009",
-     "name": "The child adds two numbers by using a number bond they know.",
+     "name": "Using number bonds for efficient addition",
      "what": "Addition & Subtraction"
     },
     {
      "code": "LO-G1-0012",
-     "name": "The child solves a one-step addition or subtraction word problem using objects or drawings.",
+     "name": "Solving simple word problems",
      "what": "Addition & Subtraction"
     },
     {
      "code": "LO-G1-0013",
-     "name": "The child works out a sum or difference by jumping along a number line.",
+     "name": "Using number lines for calculations",
      "what": "Addition & Subtraction"
     },
     {
      "code": "LO-G1-0114",
-     "name": "The child buys classroom shop items using play money.",
+     "name": "Simulate a small classroom shop with play money to buy/sell items.",
      "what": "Projects"
     },
     {
      "code": "LO-G2-0488",
-     "name": "The child adds two numbers in their head by bridging through 10 or 100.",
+     "name": "Use mental strategies such as number bonds, counting on/back, and bridging through 10/100",
      "what": "Addition & Subtraction"
     }
    ],
@@ -648,17 +648,17 @@
    "options": [
     {
      "code": "LO-G1-0008",
-     "name": "The child recalls subtraction facts within 20 from memory.",
+     "name": "Subtraction facts within 20",
      "what": "Addition & Subtraction"
     },
     {
      "code": "LO-G1-0010",
-     "name": "The child adds 10 to a 2-digit number in their head.",
+     "name": "Adding 10 and subtracting 10 from a number",
      "what": "Addition & Subtraction"
     },
     {
      "code": "LO-G1-0011",
-     "name": "The child adds two 2-digit numbers on paper, regrouping the ones when needed.",
+     "name": "Adding and subtracting 2-digit numbers (with and without regrouping)",
      "what": "Addition & Subtraction"
     }
    ],
@@ -689,22 +689,22 @@
    "options": [
     {
      "code": "LO-G1-0008",
-     "name": "The child recalls subtraction facts within 20 from memory.",
+     "name": "Subtraction facts within 20",
      "what": "Addition & Subtraction"
     },
     {
      "code": "LO-G1-0010",
-     "name": "The child adds 10 to a 2-digit number in their head.",
+     "name": "Adding 10 and subtracting 10 from a number",
      "what": "Addition & Subtraction"
     },
     {
      "code": "LO-G1-0011",
-     "name": "The child adds two 2-digit numbers on paper, regrouping the ones when needed.",
+     "name": "Adding and subtracting 2-digit numbers (with and without regrouping)",
      "what": "Addition & Subtraction"
     },
     {
      "code": "LO-G2-0487",
-     "name": "The child adds a 2-digit number to a 3-digit number on paper.",
+     "name": "Add and subtract 2-digit and 3-digit numbers",
      "what": "Addition & Subtraction"
     }
    ],
@@ -735,32 +735,32 @@
    "options": [
     {
      "code": "LO-G1-0007",
-     "name": "The child recalls addition facts within 20 from memory.",
+     "name": "Addition facts within 20",
      "what": "Addition & Subtraction"
     },
     {
      "code": "LO-G1-0046",
-     "name": "The child writes a repeated addition for a multiplication when shown equal groups.",
+     "name": "Understanding multiplication as repeated addition",
      "what": "Multiplication"
     },
     {
      "code": "LO-G1-0047",
-     "name": "The child counts aloud in 2s, 5s and 10s along a number line.",
+     "name": "Skip counting in 2s, 5s, and 10s",
      "what": "Multiplication"
     },
     {
      "code": "LO-G1-0048",
-     "name": "The child arranges counters in an array to show a multiplication.",
+     "name": "Using arrays to represent multiplication",
      "what": "Multiplication"
     },
     {
      "code": "LO-G1-0049",
-     "name": "The child recalls multiplication facts for 2, 5 and 10 from memory.",
+     "name": "Multiplication facts for 2, 5, and 10",
      "what": "Multiplication"
     },
     {
      "code": "LO-G1-0051",
-     "name": "The child solves a one-step multiplication word problem using objects or drawings.",
+     "name": "Solving word problems involving multiplication",
      "what": "Multiplication"
     }
    ],
@@ -791,37 +791,37 @@
    "options": [
     {
      "code": "LO-G1-0007",
-     "name": "The child recalls addition facts within 20 from memory.",
+     "name": "Addition facts within 20",
      "what": "Addition & Subtraction"
     },
     {
      "code": "LO-G1-0046",
-     "name": "The child writes a repeated addition for a multiplication when shown equal groups.",
+     "name": "Understanding multiplication as repeated addition",
      "what": "Multiplication"
     },
     {
      "code": "LO-G1-0047",
-     "name": "The child counts aloud in 2s, 5s and 10s along a number line.",
+     "name": "Skip counting in 2s, 5s, and 10s",
      "what": "Multiplication"
     },
     {
      "code": "LO-G1-0048",
-     "name": "The child arranges counters in an array to show a multiplication.",
+     "name": "Using arrays to represent multiplication",
      "what": "Multiplication"
     },
     {
      "code": "LO-G1-0049",
-     "name": "The child recalls multiplication facts for 2, 5 and 10 from memory.",
+     "name": "Multiplication facts for 2, 5, and 10",
      "what": "Multiplication"
     },
     {
      "code": "LO-G1-0051",
-     "name": "The child solves a one-step multiplication word problem using objects or drawings.",
+     "name": "Solving word problems involving multiplication",
      "what": "Multiplication"
     },
     {
      "code": "LO-G2-0488",
-     "name": "The child adds two numbers in their head by bridging through 10 or 100.",
+     "name": "Use mental strategies such as number bonds, counting on/back, and bridging through 10/100",
      "what": "Addition & Subtraction"
     }
    ],
@@ -852,17 +852,17 @@
    "options": [
     {
      "code": "LO-G2-0487",
-     "name": "The child adds a 2-digit number to a 3-digit number on paper.",
+     "name": "Add and subtract 2-digit and 3-digit numbers",
      "what": "Addition & Subtraction"
     },
     {
      "code": "LO-G2-0489",
-     "name": "The child works out a column addition or subtraction, exchanging (regrouping) when needed.",
+     "name": "Apply column addition and subtraction (progressing from no regrouping to regrouping)",
      "what": "Addition & Subtraction"
     },
     {
      "code": "LO-G2-0490",
-     "name": "The child solves a real-life word problem using addition or subtraction and a number sentence.",
+     "name": "Solve real-life word problems involving addition and subtraction",
      "what": "Addition & Subtraction"
     },
     {
@@ -898,22 +898,22 @@
    "options": [
     {
      "code": "LO-G1-0008",
-     "name": "The child recalls subtraction facts within 20 from memory.",
+     "name": "Subtraction facts within 20",
      "what": "Addition & Subtraction"
     },
     {
      "code": "LO-G2-0487",
-     "name": "The child adds a 2-digit number to a 3-digit number on paper.",
+     "name": "Add and subtract 2-digit and 3-digit numbers",
      "what": "Addition & Subtraction"
     },
     {
      "code": "LO-G2-0489",
-     "name": "The child works out a column addition or subtraction, exchanging (regrouping) when needed.",
+     "name": "Apply column addition and subtraction (progressing from no regrouping to regrouping)",
      "what": "Addition & Subtraction"
     },
     {
      "code": "LO-G2-0490",
-     "name": "The child solves a real-life word problem using addition or subtraction and a number sentence.",
+     "name": "Solve real-life word problems involving addition and subtraction",
      "what": "Addition & Subtraction"
     },
     {
@@ -949,22 +949,22 @@
    "options": [
     {
      "code": "LO-G2-0487",
-     "name": "The child adds a 2-digit number to a 3-digit number on paper.",
+     "name": "Add and subtract 2-digit and 3-digit numbers",
      "what": "Addition & Subtraction"
     },
     {
      "code": "LO-G2-0488",
-     "name": "The child adds two numbers in their head by bridging through 10 or 100.",
+     "name": "Use mental strategies such as number bonds, counting on/back, and bridging through 10/100",
      "what": "Addition & Subtraction"
     },
     {
      "code": "LO-G2-0489",
-     "name": "The child works out a column addition or subtraction, exchanging (regrouping) when needed.",
+     "name": "Apply column addition and subtraction (progressing from no regrouping to regrouping)",
      "what": "Addition & Subtraction"
     },
     {
      "code": "LO-G2-0490",
-     "name": "The child solves a real-life word problem using addition or subtraction and a number sentence.",
+     "name": "Solve real-life word problems involving addition and subtraction",
      "what": "Addition & Subtraction"
     }
    ],
@@ -995,27 +995,27 @@
    "options": [
     {
      "code": "LO-G1-0008",
-     "name": "The child recalls subtraction facts within 20 from memory.",
+     "name": "Subtraction facts within 20",
      "what": "Addition & Subtraction"
     },
     {
      "code": "LO-G2-0487",
-     "name": "The child adds a 2-digit number to a 3-digit number on paper.",
+     "name": "Add and subtract 2-digit and 3-digit numbers",
      "what": "Addition & Subtraction"
     },
     {
      "code": "LO-G2-0488",
-     "name": "The child adds two numbers in their head by bridging through 10 or 100.",
+     "name": "Use mental strategies such as number bonds, counting on/back, and bridging through 10/100",
      "what": "Addition & Subtraction"
     },
     {
      "code": "LO-G2-0489",
-     "name": "The child works out a column addition or subtraction, exchanging (regrouping) when needed.",
+     "name": "Apply column addition and subtraction (progressing from no regrouping to regrouping)",
      "what": "Addition & Subtraction"
     },
     {
      "code": "LO-G2-0490",
-     "name": "The child solves a real-life word problem using addition or subtraction and a number sentence.",
+     "name": "Solve real-life word problems involving addition and subtraction",
      "what": "Addition & Subtraction"
     }
    ],
@@ -1046,32 +1046,32 @@
    "options": [
     {
      "code": "LO-G2-0492",
-     "name": "The child says the times-table facts for 2 to 5 and 10 from memory without counting.",
+     "name": "Recall multiplication facts for 2, 3, 4, 5 and 10 times tables",
      "what": "Multiplication & Division"
     },
     {
      "code": "LO-G2-0493",
-     "name": "The child writes a multiplication as repeated addition when shown equal groups, such as 4 × 3 = 3 + 3 + 3 + 3.",
+     "name": "Understand multiplication as repeated addition",
      "what": "Multiplication & Division"
     },
     {
      "code": "LO-G2-0495",
-     "name": "The child draws an array on squared paper to show a given multiplication fact.",
+     "name": "Use arrays, equal groups and pictorial models",
      "what": "Multiplication & Division"
     },
     {
      "code": "LO-G2-0496",
-     "name": "The child multiplies a 2-digit number by a single digit using a method shown in class.",
+     "name": "Multiply and divide 2-digit numbers by single-digit numbers (introductory)",
      "what": "Multiplication & Division"
     },
     {
      "code": "LO-G2-0498",
-     "name": "The child doubles any number up to 20 in their head.",
+     "name": "Apply doubling and halving strategies",
      "what": "Multiplication & Division"
     },
     {
      "code": "LO-G2-0527",
-     "name": "The child says the multiplication facts up to 10 × 10 from memory, without counting.",
+     "name": "Recall multiplication facts up to 10 × 10",
      "what": "Multiplication & Division – Extended & Application"
     }
    ],
@@ -1102,37 +1102,37 @@
    "options": [
     {
      "code": "LO-G1-0046",
-     "name": "The child writes a repeated addition for a multiplication when shown equal groups.",
+     "name": "Understanding multiplication as repeated addition",
      "what": "Multiplication"
     },
     {
      "code": "LO-G2-0492",
-     "name": "The child says the times-table facts for 2 to 5 and 10 from memory without counting.",
+     "name": "Recall multiplication facts for 2, 3, 4, 5 and 10 times tables",
      "what": "Multiplication & Division"
     },
     {
      "code": "LO-G2-0493",
-     "name": "The child writes a multiplication as repeated addition when shown equal groups, such as 4 × 3 = 3 + 3 + 3 + 3.",
+     "name": "Understand multiplication as repeated addition",
      "what": "Multiplication & Division"
     },
     {
      "code": "LO-G2-0495",
-     "name": "The child draws an array on squared paper to show a given multiplication fact.",
+     "name": "Use arrays, equal groups and pictorial models",
      "what": "Multiplication & Division"
     },
     {
      "code": "LO-G2-0496",
-     "name": "The child multiplies a 2-digit number by a single digit using a method shown in class.",
+     "name": "Multiply and divide 2-digit numbers by single-digit numbers (introductory)",
      "what": "Multiplication & Division"
     },
     {
      "code": "LO-G2-0498",
-     "name": "The child doubles any number up to 20 in their head.",
+     "name": "Apply doubling and halving strategies",
      "what": "Multiplication & Division"
     },
     {
      "code": "LO-G2-0527",
-     "name": "The child says the multiplication facts up to 10 × 10 from memory, without counting.",
+     "name": "Recall multiplication facts up to 10 × 10",
      "what": "Multiplication & Division – Extended & Application"
     }
    ],
@@ -1163,32 +1163,32 @@
    "options": [
     {
      "code": "LO-G2-0492",
-     "name": "The child says the times-table facts for 2 to 5 and 10 from memory without counting.",
+     "name": "Recall multiplication facts for 2, 3, 4, 5 and 10 times tables",
      "what": "Multiplication & Division"
     },
     {
      "code": "LO-G2-0493",
-     "name": "The child writes a multiplication as repeated addition when shown equal groups, such as 4 × 3 = 3 + 3 + 3 + 3.",
+     "name": "Understand multiplication as repeated addition",
      "what": "Multiplication & Division"
     },
     {
      "code": "LO-G2-0495",
-     "name": "The child draws an array on squared paper to show a given multiplication fact.",
+     "name": "Use arrays, equal groups and pictorial models",
      "what": "Multiplication & Division"
     },
     {
      "code": "LO-G2-0496",
-     "name": "The child multiplies a 2-digit number by a single digit using a method shown in class.",
+     "name": "Multiply and divide 2-digit numbers by single-digit numbers (introductory)",
      "what": "Multiplication & Division"
     },
     {
      "code": "LO-G2-0528",
-     "name": "The child multiplies a 2-digit number by 1 digit by splitting it into tens and ones.",
+     "name": "Multiply 2-digit numbers by 1-digit numbers using partitioning, grid/area model, and expanded layouts",
      "what": "Multiplication & Division – Extended & Application"
     },
     {
      "code": "LO-G2-0530",
-     "name": "The child solves a multi-step word problem by drawing a bar model on squared paper.",
+     "name": "Solve multi-step word problems using bar models",
      "what": "Multiplication & Division – Extended & Application"
     }
    ],
@@ -1219,37 +1219,37 @@
    "options": [
     {
      "code": "LO-G1-0046",
-     "name": "The child writes a repeated addition for a multiplication when shown equal groups.",
+     "name": "Understanding multiplication as repeated addition",
      "what": "Multiplication"
     },
     {
      "code": "LO-G2-0492",
-     "name": "The child says the times-table facts for 2 to 5 and 10 from memory without counting.",
+     "name": "Recall multiplication facts for 2, 3, 4, 5 and 10 times tables",
      "what": "Multiplication & Division"
     },
     {
      "code": "LO-G2-0493",
-     "name": "The child writes a multiplication as repeated addition when shown equal groups, such as 4 × 3 = 3 + 3 + 3 + 3.",
+     "name": "Understand multiplication as repeated addition",
      "what": "Multiplication & Division"
     },
     {
      "code": "LO-G2-0495",
-     "name": "The child draws an array on squared paper to show a given multiplication fact.",
+     "name": "Use arrays, equal groups and pictorial models",
      "what": "Multiplication & Division"
     },
     {
      "code": "LO-G2-0496",
-     "name": "The child multiplies a 2-digit number by a single digit using a method shown in class.",
+     "name": "Multiply and divide 2-digit numbers by single-digit numbers (introductory)",
      "what": "Multiplication & Division"
     },
     {
      "code": "LO-G2-0528",
-     "name": "The child multiplies a 2-digit number by 1 digit by splitting it into tens and ones.",
+     "name": "Multiply 2-digit numbers by 1-digit numbers using partitioning, grid/area model, and expanded layouts",
      "what": "Multiplication & Division – Extended & Application"
     },
     {
      "code": "LO-G2-0530",
-     "name": "The child solves a multi-step word problem by drawing a bar model on squared paper.",
+     "name": "Solve multi-step word problems using bar models",
      "what": "Multiplication & Division – Extended & Application"
     }
    ],
@@ -1280,32 +1280,32 @@
    "options": [
     {
      "code": "LO-G2-0493",
-     "name": "The child writes a multiplication as repeated addition when shown equal groups, such as 4 × 3 = 3 + 3 + 3 + 3.",
+     "name": "Understand multiplication as repeated addition",
      "what": "Multiplication & Division"
     },
     {
      "code": "LO-G2-0494",
-     "name": "The child shares counters equally into groups using a drawing of the groups.",
+     "name": "Understand division as grouping and sharing",
      "what": "Multiplication & Division"
     },
     {
      "code": "LO-G2-0495",
-     "name": "The child draws an array on squared paper to show a given multiplication fact.",
+     "name": "Use arrays, equal groups and pictorial models",
      "what": "Multiplication & Division"
     },
     {
      "code": "LO-G2-0497",
-     "name": "The child solves a two-step word problem by writing a number sentence for each step.",
+     "name": "Solve simple multi-step problems",
      "what": "Multiplication & Division"
     },
     {
      "code": "LO-G2-0527",
-     "name": "The child says the multiplication facts up to 10 × 10 from memory, without counting.",
+     "name": "Recall multiplication facts up to 10 × 10",
      "what": "Multiplication & Division – Extended & Application"
     },
     {
      "code": "LO-G2-0529",
-     "name": "The child divides a number by grouping on a number line.",
+     "name": "Divide using grouping, number lines, and simple short-division logic",
      "what": "Multiplication & Division – Extended & Application"
     }
    ],
@@ -1336,37 +1336,37 @@
    "options": [
     {
      "code": "LO-G1-0052",
-     "name": "The child shares objects equally into groups to find how many are in each.",
+     "name": "Understanding division as sharing and grouping",
      "what": "Division"
     },
     {
      "code": "LO-G2-0493",
-     "name": "The child writes a multiplication as repeated addition when shown equal groups, such as 4 × 3 = 3 + 3 + 3 + 3.",
+     "name": "Understand multiplication as repeated addition",
      "what": "Multiplication & Division"
     },
     {
      "code": "LO-G2-0494",
-     "name": "The child shares counters equally into groups using a drawing of the groups.",
+     "name": "Understand division as grouping and sharing",
      "what": "Multiplication & Division"
     },
     {
      "code": "LO-G2-0495",
-     "name": "The child draws an array on squared paper to show a given multiplication fact.",
+     "name": "Use arrays, equal groups and pictorial models",
      "what": "Multiplication & Division"
     },
     {
      "code": "LO-G2-0497",
-     "name": "The child solves a two-step word problem by writing a number sentence for each step.",
+     "name": "Solve simple multi-step problems",
      "what": "Multiplication & Division"
     },
     {
      "code": "LO-G2-0527",
-     "name": "The child says the multiplication facts up to 10 × 10 from memory, without counting.",
+     "name": "Recall multiplication facts up to 10 × 10",
      "what": "Multiplication & Division – Extended & Application"
     },
     {
      "code": "LO-G2-0529",
-     "name": "The child divides a number by grouping on a number line.",
+     "name": "Divide using grouping, number lines, and simple short-division logic",
      "what": "Multiplication & Division – Extended & Application"
     }
    ],
@@ -1397,22 +1397,22 @@
    "options": [
     {
      "code": "LO-G2-0559",
-     "name": "The child checks an answer by comparing it with an estimate made before calculating.",
+     "name": "Estimate and check answers for reasonableness",
      "what": "Problem Solving & Reasoning"
     },
     {
      "code": "LO-G2-0561",
-     "name": "The child explains how they solved a problem using maths words.",
+     "name": "Explain thinking clearly using mathematical vocabulary",
      "what": "Problem Solving & Reasoning"
     },
     {
      "code": "LO-G2-0566",
-     "name": "The child solves an Olympiad-style problem on a topic taught.",
+     "name": "Enhance problem-solving skills. /",
      "what": "Olympiad Math Sessions"
     },
     {
      "code": "LO-G2-0567",
-     "name": "The child attempts a mock Olympiad paper in a set time.",
+     "name": "Practice mock tests to build confidence and exam readiness",
      "what": "Olympiad Math Sessions"
     }
    ],
@@ -1443,27 +1443,27 @@
    "options": [
     {
      "code": "LO-G1-0101",
-     "name": "The child solves an olympiad-style word problem on their own.",
+     "name": "Enhance problem-solving skills.",
      "what": "Olympiad Math Sessions"
     },
     {
      "code": "LO-G2-0559",
-     "name": "The child checks an answer by comparing it with an estimate made before calculating.",
+     "name": "Estimate and check answers for reasonableness",
      "what": "Problem Solving & Reasoning"
     },
     {
      "code": "LO-G2-0561",
-     "name": "The child explains how they solved a problem using maths words.",
+     "name": "Explain thinking clearly using mathematical vocabulary",
      "what": "Problem Solving & Reasoning"
     },
     {
      "code": "LO-G2-0566",
-     "name": "The child solves an Olympiad-style problem on a topic taught.",
+     "name": "Enhance problem-solving skills. /",
      "what": "Olympiad Math Sessions"
     },
     {
      "code": "LO-G2-0567",
-     "name": "The child attempts a mock Olympiad paper in a set time.",
+     "name": "Practice mock tests to build confidence and exam readiness",
      "what": "Olympiad Math Sessions"
     }
    ],
@@ -1494,32 +1494,32 @@
    "options": [
     {
      "code": "LO-G2-0492",
-     "name": "The child says the times-table facts for 2 to 5 and 10 from memory without counting.",
+     "name": "Recall multiplication facts for 2, 3, 4, 5 and 10 times tables",
      "what": "Multiplication & Division"
     },
     {
      "code": "LO-G2-0493",
-     "name": "The child writes a multiplication as repeated addition when shown equal groups, such as 4 × 3 = 3 + 3 + 3 + 3.",
+     "name": "Understand multiplication as repeated addition",
      "what": "Multiplication & Division"
     },
     {
      "code": "LO-G2-0494",
-     "name": "The child shares counters equally into groups using a drawing of the groups.",
+     "name": "Understand division as grouping and sharing",
      "what": "Multiplication & Division"
     },
     {
      "code": "LO-G2-0495",
-     "name": "The child draws an array on squared paper to show a given multiplication fact.",
+     "name": "Use arrays, equal groups and pictorial models",
      "what": "Multiplication & Division"
     },
     {
      "code": "LO-G2-0529",
-     "name": "The child divides a number by grouping on a number line.",
+     "name": "Divide using grouping, number lines, and simple short-division logic",
      "what": "Multiplication & Division – Extended & Application"
     },
     {
      "code": "LO-G2-0530",
-     "name": "The child solves a multi-step word problem by drawing a bar model on squared paper.",
+     "name": "Solve multi-step word problems using bar models",
      "what": "Multiplication & Division – Extended & Application"
     }
    ],
@@ -1550,37 +1550,37 @@
    "options": [
     {
      "code": "LO-G1-0052",
-     "name": "The child shares objects equally into groups to find how many are in each.",
+     "name": "Understanding division as sharing and grouping",
      "what": "Division"
     },
     {
      "code": "LO-G2-0492",
-     "name": "The child says the times-table facts for 2 to 5 and 10 from memory without counting.",
+     "name": "Recall multiplication facts for 2, 3, 4, 5 and 10 times tables",
      "what": "Multiplication & Division"
     },
     {
      "code": "LO-G2-0493",
-     "name": "The child writes a multiplication as repeated addition when shown equal groups, such as 4 × 3 = 3 + 3 + 3 + 3.",
+     "name": "Understand multiplication as repeated addition",
      "what": "Multiplication & Division"
     },
     {
      "code": "LO-G2-0494",
-     "name": "The child shares counters equally into groups using a drawing of the groups.",
+     "name": "Understand division as grouping and sharing",
      "what": "Multiplication & Division"
     },
     {
      "code": "LO-G2-0495",
-     "name": "The child draws an array on squared paper to show a given multiplication fact.",
+     "name": "Use arrays, equal groups and pictorial models",
      "what": "Multiplication & Division"
     },
     {
      "code": "LO-G2-0529",
-     "name": "The child divides a number by grouping on a number line.",
+     "name": "Divide using grouping, number lines, and simple short-division logic",
      "what": "Multiplication & Division – Extended & Application"
     },
     {
      "code": "LO-G2-0530",
-     "name": "The child solves a multi-step word problem by drawing a bar model on squared paper.",
+     "name": "Solve multi-step word problems using bar models",
      "what": "Multiplication & Division – Extended & Application"
     }
    ],
@@ -1611,22 +1611,22 @@
    "options": [
     {
      "code": "LO-G2-0488",
-     "name": "The child adds two numbers in their head by bridging through 10 or 100.",
+     "name": "Use mental strategies such as number bonds, counting on/back, and bridging through 10/100",
      "what": "Addition & Subtraction"
     },
     {
      "code": "LO-G2-0490",
-     "name": "The child solves a real-life word problem using addition or subtraction and a number sentence.",
+     "name": "Solve real-life word problems involving addition and subtraction",
      "what": "Addition & Subtraction"
     },
     {
      "code": "LO-G2-0491",
-     "name": "The child adds two numbers by drawing jumps on an empty number line.",
+     "name": "Use number lines for jumps and estimation",
      "what": "Addition & Subtraction"
     },
     {
      "code": "LO-G2-0579",
-     "name": "The child records a pretend shop's stock and sales in a ledger.",
+     "name": "Students manage a pretend shop ledger with inventory and transactions.",
      "what": "Projects"
     }
    ],
@@ -1657,27 +1657,27 @@
    "options": [
     {
      "code": "LO-G1-0007",
-     "name": "The child recalls addition facts within 20 from memory.",
+     "name": "Addition facts within 20",
      "what": "Addition & Subtraction"
     },
     {
      "code": "LO-G2-0488",
-     "name": "The child adds two numbers in their head by bridging through 10 or 100.",
+     "name": "Use mental strategies such as number bonds, counting on/back, and bridging through 10/100",
      "what": "Addition & Subtraction"
     },
     {
      "code": "LO-G2-0490",
-     "name": "The child solves a real-life word problem using addition or subtraction and a number sentence.",
+     "name": "Solve real-life word problems involving addition and subtraction",
      "what": "Addition & Subtraction"
     },
     {
      "code": "LO-G2-0491",
-     "name": "The child adds two numbers by drawing jumps on an empty number line.",
+     "name": "Use number lines for jumps and estimation",
      "what": "Addition & Subtraction"
     },
     {
      "code": "LO-G2-0579",
-     "name": "The child records a pretend shop's stock and sales in a ledger.",
+     "name": "Students manage a pretend shop ledger with inventory and transactions.",
      "what": "Projects"
     }
    ],
@@ -1708,22 +1708,22 @@
    "options": [
     {
      "code": "LO-G2-0487",
-     "name": "The child adds a 2-digit number to a 3-digit number on paper.",
+     "name": "Add and subtract 2-digit and 3-digit numbers",
      "what": "Addition & Subtraction"
     },
     {
      "code": "LO-G2-0488",
-     "name": "The child adds two numbers in their head by bridging through 10 or 100.",
+     "name": "Use mental strategies such as number bonds, counting on/back, and bridging through 10/100",
      "what": "Addition & Subtraction"
     },
     {
      "code": "LO-G2-0489",
-     "name": "The child works out a column addition or subtraction, exchanging (regrouping) when needed.",
+     "name": "Apply column addition and subtraction (progressing from no regrouping to regrouping)",
      "what": "Addition & Subtraction"
     },
     {
      "code": "LO-G2-0490",
-     "name": "The child solves a real-life word problem using addition or subtraction and a number sentence.",
+     "name": "Solve real-life word problems involving addition and subtraction",
      "what": "Addition & Subtraction"
     }
    ],
@@ -1754,27 +1754,27 @@
    "options": [
     {
      "code": "LO-G1-0008",
-     "name": "The child recalls subtraction facts within 20 from memory.",
+     "name": "Subtraction facts within 20",
      "what": "Addition & Subtraction"
     },
     {
      "code": "LO-G2-0487",
-     "name": "The child adds a 2-digit number to a 3-digit number on paper.",
+     "name": "Add and subtract 2-digit and 3-digit numbers",
      "what": "Addition & Subtraction"
     },
     {
      "code": "LO-G2-0488",
-     "name": "The child adds two numbers in their head by bridging through 10 or 100.",
+     "name": "Use mental strategies such as number bonds, counting on/back, and bridging through 10/100",
      "what": "Addition & Subtraction"
     },
     {
      "code": "LO-G2-0489",
-     "name": "The child works out a column addition or subtraction, exchanging (regrouping) when needed.",
+     "name": "Apply column addition and subtraction (progressing from no regrouping to regrouping)",
      "what": "Addition & Subtraction"
     },
     {
      "code": "LO-G2-0490",
-     "name": "The child solves a real-life word problem using addition or subtraction and a number sentence.",
+     "name": "Solve real-life word problems involving addition and subtraction",
      "what": "Addition & Subtraction"
     }
    ],
@@ -1805,32 +1805,32 @@
    "options": [
     {
      "code": "LO-G2-0490",
-     "name": "The child solves a real-life word problem using addition or subtraction and a number sentence.",
+     "name": "Solve real-life word problems involving addition and subtraction",
      "what": "Addition & Subtraction"
     },
     {
      "code": "LO-G2-0538",
-     "name": "The child solves a word problem about money by writing a number sentence.",
+     "name": "Solve money-based word problems",
      "what": "Money"
     },
     {
      "code": "LO-G2-0539",
-     "name": "The child works out the change from a given payment.",
+     "name": "Understand the concept of change and simple budgeting",
      "what": "Money"
     },
     {
      "code": "LO-G2-0557",
-     "name": "The child solves a problem by drawing a diagram, bar model or chart.",
+     "name": "Use diagrams, bar models, and charts to solve problems",
      "what": "Problem Solving & Reasoning"
     },
     {
      "code": "LO-G2-0558",
-     "name": "The child chooses add or subtract for a given word problem from its key words.",
+     "name": "Choose appropriate operations for given problems",
      "what": "Problem Solving & Reasoning"
     },
     {
      "code": "LO-G2-0560",
-     "name": "The child solves a two-step word problem set in an everyday situation such as shopping.",
+     "name": "Apply mathematical reasoning to real-life scenarios",
      "what": "Problem Solving & Reasoning"
     }
    ],
@@ -1861,37 +1861,37 @@
    "options": [
     {
      "code": "LO-G1-0012",
-     "name": "The child solves a one-step addition or subtraction word problem using objects or drawings.",
+     "name": "Solving simple word problems",
      "what": "Addition & Subtraction"
     },
     {
      "code": "LO-G2-0490",
-     "name": "The child solves a real-life word problem using addition or subtraction and a number sentence.",
+     "name": "Solve real-life word problems involving addition and subtraction",
      "what": "Addition & Subtraction"
     },
     {
      "code": "LO-G2-0538",
-     "name": "The child solves a word problem about money by writing a number sentence.",
+     "name": "Solve money-based word problems",
      "what": "Money"
     },
     {
      "code": "LO-G2-0539",
-     "name": "The child works out the change from a given payment.",
+     "name": "Understand the concept of change and simple budgeting",
      "what": "Money"
     },
     {
      "code": "LO-G2-0557",
-     "name": "The child solves a problem by drawing a diagram, bar model or chart.",
+     "name": "Use diagrams, bar models, and charts to solve problems",
      "what": "Problem Solving & Reasoning"
     },
     {
      "code": "LO-G2-0558",
-     "name": "The child chooses add or subtract for a given word problem from its key words.",
+     "name": "Choose appropriate operations for given problems",
      "what": "Problem Solving & Reasoning"
     },
     {
      "code": "LO-G2-0560",
-     "name": "The child solves a two-step word problem set in an everyday situation such as shopping.",
+     "name": "Apply mathematical reasoning to real-life scenarios",
      "what": "Problem Solving & Reasoning"
     }
    ],
@@ -1922,27 +1922,27 @@
    "options": [
     {
      "code": "LO-G2-0486",
-     "name": "The child continues a number pattern for three more terms from the first few terms given.",
+     "name": "Recognise number patterns and sequences",
      "what": "Numbers to 1000"
     },
     {
      "code": "LO-G2-0553",
-     "name": "The child names a number pattern as growing or repeating when given its first terms.",
+     "name": "Identify growing and repeating number patterns",
      "what": "Patterns & Algebraic Thinking"
     },
     {
      "code": "LO-G2-0554",
-     "name": "The child continues a number pattern by applying the rule 'add 3 each time' when it is given.",
+     "name": "Understand and apply simple function rules (e.g., add 3 each time)",
      "what": "Patterns & Algebraic Thinking"
     },
     {
      "code": "LO-G2-0555",
-     "name": "The child completes an input–output table by applying the rule.",
+     "name": "Use input–output rule tables",
      "what": "Patterns & Algebraic Thinking"
     },
     {
      "code": "LO-G2-0556",
-     "name": "The child fills in the missing numbers in a sequence or table.",
+     "name": "Complete missing numbers in sequences and tables",
      "what": "Patterns & Algebraic Thinking"
     }
    ],
@@ -1973,32 +1973,32 @@
    "options": [
     {
      "code": "LO-G1-0044",
-     "name": "The child continues a number sequence beyond 100 by writing the next three numbers.",
+     "name": "Identifying number sequences with larger numbers",
      "what": "Numbers Beyond 100"
     },
     {
      "code": "LO-G2-0486",
-     "name": "The child continues a number pattern for three more terms from the first few terms given.",
+     "name": "Recognise number patterns and sequences",
      "what": "Numbers to 1000"
     },
     {
      "code": "LO-G2-0553",
-     "name": "The child names a number pattern as growing or repeating when given its first terms.",
+     "name": "Identify growing and repeating number patterns",
      "what": "Patterns & Algebraic Thinking"
     },
     {
      "code": "LO-G2-0554",
-     "name": "The child continues a number pattern by applying the rule 'add 3 each time' when it is given.",
+     "name": "Understand and apply simple function rules (e.g., add 3 each time)",
      "what": "Patterns & Algebraic Thinking"
     },
     {
      "code": "LO-G2-0555",
-     "name": "The child completes an input–output table by applying the rule.",
+     "name": "Use input–output rule tables",
      "what": "Patterns & Algebraic Thinking"
     },
     {
      "code": "LO-G2-0556",
-     "name": "The child fills in the missing numbers in a sequence or table.",
+     "name": "Complete missing numbers in sequences and tables",
      "what": "Patterns & Algebraic Thinking"
     }
    ],
@@ -2029,17 +2029,17 @@
    "options": [
     {
      "code": "LO-G3-0937",
-     "name": "The child finds the missing number in an addition or subtraction sentence, using counters or a number line.",
+     "name": "Missing numbers in equations",
      "what": "Addition and Subtraction of Whole Numbers"
     },
     {
      "code": "LO-G3-0938",
-     "name": "The child adds two 3-digit numbers by a written method, showing the working.",
+     "name": "Addition & subtraction strategies (mental/written)",
      "what": "Addition and Subtraction of Whole Numbers"
     },
     {
      "code": "LO-G3-0939",
-     "name": "The child explains in a sentence whether the sum of two odd or two even numbers is odd or even, using counters.",
+     "name": "Generalising odd & even numbers",
      "what": "Addition and Subtraction of Whole Numbers"
     }
    ],
@@ -2070,22 +2070,22 @@
    "options": [
     {
      "code": "LO-G1-0007",
-     "name": "The child recalls addition facts within 20 from memory.",
+     "name": "Addition facts within 20",
      "what": "Addition & Subtraction"
     },
     {
      "code": "LO-G3-0937",
-     "name": "The child finds the missing number in an addition or subtraction sentence, using counters or a number line.",
+     "name": "Missing numbers in equations",
      "what": "Addition and Subtraction of Whole Numbers"
     },
     {
      "code": "LO-G3-0938",
-     "name": "The child adds two 3-digit numbers by a written method, showing the working.",
+     "name": "Addition & subtraction strategies (mental/written)",
      "what": "Addition and Subtraction of Whole Numbers"
     },
     {
      "code": "LO-G3-0939",
-     "name": "The child explains in a sentence whether the sum of two odd or two even numbers is odd or even, using counters.",
+     "name": "Generalising odd & even numbers",
      "what": "Addition and Subtraction of Whole Numbers"
     }
    ],
@@ -2116,17 +2116,17 @@
    "options": [
     {
      "code": "LO-G3-0937",
-     "name": "The child finds the missing number in an addition or subtraction sentence, using counters or a number line.",
+     "name": "Missing numbers in equations",
      "what": "Addition and Subtraction of Whole Numbers"
     },
     {
      "code": "LO-G3-0938",
-     "name": "The child adds two 3-digit numbers by a written method, showing the working.",
+     "name": "Addition & subtraction strategies (mental/written)",
      "what": "Addition and Subtraction of Whole Numbers"
     },
     {
      "code": "LO-G3-0939",
-     "name": "The child explains in a sentence whether the sum of two odd or two even numbers is odd or even, using counters.",
+     "name": "Generalising odd & even numbers",
      "what": "Addition and Subtraction of Whole Numbers"
     }
    ],
@@ -2157,22 +2157,22 @@
    "options": [
     {
      "code": "LO-G1-0007",
-     "name": "The child recalls addition facts within 20 from memory.",
+     "name": "Addition facts within 20",
      "what": "Addition & Subtraction"
     },
     {
      "code": "LO-G3-0937",
-     "name": "The child finds the missing number in an addition or subtraction sentence, using counters or a number line.",
+     "name": "Missing numbers in equations",
      "what": "Addition and Subtraction of Whole Numbers"
     },
     {
      "code": "LO-G3-0938",
-     "name": "The child adds two 3-digit numbers by a written method, showing the working.",
+     "name": "Addition & subtraction strategies (mental/written)",
      "what": "Addition and Subtraction of Whole Numbers"
     },
     {
      "code": "LO-G3-0939",
-     "name": "The child explains in a sentence whether the sum of two odd or two even numbers is odd or even, using counters.",
+     "name": "Generalising odd & even numbers",
      "what": "Addition and Subtraction of Whole Numbers"
     }
    ],
@@ -2203,17 +2203,17 @@
    "options": [
     {
      "code": "LO-G3-0937",
-     "name": "The child finds the missing number in an addition or subtraction sentence, using counters or a number line.",
+     "name": "Missing numbers in equations",
      "what": "Addition and Subtraction of Whole Numbers"
     },
     {
      "code": "LO-G3-0938",
-     "name": "The child adds two 3-digit numbers by a written method, showing the working.",
+     "name": "Addition & subtraction strategies (mental/written)",
      "what": "Addition and Subtraction of Whole Numbers"
     },
     {
      "code": "LO-G3-0939",
-     "name": "The child explains in a sentence whether the sum of two odd or two even numbers is odd or even, using counters.",
+     "name": "Generalising odd & even numbers",
      "what": "Addition and Subtraction of Whole Numbers"
     }
    ],
@@ -2244,22 +2244,22 @@
    "options": [
     {
      "code": "LO-G1-0008",
-     "name": "The child recalls subtraction facts within 20 from memory.",
+     "name": "Subtraction facts within 20",
      "what": "Addition & Subtraction"
     },
     {
      "code": "LO-G3-0937",
-     "name": "The child finds the missing number in an addition or subtraction sentence, using counters or a number line.",
+     "name": "Missing numbers in equations",
      "what": "Addition and Subtraction of Whole Numbers"
     },
     {
      "code": "LO-G3-0938",
-     "name": "The child adds two 3-digit numbers by a written method, showing the working.",
+     "name": "Addition & subtraction strategies (mental/written)",
      "what": "Addition and Subtraction of Whole Numbers"
     },
     {
      "code": "LO-G3-0939",
-     "name": "The child explains in a sentence whether the sum of two odd or two even numbers is odd or even, using counters.",
+     "name": "Generalising odd & even numbers",
      "what": "Addition and Subtraction of Whole Numbers"
     }
    ],
@@ -2290,17 +2290,17 @@
    "options": [
     {
      "code": "LO-G3-0937",
-     "name": "The child finds the missing number in an addition or subtraction sentence, using counters or a number line.",
+     "name": "Missing numbers in equations",
      "what": "Addition and Subtraction of Whole Numbers"
     },
     {
      "code": "LO-G3-0938",
-     "name": "The child adds two 3-digit numbers by a written method, showing the working.",
+     "name": "Addition & subtraction strategies (mental/written)",
      "what": "Addition and Subtraction of Whole Numbers"
     },
     {
      "code": "LO-G3-0939",
-     "name": "The child explains in a sentence whether the sum of two odd or two even numbers is odd or even, using counters.",
+     "name": "Generalising odd & even numbers",
      "what": "Addition and Subtraction of Whole Numbers"
     }
    ],
@@ -2331,22 +2331,22 @@
    "options": [
     {
      "code": "LO-G1-0007",
-     "name": "The child recalls addition facts within 20 from memory.",
+     "name": "Addition facts within 20",
      "what": "Addition & Subtraction"
     },
     {
      "code": "LO-G3-0937",
-     "name": "The child finds the missing number in an addition or subtraction sentence, using counters or a number line.",
+     "name": "Missing numbers in equations",
      "what": "Addition and Subtraction of Whole Numbers"
     },
     {
      "code": "LO-G3-0938",
-     "name": "The child adds two 3-digit numbers by a written method, showing the working.",
+     "name": "Addition & subtraction strategies (mental/written)",
      "what": "Addition and Subtraction of Whole Numbers"
     },
     {
      "code": "LO-G3-0939",
-     "name": "The child explains in a sentence whether the sum of two odd or two even numbers is odd or even, using counters.",
+     "name": "Generalising odd & even numbers",
      "what": "Addition and Subtraction of Whole Numbers"
     }
    ],
@@ -2377,22 +2377,22 @@
    "options": [
     {
      "code": "LO-G3-0930",
-     "name": "The child partitions a 4-digit number into place values using a place value chart.",
+     "name": "Place value (reading/writing large numbers, partitioning, rounding)",
      "what": "Numbers and the Number System"
     },
     {
      "code": "LO-G3-0988",
-     "name": "The child checks the answer to a written calculation against the estimate they wrote before calculating.",
+     "name": "Estimate and check answers for reasonableness",
      "what": "Problem Solving & Reasoning"
     },
     {
      "code": "LO-G3-0990",
-     "name": "The child explains how they solved a problem using mathematical words.",
+     "name": "Explain thinking using mathematical vocabulary",
      "what": "Problem Solving & Reasoning"
     },
     {
      "code": "LO-G3-0996",
-     "name": "The child answers practice questions in the Olympiad format on their own.",
+     "name": "Practice mock tests to build confidence and exam readiness",
      "what": "Olympiad Math Sessions"
     }
    ],
@@ -2423,27 +2423,27 @@
    "options": [
     {
      "code": "LO-G1-0045",
-     "name": "The child rounds a 2-digit number to the nearest 10 using a number line.",
+     "name": "Rounding numbers to the nearest 10 (introductory)",
      "what": "Numbers Beyond 100"
     },
     {
      "code": "LO-G3-0930",
-     "name": "The child partitions a 4-digit number into place values using a place value chart.",
+     "name": "Place value (reading/writing large numbers, partitioning, rounding)",
      "what": "Numbers and the Number System"
     },
     {
      "code": "LO-G3-0988",
-     "name": "The child checks the answer to a written calculation against the estimate they wrote before calculating.",
+     "name": "Estimate and check answers for reasonableness",
      "what": "Problem Solving & Reasoning"
     },
     {
      "code": "LO-G3-0990",
-     "name": "The child explains how they solved a problem using mathematical words.",
+     "name": "Explain thinking using mathematical vocabulary",
      "what": "Problem Solving & Reasoning"
     },
     {
      "code": "LO-G3-0996",
-     "name": "The child answers practice questions in the Olympiad format on their own.",
+     "name": "Practice mock tests to build confidence and exam readiness",
      "what": "Olympiad Math Sessions"
     }
    ],
@@ -2474,17 +2474,17 @@
    "options": [
     {
      "code": "LO-G3-0937",
-     "name": "The child finds the missing number in an addition or subtraction sentence, using counters or a number line.",
+     "name": "Missing numbers in equations",
      "what": "Addition and Subtraction of Whole Numbers"
     },
     {
      "code": "LO-G3-0938",
-     "name": "The child adds two 3-digit numbers by a written method, showing the working.",
+     "name": "Addition & subtraction strategies (mental/written)",
      "what": "Addition and Subtraction of Whole Numbers"
     },
     {
      "code": "LO-G3-0939",
-     "name": "The child explains in a sentence whether the sum of two odd or two even numbers is odd or even, using counters.",
+     "name": "Generalising odd & even numbers",
      "what": "Addition and Subtraction of Whole Numbers"
     }
    ],
@@ -2515,22 +2515,22 @@
    "options": [
     {
      "code": "LO-G1-0007",
-     "name": "The child recalls addition facts within 20 from memory.",
+     "name": "Addition facts within 20",
      "what": "Addition & Subtraction"
     },
     {
      "code": "LO-G3-0937",
-     "name": "The child finds the missing number in an addition or subtraction sentence, using counters or a number line.",
+     "name": "Missing numbers in equations",
      "what": "Addition and Subtraction of Whole Numbers"
     },
     {
      "code": "LO-G3-0938",
-     "name": "The child adds two 3-digit numbers by a written method, showing the working.",
+     "name": "Addition & subtraction strategies (mental/written)",
      "what": "Addition and Subtraction of Whole Numbers"
     },
     {
      "code": "LO-G3-0939",
-     "name": "The child explains in a sentence whether the sum of two odd or two even numbers is odd or even, using counters.",
+     "name": "Generalising odd & even numbers",
      "what": "Addition and Subtraction of Whole Numbers"
     }
    ],
@@ -2561,17 +2561,17 @@
    "options": [
     {
      "code": "LO-G3-0937",
-     "name": "The child finds the missing number in an addition or subtraction sentence, using counters or a number line.",
+     "name": "Missing numbers in equations",
      "what": "Addition and Subtraction of Whole Numbers"
     },
     {
      "code": "LO-G3-0938",
-     "name": "The child adds two 3-digit numbers by a written method, showing the working.",
+     "name": "Addition & subtraction strategies (mental/written)",
      "what": "Addition and Subtraction of Whole Numbers"
     },
     {
      "code": "LO-G3-0939",
-     "name": "The child explains in a sentence whether the sum of two odd or two even numbers is odd or even, using counters.",
+     "name": "Generalising odd & even numbers",
      "what": "Addition and Subtraction of Whole Numbers"
     }
    ],
@@ -2602,22 +2602,22 @@
    "options": [
     {
      "code": "LO-G1-0008",
-     "name": "The child recalls subtraction facts within 20 from memory.",
+     "name": "Subtraction facts within 20",
      "what": "Addition & Subtraction"
     },
     {
      "code": "LO-G3-0937",
-     "name": "The child finds the missing number in an addition or subtraction sentence, using counters or a number line.",
+     "name": "Missing numbers in equations",
      "what": "Addition and Subtraction of Whole Numbers"
     },
     {
      "code": "LO-G3-0938",
-     "name": "The child adds two 3-digit numbers by a written method, showing the working.",
+     "name": "Addition & subtraction strategies (mental/written)",
      "what": "Addition and Subtraction of Whole Numbers"
     },
     {
      "code": "LO-G3-0939",
-     "name": "The child explains in a sentence whether the sum of two odd or two even numbers is odd or even, using counters.",
+     "name": "Generalising odd & even numbers",
      "what": "Addition and Subtraction of Whole Numbers"
     }
    ],
@@ -2648,17 +2648,17 @@
    "options": [
     {
      "code": "LO-G3-0937",
-     "name": "The child finds the missing number in an addition or subtraction sentence, using counters or a number line.",
+     "name": "Missing numbers in equations",
      "what": "Addition and Subtraction of Whole Numbers"
     },
     {
      "code": "LO-G3-0938",
-     "name": "The child adds two 3-digit numbers by a written method, showing the working.",
+     "name": "Addition & subtraction strategies (mental/written)",
      "what": "Addition and Subtraction of Whole Numbers"
     },
     {
      "code": "LO-G3-0939",
-     "name": "The child explains in a sentence whether the sum of two odd or two even numbers is odd or even, using counters.",
+     "name": "Generalising odd & even numbers",
      "what": "Addition and Subtraction of Whole Numbers"
     }
    ],
@@ -2689,22 +2689,22 @@
    "options": [
     {
      "code": "LO-G1-0007",
-     "name": "The child recalls addition facts within 20 from memory.",
+     "name": "Addition facts within 20",
      "what": "Addition & Subtraction"
     },
     {
      "code": "LO-G3-0937",
-     "name": "The child finds the missing number in an addition or subtraction sentence, using counters or a number line.",
+     "name": "Missing numbers in equations",
      "what": "Addition and Subtraction of Whole Numbers"
     },
     {
      "code": "LO-G3-0938",
-     "name": "The child adds two 3-digit numbers by a written method, showing the working.",
+     "name": "Addition & subtraction strategies (mental/written)",
      "what": "Addition and Subtraction of Whole Numbers"
     },
     {
      "code": "LO-G3-0939",
-     "name": "The child explains in a sentence whether the sum of two odd or two even numbers is odd or even, using counters.",
+     "name": "Generalising odd & even numbers",
      "what": "Addition and Subtraction of Whole Numbers"
     }
    ],
@@ -2735,22 +2735,22 @@
    "options": [
     {
      "code": "LO-G3-0930",
-     "name": "The child partitions a 4-digit number into place values using a place value chart.",
+     "name": "Place value (reading/writing large numbers, partitioning, rounding)",
      "what": "Numbers and the Number System"
     },
     {
      "code": "LO-G3-0988",
-     "name": "The child checks the answer to a written calculation against the estimate they wrote before calculating.",
+     "name": "Estimate and check answers for reasonableness",
      "what": "Problem Solving & Reasoning"
     },
     {
      "code": "LO-G3-0990",
-     "name": "The child explains how they solved a problem using mathematical words.",
+     "name": "Explain thinking using mathematical vocabulary",
      "what": "Problem Solving & Reasoning"
     },
     {
      "code": "LO-G3-0996",
-     "name": "The child answers practice questions in the Olympiad format on their own.",
+     "name": "Practice mock tests to build confidence and exam readiness",
      "what": "Olympiad Math Sessions"
     }
    ],
@@ -2781,27 +2781,27 @@
    "options": [
     {
      "code": "LO-G1-0045",
-     "name": "The child rounds a 2-digit number to the nearest 10 using a number line.",
+     "name": "Rounding numbers to the nearest 10 (introductory)",
      "what": "Numbers Beyond 100"
     },
     {
      "code": "LO-G3-0930",
-     "name": "The child partitions a 4-digit number into place values using a place value chart.",
+     "name": "Place value (reading/writing large numbers, partitioning, rounding)",
      "what": "Numbers and the Number System"
     },
     {
      "code": "LO-G3-0988",
-     "name": "The child checks the answer to a written calculation against the estimate they wrote before calculating.",
+     "name": "Estimate and check answers for reasonableness",
      "what": "Problem Solving & Reasoning"
     },
     {
      "code": "LO-G3-0990",
-     "name": "The child explains how they solved a problem using mathematical words.",
+     "name": "Explain thinking using mathematical vocabulary",
      "what": "Problem Solving & Reasoning"
     },
     {
      "code": "LO-G3-0996",
-     "name": "The child answers practice questions in the Olympiad format on their own.",
+     "name": "Practice mock tests to build confidence and exam readiness",
      "what": "Olympiad Math Sessions"
     }
    ],
@@ -2832,17 +2832,17 @@
    "options": [
     {
      "code": "LO-G3-0937",
-     "name": "The child finds the missing number in an addition or subtraction sentence, using counters or a number line.",
+     "name": "Missing numbers in equations",
      "what": "Addition and Subtraction of Whole Numbers"
     },
     {
      "code": "LO-G3-0938",
-     "name": "The child adds two 3-digit numbers by a written method, showing the working.",
+     "name": "Addition & subtraction strategies (mental/written)",
      "what": "Addition and Subtraction of Whole Numbers"
     },
     {
      "code": "LO-G3-0939",
-     "name": "The child explains in a sentence whether the sum of two odd or two even numbers is odd or even, using counters.",
+     "name": "Generalising odd & even numbers",
      "what": "Addition and Subtraction of Whole Numbers"
     }
    ],
@@ -2873,22 +2873,22 @@
    "options": [
     {
      "code": "LO-G1-0007",
-     "name": "The child recalls addition facts within 20 from memory.",
+     "name": "Addition facts within 20",
      "what": "Addition & Subtraction"
     },
     {
      "code": "LO-G3-0937",
-     "name": "The child finds the missing number in an addition or subtraction sentence, using counters or a number line.",
+     "name": "Missing numbers in equations",
      "what": "Addition and Subtraction of Whole Numbers"
     },
     {
      "code": "LO-G3-0938",
-     "name": "The child adds two 3-digit numbers by a written method, showing the working.",
+     "name": "Addition & subtraction strategies (mental/written)",
      "what": "Addition and Subtraction of Whole Numbers"
     },
     {
      "code": "LO-G3-0939",
-     "name": "The child explains in a sentence whether the sum of two odd or two even numbers is odd or even, using counters.",
+     "name": "Generalising odd & even numbers",
      "what": "Addition and Subtraction of Whole Numbers"
     }
    ],
@@ -2919,17 +2919,17 @@
    "options": [
     {
      "code": "LO-G4-1334",
-     "name": "The child finds the missing number in an addition or subtraction equation.",
+     "name": "Missing numbers in equations",
      "what": "Addition and Subtraction of Whole Numbers"
     },
     {
      "code": "LO-G4-1335",
-     "name": "The child chooses a mental or written strategy to add or subtract two numbers, using a worked example.",
+     "name": "Addition & subtraction strategies (mental/written)",
      "what": "Addition and Subtraction of Whole Numbers"
     },
     {
      "code": "LO-G4-1336",
-     "name": "The child explains what happens when two odd or two even numbers are added, using counters.",
+     "name": "Generalising odd & even numbers",
      "what": "Addition and Subtraction of Whole Numbers"
     },
     {
@@ -2965,22 +2965,22 @@
    "options": [
     {
      "code": "LO-G1-0007",
-     "name": "The child recalls addition facts within 20 from memory.",
+     "name": "Addition facts within 20",
      "what": "Addition & Subtraction"
     },
     {
      "code": "LO-G4-1334",
-     "name": "The child finds the missing number in an addition or subtraction equation.",
+     "name": "Missing numbers in equations",
      "what": "Addition and Subtraction of Whole Numbers"
     },
     {
      "code": "LO-G4-1335",
-     "name": "The child chooses a mental or written strategy to add or subtract two numbers, using a worked example.",
+     "name": "Addition & subtraction strategies (mental/written)",
      "what": "Addition and Subtraction of Whole Numbers"
     },
     {
      "code": "LO-G4-1336",
-     "name": "The child explains what happens when two odd or two even numbers are added, using counters.",
+     "name": "Generalising odd & even numbers",
      "what": "Addition and Subtraction of Whole Numbers"
     },
     {
@@ -3016,17 +3016,17 @@
    "options": [
     {
      "code": "LO-G4-1334",
-     "name": "The child finds the missing number in an addition or subtraction equation.",
+     "name": "Missing numbers in equations",
      "what": "Addition and Subtraction of Whole Numbers"
     },
     {
      "code": "LO-G4-1335",
-     "name": "The child chooses a mental or written strategy to add or subtract two numbers, using a worked example.",
+     "name": "Addition & subtraction strategies (mental/written)",
      "what": "Addition and Subtraction of Whole Numbers"
     },
     {
      "code": "LO-G4-1336",
-     "name": "The child explains what happens when two odd or two even numbers are added, using counters.",
+     "name": "Generalising odd & even numbers",
      "what": "Addition and Subtraction of Whole Numbers"
     }
    ],
@@ -3057,22 +3057,22 @@
    "options": [
     {
      "code": "LO-G1-0008",
-     "name": "The child recalls subtraction facts within 20 from memory.",
+     "name": "Subtraction facts within 20",
      "what": "Addition & Subtraction"
     },
     {
      "code": "LO-G4-1334",
-     "name": "The child finds the missing number in an addition or subtraction equation.",
+     "name": "Missing numbers in equations",
      "what": "Addition and Subtraction of Whole Numbers"
     },
     {
      "code": "LO-G4-1335",
-     "name": "The child chooses a mental or written strategy to add or subtract two numbers, using a worked example.",
+     "name": "Addition & subtraction strategies (mental/written)",
      "what": "Addition and Subtraction of Whole Numbers"
     },
     {
      "code": "LO-G4-1336",
-     "name": "The child explains what happens when two odd or two even numbers are added, using counters.",
+     "name": "Generalising odd & even numbers",
      "what": "Addition and Subtraction of Whole Numbers"
     }
    ],
@@ -3103,17 +3103,17 @@
    "options": [
     {
      "code": "LO-G4-1334",
-     "name": "The child finds the missing number in an addition or subtraction equation.",
+     "name": "Missing numbers in equations",
      "what": "Addition and Subtraction of Whole Numbers"
     },
     {
      "code": "LO-G4-1335",
-     "name": "The child chooses a mental or written strategy to add or subtract two numbers, using a worked example.",
+     "name": "Addition & subtraction strategies (mental/written)",
      "what": "Addition and Subtraction of Whole Numbers"
     },
     {
      "code": "LO-G4-1336",
-     "name": "The child explains what happens when two odd or two even numbers are added, using counters.",
+     "name": "Generalising odd & even numbers",
      "what": "Addition and Subtraction of Whole Numbers"
     }
    ],
@@ -3144,22 +3144,22 @@
    "options": [
     {
      "code": "LO-G1-0008",
-     "name": "The child recalls subtraction facts within 20 from memory.",
+     "name": "Subtraction facts within 20",
      "what": "Addition & Subtraction"
     },
     {
      "code": "LO-G4-1334",
-     "name": "The child finds the missing number in an addition or subtraction equation.",
+     "name": "Missing numbers in equations",
      "what": "Addition and Subtraction of Whole Numbers"
     },
     {
      "code": "LO-G4-1335",
-     "name": "The child chooses a mental or written strategy to add or subtract two numbers, using a worked example.",
+     "name": "Addition & subtraction strategies (mental/written)",
      "what": "Addition and Subtraction of Whole Numbers"
     },
     {
      "code": "LO-G4-1336",
-     "name": "The child explains what happens when two odd or two even numbers are added, using counters.",
+     "name": "Generalising odd & even numbers",
      "what": "Addition and Subtraction of Whole Numbers"
     }
    ],
@@ -3190,32 +3190,32 @@
    "options": [
     {
      "code": "LO-G4-1339",
-     "name": "The child finds the factors of a number using the multiplication tables.",
+     "name": "Tables, multiples and factors",
      "what": "Multiplication, Multiples and Factors"
     },
     {
      "code": "LO-G4-1340",
-     "name": "The child multiplies two numbers in their head by splitting one into parts.",
+     "name": "Mental strategies",
      "what": "Multiplication, Multiples and Factors"
     },
     {
      "code": "LO-G4-1341",
-     "name": "The child multiplies using a written column method.",
+     "name": "Formal methods for multiplication",
      "what": "Multiplication, Multiples and Factors"
     },
     {
      "code": "LO-G4-1353",
-     "name": "The child recalls multiplication facts up to 10 × 10 from memory.",
+     "name": "Recall multiplication facts up to 10 × 10",
      "what": "Multiplication & Division – Extended & Application"
     },
     {
      "code": "LO-G4-1354",
-     "name": "The child multiplies a 2-digit number by a 1-digit number by partitioning or on a grid.",
+     "name": "Multiply 2-digit numbers by 1-digit numbers using partitioning, grid/area model, and expanded layouts",
      "what": "Multiplication & Division – Extended & Application"
     },
     {
      "code": "LO-G4-1356",
-     "name": "The child solves a multi-step word problem by drawing a bar model.",
+     "name": "Solve multi-step word problems using bar models",
      "what": "Multiplication & Division – Extended & Application"
     }
    ],
@@ -3246,37 +3246,37 @@
    "options": [
     {
      "code": "LO-G1-0046",
-     "name": "The child writes a repeated addition for a multiplication when shown equal groups.",
+     "name": "Understanding multiplication as repeated addition",
      "what": "Multiplication"
     },
     {
      "code": "LO-G4-1339",
-     "name": "The child finds the factors of a number using the multiplication tables.",
+     "name": "Tables, multiples and factors",
      "what": "Multiplication, Multiples and Factors"
     },
     {
      "code": "LO-G4-1340",
-     "name": "The child multiplies two numbers in their head by splitting one into parts.",
+     "name": "Mental strategies",
      "what": "Multiplication, Multiples and Factors"
     },
     {
      "code": "LO-G4-1341",
-     "name": "The child multiplies using a written column method.",
+     "name": "Formal methods for multiplication",
      "what": "Multiplication, Multiples and Factors"
     },
     {
      "code": "LO-G4-1353",
-     "name": "The child recalls multiplication facts up to 10 × 10 from memory.",
+     "name": "Recall multiplication facts up to 10 × 10",
      "what": "Multiplication & Division – Extended & Application"
     },
     {
      "code": "LO-G4-1354",
-     "name": "The child multiplies a 2-digit number by a 1-digit number by partitioning or on a grid.",
+     "name": "Multiply 2-digit numbers by 1-digit numbers using partitioning, grid/area model, and expanded layouts",
      "what": "Multiplication & Division – Extended & Application"
     },
     {
      "code": "LO-G4-1356",
-     "name": "The child solves a multi-step word problem by drawing a bar model.",
+     "name": "Solve multi-step word problems using bar models",
      "what": "Multiplication & Division – Extended & Application"
     }
    ],
@@ -3307,22 +3307,22 @@
    "options": [
     {
      "code": "LO-G4-1327",
-     "name": "The child partitions a large number into thousands, hundreds, tens and ones on a place-value chart.",
+     "name": "Place value (reading/writing large numbers, partitioning, rounding)",
      "what": "Numbers and the Number System"
     },
     {
      "code": "LO-G4-1385",
-     "name": "The child checks whether an answer is reasonable by estimating first with rounded numbers.",
+     "name": "Estimate and check answers for reasonableness",
      "what": "Problem Solving & Reasoning"
     },
     {
      "code": "LO-G4-1387",
-     "name": "The child explains a method in their own words using mathematical vocabulary.",
+     "name": "Explain thinking using mathematical vocabulary",
      "what": "Problem Solving & Reasoning"
     },
     {
      "code": "LO-G4-1392",
-     "name": "The child solves a non-routine problem set in the Olympiad session.",
+     "name": "Enhance problem-solving skills. /",
      "what": "Olympiad Math Sessions"
     }
    ],
@@ -3353,27 +3353,27 @@
    "options": [
     {
      "code": "LO-G1-0045",
-     "name": "The child rounds a 2-digit number to the nearest 10 using a number line.",
+     "name": "Rounding numbers to the nearest 10 (introductory)",
      "what": "Numbers Beyond 100"
     },
     {
      "code": "LO-G4-1327",
-     "name": "The child partitions a large number into thousands, hundreds, tens and ones on a place-value chart.",
+     "name": "Place value (reading/writing large numbers, partitioning, rounding)",
      "what": "Numbers and the Number System"
     },
     {
      "code": "LO-G4-1385",
-     "name": "The child checks whether an answer is reasonable by estimating first with rounded numbers.",
+     "name": "Estimate and check answers for reasonableness",
      "what": "Problem Solving & Reasoning"
     },
     {
      "code": "LO-G4-1387",
-     "name": "The child explains a method in their own words using mathematical vocabulary.",
+     "name": "Explain thinking using mathematical vocabulary",
      "what": "Problem Solving & Reasoning"
     },
     {
      "code": "LO-G4-1392",
-     "name": "The child solves a non-routine problem set in the Olympiad session.",
+     "name": "Enhance problem-solving skills. /",
      "what": "Olympiad Math Sessions"
     }
    ],
@@ -3404,17 +3404,17 @@
    "options": [
     {
      "code": "LO-G4-1334",
-     "name": "The child finds the missing number in an addition or subtraction equation.",
+     "name": "Missing numbers in equations",
      "what": "Addition and Subtraction of Whole Numbers"
     },
     {
      "code": "LO-G4-1335",
-     "name": "The child chooses a mental or written strategy to add or subtract two numbers, using a worked example.",
+     "name": "Addition & subtraction strategies (mental/written)",
      "what": "Addition and Subtraction of Whole Numbers"
     },
     {
      "code": "LO-G4-1336",
-     "name": "The child explains what happens when two odd or two even numbers are added, using counters.",
+     "name": "Generalising odd & even numbers",
      "what": "Addition and Subtraction of Whole Numbers"
     }
    ],
@@ -3445,22 +3445,22 @@
    "options": [
     {
      "code": "LO-G1-0007",
-     "name": "The child recalls addition facts within 20 from memory.",
+     "name": "Addition facts within 20",
      "what": "Addition & Subtraction"
     },
     {
      "code": "LO-G4-1334",
-     "name": "The child finds the missing number in an addition or subtraction equation.",
+     "name": "Missing numbers in equations",
      "what": "Addition and Subtraction of Whole Numbers"
     },
     {
      "code": "LO-G4-1335",
-     "name": "The child chooses a mental or written strategy to add or subtract two numbers, using a worked example.",
+     "name": "Addition & subtraction strategies (mental/written)",
      "what": "Addition and Subtraction of Whole Numbers"
     },
     {
      "code": "LO-G4-1336",
-     "name": "The child explains what happens when two odd or two even numbers are added, using counters.",
+     "name": "Generalising odd & even numbers",
      "what": "Addition and Subtraction of Whole Numbers"
     }
    ],
@@ -3491,17 +3491,17 @@
    "options": [
     {
      "code": "LO-G4-1334",
-     "name": "The child finds the missing number in an addition or subtraction equation.",
+     "name": "Missing numbers in equations",
      "what": "Addition and Subtraction of Whole Numbers"
     },
     {
      "code": "LO-G4-1335",
-     "name": "The child chooses a mental or written strategy to add or subtract two numbers, using a worked example.",
+     "name": "Addition & subtraction strategies (mental/written)",
      "what": "Addition and Subtraction of Whole Numbers"
     },
     {
      "code": "LO-G4-1336",
-     "name": "The child explains what happens when two odd or two even numbers are added, using counters.",
+     "name": "Generalising odd & even numbers",
      "what": "Addition and Subtraction of Whole Numbers"
     }
    ],
@@ -3532,22 +3532,22 @@
    "options": [
     {
      "code": "LO-G1-0008",
-     "name": "The child recalls subtraction facts within 20 from memory.",
+     "name": "Subtraction facts within 20",
      "what": "Addition & Subtraction"
     },
     {
      "code": "LO-G4-1334",
-     "name": "The child finds the missing number in an addition or subtraction equation.",
+     "name": "Missing numbers in equations",
      "what": "Addition and Subtraction of Whole Numbers"
     },
     {
      "code": "LO-G4-1335",
-     "name": "The child chooses a mental or written strategy to add or subtract two numbers, using a worked example.",
+     "name": "Addition & subtraction strategies (mental/written)",
      "what": "Addition and Subtraction of Whole Numbers"
     },
     {
      "code": "LO-G4-1336",
-     "name": "The child explains what happens when two odd or two even numbers are added, using counters.",
+     "name": "Generalising odd & even numbers",
      "what": "Addition and Subtraction of Whole Numbers"
     }
    ],
@@ -3563,32 +3563,32 @@
    "source": "orchestrator 9 Dec 2026 (Claude Opus), by SKILL.md standard; to be confirmed at G1 sign-off; the gold pick moved to an objective of another grade"
   },
   {
-   "id": "ADD.4D/WP1-sibling",
+   "id": "ADD.4D/ADD.4D2D.REG3-sibling",
    "split": "tune",
    "input": {
     "grade": "G4",
     "subject": "Mathematics — Number",
-    "template": "WP1",
-    "words": "one-step word problem",
+    "template": "ADD.4D2D.REG3",
+    "words": "horizontal sum",
     "examples": [
-     "605 people visited the mela on Saturday and 2348 on Sunday. How many people visited the mela on the two days?",
-     "A train carried 7522 passengers on Monday. On Tuesday it carried 276 more. How many passengers did it carry on Tuesday?"
+     "7935 + 68 = ? (in columns)",
+     "7954 + 96 = ?"
     ]
    },
    "options": [
     {
      "code": "LO-G4-1334",
-     "name": "The child finds the missing number in an addition or subtraction equation.",
+     "name": "Missing numbers in equations",
      "what": "Addition and Subtraction of Whole Numbers"
     },
     {
      "code": "LO-G4-1335",
-     "name": "The child chooses a mental or written strategy to add or subtract two numbers, using a worked example.",
+     "name": "Addition & subtraction strategies (mental/written)",
      "what": "Addition and Subtraction of Whole Numbers"
     },
     {
      "code": "LO-G4-1336",
-     "name": "The child explains what happens when two odd or two even numbers are added, using counters.",
+     "name": "Generalising odd & even numbers",
      "what": "Addition and Subtraction of Whole Numbers"
     },
     {
@@ -3609,37 +3609,37 @@
    "source": "orchestrator 9 Dec 2026 (Claude Opus), by SKILL.md standard; to be confirmed at G1 sign-off; the gold pick moved to a sibling objective"
   },
   {
-   "id": "ADD.4D/WP1-other-grade",
+   "id": "ADD.4D/ADD.4D2D.REG3-other-grade",
    "split": "tune",
    "input": {
     "grade": "G4",
     "subject": "Mathematics — Number",
-    "template": "WP1",
-    "words": "one-step word problem",
+    "template": "ADD.4D2D.REG3",
+    "words": "horizontal sum",
     "examples": [
-     "605 people visited the mela on Saturday and 2348 on Sunday. How many people visited the mela on the two days?",
-     "A train carried 7522 passengers on Monday. On Tuesday it carried 276 more. How many passengers did it carry on Tuesday?"
+     "7935 + 68 = ? (in columns)",
+     "7954 + 96 = ?"
     ]
    },
    "options": [
     {
      "code": "LO-G1-0007",
-     "name": "The child recalls addition facts within 20 from memory.",
+     "name": "Addition facts within 20",
      "what": "Addition & Subtraction"
     },
     {
      "code": "LO-G4-1334",
-     "name": "The child finds the missing number in an addition or subtraction equation.",
+     "name": "Missing numbers in equations",
      "what": "Addition and Subtraction of Whole Numbers"
     },
     {
      "code": "LO-G4-1335",
-     "name": "The child chooses a mental or written strategy to add or subtract two numbers, using a worked example.",
+     "name": "Addition & subtraction strategies (mental/written)",
      "what": "Addition and Subtraction of Whole Numbers"
     },
     {
      "code": "LO-G4-1336",
-     "name": "The child explains what happens when two odd or two even numbers are added, using counters.",
+     "name": "Generalising odd & even numbers",
      "what": "Addition and Subtraction of Whole Numbers"
     },
     {
@@ -3675,17 +3675,17 @@
    "options": [
     {
      "code": "LO-G4-1334",
-     "name": "The child finds the missing number in an addition or subtraction equation.",
+     "name": "Missing numbers in equations",
      "what": "Addition and Subtraction of Whole Numbers"
     },
     {
      "code": "LO-G4-1335",
-     "name": "The child chooses a mental or written strategy to add or subtract two numbers, using a worked example.",
+     "name": "Addition & subtraction strategies (mental/written)",
      "what": "Addition and Subtraction of Whole Numbers"
     },
     {
      "code": "LO-G4-1336",
-     "name": "The child explains what happens when two odd or two even numbers are added, using counters.",
+     "name": "Generalising odd & even numbers",
      "what": "Addition and Subtraction of Whole Numbers"
     }
    ],
@@ -3716,22 +3716,22 @@
    "options": [
     {
      "code": "LO-G1-0008",
-     "name": "The child recalls subtraction facts within 20 from memory.",
+     "name": "Subtraction facts within 20",
      "what": "Addition & Subtraction"
     },
     {
      "code": "LO-G4-1334",
-     "name": "The child finds the missing number in an addition or subtraction equation.",
+     "name": "Missing numbers in equations",
      "what": "Addition and Subtraction of Whole Numbers"
     },
     {
      "code": "LO-G4-1335",
-     "name": "The child chooses a mental or written strategy to add or subtract two numbers, using a worked example.",
+     "name": "Addition & subtraction strategies (mental/written)",
      "what": "Addition and Subtraction of Whole Numbers"
     },
     {
      "code": "LO-G4-1336",
-     "name": "The child explains what happens when two odd or two even numbers are added, using counters.",
+     "name": "Generalising odd & even numbers",
      "what": "Addition and Subtraction of Whole Numbers"
     }
    ],
@@ -3762,22 +3762,22 @@
    "options": [
     {
      "code": "LO-G4-1353",
-     "name": "The child recalls multiplication facts up to 10 × 10 from memory.",
+     "name": "Recall multiplication facts up to 10 × 10",
      "what": "Multiplication & Division – Extended & Application"
     },
     {
      "code": "LO-G4-1354",
-     "name": "The child multiplies a 2-digit number by a 1-digit number by partitioning or on a grid.",
+     "name": "Multiply 2-digit numbers by 1-digit numbers using partitioning, grid/area model, and expanded layouts",
      "what": "Multiplication & Division – Extended & Application"
     },
     {
      "code": "LO-G4-1355",
-     "name": "The child divides a number by grouping or by jumping back on a number line.",
+     "name": "Divide using grouping, number lines, and simple short-division logic",
      "what": "Multiplication & Division – Extended & Application"
     },
     {
      "code": "LO-G4-1356",
-     "name": "The child solves a multi-step word problem by drawing a bar model.",
+     "name": "Solve multi-step word problems using bar models",
      "what": "Multiplication & Division – Extended & Application"
     }
    ],
@@ -3808,27 +3808,27 @@
    "options": [
     {
      "code": "LO-G1-0052",
-     "name": "The child shares objects equally into groups to find how many are in each.",
+     "name": "Understanding division as sharing and grouping",
      "what": "Division"
     },
     {
      "code": "LO-G4-1353",
-     "name": "The child recalls multiplication facts up to 10 × 10 from memory.",
+     "name": "Recall multiplication facts up to 10 × 10",
      "what": "Multiplication & Division – Extended & Application"
     },
     {
      "code": "LO-G4-1354",
-     "name": "The child multiplies a 2-digit number by a 1-digit number by partitioning or on a grid.",
+     "name": "Multiply 2-digit numbers by 1-digit numbers using partitioning, grid/area model, and expanded layouts",
      "what": "Multiplication & Division – Extended & Application"
     },
     {
      "code": "LO-G4-1355",
-     "name": "The child divides a number by grouping or by jumping back on a number line.",
+     "name": "Divide using grouping, number lines, and simple short-division logic",
      "what": "Multiplication & Division – Extended & Application"
     },
     {
      "code": "LO-G4-1356",
-     "name": "The child solves a multi-step word problem by drawing a bar model.",
+     "name": "Solve multi-step word problems using bar models",
      "what": "Multiplication & Division – Extended & Application"
     }
    ],
@@ -3859,22 +3859,22 @@
    "options": [
     {
      "code": "LO-G4-1327",
-     "name": "The child partitions a large number into thousands, hundreds, tens and ones on a place-value chart.",
+     "name": "Place value (reading/writing large numbers, partitioning, rounding)",
      "what": "Numbers and the Number System"
     },
     {
      "code": "LO-G4-1385",
-     "name": "The child checks whether an answer is reasonable by estimating first with rounded numbers.",
+     "name": "Estimate and check answers for reasonableness",
      "what": "Problem Solving & Reasoning"
     },
     {
      "code": "LO-G4-1387",
-     "name": "The child explains a method in their own words using mathematical vocabulary.",
+     "name": "Explain thinking using mathematical vocabulary",
      "what": "Problem Solving & Reasoning"
     },
     {
      "code": "LO-G4-1392",
-     "name": "The child solves a non-routine problem set in the Olympiad session.",
+     "name": "Enhance problem-solving skills. /",
      "what": "Olympiad Math Sessions"
     }
    ],
@@ -3905,27 +3905,27 @@
    "options": [
     {
      "code": "LO-G1-0045",
-     "name": "The child rounds a 2-digit number to the nearest 10 using a number line.",
+     "name": "Rounding numbers to the nearest 10 (introductory)",
      "what": "Numbers Beyond 100"
     },
     {
      "code": "LO-G4-1327",
-     "name": "The child partitions a large number into thousands, hundreds, tens and ones on a place-value chart.",
+     "name": "Place value (reading/writing large numbers, partitioning, rounding)",
      "what": "Numbers and the Number System"
     },
     {
      "code": "LO-G4-1385",
-     "name": "The child checks whether an answer is reasonable by estimating first with rounded numbers.",
+     "name": "Estimate and check answers for reasonableness",
      "what": "Problem Solving & Reasoning"
     },
     {
      "code": "LO-G4-1387",
-     "name": "The child explains a method in their own words using mathematical vocabulary.",
+     "name": "Explain thinking using mathematical vocabulary",
      "what": "Problem Solving & Reasoning"
     },
     {
      "code": "LO-G4-1392",
-     "name": "The child solves a non-routine problem set in the Olympiad session.",
+     "name": "Enhance problem-solving skills. /",
      "what": "Olympiad Math Sessions"
     }
    ],
