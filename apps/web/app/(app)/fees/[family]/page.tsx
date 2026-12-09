@@ -50,9 +50,10 @@ function Correct({ id, family }: { id: string; family: string }) {
 
 // One family's fee account (docs/loop/notes/school-os.md §3, SO-fees): what is owed, what is paid, the balance. Office only: the 'everything' group.
 export default async function FamilyFeesPage({ params, searchParams }: Props) {
-  await needRight("fees");
   const me = await requireStaff();
   if (!(await namesMayShow())) return <NotYours what="Fees" />;
+  // the staff reach refuses first, in its own words (its tests name them); then the line's right (ADR 0196)
+  await needRight("fees");
   const { family } = await params;
   const q = await searchParams;
   const a = UUID.test(family) ? await oneAccount(family, me.email, q.year) : null;

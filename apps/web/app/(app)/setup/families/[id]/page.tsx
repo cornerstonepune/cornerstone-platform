@@ -11,9 +11,10 @@ type Props = { params: Promise<{ id: string }> };
 // One family (docs/loop/notes/school-os.md §2, SO-family): its children with this year's and next year's programme, and its parents. Office only.
 // The same body opens in the Families page's side panel (?open=family:<id>), so the office corrects a family without leaving the list.
 export default async function FamilyPage({ params }: Props) {
-  await needRight("families");
   const me = await requireStaff();
   if (!(await namesMayShow())) return <NotYours what="Families" />;
+  // the staff reach refuses first, in its own words (its tests name them); then the line's right (ADR 0196)
+  await needRight("families");
   const { id } = await params;
   const got = await readFamily(id, me.email);
   if (!got) return <NotYours what="Families" />;

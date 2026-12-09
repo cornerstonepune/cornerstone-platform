@@ -22,9 +22,10 @@ const columns: Column<string[]>[] = ["Column", "Needed", "What goes in it"].map(
 
 // Bulk payments (SO-fee-upload): a CSV of payments, every row checked, then the chosen rows saved. Office only.
 export default async function UploadPage() {
-  await needRight("fees");
   await requireStaff();
   if (!(await namesMayShow())) return <NotYours what="Fees" />;
+  // the staff reach refuses first, in its own words (its tests name them); then the line's right (ADR 0196)
+  await needRight("fees");
   return (
     <Screen stage="Fees" title="Upload payments" purpose="Upload a CSV of payments, see every row checked, then save the ones you choose.">
       <p className="mb-4">

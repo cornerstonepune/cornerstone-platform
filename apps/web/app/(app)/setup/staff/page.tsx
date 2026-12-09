@@ -25,9 +25,10 @@ const HERE = "/setup/staff";
 // person opens on the right (`?open=person:<id>`; the old `?person=<id>` still opens them) with their Grants and Roles; a grant is given or
 // ended there (the engine's routes), never edited or deleted. Names are `pii`: only the 'everything' group sees them.
 export default async function StaffPage({ searchParams }: Props) {
-  await needRight("setup");
   const me = await requireStaff();
   if (!(await namesMayShow())) return <NotYours what="Staff" />;
+  // the staff reach refuses first, in its own words (its tests name them); then the line's right (ADR 0196)
+  await needRight("setup");
   const q = await searchParams;
   const { lines: all, answered } = await staffLines(me.email);
   const text = q.q?.trim().toLowerCase();
