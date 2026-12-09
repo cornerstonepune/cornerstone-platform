@@ -347,3 +347,58 @@ def test_a_retired_objective_is_no_home_for_a_question(school):
     c, t = school["c"], school["t"]
     c.execute("update learning_objective set retired = true where tenant_id = %s", (t,))
     assert not goal.run(c, "a1-question-objective")[0]
+
+
+def _lesson(c, t, status, signed_by, countersigned_by=None):
+    part = {"steps": [{"say": "a step"}]}
+    c.execute(
+        "insert into lesson (tenant_id, code, unit_code, lo_code, ord, title, outcome, engage_kind, engage, understand,"
+        " connect, minutes, as_made, status, made_by, checked_by, signed_by, signed_at, countersigned_by,"
+        " countersigned_at) values (%s, 'L-A5', 'U-G1-NUM-1', 'LO-G1-T1', 1, 'Count the beads', 'counts to 20', 'game',"
+        " %s, %s, %s, 35, '{}', %s, 'lesson-write v1', 'lesson-check v1', %s, now(), %s, case when %s::uuid is null"
+        " then null else now() end)",
+        (
+            t,
+            json.dumps({**part, "minutes": 4}),
+            json.dumps(part),
+            json.dumps(part),
+            status,
+            signed_by,
+            countersigned_by,
+            countersigned_by,
+        ),
+    )
+
+
+def test_a_lesson_signed_by_an_educator_and_waiting_for_the_countersignature_keeps_a5_passing(school):
+    c, t = school["c"], school["t"]
+    _lesson(c, t, "signed", _staff(c, t))
+    ok, line = goal.run(c, "a5-maker-checker-signer")
+    assert ok, line
+
+
+def test_a_live_lesson_countersigned_by_someone_else_fails_a5(school):
+    c, t = school["c"], school["t"]
+    _lesson(c, t, "live", _staff(c, t), _staff(c, t))
+    assert not goal.run(c, "a5-maker-checker-signer")[0]
+
+
+def test_a_unit_of_another_subject_signed_by_someone_else_does_not_touch_a5(school):
+    c, t = school["c"], school["t"]
+    c.execute("insert into subject (tenant_id, code, name) values (%s, 'ENG', 'English')", (t,))
+    c.execute(
+        "insert into curriculum_unit (tenant_id, code, subject_code, grade, ord, title, big_idea, made_by, checked_by,"
+        " signed_by, signed_at, status) values (%s, 'U-G1-ENG-1', 'ENG', 'G1', 1, 'Words', 'a word is a sound',"
+        " 'unit-order v1', 'unit-check v1', %s, now(), 'live')",
+        (t, _staff(c, t)),
+    )
+    ok, line = goal.run(c, "a5-maker-checker-signer")
+    assert ok, line
+
+
+def test_d5_prints_the_configured_questions_per_level(school):
+    c, t = school["c"], school["t"]
+    c.execute(
+        "update config set value = '7' where tenant_id = %s and key = 'curriculum.questions_per_level'", (t,)
+    )
+    assert "7 or more" in goal.run(c, "d5-questions-per-level")[1]

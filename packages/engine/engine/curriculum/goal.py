@@ -119,19 +119,20 @@ from lesson where tenant_id = (select id from t) and status = 'live'""",
 
 def a5_maker_checker_signer(conn: db.Conn) -> tuple[bool, str]:
     """Every live or signed `curriculum_unit`, `lesson` and `question_objective` row has a maker, a checker that is not
-    the maker and the school's named signer (`config` `curriculum.signer.<subject>`; a live lesson is countersigned by
-    that signer). No signer named = FAIL. Fails on 0 such rows."""
+    the maker and the school's named signer (`config` `curriculum.signer.<subject>`). A signed lesson (an educator signed at G2) needs
+    only a signature; a live lesson is countersigned by the named signer. Counts only the scope's subject and grades
+    (`curriculum.scope`). No signer named = FAIL. Fails on 0 such rows."""
     subject = (settings.config(conn, "curriculum.scope") or {}).get("subject")
     signer = settings.config(conn, f"curriculum.signer.{subject}") if subject else None
     r = _row(
         conn,
         """, x as (
-  select status, made_by, checked_by, signed_by::text as signed, signed_by::text as final from curriculum_unit
-    where tenant_id = (select id from t)
+  select status, made_by, checked_by, signed_by::text as signed, signed_by::text as final from curriculum_unit u
+    where tenant_id = (select id from t) and u.subject_code = %(subject)s::text and u.grade = any(%(grades)s::text[])
   union all select status, made_by, checked_by, signed_by::text, signed_by::text from question_objective
-    where tenant_id = (select id from t)
+    where tenant_id = (select id from t) and lo_code in (select code from los)
   union all select status, made_by, checked_by, signed_by::text, case when status = 'live' then countersigned_by::text
-    else signed_by::text end from lesson where tenant_id = (select id from t))
+    else %(signer)s::text end from lesson where tenant_id = (select id from t) and lo_code in (select code from los))
 select count(*) as n, count(*) filter (where checked_by is null or checked_by = made_by or signed is null
   or final is distinct from %(signer)s::text) as bad from x where status in ('live', 'signed')""",
         signer=signer,
@@ -178,6 +179,7 @@ def d5_questions_per_level(conn: db.Conn) -> tuple[bool, str]:
     """Every Grades 1–4 maths objective not retired has at least `curriculum.questions_per_level` (config) active questions
     (through `item_objective`) at each level of the `difficulty` table, or a gap-list row (`config` `curriculum.gap.<lo code>` with a reason). Counts:
     objectives, full, on the gap list, neither."""
+    per_level = settings.config(conn, "curriculum.questions_per_level")
     r = _row(
         conn,
         """, per as (
@@ -191,11 +193,11 @@ def d5_questions_per_level(conn: db.Conn) -> tuple[bool, str]:
   from los o)
 select count(*) as n, count(*) filter (where whole) as whole, count(*) filter (where gap and not whole) as gap,
   count(*) filter (where not gap and not whole) as neither from per""",
-        per_level=settings.config(conn, "curriculum.questions_per_level"),
+        per_level=per_level,
         gap=_codes(conn, "curriculum.gap."),
     )
     return r["n"] > 0 and r["neither"] == 0, (
-        f"{r['n']} objectives, {r['whole']} with 5 or more questions at every level, "
+        f"{r['n']} objectives, {r['whole']} with {per_level} or more questions at every level, "
         f"{r['gap']} on the gap list, {r['neither']} neither"
     )
 
