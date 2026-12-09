@@ -4,10 +4,8 @@
  * signer's; anyone but the named signer sees no way to sign. The rows are the spec's own, in a grade band of its own (G9) put in the
  * school's scope for the run and put back after. Checks what a person is shown or refused, never layout.
  */
-import { mkdirSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import postgres from "postgres";
-import { SIGNED_IN } from "../playwright.config";
 import { aPerson } from "./rows";
 import { sessionFor } from "./inventory-fixtures";
 import { TEST_STAFF } from "./global-setup";
@@ -128,16 +126,6 @@ test("5. the school's own: an objective with no code says so and leaves the list
 });
 
 test("6. the named signer signs: links and checked tags are theirs, the sent-back kind waits, and the bar says who and when", async ({ page }) => {
-  if (process.env.SIGNOFF_SHOTS) {
-    mkdirSync(process.env.SIGNOFF_SHOTS, { recursive: true });
-    const shot = await page.context().browser()!.newContext({ baseURL: "http://localhost:3100", storageState: SIGNED_IN, deviceScaleFactor: 2, viewport: { width: 1280, height: 1000 } });
-    const p = await shot.newPage();
-    await p.goto("/setup/curriculum/sign-off?grade=G9");
-    await p.screenshot({ path: `${process.env.SIGNOFF_SHOTS}/built-1.png`, fullPage: true });
-    await p.goto("/setup/curriculum/sign-off?grade=G9&tab=fine");
-    await p.screenshot({ path: `${process.env.SIGNOFF_SHOTS}/built-2.png`, fullPage: true });
-    await shot.close();
-  }
   await page.goto("/setup/curriculum/sign-off?grade=G9");
   await page.locator("[data-sign]").click();
   await expect(page.locator("[data-said]")).toContainText("Signed: 2 Cambridge links and 1 question tags.");
