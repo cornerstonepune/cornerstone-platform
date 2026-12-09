@@ -7,17 +7,24 @@ import { expect, test, type Page } from "@playwright/test";
 import postgres from "postgres";
 import { loadFortnight10, materialsFor, shoot, tapsAreBig, timetableSwitch } from "./educator-screens";
 import { SECTION, k2Class } from "./k2-rows";
+import { TEST_STAFF } from "./global-setup";
 import { gate } from "./m1-13-rows";
 
 const sql = postgres(process.env.DATABASE_URL!, { max: 2 });
 const TUESDAY = "2026-12-01"; // Fortnight 10, week B: tulips today, the dustbin tomorrow, beads on Thursday
 let klass = "";
 let staff = "";
+// what gate(sql, "closed") changes, kept to put back: the specs after this one in a shard expect the tester as she was
+let before: { key: string; value: unknown }[] = [];
+let wasHead = false;
 
 test.beforeAll(async () => {
   ({ klass, staff } = await k2Class(sql));
   // the tester holds no head or coordinator grant here: inventoryRows (most specs' fixture) leaves her head, the K2 gate's reviewer, and a
   // head previews the screens while the switch is off and reads the school's list (nightly 9 Dec, after holdout/u146 in one shard)
+  before = await sql`select key, value from config where key in ('educator.timetable_enabled', 'curriculum.review_roles')`;
+  wasHead = (await sql`select 1 from staff_role_grant g join pii.staff s on s.staff_id = g.staff_id
+                       where s.email = ${TEST_STAFF.email} and g.granted_by = 'm1-13b test' and g.valid_to is null`).length > 0;
   await gate(sql, "closed");
   loadFortnight10(SECTION);
   await materialsFor(sql);
@@ -27,6 +34,10 @@ test.beforeAll(async () => {
 test.afterAll(async () => {
   await sql`update staff_role_grant set valid_to = valid_from where staff_id = ${staff} and granted_by = 'm1-09m test' and valid_to is null`;
   await timetableSwitch(sql, false);
+  // put the tester back as the shard had her (nightly 9 Dec: left without her head grant, every page after this spec
+  // counted the answers to check through the per-sheet reach rule, and the levels page timed out in u66)
+  if (wasHead) await gate(sql, "reviewer");
+  for (const c of before) await sql`update config set value = ${sql.json(c.value as never)} where key = ${c.key}`;
   await sql.end();
 });
 

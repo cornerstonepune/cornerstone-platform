@@ -111,16 +111,6 @@ test("the page lists a suggestion in words, with its counts, and links to the sk
 });
 
 test("a skill's levels fold under the topic and the skill, and the page is on the shared blocks", async ({ page }) => {
-  // DIAGNOSTIC (nightly 9 Dec, to be removed): what the database is doing while this page loads on CI
-  const going = page.goto(ofClass(BIG));
-  for (const wait of [3000, 3000]) {
-    await new Promise((r) => setTimeout(r, wait));
-    const busy = await sql`select pid, usename, state, wait_event_type, wait_event, round(extract(epoch from now() - query_start) * 1000) as ms,
-                                  left(regexp_replace(query, '\s+', ' ', 'g'), 400) as q
-                           from pg_stat_activity where state <> 'idle' and pid <> pg_backend_pid() and backend_type = 'client backend'`;
-    console.log(`u66-diag ${JSON.stringify(busy)}`);
-  }
-  await going;
   await page.goto(ofClass(BIG));
   const topic = page.locator("details[data-topic]").first();
   await expect(topic, "a topic folds").toBeVisible();
