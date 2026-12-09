@@ -1,15 +1,14 @@
-// A child's or a class's name as a link to their page (ADR 0190 item 8, ADR 0186). Until EntityLink (components/entity-link.tsx, PR 1261) is on
-// main these two are the one place the markup is written: when it lands, each is a one-line swap to <EntityLink kind=… id=…>.
-import Link from "@/components/link";
+// A child's or a class's name on this page, drawn through EntityLink (ADR 0186): a link to its one home when the viewer's rights open it.
+import { EntityLink } from "@/components/entity-link";
 
-export const ChildLink = ({ id, name }: { id: string; name: string }) => (
-  <Link href={`/growth/${id}`} data-entity="child">
+export const ChildLink = ({ id, name, inside }: { id: string; name: string; inside?: boolean }) => (
+  <EntityLink kind="child" id={id} inside={inside}>
     {name}
-  </Link>
+  </EntityLink>
 );
 
-export const ClassLink = ({ id, name }: { id: string; name: string }) => (
-  <Link href={`/children/${id}`} data-entity="class">
+export const ClassLink = ({ id, name, inside }: { id: string; name: string; inside?: boolean }) => (
+  <EntityLink kind="class" id={id} inside={inside}>
     {name}
-  </Link>
+  </EntityLink>
 );

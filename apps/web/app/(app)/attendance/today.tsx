@@ -8,6 +8,8 @@ import { DataTable } from "@/components/data-table";
 import { EmptyState } from "@/components/empty-state";
 import { FilterBar } from "@/components/filter-bar";
 import Link from "@/components/link";
+import { EntityLink } from "@/components/entity-link";
+import { ChildLink, ClassLink } from "./entity";
 import { Notice } from "@/components/parts";
 import { StatTiles } from "@/components/stat-tile";
 import { StatusChip } from "@/components/status-chip";
@@ -69,7 +71,7 @@ export async function Today({ me, q }: { me: { email: string }; q: Q }) {
             }}
           />
         ) : null}
-        {day ? <><p><strong>{day.takenAt ? `${name}: register taken at ${day.takenAt} by ${day.takenBy}.` : `${name}: register not taken yet.`}</strong></p>{marks(day, pick, today)}</> : <EmptyState>{name} has no child on its roll today.</EmptyState>}
+        {day ? <><p><strong>{day.takenAt ? <>{name}: register taken at {day.takenAt} by <EntityLink kind="staff" id={day.takenById}>{day.takenBy}</EntityLink>.</> : `${name}: register not taken yet.`}</strong></p>{marks(day, pick, today)}</> : <EmptyState>{name} has no child on its roll today.</EmptyState>}
       </>
     );
   }
@@ -105,9 +107,9 @@ async function officeView(days: ClassDay[], on: string, open: string | null, tod
     { id: "not-told", n: silent.length, line: "away, and not told", tone: silent.length ? ("wait" as const) : undefined },
   ];
   const silentCols: Column<Silent>[] = [
-    { key: "child", label: "Child", keep: true, value: (r) => r.kid.name },
-    { key: "class", label: "Class", keep: true, value: (r) => r.className },
-    { key: "by", label: "Marked by", value: (r) => r.by },
+    { key: "child", label: "Child", keep: true, value: (r) => r.kid.name, cell: (r) => <ChildLink id={r.kid.id} name={r.kid.name} /> },
+    { key: "class", label: "Class", keep: true, value: (r) => r.className, cell: (r) => <ClassLink id={r.kid.classId} name={r.className} /> },
+    { key: "by", label: "Marked by", value: (r) => r.by, cell: (r) => <EntityLink kind="staff" id={r.kid.byId}>{r.by}</EntityLink> },
     {
       key: "wa",
       label: "Parent",
@@ -118,7 +120,7 @@ async function officeView(days: ClassDay[], on: string, open: string | null, tod
     },
   ];
   const classCols: Column<ClassDay>[] = [
-    { key: "class", label: "Class", keep: true, value: (d) => d.name, cell: (d) => <Link href={at({ class: d.id })}>{d.name}</Link> },
+    { key: "class", label: "Class", keep: true, value: (d) => d.name, cell: (d) => <Link href={at({ class: d.id })}><ClassLink id={d.id} name={d.name} inside /></Link> },
     { key: "taken", label: "Register", keep: true, status: true, value: (d) => (taken(d) ? "taken" : "not taken"), cell: (d) => <StatusChip state={taken(d) ? "done" : "waiting"} words={taken(d) ? "taken" : "not taken"} compact /> },
     { key: "here", label: "Here", num: true, value: (d) => count(d, "here") },
     { key: "away", label: "Away", num: true, value: (d) => count(d, "away") },
@@ -154,7 +156,7 @@ async function officeView(days: ClassDay[], on: string, open: string | null, tod
       {day ? (
         <section aria-label={`${day.name} register`} className="grid gap-[var(--space-2)]">
           <h2>{day.name}</h2>
-          <p>{day.takenAt ? `Register taken at ${day.takenAt} by ${day.takenBy}.` : "Register not taken yet."}</p>
+          <p>{day.takenAt ? <>Register taken at {day.takenAt} by <EntityLink kind="staff" id={day.takenById}>{day.takenBy}</EntityLink>.</> : "Register not taken yet."}</p>
           {marks(day, day.id, on)}
         </section>
       ) : null}

@@ -28,7 +28,6 @@ const APP = path.resolve(__dirname, "../app/(app)");
 const LATER: Record<string, string> = {
   "/fees": "Fees rework thread, PR 1255",
   "/setup/families": "Families rebuild thread, plan PR 1256",
-  "/children/register": "Attendance thread",
 };
 
 /** Every console route: each page.tsx under app/(app), as its address pattern. */

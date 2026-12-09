@@ -7,8 +7,8 @@ import { school } from "@/lib/queries-coordinator";
 
 const STAFF = "a member of staff";
 export type Mark = "here" | "away" | "late";
-export type Kid = { id: string; classId: string; name: string; mark: Mark | null; by: string | null; at: string | null; told: boolean; words: string | null };
-export type ClassDay = { id: string; name: string; kids: Kid[]; takenAt: string | null; takenBy: string | null };
+export type Kid = { id: string; classId: string; name: string; mark: Mark | null; by: string | null; byId: string | null; at: string | null; told: boolean; words: string | null };
+export type ClassDay = { id: string; name: string; kids: Kid[]; takenAt: string | null; takenBy: string | null; takenById: string | null };
 export type Register = { taken: boolean; takenAt: string | null; here: number; away: number; late: number; notTold: number };
 export type Silent = { kid: Kid; className: string; by: string; parent: string | null; phone: string | null };
 
@@ -39,17 +39,20 @@ export async function registerDay(on: string, classes: string[] | null, named: S
   const g = await grades();
   const ids = [...new Set(rows.map((r) => r.class_id))];
   const cls = ids.length ? await sql<{ id: string; grade_code: string; section: string }[]>`select id::text, grade_code, section from school_class where id = any(${ids}::uuid[])` : [];
-  const staff = new Map((await staffList()).map((s) => [s.email, s.name]));
+  const people = await staffList();
+  const staff = new Map(people.map((s) => [s.email, s.name]));
+  const staffId = new Map(people.map((s) => [s.email, s.id ?? null]));
   const hhmm = (d: Date) => d.toLocaleTimeString("en-GB", { timeZone: zone, hour: "2-digit", minute: "2-digit", hour12: false });
   const days: ClassDay[] = cls
-    .map((c) => ({ id: c.id, name: `${g.name(c.grade_code)} ${c.section}`, kids: [] as Kid[], takenAt: null as string | null, takenBy: null as string | null }))
+    .map((c) => ({ id: c.id, name: `${g.name(c.grade_code)} ${c.section}`, kids: [] as Kid[], takenAt: null as string | null, takenBy: null as string | null, takenById: null as string | null }))
     .sort((a, b) => a.name.localeCompare(b.name));
   for (const r of rows) {
     const day = days.find((d) => d.id === r.class_id)!;
-    day.kids.push({ id: r.child_id, classId: r.class_id, name: first.get(r.child_id) ?? "", mark: r.mark, by: (r.marked_by && staff.get(r.marked_by)) || STAFF, at: r.marked_at ? hhmm(r.marked_at) : null, told: r.told, words: r.told_words });
+    day.kids.push({ id: r.child_id, classId: r.class_id, name: first.get(r.child_id) ?? "", mark: r.mark, by: (r.marked_by && staff.get(r.marked_by)) || STAFF, byId: staffId.get(r.marked_by ?? "") ?? null, at: r.marked_at ? hhmm(r.marked_at) : null, told: r.told, words: r.told_words });
     if (r.marked_at && (!day.takenAt || hhmm(r.marked_at) < day.takenAt)) {
       day.takenAt = hhmm(r.marked_at);
       day.takenBy = staff.get(r.marked_by ?? "") ?? STAFF;
+      day.takenById = staffId.get(r.marked_by ?? "") ?? null;
     }
   }
   return days;
