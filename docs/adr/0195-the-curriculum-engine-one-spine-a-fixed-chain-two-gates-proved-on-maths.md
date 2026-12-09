@@ -84,6 +84,15 @@ so the public framework is the source). It reuses `engine curriculum stmt-match`
 November because a word shortlist of 8 lost the right objective (recall 0.35, DECISIONS-LOG.md:92). With one grade's
 objectives (109 for G2), the model sees them all (`--band`), and Nimish's signed G2 page becomes its gold.
 
+## Amended 2026-12-09: a grade is held against two stages (#1341, goal 22 `a8-source-linked`)
+The first live G2 statement match (run 4a06878e, 9 Dec) asked only Stage 2 and capped a statement at 3 objectives: 10 of 48
+codes found nothing and 59 of 66 links were partly_meets. The school's grades straddle the framework's stages (its G2 counts to
+1000 and covers the tables to 10x10, Stage 3 work; Stage 2 basics sit in its G1). So `stmt.band_level` holds a list per grade, its
+age's stage and the next (G1: Stage 1-2, G2: 2-3, G3: 3-4, G4: 4-5); band mode names up to `stmt.band_max_matches` (8) objectives
+per statement; a statement held by another grade's objective is still asked for this grade. a8 passes when every in-scope
+objective holds a statement of one of its grade's levels and every statement of any in-scope grade's levels is held, on the gap
+list, or reasoned. The redo is one fixed run, `stmt_match_g2_redo`: revert run 4a06878e, then the band run (ceiling INR 200).
+
 ## The 30 Nov goals, retired into these lines (one scoreboard)
 G1 → A6 · G2 → A1 and D5 (a gap is named, never silent) · G3 → B3 · G4 → B1 and B2 · G4a (under 1 in 10 held) → dropped: a
 held row is a gap-list or sent-back row that A1, D5 and C1 already count · G4b → B4 · G5 → A7 and A1 · G6 → A5 · G7 → A7 ·

@@ -2491,8 +2491,13 @@
     },
     {
       "key": "stmt.band_level",
-      "description": "#1320 (ADR 0195): the level of an outside framework a grade's objectives are held against when `stmt-match --band <grade>` runs: each statement of that level meets every objective of the grade, no word shortlist.",
-      "value": {"G1": "Stage 1", "G2": "Stage 2", "G3": "Stage 3", "G4": "Stage 4"}
+      "description": "#1320, #1341 (ADR 0195): the levels of an outside framework a grade's objectives are held against when `stmt-match --band <grade>` runs: its own age's stage and the one either side the school teaches (the reviewed G3 alignments sit in Stage 3 and 4). Each statement of those levels meets every objective of the grade, no word shortlist.",
+      "value": {"G1": ["Stage 1", "Stage 2"], "G2": ["Stage 2", "Stage 3"], "G3": ["Stage 3", "Stage 4"], "G4": ["Stage 4", "Stage 5"]}
+    },
+    {
+      "key": "stmt.band_max_matches",
+      "description": "#1341 (ADR 0195): the most objectives one statement may name in `stmt-match --band` mode. A school objective is one narrow action and a framework statement a broad one, so several objectives together meet one statement; `stmt.max_matches` (3) stays for the word-shortlist mode.",
+      "value": 8
     },
     {
       "key": "stmt.full_list_max",

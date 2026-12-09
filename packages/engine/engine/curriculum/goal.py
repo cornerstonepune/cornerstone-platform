@@ -217,34 +217,38 @@ select count(*) as n, count(*) filter (where whole) as whole, count(*) filter (w
 
 
 def a8_source_linked(conn: db.Conn) -> tuple[bool, str]:
-    """#1320 (ADR 0195 goal 22): every in-scope objective holds a statement of its subject's framework (`stmt.scope`) at
-    its grade's level (`stmt.band_level`) as meets, partly_meets or extends, or has a `curriculum.no_statement.<lo>`
-    reason; every such statement is held, or has a `curriculum.gap.statement.<code>` reason. Counts only."""
+    """#1320, #1341 (ADR 0195 goal 22): every in-scope objective holds a statement of its subject's framework
+    (`stmt.scope`) at one of its grade's levels (`stmt.band_level`, a list) as meets, partly_meets or extends, or has a
+    `curriculum.no_statement.<lo>` reason; every statement of a level some in-scope grade maps to is held by an in-scope
+    objective whose grade maps to that level, or has a `curriculum.gap.statement.<code>` reason. Counts only."""
     scope = settings.config(conn, "stmt.scope") or {}
     subject = (settings.config(conn, "curriculum.scope") or {}).get("subject")
     levels = settings.config(conn, "stmt.band_level") or {}
     frameworks = [fw for fw, rule in scope.items() if rule.get("subject") == subject]
+    in_band = "(%(levels)s::jsonb -> o.band) @> to_jsonb(sts.level_code)"
     r = _row(
         conn,
-        """, held as (
+        f""", held as (
   select h.lo_code, h.framework_code, h.statement_code from objective_statement h
   where h.tenant_id = (select id from t) and h.relation in ('meets', 'partly_meets', 'extends')),
 sts as (
-  select s.framework_code, s.code, s.level_code from framework_statement s, jsonb_each_text(%(levels)s::jsonb) l
-  where s.tenant_id = (select id from t) and s.framework_code = any(%(fws)s::text[]) and s.level_code = l.value
-    and s.kind = any(%(kinds)s::text[]) and l.key = any(%(grades)s::text[]))
+  select distinct s.framework_code, s.code, s.level_code
+  from framework_statement s, jsonb_each(%(levels)s::jsonb) l, jsonb_array_elements_text(l.value) v
+  where s.tenant_id = (select id from t) and s.framework_code = any(%(fws)s::text[]) and s.level_code = v
+    and s.kind = any(%(kinds)s::text[]) and l.key = any(%(grades)s::text[])),
+links as (
+  select h.lo_code, sts.framework_code, sts.code as statement_code, sts.level_code
+  from held h join sts on sts.framework_code = h.framework_code and sts.code = h.statement_code
+  join los o on o.code = h.lo_code where {in_band})
 select (select count(*) from los) as n,
-  (select count(*) from los o where exists (select 1 from held h join sts on sts.framework_code = h.framework_code
-     and sts.code = h.statement_code and sts.level_code = %(levels)s::jsonb ->> o.band where h.lo_code = o.code)) as linked,
-  (select count(*) from los o where o.code = any(%(no_lo)s::text[]) and not exists (select 1 from held h
-     join sts on sts.framework_code = h.framework_code and sts.code = h.statement_code
-     and sts.level_code = %(levels)s::jsonb ->> o.band where h.lo_code = o.code)) as reasoned,
+  (select count(*) from los o where exists (select 1 from links k where k.lo_code = o.code)) as linked,
+  (select count(*) from los o where o.code = any(%(no_lo)s::text[])
+     and not exists (select 1 from links k where k.lo_code = o.code)) as reasoned,
   (select count(*) from sts) as m,
-  (select count(*) from sts where exists (select 1 from held h join los o on o.code = h.lo_code
-     and %(levels)s::jsonb ->> o.band = sts.level_code where h.framework_code = sts.framework_code and h.statement_code = sts.code)) as held,
-  (select count(*) from sts where sts.code = any(%(gap)s::text[]) and not exists (select 1 from held h
-     join los o on o.code = h.lo_code and %(levels)s::jsonb ->> o.band = sts.level_code where h.framework_code = sts.framework_code
-     and h.statement_code = sts.code)) as gapped""",
+  (select count(*) from sts where exists (select 1 from links k
+     where k.framework_code = sts.framework_code and k.statement_code = sts.code)) as held,
+  (select count(*) from sts where sts.code = any(%(gap)s::text[]) and not exists (select 1 from links k
+     where k.framework_code = sts.framework_code and k.statement_code = sts.code)) as gapped""",
         levels=json.dumps(levels),
         fws=frameworks,
         kinds=sorted({k for fw in frameworks for k in scope[fw].get("kinds", [])}),
