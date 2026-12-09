@@ -10,6 +10,9 @@
  *   5 the year switch is a segmented control; the by-grade % collected cell carries its band
  *   6 Payments links each receipt; Receipts says where a receipt comes from, offers Record a payment when nothing
  *     matches, and a row's Print is a word
+ *   7 the office sends a receipt itself from Fees (Nimish 9 Dec): each receipt in Payments has Print and a WhatsApp link
+ *     per parent with a phone (wa.me, the words filled in, nothing sent by the site); a payment just saved names its
+ *     receipt and offers the same link
  * Families are made up and charged relative to the school's today (tests/fee-rows.ts), so nothing depends on the calendar.
  * Money is never deleted; `forgetFees` takes the made-up children out.
  */
@@ -170,4 +173,34 @@ test("6. Payments links each receipt; Receipts says where a receipt comes from a
 
   await page.goto(`/fees/receipts?q=nothing${TAG}`);
   await expect(page.getByRole("link", { name: "Record a payment" })).toHaveAttribute("href", /\/fees\?drawer=new/);
+});
+
+test("7. a receipt is sent by the office from Fees: Payments and a payment just saved offer WhatsApp and Print", async ({ page }) => {
+  const [r] = await sql<{ no: string }[]>`select receipt_no as no from fee_receipt where payment_id = ${acct.transfer}`;
+  const [{ phone }] = await sql<{ phone: string }[]>`
+    select pp.phone from parent p join pii.parent pp on pp.parent_id = p.id where p.family_id = ${acct.family} and pp.phone is not null limit 1`;
+  const wa = (no: string) => new RegExp(`^https://wa\\.me/91${phone}\\?text=.*${encodeURIComponent(no).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`);
+  await page.goto(`/fees?year=2027-28&q=${TAG}A&drawer=${acct.family}`);
+  const box = page.getByRole("dialog");
+  await box.getByRole("tab", { name: "Payments" }).click();
+  const line = box.getByRole("listitem").filter({ hasText: r.no });
+  await expect(line.getByRole("link", { name: /WhatsApp/ })).toHaveAttribute("href", wa(r.no));
+  await expect(line.getByRole("link", { name: /WhatsApp/ })).toHaveAttribute("target", "_blank");
+  await expect(line.getByRole("link", { name: "Print" })).toHaveAttribute("href", new RegExp(`/fees/receipts/print\\?r=${encodeURIComponent(r.no)}`));
+  // a parent with no phone gets no link
+  await expect(line.getByRole("link", { name: new RegExp(`Nikhil${TAG}A`) })).toHaveCount(0);
+
+  await page.goto(`/fees?year=2027-28&q=${TAG}A&drawer=${acct.family}`);
+  const form = page.getByRole("dialog").getByRole("region", { name: "Record a payment" });
+  await form.getByLabel("Amount").fill("500");
+  await form.getByRole("radio", { name: "Cash" }).check();
+  await form.getByLabel(/^Reference/).fill(`C${TAG}`);
+  await form.getByRole("button", { name: "Save payment" }).click();
+  await expect(page.getByText(/₹500(\.00)? recorded for the Testfamily family\./)).toBeVisible();
+  const [made] = await sql<{ no: string }[]>`
+    select r.receipt_no as no from fee_receipt r join fee_payment p on p.id = r.payment_id where p.family_id = ${acct.family} and p.reference = ${`C${TAG}`}`;
+  expect(made?.no, "the database numbered the new payment").toBeTruthy();
+  const saved = page.getByRole("dialog").getByRole("status").filter({ hasText: made.no });
+  await expect(saved).toBeVisible();
+  await expect(saved.getByRole("link", { name: /WhatsApp/ })).toHaveAttribute("href", wa(made.no));
 });
