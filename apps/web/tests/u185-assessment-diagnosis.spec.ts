@@ -29,6 +29,7 @@ let M: Mistake, N: Mistake;
 let A = { code: "", words: "" }, B = { code: "", words: "" };
 let looksLike = "";
 let objectives: string[] = [];
+let SET = "";
 
 test.beforeAll(async () => {
   const kids = await aClass(sql, SECTION, "G2", [ANU, BEN, CIA, DEV]);
@@ -45,6 +46,7 @@ test.beforeAll(async () => {
     order by x.code limit 1`;
   if (!ws) throw new Error("needs a library worksheet of Grade 2 with two question types, three questions each");
   const words = async (code: string) => (await sql<{ words: string }[]>`select words from question_type where code = ${code}`)[0]?.words ?? code;
+  SET = ws.set;
   A = { code: ws.a, words: await words(ws.a) };
   B = { code: ws.b, words: await words(ws.b) };
   [M, N] = await sql<Mistake[]>`select code, name, description, repair_hint from misconception
@@ -134,6 +136,28 @@ test("1d. what this level asks, and the objectives the paper checks", async ({ p
   await page.goto(`${await assessmentPage(page)}/report/2`);
   if (looksLike) await expect(page.locator("[data-level]")).toContainText(looksLike);
   for (const o of objectives) await expect(page.locator("[data-objectives]")).toContainText(o);
+});
+
+test("1e. once a question kind is linked to an objective (live), each report names it on that part", async ({ page }) => {
+  const [lo] = await sql<{ tenant: string; code: string; title: string }[]>`
+    select tenant_id as tenant, code, title from learning_objective where band = 'G2' order by code limit 1`;
+  const [st] = await sql<{ id: string }[]>`select id from staff where tenant_id = ${lo.tenant} order by id limit 1`;
+  const [link] = await sql<{ id: string }[]>`
+    insert into question_objective (tenant_id, skill_set_code, template, lo_code, status, made_by, checked_by, signed_by, signed_at)
+    values (${lo.tenant}, ${SET}, ${A.code}, ${lo.code}, 'live', 'u185 linker', 'u185 checker', ${st.id}, now())
+    on conflict do nothing returning id`;
+  test.skip(!link, "this question kind already has a link: its own objective shows instead");
+  try {
+    const base = await assessmentPage(page);
+    await page.goto(`${base}/report/2`);
+    await expect(page.locator(`[data-part="${A.code}"] [data-part-objective]`)).toHaveText(lo.title);
+    await expect(page.locator(`[data-part="${B.code}"] [data-part-objective]`)).toHaveCount(0);
+    await expect(page.locator("[data-objectives]")).toContainText("What the paper checks (1)");
+    await page.goto(`${base}/report`);
+    await expect(page.locator(`[data-qtype="${A.code}"] [data-part-objective]`)).toHaveText(lo.title);
+  } finally {
+    await sql`delete from question_objective where id = ${link.id}`;
+  }
 });
 
 test("2. the class report: teaching groups per question type, never a ranking", async ({ page }) => {
