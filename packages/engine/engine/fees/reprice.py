@@ -96,7 +96,7 @@ def child(
         )
         if fp is None or family is None or not charged or yp["grade_code"] == grade:
             return Repriced(repriced=False, before=before, after=before)
-        note = f"grade {yp['grade_code']} \u2192 {grade}: {why}"
+        note = f"grade {yp['grade_code'] or 'Daycare'} \u2192 {grade}: {why}"
         # only the child's instalments and the family's sibling benefit are redone: everything else stays
         for line in conn.execute(
             "select c.id from fee_charge c where c.plan_id = %s and ((c.child_id = %s and c.kind = 'instalment')"
