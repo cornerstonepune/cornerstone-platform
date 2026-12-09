@@ -62,7 +62,7 @@ test("1. Reverse needs a why, is reviewed, writes nothing before Confirm, then r
   await expect(row).toContainText(`Receipt ${r.no} is marked cancelled`);
   expect(await count(a.family), "nothing is written before Confirm").toBe(before);
   await row.getByRole("button", { name: "Confirm reverse" }).click();
-  await expect(page.getByRole("dialog").getByText("Reversed.")).toBeVisible();
+  await expect(page.getByRole("dialog").getByText("Reversed.", { exact: true })).toBeVisible();
 
   const rev = await sql<{ amount: string; note: string; by: string }[]>`
     select amount::text, note, recorded_by as by from fee_payment where reverses = ${a.transfer}`;
@@ -89,7 +89,7 @@ test("2. Correct an amount: reversed and recorded again in one go, the old recei
   await expect(row).toContainText("₹25,000 → ₹20,000");
   await expect(row).toContainText(`Receipt ${old.no} is marked cancelled`);
   await row.getByRole("button", { name: "Confirm correction" }).click();
-  await expect(page.getByRole("dialog").getByText("Corrected.")).toBeVisible();
+  await expect(page.getByRole("dialog").getByText("Corrected.", { exact: true })).toBeVisible();
 
   const [rev] = await sql<{ n: number }[]>`select count(*)::int as n from fee_payment where reverses = ${b.transfer}`;
   expect(rev.n).toBe(1);
@@ -116,7 +116,7 @@ test("3. Correct to another family: the payment leaves this family and is the ot
   await row.getByRole("button", { name: "Review" }).click();
   await expect(row).toContainText(/Moves to the .* family/);
   await row.getByRole("button", { name: "Confirm correction" }).click();
-  await expect(page.getByRole("dialog").getByText("Corrected.")).toBeVisible();
+  await expect(page.getByRole("dialog").getByText("Corrected.", { exact: true })).toBeVisible();
 
   const [gone] = await sql<{ n: number }[]>`select count(*)::int as n from fee_payment where reverses = ${c.cheque}`;
   expect(gone.n).toBe(1);
