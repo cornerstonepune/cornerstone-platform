@@ -5,6 +5,10 @@ mode: write
 writer_model: claude-sonnet-5-5
 validator_model: claude-opus-5-5
 active: false
+# priced by code before a run (skills/spend.py): the case and the lesson (read again by the checker) are long
+est_case_chars: 12000
+est_out_tokens: 2000
+est_validator_out_tokens: 700
 sources:
   - the one objective given (its code, its words, the school's unit heading it sits under)
   - the Cambridge Primary Mathematics 0096 statements linked to it, by their codes, with their words

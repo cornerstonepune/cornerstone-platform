@@ -763,7 +763,7 @@ RUNS = {
     # the lesson skill's score before it may go live (ADR 0195 A6; B2: 36 of 40 planted caught, at most 4 good refused)
     "skill_eval_lesson": {
         "spends": True,
-        "commands": [["engine", "skill", "eval", "lesson", "--max-inr", "290"]],
+        "commands": [["engine", "skill", "eval", "lesson", "--max-inr", "800"]],
     },
     "lessons_estimate": {
         "spends": False,
@@ -772,13 +772,23 @@ RUNS = {
             for g in ("G1", "G2", "G3", "G4")
         ],
     },
-    # G2 lessons up to Rs 290 a run (Nimish's OK is needed above about Rs 300); run again to go on. The first 30 made
-    # are the blind sample the signer reads (ADR 0195 B1). Machine lessons, checked, never signed: no person.
+    # Each grade's lessons, one run each (Nimish 9 Dec 17:19 UTC: about Rs 10,000 in all for scoring and G1-G4 lessons). Machine lessons,
+    # checked, never signed: no person. The first 30 G2 lessons made are the blind sample the signer reads (ADR 0195 B1).
+    "lessons_g1": {
+        "spends": True,
+        "commands": [["engine", "curriculum", "lessons", "--grade", "G1", "--max-rupees", "2200", "--stage", "draft"]],
+    },
     "lessons_g2": {
         "spends": True,
-        "commands": [
-            ["engine", "curriculum", "lessons", "--grade", "G2", "--max-rupees", "290", "--stage", "draft"]
-        ],
+        "commands": [["engine", "curriculum", "lessons", "--grade", "G2", "--max-rupees", "2200", "--stage", "draft"]],
+    },
+    "lessons_g3": {
+        "spends": True,
+        "commands": [["engine", "curriculum", "lessons", "--grade", "G3", "--max-rupees", "2200", "--stage", "draft"]],
+    },
+    "lessons_g4": {
+        "spends": True,
+        "commands": [["engine", "curriculum", "lessons", "--grade", "G4", "--max-rupees", "2200", "--stage", "draft"]],
     },
     "link_questions_estimate": {
         "spends": False,

@@ -22,8 +22,12 @@ def price(conn: db.Conn, skill: dict[str, Any], validator: bool, n: int = 1, ext
     if measured is not None:  # what a call of this model really cost in flow_run beats a count of tokens
         return n * float(measured)
     p = (settings.config(conn, "llm.prices") or {}).get(model, {"in": 0, "out": 0})
-    tokens_in = (len(skill["standard"]) + 1500 + extra_chars) / 3.5 + 600  # the frame, the standard, the case
-    return n * (tokens_in * p["in"] + 400 * p["out"]) / 1_000_000
+    # the frame, the standard, the case; a skill whose case or answer is long says so in its front matter (`est_case_chars`,
+    # `est_out_tokens`, `est_validator_out_tokens`): a lesson is ~4x the 400 tokens a short answer takes (9 Dec, first lesson eval)
+    case = skill.get("est_case_chars", 1500)
+    out = skill.get("est_validator_out_tokens" if validator else "est_out_tokens", 400)
+    tokens_in = (len(skill["standard"]) + case + extra_chars) / 3.5 + 600
+    return n * (tokens_in * p["in"] + out * p["out"]) / 1_000_000
 
 
 def _total(conn: db.Conn) -> float:
