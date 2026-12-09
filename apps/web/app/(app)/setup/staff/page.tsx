@@ -14,6 +14,7 @@ import { Notice } from "@/components/parts";
 import { AddPerson } from "./add-person";
 import { personOpened } from "./person-panel";
 import type { Column } from "@/lib/ux-rules";
+import { needRight } from "@/lib/rights";
 
 type Props = { searchParams: Promise<Record<string, string | undefined>> };
 const HERE = "/setup/staff";
@@ -24,6 +25,7 @@ const HERE = "/setup/staff";
 // person opens on the right (`?open=person:<id>`; the old `?person=<id>` still opens them) with their Grants and Roles; a grant is given or
 // ended there (the engine's routes), never edited or deleted. Names are `pii`: only the 'everything' group sees them.
 export default async function StaffPage({ searchParams }: Props) {
+  await needRight("setup");
   const me = await requireStaff();
   if (!(await namesMayShow())) return <NotYours what="Staff" />;
   const q = await searchParams;

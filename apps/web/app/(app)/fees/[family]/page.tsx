@@ -14,6 +14,7 @@ import { dateWords } from "@/lib/week";
 import { correctCharge, markCheque, reverseCharge, reversePayment, settleCheck } from "./actions";
 import { ROUTE } from "../data";
 import { oneAccount, type Line, type Pay } from "./data";
+import { needRight } from "@/lib/rights";
 
 type Props = { params: Promise<{ family: string }>; searchParams: Promise<Record<string, string | undefined>> };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -49,6 +50,7 @@ function Correct({ id, family }: { id: string; family: string }) {
 
 // One family's fee account (docs/loop/notes/school-os.md §3, SO-fees): what is owed, what is paid, the balance. Office only: the 'everything' group.
 export default async function FamilyFeesPage({ params, searchParams }: Props) {
+  await needRight("fees");
   const me = await requireStaff();
   if (!(await namesMayShow())) return <NotYours what="Fees" />;
   const { family } = await params;

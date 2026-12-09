@@ -40,8 +40,8 @@ const SAID: Record<string, string> = { accepted: "Accepted.", rejected: "Rejecte
 // the booking window. Office only: the 'everything' group, as the fee desk. Every number is the database's or the engine's.
 export default async function CarePage({ searchParams }: Props) {
   const me = await requireStaff();
-  if (!(await namesMayShow())) return <NotYours what="Daycare and clubs" />;
   if (!(await requireRight("care"))) return <NotYours what="Daycare and clubs" right />;
+  if (!(await namesMayShow())) return <NotYours what="Daycare and clubs" />;
   const q = await searchParams;
   const show = TABS.find(([k]) => k === q.show)?.[0] ?? "claims";
   const month = q.month && MONTH.test(q.month) ? q.month : await nextMonth();

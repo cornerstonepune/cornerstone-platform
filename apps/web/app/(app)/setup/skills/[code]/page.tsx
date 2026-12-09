@@ -20,12 +20,14 @@ import { LOOK_ORDER, groupByLook, peekParam } from "@/lib/children-view";
 import { stateOf } from "@/lib/looks";
 import { skillUse } from "@/lib/detail-trail";
 import { skillOf } from "@/lib/teaching";
+import { needRight } from "@/lib/rights";
 
 // One skill (UI-3c): where a class stands on it, from confirmed notes and papers. A child not seen on it is not seen, nothing
 // more. The grid and the peek are the class picture's (UI-3b), one skill at a time: a tap on a square opens that child's recent
 // history in the rail. A prerequisite or a next skill is drawn only when a person confirmed the link (skill_link_confirmed); the
 // spark draws only fortnights that were recorded. No state is named here: the keys, icons and words are the status chip's.
 export default async function SkillScreen({ params, searchParams }: { params: Promise<{ code: string }>; searchParams: Promise<Record<string, string | undefined>> }) {
+  await needRight("curriculum");
   const me = await requireStaff();
   await openTo(me);
   const [{ code }, q] = await Promise.all([params, searchParams]);

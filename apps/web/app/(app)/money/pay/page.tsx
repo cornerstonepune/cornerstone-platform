@@ -9,12 +9,14 @@ import { ClaimQueue, type Q } from "../claim-queue";
 import { NotForYou } from "@/components/not-for-you";
 import { SubmitOnce } from "../submit-once";
 import { markPaid } from "./actions";
+import { needRight } from "@/lib/rights";
 
 // To pay (CP-80, specs/CP-80/spec.md): approved claims the founders pay, oldest first. A claim opens with its amount large and Mark paid, which asks the date
 // (today), how it was paid and the reference; after it the next claim opens by itself. Only for a person who may pay.
 const MODES = ["UPI", "Cash", "Bank transfer"] as const;
 
 export default async function ToPay({ searchParams }: { searchParams: Promise<Q> }) {
+  await needRight("money");
   const me = await requireStaff();
   const [access, queue, q, today] = await Promise.all([moneyAccess(me), moneyQueue(me), searchParams, schoolToday()]);
   if (access.ok && !access.value.can.pay) return <NotForYou stage="Money" title="To pay" who="the founders" back={{ href: "/money", label: "Back to My claims" }} />;

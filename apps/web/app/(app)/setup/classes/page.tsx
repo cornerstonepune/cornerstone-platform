@@ -12,6 +12,7 @@ import { type ClassLine, classChildren, classLines, moveLog, moveTargets, namesM
 import { schoolToday } from "@/lib/school-clock";
 import type { Column } from "@/lib/ux-rules";
 import { classOpened, Said } from "./class-panel";
+import { needRight } from "@/lib/rights";
 
 const HERE = "/setup/classes";
 type Props = { searchParams: Promise<Record<string, string | undefined>> };
@@ -22,6 +23,7 @@ type Props = { searchParams: Promise<Record<string, string | undefined>> };
 // with its Children by Sr. No., the name beside each read from pii by child_id, and its Moves; Move is the coordinator's own action on a
 // child. Nothing is ever deleted.
 export default async function ClassesPage({ searchParams }: Props) {
+  await needRight("setup");
   const me = await requireStaff();
   if (!(await namesMayShow())) return <NotYours what="Classes and children" />;
   const q = await searchParams;

@@ -31,6 +31,7 @@ import { AnswerPanel } from "./answer-panel";
 import { Lanes } from "./lanes";
 import { MarkAway, PaperChecker, type Q } from "./paper-checker";
 import { keysOn, pageLost, proofOf, unnamedOn } from "./answer-data";
+import { needRight } from "@/lib/rights";
 
 const safeDecode = (v: string) => {
   try {
@@ -66,6 +67,7 @@ const BACK = ["scanned", "checked", "signed off"];
 // the mark the engine gives it; one button accepts the paper as shown, signs it off and opens the next child's. The other tabs (Copies,
 // Upload, Results) are the assessment's, as on the board.
 export default async function PaperPage({ params, searchParams }: Props) {
+  await needRight("assessments");
   const me = await requireStaff();
   const raw = await params;
   // the address arrives percent-encoded where the key or the Sr. No. holds a character an address cannot

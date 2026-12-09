@@ -7,6 +7,7 @@ import { classNotes, typedNote } from "@/lib/notes-loop";
 import { myVoice, refusal, voiceOn } from "@/lib/voice";
 import { W } from "@/lib/voice-words";
 import type { Sent } from "../voice/board";
+import { mustHold } from "@/lib/rights";
 
 // The notes loop's writes (UI-3a), each the engine's with her email as `actor`; the engine checks the note is hers. Every action
 // asks who is asking first (requireStaff, tests/test_web_gate.py) and that voice notes are switched on.
@@ -17,6 +18,7 @@ async function switchedOn() {
 /** Confirm this note and only this note; then the next note waiting in the class, or Notes. `panel`: confirmed beside the Notes list,
  *  so the next note opens there too; else on its own page. */
 export async function confirmHere(noteId: string, classId: string, panel: boolean, s: Sent): Promise<{ error: string } | void> {
+  await mustHold("today");
   const me = await requireStaff();
   await switchedOn();
   let res: Response;
@@ -34,6 +36,7 @@ export async function confirmHere(noteId: string, classId: string, panel: boolea
 
 /** "Type the marks": the empty note for a class (and a lesson, when one is chosen), opened on the confirm screen. */
 export async function startTyped(classId: string, sessionId?: string): Promise<{ error: string } | void> {
+  await mustHold("today");
   const me = await requireStaff();
   await switchedOn();
   if (!(await myVoice(me))?.classes.some((c) => c.id === classId)) return { error: "That class is not yours." };
@@ -44,6 +47,7 @@ export async function startTyped(classId: string, sessionId?: string): Promise<{
 
 /** Correct one child's mark on a confirmed note: a new row that replaces the first, with the reason. */
 export async function correctMark(formData: FormData): Promise<{ error: string } | void> {
+  await mustHold("today");
   const me = await requireStaff();
   await switchedOn();
   const body = { actor: me.email, observation_id: String(formData.get("observation") ?? ""), outcome: String(formData.get("outcome") ?? "") as "above", reason: String(formData.get("reason") ?? "").trim() };
@@ -62,6 +66,7 @@ export async function correctMark(formData: FormData): Promise<{ error: string }
 /** "Add a photo": the note this lesson's photos hang on (the one she has, else an empty one made for it) and the ticket to send the
  *  photo straight to the engine, as a recording is sent. A photo belongs to a lesson, never to a child. */
 export async function photoTarget(classId: string, sessionId: string): Promise<{ noteId: string; url: string; token: string } | { error: string }> {
+  await mustHold("today");
   const me = await requireStaff();
   await switchedOn();
   if (!(await myVoice(me))?.classes.some((c) => c.id === classId)) return { error: "That class is not yours." };

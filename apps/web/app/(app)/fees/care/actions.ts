@@ -88,6 +88,7 @@ export async function changeBooking(form: FormData): Promise<void> {
 /** The late fee, one press (ADR 0174 item 1): `care_late_fee(school, booking, today, me.email)` charges what the database says is
  *  due, once; nothing due charges nothing. The page shows the same number beforehand (the engine's `care_late_fee_due`). */
 export async function chargeLateFee(form: FormData): Promise<void> {
+  await mustHold("care");
   const me = await requireStaff();
   if (!(await namesMayShow())) redirect(HERE);
   const month = text(form, "month");

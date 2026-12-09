@@ -18,6 +18,7 @@ import { fmtDate } from "../answers";
 import { GoingWell, NextSteps, Signals, WorkingOn, type Report } from "./parts";
 import { PrintButton } from "./print-button";
 import { MapKey, SkillMap } from "./skill-map";
+import { needRight } from "@/lib/rights";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -35,6 +36,7 @@ async function report(id: string): Promise<Report | string> {
 }
 
 export default async function ReportCard({ params }: Props) {
+  await needRight("children");
   const me = await requireStaff();
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();

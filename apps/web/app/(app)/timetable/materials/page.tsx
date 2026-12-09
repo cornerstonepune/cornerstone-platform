@@ -19,6 +19,7 @@ import { notFound } from "next/navigation";
 import { AddItem } from "./add-item";
 import { linePanel, qty } from "./line-panel";
 import "../timetable.css";
+import { needRight } from "@/lib/rights";
 
 // Materials (page charter C: a Workspace). On the left the class's lines built from the activities in the plan, grouped by the day each
 // is needed; choosing a line opens it on the right (`?open=line:<id>`): how many (none is "to confirm", never guessed), the activity that
@@ -57,6 +58,7 @@ const NOTES: Column<WaitingNote>[] = [
 const tile = (n: number, one: string, many: string, tone?: Stat["tone"]): Stat => ({ id: many, n, line: n === 1 ? one : many, tone: n ? tone : undefined });
 
 export default async function MaterialsPage({ searchParams }: { searchParams: Promise<Q> }) {
+  await needRight("timetable");
   const me = await requireStaff();
   const q = await searchParams;
   if (q.day !== undefined && !isDay(q.day)) notFound();

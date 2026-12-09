@@ -3,10 +3,12 @@
 import { redirect } from "next/navigation";
 import { deciding, mustBeMine } from "@/lib/decides";
 import { EngineDown, engineSend } from "@/lib/engine";
+import { mustHold } from "@/lib/rights";
 
 // The educator confirms their week (N4): the ticked skill sets, their note and what the engine had proposed are kept
 // in their name; the latest declaration for a week stands. A refusal comes back in the engine's words.
 export async function confirmWeek(formData: FormData): Promise<void> {
+  await mustHold("assessments");
   const me = await deciding("week");
   const section = String(formData.get("section") ?? "");
   await mustBeMine(me, "week", [section]);

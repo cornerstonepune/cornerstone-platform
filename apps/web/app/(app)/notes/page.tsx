@@ -16,6 +16,7 @@ import { herVoice } from "@/lib/voice-page";
 import { classWords } from "@/lib/voice-types";
 import { pageOf } from "@/lib/ux-rules";
 import { noteOf, noteOpened, noteTitle, OpenNote } from "./note-panel";
+import { needRight } from "@/lib/rights";
 
 // Notes (UI-3a; page charter Part C, "Notes / A note": a Workspace). On the left every note of her classes, waiting, confirmed and left
 // unconfirmed, as rows or lanes; choosing one opens it on the right (`?open=note:<id>&tab=`), its marks to confirm, or (a confirmed one) to
@@ -38,6 +39,7 @@ const chipOf = (n: ClassNote): { state: State; words: string } =>
 const group = (n: ClassNote) => (n.state === "confirmed" ? "confirmed" : n.state === "left_unconfirmed" ? "unconfirmed" : "to_confirm");
 
 export default async function Notes({ searchParams }: { searchParams: Promise<Q> }) {
+  await needRight("today");
   const me = await requireStaff();
   // a coordinator reads every class of the campus (the engine's coordinator list); an educator her own classes
   const coord = me.role === "coordinator";

@@ -1,6 +1,6 @@
 "use server";
 
-import { myRights } from "@/lib/rights";
+import { myRights, mustHold } from "@/lib/rights";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { mayUse } from "@/lib/access";
@@ -16,6 +16,7 @@ type Said = { moved: boolean; refused?: string };
  *  `move_child`: it closes the open enrolment, opens a new one and writes the change_log row, deletes nothing, and says why
  *  when it refuses. Checked here first, on the server: hiding the button is not the check. */
 export async function moveFromClass(formData: FormData): Promise<void> {
+  await mustHold("setup");
   const me = await requireStaff();
   const back = String(formData.get("back") ?? "/setup/classes");
   const here = back.startsWith("/setup/classes") ? back.split("&moved")[0].split("&refused")[0] : "/setup/classes";

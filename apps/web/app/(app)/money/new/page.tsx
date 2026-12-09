@@ -3,10 +3,12 @@ import { EmptyState } from "@/components/empty-state";
 import { requireStaff } from "@/lib/auth";
 import { claimForm, myClaims } from "@/lib/money-claims";
 import { ClaimForm } from "./claim-form";
+import { needRight } from "@/lib/rights";
 
 // File a claim (CP-80): a phone-gate screen, a photographed bill being the common case. `?from=<claim id>` opens it with a sent-back claim's
 // fields filled in (File it again): the person puts right what was wrong and files it as a new claim.
 export default async function NewClaim({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
+  await needRight("money");
   const me = await requireStaff();
   const { from } = await searchParams;
   const [form, claims] = await Promise.all([claimForm(me), from ? myClaims(me) : null]);

@@ -11,6 +11,7 @@ import { screenHref } from "@/lib/built";
 import { activityEdit } from "@/lib/activity-edit";
 import { nextToApprove, placeOf, type Crumb } from "@/lib/detail-trail";
 import { activityFacts, activityPage, objectiveOf } from "@/lib/teaching";
+import { needRight } from "@/lib/rights";
 
 // One activity on one page (Nimish, 19 Nov 2026; CP-53 before it): the full path, the title, one line of what it is for, grade and subject, and a
 // slim bar that says what the machine drafted with Approve and Approve & next; then the sections (components/activity-page.tsx), each reading
@@ -19,6 +20,7 @@ import { activityFacts, activityPage, objectiveOf } from "@/lib/teaching";
 type Q = { back?: string; from?: string; edit?: string; find?: string; kind?: string; open?: string; said?: string; tab?: string };
 
 export default async function ActivityScreen({ params, searchParams }: { params: Promise<{ code: string }>; searchParams: Promise<Q> }) {
+  await needRight("curriculum");
   const me = await requireStaff();
   const code = decodeURIComponent((await params).code);
   const q = await searchParams;

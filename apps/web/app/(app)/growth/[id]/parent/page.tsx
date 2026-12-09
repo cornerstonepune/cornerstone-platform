@@ -18,6 +18,7 @@ import { PrintButton } from "../report/print-button";
 import { Letter, type Note } from "./letter";
 import { Refresh } from "./refresh";
 import { EditForm } from "./edit-form";
+import { needRight } from "@/lib/rights";
 
 type Props = {
   params: Promise<{ id: string }>;
@@ -59,6 +60,7 @@ async function newest(id: string): Promise<Got | string> {
 }
 
 export default async function ParentReport({ params, searchParams }: Props) {
+  await needRight("children");
   const me = await requireStaff();
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();

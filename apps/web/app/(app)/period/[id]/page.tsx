@@ -27,6 +27,7 @@ import { mayRead, sessionAt, sessionOf, slotOf } from "@/lib/period";
 import { schoolToday } from "@/lib/school-clock";
 import { screenHref } from "@/lib/built";
 import { classWords } from "@/lib/voice-types";
+import { needRight } from "@/lib/rights";
 
 // The lesson (page charter B4, CP-49): on the left the class as a grid of child cards, marked child by child against the activity's rubric;
 // on the right the activity in tabs, Activity · Rubric · Materials · History. A lesson with no activity says so and the coordinator chooses
@@ -39,6 +40,7 @@ import { classWords } from "@/lib/voice-types";
 const UUID = /^[0-9a-f-]{36}$/;
 
 export default async function Period({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ class?: string; day?: string }> }) {
+  await needRight("today");
   const [{ id }, q] = await Promise.all([params, searchParams]);
   if (!UUID.test(id)) notFound();
   if (q.day !== undefined && !isDay(q.day)) notFound();

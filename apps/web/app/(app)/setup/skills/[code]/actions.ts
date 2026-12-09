@@ -3,10 +3,12 @@
 import { revalidatePath } from "next/cache";
 import { requireStaff } from "@/lib/auth";
 import { EngineDown, engineSend } from "@/lib/engine";
+import { mustHold } from "@/lib/rights";
 
 // A level's sentence changed from the skill screen (CP-31's route). The engine keeps who and why, withdraws that level's approval,
 // and refuses a stranger, an empty sentence or one over 400 characters with its own words, which are shown as they come.
 export async function changeWords(f: FormData): Promise<void> {
+  await mustHold("curriculum");
   const me = await requireStaff();
   const skill = String(f.get("set") ?? "");
   const code = String(f.get("code") ?? "");

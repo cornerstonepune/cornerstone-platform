@@ -18,6 +18,7 @@ import { Refresh } from "@/components/refresh";
 import { Button } from "@/components/ui/button";
 import { bars, VERDICT_STATE } from "./child-report";
 import { approveAll, writeNotes } from "./note-actions";
+import { needRight } from "@/lib/rights";
 
 const safeDecode = (v: string) => {
   try {
@@ -76,6 +77,7 @@ const commonest = (xs: readonly ReportAnswer[]) => {
 // The class report of one assessment (ADR 0181): signed-off papers only, question by question per paper version, children by Sr. No.
 // (never by score), and by skill with who needs it again grouped by the mistake a person named.
 export default async function ClassReportPage({ params, searchParams }: { params: Promise<{ key: string }>; searchParams: Promise<Record<string, string | undefined>> }) {
+  await needRight("assessments");
   const me = await requireStaff();
   const key = safeDecode((await params).key);
   const q = await searchParams;

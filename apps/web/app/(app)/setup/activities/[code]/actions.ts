@@ -6,6 +6,7 @@ import { requireStaff } from "@/lib/auth";
 import { curriculumChanged } from "@/lib/curriculum-cache";
 import { mustBeOn } from "@/lib/curriculum-screens";
 import { EngineDown, engineSend } from "@/lib/engine";
+import { mustHold } from "@/lib/rights";
 
 // Editing a part in the person's own words (CP-48: no queue; CP-53: any part, the school's words included). The engine records the part
 // as the person's, so a reload from the sheet never writes over it.
@@ -14,6 +15,7 @@ const OURS = /^\/setup\/(curriculum|activities\/)\S*$/;
 
 /** Her own words: the steps one a line; how to think as an idea line and slips, each "keyword: how to see it". */
 export async function edit(f: FormData): Promise<void> {
+  await mustHold("curriculum");
   const me = await requireStaff();
   const code = String(f.get("code") ?? "");
   const part = String(f.get("part") ?? "");
@@ -42,6 +44,7 @@ export async function edit(f: FormData): Promise<void> {
 
 /** The four levels of How to mark saved together (the activity page's one Edit for the section): each level whose words changed is edited as a part. */
 export async function saveLevels(f: FormData): Promise<void> {
+  await mustHold("curriculum");
   const me = await requireStaff();
   const code = String(f.get("code") ?? "");
   for (let n = 0; n < 4; n++) {
@@ -59,6 +62,7 @@ export async function saveLevels(f: FormData): Promise<void> {
 
 /** The materials as a list (CP-53): a name and a count a row; a row left with no name goes. The engine refuses a count under 1. */
 export async function setMaterials(f: FormData): Promise<void> {
+  await mustHold("curriculum");
   const me = await requireStaff();
   const code = String(f.get("code") ?? "");
   const names = f.getAll("name").map((v) => String(v).trim());
@@ -101,6 +105,7 @@ async function done(f: FormData, res: Response | null): Promise<never> {
 
 /** The activity's name. */
 export async function rename(f: FormData): Promise<void> {
+  await mustHold("curriculum");
   const me = await requireStaff();
   await mustBeOn(me.email);
   const code = String(f.get("code") ?? "");
@@ -110,6 +115,7 @@ export async function rename(f: FormData): Promise<void> {
 
 /** Tag the activity to one more grade, or take it out of one. The engine keeps at least one grade on it. */
 export async function changeGrade(f: FormData): Promise<void> {
+  await mustHold("curriculum");
   const me = await requireStaff();
   await mustBeOn(me.email);
   const code = String(f.get("code") ?? "");
@@ -120,6 +126,7 @@ export async function changeGrade(f: FormData): Promise<void> {
 
 /** Tie the activity to a skill or an objective, or untie it. Only the tie changes; the skill and the objective stay. */
 export async function changeTie(f: FormData): Promise<void> {
+  await mustHold("curriculum");
   const me = await requireStaff();
   await mustBeOn(me.email);
   const code = String(f.get("code") ?? "");
@@ -131,6 +138,7 @@ export async function changeTie(f: FormData): Promise<void> {
 
 /** Take one change back. It is a new change in the history; nothing is erased. */
 export async function undo(f: FormData): Promise<void> {
+  await mustHold("curriculum");
   const me = await requireStaff();
   await mustBeOn(me.email);
   const id = String(f.get("change") ?? "");

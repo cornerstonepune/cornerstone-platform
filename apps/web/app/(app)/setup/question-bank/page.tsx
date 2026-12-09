@@ -21,6 +21,7 @@ import type { Column } from "@/lib/ux-rules";
 import { questionOpened } from "./question-panel";
 import { approvalFilter } from "@/components/origin";
 import { pickApproval } from "@/lib/origin";
+import { needRight } from "@/lib/rights";
 
 type Q = Record<string, string | undefined>;
 const HERE = "/setup/question-bank";
@@ -32,6 +33,7 @@ const n = (x: number) => x.toLocaleString("en-IN");
 // answers it catches and, for the coordinator, Correct and Remove; its own address is that panel opened full page. With nothing open the
 // right side counts the bank. The statistics (counts by skill and level) are behind a fold (rule 8). Queries are the old library page's.
 export default async function QuestionBank({ searchParams }: { searchParams: Promise<Q> }) {
+  await needRight("assessments");
   const me = await requireStaff();
   const q = await searchParams;
   const scope = scopeOf(me);

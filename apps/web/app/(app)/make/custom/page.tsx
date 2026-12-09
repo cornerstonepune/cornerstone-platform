@@ -16,6 +16,7 @@ import { oneChild } from "@/lib/queries-make";
 import { schoolWeek } from "@/lib/school-clock";
 import { approveCustom } from "../actions";
 import { MakerLines } from "../lines";
+import { needRight } from "@/lib/rights";
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 type Plan = { seen: string; areas: { skill_set: string; name: string; level: string; seen_before: number; questions: { item_key: string; text: string }[] }[] };
@@ -28,6 +29,7 @@ const all = (v: string | string[] | undefined) => (Array.isArray(v) ? v : v ? [v
 // given lately, then those given longest ago (ADR 0080) — and the teacher sees every question before approving, asks for
 // different ones as often as they like (`draw`), and approving prints the ones shown (goals/preview-before-print.yaml).
 export default async function CustomPaper({ searchParams }: Props) {
+  await needRight("assessments");
   const me = await requireStaff();
   const q = await searchParams;
   const id = all(q.child)[0] ?? "";

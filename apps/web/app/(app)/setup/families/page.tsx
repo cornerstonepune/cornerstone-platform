@@ -63,8 +63,8 @@ const SHOW = {
 // Families (SO-families, ADR 0187): one table of every family. Office only: the 'families' right.
 export default async function FamiliesPage({ searchParams }: Props) {
   const me = await requireStaff();
-  if (!(await namesMayShow())) return <NotYours what="Families" />;
   if (!(await requireRight("families"))) return <NotYours what="Families" right />;
+  if (!(await namesMayShow())) return <NotYours what="Families" />;
   const q = await searchParams;
   const [next, plans] = await Promise.all([nextYear(), feePlans()]);
   const tickets = await openTickets(me.email);

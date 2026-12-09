@@ -10,6 +10,7 @@ import { loadReport } from "@/lib/queries-assessment-report";
 import { staffList } from "@/lib/queries";
 import { ChildReport } from "../child-report";
 import { AssessmentNote } from "../note";
+import { needRight } from "@/lib/rights";
 
 const safeDecode = (v: string) => {
   try {
@@ -21,6 +22,7 @@ const safeDecode = (v: string) => {
 
 // One child's report on one assessment (ADR 0181, 0182): the note for the parent first, then every question with what they wrote, the right answer, the mark and the named mistake.
 export default async function ChildReportPage({ params, searchParams }: { params: Promise<{ key: string; roll: string }>; searchParams: Promise<Record<string, string | undefined>> }) {
+  await needRight("assessments");
   const me = await requireStaff();
   const raw = await params;
   const q = await searchParams;

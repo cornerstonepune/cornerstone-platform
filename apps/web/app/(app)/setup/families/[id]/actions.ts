@@ -69,6 +69,7 @@ export async function correctNextYear(_before: Said, form: FormData): Promise<Sa
 /** The office opens a parent's page read-only (ADR 0172): the parent must be in this family and school, with a phone that
  *  `pii.parent_by_phone` gives back to them. Sets `cs_parent_view` for an hour and goes to `/parent`. */
 export async function seeAsParent(form: FormData): Promise<void> {
+  await mustHold("families");
   const me = await requireStaff();
   if (!(await namesMayShow())) redirect("/setup/families");
   const family = text(form, "family");
@@ -96,6 +97,7 @@ export type MadeLink = { ok: true; link: string; to: string; parent: string } | 
  *  reaches `pii.office_wa_link`, which refuses a parent not of this school or with no number the school still gives back.
  *  The site is `NEXT_PUBLIC_SITE_URL`, never a request header (lib/site-url.ts). */
 export async function makeSignInLink(_before: MadeLink, form: FormData): Promise<MadeLink> {
+  await mustHold("families");
   const me = await requireStaff();
   if (!(await namesMayShow())) return { ok: false, said: "Only the office can make a sign-in link." };
   const family = text(form, "family");

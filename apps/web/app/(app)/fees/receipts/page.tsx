@@ -24,8 +24,8 @@ const mode = (r: Row) => (r.route === "cheque" && r.bank ? `Cheque · ${r.bank}`
 
 export default async function Receipts({ searchParams }: Props) {
   const me = await requireStaff();
-  if (!(await namesMayShow())) return <NotYours what="Receipts" />;
   if (!(await requireRight("receipts"))) return <NotYours what="Receipts" right />;
+  if (!(await namesMayShow())) return <NotYours what="Receipts" />;
   const q = await searchParams;
   const search = (q.q ?? "").trim().slice(0, 40);
   const page = Math.max(1, Math.floor(Number(q.page)) || 1);

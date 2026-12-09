@@ -14,6 +14,7 @@ import { namesMayShow } from "@/lib/queries-coordinator";
 import type { Column } from "@/lib/ux-rules";
 import { confirmMatch, setAside, uploadStatement } from "./actions";
 import { matched, matchedCount, noPayment, notInBank, proposed, tally, type Matched, type NoPayment, type NotInBank, type Proposed } from "./data";
+import { needRight } from "@/lib/rights";
 
 type Props = { searchParams: Promise<Record<string, string | undefined>> };
 const MUTED = "text-[length:var(--text-label)] text-[var(--ink-muted)]";
@@ -22,6 +23,7 @@ const TABLES = ["prop", "none", "notin", "done"] as const;
 
 // Bank tally (docs/loop/notes/school-os.md §3, SO-bank-tally): the bank's lines against the recorded transfers. Office only: the 'everything' group.
 export default async function BankTallyPage({ searchParams }: Props) {
+  await needRight("fees");
   await requireStaff();
   if (!(await namesMayShow())) return <NotYours what="Bank tally" />;
   const q = await searchParams;

@@ -4,12 +4,14 @@ import { NotYours } from "@/components/not-yours";
 import { requireStaff } from "@/lib/auth";
 import { namesMayShow } from "@/lib/queries-coordinator";
 import { FamilyView, readFamily } from "./family-view";
+import { needRight } from "@/lib/rights";
 
 type Props = { params: Promise<{ id: string }> };
 
 // One family (docs/loop/notes/school-os.md §2, SO-family): its children with this year's and next year's programme, and its parents. Office only.
 // The same body opens in the Families page's side panel (?open=family:<id>), so the office corrects a family without leaving the list.
 export default async function FamilyPage({ params }: Props) {
+  await needRight("families");
   const me = await requireStaff();
   if (!(await namesMayShow())) return <NotYours what="Families" />;
   const { id } = await params;
