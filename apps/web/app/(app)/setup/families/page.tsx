@@ -4,6 +4,7 @@ import { Avatar } from "@/components/avatar";
 import { DataTable } from "@/components/data-table";
 import { DetailPanel, parseOpen } from "@/components/detail-panel";
 import { FilterBar } from "@/components/filter-bar";
+import { EntityLink } from "@/components/entity-link";
 import Link from "@/components/link";
 import { NotYours } from "@/components/not-yours";
 import { Notice } from "@/components/parts";
@@ -87,7 +88,7 @@ export default async function FamiliesPage({ searchParams }: Props) {
         <span className="flex items-center gap-[var(--space-2)]">
           <Avatar name={person(e.first, e.last)} />
           <span>
-            {person(e.first, e.last)}
+            <EntityLink kind="child" id={null}>{person(e.first, e.last)}</EntityLink>
             {e.sourceRow ? <span className={`${MUTED} block`}>row {e.sourceRow} of the file</span> : null}
           </span>
         </span>
@@ -95,7 +96,7 @@ export default async function FamiliesPage({ searchParams }: Props) {
     },
     {
       key: "family", label: "Family", keep: true, value: (e) => e.familyName,
-      cell: (e) => (e.familyId ? <Link href={keepQ({ open: `family:${e.familyId}` })} data-open-key={`family:${e.familyId}`}>{e.familyName ?? "Family"}</Link> : null),
+      cell: (e) => (e.familyId ? <Link href={keepQ({ open: `family:${e.familyId}` })} data-open-key={`family:${e.familyId}`}><EntityLink kind="family" id={e.familyId} inside>{e.familyName ?? "Family"}</EntityLink></Link> : null),
     },
     { key: "why", label: "What it means", keep: true, value: (e) => REASON[e.reason] ?? e.reason },
     {
@@ -155,12 +156,12 @@ export default async function FamiliesPage({ searchParams }: Props) {
       value: (f) => f.parents.map((p) => person(p.first, p.last)).join(" "),
       cell: (f) => (
         <span className="fam-money">
-          <PlaceLink className="fam-name fam-ln" href={keepQ({ open: `family:${f.id}` })} data-open-key={`family:${f.id}`}>{familyName(f)}</PlaceLink>
+          <PlaceLink className="fam-name fam-ln" href={keepQ({ open: `family:${f.id}` })} data-open-key={`family:${f.id}`}><EntityLink kind="family" id={f.id} inside>{familyName(f)}</EntityLink></PlaceLink>
           <span className={MUTED}>
             {f.parents.map((p, i) => (
               <span key={i}>
                 {i ? " · " : ""}
-                {p.last && p.last !== f.parents[0]?.last ? person(p.first, p.last) : p.first}
+                <EntityLink kind="family" id={f.id}>{p.last && p.last !== f.parents[0]?.last ? person(p.first, p.last) : p.first}</EntityLink>
                 {p.relation ? ` (${p.relation})` : ""}
               </span>
             ))}
@@ -182,8 +183,8 @@ export default async function FamiliesPage({ searchParams }: Props) {
       value: (f) => f.kids.length + f.only.length,
       cell: (f) => (
         <span className="fam-lines">
-          {f.kids.map((k, i) => <strong key={i} className="fam-ln">{k.first}</strong>)}
-          {f.only.map((n, i) => <strong key={`o${i}`} className="fam-ln">{n}</strong>)}
+          {f.kids.map((k, i) => <strong key={i} className="fam-ln"><EntityLink kind="child" id={k.id}>{k.first}</EntityLink></strong>)}
+          {f.only.map((n, i) => <strong key={`o${i}`} className="fam-ln"><EntityLink kind="child" id={null}>{n}</EntityLink></strong>)}
         </span>
       ),
     },
@@ -260,6 +261,7 @@ export default async function FamiliesPage({ searchParams }: Props) {
             key: `family:${opened.id}`,
             kind: "child",
             title: shown.family.heading,
+            heading: <EntityLink kind="family" id={opened.id}>{shown.family.heading}</EntityLink>,
             full: `${HERE}/${opened.id}`,
             closeHref: keepQ({}),
             lead: <FamilyView id={opened.id} family={shown.family} next={shown.next} />,

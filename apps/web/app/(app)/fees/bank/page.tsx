@@ -1,9 +1,9 @@
 import { Screen } from "@/components/app-frame";
+import { EntityLink } from "@/components/entity-link";
 import { Crumbs } from "@/components/crumbs";
 import { DataTable } from "@/components/data-table";
 import { EmptyState } from "@/components/empty-state";
 import { Fold } from "@/components/fold";
-import Link from "@/components/link";
 import { NotYours } from "@/components/not-yours";
 import { Notice } from "@/components/parts";
 import { StatusChip } from "@/components/status-chip";
@@ -45,7 +45,7 @@ export default async function BankTallyPage({ searchParams }: Props) {
     { key: "on", label: "Bank date", keep: true, value: (r) => r.lineOn, cell: (r) => day(r.lineOn) },
     { key: "amount", label: "Amount", keep: true, value: (r) => r.amount, cell: (r) => rupees(r.amount) },
     { key: "says", label: "Bank says", keep: true, value: (r) => r.narration },
-    { key: "pay", label: "Recorded payment", keep: true, value: (r) => `${r.last ?? "Family"} · ${r.route} ${day(r.paidOn)} · ${r.reference ?? ""}` },
+    { key: "pay", label: "Recorded payment", keep: true, value: (r) => `${r.last ?? "Family"} · ${r.route} ${day(r.paidOn)} · ${r.reference ?? ""}`, cell: (r) => <><EntityLink kind="family" id={r.familyId}>{r.last ?? "Family"}</EntityLink>{` · ${r.route} ${day(r.paidOn)} · ${r.reference ?? ""}`}</> },
     {
       key: "act",
       label: "What to do",
@@ -83,7 +83,7 @@ export default async function BankTallyPage({ searchParams }: Props) {
     },
   ];
   const notInColumns: Column<NotInBank>[] = [
-    { key: "family", label: "Family", keep: true, value: (r) => r.last, cell: (r) => <Link href={`/fees/${r.familyId}`}>{r.last ?? "Family"}</Link> },
+    { key: "family", label: "Family", keep: true, value: (r) => r.last, cell: (r) => <EntityLink kind="family" id={r.familyId}>{r.last ?? "Family"}</EntityLink> },
     { key: "on", label: "Date", keep: true, value: (r) => r.paidOn, cell: (r) => day(r.paidOn) },
     { key: "route", label: "Route", keep: true, value: (r) => r.route },
     { key: "ref", label: "Reference", keep: true, value: (r) => r.reference ?? "—" },
@@ -94,7 +94,7 @@ export default async function BankTallyPage({ searchParams }: Props) {
     { key: "on", label: "Bank date", keep: true, value: (r) => r.lineOn, cell: (r) => day(r.lineOn) },
     { key: "amount", label: "Amount", keep: true, value: (r) => r.amount, cell: (r) => rupees(r.amount) },
     { key: "says", label: "Bank says", keep: true, value: (r) => r.narration },
-    { key: "family", label: "Family", keep: true, value: (r) => (r.aside ? `Set aside: ${r.note ?? ""}` : (r.last ?? "Family")) },
+    { key: "family", label: "Family", keep: true, value: (r) => (r.aside ? `Set aside: ${r.note ?? ""}` : (r.last ?? "Family")), cell: (r) => (r.aside ? `Set aside: ${r.note ?? ""}` : <EntityLink kind="family" id={r.familyId}>{r.last ?? "Family"}</EntityLink>) },
     { key: "by", label: "Confirmed by", keep: true, value: (r) => r.by },
   ];
 
