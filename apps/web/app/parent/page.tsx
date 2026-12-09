@@ -11,13 +11,14 @@ import { ServiceChip } from "@/components/service-chip";
 import { StatusChip } from "@/components/status-chip";
 import { rupees } from "@/lib/money-format";
 import { parentPage } from "@/lib/parent-session";
-import { addDays, schoolToday, schoolWeekOf, tally, weekdayName } from "@/lib/parent-week";
+import { addDays, schoolWeekOf, tally, weekdayName } from "@/lib/parent-week";
+import { dayIn, schoolZone } from "@/lib/school-clock";
 import { subjectLooks } from "@/lib/subject-looks";
 import { parentCareStatus, parentDays, parentHome, parentNotices, parentWeek, type CareStatus, type SentRequest, type WeekLesson } from "./data";
 
 type Props = { searchParams: Promise<Record<string, string | undefined>> };
 
-const day = (iso: string, opts: Intl.DateTimeFormatOptions) => new Date(iso).toLocaleDateString("en-GB", { ...opts, timeZone: "Asia/Kolkata" });
+const day = (iso: string, opts: Intl.DateTimeFormatOptions, zone: string) => new Date(iso).toLocaleDateString("en-GB", { ...opts, timeZone: zone });
 // absent_from / absent_to are plain dates ("YYYY-MM-DD"): read them as UTC so the zone cannot move the day
 const plain = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
 
@@ -48,10 +49,12 @@ export default async function ParentHomePage({ searchParams }: Props) {
   const { children, account, sent } = await parentHome(me.id);
   // the shown child: ?child=<id> when it is one of the family's, else the first
   const shown = children.find((c) => c.child_id === q.child) ?? children[0];
-  const hour = Number(new Date().toLocaleString("en-GB", { hour: "numeric", hour12: false, timeZone: "Asia/Kolkata" })) % 24;
+  const zone = await schoolZone();
+  const hour = Number(new Date().toLocaleString("en-GB", { hour: "numeric", hour12: false, timeZone: zone })) % 24;
   const hello = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
-  // next month's booking link: the school's today is Indian time; the window is the database's
-  const [y, m] = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" }).split("-").map(Number);
+  // next month's booking link: the school's today is on the school's clock; the window is the database's
+  const today = dayIn(zone, new Date());
+  const [y, m] = today.split("-").map(Number);
   const next = new Date(Date.UTC(y, m, 1));
   const nextYm = next.toISOString().slice(0, 7);
   const nextName = next.toLocaleDateString("en-GB", { month: "long", timeZone: "UTC" });
@@ -74,7 +77,6 @@ export default async function ParentHomePage({ searchParams }: Props) {
   const grade = shown ? gradeOf(shown.child_id) : null;
 
   // Tomorrow (ADR 0192): the next school day's first three lessons, and this month's days in: each only when the school has them
-  const today = schoolToday();
   const ahead = async (): Promise<WeekLesson[]> => {
     if (!shown) return [];
     const after = (await parentWeek(me.id, shown.child_id, schoolWeekOf(today))).filter((l) => l.on_date > today);
@@ -91,7 +93,7 @@ export default async function ParentHomePage({ searchParams }: Props) {
       {account ? (
         <p className="mt-[var(--space-2)]">
           {dueNow > 0 ? `${rupees(dueNow)} is due now.` : "Nothing is due now. Thank you."}
-          {account.next_due ? ` Next, ${rupees(account.next_amount ?? 0)} on ${day(account.next_due, { day: "numeric", month: "short" })}.` : ""}
+          {account.next_due ? ` Next, ${rupees(account.next_amount ?? 0)} on ${day(account.next_due, { day: "numeric", month: "short" }, zone)}.` : ""}
         </p>
       ) : null}
       {month.marked ? (
@@ -257,7 +259,7 @@ export default async function ParentHomePage({ searchParams }: Props) {
                   <li key={r.id} className="grid gap-[var(--space-1)] border-t border-[var(--line)] pt-[var(--space-2)] first:border-t-0 first:pt-0">
                     <span className="flex items-center justify-between gap-[var(--space-2)] text-[length:var(--text-label)] text-[var(--ink-muted)]">
                       <strong className="text-[var(--ink)]">{about(r)}</strong>
-                      {day(r.created_at, { day: "numeric", month: "short" })}
+                      {day(r.created_at, { day: "numeric", month: "short" }, zone)}
                     </span>
                     <span className="whitespace-pre-line">{r.body}</span>
                   </li>

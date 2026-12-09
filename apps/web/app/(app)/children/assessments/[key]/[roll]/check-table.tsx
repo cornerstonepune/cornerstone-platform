@@ -141,7 +141,7 @@ export function CheckTable({ items, rows, at, focus, off, leave, shapes, onShape
     ) : null;
   const columns: Column<Q>[] = [
     { key: "q", label: "Q", num: true, width: "3rem", keep: true, value: (q) => q.label, cell: (q) => <span className="whitespace-nowrap">{q.label}</span> },
-    { key: "asks", label: "Question", width: "8rem", keep: true, value: (q) => q.asks, cell: (q) => <span className="block truncate" title={q.asks}>{q.asks}</span> },
+    { key: "asks", label: "Question", width: "7.5rem", keep: true, value: (q) => q.asks, cell: (q) => <span className="block truncate" title={q.asks}>{q.asks}</span> },
     {
       // left, not right: the answer finishes the question's sentence, so it sits next to the question's last word
       key: "answer", label: "Correct\u00a0answer", width: "7.5rem", keep: true, value: (q) => q.answer,

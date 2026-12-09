@@ -43,6 +43,7 @@ import { parentPage } from "@/lib/parent-session";
 import { parentCare } from "../../../data";
 import { notContinuing, type Refusal } from "./actions";
 import { CareWeek } from "./care-week";
+import { schoolToday } from "@/lib/school-clock";
 
 type Props = { params: Promise<{ month: string; child: string }>; searchParams: Promise<Record<string, string | undefined>> };
 
@@ -68,7 +69,7 @@ export default async function BookCarePage({ params, searchParams }: Props) {
   const campuses = await sql<{ id: string; name: string }[]>`select id, name from campus where tenant_id = ${school()} order by name`;
   const [disc] = await sql<{ percent: string | null }[]>`select value ->> 'percent' as percent from config where tenant_id = ${school()} and key = 'care.full_day_discount'`;
   const name = monthOf(month);
-  const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+  const today = await schoolToday();
   const live = row.status === "booked";
   const refusals: Record<Refusal, string> = {
     closed: `${name} bookings have closed. To add or change days, message the school on WhatsApp.`,

@@ -8,6 +8,7 @@ import { StatusChip } from "@/components/status-chip";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/lib/icons";
 import { parentPage } from "@/lib/parent-session";
+import { schoolZone } from "@/lib/school-clock";
 import { parentChats, parentHome, type ParentChat, type SentRequest } from "../data";
 
 // SO-parent-console, /parent/messages (ADR 0191): what the parent said to the school and what the school said back, on WhatsApp
@@ -15,27 +16,27 @@ import { parentChats, parentHome, type ParentChat, type SentRequest } from "../d
 // A WhatsApp chat is a card of bubbles (the engine has already left out staff notes); a request sent on the page is a card with
 // the school's answer when there is one. Engine down: a calm line, and the page's requests still show.
 
-const when = (at: number | string) =>
-  new Date(typeof at === "number" ? at * 1000 : at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Asia/Kolkata" });
+const when = (at: number | string, zone: string) =>
+  new Date(typeof at === "number" ? at * 1000 : at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true, timeZone: zone });
 
 const CHAT_STATE = { waiting: ["waitingOnUs", "Waiting for us"], answered: ["answered", "Answered"], closed: ["notYet", "Closed"] } as const;
 
 type Item = { at: number; key: string; chat?: ParentChat; sent?: SentRequest };
 
-function bubbles(c: ParentChat): ChatMessage[] {
-  return c.messages.map((m) => ({ kind: m.from === "you" ? "parent" : "school", who: m.from === "you" ? "You" : (m.name ?? "School"), when: when(m.at), text: m.text }));
+function bubbles(c: ParentChat, zone: string): ChatMessage[] {
+  return c.messages.map((m) => ({ kind: m.from === "you" ? "parent" : "school", who: m.from === "you" ? "You" : (m.name ?? "School"), when: when(m.at, zone), text: m.text }));
 }
 
-function asked(r: SentRequest): ChatMessage[] {
-  const out: ChatMessage[] = [{ kind: "parent", who: "You", when: when(r.created_at), text: r.body }];
-  if (r.answer) out.push({ kind: "school", who: "The school", when: r.answered_at ? when(r.answered_at) : "", text: r.answer });
+function asked(r: SentRequest, zone: string): ChatMessage[] {
+  const out: ChatMessage[] = [{ kind: "parent", who: "You", when: when(r.created_at, zone), text: r.body }];
+  if (r.answer) out.push({ kind: "school", who: "The school", when: r.answered_at ? when(r.answered_at, zone) : "", text: r.answer });
   return out;
 }
 
 export default async function ParentMessagesPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const q = await searchParams;
   const me = await parentPage();
-  const [chats, { sent }] = await Promise.all([parentChats(me.phone), parentHome(me.id)]);
+  const [chats, { sent }, zone] = await Promise.all([parentChats(me.phone), parentHome(me.id), schoolZone()]);
   const items: Item[] = [
     ...(chats ?? []).map((c) => ({ at: c.updated * 1000, key: `chat-${c.conversation}`, chat: c })),
     ...sent.map((r) => ({ at: new Date(r.answered_at ?? r.created_at).getTime(), key: `sent-${r.id}`, sent: r })),
@@ -64,7 +65,7 @@ export default async function ParentMessagesPage({ searchParams }: { searchParam
                 {i.sent ? <TicketChip kind={i.sent.kind} /> : <span className="text-[var(--ink-muted)]">On WhatsApp</span>}
                 {chip ? <StatusChip state={chip[0]} words={chip[1]} compact /> : null}
               </p>
-              <ChatThread view="parent" label={i.chat ? "WhatsApp chat" : "Sent from this page"} messages={i.chat ? bubbles(i.chat) : asked(i.sent as SentRequest)} />
+              <ChatThread view="parent" label={i.chat ? "WhatsApp chat" : "Sent from this page"} messages={i.chat ? bubbles(i.chat, zone) : asked(i.sent as SentRequest, zone)} />
               {i.chat?.older ? <p className="m-0 mt-[var(--space-2)] text-[length:var(--text-caption)] text-[color:var(--ink-muted)]">Older messages are on WhatsApp</p> : null}
             </Card>
           );

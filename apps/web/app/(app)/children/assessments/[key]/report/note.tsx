@@ -12,16 +12,16 @@ import { approveNote, writeNote } from "./note-actions";
 import { NotePart } from "./note-part";
 
 /** When a note was signed, in the school's own time (the database keeps UTC): ", 9 Dec 2026 17:42". */
-const signedAt = (at: string | null) => {
+const signedAt = (at: string | null, zone: string) => {
   if (!at) return "";
-  const t = new Date(at).toLocaleString("en-CA", { timeZone: "Asia/Kolkata", hour12: false });
+  const t = new Date(at).toLocaleString("en-CA", { timeZone: zone, hour12: false });
   return `, ${dateWords(t.slice(0, 10))} ${t.slice(12, 17)}`;
 };
 
 /** The note for the parent, first on a child's report (ADR 0182 item 4): three parts of bullets, the child's name put in for [child] here, from pii,
  *  so no model ever saw it. A draft until one educator, having read it here, signs it (ADR 0196): their name, the time and these exact words. */
 export function AssessmentNote({
-  got, name, child, keyOf, roll, run, error, approvedBy,
+  got, name, child, keyOf, roll, run, error, approvedBy, zone,
 }: {
   got: Got | string;
   name: string;
@@ -32,6 +32,8 @@ export function AssessmentNote({
   error?: string;
   /** the approver's name, where the staff list holds it */
   approvedBy: string | null;
+  /** the school's clock (config `school.time_zone`, lib/school-clock.ts) */
+  zone: string;
 }) {
   const put = (t: string) => t.replaceAll("[child]", name);
   const ids = (note?: string) => (
@@ -55,7 +57,7 @@ export function AssessmentNote({
         <h2>Note for the parent</h2>
         {note ? (
           note.approved_by ? (
-            <span data-note-approved><StatusChip state="approved" words={`Signed by ${approvedBy ?? note.approved_by}${signedAt(note.approved_at)}`} /></span>
+            <span data-note-approved><StatusChip state="approved" words={`Signed by ${approvedBy ?? note.approved_by}${signedAt(note.approved_at, zone)}`} /></span>
           ) : (
             <span data-note-draft><StatusChip state="toApprove" words="Draft until signed" /></span>
           )

@@ -42,7 +42,8 @@ test("the queue's trend, week by week, says how many answers needed a person", a
     select count(*)::int as read,
            count(*) filter (where s.standing = 'engine')::int as alone,
            count(*) filter (where s.standing = 'person')::int as person,
-           count(*) filter (where s.standing = 'waiting')::int as waiting
+           -- an answer left out of the marks waits for no one (ADR 0168: a question left out counts nowhere)
+           count(*) filter (where s.standing = 'waiting' and not exists (select 1 from answer_left_out x where x.item_result_id = s.item_result_id))::int as waiting
     from answer_standing s join item_result r on r.id = s.item_result_id join capture c on c.id = r.capture_id
     where to_char(c.created_at, 'IYYY-"W"IW') = ${week}`;
   expect(want.read, "the test's own paper was read this week").toBeGreaterThanOrEqual(3);

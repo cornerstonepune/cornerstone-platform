@@ -73,7 +73,7 @@ export async function loadReport(key: string, me: Session, roll?: string): Promi
     ids.length
       ? sql<{ id: string; template: string; items: string[]; signed: string | null }[]>`
           select si.id::text as id, si.sheet_template_id::text as template, (select coalesce(array_agg(x::text), '{}') from sheet_template t, unnest(t.item_ids) x where t.id = si.sheet_template_id) as items,
-                 (select to_char(max(r.confirmed_at) at time zone 'Asia/Kolkata', 'YYYY-MM-DD') from item_result r join capture c on c.id = r.capture_id
+                 (select to_char(max(r.confirmed_at) at time zone (select z.value #>> '{}' from config z where z.tenant_id = si.tenant_id and z.key = 'school.time_zone'), 'YYYY-MM-DD') from item_result r join capture c on c.id = r.capture_id
                   where c.sheet_instance_id = si.id and c.superseded_by is null) as signed
           from sheet_instance si where si.id = any(${ids}::uuid[])`
       : [],
