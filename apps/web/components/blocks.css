@@ -67,8 +67,8 @@
   .card[data-tone="quiet"] { border-color: transparent; box-shadow: none; background: var(--card-bg, var(--surface)); }
   .card[data-tone="dashed"] { box-shadow: none; border-style: dashed; border-color: var(--line-control); background: transparent; color: var(--ink-muted); }
   /* no box inside a box: a card in a plain card is a line of it, ruled off from the line above, never a second frame */
-  .card:not([data-tone]) .card:not([data-tone], dialog) { padding: var(--space-2) 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
-  .card:not([data-tone]) .card:not([data-tone], dialog) + .card:not([data-tone], dialog) { border-top: 1px solid var(--line); }
+  .card:not([data-tone], dialog) .card:not([data-tone], dialog) { padding: var(--space-2) 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+  .card:not([data-tone], dialog) .card:not([data-tone], dialog) + .card:not([data-tone], dialog) { border-top: 1px solid var(--line); }
   .card[data-press] { cursor: pointer; transition: transform var(--motion-fast) var(--motion-ease), box-shadow var(--motion-base) var(--motion-ease), border-color var(--motion-fast) ease; }
   .card[data-press]:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
   .card[data-press]:active { transform: scale(0.99); }
@@ -464,6 +464,16 @@
   .b-dpanel-title:focus, .b-dpanel-title:focus-visible { outline: none; }
   .b-dpanel-x { display: inline-grid; place-items: center; min-width: var(--tap); min-height: var(--tap); border-radius: var(--radius-control); color: var(--ink); }
   .b-dpanel-x:hover { background: var(--surface); }
+  /* ---------- Dialog (ADR 0187): a window over the page; glass is for what floats, so the dimmed page behind it is the scrim ---------- */
+  .b-dialog { width: min(40rem, calc(100vw - 2 * var(--space-3))); max-height: 85dvh; margin: auto; box-shadow: var(--shadow-pop); }
+  .b-dialog:not([open]) { display: none; }
+  .b-dialog[data-wide] { width: min(64rem, calc(100vw - 2 * var(--space-3))); max-height: 90dvh; }
+  .b-dialog::backdrop { background: var(--scrim); }
+  .b-dialog-in { display: flex; flex-direction: column; max-height: inherit; }
+  .b-dialog-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-2); align-items: center; padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4); border-bottom: 1px solid var(--line); }
+  .b-dialog-title { font-family: var(--font-sans); font-size: var(--text-title-section); font-weight: 600; overflow-wrap: anywhere; }
+  .b-dialog-body { display: grid; gap: var(--space-3); padding: var(--space-4); overflow-y: auto; overscroll-behavior: contain; }
+  @media (max-width: 639px) { .b-dialog[data-wide] { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; border-radius: 0; } }
   .b-dpanel-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
   .b-dpanel-full { display: inline-flex; align-items: center; min-height: var(--tap); margin-left: auto; }
   .b-tabs { display: flex; gap: var(--space-1); border-bottom: 1px solid var(--line); overflow-x: auto; }

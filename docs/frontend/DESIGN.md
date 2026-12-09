@@ -64,6 +64,7 @@ in `tokens.json` and nowhere else; this file says what they mean and how to use 
 | How much of a whole is paid or done (paid green, the rest in its state) | `ShareBar`, `PaidSplit` (`share-bar.tsx`) |
 | A school week's booked days | `WeekStrip` (`week-strip.tsx`) |
 | A service, a parent's request kind | `ServiceChip`, `TicketChip` (`service-chip.tsx`) |
+| The name of a child, family, class, member of staff, assessment, receipt or ticket: a link to its one home, plain text when the viewer may not open it (ADR 0186) | `EntityLink` (`entity-link.tsx`; homes in `lib/entities.ts`) |
 
 ## 1. Tokens
 
