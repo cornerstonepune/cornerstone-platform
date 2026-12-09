@@ -1,0 +1,170 @@
+pr	merged	kind	ticket	order	on_seed	tests_added	tests_changed	code_files	seed_pr	tests_first	review_on_github	review_in_handoff	budget_line	migration	adr_or_glossary
+964	2026-12-06T04:07	plan	None	neither	False	0	0	0	None	False	0	False	False	False	True
+1011	2026-12-06T04:22	plan	None	neither	True	0	0	0	None	False	0	False	False	False	True
+1013	2026-12-06T04:46	build	1010	tests first	False	2	3	1	None	False	0	False	True	False	False
+1018	2026-12-06T05:05	plan	None	neither	False	0	0	0	None	False	0	False	False	False	True
+1019	2026-12-06T05:33	build	1012	tests first	False	2	8	2	None	False	0	False	True	False	False
+1020	2026-12-06T06:21	plan	None	tests only	False	0	2	0	None	False	0	False	False	False	True
+1021	2026-12-06T07:07	build	1017	tests first	True	6	5	5	None	False	0	False	True	False	False
+1022	2026-12-06T10:22	plan	None	neither	True	0	0	0	None	False	0	False	False	False	False
+1023	2026-12-06T17:53	plan	None	code only	False	0	0	1	None	False	0	False	False	False	True
+1028	2026-12-06T19:11	plan	None	together	False	2	4	7	None	False	0	False	False	True	True
+1031	2026-12-06T20:08	plan	None	code only	False	0	0	2	None	False	0	False	False	True	True
+1036	2026-12-06T21:35	plan	None	neither	True	0	0	0	None	False	0	False	False	False	False
+1039	2026-12-06T22:02	plan	1024	code only	False	0	0	1	None	False	0	True	False	True	True
+1040	2026-12-06T22:25	build	1026	tests first	False	2	1	8	None	False	0	False	True	False	False
+1044	2026-12-06T23:03	plan	1024	neither	False	0	0	0	None	False	0	True	False	False	False
+1045	2026-12-06T23:29	build	1024	code only	False	0	0	3	None	False	0	True	True	False	False
+1038	2026-12-06T23:39	plan	None	neither	False	0	0	0	None	False	0	False	False	False	False
+1047	2026-12-07T00:39	plan	None	code first	False	0	1	1	None	False	0	False	False	True	True
+1055	2026-12-07T00:53	plan	None	together	True	3	3	12	None	False	0	False	False	True	True
+1057	2026-12-07T01:46	plan	None	neither	False	0	0	0	None	False	0	False	False	False	False
+1056	2026-12-07T01:58	build	1027	tests first	False	3	1	6	None	False	0	True	True	False	False
+1059	2026-12-07T02:31	build	1048	tests first	False	2	0	1	None	False	0	False	True	False	False
+1068	2026-12-07T03:46	plan	None	together	False	4	2	1	None	False	0	False	False	True	True
+1069	2026-12-07T04:06	build	1050	tests first	False	2	1	1	None	False	0	False	True	False	False
+1061	2026-12-07T04:37	build	1025	tests first	False	2	1	1	None	False	0	False	True	False	False
+1067	2026-12-07T05:01	build	1049	tests first	False	2	0	1	None	False	0	True	True	False	False
+1060	2026-12-07T05:16	build	1051	tests first	False	3	0	1	None	False	0	True	True	False	False
+1085	2026-12-07T05:57	plan	None	code first	False	0	1	2	None	False	0	False	False	False	False
+1071	2026-12-07T06:27	off-loop	1052	tests first	True	1	0	4	None	False	0	True	True	False	False
+1072	2026-12-07T07:00	build	1053	tests first	True	1	0	3	None	False	0	True	True	False	False
+1090	2026-12-07T07:24	build	1054	tests first	True	1	0	3	None	False	0	True	True	False	False
+1097	2026-12-07T08:02	plan	None	neither	True	0	0	0	None	False	0	False	False	False	True
+1070	2026-12-07T08:21	plan	None	together	True	1	0	1	None	False	0	False	False	False	True
+1099	2026-12-07T09:03	build	1098	tests first	False	1	4	4	None	False	0	True	True	False	False
+1073	2026-12-07T09:30	plan	None	together	True	1	3	1	None	False	0	False	False	True	True
+1074	2026-12-07T09:56	build	1062	together	True	2	2	9	None	False	0	True	True	False	False
+1083	2026-12-07T10:44	build	1075	together	True	1	0	1	None	False	0	False	True	False	False
+1095	2026-12-07T11:19	plan	1004	tests first	True	0	54	12	None	False	0	False	False	True	True
+1086	2026-12-07T11:37	build	1079	together	True	2	0	3	None	False	0	False	True	False	False
+1087	2026-12-07T11:37	build	1081	together	True	5	0	6	None	False	0	False	True	False	False
+1088	2026-12-07T11:37	build	1063	together	True	3	4	6	None	False	0	False	True	True	True
+1089	2026-12-07T11:38	build	1080	together	True	5	4	9	None	False	0	False	True	True	True
+1109	2026-12-07T11:40	build	1106	together	False	1	0	1	None	False	0	False	True	False	False
+1092	2026-12-07T11:58	build	1091	together	True	0	3	6	None	False	0	False	True	False	False
+1093	2026-12-07T11:58	build	1064	together	True	2	3	8	None	False	0	False	True	False	False
+1096	2026-12-07T12:15	build	1094	together	True	0	3	4	None	False	0	False	True	False	False
+1101	2026-12-07T12:28	build	1100	together	True	0	1	1	None	False	0	True	True	False	False
+1116	2026-12-07T12:31	plan	1102	together	False	0	1	1	None	False	0	False	False	True	True
+1111	2026-12-07T12:41	plan	None	neither	True	0	0	0	None	False	0	False	False	False	True
+1115	2026-12-07T12:53	build	1112	tests first	True	0	4	3	None	False	0	True	True	False	False
+1107	2026-12-07T13:11	plan	None	code only	True	0	0	1	None	False	0	False	False	True	True
+1128	2026-12-07T13:28	plan	None	tests only	True	0	1	0	None	False	0	False	False	False	True
+1118	2026-12-07T14:12	plan	None	neither	False	0	0	0	None	False	0	False	False	False	True
+1126	2026-12-07T14:25	build	1123	together	True	2	1	5	None	False	0	True	True	True	False
+1131	2026-12-07T14:40	build	1119	together	True	2	0	5	None	False	0	True	True	False	False
+1127	2026-12-07T14:53	build	1125	together	True	2	0	2	None	False	0	False	True	False	False
+1103	2026-12-07T15:04	plan	None	neither	True	0	0	0	None	False	0	False	False	False	True
+1110	2026-12-07T15:17	build	1108	together	False	2	0	3	None	False	0	True	True	False	False
+1114	2026-12-07T15:18	plan	None	tests only	True	1	8	0	None	False	0	False	False	False	True
+1141	2026-12-07T15:34	build	1113	code only	False	0	0	12	None	False	0	True	True	False	False
+1129	2026-12-07T15:57	build	1120	together	True	2	0	3	None	False	0	True	True	True	False
+1130	2026-12-07T16:15	build	1122	tests first	True	1	0	3	None	False	0	True	True	False	False
+1145	2026-12-07T16:20	build	1144	tests first	True	1	0	2	None	False	0	True	True	False	False
+1139	2026-12-07T16:31	plan	None	together	True	1	1	7	None	False	0	False	False	True	True
+1149	2026-12-07T16:50	build	1147	together	True	0	2	1	None	False	0	False	True	False	False
+1132	2026-12-07T17:07	build	1124	together	True	4	1	6	None	False	0	True	True	True	False
+1151	2026-12-07T17:32	plan	None	code only	False	0	0	1	None	False	0	False	False	True	False
+1150	2026-12-07T17:35	build	1134	together	False	2	0	5	None	False	0	True	True	False	False
+1140	2026-12-07T17:36	plan	None	neither	True	0	0	0	None	False	0	False	False	False	True
+1157	2026-12-07T18:12	plan	None	neither	False	0	0	0	None	False	0	False	False	False	True
+1142	2026-12-07T18:23	build	1104	code first	True	2	5	18	None	False	0	True	True	False	False
+1159	2026-12-07T18:28	build	1155	together	True	1	1	2	None	False	0	False	True	False	False
+1163	2026-12-07T18:37	build	1156	together	True	1	1	1	None	False	0	True	True	False	False
+1153	2026-12-07T18:38	build	1148	tests first	True	0	16	5	None	False	0	True	True	False	False
+1143	2026-12-07T18:41	build	1105	code first	True	2	0	6	None	False	0	True	True	False	False
+1158	2026-12-07T19:14	build	1154	together	True	2	3	3	None	False	0	False	True	True	True
+1186	2026-12-07T19:25	build	1161	together	False	1	0	2	None	False	0	False	True	False	False
+1187	2026-12-07T20:28	build	1180	together	True	2	1	5	None	False	0	True	True	False	False
+1193	2026-12-07T22:05	build	1137	together	False	3	0	4	None	False	0	False	True	False	False
+1205	2026-12-08T00:00	build	1204	tests first	False	0	1	1	None	False	0	True	True	False	False
+1170	2026-12-08T02:36	build	1169	together	True	1	5	3	None	False	0	False	True	True	False
+1196	2026-12-08T02:53	build	1194	tests first	False	1	1	3	None	False	0	False	True	False	False
+1176	2026-12-08T02:58	build	1171	together	True	1	2	3	None	False	0	False	True	True	True
+1207	2026-12-08T03:05	plan	None	neither	False	0	0	0	None	False	0	False	False	False	False
+1199	2026-12-08T03:24	build	1197	tests first	True	1	0	3	None	False	0	True	True	False	False
+1166	2026-12-08T03:49	build	1165	together	True	1	4	4	None	False	0	False	True	True	True
+1167	2026-12-08T04:07	build	1135	together	True	3	2	6	None	False	0	True	True	True	False
+1182	2026-12-08T04:29	plan	None	code only	True	0	0	1	None	False	0	False	False	True	True
+1189	2026-12-08T04:41	build	1183	code first	True	2	0	5	None	False	0	False	True	False	False
+1208	2026-12-08T04:47	off-loop	None	tests first	True	1	22	8	None	False	0	False	False	False	True
+1188	2026-12-08T04:49	build	1136	together	True	4	2	9	None	False	0	True	True	True	True
+1195	2026-12-08T05:03	build	1162	together	True	2	1	3	None	False	0	True	True	True	False
+1198	2026-12-08T05:16	build	1138	together	True	4	1	5	None	False	0	True	True	True	True
+1190	2026-12-08T05:23	build	1184	code first	True	3	0	10	None	False	0	True	True	False	False
+1160	2026-12-08T05:42	plan	None	together	True	1	2	1	None	False	0	False	False	True	True
+1177	2026-12-08T05:42	build	1172	tests first	True	1	1	7	None	False	0	True	True	False	False
+1181	2026-12-08T05:42	build	1173	tests first	True	1	0	5	None	False	0	True	True	False	False
+1201	2026-12-08T05:56	build	1191	code first	True	1	0	7	None	False	0	False	True	False	False
+1164	2026-12-08T05:59	plan	None	together	True	1	2	1	None	False	0	False	False	True	True
+1168	2026-12-08T05:59	plan	None	together	True	2	2	2	None	False	0	False	False	True	True
+1178	2026-12-08T05:59	build	1174	tests first	True	1	1	4	None	False	0	True	True	False	False
+1200	2026-12-08T06:10	build	1185	code first	True	2	0	9	None	False	0	True	True	False	False
+1179	2026-12-08T06:11	build	1175	tests first	True	1	1	4	None	False	0	True	True	False	False
+1212	2026-12-08T06:13	build	1209	together	True	2	2	2	None	False	0	False	True	False	False
+1203	2026-12-08T06:23	build	1202	code first	True	0	0	2	None	True	0	True	True	False	False
+1215	2026-12-08T06:38	plan	None	tests only	False	0	1	0	None	False	0	False	False	False	False
+1213	2026-12-08T07:06	off-loop	None	tests first	True	0	5	4	None	False	0	False	False	False	True
+1216	2026-12-08T07:27	build	1214	tests first	True	2	2	13	None	False	0	False	True	False	True
+1220	2026-12-08T07:42	build	1217	tests first	True	0	2	7	None	False	0	True	True	True	True
+1226	2026-12-08T08:03	build	1223	together	True	2	2	2	None	False	0	False	True	False	False
+1234	2026-12-08T10:38	build	1232	tests first	True	2	2	8	None	False	0	True	True	True	True
+1236	2026-12-08T10:59	build	1231	tests first	True	3	2	7	None	False	0	False	True	True	True
+1237	2026-12-08T11:00	off-loop	1235	tests first	True	0	3	13	None	False	0	False	True	False	True
+1218	2026-12-08T11:06	plan	None	neither	False	0	0	0	None	False	0	False	False	False	True
+1222	2026-12-08T11:27	build	1219	together	True	2	0	6	None	False	0	False	True	True	False
+1229	2026-12-08T11:43	build	1228	together	True	3	0	5	None	False	0	True	True	False	False
+1227	2026-12-08T11:57	build	1225	tests first	True	1	1	4	None	False	0	True	True	False	False
+1240	2026-12-08T12:41	build	1239	tests first	True	1	0	7	None	False	0	False	True	False	True
+1238	2026-12-08T12:41	off-loop	1235	code only	False	0	0	1	None	False	0	False	False	False	False
+1241	2026-12-08T15:24	plan	None	together	False	2	1	1	None	False	0	False	False	True	True
+1230	2026-12-08T15:25	off-loop	None	together	False	2	1	62	None	False	0	False	False	True	True
+1247	2026-12-08T15:45	off-loop	1242	code only	True	0	0	11	1243	False	0	True	True	False	False
+1243	2026-12-08T16:01	seed	1242	tests first	True	1	1	11	1243	False	0	True	False	False	True
+1264	2026-12-08T17:35	off-loop	1259	code only	True	0	0	8	1263	False	0	True	True	False	False
+1263	2026-12-08T17:47	seed	1259	tests first	True	0	2	8	1263	False	0	True	False	False	True
+1272	2026-12-08T18:14	build	1268	code only	True	0	0	9	1269	True	0	False	True	False	False
+1246	2026-12-08T18:15	plan	None	tests only	False	0	1	0	None	False	0	False	False	False	True
+1260	2026-12-08T18:16	build	1250	code only	True	0	0	4	1282	True	0	True	True	False	False
+1277	2026-12-08T19:12	build	1274	together	True	1	0	11	1275	False	0	True	True	False	False
+1284	2026-12-08T20:26	build	1280	together	True	2	0	12	1281	False	0	True	True	True	False
+1287	2026-12-08T22:07	build	1285	together	True	1	0	12	1286	False	0	True	True	True	False
+1255	2026-12-09T01:29	seed	1253	tests only	True	1	2	0	1255	False	0	True	True	False	True
+1267	2026-12-09T01:29	off-loop	1254	tests first	True	0	2	2	1256	False	0	False	True	False	True
+1248	2026-12-09T01:30	build	1244	tests first	True	1	1	6	None	False	0	True	True	False	True
+1269	2026-12-09T01:31	seed	1268	tests first	True	1	0	9	1269	False	0	False	False	False	True
+1275	2026-12-09T01:32	seed	1274	tests first	True	3	1	11	1275	False	0	True	False	False	True
+1281	2026-12-09T01:32	seed	1280	tests first	True	3	1	12	1281	False	0	True	False	True	True
+1286	2026-12-09T01:32	seed	1285	tests first	True	2	3	12	1286	False	0	True	False	True	True
+1261	2026-12-09T01:32	off-loop	1257	tests first	True	1	1	4	1258	False	0	False	True	False	True
+1283	2026-12-09T01:39	build	1251	code only	True	0	0	11	None	True	0	False	True	False	False
+1270	2026-12-09T01:42	seed	1265	tests first	True	2	3	4	1270	False	0	True	False	False	True
+1282	2026-12-09T01:54	seed	1250	tests first	True	1	0	4	1282	False	0	True	True	False	True
+1289	2026-12-09T02:00	seed	1280	tests first	True	8	4	27	1281	False	0	True	False	True	True
+1298	2026-12-09T02:08	build	1252	code only	True	0	0	9	None	True	0	False	True	False	False
+1278	2026-12-09T02:18	build	1265	code only	True	0	0	33	1270	True	0	True	True	False	False
+1291	2026-12-09T02:28	off-loop	None	together	True	4	7	22	None	False	0	False	False	True	True
+1290	2026-12-09T02:28	plan	None	together	True	4	7	2	None	False	0	False	False	True	True
+1300	2026-12-09T02:31	build	1273	code only	True	0	0	7	1302	True	0	False	True	False	False
+1302	2026-12-09T02:44	seed	1251	together	True	3	0	28	None	False	0	False	False	True	True
+
+merged since 2026-12-06: 149
+  seed      11
+  build     85
+  plan      42
+  off-loop  11
+PRs changing code: 127
+  with any review evidence (GitHub or handoff): 59
+  with a review on GitHub itself: 0
+  changing code with no test file and no seed: 12
+build PRs built on a plan/ seed: 66/85
+  code PRs, commit order 'tests first': 47
+  code PRs, commit order 'together': 54
+  code PRs, commit order 'code first': 9
+  code PRs, commit order 'code only': 17
+  code PRs, commit order 'tests only': 0
+  code PRs, commit order 'neither': 0
+build PRs whose tests all came first on the seed: 7/85
+build PRs that changed an existing test: 45/85
+PRs adding a migration with an ADR or glossary change: 33/43

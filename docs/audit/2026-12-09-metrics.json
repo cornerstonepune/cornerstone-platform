@@ -1,0 +1,1987 @@
+{
+ "sizes_engine": {
+  "files": 463,
+  "lines": 74275,
+  "over_ceiling": [
+   [
+    "packages/engine/engine/adapters/ocr.py",
+    999
+   ],
+   [
+    "packages/engine/engine/w3_read/legacy.py",
+    630
+   ],
+   [
+    "packages/engine/engine/assess/items.py",
+    439
+   ]
+  ],
+  "near_ceiling": [
+   [
+    "packages/engine/engine/w3_read/inbox.py",
+    400
+   ],
+   [
+    "packages/engine/engine/w2_print/focus_paper.py",
+    399
+   ],
+   [
+    "packages/engine/engine/cli.py",
+    398
+   ],
+   [
+    "packages/engine/engine/w3_read/profiles.py",
+    398
+   ],
+   [
+    "packages/engine/engine/checks/scenarios.py",
+    397
+   ],
+   [
+    "packages/engine/engine/assess/diagnosis.py",
+    396
+   ],
+   [
+    "packages/engine/engine/w1_bank/map_agents.py",
+    395
+   ],
+   [
+    "packages/engine/engine/w3_read/marking.py",
+    395
+   ],
+   [
+    "packages/engine/engine/core/people.py",
+    393
+   ],
+   [
+    "packages/engine/engine/w1_bank/english_edit.py",
+    393
+   ],
+   [
+    "packages/engine/engine/w1_bank/k2_draft.py",
+    391
+   ],
+   [
+    "packages/engine/engine/assess/draw.py",
+    390
+   ],
+   [
+    "packages/engine/engine/desk/inbox.py",
+    390
+   ],
+   [
+    "packages/engine/engine/w1_bank/map_ledger.py",
+    390
+   ],
+   [
+    "packages/engine/engine/w1_bank/seed_rows.py",
+    390
+   ],
+   [
+    "packages/engine/engine/w1_bank/cli_map.py",
+    389
+   ],
+   [
+    "packages/engine/engine/w1_bank/spec.py",
+    388
+   ],
+   [
+    "packages/engine/engine/w3_read/copies.py",
+    388
+   ],
+   [
+    "packages/engine/engine/w3_read/cli_read.py",
+    387
+   ],
+   [
+    "packages/engine/engine/w2_print/materials_list.py",
+    386
+   ],
+   [
+    "packages/engine/engine/assess/misconceptions.py",
+    381
+   ],
+   [
+    "packages/engine/engine/core/loaders.py",
+    380
+   ],
+   [
+    "packages/engine/engine/assess/md_tags.py",
+    365
+   ],
+   [
+    "packages/engine/engine/w1_bank/curriculum_edit.py",
+    365
+   ],
+   [
+    "packages/engine/engine/family/importer.py",
+    363
+   ],
+   [
+    "packages/engine/engine/w2_print/tt_rules.py",
+    361
+   ],
+   [
+    "packages/engine/engine/w2_print/library.py",
+    358
+   ],
+   [
+    "packages/engine/engine/api/models.py",
+    353
+   ],
+   [
+    "packages/engine/engine/w1_bank/k2_upload.py",
+    352
+   ],
+   [
+    "packages/engine/engine/w3_read/voice_note.py",
+    351
+   ]
+  ],
+  "p90_lines": 323
+ },
+ "sizes_web": {
+  "files": 680,
+  "lines": 59827,
+  "over_ceiling": [],
+  "near_ceiling": [
+   [
+    "apps/web/lib/queries-papers.ts",
+    400
+   ],
+   [
+    "apps/web/app/(app)/timetable/page.tsx",
+    391
+   ],
+   [
+    "apps/web/lib/queries.ts",
+    389
+   ],
+   [
+    "apps/web/lib/queries-read.ts",
+    386
+   ],
+   [
+    "apps/web/components/question.tsx",
+    362
+   ],
+   [
+    "apps/web/app/(app)/fees/care/page.tsx",
+    360
+   ],
+   [
+    "apps/web/components/app-frame.tsx",
+    360
+   ]
+  ],
+  "p90_lines": 199
+ },
+ "long_py_functions": [
+  [
+   "packages/engine/engine/adapters/ocr.py",
+   739,
+   "answers_for: 261 lines"
+  ],
+  [
+   "packages/engine/engine/core/loaders.py",
+   72,
+   "_registry: 143 lines"
+  ],
+  [
+   "packages/engine/engine/cli.py",
+   212,
+   "eval_: 140 lines"
+  ],
+  [
+   "packages/engine/engine/w3_read/legacy.py",
+   426,
+   "import_scan: 133 lines"
+  ],
+  [
+   "packages/engine/engine/w2_print/tt_solve.py",
+   83,
+   "solve: 112 lines"
+  ],
+  [
+   "packages/engine/engine/assess/render.py",
+   30,
+   "render_item: 102 lines"
+  ],
+  [
+   "packages/engine/engine/core/attendance_view.py",
+   83,
+   "overview: 93 lines"
+  ],
+  [
+   "packages/engine/engine/fees/reprice.py",
+   21,
+   "child: 93 lines"
+  ],
+  [
+   "packages/engine/engine/w3_read/reading.py",
+   76,
+   "read_pages: 91 lines"
+  ],
+  [
+   "packages/engine/engine/adapters/llm.py",
+   76,
+   "generate: 90 lines"
+  ],
+  [
+   "packages/engine/engine/assess/equality.py",
+   73,
+   "equation: 90 lines"
+  ],
+  [
+   "packages/engine/engine/fees/care.py",
+   114,
+   "month: 90 lines"
+  ],
+  [
+   "packages/engine/engine/w3_read/marking.py",
+   243,
+   "correct: 88 lines"
+  ],
+  [
+   "packages/engine/engine/assess/diagnosis.py",
+   194,
+   "_shaped: 86 lines"
+  ],
+  [
+   "packages/engine/engine/w1_bank/k2_upload.py",
+   239,
+   "apply: 86 lines"
+  ],
+  [
+   "packages/engine/engine/checks/cli_skill.py",
+   125,
+   "seed_goods: 84 lines"
+  ],
+  [
+   "packages/engine/engine/checks/watch.py",
+   51,
+   "problems: 84 lines"
+  ],
+  [
+   "packages/engine/engine/w3_read/profiles.py",
+   89,
+   "build: 84 lines"
+  ],
+  [
+   "packages/engine/engine/w1_bank/bank.py",
+   78,
+   "fill: 82 lines"
+  ],
+  [
+   "packages/engine/engine/w1_bank/cli_taxonomy.py",
+   13,
+   "register: 82 lines"
+  ],
+  [
+   "packages/engine/engine/w2_print/cli_tt_hand.py",
+   27,
+   "mount: 82 lines"
+  ],
+  [
+   "packages/engine/engine/w1_bank/cli_stmt_match.py",
+   93,
+   "stmt_match_: 81 lines"
+  ],
+  [
+   "packages/engine/engine/w4_close/parent_facts.py",
+   139,
+   "facts: 81 lines"
+  ],
+  [
+   "packages/engine/engine/w2_print/assemble.py",
+   83,
+   "for_week: 79 lines"
+  ],
+  [
+   "packages/engine/engine/assess/estimate.py",
+   101,
+   "estimate_then_calc: 78 lines"
+  ],
+  [
+   "packages/engine/engine/w4_close/parent_check.py",
+   177,
+   "check: 78 lines"
+  ],
+  [
+   "packages/engine/engine/core/english.py",
+   190,
+   "samples: 75 lines"
+  ],
+  [
+   "packages/engine/engine/w1_bank/cli_chain.py",
+   97,
+   "chain_link: 75 lines"
+  ],
+  [
+   "packages/engine/engine/w1_bank/map_agents.py",
+   128,
+   "read_band: 75 lines"
+  ],
+  [
+   "packages/engine/engine/w1_bank/map_replay.py",
+   222,
+   "skill_split: 75 lines"
+  ],
+  [
+   "packages/engine/engine/assess/verify.py",
+   250,
+   "to_item: 74 lines"
+  ],
+  [
+   "packages/engine/engine/fees/carry_paid.py",
+   164,
+   "_row: 74 lines"
+  ],
+  [
+   "packages/engine/engine/skills/evals.py",
+   162,
+   "evaluate: 74 lines"
+  ],
+  [
+   "packages/engine/engine/checks/scenarios.py",
+   318,
+   "_run_bank: 73 lines"
+  ],
+  [
+   "packages/engine/engine/w2_print/tt_publish.py",
+   48,
+   "publish: 73 lines"
+  ],
+  [
+   "packages/engine/engine/assess/number_line.py",
+   69,
+   "two_jumps: 72 lines"
+  ],
+  [
+   "packages/engine/engine/core/references.py",
+   8,
+   "orphans: 72 lines"
+  ],
+  [
+   "packages/engine/engine/w2_print/k2_timetable_sql.py",
+   41,
+   "tables: 72 lines"
+  ],
+  [
+   "packages/engine/engine/core/people.py",
+   269,
+   "enrol_k2: 70 lines"
+  ],
+  [
+   "packages/engine/engine/desk/relay.py",
+   81,
+   "relay: 70 lines"
+  ],
+  [
+   "packages/engine/engine/w4_close/card.py",
+   43,
+   "build: 70 lines"
+  ],
+  [
+   "packages/engine/engine/w1_bank/review.py",
+   133,
+   "evaluate: 69 lines"
+  ],
+  [
+   "packages/engine/engine/assess/render.py",
+   214,
+   "render_sheet: 67 lines"
+  ],
+  [
+   "packages/engine/engine/w1_bank/story_keys.py",
+   52,
+   "rekey: 66 lines"
+  ],
+  [
+   "packages/engine/engine/w2_print/tt_live.py",
+   239,
+   "go_live: 66 lines"
+  ],
+  [
+   "packages/engine/engine/w3_read/profiles.py",
+   274,
+   "report: 66 lines"
+  ],
+  [
+   "packages/engine/engine/w4_close/report_lines.py",
+   187,
+   "counts: 66 lines"
+  ],
+  [
+   "packages/engine/engine/w3_read/voice_intake.py",
+   242,
+   "cleanup: 65 lines"
+  ],
+  [
+   "packages/engine/engine/w4_close/report.py",
+   56,
+   "build: 65 lines"
+  ],
+  [
+   "packages/engine/engine/w2_print/tt_check_load.py",
+   47,
+   "world: 64 lines"
+  ],
+  [
+   "packages/engine/engine/w3_read/second_reader.py",
+   208,
+   "evaluate: 64 lines"
+  ],
+  [
+   "packages/engine/engine/w3_read/sorting.py",
+   223,
+   "sort_file: 64 lines"
+  ],
+  [
+   "packages/engine/engine/fees/carry_paid.py",
+   99,
+   "carry_paid: 63 lines"
+  ],
+  [
+   "packages/engine/engine/assess/diagnosis.py",
+   282,
+   "find_mistake: 61 lines"
+  ],
+  [
+   "packages/engine/engine/assess/verify.py",
+   54,
+   "problems: 61 lines"
+  ],
+  [
+   "packages/engine/engine/w3_read/again.py",
+   18,
+   "remark: 61 lines"
+  ],
+  [
+   "packages/engine/engine/w3_read/cli_read.py",
+   83,
+   "read_stability: 61 lines"
+  ],
+  [
+   "packages/engine/engine/w3_read/copies.py",
+   184,
+   "read: 61 lines"
+  ],
+  [
+   "packages/engine/engine/w3_read/k2_reads.py",
+   30,
+   "_notes: 61 lines"
+  ]
+ ],
+ "long_ts_functions": [
+  [
+   "apps/web/app/(app)/fees/care/page.tsx",
+   41,
+   "CarePage: ~320 lines"
+  ],
+  [
+   "apps/web/app/(app)/timetable/page.tsx",
+   52,
+   "TimetablePage: ~317 lines"
+  ],
+  [
+   "apps/web/app/(app)/setup/curriculum/to-approve/skills-approve.tsx",
+   32,
+   "SkillsToApprove: ~313 lines"
+  ],
+  [
+   "apps/web/app/(app)/library/page.tsx",
+   19,
+   "LibraryPage: ~280 lines"
+  ],
+  [
+   "apps/web/app/(app)/children/assessments/[key]/page.tsx",
+   59,
+   "AssessmentPage: ~259 lines"
+  ],
+  [
+   "apps/web/components/lesson-picker.tsx",
+   39,
+   "LessonPicker: ~259 lines"
+  ],
+  [
+   "apps/web/app/(app)/children/assessments/[key]/[roll]/page.tsx",
+   68,
+   "PaperPage: ~252 lines"
+  ],
+  [
+   "apps/web/app/(app)/children/assessments/page.tsx",
+   50,
+   "AssessmentsPage: ~252 lines"
+  ],
+  [
+   "apps/web/app/(app)/setup/curriculum/page.tsx",
+   55,
+   "Curriculum: ~248 lines"
+  ],
+  [
+   "apps/web/app/(app)/fees/page.tsx",
+   44,
+   "FeesPage: ~246 lines"
+  ],
+  [
+   "apps/web/app/(app)/timetable/build/paint.tsx",
+   38,
+   "Builder: ~246 lines"
+  ],
+  [
+   "apps/web/app/parent/page.tsx",
+   45,
+   "ParentHomePage: ~243 lines"
+  ],
+  [
+   "apps/web/app/(app)/setup/skill-sets/[code]/page.tsx",
+   46,
+   "SkillPage: ~240 lines"
+  ],
+  [
+   "apps/web/app/(app)/growth/[id]/page.tsx",
+   35,
+   "ChildPage: ~235 lines"
+  ],
+  [
+   "apps/web/app/(app)/setup/blocks/samples.tsx",
+   51,
+   "sampleOf: ~234 lines"
+  ],
+  [
+   "apps/web/app/(app)/children/assessments/[key]/[roll]/check-table.tsx",
+   60,
+   "CheckTable: ~227 lines"
+  ],
+  [
+   "apps/web/app/(app)/fees/drawer.tsx",
+   35,
+   "FeeDrawer: ~223 lines"
+  ],
+  [
+   "apps/web/app/(app)/children/assessments/[key]/[roll]/paper-checker.tsx",
+   23,
+   "PaperChecker: ~222 lines"
+  ],
+  [
+   "apps/web/app/(app)/period/[id]/page.tsx",
+   41,
+   "Period: ~214 lines"
+  ],
+  [
+   "apps/web/components/item-picker.tsx",
+   16,
+   "ItemPicker: ~208 lines"
+  ],
+  [
+   "apps/web/app/(app)/timetable/fortnight-panel.tsx",
+   48,
+   "fortnightPanel: ~198 lines"
+  ],
+  [
+   "apps/web/app/(app)/money/rules/rules-form.tsx",
+   42,
+   "RulesForm: ~195 lines"
+  ],
+  [
+   "apps/web/app/(app)/setup/question-bank/question-panel.tsx",
+   25,
+   "questionOpened: ~190 lines"
+  ],
+  [
+   "apps/web/app/(app)/growth/[id]/parent/letter.tsx",
+   106,
+   "Letter: ~188 lines"
+  ],
+  [
+   "apps/web/components/filter-bar.tsx",
+   39,
+   "FilterBar: ~180 lines"
+  ],
+  [
+   "apps/web/app/(app)/setup/curriculum/skills/page.tsx",
+   32,
+   "CurriculumPage: ~166 lines"
+  ],
+  [
+   "apps/web/app/(app)/setup/question-bank/page.tsx",
+   34,
+   "QuestionBank: ~166 lines"
+  ],
+  [
+   "apps/web/app/(app)/setup/roles/role-editor.tsx",
+   48,
+   "RoleEditor: ~166 lines"
+  ],
+  [
+   "apps/web/components/curriculum-counts.tsx",
+   59,
+   "CurriculumCounts: ~165 lines"
+  ],
+  [
+   "apps/web/components/question.tsx",
+   49,
+   "Question: ~164 lines"
+  ],
+  [
+   "apps/web/app/(app)/growth/[id]/parent/page.tsx",
+   61,
+   "ParentReport: ~157 lines"
+  ],
+  [
+   "apps/web/app/(app)/timetable/materials/page.tsx",
+   59,
+   "MaterialsPage: ~156 lines"
+  ],
+  [
+   "apps/web/app/(app)/children/reports/page.tsx",
+   40,
+   "ReportsScreen: ~153 lines"
+  ],
+  [
+   "apps/web/app/(app)/setup/families/page.tsx",
+   40,
+   "FamiliesPage: ~153 lines"
+  ],
+  [
+   "apps/web/app/(app)/voice/board.tsx",
+   24,
+   "Board: ~151 lines"
+  ],
+  [
+   "apps/web/app/(app)/children/assessments/[key]/[roll]/paper-picture.tsx",
+   20,
+   "Zoom: ~149 lines"
+  ],
+  [
+   "apps/web/app/(app)/fees/[family]/page.tsx",
+   51,
+   "FamilyFeesPage: ~148 lines"
+  ],
+  [
+   "apps/web/app/(app)/notes/page.tsx",
+   40,
+   "Notes: ~148 lines"
+  ],
+  [
+   "apps/web/app/(app)/setup/curriculum/to-approve/levels-tab.tsx",
+   47,
+   "LevelsTab: ~147 lines"
+  ],
+  [
+   "apps/web/app/(app)/growth/[id]/report/skill-map.tsx",
+   81,
+   "SkillMap: ~144 lines"
+  ],
+  [
+   "apps/web/app/parent/care/[month]/[child]/page.tsx",
+   54,
+   "BookCarePage: ~144 lines"
+  ],
+  [
+   "apps/web/app/(app)/children/assessments/[key]/[roll]/edit-paper.tsx",
+   110,
+   "EditPaper: ~143 lines"
+  ],
+  [
+   "apps/web/app/(app)/setup/skills/[code]/page.tsx",
+   28,
+   "SkillScreen: ~143 lines"
+  ],
+  [
+   "apps/web/app/(app)/setup/staff/grant-forms.tsx",
+   10,
+   "AddGrant: ~143 lines"
+  ],
+  [
+   "apps/web/app/(app)/timetable/build/rules-list.tsx",
+   98,
+   "Add: ~143 lines"
+  ],
+  [
+   "apps/web/app/(app)/attendance/overview.tsx",
+   30,
+   "OverviewTab: ~142 lines"
+  ],
+  [
+   "apps/web/app/(app)/children/assessments/[key]/[roll]/check-rows.ts",
+   92,
+   "usePaperRows: ~137 lines"
+  ],
+  [
+   "apps/web/app/(app)/children/assessments/make/maker-page.tsx",
+   37,
+   "Maker: ~137 lines"
+  ],
+  [
+   "apps/web/lib/menu.ts",
+   22,
+   "groupLabel: ~134 lines"
+  ],
+  [
+   "apps/web/app/(app)/timetable/time-view.tsx",
+   27,
+   "timeView: ~132 lines"
+  ],
+  [
+   "apps/web/app/(app)/worksheets/[qr]/library-sheet.tsx",
+   22,
+   "LibraryWorksheetPage: ~129 lines"
+  ],
+  [
+   "apps/web/app/(app)/period/[id]/child-levels.tsx",
+   30,
+   "ChildLevels: ~128 lines"
+  ],
+  [
+   "apps/web/app/(app)/children/assessments/[key]/report/page.tsx",
+   72,
+   "ClassReportPage: ~125 lines"
+  ],
+  [
+   "apps/web/app/(app)/children/[class]/[roll]/page.tsx",
+   34,
+   "TheChild: ~122 lines"
+  ],
+  [
+   "apps/web/app/(app)/fees/bank/page.tsx",
+   24,
+   "BankTallyPage: ~121 lines"
+  ],
+  [
+   "apps/web/lib/queries-curriculum.ts",
+   63,
+   "curriculumRows: ~121 lines"
+  ]
+ ],
+ "todo_fixme": [],
+ "noqa": [
+  [
+   "packages/engine/engine/api/routes/timetable_hand.py",
+   126,
+   "klass = tt_move._class(conn, body.grade, body.section, body.year)  # noqa: SLF001"
+  ],
+  [
+   "packages/engine/engine/api/routes/timetable_hand.py",
+   146,
+   "k = tt_move._class(conn, body.grade, body.section, body.year)  # noqa: SLF001"
+  ],
+  [
+   "packages/engine/engine/checks/complete.py",
+   37,
+   "f\"select l.code from learning_objective l where {IN_SCOPE} and ({cond}) order by l.code limit 4\"  # noqa: S608"
+  ],
+  [
+   "packages/engine/engine/checks/complete.py",
+   42,
+   ").fetchone()  # noqa: S608"
+  ],
+  [
+   "packages/engine/engine/checks/past.py",
+   142,
+   "key = lambda r: (r[\"child\"], r[\"skill\"], r[\"rung\"])  # noqa: E731"
+  ],
+  [
+   "packages/engine/engine/checks/past.py",
+   156,
+   "nkey = lambda r: (r[\"child\"], r[\"skill\"])  # noqa: E731"
+  ],
+  [
+   "packages/engine/engine/cli.py",
+   23,
+   "cli_chain,  # noqa: F401 — registers `curriculum chain-draft`"
+  ],
+  [
+   "packages/engine/engine/cli.py",
+   24,
+   "cli_lo_match,  # noqa: F401 — registers `curriculum lo-match`"
+  ],
+  [
+   "packages/engine/engine/cli.py",
+   25,
+   "cli_seed,  # noqa: F401 — registers `curriculum apply-seed` and the review commands"
+  ],
+  [
+   "packages/engine/engine/cli.py",
+   27,
+   "k2_checkers,  # noqa: F401 — registers `curriculum checkers`"
+  ],
+  [
+   "packages/engine/engine/cli.py",
+   28,
+   "k2_draft,  # noqa: F401 — registers `curriculum draft` and `curriculum materials`"
+  ],
+  [
+   "packages/engine/engine/cli.py",
+   29,
+   "k2_gold,  # noqa: F401 — registers `curriculum gold-sheet`"
+  ],
+  [
+   "packages/engine/engine/cli.py",
+   30,
+   "k2_record,  # noqa: F401 — registers `curriculum draft-record`"
+  ],
+  [
+   "packages/engine/engine/cli.py",
+   31,
+   "k2_replay,  # noqa: F401 — registers `curriculum draft-replay`"
+  ],
+  [
+   "packages/engine/engine/cli_school.py",
+   7,
+   "from engine.core import db  # noqa: F401  (the command body opens the database)"
+  ],
+  [
+   "packages/engine/engine/cli_school.py",
+   8,
+   "from engine.desk import relay as desk_relay  # noqa: F401  (the command body runs it)"
+  ],
+  [
+   "packages/engine/engine/core/attendance.py",
+   286,
+   "from engine.core.attendance_view import days as days  # noqa: E402"
+  ],
+  [
+   "packages/engine/engine/core/attendance.py",
+   287,
+   "from engine.core.attendance_view import overview as overview  # noqa: E402"
+  ],
+  [
+   "packages/engine/engine/core/subject_map.py",
+   137,
+   "f\"select count(*) as n from {table} where tenant_id = %s and band = any(%s) and subject_code is null\"  # noqa: S608"
+  ],
+  [
+   "packages/engine/engine/desk/relay.py",
+   24,
+   "from engine.desk.check import CHAT_SINCE  # noqa: F401  (`waiting` counts from it)"
+  ],
+  [
+   "packages/engine/engine/desk/relay.py",
+   25,
+   "from engine.desk.router import class_label  # noqa: F401  (`relay` labels by it)"
+  ],
+  [
+   "packages/engine/engine/skills/pool.py",
+   40,
+   "except BaseException as e:  # noqa: BLE001 — returned to the caller, never lost"
+  ],
+  [
+   "packages/engine/engine/skills/rules.py",
+   102,
+   "from engine.skills import rules_choose, rules_skills  # noqa: E402, F401"
+  ],
+  [
+   "packages/engine/engine/w1_bank/chain_draft.py",
+   59,
+   "lit = lambda s: \"'\" + s.replace(\"'\", \"''\") + \"'\"  # noqa: E731"
+  ],
+  [
+   "packages/engine/engine/w1_bank/chain_draft.py",
+   82,
+   "caps = lambda node: {c for c in out[\"feeds\"][node] if layer[c] == \"capability\"}  # noqa: E731"
+  ],
+  [
+   "packages/engine/engine/w1_bank/cli_chain.py",
+   13,
+   "cli_counts,  # noqa: F401 — registers `curriculum counts`"
+  ],
+  [
+   "packages/engine/engine/w1_bank/cli_chain.py",
+   14,
+   "cli_lo_write,  # noqa: F401 — registers `curriculum lo-write`"
+  ],
+  [
+   "packages/engine/engine/w1_bank/cli_seed.py",
+   80,
+   "except Exception as e:  # noqa: BLE001 — a deploy goes on; the failure is printed where the deploy log shows it"
+  ],
+  [
+   "packages/engine/engine/w1_bank/curriculum_edit.py",
+   67,
+   "row = conn.execute(f\"select * from {table} where tenant_id = %s and code = %s\", (t, code)).fetchone()  # noqa: S608"
+  ],
+  [
+   "packages/engine/engine/w1_bank/english_words.py",
+   97,
+   "path.write_bytes(urllib.request.urlopen(url, timeout=60).read())  # noqa: S310 (a pinned https address)"
+  ],
+  [
+   "packages/engine/engine/w1_bank/k2_batch.py",
+   73,
+   "flat = lambda t: re.sub(r\"[\\W_]+\", \" \", t).strip().casefold()  # noqa: E731"
+  ],
+  [
+   "packages/engine/engine/w1_bank/k2_draft.py",
+   22,
+   "from engine.w1_bank.k2_forecast import _models, _shadows, drafting_settings, forecast  # noqa: F401"
+  ],
+  [
+   "packages/engine/engine/w1_bank/k2_review.py",
+   59,
+   "f\"update activity set {col} = %s{f', {listed} = %s' if listed else ''} where tenant_id = %s and code = %s\",  # noqa: S608"
+  ],
+  [
+   "packages/engine/engine/w1_bank/k2_review.py",
+   71,
+   "f\"update activity set {col} = ''{f', {listed} = null' if listed else ''} where tenant_id = %s and code = %s\",  # noqa: S608"
+  ],
+  [
+   "packages/engine/engine/w1_bank/k2_upload.py",
+   64,
+   "get = lambda k, raw=raw: raw[cols[k]].strip() if cols[k] < len(raw) else \"\"  # noqa: E731"
+  ],
+  [
+   "packages/engine/engine/w1_bank/k2_upload.py",
+   252,
+   "f\"update activity set {sets} where tenant_id = %s and code = %s\",  # noqa: S608 — field names come from FIELDS"
+  ],
+  [
+   "packages/engine/engine/w1_bank/learn.py",
+   43,
+   "f\"select s.*, {flagged} as flagged_mislevelled from item_stat s join item i on i.id = s.item_id\"  # noqa: S608"
+  ],
+  [
+   "packages/engine/engine/w1_bank/link_approve.py",
+   39,
+   "f\"update {table} set source = 'person' where tenant_id = %s and {col} = %s and source = 'machine'\",  # noqa: S608"
+  ],
+  [
+   "packages/engine/engine/w1_bank/link_approve.py",
+   84,
+   "f\"update {table} set source = 'person' where tenant_id = %s and proposal_id = %s and source = 'machine'\",  # noqa: S608"
+  ],
+  [
+   "packages/engine/engine/w1_bank/map_agents.py",
+   27,
+   "from engine.w1_bank.map_check import (  # noqa: F401 — Proposal and Rules are read from here too"
+  ],
+  [
+   "packages/engine/engine/w1_bank/map_ledger.py",
+   183,
+   "f\"update activity set {f} = %s where tenant_id = %s and code = %s and btrim({f}) = ''\",  # noqa: S608"
+  ],
+  [
+   "packages/engine/engine/w1_bank/map_ledger.py",
+   201,
+   "f\"update activity a set {col} = %s{f', {listed} = %s' if listed else ''} where a.tenant_id = %s and a.code = %s\"  # noqa: S608"
+  ],
+  [
+   "packages/engine/engine/w1_bank/map_ledger.py",
+   356,
+   "f\"delete from {table} where tenant_id = %s and proposal_id = %s and source = 'machine'\",  # noqa: S608"
+  ],
+  [
+   "packages/engine/engine/w1_bank/map_ledger.py",
+   369,
+   "f\"update activity set {col} = ''{f', {listed} = null' if listed else ''}\"  # noqa: S608"
+  ],
+  [
+   "packages/engine/engine/w1_bank/map_ledger.py",
+   386,
+   "f\"update activity set {f} = '' where tenant_id = %s and code = %s and {f} = %s\",  # noqa: S608"
+  ],
+  [
+   "packages/engine/engine/w1_bank/rehome.py",
+   119,
+   "kind = lambda r: (r[\"fmt\"], (r[\"tags\"] or {}).get(\"structure\") or (r[\"tags\"] or {}).get(\"operation\"))  # noqa: E731"
+  ],
+  [
+   "packages/engine/engine/w1_bank/seed_activity.py",
+   62,
+   "f\"update activity set {sets}, updated_at = now() where tenant_id = %s and code = %s\",  # noqa: S608"
+  ],
+  [
+   "packages/engine/engine/w1_bank/seed_revert.py",
+   46,
+   "f\"update activity set {sets} where tenant_id = %s and code = %s and source_file like 'machine seed%%'\",  # noqa: S608"
+  ],
+  [
+   "packages/engine/engine/w1_bank/stmt_match.py",
+   195,
+   "key = lambda a: (a.statement.framework, a.statement.code)  # noqa: E731"
+  ],
+  [
+   "packages/engine/engine/w2_print/edit_paper.py",
+   19,
+   "from engine.w2_print.given import (  # noqa: F401  its callers say `edit_paper.print_opened`"
+  ],
+  [
+   "packages/engine/engine/w2_print/library.py",
+   125,
+   "salt = lambda lap, q: hashlib.sha1(f\"{said}{lap}|{q['item_key']}\".encode()).hexdigest()  # noqa: E731"
+  ],
+  [
+   "packages/engine/engine/w2_print/materials_remind.py",
+   46,
+   "f\" where l.state = 'draft' and {where}\",  # noqa: S608 (a fixed condition from this module)"
+  ],
+  [
+   "packages/engine/engine/w2_print/tt_build_home.py",
+   56,
+   "key = lambda on: {  # noqa: E731"
+  ],
+  [
+   "packages/engine/engine/w2_print/tt_day.py",
+   65,
+   "k = tt_move._class(conn, grade, section, year)  # noqa: SLF001"
+  ],
+  [
+   "packages/engine/engine/w2_print/tt_delayed.py",
+   58,
+   "k = tt_move._class(conn, grade, section, year)  # noqa: SLF001"
+  ],
+  [
+   "packages/engine/engine/w2_print/tt_delayed.py",
+   67,
+   "b = tt_move._place(conn, k, grade, to, to_ord, today)  # noqa: SLF001"
+  ],
+  [
+   "packages/engine/engine/w2_print/tt_delayed.py",
+   68,
+   "f_from, f_to = tt_move._fortnight(conn, k, a.date), tt_move._fortnight(conn, k, to)  # noqa: SLF001"
+  ],
+  [
+   "packages/engine/engine/w2_print/tt_delayed.py",
+   74,
+   "tt_move._fill(conn, k, b)  # noqa: SLF001"
+  ],
+  [
+   "packages/engine/engine/w2_print/tt_delayed.py",
+   79,
+   "tt_move._materials_stay_valid(conn, a, b)  # noqa: SLF001"
+  ],
+  [
+   "packages/engine/engine/w2_print/tt_delayed.py",
+   80,
+   "tt_move._swap(conn, a, b)  # noqa: SLF001"
+  ],
+  [
+   "packages/engine/engine/w2_print/tt_delayed.py",
+   81,
+   "tt_move._kept(conn, k, f_to, a, b, who, reason)  # noqa: SLF001"
+  ],
+  [
+   "packages/engine/engine/w2_print/tt_rules.py",
+   242,
+   ").fetchone()  # noqa: S608"
+  ],
+  [
+   "packages/engine/engine/w2_print/tt_rules.py",
+   262,
+   "f\" select tenant_id, id, 'block', %s, %s, %s, %s, %s from school_class where id = %s returning {cols}\",  # noqa: S608"
+  ],
+  [
+   "packages/engine/engine/w2_print/tt_rules.py",
+   299,
+   ").fetchone()  # noqa: S608"
+  ],
+  [
+   "packages/engine/engine/w2_print/tt_rules.py",
+   310,
+   "f\"select {_SLOT} from timetable_rule where school_class_id = %s and kind = 'frame' and period_id::text = %s and week_code = %s\"  # noqa: S608"
+  ],
+  [
+   "packages/engine/engine/w2_print/tt_rules.py",
+   318,
+   "f\" select tenant_id, id, 'frame', %s, %s, %s, 'fixed', %s, %s from school_class where id = %s returning {_SLOT}\",  # noqa: S608"
+  ],
+  [
+   "packages/engine/engine/w2_print/tt_rules_door.py",
+   36,
+   "f\"select {_LIMIT} from timetable_rule where school_class_id = %s and kind = 'limit'\"  # noqa: S608"
+  ],
+  [
+   "packages/engine/engine/w2_print/tt_rules_door.py",
+   142,
+   "f\"select {_LIMIT} from timetable_rule where school_class_id = %s and kind = 'limit' and subject_code = %s and span = %s\",  # noqa: S608"
+  ],
+  [
+   "packages/engine/engine/w2_print/tt_solve_model.py",
+   254,
+   "start = lambda p: chk.minutes(d.w.periods[p[1]][\"start\"])  # noqa: E731"
+  ],
+  [
+   "packages/engine/engine/w2_print/tt_solve_model.py",
+   255,
+   "end = lambda p: chk.minutes(d.w.periods[p[1]][\"end\"])  # noqa: E731"
+  ],
+  [
+   "packages/engine/engine/w2_print/tt_solve_model.py",
+   300,
+   "label = lambda m: w.labels.get(m[\"head\"], m[\"head\"])  # noqa: E731"
+  ],
+  [
+   "packages/engine/engine/w3_read/boxes.py",
+   186,
+   "mid = lambda w: w[\"x\"] + w[\"w\"] / 2  # noqa: E731"
+  ],
+  [
+   "packages/engine/engine/w3_read/inbox.py",
+   57,
+   "with urllib.request.urlopen(url, timeout=120) as r:  # noqa: S310 — a Drive address this module built"
+  ],
+  [
+   "packages/engine/engine/w3_read/reread.py",
+   77,
+   "except Exception as e:  # noqa: BLE001 — one file must not stop the corpus; every failure is reported"
+  ],
+  [
+   "packages/engine/engine/w3_read/sorting.py",
+   254,
+   "pages_of = lambda code: len(pymupdf.open(printed.pdf(conn, code)))  # noqa: E731"
+  ],
+  [
+   "packages/engine/engine/w3_read/voice_switch.py",
+   52,
+   "on = lambda key: \"on\" if settings.config(conn, key, False) is True else \"off\"  # noqa: E731"
+  ],
+  [
+   "packages/engine/engine/w4_close/parent_report.py",
+   18,
+   "from engine.w4_close.parent_check import (  # noqa: F401 — the words held to the facts"
+  ]
+ ],
+ "type_ignore": [
+  [
+   "packages/engine/engine/fees/carry_paid.py",
+   95,
+   "rows.append(Row(n, student, paid))  # type: ignore[arg-type]"
+  ],
+  [
+   "packages/engine/engine/w1_bank/cli_counts.py",
+   23,
+   "return [dict(r) for r in conn.execute(sql, args).fetchall()]  # type: ignore[arg-type]"
+  ],
+  [
+   "packages/engine/engine/w1_bank/k2_draft.py",
+   177,
+   "_finish(conn, tenant, staff, write, stage, res, raw, shown - set(reuse), rep, say, judge.notes)  # type: ignore[attr-defined]"
+  ],
+  [
+   "packages/engine/engine/w1_bank/k2_format.py",
+   198,
+   "whys += [_unlisted(made[\"steps\"], it.get(\"uses\"), row[\"materials\"] or \"\", vocab, fmt)]  # type: ignore[arg-type]"
+  ],
+  [
+   "packages/engine/engine/w1_bank/k2_format.py",
+   240,
+   "judge.notes = notes  # type: ignore[attr-defined]"
+  ],
+  [
+   "packages/engine/engine/w1_bank/lo_match.py",
+   144,
+   "out.confidence = float(reply.get(\"confidence\") or 0.0)  # type: ignore[arg-type]"
+  ],
+  [
+   "packages/engine/engine/w2_print/plan_match.py",
+   98,
+   "out.confidence = float(reply.get(\"confidence\") or 0.0)  # type: ignore[arg-type]"
+  ]
+ ],
+ "eslint_disable": [
+  [
+   "apps/web/app/(app)/children/assessments/[key]/[roll]/paper-picture.tsx",
+   2,
+   "/* eslint-disable @next/next/no-img-element */"
+  ],
+  [
+   "apps/web/app/(app)/children/assessments/reading/scans-table.tsx",
+   127,
+   "{/* eslint-disable-next-line @next/next/no-img-element -- a scan the engine draws, never a static asset */}"
+  ],
+  [
+   "apps/web/app/(app)/growth/[id]/page.tsx",
+   200,
+   "{/* eslint-disable-next-line @next/next/no-img-element */}"
+  ],
+  [
+   "apps/web/app/(app)/growth/[id]/topics-panel.tsx",
+   164,
+   "// eslint-disable-next-line @next/next/no-img-element"
+  ],
+  [
+   "apps/web/app/(app)/money/bill-parts.tsx",
+   17,
+   "// eslint-disable-next-line @next/next/no-img-element -- a private picture the engine serves, behind the sign-in; nothing to optimise"
+  ],
+  [
+   "apps/web/app/(app)/money/bill-picture.tsx",
+   2,
+   "/* eslint-disable @next/next/no-img-element */"
+  ],
+  [
+   "apps/web/app/(app)/money/new/claim-form.tsx",
+   70,
+   "// eslint-disable-next-line @next/next/no-img-element -- a local preview of the photo just chosen"
+  ],
+  [
+   "apps/web/app/(app)/setup/blocks/legend.tsx",
+   62,
+   "{/* eslint-disable-next-line @next/next/no-img-element */}"
+  ],
+  [
+   "apps/web/app/(app)/setup/question-bank/question-panel.tsx",
+   67,
+   "{/* eslint-disable-next-line @next/next/no-img-element */}"
+  ],
+  [
+   "apps/web/app/(app)/timetable/build/panel.tsx",
+   21,
+   "// eslint-disable-next-line react-hooks/set-state-in-effect -- the browser's own memory is read once, after the page is drawn"
+  ],
+  [
+   "apps/web/app/(app)/worksheets/[qr]/page.tsx",
+   65,
+   "{/* eslint-disable-next-line @next/next/no-img-element */}"
+  ],
+  [
+   "apps/web/components/frame/search-box.tsx",
+   25,
+   "// eslint-disable-next-line react-hooks/set-state-in-effect"
+  ],
+  [
+   "apps/web/components/frame/walk.tsx",
+   64,
+   "// eslint-disable-next-line react-hooks/exhaustive-deps"
+  ],
+  [
+   "apps/web/components/page-image.tsx",
+   1,
+   "/* eslint-disable @next/next/no-img-element */"
+  ]
+ ],
+ "ts_ignore": [],
+ "ts_any": [
+  [
+   "apps/web/app/(app)/timetable/picker-actions.ts",
+   72,
+   "return { lesson: null, next: any ? await offersOf(me.email, any) : null };"
+  ]
+ ],
+ "skipped_tests": [],
+ "unused_web_exports": [
+  [
+   "apps/web/components/app-frame.tsx",
+   168,
+   "RailFacts"
+  ],
+  [
+   "apps/web/components/curriculum-panel.tsx",
+   21,
+   "OriginLine"
+  ],
+  [
+   "apps/web/components/curriculum-panel.tsx",
+   172,
+   "skillSetOpened"
+  ],
+  [
+   "apps/web/components/parts.tsx",
+   105,
+   "NotYet"
+  ],
+  [
+   "apps/web/components/subject-weeks.tsx",
+   17,
+   "WeekBars"
+  ],
+  [
+   "apps/web/components/subject-weeks.tsx",
+   61,
+   "SubjectDonut"
+  ],
+  [
+   "apps/web/components/ui/icon-button.tsx",
+   7,
+   "IconButton"
+  ],
+  [
+   "apps/web/lib/blocks.ts",
+   8,
+   "kebab"
+  ],
+  [
+   "apps/web/lib/curriculum-screens.ts",
+   15,
+   "SLOT_WORDS"
+  ],
+  [
+   "apps/web/lib/curriculum-screens.ts",
+   129,
+   "readPage"
+  ],
+  [
+   "apps/web/lib/curriculum-screens.ts",
+   162,
+   "slipsMax"
+  ],
+  [
+   "apps/web/lib/educator/period.ts",
+   14,
+   "isBlank"
+  ],
+  [
+   "apps/web/lib/fortnight-words.ts",
+   21,
+   "isFortnightState"
+  ],
+  [
+   "apps/web/lib/origin.ts",
+   42,
+   "linkLine"
+  ],
+  [
+   "apps/web/lib/period.ts",
+   69,
+   "sessionsOfDay"
+  ],
+  [
+   "apps/web/lib/queries-calibration.ts",
+   55,
+   "levelsToReviewCount"
+  ],
+  [
+   "apps/web/lib/queries-check-groups.ts",
+   20,
+   "paperFacts"
+  ],
+  [
+   "apps/web/lib/queries-check-groups.ts",
+   63,
+   "groupQueue"
+  ],
+  [
+   "apps/web/lib/queries-check-groups.ts",
+   109,
+   "firstNames"
+  ],
+  [
+   "apps/web/lib/queries-make.ts",
+   42,
+   "proposedHomePapers"
+  ],
+  [
+   "apps/web/lib/queries-report-rows.ts",
+   40,
+   "REPORT_STATES"
+  ],
+  [
+   "apps/web/lib/queries.ts",
+   42,
+   "gradeSpan"
+  ],
+  [
+   "apps/web/lib/queries.ts",
+   188,
+   "tableCounts"
+  ],
+  [
+   "apps/web/lib/queries.ts",
+   271,
+   "childNext"
+  ],
+  [
+   "apps/web/lib/scope.ts",
+   51,
+   "paperSection"
+  ],
+  [
+   "apps/web/lib/scope.ts",
+   59,
+   "captureSection"
+  ],
+  [
+   "apps/web/lib/scope.ts",
+   71,
+   "resultSection"
+  ],
+  [
+   "apps/web/lib/taught.ts",
+   21,
+   "taughtIn"
+  ],
+  [
+   "apps/web/lib/taught.ts",
+   25,
+   "taughtFor"
+  ],
+  [
+   "apps/web/lib/timetable-grid.ts",
+   95,
+   "cellsIn"
+  ],
+  [
+   "apps/web/lib/timetable-ui.ts",
+   90,
+   "stepsTaken"
+  ],
+  [
+   "apps/web/lib/timetable-ui.ts",
+   98,
+   "planOf"
+  ],
+  [
+   "apps/web/lib/today-data.ts",
+   20,
+   "lateAfterHours"
+  ],
+  [
+   "apps/web/lib/today-data.ts",
+   101,
+   "sessionsOf"
+  ],
+  [
+   "apps/web/lib/today-data.ts",
+   122,
+   "nextLessonDay"
+  ],
+  [
+   "apps/web/lib/today-data.ts",
+   135,
+   "nextWeekEvents"
+  ],
+  [
+   "apps/web/lib/today-waiting.ts",
+   67,
+   "papersToCheck"
+  ],
+  [
+   "apps/web/lib/today-waiting.ts",
+   68,
+   "approvalsWaiting"
+  ],
+  [
+   "apps/web/lib/today.ts",
+   13,
+   "splitNotes"
+  ],
+  [
+   "apps/web/lib/today.ts",
+   30,
+   "dayMarks"
+  ],
+  [
+   "apps/web/lib/today.ts",
+   43,
+   "lessonRow"
+  ],
+  [
+   "apps/web/lib/today.ts",
+   57,
+   "periodsDone"
+  ],
+  [
+   "apps/web/lib/ux-rules.ts",
+   17,
+   "PHONE_MAX_PX"
+  ]
+ ],
+ "unused_py_functions": [
+  [
+   "packages/engine/engine/core/weeks.py",
+   49,
+   "sql_label"
+  ],
+  [
+   "packages/engine/engine/w1_bank/apply_seed.py",
+   344,
+   "counts_json"
+  ],
+  [
+   "packages/engine/engine/w2_print/tt_build_home.py",
+   19,
+   "_fortnight_of"
+  ],
+  [
+   "packages/engine/engine/w2_print/tt_pattern.py",
+   300,
+   "default_from"
+  ],
+  [
+   "packages/engine/engine/w3_read/legacy.py",
+   413,
+   "_page_resolution"
+  ]
+ ],
+ "urls": [
+  [
+   "packages/engine/engine/adapters/chatwoot.py",
+   8,
+   "- labels, read:   https://developers.chatwoot.com/api-reference/conversations/list-labels"
+  ],
+  [
+   "packages/engine/engine/adapters/chatwoot.py",
+   9,
+   "- labels, set:    https://developers.chatwoot.com/api-reference/conversations/add-labels  (overwrites the list)"
+  ],
+  [
+   "packages/engine/engine/adapters/chatwoot.py",
+   10,
+   "- assign a team:  https://developers.chatwoot.com/api-reference/conversation-assignments/assign-conversation"
+  ],
+  [
+   "packages/engine/engine/adapters/chatwoot.py",
+   11,
+   "- a message:      https://developers.chatwoot.com/api-reference/messages/create-new-message  (`private` = a note)"
+  ],
+  [
+   "packages/engine/engine/adapters/chatwoot.py",
+   12,
+   "- find a contact: https://developers.chatwoot.com/api-reference/contacts/search-contacts"
+  ],
+  [
+   "packages/engine/engine/adapters/chatwoot.py",
+   13,
+   "- their chats:    https://developers.chatwoot.com/api-reference/contacts/contact-conversations"
+  ],
+  [
+   "packages/engine/engine/adapters/chatwoot.py",
+   14,
+   "- open a chat:    https://developers.chatwoot.com/api-reference/conversations/create-new-conversation"
+  ],
+  [
+   "packages/engine/engine/adapters/chatwoot.py",
+   58,
+   "base_url: str  # e.g. https://desk.example.org, no trailing slash"
+  ],
+  [
+   "packages/engine/engine/adapters/jev.py",
+   20,
+   "ENDPOINT = \"https://api.typesafe.ai/v1/systemone\""
+  ],
+  [
+   "packages/engine/engine/adapters/llm.py",
+   43,
+   "ENDPOINT = \"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent\""
+  ],
+  [
+   "packages/engine/engine/adapters/speech.py",
+   17,
+   "ENDPOINT = \"https://api.sarvam.ai/speech-to-text\"  # POST, multipart; key in the header api-subscription-key"
+  ],
+  [
+   "packages/engine/engine/checks/live.py",
+   53,
+   "f\"https://api.supabase.com/v1/projects/{db.env('SUPABASE_PROJECT_REF')}/analytics/endpoints/logs.all?\""
+  ],
+  [
+   "packages/engine/engine/desk/router.py",
+   8,
+   "Chatwoot's webhook signing (checked 7 Dec 2026): https://www.chatwoot.com/docs/product/features/webhooks —"
+  ],
+  [
+   "packages/engine/engine/desk/router.py",
+   23,
+   "SIGN_IN_ENV = \"DESK_SIGN_IN_URL\"  # the site's page that takes the link (#1063): https://<site>/<path>"
+  ],
+  [
+   "packages/engine/engine/fees/remind.py",
+   133,
+   "wa_link = `https://wa.me/<COUNTRY><phone>?text=<urllib.parse.quote(text, safe='')>` (the shape of"
+  ],
+  [
+   "packages/engine/engine/fees/remind.py",
+   211,
+   "link = f\"https://wa.me/{COUNTRY}{p['phone']}?text={quote(text, safe='')}\""
+  ],
+  [
+   "packages/engine/engine/w1_bank/apply_seed.py",
+   135,
+   "src.get(\"cell\") or src.get(\"section\") or src.get(\"bullet\", \"\"), f\"https://docs.google.com/{where}\","
+  ],
+  [
+   "packages/engine/engine/w1_bank/english_words.py",
+   96,
+   "url = f\"https://raw.githubusercontent.com/LibreOffice/dictionaries/{COMMIT}/en/en_GB.{ext}\""
+  ],
+  [
+   "packages/engine/engine/w1_bank/k2_upload.py",
+   283,
+   "f\"https://docs.google.com/spreadsheets/d/{cfg['sheet_id']}/edit\","
+  ],
+  [
+   "packages/engine/engine/w1_bank/seed_activity.py",
+   51,
+   "\"source_url\": f\"https://docs.google.com/{where}\", \"materials\": row.get(\"materials\", \"\"),"
+  ],
+  [
+   "packages/engine/engine/w2_print/materials_text.py",
+   50,
+   "\"\"\"`https://wa.me/<number>?text=…`; with no number set (or one that is not digits) the chat opens with nobody chosen.\"\"\""
+  ],
+  [
+   "packages/engine/engine/w2_print/materials_text.py",
+   53,
+   "return f\"https://wa.me/{who}?text={quote(text, safe='')}\""
+  ],
+  [
+   "packages/engine/engine/w3_read/inbox.py",
+   67,
+   "data, named = download(f\"https://drive.google.com/uc?export=download&id={fid}\")"
+  ],
+  [
+   "apps/web/app/(app)/attendance/today.tsx",
+   116,
+   "return r.phone ? <a href={`https://wa.me/${r.phone}`} target=\"_blank\" rel=\"noreferrer\">WhatsApp {r.parent}</a> : \"No phone on file\";"
+  ],
+  [
+   "apps/web/app/(app)/children/assessments/upload/actions.ts",
+   16,
+   "const at = new URL(String(from ?? BOARD), \"http://site\");"
+  ],
+  [
+   "apps/web/app/(app)/children/assessments/upload/actions.ts",
+   17,
+   "const url = at.origin === \"http://site\" && (at.pathname === BOARD || at.pathname.startsWith(`${BOARD}/`)) ? at : new URL(BOARD, \"http://site\");"
+  ],
+  [
+   "apps/web/app/(app)/children/assessments/upload/read-box.tsx",
+   35,
+   "placeholder=\"Or a Google Drive link: https://drive.google.com/file/d/…\""
+  ],
+  [
+   "apps/web/app/(app)/fees/[family]/whatsapp/route.ts",
+   17,
+   "return NextResponse.redirect(link?.startsWith(\"https://wa.me/\") ? link : new URL(`/fees?drawer=${family}`, req.url), 307);"
+  ],
+  [
+   "apps/web/app/(app)/fees/receipts/page.tsx",
+   29,
+   "return `https://wa.me/${to}?text=${encodeURIComponent(text)}`;"
+  ],
+  [
+   "apps/web/app/(app)/topic-actions.ts",
+   34,
+   "const to = new URL(back.startsWith(\"/\") && !back.startsWith(\"//\") ? back : \"/my-day\", \"http://site\");"
+  ],
+  [
+   "apps/web/lib/github.ts",
+   15,
+   "const API = () => (process.env.GITHUB_API_URL ?? \"https://api.github.com\").replace(/\\/$/, \"\");"
+  ]
+ ],
+ "ip_addresses": [
+  [
+   "packages/engine/engine/core/db.py",
+   57,
+   "if urlparse(url).hostname not in (\"127.0.0.1\", \"localhost\"):"
+  ],
+  [
+   "packages/engine/engine/family/check.py",
+   22,
+   "this machine (127.0.0.1, localhost): a local copy must never pass for live. Else `given`, else DATABASE_URL.\"\"\""
+  ],
+  [
+   "packages/engine/engine/family/check.py",
+   26,
+   "if not live_url or urlparse(live_url).hostname in (\"127.0.0.1\", \"localhost\"):"
+  ],
+  [
+   "apps/web/lib/db.ts",
+   52,
+   "ssl: [\"127.0.0.1\", \"localhost\"].includes(new URL(url).hostname) ? false : \"require\","
+  ],
+  [
+   "apps/web/lib/mail.ts",
+   48,
+   "ignoreTLS: [\"127.0.0.1\", \"localhost\"].includes(s.host),"
+  ]
+ ],
+ "emails": [
+  [
+   "packages/engine/engine/checks/scenarios_graph.py",
+   75,
+   "\" confirmed_by, confirmed_at) values (%s, %s, %s, 'a', %s, %s, 'confirmed', 'goal@example.org', %s)\""
+  ],
+  [
+   "packages/engine/engine/checks/scenarios_graph.py",
+   82,
+   "\" 'goal@example.org')\","
+  ]
+ ],
+ "phone_numbers": [],
+ "uuid_literals": [],
+ "env_with_default": [
+  [
+   "packages/engine/engine/core/db.py",
+   43,
+   "return os.getenv(\"TENANT_SLUG\", \"cornerstone-pune\")"
+  ],
+  [
+   "apps/web/lib/built.ts",
+   11,
+   "const covering = (id: string) => (process.env.SCREEN ?? \"\").split(\",\").includes(id);"
+  ],
+  [
+   "apps/web/lib/db.ts",
+   202,
+   "export const TENANT_SLUG = process.env.TENANT_SLUG ?? \"cornerstone-pune\";"
+  ],
+  [
+   "apps/web/lib/engine.ts",
+   16,
+   "const base = () => (process.env.ENGINE_URL ?? \"http://localhost:8000\").replace(/\\/$/, \"\");"
+  ],
+  [
+   "apps/web/lib/feedback.ts",
+   15,
+   "return createHmac(\"sha256\", process.env.AUTH_SECRET ?? \"\").update(`staff_note.${email.toLowerCase()}`).digest(\"hex\").slice(0, 32);"
+  ],
+  [
+   "apps/web/lib/github.ts",
+   15,
+   "const API = () => (process.env.GITHUB_API_URL ?? \"https://api.github.com\").replace(/\\/$/, \"\");"
+  ],
+  [
+   "apps/web/lib/password-links.ts",
+   23,
+   "const secret = process.env.AUTH_SECRET ?? \"\";"
+  ],
+  [
+   "apps/web/lib/timetable-ui.ts",
+   72,
+   "const rows = await sql<{ id: string; name: string }[]>`select id, name from public.staff_list(${process.env.TENANT_SLUG ?? \"cornerstone-pune\"})`;"
+  ]
+ ],
+ "raw_colours_web": [],
+ "prompt_like_strings": [],
+ "bare_except": [],
+ "broad_except": [
+  [
+   "packages/engine/engine/api/app.py",
+   73,
+   "Exception"
+  ],
+  [
+   "packages/engine/engine/api/idempotency.py",
+   54,
+   "Exception"
+  ],
+  [
+   "packages/engine/engine/api/routes/graph.py",
+   54,
+   "Exception"
+  ],
+  [
+   "packages/engine/engine/assess/misconceptions.py",
+   285,
+   "Exception"
+  ],
+  [
+   "packages/engine/engine/assess/misconceptions.py",
+   363,
+   "Exception"
+  ],
+  [
+   "packages/engine/engine/checks/past.py",
+   147,
+   "Exception"
+  ],
+  [
+   "packages/engine/engine/desk/relay.py",
+   118,
+   "Exception"
+  ],
+  [
+   "packages/engine/engine/desk/relay.py",
+   144,
+   "Exception"
+  ],
+  [
+   "packages/engine/engine/skills/pool.py",
+   40,
+   "BaseException"
+  ],
+  [
+   "packages/engine/engine/w1_bank/apply_seed.py",
+   310,
+   "Exception"
+  ],
+  [
+   "packages/engine/engine/w1_bank/cli_seed.py",
+   80,
+   "Exception"
+  ],
+  [
+   "packages/engine/engine/w2_print/materials_intake.py",
+   195,
+   "Exception"
+  ],
+  [
+   "packages/engine/engine/w2_print/tt_edit.py",
+   31,
+   "Exception"
+  ],
+  [
+   "packages/engine/engine/w3_read/cli_nightly.py",
+   18,
+   "Exception"
+  ],
+  [
+   "packages/engine/engine/w3_read/inbox.py",
+   104,
+   "Exception"
+  ],
+  [
+   "packages/engine/engine/w3_read/inbox.py",
+   137,
+   "Exception"
+  ],
+  [
+   "packages/engine/engine/w3_read/inbox.py",
+   252,
+   "Exception"
+  ],
+  [
+   "packages/engine/engine/w3_read/k2_picture_reads.py",
+   218,
+   "Exception"
+  ],
+  [
+   "packages/engine/engine/w3_read/reread.py",
+   77,
+   "Exception"
+  ],
+  [
+   "packages/engine/engine/w3_read/voice_confirm.py",
+   209,
+   "Exception"
+  ],
+  [
+   "packages/engine/engine/w4_close/parent_report.py",
+   105,
+   "Exception"
+  ]
+ ],
+ "broad_except_pass": [
+  [
+   "packages/engine/engine/api/app.py",
+   73,
+   "Exception"
+  ]
+ ],
+ "engine_files_that_log": "0/463",
+ "print_in_engine": [
+  [
+   "packages/engine/engine/w1_bank/english_words.py",
+   84,
+   "print(f\"  en_GB dictionary not fetched ({e}); a save fetches it\")"
+  ],
+  [
+   "packages/engine/engine/w3_read/stale.py",
+   58,
+   "print("
+  ],
+  [
+   "packages/engine/engine/w3_read/stale.py",
+   61,
+   "print(f\"  {len(rows)} stale reading(s)\")"
+  ]
+ ],
+ "empty_catch": [
+  [
+   "apps/web/app/(app)/children/assessments/upload/upload-scans.tsx",
+   33,
+   "empty catch"
+  ],
+  [
+   "apps/web/app/(app)/fees/upload/actions.ts",
+   69,
+   "empty catch"
+  ],
+  [
+   "apps/web/app/(app)/timetable/build/panel.tsx",
+   23,
+   "empty catch"
+  ],
+  [
+   "apps/web/app/(app)/timetable/build/panel.tsx",
+   33,
+   "empty catch"
+  ],
+  [
+   "apps/web/app/parent/pay/actions.ts",
+   54,
+   "empty catch"
+  ],
+  [
+   "apps/web/components/detail-panel-client.tsx",
+   15,
+   "empty catch"
+  ],
+  [
+   "apps/web/components/frame/walk.tsx",
+   49,
+   "empty catch"
+  ],
+  [
+   "apps/web/lib/github.ts",
+   76,
+   "empty catch"
+  ],
+  [
+   "apps/web/lib/money-queue.ts",
+   16,
+   "empty catch"
+  ],
+  [
+   "apps/web/lib/today-data.ts",
+   42,
+   "empty catch"
+  ]
+ ],
+ "catch_returns_null": [],
+ "console_calls": [
+  [
+   "apps/web/app/error.tsx",
+   14,
+   "console.error(error);"
+  ],
+  [
+   "apps/web/lib/db.ts",
+   44,
+   "console.warn("
+  ]
+ ],
+ "engine_routers_without_key": [
+  [
+   "packages/engine/engine/api/routes/desk.py",
+   30,
+   "hook = APIRouter(prefix=\"/desk\")  # no engine key: Chatwoot cannot send it; it signs each call instead"
+  ],
+  [
+   "packages/engine/engine/api/routes/runs.py",
+   11,
+   "health_router = APIRouter()"
+  ],
+  [
+   "packages/engine/engine/api/routes/upload.py",
+   15,
+   "router = APIRouter()"
+  ],
+  [
+   "packages/engine/engine/api/routes/voice.py",
+   81,
+   "router = APIRouter()"
+  ]
+ ],
+ "web_doors": 108,
+ "server_action_files": 63,
+ "web_doors_without_guard": [],
+ "db_tables": 126,
+ "db_tables_without_rls": [],
+ "db_tables_rls_not_forced": [],
+ "db_web_tables_without_policy": [],
+ "db_grants_to_anon_or_public": [],
+ "db_definer_without_search_path": [],
+ "secret_shaped_strings": [],
+ "env_files_tracked": [],
+ "python_test_files": 550,
+ "python_test_cases": 4392,
+ "browser_test_files": 301,
+ "browser_test_cases": 1381,
+ "schema_sql_tables": 88,
+ "table_budget_tables": 126
+}
