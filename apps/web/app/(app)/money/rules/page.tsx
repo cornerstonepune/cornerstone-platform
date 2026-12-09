@@ -6,6 +6,7 @@ import { EngineDown } from "@/lib/engine";
 import { type Change, type RulesView, dayWords, rulesOf } from "@/lib/money-rules";
 import { RulesForm } from "./rules-form";
 import "./rules.css";
+import { needRight } from "@/lib/rights";
 
 type Props = { searchParams: Promise<Record<string, string | undefined>> };
 
@@ -44,6 +45,7 @@ function History({ changes }: { changes: Change[] }) {
 }
 
 export default async function MoneyRulesPage({ searchParams }: Props) {
+  await needRight("money");
   const me = await requireStaff();
   const q = await searchParams;
   let view: RulesView | null = null;

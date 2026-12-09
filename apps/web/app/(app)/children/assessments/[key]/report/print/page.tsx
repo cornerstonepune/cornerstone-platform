@@ -6,6 +6,7 @@ import { deadline } from "@/lib/deadline";
 import { assessmentHref } from "@/lib/assessment-ui";
 import { loadReport } from "@/lib/queries-assessment-report";
 import { ChildReport } from "../child-report";
+import { needRight } from "@/lib/rights";
 
 const safeDecode = (v: string) => {
   try {
@@ -17,6 +18,7 @@ const safeDecode = (v: string) => {
 
 // Every signed-off child's report in one file, a page each, in Sr. No. order (ADR 0181); printed, never exported.
 export default async function PrintEveryChild({ params }: { params: Promise<{ key: string }> }) {
+  await needRight("assessments");
   const me = await requireStaff();
   const key = safeDecode((await params).key);
   const report = await deadline(loadReport(key, me));

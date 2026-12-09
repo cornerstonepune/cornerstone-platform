@@ -46,6 +46,7 @@ const back = (name: string) => {
 
 /** The educator's own words for one part, one bullet a line, the child's name turned back into [child]; the engine holds them to the facts. */
 export async function editNote(_: Said, f: FormData): Promise<Said> {
+  await mustHold("assessments");
   const { key, child, note } = ids(f);
   const part = String(f.get("part") ?? "") as Part;
   if (!PARTS.includes(part) || !UUID.test(note)) return { error: "That part is not on the note." };
@@ -70,6 +71,7 @@ export async function editNote(_: Said, f: FormData): Promise<Said> {
 
 /** One part said differently, as the educator asked; the engine refuses a rewrite that says what the facts do not. */
 export async function rewriteNote(_: Said, f: FormData): Promise<Said> {
+  await mustHold("assessments");
   const { key, child, note } = ids(f);
   const part = String(f.get("part") ?? "");
   const typed = String(f.get("ask") ?? "").trim();
@@ -95,6 +97,7 @@ const land = (key: string, roll: string, q: string) => redirect(`${assessmentHre
 
 /** The note is written from the child's signed-off answers: the engine answers at once and writes after, so the page watches the run. */
 export async function writeNote(f: FormData): Promise<void> {
+  await mustHold("assessments");
   const { key, child } = ids(f);
   const roll = String(f.get("roll") ?? "");
   const me = await deciding(kindOf(key));
@@ -107,6 +110,7 @@ export async function writeNote(f: FormData): Promise<void> {
 
 /** One note signed, in the educator's name, on the words their page showed (`sha`), after they ticked that they read it (ADR 0196). */
 export async function approveNote(f: FormData): Promise<void> {
+  await mustHold("assessments");
   const { key, child, note } = ids(f);
   const roll = String(f.get("roll") ?? "");
   const sha = String(f.get("sha") ?? "");
@@ -128,6 +132,7 @@ const classLand = (key: string, q: string) => redirect(`${assessmentHref(key)}/r
 
 /** The notes the class lacks, or whose answers have changed, written one at a time; the page watches the run. */
 export async function writeNotes(f: FormData): Promise<void> {
+  await mustHold("assessments");
   const key = classKey(f);
   const me = await deciding(kindOf(key));
   await mine(me, key);

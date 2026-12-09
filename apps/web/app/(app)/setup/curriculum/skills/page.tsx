@@ -1,4 +1,4 @@
-import { myRights } from "@/lib/rights";
+import { myRights, needRight } from "@/lib/rights";
 import Link from "@/components/link";
 import { FilterBar } from "@/components/filter-bar";
 import { Screen } from "@/components/app-frame";
@@ -30,6 +30,7 @@ type Props = { searchParams: Promise<Record<string, string | undefined>> };
 // An educator reads grade → topic → skill with what each level asks; the bank's counts, its worksheets by level and the
 // other ways into the bank are behind "Question bank details", a link (goals/ux10-declutter.yaml).
 export default async function CurriculumPage({ searchParams }: Props) {
+  await needRight("curriculum");
   const me = await requireStaff();
   const rights = await myRights();
   const q = await searchParams;

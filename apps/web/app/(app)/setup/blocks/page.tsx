@@ -1,4 +1,4 @@
-import { myRights } from "@/lib/rights";
+import { myRights, needRight } from "@/lib/rights";
 import Link from "@/components/link";
 import { Details } from "@/components/details";
 import { Screen } from "@/components/app-frame";
@@ -16,6 +16,7 @@ type Props = { searchParams: Promise<Record<string, string | undefined>> };
 // (?open=Name, so a link from inside a sample, or a filter, lands with its fold open). For the coordinator; absent for
 // anyone else, and linked only from Setup's details.
 export default async function BlocksPage({ searchParams }: Props) {
+  await needRight("setup");
   const me = await requireStaff();
   if (!mayUse(me, "blocks", await myRights())) notFound();
   const q = await searchParams;

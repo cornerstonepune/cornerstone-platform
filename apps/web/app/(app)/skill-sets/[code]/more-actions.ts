@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { deciding } from "@/lib/decides";
 import { EngineDown, engineSend } from "@/lib/engine";
 import { levels as schoolLevels } from "@/lib/levels";
+import { mustHold } from "@/lib/rights";
 
 // More questions like a sample (goals/gen_from_a_sample.yaml), by whoever may change the skill. The engine makes and
 // checks them; what it did comes back to the page in words: how many were made, how many thrown away and why.
@@ -39,6 +40,7 @@ function back(code: string, level: string, n: number, a: Answer): never {
 }
 
 export async function moreEnglish(fd: FormData): Promise<void> {
+  await mustHold("curriculum");
   const me = await deciding("skill_drafts");
   const { code, level, n } = await where(fd);
   const kind = String(fd.get("kind") ?? "");
@@ -48,6 +50,7 @@ export async function moreEnglish(fd: FormData): Promise<void> {
 }
 
 export async function moreMaths(fd: FormData): Promise<void> {
+  await mustHold("curriculum");
   const me = await deciding("skill_drafts");
   const { code, level, n } = await where(fd);
   const text = String(fd.get("text") ?? "").slice(0, 40);

@@ -4,6 +4,7 @@ import { Body, PageHeader, Panel, Pill, Tile } from "@/components/parts";
 import { requireStaff } from "@/lib/auth";
 import { deadline } from "@/lib/deadline";
 import { type Held, type TaxonomyCase, standing, taxonomyMap, worksheetsOutsideTaxonomy } from "@/lib/queries-taxonomy";
+import { needRight } from "@/lib/rights";
 
 // The worksheet library read by the school team's taxonomy (goals/s12-worksheets-by-taxonomy.yaml): each
 // section, each case with the document's example, the level the rules set it at, and the worksheets holding it.
@@ -31,6 +32,7 @@ const TONE = {
 type Props = { searchParams: Promise<Record<string, string | undefined>> };
 
 export default async function WorksheetsByTaxonomy({ searchParams }: Props) {
+  await needRight("assessments");
   await requireStaff();
   const q = await searchParams;
   const [all, outside] = await deadline(Promise.all([taxonomyMap(), worksheetsOutsideTaxonomy()]));

@@ -6,6 +6,7 @@ import { deciding } from "@/lib/decides";
 import { sql } from "@/lib/db";
 import { levels as schoolLevels } from "@/lib/levels";
 import { type Band, type Difficulty, grades, levelsColumn, levelsOf } from "@/lib/queries";
+import { mustHold } from "@/lib/rights";
 
 const CODE = /^[A-Z0-9._]+$/;
 // the approval page under its own choices (goals/ui6a-approve-filtered.yaml), and nothing else
@@ -20,6 +21,7 @@ const APPROVE_PAGE = /^\/setup\/curriculum\?approve=1(&(grade|topic|taught|subje
  *  `skill_set_version_on_change`: its questions are the same), so the withdrawal is said here
  *  (goals/edt_edit_samples_and_kinds.yaml). */
 export async function saveWords(formData: FormData): Promise<void> {
+  await mustHold("curriculum");
   await deciding("skill_drafts");
   const code = String(formData.get("code") ?? "");
   if (!CODE.test(code)) redirect("/");
@@ -77,6 +79,7 @@ function unchangedSince(code: ReturnType<typeof sql>, opened: string | null, lev
  *  lands on words changed since the page was opened, because a change sets the skill back to
  *  waiting and bumps its version, and the form carries the version it showed. */
 export async function approveSkills(formData: FormData): Promise<void> {
+  await mustHold("curriculum");
   const me = await deciding("skills");
   let shown = formData.getAll("code").map(String).filter((c) => CODE.test(c));
   let versions = formData.getAll("version").map(Number);
@@ -129,6 +132,7 @@ export async function approveSkills(formData: FormData): Promise<void> {
  *  column, not in the level's words: it moves where the level is taught, not what it asks, so the approval stays.
  *  A level in the skill's own grade is not written down; only one moved elsewhere is. */
 export async function saveGrades(formData: FormData): Promise<void> {
+  await mustHold("curriculum");
   const me = await deciding("skill_drafts");
   const code = String(formData.get("code") ?? "");
   if (!CODE.test(code)) redirect("/");
@@ -156,6 +160,7 @@ export async function saveGrades(formData: FormData): Promise<void> {
  *  version of the skill the page showed — a level changed since keeps waiting. The skill is approved once every level
  *  it has is (trigger `skill_set_version_on_change`). */
 export async function approveLevel(formData: FormData): Promise<void> {
+  await mustHold("curriculum");
   const me = await deciding("skills");
   const code = String(formData.get("code") ?? "");
   const version = Number(formData.get("version"));
@@ -178,6 +183,7 @@ export async function approveLevel(formData: FormData): Promise<void> {
  *  and level that uses it — the paper-maker draws only approved ones. Approving it again changes nothing, and the first
  *  approval keeps its name and date (goals/e0-english-in-the-system.yaml). */
 export async function approveWay(formData: FormData): Promise<void> {
+  await mustHold("curriculum");
   const me = await deciding("skills");
   const way = String(formData.get("way") ?? "");
   const back = String(formData.get("back") ?? "");

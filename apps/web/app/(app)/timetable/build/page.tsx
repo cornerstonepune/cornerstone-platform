@@ -16,6 +16,7 @@ import { PatternRead } from "./grid";
 import { Builder } from "./paint";
 import { BuildHomeView } from "./home";
 import { ReadPanel } from "./read-panel";
+import { needRight } from "@/lib/rights";
 
 type Props = { searchParams: Promise<Record<string, string | undefined>> };
 const ID = /^[0-9a-f-]{36}$/i;
@@ -23,6 +24,7 @@ const ID = /^[0-9a-f-]{36}$/i;
 // The timetable builder (CP-71): the coordinator builds each class's two-week pattern here. Its own route, so the Timetable page keeps its
 // size. Every read and every refusal is the engine's; a person outside the coordinators reads and is not offered a write.
 export default async function BuildPage({ searchParams }: Props) {
+  await needRight("timetable");
   const me = await requireStaff();
   const q = await searchParams;
   const coordinator = await isCoordinator();

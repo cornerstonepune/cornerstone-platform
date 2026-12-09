@@ -8,6 +8,7 @@ import { voiceOn } from "@/lib/voice";
 import { outcomeWords } from "@/components/outcome-states";
 import { staffList } from "@/lib/queries";
 import type { Seen } from "@/components/timeline";
+import { mustHold } from "@/lib/rights";
 
 // The history under a child in ChildPeek (SPEC §5): what was observed, what evidence stands and the papers given, newest first,
 // each with who and when. The engine's POST /k2/child-history answers codes and ids only (a note's words stay private); the words
@@ -17,6 +18,7 @@ type Entry = { kind: "observation" | "evidence" | "paper"; at: string; who: stri
 const whenIn = (zone: string) => (iso: string) => new Date(iso).toLocaleDateString("en-IN", { timeZone: zone, day: "numeric", month: "short" }).replace(" ", "-");
 
 export async function peekHistory(classId: string, roll: string): Promise<Seen[]> {
+  await mustHold("today");
   const me = await requireStaff();
   if (!(await voiceOn())) return [];
   let res: Response;

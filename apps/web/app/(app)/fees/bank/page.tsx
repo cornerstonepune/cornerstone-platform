@@ -14,6 +14,7 @@ import { namesMayShow } from "@/lib/queries-coordinator";
 import type { Column } from "@/lib/ux-rules";
 import { confirmMatch, setAside, uploadStatement } from "./actions";
 import { matched, matchedCount, noPayment, notInBank, proposed, tally, type Matched, type NoPayment, type NotInBank, type Proposed } from "./data";
+import { needRight } from "@/lib/rights";
 
 type Props = { searchParams: Promise<Record<string, string | undefined>> };
 const MUTED = "text-[length:var(--text-label)] text-[var(--ink-muted)]";
@@ -24,6 +25,8 @@ const TABLES = ["prop", "none", "notin", "done"] as const;
 export default async function BankTallyPage({ searchParams }: Props) {
   await requireStaff();
   if (!(await namesMayShow())) return <NotYours what="Bank tally" />;
+  // the staff reach refuses first, in its own words (its tests name them); then the line's right (ADR 0198)
+  await needRight("fees");
   const q = await searchParams;
   const [t, prop, none, notIn, done, doneN] = await Promise.all([tally(), proposed(), noPayment(), notInBank(), matched(), matchedCount()]);
   const waiting = t.proposed + t.noPayment;

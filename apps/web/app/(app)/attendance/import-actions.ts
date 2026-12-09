@@ -45,5 +45,11 @@ async function send(form: FormData, dry: boolean): Promise<ImportState> {
   return { id, result };
 }
 
-export const checkReport = async (_prev: ImportState, form: FormData) => send(form, true);
-export const loadReport = async (_prev: ImportState, form: FormData) => send(form, false);
+export const checkReport = async (_prev: ImportState, form: FormData) => {
+  await mustHold("register");
+  return send(form, true);
+};
+export const loadReport = async (_prev: ImportState, form: FormData) => {
+  await mustHold("register");
+  return send(form, false);
+};

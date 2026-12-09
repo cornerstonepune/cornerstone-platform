@@ -7,6 +7,7 @@ import { namesMayShow } from "@/lib/queries-coordinator";
 import type { Column } from "@/lib/ux-rules";
 import { UploadForm } from "./form";
 import { COLUMNS } from "./rows";
+import { needRight } from "@/lib/rights";
 
 const COLUMN_HELP: [string, string, string][] = [
   ["family", "Yes", "A parent's last name or full name, or a child's full name"],
@@ -23,6 +24,8 @@ const columns: Column<string[]>[] = ["Column", "Needed", "What goes in it"].map(
 export default async function UploadPage() {
   await requireStaff();
   if (!(await namesMayShow())) return <NotYours what="Fees" />;
+  // the staff reach refuses first, in its own words (its tests name them); then the line's right (ADR 0198)
+  await needRight("fees");
   return (
     <Screen stage="Fees" title="Upload payments" purpose="Upload a CSV of payments, see every row checked, then save the ones you choose.">
       <p className="mb-4">

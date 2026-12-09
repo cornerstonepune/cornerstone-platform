@@ -14,6 +14,7 @@ import { type Block, type Edit, type Fixed, type Limit, type Rules, blockWhen, d
 import { changeRule } from "./actions";
 import "../timetable.css";
 import { TtEmpty } from "../tt-error";
+import { needRight } from "@/lib/rights";
 
 type Props = { searchParams: Promise<Record<string, string | undefined>> };
 
@@ -175,6 +176,7 @@ function AddRule({ rules }: { rules: Rules }) {
 }
 
 export default async function RulesPage({ searchParams }: Props) {
+  await needRight("timetable");
   const me = await requireStaff();
   const q = await searchParams;
   const zone = await schoolZone();

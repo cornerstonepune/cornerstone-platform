@@ -18,6 +18,7 @@ import { NeedsYou } from "./needs-you";
 import { ReadSaid } from "./read-box";
 import { UploadScans } from "./upload-scans";
 import { WhereItWent } from "./where-it-went";
+import { needRight } from "@/lib/rights";
 
 const HERE = "/children/assessments/upload";
 type Props = { searchParams: Promise<Record<string, string | undefined>> };
@@ -25,6 +26,7 @@ type Props = { searchParams: Promise<Record<string, string | undefined>> };
 // Upload papers (ADR 0184, drawing SO-upload-papers): one drop zone for any number of files of any assessments, the pages that need a
 // person, and where each page went. Each page finds its assessment and child by the code printed on it; nobody opens an assessment first.
 export default async function UploadPapersPage({ searchParams }: Props) {
+  await needRight("assessments");
   const me = await requireStaff();
   if (!(await decidable(me))("papers")) redirect("/refused?kind=papers");
   const q = await searchParams;

@@ -11,6 +11,7 @@ import { weekWords } from "@/lib/week";
 import { requireStaff } from "@/lib/auth";
 import { workScope } from "@/lib/reach";
 import { classState, ClassesTable, PacksTable, type ClassLine } from "./classes-table";
+import { needRight } from "@/lib/rights";
 
 type Props = { searchParams: Promise<Record<string, string | undefined>> };
 
@@ -21,6 +22,7 @@ const STAGES: Record<string, string> = { toApprove: "To approve", done: "Approve
 // are approved, and where a paper is chosen for any one child. An educator who teaches one class opens on it
 // (goals/ux5b-make-and-marking.yaml).
 export default async function MakePapers({ searchParams }: Props) {
+  await needRight("assessments");
   const scope = await workScope(await requireStaff());
   const q = await searchParams;
   if (scope.classes?.length === 1) redirect(`/make/${encodeURIComponent(scope.classes[0])}`);

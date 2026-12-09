@@ -3,8 +3,10 @@
 import { Screen } from "@/components/app-frame";
 import Link from "@/components/link";
 import { requireStaff } from "@/lib/auth";
+import { needRight } from "@/lib/rights";
 
 export default async function OldRegister() {
+  await needRight("register");
   await requireStaff();
   return (
     <Screen stage="Teaching" title="Attendance" purpose="The Register is now the Attendance page." next={null}>

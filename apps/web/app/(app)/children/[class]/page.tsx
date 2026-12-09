@@ -18,6 +18,7 @@ import { byRoll } from "@/lib/children-view";
 import { cardsOf, cellOf, tilesOf } from "@/lib/class-picture";
 import { childPanelOf } from "@/lib/child-panel";
 import { scaleTone } from "@/lib/state-scale";
+import { needRight } from "@/lib/rights";
 
 type Q = { skill?: string; open?: string; tab?: string; view?: string; topic?: string; subject?: string; kp?: string };
 
@@ -26,6 +27,7 @@ type Q = { skill?: string; open?: string; tab?: string; view?: string; topic?: s
 // with no child chosen, the four tiles that count the class on the scale. The address carries the skill, the child (`open=child:<Sr. No.>`,
 // never a name) and the tab, so a picture can be linked and reloaded. Names are read through pii.read_child for the classes the person sees.
 export default async function Picture({ params, searchParams }: { params: Promise<{ class: string }>; searchParams: Promise<Q> }) {
+  await needRight("children");
   const me = await requireStaff();
   if (!(await screensOn())) return <SwitchedOff title="Class picture" stage="Children" />;
   const { class: classId } = await params;

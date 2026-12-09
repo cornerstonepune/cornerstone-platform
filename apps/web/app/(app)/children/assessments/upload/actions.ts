@@ -79,6 +79,7 @@ export async function givePage(formData: FormData): Promise<void> {
 /** A person's word on a waiting page of Upload papers (ADR 0184, `POST /read/run/{id}/page`): a code they read on it, the code of the
  *  copy they picked, or "not a paper page". The engine checks the code against every code the school printed and says in words why not. */
 export async function placePage(formData: FormData): Promise<void> {
+  await mustHold("assessments");
   const me = await deciding("papers");
   const from = formData.get("from") ?? "/children/assessments/upload";
   const run = String(formData.get("run") ?? "");

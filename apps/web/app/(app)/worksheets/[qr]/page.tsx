@@ -15,6 +15,8 @@ import { paperScreenOf } from "@/lib/queries-assessment-extras";
 import { NotYours } from "@/components/not-yours";
 import { sees } from "@/lib/reach";
 import { weekWords } from "@/lib/week";
+import { needRight } from "@/lib/rights";
+import { rightOf } from "@/lib/page-rights";
 
 type Props = { params: Promise<{ qr: string }> };
 
@@ -23,6 +25,8 @@ type Props = { params: Promise<{ qr: string }> };
 export default async function PaperPage({ params }: Props) {
   const me = await requireStaff();
   const { qr } = await params;
+  // a child's paper (CS…) is Assessments', a library worksheet Curriculum's: the right of the address itself (lib/page-rights.ts)
+  await needRight(rightOf(`/worksheets/${qr}`) ?? "curriculum");
   // A library worksheet (R22-H07) or a child's printed paper (CS + six hex): one address for both.
   if (LIBRARY_CODE.test(qr)) return <LibraryWorksheetPage code={qr} />;
   if (!/^CS[0-9A-F]{6}$/.test(qr)) {

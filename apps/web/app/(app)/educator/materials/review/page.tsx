@@ -10,6 +10,7 @@ import type { CatalogueItem, WaitingNote } from "@/lib/educator/types";
 import type { Column } from "@/lib/ux-rules";
 import { E } from "@/lib/educator/words";
 import { schoolToday } from "@/lib/voice-page";
+import { needRight } from "@/lib/rights";
 
 // The notes the system could not read for sure (M1-09m, D-076; M1-16's review routes), oldest first: a person puts what
 // a note asks for on its class's list (an item from the catalogue, never free text) or sets it aside with a reason.
@@ -60,6 +61,7 @@ const columns = (catalogue: CatalogueItem[], today: string): Column<WaitingNote>
 ];
 
 export default async function ReviewPage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
+  await needRight("timetable");
   const me = await requireStaff();
   await openTo(me);
   const [notes, catalogue] = await Promise.all([waitingNotes(me), catalogueOf(me)]);

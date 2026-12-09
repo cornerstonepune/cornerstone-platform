@@ -12,6 +12,7 @@ import { classWords } from "@/lib/needs-you";
 import { grades } from "@/lib/queries";
 import { across } from "@/lib/queries-across";
 import { classPanel, StageChips } from "./class-panel";
+import { needRight } from "@/lib/rights";
 
 // Across every class (page charter Part C: "keep its job (Nimish locked it 22 Oct), reshape to Dashboard": stat tiles per class + one
 // table). Its job is the scope Nimish locked on 2026-10-22: "each class and subject's stage, overdue checks, papers missing over 3 days,
@@ -19,6 +20,7 @@ import { classPanel, StageChips } from "./class-panel";
 // the right (`?open=class:<id>&tab=…`) with the rows behind each number; with nothing chosen the right side is the school's four totals.
 // Every member of staff opens it (goals/ux9c-one-role.yaml); every class is on it, whatever is chosen elsewhere.
 export default async function AcrossPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
+  await needRight("children");
   const me = await requireStaff();
   const { open, tab } = await searchParams;
   const [a, g, classes] = await deadline(Promise.all([across(me.email, me), grades(), sql<{ id: string; label: string }[]>`select distinct on (label) id::text, label from school_class order by label, created_at`]));

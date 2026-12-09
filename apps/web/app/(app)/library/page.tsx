@@ -10,6 +10,7 @@ import { requireStaff } from "@/lib/auth";
 import { mayUse } from "@/lib/access";
 import { gradesOf, ownClasses, scopeOf } from "@/lib/scope";
 import { gradeOf, grades } from "@/lib/queries";
+import { needRight } from "@/lib/rights";
 
 type Props = { searchParams: Promise<Record<string, string | undefined>> };
 
@@ -17,6 +18,7 @@ const PER_PAGE = 50;
 const n = (x: number) => x.toLocaleString("en-IN");
 
 export default async function LibraryPage({ searchParams }: Props) {
+  await needRight("assessments");
   const me = await requireStaff();
   const q = await searchParams;
   const find = q.find?.trim().slice(0, 80) || undefined;
