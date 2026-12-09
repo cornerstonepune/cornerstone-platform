@@ -402,3 +402,22 @@ def test_d5_prints_the_configured_questions_per_level(school):
         "update config set value = '7' where tenant_id = %s and key = 'curriculum.questions_per_level'", (t,)
     )
     assert "7 or more" in goal.run(c, "d5-questions-per-level")[1]
+
+
+def test_a5_fails_when_no_signer_is_named_even_for_a_lone_signed_lesson(school):
+    c, t = school["c"], school["t"]
+    c.execute("delete from config where tenant_id = %s and key = 'curriculum.signer.NUM'", (t,))
+    c.execute("update curriculum_unit set status = 'draft' where tenant_id = %s", (t,))
+    c.execute("update question_objective set status = 'draft' where tenant_id = %s", (t,))
+    _lesson(c, t, "signed", _staff(c, t))
+    ok, line = goal.run(c, "a5-maker-checker-signer")
+    assert not ok, line
+    assert "no signer named" in line
+
+
+def test_a_live_lesson_on_a_retired_objective_is_still_counted_by_a5(school):
+    c, t = school["c"], school["t"]
+    _lesson(c, t, "live", _staff(c, t), _staff(c, t))  # countersigned by someone other than the named signer
+    c.execute("update learning_objective set retired = true where tenant_id = %s", (t,))
+    ok, line = goal.run(c, "a5-maker-checker-signer")
+    assert not ok, line
