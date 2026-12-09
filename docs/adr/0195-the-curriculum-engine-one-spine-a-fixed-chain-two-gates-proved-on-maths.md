@@ -46,7 +46,10 @@ no check that read the live system.
    one step; Engage names its kind (game, activity, story, real task), lasts 3–5 minutes and may not cite a book page; only
    Connect may. "It never starts with the textbook."
 7. **The signer is named per subject**, a `config` row `curriculum.signer.<SUBJECT>` holding a member of staff. With no signer
-   the gates are built and nothing publishes (C1 then reads "no signer"). Nimish is not the signer.
+   the gates are built and nothing publishes (C1 then reads "no signer"). **Maths: Nimish** (9 Dec 2026, 09:29 IST: "i will
+   sign up on math"). So his time is the cost: G1 is one page per grade (the unit map, approved unit by unit or all at once
+   after reading the rows the checker doubted); G2 he countersigns a list of educator-signed lessons, each readable in under
+   10 minutes, with the oldest wait shown first and its days against C1's 7.
 8. **Stops (ADR 0124)**: 3 versions a step, 1 retry a row, a rupee ceiling a run, priced before it runs (`--estimate`). A
    sampled bar (B) is passed once per topic; a fail stops the run and reports; nothing loops on it.
 9. **The first run is our own maths, Grades 1–4, with no textbook**: existing objectives and questions through steps 4, 5 and
