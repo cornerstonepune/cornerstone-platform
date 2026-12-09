@@ -106,6 +106,7 @@ function Diagnosis({ copy }: { copy: ReportCopy }) {
         {copy.parts.map((p) => (
           <Card key={p.code} compact data-verdict={p.verdict} data-part={p.code}>
             <b>{p.words}</b>
+            {p.objective ? <span data-part-objective className="b-caption">{p.objective}</span> : null}
             <StatusChip state={VERDICT_STATE[p.verdict]} />
             <span className="b-muted">{p.right} of {p.of}</span>
           </Card>
@@ -128,7 +129,7 @@ function Diagnosis({ copy }: { copy: ReportCopy }) {
         </div>
       ) : null}
       {copy.looksLike ? <p data-level><b>What this level asks:</b> {copy.looksLike}</p> : null}
-      {copy.objectives.length ? <div data-objectives><Details summary={`What the paper checks (${copy.objectives.length})`}>{copy.objectives.map((o) => <p key={o}>{o}</p>)}</Details></div> : null}
+      {copy.objectives.length ? <div data-objectives><Details summary={copy.objectivesLinked ? `What the paper checks (${copy.objectives.length})` : `What the paper's skills may cover (${copy.objectives.length}), until its questions are linked`}>{copy.objectives.map((o) => <p key={o}>{o}</p>)}</Details></div> : null}
     </div>
   );
 }

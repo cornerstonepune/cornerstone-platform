@@ -24,11 +24,11 @@ export type ReportAnswer = {
 export type ReportCopy = {
   roll: string; childId: string | null; name: string; level: string; template: string; settled: boolean; signedOn: string | null; answers: ReportAnswer[];
   /** the diagnosis (ADR 0182): each part of the paper, each named mistake, wrong answers with no cause named, what the level asks, the objectives */
-  /** the thresholds (`report.*`, `state.repeat_min`) were all in `config`: when not, no diagnosis is made */ thresholded: boolean; parts: PartResult[]; errors: ErrorSeen[]; noCause: number; looksLike: string | null; objectives: string[];
+  /** the thresholds (`report.*`, `state.repeat_min`) were all in `config`: when not, no diagnosis is made */ thresholded: boolean; parts: PartResult[]; errors: ErrorSeen[]; noCause: number; looksLike: string | null; objectives: string[]; objectivesLinked: boolean;
 };
 export type Verdict = "got-it" | "getting-there" | "not-yet";
 /** One question type of a paper for one child: right over answered (a left-out answer is counted nowhere). */
-export type PartResult = { code: string; words: string; right: number; of: number; verdict: Verdict };
+export type PartResult = { code: string; words: string; right: number; of: number; verdict: Verdict; objective: string | null };
 /** One named mistake on one paper: seen `state.repeat_min` times is a pattern, once may be a slip. */
 export type ErrorSeen = { code: string; name: string; description: string; repair: string; count: number; pattern: boolean; wrote: { label: string; wrote: string; blank: boolean }[] };
 export type Tally = { right: number; working: number; wrong: number; blank: number; scored: number };
@@ -127,7 +127,7 @@ export async function loadReport(key: string, me: Session, roll?: string): Promi
           skill: x.set_name,
         };
       }),
-      thresholded: false, parts: [], errors: [], noCause: 0, looksLike: null, objectives: [],
+      thresholded: false, parts: [], errors: [], noCause: 0, looksLike: null, objectives: [], objectivesLinked: false,
     };
   });
   await diagnose(copies);
@@ -136,7 +136,7 @@ export async function loadReport(key: string, me: Session, roll?: string): Promi
 
 type Facts = {
   strong: number | null; notYet: number | null; repeat: number | null;
-  items: { id: string; code: string; words: string }[];
+  items: { id: string; code: string; words: string; objective: string | null }[];
   levels: { template: string; looks_like: string }[];
   objectives: { template: string; titles: string[] }[];
   mistakes: { code: string; op: string; description: string; repair_hint: string }[];
@@ -156,8 +156,13 @@ async function diagnose(copies: ReportCopy[]) {
       'strong', (select value::numeric from config where key = 'report.strong_share')::float,
       'notYet', (select value::numeric from config where key = 'report.not_yet_share')::float,
       'repeat', (select value::numeric from config where key = 'state.repeat_min')::float,
-      'items', coalesce((select json_agg(json_build_object('id', i.id::text, 'code', i.template, 'words', coalesce(q.words, i.template)))
-                         from item i left join question_type q on q.tenant_id = i.tenant_id and q.code = i.template where i.id = any(${items}::uuid[])), '[]'),
+      -- each question's objective through its kind's live link (ADR 0195 item 3, 0197 item 3): none until signed
+      'items', coalesce((select json_agg(json_build_object('id', i.id::text, 'code', i.template, 'words', coalesce(q.words, i.template), 'objective', o.title))
+                         from item i left join question_type q on q.tenant_id = i.tenant_id and q.code = i.template
+                         left join question_objective qo on qo.tenant_id = i.tenant_id and qo.skill_set_code = i.skill_set_code
+                                                        and qo.template = i.template and qo.status = 'live'
+                         left join learning_objective o on o.tenant_id = qo.tenant_id and o.code = qo.lo_code
+                         where i.id = any(${items}::uuid[])), '[]'),
       'levels', coalesce((select json_agg(json_build_object('template', t.id::text, 'looks_like', l.looks_like))
                           from sheet_template t join item i on i.id = t.item_ids[1]
                           join skill_level l on l.tenant_id = t.tenant_id and l.skill_code = t.skill_set_code and l.difficulty = i.difficulty
@@ -182,7 +187,8 @@ async function diagnose(copies: ReportCopy[]) {
     // the parts of the paper, in the paper's order
     const seen = new Map<string, PartResult>();
     for (const a of c.answers.filter((x) => x.mark !== "left-out" && hasItem(x))) {
-      const p = seen.get(a.part) ?? { code: a.part, words: part.get(a.qid.split(":")[0])?.words ?? a.part, right: 0, of: 0, verdict: "not-yet" as Verdict };
+      const it = part.get(a.qid.split(":")[0]);
+      const p = seen.get(a.part) ?? { code: a.part, words: it?.words ?? a.part, right: 0, of: 0, verdict: "not-yet" as Verdict, objective: it?.objective ?? null };
       p.of += 1;
       if (a.mark === "right") p.right += 1;
       seen.set(a.part, p);
@@ -196,6 +202,9 @@ async function diagnose(copies: ReportCopy[]) {
     })).sort((x, y) => y.count - x.count || x.name.localeCompare(y.name));
     c.noCause = c.answers.filter((a) => (a.mark === "wrong" || a.mark === "working") && !a.code && !a.none).length;
     c.looksLike = f.levels.find((l) => l.template === c.template)?.looks_like ?? null;
-    c.objectives = f.objectives.find((o) => o.template === c.template)?.titles ?? [];
+    // the objectives its questions are linked to; until any is, the ones its skills may cover, said as such
+    const linked = [...new Set(c.parts.flatMap((p) => (p.objective ? [p.objective] : [])))].sort();
+    c.objectivesLinked = linked.length > 0;
+    c.objectives = linked.length ? linked : (f.objectives.find((o) => o.template === c.template)?.titles ?? []);
   }
 }
