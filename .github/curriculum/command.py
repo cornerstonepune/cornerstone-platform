@@ -124,6 +124,82 @@ RUNS = {
             ]
         ],
     },
+    # 9 Dec night: the 36 Cambridge gap objectives (stmt_gaps run c9308a20) reworded per grade, not every grade's lines at once
+    "lo_write_forecast_g1_4": {
+        "spends": False,
+        "commands": [
+            ["engine", "curriculum", "lo-write", "--grade", g, "--estimate"]
+            for g in ("G1", "G2", "G3", "G4")
+        ],
+    },
+    "lo_write_g1": {
+        "spends": True,
+        "commands": [
+            [
+                "engine",
+                "curriculum",
+                "lo-write",
+                "--grade",
+                "G1",
+                "--stage",
+                "draft",
+                "--apply",
+                "--by",
+                BY,
+            ]
+        ],
+    },
+    "lo_write_g2": {
+        "spends": True,
+        "commands": [
+            [
+                "engine",
+                "curriculum",
+                "lo-write",
+                "--grade",
+                "G2",
+                "--stage",
+                "draft",
+                "--apply",
+                "--by",
+                BY,
+            ]
+        ],
+    },
+    "lo_write_g3": {
+        "spends": True,
+        "commands": [
+            [
+                "engine",
+                "curriculum",
+                "lo-write",
+                "--grade",
+                "G3",
+                "--stage",
+                "draft",
+                "--apply",
+                "--by",
+                BY,
+            ]
+        ],
+    },
+    "lo_write_g4": {
+        "spends": True,
+        "commands": [
+            [
+                "engine",
+                "curriculum",
+                "lo-write",
+                "--grade",
+                "G4",
+                "--stage",
+                "draft",
+                "--apply",
+                "--by",
+                BY,
+            ]
+        ],
+    },
     # the held half of every skill that has one (a skill with only tune cases is skipped and said so)
     # the answers the activity skill's gold cases lack: the engine writes, code and the validator check, passing ones are kept
     # what is live, read from the database: counts only, no model, no write
@@ -776,36 +852,92 @@ RUNS = {
     # checked, never signed: no person. The first 30 G2 lessons made are the blind sample the signer reads (ADR 0195 B1).
     "lessons_g1": {
         "spends": True,
-        "commands": [["engine", "curriculum", "lessons", "--grade", "G1", "--max-rupees", "2000", "--stage", "draft"]],
+        "commands": [
+            [
+                "engine",
+                "curriculum",
+                "lessons",
+                "--grade",
+                "G1",
+                "--max-rupees",
+                "2000",
+                "--stage",
+                "draft",
+            ]
+        ],
     },
     "lessons_g2": {
         "spends": True,
-        "commands": [["engine", "curriculum", "lessons", "--grade", "G2", "--max-rupees", "2200", "--stage", "draft"]],
+        "commands": [
+            [
+                "engine",
+                "curriculum",
+                "lessons",
+                "--grade",
+                "G2",
+                "--max-rupees",
+                "2200",
+                "--stage",
+                "draft",
+            ]
+        ],
     },
     "lessons_g3": {
         "spends": True,
-        "commands": [["engine", "curriculum", "lessons", "--grade", "G3", "--max-rupees", "1500", "--stage", "draft"]],
+        "commands": [
+            [
+                "engine",
+                "curriculum",
+                "lessons",
+                "--grade",
+                "G3",
+                "--max-rupees",
+                "1500",
+                "--stage",
+                "draft",
+            ]
+        ],
     },
     "lessons_g4": {
         "spends": True,
-        "commands": [["engine", "curriculum", "lessons", "--grade", "G4", "--max-rupees", "1500", "--stage", "draft"]],
+        "commands": [
+            [
+                "engine",
+                "curriculum",
+                "lessons",
+                "--grade",
+                "G4",
+                "--max-rupees",
+                "1500",
+                "--stage",
+                "draft",
+            ]
+        ],
     },
     # ADR 0195 amendment (Nimish, 9 Dec 2026): the named signer alone makes checked lessons live, marked pre-educator
     "lessons_sign_g1": {
         "spends": False,
-        "commands": [["engine", "curriculum", "lessons-sign", "--grade", "G1", "--by", BY]],
+        "commands": [
+            ["engine", "curriculum", "lessons-sign", "--grade", "G1", "--by", BY]
+        ],
     },
     "lessons_sign_g2": {
         "spends": False,
-        "commands": [["engine", "curriculum", "lessons-sign", "--grade", "G2", "--by", BY]],
+        "commands": [
+            ["engine", "curriculum", "lessons-sign", "--grade", "G2", "--by", BY]
+        ],
     },
     "lessons_sign_g3": {
         "spends": False,
-        "commands": [["engine", "curriculum", "lessons-sign", "--grade", "G3", "--by", BY]],
+        "commands": [
+            ["engine", "curriculum", "lessons-sign", "--grade", "G3", "--by", BY]
+        ],
     },
     "lessons_sign_g4": {
         "spends": False,
-        "commands": [["engine", "curriculum", "lessons-sign", "--grade", "G4", "--by", BY]],
+        "commands": [
+            ["engine", "curriculum", "lessons-sign", "--grade", "G4", "--by", BY]
+        ],
     },
     "link_questions_estimate": {
         "spends": False,
