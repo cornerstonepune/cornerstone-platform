@@ -1,9 +1,9 @@
 "use client";
 
 // "Load attendance report" (ADR 0190 item 3): opens a form that takes the school's .xlsx export. "Check the file" is a dry run: what a load would
-// do, the rows it would not load by number and reason (never a name), and nothing written. "Load N rows" then loads exactly that, from the same
-// file still chosen in the form.
-import { useActionState, useState } from "react";
+// do, the rows it would not load by number and reason (never a name), and nothing written. "Load N rows" then loads exactly that, from the file
+// that was checked, kept by the page (React resets the form after a check, so the box is empty by then).
+import { startTransition, useActionState, useState } from "react";
 import { DataTable } from "@/components/data-table";
 import { Notice } from "@/components/parts";
 import { Button } from "@/components/ui/button";
@@ -23,6 +23,7 @@ export function LoadReport() {
   const [checked, check, checking] = useActionState(checkReport, null);
   const [loaded, load, loading] = useActionState(loadReport, null);
   const [changedAt, setChangedAt] = useState<typeof checked>(null);
+  const [kept, setKept] = useState<File | null>(null);
   if (!open)
     return (
       <Button type="button" variant="outline" icon="upload" onClick={() => setOpen(true)}>
@@ -31,14 +32,25 @@ export function LoadReport() {
     );
   // A new file chosen after a check voids that check: "Load N rows" only ever loads the file that was checked.
   const dry = checked && checked !== changedAt ? checked.result : undefined;
+  const sendKept = () => {
+    if (!kept) return;
+    const data = new FormData();
+    data.set("file", kept);
+    startTransition(() => load(data));
+  };
   const done = loaded?.result && loaded.id !== checked?.id ? loaded.result : null;
   return (
     <form action={check} className="grid w-full gap-[var(--space-2)]" aria-label="Load attendance report">
       <div className="flex flex-wrap items-end gap-[var(--space-2)]">
         <label className="grid gap-[var(--space-0)]">
           The school&apos;s attendance export (.xlsx)
-          <input type="file" name="file" accept=".xlsx" className="input" onChange={() => setChangedAt(checked)} />
+          <input type="file" name="file" accept=".xlsx" className="input" onChange={(e) => {
+              setChangedAt(checked);
+              setKept(e.currentTarget.files?.[0] ?? null);
+            }}
+          />
         </label>
+        {kept ? <span>Checked: {kept.name}</span> : null}
         <Button type="submit" variant="outline" disabled={checking || loading}>
           {checking ? "Checking…" : "Check the file"}
         </Button>
@@ -63,7 +75,7 @@ export function LoadReport() {
           {dry.skipped.length ? <DataTable label="Rows not loaded" columns={SKIPPED} rows={dry.skipped} rowKey={(r) => String(r.row)} limit={dry.skipped.length} more={{ page: 1, href: () => "#" }} /> : null}
           {done ? null : (
             <p>
-              <Button type="submit" formAction={load} disabled={loading || !dry.loaded}>
+              <Button type="button" onClick={sendKept} disabled={loading || !dry.loaded || !kept}>
                 {loading ? "Loading…" : `Load ${dry.loaded.toLocaleString("en-IN")} ${dry.loaded === 1 ? "row" : "rows"}`}
               </Button>
             </p>

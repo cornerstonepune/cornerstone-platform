@@ -53,3 +53,4 @@ people until the build merges; loading the real export into live waits for Nimis
 - First live load: Nimish pressed "Load 14,411 rows"; the site gave up at 30 s and its notice sat above the long table, so nothing seemed to happen (the engine likely finished anyway; upsert makes a repeat safe).
 - Fixed: daycare rows follow the child's class match; one batch write (executemany); real load waits 280 s; buttons say Checking…/Loading…; result under the Load button.
 - After merge: Nimish loads the file once more; then check Overview spans May-Dec.
+- 9 Dec 04:06: second try failed with "Choose the school's attendance export first": React empties the file box after the check action, so Load sent no file. PR 1311 keeps the checked file in state. The remaining 653 daycare rows belong to the 10 daycare-only children (care-only names in the export), whom the records thread is creating on live; after that, a fresh check should load them.

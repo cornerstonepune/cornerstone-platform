@@ -9,6 +9,8 @@
  *   4 "Load attendance report" takes the school's .xlsx, shows the dry run (rows, not loaded by row number and reason,
  *     never a name), and writes nothing until "Load" is pressed
  *   5 an educator sees only their own classes on the overview (@core)
+ *   6 "Load N rows" after the check loads the file that was checked (React clears a form's file box after its action ran,
+ *     so the file must be kept, not read again from the box: Nimish, 9 Dec, "Choose the school's attendance export first")
  * The class is the run's own with the fake names; its report rows are written straight into `attendance` for past
  * November school days and removed after. The upload's one name matches no child, so the dry run reports it.
  */
@@ -109,4 +111,24 @@ test("5. an educator sees only their own classes on the overview @core", async (
   await expect(classes.getByRole("row").filter({ hasText: OTHER })).toHaveCount(0);
   for (const name of rows.otherNames.slice(0, 3)) await expect(page.getByText(name)).toHaveCount(0);
   await context.close();
+});
+
+test("6. Load after the check loads the checked file and says how many rows went in", async ({ page }) => {
+  const third = kids[NAMES[2]];
+  const [old] = await sql<{ first_name: string; last_name: string | null }[]>`select first_name, last_name from pii.child where child_id = ${third}`;
+  await sql`update pii.child set first_name = 'Nobody', last_name = 'Nochild' where child_id = ${third}`;
+  try {
+    await page.goto("/attendance?tab=overview");
+    await page.getByRole("button", { name: "Load attendance report" }).click();
+    await page.getByLabel("The school's attendance export (.xlsx)").setInputFiles(path.join(__dirname, "fixtures", "attendance-export.xlsx"));
+    await page.getByRole("button", { name: "Check the file" }).click();
+    const dry = page.getByRole("region", { name: "What this file would load" });
+    await dry.getByRole("button", { name: "Load 3 rows" }).click();
+    await expect(dry).toContainText("Loaded 3 rows for 1 child");
+    await expect(page.getByText("Choose the school's attendance export (.xlsx) first.")).toHaveCount(0);
+    const [{ n }] = await sql<{ n: number }[]>`select count(*)::int as n from attendance where child_id = ${third}`;
+    expect(n).toBe(3);
+  } finally {
+    await sql`update pii.child set first_name = ${old.first_name}, last_name = ${old.last_name} where child_id = ${third}`;
+  }
 });

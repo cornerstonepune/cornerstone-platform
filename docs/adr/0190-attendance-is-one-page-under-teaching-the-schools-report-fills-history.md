@@ -43,6 +43,8 @@ In, In Marked by, Out, Out Marked by, Absent, Absent Marked by, Leave, Leave Mar
    programs never borrow a match. The load writes its rows in one batch (14,411 rows one by one outlasted the site's
    30-second wait, and the page said nothing), the site waits up to 5 minutes for a real load, the button reads
    "Loading…" while it runs, and the result or refusal shows beside the button.
+   "Load N rows" sends the file that was checked, kept by the page: React empties a form's file box once its action
+   has run, so reading the box again sent no file ("Choose the school's attendance export first", 9 Dec).
 4. **A child's day is one mark.** For a child and a school day: the newest register mark when there is one (here and late
    are present; away is absent), else the report's class-program row (present, absent, leave), else unmarked. Late is
    the register's late, or the report's in-time after the program's start (`attendance.start_times`).
