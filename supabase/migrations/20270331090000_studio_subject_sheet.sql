@@ -1,4 +1,5 @@
--- The subject sheet (Curriculum Studio ticket 05, #1394; SPEC "Prompt = core + subject sheet"; ADR 0211).
+-- The subject sheet (Curriculum Studio ticket 05, #1394; SPEC "Prompt = core + subject sheet";
+-- ADR 0195, core prompt and subject sheet; ADR 0211, the Studio).
 --
 -- An AI step's prompt is a locked core (git: the skill's frame and SKILL.md, or a prompt file, with one `{{sheet}}` slot)
 -- plus a subject sheet: this subject's words, rules and examples for that purpose, one row per subject, purpose and
@@ -7,8 +8,10 @@
 -- is active does not change.
 --
 --   * A version's words are never rewritten and a row is never removed: a change is a new version. Only `active` moves,
---     one active sheet per subject and purpose, and only the engine moves it (ticket 06: after its score meets the bars).
---   * Only the engine writes; the website reads.
+--     one active sheet per subject and purpose (ticket 06 moves it after a score meets the bars). The trigger below keeps
+--     the rows, for every role: the engine's grant (and apply_conventions') reaches update and delete, the trigger refuses
+--     both but a move of `active`.
+--   * The website only reads (its grant); the engine writes.
 --
 -- ADDITIVE ONLY: one table, one function, two triggers. Nothing existing changes shape. Written to run twice.
 

@@ -13,7 +13,7 @@ the standard and the frame in `skills/_frame/`, so the standard is written once 
 is the front matter's: a writer is Sonnet-class, a chooser Haiku, and the validator the stronger model (6 Nov: Sonnet
 missed 9 faults Opus caught on 55 pages). Grade and subject are inputs, never a skill's name.
 A skill's rows are active only when its SKILL.md says so, which is written only after its eval is recorded (rule 7).
-A SKILL.md whose front matter names a `sheet` is a core: its body holds the slot the subject sheet fills (core/prompt_sheet.py),
+A SKILL.md whose front matter names a `sheet` is a core: its body holds the slot the subject sheet fills (core/sheet_text.py),
 and its standard is that body with the sheet it names, so every reader of the standard reads the words it read before.
 """
 
@@ -24,7 +24,7 @@ from typing import Any
 
 import yaml
 
-from engine.core import db, prompt_sheet
+from engine.core import db, sheet_text
 
 MODES = ("write", "choose")
 FRONT = re.compile(r"\A---\n(.*?)\n---\n(.*)\Z", re.S)
@@ -62,8 +62,16 @@ class SkillError(Exception):
     """A skill folder that does not meet the frame."""
 
 
+PREFIX, CHECKER = "skill.", ".validate"
+
+
 def purpose(name: str, validator: bool = False) -> str:
-    return f"skill.{name}" + (".validate" if validator else "")
+    return f"{PREFIX}{name}" + (CHECKER if validator else "")
+
+
+def writer_purpose(p: str) -> str:
+    """The writer's purpose of a skill's checker (`skill.x.validate` -> `skill.x`); any other purpose is its own."""
+    return p.removesuffix(CHECKER) if p.startswith(PREFIX) else p
 
 
 def folders(root: Path) -> list[Path]:
@@ -81,11 +89,9 @@ def read(folder: Path) -> dict[str, Any]:
         raise SkillError(f"{folder.name}/SKILL.md has no front matter")
     front = yaml.safe_load(m.group(1))
     body = m.group(2).strip()
-    pin = front.get("sheet")
+    pin = sheet_text.Pin.of(front["sheet"]) if front.get("sheet") else None
     standard = (
-        prompt_sheet.compose(body, prompt_sheet.seeded_text(pin, purpose(front["name"]))).strip()
-        if pin
-        else body
+        sheet_text.compose(body, sheet_text.seeded_text(pin, purpose(front["name"]))).strip() if pin else body
     )
     contract = json.loads((folder / "contract.json").read_text())
     lists: dict[str, Any] = (
@@ -104,6 +110,7 @@ def read(folder: Path) -> dict[str, Any]:
         raise SkillError(f"{folder.name}/contract.json is {{input, output}}")
     return {
         **front,
+        "sheet": pin,
         "standard": standard,
         "core": body if pin else None,
         "contract": contract,
@@ -153,9 +160,9 @@ def prompt_rows(root: Path) -> list[tuple[dict[str, Any], str]]:
     return out
 
 
-def cores(root: Path) -> list[tuple[dict[str, Any], str, dict[str, Any]]]:
+def cores(root: Path) -> list[tuple[dict[str, Any], str, sheet_text.Pin]]:
     """({purpose, version}, core, the sheet it pins) for both rows of every skill whose SKILL.md is a core."""
-    out: list[tuple[dict[str, Any], str, dict[str, Any]]] = []
+    out: list[tuple[dict[str, Any], str, sheet_text.Pin]] = []
     for folder in folders(root):
         s = read(folder)
         if s["core"] is not None:
