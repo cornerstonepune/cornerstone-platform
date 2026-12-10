@@ -131,3 +131,33 @@ export async function estimate(actor: string, id: string, step: string, only?: s
 
 /** Rupees as a person reads a price: whole rupees, always up, so a price is never less than it will be. */
 export const rupees = (n: number): string => `₹${Math.ceil(n).toLocaleString("en-IN")}`;
+
+/** What Start a curriculum offers (#1397, drawing s2), all from the school's rows (`GET /studio/library`): its subjects and grades, the
+ *  subject's frameworks in the library (each with its statements, the levels the grade uses and how many statements that is), the chosen
+ *  framework's strands at those levels, and the subject and grade's own objectives and units. */
+export type Library = {
+  subjects: { code: string; name: string }[];
+  grades: { code: string; name: string }[];
+  frameworks: { code: string; name: string; statements: number; levels: string[]; at_grade: number }[];
+  strands: { strand: string; codes: string[]; statements: number; objectives: number }[];
+  own: { objectives: number; units: number };
+};
+export async function library(actor: string, subject: string, grade: string, framework: string): Promise<Library> {
+  const q = new URLSearchParams({ actor, subject, grade, framework });
+  const res = await engineGet(`/studio/library?${q}`);
+  if (!res.ok) throw new EngineDown("The engine could not give the school's library. Try again in a minute.");
+  return (await res.json()) as Library;
+}
+
+/** A start's choice: subject, grade, source (`framework` with its code, or the school's own `objectives`) and the strands (none: all). */
+export type Choice = { subject: string; grade: string; source_kind: "framework" | "objectives"; source_ref: string; strands: string[] };
+/** What Start would run, steps 3 to 5, priced by the engine's code before anything is made. */
+export type StartEstimate = { steps: (Estimate & { step: string })[]; rupees: number; worst_rupees: number; statements: number };
+export async function startEstimate(actor: string, c: Choice): Promise<StartEstimate | null> {
+  const q = new URLSearchParams({ actor, subject: c.subject, grade: c.grade, source_kind: c.source_kind, source_ref: c.source_ref });
+  for (const s of c.strands) q.append("strands", s);
+  const res = await engineGet(`/studio/start/estimate?${q}`);
+  if (res.status === 400 || res.status === 409) return null;
+  if (!res.ok) throw new EngineDown("The engine could not price this start. Try again in a minute.");
+  return ((await res.json()) as { estimate: StartEstimate }).estimate;
+}
