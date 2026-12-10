@@ -867,6 +867,18 @@ table.grid tbody tr[data-tone="wait"] td.lead {
   .data-table td.act {
     justify-content: flex-end;
   }
+  /* a card's actions take its whole line (the desktop's 1% shrink-to-fit collapsed them to nothing), a thumb's size, and its tick is
+     24 px (ADR 0213 P3 card rules) */
+  .data-table table.grid.list td.act {
+    width: auto;
+  }
+  .data-table table.grid.list td.act :is(a, button) {
+    min-height: var(--tap);
+  }
+  .data-table table.grid.list .pick input {
+    width: calc(var(--space-2) * 2);
+    height: calc(var(--space-2) * 2);
+  }
   .data-table td.act::before {
     content: none;
   }
