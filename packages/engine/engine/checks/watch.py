@@ -8,6 +8,7 @@ limits are threshold rows.
 """
 
 import os
+import time
 
 from engine.checks import rules
 from engine.core import db, settings
@@ -46,6 +47,33 @@ def fortnight_steps(conn: db.Conn, tenant_id: db.Id) -> str | None:
         said = ", ".join(f"{s} {days[s]}" for s in fortnight_cycle.STEPS)
         return f"the fortnight steps are not in order freeze, align, approve, list_sent (days before the start: {said})"
     return None
+
+
+def database_slow(conn: db.Conn, limit: dict[str, float]) -> list[str]:
+    """The lines when the database itself is slow (10 Dec 2026: Micro's disk allowance ran out and every page failed for
+    half an hour while the watch said nothing): a read of a few rows that should take milliseconds, and the longest
+    statement another client has had running. Times and counts only."""
+    slow_ms, long_s = limit.get("watch.db_slow_ms", 500), limit.get("watch.long_statement_seconds", 60)
+    start = time.perf_counter()
+    conn.execute("select count(*) from staff").fetchone()
+    took = (time.perf_counter() - start) * 1000
+    out = (
+        [f"the database took {took:.0f} ms to count a few rows, more than {slow_ms:g} ms"]
+        if took > slow_ms
+        else []
+    )
+    long = db.one(
+        conn,
+        "select count(*) as n, coalesce(max(extract(epoch from now() - query_start)), 0) as s from pg_stat_activity"
+        " where state = 'active' and backend_type = 'client backend' and pid <> pg_backend_pid()"
+        " and now() - query_start > make_interval(secs => %s)",
+        (long_s,),
+    )
+    if long["n"]:
+        out.append(
+            f"{long['n']} database statements running longer than {long_s:g} s, the longest {long['s']:.0f} s"
+        )
+    return out
 
 
 def problems(conn: db.Conn, free_bytes: int) -> list[str]:
@@ -129,6 +157,7 @@ def problems(conn: db.Conn, free_bytes: int) -> list[str]:
         out.append(stale)
     if steps := fortnight_steps(conn, tenant):
         out.append(steps)
+    out += database_slow(conn, limit)
     if not os.environ.get("TYPESAFE_API_KEY"):  # the engine's own environment: the watch runs inside it
         out.append("Jev's key is missing on the engine: every judgement Jev makes goes to a person")
     return out
