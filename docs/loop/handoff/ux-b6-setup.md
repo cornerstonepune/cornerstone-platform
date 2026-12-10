@@ -25,3 +25,9 @@ Thread "Redesign setup pages". Converts /setup and /setup/* (not /setup/curricul
 ## Families fit (follow-up)
 Fee cells no longer spill and nine columns fit 1440 with two fee years. Open: P6 (two list tables, page length) comes from
 main's newer probe rule; "Not in the school record" is a second table pinned by u145's region, so folding it is a plan change.
+
+## Live-rule pass (follow-up, PR 1458)
+Done locally: Families 12/12, Roles one list, How it works words, Curriculum check shorter (see docs/ux/log/2026-12-10-b6-setup.md).
+Next: Setup home (2 lists, cut off), Staff (words wrap), Catalogue (live: 4 lists, 7.7 screens; local data too small to show it),
+How it works as one table (needs a plan-branch change to tests/workflows.spec.ts), Studio start with the curriculum redesign thread.
+Re-measure on live only after the speed thread says live has recovered.
