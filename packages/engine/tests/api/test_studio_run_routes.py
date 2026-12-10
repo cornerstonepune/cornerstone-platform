@@ -99,3 +99,14 @@ def test_step_4_mappings_are_each_objectives_framework_links_with_their_fit_and_
         (made["links"][0], "TST-LO-1", [], "S1", "meets"),
         (made["links"][1], "TST-LO-2", ["Comparing numbers"], "S2", "meets"),
     ]
+
+
+def test_removing_a_link_takes_it_off_the_objective_and_step_4_kept_one_of_its_two_links_as_is(engine):
+    client, conn = engine
+    made = studio_rows.a_build(conn)
+    lead = _lead(conn)
+    got = _fix(client, lead, made["id"], "link", "mapping", made["links"][0], {"action": "remove"})
+    assert got.status_code == 200, got.text
+    step = _step(client, lead, made["id"], "link")
+    assert [m["key"] for m in step["mappings"]] == [made["links"][1]]
+    assert step["accuracy"] == 0.5
