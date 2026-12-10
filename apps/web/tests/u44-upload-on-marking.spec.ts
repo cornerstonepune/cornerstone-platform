@@ -63,7 +63,7 @@ test.afterAll(async () => {
 test("a scan put in on an assessment's Upload tab is read, and its run says what was found and what waits", async ({ page }) => {
   test.setTimeout(180_000);
   await page.goto(`/children/assessments?class=${CLASS}`);
-  await page.locator("[data-kcard]").first().click();
+  await page.locator("a[data-assessment-row]").first().click(); // its own page: the panel opened full page (ADR 0213 B2)
   await page.locator("[data-block=DetailPanel]").getByRole("tab", { name: "Upload" }).click();
   const panel = page.locator("[data-block=DetailPanel]").getByRole("region", { name: "Upload papers" });
   await panel.getByLabel("Choose scans").setInputFiles([scan, notAScan]);

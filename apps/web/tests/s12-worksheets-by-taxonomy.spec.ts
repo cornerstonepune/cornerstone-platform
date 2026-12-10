@@ -16,9 +16,10 @@ test("the library reads case by case, each case with the worksheets that hold it
   // the bare worksheet library is retired; the cases are reached from Curriculum's details, beside every question in the bank
   await page.goto("/setup/curriculum/skills?details=1");
   await page.getByRole("link", { name: "Every case, with its worksheets" }).click();
-  await expect(page.getByRole("heading", { name: "Worksheets by taxonomy" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Worksheets by case" })).toBeVisible();
 
-  const first = page.getByRole("table", { name: "Cases in §2.1" });
+  // the chapter's first section starts open
+  const first = page.getByRole("table", { name: "Cases in §2 Addition" });
   const a01 = first.getByRole("row").filter({ hasText: "A01" });
   await expect(a01.getByText("on its level")).toBeVisible();
   await expect(a01.getByRole("link", { name: "1-digit + 1-digit" }).first()).toBeVisible();
@@ -31,9 +32,14 @@ test("the library reads case by case, each case with the worksheets that hold it
   await expect(page.getByText(`Worksheet ${code}.`)).toBeVisible();
 
   // a pattern that questions at many levels show is named as that, not as a gap
+  // a chapter is chosen in the one filter row (ADR 0213 batch B2: one table a chapter, a group a section)
   await page.goto("/worksheets/taxonomy");
-  await page.getByRole("link", { name: "§5 Regrouping and exchange patterns" }).click();
-  const p06 = page.getByRole("table", { name: "Cases in §5.1" }).getByRole("row").filter({ hasText: "P06" });
+  await page.getByRole("combobox", { name: /Chapter/ }).selectOption("5");
+  await expect(page).toHaveURL(/ch=5/);
+  const table = page.getByRole("table", { name: "Cases in §5 Regrouping and exchange patterns" });
+  const show = table.locator('tr[data-fold="closed"]').filter({ hasText: "§5.1 ·" }).getByRole("button", { name: "Show them" });
+  if (await show.count()) await show.click();
+  const p06 = table.getByRole("row").filter({ hasText: "P06" });
   await expect(p06.getByText("across levels")).toBeVisible();
 });
 

@@ -61,7 +61,9 @@ def register(app: typer.Typer) -> None:
             )
             if estimate_only:
                 return
-            r = link_questions.link(conn, t, grade, machines.model_ask(conn, None, stage), max_rupees)
+            # the scope's subject: its live sheet is the prompt's (#1395; maths' sheet v1 is the shared row's bytes)
+            ask = machines.model_ask(conn, None, stage, link_questions.subject_of(conn, t, grade))
+            r = link_questions.link(conn, t, grade, ask, max_rupees)
             conn.commit()
         typer.echo(
             f"  {r.checked} checked, {r.sent_back} sent back, {r.gaps} on the gap list, {r.left} left;"
@@ -114,7 +116,7 @@ def run_lessons(grade: str, lo: str | None, limit: int | None, estimate_only: bo
             conn,
             t,
             grade,
-            machines.model_ask(conn, version, stage),
+            machines.model_ask(conn, version, stage, link_questions.subject_of(conn, t, grade)),
             max_rupees,
             sk,
             lo=lo,

@@ -1,7 +1,10 @@
 import { NotYours } from "@/components/not-yours";
 import { requireRight } from "@/lib/rights";
-import Link from "@/components/link";
-import { Card } from "@/components/cards";
+import { DataTable } from "@/components/data-table";
+import PlaceLink from "@/components/place-link";
+import type { Column } from "@/lib/ux-rules";
+import { Tip } from "@/components/tip";
+import { ActionLink } from "@/components/ui/action";
 import { DetailPanel, parseOpen } from "@/components/detail-panel";
 import { EmptyState } from "@/components/empty-state";
 import { Screen } from "@/components/app-frame";
@@ -12,9 +15,8 @@ import { rupees, type Claim } from "@/lib/money-format";
 import { chipOf, claimPanel, Standing } from "./claim-panel";
 
 // Money, My claims (CP-80, specs/CP-80/spec.md): every claim the person has filed, newest first, one card each with where it stands in words.
-// A card opens in the detail panel (`?open=claim:<id>`): its details, its bill, Withdraw while submitted, Add the bill, File it again. Ten
-// cards a page; the panel opens whichever page the claim is on.
-const PAGE = 10;
+// A row opens in the detail panel (`?open=claim:<id>`): its details, its bill, Withdraw while submitted, Add the bill, File it again. One grid
+// that scrolls, never pages (ADR 0213 item 12).
 type Q = Record<string, string | undefined>;
 
 const at = (q: Q, change: Q) => {
@@ -24,31 +26,6 @@ const at = (q: Q, change: Q) => {
   return s ? `/money?${s}` : "/money";
 };
 
-function ClaimCard({ c, q, open }: { c: Claim; q: Q; open: boolean }) {
-  return (
-    <li>
-      <Card href={at(q, { open: `claim:${c.id}` })} scroll={false} data-open-key={`claim:${c.id}`} data-claim={c.status} aria-current={open ? "true" : undefined} className="grid gap-[var(--space-1)] min-[701px]:grid-cols-[minmax(0,3fr)_minmax(0,4fr)_auto] min-[701px]:items-center min-[701px]:gap-[var(--space-3)]">
-        <span className="min-w-0">
-          <b className="line-clamp-2 [overflow-wrap:anywhere]">{c.vendor}</b>
-          <span className="b-muted b-label block [overflow-wrap:anywhere]">
-            {dayWords(c.spent_on)} · {c.category}
-          </span>
-        </span>
-        <span className="flex min-w-0 flex-wrap items-baseline gap-x-[var(--space-1)] b-label">
-          {chipOf(c)}
-          {/* a plain "submitted" says nothing its chip does not: the sentence is for a claim with more to say (sent back, approved, paid) */}
-          {c.status === "submitted" ? null : (
-            <span className="b-muted min-w-0 [overflow-wrap:anywhere]">
-              <Standing c={c} />
-            </span>
-          )}
-        </span>
-        <b className="b-num whitespace-nowrap min-[701px]:text-right">{rupees(c.amount)}</b>
-      </Card>
-    </li>
-  );
-}
-
 export default async function MyClaims({ searchParams }: { searchParams: Promise<Q> }) {
   const me = await requireStaff();
   if (!(await requireRight("money"))) return <NotYours what="Claims" right />;
@@ -57,9 +34,26 @@ export default async function MyClaims({ searchParams }: { searchParams: Promise
   const chosen = parseOpen(q.open);
   const opened = chosen?.kind === "claim" ? claims?.find((c) => c.id === chosen.id) : undefined;
   const arrived = opened ? await arrivedOf(me, opened) : null;
-  const pages = Math.max(1, Math.ceil((claims?.length ?? 0) / PAGE));
-  const page = Math.min(pages, Math.max(1, Number(q.page) || 1));
-  const shown = (claims ?? []).slice((page - 1) * PAGE, page * PAGE);
+  const shown = claims ?? [];
+  const columns: Column<Claim>[] = [
+    { key: "on", width: "8rem", label: "Spent on", keep: true, value: (c) => dayWords(c.spent_on) },
+    {
+      key: "vendor", width: "14rem", label: "Paid to", keep: true, value: (c) => c.vendor,
+      cell: (c) => <PlaceLink href={at(q, { open: `claim:${c.id}` })} scroll={false} data-open-key={`claim:${c.id}`} className="[overflow-wrap:anywhere]">{c.vendor}</PlaceLink>,
+    },
+    { key: "for", width: "9rem", label: "For", keep: true, value: (c) => c.category },
+    {
+      key: "stands", label: "Where it stands", keep: true, value: (c) => c.status,
+      // a plain "submitted" says nothing its chip does not: the sentence is for a claim with more to say (sent back, approved, paid)
+      cell: (c) => (
+        <span className="flex min-w-0 flex-wrap items-baseline gap-x-[var(--space-1)]">
+          {chipOf(c)}
+          {c.status === "submitted" ? null : <span className="text-[var(--ink-muted)] [overflow-wrap:anywhere]"><Standing c={c} /></span>}
+        </span>
+      ),
+    },
+    { key: "amount", width: "9rem", label: "Amount", keep: true, num: true, lead: true, value: (c) => rupees(c.amount) },
+  ];
   const count = (f: (c: Claim) => boolean) => (claims ?? []).filter(f).length;
   const stats = [
     { id: "waiting", n: count((c) => c.status === "submitted" || c.status === "approved"), line: "waiting" },
@@ -67,9 +61,9 @@ export default async function MyClaims({ searchParams }: { searchParams: Promise
     { id: "paid", n: count((c) => c.status === "paid"), line: "paid" },
   ].filter((s) => s.n > 0);
   const new_ = (
-    <Link href="/money/new" className="btn" data-new-claim>
+    <ActionLink kind="make" primary href="/money/new" data-new-claim>
       New claim
-    </Link>
+    </ActionLink>
   );
   return (
     <Screen stage="Money" title="My claims" purpose="Each claim you filed, and where it stands." action={new_} next={null} panel={<DetailPanel open={opened ? claimPanel(opened, arrived, q.tab) : null} summary={{ title: "My claims", stats }} />}>
@@ -92,28 +86,20 @@ export default async function MyClaims({ searchParams }: { searchParams: Promise
       {claims && !claims.length ? <EmptyState>You have not filed a claim yet. New claim, above, files your first.</EmptyState> : null}
       {shown.length ? (
         <section aria-label="My claims" className="grid gap-[var(--space-2)]" data-claims>
-          <ul className="grid gap-[var(--space-2)]">
-            {shown.map((c) => (
-              <ClaimCard key={c.id} c={c} q={q} open={c.id === opened?.id} />
-            ))}
-          </ul>
-          {pages > 1 ? (
-            <nav aria-label="Pages of claims" className="flex flex-wrap items-center gap-[var(--space-2)] b-label">
-              {page > 1 ? (
-                <Link href={at(q, { page: page > 2 ? String(page - 1) : undefined })} className="b-btn">
-                  Newer
-                </Link>
-              ) : null}
-              <span className="b-muted b-num">
-                Claims {(page - 1) * PAGE + 1}–{Math.min(page * PAGE, claims?.length ?? 0)} of {(claims?.length ?? 0).toLocaleString("en-IN")}
-              </span>
-              {page < pages ? (
-                <Link href={at(q, { page: String(page + 1) })} className="b-btn">
-                  Older
-                </Link>
-              ) : null}
-            </nav>
-          ) : null}
+          <p className="m-0 text-[length:var(--text-secondary)] text-[var(--ink-muted)]">
+            Newest first. Open one to see its bill and where it stands. <Tip term="claim">Money you spent for the school, with its bill, that the school pays back to you. Your campus&rsquo;s operations lead approves it, then the office pays it.</Tip>
+          </p>
+          <DataTable
+            label="My claims"
+            columns={columns}
+            rows={shown}
+            rowKey={(c) => c.id}
+            limit={shown.length}
+            more={{ page: 1, href: () => "/money" }}
+            selected={(c) => c.id === opened?.id}
+            tone={(c) => (c.status === "sent back" ? "act" : undefined)}
+            extras={{ attrs: (c) => ({ "data-claim": c.status }) }}
+          />
         </section>
       ) : null}
     </Screen>

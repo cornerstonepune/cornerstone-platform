@@ -18,6 +18,7 @@ import { Printed, type Q, type Review } from "./printed";
 import { QuestionGroups } from "./question-groups";
 import { RemoveForm } from "./remove-form";
 import { addToThisPaper, approveThisPaper } from "./actions";
+import { ActionButton } from "@/components/ui/action";
 
 // A copy before it prints, on the paper screen: its questions by skill and level, each drawn as it prints with a tick to remove it (one bar,
 // one edit), the bank's dropdowns to add one, the same change offered to the other copies of one paper for all (ADR 0131), and the copy
@@ -184,7 +185,7 @@ export async function EditPaper({ me, qr, assessment, roll, child, twin, copies,
         {r.state === "waiting" && editable ? (
           <form action={approveThisPaper} className="max-md:w-full">
             {hidden()}
-            <button className="btn secondary max-md:w-full" type="submit" data-approve-paper="">{`Approve this ${kindWords}`}</button>
+            <ActionButton kind="sign" className="b-act max-md:w-full" data-approve-paper="">{`Approve this ${kindWords}`}</ActionButton>
           </form>
         ) : null}
       </div>

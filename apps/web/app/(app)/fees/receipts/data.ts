@@ -7,7 +7,8 @@ import { dateWords } from "@/lib/week";
 // The office's receipts (SO-receipt, ADR 0165). Every figure and word is read from the view `fee_receipt`, which the database
 // wrote when the payment was recorded; nothing is worked out here and nothing is written. Names: parents from `pii.parent`,
 // a child's first name only through `pii.read_child` (it logs who asked).
-export const PER_PAGE = 20;
+/** No pages (Nimish, 7 Dec; ADR 0213 item 12): the list scrolls. This is only a ceiling on one read, far above a year of receipts. */
+export const MOST = 2000;
 export type Row = { no: string; paidOn: string; family: string; amount: number; route: string; bank: string | null; status: string; familyId: string };
 
 // the first parent's last name (a family with none on file shows "—")
@@ -40,18 +41,17 @@ export async function yearOther(): Promise<{ cancelled: number; waiting: number 
   return { cancelled: r?.cancelled ?? 0, waiting: r?.waiting ?? 0 };
 }
 
-/** One page of the list, newest first; `q` matches a receipt number or a parent's last name. `of`: how many match. */
-export async function list(q: string, page: number): Promise<{ rows: Row[]; of: number }> {
+/** The list, newest first, up to MOST; `q` matches a receipt number or a parent's last name. `of`: how many match. */
+export async function list(q: string): Promise<{ rows: Row[]; of: number }> {
   const match = q
     ? sql`and (strpos(lower(r.receipt_no), lower(${q})) > 0 or exists (
         select 1 from parent p join pii.parent pp on pp.parent_id = p.id where p.family_id = r.family_id and strpos(lower(pp.last_name), lower(${q})) > 0))`
     : sql``;
-  const [{ of }] = await sql<{ of: number }[]>`select count(*)::int as of from fee_receipt r where r.tenant_id = ${school()} ${match}`;
   const rows = await sql<Row[]>`
     select r.receipt_no as no, r.paid_on::text as "paidOn", coalesce(${lastName(sql`r.family_id`)}, '') as family, r.amount::float8 as amount, r.route, r.bank, r.status, r.family_id::text as "familyId"
     from fee_receipt r where r.tenant_id = ${school()} ${match}
-    order by r.issued_at desc, r.receipt_seq desc limit ${PER_PAGE} offset ${(page - 1) * PER_PAGE}`;
-  return { rows, of };
+    order by r.issued_at desc, r.receipt_seq desc limit ${MOST}`;
+  return { rows, of: rows.length };
 }
 
 /** A real Indian mobile as `91` + 10 digits (10 digits, or 12 starting 91; spaces, + and - ignored), else null. */

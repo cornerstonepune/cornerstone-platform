@@ -56,7 +56,7 @@ const shot = async (page: Page, name: string) => {
 const card = (page: Page, code: string) => page.locator(`[data-items] [data-item="${code}"]`);
 const onHand = (page: Page, code: string) => card(page, code).locator("[data-on-hand]");
 const open = async (page: Page, code: string) => {
-  await card(page, code).click();
+  await card(page, code).getByRole("link").first().click(); // the item's name opens it (a row of the grid, ADR 0213)
   await expect(page.locator("[data-panel-title]")).toBeVisible();
 };
 const move = (kind: string, code: string, quantity: number, more: { class_label?: string } = {}) =>

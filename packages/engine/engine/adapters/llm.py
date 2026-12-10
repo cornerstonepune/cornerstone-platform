@@ -23,7 +23,7 @@ from anthropic.types import ImageBlockParam, MessageParam, OutputConfigParam, Te
 from psycopg.types.json import Json
 
 from engine.adapters import llm_budget
-from engine.core import db, settings
+from engine.core import db, prompt_sheet, settings
 
 WAITS = (
     5,
@@ -55,13 +55,15 @@ class LLMSchemaError(LLMError):
     """The model answered, but not in the form its row's json_schema asks for."""
 
 
-def active_prompt(conn, purpose, subject=None, version=None):
+def active_prompt(conn, purpose, subject=None, version=None, sheet=None):
     """The prompt row that answers `purpose`: a row scoped to `subject` wins over the shared row
     (subject is null), so a second subject carries its own master prompt (ADR 0009). `version` names
     one row whether or not it is active — only an eval asks for it (rule 7: a version is scored
-    before it is made active)."""
+    before it is made active). For a `subject` whose purpose is a locked core plus a subject sheet
+    (#1394), the words are the core with that subject's active sheet, or sheet version `sheet` (a draft
+    tried or scored, #1395): `prompt_sheet.for_run`. Maths' active sheet gives the shared row's bytes."""
     row = conn.execute(
-        "select id, version, text, model, json_schema, effort from prompt"
+        "select id, tenant_id, subject, version, text, model, json_schema, effort from prompt"
         " where purpose = %s and (subject = %s or subject is null)"
         " and (active and %s::int is null or version = %s::int)"
         " order by (subject is not null) desc limit 1",
@@ -70,17 +72,34 @@ def active_prompt(conn, purpose, subject=None, version=None):
     if not row:
         what = f"version {version} of" if version else "an active prompt for"
         raise LLMError(f"no {what} {purpose!r}" + (f" (subject {subject!r})" if subject else ""))
-    return row
+    if subject is None:
+        if sheet is not None:
+            raise LLMError(f"sheet version {sheet} of {purpose!r} names no subject")
+        return row
+    try:
+        return prompt_sheet.for_run(conn, row, purpose, subject, sheet)
+    except prompt_sheet.SheetError as e:
+        raise LLMError(str(e)) from e
 
 
 def generate(
-    conn, purpose, variables, images=(), subject=None, meta=None, version=None, stage=None, about=None
+    conn,
+    purpose,
+    variables,
+    images=(),
+    subject=None,
+    meta=None,
+    version=None,
+    stage=None,
+    about=None,
+    sheet=None,
 ):
     """Refuses before spending anything once the tenant's spend today reaches the
     `llm.daily_budget_inr` threshold row — no flow_run is written for a refusal, because no call
     was made. `meta`, if a dict is passed, is filled with prompt_id, model and flow_run_id so a
     caller can write provenance without a second lookup (gate 4: every item says what made it). `about`, the
-    activity or page asked about, is kept on the row so a stored run can be read back item by item."""
+    activity or page asked about, is kept on the row so a stored run can be read back item by item. `subject` asks
+    with that subject's sheet (`active_prompt`), `sheet` with one version of it; the row names the sheet it composed."""
     camps = llm_budget.campaigns(conn)  # read once: the carve-out below and the campaign's check both use it
     own_money = llm_budget.purposes(
         camps
@@ -102,7 +121,7 @@ def generate(
         llm_budget.check(conn, db.tenant_slug(), purpose, stage, camps)
     except llm_budget.Refused as e:
         raise LLMBudgetError(str(e)) from e
-    row = active_prompt(conn, purpose, subject, version)
+    row = active_prompt(conn, purpose, subject, version, sheet)
     models = [row["model"]] + list(settings.config(conn, "llm.fallback_models") or [])
     structured = row.get("version") in (settings.config(conn, "llm.structured") or {}).get(purpose, [])
     run = conn.execute(
@@ -117,6 +136,7 @@ def generate(
                     "version": row.get("version"),
                     "prompt_id": str(row["id"]),
                     **({"about": about} if about else {}),
+                    **({"sheet": {"subject": subject, "version": row["sheet"]}} if row.get("sheet") else {}),
                 }
             ),
             db.tenant_slug(),

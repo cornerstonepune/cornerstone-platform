@@ -120,7 +120,8 @@ test("every assessment's stage, class and week are said in words", async ({ page
   // its day said in words in its name, its kind and class beside it, never an ISO week code
   const line = page.locator("tr[data-assessment]").filter({ hasText: "U16 paper" });
   await expect(line).toContainText("Earlier paper");
-  await expect(line).toContainText(`Grade 2 · ${SECTION}`);
+  // the class is its own column, the grade its group's (ADR 0213 batch B2: one fact per column)
+  await expect(line.locator('td[data-label="Class"]')).toHaveText(SECTION);
   expect(await page.getByRole("main").innerText(), "an ISO week code in the list").not.toMatch(/\b\d{4}-W\d{2}\b/);
   // the child's copy on the assessment's own screen: the answers to check, said once
   await line.locator("a[data-assessment-row]").click();

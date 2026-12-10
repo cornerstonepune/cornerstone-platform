@@ -78,7 +78,9 @@ test("an assessment is named from its sheet, never from its file; the file is to
   const r = row(page);
   await expect(r).toHaveCount(1);
   const name = r.locator("a[data-assessment-row]");
-  await expect(name).toHaveText(new RegExp(`^[^·]+ · ${skillName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?: · (?:Easy|Medium|Hard|Advance))? · Class assessment · Grade 2 · ${SECTION} · \\d{2}-[A-Z][a-z]{2}-\\d{4}$`));
+  // ADR 0213 B2: the row says the skill (and its one level); class, kind and day are their own columns; the full name is the link's title
+  await expect(name).toHaveText(new RegExp(`^${skillName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?: · (?:Easy|Medium|Hard|Advance))?$`));
+  await expect(name).toHaveAttribute("title", new RegExp(`^[^·]+ · ${skillName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?: · (?:Easy|Medium|Hard|Advance))? · Class assessment · Grade 2 · ${SECTION} · \\d{2}-[A-Z][a-z]{2}-\\d{4}$`));
   await expect(name).not.toContainText(/\.pdf|IMG_/);
   // the file is a line of the Reading view, against the assessment its codes belong to
   await page.goto(`${LIST}?view=reading`);
@@ -134,7 +136,8 @@ test("a home assessment waits for approval, its row has no Approve for all, and 
   await expect(row(page)).not.toContainText("Waits for approval");
 });
 
-test("the list is ten assessments to a page, newest first", async ({ page }) => {
+// ADR 0213 B2: no pages; a topic's papers past ten fold apart, ten to a fold, newest first
+test("the list is newest first, ten to a fold: a topic's older papers fold apart", async ({ page }) => {
   const long = "U81-LONG";
   const kids = await aClass(sql, long, "G2", ["Esha"]);
   const [t] = await sql<{ tenant_id: string; sheet_template_id: string }[]>`select tenant_id, sheet_template_id from sheet_instance where qr_code = ${QR.asha}`;
@@ -148,12 +151,11 @@ test("the list is ten assessments to a page, newest first", async ({ page }) => 
   }
   await page.goto(table(`class=${long}`));
   const rows = page.locator("tr[data-assessment]");
-  await expect(rows).toHaveCount(10);
+  await expect(rows).toHaveCount(12);
   // newest first: the week made last is at the top
   await expect(rows.first()).toHaveAttribute("data-assessment", new RegExp("2026-W21~"));
-  await expect(page.getByText("Page 1 of 2")).toBeVisible();
-  await page.getByRole("link", { name: /Later/ }).click();
-  await expect(rows).toHaveCount(2);
+  await expect(page.locator("tbody:not([hidden])").filter({ has: rows.first() }).locator("tr[data-assessment]")).toHaveCount(10);
+  await expect(page.locator("[data-topic-older]")).toContainText("older: papers 11 to 12 of 12");
 });
 
 // Page charter B6: the two blocks above the list are gone. Make an assessment is the page's one primary action, above the list, the four
@@ -170,7 +172,7 @@ test("Make an assessment sits above the list with the four ways behind it, and a
   await page.locator("[data-make-open]").click();
   for (const w of ["For a class", "For each child", "For one child", "A ready-made worksheet"]) await expect(page.getByRole("region", { name: "Make an assessment" }).getByRole("button", { name: w })).toBeVisible();
   await page.goto(`${LIST}?class=${SECTION}`);
-  await page.locator("[data-kcard]").first().click();
+  await page.locator("a[data-assessment-row]").first().click(); // its own page: the panel opened full page (ADR 0213 B2)
   const panel = page.locator("[data-block=DetailPanel]");
   await panel.getByRole("tab", { name: "Upload" }).click();
   const rb = panel.getByRole("region", { name: "Upload papers" });

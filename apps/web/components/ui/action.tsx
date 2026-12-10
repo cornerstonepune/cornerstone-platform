@@ -44,6 +44,16 @@ export function ActionButton({ kind, children, primary, small, type = "submit", 
   );
 }
 
+/** The face of a disclosure that does the action (a `<details>` whose body offers the ways to do it: Make an assessment's four ways). */
+export function ActionSummary({ kind, children, primary, small, ...rest }: Common & Omit<ComponentProps<"summary">, "children">) {
+  return (
+    <summary data-action={kind} data-block="Action" className={`${cls(primary, small)} cursor-pointer list-none`} {...rest}>
+      <Drawing kind={kind} small={small} />
+      {children}
+    </summary>
+  );
+}
+
 function cls(primary?: boolean, small?: boolean, more?: string) {
   return `b-act${primary ? " b-act-primary" : ""}${small ? " b-act-sm" : ""}${more ? ` ${more}` : ""}`;
 }

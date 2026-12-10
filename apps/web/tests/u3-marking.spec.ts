@@ -149,12 +149,12 @@ test("the class's answers waiting for a person are where the engine says they st
   await page.goto(`/children/assessments?class=${SECTION}`);
   const tile = page.locator('[data-block=DetailPanel] [data-stat="to-judge"] .b-stat-n');
   await expect(tile).toHaveText(String(mine.waiting));
-  const chips = page.locator('[data-block="KanbanBoard"] [data-kcard] [data-block="StatusChip"]');
+  const chips = page.locator('tr[data-assessment] [data-block="StatusChip"]');
   const judged = (await chips.allInnerTexts()).reduce((x, t) => x + Number(/(\d+) answers? to judge/.exec(t)?.[1] ?? 0), 0);
   expect(judged).toBe(mine.waiting);
   // each child's waiting answers are on the Check tab of the assessment they sat
   // the card's action opens the first paper with answers waiting, straight away (18 Nov)
-  await page.locator('[data-lane="check"] [data-card-next]').first().click();
+  await page.locator('[data-assessment-next][data-action="check"]').first().click();
   await page.waitForURL(/\/children\/assessments\/[^/?#]+\/[^/?#]+/);
   await expect(page.locator("[data-summary]")).toContainText(/ [1-9]\d* waits? for the educator/);
   expect(Object.keys(kids)).toHaveLength(2);
@@ -169,7 +169,7 @@ test("the queue of answers to check is the board at the stage Read, to check, it
   expect(n).toBeGreaterThanOrEqual(3);
   // each card says how many of its answers wait to be judged, and together they are the count
   await page.goto("/children/assessments?status=check");
-  const chips = page.locator('[data-block="KanbanBoard"] [data-kcard] [data-block="StatusChip"]');
+  const chips = page.locator('tr[data-assessment] [data-block="StatusChip"]');
   await expect(chips.first()).toBeVisible();
   const judged = (await chips.allInnerTexts()).reduce((x, t) => x + Number(/(\d+) answers? to judge/.exec(t)?.[1] ?? 0), 0);
   expect(judged, "the answers the list it opens says wait").toBe(n);
@@ -185,7 +185,7 @@ test("every assessments view fits a phone, with the class's own papers on it", a
   }
   // the card's check action opens the first paper waiting, which must not scroll sideways either
   await page.goto(board, { waitUntil: "networkidle" });
-  await page.locator('[data-lane="check"] [data-card-next]').first().click();
+  await page.locator('[data-assessment-next][data-action="check"]').first().click();
   await page.waitForURL(/\/children\/assessments\/[^/?#]+\/[^/?#]+/);
   await page.waitForLoadState("networkidle");
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
