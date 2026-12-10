@@ -15,7 +15,7 @@ import type { Column } from "@/lib/ux-rules";
 import { ChildLink } from "./entity";
 import { GradeChip } from "@/components/grade-chip";
 import { classGrades } from "@/lib/class-grades";
-import { Pct, PctBlock, Trend } from "./pct";
+import { lookOf, Pct, Trend } from "./pct";
 import type { Register } from "./data";
 import { childNames, say, type ChildRow, type ClassRow, type Overview, type Reason } from "./read";
 
@@ -119,8 +119,10 @@ export async function OverviewTab({ ov, email, names, at, load, reg, prev, why }
       width: "4.5rem",
       num: true,
       value: (c) => (c.months[m] == null ? null : say(c.months[m])),
-      // plain figures, not links: seventy month links on one screen (live sweep, 10 Dec); the Children tab takes a class and dates
-      cell: (c) => (c.months[m] == null ? null : <PctBlock p={c.months[m]!} watch={ov.watch_pct} />),
+      // plain figures, not links (seventy month links on one screen, live sweep 10 Dec); the cell's own tone carries the colour, so the
+      // figure is bare text on one line (a padded block inside the cell read as a second line)
+      cell: (c) => (c.months[m] == null ? null : say(c.months[m]!).replace("%", "")),
+      tone: (c) => (c.months[m] == null ? null : ({ ok: "ok", wait: "wait", late: "act" } as const)[lookOf(c.months[m]!, ov.watch_pct)]),
     })),
   ];
 

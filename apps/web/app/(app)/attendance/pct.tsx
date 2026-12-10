@@ -15,17 +15,6 @@ export function Pct({ p, watch }: { p: number | null; watch: number }) {
   );
 }
 
-/** A percent in a tinted block: a cell of the month grid. */
-export function PctBlock({ p, watch }: { p: number; watch: number }) {
-  const look = lookOf(p, watch);
-  return (
-    // the grid's caption says percent: the cell is the number alone, so it never breaks onto a second line
-    <span data-pct={look} className="b-pct b-pct-block" aria-label={say(p)}>
-      {say(p).replace("%", "")}
-    </span>
-  );
-}
-
 /** The last weeks' percents as a small line (a week with no mark is a gap in the line, joined over). */
 export function Trend({ values, label }: { values: readonly (number | null)[]; label: string }) {
   const known = values.flatMap((v, i) => (v === null ? [] : [{ v, i }]));
