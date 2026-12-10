@@ -10,6 +10,8 @@ nothing (None)."""
 
 from typing import Any, LiteralString
 
+from psycopg.types.json import Jsonb
+
 from engine.core import db, settings
 
 # Each output table's rows for one build: (key, machine-made, status, pre-educator). Parameters: tenant, subject, grade,
@@ -57,6 +59,16 @@ def _made(conn: db.Conn, tenant: db.Id, step: dict, build: dict) -> dict[str, An
     if step["kind"] == "gate":
         return {"count": sum(r["status"] in SIGNED for r in found)}
     out: dict[str, Any] = {"count": len(found)}
+    machine = {r["key"] for r in found if r["machine"]}
+    fixed = {
+        r["target_key"]
+        for r in conn.execute(
+            "select distinct target_key from curriculum_fix where tenant_id = %s and build_id = %s and step_key = %s"
+            " and target_table = %s",
+            (tenant, build["id"], step["key"], table),
+        )
+    }
+    out["accuracy"] = len(machine - fixed) / len(machine) if machine else None
     if any(r["status"] for r in found):
         by_status: dict[str, int] = {}
         for r in found:
@@ -95,3 +107,31 @@ def builds(conn: db.Conn, tenant: db.Id) -> list[dict[str, Any]]:
             }
         )
     return out
+
+
+def record_fix(
+    conn: db.Conn,
+    tenant: db.Id,
+    *,
+    build_id: str,
+    step_key: str,
+    target_table: str,
+    target_key: str,
+    kind: str,
+    before: Any,
+    after: Any,
+    by: db.Id,
+    prompt_version: str | None = None,
+) -> str:
+    """Keep one human change to a machine output (ADR 0211 item 3): the step, the row changed (`target_table` and its key:
+    an objective's, unit's or lesson's code, a link's `lo/framework/statement`, a question link's id), `kind` answer,
+    mapping or prompt, before and after, who (a member of staff), and the prompt version that made the original. Call it
+    in the same transaction as the change. The log is append-only; the database refuses an unknown step or build.
+    Returns the fix's id."""
+    return str(
+        conn.execute(
+            "insert into curriculum_fix (tenant_id, build_id, step_key, target_table, target_key, kind, before, after,"
+            ' prompt_version, "by") values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s) returning id',
+            (tenant, build_id, step_key, target_table, target_key, kind, Jsonb(before), Jsonb(after), prompt_version, by),
+        ).fetchone()["id"]
+    )
