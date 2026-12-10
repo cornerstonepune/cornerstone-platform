@@ -2,7 +2,7 @@
 import { existsSync } from "node:fs";
 import path from "node:path";
 import postgres from "postgres";
-import { noteRead } from "./test-hooks";
+import { noteRead, noteSaid, testHooksOn } from "./test-hooks";
 
 // On a developer's machine the repo's single .env lives two levels up, and Next only reads
 // apps/web/.env*. On a server there is no file — DATABASE_URL is a real environment variable.
@@ -55,6 +55,8 @@ function connect(url: string): Sql {
     max: Number(process.env.DB_POOL_MAX) || (SERVERLESS ? 4 : 3), // DB_POOL_MAX: the pooler check sets 1 to prove one connection is shared
     idle_timeout: SERVERLESS ? 5 : 20,
     connect_timeout: 10,
+    // a test run only: every statement noted for the spec that explains them (lib/test-hooks.ts)
+    ...(testHooksOn() ? { debug: noteSaid } : {}),
   });
 }
 
