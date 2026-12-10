@@ -14,3 +14,6 @@ Thread "Redesign fees, money and stock pages". PR 1431 (plan/ux-b5). Kit part Se
 ## /fees one table (PR after live review, 10 Dec)
 - Families view: one table, tags for status/needs a check/grade, 20 rows then "show all"; By grade view (?view=grades) holds the grade money (u175 opens it). Row actions stay Details + Remind (u156).
 - Left: at 390 the cards make the page 9.5 screens (cap 4); a phone-only row cap needs a kit answer.
+
+## 2026-12-10 grade chip href
+By grade cells use GradeChip href (kit 1464). Family grade chips stay unlinked (P6 link cap). Next: live check of /fees, /money, /stock one page at a time.
