@@ -22,3 +22,6 @@ Thread "Redesign the curriculum experience". Nimish, 2026-12-10: "the curriculum
 - h1: Map "Curriculum", To review "To review", All lists "All lists", Skills "Skills and levels" (Studio and Sign-off already had their own).
 - Four spec lines that pinned "Curriculum" on those views now pin the new words (u74:125, u104:164, m1-13:107, screens.spec skills row). Nimish's card, 10 Dec.
 - Tab counts stay off: To review's counts take seconds on live; add them when those reads are fast.
+
+## Pass 4: counts on the tabs
+- layout.tsx streams the tabs' numbers after the page (Suspense; fallback = the same tabs with no numbers): To review = offers + open questions + lessons + skills waiting (as page.tsx counts them), Studio = curricula waiting on you. `lib/curriculum-tab-counts.ts`, each read with a 3 s deadline; slow or refused = no number.
