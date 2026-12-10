@@ -1,8 +1,19 @@
 # Handoff: Curriculum Studio, ticket 09 (#1398), second subject proof: English G2 from Cambridge 0058
 
-Branch `studio/t09` (worktree /home/claude/wt/t09), from main 88a99a8b1. Not pushed, no PR.
-Commits: 1d7c964db (rows + proof), f3b270780 (format), d627ba2e7 (**red on purpose**: the findings' failing tests),
-and this handoff.
+Branch `studio/t09` (worktree /home/claude/wt/t09), pushed as `claude/project-thread-3sp5uu`, rebased on main 0cb91ef77.
+
+## Update, 10 Dec (fixes for findings 1, 3b, 4 and the step-4 list size)
+- Finding 1 fixed: `prompt_sheet.load` makes a subject's lowest seeded version live when no core pins that subject
+  and it has no live sheet. Maths unchanged (pinned): `test_prompt_sheet_runtime` and the prompt-row snapshot pass.
+- Finding 3b fixed: `lists.json` `banned_by_subject` (`default`/NUM: "borrow"; ENG: none); `rules.for_subject` picks
+  them; `studio_objectives.skill(subject)` passes the build's subject.
+- Finding 4 fixed: `studio._prompt` reads the subject's sheet (`prompt_sheet.for_run`).
+- Step 4 size: `stmt.full_list_max` back to 150. A build with strands chosen lists only those strands' objectives
+  (`studio_objectives.narrow`); over the cap, the refusal says to pick fewer strands. No bigger prompts.
+- Still open: finding 2 (activate steps 3/4 prompts: the objective-writing checker failed clean 0.61 < 0.8 on live
+  10 Dec, so fix its clean rate first, as lessons PRs 1378/1388 did); finding 3 cores (maths bytes); and
+  `tests/test_prompt_sheet.py:225` (on main) assumes every seeded sheet is maths', so ENG sheets make it red. Changing it
+  needs Nimish's OK (existing test).
 
 ## Result
 English G2 from CAM-PRI-ENG-0058 reaches gate 1 through `POST /studio/builds` **with no code diff**. That needed rows, plus
