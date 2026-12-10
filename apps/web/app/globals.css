@@ -988,7 +988,7 @@ table.grid tbody tr[data-tone="wait"] td.lead {
     flex-direction: column;
     justify-content: center;
     gap: 0;
-    padding: var(--space-1) 0;
+    padding: var(--space-1) 0 !important; /* over the line's own px utility: a name needs the rail's whole width */
     white-space: normal;
   }
   nav[data-rail]:not([data-open], :has(:focus-visible)) .rail-name {
@@ -998,7 +998,7 @@ table.grid tbody tr[data-tone="wait"] td.lead {
     line-height: 1.15;
     text-align: center;
     white-space: normal;
-    overflow-wrap: anywhere;
+    overflow-wrap: normal; /* break between words, never inside one ("Attendan ce") */
   }
   nav[data-rail]:not([data-open], :has(:focus-visible)) .rail-head {
     padding-inline: var(--space-2);
