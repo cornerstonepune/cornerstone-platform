@@ -14,7 +14,7 @@ import { you } from "./menu";
 
 const INVENTORY = JSON.parse(readFileSync(path.resolve(__dirname, "../../../docs/frontend/screens.json"), "utf8")) as {
   merged_slices: string[];
-  screens: { id: string; route: string; title: string; purpose: string; elements: { t: string; label: string; help?: string }[] }[];
+  screens: { id: string; route: string; title: string; purpose: string; guide?: { title: string; purpose?: string }; elements: { t: string; label: string; help?: string }[] }[];
 };
 type Help = { sections: { id: string; title: string; purpose: string; does: { label: string; says?: string }[] }[] };
 const HELP = JSON.parse(readFileSync(path.resolve(__dirname, "../design-system/help.json"), "utf8")) as Help;
@@ -28,7 +28,9 @@ test("the help has one section for every screen of the inventory", async ({ page
   for (const s of INVENTORY.screens) {
     const section = page.locator(`details[id="${s.id}"]`);
     await expect(section, `${s.id} has no help section`).toHaveCount(1);
-    await expect(section.locator("summary")).toContainText(s.title);
+    // a page named by its thing is listed by its plain `guide` name, never the pattern ("{the built name}")
+    await expect(section.locator("summary")).toContainText(s.guide?.title ?? s.title);
+    await expect(section.locator("summary")).not.toContainText(/[{}]|^the /);
   }
   await expect(page.locator("details[data-block=Details]")).toHaveCount(INVENTORY.screens.length);
 });
@@ -177,8 +179,8 @@ test("every control the help names is a control of that screen, and its words ar
   expect(HELP.sections.map((s) => s.id)).toEqual(INVENTORY.screens.map((s) => s.id));
   for (const section of HELP.sections) {
     const screen = INVENTORY.screens.find((s) => s.id === section.id)!;
-    expect(section.title, section.id).toBe(screen.title);
-    expect(section.purpose, section.id).toBe(screen.purpose);
+    expect(section.title, section.id).toBe(screen.guide?.title ?? screen.title);
+    expect(section.purpose, section.id).toBe(screen.guide?.purpose ?? screen.purpose);
     const controls = screen.elements.filter((e) => e.t !== "child_name");
     expect(section.does.map((d) => d.label), section.id).toEqual(controls.map((e) => seen(e.label)));
     // what the help says of a control is a sentence the inventory wrote for the school (`help`), never the builder's `effect` or `note`
