@@ -25,7 +25,7 @@ Read this first in any thread that touches a screen. Update the log at the botto
 | P8 | Short paths | (not on the probe) the 5 jobs in ≤ 3 clicks: walked by `u13-route-walk` |
 | P9 | Speed | server answer ≤ 1 s; title on screen ≤ 2.5 s; a loading sign within 0.1 s of a press |
 | P10 | Tips | a page using school terms (secure, sign off, objective, claim…) has ⓘ tips |
-| P11 | Colour means something | ≤ 12 fill colours besides the 8 action kinds; no tinted whole rows |
+| P11 | Colour means something | ≤ 12 fill colours besides the 8 action kinds and the school's subject colours; no tinted whole rows |
 | P12 | One name, one number | no "1 papers", no banned words (borrow, teacher on parent pages, NaN, payment gateway), no digits glued to ₹ |
 | P13 | WCAG 2.2 AA | targets ≥ 24 px (inline links and table cells excepted); no sideways scroll; axe wcag2a/aa/22aa clean (sweep spec) |
 | P14 | Safe | (not on the probe) bulk sends and money edits confirm first; parent notes never bulk-signed |

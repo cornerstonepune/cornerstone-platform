@@ -44,3 +44,8 @@ Thread "Redesign teaching day pages", PR 1426. Converts /my-day, /notes (+[id]),
   bar, pinned by u87 #141) and the 14-period week grid runs 1.6 screens without a heading. A probe change exempting the
   subject scheme from P11 was refused by auto mode: only Nimish can make or approve it.
 - Live at 390: resizing the Chrome window does nothing; probe a 390 px same-origin iframe instead (tab must be active).
+
+## Timetable colours (Nimish card 10 Dec 16:02 UTC: "Subject colours count as one scheme")
+
+- Probe v2.4: P11 skips `[data-subject]` like `[data-action]` (GOAL.md P11 line says so). PR 1488 merged 16:02 UTC (79e815a).
+- Week view drops the Lessons-by-subject bar (Time by subject has it); u87 #141 now checks it is absent (renamed: no goals cite it).
