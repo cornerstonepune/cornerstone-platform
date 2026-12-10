@@ -2501,8 +2501,8 @@
     },
     {
       "key": "stmt.full_list_max",
-      "description": "#1320 (ADR 0195): the most objectives one band may hold before `stmt-match --band` refuses it; a band never falls back to a word shortlist silently.",
-      "value": 150
+      "description": "#1320 (ADR 0195): the most objectives one band may hold before `stmt-match --band` refuses it; a band never falls back to a word shortlist silently. 150 held maths; 400 since #1398 (C5): English G2 from Cambridge 0058 Stages 2-3 holds about 350 objectives of its subject once step 3 has written them, each statement asked against all of them.",
+      "value": 400
     },
     {
       "key": "stmt.gap_home",
