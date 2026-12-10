@@ -203,7 +203,17 @@ def build(conn: db.Conn, tenant: db.Id, build_id: str) -> dict[str, Any] | None:
     if found is None:
         return None
     params = {"t": tenant, "subject": found["subject"], "grade": found["grade"], "source": found["source_ref"]}
+    purposes = {
+        r["key"]: r["prompt_purpose"]
+        for r in conn.execute("select key, prompt_purpose from curriculum_step where tenant_id = %s", (tenant,))
+    }
     for s in found["steps"]:
+        # the words an AI step runs on: its purpose's active version for the subject (or the school's), else the newest
+        s["prompt"] = purposes.get(s["key"]) and conn.execute(
+            "select purpose, version, active, text, model from prompt where tenant_id = %s and purpose = %s"
+            " and (subject is null or subject = %s) order by active desc, subject is null, version desc limit 1",
+            (tenant, purposes[s["key"]], found["subject"]),
+        ).fetchone()
         q = _ANSWERS.get(s["key"])
         s["answers"] = [dict(r) for r in conn.execute(q, params).fetchall()] if q else None
         q = _MAPPINGS.get(s["key"])
