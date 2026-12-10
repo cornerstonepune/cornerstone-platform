@@ -8,7 +8,8 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 - Scores in docs/ux/GOAL.md log. Re-run after B2 (trail) and B3 (grid frame, rows, rail) kit PRs: `B7_LABEL=x npx playwright test u999-zz-b7` is an untracked local spec, not committed.
 - Left for others: dead `Shrinking` (today, B1), `PERSON_TABS`, `thisYear` (setup, B6). /guide placeholder titles ("{the built name}"): fixed in PR 1429 (plan/guide-names), which waits for Nimish's OK on the u12 test change.
 ## UX batch B2, assessments (thread "Redesign assessments pages", 10 Dec)
-- Kit fix (claude/project-thread-4qpggu, PR 1419): trail.tsx no longer hides on a top-level page; it shows back/forward + "Group › Page" (Teaching › Assessments) (P7 "no breadcrumb" on /children/assessments and every nested top-level route).
+- Kit fix (claude/project-thread-4qpggu, PR 1419): trail.tsx no longer hides on a top-level page; it shows back/forward + "Group › Page" (Teaching › Assessments) (P7 "no breadcrumb" on /children/assessments and every nested top-level route). MERGED 10 Dec.
+- Kit row fix (PR after 1419): a kit `Button` in a table cell is compact (32 px) on a fine pointer like `.btn`/`.b-act`; DataTable cells pad 4 px above and below, so a row with a 32 px chip or action is 41 px (P3 limit 44). Typed actions (`.b-act`, `.b-act-sm`) are 44 px on a phone or touch screen.
 - Pages PR next on plan/ux-b2-assessments: Assessments = one table, grade switch, topic groups, typed next action, ticks print. Then [key], [roll], report, upload, across, library, taxonomy, materials review.
 
 ## SectionTabs, a kit part (thread "Redesign fees, money and stock pages", B5, 10 Dec)
