@@ -27,24 +27,22 @@ test("every step of the map is drawn in its workflow, with what it is doing now 
   const map = page.getByRole("dialog", { name: "How it works" });
   await expect(map).toBeVisible();
   await expect(page).toHaveURL(/\/setup\/curriculum\/skills$/);
+  // one table of the steps, the workflow a column of its own (ADR 0213: one list a view, no group rows across a table)
+  const table = map.getByRole("region", { name: "The steps" });
+  await expect(table).toBeVisible();
   for (const w of MAP.workflows) {
-    const section = map.getByRole("region", { name: `${w.code} · ${w.name}` });
-    await expect(section).toBeVisible();
     for (const s of MAP.steps.filter((x) => x.workflow === w.code)) {
-      const card = section.getByRole("article", { name: s.name });
-      await expect(card, s.code).toBeVisible();
-      await expect(card.getByText(s.built === "live" ? "working" : s.built === "partly" ? "partly built" : "not built yet")).toBeVisible();
+      const row = table.locator(`tr[data-step="${s.code}"]`);
+      await expect(row, s.code).toBeVisible();
+      await expect(row.locator(`[data-workflow="${w.code}"]`)).toContainText(w.name);
+      await expect(row).toContainText(s.name);
+      await expect(row.getByText(s.built === "live" ? "working" : s.built === "partly" ? "partly built" : "not built yet")).toBeVisible();
       // where this step's output goes: every step that takes something it gives
       for (const next of MAP.steps.filter((x) => x.code !== s.code && x.takes.some((t) => s.gives.includes(t)))) {
-        await expect(card.getByRole("link", { name: `${next.code} ${next.name}` }), `${s.code} hands on to ${next.code}`).toBeVisible();
-      }
-      if (s.files.length) {
-        await card.getByText("Files and commands").click();
-        await expect(card.getByText(`packages/engine/${s.files[0]}`)).toBeVisible();
+        await expect(row.getByRole("link", { name: `${next.code} ${next.name}` }), `${s.code} hands on to ${next.code}`).toBeVisible();
       }
     }
   }
-  for (const h of MAP.handovers) await expect(map.getByText(h.from).first()).toBeVisible();
   // its live numbers arrive in the dialog too
   await expect(map.locator('[data-measure="N2"]')).toBeVisible();
   await map.getByRole("button", { name: "Close" }).click();
@@ -58,7 +56,18 @@ test("the map's page draws the map before its numbers: they never hold it back",
   expect(src, "the page does not await the numbers").not.toMatch(/await\s+(deadline\()?\s*(measures|liveMeasures)\(/);
   await page.goto("/setup/how-it-works");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("How it works");
-  await expect(page.getByRole("article", { name: MAP.steps[0].name })).toBeVisible();
+  await expect(page.locator(`tr[data-step="${MAP.steps[0].code}"]`)).toBeVisible();
+});
+
+test("the builders' view holds each step's files and commands and every checked connection", async ({ page }) => {
+  // the code's words (tables, files, folders) are their own view, one link from the map, so the school's table stays one screen
+  await page.goto("/setup/how-it-works");
+  await page.locator("[data-builders]").click();
+  await expect(page).toHaveURL(/builders=1/);
+  for (const s of MAP.steps.filter((x) => x.files.length)) {
+    await expect(page.getByRole("article", { name: `${s.code} ${s.name}` }).getByText(`packages/engine/${s.files[0]}`)).toBeVisible();
+  }
+  for (const h of MAP.handovers) await expect(page.getByText(h.from).first()).toBeVisible();
 });
 
 test("a step's number is the database's own, read now", async ({ page }) => {
