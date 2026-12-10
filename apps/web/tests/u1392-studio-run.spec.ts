@@ -97,3 +97,22 @@ test("1. a class educator opens the run: the chain with its counts, step 3's obj
   await expect(page.locator('[data-row="U1392-LO-2"] [data-old-name]')).toHaveCount(0);
   await c.close();
 });
+
+test("2. the office, which holds no curriculum right, is refused and sees no step", async ({ browser }) => {
+  const { c, page } = await as(browser, OFFICE.email);
+  await page.goto(here);
+  await expect(page.getByRole("heading", { name: "Not yours to open" })).toBeVisible();
+  await expect(page.locator("[data-step]")).toHaveCount(0);
+  await c.close();
+});
+
+test("3. step 6 lists the lessons with how each opens, its minutes and its status", async ({ browser }) => {
+  const { c, page } = await as(browser, LEAD.email);
+  await page.goto(`${here}?step=lessons`);
+  const lesson = page.locator('[data-row="U1392-L1"]');
+  await expect(lesson).toContainText("Placeholder lesson");
+  await expect(lesson).toContainText("Game");
+  await expect(lesson.locator("[data-minutes]")).toHaveText("35");
+  await expect(lesson).toContainText("Draft");
+  await c.close();
+});
