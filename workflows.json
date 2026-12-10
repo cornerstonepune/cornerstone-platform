@@ -246,7 +246,7 @@
     "frozen": {
       "/growth/[id]": ["filter", "status", "table"],
       "/growth/[id]/parent": ["shell", "taglist"],
-      "/growth/[id]/report": ["shell", "taglist"],
+      "/growth/[id]/report": ["shell"],
       "/library": ["filter", "shell", "table", "taglist"],
       "/make/[section]/week": ["shell", "taglist"],
       "/make/custom": ["purpose", "shell", "taglist"],
