@@ -12,7 +12,7 @@ from typing import Any, LiteralString
 
 from psycopg.types.json import Jsonb
 
-from engine.core import db, settings
+from engine.core import db, history, settings
 
 # Each output table's rows for one build: (key, machine-made, status, pre-educator). Parameters: tenant, subject, grade,
 # source, levels (None = every level).
@@ -179,3 +179,28 @@ def build(conn: db.Conn, tenant: db.Id, build_id: str) -> dict[str, Any] | None:
         q = _ANSWERS.get(s["key"])
         s["answers"] = [dict(r) for r in conn.execute(q, params).fetchall()] if q else None
     return found
+
+
+def fix(conn: db.Conn, tenant: db.Id, by: db.Id, *, build_id: str, step: str, kind: str, key: str, change: dict) -> str:
+    """One person's fix to what a step made, in the caller's transaction: the real row changes as that person's change
+    (kept in `change_log` where the table keeps history) and one row joins the fix log. Returns the fix's id.
+    Step 3, an answer: `key` an objective's code, `change` {"wording"}."""
+    history.by(conn, f"staff:{by}", "a fix in the Curriculum Studio")
+    before = conn.execute(
+        "select title from learning_objective where tenant_id = %s and code = %s", (tenant, key)
+    ).fetchone()
+    conn.execute(
+        "update learning_objective set title = %s where tenant_id = %s and code = %s", (change["wording"], tenant, key)
+    )
+    return record_fix(
+        conn,
+        tenant,
+        build_id=build_id,
+        step_key=step,
+        target_table="learning_objective",
+        target_key=key,
+        kind=kind,
+        before={"wording": before["title"]},
+        after={"wording": change["wording"]},
+        by=by,
+    )

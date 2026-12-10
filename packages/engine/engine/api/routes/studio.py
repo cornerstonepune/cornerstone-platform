@@ -2,6 +2,7 @@
 with the engine's key and the signed-in person's email as `actor`."""
 
 from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel
 
 from engine.api.deps import get_conn, get_tenant_id, require_engine_key, studio_staff
 from engine.curriculum import studio
@@ -27,3 +28,22 @@ def one_build(
     if found is None:
         raise HTTPException(status_code=404, detail="The school has no such curriculum.")
     return {"build": found}
+
+
+class Fix(BaseModel):
+    actor: str
+    build: str
+    step: str
+    kind: str
+    key: str
+    change: dict
+
+
+@keyed.post("/studio/fixes")
+def fixes(body: Fix, conn=Depends(get_conn, scope="function"), tenant=Depends(get_tenant_id)) -> dict:
+    """One person's fix to a step's answer or mapping: the change and its fix-log row, in one transaction."""
+    sid = studio_staff(conn, body.actor)
+    fixed = studio.fix(
+        conn, tenant, sid, build_id=body.build, step=body.step, kind=body.kind, key=body.key, change=body.change
+    )
+    return {"fix": fixed}
