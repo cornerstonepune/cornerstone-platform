@@ -8,26 +8,31 @@ in `tokens.json` and nowhere else; this file says what they mean and how to use 
 
 ## 0. The rules (read these first)
 
+**The interface spec (ADR 0213, Nimish 10 Dec 2026) is the measure of every page:** 14 principles, 12 of them measured on every route by
+`docs/ux/probe.js` (`node docs/ux/sweep.mjs`), the goal and thresholds in `docs/ux/GOAL.md`. In short: a page explains itself (one h1,
+a short purpose line, one primary action); the school's eight jobs are typed buttons (`ActionLink` / `ActionButton`: take, upload,
+check, sign, send, print, make, pay); lists are real grids; bulk lists have select-many; boxes are sized to their content; long pages have
+sections or tabs; a breadcrumb with back and forward; ⓘ tips (`Tip`) on school words; colour means one thing; plural and number words are
+right; WCAG 2.2 AA; type is large (body and tables 15 px, nothing under 13 px) and the page is white. Where a rule below disagrees, ADR 0213 wins.
+
 1. **Tokens by name, never by value.** `var(--state-late)`, never a hex, `rgb()`, a pixel size or a Tailwind colour. loop-guard
    rule 5 refuses it in a PR; `u160-one-design-system.spec.ts` refuses it in `apps/web/app` (a page's own `<table>`, inline colour or size, typed length, raw colour).
 2. **Compose the kit; never draw a part in a page.** A page uses the parts below. A look the kit lacks is added to the kit in its
    own ticket (with its test), then used. No page writes its own `<table>`, `<button>`, `<input>`, colour, font size or weight.
-3. **Answer first, compact summary, space to the content (Nimish, 7 Dec 2026).** A page opens with its title, one verdict line
-   (a state tag + the sentence, its key figures in weight 600), and at most one summary strip: one card, 2–4 cells, 64 px tall,
-   each an icon in its state tint, a label, the figure (20 px Geist 600) and a signed change pill (`StatTiles`). Everything else is
-   the table or the work. Never a grid of big cards.
+3. **Answer first, facts as pills, space to the content (Nimish, 7 Dec 2026; ADR 0213).** A page opens with its title (26 px), one
+   purpose line (20 words at most) and its figures as a row of facts: each a pill sized to its content, the number (in its state colour
+   when it needs someone) beside its label (`StatTiles` draws them). Never a full-width strip of equal cells, never a grid of big cards.
 3a. **Icons carry the scan.** Every stat, every primary and secondary button, every row's thing (an initials avatar for a person or
    family, the kind icon for anything else) and every row action has an icon from `lib/icons.tsx`. A row action is a small button with its word (and icon), always
    visible: "Details", "Remind" (ADR 0185; an icon alone read as odd).
 4. **One primary action per page** (`Button` default = `action` slate). Everything else is a quiet button or a row's action.
 5. **A status is a tag**: icon + word + tint (`StatusChip`), never colour alone. Green done/paid, amber waiting/due soon, red
    overdue/do now (work and money only; a child is never red), grey nothing to do. Red is rare.
-6. **Tables** (`DataTable`): sleek, not boxed: a glass sticky header (12 px, weight 500), 52 px rows with the faintest rule,
-   hover `surface`, the selected row `highlight` with a 2 px accent edge; status as a dot pill; secondary numbers in `ink-faint`, the
-   number that matters in `ink` weight 600 (in its state colour when it is a problem); a segmented filter with counts; sticky header; text left, numbers right in Geist with tabular figures (a figure's digits line up only when right-aligned; the
-   heading sits over its figures); a list the office scans whole (a few hundred rows at most) is one scrolling list, else
-   10 rows before paging or grouping; search and 2–4 filter chips (`FilterBar`) when the rows are many; a row opens its detail in the
-   right panel or, where it holds a lot, a large window (`DetailPanel` `modal`, in the URL); every column shows, a wide table scrolls inside its card, never off the page.
+6. **Tables are real grids** (`DataTable`, ADR 0213): white cells drawn on all four sides in the faint line, the head a firmer line under
+   it, body-size text (15 px), rows about 40 px, the head sticky; text left, numbers right in Geist with tabular figures under a
+   right-aligned head; colour only on a cell that carries a state or the number that matters, never a whole row. A list a person acts on
+   in bulk has a tick per row and a bar of typed actions (`select`). Long lists scroll (no paging; filters and search stay at the top). A
+   row opens its detail in the right panel or a large window (`DetailPanel`, in the URL); every column shows, a wide table scrolls inside its card.
 7. **Numbers**: Indian grouping (₹ 1,83,44,500; lakh and crore compact in a stat, exact in the table); dates DD-Mon-YYYY;
    changes signed. Code computes every figure; the page prints it.
 8. **Detail on demand**: summary → right panel → full page, three levels at most. Empty, loading and error states are designed.

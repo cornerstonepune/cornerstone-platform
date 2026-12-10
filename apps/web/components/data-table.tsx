@@ -4,6 +4,7 @@ import { Card } from "@/components/cards";
 import { TableFold } from "@/components/table-fold";
 import { isValidElement } from "react";
 import { StatusChip, rowOf, type Tone } from "@/components/status-chip";
+import { SelectBar } from "@/components/select-bar";
 
 // How the rows past the limit are reached, required so a table that can outgrow the limit cannot be written without a way
 // to see the rest: grouped (a week, a class — one table each, the group's own rows capped, `href` to its rest) or paged.
@@ -19,6 +20,11 @@ export type More<T> =
 // needs doing first), and the address of the table sorted by another column. The caller does the sorting; every sortable
 // heading is a link to it.
 export type Sort = { key: string; dir: "ascending" | "descending" | "other"; href: (key: string) => string };
+
+/** Select-many (ADR 0213, P4): a tick in each row and the bar of actions for the ticked rows. `form` is a page-unique id;
+ *  each ticked row sends `value(row)` under `name` to the action the bar's button names (a server action through `formAction`,
+ *  or the bar's own `action`). `noun` is the row's word, one and many ("paper", "papers"). */
+export type Select<T> = { form: string; name: string; value: (row: T) => string; label: (row: T) => string; noun: [string, string]; actions: React.ReactNode; action?: (data: FormData) => void | Promise<void> };
 
 export type RowExtras<T> = { attrs?: (row: T) => Record<string, string>; expand?: (row: T) => React.ReactNode };
 
@@ -47,6 +53,7 @@ export function DataTable<T>({
   selected,
   tone,
   wide,
+  select,
 }: {
   label: string;
   columns: readonly Column<T>[];
@@ -74,7 +81,10 @@ export function DataTable<T>({
   /** The table may take the page's whole width (a question's words, many columns). Without it a table is as wide as its columns read,
    *  never stretched across the page (Nimish, 8 Dec 2026: "don't make these long stretching tables"). */
   wide?: boolean;
+  /** Select-many: a tick per row and a bar of actions for the ticked ones (ADR 0213, P4). */
+  select?: Select<T>;
 }) {
+  const bar = select ? <SelectBar form={select.form} noun={select.noun} action={select.action}>{select.actions}</SelectBar> : null;
   const cols = visibleColumns(columns, rows);
   // without a `tone`, a row takes the tone of its state column's StatusChip (every table with a status column, on every screen); grey is no edge
   tone ??= autoTone(cols);
@@ -93,7 +103,7 @@ export function DataTable<T>({
                 </>
               ) : null}
             </h3>
-            <Grid label={`${label} · ${g.name}`} cols={cols} rows={g.rows.slice(0, limit)} rowKey={rowKey} extras={extras} sort={sort} dense={dense} tableClass={tableClass} actions={actions} actionsWidth={actionsWidth} selected={selected} tone={tone} wide={wide} />
+            <Grid label={`${label} · ${g.name}`} cols={cols} rows={g.rows.slice(0, limit)} rowKey={rowKey} extras={extras} sort={sort} dense={dense} tableClass={tableClass} actions={actions} actionsWidth={actionsWidth} selected={selected} tone={tone} wide={wide} select={select} />
             {g.rows.length > limit ? (
               <p className="note mt-1">
                 {g.rows.length - limit} more in {g.name}
@@ -107,17 +117,18 @@ export function DataTable<T>({
             ) : null}
           </section>
         ))}
+        {bar}
       </div>
     );
   }
-  if (folds) return <div data-block="DataTable"><Grid label={label} cols={cols} rows={rows} folds={folds} rowKey={rowKey} extras={extras} sort={sort} dense={dense} tableClass={tableClass} actions={actions} actionsWidth={actionsWidth} selected={selected} tone={tone} wide={wide} /></div>;
+  if (folds) return <div data-block="DataTable"><Grid label={label} cols={cols} rows={rows} folds={folds} rowKey={rowKey} extras={extras} sort={sort} dense={dense} tableClass={tableClass} actions={actions} actionsWidth={actionsWidth} selected={selected} tone={tone} wide={wide} select={select} />{bar}</div>;
   const p =
     "of" in more
       ? { rows: rows.slice(0, limit), page: Math.max(1, more.page), pages: Math.max(1, Math.ceil(more.of / limit)) }
       : pageOf(rows, more.page, limit);
   return (
     <div data-block="DataTable">
-      <Grid label={label} cols={cols} rows={p.rows} rowKey={rowKey} extras={extras} sort={sort} dense={dense} tableClass={tableClass} actions={actions} actionsWidth={actionsWidth} selected={selected} tone={tone} wide={wide} />
+      <Grid label={label} cols={cols} rows={p.rows} rowKey={rowKey} extras={extras} sort={sort} dense={dense} tableClass={tableClass} actions={actions} actionsWidth={actionsWidth} selected={selected} tone={tone} wide={wide} select={select} />
       {p.pages > 1 ? (
         <nav className="mt-2 flex items-center gap-3 text-[length:var(--text-label)]" aria-label={`${label} pages`}>
           {p.page > 1 ? <Link href={more.href(p.page - 1)} className="chip">← Earlier</Link> : null}
@@ -125,6 +136,7 @@ export function DataTable<T>({
           {p.page < p.pages ? <Link href={more.href(p.page + 1)} className="chip">Later →</Link> : null}
         </nav>
       ) : null}
+      {bar}
     </div>
   );
 }
@@ -137,8 +149,8 @@ const ACTIONS_REM = "5rem";
 /** In a table that is not `wide`, a free column's width, in rem: a name and a line under it, a short sentence. */
 const FIT_COLUMN_REM = 18;
 
-function Grid<T>({ label, cols, rows, folds, rowKey, extras, sort, dense, tableClass, actions, actionsWidth = ACTIONS_REM, selected, tone, wide }: { label: string; cols: Column<T>[]; rows: readonly T[]; folds?: Folds<T>; rowKey: (r: T) => string; extras?: RowExtras<T>; sort?: Sort; dense?: boolean; tableClass?: string; actions?: (r: T) => React.ReactNode; actionsWidth?: string; selected?: (r: T) => boolean; tone?: (r: T) => Tone | null | undefined; wide?: boolean }) {
-  const span = cols.length + (actions ? 1 : 0);
+function Grid<T>({ label, cols, rows, folds, rowKey, extras, sort, dense, tableClass, actions, actionsWidth = ACTIONS_REM, selected, tone, wide, select }: { label: string; cols: Column<T>[]; rows: readonly T[]; folds?: Folds<T>; rowKey: (r: T) => string; extras?: RowExtras<T>; sort?: Sort; dense?: boolean; tableClass?: string; actions?: (r: T) => React.ReactNode; actionsWidth?: string; selected?: (r: T) => boolean; tone?: (r: T) => Tone | null | undefined; wide?: boolean; select?: Select<T> }) {
+  const span = cols.length + (actions ? 1 : 0) + (select ? 1 : 0);
   const cls = (c: Column<T>) => `a-${alignOf(c)}`;
   // never narrower than its fixed columns plus room for each free one (globals.css reads it from 768 px): narrower, a fixed layout gave
   // the free columns what was left, nothing beside a rail or panel, and a question's words stood one letter a line; now it scrolls in its box
@@ -147,6 +159,11 @@ function Grid<T>({ label, cols, rows, folds, rowKey, extras, sort, dense, tableC
     const under = extras?.expand?.(r);
     return [
       <tr key={rowKey(r)} data-selected={selected?.(r) ? "" : undefined} data-tone={tone?.(r) ?? undefined} {...(extras?.attrs?.(r) ?? {})}>
+        {select ? (
+          <td className="pick" data-label="">
+            <input type="checkbox" form={select.form} name={select.name} value={select.value(r)} aria-label={`Choose ${select.label(r)}`} data-pick-row="" />
+          </td>
+        ) : null}
         {cols.map((c) => (
           <td key={c.key} data-label={c.label} data-tone={c.tone?.(r) ?? undefined} className={`${cls(c)}${c.num ? " num" : ""}${c.lead ? " lead" : ""}${c.status ? " state" : ""}`}>
             {c.cell ? c.cell(r) : <Value v={c.value(r)} />}
@@ -175,6 +192,7 @@ function Grid<T>({ label, cols, rows, folds, rowKey, extras, sort, dense, tableC
       <div className="data-table" tabIndex={0}>
       <table className={`grid list steady${dense ? " dense" : ""}${tableClass ? ` ${tableClass}` : ""}`} aria-label={label} style={{ "--table-least": least } as React.CSSProperties}>
         <colgroup>
+          {select ? <col className="pick" /> : null}
           {cols.map((c) => (
             <col key={c.key} style={c.width ? { width: c.width } : undefined} />
           ))}
@@ -182,6 +200,11 @@ function Grid<T>({ label, cols, rows, folds, rowKey, extras, sort, dense, tableC
         </colgroup>
         <thead>
           <tr>
+            {select ? (
+              <th scope="col" className="pick">
+                <input type="checkbox" form={select.form} aria-label={`Choose every ${select.noun[0]} shown`} data-pick-all="" />
+              </th>
+            ) : null}
             {cols.map((c) => (
               <th key={c.key} scope="col" className={`${cls(c)}${c.num ? " num" : ""}`} aria-sort={sort && c.sortable && c.key === sort.key ? sort.dir : undefined}>
                 {sort && c.sortable ? (

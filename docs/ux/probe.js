@@ -1,0 +1,131 @@
+// UX probe v2 (ADR 0213): measures a rendered page against the 12 measured principles of the interface spec (docs/ux/GOAL.md).
+// Pure reads of the DOM and computed styles; no clicks, no form posts. Run inside the page's window `w`.
+window.__uxProbe = function (w, route) {
+  const d = w.document, VH = w.innerHeight, VW = w.innerWidth;
+  const main = d.querySelector('main') || d.body;
+  const vis = (e) => { const r = e.getBoundingClientRect(); const s = w.getComputedStyle(e); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none'; };
+  const all = (sel, root = main) => [...root.querySelectorAll(sel)].filter(vis);
+  const txt = (e) => (e.innerText || '').replace(/\s+/g, ' ').trim();
+  const R = { route, url: w.location.pathname + w.location.search, h1: '', fails: {} , m: {} };
+  const fail = (p, why) => { (R.fails[p] = R.fails[p] || []).push(why); };
+  // P1 explains itself
+  const h1s = all('h1'); R.h1 = h1s[0] ? txt(h1s[0]) : '';
+  R.m.h1 = h1s.length; if (h1s.length !== 1) fail(1, `${h1s.length} h1`);
+  const purpose = h1s[0] && (h1s[0].parentElement.querySelector('p') || h1s[0].nextElementSibling);
+  R.m.purposeWords = purpose ? txt(purpose).split(' ').length : 0;
+  if (!purpose || !R.m.purposeWords) fail(1, 'no purpose line'); else if (R.m.purposeWords > 20) fail(1, `purpose ${R.m.purposeWords} words`);
+  const actionBg = w.getComputedStyle(d.documentElement).getPropertyValue('--action').trim();
+  const toRgb = (hex) => { const c = d.createElement('i'); c.style.color = hex; d.body.appendChild(c); const v = w.getComputedStyle(c).color; c.remove(); return v; };
+  const actionRgb = actionBg ? toRgb(actionBg) : '';
+  const prim = all('button, a').filter((b) => w.getComputedStyle(b).backgroundColor === actionRgb && txt(b).length > 1);
+  R.m.primaries = prim.length; if (prim.length > 1) fail(1, `${prim.length} primary buttons: ${prim.slice(0, 4).map(txt).join(' / ')}`);
+  // P2 typed actions
+  const VERB = /^(\+\s*)?(upload|check|sign|approve|send|print|make|pay|take|save register|record|mark|generate|read and sign|write)\b/i;
+  const verbs = all('button, a[role=button], a.b-btn, a[class*=btn]').filter((b) => VERB.test(txt(b)));
+  const untyped = verbs.filter((b) => !b.closest('[data-action]'));
+  R.m.schoolActions = verbs.length; R.m.untypedActions = untyped.length;
+  if (untyped.length) fail(2, `${untyped.length} untyped: ${[...new Set(untyped.map(txt))].slice(0, 5).join(' / ')}`);
+  // P3 real grids
+  const cardRuns = [];
+  all('*').forEach((p) => { const k = [...p.children].filter(vis); if (k.length < 4 || p.closest('nav, table, thead, tbody, select, ul[role=listbox], svg, header')) return;
+    const sig = (e) => e.tagName + '|' + e.className; const s0 = sig(k[0]); const same = k.filter((c) => sig(c) === s0 && c.querySelector('a, button') && c.getBoundingClientRect().height > 48);
+    if (same.length >= 4 && same.length >= k.length * 0.8) cardRuns.push(same.length); });
+  R.m.cardRuns = cardRuns.length; R.m.cardsInRuns = cardRuns.reduce((a, b) => a + b, 0);
+  if (cardRuns.length) fail(3, `${cardRuns.length} repeated card lists (${R.m.cardsInRuns} cards) not drawn as tables`);
+  const tables = all('table'); R.m.tables = tables.length; let unbordered = 0, numLeft = 0, badRow = 0, noSticky = 0, greyEmpty = 0;
+  tables.forEach((t) => { const tds = [...t.querySelectorAll('td')].slice(0, 60);
+    tds.forEach((c) => { const s = w.getComputedStyle(c); const has = (el, x) => !!el && parseFloat(w.getComputedStyle(el)['border' + x + 'Width']) > 0;
+      // a side is drawn if the cell, its neighbour or the table's frame draws it: what the eye sees, not which element owns the line
+      const row = c.parentElement, i = [...row.children].indexOf(c), frame = (x) => has(t, x) || has(t.parentElement, x);
+      const above = row.previousElementSibling || (row.parentElement.previousElementSibling && row.parentElement.previousElementSibling.lastElementChild);
+      const below = row.nextElementSibling;
+      const sides = [has(c, 'Top') || (above ? has(above.children[i], 'Bottom') : frame('Top')),
+        has(c, 'Right') || (c.nextElementSibling ? has(c.nextElementSibling, 'Left') : frame('Right')),
+        has(c, 'Bottom') || (below ? has(below.children[i], 'Top') : frame('Bottom')),
+        has(c, 'Left') || (c.previousElementSibling ? has(c.previousElementSibling, 'Right') : frame('Left'))].filter(Boolean).length; if (sides < 4) unbordered++;
+      const t2 = txt(c); if (/^[₹\-−]?\s?[\d,.]+\s?%?$/.test(t2) && s.textAlign !== 'right' && s.textAlign !== 'end' && !t.hasAttribute('data-calendar')) numLeft++;
+      const bg = s.backgroundColor; if (!t2 && !c.querySelector('input,button,a,svg') && bg !== 'rgba(0, 0, 0, 0)' && bg !== 'rgb(255, 255, 255)') greyEmpty++; });
+    [...t.querySelectorAll('tbody tr')].slice(0, 20).forEach((r) => { const h = r.getBoundingClientRect().height; if (h > 44 && !r.querySelector('td:nth-child(1) br, td div div')) badRow++; });
+    const th = t.querySelector('th'); if (th && t.querySelectorAll('tbody tr').length > 12 && !/sticky/.test(w.getComputedStyle(th).position + w.getComputedStyle(th.parentElement).position + w.getComputedStyle(t.tHead || th).position)) noSticky++; });
+  const cut = tables.filter((t) => { let e = t.parentElement; while (e && e !== main) { if (e.scrollWidth > e.clientWidth + 2 && /auto|scroll|hidden/.test(w.getComputedStyle(e).overflowX)) return true; e = e.parentElement; } return false; }).length; R.m.tablesCut = cut; if (cut) fail(3, `${cut} tables cut off sideways (columns hidden)`);
+  Object.assign(R.m, { unborderedCells: unbordered, numbersLeft: numLeft, tallRows: badRow, tablesNoSticky: noSticky, greyEmptyCells: greyEmpty });
+  if (unbordered) fail(3, `${unbordered} cells without a full border`); if (numLeft) fail(3, `${numLeft} numbers not right-aligned`);
+  if (badRow) fail(3, `${badRow} rows taller than 44 px`); if (noSticky) fail(3, `${noSticky} long tables without a sticky header`);
+  // P4 bulk
+  const manyTables = tables.filter((t) => t.querySelectorAll('tbody tr').length >= 6 && t.querySelector('a[data-entity=child], a[data-entity=family], a[href*="/growth/"], a[href*="/fees/"], a[href*="/assessments/"]'));
+  const noBulk = manyTables.filter((t) => !t.querySelector('input[type=checkbox]'));
+  R.m.manyTables = manyTables.length; if (noBulk.length) fail(4, `${noBulk.length} lists of children/families/papers without select-many`);
+  // P5 boxes sized to content
+  const boxes = all('section, article, div').filter((b) => { const s = w.getComputedStyle(b); const r = b.getBoundingClientRect();
+    const framed = parseFloat(s.borderTopWidth) > 0 || (s.backgroundColor !== 'rgba(0, 0, 0, 0)' && s.backgroundColor !== w.getComputedStyle(b.parentElement).backgroundColor);
+    return framed && (r.width > 200 && r.height > 120) && r.height < VH * 3 && !b.querySelector('table') && b !== main; });
+  let sparse = [];
+  boxes.forEach((b) => { const r = b.getBoundingClientRect(); let ink = 0;
+    const area = (q) => Math.max(0, Math.min(q.right, r.right) - Math.max(q.left, r.left)) * Math.max(0, Math.min(q.bottom, r.bottom) - Math.max(q.top, r.top));
+    // ink = every line of text as laid out (text nodes, not their parents' boxes) + controls, pictures and filled shapes
+    const tw = d.createTreeWalker(b, NodeFilter.SHOW_TEXT); let n; while ((n = tw.nextNode())) { if (!n.textContent.trim()) continue; const rg = d.createRange(); rg.selectNodeContents(n); [...rg.getClientRects()].forEach((q) => { ink += area(q); }); }
+    [...b.querySelectorAll('button, input, select, svg, img, canvas, progress, meter')].filter(vis).forEach((e) => { if (!e.parentElement.closest('button') || e.tagName === 'BUTTON') ink += e.tagName === 'BUTTON' ? 0 : area(e.getBoundingClientRect()); });
+    [...b.querySelectorAll('button')].filter(vis).forEach((e) => { ink += area(e.getBoundingClientRect()) * 0.5; });
+    [...b.querySelectorAll('*')].filter((e) => vis(e) && e.children.length === 0 && !txt(e) && w.getComputedStyle(e).backgroundColor !== 'rgba(0, 0, 0, 0)').forEach((e) => { ink += area(e.getBoundingClientRect()); });
+    const ratio = ink / (r.width * r.height);
+    // what the eye calls an oversized box: lots of empty space below or beside the content, or almost no ink at all
+    const kids = [...b.querySelectorAll('*')].filter(vis).map((e) => e.getBoundingClientRect()); const cs = w.getComputedStyle(b);
+    const pad = (x) => parseFloat(cs['padding' + x]) || 0; const inH = r.height - pad('Top') - pad('Bottom'), inW = r.width - pad('Left') - pad('Right');
+    const usedH = kids.length ? Math.max(...kids.map((q) => q.bottom)) - Math.min(...kids.map((q) => q.top)) : 0;
+    const usedW = kids.length ? Math.max(...kids.map((q) => q.right)) - Math.min(...kids.map((q) => q.left)) : 0;
+    if (ratio < 0.12 || usedH / inH < 0.7 || (inW > 400 && usedW / inW < 0.45)) sparse.push(`${Math.round(ratio * 100)}% ink, ${Math.round(100 * usedH / inH)}% height used, ${Math.round(100 * usedW / inW)}% width used`); });
+  const strips = all('*').filter((p) => { const k = [...p.children].filter(vis); if (k.length < 3 || k.length > 6) return false; const ws = k.map((c) => Math.round(c.getBoundingClientRect().width));
+    const eq = Math.max(...ws) - Math.min(...ws) <= 4 && ws[0] > 160; return eq && k.every((c) => txt(c).split(' ').length <= 8 && /\d/.test(txt(c))) && p.getBoundingClientRect().width > VW * 0.6; });
+  R.m.sparseBoxes = sparse.length; R.m.equalStrips = strips.length;
+  if (sparse.length) fail(5, `${sparse.length} oversized boxes (${sparse[0]})`); if (strips.length) fail(5, `${strips.length} full-width strips of equal cells`);
+  // P6 rich with structure
+  const H = d.documentElement.scrollHeight; R.m.screens = +(H / VH).toFixed(1);
+  const breaks = all('h2, h3, [role=tab], details > summary').map((e) => e.getBoundingClientRect().top + w.scrollY).sort((a, b) => a - b);
+  let gap = 0, last = 0; [...breaks, H].forEach((y) => { gap = Math.max(gap, y - last); last = y; }); R.m.longestUnbrokenScreens = +(gap / VH).toFixed(1);
+  if (gap > VH * 1.5) fail(6, `${R.m.longestUnbrokenScreens} screens without a heading or tab`);
+  const links = all('a'); const bands = {}; links.forEach((a) => { const b = Math.floor((a.getBoundingClientRect().top + w.scrollY) / VH); bands[b] = (bands[b] || 0) + 1; });
+  R.m.links = links.length; R.m.maxLinksPerScreen = Math.max(0, ...Object.values(bands)); if (R.m.maxLinksPerScreen > 40) fail(6, `${R.m.maxLinksPerScreen} links in one screen`);
+  // P7 wayfinding
+  const crumb = d.querySelector('[data-crumbs], nav[aria-label="Where you are"], [data-trail]'); R.m.crumb = !!crumb;
+  const cur = d.querySelector('[aria-current=page]'); R.m.menuLabel = cur ? txt(cur) : '';
+  if (!crumb && route.split('/').filter(Boolean).length > 1) fail(7, 'no breadcrumb');
+  if (cur && R.h1 && txt(cur).toLowerCase() !== R.h1.toLowerCase() && route.split('/').filter(Boolean).length === 1) fail(7, `menu "${txt(cur)}" vs title "${R.h1}"`);
+  // P10 explained in place
+  const TERMS = /\b(secure|practising|rubric|home assessment|class paper|sign off|answers to judge|skill set|objective|exchange|claim|place|fee band|booking window|part of a paper)\b/i;
+  const tips = all('[data-tip], [aria-describedby], abbr[title], .info, [title]').length; R.m.tips = tips; R.m.termsShown = TERMS.test(txt(main));
+  if (R.m.termsShown && !tips) fail(10, 'school terms shown, no tips');
+  // P11 colour
+  const fills = new Set(); all('*').filter((e) => !e.closest('[data-action], [hidden]')).forEach((e) => { const bg = w.getComputedStyle(e).backgroundColor; if (bg && bg !== 'rgba(0, 0, 0, 0)' && !/^rgb\((25[0-5]|24\d), (25[0-5]|24\d), (25[0-5]|24\d)\)$/.test(bg)) fills.add(bg); });
+  R.m.fillColours = fills.size; if (fills.size > 12) fail(11, `${fills.size} different fill colours`);
+  const tinted = all('tbody tr').filter((r) => { const bg = w.getComputedStyle(r).backgroundColor; return bg !== 'rgba(0, 0, 0, 0)' && bg !== 'rgb(255, 255, 255)'; }).length; R.m.tintedRows = tinted; if (tinted) fail(11, `${tinted} tinted rows`);
+  // P12 words
+  const T = txt(main); const plural = T.match(/\b1 (parents|children|papers|classes|families|answers|days|lessons|topics|questions|notes|skills)\b/g) || [];
+  const banned = T.match(/payment gateway|taxonomy|\brung\b|undefined|NaN|null\b|\[object/gi) || [];
+  const glued = T.match(/\d₹/g) || [];
+  if (plural.length) fail(12, `plural: ${[...new Set(plural)].join(', ')}`); if (banned.length) fail(12, `internal words: ${[...new Set(banned)].join(', ')}`); if (glued.length) fail(12, `count glued to ₹ (${glued.length})`);
+  // P13 targets + sideways scroll
+  const small = all('a, button, input, select, [role=button], [role=tab]').filter((e) => { const r = e.getBoundingClientRect(); return (r.width < 24 || r.height < 24) && !e.closest('p, td, th') && !(e.tagName === 'A' && w.getComputedStyle(e).display === 'inline') ; });
+  R.m.smallTargets = small.length; if (small.length) fail(13, `${small.length} targets under 24 px`);
+  R.m.sideways = d.documentElement.scrollWidth > VW + 1; if (R.m.sideways) fail(13, 'page scrolls sideways');
+  // P9 speed (this load)
+  const nav = w.performance.getEntriesByType('navigation')[0]; if (nav) { R.m.serverMs = Math.round(nav.responseStart - nav.requestStart); R.m.loadMs = Math.round(nav.loadEventEnd || nav.duration); }
+  R.passed = 14 - Object.keys(R.fails).length - 2; // P8, P14 not measured on live (scripted walk / CI)
+  return R;
+};
+// Runner: load each route in a same-origin iframe of the given width, probe it, keep results in sessionStorage.
+window.__uxRun = async function (routes, width = 1440, wait = 2500) {
+  const out = JSON.parse(sessionStorage.getItem('ux' + width) || '[]');
+  for (const r of routes) {
+    const f = document.createElement('iframe'); f.style.cssText = `position:fixed;left:0;top:0;width:${width}px;height:900px;z-index:99999;background:#fff;border:0`;
+    document.body.appendChild(f); const t0 = performance.now(); f.src = r;
+    await new Promise((ok) => { f.onload = ok; setTimeout(ok, 30000); });
+    await new Promise((ok) => setTimeout(ok, wait));
+    try { const res = window.__uxProbe(f.contentWindow, r); res.wallMs = Math.round(performance.now() - t0 - wait); res.width = width;
+      res.hrefs = [...new Set([...f.contentDocument.querySelectorAll('a[href^="/"]')].map((a) => a.getAttribute('href').split('?')[0]))].slice(0, 400);
+      out.push(res); } catch (e) { out.push({ route: r, error: String(e).slice(0, 200), width }); }
+    f.remove();
+  }
+  sessionStorage.setItem('ux' + width, JSON.stringify(out));
+  return out.slice(-routes.length).map((x) => `${x.route} ${x.error ? 'ERR ' + x.error : x.passed + '/12 ' + Object.keys(x.fails).join(',') + ' ' + (x.wallMs) + 'ms'}`).join('\n');
+};
+'probe loaded';

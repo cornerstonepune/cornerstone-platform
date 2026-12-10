@@ -1,5 +1,8 @@
 # Page charter (draft 1, 12 Nov 2026)
 
+> **Superseded by ADR 0213 (10 Dec 2026):** the interface spec in `docs/ux/GOAL.md` is the page rules now; this draft is history.
+
+
 Why this exists. Nimish, 12 Nov: "We really need to have a very systematic process around what each page's
 function is going to be and what it is supposed to do for a teacher. The functionality of the page needs to be
 defined. The attributes of the page then need to be designed accordingly." Until now pages were built to "match the

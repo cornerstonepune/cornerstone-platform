@@ -258,28 +258,36 @@ body {
 
 /* `grid` is also Tailwind's `display: grid` utility. Without `display: table` here, every table drew
    its header row as a separate box, out of line with the columns under it. */
+/* A real grid (ADR 0213, P3): white cells, every cell drawn on all four sides in the faint line, the head a firmer line under it;
+   colour only on a cell that holds something (a state, the number that matters). Body text size: a person reads tables most. */
 table.grid {
   display: table;
   width: 100%;
   border-collapse: collapse;
-  font-size: var(--text-label);
+  font-size: var(--text-body);
+  background: var(--ground);
 }
 table.grid th {
   text-align: left;
-  font-size: var(--text-caption);
- 
- 
-  color: var(--ink-faint);
+  font-size: var(--text-label);
+  color: var(--ink-muted);
   font-weight: 600;
   padding: var(--space-1) var(--space-2);
-  border-bottom: 1px solid var(--line);
-  background: var(--surface);
+  border: 1px solid var(--line);
+  border-bottom-color: var(--line-control);
+  background: var(--ground);
 }
 table.grid td {
   padding: var(--space-1) var(--space-2);
-  border-bottom: 1px solid var(--line);
+  border: 1px solid var(--line);
   vertical-align: middle;
+  height: calc(var(--tap) - var(--space-0));
 }
+/* the card around a table is its frame: the outer cells leave their outside edge to it */
+table.grid tr > :first-child { border-left: 0; }
+table.grid tr > :last-child { border-right: 0; }
+table.grid thead tr:first-child > * { border-top: 0; }
+table.grid tbody tr:last-child > * { border-bottom: 0; }
 /* Dense rows (Nimish, 11 Nov 2026: "things should look properly dense"): on a desktop with a mouse a row's own button is a compact
    control, so a row is about 44 px, not 70; on a phone or a touch screen it keeps the thumb's 44 px (the rule below). */
 @media (min-width: 768px) and (hover: hover) and (pointer: fine) {
@@ -299,7 +307,6 @@ table.grid tbody th {
   text-transform: none;
   color: inherit;
   font-weight: 600;
-  border-bottom: 1px solid var(--line);
   background: none;
   vertical-align: top;
 }
@@ -312,7 +319,7 @@ table.grid .pin {
   background: var(--chalk);
 }
 table.grid th.pin {
-  background: var(--surface);
+  background: var(--ground);
 }
 /* One alignment rule for the whole site (docs/ux-rules.md, rule 2): text on the left, numbers on the right, a state in
    the middle, each heading with its column. `table.steady` keeps a column the same width on every page of its kind. */
@@ -355,11 +362,11 @@ table.grid.steady thead th {
   position: sticky;
   top: 0;
   z-index: 2;
-  background: var(--surface);
+  background: var(--ground);
 }
 @media (hover: hover) and (pointer: fine) {
-  table.grid.steady tbody tr:not(.under):hover td {
-    background: var(--surface);
+  table.grid.steady tbody tr:not(.under):hover td:not([data-tone]) {
+    background: var(--highlight);
   }
 }
 table.grid.steady tbody tr[data-selected] td,
@@ -367,7 +374,7 @@ table.grid.steady tbody tr[data-selected]:hover td {
   background: var(--highlight);
 }
 table.grid.steady tr.under td {
-  background: var(--surface);
+  background: var(--ground);
   padding-left: var(--space-4);
 }
 
