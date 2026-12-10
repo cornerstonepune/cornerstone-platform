@@ -159,7 +159,9 @@ async function diagnose(copies: ReportCopy[]) {
       -- each question's objective through its kind's live link (ADR 0195 item 3, 0197 item 3): none until signed
       'items', coalesce((select json_agg(json_build_object('id', i.id::text, 'code', i.template, 'words', coalesce(q.words, i.template), 'objective', o.title))
                          from item i left join question_type q on q.tenant_id = i.tenant_id and q.code = i.template
-                         left join question_objective qo on qo.tenant_id = i.tenant_id and qo.skill_set_code = i.skill_set_code
+                         -- a legacy question reaches its kind through its rung's skill (ADR 0201), as item_objective does
+                         left join skill ls on ls.tenant_id = i.tenant_id and ls.rung_code = i.rung_code and i.skill_set_code is null and i.template = 'legacy'
+                         left join question_objective qo on qo.tenant_id = i.tenant_id and qo.skill_set_code = coalesce(i.skill_set_code, ls.code)
                                                         and qo.template = i.template and qo.status = 'live'
                          left join learning_objective o on o.tenant_id = qo.tenant_id and o.code = qo.lo_code
                          where i.id = any(${items}::uuid[])), '[]'),

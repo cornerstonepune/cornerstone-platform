@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { TaughtAs } from "@/components/taught-as";
 import Link from "@/components/link";
 import { Screen } from "@/components/app-frame";
 import { DataTable } from "@/components/data-table";
@@ -108,14 +109,15 @@ export default async function ChildMapPage({ params, searchParams }: Props) {
       label: "Objective",
       keep: true,
       value: (r) => r.title,
-      cell: (r) =>
-        r.answers ? (
-          <Link href={open(r.code)} scroll={false}>
-            {r.title}
-          </Link>
-        ) : (
-          r.title
-        ),
+      cell: (r) => (
+        <TaughtAs title={r.title} taught={r.taught_as}>
+          {r.answers ? (
+            <Link href={open(r.code)} scroll={false}>
+              {r.title}
+            </Link>
+          ) : null}
+        </TaughtAs>
+      ),
     },
     {
       key: "state",

@@ -1,4 +1,5 @@
 import { sql } from "./db";
+import { taughtAs } from "./taught-as";
 import { paperName } from "./queries-papers";
 
 // A child's map (ADR 0197 item 4, drawing SO-child-map): every objective of the child's grade in one subject, in teaching order,
@@ -17,6 +18,8 @@ export type MapLevel = {
 export type MapObjective = {
   code: string;
   title: string;
+  /** The topic names educators taught it under (the skill map's), when they differ from the title: "Taught as". */
+  taught_as: string | null;
   unit: string;
   /** Teaching order: the unit's place, then the objective's in it (the curriculum's when it has one, else the code). */
   unit_ord: number;
@@ -28,7 +31,7 @@ export async function childMap(child: string, band: string, subject: string): Pr
   return sql<MapObjective[]>`
     with s as (select * from graph_objective_states(${child}::uuid)),
     lo as (
-      select o.code, o.title, coalesce(u.title, o.unit) as unit, u.ord as cu_ord,
+      select o.code, o.title, ${taughtAs("o")} as taught_as, coalesce(u.title, o.unit) as unit, u.ord as cu_ord,
              coalesce(o.unit_ord, o.ord) as own_ord
       from learning_objective o
       left join curriculum_unit u on u.tenant_id = o.tenant_id and u.code = o.unit_code and u.status <> 'retired'
@@ -36,7 +39,7 @@ export async function childMap(child: string, band: string, subject: string): Pr
     ), units as (  -- a unit's place: the curriculum's, else where its first objective falls
       select unit, coalesce(min(cu_ord), 1000 + dense_rank() over (order by min(code))) as unit_ord from lo group by unit
     )
-    select lo.code, lo.title, lo.unit, units.unit_ord,
+    select lo.code, lo.title, lo.taught_as, lo.unit, units.unit_ord,
            coalesce((
              select jsonb_agg(jsonb_build_object('difficulty', s.difficulty, 'level_ord', s.level_ord, 'state', s.state,
                                                  'n_answers', s.n_answers, 'repeating', s.repeating_misconception,
