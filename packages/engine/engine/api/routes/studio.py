@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
 from engine.api.deps import get_conn, get_tenant_id, require_engine_key, studio_staff
-from engine.curriculum import studio
+from engine.curriculum import studio, studio_run
 
 keyed = APIRouter(dependencies=[Depends(require_engine_key)])
 
@@ -57,3 +57,15 @@ def fixes(body: Fix, conn=Depends(get_conn, scope="function"), tenant=Depends(ge
     except studio.Refused as no:
         raise HTTPException(status_code=no.status, detail=str(no)) from no
     return {"fix": fixed}
+
+
+@keyed.get("/studio/builds/{build_id}/steps/{step}/estimate")
+def estimate(
+    build_id: str, step: str, actor: str, conn=Depends(get_conn, scope="function"), tenant=Depends(get_tenant_id)
+) -> dict:
+    """What running one step of a curriculum would do and cost, by code, before anything is spent."""
+    studio_staff(conn, actor)
+    try:
+        return {"estimate": studio_run.estimate(conn, tenant, build_id, step)}
+    except studio.Refused as no:
+        raise HTTPException(status_code=no.status, detail=str(no)) from no
