@@ -6803,10 +6803,24 @@ CREATE INDEX framework_statement_kind_idx ON public.framework_statement USING bt
 
 
 --
+-- Name: item_bank_order_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX item_bank_order_idx ON public.item USING btree (created_at DESC, item_key) INCLUDE (id, tenant_id, status, skill_set_code, difficulty, fmt) WHERE (source = 'generated'::text);
+
+
+--
 -- Name: item_case_codes_idx; Type: INDEX; Schema: public; Owner: -
 --
 
 CREATE INDEX item_case_codes_idx ON public.item USING gin (case_codes) WHERE (status = 'active'::text);
+
+
+--
+-- Name: item_cases_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX item_cases_idx ON public.item USING btree (id) INCLUDE (case_codes);
 
 
 --

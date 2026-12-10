@@ -129,11 +129,14 @@ const inBank = (f: ItemFilter) => sql`
 // worksheets (CP-55).
 export async function items(f: ItemFilter, limit: number, offset: number): Promise<(ItemRow & { worksheets: string[] })[]> {
   const rows = await sql<(ItemRow & { worksheets: string[]; place: number })[]>`
-    with shown as (
-      select ${itemColumns()}, row_number() over (order by i.created_at desc, i.item_key) as place
+    with page as materialized (
+      -- the page's questions found on item_bank_order_idx alone (ADR 0215), their long text read only for these rows
+      select i.id, row_number() over (order by i.created_at desc, i.item_key) as place
       from item i where ${inBank(f)}
       order by i.created_at desc, i.item_key
       limit ${limit} offset ${offset}),
+    shown as (
+      select ${itemColumns()}, page.place from page join item i on i.id = page.id),
     tied as (
       select x.id, array_agg(t.code order by t.code) as codes
       from sheet_template t cross join unnest(t.item_ids) as x(id)
