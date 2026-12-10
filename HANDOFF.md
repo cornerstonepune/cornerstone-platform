@@ -45,6 +45,7 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 - lib/db.ts: every signed-in query sets statement_timeout 15s (transaction-local) with app.staff_id in one round trip. Live 10 Dec 13:20 UTC: two /worksheets/taxonomy queries (lib/queries-taxonomy.ts taxonomyMap) ran 55 and 78 s after their pages gave up at 8 s.
 - Next: taxonomyMap itself; child /growth/f2378ef7 11 s; trim /fees and /setup/families payloads.
 - Curriculum Studio (/setup/curriculum/studio): the frame (title, Start) is sent at once and the builds stream in under `<Suspense>` when the engine's `GET /studio/builds` answers. Live 15:20 UTC, calm DB: 3.9 s cold, 0.6 s warm; the 10-20 s seen earlier was the starved DB. The engine reads per build x step (~150 small queries for 4 builds): one query per table would cut it further if it stays slow.
+- Studio Start (/setup/curriculum/studio/start): asked the engine 5 times one after another (5.4 s on live, 22:15 IST). Now the builds are asked first and read last, beside the other reads; a framework named in the address needs one library read, not two.
 
 ## Assessment reports v3 (thread "Rebuild per-child assessment reports properly", 10 Dec, plan/assess-report-v3)
 - ADR 0203 (PROPOSED). Drawing /mnt/project-files/assess-report/mock-v3/ (child, class); brief BUILD-BRIEF.md there. Nimish cards 10 Dec: one paper ≥ strong share = "Got it, confirm next paper" (2-day secure rule stays); replace u185 with a new-design test; push plan/assess-report-v3.
