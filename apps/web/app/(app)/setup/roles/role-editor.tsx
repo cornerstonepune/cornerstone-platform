@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { Fragment, useState, useTransition } from "react";
 import { Card } from "@/components/cards";
 import { Button } from "@/components/ui/button";
 import { groupLabel, GROUPS, sectionsFor } from "@/lib/menu";
@@ -18,6 +18,7 @@ const SETUP_GROUP = { key: "setup", label: "School setup" };
 
 const choicesOf = (reach: ReachMap) => Object.fromEntries(CHOICES.map((c) => [c.id, choiceValue(reach, c.id)])) as Record<ChoiceId, Reach>;
 
+/** A right's switch: the On/Off pill in the right's row of the table (its label is the row's first cell, and the switch's name). */
 function Switch({ right, on, toggle, locked }: { right: RightRow; on: boolean; toggle: () => void; locked?: boolean }) {
   return (
     <button
@@ -28,19 +29,9 @@ function Switch({ right, on, toggle, locked }: { right: RightRow; on: boolean; t
       data-right={right.code}
       disabled={locked}
       onClick={toggle}
-      className="flex min-h-[var(--tap)] w-full cursor-pointer disabled:cursor-not-allowed disabled:opacity-60 items-center justify-between gap-[var(--space-2)] rounded-[var(--radius-control)] border border-transparent px-[var(--space-2)] text-left text-[var(--ink)] hover:bg-[var(--surface)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]"
+      className={`inline-flex min-h-[var(--space-6)] min-w-[var(--space-7)] cursor-pointer items-center justify-center rounded-[var(--radius-pill)] px-[var(--space-2)] font-semibold disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)] ${on ? "bg-[var(--action-soft)] text-[var(--action-soft-ink)]" : "bg-[var(--surface)] text-[var(--ink-muted)]"}`}
     >
-      <span className="flex flex-wrap items-center gap-[var(--space-2)]" aria-hidden="true">
-        {right.label}
-        {right.sensitive ? (
-          <span className="b-gchip" data-sensitive title="Sensitive: turning it on asks why">
-            Sensitive
-          </span>
-        ) : null}
-      </span>
-      <span aria-hidden="true" className={`rounded-[var(--radius-pill)] px-[var(--space-2)] font-semibold ${on ? "bg-[var(--action-soft)] text-[var(--action-soft-ink)]" : "bg-[var(--surface)] text-[var(--ink-muted)]"}`}>
-        {on ? "On" : "Off"}
-      </span>
+      {on ? "On" : "Off"}
     </button>
   );
 }
@@ -99,8 +90,8 @@ export function RoleEditor({ role, vocab, holders, addable, mine, ownerOnly }: {
 
   return (
     <div className="grid gap-[var(--space-3)]" data-role-editor={role.code}>
-      <Card className="grid gap-[var(--space-3)]">
-        <label className="grid gap-[var(--space-1)]">
+      <div className="grid gap-[var(--space-3)]">
+        <label className="grid max-w-xl gap-[var(--space-1)]">
           <span className="text-[length:var(--text-label)] text-[var(--ink-muted)]">Name</span>
           <input value={label} readOnly={ownerOnly} onChange={(e) => (setLabel(e.target.value), setSaid(null))} className="min-h-[var(--tap)] max-w-full rounded-[var(--radius-control)] border border-[var(--line-control)] bg-[var(--panel)] px-[var(--space-2)] text-[var(--ink)]" />
         </label>
@@ -113,53 +104,84 @@ export function RoleEditor({ role, vocab, holders, addable, mine, ownerOnly }: {
             <p>Nobody holds this role yet. Give it on Staff and classes.</p>
           )}
         </section>
-      </Card>
+      </div>
 
-      {groups.map((g) => {
-        const rows = vocab.filter((r) => r.group === g.key);
-        return rows.length ? (
-          <section key={g.key} aria-label={g.label} className="grid gap-[var(--space-1)]">
-            <h3 className="text-[length:var(--text-label)] text-[var(--ink-muted)]">{g.label}</h3>
-            <Card compact className="grid gap-[var(--space-1)]">
-              {rows.map((r) => (
-                <Switch key={r.code} right={r} on={rights.includes(r.code)} toggle={() => flip(r.code)} locked={ownerOnly || (mine && !rights.includes(r.code))} />
-              ))}
-            </Card>
-          </section>
-        ) : null;
-      })}
+      <section aria-label="What they open" className="grid gap-[var(--space-1)]">
+        <h3 className="text-[length:var(--text-title-small)] font-semibold">What they open</h3>
+        <table className="grid" aria-label="What they open">
+          <thead>
+            <tr>
+              <th scope="col" className="sticky top-0 z-10">Page</th>
+              <th scope="col" className="a-right sticky top-0 z-10">Open to this role</th>
+            </tr>
+          </thead>
+          <tbody>
+            {groups.map((g) => {
+              const rows = vocab.filter((r) => r.group === g.key);
+              return rows.length ? (
+                <Fragment key={g.key}>
+                  <tr>
+                    <th colSpan={2} scope="colgroup">{g.label}</th>
+                  </tr>
+                  {rows.map((r) => (
+                    <tr key={r.code}>
+                      <td>
+                        <span className="flex flex-wrap items-center gap-[var(--space-2)]">
+                          {r.label}
+                          {r.sensitive ? (
+                            <span className="b-gchip" data-sensitive title="Sensitive: turning it on asks why">
+                              Sensitive
+                            </span>
+                          ) : null}
+                        </span>
+                      </td>
+                      <td className="a-right">
+                        <Switch right={r} on={rights.includes(r.code)} toggle={() => flip(r.code)} locked={ownerOnly || (mine && !rights.includes(r.code))} />
+                      </td>
+                    </tr>
+                  ))}
+                </Fragment>
+              ) : null;
+            })}
+          </tbody>
+        </table>
+      </section>
 
       <section aria-label="Whose records" className="grid gap-[var(--space-1)]">
-        <h3 className="text-[length:var(--text-label)] text-[var(--ink-muted)]">Whose records</h3>
+        <h3 className="text-[length:var(--text-title-small)] font-semibold">Whose records</h3>
         <p className="text-[length:var(--text-label)] text-[var(--ink-muted)]">Checked by the database on every read, not only hidden here.</p>
-        <Card compact className="grid gap-[var(--space-2)]">
-          {CHOICES.map((c) => (
-            <div key={c.id} role="radiogroup" aria-label={c.label} data-reach={c.id} className="flex flex-wrap items-center justify-between gap-[var(--space-2)]">
-              <span>{c.label}</span>
-              <span className="b-seg">
-                {REACH_ORDER.filter((v) => v !== "own" || role.group === "own_classes").map((v) => (
-                  <button
-                    key={v}
-                    disabled={ownerOnly || (mine && REACH_ORDER.indexOf(v) < REACH_ORDER.indexOf(base.reach[c.id]))}
-                    type="button"
-                    role="radio"
-                    aria-checked={reach[c.id] === v}
-                    data-reach-value={v}
-                    onClick={() => (setReach((r) => ({ ...r, [c.id]: v })), setSaid(null))}
-                    className={`min-h-[var(--tap)] cursor-pointer rounded-[var(--radius-control)] px-[var(--space-3)] font-semibold ${reach[c.id] === v ? "bg-[var(--action-soft)] text-[var(--action-soft-ink)]" : "text-[var(--ink-muted)]"}`}
-                  >
-                    {REACH_WORDS[v]}
-                  </button>
-                ))}
-              </span>
-            </div>
-          ))}
-        </Card>
+        <table className="grid" aria-label="Whose records">
+          <tbody>
+            {CHOICES.map((c) => (
+              <tr key={c.id}>
+                <td>{c.label}</td>
+                <td className="a-right">
+                  <span role="radiogroup" aria-label={c.label} data-reach={c.id} className="b-seg">
+                    {REACH_ORDER.filter((v) => v !== "own" || role.group === "own_classes").map((v) => (
+                      <button
+                        key={v}
+                        disabled={ownerOnly || (mine && REACH_ORDER.indexOf(v) < REACH_ORDER.indexOf(base.reach[c.id]))}
+                        type="button"
+                        role="radio"
+                        aria-checked={reach[c.id] === v}
+                        data-reach-value={v}
+                        onClick={() => (setReach((r) => ({ ...r, [c.id]: v })), setSaid(null))}
+                        className={`cursor-pointer rounded-[var(--radius-control)] px-[var(--space-3)] font-semibold ${reach[c.id] === v ? "bg-[var(--action-soft)] text-[var(--action-soft-ink)]" : "text-[var(--ink-muted)]"}`}
+                      >
+                        {REACH_WORDS[v]}
+                      </button>
+                    ))}
+                  </span>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </section>
 
       <section aria-label="Their menu" className="grid gap-[var(--space-1)]">
-        <h3 className="text-[length:var(--text-label)] text-[var(--ink-muted)]">Their menu</h3>
-        <Card compact tone="quiet" className="grid gap-[var(--space-2)]">
+        <h3 className="text-[length:var(--text-title-small)] font-semibold">Their menu</h3>
+        <div className="grid gap-[var(--space-2)]">
           {groups.map((g) => {
             const lines = g.key === "setup" ? (now.includes("setup") ? ["School setup"] : []) : menu.filter((s) => s.group === g.key).map((s) => s.label);
             return lines.length ? (
@@ -174,7 +196,7 @@ export function RoleEditor({ role, vocab, holders, addable, mine, ownerOnly }: {
             ) : null;
           })}
           {!menu.length && !now.includes("setup") ? <p>This role sees only Help.</p> : null}
-        </Card>
+        </div>
       </section>
 
       {asking ? (

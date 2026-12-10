@@ -1,6 +1,5 @@
-import { requireRight } from "@/lib/rights";
+import { myRights, requireRight } from "@/lib/rights";
 import { Screen } from "@/components/app-frame";
-import { Avatar } from "@/components/avatar";
 import { DataTable } from "@/components/data-table";
 import { DetailPanel, parseOpen } from "@/components/detail-panel";
 import { FilterBar } from "@/components/filter-bar";
@@ -14,9 +13,10 @@ import { GradeChip } from "@/components/grade-chip";
 import { StatTiles } from "@/components/stat-tile";
 import { ServiceChip, TicketChip, type TicketKind } from "@/components/service-chip";
 import { StatusChip } from "@/components/status-chip";
-import { Button } from "@/components/ui/button";
 import { rs } from "@/app/(app)/fees/data";
-import { Icon } from "@/lib/icons";
+import { ActionButton, ActionLink } from "@/components/ui/action";
+import { PrintChosen } from "@/components/print-chosen";
+import { Tip } from "@/components/tip";
 import { requireStaff } from "@/lib/auth";
 import { namesMayShow } from "@/lib/queries-coordinator";
 import type { Column } from "@/lib/ux-rules";
@@ -25,20 +25,20 @@ import { markDealtWith } from "./actions";
 import { FamilyView, readFamily } from "./[id]/family-view";
 import { familyList, familyStats, feePlans, nextYear, openExceptions, openTickets, type Exception, type FamilyLine, type Money, type Plan } from "./data";
 
-type Props = { searchParams: Promise<Record<string, string | undefined>> };
+type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 const HERE = "/setup/families";
 const MUTED = "text-[length:var(--text-label)] text-[var(--ink-muted)]";
 
-// each reason the office sees, in words: what it is and what to do (the reasons are the database's, `pii.family_exception`)
-const REASON: Record<string, string> = {
-  daycare_only: "Daycare only: the school record has no daycare-only child yet; nothing to fix; they stay in their family's row, dealt with or not.",
-  top_grade: "In the top grade: there is no next grade to place them in. Set where they go next, or mark this dealt with if they leave.",
-  unknown_programme: "The file's programme word is not one the school knows. Open the family and pick the grade and campus.",
-  two_grades: "The file gives two grades. Open the family and pick the right one.",
-  no_campus: "The file gives no campus. Open the family and pick the campus.",
-  name_matches_two: "The name matches two children. Open the family and check which child this is.",
-  not_in_file: "The child is not in the file. Check whether they have left, or add them to the family.",
-  two_families: "The child appears under two families. Open both and keep the right one.",
+// each reason the office sees, as a short name and what it means and what to do (the reasons are the database's, `pii.family_exception`)
+const REASON: Record<string, [string, string]> = {
+  daycare_only: ["Daycare only", "The school record has no daycare-only child yet. Nothing to fix: they stay in their family's row, dealt with or not."],
+  top_grade: ["In the top grade", "There is no next grade to place them in. Set where they go next, or mark this dealt with if they leave."],
+  unknown_programme: ["Programme not known", "The file's programme word is not one the school knows. Open the family and pick the grade and campus."],
+  two_grades: ["Two grades", "The file gives two grades. Open the family and pick the right one."],
+  no_campus: ["No campus", "The file gives no campus. Open the family and pick the campus."],
+  name_matches_two: ["Name matches two", "The name matches two children. Open the family and check which child this is."],
+  not_in_file: ["Not in the file", "The child is not in the file. Check whether they have left, or add them to the family."],
+  two_families: ["In two families", "The child appears under two families. Open both and keep the right one."],
 };
 const person = (first: string | null, last: string | null) => [first, last].filter(Boolean).join(" ");
 const words = (grade: string | null, campus: string | null) => [grade, campus].filter(Boolean).join(" ");
@@ -66,7 +66,12 @@ export default async function FamiliesPage({ searchParams }: Props) {
   const me = await requireStaff();
   if (!(await namesMayShow())) return <NotYours what="Families" />;
   if (!(await requireRight("families"))) return <NotYours what="Families" right />;
-  const q = await searchParams;
+  const raw = await searchParams;
+  const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
+  const q = { q: one(raw.q), show: one(raw.show), open: one(raw.open), refused: one(raw.refused) };
+  // the families ticked for fee reminders (?remind=<id>&remind=<id>): a list of WhatsApp chats the office opens one by one
+  const remind = new Set([raw.remind ?? []].flat());
+  const mayRemind = (await myRights()).includes("fees");
   const [next, plans] = await Promise.all([nextYear(), feePlans()]);
   const tickets = await openTickets(me.email);
   const [open, stats, all] = await Promise.all([openExceptions(), familyStats(plans, tickets), familyList(q.q ?? "", next, plans, tickets, me.email)]);
@@ -84,67 +89,56 @@ export default async function FamiliesPage({ searchParams }: Props) {
   const exceptionColumns: Column<Exception>[] = [
     {
       key: "child", label: "Child", keep: true, value: (e) => person(e.first, e.last),
-      cell: (e) => (
-        <span className="flex items-center gap-[var(--space-2)]">
-          <Avatar name={person(e.first, e.last)} />
-          <span>
-            <EntityLink kind="child" id={null}>{person(e.first, e.last)}</EntityLink>
-            {e.sourceRow ? <span className={`${MUTED} block`}>row {e.sourceRow} of the file</span> : null}
-          </span>
-        </span>
-      ),
+      cell: (e) => <EntityLink kind="child" id={null}>{person(e.first, e.last)}</EntityLink>,
     },
+    { key: "row", label: "File row", num: true, width: "6rem", value: (e) => e.sourceRow },
     {
       key: "family", label: "Family", keep: true, value: (e) => e.familyName,
       cell: (e) => (e.familyId ? <Link href={keepQ({ open: `family:${e.familyId}` })} data-open-key={`family:${e.familyId}`}><EntityLink kind="family" id={e.familyId} inside>{e.familyName ?? "Family"}</EntityLink></Link> : null),
     },
-    { key: "why", label: "What it means", keep: true, value: (e) => REASON[e.reason] ?? e.reason },
     {
-      key: "act", width: "24rem", label: "Dealt with?", keep: true, value: () => "Mark dealt with",
+      key: "why", label: "Why", keep: true, width: "14rem", value: (e) => REASON[e.reason]?.[0] ?? e.reason,
+      cell: (e) => (
+        <span className="inline-flex items-center gap-[var(--space-1)]">
+          {REASON[e.reason]?.[0] ?? e.reason}
+          {REASON[e.reason] ? <Tip term={REASON[e.reason][0]}>{REASON[e.reason][1]}</Tip> : null}
+        </span>
+      ),
+    },
+    {
+      key: "act", width: "26rem", label: "Dealt with?", keep: true, value: () => "Mark dealt with",
       cell: (e) => (
         <form action={markDealtWith} className="flex items-center gap-[var(--space-1)]">
           <input type="hidden" name="id" value={e.id} />
           <input type="hidden" name="q" value={q.q ?? ""} />
           <input name="note" aria-label="Note" required placeholder="The office's note" className="b-field min-w-0 flex-1" />
-          <button type="submit" className="b-btn">
-            <Icon name="done" size={16} />
-            Mark dealt with
-          </button>
+          <ActionButton kind="sign" small>Mark dealt with</ActionButton>
         </form>
       ),
     },
   ];
 
-  // a fee year is two columns, the year in each head (a head is one line of text): what is paid with its bar, and what is left
+  // a fee year is one column, the year in its head: what is paid with its bar under it, then what is left (red when late)
   const feeCells = (p: Plan): Column<FamilyLine>[] => [
     {
-      key: `paid-${p.id}`, label: `${p.label} paid`, keep: true, num: true, width: "8rem",
-      value: (f) => (f.money[p.id] ? f.money[p.id].paid : null),
-      cell: (f) => {
-        const m: Money | undefined = f.money[p.id];
-        if (!m) return <span className={`${MUTED} fam-ln`}>no fees</span>;
-        return (
-          <span className="fam-money">
-            <strong className="num fam-ln">{rs(m.paid)}</strong>
-            <ShareBar band share={m.owed > 0 ? (m.paid / m.owed) * 100 : 0} rest={m.balance > 0 && m.lateSince ? "act" : "quiet"} label={`${rs(m.paid)} of ${rs(m.owed)} paid`} />
-            <span className={MUTED}>of {rs(m.owed)}</span>
-          </span>
-        );
-      },
-    },
-    {
-      key: `balance-${p.id}`, label: "Balance", keep: true, num: true, width: "6.5rem",
-      tone: (f) => { const m: Money | undefined = f.money[p.id]; return !m ? undefined : m.balance <= 0 ? "ok" : m.lateSince ? "act" : undefined; },
+      key: `fees-${p.id}`, label: `${p.label} fees`, keep: true, num: true, width: "10rem",
+      tone: (f) => { const m: Money | undefined = f.money[p.id]; return !m ? undefined : m.balance > 0 && m.lateSince ? "act" : undefined; },
       value: (f) => (f.money[p.id] ? f.money[p.id].balance : null),
       cell: (f) => {
         const m: Money | undefined = f.money[p.id];
-        if (!m) return <span className={`${MUTED} fam-ln`}>—</span>;
-        if (m.balance <= 0) return <strong className="fam-ln fam-ok">paid up</strong>;
+        if (!m) return <div className={`${MUTED} fam-ln`}>no fees</div>;
         return (
-          <span className="fam-money">
-            <strong className={`num fam-ln${m.lateSince ? " fam-late" : ""}`}>{rs(m.balance)}</strong>
-            {m.lateSince ? <span className="fam-late">late since {dayMon(m.lateSince)}</span> : null}
-          </span>
+          <div className="fam-money">
+            <div className="fam-ln"><strong className="num">{rs(m.paid)}</strong><span className={MUTED}>of {rs(m.owed)}</span></div>
+            <ShareBar band share={m.owed > 0 ? (m.paid / m.owed) * 100 : 0} rest={m.balance > 0 && m.lateSince ? "act" : "quiet"} label={`${rs(m.paid)} of ${rs(m.owed)} paid`} />
+            {m.balance <= 0 ? (
+              <div className="fam-ln fam-ok">paid up</div>
+            ) : (
+              <div className={`fam-ln${m.lateSince ? " fam-late" : ""}`}>
+                <span className="num">{rs(m.balance)}</span> due{m.lateSince ? ` · late since ${dayMon(m.lateSince)}` : ""}
+              </div>
+            )}
+          </div>
         );
       },
     },
@@ -152,59 +146,59 @@ export default async function FamiliesPage({ searchParams }: Props) {
   const familyName = (f: FamilyLine) => f.parents[0]?.last || f.parents[0]?.first || "Family";
   const familyColumns: Column<FamilyLine>[] = [
     {
-      key: "family", label: "Family · parents", keep: true, width: "9rem",
+      key: "family", label: "Family · parents", keep: true, width: "13rem",
       value: (f) => f.parents.map((p) => person(p.first, p.last)).join(" "),
       cell: (f) => (
-        <span className="fam-money">
+        <div className="fam-money">
           <PlaceLink className="fam-name fam-ln" href={keepQ({ open: `family:${f.id}` })} data-open-key={`family:${f.id}`}><EntityLink kind="family" id={f.id} inside>{familyName(f)}</EntityLink></PlaceLink>
           <span className={MUTED}>
             {f.parents.map((p, i) => (
               <span key={i}>
                 {i ? " · " : ""}
-                <EntityLink kind="family" id={f.id}>{p.last && p.last !== f.parents[0]?.last ? person(p.first, p.last) : p.first}</EntityLink>
+                {p.last && p.last !== f.parents[0]?.last ? person(p.first, p.last) : p.first}
                 {p.relation ? ` (${p.relation})` : ""}
               </span>
             ))}
           </span>
-        </span>
+        </div>
       ),
     },
     {
-      key: "phone", width: "6.5rem", label: "Phone", keep: true, value: (f) => f.parents.map((p) => p.phone).join(" "),
+      key: "phone", width: "8rem", label: "Phone", keep: true, value: (f) => f.parents.map((p) => p.phone).join(" "),
       cell: (f) => (
-        <span className="fam-lines">
-          {f.parents.map((p, i) => <span key={i} className={`num fam-ln${i ? " fam-faint" : ""}`}>{p.phone ?? "—"}</span>)}
-        </span>
+        <div className="fam-lines">
+          {f.parents.map((p, i) => <div key={i} className={`num fam-ln${i ? " fam-faint" : ""}`}>{p.phone ?? "—"}</div>)}
+        </div>
       ),
     },
     {
       // each child is a line of its own, and Class now and Next year draw the same lines at the same height, so a child reads across
-      key: "child", label: "Child", keep: true, width: "5.25rem",
+      key: "child", label: "Child", keep: true, width: "8.5rem",
       value: (f) => f.kids.length + f.only.length,
       cell: (f) => (
-        <span className="fam-lines">
-          {f.kids.map((k, i) => <strong key={i} className="fam-ln"><EntityLink kind="child" id={k.id}>{k.first}</EntityLink></strong>)}
-          {f.only.map((n, i) => <strong key={`o${i}`} className="fam-ln"><EntityLink kind="child" id={null}>{n}</EntityLink></strong>)}
-        </span>
+        <div className="fam-lines">
+          {f.kids.map((k, i) => <div key={i} className="fam-ln"><strong><EntityLink kind="child" id={k.id}>{k.first}</EntityLink></strong></div>)}
+          {f.only.map((n, i) => <div key={`o${i}`} className="fam-ln"><strong><EntityLink kind="child" id={null}>{n}</EntityLink></strong></div>)}
+        </div>
       ),
     },
     {
       key: "now", label: "Class now", keep: true, width: "8.5rem",
       value: (f) => f.kids.map((k) => words(k.ng, k.nc)).join(" "),
       cell: (f) => (
-        <span className="fam-lines">
-          {f.kids.map((k, i) => <span key={i} className="fam-ln">{k.ng && k.ngc ? <Class code={k.ngc} grade={k.ng} campus={k.nc} /> : <span className="fam-faint">—</span>}</span>)}
-          {f.only.map((_, i) => <span key={`o${i}`} className="fam-ln fam-span"><span className="fam-out">Daycare only · not in the school record</span></span>)}
-        </span>
+        <div className="fam-lines">
+          {f.kids.map((k, i) => <div key={i} className="fam-ln">{k.ng && k.ngc ? <Class code={k.ngc} grade={k.ng} campus={k.nc} /> : <span className="fam-faint">—</span>}</div>)}
+          {f.only.map((_, i) => <div key={`o${i}`} className="fam-ln"><span className="fam-out">Daycare only · not in the school record</span></div>)}
+        </div>
       ),
     },
     {
       key: "next", label: "Next year", keep: true, width: "8.5rem",
       value: (f) => f.kids.map((k) => words(k.xg, k.xc)).join(" "),
       cell: (f) => (
-        <span className="fam-lines">
+        <div className="fam-lines">
           {f.kids.map((k, i) => (
-            <span key={i} className="fam-ln">
+            <div key={i} className="fam-ln">
               {k.xg && k.xgc ? (
                 <>
                   <Class code={k.xgc} grade={k.xg} campus={k.xc} />
@@ -213,30 +207,21 @@ export default async function FamiliesPage({ searchParams }: Props) {
               ) : (
                 <StatusChip state="toCheck" words="to fix" compact />
               )}
-            </span>
+            </div>
           ))}
-          {f.only.map((_, i) => <span key={`o${i}`} className="fam-ln" />)}
-        </span>
+          {f.only.map((_, i) => <div key={`o${i}`} className="fam-ln" />)}
+        </div>
       ),
     },
     ...plans.flatMap(feeCells),
     {
-      key: "care", label: "Daycare · clubs", keep: true, width: "8rem",
-      value: (f) => f.daycare.length + f.clubs.length,
+      key: "care", label: "Daycare · tickets", keep: true, width: "10rem",
+      value: (f) => f.daycare.length + f.clubs.length + Object.keys(f.tickets).length,
       cell: (f) =>
-        f.daycare.length || f.clubs.length ? (
+        f.daycare.length || f.clubs.length || Object.keys(f.tickets).length ? (
           <span className="fam-chips">
             {f.daycare.map((d, i) => <ServiceChip key={`d${i}`} service="daycare" label={`${d.first} · Daycare ${d.hours} h`} />)}
             {[...new Set(f.clubs)].map((c) => <ServiceChip key={c} service="club" label={c} />)}
-          </span>
-        ) : null,
-    },
-    {
-      key: "tickets", label: "Tickets", keep: true, width: "7.5rem",
-      value: (f) => Object.values(f.tickets).reduce((a, b) => a + b, 0),
-      cell: (f) =>
-        Object.entries(f.tickets).length ? (
-          <span className="fam-chips">
             {Object.entries(f.tickets).map(([k, n]) => (
               <span key={k} className="fam-ticket">{n} <TicketChip kind={k as TicketKind} /></span>
             ))}
@@ -244,6 +229,33 @@ export default async function FamiliesPage({ searchParams }: Props) {
         ) : null,
     },
   ];
+  // the rows in groups, what needs the office first (a child with no place next year), then by the eldest child's class now,
+  // so a long list is read a class at a time
+  const toFix = (f: FamilyLine) => f.kids.some((k) => !(k.xg && k.xgc));
+  const rank = (code: string | null) => (!code ? 99 : /^N/i.test(code) ? 0 : /^K(\d)/i.test(code) ? Number(code.slice(1)) : /^G(\d+)/i.test(code) ? 10 + Number(code.slice(1)) : 50);
+  const eldest = (f: FamilyLine) => [...f.kids].sort((a, b) => rank(b.ngc) - rank(a.ngc))[0];
+  const byClass = new Map<string, { rank: number; rows: FamilyLine[] }>();
+  for (const f of families.filter((x) => !toFix(x))) {
+    const k = eldest(f);
+    const name = k?.ng ? `Eldest in ${k.ng}` : "No child in a class";
+    const g = byClass.get(name) ?? { rank: rank(k?.ngc ?? null), rows: [] };
+    g.rows.push(f);
+    byClass.set(name, g);
+  }
+  const groups = [
+    { key: "fix", name: "Next year to fix", rows: families.filter(toFix) },
+    ...[...byClass.entries()].sort((a, b) => a[1].rank - b[1].rank).map(([name, g]) => ({ key: name, name, rows: g.rows })),
+  ].filter((g) => g.rows.length);
+  const folds = groups.map((g) => ({
+    key: g.key,
+    open: true,
+    rows: g.rows,
+    head: (
+      <h3 className="text-[length:var(--text-title-small)] font-semibold">
+        {g.name} <span className="text-[var(--ink-muted)]">{g.rows.length}</span>
+      </h3>
+    ),
+  }));
   // the stat strip, one brand material each: the older year's fees, the newer year's bill
   const [older, newer] = stats.plans.length > 1 ? [stats.plans[0], stats.plans[stats.plans.length - 1]] : [undefined, stats.plans[0]];
 
@@ -251,7 +263,19 @@ export default async function FamiliesPage({ searchParams }: Props) {
     <Screen
       stage="Families"
       title="Families"
-      purpose="Every family on one page: children, fees for both years, daycare, open tickets, how to reach them."
+      purpose="Every family on one page: children, both years' fees, daycare, tickets and phones."
+      action={
+        <StatTiles
+          label="Families summary"
+          stats={[
+            { id: "families", line: `families · ${stats.children} children`, n: stats.families },
+            ...(older ? [{ id: "due", line: `${older.label} still due`, value: short(older.balance), tone: older.balance > 0 ? ("act" as const) : ("ok" as const) }] : []),
+            ...(newer ? [{ id: "billed", line: `${newer.label} billed · ${short(newer.paid)} in`, value: short(newer.owed) }] : []),
+            { id: "daycare", line: "in daycare this month", n: stats.daycare },
+            { id: "tickets", line: "open tickets", n: stats.tickets, tone: stats.tickets ? ("wait" as const) : ("quiet" as const) },
+          ]}
+        />
+      }
     >
       {shown && opened ? (
         <DetailPanel
@@ -270,23 +294,6 @@ export default async function FamiliesPage({ searchParams }: Props) {
         />
       ) : null}
       {q.refused === "note" ? <Notice tone="terracotta" alert>A line is marked dealt with only with the office&rsquo;s note.</Notice> : null}
-      <div className="fam-stats">
-        <StatTiles
-          label="Families summary"
-          stats={[
-            { id: "families", line: "Families", n: stats.families, value: `${stats.children} children · ${stats.siblings} with siblings` },
-            ...(older
-              ? [
-                  { id: "collected", line: `${older.label} collected`, value: `${short(older.paid)} of ${short(older.owed)}` },
-                  { id: "due", line: `${older.label} still due`, value: short(older.balance) },
-                ]
-              : []),
-            ...(newer ? [{ id: "billed", line: `${newer.label} billed`, value: `${short(newer.owed)} · ${short(newer.paid)} collected` }] : []),
-            { id: "daycare", line: "Daycare this month", n: stats.daycare, value: "children" },
-            { id: "tickets", line: "Open tickets", n: stats.tickets },
-          ]}
-        />
-      </div>
       <FilterBar
         action={HERE}
         filters={[]}
@@ -303,20 +310,57 @@ export default async function FamiliesPage({ searchParams }: Props) {
         }}
         search={{ name: "q", value: q.q, placeholder: "Find a parent, child or phone", wide: true }}
       />
-      <section aria-label="All families">
+      {mayRemind && remind.size ? <Reminders families={all.filter((f) => remind.has(f.id))} plans={plans} close={keepQ({})} name={familyName} /> : null}
+      <section aria-label="All families" className="grid gap-[var(--space-2)]">
+        <h2 className="text-[length:var(--text-title-section)] font-semibold">All families <span className="text-[var(--ink-muted)]">{families.length}</span></h2>
         {families.length ? (
-          <DataTable label="All families" columns={familyColumns} rows={families} rowKey={(f) => f.id} selected={(f) => opened?.id === f.id} limit={Math.max(1, families.length)} more={{ page: 1, href: () => HERE }} wide tableClass={`words fam-table fam-y${stats.plans.length}`} actionsWidth="6rem" actions={(f) => <Button asChild variant="outline" size="sm"><PlaceLink href={keepQ({ open: `family:${f.id}` })}>Details</PlaceLink></Button>} />
+          <DataTable label="All families" columns={familyColumns} rows={families} folds={folds} rowKey={(f) => f.id} selected={(f) => opened?.id === f.id} limit={Math.max(1, families.length)} more={{ page: 1, href: () => HERE }} wide tableClass="words fam-table"
+            select={{
+              form: "families-chosen", name: "remind", value: (f) => f.id, label: (f) => familyName(f), noun: ["family", "families"],
+              actions: (
+                <>
+                  {mayRemind ? <ActionButton kind="send" small formAction={HERE} formMethod="get">Fee reminders on WhatsApp</ActionButton> : null}
+                  <PrintChosen />
+                </>
+              ),
+            }} />
         ) : (
           <p className={`${MUTED} mt-2`}>Nobody matches.</p>
         )}
       </section>
       {open.length ? (
-        <section aria-label="Not in the school record" className="mt-6">
-          <h2 className="mb-1 text-body">Not in the school record</h2>
-          <p className={`${MUTED} mb-2`}>Children the school&rsquo;s file lists but the record cannot place yet. Each says what it means and what the office does; mark it dealt with, with a note, when done.</p>
+        <section aria-label="Not in the school record" className="mt-[var(--space-6)] grid gap-[var(--space-2)]">
+          <h2 className="text-[length:var(--text-title-section)] font-semibold">Not in the school record <span className="text-[var(--ink-muted)]">{open.length}</span></h2>
+          <p className={MUTED}>Children the school&rsquo;s file lists but the record cannot place yet. The ⓘ says what each reason means; mark it dealt with, with a note, when done.</p>
           <DataTable label="Not in the school record" columns={exceptionColumns} rows={open} rowKey={(e) => e.id} limit={Math.max(1, open.length)} more={{ page: 1, href: () => HERE }} wide />
         </section>
       ) : null}
     </Screen>
+  );
+}
+
+/** The fee-reminder list for the ticked families: one WhatsApp chat each, opened by the office and sent by hand (nothing is sent
+ *  from here; /fees/<family>/whatsapp asks the engine for the reminder and opens the parent's chat). A family with nothing due says so. */
+function Reminders({ families, plans, close, name }: { families: FamilyLine[]; plans: Plan[]; close: string; name: (f: FamilyLine) => string }) {
+  const due = (f: FamilyLine) => plans.reduce((t, p) => t + Math.max(0, f.money[p.id]?.balance ?? 0), 0);
+  const cols: Column<FamilyLine>[] = [
+    { key: "family", label: "Family", value: (f) => name(f), cell: (f) => <EntityLink kind="family" id={f.id}>{name(f)}</EntityLink> },
+    { key: "parent", label: "Goes to", value: (f) => person(f.parents[0]?.first ?? null, f.parents[0]?.last ?? null) },
+    { key: "due", label: "Due now", num: true, lead: true, width: "9rem", value: (f) => due(f), cell: (f) => (due(f) > 0 ? rs(due(f)) : <span className="fam-ok">paid up</span>) },
+    {
+      key: "open", label: "WhatsApp", keep: true, width: "13rem", value: (f) => f.id,
+      cell: (f) => (due(f) > 0 ? <ActionLink kind="send" small href={`/fees/${f.id}/whatsapp`} target="_blank" rel="noopener">Open the chat</ActionLink> : <span className="fam-faint">nothing to send</span>),
+    },
+  ];
+  return (
+    <section aria-label="Fee reminders to send" className="grid gap-[var(--space-2)]">
+      <h2 className="text-[length:var(--text-title-section)] font-semibold">
+        Fee reminders to send <span className="text-[var(--ink-muted)]">{families.filter((f) => due(f) > 0).length}</span>
+      </h2>
+      <p className={MUTED}>
+        Each opens the parent&rsquo;s WhatsApp chat with the reminder written in; you press send there. Nothing is sent from this page. <Link href={close}>Close the list</Link>
+      </p>
+      <DataTable label="Fee reminders to send" columns={cols} rows={families} rowKey={(f) => f.id} limit={Math.max(1, families.length)} more={{ page: 1, href: () => HERE }} />
+    </section>
   );
 }
