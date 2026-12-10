@@ -55,3 +55,23 @@ def test_step_3_answers_are_the_grades_objectives_each_beside_the_old_name_educa
         ("TST-LO-2", "the child can", []),
         ("TST-LO-3", "the child can", []),
     ]
+
+
+def _fix(client, email, build, step, kind, key, change):
+    return client.post(
+        "/studio/fixes",
+        headers=H,
+        json={"actor": email, "build": build, "step": step, "kind": kind, "key": key, "change": change},
+    )
+
+
+def test_rewording_an_objective_changes_its_wording_and_step_3_keeps_one_of_its_two_machine_objectives_as_is(engine):
+    client, conn = engine
+    made = studio_rows.a_build(conn)
+    lead = _lead(conn)
+    assert _step(client, lead, made["id"], "objectives")["accuracy"] == 1.0
+    got = _fix(client, lead, made["id"], "objectives", "answer", "TST-LO-1", {"wording": "adds two 2-digit numbers"})
+    assert got.status_code == 200, got.text
+    step = _step(client, lead, made["id"], "objectives")
+    assert step["answers"][0]["wording"] == "adds two 2-digit numbers"
+    assert step["accuracy"] == 0.5
