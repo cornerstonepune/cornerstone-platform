@@ -78,7 +78,7 @@ export function TreeView({ grades, order = {}, coordinator = false }: { grades: 
                 <Step
                   href={at({ grade, subject: on ? undefined : s.key })}
                   aria-expanded={on}
-                  className="flex min-h-[var(--tap)] items-center gap-[var(--space-2)] px-[var(--space-3)] py-[var(--space-2)] font-semibold no-underline"
+                  className="flex min-h-[var(--tap)] items-center gap-[var(--space-2)] px-[var(--space-3)] font-semibold no-underline"
                 >
                   <Chevron open={on} />
                   <span className="min-w-0 flex-1">{s.name}</span>
@@ -94,7 +94,7 @@ export function TreeView({ grades, order = {}, coordinator = false }: { grades: 
                           <Step
                             href={at({ grade, subject: s.key, unit: uon ? undefined : u.key })}
                             aria-expanded={uon}
-                            className="flex min-h-[var(--tap)] items-center gap-[var(--space-2)] py-[var(--space-2)] pr-[var(--space-3)] pl-[var(--space-2)] no-underline"
+                            className="flex min-h-[var(--tap)] items-center gap-[var(--space-2)] pr-[var(--space-3)] pl-[var(--space-2)] no-underline"
                           >
                             <Chevron open={uon} />
                             <span className="min-w-0 flex-1">{u.name}</span>

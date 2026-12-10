@@ -1,4 +1,5 @@
 import { Panel, Pill } from "@/components/parts";
+import { ActionButton } from "@/components/ui/action";
 import type { WaysRow } from "@/lib/queries-skills";
 import { dateWords } from "@/lib/week";
 import { approveWay } from "./actions";
@@ -51,9 +52,9 @@ export function WaysPanel({ ways, code, mayApprove }: { ways: WaysRow[]; code: s
                     <form action={approveWay}>
                       <input type="hidden" name="way" value={w.code} />
                       <input type="hidden" name="back" value={code} />
-                      <button className="btn" type="submit">
+                      <ActionButton kind="sign" small>
                         Approve &ldquo;{w.words}&rdquo;
-                      </button>
+                      </ActionButton>
                     </form>
                   ) : (
                     <span className="note">Waiting for approval</span>

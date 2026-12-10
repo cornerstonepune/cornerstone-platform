@@ -1,6 +1,8 @@
 import { Card } from "@/components/cards";
+import { ActionButton } from "@/components/ui/action";
 import { notFound } from "next/navigation";
 import Link from "@/components/link";
+import { Tip } from "@/components/tip";
 import { Answers, mistakeOf, Question } from "@/components/question";
 import { questionKinds } from "@/lib/question-types";
 import { Notice, Panel, Pill } from "@/components/parts";
@@ -98,9 +100,9 @@ export default async function SkillPage({ params, searchParams }: Props) {
           <input type="hidden" name="code" value={s.code} />
           <input type="hidden" name="version" value={s.version} /><input type="hidden" name="opened" value={opened} />
           <input type="hidden" name="back" value={`/setup/skill-sets/${s.code}`} />
-          <button className="btn" type="submit">
+          <ActionButton kind="sign" primary>
             Approve, as {me.name}
-          </button>
+          </ActionButton>
         </form>
       )}
       {/* what it changes, said (Nimish, 2026-10-24: "What does 'change the words first' do?") */}
@@ -176,7 +178,7 @@ export default async function SkillPage({ params, searchParams }: Props) {
           ) : (
             <p className="text-[var(--ink-muted)]">No skill is linked to this group yet.</p>
           )}
-          <Link href="/setup/question-bank" className="w-fit">Question bank</Link>
+          <Link href="/setup/question-bank" className="inline-flex min-h-[var(--space-5)] w-fit items-center">Question bank</Link>
         </section>
 
         <div className="grid gap-5">
@@ -186,6 +188,10 @@ export default async function SkillPage({ params, searchParams }: Props) {
             title="At each level"
             aside={bankless ? "what the child does at each level, its sample questions, and how it is asked" : "the level in words, and a real question from the bank"}
           >
+            <p className="b-label mb-[var(--space-2)] inline-flex items-center gap-[var(--space-1)] text-[var(--ink-muted)]">
+              Four levels, each approved on its own
+              <Tip term="level">Each skill is taught at four levels: Easy, Medium, Hard and Advance. A level is approved on its own, and only approved levels reach papers.</Tip>
+            </p>
             <div className={`grid gap-3 ${bankless ? "" : "md:grid-cols-2 xl:grid-cols-4"}`}>
               {levelsOf(s).map((d) => {
                 const it = example(d);

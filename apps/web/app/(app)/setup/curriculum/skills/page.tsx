@@ -1,5 +1,6 @@
 import { myRights, needRight } from "@/lib/rights";
 import Link from "@/components/link";
+import { ActionLink } from "@/components/ui/action";
 import { FilterBar } from "@/components/filter-bar";
 import { Screen } from "@/components/app-frame";
 import { Notice } from "@/components/parts";
@@ -79,25 +80,24 @@ export default async function CurriculumPage({ searchParams }: Props) {
     <Screen
       stage="Curriculum"
       title="Curriculum"
-      purpose="Every skill of every grade, with its levels and where it stands. Open a skill to read what each level asks."
+      purpose="Every skill of every grade, with its levels and status. Open one to read what each level asks."
       action={
-        <Link
-          href={waiting ? "/setup/curriculum?approve=1" : "/library"}
-          className="btn"
-        >
-          {waiting
-            ? mayApprove
-              ? `Skills to approve (${waiting})`
-              : `Read the ${waiting} waiting`
-            : "Open the question bank"}
-        </Link>
+        waiting ? (
+          <ActionLink kind="sign" primary href="/setup/curriculum?approve=1">
+            {mayApprove ? `Skills to approve (${waiting})` : `Read the ${waiting} waiting`}
+          </ActionLink>
+        ) : (
+          <Link href="/library" className="btn">
+            Open the question bank
+          </Link>
+        )
       }
-      next={{ href: "/my-day", label: "Today" }}
-      details={{
-        href: details ? "/setup/curriculum/skills" : "/setup/curriculum/skills?details=1",
-        label: details ? "Hide question bank details" : "Question bank details",
-      }}
     >
+      <nav aria-label="Skills views" className="b-label mb-[var(--space-2)] flex flex-wrap gap-x-[var(--space-3)]">
+        <Link href={details ? "/setup/curriculum/skills" : "/setup/curriculum/skills?details=1"} className="inline-flex min-h-[var(--space-5)] items-center underline underline-offset-4">
+          {details ? "Hide question bank details" : "Question bank details"}
+        </Link>
+      </nav>
       <TaughtNotice q={q} />
       {q.approved === "0" ? (
         <Notice tone="terracotta">
