@@ -56,6 +56,8 @@ export type SkillSet = {
   code: string;
   rung_code: string;
   name: string;
+  /** The objectives its questions now count towards (live question links, ADR 0195), joined " · "; null before any. */
+  objectives: string | null;
   learning_objective: string;
   philosophy: string[];
   misconception_codes: string[];
@@ -101,7 +103,11 @@ type SkillSetsAsked = { untaught?: boolean; scope?: Scope; section?: string; cod
 export async function skillSets({ untaught = false, scope = EVERY_CLASS, section, code }: SkillSetsAsked = {}): Promise<SkillSet[]> {
   const taught = section ? skillTaughtIn(sql`s.tenant_id`, sql`s.code`, section) : skillTaughtFor(scope, sql`s.tenant_id`, sql`s.code`);
   return sql<SkillSet[]>`
-    select s.code, s.rung_code, s.name, s.learning_objective, s.philosophy,
+    select s.code, s.rung_code, s.name,
+           (select string_agg(distinct o.title, ' · ' order by o.title) from question_objective q
+            join learning_objective o on o.tenant_id = q.tenant_id and o.code = q.lo_code
+            where q.tenant_id = s.tenant_id and q.skill_set_code = s.code and q.status = 'live') as objectives,
+           s.learning_objective, s.philosophy,
            s.misconception_codes, public.skill_levels(s.tenant_id, s.code) as difficulty, ${levelsColumn()}, s.status, s.ratified_by,
            coalesce((select jsonb_object_agg(l.difficulty, jsonb_build_object('by', l.confirmed_by, 'at', l.confirmed_at))
                      from skill_level l where l.tenant_id = s.tenant_id and l.skill_code = s.code and l.confirmed_at is not null),

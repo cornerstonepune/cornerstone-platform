@@ -49,7 +49,8 @@ export function MakerLines({ topics, start, usual, fill = false, topic: chosen =
       ) : null}
       {lines.map((l, i) => {
         const skills = topics.find((t) => t.code === l.topic)?.skills ?? [];
-        const levels = skills.find((s) => s.code === l.skill)?.levels ?? [];
+        const chosen = skills.find((s) => s.code === l.skill);
+        const levels = chosen?.levels ?? [];
         return (
           <div key={i} role="group" aria-label={`Line ${i + 1}`} className="grid grid-cols-[minmax(0,1fr)_112px] gap-2 border-t border-basalt/10 pt-2">
             <input type="hidden" name="s" value={l.skill && l.level ? `${l.skill}~${l.level}` : ""} />
@@ -71,6 +72,7 @@ export function MakerLines({ topics, start, usual, fill = false, topic: chosen =
                 <option key={s.code} value={s.code}>{s.note ? `${s.name} · ${s.note}` : s.name}</option>
               ))}
             </select>
+            {chosen?.objectives ? <span className="b-caption col-span-2" data-line-objective>Counts towards: {chosen.objectives}</span> : null}
             <select className="select" aria-label={`Level ${i + 1}`} value={l.level} disabled={!l.skill} onChange={(e) => set(i, { level: e.target.value })}>
               <option value="">Level</option>
               {levels.map((x) => (
