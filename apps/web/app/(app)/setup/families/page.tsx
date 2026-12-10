@@ -54,9 +54,14 @@ const Class = ({ code, grade, campus }: { code: string; grade: string; campus: s
 );
 /** ₹ 1.83 cr, ₹ 4.50 L, ₹ 12,345: the stat strip's short money. */
 const short = (n: number) => (n >= 1e7 ? `₹ ${(n / 1e7).toFixed(2)} cr` : n >= 1e5 ? `₹ ${(n / 1e5).toFixed(2)} L` : `₹ ${n.toLocaleString("en-IN", { maximumFractionDigits: 0 })}`);
+/** The daycare-only children of a family with no daycare booked this month (the record's, then the names it still lacks). */
+const unbooked = (f: FamilyLine) => {
+  const booked = new Set(f.daycare.map((d) => d.first.trim().toLowerCase()));
+  return [...f.kids.filter((k) => k.dayOnly).map((k) => k.first ?? ""), ...f.only].filter((n) => n && !booked.has(n.trim().toLowerCase()));
+};
 const SHOW = {
   due: (f: FamilyLine) => Object.values(f.money).some((m) => m.balance > 0),
-  care: (f: FamilyLine) => f.daycare.length > 0 || f.clubs.length > 0,
+  care: (f: FamilyLine) => f.daycare.length > 0 || f.clubs.length > 0 || unbooked(f).length > 0,
   tickets: (f: FamilyLine) => Object.keys(f.tickets).length > 0,
   record: (f: FamilyLine) => f.only.length > 0,
 } as const;
@@ -146,20 +151,26 @@ export default async function FamiliesPage({ searchParams }: Props) {
   const familyName = (f: FamilyLine) => f.parents[0]?.last || f.parents[0]?.first || "Family";
   const familyColumns: Column<FamilyLine>[] = [
     {
-      key: "family", label: "Family · parents", keep: true, width: "13rem",
+      key: "family", label: "Family", keep: true, width: "9rem",
+      value: (f) => familyName(f),
+      cell: (f) => (
+        <div className="fam-lines">
+          <PlaceLink className="fam-name fam-ln" href={keepQ({ open: `family:${f.id}` })} data-open-key={`family:${f.id}`}><EntityLink kind="family" id={f.id} inside>{familyName(f)}</EntityLink></PlaceLink>
+        </div>
+      ),
+    },
+    {
+      // one parent a line, beside their phone
+      key: "parents", label: "Parents", keep: true, width: "12rem",
       value: (f) => f.parents.map((p) => person(p.first, p.last)).join(" "),
       cell: (f) => (
-        <div className="fam-money">
-          <PlaceLink className="fam-name fam-ln" href={keepQ({ open: `family:${f.id}` })} data-open-key={`family:${f.id}`}><EntityLink kind="family" id={f.id} inside>{familyName(f)}</EntityLink></PlaceLink>
-          <span className={MUTED}>
-            {f.parents.map((p, i) => (
-              <span key={i}>
-                {i ? " · " : ""}
-                {p.last && p.last !== f.parents[0]?.last ? person(p.first, p.last) : p.first}
-                {p.relation ? ` (${p.relation})` : ""}
-              </span>
-            ))}
-          </span>
+        <div className="fam-lines">
+          {f.parents.map((p, i) => (
+            <div key={i} className="fam-ln">
+              {p.last && p.last !== f.parents[0]?.last ? person(p.first, p.last) : p.first}
+              {p.relation ? <span className="fam-faint">{p.relation}</span> : null}
+            </div>
+          ))}
         </div>
       ),
     },
@@ -187,8 +198,8 @@ export default async function FamiliesPage({ searchParams }: Props) {
       value: (f) => f.kids.map((k) => words(k.ng, k.nc)).join(" "),
       cell: (f) => (
         <div className="fam-lines">
-          {f.kids.map((k, i) => <div key={i} className="fam-ln">{k.ng && k.ngc ? <Class code={k.ngc} grade={k.ng} campus={k.nc} /> : <span className="fam-faint">—</span>}</div>)}
-          {f.only.map((_, i) => <div key={`o${i}`} className="fam-ln"><span className="fam-out">Daycare only · not in the school record</span></div>)}
+          {f.kids.map((k, i) => <div key={i} className="fam-ln">{k.ng && k.ngc ? <Class code={k.ngc} grade={k.ng} campus={k.nc} /> : k.dayOnly ? <ServiceChip service="daycare" label="Daycare only" /> : <span className="fam-faint">—</span>}</div>)}
+          {f.only.map((_, i) => <div key={`o${i}`} className="fam-ln"><ServiceChip service="daycare" label="Daycare only" /></div>)}
         </div>
       ),
     },
@@ -204,23 +215,28 @@ export default async function FamiliesPage({ searchParams }: Props) {
                   <Class code={k.xgc} grade={k.xg} campus={k.xc} />
                   {k.xs === "office" ? <StatusChip state="approved" words="set by office" compact /> : null}
                 </>
+              ) : k.dayOnly ? (
+                <span className="fam-faint">—</span>
               ) : (
-                <StatusChip state="toCheck" words="to fix" compact />
+                <PlaceLink href={keepQ({ open: `family:${f.id}` })} data-open-key={`family:${f.id}`} aria-label={`Set next year for ${k.first ?? "this child"}`}>
+                  <StatusChip state="toCheck" words="set next year" compact />
+                </PlaceLink>
               )}
             </div>
           ))}
-          {f.only.map((_, i) => <div key={`o${i}`} className="fam-ln" />)}
+          {f.only.map((_, i) => <div key={`o${i}`} className="fam-ln"><span className="fam-faint">not in the record</span></div>)}
         </div>
       ),
     },
     ...plans.flatMap(feeCells),
     {
       key: "care", label: "Daycare · tickets", keep: true, width: "10rem",
-      value: (f) => f.daycare.length + f.clubs.length + Object.keys(f.tickets).length,
+      value: (f) => f.daycare.length + unbooked(f).length + f.clubs.length + Object.keys(f.tickets).length,
       cell: (f) =>
-        f.daycare.length || f.clubs.length || Object.keys(f.tickets).length ? (
+        f.daycare.length || unbooked(f).length || f.clubs.length || Object.keys(f.tickets).length ? (
           <span className="fam-chips">
             {f.daycare.map((d, i) => <ServiceChip key={`d${i}`} service="daycare" label={`${d.first} · Daycare ${d.hours} h`} />)}
+            {unbooked(f).length ? <span className="fam-faint whitespace-nowrap" title={`Daycare only, with no daycare booked this month: ${unbooked(f).join(", ")}`}>no daycare booked</span> : null}
             {[...new Set(f.clubs)].map((c) => <ServiceChip key={c} service="club" label={c} />)}
             {Object.entries(f.tickets).map(([k, n]) => (
               <span key={k} className="fam-ticket">{n} <TicketChip kind={k as TicketKind} /></span>
@@ -231,7 +247,7 @@ export default async function FamiliesPage({ searchParams }: Props) {
   ];
   // the rows in groups, what needs the office first (a child with no place next year), then by the eldest child's class now,
   // so a long list is read a class at a time
-  const toFix = (f: FamilyLine) => f.kids.some((k) => !(k.xg && k.xgc));
+  const toFix = (f: FamilyLine) => f.kids.some((k) => !k.dayOnly && !(k.xg && k.xgc));
   const rank = (code: string | null) => (!code ? 99 : /^N/i.test(code) ? 0 : /^K(\d)/i.test(code) ? Number(code.slice(1)) : /^G(\d+)/i.test(code) ? 10 + Number(code.slice(1)) : 50);
   const eldest = (f: FamilyLine) => [...f.kids].sort((a, b) => rank(b.ngc) - rank(a.ngc))[0];
   const byClass = new Map<string, { rank: number; rows: FamilyLine[] }>();
@@ -271,7 +287,7 @@ export default async function FamiliesPage({ searchParams }: Props) {
             { id: "families", line: `families · ${stats.children} children`, n: stats.families },
             ...(older ? [{ id: "due", line: `${older.label} still due`, value: short(older.balance), tone: older.balance > 0 ? ("act" as const) : ("ok" as const) }] : []),
             ...(newer ? [{ id: "billed", line: `${newer.label} billed · ${short(newer.paid)} in`, value: short(newer.owed) }] : []),
-            { id: "daycare", line: "in daycare this month", n: stats.daycare },
+            { id: "daycare", line: "booked in daycare this month", n: stats.daycare },
             { id: "tickets", line: "open tickets", n: stats.tickets, tone: stats.tickets ? ("wait" as const) : ("quiet" as const) },
           ]}
         />

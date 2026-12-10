@@ -6,7 +6,6 @@ import { Icon } from "@/lib/icons";
 import { Screen } from "@/components/app-frame";
 import { GridRefused } from "@/components/grid-refused";
 import { TimetableRail } from "@/components/timetable-rail";
-import { Cards } from "@/components/cards";
 import { Details } from "@/components/details";
 import { EmptyState } from "@/components/empty-state";
 import { FilterBar } from "@/components/filter-bar";
@@ -352,12 +351,13 @@ export default async function TimetablePage({ searchParams }: Props) {
         </Details>
       ) : null}
       {view === "fortnight" ? null : (
-      <Cards
-        cards={[
-          { kind: "period", title: `Fortnight ${fn.number}`, line: `${stateWords(fn.state)} · ${dateWords(fn.starts_on)} to ${dateWords(fn.ends_on)}`, href: keep({ view: "fortnight" }), link: "Open the fortnight" },
-          { kind: "activity", title: "Materials for this fortnight", line: "What the plan needs, line by line.", href: "/timetable/materials", link: "Open materials" },
-        ]}
-      />
+      <p className="b-sec-why flex flex-wrap items-center gap-x-[var(--space-3)] [&>a]:inline-flex [&>a]:min-h-[var(--tap)] [&>a]:items-center" data-fortnight-line>
+        <span>
+          Fortnight {fn.number}: {stateWords(fn.state)} · {dateWords(fn.starts_on)} to {dateWords(fn.ends_on)}
+        </span>
+        <Link href={keep({ view: "fortnight" })}>Open the fortnight</Link>
+        <Link href="/timetable/materials">Materials for this fortnight</Link>
+      </p>
       )}
     </Screen>
   );

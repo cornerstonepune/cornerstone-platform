@@ -41,7 +41,7 @@ test("1. the page shows what is due now, line by line, and where to pay @core", 
   const page = await context.newPage();
   await page.goto("/parent/pay");
   const main = page.getByRole("main");
-  await expect(main.getByRole("heading", { level: 1 })).toHaveText("Pay the school");
+  await expect(main.getByRole("heading", { level: 1 })).toHaveText("Fees");
   const arjun = main.getByRole("listitem").filter({ hasText: `Arjun${TAG}` });
   await expect(arjun).toContainText("Seat confirmation");
   await expect(arjun).toContainText("₹15,000");

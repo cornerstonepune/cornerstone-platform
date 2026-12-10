@@ -244,9 +244,9 @@
     "approveAllAbout": "Pages that still offer one button over every row (Nimish, 24 Oct 2026: no approve-all anywhere; every approval is its own row's). apps/web/tests/u62 fails the build for a page not on this list, and for a page on it that no longer has one. Paths are under apps/web/app. The list only shrinks.",
     "approveAll": [],
     "frozen": {
-      "/growth/[id]": ["filter", "shell", "status", "table", "taglist"],
+      "/growth/[id]": ["filter", "status", "table"],
       "/growth/[id]/parent": ["shell", "taglist"],
-      "/growth/[id]/report": ["shell", "taglist"],
+      "/growth/[id]/report": ["shell"],
       "/library": ["filter", "table", "taglist"],
       "/make/[section]/week": ["shell", "taglist"],
       "/make/custom": ["purpose", "shell", "taglist"],

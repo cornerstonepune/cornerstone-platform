@@ -100,7 +100,7 @@ export default async function ParentHomePage({ searchParams }: Props) {
 
   return (
     <ParentFrame me={me} child={q.child}>
-      <ParentHead title={children[0] ? `${hello}, ${children[0].last_name} family` : `${hello}`} line={firstLine} />
+      <ParentHead title="Home" line={`${children[0] ? `${hello}, ${children[0].last_name} family.` : `${hello}.`} ${firstLine}`} />
       {q.sent === "1" ? <Notice tone="neem">Sent. The school will answer you on WhatsApp.</Notice> : null}
 
       {/* two stacks on a computer (money and the children; then the week, news and messages), so a short box never leaves a hole */}

@@ -43,15 +43,16 @@ export async function ParentFrame({
   const home = chosen ? `/parent?child=${chosen}` : "/parent";
   return (
     <div data-frame="parent" className="min-h-dvh bg-[var(--ground)] text-[length:var(--text-body)] text-[var(--ink)] max-md:pb-[calc(var(--space-7)+var(--space-4)+env(safe-area-inset-bottom))]">
+      {/* the tabs come before the chips in the page's order (the lit tab is the first current link a reader meets); the chips still show top right */}
       <header className="border-b border-[var(--line)] bg-[var(--ground)]">
-        <div className="mx-auto flex max-w-240 flex-wrap items-center gap-x-[var(--space-4)] gap-y-[var(--space-2)] px-[var(--space-3)] py-[var(--space-2)]">
-          <Link href={home} aria-label="Home" className="shrink-0">
+        <div className="mx-auto flex max-w-240 flex-wrap items-center gap-x-[var(--space-4)] px-[var(--space-3)] pt-[var(--space-2)]">
+          <Link href={home} aria-label="Home" className="order-1 shrink-0">
             <BrandMark />
           </Link>
-          <span className="ml-auto">{kids.length > 1 ? <ParentKids kids={kids} shown={shown} /> : null}</span>
-        </div>
-        <div className="mx-auto max-w-240 px-[var(--space-3)]">
-          <ParentTabs tabs={PARENT_TABS} child={chosen} />
+          <div className="order-3 w-full">
+            <ParentTabs tabs={PARENT_TABS} child={chosen} />
+          </div>
+          <span className="order-2 ml-auto pb-[var(--space-2)] md:pb-0">{kids.length > 1 ? <ParentKids kids={kids} shown={shown} /> : null}</span>
         </div>
       </header>
       <main className="mx-auto max-w-240 px-[var(--space-3)] pt-[var(--space-4)] pb-[var(--space-7)]">

@@ -260,6 +260,7 @@ def test_no_run_can_carry_a_flag_that_changes_a_limit_only_the_known_ones_with_t
         "--revert",  # undoes every link of one earlier run (#1341); it spends nothing
         "--grade",  # one grade of curriculum.scope (ADR 0195 link-questions); it only narrows a run
         "--max-rupees",  # link-questions' ceiling in rupees; it only lowers what a run may spend
+        "--read-drafts",  # ADR 0202 amendment: the named signer read the drafts whole; with --by only, spends nothing
     }  # no --limit: the size is a row
     for run in cmd.RUNS:
         for c in lines(run, staff=STAFF):

@@ -25,7 +25,8 @@ const LEVELS = [
 ];
 const WIDTHS = [1440, 400] as const;
 const T = readTokens();
-const SIZES = [...new Set(["--text-caption", "--text-body", "--text-title-page"].map((k) => parseFloat(T[k])))];
+// ADR 0213: a typed action button is set in --text-secondary (14 px)
+const SIZES = [...new Set(["--text-caption", "--text-secondary", "--text-body", "--text-title-page"].map((k) => parseFloat(T[k])))];
 const lessons: Record<number, string> = {};
 let wasTimetable = false;
 
@@ -139,7 +140,7 @@ for (const width of WIDTHS) {
     await expect(bar(page).locator("[data-selected-count]")).toHaveText(`${left} selected`);
   });
 
-  test(`2. at ${width} px the bar fits: in view with a class of ${ROLLS.length}, no sideways scroll, controls of 44 px, the page's three sizes and two weights`, async ({ page }) => {
+  test(`2. at ${width} px the bar fits: in view with a class of ${ROLLS.length}, no sideways scroll, controls of 44 px, the page's four sizes and two weights`, async ({ page }) => {
     await opened(page, width);
     await card(page, ROLLS[0]).click();
     await card(page, ROLLS[1]).click();
@@ -167,7 +168,7 @@ for (const width of WIDTHS) {
       els.map((e) => [e.textContent?.trim().slice(0, 20), Math.round(e.getBoundingClientRect().height)] as const).filter(([, h]) => h < 44),
     );
     expect(small).toEqual([]);
-    // the page's type: three sizes, two weights, everywhere in the section
+    // the page's type: four sizes, two weights, everywhere in the section
     const type = await section(page).evaluate((root) => {
       const seen = new Set<string>();
       const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);

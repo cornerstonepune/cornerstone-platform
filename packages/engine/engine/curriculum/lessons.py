@@ -270,7 +270,7 @@ _SIGN = """
 update lesson l set status = 'live', signed_by = %(who)s, signed_at = now(), pre_educator = true, updated_at = now()
 from learning_objective o
 where l.tenant_id = %(t)s and o.tenant_id = l.tenant_id and o.code = l.lo_code and o.band = %(grade)s
-  and o.subject_code = %(subject)s and l.status = 'checked' and l.checked_by is not null
+  and o.subject_code = %(subject)s and l.status = any(%(states)s) and l.checked_by is not null
   and (%(code)s::text is null or l.code = %(code)s)"""
 
 
@@ -289,14 +289,14 @@ def signer_of(conn: db.Conn, t: db.Id, subject: str) -> str | None:
     return str(who) if who else None
 
 
-def sign_pre_educator(
-    conn: db.Conn, t: db.Id, grade: str, who: Any, code: str | None = None, subject: str | None = None
-) -> int:
+def sign_pre_educator(conn: db.Conn, t: db.Id, grade: str, who: Any, code: str | None = None,
+                      subject: str | None = None, read_drafts: bool = False) -> int:  # fmt: skip
     """ADR 0195 amendment (Nimish, 9 Dec 2026): while config FLAG_KEY is true, the subject's named signer alone makes every
     `checked` lesson of `grade` (or only lesson `code`, the Studio's one-at-a-time door) live, each marked `pre_educator`
     (so it goes to its educator once the flag is off). Rows code or the checker refused never reached `checked`, so they
-    stay out. `subject` is the scope's unless named (a Studio build names its own). Returns how many went live; the
-    caller commits."""
+    stay out. `subject` is the scope's unless named (a Studio build names its own). `read_drafts` (ADR 0202 amendment,
+    Nimish 10 Dec 2026): the signer has read the grade's unsigned drafts whole and passed them, so his read stands in
+    for the score the prompt lacks and the drafts go live too. Returns how many went live; the caller commits."""
     subject = subject or lq.subject_of(conn, t, grade)
     if not single_signer(conn, t):
         raise NotAllowed(
@@ -304,9 +304,9 @@ def sign_pre_educator(
         )
     if signer_of(conn, t, subject) != str(who):
         raise NotAllowed("only the subject's named signer may make lessons live under the exception")
-    return conn.execute(
-        _SIGN, {"t": t, "grade": grade, "subject": subject, "who": who, "code": code}
-    ).rowcount
+    states = ["checked", "draft"] if read_drafts else ["checked"]
+    p = {"t": t, "grade": grade, "subject": subject, "who": who, "code": code, "states": states}
+    return conn.execute(_SIGN, p).rowcount
 
 
 _EDUCATOR_SIGNS = """

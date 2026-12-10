@@ -36,7 +36,7 @@ export default async function ParentPayPage() {
 
   return (
     <ParentFrame me={me} trail={[["Fees"]]}>
-      <ParentHead title="Pay the school" line="What is due, how to pay, and every payment the school has recorded." />
+      <ParentHead title="Fees" line="What is due, how to pay, and every payment the school has recorded." />
       {newest?.status === "rejected" ? (
         <Notice tone="terracotta">
           The office could not accept your payment of {whole(newest.amount)}. “{newest.reason}” {lines.length > 0 ? "Send it again with the right reference, or message" : "Message"} the school on WhatsApp.

@@ -141,10 +141,6 @@
     "feedback": {
       "route": "/feedback",
       "built": true
-    },
-    "blocks": {
-      "route": "/setup/blocks",
-      "built": false
     }
   }
 }

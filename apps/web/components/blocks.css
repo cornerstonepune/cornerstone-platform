@@ -252,13 +252,13 @@
   /* A fortnight is two weeks stacked (13 Nov 2026): each a grid of five equal day columns beside one time ruler. Every lesson block is
      the same height in its row; its name is cut at two lines (the whole name on hover and in the panel). */
   .b-fgrid-box { display: grid; gap: var(--space-4); overflow-x: auto; }
-  .b-fgrid { display: grid; grid-template-columns: 5.5rem repeat(var(--cols), minmax(132px, 1fr)); gap: var(--space-2); }
+  .b-fgrid { display: grid; grid-template-columns: 7.5rem repeat(var(--cols), minmax(132px, 1fr)); gap: var(--space-2); }
   .b-fgrid > * { min-width: 0; }
   .b-fgrid .b-dh { display: flex; align-items: baseline; justify-content: center; gap: var(--space-1); padding: var(--space-1) 0; border-radius: var(--radius-control); color: var(--ink-muted); }
   .b-fgrid .b-dh-wd { font-size: var(--text-label); }
   .b-fgrid .b-dh-n { font-size: var(--text-title-small); font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
-  .b-fgrid .b-dh[aria-current="date"] { background: var(--action); color: var(--action-ink); }
-  .b-fgrid .b-dh[aria-current="date"] .b-dh-n { color: var(--action-ink); }
+  .b-fgrid .b-dh[aria-current="date"] { background: var(--action-soft); color: var(--action-soft-ink); }
+  .b-fgrid .b-dh[aria-current="date"] .b-dh-n { color: var(--action-soft-ink); }
   .b-fgrid a.b-dh { text-decoration: none; }
   .b-fgrid a.b-dh:hover { background: var(--surface); }
   .b-fgrid .b-tm { display: grid; align-content: start; justify-items: end; padding: var(--space-1) var(--space-1) 0 0; font-size: var(--text-label); font-variant-numeric: tabular-nums; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
@@ -322,22 +322,6 @@
   .b-kv { display: grid; grid-template-columns: max-content 1fr; gap: var(--space-2) var(--space-4); margin: 0; }
   .b-kv dt { color: var(--ink-muted); }
   .b-kv dd { margin: 0; }
-
-  /* ---------- the gallery page (/setup/blocks) ---------- */
-  .b-gallery { display: grid; gap: var(--space-4); max-width: 1200px; }
-  .b-gallery > section { display: grid; gap: var(--space-3); }
-  .b-gallery h2 { font: var(--text-title-small)/var(--lh-title-small) var(--font-sans); margin: 0; }
-  .b-legend { display: grid; gap: var(--space-4); padding: var(--space-4); border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--ground); }
-  .b-legend h3 { font-size: var(--text-eyebrow); color: var(--ink-muted); margin: 0 0 var(--space-2); }
-  .b-legend ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-2); }
-  .b-legend .b-swatch { display: inline-flex; align-items: center; gap: var(--space-2); padding: var(--space-0) var(--space-2) var(--space-0) var(--space-0); border-radius: var(--radius-control); background: var(--panel); box-shadow: var(--shadow-card); font-size: var(--text-label); }
-  .b-legend .b-shape { width: 56px; height: 36px; background: var(--panel); box-shadow: var(--shadow-card); }
-  .b-logos { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--space-3); }
-  .b-logo { display: grid; gap: var(--space-2); margin: 0; }
-  .b-logo .b-ground { place-items: center; align-content: center; height: 96px; }
-  .b-logo .b-ground[data-ground="dark"] { --card-bg: var(--brand-basalt); }
-  .b-logo img { height: 64px; width: auto; max-width: 100%; }
-  .b-sample { padding: var(--space-3) 0 var(--space-1); display: grid; gap: var(--space-3); }
 
   /* ---------- KanbanBoard, ChildPeek and the pieces beside them (kit revision 1) ---------- */
   .b-seg { display: inline-flex; gap: var(--space-0); max-width: 100%; overflow-x: auto; padding: var(--space-0); border: 1px solid var(--line-control); border-radius: var(--radius-control); background: var(--ground); }
@@ -451,7 +435,9 @@
   .b-stat-d[data-dir="down"] { background: var(--state-late-bg); color: var(--state-late); }
 
   /* ---------- Pct: a percent in its state colour (ok from 90, wait from the watch line, late below); PctBlock tints the cell ---------- */
-  .b-pct { font-weight: 600; }
+  .b-pct { font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  /* a number and its unit, and a number column's heading, stay on one line */
+  table.grid :is(th, td).num { white-space: nowrap; }
   .b-pct[data-pct="ok"] { color: var(--state-ok); }
   .b-pct[data-pct="wait"] { color: var(--state-wait); }
   .b-pct[data-pct="late"] { color: var(--state-late); }
@@ -549,7 +535,7 @@
   .b-selbar .b-level b { font-weight: 600; }
   .b-selbar .b-level span { min-width: 0; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
   @media (max-width: 900px) {
-    .b-selbar { position: fixed; left: var(--space-3); right: var(--space-3); bottom: calc(56px + env(safe-area-inset-bottom, 0px) + var(--space-2)); max-height: 50dvh; overflow-y: auto; padding: var(--space-2); }
+    .b-selbar[data-level-picker] { position: fixed; left: var(--space-3); right: var(--space-3); bottom: calc(56px + env(safe-area-inset-bottom, 0px) + var(--space-2)); max-height: 50dvh; overflow-y: auto; padding: var(--space-2); }
     .b-selbar-levels { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .b-selbar .b-level span { display: block; white-space: nowrap; text-overflow: ellipsis; }
   }
@@ -673,6 +659,11 @@
   /* a full tap target on a phone or touch screen (u121: 44 px at 400 px); compact only where a fine pointer and a wide screen are */
   .b-hist button { display: inline-grid; place-items: center; width: var(--tap); height: var(--tap); border: 1px solid var(--line-control); border-radius: var(--radius-control); background: var(--ground); color: var(--ink-muted); cursor: pointer; }
   .b-hist button:hover { color: var(--ink); border-color: var(--ink-faint); }
+
+  /* Section aside: a link there is a full tap target (ADR 0213, P13) */
+  .b-sec-aside { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+  .b-sec-aside > a { display: inline-flex; align-items: center; min-height: var(--tap); }
+
   @media (min-width: 768px) and (hover: hover) and (pointer: fine) {
     .b-hist button { width: calc(var(--tap) - var(--space-2)); height: calc(var(--tap) - var(--space-2)); }
   }

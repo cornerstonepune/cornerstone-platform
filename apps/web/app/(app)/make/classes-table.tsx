@@ -1,4 +1,5 @@
 import Link from "@/components/link";
+import { ActionLink } from "@/components/ui/action";
 import { DataTable } from "@/components/data-table";
 import { StatusChip, type State } from "@/components/status-chip";
 import type { Column } from "@/lib/ux-rules";
@@ -38,7 +39,11 @@ export function PacksTable({ rows, page, pageHref }: { rows: PackLine[]; page: n
       label: "",
       keep: true,
       value: (p) => p.section,
-      cell: (p) => <Link href={`/children/assessments?class=${encodeURIComponent(p.section)}&week=${encodeURIComponent(p.week)}&kind=${p.kind}`}>Look over and approve</Link>,
+      cell: (p) => (
+        <ActionLink kind="sign" small href={`/children/assessments?class=${encodeURIComponent(p.section)}&week=${encodeURIComponent(p.week)}&kind=${p.kind}`}>
+          Look over and approve
+        </ActionLink>
+      ),
     },
   ];
   return (
