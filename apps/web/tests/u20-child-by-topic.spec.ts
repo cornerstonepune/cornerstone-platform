@@ -89,21 +89,17 @@ test("a topic opens to its skills, the ones that need help first", async ({ page
   expect(await skills.evaluateAll((els) => els.map((e) => e.getAttribute("data-rag")))).toEqual(["red", "amber", "green"]);
 });
 
-test("every parent report waiting on a person is one list, and a child's page ends on theirs", async ({ page }) => {
-  // a child's page ends on the parent report, its state in words
+test("every parent report waiting on a person is one list, and a child's page says theirs on its tab", async ({ page }) => {
+  // a child's page says the parent report's state in a word on its tab (Nimish, 10 Dec: the page no longer ends on a panel for it)
+  const tab = page.locator("[data-child-tabs] [data-tab='parent']");
   await page.goto(`/growth/${kids.Ishaan}`);
-  // the page streams in after its frame (each part read on its own), so the order is read once it is all there
-  await expect(page.getByRole("region", { name: "Parent report" })).toBeVisible();
-  const regions = await page.getByRole("main").getByRole("region").evaluateAll((els) => els.map((e) => e.getAttribute("aria-label")));
-  expect(regions.at(-1)).toBe("Parent report");
-  await expect(page.getByRole("region", { name: "Parent report" })).toContainText("Written, waiting for a person to approve it");
+  await expect(tab).toContainText("to approve");
+  await expect(tab).toHaveAttribute("href", `/growth/${kids.Ishaan}/parent`);
   await page.goto(`/growth/${kids.Kabir}`);
-  await expect(page.getByRole("region", { name: "Parent report" })).toContainText("Not written yet");
-  await expect(page.getByRole("region", { name: "Parent report" }).getByRole("link", { name: "Write it →" })).toBeVisible();
+  await expect(tab).toContainText("to write");
   // nothing signed off is nothing to write from: the engine writes no report from nothing, so no one is asked to
   await page.goto(`/growth/${kids.Mira}`);
-  await expect(page.getByRole("region", { name: "Parent report" })).toContainText("Nothing to report yet");
-  await expect(page.getByRole("region", { name: "Parent report" }).getByRole("link")).toHaveCount(0);
+  await expect(tab).toContainText("nothing yet");
 
   // one list on the Reports screen (the old list folded into it, UI-8e): each child's report state in words, each name opening the
   // report; a child with nothing to report says so. Rows are in Sr. No. order, never ranked (CP-19's school rule), so each state is

@@ -19,7 +19,7 @@ says:
   - words: "When we click on it, we need to think about how multiple topics will then have a view of what the entire profile of the child will look like"
     proved_by: "apps/web/tests/u20-child-by-topic.spec.ts::a topic opens to its skills, the ones that need help first"
   - words: "I can't seem to actually find where I go and check the papers or questions for which human validation is required."
-    proved_by: "apps/web/tests/u20-child-by-topic.spec.ts::every parent report waiting on a person is one list, and a child's page ends on theirs"
+    proved_by: "apps/web/tests/u20-child-by-topic.spec.ts::every parent report waiting on a person is one list, and a child's page says theirs on its tab"
 manual:
   - "Website only: Vercel deploys it on merge. No migration."
 scenarios: []

@@ -81,7 +81,7 @@ test.afterAll(async () => {
 });
 
 test("the child's page shows the home assessment's questions before it prints, and different questions make no paper", { tag: "@core" }, async ({ page }) => {
-  await page.goto(`/growth/${child}`);
+  await page.goto(`/growth/${child}?tab=home`);
   const panel = page.getByRole("region", { name: "Home assessment" });
   // the questions themselves, under their skill and level, before anything prints
   const questions = panel.getByRole("list", { name: /^3-digit − 3-digit · (Easy|Medium|Hard|Advance)$/ });
@@ -91,7 +91,7 @@ test("the child's page shows the home assessment's questions before it prints, a
   await panel.screenshot({ path: `${SHOTS}/1-child-page.png` });
 
   await panel.getByRole("link", { name: "Different questions" }).click();
-  await expect(page).toHaveURL(/\?draw=1$/);
+  await expect(page).toHaveURL(/[?&]draw=1$/);
   await expect(questions.getByRole("listitem")).toHaveCount(12);
   const other = await shown(questions);
   expect(other).not.toEqual(first);
