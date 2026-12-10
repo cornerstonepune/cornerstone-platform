@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { usePathname } from "next/navigation";
 import Link from "@/components/link";
 import { useWalk } from "./frame/walk";
 import { Icon } from "@/lib/icons";
@@ -16,6 +17,9 @@ export function Trail({ thing, title }: { thing: ReactNode; /** the plain words 
   // title twice (ADR 0213 P7: a breadcrumb on every page, so a page deep in the address, /children/assessments, still says where it is)
   const top = !!door && door.label === (title ?? thing);
   const group = top ? GROUPS.find((g) => g.key === door.group)?.label : undefined;
+  // a top-level page at the top of the address (/today, /fees) needs no trail: the menu says where it is, and the logo keeps its clear space
+  const path = usePathname() ?? "";
+  if (top && path.split("/").filter(Boolean).length < 2) return null;
   return (
     <div className="mb-[var(--space-1)] flex items-center gap-[var(--space-2)] print:hidden">
     {/* back and forward beside the path (ADR 0213, P7): the browser's own, where a non-technical educator looks for them */}
