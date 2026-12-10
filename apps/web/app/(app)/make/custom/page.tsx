@@ -21,7 +21,7 @@ import { needRight } from "@/lib/rights";
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 type Plan = { seen: string; areas: { skill_set: string; name: string; level: string; seen_before: number; questions: { item_key: string; text: string }[] }[] };
 
-const ROWS = 4; // lines on the form: a paper of up to four skills
+const ROWS = 4; // lines on the form to start with; the educator adds as many more as the paper needs
 const all = (v: string | string[] | undefined) => (Array.isArray(v) ? v : v ? [v] : []);
 
 // A paper a teacher chooses for one child (goals/m1-make-papers.yaml): any skills, a level each, how many
@@ -58,14 +58,14 @@ export default async function CustomPaper({ searchParams }: Props) {
     if (res.ok) plan = (await res.json()) as Plan;
     else refused = ((await res.json().catch(() => ({}))) as { detail?: unknown }).detail?.toString() ?? `The engine refused (${res.status}).`;
   }
-  const lines = Array.from({ length: ROWS }, (_, i) => areas[i]);
+  const lines = Array.from({ length: Math.max(ROWS, areas.length) }, (_, i) => areas[i]);
 
   return (
     <>
       <PageHeader
         stage="Assessments · make"
         title={`A home assessment for ${child.first_name}`}
-        sub="Choose up to four skills, a level for each, and how many questions. You see every question before it prints; the child has seen none of them."
+        sub="Choose as many skills as you like, a level for each, and how many questions. You see every question before it prints; the child has seen none of them."
       />
       <Body>
         <div className="mb-5 flex flex-wrap gap-3">
@@ -85,6 +85,7 @@ export default async function CustomPaper({ searchParams }: Props) {
                 topics={lineTopics(g, sets, child.band, null, ROWS, usual)}
                 usual={usual}
                 start={lines.map((a) => (a ? `${a.skill_set}~${a.level}~${a.n}` : ""))}
+                least={ROWS}
               />
               <button className="btn self-start" type="submit">
                 See the paper

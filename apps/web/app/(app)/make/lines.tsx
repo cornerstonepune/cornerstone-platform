@@ -22,11 +22,15 @@ function lineOf(topics: LineTopic[], v: string): Line {
 // that topic's skills, then its level, then how many questions, so one paper can take its lines from different topics.
 // Each line reaches the form as the maker has always read it, `s` (skill~level) and `n`. With `fill`, a topic chosen
 // above the lines fills them with that topic's skills at the class's grade (goals/ui2-assessments.yaml).
-export function MakerLines({ topics, start, usual, fill = false, topic: chosen = "" }: {
-  topics: LineTopic[]; start: string[]; usual: string; fill?: boolean; topic?: string;
+// Nimish, 2026-12-10: "by default 3 topic sections, and just add one more button of add more topics", so a paper takes
+// as many lines as the educator adds; the first `least` stay, any added after them can be taken away.
+export function MakerLines({ topics, start, usual, fill = false, topic: chosen = "", least = start.length }: {
+  topics: LineTopic[]; start: string[]; usual: string; fill?: boolean; topic?: string; least?: number;
 }) {
   const [lines, setLines] = useState<Line[]>(() => start.map((v) => lineOf(topics, v)));
   const [topic, setTopic] = useState(chosen);
+  const add = () => setLines((ls) => [...ls, { topic: "", skill: "", level: "", n: "" }]);
+  const drop = (i: number) => setLines((ls) => ls.filter((_, j) => j !== i));
   const set = (i: number, change: Partial<Line>) => setLines((ls) => ls.map((l, j) => (j === i ? { ...l, ...change } : l)));
   const fillFrom = (code: string) => {
     setTopic(code);
@@ -80,9 +84,17 @@ export function MakerLines({ topics, start, usual, fill = false, topic: chosen =
               ))}
             </select>
             <input className="input" name="n" type="number" min={1} max={40} value={l.n} onChange={(e) => set(i, { n: e.target.value })} aria-label={`Questions ${i + 1}`} placeholder="How many" />
+            {i >= least ? (
+              <button type="button" className="btn tertiary col-span-2 justify-self-start" onClick={() => drop(i)}>
+                Remove topic {i + 1}
+              </button>
+            ) : null}
           </div>
         );
       })}
+      <button type="button" className="btn secondary justify-self-start" onClick={add}>
+        + Add another topic
+      </button>
     </>
   );
 }
