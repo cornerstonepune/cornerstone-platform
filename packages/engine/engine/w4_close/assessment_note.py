@@ -34,8 +34,11 @@ join capture c on c.id = r.capture_id and c.superseded_by is null
 join paper_assessment pa on pa.sheet_instance_id = c.sheet_instance_id
 join item i on i.id = r.item_id
 -- the objective the question's kind leads to through its live link, whatever the item's status: the same rule as
--- `evidence_objective`, which the child's graph counts by (ADR 0197 item 3); none until linked
-left join question_objective q on q.tenant_id = i.tenant_id and q.skill_set_code = i.skill_set_code
+-- `evidence_objective`, which the child's graph counts by (ADR 0197 item 3); none until linked. A legacy question's kind
+-- is its rung's skill with the template 'legacy' (ADR 0201), as the view says it
+left join skill ls on ls.tenant_id = i.tenant_id and ls.rung_code = i.rung_code
+                  and i.skill_set_code is null and i.template = 'legacy'
+left join question_objective q on q.tenant_id = i.tenant_id and q.skill_set_code = coalesce(i.skill_set_code, ls.code)
                               and q.template = i.template and q.status = 'live'
 left join learning_objective lo on lo.tenant_id = q.tenant_id and lo.code = q.lo_code
 where pa.child_id = %s and pa.assessment_key = %s and r.state = 'confirmed'
