@@ -1,14 +1,18 @@
 # Handoff: UX batch B6, setup pages (ADR 0213)
 
-Thread "Redesign setup pages". Converting /setup and /setup/* (minus /setup/curriculum/studio, owned by the Curriculum Studio thread) and /skill-sets/[code]/edit to the kit.
+Thread "Redesign setup pages". Converts /setup and /setup/* (not /setup/curriculum/studio, which the Curriculum Studio thread owns) and /skill-sets/[code]/edit to the kit.
 
-## Done so far
-- /setup: the area cards are now one grid (Area | What it holds | Now | Open <area>). Waiting-in-setup and the year are fact pills. Changed lately is a grid. lib/setup-overview.ts no longer runs the curriculum gap, bank totals or skill counts the page stopped showing; it was 11 s on live.
-- /setup/families: kit facts instead of the brand strip; one fee column per year (paid, bar, due); daycare and tickets in one column; no Details column (the name opens the panel). Rows are grouped "Next year to fix", then by the eldest child's class. Select-many: "Fee reminders on WhatsApp" (kind send) lists the ticked families, each with an "Open the chat" link to /fees/<id>/whatsapp, which the office sends by hand; nothing is sent from the page. "Print chosen" uses the kit's PrintChosen (PR 1422). Not-in-record reasons are short names with a tip; "Mark dealt with" is a typed sign action.
-- /setup/staff: one table folded by role; Add a person is a typed make action; grant changes are a grid.
-- /setup/roles: the role list is a grid folded School-wide / Class roles; the switches and whose-records choices are table rows; the editor and menu preview are unboxed.
-- /setup/classes: shorter purpose line. /setup/how-it-works: facts pills, shorter purpose.
+## Done
+- /setup: the cards are one grid (Area | What it holds | Now | Open <area>). Waiting items are fact pills. "Changed lately" is a grid. lib/setup-overview.ts drops the queries the page no longer shows (the page took 11 s on live).
+- /setup/families: one fee column per year (paid, bar, due); daycare and tickets share a column; rows are folded by "Next year to fix" and then by the eldest child's class. Select-many offers "Fee reminders on WhatsApp", a click-list of /fees/<id>/whatsapp links that the office sends by hand (nothing is sent automatically), and "Print chosen".
+- /setup/families/[id]: the parent actions are compact, so the table fits at 1440.
+- /setup/staff, /setup/roles: grids folded by role or reach; switches are table rows.
+- Curriculum, check (grouped by grade), sign-off (grouped by strand), skills, skill sets: typed sign/check/make actions. The skill set page uses Section instead of boxed Panels.
+- Removed: Tile strip on How it works, the families brand CSS, the `thisYear` and `PERSON_TABS` dead exports.
 
 ## Left / known
-- P3 borders, 52 px rows and P7 breadcrumbs fail on every DataTable page until kit PRs 1419 (B2) and 1421 (B3) merge.
-- how-it-works keeps its step cards (articles): tests/workflows.spec.ts pins `article` per step; converting needs a plan-branch test change. "taxonomy"/"rung" come from workflows.json text.
+- The P3 borders, 52 px rows and P7 breadcrumbs fail on every DataTable page until kit PRs 1419 and 1421 merge.
+- How it works keeps its step cards because tests/workflows.spec.ts pins `article`.
+- /setup/blocks is the old design-system gallery (8/12) and is unchanged. Proposed: retire it in favour of the DS-kit; tests u161 and u84 reference it.
+- /setup/objectives, /activities, /skills/[code] and question-bank/[key] return 404 on the local copy (no class or bank data), so they are not measured.
+- Tips go back into section headers once B7's Tip fix merges.
