@@ -209,9 +209,12 @@ def test_6_a_pull_request_cancels_its_superseded_run_main_never_does_and_the_sui
         cancels("push") is False
     )  # a merge to main is not cancelled by the next: its CI finishes, then migrate and deploy act for the newest
     group = CI["concurrency"]["group"]
-    assert "github.ref" in group and "inputs.suite" in group, (
-        "the nightly never takes the place of a merge's run"
-    )
+    # every run that is not a pull request's is a group of its own, keyed by its commit: one group for main let each merge's
+    # waiting run replace the one before it, and live got no deploy (10 Dec 2026: 9 of 11 main runs cancelled)
+    assert (
+        "github.sha" in group and "github.event.pull_request.number" in group and "github.ref" not in group
+    ), group
+    assert "inputs.suite" in group, "the nightly never takes the place of a merge's run"
     assert TRIGGERS["push"]["branches"] == ["main"]
     assert "schedule" not in TRIGGERS, "the whole suite runs from nightly.yml, not from here"
     assert TRIGGERS["workflow_call"]["inputs"]["suite"]["default"] == "core"

@@ -180,6 +180,14 @@ jobs:
               ready=""
             fi
             if [ -n "$ready" ]; then
+              # Checked again here, not only in the push job: this wait can outlast a newer merge's whole run, and a green
+              # status on an older commit after a newer one's could let Vercel promote the older build (live steps back).
+              git fetch -q origin main || true
+              for c in $(git rev-list "$SHA..origin/main" 2>/dev/null); do
+                if gh api "repos/$GITHUB_REPOSITORY/commits/$c/statuses" --jq '.[] | select(.context == "live database") | .state' | grep -qx success; then
+                  echo "${SHA::7} is not released: ${c::7}, newer, already is; the website never steps back to older code"; exit 0
+                fi
+              done
               set_status success "$why, and the engine is ready; the website may go live"
               echo "${SHA::7} is released: $why; $ready"; exit 0
             fi
