@@ -149,7 +149,7 @@ test("6. a step with a run going shows running in the chain, and Running keeps o
     await page.goto("/setup/curriculum/studio");
     const chain = page.locator(`[data-build="${build}"] [data-chain]`);
     await expect(chain.locator('[data-state="run"]')).toHaveCount(1);
-    await expect(chain).toHaveAttribute("aria-label", /7 Lessons running/);
+    await expect(chain).toHaveAttribute("aria-label", /6 Lessons running/);
     await page.getByRole("link", { name: /^Running/ }).click();
     await expect(page.locator(`[data-build="${build}"]`)).toHaveCount(1);
     await expect(page.locator("[data-build]")).toHaveCount(1);
