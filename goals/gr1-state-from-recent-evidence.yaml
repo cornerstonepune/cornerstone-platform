@@ -132,11 +132,12 @@ scenarios:
     ledger:
       - {day: 0, level: Medium, marks: "R R R R"}
       - {day: 0, level: Medium, marks: "R R R R"}
-    # Medium: 8 of 8 but on one school day: practising. (Old rule: two papers, 8 answers: ready to move up.)
+    # Medium: 8 of 8 but on one school day: got it, the next paper confirms it (ADR 0212, Nimish 10 Dec 2026; it said
+    #   practising before). (Old rule: two papers, 8 answers: ready to move up.)
     # Next: the last 2 papers, 8 of 8: up to Hard.
     expect:
-      levels: {Medium: practising}
-      skill: practising
+      levels: {Medium: got_it_confirm}
+      skill: got_it_confirm
       next: Hard
   - name: A latest paper under the bar takes secure away
     kind: graph
@@ -189,12 +190,12 @@ scenarios:
       - {day: 20, level: Hard, marks: "R R R R R"}
     # Medium: 10 of 10, two days; Hard on day 20 is 5 of 5, 17 days after day 3: re-checked, Hard above: ready to move
     #   up.
-    # Hard: 5 answers, under state.secure_min_answers (6): practising.
+    # Hard: 5 of 5, under state.secure_min_answers (6): got it, the next paper confirms it (ADR 0212).
     # The skill shows Hard, its latest level. Next: the current level is Hard (the latest answered, nothing
     #   prescribed); the last 2 Hard papers are one, 5 of 5: up to Advance.
     expect:
-      levels: {Medium: stretch_ready, Hard: practising}
-      skill: practising
+      levels: {Medium: stretch_ready, Hard: got_it_confirm}
+      skill: got_it_confirm
       next: Advance
   - name: Re-checked at the hardest level is secure
     kind: graph

@@ -99,7 +99,9 @@ def _state(conn, days, adults):
 
 def test_observers_are_days_and_adults_who_saw_it(conn):
     """Days for every kind; adults only where the evidence names who saw it (a written answer names none: 0)."""
-    assert _state(conn, 1, 0) == "practising"  # one day, however many papers
+    assert (
+        _state(conn, 1, 0) == "got_it_confirm"
+    )  # one day, however many papers: the next paper confirms it (ADR 0212)
     assert _state(conn, 2, 0) == "stretch_ready"  # written: no adult named, days decide
     assert _state(conn, 2, 1) == "practising"  # observed by one adult only
     assert _state(conn, 2, 2) == "stretch_ready"
