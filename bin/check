@@ -27,6 +27,8 @@ wireframes() {
   out=$(cd "$here" && node apps/web/scripts/tokens.mjs --check 2>&1)
   # the reference page (DS-kit, approved by hash) is made from the tokens: stale means a token moved without it (ADR 0153)
   out="$out$(cd "$here" && node docs/frontend/ds-kit/ds-kit.mjs --check >/dev/null 2>&1 || echo "design/wireframes/DS-kit.html is stale: node docs/frontend/ds-kit/ds-kit.mjs")"
+  # the UX probe is pasted into live pages, not imported anywhere: a syntax slip (v2.6) broke every live sweep with nothing red
+  out="$out$(cd "$here" && node --check docs/ux/probe.js 2>&1 | head -5)"
   [ -z "$out" ] && return 0
   printf '%s\n' "$out" >&2
   return 1
