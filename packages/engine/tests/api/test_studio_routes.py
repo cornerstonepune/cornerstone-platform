@@ -28,7 +28,7 @@ CHAIN = [
     ("gate", "Gate 1"),
     ("ai", "6 Lessons"),
     ("ai", "7 Misconceptions"),
-    ("code", "8 Questions at 4 levels"),
+    ("ai", "8 Questions at 4 levels"),
     ("ai", "9 Second checker"),
     ("gate", "Gate 2"),
     ("code", "10 Publish"),
@@ -129,8 +129,8 @@ def test_the_route_shows_how_much_of_the_machines_work_was_kept_and_none_where_i
         by=made["staff"],
     )
     steps = _steps(client, _person(conn, "curriculum_lead"), made["id"])
-    assert (steps["link"]["accuracy"], steps["units"]["accuracy"], steps["read"]["accuracy"]) == (
+    assert (steps["link"]["accuracy"], steps["units"].get("accuracy"), steps["read"].get("accuracy")) == (
         0.5,
-        1.0,
+        None,  # code places objectives: counts, no AI-kept share (S8)
         None,
     )

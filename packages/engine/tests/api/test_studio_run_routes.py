@@ -212,7 +212,7 @@ def test_moving_an_objective_to_another_unit_places_it_there_and_step_5_kept_one
         ("TST-LO-1", "TST-U1"),
         ("TST-LO-2", "TST-U2"),
     ]
-    assert step["accuracy"] == 0.5
+    assert step.get("accuracy") is None  # step 5 is code: a move is logged, no AI-kept share (S8)
 
 
 def test_step_6_answers_list_each_lesson_with_how_it_opens_its_minutes_and_its_status(engine):

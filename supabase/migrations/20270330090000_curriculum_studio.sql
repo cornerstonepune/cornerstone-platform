@@ -104,11 +104,12 @@ begin
     (p_tenant, 'g1', 6, 'Gate 1', 'gate', null, 'curriculum_unit'),
     (p_tenant, 'lessons', 7, '6 Lessons', 'ai', 'skill.lesson', 'lesson'),
     (p_tenant, 'misconceptions', 8, '7 Misconceptions', 'ai', null, null),
-    (p_tenant, 'questions', 9, '8 Questions at 4 levels', 'code', null, 'question_objective'),
+    (p_tenant, 'questions', 9, '8 Questions at 4 levels', 'ai', 'skill.question-objective', 'question_objective'),
     (p_tenant, 'checker', 10, '9 Second checker', 'ai', 'skill.lesson.validate', null),
     (p_tenant, 'g2', 11, 'Gate 2', 'gate', null, 'lesson'),
     (p_tenant, 'publish', 12, '10 Publish', 'code', null, null)
-  on conflict (tenant_id, key) do nothing;
+  -- what a step is (code, a model, a person, a gate) is the chain's, so a second run puts it right (step 8 calls a model)
+  on conflict (tenant_id, key) do update set kind = excluded.kind, prompt_purpose = excluded.prompt_purpose;
 
   if scope is null or frameworks is null then
     return;

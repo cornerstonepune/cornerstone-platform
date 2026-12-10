@@ -59,6 +59,21 @@ def _made(conn: db.Conn, tenant: db.Id, step: dict, build: dict) -> dict[str, An
     if step["kind"] == "gate":
         return {"count": sum(r["status"] in SIGNED for r in found)}
     out: dict[str, Any] = {"count": len(found)}
+    if step["kind"] == "ai":  # only a model's work is kept or fixed as is; code and a person's step show counts
+        out.update(_accuracy(conn, tenant, step, build, found))
+    if any(r["status"] for r in found):
+        by_status: dict[str, int] = {}
+        for r in found:
+            by_status[r["status"]] = by_status.get(r["status"], 0) + 1
+        out["by_status"] = by_status
+    if table == "lesson":
+        out["pre_educator"] = sum(r["pre_educator"] for r in found)
+    return out
+
+
+def _accuracy(conn: db.Conn, tenant: db.Id, step: dict, build: dict, found: list) -> dict[str, Any]:
+    """An AI step's "AI kept as is": its machine rows no person fixed, over its machine rows."""
+    table = step["output_table"]
     machine = {r["key"] for r in found if r["machine"]}
     fixed = {
         r["target_key"]
@@ -70,15 +85,7 @@ def _made(conn: db.Conn, tenant: db.Id, step: dict, build: dict) -> dict[str, An
     }
     # a machine row a person removed is gone from the table but still counts as made: the machine made it wrong
     made = machine | fixed
-    out["accuracy"] = len(machine - fixed) / len(made) if made else None
-    if any(r["status"] for r in found):
-        by_status: dict[str, int] = {}
-        for r in found:
-            by_status[r["status"]] = by_status.get(r["status"], 0) + 1
-        out["by_status"] = by_status
-    if table == "lesson":
-        out["pre_educator"] = sum(r["pre_educator"] for r in found)
-    return out
+    return {"accuracy": len(machine - fixed) / len(made) if made else None}
 
 
 def builds(conn: db.Conn, tenant: db.Id) -> list[dict[str, Any]]:
