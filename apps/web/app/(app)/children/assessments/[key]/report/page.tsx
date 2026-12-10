@@ -16,7 +16,9 @@ import { Notice } from "@/components/parts";
 import { EmptyState } from "@/components/empty-state";
 import { Refresh } from "@/components/refresh";
 import { Button } from "@/components/ui/button";
-import { bars, VERDICT_STATE } from "./child-report";
+import { bars, toCheck, VERDICT_STATE } from "./child-report";
+import { DataTable } from "@/components/data-table";
+import "./report.css";
 import { writeNotes } from "./note-actions";
 import { needRight } from "@/lib/rights";
 
@@ -39,21 +41,46 @@ const Rolls = ({ base, rs }: { base: string; rs: readonly string[] }) => (
   </>
 );
 const NO_SKILL = "Other questions";
-const GROUPS = [["ready", "got-it"], ["practice", "getting-there"], ["reteach", "not-yet"]] as const;
+const BLANK_SHARE = 0.4;
+/** The least "got it" verdict a child has on this paper, or none when no part was read. */
+const worst = (c: ReportCopy) => (c.parts.some((p) => p.verdict === "not-yet") ? "not-yet" : c.parts.some((p) => p.verdict === "getting-there") ? "getting-there" : c.parts.length ? "got-it" : null);
+const lower = (x: string) => x.charAt(0).toLowerCase() + x.slice(1);
 
-/** The parts of the paper across the signed-off copies, in paper order, each with the children in its three teaching groups (by Sr. No.). */
-const teaching = (done: readonly ReportCopy[]) => {
-  const codes = [...new Map(done.flatMap((c) => c.parts).map((p) => [p.code, p])).entries()].map(([code, p]) => [code, p.words, p.objective] as const);
-  return codes.map(([code, words, objective]) => ({ code, words, objective, groups: GROUPS.map(([id, verdict]) => ({ id, verdict, who: done.filter((c) => c.parts.some((p) => p.code === code && p.verdict === verdict)) })) }));
+/** One sentence for the class: the kind of question (else the part) where the class drops most, against the one it does best. */
+const classSummary = (read: readonly ReportCopy[]) => {
+  const sum = new Map<string, { words: string; right: number; of: number }>();
+  for (const c of read)
+    for (const p of c.parts)
+      for (const k of p.kinds.length ? p.kinds : [{ code: p.code, words: p.words, right: p.right, of: p.of }]) {
+        const x = sum.get(k.code) ?? { words: k.words, right: 0, of: 0 };
+        sum.set(k.code, { ...x, right: x.right + k.right, of: x.of + k.of });
+      }
+  const xs = [...sum.values()].filter((x) => x.of > 0).map((x) => ({ ...x, share: x.right / x.of })).sort((a, b) => a.share - b.share);
+  if (!xs.length) return "";
+  const pct = (x: { share: number }) => `${Math.round(100 * x.share)}%`;
+  if (xs.length === 1) return `${pct(xs[0])} of answers right on "${lower(xs[0].words)}".`;
+  const [low, high] = [xs[0], xs[xs.length - 1]];
+  return `The class does best on "${lower(high.words)}" (${pct(high)} right) and drops most on "${lower(low.words)}" (${pct(low)} right).`;
 };
 
-/** One sentence for the class, from the rules: the part most children need another go at, or failing that more practice. */
-const classSummary = (parts: ReturnType<typeof teaching>) => {
-  for (const id of ["reteach", "practice"] as const) {
-    const top = parts.map((p) => ({ p, n: p.groups.find((g) => g.id === id)!.who.length })).sort((a, b) => b.n - a.n)[0];
-    if (top && top.n > 0) return `${top.p.words}: ${top.n} ${id === "reteach" ? `${top.n === 1 ? "child needs" : "children need"} to keep practising` : `${top.n === 1 ? "child is" : "children are"} getting there`}.`;
+/** The small groups to teach next: each part or kind a child got under the not-yet share of, and each mistake two or more children made. */
+const teachGroups = (read: readonly ReportCopy[], errs: ReturnType<typeof classErrors>) => {
+  const out: { key: string; title: string; why: string; who: string[] }[] = [];
+  const parts = [...new Map(read.flatMap((c) => c.parts).map((p) => [p.code, p])).values()];
+  for (const p of parts) {
+    const kinds = [...new Map(read.flatMap((c) => c.parts.filter((x) => x.code === p.code).flatMap((x) => x.kinds)).map((k) => [k.code, k])).values()];
+    if (kinds.length)
+      for (const k of kinds) {
+        const who = read.filter((c) => c.parts.some((x) => x.code === p.code && x.kinds.some((y) => y.code === k.code && y.right / y.of < 0.5))).map((c) => c.roll);
+        if (who.length) out.push({ key: `kind:${k.code}`, title: k.words, why: "Got fewer than half of these right on this paper.", who });
+      }
+    else {
+      const who = read.filter((c) => c.parts.some((x) => x.code === p.code && x.verdict === "not-yet")).map((c) => c.roll);
+      if (who.length) out.push({ key: `part:${p.code}`, title: p.words.replace(/\.$/, ""), why: "Got fewer than half of these right on this paper.", who });
+    }
   }
-  return parts.length ? "Every child got it in every part of this paper." : "";
+  for (const e of errs.filter((x) => x.who.length > 1)) out.push({ key: `mistake:${e.code}`, title: e.name, why: e.repair ? `Try: ${e.repair}` : "The same mistake on more than one paper.", who: e.who });
+  return out;
 };
 
 /** Each named mistake across the class: who has it, commonest first. */
@@ -93,10 +120,16 @@ export default async function ClassReportPage({ params, searchParams }: { params
   const t = tally(all);
   // children at different levels hold different papers: one block per paper version, its level the heading
   const versions = [...new Set(done.map((c) => c.template))].map((tpl) => done.filter((c) => c.template === tpl));
-  const skills = [...new Set(done.flatMap((c) => c.answers.map((a) => a.skill ?? NO_SKILL)))];
   const base = assessmentHref(key);
-  const parts = teaching(done);
   const errs = classErrors(done);
+  // a mostly blank paper is checked before it is read (ADR 0203 item 3): it counts in no verdict, group or summary
+  const checks = done.filter(toCheck);
+  const read = done.filter((c) => !toCheck(c));
+  const gotAll = read.filter((c) => c.parts.length && c.parts.every((p) => p.verdict === "got-it"));
+  const kindCols = [...new Map(read.flatMap((c) => c.parts.flatMap((p) => p.kinds)).map((k) => [k.code, k])).values()];
+  const groups = teachGroups(read, errs);
+  const wrongs = read.flatMap((c) => c.answers).filter((a) => a.mark === "wrong" || a.mark === "working").length;
+  const unexplained = read.flatMap((c) => c.answers).filter((a) => (a.mark === "wrong" || a.mark === "working") && !a.code && !a.none).length;
   return (
     <Screen
       stage="Class report"
@@ -108,40 +141,65 @@ export default async function ClassReportPage({ params, searchParams }: { params
       <style>{"@page { size: A4 landscape; margin: 10mm; }"}</style>
       <p className="print:hidden"><Link href={`${base}/report/print`}>Print every child</Link> · <Link href={base}>Back to the assessment</Link></p>
       <div className="grid gap-[var(--space-3)]">
-        {done.some((c) => !c.thresholded) ? <p data-no-thresholds className="b-caption">The report&apos;s thresholds are not loaded yet.</p> : parts.length ? <p data-summary>{classSummary(parts)}</p> : null}
-        {parts.map((p) => (
-          <Card key={p.code} compact data-qtype={p.code}>
-            <b>{p.words}</b>
-            {p.objective ? <span data-part-objective className="b-caption">{p.objective}</span> : null}
-            {p.groups.filter((g) => g.who.length).map((g) => (
-              <p key={g.id} data-group={g.id} className="m-0">
-                <StatusChip state={VERDICT_STATE[g.verdict]} compact /> <Rolls base={base} rs={g.who.map((c) => c.roll)} />
-              </p>
-            ))}
-          </Card>
-        ))}
-        {errs.length ? (
-          <div data-class-errors className="grid gap-[var(--space-2)]">
-            <h2>Mistakes to work on</h2>
-            {errs.map((e) => (
-              <Card key={e.code} compact data-error={e.code}>
-                <b>{e.name}</b> <span className="b-muted">{e.who.length} {e.who.length === 1 ? "child" : "children"} · <Rolls base={base} rs={e.who} /></span>
-                <span>{e.description}</span>
-                {e.repair ? <span data-repair>{e.repair}</span> : null}
-              </Card>
-            ))}
-          </div>
-        ) : null}
         <StatTiles
           label="The class report"
           stats={[
             { id: "settled", line: "papers signed off", n: done.length, value: ` of ${report.copies.length}`, tone: done.length > 0 ? "ok" : undefined },
-            { id: "right", line: "answers right", n: t.right, value: ` of ${t.scored}`, tone: t.right > 0 ? "ok" : undefined },
-            { id: "working", line: "wrong, working shown", n: t.working, tone: t.working > 0 ? "wait" : undefined },
-            { id: "wrong", line: "wrong", n: t.wrong, tone: t.wrong > 0 ? "wait" : undefined },
-            { id: "blank", line: "blank", n: t.blank, tone: t.blank > 0 ? "quiet" : undefined },
+            { id: "got", line: "got it on this paper", n: gotAll.length, value: ` of ${read.length}`, tone: gotAll.length > 0 ? "ok" : undefined },
+            { id: "right", line: "answers right", n: t.scored ? Math.round((100 * t.right) / t.scored) : 0, value: "%" },
+            { id: "check", line: "papers to check first", n: checks.length, tone: checks.length > 0 ? "wait" : undefined },
           ]}
         />
+        {done.some((c) => !c.thresholded) ? <p data-no-thresholds className="b-caption">The report&apos;s thresholds are not loaded yet.</p> : read.length ? <p data-summary className="ar-lead">{classSummary(read)}</p> : null}
+        {read.length ? (
+          <div className="ar-row">
+            <section className="ar-box" data-box="next" aria-label="Teach next">
+              <h3>Teach next · small groups</h3>
+              {groups.length ? groups.map((g) => (
+                <div key={g.key} className="ar-obj" data-teach={g.key}>
+                  <div className="ar-mh"><b>{g.title}</b><span className="b-muted">{g.who.length} {g.who.length === 1 ? "child" : "children"}</span></div>
+                  <span className="b-muted">{g.why}</span>
+                  <span><Rolls base={base} rs={g.who} /></span>
+                </div>
+              )) : <p className="b-muted">Every child got it on this paper: nothing to teach again from it.</p>}
+            </section>
+            <section className="ar-box" data-box="checks" aria-label="Check first">
+              <h3>Check these papers before reading them</h3>
+              {checks.length ? (
+                <div className="ar-obj" data-check-papers>
+                  <b>{checks.map((c) => `Sr. No. ${c.roll}`).join(", ")}: mostly blank</b>
+                  <span className="b-muted">More than {Math.round(BLANK_SHARE * 100)}% of the answers are blank. That may be a scan or reading gap, not the child: open the paper and confirm. These papers get no verdict until then.</span>
+                </div>
+              ) : <p className="b-muted">No paper is mostly blank.</p>}
+              {unexplained ? (
+                <div className="ar-obj" data-unexplained={unexplained}>
+                  <b>Wrong answers no pattern explains yet: {unexplained} of {wrongs}</b>
+                  <span className="b-muted">They match no known mistake when worked back. An educator can look at the working on the child&apos;s page.</span>
+                </div>
+              ) : null}
+            </section>
+          </div>
+        ) : null}
+        {read.length ? (
+          <section className="ar-box" aria-label="Every child">
+            <h3>Every child{kindCols.length ? ", by kind of question" : ""}</h3>
+            <DataTable
+              label="Every child"
+              rows={read}
+              rowKey={(c) => c.roll}
+              more={{ page: 1, href: () => "#" }}
+              limit={Math.max(read.length, 1)}
+              extras={{ attrs: (c) => ({ "data-child-row": c.roll }) }}
+              columns={[
+                { key: "child", label: "Child", value: (c) => `Sr. No. ${c.roll}${c.name ? ` · ${c.name}` : ""}`, cell: (c) => <Link href={`${base}/report/${encodeURIComponent(c.roll)}`}>Sr. No. {c.roll}{c.name ? ` · ${c.name}` : ""}</Link> },
+                ...kindCols.map((k) => ({ key: `k-${k.code}`, label: k.words, num: true, width: "9rem", value: (c: ReportCopy) => { const x = c.parts.flatMap((p) => p.kinds).find((y) => y.code === k.code); return x ? `${x.right} of ${x.of}` : null; } })),
+                { key: "right", label: "Right", num: true, width: "6rem", value: (c) => `${tally(c.answers).right} of ${tally(c.answers).scored}` },
+                { key: "verdict", label: "On this paper", status: true, width: "12rem", value: (c) => worst(c) ?? "", cell: (c) => { const v = worst(c); return v ? <StatusChip state={VERDICT_STATE[v]} compact /> : null; } },
+                { key: "mistake", label: "Main mistake", value: (c) => c.errors[0] ? `${c.errors[0].name} (${c.errors[0].count})` : null },
+              ]}
+            />
+          </section>
+        ) : null}
         <section data-notes aria-label="Notes for the parents" className="grid gap-[var(--space-2)]">
           <h2>Notes for the parents</h2>
           <p className="b-muted">One note a child, written from their own answers on this paper. Each note reaches a parent only once an educator has opened it, read it and signed it: open a child from their row below.</p>
@@ -228,34 +286,7 @@ export default async function ClassReportPage({ params, searchParams }: { params
             </section>
           );
         })}
-        {skills.length ? <h2>By skill</h2> : null}
-        {skills.map((s) => (
-          <SkillBlock key={s} name={s} done={done} />
-        ))}
       </div>
     </Screen>
-  );
-}
-
-/** One skill across every paper version: its bar, and the children who got it wrong or left it blank, grouped by the mistake named. */
-function SkillBlock({ name, done }: { name: string; done: readonly ReportCopy[] }) {
-  const own = (c: ReportCopy) => c.answers.filter((a) => (a.skill ?? NO_SKILL) === name);
-  const t = tally(done.flatMap(own));
-  const again = new Map<string, string[]>();
-  for (const c of done)
-    for (const a of own(c).filter((x) => x.mark === "working" || x.mark === "wrong" || x.mark === "blank")) {
-      const why = a.mistake ?? (a.mark === "blank" ? "left blank" : "no mistake named");
-      const who = again.get(why) ?? [];
-      if (!who.includes(c.roll)) again.set(why, [...who, c.roll]);
-    }
-  return (
-    <Card compact data-skill={name}>
-      <b>{name}</b>
-      <StackBar parts={bars(done.flatMap(own))} />
-      <span>{t.right} of {t.scored} right</span>
-      {[...again].map(([mistake, rs]) => (
-        <p key={mistake} data-again className="m-0">{mistake}: Sr. No. {rs.join(", ")}</p>
-      ))}
-    </Card>
   );
 }

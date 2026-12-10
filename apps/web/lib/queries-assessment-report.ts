@@ -19,8 +19,12 @@ export const MARKS: Record<Mark, "markRight" | "markWorking" | "markWrong" | "ma
 };
 
 export type ReportAnswer = {
-  id: string; /** the question and box, `item:rid`: what the same question is across copies */ qid: string; /** its question's place on the paper */ at: number; label: string; asks: string; right: string | null; wrote: string; mark: Mark; mistake: string | null; /** the named mistake's code, where one is named */ code: string | null; /** a person named it as no mistake (code NONE) */ none: boolean; /** the question's operation, as `operation_sign` folds it */ op: string | null; /** the question type's code (`item.template`) */ part: string; skill: string | null;
+  id: string; /** the question and box, `item:rid`: what the same question is across copies */ qid: string; /** its question's place on the paper */ at: number; label: string; asks: string; right: string | null; wrote: string; mark: Mark; mistake: string | null; /** the named mistake's code, where one is named */ code: string | null; /** a person named it as no mistake (code NONE) */ none: boolean; /** the question's operation, as `operation_sign` folds it */ op: string | null; /** the part it counts in (an objective's code, else `skill:<name>`) */ part: string; skill: string | null;
+  /** the kind of story, in the school's words (`report.story_kinds`), where its question states one */ kind: string | null;
+  /** the step a wrong answer went wrong at, worked back from the person's reading (ADR 0203 item 4); null when not worked back or the reading changed since */ workBack: WorkBack | null;
 };
+export type WorkStep = { a: number; op: string; b: number; got: number; right: number };
+export type WorkBack = { code: string; step: number; steps: WorkStep[]; stopped: boolean } | { code?: undefined };
 export type ReportCopy = {
   roll: string; childId: string | null; name: string; level: string; template: string; settled: boolean; signedOn: string | null; answers: ReportAnswer[];
   /** the diagnosis (ADR 0182): each part of the paper, each named mistake, wrong answers with no cause named, what the level asks, the objectives */
@@ -34,7 +38,7 @@ export type Verdict = "got-it" | "getting-there" | "not-yet";
 export type PartResult = { code: string; words: string; right: number; of: number; verdict: Verdict; objective: string | null; unit: string | null; kinds: KindResult[] };
 export type KindResult = { code: string; words: string; right: number; of: number };
 /** One named mistake on one paper: seen `state.repeat_min` times is a pattern, once may be a slip. */
-export type ErrorSeen = { code: string; name: string; description: string; repair: string; count: number; pattern: boolean; wrote: { label: string; wrote: string; blank: boolean }[] };
+export type ErrorSeen = { code: string; name: string; description: string; repair: string; count: number; pattern: boolean; wrote: { label: string; wrote: string; blank: boolean; asks: string; right: string | null; work: WorkStep[]; stopped: boolean }[] };
 export type Tally = { right: number; working: number; wrong: number; blank: number; scored: number };
 
 export type Report = { key: string; title: string; copies: ReportCopy[] };
@@ -91,12 +95,14 @@ export async function loadReport(key: string, me: Session, roll?: string): Promi
   const every = [...read.values()].flat();
   const reading = (x: CaptureAnswer) => x.human_read ?? x.read ?? "";
   const named = every.length
-    ? await sql<{ id: string; code: string | null }[]>`
-        select u.id::text as id, r.named_mistakes -> u.reading ->> 'code' as code
+    ? await sql<{ id: string; code: string | null; work_back: WorkBack | null }[]>`
+        select u.id::text as id, r.named_mistakes -> u.reading ->> 'code' as code,
+               case when r.work_back ->> 'reading' = u.reading then r.work_back end as work_back
         from unnest(${every.map((x) => x.id)}::uuid[], ${every.map(reading)}::text[]) as u(id, reading)
         join item_result r on r.id = u.id`
     : [];
   const code = new Map(named.map((n) => [n.id, n.code]));
+  const worked = new Map(named.map((n) => [n.id, n.work_back]));
   const copies = copiesOf.map((p): ReportCopy => {
     const settled = p.stage === "signed off";
     // the paper's own order of questions (its template's), not the order the photographs were read in
@@ -113,7 +119,7 @@ export async function loadReport(key: string, me: Session, roll?: string): Promi
       signedOn: fact.get(p.id)?.signed ?? null,
       answers: answers.map((x, i) => {
         const mark = markOf(x);
-        const c = code.get(x.id) ?? x.misconception_codes[0] ?? null;
+        const c = code.get(x.id) ?? x.misconception_codes[0] ?? worked.get(x.id)?.code ?? null;
         return {
           id: x.id,
           qid: `${x.item_id}:${x.rid}`,
@@ -129,6 +135,8 @@ export async function loadReport(key: string, me: Session, roll?: string): Promi
           op: x.op ?? null,
           part: "",
           skill: x.set_name,
+          kind: null,
+          workBack: mark === "right" || mark === "left-out" ? null : (worked.get(x.id) ?? null),
         };
       }),
       thresholded: false, parts: [], errors: [], noCause: 0, looksLike: null, objectives: [], objectivesLinked: false,
@@ -217,6 +225,7 @@ async function diagnose(copies: ReportCopy[]) {
       if (a.mark === "right") p.right += 1;
       const kind = part.get(a.qid.split(":")[0])?.kind ?? null;
       const words = kind ? f.kinds?.[kind] : undefined;
+      a.kind = words ?? null;
       if (kind && words) {
         const k = p.kinds.find((x) => x.code === kind) ?? (p.kinds.push({ code: kind, words, right: 0, of: 0 }), p.kinds[p.kinds.length - 1]);
         k.of += 1;
@@ -229,7 +238,7 @@ async function diagnose(copies: ReportCopy[]) {
     for (const a of c.answers) if (a.code) by.set(a.code, [...(by.get(a.code) ?? []), a]);
     c.errors = [...by].map(([code, xs]) => ({
       code, name: xs[0].mistake ?? code, description: why(code, xs[0].op)?.description ?? "", repair: why(code, xs[0].op)?.repair_hint ?? "",
-      count: xs.length, pattern: xs.length >= repeat, wrote: xs.map((x) => ({ label: x.label, wrote: x.wrote, blank: x.mark === "blank" })),
+      count: xs.length, pattern: xs.length >= repeat, wrote: xs.map((x) => ({ label: x.label, wrote: x.wrote, blank: x.mark === "blank", asks: x.asks, right: x.right, work: x.workBack?.code ? x.workBack.steps : [], stopped: x.workBack?.code ? x.workBack.stopped : false })),
     })).sort((x, y) => y.count - x.count || x.name.localeCompare(y.name));
     c.noCause = c.answers.filter((a) => (a.mark === "wrong" || a.mark === "working") && !a.code && !a.none).length;
     c.looksLike = f.levels.find((l) => l.template === c.template)?.looks_like ?? null;
