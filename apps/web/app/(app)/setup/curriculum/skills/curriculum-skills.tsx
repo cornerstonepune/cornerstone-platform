@@ -102,7 +102,7 @@ export function CurriculumSkills({
       label: "Levels",
       width: "13rem",
       keep: true,
-      line: true,
+      phone: false,
       value: (l) => l.levels.join(" · "),
     },
     {

@@ -50,6 +50,8 @@ export type Column<T> = {
   /** On a phone card the cell takes the card's whole line, not half of it: a long sentence (a skill a child learns) squeezed into half a card
    *  ran to eight lines and made the list five phone screens long (live, 10 Dec 2026). */
   line?: boolean;
+  /** Left off a phone card (still in the row's own page and on a laptop): a value the same on almost every row (a skill's levels) costs a line per card. */
+  phone?: false;
 };
 
 export function visibleColumns<T>(columns: readonly Column<T>[], rows: readonly T[]): Column<T>[] {
