@@ -5,12 +5,13 @@ some of its rows, as a `flow_run` worked in the background by the same engine fu
 faked at its adapter (`llm.generate`); the website's calls and the background work share the test's transaction, rolled
 back. The rows are tests/studio_rows.py's."""
 
+import json
 import os
 
 import pytest
 
 from engine.adapters import llm
-from tests import studio_rows
+from tests import rows, studio_rows
 from tests.studio_runs import (
     H,
     _estimate,
@@ -147,8 +148,63 @@ def test_a_run_the_model_fails_ends_in_error_saying_why_and_the_step_can_be_star
     monkeypatch.setattr(llm, "generate", down)
     _start(client, lead, made["id"], "lessons")
     run = _step(client, lead, made["id"], "lessons")["run"]
-    assert run["state"] == "error" and "the model is unavailable" in run["error"]
+    # the page says it in plain words; the model's own error stays on the run's flow_run row
+    assert run["state"] == "error" and "error" not in run
+    assert run["why"] == "The model could not be reached, so the run stopped. What it finished is kept."
+    raw = conn.execute("select error from flow_run where id = %s", (run["id"],)).fetchone()["error"]
+    assert "the model is unavailable" in raw
     assert _start(client, lead, made["id"], "lessons").status_code == 202
+
+
+def _stale(conn, made, minutes):
+    """A step 6 run left running `minutes` ago with no sign of life since (its server stopped mid-run)."""
+    conn.execute(
+        "insert into config (tenant_id, key, value) values (%s, 'curriculum.studio.stale_minutes', '10')"
+        " on conflict (tenant_id, key) do update set value = excluded.value",
+        (rows.tenant(conn),),
+    )
+    return conn.execute(
+        "insert into flow_run (tenant_id, flow, trigger, request, idempotency_key, started_at, updated_at)"
+        " values (%s, 'curriculum.studio', 't', %s, %s, now() - make_interval(mins => %s),"
+        " now() - make_interval(mins => %s)) returning id::text as id",
+        (
+            rows.tenant(conn),
+            json.dumps({"build": made["id"], "step": "lessons", "only": []}),
+            f"{made['id']}:lessons",
+            minutes,
+            minutes,
+        ),
+    ).fetchone()["id"]
+
+
+def test_a_run_left_running_with_no_sign_of_life_shows_stalled_and_a_new_start_resumes_the_rest(
+    engine, monkeypatch
+):
+    """S9: past `curriculum.studio.stale_minutes` a running run with no heartbeat no longer holds the step."""
+    client, conn = engine
+    made = studio_rows.a_build(conn)
+    _in_scope(conn)
+    _waiting_for_a_lesson(conn, "TST-LO-5")
+    old = _stale(conn, made, 30)
+    lead = _lead(conn)
+    assert _step(client, lead, made["id"], "lessons")["run"]["state"] == "stalled"
+    model(monkeypatch)
+    got = _start(client, lead, made["id"], "lessons")
+    assert got.status_code == 202, got.text
+    assert _step(client, lead, made["id"], "lessons")["run"]["state"] == "done"
+    ended = conn.execute("select status, error from flow_run where id = %s", (old,)).fetchone()
+    assert ended["status"] == "error" and "no sign of life" in ended["error"]
+
+
+def test_a_run_with_a_recent_heartbeat_still_holds_the_step(engine):
+    client, conn = engine
+    made = studio_rows.a_build(conn)
+    _in_scope(conn)
+    _waiting_for_a_lesson(conn, "TST-LO-5")
+    _stale(conn, made, 2)
+    lead = _lead(conn)
+    assert _step(client, lead, made["id"], "lessons")["run"]["state"] == "running"
+    assert _start(client, lead, made["id"], "lessons").status_code == 409
 
 
 def test_an_objective_whose_lesson_the_checker_refused_is_listed_with_the_checkers_reason(
