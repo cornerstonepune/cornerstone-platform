@@ -42,7 +42,7 @@ export function EnglishLevel(p: {
 /** A level's sentence, changed on the words page at that level. */
 export function SentenceLink({ code, level }: { code: string; level: string }) {
   return (
-    <Link href={`/skill-sets/${code}/edit#words-${level}`} className="text-label">
+    <Link href={`/skill-sets/${code}/edit#words-${level}`} className="inline-flex min-h-[var(--space-5)] w-fit items-center text-label">
       Change this level&rsquo;s sentence
     </Link>
   );

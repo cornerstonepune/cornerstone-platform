@@ -2,7 +2,8 @@
 
 import { Suspense, use } from "react";
 import Link from "@/components/link";
-import { Panel, Tile } from "@/components/parts";
+import { Panel } from "@/components/parts";
+import { StatTiles } from "@/components/stat-tile";
 import { StatusChip, type State } from "@/components/status-chip";
 import { Card } from "@/components/cards";
 import { HANDOVERS, SHARED, STEPS, WORKFLOWS, handsOnTo, type Measure, type Step } from "@/lib/workflows-map";
@@ -25,11 +26,16 @@ export function EngineMap({ counts, idPrefix = "" }: { counts: Counts; idPrefix?
   const count = (b: Step["built"]) => STEPS.filter((s) => s.built === b).length;
   return (
       <div>
-        <div className="mb-5 grid grid-cols-2 gap-3 md:grid-cols-4">
-          <Tile tone="neem" n={count("live")} words="steps working" />
-          <Tile tone="bamboo" n={count("partly")} words="steps partly built" />
-          <Tile tone="monsoon" n={count("not built")} words="steps not built yet" />
-          <Tile tone="terracotta" n={STEPS.filter((s) => !s.subject.any).length} words="steps that work for one subject only today" />
+        <div className="mb-5">
+          <StatTiles
+            label="The steps in numbers"
+            stats={[
+              { n: count("live"), line: "steps working", tone: "ok" },
+              { n: count("partly"), line: "steps partly built", tone: "wait" },
+              { n: count("not built"), line: "steps not built yet", tone: "quiet" },
+              { n: STEPS.filter((s) => !s.subject.any).length, line: "for one subject only today", tone: "wait" },
+            ]}
+          />
         </div>
 
         <div className="grid min-w-0 gap-5">

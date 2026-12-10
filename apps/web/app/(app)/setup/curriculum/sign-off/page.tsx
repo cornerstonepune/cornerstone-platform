@@ -1,5 +1,7 @@
 import Link from "@/components/link";
 import { Screen } from "@/components/app-frame";
+import { ActionButton } from "@/components/ui/action";
+import { Tip } from "@/components/tip";
 import { DataTable } from "@/components/data-table";
 import { EmptyState } from "@/components/empty-state";
 import { TaughtAs } from "@/components/taught-as";
@@ -128,9 +130,22 @@ export default async function SignOffPage({ searchParams }: { searchParams: Prom
       {body}
     </section>
   );
-  const table = <T,>(label: string, columns: Column<T>[], rows: T[], rowKey: (r: T) => string, attrs?: (r: T) => Record<string, string>) => (
-    <DataTable label={label} columns={columns} rows={rows} rowKey={rowKey} limit={rows.length} more={{ page: 1, href: () => "#" }} extras={{ attrs }} />
-  );
+  // a long list is read a strand at a time (Number, Geometry and measure, Statistics and probability, then the code's family: 1Nc.01 is Number · Nc)
+  const table = <T,>(label: string, columns: Column<T>[], rows: T[], rowKey: (r: T) => string, attrs?: (r: T) => Record<string, string>, code?: (r: T) => string) => {
+    const groups = code && rows.length > 12 ? [...Map.groupBy(rows, (r) => strandOf(code(r)))] : null;
+    return (
+      <DataTable
+        label={label}
+        columns={columns}
+        rows={rows}
+        rowKey={rowKey}
+        limit={rows.length}
+        more={{ page: 1, href: () => "#" }}
+        extras={{ attrs }}
+        folds={groups?.map(([name, rs]) => ({ key: name, open: true, rows: rs, head: <h3 className="text-[length:var(--text-title-small)] font-semibold">{name} <span className="text-[var(--ink-muted)]">{rs.length}</span></h3> }))}
+      />
+    );
+  };
 
   const needs = (
     <div className="grid gap-[var(--space-5)]">
@@ -145,7 +160,7 @@ export default async function SignOffPage({ searchParams }: { searchParams: Prom
           { key: "level", label: "Stage", width: "6rem", value: (u) => u.level },
           { key: "words", label: "Cambridge says", value: (u) => short(u.words) },
           { key: "peek", label: "Words", width: "6rem", value: () => "Details", cell: words },
-        ], s.unheld, (u) => u.statement), s.unheld.length) : null}
+        ], s.unheld, (u) => u.statement, undefined, (u) => u.printed), s.unheld.length) : null}
       {s.sentBack.length ? section("Question kinds sent back", "The checker did not agree with the machine's pick. Choose the objective, or leave the kind as it is.",
         table("Question kinds sent back", kindColumns(true), s.sentBack, (k) => k.key, (k) => ({ "data-sent-back": k.key })), s.sentBack.length) : null}
     </div>
@@ -153,7 +168,7 @@ export default async function SignOffPage({ searchParams }: { searchParams: Prom
   const fine = s.fine.length || s.checked.length ? (
     <div className="grid gap-[var(--space-5)]">
       {s.fine.length ? section("Cambridge links that look fine", "Several small objectives together cover one code, so most say partly. Mark a row \"Not quite\" only if it looks off.",
-        table("Links that look fine", fineColumns, s.fine, (l) => `${l.statement}~${l.lo}`, (l) => ({ "data-fine": `${l.statement}~${l.lo}` })), s.fine.length) : null}
+        table("Links that look fine", fineColumns, s.fine, (l) => `${l.statement}~${l.lo}`, (l) => ({ "data-fine": `${l.statement}~${l.lo}` }), (l) => l.printed ?? ""), s.fine.length) : null}
       {s.checked.length ? section("Question kinds that look fine", "Each kind of question is tagged to one objective, read and agreed by the checker.",
         table("Question kinds that look fine", kindColumns(false), s.checked, (k) => k.key, (k) => ({ "data-checked": k.key })), s.checked.length) : null}
     </div>
@@ -173,7 +188,7 @@ export default async function SignOffPage({ searchParams }: { searchParams: Prom
     <Screen
       stage="Curriculum"
       title={`Does ${gradeName(s.grade)} ${s.subject} cover Cambridge?`}
-      purpose="The machine matched each Cambridge code to our objectives. Look at what needs you; the rest is signed together at the bottom."
+      purpose="The machine matched each Cambridge code to our objectives. Settle what needs you, then sign the grade."
       next={{ href: "/setup/curriculum", label: "Curriculum" }}
     >
       {q.error ? <p role="alert" className="tt-error">{q.error}</p> : null}
@@ -193,7 +208,8 @@ export default async function SignOffPage({ searchParams }: { searchParams: Prom
       <Seg label="Part of the list" items={TABS.map(([t, label]) => ({ href: here(t), label, on: t === tab, count: t === "needs" ? need : t === "fine" ? s.fine.length + s.checked.length : s.noCode.length }))} />
       {tab === "needs" ? needs : tab === "fine" ? fine : nocode}
       <div data-sign-bar className="sticky bottom-0 z-10 mt-[var(--space-5)] flex flex-wrap items-center justify-between gap-[var(--space-3)] border-t border-[var(--line)] bg-[var(--panel)] p-[var(--space-3)]">
-        <p data-signed={signed ? "" : undefined}>
+        <p data-signed={signed ? "" : undefined} className="inline-flex flex-wrap items-center gap-[var(--space-1)]">
+          <Tip term="Sign">Signing a grade records, in your name and with the date, that its Cambridge links and question tags are right. Questions use the tags only after that.</Tip>
           {signed
             ? `Signed by ${s.signedBy} on ${day(s.signedAt!)}: ${s.signedLinks} Cambridge links and ${s.live} question tags.`
             : mine ? `${need} still need you. Signing now accepts them and every other link and tag.` : "Only the person the school named as the maths signer can sign."}
@@ -201,12 +217,19 @@ export default async function SignOffPage({ searchParams }: { searchParams: Prom
         {mine && toSign + s.checked.length ? (
           <form action={signGrade}>
             <input type="hidden" name="grade" value={s.grade} />
-            <button className="btn" data-sign>
+            <ActionButton kind="sign" primary data-sign>
               Sign {gradeName(s.grade)}: {toSign} Cambridge links and {s.checked.length} question tags
-            </button>
+            </ActionButton>
           </form>
         ) : null}
       </div>
     </Screen>
   );
+}
+
+const STRAND: Record<string, string> = { N: "Number", G: "Geometry and measure", S: "Statistics and probability" };
+/** "1Nc.01" → "Number · Nc"; a code of another shape is its own group. */
+function strandOf(code: string): string {
+  const m = /^\d+([A-Z])([a-z])/.exec(code);
+  return m ? `${STRAND[m[1]] ?? m[1]} · ${m[1]}${m[2]}` : "Other codes";
 }

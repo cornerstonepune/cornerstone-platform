@@ -1,6 +1,6 @@
 {
   "note": "CP-68: the lines of each file of the site that type a colour, a corner, a shadow or a transition time of their own, or use an older page's class or material colour, instead of a token or a shared block. Held by packages/engine/tests/test_design_scale.py: no file may grow, no file may join, and a count that falls is lowered here.",
-  "total": 340,
+  "total": 331,
   "files": {
     "app/(app)/children/assessments/[key]/[roll]/answer-panel.tsx": 2,
     "app/(app)/children/assessments/[key]/[roll]/edit-paper.tsx": 4,
@@ -27,7 +27,7 @@
     "app/(app)/growth/[id]/report-panel.tsx": 2,
     "app/(app)/growth/[id]/skills-panel.tsx": 7,
     "app/(app)/growth/[id]/topics-panel.tsx": 8,
-    "app/(app)/library/page.tsx": 12,
+    "app/(app)/library/page.tsx": 3,
     "app/(app)/loading.tsx": 8,
     "app/(app)/make/[section]/home-table.tsx": 4,
     "app/(app)/make/[section]/page.tsx": 2,

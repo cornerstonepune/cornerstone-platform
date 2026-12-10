@@ -24,7 +24,7 @@ export function SignInLink({ family, parent, first }: { family: string; parent: 
       <form action={act}>
         <input type="hidden" name="family" value={family} />
         <input type="hidden" name="parent" value={parent} />
-        <button type="submit" className="b-btn" disabled={busy} aria-label={`Copy sign-in link ${first}`}>
+        <button type="submit" className="b-act b-act-sm" disabled={busy} aria-label={`Copy sign-in link ${first}`}>
           Copy sign-in link
         </button>
       </form>
