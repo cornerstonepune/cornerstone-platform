@@ -1,6 +1,5 @@
-import { Fragment, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { Card } from "@/components/cards";
-import { DataTable } from "@/components/data-table";
 import Link from "@/components/link";
 import { Screen } from "@/components/app-frame";
 import { KeyValue } from "@/components/key-value";
@@ -12,11 +11,9 @@ import { ICON_SIZE, Icon } from "@/lib/icons";
 import { requireStaff } from "@/lib/auth";
 import { isBuilt, screenHref } from "@/lib/built";
 import { sectionFor } from "@/lib/guide-path";
-import type { Column } from "@/lib/ux-rules";
 import help from "../../../design-system/help.json";
 
 type Props = { searchParams: Promise<Record<string, string | undefined>> };
-type HelpSection = (typeof help.sections)[number];
 const SECTIONS = help.sections;
 const STAGES = ["1 · The bank: skills and questions made and checked", "2 · Assemble and print the papers", "3 · Read, mark and update each child's picture", "4 · The daily round: periods, notes, the fortnight"];
 
@@ -47,7 +44,8 @@ function explained(text: string): ReactNode {
 // Start here (UI-12): what each page is for, the usual jobs and what each button does. Every section is made from docs/frontend/screens.json
 // by scripts/help.mjs, so a screen added to the inventory has its help with no hand edit. The "?" of a page opens this page at that page's
 // section (`/guide#<screen id>`); a job is a link to a built screen, so none is a dead link while screens are still being made.
-// Built from the kit (ADR 0213): the jobs are one grid, the pages are grouped under their menu group, school words carry a tip.
+// Built from the kit (ADR 0213): one list of pages, grouped under their menu group in columns, each with an Open link (the jobs);
+// school words carry a tip. It fits about 2 screens (Nimish's 2.5-screen cap, 10 Dec).
 export default async function Guide({ searchParams }: Props) {
   await requireStaff();
   const q = await searchParams;
@@ -57,21 +55,7 @@ export default async function Guide({ searchParams }: Props) {
   const jobs = SECTIONS.filter((s) => s.id !== "help" && s.id !== "login" && isBuilt(s.id) && screenHref(s.id))
     // two versions of one address (Today) are one job
     .filter((s, i, all) => all.findIndex((x) => screenHref(x.id) === screenHref(s.id)) === i);
-  const columns: Column<HelpSection>[] = [
-    {
-      key: "job",
-      label: "Page",
-      width: "16rem",
-      keep: true,
-      value: (s) => s.title,
-      cell: (s) => (
-        <a href={screenHref(s.id)!} data-job>
-          {s.title}
-        </a>
-      ),
-    },
-    { key: "for", label: "What it is for", value: (s) => s.purpose, cell: (s) => explained(s.purpose) },
-  ];
+  const isJob = new Set(jobs.map((s) => s.id));
   const groups = [...new Set(SECTIONS.map((s) => s.group))];
   return (
     <Screen
@@ -89,18 +73,13 @@ export default async function Guide({ searchParams }: Props) {
       next={{ href: from, label: came ? `Back to ${came.title}` : "Back to the page you came from" }}
     >
       <OpenSection />
-      {jobs.length ? (
-        <Section title="I want to…" count={jobs.length} why="The pages you use most. Each name opens its page." label="I want to">
-          <DataTable label="I want to" columns={columns} rows={jobs} rowKey={(s) => s.id} limit={jobs.length} more={{ by: (s) => s.group }} wide />
-        </Section>
-      ) : null}
       <Section title="The school's steps, in four stages" label="The school's four stages">
         <Stepper label="The school's four stages" steps={STAGES.map((words) => ({ state: "notYet" as const, words }))} />
       </Section>
-      <Section title="Each page" count={SECTIONS.length} why="Open a page to read what it is for and what is on it." label="Each page">
-        <div className="grid gap-[var(--space-3)]">
+      <Section title="Each page" count={SECTIONS.length} why="Open goes to the page. The name shows what it is for and what is on it." label="Each page">
+        <div className="grid items-start gap-[var(--space-4)] grid-cols-[repeat(auto-fill,minmax(min(100%,24rem),1fr))]">
           {groups.map((g) => (
-            <Fragment key={g}>
+            <div key={g} className="grid gap-[var(--space-1)]">
               <h3 className="m-0 text-[length:var(--text-body)]">{g}</h3>
               <div className="grid gap-[var(--space-1)]">
                 {SECTIONS.filter((s) => s.group === g).map((s) => (
@@ -108,6 +87,11 @@ export default async function Guide({ searchParams }: Props) {
                     <summary data-section>
                       <Icon name="details" size={ICON_SIZE.table} />
                       {s.title}
+                      {isJob.has(s.id) ? (
+                        <a href={screenHref(s.id)!} data-job className="ml-auto inline-flex min-h-[var(--space-6)] items-center px-[var(--space-2)] font-normal">
+                          Open
+                        </a>
+                      ) : null}
                     </summary>
                     <div>
                       <KeyValue
@@ -120,7 +104,7 @@ export default async function Guide({ searchParams }: Props) {
                   </Card>
                 ))}
               </div>
-            </Fragment>
+            </div>
           ))}
         </div>
       </Section>

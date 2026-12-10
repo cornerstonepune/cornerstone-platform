@@ -2,6 +2,8 @@
    read across on one line. Only the lines' layout lives here; the look is the kit's (white grid, GradeChip, ServiceChip, ShareBar). */
 @media (min-width: 768px) {
   .data-table table.grid.fam-table td { vertical-align: top; }
+  /* nine columns, two fee years among them, fit 1440 without scrolling sideways: a tighter cell side than the kit's default */
+  .data-table table.grid.fam-table :is(td, th):not(.pick) { padding-inline: var(--space-1); }
 }
 .fam-lines, .fam-money { display: grid; align-content: start; }
 .fam-ln { display: flex; align-items: center; gap: var(--space-1); min-height: var(--space-6); white-space: nowrap; }

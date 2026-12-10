@@ -49,7 +49,7 @@ export function EngineMap({ counts, idPrefix = "" }: { counts: Counts; idPrefix?
                   {w.does} <span className="fact text-[length:var(--text-caption)] text-basalt/80">{w.folder ?? "no code yet"}</span>
                 </p>
               </div>
-              <div className="grid gap-[var(--space-2)] lg:grid-cols-2">
+              <div className="grid gap-[var(--space-2)] lg:grid-cols-2 2xl:grid-cols-3">
                 {STEPS.filter((s) => s.workflow === w.code)
                   .sort(byNumber)
                   .map((s) => (
@@ -106,9 +106,6 @@ function StepCard({ s, counts, idPrefix }: { s: Step; counts: Counts; idPrefix: 
       <Suspense fallback={<p className="b-muted mt-3" data-counting>Counting…</p>}>
         <StepCount code={s.code} counts={counts} />
       </Suspense>
-      <p className="mt-2 text-label text-basalt/80">
-        Takes <span className="fact">{s.takes.join(", ")}</span> · gives <span className="fact">{s.gives.join(", ")}</span>
-      </p>
       {next.length ? (
         <p className="mt-1 text-label">
           Hands on to{" "}
@@ -123,19 +120,23 @@ function StepCard({ s, counts, idPrefix }: { s: Step; counts: Counts; idPrefix: 
         </p>
       ) : null}
       {!s.subject.any || s.built !== "live" ? <p className="mt-2 text-label text-basalt/80">{s.subject.note}</p> : null}
-      {shown.length ? (
-        <p className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-label">
-          <span className="text-basalt/80">Screens:</span>
-          {shown.map((sc) => (
-            <Link key={sc} href={sc} data-shows>
-              {sc}
-            </Link>
-          ))}
+      {/* the builders' detail (tables it takes and gives, screen addresses, files) waits behind one press: the code's words, not the school's */}
+      <details className="mt-2 text-label">
+        <summary className="cursor-pointer text-basalt/80" data-files>Files and commands</summary>
+        <p className="mt-2 text-basalt/80">
+          Takes <span className="fact">{s.takes.join(", ")}</span> · gives <span className="fact">{s.gives.join(", ")}</span>
         </p>
-      ) : null}
-      {s.files.length || s.commands.length ? (
-        <details className="mt-3 text-label">
-          <summary className="cursor-pointer text-basalt/80" data-files>Files and commands</summary>
+        {shown.length ? (
+          <p className="mt-2 flex flex-wrap gap-x-3 gap-y-1">
+            <span className="text-basalt/80">Screens:</span>
+            {shown.map((sc) => (
+              <Link key={sc} href={sc} data-shows>
+                {sc}
+              </Link>
+            ))}
+          </p>
+        ) : null}
+        {s.files.length || s.commands.length ? (
           <ul className="mt-2 grid gap-1">
             {s.files.map((f) => (
               <li key={f} className="fact">
@@ -148,8 +149,8 @@ function StepCard({ s, counts, idPrefix }: { s: Step; counts: Counts; idPrefix: 
               </li>
             ))}
           </ul>
-        </details>
-      ) : null}
+        ) : null}
+      </details>
     </Card>
   );
 }
@@ -159,7 +160,7 @@ function StepCount({ code, counts }: { code: string; counts: Counts }) {
   if (!live) return <p className="b-muted mt-3" data-not-counted>Not counted: the database was slow. Open it again in a minute.</p>;
   const m = live[code];
   return m ? (
-        <p className="mt-3 text-[length:var(--text-label)]" data-measure={code}>
+        <p className="mt-2 text-[length:var(--text-label)]" data-measure={code}>
           <span className="font-heading text-title-page">{m.n.toLocaleString("en-IN")}</span> {m.words}
           {m.when ? <span className="text-basalt/80"> · last {dateWords(m.when)}</span> : null}
         </p>
