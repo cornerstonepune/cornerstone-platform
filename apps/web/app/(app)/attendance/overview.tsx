@@ -51,17 +51,16 @@ export async function OverviewTab({ ov, email, names, at, load, reg, prev, why }
     .flatMap(([k, r]) => (byChild.get(k) ? [{ child: byChild.get(k)!, ...r }] : []))
     .sort((a, b) => (a.child.pct ?? 101) - (b.child.pct ?? 101));
   // the reasons are filter tags with their counts over one table of children (Nimish, 10 Dec: no blocks dropped wherever there is room)
-  const tagOf = (r: Reason, d: string) => (r === "same_weekday" ? `day-${d}` : r);
   const tags = new Map<string, { label: string; n: number; state: "late" | "wait" }>();
   for (const w of watched)
-    w.why.forEach((r, i) => {
-      const k = tagOf(r, w.details[i]);
-      const t = tags.get(k) ?? { label: r === "same_weekday" ? `Away most ${w.details[i]}s` : r === "under" ? `Under ${ov.watch_pct}%` : r === "away_running" ? "Away 3+ days running" : "Often late", n: 0, state: r === "under" || r === "away_running" ? "late" : "wait" };
+    new Set(w.why).forEach((r) => {
+      const k = r;
+      const t = tags.get(k) ?? { label: r === "same_weekday" ? "Away most of one weekday" : r === "under" ? `Under ${ov.watch_pct}%` : r === "away_running" ? "Away 3+ days running" : "Often late", n: 0, state: r === "under" || r === "away_running" ? "late" : "wait" };
       tags.set(k, { ...t, n: t.n + 1 });
     });
-  const tagOrder = [...tags.keys()].sort((a, b) => ORDER.indexOf((a.startsWith("day-") ? "same_weekday" : a) as Reason) - ORDER.indexOf((b.startsWith("day-") ? "same_weekday" : b) as Reason) || a.localeCompare(b));
+  const tagOrder = [...tags.keys()].sort((a, b) => ORDER.indexOf(a as Reason) - ORDER.indexOf(b as Reason));
   const picked = why && tags.has(why) ? why : undefined;
-  const listed = picked ? watched.filter((w) => w.why.some((r, i) => tagOf(r, w.details[i]) === picked)) : watched;
+  const listed = picked ? watched.filter((w) => w.why.includes(picked as Reason)) : watched;
   const who = await childNames(email, watched.map((w) => w.child.child_id));
 
   const withToday = ov.start <= ov.today && ov.today <= ov.end;
@@ -131,27 +130,22 @@ export async function OverviewTab({ ov, email, names, at, load, reg, prev, why }
   ];
 
   const watchCols: Column<Watched>[] = [
-    { key: "child", label: "Child", width: "13rem", keep: true, value: (w) => who.get(w.child.child_id), cell: (w) => <ChildLink id={w.child.child_id} name={who.get(w.child.child_id) ?? "A child"} /> },
-    { key: "class", label: "Class", width: "10rem", keep: true, value: (w) => names.get(w.child.class_id), cell: (w) => <ClassLink id={w.child.class_id} name={names.get(w.child.class_id) ?? ""} /> },
-    { key: "term", label: "Term", width: "5.5rem", num: true, keep: true, value: (w) => say(w.child.pct), cell: (w) => <Pct p={w.child.pct} watch={ov.watch_pct} /> },
-    { key: "present", label: "Present", width: "6rem", num: true, value: (w) => w.child.present },
-    { key: "absent", label: "Away", width: "5rem", num: true, value: (w) => w.child.absent },
-    { key: "leave", label: "Leave", width: "5rem", num: true, value: (w) => w.child.leave },
-    { key: "late", label: "Late", width: "4.5rem", num: true, value: (w) => w.child.late },
-    { key: "unmarked", label: "Unmarked", width: "6.5rem", num: true, value: (w) => w.child.unmarked },
-    { key: "last", label: "Last away", width: "7rem", value: (w) => (w.child.last_away ? shortDate(w.child.last_away) : "—") },
+    { key: "child", label: "Child", width: "12rem", keep: true, value: (w) => who.get(w.child.child_id), cell: (w) => <ChildLink id={w.child.child_id} name={who.get(w.child.child_id) ?? "A child"} /> },
+    { key: "class", label: "Class", width: "9rem", keep: true, value: (w) => names.get(w.child.class_id), cell: (w) => <ClassLink id={w.child.class_id} name={names.get(w.child.class_id) ?? ""} /> },
+    { key: "term", label: "Term", width: "5rem", num: true, keep: true, value: (w) => say(w.child.pct), cell: (w) => <Pct p={w.child.pct} watch={ov.watch_pct} /> },
+    { key: "present", label: "Present", width: "5.5rem", num: true, value: (w) => w.child.present },
+    { key: "absent", label: "Away", width: "4.5rem", num: true, value: (w) => w.child.absent },
+    { key: "leave", label: "Leave", width: "4.5rem", num: true, value: (w) => w.child.leave },
+    { key: "late", label: "Late", width: "4rem", num: true, value: (w) => w.child.late },
+    { key: "unmarked", label: "Unmarked", width: "6rem", num: true, value: (w) => w.child.unmarked },
+    { key: "last", label: "Last away", width: "6rem", value: (w) => (w.child.last_away ? shortDate(w.child.last_away) : "—") },
     {
       key: "why",
       label: "Why",
       keep: true,
       value: (w) => w.words.join("; "),
-      cell: (w) => (
-        <span className="inline-flex gap-[var(--space-1)] whitespace-nowrap">
-          {w.words.map((words, i) => (
-            <StatusChip key={words} state={w.why[i] === "late_often" || w.why[i] === "same_weekday" ? "waiting" : "needsHelp"} words={words} compact />
-          ))}
-        </span>
-      ),
+      // the reasons as words on one line, no chips: the tags above already carry the colour (live, 10 Dec: three chips ran the table past the screen)
+      cell: (w) => <span className="whitespace-nowrap">{w.words.join(" · ")}</span>,
     },
   ];
   const empty = (line: string) => <EmptyState action={load}>{line}</EmptyState>;
