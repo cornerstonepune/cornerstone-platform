@@ -11,3 +11,9 @@ Thread "Redesign the curriculum experience". Nimish, 2026-12-10: "the curriculum
 ## Left / known
 - /setup/curriculum/skills and /sign-off showed "This page could not load" on live on 10 Dec ~12:00 UTC (DB time-out); the review view takes ~13 s. Speed is the page-speed thread's; this change adds no query.
 - No counts on the tabs yet: the review counts cost ~8 s on live. Add them when the review reads are fast.
+
+## Pass 2 (10 Dec, after the live review of every tab)
+- To review and All lists keep the h1 "Curriculum" (specs pin it) but say their own purpose; To review drops the map's totals from its summary band.
+- All lists is one table under the filter row: the subject chips and topic list beside it are gone (Subject and Topic are filters), `components/curriculum/navigator.tsx` deleted; the Origin column dropped (Filled already says sheet/machine/person; Origin stays a filter), so the table no longer runs off the right at 1440.
+- Skills and levels says what waits once: the amber waiting line with a typed sign link; the duplicate green button is gone.
+- Studio and Sign-off lose the extra "Curriculum" eyebrow line (the tabs and breadcrumb say it).

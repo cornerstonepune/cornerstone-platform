@@ -15,7 +15,7 @@ import { requireStaff } from "@/lib/auth";
 import { deadline } from "@/lib/deadline";
 import { curriculumRows, type CRow } from "@/lib/curriculum-rows";
 import { gateFor, readOffers } from "@/lib/curriculum-screens";
-import { approvalOf, pickApproval, pickOrigin, passes, ORIGIN_WORDS } from "@/lib/origin";
+import { approvalOf, pickApproval, pickOrigin, passes } from "@/lib/origin";
 import { grades as schoolGrades } from "@/lib/queries";
 import { asks } from "@/lib/queries-people";
 import { scopeOf } from "@/lib/scope";
@@ -25,7 +25,6 @@ import { Asks, Offers } from "./offers-asks";
 import { ApproveForm } from "./approve";
 import { LessonsToConfirm } from "./lessons-view";
 import { lessonsToConfirm } from "@/lib/lessons-to-confirm";
-import { SubjectChips, TopicList } from "@/components/curriculum/navigator";
 import { skillOpened } from "@/components/curriculum/skill-panel";
 import { skillSet } from "@/lib/queries";
 import { levels as schoolLevels } from "@/lib/levels";
@@ -109,14 +108,6 @@ export default async function Curriculum({ searchParams }: { searchParams: Promi
     return s.size ? `${HERE}?${s}` : HERE;
   };
   const shut = at({ open: "", tab: "" });
-  // the navigator's addresses: a subject chosen starts its topics afresh; a topic keeps its subject
-  const nav = (over: { subject?: string; topic?: string }) => {
-    const s = new URLSearchParams(Object.entries({ ...keep, view: undefined, ...over }).flatMap(([k, x]) => (x ? [[k, x]] : [])));
-    return s.size ? `${HERE}?${s}` : HERE;
-  };
-  // the rows each step counts: every other choice kept, the step's own left open
-  const others = all.filter((r) => (!grade || r.band === grade) && (!status || r.status === status) && passes(origin, r.origins) && (!approval || approvalOfRow(r) === approval) && (!text || r.name.toLowerCase().includes(text) || r.code.toLowerCase().includes(text)));
-  const inSubject = others.filter((r) => !subject || subjectOf(r) === subject);
   const looks = await subjectLooks();
   const uniq = (xs: string[]) => [...new Set(xs.filter(Boolean))].sort().map((x): [string, string] => [x, x]);
 
@@ -140,7 +131,6 @@ export default async function Curriculum({ searchParams }: { searchParams: Promi
     { key: "grade", label: "Grade", value: (r) => r.grade, cell: (r) => <span className="b-label b-muted" data-tag="grade">{r.grade}</span>, width: "5.5rem" },
     { key: "subject", label: "Subject", value: (r) => r.subject, width: "7.5rem" },
     { key: "topic", label: "Topic", value: (r) => r.topic, width: "9rem" },
-    { key: "origin", label: "Origin", value: (r) => r.origins.map((o) => ORIGIN_WORDS[o]).join(" · "), width: "8rem" },
     {
       key: "filled",
       label: "Filled",
@@ -189,7 +179,13 @@ export default async function Curriculum({ searchParams }: { searchParams: Promi
     <Screen
       stage=""
       title="Curriculum"
-      purpose="Every objective the school teaches, by grade, subject and unit. Open one to read and edit it."
+      purpose={
+        view === "review"
+          ? "What waits for a person: the machine's offers, the engine's questions, lessons and skills. Answer each one."
+          : view === "appendix"
+            ? "Every activity, skill, objective and topic in one list. Filter it, then open a row to read or edit it."
+            : "Every objective the school teaches, by grade, subject and unit. Open one to read and edit it."
+      }
       action={
         view !== "appendix" || sect !== "list" ? undefined : <FilterBar
           action={HERE}
@@ -211,7 +207,8 @@ export default async function Curriculum({ searchParams }: { searchParams: Promi
           open={panel}
           summary={{
             title: "The curriculum",
-            stats,
+            // To review shows what waits (its own counts on the buttons), never the map's totals
+            stats: view === "review" ? [] : stats,
             after: (
               <>
                 {open.length ? (
@@ -264,17 +261,11 @@ export default async function Curriculum({ searchParams }: { searchParams: Promi
             ))}
           </nav>
           {sect === "objectives" ? <ObjectivesList page={page} narrow={{ grade: q.grade, subject: q.subject, topic: q.topic, origin, q: q.q?.trim() || undefined }} /> : sect === "topics" ? <TopicsList /> : <>
-          <SubjectChips rows={others.map((r) => ({ subject: subjectOf(r), topic: r.topic }))} subject={subject} href={(s) => nav({ subject: s, topic: undefined })} looks={looks} />
-          <div className="flex flex-col gap-[var(--space-3)] md:flex-row md:items-start">
-            {subject ? <TopicList rows={inSubject.map((r) => ({ subject: subjectOf(r), topic: r.topic }))} topic={topic} href={(t) => nav({ subject, topic: t })} /> : null}
-            <div className="min-w-0 flex-1">
-              {rows.length === 0 ? (
-                <EmptyState next={{ href: HERE, label: "Clear the choices" }}>Nothing matches those choices.</EmptyState>
-              ) : (
-                <DataTable label="Activities and skills" columns={columns} rows={rows} rowKey={(r) => `${r.kind}:${r.code}`} more={{ page, href: (p: number) => at({ page: p }) }} extras={{ attrs: (r) => ({ "data-row": r.code, "data-origins": r.origins.join(" ") }) }} />
-              )}
-            </div>
-          </div>
+          {rows.length === 0 ? (
+            <EmptyState next={{ href: `${HERE}?view=appendix`, label: "Clear the choices" }}>Nothing matches those choices.</EmptyState>
+          ) : (
+            <DataTable label="Activities and skills" columns={columns} rows={rows} rowKey={(r) => `${r.kind}:${r.code}`} more={{ page, href: (p: number) => at({ page: p }) }} extras={{ attrs: (r) => ({ "data-row": r.code, "data-origins": r.origins.join(" ") }) }} />
+          )}
           </>}
         </>
       )}
