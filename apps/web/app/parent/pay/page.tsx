@@ -40,49 +40,29 @@ export default async function ParentPayPage() {
         </Notice>
       ) : null}
 
+      {/* two stacks, so a short card never leaves a hole beside a tall one (ADR 0213 rule 5) */}
       <div className="grid items-start gap-[var(--space-3)] md:grid-cols-2">
-        {account ? (
-          <ParentCard title="This school year">
-            <PaidSplit paid={rupees(account.paid)} remainingWords="Still to pay" remaining={rupees(Math.max(balance, 0))} credit={balance < 0 ? rupees(-balance) : undefined} share={owed > 0 ? (Number(account.paid) / owed) * 100 : 100} rest={rest} />
-            <dl className="grid grid-cols-[auto_1fr] gap-x-[var(--space-4)] gap-y-[var(--space-1)] border-t border-[var(--line)] pt-[var(--space-2)]">
-              <dt className="text-[var(--ink-muted)]">Fees for the year</dt>
-              <dd className="num text-right">{rupees(account.owed)}</dd>
-              <dt className="text-[var(--ink-muted)]">Paid</dt>
-              <dd className="num text-right">{rupees(account.paid)}</dd>
-              {account.next_due && balance > 0 ? (
-                <>
-                  <dt className="text-[var(--ink-muted)]">Next payment</dt>
-                  <dd className="num text-right">
-                    {whole(account.next_amount ?? 0)} on {on(account.next_due)}
-                  </dd>
-                </>
-              ) : null}
-            </dl>
-          </ParentCard>
-        ) : null}
-
-        <ParentCard title="What is due" aside={lines.length ? <strong className="num">{`Due now ${whole(due)}`}</strong> : null}>
-          {lines.length === 0 ? (
-            <p>Nothing is due now. Thank you.</p>
-          ) : (
-            <ul className="grid">
-              {lines.map((l) => (
-                <li key={l.charge_id} className="grid grid-cols-[1fr_auto] items-center gap-x-[var(--space-3)] gap-y-[var(--space-1)] border-t border-[var(--line)] py-[var(--space-2)] first:border-t-0 first:pt-0">
-                  <span>
-                    {SERVICE[l.service]} · {l.label}
-                    {l.child_first_name ? ` · ${l.child_first_name}` : ""}
-                  </span>
-                  <span className="num text-right font-semibold">{whole(l.amount)}</span>
-                  <span className="col-span-2">{l.state === "checking" ? <StatusChip state="waiting" words="Checking" compact /> : <StatusChip state="feeOverdue" words="Not paid" compact />}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </ParentCard>
-      </div>
-
-      {lines.length ? (
-        <div className="mt-[var(--space-3)] grid items-start gap-[var(--space-3)] md:grid-cols-2">
+        <div className="grid gap-[var(--space-3)]">
+          {account ? (
+            <ParentCard title="This school year">
+              <PaidSplit paid={rupees(account.paid)} remainingWords="Still to pay" remaining={rupees(Math.max(balance, 0))} credit={balance < 0 ? rupees(-balance) : undefined} share={owed > 0 ? (Number(account.paid) / owed) * 100 : 100} rest={rest} />
+              <dl className="grid grid-cols-[auto_1fr] gap-x-[var(--space-4)] gap-y-[var(--space-1)] border-t border-[var(--line)] pt-[var(--space-2)]">
+                <dt className="text-[var(--ink-muted)]">Fees for the year</dt>
+                <dd className="num text-right">{rupees(account.owed)}</dd>
+                <dt className="text-[var(--ink-muted)]">Paid</dt>
+                <dd className="num text-right">{rupees(account.paid)}</dd>
+                {account.next_due && balance > 0 ? (
+                  <>
+                    <dt className="text-[var(--ink-muted)]">Next payment</dt>
+                    <dd className="num text-right">
+                      {whole(account.next_amount ?? 0)} on {on(account.next_due)}
+                    </dd>
+                  </>
+                ) : null}
+              </dl>
+            </ParentCard>
+          ) : null}
+          {lines.length ? (
           <ParentCard title="How to pay">
             <p className="text-[var(--ink-muted)]">Pay in your own UPI or bank app. Nothing is paid on this page.</p>
             {to?.upi || bank ? (
@@ -108,12 +88,35 @@ export default async function ParentPayPage() {
               <p>Ask the office where to pay.</p>
             )}
           </ParentCard>
+          ) : null}
+        </div>
+        <div className="grid gap-[var(--space-3)]">
+          <ParentCard title="What is due" aside={lines.length ? <strong className="num">{`Due now ${whole(due)}`}</strong> : null}>
+            {lines.length === 0 ? (
+              <p>Nothing is due now. Thank you.</p>
+            ) : (
+              <ul className="grid">
+                {lines.map((l) => (
+                  <li key={l.charge_id} className="grid grid-cols-[1fr_auto] items-center gap-x-[var(--space-3)] gap-y-[var(--space-1)] border-t border-[var(--line)] py-[var(--space-2)] first:border-t-0 first:pt-0">
+                    <span>
+                      {SERVICE[l.service]} · {l.label}
+                      {l.child_first_name ? ` · ${l.child_first_name}` : ""}
+                    </span>
+                    <span className="num text-right font-semibold">{whole(l.amount)}</span>
+                    <span className="col-span-2">{l.state === "checking" ? <StatusChip state="waiting" words="Checking" compact /> : <StatusChip state="feeOverdue" words="Not paid" compact />}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </ParentCard>
+          {lines.length ? (
           <ParentCard title="After you pay">
             <p className="text-[var(--ink-muted)]">Send the screenshot here. The office checks it against the bank; until then it shows “Checking”.</p>
             <ClaimForm due={due} today={today} />
           </ParentCard>
+          ) : null}
         </div>
-      ) : null}
+      </div>
 
       <section aria-label="Statement" className="mt-[var(--space-5)] grid gap-[var(--space-2)]">
         <h2 className="text-[length:var(--text-title-section)] font-semibold">Statement</h2>
