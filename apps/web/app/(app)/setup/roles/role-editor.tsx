@@ -31,7 +31,7 @@ function Switch({ right, on, toggle, locked }: { right: RightRow; on: boolean; t
       data-right={right.code}
       disabled={locked}
       onClick={toggle}
-      className={`inline-flex min-h-[var(--space-6)] min-w-[var(--space-7)] cursor-pointer items-center justify-center rounded-[var(--radius-pill)] px-[var(--space-2)] font-semibold disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)] ${on ? "bg-[var(--action-soft)] text-[var(--action-soft-ink)]" : "bg-[var(--surface)] text-[var(--ink-muted)]"}`}
+      className={`inline-flex min-h-[var(--space-6)] max-md:min-h-[var(--tap)] min-w-[var(--space-7)] cursor-pointer items-center justify-center rounded-[var(--radius-pill)] px-[var(--space-2)] font-semibold disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)] ${on ? "bg-[var(--action-soft)] text-[var(--action-soft-ink)]" : "bg-[var(--surface)] text-[var(--ink-muted)]"}`}
     >
       {on ? "On" : "Off"}
     </button>
@@ -135,7 +135,7 @@ export function RoleEditor({ role, vocab, holders, addable, mine, ownerOnly }: {
                         aria-checked={reach[c.id] === v}
                         data-reach-value={v}
                         onClick={() => (setReach((r) => ({ ...r, [c.id]: v })), setSaid(null))}
-                        className={`cursor-pointer rounded-[var(--radius-control)] px-[var(--space-3)] font-semibold ${reach[c.id] === v ? "bg-[var(--action-soft)] text-[var(--action-soft-ink)]" : "text-[var(--ink-muted)]"}`}
+                        className={`cursor-pointer rounded-[var(--radius-control)] px-[var(--space-3)] font-semibold max-md:min-h-[var(--tap)] ${reach[c.id] === v ? "bg-[var(--action-soft)] text-[var(--action-soft-ink)]" : "text-[var(--ink-muted)]"}`}
                       >
                         {REACH_WORDS[v]}
                       </button>

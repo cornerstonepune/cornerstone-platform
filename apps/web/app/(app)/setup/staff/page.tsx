@@ -65,7 +65,7 @@ export default async function StaffPage({ searchParams }: Props) {
       ),
     },
     { key: "role", label: "Role", width: "15rem", keep: true, value: (p) => p.roleLabel },
-    { key: "class", label: "Class", keep: true, value: (p) => (p.classes ? p.classes.join(", ") : "Every class") },
+    { key: "class", label: "Class", keep: true, value: (p) => (p.classes ? p.classes.join(", ") : "Every class"), cell: (p) => (p.classes && p.classes.length > 2 ? <span title={p.classes.join(", ")} className="whitespace-nowrap">{p.classes.slice(0, 2).join(", ")} <span className="b-muted">+{p.classes.length - 2} more</span></span> : <span className="whitespace-nowrap">{p.classes ? p.classes.join(", ") : "Every class"}</span>) },
     { key: "sessions", label: "Sessions done", width: "8.5rem", num: true, value: (p) => (p.planned ? `${p.done} of ${p.planned}` : null) },
     { key: "confirmed", label: "Notes confirmed", width: "9.5rem", num: true, value: (p) => p.notesConfirmed },
     { key: "late", label: "Notes late", width: "6.5rem", num: true, value: (p) => p.notesLate },

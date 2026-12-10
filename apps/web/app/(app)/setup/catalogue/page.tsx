@@ -19,7 +19,7 @@ type Q = { q?: string; category?: string; page?: string; all?: string };
 const PURPOSE = "Every material the school uses, by category.";
 const LIMIT = 10;
 /** Rows the one list shows before "Show all" (a list stays under two and a half screens). */
-const FIRST = 20;
+const FIRST = 12;
 
 function Heading({ group, count }: { group: Group; count: number }) {
   return (
