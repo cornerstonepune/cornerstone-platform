@@ -83,7 +83,7 @@ export const SECTIONS: readonly Section[] = [
     label: "Studio",
     icon: "activity",
     group: "teaching",
-    pages: [{ href: "/setup/curriculum/studio", label: "Studio", match: ["/setup/curriculum/studio"], guide: false }],
+    pages: [{ label: "Studio", href: "/setup/curriculum/studio", match: ["/setup/curriculum/studio"], guide: false }],
   },
   {
     key: "fees",

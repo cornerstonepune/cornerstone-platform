@@ -17,7 +17,8 @@ export async function builds(actor: string): Promise<Build[]> {
 
 /** Who a build waits on: the machine for a code or AI step, the Curriculum lead for a person's step, the signer at a gate. */
 export type Waiting = "Machine" | "Curriculum lead" | "Signer";
-export type Where = { now: Step | null; waiting: Waiting | null };
+export type StepState = "done" | "waiting" | "queued";
+export type Where = { now: Step | null; waiting: Waiting | null; states: StepState[]; done: number };
 
 /** Where a build is, read from its counts alone: a step that made something is done, and so is a step that makes no rows (a person's pick,
  *  a step with no table yet) once a later step has made something. The first step not done is where it is now: waiting on a person at a
@@ -28,7 +29,12 @@ export function whereIs(steps: readonly Step[]): Where {
   const at = done.indexOf(false);
   const now = at < 0 ? null : steps[at];
   const waiting: Waiting | null = !now ? null : now.kind === "gate" ? "Signer" : now.kind === "person" ? "Curriculum lead" : "Machine";
-  return { now, waiting };
+  return {
+    now,
+    waiting,
+    states: steps.map((_, i) => (done[i] ? "done" : i === at && waiting !== "Machine" ? "waiting" : "queued")),
+    done: done.filter(Boolean).length,
+  };
 }
 
 /** What a step made, by its key in the chain (ADR 0195's order: `objectives`, `lessons`, ...): its count, or null when it makes no rows. */
