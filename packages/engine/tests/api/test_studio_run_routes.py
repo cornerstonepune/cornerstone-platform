@@ -110,3 +110,17 @@ def test_removing_a_link_takes_it_off_the_objective_and_step_4_kept_one_of_its_t
     step = _step(client, lead, made["id"], "link")
     assert [m["key"] for m in step["mappings"]] == [made["links"][1]]
     assert step["accuracy"] == 0.5
+
+
+def test_changing_a_link_points_the_objective_at_another_statement_as_a_persons_link(engine):
+    client, conn = engine
+    made = studio_rows.a_build(conn)
+    lead = _lead(conn)
+    change = {"action": "change", "statement": "S3", "fit": "partly_meets"}
+    assert _fix(client, lead, made["id"], "link", "mapping", made["links"][0], change).status_code == 200
+    step = _step(client, lead, made["id"], "link")
+    assert [(m["lo"], m["statement"], m["fit"], m["source"]) for m in step["mappings"]] == [
+        ("TST-LO-1", "S3", "partly_meets", "person"),
+        ("TST-LO-2", "S2", "meets", "machine"),
+    ]
+    assert step["accuracy"] == 0.5
