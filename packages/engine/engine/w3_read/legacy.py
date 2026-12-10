@@ -19,7 +19,7 @@ from engine.assess import equation, placing, tags
 from engine.assess import misconceptions as M
 from engine.assess.items import Item
 from engine.core import db, levels, settings
-from engine.w3_read import checked, paper_file, reading, render_pdf, whose_paper
+from engine.w3_read import checked, legacy_levels, paper_file, reading, render_pdf, whose_paper
 from engine.w3_read.marking import _MINUS, normalise_answer, response_of, verdicts
 
 PAPERS = db.REPO_ROOT / "supabase" / "seed" / "papers"
@@ -121,13 +121,18 @@ def load_paper(conn, path):
     for it in paper["items"]:
         t = _template_item(paper, it, where)
         keys.append((t["item_key"], str(it["n"]), t["rung"]))
+        # its level, estimated as the bank's rule gives it (legacy_levels); a level a person set is kept
+        level, rule = legacy_levels.level_of(t["spec"], where)
         row = conn.execute(
             "insert into item (tenant_id, item_key, template, rung_code, skill_codes, signal, fmt, stem,"
-            " spec, responses, source, status)"
-            " values (%s,%s,'legacy',%s,%s,%s,%s,%s,%s,%s,'legacy','active')"
+            " spec, responses, source, status, difficulty, tags)"
+            " values (%s,%s,'legacy',%s,%s,%s,%s,%s,%s,%s,'legacy','active',%s,"
+            " jsonb_build_object('level_by', %s::text, 'level_rule', %s::text))"
             " on conflict (tenant_id, item_key) do update set rung_code = excluded.rung_code,"
             " skill_codes = excluded.skill_codes, signal = excluded.signal, fmt = excluded.fmt,"
-            " stem = excluded.stem, spec = excluded.spec, responses = excluded.responses, updated_at = now()"
+            " stem = excluded.stem, spec = excluded.spec, responses = excluded.responses, updated_at = now(),"
+            " difficulty = coalesce(item.difficulty, excluded.difficulty),"
+            " tags = case when item.difficulty is null then item.tags || excluded.tags else item.tags end"
             " returning id",
             (
                 tenant,
@@ -139,6 +144,9 @@ def load_paper(conn, path):
                 t["stem"],
                 json.dumps(t["spec"]),
                 json.dumps(t["responses"]),
+                level,
+                legacy_levels.ESTIMATE,
+                rule,
             ),
         ).fetchone()
         ids.append(row["id"])
