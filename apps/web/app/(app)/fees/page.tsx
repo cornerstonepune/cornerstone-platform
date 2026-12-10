@@ -162,7 +162,7 @@ export default async function FeesPage({ searchParams }: Props) {
     { key: "owed", width: "7rem", label: "Owed", keep: true, num: true, value: (f) => f.owed, cell: (f) => rs(f.owed) },
     {
       // one line: what is due next and when, the days late in the state's colour; the instalment's name is the cell's title
-      key: "next", width: "11rem", label: "Next due", keep: true, value: (f) => f.nextOn,
+      key: "next", width: "11.75rem", label: "Next due", keep: true, value: (f) => f.nextOn,
       cell: (f) => {
         if (!f.nextOn) return <span className={MUTED}>Nothing due</span>;
         const left = between(day, f.nextOn);
@@ -274,7 +274,7 @@ export default async function FeesPage({ searchParams }: Props) {
               tone={(f) => (f.status === "overdue" ? "act" : f.status === "soon" ? "wait" : f.status === "full" ? "ok" : undefined)}
               wide
               tableClass="words"
-              actionsWidth="11rem"
+              actionsWidth="11.75rem"
               select={{
                 // remind many at once: the chosen families' WhatsApp links on one page, each opened by hand (nothing is sent from the console)
                 form: "fees-pick", name: "family", value: (f) => f.id, label: (f) => `${f.last || "Unnamed"} family`, noun: ["family", "families"],
