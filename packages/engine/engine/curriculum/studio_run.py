@@ -11,7 +11,7 @@ from psycopg.types.json import Jsonb
 
 from engine.adapters import llm_budget
 from engine.core import db
-from engine.curriculum import lessons, units
+from engine.curriculum import lessons, studio, units
 from engine.curriculum import link_questions as lq
 from engine.curriculum.studio import Refused
 from engine.skills import machines
@@ -163,8 +163,10 @@ def start(tenant: db.Id, build_id: str, step: str, by: db.Id, only: list[str] | 
     """One run of `step` for the build, kept as a `flow_run` and committed before the work begins (the page watches it).
     Returns the run's id; `work` does it."""
     with db.connect() as conn:
-        _build(conn, tenant, build_id)
+        b = _build(conn, tenant, build_id)
         _within_cap(conn, step, estimate(conn, tenant, build_id, step, only)["worst_rupees"])
+        # the version the run asks with: what the fix log names as the maker of what it makes (S5)
+        prompt = studio.version_label(studio.prompt_of(conn, tenant, step, b["subject_code"]))
         try:
             with conn.transaction():  # one run per build and step at a time: the key is held while it runs
                 run = db.one(
@@ -175,7 +177,15 @@ def start(tenant: db.Id, build_id: str, step: str, by: db.Id, only: list[str] | 
                         tenant,
                         FLOW,
                         f"studio:{by}",
-                        Jsonb({"build": build_id, "step": step, "by": str(by), "only": only or []}),
+                        Jsonb(
+                            {
+                                "build": build_id,
+                                "step": step,
+                                "by": str(by),
+                                "only": only or [],
+                                "prompt": prompt,
+                            }
+                        ),
                         f"{build_id}:{step}",
                     ),
                 )["id"]

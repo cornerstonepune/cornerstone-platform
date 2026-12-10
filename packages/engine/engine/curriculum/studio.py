@@ -59,7 +59,9 @@ def _made(conn: db.Conn, tenant: db.Id, step: dict, build: dict) -> dict[str, An
     if step["kind"] == "gate":
         return {"count": sum(r["status"] in SIGNED for r in found)}
     out: dict[str, Any] = {"count": len(found)}
-    if step["kind"] == "ai":  # only a model's work is kept or fixed as is; code and a person's step show counts
+    if (
+        step["kind"] == "ai"
+    ):  # only a model's work is kept or fixed as is; code and a person's step show counts
         out.update(_accuracy(conn, tenant, step, build, found))
     if any(r["status"] for r in found):
         by_status: dict[str, int] = {}
@@ -211,6 +213,11 @@ _MAPPINGS: dict[str, LiteralString] = {
 }
 
 
+def version_label(p: dict[str, Any] | None) -> str | None:
+    """How the fix log and a run name a prompt version: `<purpose> v<version>`."""
+    return f"{p['purpose']} v{p['version']}" if p else None
+
+
 def _prompt(conn: db.Conn, tenant: db.Id, purpose: str | None, subject: str) -> dict[str, Any] | None:
     """The words an AI step runs on: its purpose's active version for the subject (or the school's), else the newest.
     None for a step with no prompt."""
@@ -221,6 +228,14 @@ def _prompt(conn: db.Conn, tenant: db.Id, purpose: str | None, subject: str) -> 
         " and (subject is null or subject = %s) order by active desc, subject is null, version desc limit 1",
         (tenant, purpose, subject),
     ).fetchone()
+
+
+def prompt_of(conn: db.Conn, tenant: db.Id, step: str, subject: str) -> dict[str, Any] | None:
+    """The prompt step `step` runs on now (its purpose's, as `_prompt`), None for a step that runs on none."""
+    purpose = conn.execute(
+        "select prompt_purpose from curriculum_step where tenant_id = %s and key = %s", (tenant, step)
+    ).fetchone()
+    return _prompt(conn, tenant, purpose["prompt_purpose"] if purpose else None, subject)
 
 
 def build(conn: db.Conn, tenant: db.Id, build_id: str) -> dict[str, Any] | None:
@@ -280,7 +295,8 @@ def _objective(conn: db.Conn, tenant: db.Id, build: dict, lo: str) -> dict:
     return found
 
 
-Fixed = tuple[str, str, Any, Any]  # the table and key of the row changed, before, after
+# the table and key of the row changed, before, after, and the version that made the original (None when the row keeps none)
+Fixed = tuple[str, str, Any, Any, str | None]
 
 
 def _reword(conn: db.Conn, tenant: db.Id, build: dict, key: str, change: dict) -> Fixed:
@@ -290,43 +306,46 @@ def _reword(conn: db.Conn, tenant: db.Id, build: dict, key: str, change: dict) -
         "update learning_objective set title = %s where tenant_id = %s and code = %s",
         (change["wording"], tenant, key),
     )
-    return "learning_objective", key, {"wording": was["title"]}, {"wording": change["wording"]}
+    # an objective keeps no maker version of its own
+    return "learning_objective", key, {"wording": was["title"]}, {"wording": change["wording"]}, None
 
 
 def _relink(conn: db.Conn, tenant: db.Id, build: dict, key: str, change: dict) -> Fixed:
     """Step 4, a mapping, by `change["action"]`: `keep`, `remove` or `change` link `key` (`lo/framework/statement`; a
     change to `change["statement"]` with `change["fit"]`), or `add` a link from objective `change["lo"]` to
     `change["statement"]` of the build's framework with `change["fit"]`. A link a person makes is the person's."""
-    action = change["action"]
+    action, maker = change["action"], None
     if action == "add":
         lo, fw, before = _objective(conn, tenant, build, change["lo"])["code"], build["source_ref"], None
         key = f"{lo}/{fw}/{change['statement']}"
     else:
         lo, fw, st = key.split("/", 2)
         _objective(conn, tenant, build, lo)
+        # a link a Studio run made names that run (`proposal_id`), and the run the prompt version it asked with
         was = conn.execute(
-            "select statement_code, relation from objective_statement where tenant_id = %s and lo_code = %s"
-            " and framework_code = %s and statement_code = %s",
+            "select os.statement_code, os.relation, f.request ->> 'prompt' as maker from objective_statement os"
+            " left join flow_run f on f.id = os.proposal_id and f.flow = 'curriculum.studio'"
+            " where os.tenant_id = %s and os.lo_code = %s and os.framework_code = %s and os.statement_code = %s",
             (tenant, lo, fw, st),
         ).fetchone()
         if was is None or fw != build["source_ref"]:
             raise Refused(404, f"{key} is not a link of this curriculum.")
-        before = {"statement": was["statement_code"], "fit": was["relation"]}
+        before, maker = {"statement": was["statement_code"], "fit": was["relation"]}, was["maker"]
         if action == "keep":
-            return "objective_statement", key, before, before
+            return "objective_statement", key, before, before, maker
         conn.execute(
             "delete from objective_statement where tenant_id = %s and lo_code = %s and framework_code = %s"
             " and statement_code = %s",
             (tenant, lo, fw, st),
         )
         if action == "remove":
-            return "objective_statement", key, before, None
+            return "objective_statement", key, before, None, maker
     conn.execute(
         "insert into objective_statement (tenant_id, lo_code, framework_code, statement_code, relation, source)"
         " values (%s, %s, %s, %s, %s, 'person')",
         (tenant, lo, fw, change["statement"], change["fit"]),
     )
-    return "objective_statement", key, before, {"statement": change["statement"], "fit": change["fit"]}
+    return "objective_statement", key, before, {"statement": change["statement"], "fit": change["fit"]}, maker
 
 
 def _move(conn: db.Conn, tenant: db.Id, build: dict, key: str, change: dict) -> Fixed:
@@ -339,16 +358,21 @@ def _move(conn: db.Conn, tenant: db.Id, build: dict, key: str, change: dict) -> 
     ).fetchone()
     if to is None:
         raise Refused(404, f"{change['unit']} is not a unit of this curriculum.")
-    was = db.one(
-        conn, "select unit_code from learning_objective where tenant_id = %s and code = %s", (tenant, key)
-    )["unit_code"]
+    placed = db.one(
+        conn,
+        "select lo.unit_code, u.made_by from learning_objective lo left join curriculum_unit u"
+        " on u.tenant_id = lo.tenant_id and u.code = lo.unit_code where lo.tenant_id = %s and lo.code = %s",
+        (tenant, key),
+    )
+    was = placed["unit_code"]
     conn.execute(
         "update learning_objective set unit_code = %s, unit_ord = (select coalesce(max(unit_ord), 0) + 1"
         " from learning_objective where tenant_id = %s and unit_code = %s) where tenant_id = %s and code = %s",
         (to["code"], tenant, to["code"], tenant, key),
     )
     table, target = ("curriculum_unit", was) if was else ("learning_objective", key)
-    return table, target, {"lo": key, "unit": was}, {"lo": key, "unit": to["code"]}
+    # the placing was made by the code that made its unit (`code:units vN`)
+    return table, target, {"lo": key, "unit": was}, {"lo": key, "unit": to["code"]}, placed["made_by"]
 
 
 _FIXES = {("objectives", "answer"): _reword, ("link", "mapping"): _relink, ("units", "mapping"): _move}
@@ -370,11 +394,7 @@ def fix(
         raise Refused(404, "The school has no such curriculum.")
     if (step, kind) not in _FIXES:
         raise Refused(400, f"Step {step} takes no {kind} fix here.")
-    table, key, before, after = _FIXES[(step, kind)](conn, tenant, the_build, key, change)
-    purpose = db.one(
-        conn, "select prompt_purpose from curriculum_step where tenant_id = %s and key = %s", (tenant, step)
-    )["prompt_purpose"]
-    words = _prompt(conn, tenant, purpose, the_build["subject_code"])
+    table, key, before, after, maker = _FIXES[(step, kind)](conn, tenant, the_build, key, change)
     return record_fix(
         conn,
         tenant,
@@ -386,5 +406,5 @@ def fix(
         before=before,
         after=after,
         by=by,
-        prompt_version=f"{words['purpose']} v{words['version']}" if words else None,
+        prompt_version=maker,
     )
