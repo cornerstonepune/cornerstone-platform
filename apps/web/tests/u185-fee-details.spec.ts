@@ -154,7 +154,6 @@ test("5. the year switch is a segmented control; % collected by grade carries it
   const n = Number((await pct.innerText()).replace("%", ""));
   await expect(pct).toHaveAttribute("data-tone", n < 50 ? "act" : n < 75 ? "wait" : "ok");
   await years.getByRole("link", { name: "2026-27" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: /^Fees 2026-27/ })).toBeVisible();
   await expect(page.getByRole("group", { name: "Year" }).locator('[aria-current="page"]')).toHaveText("2026-27");
 });
 

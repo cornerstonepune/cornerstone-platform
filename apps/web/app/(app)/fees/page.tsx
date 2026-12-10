@@ -182,7 +182,7 @@ export default async function FeesPage({ searchParams }: Props) {
       stage={`Fees ${plan.label}`}
       stageChip={<StatusChip state={all.late ? "feeOverdue" : all.soon ? "feeSoon" : "feeUpToDate"} />}
       trail={<></>}
-      title={`Fees ${plan.label}`}
+      title="Fees"
       purpose={verdict}
       action={
         <>
