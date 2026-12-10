@@ -134,7 +134,7 @@ export default async function FeesPage({ searchParams }: Props) {
   const columns: Column<FeeLine>[] = [
     {
       // the family and the parent the office knows it by, one under the other; the name opens the Details window (ADR 0185 item 9)
-      key: "family", width: "9.5rem", label: "Family", keep: true, value: (f) => person(f.first, f.last),
+      key: "family", width: "10rem", label: "Family", keep: true, value: (f) => person(f.first, f.last),
       cell: (f) => (
         <div>
           <div className="font-semibold">{f.last || "Unnamed"} family</div>
@@ -143,12 +143,12 @@ export default async function FeesPage({ searchParams }: Props) {
       ),
     },
     // a child's own line (one fact per column); the names link from the Details window, so a screen of rows stays under 40 links (P6)
-    { key: "kids", width: "7rem", label: "Children", keep: true, value: (f) => f.kids.map((k) => k.name).join(", "),
+    { key: "kids", width: "7.5rem", label: "Children", keep: true, value: (f) => f.kids.map((k) => k.name).join(", "),
       cell: (f) => <div>{f.kids.map((k) => <div key={k.id}>{k.name}</div>)}</div> },
-    { key: "grade", width: "5rem", label: "Grade", keep: true, value: (f) => f.kids.map((k) => k.grade).join(", "),
+    { key: "grade", width: "5.5rem", label: "Grade", keep: true, value: (f) => f.kids.map((k) => k.grade).join(", "),
       cell: (f) => <div>{f.kids.map((k) => <div key={k.id} className="whitespace-nowrap">{k.grade ?? "–"}</div>)}</div> },
     {
-      key: "status", width: "7.5rem", label: "Status", keep: true, value: (f) => f.status,
+      key: "status", width: "8.5rem", label: "Status", keep: true, value: (f) => f.status,
       cell: (f) => {
         const [state, words]: [State, string | undefined] =
           f.status === "overdue" ? ["feeOverdue", undefined]
@@ -158,8 +158,8 @@ export default async function FeesPage({ searchParams }: Props) {
         return <StatusChip state={state} words={words} />;
       },
     },
-    { key: "balance", width: "6rem", label: "Balance", keep: true, num: true, lead: true, value: (f) => f.balance, cell: (f) => rs(f.balance) },
-    { key: "paid", width: "6rem", label: "Paid", keep: true, num: true, value: (f) => f.paid,
+    { key: "balance", width: "7.5rem", label: "Balance", keep: true, num: true, lead: true, value: (f) => f.balance, cell: (f) => rs(f.balance) },
+    { key: "paid", width: "7.5rem", label: "Paid", keep: true, num: true, value: (f) => f.paid,
       cell: (f) => {
         const share = Number(f.owed) > 0 ? (Number(f.paid) / Number(f.owed)) * 100 : 100;
         const due = Number(f.dueSoFar);
@@ -171,10 +171,10 @@ export default async function FeesPage({ searchParams }: Props) {
           </ShareBar>
         );
       } },
-    { key: "owed", width: "6rem", label: "Owed", keep: true, num: true, value: (f) => f.owed, cell: (f) => rs(f.owed) },
+    { key: "owed", width: "7.5rem", label: "Owed", keep: true, num: true, value: (f) => f.owed, cell: (f) => rs(f.owed) },
     {
       // one line: what is due next and when, the days late in the state's colour; the instalment's name is the cell's title
-      key: "next", width: "10.75rem", label: "Next due", keep: true, value: (f) => f.nextOn,
+      key: "next", width: "11.5rem", label: "Next due", keep: true, value: (f) => f.nextOn,
       cell: (f) => {
         if (!f.nextOn) return <span className={MUTED}>Nothing due</span>;
         const left = between(day, f.nextOn);
