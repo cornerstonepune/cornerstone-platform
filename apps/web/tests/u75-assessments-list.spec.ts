@@ -61,46 +61,41 @@ test.afterAll(async () => {
 
 const LIST = `/children/assessments?class=${SECTION}`;
 const table = (page: Page) => page.getByRole("table", { name: "Every assessment" });
-/** A topic's group in the one table: its heading row, and its rows (the body after it). */
-const topicHead = (page: Page, code: string) => table(page).locator(`tr[data-fold]:has([data-topic='${code}'])`);
-const topicRows = (page: Page, code: string) => table(page).locator(`tbody:has(tr[data-fold] [data-topic='${code}']) + tbody tr[data-assessment]`);
+const topics = (page: Page) => page.getByRole("group", { name: "Topic" });
+const rowsOf = (page: Page) => table(page).locator("tr[data-assessment]");
 
-// ADR 0213 batch B2 (Nimish, 10 Dec 2026: "grade > topic > paper"): the By topic view is now the one table itself, each topic a group in it.
-test("each topic is a group of the one table, with its heading and its count; a class chosen, every group is open", async ({ page }) => {
+// ADR 0213 batch B2 (Nimish, 10 Dec 2026: "grade > topic > paper"), then on live ("never ending tables", "multiple tables stacked"):
+// a topic is a filter tag with its count over the one flat table, never a group inside it.
+test("each topic is a tag with its count, and choosing it keeps only its papers, newest first, ten at most", async ({ page }) => {
   await page.goto(LIST);
   await expect(page.getByRole("tablist", { name: "View" })).toHaveCount(0); // no Board / Table / By topic switch any more
-  const add = topicHead(page, "ADDSUB");
-  await expect(add.getByRole("heading", { level: 3 })).toHaveText("Addition & subtraction");
-  await expect(add).toContainText("12 papers");
-  await expect(topicHead(page, "MUL")).toContainText("2 papers");
-  // a filter has narrowed the list to one class: its groups are open (unnarrowed and long, only the groups with work for the educator are)
-  await expect(add.getByRole("button", { name: "Show them" })).toHaveCount(0);
-  await expect(topicRows(page, "ADDSUB").first()).toBeVisible();
+  await expect(table(page).locator("tr[data-fold]")).toHaveCount(0);
+  await expect(topics(page).locator('[data-seg="ADDSUB"]')).toHaveText(/^Addition & subtraction\s*12$/);
+  await expect(topics(page).locator('[data-seg="MUL"]')).toHaveText(/^Multiplication\s*2$/);
+  await topics(page).locator('[data-seg="ADDSUB"]').click();
+  await expect(page).toHaveURL(/topic=ADDSUB/);
+  await expect(rowsOf(page)).toHaveCount(10);
+  await expect(page.locator("[data-hidden-rows]")).toHaveAttribute("data-hidden-rows", "2");
+  for (const name of await rowsOf(page).locator("a[data-assessment-row]").allInnerTexts()) expect(name).toContain(addName);
+  expect(await rowsOf(page).first().getAttribute("data-assessment")).toContain(`~${WEEKS[11]}~`);
+  await expect(page.getByText(/Page \d+ of \d+/)).toHaveCount(0);
+  await topics(page).locator('[data-seg="MUL"]').click();
+  await expect(rowsOf(page)).toHaveCount(2);
   await expect(page.locator("[data-filterbar]")).toContainText("Class");
 });
 
-test("a topic's group holds only its assessments, newest first, all of them (no pages)", async ({ page }) => {
+test("a stage tag and a class narrow the table, a stage with nothing is not offered, and a stage with nothing in it says so", async ({ page }) => {
   await page.goto(LIST);
-  const rows = topicRows(page, "ADDSUB");
-  await expect(rows).toHaveCount(12);
-  await expect(rows.first()).toBeVisible();
-  for (const name of await rows.locator("a[data-assessment-row]").allInnerTexts()) expect(name).toContain(addName);
-  await expect(topicRows(page, "MUL")).toHaveCount(2);
-  expect(await rows.first().getAttribute("data-assessment")).toContain(`~${WEEKS[11]}~`);
-  await expect(page.getByText(/Page \d+ of \d+/)).toHaveCount(0);
-});
-
-test("a stage and a class narrow the table, and a class with nothing says so", async ({ page }) => {
-  await page.goto(LIST);
-  const stage = page.locator("[data-filterbar] select[name=status]");
-  // one row (page charter A4): the stage is behind More filters, which stays open while one of its filters is on
-  await page.locator("[data-filterbar] details[data-more-filters] summary").click();
-  await stage.selectOption("upload");
+  const stages = page.getByRole("group", { name: "Stage" });
+  await expect(stages.locator('[data-seg="upload"]')).toHaveText(/^With the children\s*14$/);
+  await stages.locator('[data-seg="upload"]').click();
   await expect(page).toHaveURL(/status=upload/);
-  await expect(table(page).locator("tr[data-assessment]")).toHaveCount(14);
-  await stage.selectOption("check");
+  await expect(rowsOf(page)).toHaveCount(10);
+  await expect(page.locator("[data-hidden-rows]")).toHaveAttribute("data-hidden-rows", "4");
+  await expect(stages.locator('[data-seg="check"]')).toHaveCount(0);
+  await page.goto(`${LIST}&status=check`);
   await expect(table(page)).toHaveCount(0);
-  await expect(page.getByText("Nothing matches these filters")).toBeVisible();
+  await expect(page.getByText("Nothing matches")).toBeVisible();
   await expect(page.locator("[data-filterbar] select[name=class]")).toHaveValue(SECTION);
 });
 

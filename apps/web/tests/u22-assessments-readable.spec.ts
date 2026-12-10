@@ -73,18 +73,16 @@ const ours = (page: Page) => assessments(page).locator(`tr[data-assessment*="~${
 
 test("a topic keeps the assessments on its skills, and an assessment opens its copies", async ({ page }) => {
   await page.goto(`/children/assessments?class=${SECTION}&view=table`);
-  const topic = page.locator("[data-filterbar]").locator('select[name="topic"]');
-  // Topic is behind More filters (page charter A4: the row shows Class, Subject and Week)
-  await page.locator("[data-filterbar] details[data-more-filters] > summary").click();
-  await expect(topic).toBeVisible();
-  await expect(topic).toHaveValue("");
-  await topic.selectOption({ label: "Data handling" });
+  // a topic is a tag with its count (Nimish, 10 Dec 2026, on live: filter tags over one table, not groups inside it)
+  const topic = page.getByRole("group", { name: "Topic" });
+  await expect(topic.locator('[aria-current="true"]')).toHaveText(/^Every topic/);
+  await topic.getByRole("link", { name: /^Data handling/ }).click();
   await expect(page).toHaveURL(/topic=DATA\b/);
   await page.reload(); // the address the choice made, the whole page waited for
   await expect(ours(page)).toHaveCount(1);
   await expect(ours(page)).toContainText(await setName("DATA.TALLY"));
-  // a topic stays chosen when the class changes, and the class when the topic does
-  await page.locator("[data-filterbar]").locator('select[name="topic"]').selectOption({ label: "Addition & subtraction" });
+  // the class stays chosen when the topic changes
+  await topic.getByRole("link", { name: /^Addition & subtraction/ }).click();
   // the new topic's own row, waited for: the class was in the address before the choice, so waiting on it alone let a
   // slow run read Data handling's row, whose one copy then failed the count (CI, 2026-10-12)
   await expect(page).toHaveURL(/topic=ADDSUB\b/);

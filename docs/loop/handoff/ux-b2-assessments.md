@@ -8,6 +8,10 @@ Thread "Redesign assessments pages", 10 Dec 2026.
 - PR 1435: /library on the kit in place ("Every question"), linked both ways with /setup/question-bank. MERGED.
 - Specs moved with the replaced behaviour: u87 -> u213, p61 deleted, ~25 re-pointed; u51 long-table counts each fold; u49 accepts a fold whose "Show them" goes once open; goals/*.yaml name the moved tests.
 
+- PR (plan/ux-b2-real-table), after Nimish's live review: one flat table, grade switch + stage/topic tags with counts, "Needs you" first,
+  10 rows max, no groups/folds/stat boxes; FilterBar takes several segment rows; DataTable folds may carry `cells` (values in columns);
+  probe P3 checks group rows off-grid, cut words, wrapped short values. Specs u213/u81/u75/u73/u16/u22/u37/u9 follow.
+
 ## Left
 - Fold /library into Question bank (its own piece later, coordinator 10 Dec): 36 specs open /library.
 - One assessment's copies still paged by 10; its Upload/Check tabs read as untyped actions (P2).

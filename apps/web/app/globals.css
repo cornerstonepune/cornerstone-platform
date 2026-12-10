@@ -335,6 +335,10 @@ table.grid th.pin {
 table.grid .a-left {
   text-align: left;
 }
+/* the tick column: its heading's tick sits over the rows' ticks */
+table.grid th.pick {
+  text-align: center;
+}
 table.grid .a-right,
 table.grid th.num,
 table.grid td.num {

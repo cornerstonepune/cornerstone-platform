@@ -112,16 +112,13 @@ test("a class and a topic make the class's default assessment, every child's pap
 
 test("every assessment's stage, class and week are said in words", async ({ page }) => {
   await page.goto(`/children/assessments?class=${SECTION}&view=table`);
-  const filters = page.locator("[data-filterbar]");
-  // the stage is where the paper stands, in words
-  const options = await filters.locator('select[name="status"]').locator("option").allTextContents();
-  expect(options[0]).toMatch(/^Any stage/);
-  for (const o of options.slice(1)) expect(o).toMatch(/^(Created, to approve|Approved, to print|Printed, to upload|Uploaded, being read|Read, to check|Checked, to sign off|Results in|.*replaced.*)$/);
+  // the stage is where the paper stands, in words: a tag each, with its count (Nimish, 10 Dec 2026: summaries are filter tags with counts)
+  const tags = await page.getByRole("group", { name: "Stage" }).getByRole("link").allInnerTexts();
+  for (const o of tags) expect(o.replace(/\s*[\d,]+$/, "")).toMatch(/^(Needs you|To check|To sign off|To approve|Waits for print|With the children|Being read|Results in|Every paper)$/);
   // its day said in words in its name, its kind and class beside it, never an ISO week code
   const line = page.locator("tr[data-assessment]").filter({ hasText: "U16 paper" });
-  await expect(line).toContainText("Earlier paper");
-  // the class is its own column, the grade its group's (ADR 0213 batch B2: one fact per column)
-  await expect(line.locator('td[data-label="Class"]')).toHaveText(SECTION);
+  await expect(line.locator('td[data-label="Kind"]')).toHaveText("Earlier");
+  // one fact per column (ADR 0213 batch B2): the grade is the switch over the table; one class chosen, its column would say the same on every row
   expect(await page.getByRole("main").innerText(), "an ISO week code in the list").not.toMatch(/\b\d{4}-W\d{2}\b/);
   // the child's copy on the assessment's own screen: the answers to check, said once
   await line.locator("a[data-assessment-row]").click();
@@ -129,8 +126,7 @@ test("every assessment's stage, class and week are said in words", async ({ page
   await expect(copy).toHaveCount(1);
   await expect(copy).toContainText("Answers to judge");
   await page.goto(`/children/assessments?class=${SECTION}&view=table`);
-  await filters.locator("details[data-more-filters] summary").click(); // one row: the stage is behind More filters (page charter A4)
-  await filters.locator('select[name="status"]').selectOption("check");
+  await page.getByRole("group", { name: "Stage" }).locator('[data-seg="check"]').click();
   await expect(page).toHaveURL(/status=check/);
   await expect(page.locator("tr[data-assessment]").filter({ hasText: "U16 paper" })).toHaveCount(1);
 });

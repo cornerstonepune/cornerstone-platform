@@ -51,6 +51,22 @@ window.__uxProbe = function (w, route) {
     [...t.querySelectorAll('tbody tr')].slice(0, 20).forEach((r) => { const h = r.getBoundingClientRect().height; if (h > 44 && !r.querySelector('td:nth-child(1) br, td div div')) badRow++; });
     const th = t.querySelector('th'); if (th && t.querySelectorAll('tbody tr').length > 12 && !/sticky/.test(w.getComputedStyle(th).position + w.getComputedStyle(th.parentElement).position + w.getComputedStyle(t.tHead || th).position)) noSticky++; });
   const cut = tables.filter((t) => { let e = t.parentElement; while (e && e !== main) { if (e.scrollWidth > e.clientWidth + 2 && /auto|scroll|hidden/.test(w.getComputedStyle(e).overflowX)) return true; e = e.parentElement; } return false; }).length; R.m.tablesCut = cut; if (cut) fail(3, `${cut} tables cut off sideways (columns hidden)`);
+  // a table is a grid only if its content keeps to its columns (Nimish, 10 Dec, live Assessments: "this isn't even a table"): a group row's
+  // numbers sit in their columns, not in a line of text across several; no value is cut off in its cell; a short value (a date, a kind) never wraps
+  let groupOff = 0, cutText = 0, wrapped = 0;
+  // the lines its words take: text only (an icon beside the words is not a second line), tops within half a line counted as one
+  const lines = (el) => { const tw = d.createTreeWalker(el, 4); const tops = []; let n; while ((n = tw.nextNode())) { if (!n.textContent.trim()) continue; const rg = d.createRange(); rg.selectNodeContents(n); for (const r of rg.getClientRects()) if (r.width > 0) tops.push(r.top); }
+    tops.sort((a, b) => a - b); let k = 0, last = -1e9; for (const y of tops) { if (y - last > 8) k++; last = y; } return k; };
+  tables.forEach((t) => [...t.querySelectorAll('tbody tr')].filter(vis).slice(0, 40).forEach((r) => [...r.children].filter(vis).forEach((c) => {
+    const text = txt(c);
+    if ((c.colSpan || 1) >= 3 && (text.match(/\d[\d,]*/g) || []).length >= 2) groupOff++;
+    if ([c, ...c.querySelectorAll('*')].some((e) => e.scrollWidth > e.clientWidth + 1 && /hidden|clip/.test(w.getComputedStyle(e).overflowX) && txt(e))) cutText++;
+    if ((c.colSpan || 1) === 1 && text && text.length <= 24 && !c.querySelector('br, input, select, textarea') && lines(c) > 1) wrapped++;
+  })));
+  Object.assign(R.m, { groupRowsOffGrid: groupOff, cellsCut: cutText, shortValuesWrapped: wrapped });
+  if (groupOff) fail(3, `${groupOff} group rows with numbers across columns, not in them`);
+  if (cutText) fail(3, `${cutText} cells with their words cut off`);
+  if (wrapped) fail(3, `${wrapped} short values wrapped onto two lines`);
   // card rules: nothing cut off sideways, every tap target a thumb's size, values standing on the card's columns (the same few left edges in every card)
   let cardCut = 0, cardSmall = 0, cardOffGrid = 0;
   cardTables.forEach((t) => { const box = (t.closest('.data-table') || t.parentElement).getBoundingClientRect(); const edges = new Set();

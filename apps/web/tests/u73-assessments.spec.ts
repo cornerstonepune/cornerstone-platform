@@ -94,13 +94,17 @@ test("every row of Assessments is named topic · skill · level · kind · class
   }
 });
 
-test("each fact's number equals the rows behind it (10; ADR 0213 B2: one table, the board's lanes are gone)", async ({ page }) => {
+test("each fact's number equals the rows behind it (10; Nimish, 10 Dec 2026: the facts are the stage tags over the one table)", async ({ page }) => {
   await page.goto(`/children/assessments?class=${SECTION}`);
-  const tile = async (id: string) => Number(await page.locator(`[data-block=DetailPanel] [data-stat="${id}"] .b-stat-n`).innerText());
+  const stages = page.getByRole("group", { name: "Stage" });
   const rows = page.getByRole("table", { name: "Every assessment" }).locator("tr[data-assessment]");
   await expect(rows.first()).toBeAttached(); // the page streams: its rows are read once they are there
-  const waits = await rows.locator('td[data-label="Waits for"]').evaluateAll((tds) => tds.map((t) => t.textContent ?? ""));
-  expect(await tile("to-judge")).toBe(waits.reduce((n, w) => n + Number(/(\d+) answers? to judge/i.exec(w)?.[1] ?? 0), 0));
+  const kinds = await rows.locator("[data-assessment-next]").evaluateAll((es) => es.map((e) => e.getAttribute("data-stage")));
+  for (const tag of await stages.locator("[data-seg]").evaluateAll((es) => es.map((e) => [e.getAttribute("data-seg"), e.querySelector("b")?.textContent ?? ""]))) {
+    const [k, n] = tag as [string, string];
+    const want = k === "all" ? kinds.length : k === "needs" ? kinds.filter((x) => ["check", "signoff", "approve"].includes(x ?? "")).length : kinds.filter((x) => x === k).length;
+    expect(Number(n), `the ${k} tag`).toBe(want);
+  }
 });
 
 test("the papers bar's three counts sum to the copies, and the stepper's amber step is the status word (12, 14)", async ({ page }) => {

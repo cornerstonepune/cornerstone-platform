@@ -11,9 +11,9 @@ goal: >
 # navigation and approval (2026-09-23).
 says:
   - words: "this UI is important as navigation and ease of approval is important"
-    proved_by: "apps/web/tests/u3-marking.spec.ts::the class's answers waiting for a person are where the engine says they stand: the board's tile and its cards' chips"
+    proved_by: "apps/web/tests/u3-marking.spec.ts::the class's answers waiting for a person are where the engine says they stand: each row's Check action"
   - words: "each answer either settled by the engine or validated by a person"
-    proved_by: "apps/web/tests/u3-marking.spec.ts::the class's answers waiting for a person are where the engine says they stand: the board's tile and its cards' chips"
+    proved_by: "apps/web/tests/u3-marking.spec.ts::the class's answers waiting for a person are where the engine says they stand: each row's Check action"
   - words: "each answer either settled by the engine or validated by a person"
     proved_by: packages/engine/tests/test_answer_standing.py::test_each_answer_is_waiting_settled_by_the_engine_or_checked_by_a_person
   - words: "I'm not even able to see what all validations you need from our side"

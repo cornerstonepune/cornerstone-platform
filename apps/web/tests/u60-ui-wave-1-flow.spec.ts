@@ -200,7 +200,9 @@ test("Today, with what waits, opens, and its first action leads on", async ({ pa
 });
 
 test("Assessments: Make an assessment on top, one row per assessment, filters", async ({ page }) => {
-  await wholePage(page, "/children/assessments?view=table", /Assessments/, { chips: true });
+  // a row's state is its typed next action (Nimish, 10 Dec 2026), so no status chip is asked of it
+  await wholePage(page, "/children/assessments?view=table", /Assessments/);
+  await expect(page.locator("[data-assessment-next][data-action]").first()).toBeVisible();
   const make = await page.locator("[data-make]").boundingBox();
   const table = await page.locator(".data-table").first().boundingBox();
   expect(make && table && make.y < table.y, "the primary action is above the table").toBe(true);
@@ -219,7 +221,7 @@ test("Print and give: the classes as a table, a class's children as a table", as
 
 // The Upload papers page is retired (page charter B6): papers are uploaded on an assessment's Upload tab, the files read are the Reading view
 test("Uploading papers, and the papers read", async ({ page }) => {
-  await wholePage(page, `/children/assessments?class=${SECTION}&view=table`, /Assessments/, { chips: true });
+  await wholePage(page, `/children/assessments?class=${SECTION}&view=table`, /Assessments/);
   await page.goto(`/children/assessments?class=${SECTION}`);
   await expect(page.getByText("This page could not load")).toHaveCount(0);
   await page.locator("a[data-assessment-row]").first().click(); // its own page: the panel opened full page (ADR 0213 B2)

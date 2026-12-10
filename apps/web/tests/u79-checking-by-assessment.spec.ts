@@ -66,8 +66,8 @@ test("the list says, for each assessment of the class, how many answers wait for
   await expect(rows).toHaveCount(2);
   const alpha = rows.filter({ hasText: "U79 Alpha" });
   const beta = rows.filter({ hasText: "U79 Beta" });
-  await expect(alpha).toContainText("3 answers to judge");
-  await expect(beta).toContainText("2 answers to judge");
+  await expect(alpha.locator("[data-assessment-next]")).toHaveText("Check 3 answers");
+  await expect(beta.locator("[data-assessment-next]")).toHaveText("Check 2 answers");
 });
 
 test("an assessment opens into its papers in roll order, and finishing a paper offers the next paper of the same assessment", async ({ page }) => {
