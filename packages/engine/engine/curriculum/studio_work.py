@@ -117,7 +117,7 @@ _STEPS = {
 }
 
 
-def _calls_cost(conn: db.Conn, step: str) -> float:
+def calls_cost(conn: db.Conn, step: str) -> float:
     """Rupees the calls of `step`'s purposes have cost in all (each call's own flow_run row, as the adapter keeps it)."""
     return float(
         db.one(
@@ -140,7 +140,7 @@ def work(tenant: db.Id, run_id: str) -> None:
     ends the run in error with why, keeping the items already finished, and frees the step to start again."""
     with db.connect() as conn:
         req = db.one(conn, "select request from flow_run where id = %s", (run_id,))["request"]
-        began = _calls_cost(conn, req["step"])
+        began = calls_cost(conn, req["step"])
         said: dict[str, Any] = {}
         try:
             b = build_row(conn, tenant, req["build"])
@@ -161,7 +161,7 @@ def work(tenant: db.Id, run_id: str) -> None:
                 status,
                 why,
                 Jsonb({"done": done} if status == "ok" else said),
-                _calls_cost(conn, req["step"]) - began,
+                calls_cost(conn, req["step"]) - began,
                 run_id,
             ),
         )

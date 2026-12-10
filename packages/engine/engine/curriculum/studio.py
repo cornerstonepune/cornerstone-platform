@@ -10,7 +10,7 @@ nothing (None)."""
 
 from typing import Any, LiteralString
 
-from engine.core import db, settings
+from engine.core import db, prompt_sheet, settings
 
 # Each output table's rows for one build: (key, machine-made, status, pre-educator, maker: the version that made it, None
 # where the table keeps none, made_at: when it was written). Parameters: tenant, subject, grade, source, levels (None = every level).
@@ -247,6 +247,10 @@ def build(conn: db.Conn, tenant: db.Id, build_id: str) -> dict[str, Any] | None:
     for s in found["steps"]:
         # the words an AI step runs on: its purpose's active version for the subject (or the school's), else the newest
         s["prompt"] = _prompt(conn, tenant, purposes.get(s["key"]), found["subject"])
+        # whether its prompt is a locked core with a subject sheet, changed on the step's prompt page (#1395)
+        s["sheet"] = (
+            bool(purposes.get(s["key"])) and prompt_sheet.core_version(purposes[s["key"]]) is not None
+        )
         q = _ANSWERS.get(s["key"])
         s["answers"] = [dict(r) for r in conn.execute(q, params).fetchall()] if q else None
         q = _MAPPINGS.get(s["key"])

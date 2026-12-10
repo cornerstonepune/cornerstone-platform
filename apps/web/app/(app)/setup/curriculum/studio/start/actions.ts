@@ -22,6 +22,7 @@ function ticked(form: FormData): string[] {
 /** Price the ticked strands: the page again, with the choice in its address. */
 export async function priceStrands(form: FormData): Promise<void> {
   await mustHold("curriculum");
+  await requireStaff();
   const q = new URLSearchParams({ subject: said(form, "subject"), grade: said(form, "grade"), source: said(form, "source"), framework: said(form, "framework") });
   for (const s of ticked(form)) q.append("strands", s);
   redirect(`${HERE}?${q}`);

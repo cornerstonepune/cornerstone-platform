@@ -1,6 +1,6 @@
 """A step's prompt page in the Curriculum Studio (#1395, drawing s4): `GET /studio/builds/{id}/prompts/{step}` shows the
 locked core and the build's subject's sheet versions; `POST .../drafts` keeps a new version, not live, and logs it as a
-fix; `POST .../tries` runs a draft on 3 of the build's objectives and keeps nothing; `POST .../scores` scores it on its
+fix; `POST .../tries` runs a draft on a few of the build's objectives and keeps nothing; `POST .../scores` scores it on its
 skill's test cases in the background; `POST .../live` makes it live only at or above every bar.
 
 The model is faked at its adapter (`llm.generate`); the website's calls and the background work share the test's
@@ -99,7 +99,11 @@ def test_the_page_shows_the_locked_core_and_the_maths_sheet_live_with_the_bars_a
     assert (v1["version"], v1["active"]) == (1, True)
     assert v1["text"] and v1["text"] not in p["core"]
     assert p["bars"]["catch"] == 0.9 and p["bars"]["clean"] == 0.9
-    assert p["cases"] == {"good": 12, "planted": 40, "smoke": 6}
+    assert p["cases"] == {
+        "good": 6,
+        "planted": 21,
+        "smoke": 6,
+    }  # the held cases, as `engine skill eval` scores
     assert p["score_price"] > 0 and p["try_price"] == 3 * 2 * (
         1 + 1
     )  # 3 lessons, writer + checker, retried once
@@ -222,11 +226,11 @@ def test_the_version_table_says_how_much_of_the_work_made_under_each_version_edu
     )
     version = _draft(client, lead, made["id"])
     v2, v1 = _page(client, lead, made["id"])["versions"]
-    assert v1["edited"] == {"made": 3, "edited": 1, "share": pytest.approx(1 / 3)}
+    assert v1["edited"] == {"made": 3, "edited": 1, "share": pytest.approx(1 / 3), "by_time": 3}
     assert v2["edited"] is None, "a draft never live made nothing"
     _model(monkeypatch, _keen)
     _post(client, lead, made["id"], "scores", version=version)
     assert _post(client, lead, made["id"], "live", version=version).status_code == 200
     v2, v1 = _page(client, lead, made["id"])["versions"]
-    assert v2["edited"] == {"made": 0, "edited": 0, "share": None}
+    assert v2["edited"] == {"made": 0, "edited": 0, "share": None, "by_time": 0}
     assert v1["edited"]["made"] == 3

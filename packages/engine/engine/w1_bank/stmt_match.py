@@ -241,6 +241,21 @@ def score(answers: list[Answer], held: dict[tuple[str, str], set[str]]) -> dict[
     }
 
 
+def reference_scores(conn: db.Conn, tenant: db.Id, ask: Ask) -> dict[str, float]:
+    """`engine eval statement_match` (CP-54): the prompt asked about every statement the earlier machine links already
+    hold, each against its word shortlist, scored against those links (`score`; bars `eval.statement_match.*`). The
+    command's gold run and the Studio's score of a sheet draft (#1395) both call it."""
+    los, held = objectives(conn, tenant), held_by(conn, tenant)
+    return score(
+        [answer_or_refused(conn, s, los, ask) for s in statements(conn, tenant, reference=True)], held
+    )
+
+
+def listing_chars(short: list[tuple[Objective, int]]) -> int:
+    """How long the list of objectives a call is given runs, in characters (a call's price grows with it)."""
+    return len(_candidates(short))
+
+
 def held_by(conn: db.Conn, tenant: db.Id) -> dict[tuple[str, str], set[str]]:
     """{(framework, statement): the objectives the earlier machine links hold it by}."""
     out: dict[tuple[str, str], set[str]] = {}

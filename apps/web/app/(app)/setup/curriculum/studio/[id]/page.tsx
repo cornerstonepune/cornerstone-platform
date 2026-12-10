@@ -97,7 +97,7 @@ export default async function StudioRunPage({ params, searchParams }: { params: 
           </nav>
           {tab.key === "answers" ? <Answers {...view} /> : null}
           {tab.key === "mappings" ? <Mappings {...view} /> : null}
-          {tab.key === "prompt" ? <Prompt step={step} edit={SHEETS.has(step.key) ? `${here}/prompt/${step.key}` : null} /> : null}
+          {tab.key === "prompt" ? <Prompt step={step} edit={step.sheet ? `${here}/prompt/${step.key}` : null} /> : null}
           {tab.key === "fixes" ? <Fixes {...view} who={who} zone={zone} /> : null}
         </section>
       </div>
@@ -202,11 +202,9 @@ function Mappings({ run, step, back, page, href }: View) {
   );
 }
 
-// The AI steps whose prompt is a locked core plus a subject sheet (#1394): their sheet is changed on the step's prompt page (#1395).
-const SHEETS = new Set(["objectives", "link", "lessons", "questions", "checker"]);
-
 /** The step's prompt, read only here: the step it belongs to and its version, whether it is live, its model and its words; and, for a step
- *  with a subject sheet, the way to the page where the sheet is changed, tried, scored and made live. */
+ *  whose prompt is a locked core plus a subject sheet (the engine says which, `sheet`), the way to the page where the sheet is changed, tried,
+ *  scored and made live. */
 function Prompt({ step, edit }: { step: RunStep; edit: string | null }) {
   const p = step.prompt;
   if (!p) return <EmptyState>{step.name} runs on no prompt: code or a person does this step. Its answers and mappings are fixed on their own tabs.</EmptyState>;

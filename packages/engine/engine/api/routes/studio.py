@@ -314,7 +314,7 @@ def try_sheet(
     conn=Depends(get_conn, scope="function"),
     tenant=Depends(get_tenant_id),
 ) -> dict:
-    """A dry run of one sheet version on 3 of the build's items, in the background → {run}. Priced by code and refused
+    """A dry run of one sheet version on a few of the build's items (`curriculum.studio.sheet_tries`), in the background → {run}. Priced by code and refused
     (402) above the campaign's cap before any call; nothing it writes is kept but its run."""
     sid = studio_staff(conn, body.actor)
     try:
@@ -334,7 +334,7 @@ def score_sheet(
     conn=Depends(get_conn, scope="function"),
     tenant=Depends(get_tenant_id),
 ) -> dict:
-    """Score one sheet version on its skill's test cases, in the background → {run}. Priced by code and refused (402)
+    """Score one sheet version on its prompt's eval (a skill's held cases; step 4's statement matcher eval), in the background → {run}. Priced by code and refused (402)
     above the campaign's cap before any call."""
     sid = studio_staff(conn, body.actor)
     try:
@@ -345,18 +345,23 @@ def score_sheet(
     return {"run": run}
 
 
+class GoLive(SheetVersion):
+    was: int | None = None  # the version the page showed live: refused (409) when another went live since
+
+
 @keyed.post("/studio/builds/{build_id}/prompts/{step}/live")
 def make_sheet_live(
     build_id: str,
     step: str,
-    body: SheetVersion,
+    body: GoLive,
     conn=Depends(get_conn, scope="function"),
     tenant=Depends(get_tenant_id),
 ) -> dict:
-    """Make one sheet version live: only when its last score meets every bar of its skill, checked here by code. 409
-    below a bar, not scored, or still scoring; the change is recorded with who, when and the scores."""
+    """Make one sheet version live: only when its last score, made on today's core, meets every bar, checked here by
+    code. 409 below a bar, not scored, still scoring, scored on another core, or when another version went live since
+    `was`; the change is recorded with who, when and the scores."""
     sid = studio_staff(conn, body.actor)
     try:
-        return {"live": studio_prompt.make_live(conn, tenant, build_id, step, body.version, sid)}
+        return {"live": studio_prompt.make_live(conn, tenant, build_id, step, body.version, sid, body.was)}
     except studio.Refused as no:
         raise HTTPException(status_code=no.status, detail=str(no)) from no

@@ -206,7 +206,7 @@ export type EngineRoutes = {
   "POST /stock/writeoff": { actor: string; campus: string; material_code: string; quantity: number; reason?: string };
   "POST /studio/builds": { actor: string; subject: string; grade: string; source_kind: string; source_ref?: string; strands?: string[] };
   "POST /studio/builds/{build_id}/prompts/{step}/drafts": { actor: string; text: string; base?: number | null };
-  "POST /studio/builds/{build_id}/prompts/{step}/live": { actor: string; version: number };
+  "POST /studio/builds/{build_id}/prompts/{step}/live": { actor: string; version: number; was?: number | null };
   "POST /studio/builds/{build_id}/prompts/{step}/scores": { actor: string; version: number };
   "POST /studio/builds/{build_id}/prompts/{step}/tries": { actor: string; version: number };
   "POST /studio/fixes": { actor: string; build: string; step: string; kind: string; key: string; change: Record<string, unknown> };

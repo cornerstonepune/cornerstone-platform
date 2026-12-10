@@ -7,22 +7,24 @@ Here a person with the `curriculum` right:
              step's work made under it educators changed (the fix log, `curriculum_fix`)
     drafts   a new sheet version (`active = false`), kept as a fix of kind `prompt` (before: the version it was written
              from, after: the new words)
-    tries    a draft on 3 of the build's objectives (or statements): a dry run in the background that shows what the
+    tries    a draft on a few of the build's objectives (or statements; `curriculum.studio.sheet_tries`): a dry run in the background that shows what the
              model wrote and keeps nothing, priced by code and refused above the campaign's cap before any call
-    scores   a draft on its skill's test cases (`engine skill eval`'s machinery, `skills/evals.evaluate`) in the
-             background, as a `flow_run`, held to a ceiling of its code-priced worst case
-    goes live with a version only through `make_live`: only when its last score meets every one of the skill's bars
-             (`skill_bar.<name>.*`, checked by code again at that moment), recorded as a `flow_run` (who, when, the score
-             it went live on, the bars, the version it replaced). Below a bar it is refused.
+    scores   a draft on its prompt's own eval (a skill's held cases, `engine skill eval`'s machinery; step 4's
+             `engine eval statement_match`) in the background, as a `flow_run`, held to a ceiling of its code-priced worst case
+    goes live with a version only through `make_live`: only when its last score, made against today's core, meets every
+             bar (checked by code again at that moment, with the sheet's rows locked), recorded as a `flow_run` (who, when,
+             the score it went live on, the bars, the version it replaced). Below a bar it is refused.
 
 Every call of a try or a score asks with the draft sheet (`llm.generate(..., subject=, sheet=)`), so what is scored is
 exactly what would run. A version's words are never rewritten (the table's trigger); a draft that is never made live
 simply stays a draft.
 """
 
+import re
 from datetime import datetime
 from typing import Any
 
+from psycopg.errors import UniqueViolation
 from psycopg.types.json import Jsonb
 
 from engine.checks import bars
@@ -47,28 +49,57 @@ def _windows(conn: db.Conn, tenant: db.Id, purpose: str, subject: str, versions:
     return [(v, at, starts[i + 1][1] if i + 1 < len(starts) else None) for i, (v, at) in enumerate(starts)]
 
 
+def _named(maker: str | None, s: dict[str, Any], subject: str) -> int | str | None:
+    """The sheet version a row's maker names: a sheet label (`studio_sheet.label`) gives its version; the core's prompt
+    version (`<purpose> v<core>`) or no maker at all gives "time" (the row says no sheet version, so the version live
+    when it was made counts it); any other maker (an older prompt, code) gives None: not made with a sheet."""
+    if not maker:
+        return "time"
+    p = re.escape(s["sheet_purpose"])
+    if m := re.fullmatch(rf"{p} {re.escape(subject)} sheet v(\d+)", maker):
+        return int(m[1])
+    if m := re.fullmatch(rf"{p} v(\d+)", maker):
+        return "time" if int(m[1]) == s["core_version"] else None
+    return None
+
+
 def _edited(conn: db.Conn, tenant: db.Id, s: dict[str, Any], b: dict[str, Any], windows) -> dict[int, dict]:
-    """{version: {made, edited, share}}: of the build's machine rows of the writer step made while the version was live,
-    how many a person fixed (the fix log, as the step's "AI kept as is" counts them). Code counts; nothing is guessed:
-    a version no row was made under has no share."""
-    found = studio.made_rows(conn, tenant, s["output_table"], b)
-    machine = {r["key"]: r["made_at"] for r in found if r["machine"]}
+    """{version: {made, edited, share, by_time}}: of the build's machine rows of the writer step made under the version,
+    how many a person fixed (the fix log, as the step's "AI kept as is" counts them: a row a person removed still
+    counts). A row is placed by the version its maker names, else by its fix's; a row that names no sheet version is
+    placed by when it was made (the version live then) and counted in `by_time`; a row made by another prompt or by
+    code is not counted. Code counts; nothing is guessed: a version no row was made under has no share."""
+    subject = b["subject_code"]
+    found = {r["key"]: r for r in studio.made_rows(conn, tenant, s["output_table"], b) if r["machine"]}
     fixed = {
-        r["target_key"]
+        r["target_key"]: r["prompt_version"]
         for r in conn.execute(
-            "select target_key from curriculum_fix where tenant_id = %s and build_id = %s and step_key = %s"
-            " and target_table = %s and coalesce(before, 'null') <> 'null' and before is distinct from after",
+            "select target_key, prompt_version from curriculum_fix where tenant_id = %s and build_id = %s"
+            " and step_key = %s and target_table = %s and coalesce(before, 'null') <> 'null'"
+            " and before is distinct from after order by at desc",
             (tenant, b["id"], s["writer"], s["output_table"]),
         )
     }
-    out: dict[int, dict] = {}
-    for version, start, end in windows:
-        made = [
-            k for k, at in machine.items() if (start is None or at >= start) and (end is None or at < end)
-        ]
-        edited = sum(k in fixed for k in made)
-        out[version] = {"made": len(made), "edited": edited, "share": edited / len(made) if made else None}
-    return out
+    out: dict[int, dict] = {v: {"made": 0, "edited": 0, "by_time": 0} for v, _, _ in windows}
+    for key in found.keys() | fixed.keys():
+        row = found.get(key)
+        named = _named((row["maker"] if row else None) or fixed.get(key), s, subject)
+        by_time = named == "time"
+        if by_time:  # placed by when it was made; a removed row's making time is gone with it
+            at = row["made_at"] if row else None
+            named = next((v for v, start, end in windows if at is not None and (start is None or at >= start)
+                          and (end is None or at < end)), None)  # fmt: skip
+        if not isinstance(named, int):
+            continue
+        tally = out.setdefault(named, {"made": 0, "edited": 0, "by_time": 0})
+        tally["made"] += 1
+        tally["edited"] += key in fixed
+        tally["by_time"] += by_time
+    return {
+        v: {"made": t["made"], "edited": t["edited"], "share": t["edited"] / t["made"] if t["made"] else None,
+            "by_time": t["by_time"]}
+        for v, t in out.items()
+    }  # fmt: skip
 
 
 def _subject(conn: db.Conn, tenant: db.Id, code: str) -> str:
@@ -86,8 +117,7 @@ def page(conn: db.Conn, tenant: db.Id, build_id: str, step: str) -> dict[str, An
     b = {**b, "id": str(b["id"])}
     s = sheet.step_of(conn, tenant, step)
     subject = b["subject_code"]
-    sk = sheet.skill_of(s)
-    held = sheet.held(conn, sk)
+    held = sheet.held(conn, s)
     versions = sheet.versions(conn, tenant, s["sheet_purpose"], subject)
     edits = (
         _edited(conn, tenant, s, b, _windows(conn, tenant, s["sheet_purpose"], subject, versions))
@@ -110,6 +140,9 @@ def page(conn: db.Conn, tenant: db.Id, build_id: str, step: str) -> dict[str, An
                 "edited": edits.get(v["version"]),
             }
         )
+    priced = (
+        versions[0]["version"] if versions else None
+    )  # a try or a score is of the newest version, the draft
     others = []
     for r in conn.execute(
         "select key, name, prompt_purpose from curriculum_step where tenant_id = %s and kind = 'ai'"
@@ -131,12 +164,16 @@ def page(conn: db.Conn, tenant: db.Id, build_id: str, step: str) -> dict[str, An
         "grade": b["grade"],
         "step": {k: s[k] for k in ("key", "name", "purpose", "sheet_purpose", "writer")},
         "core": prompt_sheet.core(s["purpose"]),
+        "core_mark": sheet.core_mark(
+            s
+        ),  # the cores a score here is made against; a score of other cores cannot go live
         "slot": prompt_sheet.SLOT,
         "versions": out_versions,
         "bars": held,
-        "cases": sheet.cases(sk),
-        "score_price": sheet.score_price(conn, sk) if sk else None,
-        "try_price": sheet.try_price(conn, tenant, b, s),
+        "cases": sheet.cases(conn, tenant, s),
+        "score_price": sheet.score_price(conn, tenant, b, s, priced),
+        "try_price": sheet.try_price(conn, tenant, b, s, priced),
+        "tries": sheet.tries(conn, s),
         "tried": sheet.run_view(sheet.last(conn, tenant, sheet.TRY, s["sheet_purpose"], subject)),
         "others": others,
     }
@@ -156,8 +193,9 @@ def draft(
         raise Refused(400, "A sheet needs words.")
     if prompt_sheet.SLOT in words:
         raise Refused(400, f"A sheet never holds {prompt_sheet.SLOT}: that is the core's place for it.")
-    if len(words) > sheet.MAX_CHARS:
-        raise Refused(400, f"A sheet is at most {sheet.MAX_CHARS:,} characters.")
+    if len(words) > sheet.max_chars(conn):
+        raise Refused(400, f"A sheet is at most {sheet.max_chars(conn):,} characters.")
+    sheet.lock(conn, tenant, purpose, subject)
     versions = sheet.versions(conn, tenant, purpose, subject)
     was = (
         sheet.version_of(conn, tenant, purpose, subject, base)
@@ -167,6 +205,20 @@ def draft(
     if was is not None and was["text"] == words:
         raise Refused(400, f"These are the words of version {was['version']}: nothing changed.")
     version = (versions[0]["version"] if versions else 0) + 1
+    try:
+        _keep(conn, tenant, b, s, words, by, was, version)
+    except UniqueViolation as e:
+        raise Refused(409, SAME_MOMENT) from e
+    return version
+
+
+SAME_MOMENT = "Someone else changed this sheet at the same moment. Look at it again, then try once more."
+
+
+def _keep(conn: db.Conn, tenant: db.Id, b: dict[str, Any], s: dict[str, Any], words: str, by: db.Id,
+          was: dict[str, Any] | None, version: int) -> None:  # fmt: skip
+    """The new version and its fix, in one transaction."""
+    subject, purpose = b["subject_code"], s["sheet_purpose"]
     with conn.transaction():
         conn.execute(
             "insert into prompt_sheet (tenant_id, purpose, subject, version, text, active, made_by)"
@@ -186,26 +238,28 @@ def draft(
             by=by,
             prompt_version=sheet.label(purpose, subject, was["version"]) if was else None,
         )
-    return version
 
 
 def make_live(
-    conn: db.Conn, tenant: db.Id, build_id: str, step: str, version: int, by: db.Id
+    conn: db.Conn, tenant: db.Id, build_id: str, step: str, version: int, by: db.Id, was: int | None = None
 ) -> dict[str, Any]:
-    """Make sheet `version` the subject's live sheet for the step's prompt: only when its last score finished and meets
-    every one of the skill's bars as they stand now (checked here by code, never taken from the page). The version live
-    before stops being live in the same transaction, and a `flow_run` records who, when, the score it went live on, the
-    bars and the version it replaced. Refused (409) when not scored, still scoring, below a bar, or already live."""
+    """Make sheet `version` the subject's live sheet for the step's prompt: only when its last score finished, was made
+    against the cores as they are now, and meets every bar as it stands now (checked here by code, never taken from the
+    page). The sheet's rows are locked first, so of two at once the second reads what the first did. `was`: the
+    version the page showed live; refused when another went live since. The version live before stops being live in
+    the same transaction, and a `flow_run` records who, when, the score it went live on, the bars and the version it
+    replaced. Refused (409) when not scored, still scoring, scored on another core, below a bar, or already live."""
     b = studio_run.build_row(conn, tenant, build_id)
     s = sheet.step_of(conn, tenant, step)
     subject, purpose = b["subject_code"], s["sheet_purpose"]
+    sheet.lock(conn, tenant, purpose, subject)
     v = sheet.version_of(conn, tenant, purpose, subject, version)
     if v["active"]:
         raise Refused(409, f"Version {version} is already live.")
-    sk = sheet.skill_of(s)
-    if sk is None:
+    live = next((x["version"] for x in sheet.versions(conn, tenant, purpose, subject) if x["active"]), None)
+    if was is not None and live != was:
         raise Refused(
-            409, f"{s['name']}'s sheet has no test cases the Studio can run, so it cannot go live from here."
+            409, f"Version {live} went live meanwhile. Look at the versions again before you choose."
         )
     scored = sheet.last(conn, tenant, sheet.SCORE, purpose, subject, version)
     if scored is None:
@@ -214,45 +268,41 @@ def make_live(
         raise Refused(409, f"Version {version} is still being scored.")
     if scored["status"] != "ok":
         raise Refused(409, f"Version {version}'s last score did not finish. Score it again.")
-    held = sheet.held(conn, sk)
+    held = sheet.held(conn, s)
     scores = scored["result"].get("scores") or {}
     short = bars.short(scores, held)
     if short:
         raise Refused(409, f"Version {version} is below its bar: {'; '.join(short)}. It stays a draft.")
-    was = next((x["version"] for x in sheet.versions(conn, tenant, purpose, subject) if x["active"]), None)
-    with conn.transaction():
-        conn.execute(
-            "update prompt_sheet set active = false, updated_at = now() where tenant_id = %s and purpose = %s"
-            " and subject = %s and active",
-            (tenant, purpose, subject),
+    if scored["request"].get("core") != sheet.core_mark(s):
+        raise Refused(
+            409,
+            f"Version {version} was scored against an earlier core of {s['name']}. Score it again on today's core.",
         )
-        conn.execute(
-            "update prompt_sheet set active = true, updated_at = now() where tenant_id = %s and purpose = %s"
-            " and subject = %s and version = %s",
-            (tenant, purpose, subject, version),
-        )
-        run = db.one(
-            conn,
-            "insert into flow_run (tenant_id, flow, trigger, request, status, started_at, finished_at)"
-            " values (%s, %s, %s, %s, 'ok', clock_timestamp(), clock_timestamp()) returning id, started_at",
-            (
-                tenant,
-                sheet.LIVE,
-                f"studio:{by}",
-                Jsonb(
-                    {
-                        "build": str(b["id"]),
-                        "step": s["key"],
-                        "purpose": purpose,
-                        "subject": subject,
-                        "version": version,
-                        "was": was,
-                        "by": str(by),
-                        "score_run": str(scored["id"]),
-                        "scores": scores,
-                        "bars": held,
-                    }
-                ),  # fmt: skip
-            ),
-        )
-    return {"version": version, "was": was, "at": run["started_at"].isoformat(), "record": str(run["id"])}
+    record = {"build": str(b["id"]), "step": s["key"], "purpose": purpose, "subject": subject, "version": version,
+              "was": live, "by": str(by), "score_run": str(scored["id"]), "scores": scores, "bars": held}  # fmt: skip
+    try:
+        with conn.transaction():
+            _flip(conn, tenant, purpose, subject, version)
+            run = db.one(
+                conn,
+                "insert into flow_run (tenant_id, flow, trigger, request, status, started_at, finished_at)"
+                " values (%s, %s, %s, %s, 'ok', clock_timestamp(), clock_timestamp()) returning id, started_at",
+                (tenant, sheet.LIVE, f"studio:{by}", Jsonb(record)),
+            )
+    except UniqueViolation as e:
+        raise Refused(409, SAME_MOMENT) from e
+    return {"version": version, "was": live, "at": run["started_at"].isoformat(), "record": str(run["id"])}
+
+
+def _flip(conn: db.Conn, tenant: db.Id, purpose: str, subject: str, version: int) -> None:
+    """The live version stops being live and `version` starts."""
+    conn.execute(
+        "update prompt_sheet set active = false, updated_at = now() where tenant_id = %s and purpose = %s"
+        " and subject = %s and active",
+        (tenant, purpose, subject),
+    )
+    conn.execute(
+        "update prompt_sheet set active = true, updated_at = now() where tenant_id = %s and purpose = %s"
+        " and subject = %s and version = %s",
+        (tenant, purpose, subject, version),
+    )

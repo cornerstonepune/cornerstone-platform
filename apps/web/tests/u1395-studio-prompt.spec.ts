@@ -22,6 +22,7 @@ const OFFICE = { email: "u1395-office@cornerstone.test", name: "Prompt Office", 
 let tenant = "";
 let build = "";
 let here = "";
+let core = {}; // the cores a score is made against, as the page shows them (`data-core-mark`): a score of other cores cannot go live
 
 async function as(browser: Browser, email: string) {
   const c = await browser.newContext({ baseURL: "http://localhost:3100" });
@@ -53,7 +54,7 @@ async function scored(version: number, catchScore: number) {
   scores.catch = catchScore;
   const short = catchScore < (bars.find((b) => b.key.endsWith(".catch"))?.value ?? 0.9) ? [`catch ${catchScore}, below its bar`] : [];
   await sql`insert into flow_run (tenant_id, flow, trigger, request, status, result, finished_at)
-    values (${tenant}, 'curriculum.studio.score', 'test', ${sql.json({ build, step: "lessons", purpose: "skill.lesson", subject: SUBJECT, version })}, 'ok',
+    values (${tenant}, 'curriculum.studio.score', 'test', ${sql.json({ build, step: "lessons", purpose: "skill.lesson", subject: SUBJECT, version, core })}, 'ok',
       ${sql.json({ scores, short })}, now())`;
 }
 
@@ -85,7 +86,9 @@ test("1. the lead opens step 6's prompt: the locked core, the subject's sheet v1
   await expect(page.getByLabel("This subject's words, rules and examples")).toHaveValue(LIVE_WORDS);
   await expect(page.locator('[data-version="1"]')).toContainText("live");
   await expect(page.locator("[data-bars]")).toContainText("catch 0.9");
-  await expect(page.locator("[data-cases]")).toContainText("12 good answers written by hand, 40 with a planted fault");
+  await expect(page.locator("[data-cases]")).toContainText("6 good answers written by hand, 21 with a planted fault");
+  core = JSON.parse((await page.locator("[data-core]").getAttribute("data-core-mark")) ?? "{}");
+  expect(Object.keys(core)).toContain("skill.lesson");
   await c.close();
 });
 
@@ -105,7 +108,7 @@ test("3. the lead saves changed words as draft v2: not live, not scored, with Sc
   await expect(page.locator("[data-sheet-name]")).toHaveText("Prompt test subject sheet · draft v2");
   await expect(page.locator('[data-version="2"]')).toContainText("not scored");
   await expect(page.locator('[data-version="1"]')).toContainText("live");
-  await expect(page.locator("[data-draft-actions]").getByRole("button", { name: /^Score draft v2 · 58 test cases · ≈ ₹\d+/ })).toBeVisible();
+  await expect(page.locator("[data-draft-actions]").getByRole("button", { name: /^Score draft v2 · 33 test cases · ≈ ₹\d+/ })).toBeVisible();
   await expect(page.locator("[data-draft-actions]").getByRole("button", { name: /^Try on 3 objectives · ≈ ₹\d+/ })).toBeVisible();
   const [fix] = await sql<{ kind: string; after: { version: number } }[]>`select kind, after from curriculum_fix where build_id = ${build}`;
   expect(fix.kind).toBe("prompt");

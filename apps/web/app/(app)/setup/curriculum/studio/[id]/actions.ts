@@ -88,7 +88,8 @@ export async function signLesson(form: FormData): Promise<void> {
 
 /** The prompt page's writes (#1395): each goes to the engine, which checks the right again. A new sheet version is kept as a draft (never live)
  *  and as a prompt fix; a try and a score are priced by code and refused above the campaign's cap before any call; a version goes live only when
- *  the engine finds its last score at or above every bar of its skill. */
+ *  the engine finds its last score, made on today's core, at or above every bar, and refuses it when another version went live since the
+ *  page was drawn (`was`). */
 const build = (form: FormData) => encodeURIComponent(said(form, "build"));
 const stepOf = (form: FormData) => encodeURIComponent(said(form, "step"));
 
@@ -117,6 +118,7 @@ export async function scoreSheet(form: FormData): Promise<void> {
 export async function makeSheetLive(form: FormData): Promise<void> {
   await mustHold("curriculum");
   const me = await requireStaff();
-  await sent(await engineSend(`/studio/builds/${build(form)}/prompts/${stepOf(form)}/live`, { actor: me.email, version: Number(said(form, "version")) }), "The engine did not make this version live.");
+  const was = said(form, "was");
+  await sent(await engineSend(`/studio/builds/${build(form)}/prompts/${stepOf(form)}/live`, { actor: me.email, version: Number(said(form, "version")), was: was ? Number(was) : null }), "The engine did not make this version live.");
   back(form);
 }
