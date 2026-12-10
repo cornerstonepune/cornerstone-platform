@@ -1077,7 +1077,10 @@ table.grid tbody tr[data-tone="wait"] td.lead {
     flex: 1;
     min-height: 0;
     overflow: hidden auto;
-    padding: var(--space-1) var(--space-2);
+    scrollbar-width: none;
+    padding: var(--space-1) var(--space-2) var(--space-4); /* the fade below falls on this padding while the lines fit */
+    /* on a short screen the last line fades under the foot instead of being cut by a hard edge (Nimish, 10 Dec: "this looks weird") */
+    mask-image: linear-gradient(to bottom, var(--ink) calc(100% - var(--space-4)), transparent);
   }
   nav[data-rail] .rail-group + .rail-group {
     margin-top: var(--space-3);

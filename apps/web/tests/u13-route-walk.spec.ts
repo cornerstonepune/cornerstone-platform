@@ -74,7 +74,7 @@ const NOT_BY_CLICK: Record<string, string> = {
 };
 
 test("5. the sections are exactly the lines of the rail (ADR 0171) and Setup, and every route belongs to one or sits outside the menu by name", () => {
-  expect(SECTIONS.map((g) => g.label)).toEqual(["My day", "Parent tickets", "Attendance", "Timetable", "Children", "Assessments", "Curriculum", "Fees", "Daycare and clubs", "Receipts", "Families", "Notices", "Leave", "Claims", "Stock", "Setup"]);
+  expect(SECTIONS.map((g) => g.label)).toEqual(["My day", "Parent tickets", "Attendance", "Timetable", "Children", "Assessments", "Curriculum", "Fees", "Families", "Notices", "Leave", "Claims", "Stock", "Setup"]);
   expect(sectionOf("/children/assessments")?.key).toBe("assessments");
   expect(sectionOf("/children/assessments/x~y~z~w/1")?.key).toBe("assessments");
   expect(sectionOf("/growth/x")?.key).toBe("children");

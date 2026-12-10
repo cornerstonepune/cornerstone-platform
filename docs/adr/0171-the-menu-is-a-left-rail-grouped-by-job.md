@@ -62,3 +62,11 @@ The 8 Dec strip opened a 232 px labelled copy of itself over the page on hover, 
   The width eases (`--motion-fast`, none under reduced motion).
 - The choice is kept in the `cs_rail` cookie, read by the server frame so the first paint is already right.
 - Under 901 px the tab bar, unchanged.
+
+## Amended 2026-12-10 (evening): each place in one spot
+Nimish: "within fees page - if we have daycare, receipts etc. as sub tabs - why have them in the menu?"
+- Daycare and clubs and Receipts are no longer menu lines: they are Fees' tabs (app/(app)/fees/layout.tsx), as Upload payments and Bank tally already were.
+  On those pages the Fees line is lit.
+- The rights `care` and `receipts` stay; each page still checks its own. A person holding either (without `fees`) still sees the Fees line (`opens`).
+- Checked the other lines: Notices, Leave, Claims, Stock and Families are not tabs anywhere else.
+- On a short screen the menu's lines scroll under a soft fade at the foot instead of a hard cut, with no scrollbar.

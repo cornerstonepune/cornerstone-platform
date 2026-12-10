@@ -10,7 +10,7 @@ import type { IconName } from "./icons";
 /** `guide: false`: the page has no page of the Guide yet (packages/engine/tests/test_guide.py reads the entries written
  *  `{ href, label, ...`). `coordinator`: only the coordinator's menu lists it. */
 export type MenuPage = { href: string; label: string; match: readonly string[]; guide?: false; coordinator?: boolean };
-export type SectionKey = "today" | "register" | "tickets" | "timetable" | "children" | "assessments" | "curriculum" | "fees" | "care" | "receipts" | "families" | "notices" | "leave" | "money" | "stock" | "setup";
+export type SectionKey = "today" | "register" | "tickets" | "timetable" | "children" | "assessments" | "curriculum" | "fees" | "families" | "notices" | "leave" | "money" | "stock" | "setup";
 export type GroupKey = "today" | "teaching" | "office" | "staff";
 /** The rail's groups, in order. The last reads "Me" for anyone but the coordinator (`groupLabel`). */
 export const GROUPS: readonly { key: GroupKey; label: string }[] = [
@@ -22,7 +22,7 @@ export const GROUPS: readonly { key: GroupKey; label: string }[] = [
 export const groupLabel = (key: GroupKey, coordinator: boolean) => (key === "staff" && !coordinator ? "Me" : (GROUPS.find((g) => g.key === key)?.label ?? key));
 /** One menu line is one section holding its one page, in one group (ADR 0171). The other pages of a section are reached from inside it (Setup lists
  *  its own; the Timetable's views are its own buttons). Setup is not a line of a group: it is School setup in the rail's foot. */
-export type Section = { key: SectionKey; label: string; icon: IconName; group?: GroupKey; coordinator?: boolean; pages: readonly MenuPage[] };
+export type Section = { key: SectionKey; label: string; icon: IconName; group?: GroupKey; coordinator?: boolean; opens?: readonly string[]; pages: readonly MenuPage[] };
 
 export const SECTIONS: readonly Section[] = [
   {
@@ -85,22 +85,10 @@ export const SECTIONS: readonly Section[] = [
     label: "Fees",
     icon: "money",
     group: "office",
-    // /fees/care is its own line (Daycare and clubs); payment upload and the bank tally are buttons on Fees
-    pages: [{ label: "Fees", href: "/fees", match: ["/fees", "/fees/upload", "/fees/bank"], guide: false }],
-  },
-  {
-    key: "care",
-    label: "Daycare and clubs",
-    icon: "service-daycare",
-    group: "office",
-    pages: [{ label: "Daycare and clubs", href: "/fees/care", match: ["/fees/care"], guide: false }],
-  },
-  {
-    key: "receipts",
-    label: "Receipts",
-    icon: "receipts",
-    group: "office",
-    pages: [{ label: "Receipts", href: "/fees/receipts", match: ["/fees/receipts"], guide: false }],
+    // Daycare and clubs, Receipts, Upload payments and Bank tally are Fees' own tabs (app/(app)/fees/layout.tsx), never lines of their own:
+    // each place lives in one spot (Nimish, 10 Dec 2026). A person who holds only `care` or `receipts` still gets this line (`opens`).
+    opens: ["care", "receipts"],
+    pages: [{ label: "Fees", href: "/fees", match: ["/fees"], guide: false }],
   },
   {
     key: "families",
@@ -187,7 +175,7 @@ export type Job = { rights?: readonly string[]; keepsStore?: boolean; teaches?: 
  *  code, config `access.rights`). Setup is not here (the rail's foot, which needs the right `setup`). */
 export function sectionsFor({ rights = [], keepsStore = false, teaches = false, office = false }: Job = {}): (Section & { group: GroupKey })[] {
   return SECTIONS.filter((s): s is Section & { group: GroupKey } => {
-    if (!s.group || !rights.includes(s.key)) return false;
+    if (!s.group || ![s.key, ...(s.opens ?? [])].some((r) => rights.includes(r))) return false;
     if (s.group === "today" || s.group === "teaching") return teaches;
     if (s.group === "office") return office;
     return s.key !== "stock" || keepsStore;

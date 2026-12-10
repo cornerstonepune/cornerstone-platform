@@ -9,3 +9,11 @@
 ## Follow-up 10 Dec: the fold toggle stays in view
 On a short window (745 px tall) the foot's toggle sat below the rail's scroll. The nav no longer scrolls as a whole: `.rail-body` scrolls, the head and foot stay. Live-checked before the fix only.
 - 10 Dec follow-up (PR 1472): in the strip, Help stacks its name under its icon like the other lines.
+
+## 10 Dec evening: each place in one spot
+- lib/menu.ts: sections `care` and `receipts` removed (Fees' tabs). Fees `opens: ["care","receipts"]` keeps the line for a person holding only those rights. Fees matches every /fees/* page.
+- Tests updated (plan/ branch): tests/menu.ts list, u13 + u62 section label lists, u171 test 3 (lit line on /fees/care and /fees/receipts is Fees), u174 test 5.
+- globals.css: `.rail-body` fades at the bottom (mask on `--space-4`), no scrollbar.
+- Done: the Fees tab is "Fee list"; "Families" is only /setup/families.
+- Fees tab "Families" renamed "Fee list" (coordinator OK, 10 Dec), so one name is one page.
+- lib/page-rights.ts OWN maps /fees/care -> care and /fees/receipts -> receipts (rights no longer come from a menu line; u198 test 1).
