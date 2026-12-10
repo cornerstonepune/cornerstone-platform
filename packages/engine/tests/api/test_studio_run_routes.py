@@ -75,3 +75,16 @@ def test_rewording_an_objective_changes_its_wording_and_step_3_keeps_one_of_its_
     step = _step(client, lead, made["id"], "objectives")
     assert step["answers"][0]["wording"] == "adds two 2-digit numbers"
     assert step["accuracy"] == 0.5
+
+
+def test_step_3s_fix_log_says_who_fixed_which_objective_and_its_wording_before_and_after(engine):
+    client, conn = engine
+    made = studio_rows.a_build(conn)
+    sid, lead = rows.a_member_of_staff(conn)
+    grant(conn, rows.tenant(conn), sid, "curriculum_lead", settings.school_today(conn), "test")
+    _fix(client, lead, made["id"], "objectives", "answer", "TST-LO-2", {"wording": "orders numbers to 1000"})
+    fixes = _step(client, lead, made["id"], "objectives")["fixes"]
+    assert [(f["key"], f["kind"], f["by"], f["before"], f["after"]) for f in fixes] == [
+        ("TST-LO-2", "answer", str(sid), {"wording": "the child can"}, {"wording": "orders numbers to 1000"})
+    ]
+    assert fixes[0]["at"]
