@@ -1,6 +1,10 @@
 # HANDOFF
-**Updated:** 2026-12-10 · **By:** interface spec thread, page speed thread, skill states thread (ADR 0212) and others
+**Updated:** 2026-12-10 · **By:** B2 assessments batch, interface spec thread, page speed thread, skill states thread (ADR 0212) and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
+
+## UX batch B2, assessments (thread "Redesign assessments pages", 10 Dec)
+- Kit fix (claude/project-thread-4qpggu, PR 1419): trail.tsx no longer hides on a top-level page; it shows back/forward + "Group › Page" (Teaching › Assessments) (P7 "no breadcrumb" on /children/assessments and every nested top-level route).
+- Pages PR next on plan/ux-b2-assessments: Assessments = one table, grade switch, topic groups, typed next action, ticks print. Then [key], [roll], report, upload, across, library, taxonomy, materials review.
 
 ## SectionTabs, a kit part (thread "Redesign fees, money and stock pages", B5, 10 Dec)
 - `components/section-tabs.tsx` `SectionTabs({ part, label, tabs, keep?, hide? })`: one link-tab row for a part of the site (current tab = longest matching path; `also` lights a tab for more paths; `keep` carries search params; `data-<part>-tabs`). Replaces money-tabs.tsx and stock-tabs.tsx (deleted). Fees, child page, parent and setup batches use it for their tab rows.
