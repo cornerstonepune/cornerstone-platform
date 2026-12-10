@@ -124,3 +124,49 @@ test("4. each row's chain says how many of its 12 steps are done and which waits
   await expect(page.locator("[data-build] [data-waiting]").filter({ hasText: "Machine" })).toHaveCount(0);
   await c.close();
 });
+
+test("5. each row says what its Studio runs cost, and the stat row the month's spend against the campaign's cap", async ({ browser }) => {
+  await sql`insert into flow_run (tenant_id, flow, trigger, request, status, cost_inr, finished_at)
+    values (${tenant}, 'curriculum.studio', 'studio:test', ${sql.json({ build, step: "lessons" })}, 'ok', 42, now())`;
+  try {
+    const { c, page } = await as(browser, LEAD.email);
+    await page.goto("/setup/curriculum/studio");
+    await expect(page.locator(`[data-build="${build}"] [data-spent]`)).toHaveText("₹42");
+    const stat = page.locator('[data-stat="spent"]');
+    await expect(stat).toContainText("spent this month");
+    await expect(stat).toContainText(/cap ₹[\d,]+/);
+    await c.close();
+  } finally {
+    await sql`delete from flow_run where flow = 'curriculum.studio' and request ->> 'build' = ${build}`;
+  }
+});
+
+test("6. a step with a run going shows running in the chain, and Running keeps only the builds with one", async ({ browser }) => {
+  await sql`insert into flow_run (tenant_id, flow, trigger, request, idempotency_key)
+    values (${tenant}, 'curriculum.studio', 'studio:test', ${sql.json({ build, step: "lessons" })}, ${`${build}:lessons`})`;
+  try {
+    const { c, page } = await as(browser, LEAD.email);
+    await page.goto("/setup/curriculum/studio");
+    const chain = page.locator(`[data-build="${build}"] [data-chain]`);
+    await expect(chain.locator('[data-state="run"]')).toHaveCount(1);
+    await expect(chain).toHaveAttribute("aria-label", /7 Lessons running/);
+    await page.getByRole("link", { name: /^Running/ }).click();
+    await expect(page.locator(`[data-build="${build}"]`)).toHaveCount(1);
+    await expect(page.locator("[data-build]")).toHaveCount(1);
+    await c.close();
+  } finally {
+    await sql`delete from flow_run where flow = 'curriculum.studio' and request ->> 'build' = ${build}`;
+  }
+});
+
+test("7. Waiting on you is a wait on a role the person holds: the lead signs where no signer is named, a class educator does not", async ({ browser }) => {
+  const lead = await as(browser, LEAD.email);
+  await lead.page.goto("/setup/curriculum/studio?show=waiting");
+  await expect(lead.page.locator(`[data-build="${build}"]`)).toHaveCount(1);
+  await lead.c.close();
+  const educator = await as(browser, EDUCATOR.email);
+  await educator.page.goto("/setup/curriculum/studio?show=waiting");
+  await expect(educator.page.locator(`[data-build="${build}"]`)).toHaveCount(0);
+  await expect(educator.page.locator("[data-ux=empty]")).toContainText("Show all");
+  await educator.c.close();
+});

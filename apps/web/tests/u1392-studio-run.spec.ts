@@ -33,10 +33,12 @@ async function as(browser: Browser, email: string) {
 }
 
 async function forget() {
-  // the fix log refuses delete (ADR 0211); the spec's own fixes go with its build, past the trigger, as the owner tidying a test's rows
+  // the fix log is a ledger (internal.forbid_change refuses delete); the spec's own fixes go with its build, the ledger's guard off for this
+  // one statement inside one transaction, as the owner tidying a test's rows (u167's way; never a migration's)
   await sql.begin(async (tx) => {
-    await tx`set local session_replication_role = replica`;
+    await tx`alter table curriculum_fix disable trigger curriculum_fix_kept`;
     await tx`delete from curriculum_fix where build_id in (select id from curriculum_build where subject_code = ${SUBJECT})`;
+    await tx`alter table curriculum_fix enable trigger curriculum_fix_kept`;
   });
   await sql`delete from curriculum_build where subject_code = ${SUBJECT}`;
   await sql`delete from lesson where code like 'U1392-%'`;
@@ -137,8 +139,13 @@ test("4. a mapping fix: the lead removes a framework link; it leaves the list, t
   const fix = page.locator("[data-fix]");
   await expect(fix).toHaveCount(1);
   await expect(fix).toContainText(LEAD.name);
-  await expect(fix).toContainText("S1");
-  await expect(fix).toContainText("Removed");
+  // the row in words (the objective's wording and the statement's), before and after each in a column of its own
+  await expect(fix.locator("[data-row-words]")).toHaveText("Placeholder objective 1 → Placeholder statement 1");
+  await expect(fix.locator("[data-before]")).toContainText("S1");
+  await expect(fix.locator("[data-after]")).toHaveText("Removed");
+  // the kept share by the version that made the links: these were made outside the Studio, so their version is not known
+  await expect(page.locator("[data-version]")).toContainText("Version not recorded");
+  await expect(page.locator("[data-version]")).toContainText("50%");
   await c.close();
 });
 
@@ -156,11 +163,32 @@ test("5. an answer fix: the lead rewords an objective; it shows its new wording 
   await c.close();
 });
 
-test("6. an AI step's Prompt tab reads its purpose; a code step says it runs on no prompt", async ({ browser }) => {
+test("6. an AI step's Prompt tab names its step and version, not a raw key; a code step says it runs on no prompt", async ({ browser }) => {
   const { c, page } = await as(browser, LEAD.email);
   await page.goto(`${here}?step=objectives&tab=prompt`);
-  await expect(page.locator("[data-prompt]")).toContainText("skill.learning-objective");
+  await expect(page.locator("[data-prompt] [data-prompt-name]")).toHaveText(/^3 Write objectives · v\d+$/);
   await page.goto(`${here}?step=units&tab=prompt`);
   await expect(page.locator("[data-ux=empty]")).toContainText("runs on no prompt");
+  await c.close();
+});
+
+test("7. the chain marks each step code, AI, person or gate, and the chosen step stands out", async ({ browser }) => {
+  const { c, page } = await as(browser, LEAD.email);
+  await page.goto(`${here}?step=link`);
+  for (const [step, kind] of [["read", "code"], ["strands", "you"], ["objectives", "AI"], ["questions", "AI"], ["g1", "gate"]])
+    await expect(page.locator(`[data-step="${step}"] [data-kind]`)).toHaveText(kind);
+  await expect(page.locator('[data-step="units"] [data-kept]')).toHaveCount(0);
+  await expect(page.locator('[data-step="link"]')).toHaveAttribute("aria-current", "step");
+  await c.close();
+});
+
+test("8. step 4's links put one fact in each column: objective, its wording, statement, its words, fit", async ({ browser }) => {
+  const { c, page } = await as(browser, LEAD.email);
+  await page.goto(`${here}?step=link&tab=mappings`);
+  const heads = page.getByRole("table", { name: /links/ }).getByRole("columnheader");
+  await expect(heads).toContainText(["Objective", "Wording", "Was called", "Statement", "Statement says", "Fit"]);
+  const row = page.locator(`[data-row="${LINK_2}"]`);
+  await expect(row.locator("[data-lo]")).toHaveText("U1392-LO-2");
+  await expect(row.locator("[data-statement]")).toHaveText("S2");
   await c.close();
 });
