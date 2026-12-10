@@ -350,3 +350,34 @@ def test_an_objective_with_no_question_link_yet_shows_the_skill_set_its_own_skil
     assert (answers["TST-LO-2"], answers["TST-LO-3"]) == (["Place value to 1000"], [])
     links = {m["lo"]: m["old_names"] for m in _step(client, lead, made["id"], "link")["mappings"]}
     assert links["TST-LO-2"] == ["Place value to 1000"]
+
+
+@pytest.mark.parametrize(
+    ("step", "key", "change"),
+    [
+        ("objectives", "TST-LO-1", {}),
+        ("objectives", "TST-LO-1", {"wording": "  "}),
+        ("link", "LINK", {"action": "change"}),
+        ("link", "LINK", {"action": "change", "statement": "S2", "fit": "loosely"}),
+        ("link", "LINK", {"action": "add", "statement": "S2", "fit": "meets"}),
+        ("link", "LINK", {"action": "shuffle"}),
+        ("units", "TST-LO-1", {"place": "TST-U1"}),
+    ],
+)
+def test_a_fix_with_a_change_that_is_not_well_formed_is_refused_in_words_and_changes_nothing(
+    engine, step, key, change
+):
+    client, conn = engine
+    made = studio_rows.a_build(conn)
+    key = made["links"][0] if key == "LINK" else key
+    got = _fix(
+        client, _lead(conn), made["id"], step, "answer" if step == "objectives" else "mapping", key, change
+    )
+    assert got.status_code == 400, got.text
+    assert isinstance(got.json()["detail"], str)
+    assert (
+        conn.execute(
+            "select count(*) as n from curriculum_fix where build_id = %s", (made["id"],)
+        ).fetchone()["n"]
+        == 0
+    )
