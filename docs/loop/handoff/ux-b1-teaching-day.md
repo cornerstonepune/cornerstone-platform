@@ -52,3 +52,7 @@ Thread "Redesign teaching day pages", PR 1426. Converts /my-day, /notes (+[id]),
 - PR 1494 merged 16:21 UTC (7bb66ef). Live after 1488: Delayed 12/12 at 1440 but 4.5 phone screens (15 cards of 184 px).
   Follow-up: the tick moves into the "Move · when" cell, so a card is 136 px (simulated on live: 12/12, 3.6 screens). u102 5/5.
   Local trap: u102 #6 fails on a re-run because its class grant stays: end old 'u102 test' grants (valid_to) first.
+- Live 17:00 UTC: all B1 pages 12/12 at both widths except Timetable 11 (week grid 1.8 screens, no heading). Coordinator: don't
+  change the probe again; sticky day row + real group headings. Follow-up: each fixed band's name is an h3 (the band heads the
+  periods after it), and the week's day row is sticky at >=1024 px (week box overflow visible). Simulated on live: 12/12, 0.7.
+  m1-09 #43 #127 fail locally on main too (chips from local data), not this change.

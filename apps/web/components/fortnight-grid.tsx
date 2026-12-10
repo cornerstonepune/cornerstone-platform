@@ -81,7 +81,8 @@ function Week({ from, per, days, today, rows, dayHrefs, labelled }: { from: numb
             // a fixed part of the day: its start in the time ruler, its name on a quiet band across the days
             <div key={i} className="b-band">
               <span className="b-band-tm">{r.at ?? ""}</span>
-              <Card compact tone="quiet" className="b-band-body"><Icon name="break" size={ICON_SIZE.table} />{r.band}</Card>
+              {/* a fixed part of the day heads the periods after it: the grid's own group row, a real heading (ADR 0213 P6) */}
+              <Card compact tone="quiet" className="b-band-body"><Icon name="break" size={ICON_SIZE.table} /><h3 className="b-band-name">{r.band}</h3></Card>
             </div>
           ) : (
             [
