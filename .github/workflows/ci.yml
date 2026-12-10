@@ -37,8 +37,11 @@ on:
 # so seven merges in a row (the hour of 2026-10-22) leave one run behind the one running, not seven. The older merge's
 # CI may finish last: migrate.yml and deploy-engine.yml act only for main's newest commit ("main has moved on").
 concurrency:
-  # the nightly's own group, so it never takes the place of a merge's run waiting its turn
-  group: ci-${{ inputs.suite || 'core' }}-${{ github.event.pull_request.number || github.ref }}
+  # A PR's runs share a group and a new push cancels the old run. Every other run (a merge to main, the nightly) is a
+  # group of its own, keyed by its commit: one group for main let each merge's waiting run replace the one before it,
+  # so with merges minutes apart main CI almost never finished and live got no deploy (10 Dec 2026, 13:52-14:30 UTC:
+  # 9 of 11 main runs cancelled). Older commits finishing after newer ones is safe: migrate.yml never steps live back.
+  group: ci-${{ inputs.suite || 'core' }}-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # Every uv call below uses the engine image's Python (packages/engine/Dockerfile, packages/engine/.python-version), never the

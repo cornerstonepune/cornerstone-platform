@@ -31,6 +31,9 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 - Probe v2.2 (PR 1424 merged + plan/ux-probe-strips: P5 strips only side by side): phone cards (table.list < 768 px) are checked by card rules, not grid rules (P3), and labelled lists don't count as unbroken stretches (P6). Card title link now 44 px tall (globals.css). Checked on local /children at 390 (cut-off and off-grid cards still fail when injected).
 - Next: B1-B7 page batches in parallel threads (coordinator), each converts its pages and deletes what it replaces. Unverified: grid look on a table with real rows (local copy has no children); live probe v2 baseline still running.
 
+## Main CI is never cancelled (thread "Speed up the Assessments page", 10 Dec, plan/ci-main-no-cancel)
+- ci.yml concurrency: PR runs grouped by PR number (cancel on push); every other run grouped by its own commit sha, so merges minutes apart no longer replace each other's waiting run (13:52-14:30 UTC 10 Dec: 9 of 11 main runs cancelled, no deploy). migrate.yml already never steps live back when an older commit finishes last.
+
 ## Page speed (thread "Speed up the Assessments page", 10 Dec, claude/project-thread-gvjddd)
 - Live 10 Dec 06:35 UTC (Nimish's login): /children/assessments 3.6-6.7 s server answer, /my-day 4.3 s, /children 3.9 s, a bare signed-in page 0.35 s. DB: 99.9% cache hits, so CPU-bound; it slows 3-10x while engine jobs (curriculum goal checks 7-10 s each, lesson/question runs) share it.
 - Assessments fix: papersCte reads answer_left_out once (materialized `left_out_now`; per answer it cost ~0.8 s), its drawn-title lateral skips papers with a skill set; page asks topics/names/overdue beside the list, not after; `overdueSummary` (2 queries) replaces `across()` (6, one more papersCte + pii reads); the to-judge link comes from assessmentList's new `judgeRoll` (no paperList). Same rows on live (md5 of papers equal).
