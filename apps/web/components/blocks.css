@@ -451,7 +451,9 @@
   .b-stat-d[data-dir="down"] { background: var(--state-late-bg); color: var(--state-late); }
 
   /* ---------- Pct: a percent in its state colour (ok from 90, wait from the watch line, late below); PctBlock tints the cell ---------- */
-  .b-pct { font-weight: 600; }
+  .b-pct { font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  /* a number and its unit, and a number column's heading, stay on one line */
+  table.grid :is(th, td).num { white-space: nowrap; }
   .b-pct[data-pct="ok"] { color: var(--state-ok); }
   .b-pct[data-pct="wait"] { color: var(--state-wait); }
   .b-pct[data-pct="late"] { color: var(--state-late); }

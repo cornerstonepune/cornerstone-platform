@@ -17,7 +17,9 @@ import { Pct, PctBlock, Trend } from "./pct";
 import type { Register } from "./data";
 import { childNames, say, WHY, type ChildRow, type ClassRow, type Overview, type Reason } from "./read";
 
-const MONTH = (m: string) => new Date(`${m}-01T00:00:00Z`).toLocaleDateString("en-GB", { month: "short", year: "2-digit", timeZone: "UTC" });
+// three letters always ("Sep 26", never en-GB's "Sept 26"), so a month heading never wraps
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const MONTH = (m: string) => `${MONTHS[Number(m.slice(5, 7)) - 1]} ${m.slice(2, 4)}`;
 const lastDay = (m: string) => {
   const d = new Date(`${m}-01T00:00:00Z`);
   d.setUTCMonth(d.getUTCMonth() + 1, 0);
@@ -64,12 +66,12 @@ export async function OverviewTab({ ov, email, names, at, load, reg, prev }: { o
 
   const months = [...new Set(shown.flatMap((c) => Object.keys(c.months)))].sort();
   const classCols: Column<ClassRow>[] = [
-    { key: "class", label: "Class", width: "8rem", keep: true, value: named, cell: (c) => <ClassLink id={c.class_id} name={named(c)} /> },
+    { key: "class", label: "Class", width: "10rem", keep: true, value: named, cell: (c) => <ClassLink id={c.class_id} name={named(c)} /> },
     ...(withToday
       ? ([
           {
             key: "reg",
-            label: "Today's register",
+            label: "Today",
             width: "7.5rem",
             value: (c) => (reg.get(c.class_id)?.taken ? "taken" : "not taken"),
             cell: (c) => {
