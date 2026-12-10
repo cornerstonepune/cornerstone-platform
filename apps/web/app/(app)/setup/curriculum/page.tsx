@@ -95,7 +95,6 @@ export default async function Curriculum({ searchParams }: { searchParams: Promi
   const waitingSkills = all.filter((r) => r.kind === "skill" && r.status === "waiting").length;
   const kinds = [["offers", "Offers", offers.length], ["asks", "Questions", open.length], ["lessons", "Lessons", lessons.length]] as const;
   const reviewKind = ((["offers", "asks", "lessons"] as const).find((k) => k === (q.kind ?? legacy)) ?? kinds.find(([, , n]) => n > 0)?.[0] ?? "offers");
-  const toReview = offers.length + open.length + lessons.length + waitingSkills;
   const counts = gate ? await objectiveCounts() : null;
   const lpage = Math.min(Math.max(1, Math.trunc(Number(q.lpage)) || 1), Math.max(1, Math.ceil(lessons.length / 10)));
   const keep = { objective: q.objective, grade: view === "flow" ? q.grade : grade, subject: view === "flow" ? q.subject : q.subject ? subject : undefined, unit: view === "flow" ? q.unit : undefined, topic, status, origin, approval, q: q.q?.trim() || undefined, view: view === "flow" ? undefined : view, kind: view === "review" ? reviewKind : undefined, part: view === "appendix" && sect !== "list" ? sect : undefined };
@@ -226,26 +225,6 @@ export default async function Curriculum({ searchParams }: { searchParams: Promi
         />
       }
     >
-      <nav aria-label="Curriculum views" data-quiet-links className="b-label mb-[var(--space-3)] flex flex-wrap items-center gap-x-[var(--space-3)] gap-y-[var(--space-1)]">
-        {view === "flow" ? null : (
-          <Link href={viewAt("flow")} data-view-link="flow" className="inline-flex min-h-[var(--space-5)] items-center underline underline-offset-4">
-            Back to the curriculum
-          </Link>
-        )}
-        {view === "appendix" ? null : (
-          <Link href={viewAt("appendix")} data-view-link="appendix" className="b-muted inline-flex min-h-[var(--space-5)] items-center underline underline-offset-4">
-            Appendix
-          </Link>
-        )}
-        {view === "review" ? null : (
-          <Link href={viewAt("review")} data-view-link="review" className="b-muted inline-flex min-h-[var(--space-5)] items-center underline underline-offset-4">
-            To review <span className="b-num">({toReview})</span>
-          </Link>
-        )}
-        <Link href="/setup/curriculum/skills" data-view-link="skills" className="b-muted inline-flex min-h-[var(--space-5)] items-center underline underline-offset-4">
-          Every skill, with its levels
-        </Link>
-      </nav>
       {view === "review" ? (
         <>
           <nav aria-label="To review" data-ux="action" className="mb-[var(--space-3)] flex flex-wrap gap-[var(--space-2)]">
