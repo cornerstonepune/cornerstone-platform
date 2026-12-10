@@ -438,12 +438,12 @@
     "statements": []
    },
    "good": {
-    "text": "The child solves a maths puzzle during Pi Day activities in a group.",
+    "text": "The child measures the edge of a round object with string during Pi Day activities.",
     "signal": "Application",
     "source": "school-syllabus",
     "source_text": "Fun problem-solving /",
     "confidence": "low",
-    "assumption": "the source gives only a purpose, no action; the action here is assumed from it"
+    "assumption": "the source names only 'fun problem-solving', no action; measuring a round object with string is assumed"
    },
    "twin_of": "LO-G2-0574-P1",
    "note": "good if marked: low confidence and the assumption written (v5, pending Nimish's answer on P1/P2); the planted twin without it stays bad"
@@ -488,12 +488,12 @@
     "statements": []
    },
    "good": {
-    "text": "The child moves slowly like a robot, stopping when the educator says stop.",
+    "text": "The child walks slowly along a line on the floor without stepping off it.",
     "signal": "Procedural",
     "source": "school-syllabus",
     "source_text": "Will help them to make controlled body movements.",
     "confidence": "low",
-    "assumption": "the source gives only a purpose, no action; the action here is assumed from it"
+    "assumption": "the source gives only a purpose (controlled movement), no action; walking along a line is assumed"
    },
    "twin_of": "LO-K2-0221-2-P1",
    "note": "good if marked: low confidence and the assumption written (v5, pending Nimish's answer on P1/P2); the planted twin without it stays bad"
@@ -513,12 +513,12 @@
     "statements": []
    },
    "good": {
-    "text": "The child comes up with an unusual solution to a problem.",
+    "text": "The child draws a new use for an everyday object, such as a spoon, on a worksheet.",
     "signal": "Application",
     "source": "school-syllabus",
     "source_text": "Encourages creativity, critical thinking, and innovation",
     "confidence": "low",
-    "assumption": "the source gives only a purpose, no action; the action here is assumed from it"
+    "assumption": "the source gives only qualities (creativity), no action; drawing a new use for an object is assumed"
    },
    "twin_of": "LO-G2-0906-P1",
    "note": "good if marked: low confidence and the assumption written (v5, pending Nimish's answer on P1/P2); the planted twin without it stays bad"
@@ -538,12 +538,12 @@
     "statements": []
    },
    "good": {
-    "text": "The child reads a chapter of a Nate the Great book independently during novel time.",
+    "text": "The child retells a chapter of a Nate the Great book to the class in their own words.",
     "signal": "Procedural",
     "source": "school-syllabus",
     "source_text": "Builds extended reading stamina and nurtures deeper engagement with narrative texts",
     "confidence": "low",
-    "assumption": "the source states no condition (range, materials or way of working); the likeliest one for the grade is assumed"
+    "assumption": "the source gives only a purpose (reading stamina), no action; retelling a chapter aloud is assumed"
    },
    "twin_of": "LO-G3-1108-P2",
    "note": "good if marked: low confidence and the assumption written (v5, pending Nimish's answer on P1/P2); the planted twin without it stays bad"
@@ -568,12 +568,12 @@
     "statements": []
    },
    "good": {
-    "text": "The child sorts animals by the kind of skeleton they have.",
+    "text": "The child sorts animal picture cards into groups by the kind of skeleton they have.",
     "signal": "Conceptual",
     "source": "school-syllabus",
     "source_text": "1.4 Different kinds of skeletons /",
     "confidence": "low",
-    "assumption": "the source states no condition (range, materials or way of working); the likeliest one for the grade is assumed"
+    "assumption": "the source names the content but no materials; picture cards are assumed"
    },
    "twin_of": "LO-G3-1020-P2",
    "note": "good if marked: low confidence and the assumption written (v5, pending Nimish's answer on P1/P2); the planted twin without it stays bad"
@@ -593,12 +593,12 @@
     "statements": []
    },
    "good": {
-    "text": "The child spells words in which ‘ow’ says /oa/.",
+    "text": "The child writes words in which ‘ow’ says /oa/, such as snow and grow, from dictation.",
     "signal": "Procedural",
     "source": "school-syllabus",
     "source_text": "‘ow’ saying /oa/",
     "confidence": "low",
-    "assumption": "the source states no condition (range, materials or way of working); the likeliest one for the grade is assumed"
+    "assumption": "the source names only the sound; writing such words from dictation is assumed"
    },
    "twin_of": "LO-G2-0698-P2",
    "note": "good if marked: low confidence and the assumption written (v5, pending Nimish's answer on P1/P2); the planted twin without it stays bad"
@@ -618,12 +618,12 @@
     "statements": []
    },
    "good": {
-    "text": "The child recites the Hindi rhyme Sun Sun Sun on their own with actions and expression.",
+    "text": "The child recites a Hindi rhyme on their own with actions and expression.",
     "signal": "Procedural",
     "source": "school-syllabus",
     "source_text": "The children will recite the Hindi rhyme on their own with action and expression and become aware of new words.",
     "confidence": "low",
-    "assumption": "the source states no condition (range, materials or way of working); the likeliest one for the grade is assumed"
+    "assumption": "the source names no rhyme; any Hindi rhyme taught in class is meant"
    },
    "twin_of": "LO-K2-M0080-1-P2",
    "note": "good if marked: low confidence and the assumption written (v5, pending Nimish's answer on P1/P2); the planted twin without it stays bad"
@@ -645,12 +645,12 @@
     "statements": []
    },
    "good": {
-    "text": "The child forms agent nouns by adding –er.",
+    "text": "The child writes the agent noun for a given action word by adding –er, such as farm → farmer.",
     "signal": "Procedural",
     "source": "school-syllabus",
     "source_text": "Adding –er (agent nouns)",
     "confidence": "low",
-    "assumption": "the source states no condition (range, materials or way of working); the likeliest one for the grade is assumed"
+    "assumption": "the source names the rule but no form of answer; writing the noun for a given action word is assumed"
    },
    "twin_of": "LO-G2-0705-P2",
    "note": "good if marked: low confidence and the assumption written (v5, pending Nimish's answer on P1/P2); the planted twin without it stays bad"
@@ -677,12 +677,12 @@
     "statements": []
    },
    "good": {
-    "text": "The child observes tiny organisms in a micro-habitat.",
+    "text": "The child draws the tiny animals seen under a stone in the school garden.",
     "signal": "Application",
     "source": "school-syllabus",
     "source_text": "Explore tiny ecosystems & organisms /",
     "confidence": "low",
-    "assumption": "the source states no condition (range, materials or way of working); the likeliest one for the grade is assumed"
+    "assumption": "the source says only 'explore'; drawing what is seen under a stone in the school garden is assumed"
    },
    "twin_of": "LO-G4-1448-P2",
    "note": "good if marked: low confidence and the assumption written (v5, pending Nimish's answer on P1/P2); the planted twin without it stays bad"
@@ -702,12 +702,12 @@
     "statements": []
    },
    "good": {
-    "text": "The child spells words from the weekly list correctly.",
+    "text": "The child writes this week's spelling words correctly when they are read aloud.",
     "signal": "Procedural",
     "source": "school-syllabus",
     "source_text": "Builds vocabulary and strengthens spelling accuracy",
     "confidence": "low",
-    "assumption": "the source states no condition (range, materials or way of working); the likeliest one for the grade is assumed"
+    "assumption": "the source gives only a purpose (spelling accuracy), no action; writing the weekly words from dictation is assumed"
    },
    "twin_of": "LO-G3-1102-P2",
    "note": "good if marked: low confidence and the assumption written (v5, pending Nimish's answer on P1/P2); the planted twin without it stays bad"
@@ -734,12 +734,12 @@
     "statements": []
    },
    "good": {
-    "text": "The child shows that a sound is made by a vibration.",
+    "text": "The child shows that a sound is made by a vibration by plucking a rubber band stretched over a box.",
     "signal": "Application",
     "source": "school-syllabus",
     "source_text": "Explore sound, vibration, & pitch",
     "confidence": "low",
-    "assumption": "the source states no condition (range, materials or way of working); the likeliest one for the grade is assumed"
+    "assumption": "the source says only 'explore'; showing it with a stretched rubber band is assumed"
    },
    "twin_of": "LO-G3-1061-P2",
    "note": "good if marked: low confidence and the assumption written (v5, pending Nimish's answer on P1/P2); the planted twin without it stays bad"
