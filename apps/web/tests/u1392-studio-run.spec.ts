@@ -137,3 +137,17 @@ test("4. a mapping fix: the lead removes a framework link; it leaves the list, t
   await expect(fix).toContainText("Removed");
   await c.close();
 });
+
+test("5. an answer fix: the lead rewords an objective; it shows its new wording beside its old name and step 3's kept share drops to 50%", async ({ browser }) => {
+  const { c, page } = await as(browser, LEAD.email);
+  await page.goto(`${here}?step=objectives`);
+  await page.locator('[data-row="U1392-LO-1"]').getByRole("button", { name: "Reword" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("New wording").fill("Adds two 2-digit numbers, regrouping when a column needs it");
+  await dialog.getByRole("button", { name: "Save" }).click();
+  const first = page.locator('[data-row="U1392-LO-1"]');
+  await expect(first.locator("[data-wording]")).toHaveText("Adds two 2-digit numbers, regrouping when a column needs it");
+  await expect(first.locator("[data-old-name]")).toHaveText("U1392 two-digit add");
+  await expect(page.locator('[data-step="objectives"] [data-kept]')).toHaveText("AI kept as is 50%");
+  await c.close();
+});
