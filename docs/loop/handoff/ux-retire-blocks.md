@@ -4,7 +4,7 @@ Nimish (10 Dec): the new kit is the one design system; remove what it replaces. 
 
 ## Done
 - Deleted the gallery (app/(app)/setup/blocks: page, legend, samples, grid and peek samples), lib/blocks.ts, the gallery CSS in components/blocks.css, the "blocks" feature in lib/access.ts and both links to it (Setup's area table, Curriculum skills).
-- /setup/blocks now redirects to /setup, so an old bookmark still lands somewhere. The kit's reference is design/wireframes/DS-kit.html.
+- /setup/blocks now redirects to /setup (next.config.ts), so an old bookmark still lands somewhere. The kit's reference is design/wireframes/DS-kit.html.
 - docs/frontend/screens.json drops the `blocks` screen; built.json and help.json are regenerated (scripts/tokens.mjs, scripts/help.mjs).
 - Two tests read samples from the gallery, so they are rewritten (plan branch):
   - u161: ChatThread and the desk's chips are rendered from the kit to markup and set as the page. Same assertions as before.
