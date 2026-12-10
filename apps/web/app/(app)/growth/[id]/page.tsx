@@ -4,9 +4,8 @@ import { EntityLink, EntityText } from "@/components/entity-link";
 import { notFound } from "next/navigation";
 import { Notice, Panel } from "@/components/parts";
 import { Screen } from "@/components/app-frame";
-import { DetailPanel } from "@/components/detail-panel";
 import { EmptyState } from "@/components/empty-state";
-import type { Stat } from "@/components/stat-tile";
+import { StatTiles, type Stat } from "@/components/stat-tile";
 import { Timeline } from "@/components/timeline";
 import { ActionButton, ActionLink } from "@/components/ui/action";
 import { historyOf } from "@/lib/children-peek";
@@ -31,9 +30,8 @@ import { AnswerTable, fmtDate } from "./answers";
 import { RepeatedMistakes, TheirPapers } from "./panels";
 import { TopicsPanel } from "./topics-panel";
 import { childLevels, childTopicPapers } from "@/lib/queries-results";
-import { ParentReportPanel } from "./report-panel";
 import { GradeClassPanel } from "./grade-class";
-import { reportOf } from "@/lib/queries-reports";
+import { reportOf, reportWords } from "@/lib/queries-reports";
 import { paperScreensOf } from "@/lib/queries-assessment-extras";
 import { needRight } from "@/lib/rights";
 
@@ -102,14 +100,17 @@ export default async function ChildPage({ params, searchParams }: Props) {
   const away = days.filter((d) => d.status !== "present").length;
   const pct = here + away ? Math.round((100 * here) / (here + away)) : null;
   const waiting = person.length + machine.length;
-  const secure = skills.filter((s) => s.n_events > 0 && states.of(s.state).enough && !states.of(s.state).needs_work).length;
-  const facts: Stat[] = [
-    ...(pct !== null ? [{ id: "here", n: pct, line: "% here, last 40 school days", tone: (pct >= 90 ? "ok" : pct >= 80 ? "wait" : "act") as Stat["tone"], href: `/growth/${id}?tab=attendance` }] : []),
-    { id: "secure", n: secure, line: `of ${shown.length} skills seen are secure`, tone: "ok" },
-    { id: "papers", n: read.length, line: read.length === 1 ? "paper read" : "papers read", href: `/growth/${id}?tab=papers` },
-    { id: "waiting", n: waiting, line: waiting === 1 ? "answer waiting for you" : "answers waiting for you", tone: waiting ? "wait" : "ok", href: waiting ? "#needs-you" : undefined },
+  // the strip counts the same skills as the sentence and the topic table: by colour, then those no checked answer has reached
+  const byColour = (c: "red" | "amber" | "green" | "grey") => skills.filter((s) => s.n_events > 0 && states.of(s.state).colour === c).length;
+  const strip: Stat[] = [
+    { id: "red", n: byColour("red"), line: states.colours.red.count_words, tone: "wait" },
+    { id: "amber", n: byColour("amber"), line: states.colours.amber.count_words, tone: "wait" },
+    { id: "green", n: byColour("green"), line: states.colours.green.count_words, tone: "ok" },
+    ...(byColour("grey") ? [{ id: "grey", n: byColour("grey"), line: states.colours.grey.count_words, tone: "quiet" as const }] : []),
+    { id: "not-yet", n: notYet, line: "not assessed yet", tone: "quiet" },
   ];
-  const sub = `${child.section}, roll ${child.roll_no}, works at ${g.name(child.band)}. Learning, papers, attendance, notes and reports in one place.`;
+  const here40 = pct === null ? "" : ` · ${pct}% here, last 40 school days`;
+  const sub = `${child.section} · roll ${child.roll_no} · works at ${g.name(child.band)}${here40}`;
   const firstCheck = !shown.length && !child.n_events && !pending.length;
   const step = firstCheck ? await firstStepOf() : null;
   async function firstStepOf() {
@@ -123,15 +124,22 @@ export default async function ChildPage({ params, searchParams }: Props) {
       href: checkHref(child!.section, [id], first.map((c) => ({ skill: c.key, level: c.level, n: c.n }))),
     });
   }
-  const action = step?.action ? (
+  const first = step?.action ? (
     <ActionLink kind="make" primary href={step.action.href}>
       <EntityText text={step.action.words} name={child.first_name} kind="child" id={id} inside />
     </ActionLink>
-  ) : checks.length ? (
-    <ActionLink kind="make" href={`/growth/${id}?tab=checks`}>
-      Make a check
-    </ActionLink>
-  ) : undefined;
+  ) : null;
+  // the header's action (Nimish, 10 Dec): the home assessment, its own view of the page; the report card and the parent report are tabs
+  const action = (
+    <>
+      {first}
+      {firstCheck ? null : (
+        <ActionLink kind="make" primary={!first} href={`/growth/${id}?tab=home`}>
+          Home assessment
+        </ActionLink>
+      )}
+    </>
+  );
 
   const notices = (
     <>
@@ -207,7 +215,11 @@ export default async function ChildPage({ params, searchParams }: Props) {
   );
 
   const body =
-    tab === "checks" ? (
+    tab === "home" ? (
+      <div className="max-w-5xl">{firstCheck ? <EmptyState>{child.first_name} has no checked answers yet, so there is nothing to build a home assessment from.</EmptyState> : <FocusPanel childId={id} name={child.first_name} staff={staffNames} draw={readDraw(q.draw)} />}</div>
+    ) : tab === "tocheck" ? (
+      waiting ? needsYou : <EmptyState>No answer is waiting for you.</EmptyState>
+    ) : tab === "checks" ? (
       <div className="grid max-w-5xl gap-5">
         <ChecksPanel title={`Checks that would place ${child.first_name}`} unanswered="not assessed yet" checks={checks} />
         <ColourKeyLine rules={rules} states={states} />
@@ -228,32 +240,23 @@ export default async function ChildPage({ params, searchParams }: Props) {
         <GradeClassPanel me={me} child={child} q={q} staff={staffNames} />
       </div>
     ) : (
-      <>
-        <p data-testid="summary" className="max-w-3xl text-body leading-snug">
+      // Learning: one sentence, one strip of counts, one topic table (a topic opens beside it), then only what repeats
+      <div className="grid gap-[var(--space-4)]">
+        <p data-testid="summary" className="max-w-4xl text-body leading-snug">
           <EntityText text={step ? step.said : summary(child.first_name, shown, notYet, states)} name={child.first_name} kind="child" id={id} />
+          {waiting ? (
+            <>
+              {" "}
+              <Link href={`/growth/${id}?tab=tocheck`}>
+                {waiting} {waiting === 1 ? "answer" : "answers"} waiting to be checked: results may change.
+              </Link>
+            </>
+          ) : null}
         </p>
-        {waiting ? (
-          // answers still waiting: the results above may change once they are checked
-          <p className="text-label">
-            <a href="#needs-you" className="text-terracotta">
-              {waiting} {waiting === 1 ? "answer" : "answers"} waiting to be checked: results may change
-            </a>
-          </p>
-        ) : null}
-        <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
-          <div className="grid min-w-0 content-start gap-5">
-            {firstCheck ? null : <TopicsPanel id={id} name={child.first_name} open={q.topic} skills={skills} answers={evidence} names={names} mistakes={mistakes} papers={topicPapers} levels={levels} states={states} />}
-            <RepeatedMistakes rows={mistakes} opens={new Set(evidence.map((e) => `${e.rung_code}|${e.skill_code}`))} />
-            {needsYou}
-          </div>
-          <div className="grid content-start gap-5">
-            {firstCheck ? null : <FocusPanel childId={id} name={child.first_name} staff={staffNames} draw={readDraw(q.draw)} />}
-            <ChildDays days={days.slice(0, 10)} short href={`/growth/${id}?tab=attendance`} />
-            <TheirPapers childId={id} sheets={sheets} screens={screens} failed={papers.length - read.length} staff={staffNames} />
-            <ParentReportPanel childId={id} report={report} approver={report.note?.approved_by ? (staffNames[report.note.approved_by] ?? report.note.approved_by) : null} />
-          </div>
-        </div>
-      </>
+        {firstCheck ? null : <StatTiles label="Skills by where they stand" stats={strip} />}
+        {firstCheck ? null : <TopicsPanel id={id} name={child.first_name} open={q.topic} skills={skills} answers={evidence} names={names} mistakes={mistakes} papers={topicPapers} levels={levels} states={states} />}
+        {mistakes.length ? <RepeatedMistakes rows={mistakes} opens={new Set(evidence.map((e) => `${e.rung_code}|${e.skill_code}`))} /> : null}
+      </div>
     );
 
   return (
@@ -264,9 +267,8 @@ export default async function ChildPage({ params, searchParams }: Props) {
       purpose={sub}
       action={action}
       next={null}
-      panel={<DetailPanel summary={{ title: `${child.first_name} at a glance`, stats: facts }} />}
     >
-      <ChildTabs id={id} current={tab} counts={{ checks: checks.length, papers: sheets.length }} />
+      <ChildTabs id={id} current={tab} counts={{ tocheck: waiting, checks: checks.length, papers: sheets.length }} says={{ parent: reportWords(report).short }} />
       {notices}
       {body}
     </Screen>
