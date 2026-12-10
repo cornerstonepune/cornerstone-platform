@@ -57,3 +57,35 @@ def test_the_load_run_twice_keeps_one_chain_and_one_maths_build_a_grade(conn):
         (b["grade"], len(b["steps"])) for b in studio.builds(conn, t) if b["source_ref"] == "CAM-PRI-MAT-0096"
     ]
     assert maths == [("G1", 12), ("G2", 12), ("G3", 12), ("G4", 12)]
+
+
+def _may(conn, role: str, table: str, what: str) -> bool:
+    return conn.execute("select has_table_privilege(%s, %s, %s) as ok", (role, table, what)).fetchone()["ok"]
+
+
+def test_the_fix_log_is_a_ledger_neither_service_may_change_or_empty(conn):
+    """H1: the fix log is guarded as every ledger is (`internal.forbid_change`), so `apply_conventions` takes update,
+    delete and truncate from both services."""
+    for role in ("app_web", "app_engine"):
+        assert not any(_may(conn, role, "curriculum_fix", w) for w in ("update", "delete", "truncate")), role
+
+
+def test_only_the_engine_writes_the_chain_the_builds_and_the_fix_log(conn):
+    """H2: the website reads the Studio's tables and writes none of them; the engine writes."""
+    for table in ("curriculum_step", "curriculum_build", "curriculum_fix"):
+        assert _may(conn, "app_web", table, "select"), table
+        assert not any(_may(conn, "app_web", table, w) for w in ("insert", "update", "delete")), table
+        assert _may(conn, "app_engine", table, "insert"), table
+
+
+def test_a_fix_cannot_name_another_schools_build(conn):
+    made = studio_rows.a_build(conn)
+    other = conn.execute(
+        "insert into tenant (slug, name) values ('studio-other', 'Another school') returning id"
+    ).fetchone()["id"]
+    with pytest.raises(psycopg.errors.ForeignKeyViolation):
+        conn.execute(
+            "insert into curriculum_fix (tenant_id, build_id, step_key, target_table, target_key, kind, \"by\")"
+            " select %s, %s, 'objectives', 'learning_objective', 'TST-LO-1', 'answer', %s",
+            (other, made["id"], made["staff"]),
+        )
