@@ -324,8 +324,13 @@ def test_starting_step_4_holds_the_grades_unlinked_statement_against_its_objecti
 
 def _a_kind_of_question(conn, lo):
     """A kind of question of the build's grade (skill set TST-KIND, template TST-KIND.T, three active questions) whose
-    skill's registry skill sits over objective `lo` alone."""
+    skill's registry skill sits over objective `lo` alone, made here in a unit heading of its own."""
     t = rows.tenant(conn)
+    conn.execute(
+        "insert into learning_objective (tenant_id, code, band, subject, subject_code, unit, title, signal, source)"
+        " values (%s, %s, %s, 'Maths', %s, 'questions', 'adds two numbers', 's', 'machine')",
+        (t, lo, studio_rows.GRADE, studio_rows.SUBJECT),
+    )
     registry = rows.a_registry_skill(conn, t)
     conn.execute(
         "insert into topic (tenant_id, code, subject_code, name, ord) values (%s, 'TST-TOPIC', %s, 'Adding', 99)",
@@ -359,7 +364,7 @@ def test_starting_step_8_links_the_grades_kind_of_question_to_its_one_objective_
     client, conn = engine
     made = studio_rows.a_build(conn)
     _in_scope(conn)
-    _a_kind_of_question(conn, "TST-LO-3")
+    _a_kind_of_question(conn, "TST-LO-Q")
     asked = model(monkeypatch)
     lead = _lead(conn)
     assert _estimate(client, lead, made["id"], "questions").json()["estimate"]["items"] == 1

@@ -12,6 +12,7 @@ from psycopg.types.json import Jsonb
 from engine.adapters import llm_budget
 from engine.core import db
 from engine.curriculum import lessons, units
+from engine.curriculum import link_questions as lq
 from engine.curriculum.studio import FLOW, Refused
 from engine.skills import machines
 from engine.w1_bank import cli_stmt_match as cli_sm
@@ -58,8 +59,13 @@ def _price_link(conn: db.Conn, tenant: db.Id, b: dict[str, Any], only: list[str]
     return n, n * each, n * each
 
 
+def _price_questions(conn: db.Conn, tenant: db.Id, b: dict[str, Any], only: list[str]) -> tuple[int, float, float]:
+    e = lq.estimate(conn, tenant, b["grade"])
+    return e.kinds, e.rupees, e.worst_rupees
+
+
 # Each runnable step's price by code: (items, rupees for one try each, the worst case with the retries)
-_PRICES = {"link": _price_link, "units": _price_units, "lessons": _price_lessons}
+_PRICES = {"link": _price_link, "units": _price_units, "lessons": _price_lessons, "questions": _price_questions}
 
 
 def estimate(conn: db.Conn, tenant: db.Id, build_id: str, step: str, only: list[str] | None = None) -> dict[str, Any]:
@@ -77,7 +83,11 @@ def estimate(conn: db.Conn, tenant: db.Id, build_id: str, step: str, only: list[
 
 
 # The purposes a step's calls spend from: its campaign's cap is checked against its worst case before it starts.
-_PURPOSES = {"link": [sm.PURPOSE], "lessons": ["skill.lesson", "skill.lesson.validate"]}
+_PURPOSES = {
+    "link": [sm.PURPOSE],
+    "lessons": ["skill.lesson", "skill.lesson.validate"],
+    "questions": ["skill.question-objective", "skill.question-objective.validate"],
+}
 
 
 def _within_cap(conn: db.Conn, step: str, worst_rupees: float) -> None:
@@ -173,7 +183,13 @@ def _link(conn: db.Conn, tenant: db.Id, b: dict[str, Any], run_id: str, only: li
     return done
 
 
-_STEPS = {"link": _link, "units": _units, "lessons": _lessons}
+def _questions(conn: db.Conn, tenant: db.Id, b: dict[str, Any], run_id: str, only: list[str]) -> int:
+    """Step 8: `link_questions.link` for the grade, every kind of question to one objective."""
+    rep = lq.link(conn, tenant, b["grade"], machines.model_ask(conn))
+    return rep.kinds - rep.left
+
+
+_STEPS = {"link": _link, "units": _units, "lessons": _lessons, "questions": _questions}
 
 
 def work(tenant: db.Id, run_id: str) -> None:
