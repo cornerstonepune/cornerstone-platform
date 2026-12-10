@@ -157,6 +157,8 @@ def model(monkeypatch, refuse=(), during=None):
 
     def generate(conn, purpose, variables, version=None, stage=None, about="", **_):
         asked.append((about, purpose))
+        if purpose == "statement_match":  # step 4: every statement meets the build's third objective
+            return {"matches": [{"objective_code": "TST-LO-3", "relation": "meets", "confidence": 0.9, "reason": "r"}]}
         if purpose.endswith(".validate"):
             return fail("the doing runs long") if about in refuse else PASS
         if during:
@@ -288,3 +290,31 @@ def test_a_gate_or_a_step_the_studio_cannot_run_yet_is_refused_and_so_is_the_off
     assert _start(client, lead, made["id"], "objectives").status_code == 400
     assert _start(client, _lead(conn, "office"), made["id"], "units").status_code == 403
     assert _step(client, lead, made["id"], "units")["run"] is None
+
+
+def test_starting_step_4_holds_the_grades_unlinked_statement_against_its_objectives_and_links_it_as_the_machines(
+    engine, monkeypatch
+):
+    client, conn = engine
+    made = studio_rows.a_build(conn)
+    _in_scope(conn)
+    t = rows.tenant(conn)
+    conn.execute(
+        "insert into framework_statement (tenant_id, framework_code, code, kind, level_code, text)"
+        " values (%s, %s, 'S4', 'learning_objective', 'Stage X', 'counts on in tens')",
+        (t, studio_rows.FW),
+    )
+    conn.execute(
+        "insert into config (tenant_id, key, value) values (%s, 'stmt.scope', %s) on conflict (tenant_id, key)"
+        " do update set value = config.value || excluded.value",
+        (t, json.dumps({studio_rows.FW: {"kinds": ["learning_objective"], "levels": ["Stage X"], "subject": "NUM"}})),
+    )
+    model(monkeypatch)
+    lead = _lead(conn)
+    assert _estimate(client, lead, made["id"], "link").json()["estimate"]["items"] == 1
+    assert _start(client, lead, made["id"], "link").status_code == 202
+    step = _step(client, lead, made["id"], "link")
+    assert [(m["lo"], m["statement"], m["source"]) for m in step["mappings"] if m["statement"] == "S4"] == [
+        ("TST-LO-3", "S4", "machine")
+    ]
+    assert (step["run"]["state"], step["run"]["done"]) == ("done", 1)
