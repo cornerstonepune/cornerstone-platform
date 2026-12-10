@@ -44,23 +44,21 @@ Grid table, typed action button (8 kinds), facts row, select bar, ⓘ tip, bread
 
 ## Batches
 
-| Batch | Pages | State |
-|---|---|---|
-| B0 Kit | tokens (type), DataTable grid + select, ActionLink/ActionButton, Tip, SelectBar, facts pills, back/forward, probe + sweep | merged (PR 1417) |
-| B1 Teaching day | /my-day, /period/[id], /timetable (+build, rules, delayed, materials), /make (+section, week, custom), /notes | PR open (PR 1426) |
-| B2 Assessments | /children/assessments (+[key], [roll], report, upload), /across, /library, /worksheets/taxonomy, /educator/materials/review | not started |
-| B3 Children | /children, /children/[class], /children/[class]/[roll], /growth/[id] (+map, parent, report), /attendance, /children/register, /children/reports | not started |
-| B4 Parent console | /parent (+progress, timetable, messages, notices, pay, receipts, send, care), /login/parent | not started |
-| B5 Money | /fees (+[family], bank, care, receipts, upload), /money (+approve, new, pay, rules), /stock (+buy, count) | not started |
-| B6 Setup | /setup and every /setup/* page, /skill-sets/[code]/edit | not started |
-| B7 Office | /children/parents, /notices, /staff/leave, /feedback, /guide | not started |
+| Batch | Pages |
+|---|---|
+| B0 Kit | tokens (type), DataTable grid + select, ActionLink/ActionButton, Tip, SelectBar, facts pills, back/forward, probe + sweep |
+| B1 Teaching day | /my-day, /period/[id], /timetable (+build, rules, delayed, materials), /make (+section, week, custom), /notes |
+| B2 Assessments | /children/assessments (+[key], [roll], report, upload), /across, /library, /worksheets/taxonomy, /educator/materials/review |
+| B3 Children | /children, /children/[class], /children/[class]/[roll], /growth/[id] (+map, parent, report), /attendance, /children/register, /children/reports |
+| B4 Parent console | /parent (+progress, timetable, messages, notices, pay, receipts, send, care), /login/parent |
+| B5 Money | /fees (+[family], bank, care, receipts, upload), /money (+approve, new, pay, rules), /stock (+buy, count) |
+| B6 Setup | /setup and every /setup/* page, /skill-sets/[code]/edit |
+| B7 Office | /children/parents, /notices, /staff/leave, /feedback, /guide |
+
+A batch's state is its log files and PRs, not this table (so parallel PRs never edit the same lines). Each batch PR leaves its handoff in `docs/loop/handoff/ux-<batch>.md` (loop-guard accepts it), not in HANDOFF.md, and lowers `docs/frontend/one-offs.json` with `python packages/engine/tests/test_design_scale.py --write` (one entry per line, blank lines between, zeros kept: different files never collide).
 
 Each batch: convert its pages to the kit, delete the code it replaces (dead exports, unused components, broken links), run the sweep, and never merge a page whose score went down.
 
-## Log (newest first; one line per batch run)
+## Log
 
-- 10 Dec 2026, B1 (local copy + u107 rows, 1440): my-day 7->10, make 7->10, make/[class] 7->9, period 8->10, notes 10, timetable 11, materials 10->12, make/week 11->12, build/delayed 12. Left: P3 outer borders, P7 menu label (B3 kit); P4 make/[class] (no approve-all, Nimish 24 Oct); /period child squares are a card grid. Probe flags an sr-only file input as a small target.
-- 10 Dec 2026: probe v2.2: P5 strips count only cells side by side (same top), not stacked phone cards or lists (B3).
-- 10 Dec 2026: probe v2.1: phone card lists checked by card rules (was: failed as grid rows at 390, found by B3); card title link 44 px tall; P7 reads the lit menu link's accessible name (the visible one on a phone); P12 matches NaN by case and as a word ("consonant", B6); the Screen details link is 44 px tall; P4 counts only lists whose first column is the child, family, paper or staff member (B5).
-- 10 Dec 2026: kit PR (B0) opened: type 15/13 px minimum, white grids, facts pills, typed actions, select-many, tips, back/forward.
-- 10 Dec 2026: spec approved; probe v2 (visual borders, oversized boxes by used space, cut-off tables, inline-link exemption); 4 samples 12/12 at 1440 (+ parent at 390); live baseline running.
+One file per entry in `docs/ux/log/` named `<YYYY-MM-DD>-<batch or topic>.md` (e.g. `2026-12-10-b6-setup.md`): what changed and every page's score before → after at 1440 / 390. A new file never collides with another batch's PR; never add log lines to this file.

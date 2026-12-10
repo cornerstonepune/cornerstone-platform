@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { ActionButton } from "@/components/ui/action";
 import { addPersonHere } from "./actions";
 
 /** Add a person: a button that opens a short form in place (name, school email, role). No password is asked for: the person is emailed a
@@ -8,10 +9,10 @@ import { addPersonHere } from "./actions";
 export function AddPerson({ roles }: { roles: readonly string[] }) {
   const [open, setOpen] = useState(false);
   return (
-    <div className="mt-4">
-      <button type="button" className="b-btn" aria-expanded={open} onClick={() => setOpen(!open)}>
+    <div>
+      <ActionButton kind="make" type="button" aria-expanded={open} onClick={() => setOpen(!open)}>
         Add a person
-      </button>
+      </ActionButton>
       {open ? (
         <form action={addPersonHere} aria-label="Add a person" className="mt-3 grid max-w-2xl gap-3 md:grid-cols-[1fr_1fr_auto] md:items-end">
           <label className="grid gap-1 text-[length:var(--text-label)]">

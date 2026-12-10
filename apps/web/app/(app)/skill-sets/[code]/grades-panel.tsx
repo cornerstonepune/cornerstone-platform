@@ -1,4 +1,5 @@
-import { Notice, Panel } from "@/components/parts";
+import { Notice } from "@/components/parts";
+import { Section } from "@/components/section";
 import { gradeOf, levelsOf, type Grades, type SkillSet } from "@/lib/queries";
 import { dateWords } from "@/lib/week";
 import { saveGrades } from "./actions";
@@ -6,10 +7,10 @@ import { saveGrades } from "./actions";
 /** Which grade each level of a skill belongs to: one each, kept apart from the level's words so the approval stays. */
 export function GradesPanel({ s, grades, saved }: { s: SkillSet; grades: Grades; saved: boolean }) {
   return (
-      <Panel
+      <Section
         title="Which grade each level belongs to"
         label="Which grade each level belongs to"
-        aside="each level to one grade; a child is given a level of their grade or below"
+        why="each level to one grade; a child is given a level of their grade or below"
       >
         {saved ? <Notice tone="neem">Saved: each level is now taught in the grade shown.</Notice> : null}
         <form action={saveGrades} className="flex flex-wrap items-end gap-4">
@@ -37,6 +38,6 @@ export function GradesPanel({ s, grades, saved }: { s: SkillSet; grades: Grades;
             ? ` Last moved by ${s.moved_by}, ${dateWords(s.moved_at)}.`
             : null}
         </p>
-      </Panel>
+      </Section>
   );
 }

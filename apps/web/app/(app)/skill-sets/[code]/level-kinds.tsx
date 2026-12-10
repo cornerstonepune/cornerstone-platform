@@ -35,7 +35,7 @@ export function LevelKinds({ code, level, ways, choices, adding }: Props) {
                 <input type="hidden" name="level" value={level} />
                 <input type="hidden" name="kind" value={w.code} />
                 <button className="chip" type="submit" aria-label={`Take “${w.words}” off ${level}`}>
-                  Take off
+                  Remove
                 </button>
               </form>
             ) : null}

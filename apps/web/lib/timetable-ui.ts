@@ -85,24 +85,6 @@ export async function refusal(res: Response, fallback: string): Promise<string> 
 }
 export { EngineDown, engineSend };
 
-export type Took = { step: string; who: string; at: string };
-/** Who took each step of a fortnight and when (the approval rows of kind `fortnight`), oldest first. */
-export async function stepsTaken(fortnightId: string): Promise<Took[]> {
-  const rows = await sql<{ decision: string; by: string; at: string }[]>`
-    select decision, "by", created_at::text as at from approval where kind = 'fortnight' and target = ${fortnightId} order by seq`;
-  const names = await staffNames();
-  return rows.map((r) => ({ step: r.decision, who: names.get(r.by) ?? "staff", at: r.at }));
-}
-
-export type PlanLine = { id: string; text: string; week: string | null; class_label: string; activity: { code: string; name: string } | null };
-export async function planOf(fortnightId: string): Promise<PlanLine[]> {
-  return sql<PlanLine[]>`
-    select p.id, p.text, p.week_code as week, c.label as class_label,
-           case when a.id is null then null else jsonb_build_object('code', a.code, 'name', a.name) end as activity
-    from plan_entry p join school_class c on c.id = p.school_class_id left join activity a on a.id = p.activity_id
-    where p.fortnight_id = ${fortnightId} order by c.label, p.week_code nulls last, p.ord`;
-}
-
 /** Every class of the fortnight's academic year, each with how many lessons it has in that fortnight (a whole count), for the
  *  coordinator's class picker: she sees every class whatever state the fortnight is in (issue #691). Read-only. */
 export type ClassRow = { id: string; grade: string; section: string; lessons: number };

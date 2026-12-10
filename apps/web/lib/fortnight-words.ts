@@ -18,7 +18,6 @@ export const FORTNIGHT_STEPS = [
 ] as const;
 export type FortnightState = (typeof FORTNIGHT_STEPS)[number]["state"];
 
-export const isFortnightState = (s: string): s is FortnightState => FORTNIGHT_STEPS.some((x) => x.state === s);
 export const stateWords = (s: string): string => FORTNIGHT_STEPS.find((x) => x.state === s)?.words ?? s;
 
 /** The stepper's steps for a fortnight in `state`: the steps taken are done, the next waits, the rest are quiet. */

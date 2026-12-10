@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { ParentFrame } from "@/components/parent-frame";
+import { ParentFrame, ParentHead } from "@/components/parent-frame";
 import { DataTable } from "@/components/data-table";
 import { Notice } from "@/components/parts";
 import { ServiceChip } from "@/components/service-chip";
@@ -127,21 +127,21 @@ export default async function ParentClubsPage({ searchParams }: Props) {
   const refused = refusal(q);
 
   return (
-    <ParentFrame me={me}>
-      <h1 className="text-[length:var(--text-title-page)] leading-tight">After-school clubs</h1>
+    <ParentFrame me={me} trail={[["Fees", "/parent/pay"], ["Clubs"]]}>
+      <ParentHead title="After-school clubs" line="Each club's days and monthly fee, for each of your children." />
       {refused ? (
         <Notice tone="terracotta" alert>
           {refused}
         </Notice>
       ) : null}
-      {rows.length === 0 ? <p className="text-[var(--ink-muted)]">No clubs are open yet.</p> : null}
+      {rows.length === 0 ? <p className="text-[var(--ink-muted)]">No clubs are open yet. When the school opens them, each child&apos;s clubs show here to join.</p> : null}
       {rows.length === 0
         ? null
         : children.map((c) => {
             const mine = rows.filter((r) => r.child_id === c.child_id);
             return (
-              <section key={c.child_id} aria-label={`${c.first_name} ${c.last_name}`} className="mb-4">
-                <h2 className="mb-1 text-[length:var(--text-label)]">
+              <section key={c.child_id} aria-label={`${c.first_name} ${c.last_name}`} className="mb-[var(--space-5)] grid gap-[var(--space-2)]">
+                <h2 className="text-[length:var(--text-title-section)] font-semibold">
                   {c.first_name} {c.last_name}
                 </h2>
                 <DataTable label={`Clubs for ${c.first_name}`} columns={COLUMNS} rows={mine} rowKey={(r) => r.club_id} limit={mine.length} more={{ page: 1, href: () => "/parent/care/clubs" }} />

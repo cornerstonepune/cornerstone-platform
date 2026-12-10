@@ -101,7 +101,7 @@ export async function FamilyView({ id, family, next }: { id: string; family: Fam
             <form action={seeAsParent}>
               <input type="hidden" name="family" value={id} />
               <input type="hidden" name="parent" value={p.id} />
-              <button type="submit" className="b-btn" aria-label={`See as parent ${p.first}`}>
+              <button type="submit" className="b-act b-act-sm" aria-label={`See as parent ${p.first}`}>
                 See as parent
               </button>
             </form>
