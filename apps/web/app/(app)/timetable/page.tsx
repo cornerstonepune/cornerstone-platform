@@ -258,7 +258,8 @@ export default async function TimetablePage({ searchParams }: Props) {
             ],
             after: (
               <>
-                <SubjectMix label="Lessons by subject" parts={mix} percent />
+                {/* each subject's share under the week repeated the blocks' colours: it is Time by subject's (Nimish, 10 Dec) */}
+                {view === "week" ? null : <SubjectMix label="Lessons by subject" parts={mix} percent />}
                 {changed.length ? (
                   <section aria-label="Changed this fortnight" data-rail-part="changed">
                     <h3 className="b-label b-muted">Changed this fortnight</h3>
