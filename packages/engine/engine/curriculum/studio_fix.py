@@ -5,6 +5,7 @@ log names the version that made the original row (S5)."""
 
 from typing import Any, Literal
 
+from psycopg import sql
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel, ConfigDict, ValidationError, field_validator, model_validator
 
@@ -178,7 +179,9 @@ def _edit_line(conn: db.Conn, tenant: db.Id, build: dict, key: str, change: dict
     if part in _ONE_LINE:
         before, after = {"part": part, "text": was[part]}, {"part": part, "text": text}
         conn.execute(
-            f"update lesson set {part} = %s, updated_at = now() where tenant_id = %s and code = %s",
+            sql.SQL(
+                "update lesson set {c} = %s, updated_at = now() where tenant_id = %s and code = %s"
+            ).format(c=sql.Identifier(part)),
             (text, tenant, key),
         )
         return "lesson", key, before, after, was["made_by"]
@@ -189,8 +192,10 @@ def _edit_line(conn: db.Conn, tenant: db.Id, build: dict, key: str, change: dict
     before = {"part": part, "line": line, "text": steps[line - 1]}
     steps[line - 1] = text
     conn.execute(
-        f"update lesson set {part} = jsonb_set({part}, '{{steps}}', %s), updated_at = now()"
-        " where tenant_id = %s and code = %s",
+        sql.SQL(
+            "update lesson set {c} = jsonb_set({c}, '{{steps}}', %s), updated_at = now()"
+            " where tenant_id = %s and code = %s"
+        ).format(c=sql.Identifier(part)),
         (Jsonb(steps), tenant, key),
     )
     return "lesson", key, before, {"part": part, "line": line, "text": text}, was["made_by"]

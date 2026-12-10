@@ -131,3 +131,54 @@ export async function estimate(actor: string, id: string, step: string, only?: s
 
 /** Rupees as a person reads a price: whole rupees, always up, so a price is never less than it will be. */
 export const rupees = (n: number): string => `₹${Math.ceil(n).toLocaleString("en-IN")}`;
+
+/** One lesson of a build as the engine gives it (#1396, `GET /studio/builds/{id}/lessons/{code}`): its three parts in order, code's checks
+ *  over its words as they stand, the checker's note, its objective's questions at each level, where it waits and its signatures. */
+export type LessonPart = { part: "engage" | "understand" | "connect"; minutes: number | null; steps: string[] };
+export type LessonCheck = { name: string; ok: boolean; says: string };
+export type Signing = {
+  /** ADR 0200's setting: the named signer alone (`pre_educator`), or an educator then the signer's countersign. */
+  mode: "pre_educator" | "educator_then_countersign";
+  signer: string | null;
+  next: "sign" | "countersign" | null;
+  can_sign: boolean;
+  version: number;
+  signed_by: string | null;
+  signed_at: string | null;
+  countersigned_by: string | null;
+  countersigned_at: string | null;
+};
+export type Lesson = {
+  code: string;
+  build: string;
+  subject: string;
+  grade: string;
+  lo: string;
+  objective: string;
+  old_names: string[];
+  unit: string;
+  unit_title: string;
+  title: string;
+  outcome: string;
+  engage_kind: string;
+  parts: LessonPart[];
+  misconception: string;
+  response: string;
+  materials: string[];
+  minutes: number;
+  status: string;
+  pre_educator: boolean;
+  checks: LessonCheck[];
+  checker: { by: string; note: string } | null;
+  questions: { level: string; count: number; example: string | null }[];
+  queue: { waiting: number; at: number | null; oldest_days: number | null; previous: string | null; next: string | null };
+  signing: Signing;
+};
+
+/** Lesson `code` of build `id` for `actor` (who must hold the `curriculum` right); null when it is not a lesson of that build. */
+export async function lesson(actor: string, id: string, code: string): Promise<Lesson | null> {
+  const res = await engineGet(`/studio/builds/${encodeURIComponent(id)}/lessons/${encodeURIComponent(code)}?actor=${encodeURIComponent(actor)}`);
+  if (res.status === 404) return null;
+  if (!res.ok) throw new EngineDown("The engine could not give this lesson. Try again in a minute.");
+  return ((await res.json()) as { lesson: Lesson }).lesson;
+}

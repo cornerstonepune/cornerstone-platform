@@ -55,6 +55,8 @@ def lesson(
     return {
         "code": r["code"],
         "build": build["id"],
+        "subject": build["subject_code"],
+        "grade": build["grade"],
         "lo": r["lo"],
         "objective": r["objective"],
         "old_names": list(r["old_names"]),
