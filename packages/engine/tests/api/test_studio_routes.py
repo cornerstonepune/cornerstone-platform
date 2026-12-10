@@ -63,7 +63,9 @@ def test_a_curriculum_lead_sees_maths_g1_to_g4_built_from_the_framework_with_the
     client, conn = engine
     got = _builds(client, _person(conn, "curriculum_lead"))
     assert got.status_code == 200, got.text
-    maths = [b for b in got.json()["builds"] if b["subject"] == "NUM" and b["source_ref"] == "CAM-PRI-MAT-0096"]
+    maths = [
+        b for b in got.json()["builds"] if b["subject"] == "NUM" and b["source_ref"] == "CAM-PRI-MAT-0096"
+    ]
     assert [b["grade"] for b in maths] == ["G1", "G2", "G3", "G4"]
     assert {b["source_kind"] for b in maths} == {"framework"}
     for b in maths:
@@ -123,4 +125,8 @@ def test_the_route_shows_how_much_of_the_machines_work_was_kept_and_none_where_i
         by=made["staff"],
     )
     steps = _steps(client, _person(conn, "curriculum_lead"), made["id"])
-    assert (steps["link"]["accuracy"], steps["units"]["accuracy"], steps["read"]["accuracy"]) == (0.5, 1.0, None)
+    assert (steps["link"]["accuracy"], steps["units"]["accuracy"], steps["read"]["accuracy"]) == (
+        0.5,
+        1.0,
+        None,
+    )

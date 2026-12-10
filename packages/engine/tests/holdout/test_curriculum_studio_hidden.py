@@ -39,7 +39,7 @@ def _a_fix(conn):
 @pytest.mark.parametrize(
     "change",
     [
-        "update curriculum_fix set after = '{\"title\": \"c\"}' where id = %s",
+        'update curriculum_fix set after = \'{"title": "c"}\' where id = %s',
         "delete from curriculum_fix where id = %s",
     ],
 )
@@ -53,5 +53,7 @@ def test_the_load_run_twice_keeps_one_chain_and_one_maths_build_a_grade(conn):
     t = rows.tenant(conn)
     conn.execute("select curriculum_studio_begins(%s)", (t,))
     conn.execute("select curriculum_studio_begins(%s)", (t,))
-    maths = [(b["grade"], len(b["steps"])) for b in studio.builds(conn, t) if b["source_ref"] == "CAM-PRI-MAT-0096"]
+    maths = [
+        (b["grade"], len(b["steps"])) for b in studio.builds(conn, t) if b["source_ref"] == "CAM-PRI-MAT-0096"
+    ]
     assert maths == [("G1", 12), ("G2", 12), ("G3", 12), ("G4", 12)]

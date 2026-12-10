@@ -34,6 +34,7 @@ export type EngineRoutes = {
   "GET /sheet/{qr}/page/{page_no}.jpg": null;
   "GET /skill/{code}/kind/touches": null;
   "GET /skill/{code}/sample/form": null;
+  "GET /studio/builds": null;
   "GET /week/{section}/{week}/declaration": null;
   "GET /week/{section}/{week}/{kind}/pack.pdf": null;
   "GET /worksheet/{code}.pdf": null;

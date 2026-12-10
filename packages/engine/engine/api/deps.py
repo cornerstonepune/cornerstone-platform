@@ -131,5 +131,7 @@ def studio_staff(conn, actor: str):
         (sid,),
     ).fetchone()
     if held is None:
-        raise HTTPException(status_code=403, detail="The Curriculum Studio is for an owner or a Curriculum lead.")
+        raise HTTPException(
+            status_code=403, detail="The Curriculum Studio is for an owner or a Curriculum lead."
+        )
     return sid

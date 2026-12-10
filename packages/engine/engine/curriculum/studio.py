@@ -20,9 +20,7 @@ _LOS: LiteralString = (
     "select code from learning_objective where tenant_id = %(t)s and subject_code = %(subject)s and band = %(grade)s"
     " and not retired"
 )
-_UNITS: LiteralString = (
-    "select code from curriculum_unit where tenant_id = %(t)s and subject_code = %(subject)s and grade = %(grade)s"
-)
+_UNITS: LiteralString = "select code from curriculum_unit where tenant_id = %(t)s and subject_code = %(subject)s and grade = %(grade)s"
 _OUTPUT: dict[str, LiteralString] = {
     "framework_statement": "select code as key, false as machine, null as status, false as pre_educator"
     " from framework_statement where tenant_id = %(t)s and framework_code = %(source)s"
@@ -32,7 +30,9 @@ _OUTPUT: dict[str, LiteralString] = {
     " and not retired",
     "objective_statement": "select lo_code || '/' || framework_code || '/' || statement_code as key,"
     " source = 'machine' as machine, null as status, false as pre_educator"
-    " from objective_statement where tenant_id = %(t)s and framework_code = %(source)s and lo_code in (" + _LOS + ")",
+    " from objective_statement where tenant_id = %(t)s and framework_code = %(source)s and lo_code in ("
+    + _LOS
+    + ")",
     "curriculum_unit": "select code as key, true as machine, status, false as pre_educator from curriculum_unit"
     " where tenant_id = %(t)s and subject_code = %(subject)s and grade = %(grade)s",
     "lesson": "select code as key, true as machine, status, pre_educator from lesson"
@@ -101,7 +101,13 @@ def builds(conn: db.Conn, tenant: db.Id) -> list[dict[str, Any]]:
                 "strands": list(b["strands"]),
                 "started_at": b["started_at"].isoformat(),
                 "steps": [
-                    {"key": s["key"], "ord": s["ord"], "name": s["name"], "kind": s["kind"], **_made(conn, tenant, s, b)}
+                    {
+                        "key": s["key"],
+                        "ord": s["ord"],
+                        "name": s["name"],
+                        "kind": s["kind"],
+                        **_made(conn, tenant, s, b),
+                    }
                     for s in steps
                 ],
             }
@@ -132,6 +138,17 @@ def record_fix(
         conn.execute(
             "insert into curriculum_fix (tenant_id, build_id, step_key, target_table, target_key, kind, before, after,"
             ' prompt_version, "by") values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s) returning id',
-            (tenant, build_id, step_key, target_table, target_key, kind, Jsonb(before), Jsonb(after), prompt_version, by),
+            (
+                tenant,
+                build_id,
+                step_key,
+                target_table,
+                target_key,
+                kind,
+                Jsonb(before),
+                Jsonb(after),
+                prompt_version,
+                by,
+            ),
         ).fetchone()["id"]
     )
