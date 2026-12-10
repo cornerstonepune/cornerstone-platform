@@ -156,13 +156,13 @@ def run_sign_off(grade: str, by: str, drop_odd: bool) -> None:
     )
 
 
-def run_lessons_sign(grade: str, by: str) -> None:
+def run_lessons_sign(grade: str, by: str, read_drafts: bool = False) -> None:
     """`engine curriculum lessons-sign`: sign under the exception, say the count; refused writes nothing."""
     with db.connect() as conn:
         who = staff_of(conn, by)
         t = db.one(conn, "select tenant_id from staff where id = %s", (who,))["tenant_id"]
         try:
-            n = lessons.sign_pre_educator(conn, t, grade, who)
+            n = lessons.sign_pre_educator(conn, t, grade, who, read_drafts=read_drafts)
         except (lessons.NotAllowed, lessons.NotInScope) as no:
             conn.rollback()
             typer.echo(f"{no}\nNothing was written.")
@@ -178,10 +178,15 @@ def _register_lessons_sign(app: typer.Typer) -> None:
     def lessons_sign_(
         grade: str = typer.Option(..., "--grade", help="One of config curriculum.scope's grades"),
         by: str = typer.Option(..., "--by", help="The email of the subject's named signer"),
+        read_drafts: bool = typer.Option(
+            False,
+            "--read-drafts",
+            help="The signer read the grade's unsigned drafts whole and passed them (ADR 0202)",
+        ),
     ) -> None:
         """While config curriculum.lesson.single_signer_until_educators is on, the named signer alone makes the grade's
         checked lessons live, each marked pre-educator (ADR 0195 amendment, 9 Dec 2026). Refused, writing nothing, otherwise."""
-        run_lessons_sign(grade, by)
+        run_lessons_sign(grade, by, read_drafts)
 
     @app.command("lessons-sample")
     def lessons_sample_(
