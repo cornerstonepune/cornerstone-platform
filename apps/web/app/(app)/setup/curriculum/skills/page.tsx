@@ -80,11 +80,8 @@ export default async function CurriculumPage({ searchParams }: Props) {
       title="Curriculum"
       purpose="Every skill of every grade, with its levels and status. Open one to read what each level asks."
       action={
-        waiting ? (
-          <ActionLink kind="sign" primary href="/setup/curriculum?approve=1">
-            {mayApprove ? `Skills to approve (${waiting})` : `Read the ${waiting} waiting`}
-          </ActionLink>
-        ) : (
+        // what waits is said once, in the waiting line below with its link; the page's own button is the question bank
+        waiting ? undefined : (
           <Link href="/library" className="btn">
             Open the question bank
           </Link>
@@ -108,13 +105,13 @@ export default async function CurriculumPage({ searchParams }: Props) {
         </Notice>
       ) : null}
       {waiting ? (
-        <Notice tone="terracotta">
+        <Notice tone="bamboo">
           {/* approving is the coordinator's; anyone else is told whose it is (goals/ux1-who-sees-what.yaml) */}
           {waiting} {waiting === 1 ? "skill waits" : "skills wait"} for{" "}
           {mayApprove ? "approval" : "the coordinator’s approval"}.{" "}
-          <Link href="/setup/curriculum?approve=1">
+          <ActionLink kind="sign" small href="/setup/curriculum?approve=1">
             {mayApprove ? "Read and approve →" : "Read them →"}
-          </Link>
+          </ActionLink>
         </Notice>
       ) : null}
       {details ? (
