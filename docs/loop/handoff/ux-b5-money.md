@@ -29,3 +29,9 @@ Rules side-by-side kinds, New claim two columns, Fees phone cap 8 (globals.css [
 
 ## 2026-12-10 live last
 Rules and New claim 12 on live. Fees: cap 15 rows, child names wrap on phone cards, claim form items-start. Re-probe after deploy.
+
+## 10 Dec night: New claim heading + parent clubs one table (plan/ux-b5-claim-care)
+- Live probe (other thread): New claim 11 at 390 (1.6 screens without a heading); parent clubs 9-10 at 1440 (rows 60 px, equal-cell strip, one table per child).
+- New claim: "What it was for" h2 between the bill and the details.
+- Parent clubs: ONE table (Child column when 2+ children), fitted column widths, kit `.b-btn-sm` (compact button, full tap size on phones).
+- Tests u169/u180: region-per-child locators became row locators naming child + club (same assertions). Nightly only; not run locally (needs engine + fake chatwoot).

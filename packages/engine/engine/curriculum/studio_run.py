@@ -39,21 +39,21 @@ _WAITING: LiteralString = (
 )
 
 
-def _run(conn: db.Conn, tenant: db.Id, build_id: str, step: str) -> dict[str, Any] | None:
-    """The step's latest run from the Studio, or None: its state (running, paused, done, error) and how many items it did."""
-    r = conn.execute(
-        "select id, status, result, updated_at < now() - make_interval(mins => %s) as quiet from flow_run"
-        " where tenant_id = %s and flow = %s and request ->> 'build' = %s and request ->> 'step' = %s"
-        " order by started_at desc, created_at desc limit 1",
-        (stale_minutes(conn), tenant, FLOW, build_id, step),
-    ).fetchone()
-    if r is None:
-        return None
-    state = "paused" if r["result"].get("paused") else {"ok": "done"}.get(r["status"], r["status"])
-    if state == "running" and r["quiet"]:
-        state = "stalled"
-    why = WHY["stalled"] if state == "stalled" else r["result"].get("why")
-    return {"id": str(r["id"]), "state": state, "done": r["result"].get("done", 0), "why": why}
+def _runs(conn: db.Conn, tenant: db.Id, build_id: str | None = None) -> dict[tuple[str, str], dict[str, Any]]:
+    """Each step's latest Studio run, of one build or every build, by (build, step), or none: its state (running, paused,
+    done, error, stalled) and how many items it did. One query, not one per step."""
+    out: dict[tuple[str, str], dict[str, Any]] = {}
+    for r in conn.execute(
+        "select distinct on (build, step) id, status, result, request ->> 'build' as build, request ->> 'step' as step,"
+        " updated_at < now() - make_interval(mins => %(m)s) as quiet from flow_run where tenant_id = %(t)s and flow = %(f)s"
+        " and (%(b)s::text is null or request ->> 'build' = %(b)s) order by build, step, started_at desc, created_at desc",
+        {"m": stale_minutes(conn), "t": tenant, "f": FLOW, "b": build_id},
+    ):
+        state = "paused" if r["result"].get("paused") else {"ok": "done"}.get(r["status"], r["status"])
+        state = "stalled" if state == "running" and r["quiet"] else state
+        why = WHY["stalled"] if state == "stalled" else r["result"].get("why")
+        out[(r["build"], r["step"])] = {"id": str(r["id"]), "state": state, "done": r["result"].get("done", 0), "why": why}  # fmt: skip
+    return out
 
 
 def stale_minutes(conn: db.Conn) -> int:
@@ -80,8 +80,9 @@ def sweep(conn: db.Conn, tenant: db.Id, flow: str, key: str) -> None:
 def progress(conn: db.Conn, tenant: db.Id, found: dict[str, Any]) -> dict[str, Any]:
     """The build as `studio.build` gives it, each step with its latest run and step 6 with its refused rows."""
     params = {"t": tenant, "subject": found["subject"], "grade": found["grade"]}
+    runs = _runs(conn, tenant, found["id"])
     for s in found["steps"]:
-        s["run"] = _run(conn, tenant, found["id"], s["key"])
+        s["run"] = runs.get((found["id"], s["key"]))
         if s["key"] == "lessons":
             gaps = settings.every(conn, GAP_PREFIX, tenant)
             s["refused"] = [
@@ -119,10 +120,11 @@ def home(conn: db.Conn, tenant: db.Id, me: db.Id) -> dict[str, Any]:
             (tenant, FLOW),
         )
     }
+    runs = _runs(conn, tenant)
     for b in every:
         b["spent_inr"] = spent.get(b["id"], 0.0)
         for s in b["steps"]:
-            s["run"] = _run(conn, tenant, b["id"], s["key"])
+            s["run"] = runs.get((b["id"], s["key"]))
     zone = settings.time_zone(conn, tenant)
     month = float(
         db.one(

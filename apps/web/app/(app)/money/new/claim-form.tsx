@@ -95,6 +95,8 @@ export function ClaimForm({ categories, subcategories, campuses, today, start, f
           <p className="b-muted b-label">{from && !bill ? "The bill of the claim sent back goes with it, unless you choose another." : "You can leave it for now and add it later."}</p>
         )}
       </fieldset>
+      {/* a heading between the bill and the details: on a phone the form is one long column (live probe, 10 Dec) */}
+      <h2 className="m-0 text-[length:var(--text-title-small)] font-semibold md:col-span-2">What it was for</h2>
       <Row name="amount" label="Amount (₹)" error={errors.amount}>
         <input id="claim-amount" name="amount" value={v.amount} onChange={set("amount")} inputMode="decimal" autoComplete="off" placeholder="0.00" {...bad("amount")} />
       </Row>
