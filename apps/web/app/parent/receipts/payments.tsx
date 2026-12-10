@@ -34,3 +34,38 @@ const COLUMNS: Column<PaymentRow>[] = [
 export function PaymentsTable({ rows }: { rows: readonly PaymentRow[] }) {
   return <DataTable label="Payments" columns={COLUMNS} rows={rows} rowKey={(r) => r.no} limit={Math.max(rows.length, 1)} more={{ page: 1, href: () => "/parent/receipts" }} />;
 }
+
+export type StatementRow = { id: string; on: string; entry: "charge" | "payment"; label: string | null; child: string | null; year: string | null; route: string | null; no: string | null; charged: number; paid: number; balance: number; due: boolean };
+
+// ADR 0215: every charge and payment of the signed-in parent's own family, oldest first, with the running balance; only through
+// `pii.parent_statement(parent)`. A reversed row and its reversal never reach here.
+export const parentStatement = (me: string) => sql<StatementRow[]>`
+  select id::text as id, on_date::text as "on", entry, label, child_first_name as child, year_label as year, route, receipt_no as no,
+         charged::float8 as charged, paid::float8 as paid, balance::float8 as balance, due
+  from pii.parent_statement(${me})`;
+
+const whole = (n: number) => rupees(n).replace(/\.00$/, "");
+
+const STATEMENT: Column<StatementRow>[] = [
+  { key: "date", label: "Date", keep: true, width: "8rem", value: (r) => dateWords(r.on) },
+  { key: "what", label: "What", keep: true, value: (r) => (r.entry === "payment" ? `Payment · ${HOW[r.route ?? ""] ?? r.route}` : `${r.label}${r.year ? ` ${r.year}` : ""}`) },
+  { key: "child", label: "Child", width: "8rem", value: (r) => r.child },
+  { key: "charged", label: "Charged", num: true, width: "8.5rem", value: (r) => (r.charged ? whole(r.charged) : null) },
+  { key: "paid", label: "Paid", num: true, width: "8.5rem", value: (r) => (r.paid ? whole(r.paid) : null) },
+  { key: "balance", label: "Balance", keep: true, num: true, width: "11rem", value: (r) => (r.balance < 0 ? `${whole(-r.balance)} ahead` : whole(r.balance)) },
+  { key: "no", label: "Receipt", width: "8rem", value: (r) => r.no, cell: (r) => (r.no ? <Link href={`/parent/receipts?r=${encodeURIComponent(r.no)}`}>{r.no}</Link> : null) },
+];
+
+/** The family's statement so far (ADR 0215): charges whose day has come and every payment recorded (a cheque dated ahead included,
+ *  as the year card's Paid counts it); an instalment still to come stays on the year card's "Next payment". The balance runs over
+ *  the rows shown, so the last one is what is owed today. A family's rows are few, so the table is whole (ADR 0213 rule 12). */
+export const statementSoFar = (rows: readonly StatementRow[]) => {
+  let cents = 0;
+  return rows
+    .filter((r) => r.due || r.entry === "payment")
+    .map((r) => ((cents += Math.round((r.charged - r.paid) * 100)), { ...r, balance: cents / 100 }));
+};
+
+export function StatementTable({ rows }: { rows: readonly StatementRow[] }) {
+  return <DataTable label="Statement" columns={STATEMENT} rows={rows} rowKey={(r) => r.id} limit={Math.max(rows.length, 1)} more={{ page: 1, href: () => "/parent/pay" }} />;
+}
