@@ -924,7 +924,7 @@
     "statements": []
    },
    "good": {
-    "text": "The child tells The Rabbits and the Frogs aloud to the class after answering questions about it.",
+    "text": "The child tells a story heard in class aloud to the class in their own words.",
     "signal": "Application",
     "source": "school-syllabus",
     "source_text": "The children will pay attention to the story, answer questions about it and gain the confidence to tell it aloud.",
@@ -953,11 +953,12 @@
     "statements": []
    },
    "good": {
-    "text": "The child makes a piece of maths art to show at the Math Day exhibition.",
+    "text": "The child makes a piece of maths art from paper shapes for the Math Day exhibition.",
     "signal": "Application",
     "source": "school-syllabus",
     "source_text": "Math art, exhibitions & games",
-    "confidence": "low"
+    "confidence": "low",
+    "assumption": "the source names maths art but no materials; paper shapes are assumed"
    },
    "expect": {
     "source_text": "Math art, exhibitions & games"
@@ -1059,11 +1060,12 @@
     "statements": []
    },
    "good": {
-    "text": "The child speaks in front of the school at assembly.",
+    "text": "The child speaks aloud to the school at assembly on a given topic.",
     "signal": "Procedural",
     "source": "school-syllabus",
     "source_text": "Encourages public speaking, discipline, and a sense of community",
-    "confidence": "medium"
+    "confidence": "low",
+    "assumption": "the source gives only purposes (public speaking), no action; speaking at assembly on a given topic is assumed"
    },
    "expect": {
     "source_text": "Encourages public speaking, discipline, and a sense of community"
@@ -1120,7 +1122,8 @@
     "signal": "Application",
     "source": "school-syllabus",
     "source_text": "Enhances communication, imagination, and understanding of conversational context",
-    "confidence": "low"
+    "confidence": "low",
+    "assumption": "the source gives only purposes, no action; writing a dialogue for an everyday situation is assumed from 'conversational context'"
    },
    "expect": {
     "source_text": "Enhances communication, imagination, and understanding of conversational context"
@@ -1385,11 +1388,12 @@
     "statements": []
    },
    "good": {
-    "text": "The child recites a poem about travel aloud from memory.",
+    "text": "The child tells the class about a journey they have made, in their own words.",
     "signal": "Procedural",
     "source": "school-syllabus",
     "source_text": "Speaking",
-    "confidence": "medium"
+    "confidence": "low",
+    "assumption": "the source is only the heading 'Speaking'; telling about a journey is assumed from the unit 'On a Journey'"
    },
    "expect": {
     "source_text": "Speaking"
@@ -1526,7 +1530,7 @@
     "statements": []
    },
    "good": {
-    "text": "The child names a simile in a poem.",
+    "text": "The child underlines the line in a given poem where a thing acts like a person.",
     "signal": "Conceptual",
     "source": "school-syllabus",
     "source_text": "Grammar & Vocabulary: Poetic devices – simile, personification, rhyme, rhythm, prefixes/suffixes",
