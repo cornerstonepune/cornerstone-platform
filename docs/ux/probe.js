@@ -67,7 +67,11 @@ window.__uxProbe = function (w, route) {
   if (unbordered) fail(3, `${unbordered} cells without a full border`); if (numLeft) fail(3, `${numLeft} numbers not right-aligned`);
   if (badRow) fail(3, `${badRow} rows taller than 44 px`); if (noSticky) fail(3, `${noSticky} long tables without a sticky header`);
   // P4 bulk
-  const manyTables = allTables.filter((t) => t.querySelectorAll('tbody tr').length >= 6 && t.querySelector('a[data-entity=child], a[data-entity=family], a[href*="/growth/"], a[href*="/fees/"], a[href*="/assessments/"]'));
+  // a list of the things themselves: the first data cell of the rows names a child, family, paper or staff member (a family's fee ledger names a child on a charge row and is not one, B5)
+  const ENTITY = 'a[data-entity=child], a[data-entity=family], a[data-entity=staff], a[href*="/growth/"], a[href*="/fees/"], a[href*="/assessments/"]';
+  const firstCell = (r) => [...r.children].find((c) => c.tagName === 'TD' && !c.classList.contains('pick'));
+  const manyTables = allTables.filter((t) => { const rows = [...t.querySelectorAll('tbody tr:not(.under)')]; if (rows.length < 6) return false;
+    const named = rows.slice(0, 12).filter((r) => { const c = firstCell(r); return c && c.querySelector(ENTITY); }).length; return named >= Math.min(rows.length, 12) / 2; });
   const noBulk = manyTables.filter((t) => !t.querySelector('input[type=checkbox]'));
   R.m.manyTables = manyTables.length; if (noBulk.length) fail(4, `${noBulk.length} lists of children/families/papers without select-many`);
   // P5 boxes sized to content

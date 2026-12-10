@@ -18,7 +18,7 @@ Read this first in any thread that touches a screen. Update the log at the botto
 | P1 | Explains itself | exactly one h1; a purpose line of 20 words or fewer; at most one primary button |
 | P2 | Typed actions | every school-verb button (upload, check, sign, send, print, make, pay, take…) sits in `[data-action=<kind>]`: one icon + colour per kind, everywhere |
 | P3 | Real grids | lists of like things are tables, not card piles; every cell visibly bordered on 4 sides; numbers right-aligned; rows ≤ 44 px; sticky header past 12 rows; no tinted empty cells; no columns cut off sideways. On a phone (DataTable `table.list` as cards) the card rules apply instead: no card cut off sideways, every link/button in a card ≥ 44 px tall (ticks ≥ 24 px), values on the card's columns (≤ 2 left edges) |
-| P4 | Act on many | any table of 6+ children / families / papers has row checkboxes and a select bar |
+| P4 | Act on many | any table of 6+ rows whose first column is a child, family, paper or staff member has row checkboxes and a select bar |
 | P5 | Boxes sized to content | no framed box with < 12% ink, < 70% of its height used, or < 45% of its width used (wide boxes); no full-width strip of equal number cells |
 | P6 | Rich with structure | no stretch over 1.5 screens without a heading or tab (a phone card list or a table with a sticky header labels itself and does not count); ≤ 40 links per screen |
 | P7 | Wayfinding | breadcrumb on every page; the menu's current item names the page |
@@ -59,6 +59,6 @@ Each batch: convert its pages to the kit, delete the code it replaces (dead expo
 
 ## Log (newest first; one line per batch run)
 
-- 10 Dec 2026: probe v2.1: phone card lists checked by card rules (was: failed as grid rows at 390, found by B3); card title link 44 px tall; P7 reads the lit menu link's accessible name (the visible one on a phone); P12 matches NaN by case and as a word ("consonant", B6); the Screen details link is 44 px tall.
+- 10 Dec 2026: probe v2.1: phone card lists checked by card rules (was: failed as grid rows at 390, found by B3); card title link 44 px tall; P7 reads the lit menu link's accessible name (the visible one on a phone); P12 matches NaN by case and as a word ("consonant", B6); the Screen details link is 44 px tall; Tip is 24 px and its closed words are not laid out, opening towards the middle near an edge (B6); P4 counts only lists whose first column is the child, family, paper or staff member (B5).
 - 10 Dec 2026: kit PR (B0) opened: type 15/13 px minimum, white grids, facts pills, typed actions, select-many, tips, back/forward.
 - 10 Dec 2026: spec approved; probe v2 (visual borders, oversized boxes by used space, cut-off tables, inline-link exemption); 4 samples 12/12 at 1440 (+ parent at 390); live baseline running.
