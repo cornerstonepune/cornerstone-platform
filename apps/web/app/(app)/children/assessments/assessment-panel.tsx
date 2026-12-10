@@ -1,3 +1,4 @@
+import { ActionLink } from "@/components/ui/action";
 import type { ReactNode } from "react";
 import Link from "@/components/link";
 import type { Opened } from "@/components/detail-panel";
@@ -104,7 +105,7 @@ export async function assessmentPanel(
       {[...judge, ...check].map((p) => (
         <CopyLine key={p.id} k={row.key} p={p}>
           <span>{p.waiting ? `${p.waiting} ${p.waiting === 1 ? "answer" : "answers"} to judge` : groupOf(p) === "signoff" ? "checked, to sign off" : "to check"}</span>
-          {p.roll_no ? <Link href={paperHref(row.key, p.roll_no)} className="btn secondary" data-check-paper="">Check this paper</Link> : null}
+          {p.roll_no ? <ActionLink kind="check" small href={paperHref(row.key, p.roll_no)} data-check-paper="">Check this paper</ActionLink> : null}
         </CopyLine>
       ))}
     </ul>

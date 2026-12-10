@@ -80,8 +80,11 @@ async function asEducator(browser: Browser): Promise<Page> {
 async function unfold(page: Page, toggle: Locator) {
   // its marker (▸ folded, ▾ open) is the one part of its words that changes
   const words = ((await toggle.textContent().catch(() => null)) ?? "").replace(/^\s*[▸▾]/, "").trim();
+  const own = await toggle.elementHandle().catch(() => null);
   if (!(await toggle.click().then(() => true, () => false)) || !words) return;
-  await expect(page.locator("main [aria-expanded=true]").filter({ hasText: words }).first()).toBeVisible();
+  // a table's fold (components/table-fold.tsx) has no closing toggle: its "Show them" goes once its rows are shown, which is its signal
+  const opened = page.locator("main [aria-expanded=true]").filter({ hasText: words });
+  await expect.poll(async () => (await opened.count()) > 0 || !(await own?.evaluate((e) => e.isConnected && !!(e as HTMLElement).offsetParent).catch(() => false))).toBe(true);
   await page.waitForLoadState("networkidle");
 }
 

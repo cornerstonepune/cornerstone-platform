@@ -15,6 +15,7 @@ import postgres from "postgres";
 import { paperAt } from "./paper-screen";
 import { aClass, aReadPaper, aPerson, forgetPerson } from "./rows";
 import { isoWeek } from "../lib/week";
+import { openIdOf } from "../lib/assessment-ui";
 
 test.describe.configure({ mode: "serial" });
 const sql = postgres(process.env.DATABASE_URL!, { max: 2 });
@@ -199,8 +200,9 @@ test("each read paper is a card with what waits on it, and its Check tab opens t
   // every paper of the class, by the panel of the card it is on: Asha's answers to judge, Bina's to sign off (nothing waits), Dev's signed off
   await page.goto("/children/assessments");
   const groups = new Map<string, string>();
-  for (const href of await page.locator("a[data-assessment-row]").evaluateAll((as) => as.map((a) => a.getAttribute("href")!))) {
-    await page.goto(href);
+  // ADR 0213 B2: a row's name opens the assessment's own page; its panel (with the Copies list) opens on the list, as before
+  for (const key of await page.locator("tr[data-assessment]").evaluateAll((trs) => trs.map((t) => t.getAttribute("data-assessment")!))) {
+    await page.goto(`/children/assessments?open=assessment:${openIdOf(key)}`);
     for (const c of await page.locator("[data-block=DetailPanel] [data-copies] [data-copy]").all())
       groups.set((await c.locator("a").first().getAttribute("href")) ?? "", (await c.getAttribute("data-group")) ?? "");
   }

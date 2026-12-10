@@ -99,7 +99,7 @@ test("each fact's number equals the rows behind it (10; ADR 0213 B2: one table, 
   const tile = async (id: string) => Number(await page.locator(`[data-block=DetailPanel] [data-stat="${id}"] .b-stat-n`).innerText());
   const rows = page.getByRole("table", { name: "Every assessment" }).locator("tr[data-assessment]");
   await expect(rows.first()).toBeAttached(); // the page streams: its rows are read once they are there
-  const waits = await rows.locator('td[data-label="Stage"]').evaluateAll((tds) => tds.map((t) => t.textContent ?? ""));
+  const waits = await rows.locator('td[data-label="Waits for"]').evaluateAll((tds) => tds.map((t) => t.textContent ?? ""));
   expect(await tile("to-judge")).toBe(waits.reduce((n, w) => n + Number(/(\d+) answers? to judge/i.exec(w)?.[1] ?? 0), 0));
 });
 

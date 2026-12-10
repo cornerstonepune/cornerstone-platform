@@ -104,6 +104,7 @@ test("grade > topic > paper: a grade switch over one table, each topic a group w
 
 test("a row: the paper, its class and day, papers back, checked, signed off, one chip, and the next step as a typed action", async ({ page }) => {
   await page.goto(LIST);
+  await expect(table(page).locator("tr[data-assessment]").first()).toBeVisible(); // the page streams: its head is read once its rows are there
   const heads = (await table(page).locator("thead th").allTextContents()).map((h) => h.trim());
   expect(heads).toEqual(["", "Paper", "Class", "Day", "Kind", "Back", "Checked", "Signed off", "Waits for", "Next"]);
   const row = rowFor(page, /^Check 1 answer$/);

@@ -3,6 +3,7 @@ import { requireRight } from "@/lib/rights";
 import Link from "@/components/link";
 import { Screen } from "@/components/app-frame";
 import { DataTable, type Folds } from "@/components/data-table";
+import { TABLE_ROW_LIMIT } from "@/lib/ux-rules";
 import { DetailPanel, parseOpen, type Opened } from "@/components/detail-panel";
 import { EmptyState } from "@/components/empty-state";
 import { FilterBar } from "@/components/filter-bar";
@@ -165,18 +166,24 @@ export default async function AssessmentsPage({ searchParams }: Props) {
   }
   const ordOf = (r: Row) => Math.min(...r.a.topics.map((t) => topicOrd.get(t) ?? 1e6), 1e6);
   const few = rows.length <= 30 || Object.values(sql).some(Boolean) || !!status;
+  // a topic of more than ten papers folds its older ones apart, ten to a fold (ADR 0213: grouped, never paged): newest stay in view
   const folds: Folds<Row> = [...groups.entries()]
     .sort(([, a], [, b]) => g.ord(a[0].a.band ?? "") - g.ord(b[0].a.band ?? "") || ordOf(a[0]) - ordOf(b[0]))
-    .map(([k, rs]) => {
+    .flatMap(([k, rs]) => {
       const r0 = rs[0];
       const topic = r0.a.topics.map((c) => topicNames.get(c) ?? c).join(" · ") || "No topic yet";
       const waiting = rs.filter(needsYou).length;
       const n = (f: (r: Row) => number) => rs.reduce((s, r) => s + f(r), 0);
-      return {
-        key: k,
-        open: few || waiting > 0 || rs.some((r) => r.key === chosenRow?.key),
-        rows: rs,
-        head: (
+      const parts = Array.from({ length: Math.ceil(rs.length / TABLE_ROW_LIMIT) }, (_, i) => rs.slice(i * TABLE_ROW_LIMIT, (i + 1) * TABLE_ROW_LIMIT));
+      return parts.map((part, i) => ({
+        key: i ? `${k}|${i}` : k,
+        open: few || part.some(needsYou) || part.some((r) => r.key === chosenRow?.key),
+        rows: part,
+        head: i ? (
+          <span className="text-[var(--ink-muted)]" data-topic-older={topicKey(r0) || "none"}>
+            {topic}, older: papers {i * TABLE_ROW_LIMIT + 1} to {i * TABLE_ROW_LIMIT + part.length} of {rs.length}
+          </span>
+        ) : (
           <span className="flex flex-wrap items-center gap-[var(--space-2)]" data-topic={topicKey(r0) || "none"}>
             {r0.a.band && !grade ? <GradeChip grade={r0.a.band} label={g.name(r0.a.band)} /> : null}
             <h3 className="m-0 text-[length:var(--text-body)] font-semibold">{topic}</h3>
@@ -186,7 +193,7 @@ export default async function AssessmentsPage({ searchParams }: Props) {
             {waiting ? <StatusChip state="judge" words={`${waiting} for you`} compact /> : null}
           </span>
         ),
-      };
+      }));
     });
 
   const columns: Column<Row>[] = [
