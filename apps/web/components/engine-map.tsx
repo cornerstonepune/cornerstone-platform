@@ -5,7 +5,6 @@ import Link from "@/components/link";
 import { Section } from "@/components/section";
 import { DataTable } from "@/components/data-table";
 import type { Column } from "@/lib/ux-rules";
-import { StatTiles } from "@/components/stat-tile";
 import { StatusChip, type State } from "@/components/status-chip";
 import { HANDOVERS, SHARED, STEPS, WORKFLOWS, handsOnTo, type Measure, type Step } from "@/lib/workflows-map";
 import { dateWords } from "@/lib/week";
@@ -24,7 +23,6 @@ const BUILT: Record<Step["built"], { state: State; words: string }> = {
 const byNumber = (a: Step, b: Step) => Number(a.code.slice(1)) - Number(b.code.slice(1));
 
 export function EngineMap({ counts, idPrefix = "", builders = false }: { counts: Counts; idPrefix?: string; builders?: boolean }) {
-  const count = (b: Step["built"]) => STEPS.filter((s) => s.built === b).length;
   const wf = new Map(WORKFLOWS.map((w) => [w.code, w]));
   const order = new Map(WORKFLOWS.map((w, i) => [w.code, i]));
   const steps = [...STEPS].sort((a, b) => (order.get(a.workflow) ?? 99) - (order.get(b.workflow) ?? 99) || byNumber(a, b));
@@ -76,15 +74,6 @@ export function EngineMap({ counts, idPrefix = "", builders = false }: { counts:
   ];
   return (
     <div className="grid min-w-0 gap-[var(--space-4)]">
-      <StatTiles
-        label="The steps in numbers"
-        stats={[
-          { n: count("live"), line: "steps working", tone: "ok" },
-          { n: count("partly"), line: "steps partly built", tone: "wait" },
-          { n: count("not built"), line: "steps not built yet", tone: "quiet" },
-          { n: STEPS.filter((s) => !s.subject.any).length, line: "for one subject only today", tone: "wait" },
-        ]}
-      />
       <Section title="The steps" count={steps.length} label="The steps" why="Each workflow in the order the school agreed; a step hands on to the steps that take what it gives.">
         <DataTable label="The steps" columns={columns} rows={steps} rowKey={(s) => s.code} limit={steps.length} more={{ page: 1, href: () => "#" }} wide
           extras={{ attrs: (s) => ({ "data-step": s.code, "data-workflow": s.workflow }) }} />
