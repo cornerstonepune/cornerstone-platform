@@ -1,6 +1,7 @@
 /**
  * U1391 (#1391, ADR 0211) — Curriculum › Studio, /setup/curriculum/studio: one row per subject and grade being built, read from the engine's
- * `GET /studio/builds`. Opens for the `studio` right (owner, Curriculum lead) and refuses a class educator; shows the maths G1-G4 builds and
+ * `GET /studio/builds`. Opens for the `curriculum` right (every educator, coordinator, Curriculum lead and owner; Nimish, 2026-12-10) and
+ * refuses the office, which holds no `curriculum` right; shows the maths G1-G4 builds and
  * the spec's own build (a subject of its own, so no other spec's rows change its counts) with where its chain is, who it waits on and its
  * objectives and lessons; with no build at all, says what the Studio is for and how to start. Checks what a person is shown or refused,
  * never layout.
@@ -17,6 +18,7 @@ const FW = "U1391-FW";
 const LEAD = { email: "u1391-lead@cornerstone.test", name: "Studio Lead", role: "curriculum_lead", classes: [], subjects: [] };
 const OWNER = { email: "u1391-owner@cornerstone.test", name: "Studio Owner", role: "owner", classes: [], subjects: [] };
 const EDUCATOR = { email: "u1391-educator@cornerstone.test", name: "Studio Educator", role: "class_teacher", classes: [], subjects: [] };
+const OFFICE = { email: "u1391-office@cornerstone.test", name: "Studio Office", role: "office", classes: [], subjects: [] };
 let tenant = "";
 let build = "";
 
@@ -57,7 +59,7 @@ test.beforeAll(async () => {
     values (${tenant}, 'U1391-U1', ${SUBJECT}, 'G2', 1, 'T', 'checked', 'code:units v1', 'checker')`;
   [{ id: build }] = await sql<{ id: string }[]>`insert into curriculum_build (tenant_id, subject_code, grade, source_kind, source_ref)
     values (${tenant}, ${SUBJECT}, 'G2', 'framework', ${FW}) returning id::text as id`;
-  for (const p of [LEAD, OWNER, EDUCATOR]) await aPerson(sql, p);
+  for (const p of [LEAD, OWNER, EDUCATOR, OFFICE]) await aPerson(sql, p);
 });
 
 test.afterAll(async () => {
@@ -82,16 +84,18 @@ test("1. the Curriculum lead sees every build: the maths grades and where the sp
   await c.close();
 });
 
-test("2. the owner opens the Studio; a class educator is refused and sees no build", async ({ browser }) => {
-  const owner = await as(browser, OWNER.email);
-  await owner.page.goto("/setup/curriculum/studio");
-  await expect(owner.page.locator(`[data-build="${build}"]`)).toContainText("Studio test subject");
-  await owner.c.close();
-  const educator = await as(browser, EDUCATOR.email);
-  await educator.page.goto("/setup/curriculum/studio");
-  await expect(educator.page.getByRole("heading", { name: "Not yours to open" })).toBeVisible();
-  await expect(educator.page.locator("[data-build]")).toHaveCount(0);
-  await educator.c.close();
+test("2. the owner and a class educator open the Studio; the office is refused and sees no build", async ({ browser }) => {
+  for (const email of [OWNER.email, EDUCATOR.email]) {
+    const { c, page } = await as(browser, email);
+    await page.goto("/setup/curriculum/studio");
+    await expect(page.locator(`[data-build="${build}"]`)).toContainText("Studio test subject");
+    await c.close();
+  }
+  const office = await as(browser, OFFICE.email);
+  await office.page.goto("/setup/curriculum/studio");
+  await expect(office.page.getByRole("heading", { name: "Not yours to open" })).toBeVisible();
+  await expect(office.page.locator("[data-build]")).toHaveCount(0);
+  await office.c.close();
 });
 
 test("3. with no build at all, the page says what the Studio is for and how a curriculum starts", async ({ browser }) => {

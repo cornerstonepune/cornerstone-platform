@@ -1,5 +1,5 @@
-"""The Curriculum Studio's list of builds (ADR 0211, #1390): `GET /studio/builds` answers a person holding the `studio`
-right (owner, Curriculum lead) with each build and its chain of ten steps and two gates (ADR 0195 order), each step with
+"""The Curriculum Studio's list of builds (ADR 0211, #1390): `GET /studio/builds` answers a person holding the `curriculum`
+right (every educator, coordinator, Curriculum lead and owner; Nimish, 2026-12-10) with each build and its chain of ten steps and two gates (ADR 0195 order), each step with
 what it made and how much of the machine's work people kept as is. Anyone else is refused. The website's calls run on the
 test's own transaction, rolled back; the people are placeholders (tests/rows.py)."""
 
@@ -51,7 +51,10 @@ def engine(monkeypatch):
 def _person(conn, role=None):
     sid, email = rows.a_member_of_staff(conn)
     if role:
-        grant(conn, rows.tenant(conn), sid, role, settings.school_today(conn), "test")
+        t = rows.tenant(conn)
+        # a class educator is held for one class: a placeholder class of their own
+        cls = rows.a_class(conn, f"Studio {str(sid)[:8]}") if role == "class_teacher" else None
+        grant(conn, t, sid, role, settings.school_today(conn), "test", class_id=cls)
     return email
 
 
@@ -72,12 +75,13 @@ def test_a_curriculum_lead_sees_maths_g1_to_g4_built_from_the_framework_with_the
         assert [(s["kind"], s["name"]) for s in b["steps"]] == CHAIN
 
 
-def test_an_owner_sees_the_builds_but_an_educator_without_the_studio_right_and_a_stranger_are_refused(engine):
+def test_an_owner_and_a_class_educator_see_the_builds_but_the_office_and_a_stranger_are_refused(engine):
     client, conn = engine
     assert _builds(client, _person(conn, "owner")).status_code == 200
-    educator = _builds(client, _person(conn))
-    assert educator.status_code == 403
-    assert "builds" not in educator.json()
+    assert _builds(client, _person(conn, "class_teacher")).status_code == 200
+    office = _builds(client, _person(conn, "office"))
+    assert office.status_code == 403
+    assert "builds" not in office.json()
     assert _builds(client, "nobody@school.invalid").status_code == 403
 
 
