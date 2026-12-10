@@ -288,8 +288,8 @@ def build(conn: db.Conn, tenant: db.Id, build_id: str) -> dict[str, Any] | None:
         s["fixes"] = [
             {**r, "by": str(r["by"]), "at": r["at"].isoformat()}
             for r in conn.execute(
-                'select target_key as key, kind, "by", at, before, after, prompt_version from curriculum_fix'
-                " where tenant_id = %s and build_id = %s and step_key = %s order by at desc, id",
+                'select target_table as "table", target_key as key, kind, "by", at, before, after, prompt_version'
+                " from curriculum_fix where tenant_id = %s and build_id = %s and step_key = %s order by at desc, id",
                 (tenant, build_id, s["key"]),
             ).fetchall()
         ]
@@ -369,9 +369,25 @@ def _relink(conn: db.Conn, tenant: db.Id, build: dict, key: str, change: dict) -
     return "objective_statement", key, before, {"statement": change["statement"], "fit": change["fit"]}, maker
 
 
+def _unit_open(conn: db.Conn, tenant: db.Id, unit: str | None) -> None:
+    """Refused (409) when `unit` is signed or live: its objectives are what was signed."""
+    if unit is None:
+        return
+    u = db.one(
+        conn,
+        "select u.title, u.status, coalesce(g.name, u.grade) as grade from curriculum_unit u"
+        " left join grade g on g.tenant_id = u.tenant_id and g.code = u.grade where u.tenant_id = %s and u.code = %s",
+        (tenant, unit),
+    )
+    if u["status"] in SIGNED:
+        raise Refused(
+            409, f"{u['grade']} unit '{u['title']}' is {u['status']}; send it back before moving objectives."
+        )
+
+
 def _move(conn: db.Conn, tenant: db.Id, build: dict, key: str, change: dict) -> Fixed:
     """Step 5, a mapping: objective `key` moves to the end of unit `change["unit"]`, one of the build's units. The fix
-    is against the unit the machine placed it in (or the objective, when the machine left it unplaced)."""
+    is the moved objective's, once, whichever unit it left. Refused into or out of a signed or live unit."""
     _objective(conn, tenant, build, key)
     to = conn.execute(
         "select code from curriculum_unit where tenant_id = %s and code = %s and subject_code = %s and grade = %s",
@@ -386,14 +402,16 @@ def _move(conn: db.Conn, tenant: db.Id, build: dict, key: str, change: dict) -> 
         (tenant, key),
     )
     was = placed["unit_code"]
+    _unit_open(conn, tenant, was)
+    _unit_open(conn, tenant, to["code"])
     conn.execute(
         "update learning_objective set unit_code = %s, unit_ord = (select coalesce(max(unit_ord), 0) + 1"
         " from learning_objective where tenant_id = %s and unit_code = %s) where tenant_id = %s and code = %s",
         (to["code"], tenant, to["code"], tenant, key),
     )
-    table, target = ("curriculum_unit", was) if was else ("learning_objective", key)
     # the placing was made by the code that made its unit (`code:units vN`)
-    return table, target, {"lo": key, "unit": was}, {"lo": key, "unit": to["code"]}, placed["made_by"]
+    before, after = {"lo": key, "unit": was}, {"lo": key, "unit": to["code"]}
+    return "learning_objective", key, before, after, placed["made_by"]
 
 
 _FIXES = {("objectives", "answer"): _reword, ("link", "mapping"): _relink, ("units", "mapping"): _move}
