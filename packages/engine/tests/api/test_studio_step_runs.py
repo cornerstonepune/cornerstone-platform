@@ -13,10 +13,12 @@ import pytest
 from fastapi.testclient import TestClient
 
 from engine.api import deps
+from engine.adapters import llm
 from engine.api.app import app
 from engine.core import db, settings
 from engine.core.staff_write import grant
 from tests import rows, studio_rows
+from tests.test_curriculum_lessons import PASS, fail, good
 
 pytestmark = pytest.mark.skipif(not os.getenv("DATABASE_URL"), reason="needs DATABASE_URL (see .env.example)")
 KEY = "test-engine-key"
@@ -136,3 +138,37 @@ def test_starting_step_5_places_the_grades_objectives_in_the_background_and_the_
     step = _step(client, lead, made["id"], "units")
     assert step["count"] == 3  # one new unit, from the objectives' heading
     assert (step["run"]["id"], step["run"]["state"], step["run"]["done"]) == (got.json()["run"], "done", 3)
+
+
+def model(monkeypatch, refuse=(), during=None):
+    """The model, faked at its adapter: a lesson that meets the skill for each objective, passed by the checker unless
+    its objective is in `refuse`; `during(about)` runs as each objective's lesson is asked for. Returns what was asked."""
+    asked: list[tuple[str, str]] = []
+
+    def generate(conn, purpose, variables, version=None, stage=None, about="", **_):
+        asked.append((about, purpose))
+        if purpose.endswith(".validate"):
+            return fail("the doing runs long") if about in refuse else PASS
+        if during:
+            during(about)
+        return good(lo=about)
+
+    monkeypatch.setattr(llm, "generate", generate)
+    return asked
+
+
+def test_starting_step_6_writes_a_checked_lesson_for_each_objective_waiting_and_the_run_counts_them(engine, monkeypatch):
+    client, conn = engine
+    made = studio_rows.a_build(conn)
+    _in_scope(conn)
+    _waiting_for_a_lesson(conn, "TST-LO-5", "TST-LO-6")
+    model(monkeypatch)
+    lead = _lead(conn)
+    got = _start(client, lead, made["id"], "lessons")
+    assert got.status_code == 202, got.text
+    step = _step(client, lead, made["id"], "lessons")
+    assert {a["lo"]: a["status"] for a in step["answers"] if a["lo"] in ("TST-LO-5", "TST-LO-6")} == {
+        "TST-LO-5": "checked",
+        "TST-LO-6": "checked",
+    }
+    assert (step["run"]["state"], step["run"]["done"]) == ("done", 2)
