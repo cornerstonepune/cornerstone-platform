@@ -127,10 +127,10 @@ test("Home assessments and Marking open on the educator's own class", async ({ b
   await expect(page.getByRole("link", { name: "← Every class" })).toHaveCount(0);
   // marking is the Assessments board now (page charter B6): every card on it is of their one class
   await page.goto("/children/assessments");
-  // the class is each row's Class cell (ADR 0213 batch B2: one table)
-  const lines = await page.locator('tr[data-assessment] td[data-label="Class"]').allInnerTexts();
+  // every row is of their class (ADR 0213 batch B2: one table; one class, so no Class column saying it on every row)
+  const lines = await page.locator("tr[data-assessment]").evaluateAll((rs) => rs.map((r) => r.getAttribute("data-assessment") ?? ""));
   expect(lines.length).toBeGreaterThan(0);
-  for (const t of lines) expect(t).toContain(SECTION);
+  for (const t of lines) expect(t).toContain(`~${SECTION}~`);
   await page.context().close();
 });
 
@@ -188,7 +188,7 @@ test("the children already approved are rows of the table, after the ones waitin
 test("each read paper is a card with what waits on it, and its Check tab opens the paper that needs the next step", async ({ browser }) => {
   const page = await asEducator(browser);
   await page.goto("/children/assessments");
-  const toJudge = page.locator("tr[data-assessment]").filter({ hasText: "2 answers to judge" });
+  const toJudge = page.locator("tr[data-assessment]").filter({ has: page.locator("[data-assessment-next]", { hasText: /^Check 2 answers$/ }) });
   await expect(toJudge).toHaveCount(1);
   await expect(toJudge.locator("[data-assessment-next]")).toHaveText("Check 2 answers");
   await toJudge.locator("[data-assessment-next]").click();

@@ -142,15 +142,14 @@ test.beforeAll(async () => {
 test.afterAll(async () => sql.end());
 
 // The Upload papers page that held Marking's by-class, by-child and by-worksheet tables is retired (page charter B6): an assessment's
-// answers waiting for a person are its card's chip and its panel's Check tab, and the board's right side counts them.
-test("the class's answers waiting for a person are where the engine says they stand: the board's tile and its cards' chips", { tag: "@core" }, async ({ page }) => {
+// answers waiting for a person are its row's next action ("Check 4 answers") and its panel's Check tab (Nimish, 10 Dec 2026: no stat boxes).
+test("the class's answers waiting for a person are where the engine says they stand: each row's Check action", { tag: "@core" }, async ({ page }) => {
   const mine = await counts(sql`ch.section = ${SECTION}`);
   expect(mine).toEqual({ papers: 3, engine: 8, person: 3, waiting: 4 });
   await page.goto(`/children/assessments?class=${SECTION}`);
-  const tile = page.locator('[data-block=DetailPanel] [data-stat="to-judge"] .b-stat-n');
-  await expect(tile).toHaveText(String(mine.waiting));
-  const chips = page.locator('tr[data-assessment] [data-block="StatusChip"]');
-  const judged = (await chips.allInnerTexts()).reduce((x, t) => x + Number(/(\d+) answers? to judge/.exec(t)?.[1] ?? 0), 0);
+  const checks = page.locator('tr[data-assessment] [data-assessment-next][data-stage="check"]');
+  await expect(checks.first()).toBeVisible();
+  const judged = (await checks.allInnerTexts()).reduce((x, t) => x + Number(/Check (\d+) answers?/.exec(t)?.[1] ?? 0), 0);
   expect(judged).toBe(mine.waiting);
   // each child's waiting answers are on the Check tab of the assessment they sat
   // the card's action opens the first paper with answers waiting, straight away (18 Nov)
@@ -167,11 +166,21 @@ test("the queue of answers to check is the board at the stage Read, to check, it
       -- an answer left out of the marks waits for no one (ADR 0168): the board does not count it
       and not exists (select 1 from answer_left_out x where x.item_result_id = r.id)`;
   expect(n).toBeGreaterThanOrEqual(3);
-  // each card says how many of its answers wait to be judged, and together they are the count
+  // each row's Check action says how many of its answers wait to be judged, and together they are the count. One grade at a time
+  // (Nimish, 10 Dec 2026), ten rows at most unless every row is asked for
   await page.goto("/children/assessments?status=check");
-  const chips = page.locator('tr[data-assessment] [data-block="StatusChip"]');
-  await expect(chips.first()).toBeVisible();
-  const judged = (await chips.allInnerTexts()).reduce((x, t) => x + Number(/(\d+) answers? to judge/.exec(t)?.[1] ?? 0), 0);
+  await expect(page.getByRole("group", { name: "Grade" })).toBeVisible(); // the page streams: its tags are read once they are there
+  const grades = await page.getByRole("group", { name: "Grade" }).locator("[data-seg]").evaluateAll((es) => es.map((e) => e.getAttribute("data-seg")!));
+  const sumOf = async () =>
+    (await page.locator('tr[data-assessment] [data-assessment-next][data-stage="check"]').allInnerTexts()).reduce((x, t) => x + Number(/Check (\d+) answers?/.exec(t)?.[1] ?? 0), 0);
+  let judged = 0;
+  for (const g of grades) {
+    // a grade of more than ten is shown whole by its "show all" link
+    await page.goto(`/children/assessments?status=check&grade=${g}&rows=all`);
+    await expect(page.getByRole("group", { name: "Stage" })).toBeVisible();
+    await expect(page.locator("[data-hidden-rows]")).toHaveCount(0);
+    judged += await sumOf();
+  }
   expect(judged, "the answers the list it opens says wait").toBe(n);
 });
 

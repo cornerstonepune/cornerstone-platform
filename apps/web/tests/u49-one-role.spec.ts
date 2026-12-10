@@ -50,7 +50,7 @@ test.beforeAll(async ({ browser }) => {
   const [{ id: otherId }] = await sql<{ id: string }[]>`select id from school_class where label = ${OTHER} limit 1`;
   pages = [
     // a page that opens on the person's own grade is compared at "Every grade", its one tap
-    "/", "/children/assessments", "/children", `/children/${otherId}?view=topic`, "/setup/curriculum", "/library?grade=all", "/worksheets/taxonomy", "/setup/curriculum?approve=1",
+    "/", "/children/assessments?grade=G2&status=all", "/children", `/children/${otherId}?view=topic`, "/setup/curriculum", "/library?grade=all", "/worksheets/taxonomy", "/setup/curriculum?approve=1",
     `/setup/skill-sets/${draft}`, "/children/assessments?view=reading", "/make", `/make/${OTHER}`, "/children/assessments?status=print", "/children/reports",
     `/children/${otherId}?view=matrix`, `/growth/${other.Kavi}`, `/growth/${other.Kavi}/report`, "/setup/how-it-works",
   ];
