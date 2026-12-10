@@ -48,8 +48,8 @@ export function Trail({ thing, title }: { thing: ReactNode; /** the plain words 
           </li>
         ) : null}
         <li className="min-w-0">
-          {/* one line: a long title is cut here and said in full by the heading just below */}
-          <span aria-current="page" className="block truncate font-semibold text-[var(--ink)]">
+          {/* a long title wraps rather than being cut (probe P13: no words hidden at a box edge); on a phone it takes two lines */}
+          <span aria-current="page" className="block font-semibold text-[var(--ink)]">
             {thing}
           </span>
         </li>
