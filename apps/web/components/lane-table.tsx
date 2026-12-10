@@ -19,9 +19,9 @@ export function LaneTable({ label, lanes, where = "Class", many = "How many", qu
           <table className="grid list steady b-lanes" aria-label={label}>
             <colgroup>
               <col />
-              <col style={{ width: "11rem" }} />
-              <col style={{ width: "9rem" }} />
-              <col style={{ width: "13rem" }} />
+              <col className="b-lane-where" />
+              <col className="b-lane-many" />
+              <col className="b-lane-next" />
             </colgroup>
             <thead>
               <tr>

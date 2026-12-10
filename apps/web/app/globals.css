@@ -388,6 +388,9 @@ table.grid tr.b-lane-row[data-state="wait"] > th { color: var(--state-wait); }
 table.grid tr.b-lane-row[data-state="ok"] > th { color: var(--state-ok); }
 table.grid tr.b-lane-row .b-count { margin-left: var(--space-2); font-weight: 400; color: var(--ink-muted); }
 table.grid td.b-lane-empty { color: var(--ink-muted); }
+table.grid col.b-lane-where { width: 11rem; }
+table.grid col.b-lane-many { width: 9rem; }
+table.grid col.b-lane-next { width: 13rem; }
 table.grid .b-krow { font-weight: 600; }
 table.grid.steady tr.under td {
   background: var(--ground);
