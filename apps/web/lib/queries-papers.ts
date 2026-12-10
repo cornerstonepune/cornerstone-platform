@@ -1,8 +1,12 @@
 import { sql } from "./db";
 import { seesSheet, type Who } from "./reach";
-import { papersCte, setKeySql, weekOf, weekSql } from "./papers-cte";
+import { paperRows, setKeyExpr, weekExpr, weekLabelOf } from "./papers-cte";
 
-export { papersCte, setKeySql, weekOf, weekSql };
+// The papers themselves and the expressions they share, written in lib/papers-cte.ts (this file is at its size ceiling)
+export const papersCte = paperRows;
+export const weekSql = weekExpr;
+export const weekOf = weekLabelOf;
+export const setKeySql = setKeyExpr;
 
 // Papers (goals/u9-papers.yaml): every paper, made to signed off, in one list. Nimish, 2026-09-30: "one list of papers
 // with the right filtration and all, and a good view". Where each answer stands is the engine's (item_result, and the

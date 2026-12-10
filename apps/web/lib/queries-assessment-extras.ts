@@ -4,7 +4,7 @@ import { schoolZone } from "./school-clock";
 import { sql, TENANT_SLUG } from "./db";
 import { seesRun, seesSheet, type Who } from "./reach";
 import { matchFiles } from "./assessment-steps";
-import { papersCte, setKeySql, weekSql } from "./papers-cte";
+import { papersCte, setKeySql, weekSql } from "./queries-papers";
 import { paperHref } from "./assessment-ui";
 
 const CODE = /^CS[0-9A-F]{6}$/i;

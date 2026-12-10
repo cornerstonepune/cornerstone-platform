@@ -1,5 +1,5 @@
 // The papers themselves, as every list of papers and assessments reads them: one definition (`papersCte`) and the column
-// expressions it and its readers share. Apart from lib/queries-papers.ts, which re-exports them, so that file stays one job.
+// expressions it and its readers share. lib/queries-papers.ts gives them their names there (papersCte, weekSql, weekOf, setKeySql); read them through it.
 import { sql } from "./db";
 
 /** Which assessment a paper is one of, apart from its kind, class and week (goals/ui5-assessments-readable.yaml): a skill set
@@ -7,20 +7,20 @@ import { sql } from "./db";
  *  definition, for the list of assessments and for the queue of answers to check. `si` and `t` are the query's aliases. */
 /** A paper's week as people name it (CP-27: the column holds the week's Monday): its ISO label, "2026-W40", or an old
  *  paper's own label ("Sep W1"), which stays in its key with no date. */
-export const weekSql = (si: string, t: string) => sql`
+export const weekExpr = (si: string, t: string) => sql`
   coalesce(to_char(coalesce(${sql(si)}.week, ${sql(t)}.week), 'IYYY-"W"IW'), ${sql(si)}.key ->> 'week', ${sql(t)}.key ->> 'week')`;
 
 /** A `week` column's ISO label ("2026-W40"), to compare with a week as a page names it. */
-export const weekOf = (alias: string) => sql`to_char(${sql(alias)}.week, 'IYYY-"W"IW')`;
+export const weekLabelOf = (alias: string) => sql`to_char(${sql(alias)}.week, 'IYYY-"W"IW')`;
 
-export const setKeySql = (si: string, t: string) => sql`
+export const setKeyExpr = (si: string, t: string) => sql`
   case when coalesce(${sql(si)}.kind, 'earlier') in ('focus', 'custom') then null
        when ${sql(t)}.skill_set_code is null and ${sql(si)}.key ? 'areas' then 'areas:' || (${sql(si)}.key -> 'areas')::text
        else coalesce(${sql(t)}.skill_set_code, ${sql(t)}.id::text) end`;
 
 /** The papers themselves, each with its stage and counts, before any filter. Void papers are left out. A function, not
  *  a constant: `sql` is touched only when data is asked for (lib/db.ts), never when the page is imported to build. */
-export const papersCte = () => sql`
+export const paperRows = () => sql`
   -- the answers left out of the marks (ADR 0168), worked out once for the query: asked per paper, the view was rebuilt for
   -- every answer of every paper read (live, 10 Dec 2026: ~0.8 s of every Assessments list, more when the database is busy)
   left_out_now as materialized (select distinct item_result_id from answer_left_out),
@@ -29,7 +29,7 @@ export const papersCte = () => sql`
            -- a child's copy is at the child's grade, a spare at its class's (class_band, the one rule), and only a paper
            -- given to no class at its worksheet's (goals/ux2-one-count-one-thing.yaml)
            coalesce(si.section, ch.section) as section, coalesce(ch.band, cls.band, t.band) as band, cls.band as class_band,
-           ${weekSql("si", "t")} as week,
+           ${weekExpr("si", "t")} as week,
            si.child_id is null and si.section is not null and not a.read as spare,
            coalesce(t.key ->> 'date', si.created_at::date::text) as day, si.created_at,
            coalesce(ss.name || coalesce(' · ' || t.difficulty, ''), t.key ->> 'title', drawn.title, t.code, t.batch_id,
@@ -49,7 +49,7 @@ export const papersCte = () => sql`
            -- assessments and chosen papers for a week are one assessment, each child's drawn for them
            -- a class paper made in the maker is drawn for each child on a worksheet of its own: it is one assessment by
            -- its skills and levels, which every child's copy names (goals/ux5-papers-grouped.yaml) — it was a row a child
-           ${setKeySql("si", "t")} as set_key, t.source = 'focus' and si.child_id is not null as drawn,
+           ${setKeyExpr("si", "t")} as set_key, t.source = 'focus' and si.child_id is not null as drawn,
            coalesce(ss.name, t.key ->> 'title', drawn.title, t.code, t.batch_id, si.qr_code) as set_name,
            -- the subject of its questions' topics (one of them, by code, where a paper spans two)
            tk.subject_code,
