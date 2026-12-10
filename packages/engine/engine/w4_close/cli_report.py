@@ -5,7 +5,7 @@ import typer
 
 from engine.core import db
 from engine.w3_read import gold
-from engine.w4_close import assessment_note, every_report, report
+from engine.w4_close import assessment_note, every_report, report, work_back_fill
 
 report_app = typer.Typer(help="W4 — a child's report, in the shape of Aseem's", no_args_is_help=True)
 
@@ -106,3 +106,12 @@ def report_notes(
     )
     if missed:
         raise typer.Exit(1)
+
+
+@report_app.command("work-back")
+def report_work_back() -> None:
+    """Every confirmed wrong answer on a question that states its numbers, worked back to the step it went wrong at
+    from the person's reading (ADR 0203 item 4). Code only, no model; an unchanged reading is skipped."""
+    with db.connect() as conn:
+        done, named = work_back_fill.fill(conn)
+    typer.echo(f"  {done} answer(s) worked back, {named} explained by a named mistake")

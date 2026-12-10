@@ -1,6 +1,11 @@
 # HANDOFF
-**Updated:** 2026-12-09 · **By:** lesson maker thread, reliability thread (check queue per paper), reliability thread (nightly green), parent note signature thread (prompt v3), reliability thread (deploy starvation), parent note signature thread, parent console thread, parent desk thread (desk settings on deploy), incident thread, loop 0.9 switch, S22 R6 + R7 threads, nightly thread (levels) · **Branch:** plan/counts-children-objective
+**Updated:** 2026-12-10 · **By:** assessment reports v3 thread (plan/assess-report-v3), lesson maker thread, reliability thread, parent note signature thread, parent console thread, parent desk thread, incident thread, loop 0.9 switch, S22 threads, nightly thread · **Branch:** plan/assess-report-v3
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
+
+## Assessment reports v3 (thread "Rebuild per-child assessment reports properly", 10 Dec, plan/assess-report-v3)
+- ADR 0203 (PROPOSED). Drawing /mnt/project-files/assess-report/mock-v3/ (child, class); brief BUILD-BRIEF.md there. Nimish cards 10 Dec: one paper ≥ strong share = "Got it, confirm next paper" (2-day secure rule stays); replace u185 with a new-design test; push plan/assess-report-v3.
+- Done: web report reads objectives from evidence_objective (parts = objective, else rung skill, never "legacy"), kinds of story from item.spec.structure via seeded config report.story_kinds; engine/assess/work_back.py (+ tests) works a wrong answer back step by step (75 of 339 live wrong answers explained); migration 20270323090000 item_result.work_back + `engine report work-back` fills it.
+- Next: pages as drawn (child-report.tsx, print, class page.tsx) reading work_back; new test replacing u185's old assertions; plain words for misconceptions; skill-state "got it, confirm next paper" (migration). After legacy links are live (curriculum thread): run work-back, notes, states.
 
 ## skill why on live (curriculum thread, 9 Dec, fix/skill-why-hours)
 - `engine skill why` failed on live Postgres: make_interval(hours => float) does not exist; now `%s * interval '1 hour'`.
