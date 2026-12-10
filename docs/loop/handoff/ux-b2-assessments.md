@@ -36,3 +36,6 @@ Thread "Redesign assessments pages", 10 Dec 2026.
 - Kit: EmptyState is as wide as its line (blocks.css .b-empty fit-content).
 - Specs followed the replaced behaviour: s5, s12, s28-s30, s34-s40, s8, m5, u17, u42, u184, screens. Still failing, also on main: u43:183/188, u46:76, u47:163/180, u49 "/", u51:154, u68:203, u33:95, u13-frame.
 - /library question cell is div > div (question, then its skill line): the probe's rich cell, agreed with the sweep thread; drawn rows exempt in probe v2.6 (PR 1519). Local probe /library 12/12 at both widths.
+
+## 10 Dec 21:15 UTC, last three on live
+PR plan/ux-b2-live-three: /library worded answers fit their column, upload Place page cell, educator area backing removed (materials review oversized box). See docs/ux/log/2026-12-10-b2-twelve-live.md. Next: sweep thread re-measures on live.

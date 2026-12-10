@@ -224,7 +224,7 @@ export default async function LibraryPage({ searchParams }: Props) {
               <thead>
                 <tr>
                   <th>Question</th>
-                  <th className="num w-32">Answer</th>
+                  <th className={rows.every(oneNumber) ? "num w-32" : "num w-96"}>Answer</th>
                   <th className="w-48">Kind</th>
                   <th className="w-40">Worksheets</th>
                 </tr>
@@ -247,7 +247,10 @@ export default async function LibraryPage({ searchParams }: Props) {
                       <td className="num" data-label="Answer">{it.responses[0].answer}</td>
                     ) : (
                       <td className="num" data-label="Answer">
-                        <Answers it={it} />
+                        {/* a worded answer (where the first wrong digit is, a rule) wraps inside its column, never past it */}
+                        <div className="whitespace-normal">
+                          <Answers it={it} />
+                        </div>
                       </td>
                     )}
                     <td className="min-w-28" data-label="Kind">{kindWords(words, it.fmt)}</td>
