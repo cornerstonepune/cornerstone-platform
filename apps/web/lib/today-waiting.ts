@@ -11,12 +11,6 @@ import { subjectsFor } from "./viewing";
 import { STATES, type State } from "@/components/status-chip";
 import type { Wait } from "./today-school";
 
-/** A paper's answers to check or sign off: the "papers to check" tile. */
-export const PAPER_KINDS: readonly Kind[] = ["check", "signoff"];
-/** What the coordinator approves on Today: class papers, home assessments, parent reports (and the timetable's drafts, from the counts).
- *  Skills to approve are not among them: their count is the eyebrow of Skills to approve and appears on neither Today (specs/UI-7 #3). */
-export const APPROVAL_KINDS: readonly Kind[] = ["classpaper", "home", "report"];
-
 /** Every task waiting on this person, in their subjects and classes, and those subjects (the Subject filter's choices); null when it could
  *  not be read in time. */
 export async function myWork(me: Session): Promise<{ tasks: Task[]; subjects: { code: string; label: string }[] } | null> {
@@ -63,9 +57,6 @@ export function narrowTasks(tasks: readonly Task[], f: WorkFilters): Task[] {
     .filter((t) => !kinds || kinds.includes(t.kind))
     .map((t) => (f.section && t.kind === "taught" ? { ...t, sections: [f.section], where: t.where.replace(/ · [^·]*$/, ` · ${f.section}`), many: count(1, "class", "classes") } : t));
 }
-
-export const papersToCheck = (tasks: readonly Task[]) => tasks.filter((t) => PAPER_KINDS.includes(t.kind)).length;
-export const approvalsWaiting = (tasks: readonly Task[], drafts: number) => tasks.filter((t) => APPROVAL_KINDS.includes(t.kind)).length + drafts;
 
 /** One row of "waiting on you": what it is, how many, its state, and its one action (`href` none when the page that does it is not live), and the page that holds all of it (`home`). */
 export type WaitRow = { key: string; what: string; many: string; state: State; go: string; href: string | null; home: string | null; tasks: Task[] };

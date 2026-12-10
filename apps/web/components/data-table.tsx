@@ -72,7 +72,7 @@ export function DataTable<T>({
   folds?: Folds<T>;
   /** A class on the table itself, for a screen whose rows need their own layout (globals.css scopes it to that class). */
   tableClass?: string;
-  /** A last cell of icon buttons (components/ui/icon-button.tsx), faint until the row is under the pointer or chosen. It has no heading of its own (a screen reader hears "Actions"). */
+  /** A last cell of small row buttons, faint until the row is under the pointer or chosen. It has no heading of its own (a screen reader hears "Actions"). */
   actions?: (row: T) => React.ReactNode;
   /** The width of the actions cell when its buttons carry words (a CSS length); the icon buttons' room without it. */
   actionsWidth?: string;

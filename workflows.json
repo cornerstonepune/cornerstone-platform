@@ -247,7 +247,7 @@
       "/growth/[id]": ["filter", "shell", "status", "table", "taglist"],
       "/growth/[id]/parent": ["shell", "taglist"],
       "/growth/[id]/report": ["shell", "taglist"],
-      "/library": ["filter", "shell", "table", "taglist"],
+      "/library": ["filter", "table", "taglist"],
       "/make/[section]/week": ["shell", "taglist"],
       "/make/custom": ["purpose", "shell", "taglist"],
       "/refused": ["shell"],

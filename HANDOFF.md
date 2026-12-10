@@ -8,12 +8,16 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 **Updated:** 2026-12-10 · **By:** B2 assessments batch, interface spec thread, page speed thread, skill states thread (ADR 0212) and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
+## B7 office pages (thread "Redesign office and help pages", 10 Dec, claude/project-thread-alvz0w)
+- Section kit part MERGED (PR 1420). Pages /children/parents, /notices, /staff/leave, /feedback, /guide moved from Panel cards to Section, no paging, typed actions (send, sign), tips; parents queue grouped by class; guide jobs are a grid grouped by menu group, school words carry a Tip.
+- Tip (blocks.css): 24 px target, pop display:none until shown. Dead code: 57 unused web exports + components/ui/icon-button.tsx, subject-weeks.tsx, lib/queries-check-groups.ts deleted; one-offs.json lowered (parts.tsx 10 → 8).
+- Scores in docs/ux/GOAL.md log. Re-run after B2 (trail) and B3 (grid frame, rows, rail) kit PRs: `B7_LABEL=x npx playwright test u999-zz-b7` is an untracked local spec, not committed.
+- Left for others: dead `Shrinking` (today, B1), `PERSON_TABS`, `thisYear` (setup, B6). /guide placeholder titles ("{the built name}"): fixed in PR 1429 (plan/guide-names), which waits for Nimish's OK on the u12 test change.
 ## UX batch B2, assessments (thread "Redesign assessments pages", 10 Dec)
-- Kit PR 1419 MERGED: trail "Group › Page" on top-level pages, 40 px rows, 44 px back/forward on phones. Kit PR 1432 MERGED: kit Button compact in grid cells, 4 px cell padding, typed actions 44 px on phones.
-- Pages PR (plan/ux-b2-assessments): /children/assessments = one table, grade segments, folds per grade+topic, typed Next action per row, ticks print copies; board, lanes, topic view and view toggle deleted (?view=reading kept behind "Files read lately"). /worksheets/taxonomy = "Worksheets by case", one folded table per chapter. /across typed check + follow-up column. Tests moved with it: u87 -> u213, p61 deleted, ~25 specs re-pointed; u51 long-table counts per fold (tbody).
-- Same PR: [key] typed approve/print/check/sign-off, [roll] purpose 16 words + typed sign off, kit PrintButton typed, upload Check typed; a topic past 10 papers folds its older ones apart.
-- /library: restyled on the kit in place (next PR, plan/ux-b2-library), URL/filters/Proposals kept; folding it into Question bank is a later piece (coordinator 10 Dec).
-- Left: [key] copies still paged by 10; u13-frame + u187 #2 fail on main too (not B2).
+- Kit fix (claude/project-thread-4qpggu, PR 1419): trail.tsx no longer hides on a top-level page; it shows back/forward + "Group › Page" (Teaching › Assessments) (P7 "no breadcrumb" on /children/assessments and every nested top-level route). MERGED 10 Dec.
+- Kit row fix (PR after 1419): a kit `Button` in a table cell is compact (32 px) on a fine pointer like `.btn`/`.b-act`; DataTable cells pad 4 px above and below, so a row with a 32 px chip or action is 41 px (P3 limit 44). Typed actions (`.b-act`, `.b-act-sm`) are 44 px on a phone or touch screen.
+- /library restyled on the kit in place (plan/ux-b2-library): Screen "Every question" (stage "Question bank · every question"), Sections, no tinted rows or raw colours, a tip for "skill set"; URL, filters, find, Proposals and the 50-a-page list kept so no spec moves. Linked both ways with /setup/question-bank (each page's details link). Fold into Question bank later (coordinator 10 Dec). Sweep 7 -> 9.
+- Pages PR next on plan/ux-b2-assessments: Assessments = one table, grade switch, topic groups, typed next action, ticks print. Then [key], [roll], report, upload, across, library, taxonomy, materials review.
 
 ## SectionTabs, a kit part (thread "Redesign fees, money and stock pages", B5, 10 Dec)
 - `components/section-tabs.tsx` `SectionTabs({ part, label, tabs, keep?, hide? })`: one link-tab row for a part of the site (current tab = longest matching path; `also` lights a tab for more paths; `keep` carries search params; `data-<part>-tabs`). Replaces money-tabs.tsx and stock-tabs.tsx (deleted). Fees, child page, parent and setup batches use it for their tab rows.

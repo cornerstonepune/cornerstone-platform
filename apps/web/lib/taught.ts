@@ -17,16 +17,6 @@ type Fragment = ReturnType<typeof sql>;
 const onTheRoll = () => sql`jsonb_to_recordset((select jsonb_agg(distinct jsonb_build_object('t', r.tenant_id, 'section', r.section))
                                           from child_now r where r.active and r.section is not null)) as k(t uuid, section text)`;
 
-/** Taught in this class. `tenant` and `topic` are the row's own columns. */
-export const taughtIn = (tenant: Fragment, topic: Fragment, section: Fragment | string) =>
-  sql`taught_in(${tenant}, ${topic}, ${section})`;
-
-/** Taught in any class the scope shows: an educator's own, or every class with a child on the roll. */
-export const taughtFor = (scope: Scope, tenant: Fragment, topic: Fragment) =>
-  scope.classes
-    ? sql`exists (select 1 from unnest(${scope.classes}::text[]) as k(section) where taught_in(${tenant}, ${topic}, k.section))`
-    : sql`exists (select 1 from ${onTheRoll()} where k.t = ${tenant} and taught_in(${tenant}, ${topic}, k.section))`;
-
 /** This skill taught in this class. `tenant` and `skill` are the row's own columns. */
 export const skillTaughtIn = (tenant: Fragment, skill: Fragment, section: Fragment | string) =>
   sql`skill_taught_in(${tenant}, ${skill}, ${section})`;
