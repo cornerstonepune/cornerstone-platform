@@ -7,3 +7,7 @@
   opened beside it; Repeated mistakes only when there are some. Specs in plan PR 1452 (merge it first).
 - Next: separate count columns in the topic table (Needs help | Practising | Secure | Not yet) need u20/u36 changes; a probe check
   that no number, date or header wraps; fold /children/[class]/[roll] into /growth/[id].
+
+## 10 Dec 13:25 UTC: live check
+- Merged + deployed: 1434, 1452, 1454 (main e8a2966). Live Classes table: full width, no wrapping.
+- Found on live at 1250px: Children to watch ran to 1506px (three reason chips, a tag per weekday). Fix: one tag a reason, reasons as words, narrower columns.

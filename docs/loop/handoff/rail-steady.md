@@ -8,3 +8,4 @@
 
 ## Follow-up 10 Dec: the fold toggle stays in view
 On a short window (745 px tall) the foot's toggle sat below the rail's scroll. The nav no longer scrolls as a whole: `.rail-body` scrolls, the head and foot stay. Live-checked before the fix only.
+- 10 Dec follow-up (PR 1472): in the strip, Help stacks its name under its icon like the other lines.

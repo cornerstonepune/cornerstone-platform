@@ -47,13 +47,17 @@ export const parentStatement = (me: string) => sql<StatementRow[]>`
 const whole = (n: number) => rupees(n).replace(/\.00$/, "");
 
 const STATEMENT: Column<StatementRow>[] = [
-  { key: "date", label: "Date", keep: true, width: "8rem", value: (r) => dateWords(r.on) },
-  { key: "what", label: "What", keep: true, value: (r) => (r.entry === "payment" ? `Payment · ${HOW[r.route ?? ""] ?? r.route}` : `${r.label}${r.year ? ` ${r.year}` : ""}`) },
+  { key: "date", label: "Date", keep: true, width: "8.5rem", value: (r) => dateWords(r.on) },
+  {
+    key: "what", label: "What", keep: true,
+    value: (r) => (r.entry === "payment" ? `Payment · ${HOW[r.route ?? ""] ?? r.route}${r.no ? ` · ${r.no}` : ""}` : `${r.label}${r.year ? ` ${r.year}` : ""}`),
+    // a payment's receipt opens from its own line, so the table needs no receipt column to fit the page
+    cell: (r) => (r.entry === "payment" ? <>Payment · {HOW[r.route ?? ""] ?? r.route}{r.no ? <> · <Link href={`/parent/receipts?r=${encodeURIComponent(r.no)}`}>{r.no}</Link></> : null}</> : `${r.label}${r.year ? ` ${r.year}` : ""}`),
+  },
   { key: "child", label: "Child", width: "8rem", value: (r) => r.child },
-  { key: "charged", label: "Charged", num: true, width: "8.5rem", value: (r) => (r.charged ? whole(r.charged) : null) },
-  { key: "paid", label: "Paid", num: true, width: "8.5rem", value: (r) => (r.paid ? whole(r.paid) : null) },
-  { key: "balance", label: "Balance", keep: true, num: true, width: "11rem", value: (r) => (r.balance < 0 ? `${whole(-r.balance)} ahead` : whole(r.balance)) },
-  { key: "no", label: "Receipt", width: "8rem", value: (r) => r.no, cell: (r) => (r.no ? <Link href={`/parent/receipts?r=${encodeURIComponent(r.no)}`}>{r.no}</Link> : null) },
+  { key: "charged", label: "Charged", num: true, width: "7rem", value: (r) => (r.charged ? whole(r.charged) : null) },
+  { key: "paid", label: "Paid", num: true, width: "7rem", value: (r) => (r.paid ? whole(r.paid) : null) },
+  { key: "balance", label: "Balance", keep: true, num: true, width: "9rem", value: (r) => (r.balance < 0 ? `${whole(-r.balance)} ahead` : whole(r.balance)) },
 ];
 
 /** The family's statement so far (ADR 0215): charges whose day has come and every payment recorded (a cheque dated ahead included,

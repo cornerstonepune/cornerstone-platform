@@ -103,7 +103,7 @@ export default async function FeesPage({ searchParams }: Props) {
   const gradeColumns: Column<GradeRow>[] = [
     // the grade the takeaway names is the line above the table; the chip opens the families of that grade
     { key: "grade", width: "8rem", label: "Grade", keep: true, status: true, value: (g) => g.name, cell: (g) => (
-      g.code ? <Link href={href({ ...keep, view: undefined, grade: g.code, drawer: undefined })}><GradeChip grade={g.code} label={g.name} /></Link> : <strong>{g.name}</strong>
+      g.code ? <GradeChip grade={g.code} label={g.name} href={href({ ...keep, view: undefined, grade: g.code, drawer: undefined })} /> : <strong>{g.name}</strong>
     ) },
     { key: "children", width: "6rem", label: "Children", keep: true, num: true, value: (g) => g.children },
     { key: "billed", width: "7rem", label: "Billed", keep: true, num: true, value: (g) => g.billed, cell: (g) => whole(g.billed) },
@@ -132,7 +132,7 @@ export default async function FeesPage({ searchParams }: Props) {
     },
     // a child's own line (one fact per column); the names link from the Details window, so a screen of rows stays under 40 links (P6)
     { key: "kids", width: "7rem", label: "Children", keep: true, value: (f) => f.kids.map((k) => k.name).join(", "),
-      cell: (f) => <div>{f.kids.map((k) => <div key={k.id}>{k.name}</div>)}</div> },
+      cell: (f) => <div>{f.kids.map((k) => <div key={k.id} className="whitespace-nowrap" title={k.name}>{k.name.split(" ")[0]}</div>)}</div> },
     { key: "grade", width: "6.5rem", label: "Grade", keep: true, status: true, value: (f) => f.kids.map((k) => k.grade).join(", "),
       cell: (f) => <div className="grid justify-items-center gap-[var(--space-1)]">{f.kids.map((k) => (k.code ? <GradeChip key={k.id} grade={k.code} label={k.grade ?? k.code} /> : <span key={k.id}>–</span>))}</div> },
     {

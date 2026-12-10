@@ -1,6 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 
-// What needs doing, on My day (CP-69; the old Today's "waiting on you" rows are now the board's cards under [data-my-tasks]). One card for
+// What needs doing, on My day's work tab (`?show=work`, ADR 0213; CP-69; the old Today's "waiting on you" rows are now the board's cards under [data-my-tasks]). One card for
 // each kind of work and class (`[data-kcard][data-card-kind][data-card-class]`, its count in its progress line, "3 papers"), in the lane its
 // urgency gives it (`[data-lane=now|week|ready]`; `done` holds what was finished). A card opens the work on the right
 // (`?open=wait:<kind>~<class>`; `?open=wait:group-<key>` still opens a whole group), one table row each (`tr[data-kind]`, ten to a page).
@@ -50,8 +50,9 @@ export async function rowCount(page: Page, group: string): Promise<number> {
 }
 
 /** Every task on My day at `url` (its filters kept), as {kind, state, where}: each card of waiting work opened in turn, the first page of each. */
-export async function allTasks(page: Page, url = "/my-day"): Promise<{ kind: string; state: string; where: string }[]> {
-  await page.goto(url);
+export async function allTasks(page: Page, url = "/my-day?show=work"): Promise<{ kind: string; state: string; where: string }[]> {
+  // the work tab with every row of every stage (My day shows three of each until asked for all, ADR 0213 P6)
+  await page.goto(url.includes("all=1") ? url : `${url}${url.includes("?") ? "&" : "?"}all=1`);
   await page.locator("[data-my-tasks]").waitFor();
   const hrefs = await workCards(page).evaluateAll((cards) => cards.map((c) => c.getAttribute("href")!));
   const out: { kind: string; state: string; where: string }[] = [];

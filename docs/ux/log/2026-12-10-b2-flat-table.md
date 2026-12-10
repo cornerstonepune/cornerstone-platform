@@ -8,3 +8,5 @@ Nimish on live /children/assessments (10 Dec 2026): "this isnt even a table", "n
 - Scores (local, probe v2.3 from main): 1440 8 -> 11, 390 9 -> 11 (P3 left: a row or two taller than 44 px, phone cards cut sideways).
 - Live check after 1455: names repeated and wrapped ("Multiplication · Multiplication facts and 2 more skills" on three rows). Now: first skill, "+ N more", each level
   (papers on the same skills told apart by level; full list in the link's title); topic said only when rows span topics; topic tags only when there is a choice.
+
+- names-2: paper names on one line (shortest skill leads, long ones said as "N skills", full name in tip); "Sr. No." removed. From the live check 13:58 UTC.
