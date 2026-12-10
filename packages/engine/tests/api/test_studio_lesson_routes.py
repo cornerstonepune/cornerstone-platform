@@ -92,3 +92,62 @@ def test_the_lesson_page_refuses_the_office_and_a_lesson_not_of_this_curriculum(
     assert _lesson(client, office, made["id"]).status_code == 403
     _, lead = _person(conn)
     assert _lesson(client, lead, made["id"], "NO-SUCH-LESSON").status_code == 404
+
+
+def _fix(client, email, build, change, code="TST-L2"):
+    return client.post(
+        "/studio/fixes",
+        headers=H,
+        json={"actor": email, "build": build, "step": "lessons", "kind": "answer", "key": code, "change": change},
+    )
+
+
+def test_a_line_edited_in_place_changes_the_lesson_and_joins_the_fix_log_with_the_version_that_made_it(engine):
+    client, conn = engine
+    made = studio_rows.a_build(conn)
+    _written(conn)
+    sid, email = _person(conn)
+    got = _fix(client, email, made["id"], {"part": "engage", "line": 2, "text": "Engage two, as a game"})
+    assert got.status_code == 200, got.text
+    lesson = _lesson(client, email, made["id"]).json()["lesson"]
+    assert lesson["parts"][0]["steps"] == ["Engage one", "Engage two, as a game"]
+    fix = conn.execute(
+        "select step_key, target_table, target_key, kind, before, after, prompt_version, \"by\" from curriculum_fix"
+        " where build_id = %s",
+        (made["id"],),
+    ).fetchone()
+    assert dict(fix) == {
+        "step_key": "lessons",
+        "target_table": "lesson",
+        "target_key": "TST-L2",
+        "kind": "answer",
+        "before": {"part": "engage", "line": 2, "text": "Engage two"},
+        "after": {"part": "engage", "line": 2, "text": "Engage two, as a game"},
+        "prompt_version": "skill.lesson v1",
+        "by": sid,
+    }
+
+
+def test_the_outcome_and_what_to_say_back_are_lines_too(engine):
+    client, conn = engine
+    made = studio_rows.a_build(conn)
+    _written(conn)
+    _, email = _person(conn)
+    assert _fix(client, email, made["id"], {"part": "outcome", "text": "The child can add ones."}).status_code == 200
+    assert _fix(client, email, made["id"], {"part": "response", "text": "Show it with rods."}).status_code == 200
+    lesson = _lesson(client, email, made["id"]).json()["lesson"]
+    assert (lesson["outcome"], lesson["response"]) == ("The child can add ones.", "Show it with rods.")
+
+
+def test_a_line_that_is_not_there_a_blank_line_and_a_live_lesson_are_refused_and_nothing_is_logged(engine):
+    client, conn = engine
+    made = studio_rows.a_build(conn)
+    _written(conn)
+    _, email = _person(conn)
+    assert _fix(client, email, made["id"], {"part": "engage", "line": 3, "text": "x"}).status_code == 404
+    assert _fix(client, email, made["id"], {"part": "engage", "line": 1, "text": "  "}).status_code == 400
+    assert _fix(client, email, made["id"], {"part": "intro", "line": 1, "text": "x"}).status_code == 400
+    live = _fix(client, email, made["id"], {"part": "engage", "line": 1, "text": "x"}, code="TST-L3")
+    assert live.status_code == 409
+    assert "live" in live.json()["detail"]
+    assert conn.execute("select count(*) as n from curriculum_fix where build_id = %s", (made["id"],)).fetchone()["n"] == 0

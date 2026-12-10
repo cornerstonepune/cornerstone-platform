@@ -9,6 +9,7 @@ from psycopg.types.json import Jsonb
 from pydantic import BaseModel, ConfigDict, ValidationError, field_validator, model_validator
 
 from engine.core import db, history
+from engine.curriculum import studio_lesson
 from engine.curriculum.studio import SIGNED, Refused
 
 
@@ -162,6 +163,39 @@ def _move(conn: db.Conn, tenant: db.Id, build: dict, key: str, change: dict) -> 
     return "learning_objective", key, before, after, placed["made_by"]
 
 
+# the lines of a lesson a person may rewrite in place: a part's numbered steps, or one line of its own
+_ONE_LINE = ("outcome", "misconception", "response")
+
+
+def _edit_line(conn: db.Conn, tenant: db.Id, build: dict, key: str, change: dict) -> Fixed:
+    """Step 6, an answer: line `change["line"]` (from 1) of part `change["part"]` of lesson `key` (`engage`,
+    `understand`, `connect`), or its `outcome`, `misconception` or `response`, takes `change["text"]`. Refused once the
+    lesson is signed or live: what was signed is what was read. The original's maker is the lesson's `made_by`."""
+    was = studio_lesson.row(conn, tenant, build, key)
+    if was["status"] in SIGNED:
+        raise Refused(409, f"Lesson {key} is {was['status']}; a signed lesson is not edited.")
+    part, text = change["part"], change["text"]
+    if part in _ONE_LINE:
+        before, after = {"part": part, "text": was[part]}, {"part": part, "text": text}
+        conn.execute(
+            f"update lesson set {part} = %s, updated_at = now() where tenant_id = %s and code = %s",
+            (text, tenant, key),
+        )
+        return "lesson", key, before, after, was["made_by"]
+    steps = list(was[part]["steps"])
+    line = change["line"]
+    if line is None or not 1 <= line <= len(steps):
+        raise Refused(404, f"{part.capitalize()} of lesson {key} has no line {line}.")
+    before = {"part": part, "line": line, "text": steps[line - 1]}
+    steps[line - 1] = text
+    conn.execute(
+        f"update lesson set {part} = jsonb_set({part}, '{{steps}}', %s), updated_at = now()"
+        " where tenant_id = %s and code = %s",
+        (Jsonb(steps), tenant, key),
+    )
+    return "lesson", key, before, {"part": part, "line": line, "text": text}, was["made_by"]
+
+
 class _Change(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -202,10 +236,27 @@ class Move(_Change):
     unit: str
 
 
+class Line(_Change):
+    """Step 6, an answer: one line of a lesson rewritten: a step of a part (`line` from 1), or its outcome, mistake or
+    what to say back."""
+
+    part: Literal["engage", "understand", "connect", "outcome", "misconception", "response"]
+    line: int | None = None
+    text: str
+
+    @field_validator("text")
+    @classmethod
+    def _said(cls, v: str) -> str:
+        if not v.strip():
+            raise ValueError("the line's new words are needed")
+        return v.strip()
+
+
 _FIXES = {
     ("objectives", "answer"): (Reword, _reword),
     ("link", "mapping"): (Relink, _relink),
     ("units", "mapping"): (Move, _move),
+    ("lessons", "answer"): (Line, _edit_line),
 }
 
 
