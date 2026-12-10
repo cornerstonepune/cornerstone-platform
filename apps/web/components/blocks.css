@@ -636,7 +636,7 @@
   [data-action="pay"] { --act: var(--kind-note); --act-bg: var(--kind-note-bg); }
 
   /* A tip (ADR 0213, P10; components/tip.tsx): a school word explained in place, on hover, focus or tap */
-  .b-tip { position: relative; display: inline-grid; place-items: center; vertical-align: middle; width: var(--space-4); height: var(--space-4); margin-left: var(--space-0); padding: 0; border: 0; border-radius: var(--radius-pill); background: none; color: var(--ink-faint); cursor: help; }
+  .b-tip { position: relative; display: inline-grid; place-items: center; vertical-align: middle; width: 24px; height: 24px; margin-left: var(--space-0); padding: 0; border: 0; border-radius: var(--radius-pill); background: none; color: var(--ink-faint); cursor: help; }
   .b-tip:hover, .b-tip:focus-visible { color: var(--ink); }
   .b-tip-pop { position: absolute; z-index: 30; top: calc(100% + var(--space-0)); left: 50%; transform: translateX(-50%); width: max-content; max-width: 18rem; padding: var(--space-1) var(--space-2); border-radius: var(--radius-control); background: var(--bar); color: var(--bar-ink); box-shadow: var(--shadow-pop); font-size: var(--text-secondary); line-height: var(--lh-secondary); font-weight: 400; text-align: left; white-space: normal; visibility: hidden; opacity: 0; transition: opacity var(--motion-fast) var(--motion-ease); }
   .b-tip:hover .b-tip-pop, .b-tip:focus-visible .b-tip-pop, .b-tip[aria-expanded="true"] .b-tip-pop { visibility: visible; opacity: 1; }
