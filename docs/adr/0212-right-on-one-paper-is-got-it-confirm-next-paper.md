@@ -1,8 +1,7 @@
 # 0212 — Right on one paper is "got it, confirm next paper", not "practising"
 
 Date: 2026-12-10
-Goal: `goals/gr1-state-from-recent-evidence.yaml` (two cases now say `got_it_confirm`), `tests/test_graph_rule.py`,
-`tests/test_calibration.py` (the rule case by case), `tests/test_states_and_subject.py` (the rows).
+Goal: none — a rule, proved by `packages/engine/tests/test_graph_rule.py::test_observers_are_days_and_adults_who_saw_it`, `packages/engine/tests/test_calibration.py::test_the_shared_rule_is_the_goals_rule_case_by_case` and the two cases of goals/gr1-state-from-recent-evidence.yaml that now say got_it_confirm.
 Status: PROPOSED. Nimish's card, 10 Dec 2026 02:08 UTC: "Got it, confirm next paper": a child at or above
 `next_sheet.promote_at` on one paper sees green; the two-day rule for secure stays.
 Amends ADR 0086 (the states are rows) and goals/gr1 (state from recent evidence).
