@@ -6,7 +6,7 @@ import { school, today } from "@/lib/queries-coordinator";
 
 export type Next = { id: string; label: string };
 export type Exception = { id: string; sourceRow: number | null; first: string; last: string; familyId: string | null; familyName: string | null; reason: string; programmeText: string };
-export type Kid = { id: string; first: string | null; ng: string | null; ngc: string | null; nc: string | null; xg: string | null; xgc: string | null; xc: string | null; xs: string | null };
+export type Kid = { id: string; first: string | null; ng: string | null; ngc: string | null; nc: string | null; xg: string | null; xgc: string | null; xc: string | null; xs: string | null; dayOnly?: boolean };
 export type Who = { relation: string | null; first: string | null; last: string | null; phone: string | null };
 /** A fee year of one family: what is billed, paid and left, and the date of the oldest step already past its date and unpaid (ISO), or null. */
 export type Money = { owed: number; paid: number; balance: number; lateSince: string | null };
@@ -176,8 +176,14 @@ export async function familyList(q: string, next: Next | null, plans: Plan[], ti
     .map((id): FamilyLine => ({
       id,
       parents: (P.get(id) ?? []).filter((p) => p.first || p.last),
-      kids: K.get(id) ?? [],
-      only: (O.get(id) ?? []).map((o) => o.first),
+      // a daycare-only child the office has since added to the record is that child, not a second one: its line is the record's,
+      // marked daycare only; a name the record still lacks stays a line of its own
+      ...(() => {
+        const day = new Set((O.get(id) ?? []).map((o) => o.first.trim().toLowerCase()));
+        const kids = (K.get(id) ?? []).map((k) => ({ ...k, dayOnly: !k.ngc && day.has((k.first ?? "").trim().toLowerCase()) }));
+        const held = new Set(kids.map((k) => (k.first ?? "").trim().toLowerCase()));
+        return { kids, only: (O.get(id) ?? []).map((o) => o.first).filter((n) => !held.has(n.trim().toLowerCase())) };
+      })(),
       money: Object.fromEntries(money.filter((m) => m.family === id).map((m) => [m.plan, { owed: Number(m.owed), paid: Number(m.paid), balance: Number(m.balance), lateSince: m.lateSince }])),
       daycare: (D.get(id) ?? []).map((d) => ({ first: d.first, hours: Number(d.hours) })),
       clubs: (C.get(id) ?? []).map((c) => c.name),
