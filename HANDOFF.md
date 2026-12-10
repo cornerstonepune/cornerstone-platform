@@ -3,8 +3,9 @@
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
 ## UX batch B3, children + attendance (thread "Redesign children and attendance pages", 10 Dec, claude/project-thread-zidae2)
-- Kit PR: .data-table draws its own frame (Card border was transparent + shadow, so P3 counted outer cells unbordered); folded rail shows names under icons (P7); Column.tip; name chip 32 px in rows. Row height left to B2's PR 1419 (note: 40 px + 6 px padding + 32 px chips = 45 px rows; padding 4 px gets 41).
-- Pages PR next: /children one grid (class sections, ticks -> "Make a paper for them", no pages), class page, child page with tabs, attendance, reports.
+- Kit PR 1421 MERGED (368a650): .data-table frame, tick column counted in table width, phone card actions + 24 px ticks, folded rail names, Column.tip.
+- Pages PR (this branch): /children one table (class folds, ticks -> one paper), class picture as a table, /growth/[id] one page with tabs (+map/report/parent carry them), attendance register in place + taken/not-taken folds + ticks, reports one table by stage. Needs help amber, never red (lib/state-scale). Specs that pin the old layouts wait on Nimish's OK for plan/ux-b3 (card 10 Dec ~09:35 UTC); they are on local branch b3-pages.
+- Next: fold /children/[class]/[roll] into /growth/[id] tabs; overview panels to Section.
 **Updated:** 2026-12-10 · **By:** B2 assessments batch, interface spec thread, page speed thread, skill states thread (ADR 0212) and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 

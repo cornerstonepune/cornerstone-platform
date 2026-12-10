@@ -1,6 +1,6 @@
 import Link from "@/components/link";
 import { Screen } from "@/components/app-frame";
-import { ClassGrid } from "@/components/class-grid";
+import { PictureTable } from "@/components/children/picture-table";
 import { DetailPanel, parseOpen } from "@/components/detail-panel";
 import { EmptyState } from "@/components/empty-state";
 import { FilterBar } from "@/components/filter-bar";
@@ -15,7 +15,7 @@ import { requireStaff } from "@/lib/auth";
 import { screensOn, childrenTable } from "@/lib/children-reads";
 import { pictureOf } from "@/lib/children-picture";
 import { byRoll } from "@/lib/children-view";
-import { cardsOf, cellOf, tilesOf } from "@/lib/class-picture";
+import { cardsOf, tilesOf } from "@/lib/class-picture";
 import { childPanelOf } from "@/lib/child-panel";
 import { scaleTone } from "@/lib/state-scale";
 import { needRight } from "@/lib/rights";
@@ -58,11 +58,11 @@ export default async function Picture({ params, searchParams }: { params: Promis
     <Screen
       stage={`${p.section} · ${kids.length} children`}
       title="Class picture"
-      purpose="Where each child stands on a skill."
+      purpose="Where each child in the class stands on a skill. Tick children to make one paper for them."
       action={
         <>
           <FilterBar action={`/children/${classId}`} keep={{ open: sp.open, tab: sp.tab }} filters={[{ name: "skill", label: "Skill", value: skill?.code, all: "All skills", starting: true, options: p.skills.map((s) => [s.code, `${s.name} · ${s.seen} seen`] as const) }]} />
-          <Link href="/children" className="text-[length:var(--text-label)]">Show as a table</Link>
+          <Link href="/children" className="inline-flex min-h-6 items-center text-[length:var(--text-label)]">Show as a table</Link>
         </>
       }
       panel={
@@ -79,7 +79,7 @@ export default async function Picture({ params, searchParams }: { params: Promis
       {p.skills.length === 0 ? <EmptyState>Not seen yet. No child has been seen on a skill, so every card is grey.</EmptyState> : null}
       {p.rebuilt ? <p className="b-caption mb-2">Rebuilt {p.rebuilt.slice(0, 16).replace("T", " ")}, from confirmed notes</p> : null}
       <h2 className="mb-2 text-body">The class on {shown}</h2>
-      <ClassGrid label={`${p.section} on ${shown}, by Sr. No.`} cells={cards.map((c) => cellOf(c, here({ open: `child:${c.roll}` }), chosen?.roll === c.roll))} />
+      <PictureTable cards={cards} section={p.section} shown={shown} href={(c) => here({ open: `child:${c.roll}` })} chosen={chosen?.roll} />
     </Screen>
   );
 }

@@ -5,6 +5,7 @@
 import type { ReactNode } from "react";
 import { Card } from "@/components/cards";
 import { DataTable } from "@/components/data-table";
+import { showOnly } from "./children-tab";
 import { EmptyState } from "@/components/empty-state";
 import Link from "@/components/link";
 import { ShareBar } from "@/components/share-bar";
@@ -114,13 +115,13 @@ export async function OverviewTab({ ov, email, names, at, load, reg, prev }: { o
     {
       key: "why",
       label: "Why",
-      width: "15rem",
+      width: "13rem",
       keep: true,
       value: (w) => w.words.join("; "),
       cell: (w) => (
         <span className="inline-flex flex-wrap gap-[var(--space-1)]">
           {w.words.map((words, i) => (
-            <StatusChip key={words} state={w.why[i] === "late_often" || w.why[i] === "same_weekday" ? "waiting" : "needsHelp"} words={words} compact />
+            <StatusChip key={words} state={w.why[i] === "late_often" || w.why[i] === "same_weekday" ? "waiting" : "needsHelp"} words={words} compact wrap />
           ))}
         </span>
       ),
@@ -141,7 +142,7 @@ export async function OverviewTab({ ov, email, names, at, load, reg, prev }: { o
       <section aria-label="Children to watch" className="grid gap-[var(--space-2)]">
         <h2>Children to watch</h2>
         <p className="text-[var(--ink-muted)]">Under {ov.watch_pct}% this term, away three school days running, away on the same weekday, or often late.</p>
-        {watched.length ? <DataTable label="Children to watch" columns={watchCols} rows={watched} rowKey={(w) => `${w.child.child_id}/${w.child.class_id}`} limit={fill(watched.length)} more={{ page: 1, href: () => at({}) }} tone={none} /> : <EmptyState>No child is under {ov.watch_pct}%, away three days running or often late.</EmptyState>}
+        {watched.length ? <DataTable label="Children to watch" columns={watchCols} rows={watched} rowKey={(w) => `${w.child.child_id}/${w.child.class_id}`} limit={fill(watched.length)} more={{ page: 1, href: () => at({}) }} tone={none} select={showOnly<Watched>("watch-pick", (w) => w.child.child_id, (w) => who.get(w.child.child_id) ?? "a child", "Show their days")} /> : <EmptyState>No child is under {ov.watch_pct}%, away three days running or often late.</EmptyState>}
       </section>
       <section aria-label="By weekday" className="grid gap-[var(--space-2)]">
         <h2>By weekday</h2>

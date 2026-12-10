@@ -19,8 +19,8 @@ export async function moveChild(formData: FormData): Promise<void> {
   const me = await requireStaff();
   const id = String(formData.get("child_id") ?? "");
   if (!UUID.test(id)) redirect("/children");
-  const back = `/growth/${id}`;
-  if (!mayUse(me, "move_child", await myRights())) redirect(`${back}?refused=not_coordinator#grade-class`);
+  const back = `/growth/${id}`; // every answer lands on the Grade and class tab (ADR 0213, B3)
+  if (!mayUse(me, "move_child", await myRights())) redirect(`${back}?tab=class&refused=not_coordinator#grade-class`);
   const band = String(formData.get("band") ?? "").trim();
   const section = String(formData.get("section") ?? "").trim();
   const roll = String(formData.get("roll") ?? "").trim();
@@ -29,9 +29,9 @@ export async function moveChild(formData: FormData): Promise<void> {
     select move_child(${id}::uuid, ${band}, ${section}, ${roll}, ${me.email}, ${reason}) as said`;
   if (!said.moved) {
     const to = new URLSearchParams({ refused: said.refused ?? "", section, roll });
-    redirect(`${back}?${to}#grade-class`);
+    redirect(`${back}?tab=class&${to}#grade-class`);
   }
   revalidatePath("/", "layout");
   const done = new URLSearchParams({ moved: "1", withdrawn: String(said.prescriptions_withdrawn ?? 0), made: String(said.papers_made ?? 0) });
-  redirect(`${back}?${done}#grade-class`);
+  redirect(`${back}?tab=class&${done}#grade-class`);
 }

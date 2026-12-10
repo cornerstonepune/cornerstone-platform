@@ -69,7 +69,7 @@ export async function GradeClassPanel({ me, child, q, staff }: { me: Session; ch
   const who = <EntityLink kind="child" id={child.id}>{child.first_name}</EntityLink>;
   const other = classes.filter((c) => c.section !== child.section);
   const to = { section: q.section ?? "", roll: q.roll ?? "" };
-  const move = (extra: Record<string, string>) => `/growth/${child.id}?${new URLSearchParams(extra)}#grade-class`;
+  const move = (extra: Record<string, string>) => `/growth/${child.id}?${new URLSearchParams({ tab: "class", ...extra })}#grade-class`;
 
   return (
     <Panel id="grade-class" label="Grade and class" title="Grade and class" aside={may ? undefined : "the coordinator changes these"}>
@@ -91,6 +91,7 @@ export async function GradeClassPanel({ me, child, q, staff }: { me: Session; ch
         <Notice tone="terracotta">{refusedWords(step.refused, to)}</Notice>
       ) : step && "asks" in step ? (
         <Card as="form" method="get" action={`/growth/${child.id}`} className="mb-3" data-testid="ask-grade">
+          <input type="hidden" name="tab" value="class" />
           <input type="hidden" name="act" value="class" />
           <input type="hidden" name="section" value={step.asks.section} />
           <input type="hidden" name="roll" value={step.asks.roll} />
@@ -129,6 +130,7 @@ export async function GradeClassPanel({ me, child, q, staff }: { me: Session; ch
       {may && !(step && ("to" in step || "asks" in step)) ? (
         <div className="mb-3 grid gap-4 md:grid-cols-2">
           <form method="get" action={`/growth/${child.id}`} className="grid content-start gap-2" data-testid="change-grade">
+            <input type="hidden" name="tab" value="class" />
             <input type="hidden" name="act" value="grade" />
             <b className="text-label">Change grade</b>
             <p className="note">{who} stays in {child.section} and works at the grade you pick.</p>
@@ -141,6 +143,7 @@ export async function GradeClassPanel({ me, child, q, staff }: { me: Session; ch
             <button className="btn secondary" type="submit">Review the change</button>
           </form>
           <form method="get" action={`/growth/${child.id}`} className="grid content-start gap-2" data-testid="move-class">
+            <input type="hidden" name="tab" value="class" />
             <input type="hidden" name="act" value="class" />
             <b className="text-label">Move to another class</b>
             <p className="note">{who} keeps every answer and result.</p>

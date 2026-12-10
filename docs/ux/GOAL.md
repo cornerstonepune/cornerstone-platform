@@ -59,6 +59,7 @@ Each batch: convert its pages to the kit, delete the code it replaces (dead expo
 
 ## Log (newest first; one line per batch run)
 
+- 10 Dec 2026, B3 (local, 1440 / 390, before -> after): /children 6/7 -> 11/10; class 9/8 -> 10/10; /growth/[id] 11/11 -> 11/11; map 9/9 -> 12/12; parent 10/10 -> 12/12; report 9/9 -> 12/12; /attendance 10/11 -> 10/10; overview 10/10 -> 11/10; attendance children 8/9 -> 11/10; reports 8/6 -> 9/8. Left: P3 rows over 44 px (B2's 40 px rows, PR 1419); 390 P6 is phone list cards (kept by decision); reports P9 is dev-server time. Probe fixes: P7 reads the menu on screen, P5 strips run across.
 - 10 Dec 2026: probe v2.2: P5 strips count only cells side by side (same top), not stacked phone cards or lists (B3).
 - 10 Dec 2026: probe v2.1: phone card lists checked by card rules (was: failed as grid rows at 390, found by B3); card title link 44 px tall; P7 reads the lit menu link's accessible name (the visible one on a phone); P12 matches NaN by case and as a word ("consonant", B6); the Screen details link is 44 px tall; P4 counts only lists whose first column is the child, family, paper or staff member (B5).
 - 10 Dec 2026: kit PR (B0) opened: type 15/13 px minimum, white grids, facts pills, typed actions, select-many, tips, back/forward.

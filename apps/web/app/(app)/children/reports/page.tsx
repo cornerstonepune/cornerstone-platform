@@ -1,6 +1,8 @@
 import { EntityLink } from "@/components/entity-link";
 import Link from "@/components/link";
 import { Screen } from "@/components/app-frame";
+import { ActionLink } from "@/components/ui/action";
+import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/data-table";
 import { DetailPanel, parseOpen } from "@/components/detail-panel";
 import { EmptyState } from "@/components/empty-state";
@@ -48,9 +50,12 @@ export default async function ReportsScreen({ searchParams }: Props) {
     class: classes.includes(q.class ?? "") ? q.class : undefined,
     state: (STAGES as readonly string[]).includes(q.state ?? "") ? (q.state as Stage) : undefined,
   };
-  const inClass = all.filter((r) => !f.class || r.section === f.class);
+  // "Show only these": the children ticked, alone (ids in the address, never a name)
+  const only = ([] as string[]).concat((q as Record<string, string | string[] | undefined>).only ?? []).filter((x) => /^[0-9a-f-]{36}$/.test(x));
+  const inClass = all.filter((r) => (!f.class || r.section === f.class) && (!only.length || only.includes(r.child_id)));
   // within a stage the rows stay in class and Sr. No. order (a stable sort of the query's own order)
   const rows = inClass.filter((r) => !f.state || stageOf(r) === f.state).sort((a, b) => STAGES.indexOf(stageOf(a)) - STAGES.indexOf(stageOf(b)));
+  const oneClass = new Set(rows.map((r) => r.section)).size < 2; // one class shown: its name is the filter's, not each heading's
   const href = (over: Record<string, string | undefined>) => `${HERE}?${new URLSearchParams(Object.entries({ ...(f.class ? { class: f.class } : {}), ...(f.state ? { state: f.state } : {}), ...over }).filter((e): e is [string, string] => !!e[1]))}`;
   const openHref = (id: string) => href({ open: `report:${id}` });
 
@@ -128,8 +133,6 @@ export default async function ReportsScreen({ searchParams }: Props) {
     { key: "sent", label: "Sent", width: "7rem", value: (r) => (r.sent_at ? r.sent_at.slice(0, 10) : "not sent") },
   ];
 
-  const groupName = (r: ReportsRow) => `${STAGE_WORDS[stageOf(r)]} · ${rows.filter((x) => stageOf(x) === stageOf(r)).length}`;
-  const stageOfGroup = (name: string) => STAGES.find((s) => name.startsWith(`${STAGE_WORDS[s]} · `));
   const panel = open ? reportPanel(open, { className: classWords(g, open.band, open.section), staged, facts, me: me.id, coordinator, closeHref: href({ open: undefined }), tab: q.tab }) : null;
   const summary = {
     title: "What waits",
@@ -156,13 +159,13 @@ export default async function ReportsScreen({ searchParams }: Props) {
     <Screen
       stage={`${f.class ? classWords(g, inClass[0]?.band ?? "", f.class) : "Every class"} · this term · ${inClass.length} ${inClass.length === 1 ? "child" : "children"}`}
       title="Reports"
-      purpose="Each child's report, line by line, in the educator's words. Choose a child on the right; nothing goes out until it is approved."
+      purpose="Each child's report, line by line. Nothing goes to a parent until two educators approve it."
       action={
-        <Link href={toApprove ? openHref(toApprove.child_id) : "/my-day"} className="btn">
+        <ActionLink kind="sign" primary href={toApprove ? openHref(toApprove.child_id) : "/my-day"}>
           Approve lines
-        </Link>
+        </ActionLink>
       }
-      next={{ href: "/my-day", label: "Today" }}
+      next={null}
       panel={<DetailPanel open={panel} summary={summary} />}
     >
       <FilterBar
@@ -177,6 +180,11 @@ export default async function ReportsScreen({ searchParams }: Props) {
           {q.said}
         </p>
       ) : null}
+      {only.length ? (
+        <p>
+          <Link href={href({ open: undefined })}>Show every child again</Link>
+        </p>
+      ) : null}
       {rows.length === 0 ? (
         <EmptyState>No report lines drafted yet</EmptyState>
       ) : (
@@ -185,8 +193,33 @@ export default async function ReportsScreen({ searchParams }: Props) {
           columns={columns}
           rows={rows}
           rowKey={(r) => r.child_id}
-          more={{ by: groupName, href: (name: string) => href({ state: stageOfGroup(name), open: undefined }) }}
+          more={{ page: 1, href: () => HERE }}
+          limit={rows.length}
+          wide
+          // one grid, a heading row a stage (ADR 0213: every row shown, one tick bar)
+          folds={STAGES.flatMap((st) =>
+            [...new Set(rows.filter((r) => stageOf(r) === st).map((r) => r.section))].map((sec) => {
+              const mine = rows.filter((r) => stageOf(r) === st && r.section === sec);
+              return { key: `${st}|${sec}`, open: true, rows: mine, head: <h3 className="b-grp-h" data-group={st}>{STAGE_WORDS[st]}{oneClass ? "" : ` · ${classWords(g, mine[0].band, sec)}`} <span className="b-count">{mine.length}</span></h3> };
+            }),
+          )}
           extras={{ attrs: (r) => ({ "data-child": r.child_id }) }}
+          selected={(r) => r.child_id === open?.child_id}
+          select={{
+            form: "reports-pick",
+            name: "only",
+            value: (r) => r.child_id,
+            label: (r) => `${r.roll_no} ${r.first_name}`,
+            noun: ["child", "children"],
+            actions: (
+              <>
+                {f.class ? <input type="hidden" name="class" value={f.class} /> : null}
+                <Button type="submit" variant="outline" formAction={HERE} formMethod="get">
+                  Show only these
+                </Button>
+              </>
+            ),
+          }}
         />
       )}
     </Screen>
