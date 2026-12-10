@@ -191,13 +191,13 @@ def test_a_fix_is_refused_to_the_office_which_holds_no_curriculum_right(engine):
     assert _step(client, _lead(conn), made["id"], "objectives")["answers"][0]["wording"] == "the child can"
 
 
-def test_moving_an_objective_to_another_unit_places_it_there_and_step_5_kept_one_of_its_two_units_as_is(
-    engine,
-):
+def test_moving_an_objective_to_another_unit_places_it_there_and_logs_the_fix_against_the_objective(engine):
+    """S10: the fix is the moved objective's (learning_objective, its code), once, whichever unit it left."""
     client, conn = engine
     made = studio_rows.a_build(conn)
     studio_rows.placed(conn, "TST-LO-1", "TST-U1", 1)
     studio_rows.placed(conn, "TST-LO-2", "TST-U1", 2)
+    _a_unit(conn)
     lead = _lead(conn)
     before = _step(client, lead, made["id"], "units")["mappings"]
     assert [(m["lo"], m["unit"]) for m in before] == [
@@ -205,14 +205,39 @@ def test_moving_an_objective_to_another_unit_places_it_there_and_step_5_kept_one
         ("TST-LO-2", "TST-U1"),
         ("TST-LO-3", None),
     ]
-    got = _fix(client, lead, made["id"], "units", "mapping", "TST-LO-2", {"unit": "TST-U2"})
+    got = _fix(client, lead, made["id"], "units", "mapping", "TST-LO-2", {"unit": "TST-U3"})
     assert got.status_code == 200, got.text
     step = _step(client, lead, made["id"], "units")
     assert [(m["lo"], m["unit"]) for m in step["mappings"]][:2] == [
         ("TST-LO-1", "TST-U1"),
-        ("TST-LO-2", "TST-U2"),
+        ("TST-LO-2", "TST-U3"),
     ]
+    assert [(f["table"], f["key"]) for f in step["fixes"]] == [("learning_objective", "TST-LO-2")]
     assert step.get("accuracy") is None  # step 5 is code: a move is logged, no AI-kept share (S8)
+
+
+def test_a_move_into_or_out_of_a_signed_unit_is_refused_in_plain_words(engine):
+    """S10: TST-U2 is signed: nothing moves into it or out of it until it is sent back."""
+    client, conn = engine
+    made = studio_rows.a_build(conn)
+    conn.execute(
+        "insert into grade (tenant_id, code, name, ord) values (%s, %s, 'Grade 9', 909) on conflict do nothing",
+        (rows.tenant(conn), studio_rows.GRADE),
+    )
+    conn.execute("update curriculum_unit set title = 'Numbers to 1000' where code = 'TST-U2'")
+    studio_rows.placed(conn, "TST-LO-1", "TST-U1", 1)
+    studio_rows.placed(conn, "TST-LO-3", "TST-U2", 1)
+    lead = _lead(conn)
+    into = _fix(client, lead, made["id"], "units", "mapping", "TST-LO-1", {"unit": "TST-U2"})
+    out = _fix(client, lead, made["id"], "units", "mapping", "TST-LO-3", {"unit": "TST-U1"})
+    words = "Grade 9 unit 'Numbers to 1000' is signed; send it back before moving objectives."
+    assert (into.status_code, into.json()["detail"]) == (409, words)
+    assert (out.status_code, out.json()["detail"]) == (409, words)
+    assert [(m["lo"], m["unit"]) for m in _step(client, lead, made["id"], "units")["mappings"]] == [
+        ("TST-LO-1", "TST-U1"),
+        ("TST-LO-2", None),
+        ("TST-LO-3", "TST-U2"),
+    ]
 
 
 def test_step_6_answers_list_each_lesson_with_how_it_opens_its_minutes_and_its_status(engine):
