@@ -97,7 +97,15 @@ export default async function QuestionBank({ searchParams }: { searchParams: Pro
           title={it.item_key}
           {...(it === rows[0] ? { "data-ux": "action" } : {})}
         >
-          <Question it={it} />
+          {/* the kit's two-line cell (td div div): the question, then its topic and skill under it on purpose (UX owner, 10 Dec) */}
+          <div>
+            <div>
+              <Question it={it} />
+            </div>
+            <div className="text-[length:var(--text-label)] text-[var(--ink-muted)]" title={it.objective ?? undefined}>
+              {[it.topic_name, it.skill_set_name].filter(Boolean).join(" · ")}
+            </div>
+          </div>
         </Link>
       ),
     },
@@ -108,25 +116,10 @@ export default async function QuestionBank({ searchParams }: { searchParams: Pro
       // a plain number (most answers) reads like every number: one line, on the right; words or parts keep the full drawing
       num: true,
       cell: (it) => (plain(it) ? <span className="num whitespace-nowrap">{it.responses.map((r) => r.answer).join(" · ")}</span> : <Answers it={it} />),
-      width: "9rem",
-    },
-    {
-      key: "skill",
-      label: "Topic and skill",
-      value: (it) => [it.topic_name, it.skill_set_name].filter(Boolean).join(" · "),
-      // one line (rows stay one line tall, P3): the topic, then its skill in muted words; on a phone the cell takes the card's whole line
-      cell: (it) => (
-        <span title={it.objective ?? undefined}>
-          {it.topic_name ? <span className="font-semibold">{it.topic_name}</span> : null}
-          {it.topic_name && it.skill_set_name ? " · " : null}
-          <span className="text-[var(--ink-muted)]">{it.skill_set_name}</span>
-        </span>
-      ),
-      width: "26rem",
-      line: true,
+      width: "7rem",
     },
     { key: "level", label: "Level", value: (it) => it.difficulty ?? "", width: "6rem" },
-    { key: "kind", label: "Kind", value: (it) => kindWords(words, it.fmt), width: "10rem" },
+    { key: "kind", label: "Kind", value: (it) => kindWords(words, it.fmt), width: "10rem", line: true },
     // every question listed is ready to print unless the removed ones are asked for: the column says something only then (rule 4)
     ...(status
       ? [{ key: "status", label: "Status", value: (it: ItemRow) => it.status, cell: (it: ItemRow) => <StatusChip state={it.status === "active" ? "done" : "stopped"} words={it.status === "active" ? "ready" : "removed"} />, status: true, width: "8rem" } satisfies Column<ItemRow>]
