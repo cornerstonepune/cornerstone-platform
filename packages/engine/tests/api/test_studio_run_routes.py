@@ -153,3 +153,24 @@ def test_a_fix_to_a_row_not_in_the_build_is_refused_and_changes_nothing(engine):
     assert gone.status_code == 404
     assert _step(client, lead, made["id"], "objectives")["fixes"] == []
     assert _step(client, lead, made["id"], "link")["fixes"] == []
+
+
+def test_a_link_added_from_another_grades_objective_is_refused(engine):
+    client, conn = engine
+    made = studio_rows.a_build(conn)
+    lead = _lead(conn)
+    other = conn.execute(
+        "select code from learning_objective where tenant_id = %s and band <> 'G9' and not retired limit 1",
+        (rows.tenant(conn),),
+    ).fetchone()["code"]
+    add = {"action": "add", "lo": other, "statement": "S1", "fit": "meets"}
+    assert _fix(client, lead, made["id"], "link", "mapping", other, add).status_code == 404
+
+
+def test_a_fix_is_refused_to_the_office_which_holds_no_curriculum_right(engine):
+    client, conn = engine
+    made = studio_rows.a_build(conn)
+    office = _lead(conn, "office")
+    got = _fix(client, office, made["id"], "objectives", "answer", "TST-LO-1", {"wording": "x"})
+    assert got.status_code == 403
+    assert _step(client, _lead(conn), made["id"], "objectives")["answers"][0]["wording"] == "the child can"
