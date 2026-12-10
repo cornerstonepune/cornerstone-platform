@@ -170,14 +170,15 @@ test("A3: subject colours come from the subject rows and any block can wear them
 });
 
 test("A4: the filter row shows its first dropdowns and puts the rest behind More filters, which says how many are on", async ({ page }) => {
-  await page.goto("/setup/blocks?open=FilterBar&kind=child");
-  const bar = page.locator('[data-sample="FilterBar"] [data-filterbar]');
+  // a real page's filter row (the blocks gallery that held a sample is retired, ADR 0213): Assessments, with its Status filter on
+  await page.goto("/children/assessments?status=check");
+  const bar = page.locator("[data-filterbar]").first();
   await expect(bar.locator("form > label select")).toHaveCount(FILTERS_IN_ROW);
   const more = bar.locator("details[data-more-filters]");
   await expect(more.locator("summary")).toHaveText("More filters (1 on)");
-  // a filter of its own is on, so it stands open, its dropdown in reach; closed, it hides the rest
+  // a filter of its own is on, so it stands open, its dropdowns in reach; closed, it hides the rest
   await expect(more).toHaveAttribute("open", "");
-  await expect(more.getByRole("combobox")).toHaveCount(1);
+  await expect(more.getByRole("combobox")).not.toHaveCount(0);
   await more.locator("summary").click();
   await expect(more.getByRole("combobox")).toHaveCount(0);
   // at 1440 the row is one line

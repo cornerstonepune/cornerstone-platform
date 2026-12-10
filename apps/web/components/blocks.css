@@ -323,22 +323,6 @@
   .b-kv dt { color: var(--ink-muted); }
   .b-kv dd { margin: 0; }
 
-  /* ---------- the gallery page (/setup/blocks) ---------- */
-  .b-gallery { display: grid; gap: var(--space-4); max-width: 1200px; }
-  .b-gallery > section { display: grid; gap: var(--space-3); }
-  .b-gallery h2 { font: var(--text-title-small)/var(--lh-title-small) var(--font-sans); margin: 0; }
-  .b-legend { display: grid; gap: var(--space-4); padding: var(--space-4); border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--ground); }
-  .b-legend h3 { font-size: var(--text-eyebrow); color: var(--ink-muted); margin: 0 0 var(--space-2); }
-  .b-legend ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-2); }
-  .b-legend .b-swatch { display: inline-flex; align-items: center; gap: var(--space-2); padding: var(--space-0) var(--space-2) var(--space-0) var(--space-0); border-radius: var(--radius-control); background: var(--panel); box-shadow: var(--shadow-card); font-size: var(--text-label); }
-  .b-legend .b-shape { width: 56px; height: 36px; background: var(--panel); box-shadow: var(--shadow-card); }
-  .b-logos { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--space-3); }
-  .b-logo { display: grid; gap: var(--space-2); margin: 0; }
-  .b-logo .b-ground { place-items: center; align-content: center; height: 96px; }
-  .b-logo .b-ground[data-ground="dark"] { --card-bg: var(--brand-basalt); }
-  .b-logo img { height: 64px; width: auto; max-width: 100%; }
-  .b-sample { padding: var(--space-3) 0 var(--space-1); display: grid; gap: var(--space-3); }
-
   /* ---------- KanbanBoard, ChildPeek and the pieces beside them (kit revision 1) ---------- */
   .b-seg { display: inline-flex; gap: var(--space-0); max-width: 100%; overflow-x: auto; padding: var(--space-0); border: 1px solid var(--line-control); border-radius: var(--radius-control); background: var(--ground); }
   .b-seg > * { flex-shrink: 0; white-space: nowrap; }

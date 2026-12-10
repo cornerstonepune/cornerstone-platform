@@ -1,4 +1,4 @@
-import { myRights, needRight } from "@/lib/rights";
+import { needRight } from "@/lib/rights";
 import Link from "@/components/link";
 import { ActionLink } from "@/components/ui/action";
 import { FilterBar } from "@/components/filter-bar";
@@ -20,7 +20,6 @@ import {
 import { requireStaff } from "@/lib/auth";
 import { scopeOf } from "@/lib/scope";
 import { mayDecide } from "@/lib/decides";
-import { mayUse } from "@/lib/access";
 
 type Props = { searchParams: Promise<Record<string, string | undefined>> };
 
@@ -33,7 +32,6 @@ type Props = { searchParams: Promise<Record<string, string | undefined>> };
 export default async function CurriculumPage({ searchParams }: Props) {
   await needRight("curriculum");
   const me = await requireStaff();
-  const rights = await myRights();
   const q = await searchParams;
   // every skill waiting counts, taught or not: one is approved before its topic is switched on (goals/ny1-needs-you.yaml)
   const scope = scopeOf(me);
@@ -127,12 +125,6 @@ export default async function CurriculumPage({ searchParams }: Props) {
             <Link href="/worksheets/taxonomy">
               Every case, with its worksheets
             </Link>
-            {mayUse(me, "blocks", rights) ? (
-              <>
-                {" · "}
-                <Link href="/setup/blocks">The blocks gallery</Link>
-              </>
-            ) : null}
           </p>
           <CurriculumCounts
             rows={rows}

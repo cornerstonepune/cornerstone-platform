@@ -1803,19 +1803,6 @@
           "label": "Send"
         }
       ]
-    },
-    {
-      "id": "blocks",
-      "title": "The blocks",
-      "eyebrow": "Setup · for the people who build the site",
-      "group": "Setup",
-      "route": "/setup/blocks",
-      "purpose": "Every part the site is built from, with sample data and its words. Open one to see how it behaves.",
-      "does": [
-        {
-          "label": "each block's sample"
-        }
-      ]
     }
   ]
 }
