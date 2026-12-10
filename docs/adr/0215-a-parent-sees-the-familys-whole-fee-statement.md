@@ -1,7 +1,7 @@
 # 0215 — A parent sees the family's whole fee statement
 
 Date: 2026-12-10
-Goal: the Fees tab (/parent/pay) lists every charge that has fallen due and every payment of the family, with a running balance. Tests: `packages/engine/tests/holdout/test_parent_statement_hidden.py`.
+Goal: none — a read door and one table, proved by `packages/engine/tests/holdout/test_parent_statement_hidden.py` (own family only, reversals out, balance) and `apps/web/tests/u165-care-pay.spec.ts`.
 Status: ACCEPTED. Nimish, 10 Dec 2026 12:41 UTC, to "may I add one read on the live database so a parent sees every charge and
 payment, not only the receipts from 9 Dec?": "yes".
 
