@@ -280,7 +280,7 @@ export function Screen({
         {action}
         {band}
         {details ? (
-          <Link href={details.href} className="ml-auto text-[length:var(--text-label)]" data-ux="details">
+          <Link href={details.href} className="ml-auto inline-flex min-h-[var(--tap)] items-center text-[length:var(--text-label)]" data-ux="details">
             {details.label}
           </Link>
         ) : null}
