@@ -23,6 +23,8 @@ const HERE = "/fees";
 const MUTED = "text-[length:var(--text-label)] text-[var(--ink-muted)]";
 const STATUSES = ["overdue", "soon", "ok", "full"] as const;
 const MOST = 20;
+/** On a phone each family is a card, so fewer show at once (page under 4 phone screens, ADR 0213); the rest are one tag or "show all" away. */
+const PHONE = 8;
 const person = (first: string | null, last: string | null) => [first, last].filter(Boolean).join(" ");
 const families = (n: number) => `${n} ${n === 1 ? "family" : "families"}`;
 /** ₹ 1.83 cr, ₹ 4.50 L, ₹ 12,345: the stat tile's short money. */
@@ -122,7 +124,7 @@ export default async function FeesPage({ searchParams }: Props) {
   const columns: Column<FeeLine>[] = [
     {
       // the family and the parent the office knows it by, one under the other; the name opens the Details window (ADR 0185 item 9)
-      key: "family", width: "10rem", label: "Family", keep: true, value: (f) => person(f.first, f.last),
+      key: "family", width: "9.75rem", label: "Family", keep: true, value: (f) => person(f.first, f.last),
       cell: (f) => (
         <div>
           <div className="font-semibold">{f.last || "Unnamed"} family</div>
@@ -131,9 +133,9 @@ export default async function FeesPage({ searchParams }: Props) {
       ),
     },
     // a child's own line (one fact per column); the names link from the Details window, so a screen of rows stays under 40 links (P6)
-    { key: "kids", width: "7rem", label: "Children", keep: true, value: (f) => f.kids.map((k) => k.name).join(", "),
+    { key: "kids", width: "6.5rem", label: "Children", keep: true, value: (f) => f.kids.map((k) => k.name).join(", "),
       cell: (f) => <div>{f.kids.map((k) => <div key={k.id} className="whitespace-nowrap" title={k.name}>{k.name.split(" ")[0]}</div>)}</div> },
-    { key: "grade", width: "6.5rem", label: "Grade", keep: true, status: true, value: (f) => f.kids.map((k) => k.grade).join(", "),
+    { key: "grade", width: "6rem", label: "Grade", keep: true, status: true, value: (f) => f.kids.map((k) => k.grade).join(", "),
       cell: (f) => <div className="grid justify-items-center gap-[var(--space-1)]">{f.kids.map((k) => (k.code ? <GradeChip key={k.id} grade={k.code} label={k.grade ?? k.code} /> : <span key={k.id}>–</span>))}</div> },
     {
       key: "status", width: "9rem", label: "Status", keep: true, status: true, value: (f) => f.status,
@@ -263,6 +265,7 @@ export default async function FeesPage({ searchParams }: Props) {
           />
           {status === "check" ? <p className={`${MUTED} m-0`}>The fee sheet and the school&rsquo;s record disagree for these families. Open one, compare, and mark it checked; its reminders wait until then.</p> : null}
           {shown.length ? (
+            <div data-phone-cap={every ? undefined : PHONE}>
             <DataTable
               label="All families"
               columns={columns}
@@ -291,12 +294,18 @@ export default async function FeesPage({ searchParams }: Props) {
                 </>
               )}
             />
+            </div>
           ) : (
             <EmptyState>Nobody matches this search.</EmptyState>
           )}
           {hidden ? (
-            <p className={`${MUTED} m-0`} data-hidden-rows={hidden}>
+            <p className={`${MUTED} m-0 max-[767px]:hidden`} data-hidden-rows={hidden}>
               {shown.length} of {list.length} shown, most pressing first. Pick a status or a grade above, or <Link href={href({ ...keep, rows: "all", drawer: undefined })}>show all {list.length}</Link>.
+            </p>
+          ) : null}
+          {!every && shown.length > PHONE ? (
+            <p className={`${MUTED} m-0 min-[768px]:hidden`} data-phone-hidden={list.length - PHONE}>
+              {PHONE} of {list.length} shown, most pressing first. Pick a status or a grade above, or <Link href={href({ ...keep, rows: "all", drawer: undefined })}>show all {list.length}</Link>.
             </p>
           ) : null}
         </section>

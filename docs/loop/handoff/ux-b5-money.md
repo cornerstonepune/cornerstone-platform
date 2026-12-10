@@ -23,3 +23,6 @@ Fees Children column: first name, nowrap, full name in title. Left: /fees at 390
 
 ## 2026-12-10 live probe
 Live 1440: /fees 10 (Next due + actions spilled 4 px; widened to 11.75rem), By grade 12, Claims 12, Stock 12 (empty). Child names were already first names.
+
+## 2026-12-10 live finish
+Rules side-by-side kinds, New claim two columns, Fees phone cap 8 (globals.css [data-phone-cap]), Fees columns trimmed so 1487 doesn't cut the table. Next: re-probe live after deploy.

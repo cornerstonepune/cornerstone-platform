@@ -595,6 +595,11 @@ table.grid.steady tr.under td {
   table.grid.list td {
     display: block;
   }
+  /* a long list capped for a phone (data-phone-cap on its wrapper, ADR 0213 page cap of 4 phone screens): the first 8 cards show,
+     the page says how many and links "show all"; tags filter the rest */
+  [data-phone-cap] table.grid.list > tbody > tr:nth-child(n + 9) {
+    display: none;
+  }
   /* the head is for a screen reader: its cells stack, so a wide column never carries a heading's link off the screen */
   table.grid.list thead th {
     display: block;
