@@ -64,7 +64,7 @@ def _made(conn: db.Conn, tenant: db.Id, step: dict, build: dict) -> dict[str, An
         r["target_key"]
         for r in conn.execute(
             "select distinct target_key from curriculum_fix where tenant_id = %s and build_id = %s and step_key = %s"
-            " and target_table = %s",
+            " and target_table = %s and coalesce(before, 'null') <> 'null' and before is distinct from after",
             (tenant, build["id"], step["key"], table),
         )
     }
@@ -210,31 +210,47 @@ def build(conn: db.Conn, tenant: db.Id, build_id: str) -> dict[str, Any] | None:
     return found
 
 
-def _reword(conn: db.Conn, tenant: db.Id, key: str, change: dict) -> tuple[str, Any, Any]:
+Fixed = tuple[str, str, Any, Any]  # the table and key of the row changed, before, after
+
+
+def _reword(conn: db.Conn, tenant: db.Id, build: dict, key: str, change: dict) -> Fixed:
     """Step 3, an answer: objective `key` takes `change["wording"]`."""
     was = conn.execute("select title from learning_objective where tenant_id = %s and code = %s", (tenant, key)).fetchone()
     conn.execute("update learning_objective set title = %s where tenant_id = %s and code = %s", (change["wording"], tenant, key))
-    return "learning_objective", {"wording": was["title"]}, {"wording": change["wording"]}
+    return "learning_objective", key, {"wording": was["title"]}, {"wording": change["wording"]}
 
 
-def _relink(conn: db.Conn, tenant: db.Id, key: str, change: dict) -> tuple[str, Any, Any]:
-    """Step 4, a mapping: link `key` (`lo/framework/statement`) removed, or changed to `change["statement"]` with
-    `change["fit"]` as a person's link."""
-    lo, fw, st = key.split("/", 2)
-    was = conn.execute(
-        "delete from objective_statement where tenant_id = %s and lo_code = %s and framework_code = %s"
-        " and statement_code = %s returning statement_code, relation",
-        (tenant, lo, fw, st),
-    ).fetchone()
-    before = {"statement": was["statement_code"], "fit": was["relation"]}
-    if change["action"] == "remove":
-        return "objective_statement", before, None
+def _relink(conn: db.Conn, tenant: db.Id, build: dict, key: str, change: dict) -> Fixed:
+    """Step 4, a mapping, by `change["action"]`: `keep`, `remove` or `change` link `key` (`lo/framework/statement`; a
+    change to `change["statement"]` with `change["fit"]`), or `add` a link from objective `change["lo"]` to
+    `change["statement"]` of the build's framework with `change["fit"]`. A link a person makes is the person's."""
+    action = change["action"]
+    if action == "add":
+        lo, fw, before = change["lo"], build["source_ref"], None
+        key = f"{lo}/{fw}/{change['statement']}"
+    else:
+        lo, fw, st = key.split("/", 2)
+        was = conn.execute(
+            "select statement_code, relation from objective_statement where tenant_id = %s and lo_code = %s"
+            " and framework_code = %s and statement_code = %s",
+            (tenant, lo, fw, st),
+        ).fetchone()
+        before = {"statement": was["statement_code"], "fit": was["relation"]}
+        if action == "keep":
+            return "objective_statement", key, before, before
+        conn.execute(
+            "delete from objective_statement where tenant_id = %s and lo_code = %s and framework_code = %s"
+            " and statement_code = %s",
+            (tenant, lo, fw, st),
+        )
+        if action == "remove":
+            return "objective_statement", key, before, None
     conn.execute(
         "insert into objective_statement (tenant_id, lo_code, framework_code, statement_code, relation, source)"
         " values (%s, %s, %s, %s, %s, 'person')",
         (tenant, lo, fw, change["statement"], change["fit"]),
     )
-    return "objective_statement", before, {"statement": change["statement"], "fit": change["fit"]}
+    return "objective_statement", key, before, {"statement": change["statement"], "fit": change["fit"]}
 
 
 _FIXES = {("objectives", "answer"): _reword, ("link", "mapping"): _relink}
@@ -246,7 +262,11 @@ def fix(conn: db.Conn, tenant: db.Id, by: db.Id, *, build_id: str, step: str, ki
     Step 3, an answer: `key` an objective's code, `change` {"wording"}. Step 4, a mapping: `key` a link's
     `lo/framework/statement`, `change` {"action": "remove"}."""
     history.by(conn, f"staff:{by}", "a fix in the Curriculum Studio")
-    table, before, after = _FIXES[(step, kind)](conn, tenant, key, change)
+    the_build = conn.execute(
+        "select subject_code, grade, source_ref from curriculum_build where tenant_id = %s and id = %s",
+        (tenant, build_id),
+    ).fetchone()
+    table, key, before, after = _FIXES[(step, kind)](conn, tenant, the_build, key, change)
     return record_fix(
         conn,
         tenant,
