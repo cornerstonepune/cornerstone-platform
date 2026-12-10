@@ -18,6 +18,12 @@ import type { Column } from "@/lib/ux-rules";
 // The builds and their counts are the engine's (`GET /studio/builds`, which checks the `curriculum` right again); this page only names them.
 const HERE = "/setup/curriculum/studio";
 const n = (v: number | null) => (v == null ? "–" : v.toLocaleString("en-IN"));
+// A framework said short, its publisher's word and its number ("Cambridge 0096"), so every row stays one line; the full name shows on hover
+// and on the build. A name with no number is said whole.
+const shortSource = (name: string) => {
+  const m = /^(\S+).*?\b(\d{3,})\b/.exec(name);
+  return m ? `${m[1]} ${m[2]}` : name;
+};
 
 export default async function StudioPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   await needRight("curriculum");
@@ -37,9 +43,15 @@ export default async function StudioPage({ searchParams }: { searchParams: Promi
   const pastGate = all.filter((b) => b.steps.some((s, i) => s.kind === "gate" && b.where.states[i] === "done")).length;
   type Row = (typeof rows)[number];
   const columns: Column<Row>[] = [
-    { key: "subject", label: "Subject", width: "10rem", value: (b) => said.subject.get(b.subject) ?? b.subject, cell: (b) => <SubjectTag look={subjectLook(looks, b.subject)} words={said.subject.get(b.subject) ?? b.subject} /> },
+    { key: "subject", label: "Subject", width: "9rem", value: (b) => said.subject.get(b.subject) ?? b.subject, cell: (b) => <SubjectTag look={subjectLook(looks, b.subject)} words={said.subject.get(b.subject) ?? b.subject} /> },
     { key: "grade", label: "Grade", width: "6rem", value: (b) => grade.name(b.grade) },
-    { key: "source", label: "Source", value: (b: Build) => said.source.get(b.source_ref) ?? b.source_ref },
+    {
+      key: "source",
+      label: "Source",
+      width: "9rem",
+      value: (b: Build) => shortSource(said.source.get(b.source_ref) ?? b.source_ref),
+      cell: (b: Build) => <span className="whitespace-nowrap" title={said.source.get(b.source_ref) ?? b.source_ref}>{shortSource(said.source.get(b.source_ref) ?? b.source_ref)}</span>,
+    },
     {
       key: "chain",
       label: "Chain: steps and gates",
@@ -52,8 +64,23 @@ export default async function StudioPage({ searchParams }: { searchParams: Promi
         />
       ),
     },
-    { key: "now", label: "Now at", width: "11rem", value: (b) => b.where.now?.name ?? "Done", cell: (b) => <span data-now>{b.where.now?.name ?? "Done"}</span> },
-    { key: "waiting", label: "Waiting on", width: "9rem", value: (b) => b.where.waiting ?? "–", cell: (b) => <span data-waiting>{b.where.waiting ?? "–"}</span> },
+    {
+      key: "now",
+      label: "Now at · waiting on",
+      width: "15rem",
+      value: (b) => b.where.now?.name ?? "Done",
+      cell: (b) => (
+        <span className="whitespace-nowrap">
+          <span data-now>{b.where.now?.name ?? "Done"}</span>
+          {b.where.waiting ? (
+            <>
+              {" · "}
+              <span data-waiting>{b.where.waiting}</span>
+            </>
+          ) : null}
+        </span>
+      ),
+    },
     { key: "objectives", label: "Objectives", num: true, keep: true, width: "6rem", value: (b) => madeBy(b, "objectives"), cell: (b) => <span data-objectives>{n(madeBy(b, "objectives"))}</span> },
     { key: "lessons", label: "Lessons", num: true, keep: true, width: "6rem", value: (b) => madeBy(b, "lessons"), cell: (b) => <span data-lessons>{n(madeBy(b, "lessons"))}</span> },
     { key: "spent", label: "Spent", num: true, keep: true, width: "6rem", value: (b) => b.spent_inr ?? 0, cell: (b) => <span data-spent>{rupees(b.spent_inr ?? 0)}</span> },
