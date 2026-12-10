@@ -109,7 +109,7 @@ test.afterAll(async () => {
 test("1. a keeper records stock in and sees the on-hand rise, hands out and sees it fall, with the engine's words beside the field", async ({ browser }) => {
   const page = await as(browser, KEEPER.email);
   await page.goto("/stock");
-  await expect(page.getByRole("heading", { level: 1, name: "On hand" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Stock", exact: true })).toBeVisible();
   await expect(page.locator("[data-stock-tabs] a[aria-current=page]")).toHaveText("On hand");
   // what needs the keeper comes first: the item with none, then the one that is enough; and nothing of the other campus
   await expect(page.locator("[data-items] [data-item]").first()).toHaveAttribute("data-item", ITEMS.paper.code);

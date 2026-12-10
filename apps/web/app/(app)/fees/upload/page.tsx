@@ -20,7 +20,9 @@ const COLUMN_HELP: [string, string, string][] = [
   ["reference", "No", "The transfer number; a cheque's or a cash receipt's number is needed"],
   ["bank", "No", "The bank, for a transfer or cheque"],
 ];
-const columns: Column<string[]>[] = ["Column", "Needed", "What goes in it"].map((label, i) => ({ key: String(i), label, keep: true, value: (r: string[]) => r[i] }));
+// the help is one line a row: the column's name and whether it is needed are short and fixed, the words take the rest of the width
+const WIDTH = ["9rem", "6rem", undefined];
+const columns: Column<string[]>[] = ["Column", "Needed", "What goes in it"].map((label, i) => ({ key: String(i), width: WIDTH[i], label, keep: true, status: i === 1, value: (r: string[]) => r[i] }));
 
 // Bulk payments (SO-fee-upload): a CSV of payments, every row checked, then the chosen rows saved. Office only.
 export default async function UploadPage() {
@@ -34,7 +36,7 @@ export default async function UploadPage() {
         <p className="mb-2">
           <Link href="/fees/upload/template">Download template (.csv)</Link>: {COLUMNS.join(", ")}.
         </p>
-        <DataTable label="Columns of the template" columns={columns} rows={COLUMN_HELP} rowKey={(r) => r[0]} more={{ page: 1, href: () => "/fees/upload" }} />
+        <DataTable label="Columns of the template" columns={columns} rows={COLUMN_HELP} rowKey={(r) => r[0]} wide more={{ page: 1, href: () => "/fees/upload" }} />
       </Section>
       <Section label="Step 2: the file" title="2. Upload and check the file">
         <UploadForm />

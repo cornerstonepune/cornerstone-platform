@@ -12,6 +12,7 @@ import { Receipt } from "@/components/receipt";
 import { StatTiles } from "@/components/stat-tile";
 import { StatusChip } from "@/components/status-chip";
 import { Button } from "@/components/ui/button";
+import { ActionLink } from "@/components/ui/action";
 import { requireStaff } from "@/lib/auth";
 import { rupees } from "@/lib/money-format";
 import { namesMayShow } from "@/lib/queries-coordinator";
@@ -121,7 +122,7 @@ export default async function Receipts({ searchParams }: Props) {
           columns={columns} rows={rows} rowKey={(r) => r.no} limit={Math.max(1, rows.length)} more={{ page: 1, href: () => at({ r: open?.no }) }} selected={(r) => r.no === open?.no} />
       ) : (
         on ? (
-          <EmptyState next={{ href: "/fees?drawer=new", label: "Record a payment" }}>
+          <EmptyState action={<ActionLink kind="pay" href="/fees?drawer=new">Record a payment</ActionLink>}>
             {search ? "No receipt matches. " : ""}Receipts appear here when a payment is recorded on Fees.
           </EmptyState>
         ) : (

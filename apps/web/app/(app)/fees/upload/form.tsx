@@ -32,7 +32,7 @@ export function UploadForm() {
       <form action={check} className="mb-4 flex flex-wrap items-end gap-2">
         <label className="grid gap-1">
           Payments file (.csv)
-          <input type="file" name="file" accept=".csv" className="b-field" />
+          <input type="file" name="file" accept=".csv" className="b-field min-h-[var(--space-6)]" />
         </label>
         <ActionButton kind="check" primary disabled={checking}>
           Check the file
@@ -74,13 +74,14 @@ function Preview({ id, rows, recorded, save, saving }: { id: string; rows: Check
   const shown = rows.filter((r) => show === "all" || (show === "asked" ? asks(r) : show === "ready" ? ready.includes(r) : r.kind === show));
 
   const columns: Column<Checked>[] = [
-    { key: "row", label: "Row", keep: true, num: true, value: (r) => r.row },
-    { key: "file", label: "In the file", keep: true, value: (r) => [r.cells.family, r.cells.child].filter(Boolean).join(" · ") },
-    { key: "amount", label: "Amount", keep: true, value: (r) => r.cells.amount },
-    { key: "on", label: "Paid on", keep: true, value: (r) => r.cells.paid_on },
-    { key: "mode", label: "Mode · reference", keep: true, value: (r) => [r.cells.mode, r.cells.reference].filter(Boolean).join(" · ") },
+    { key: "row", width: "4rem", label: "Row", keep: true, num: true, value: (r) => r.row },
+    { key: "file", width: "14rem", label: "In the file", keep: true, value: (r) => [r.cells.family, r.cells.child].filter(Boolean).join(" · ") },
+    { key: "amount", width: "7rem", label: "Amount", keep: true, num: true, value: (r) => r.cells.amount },
+    { key: "on", width: "8rem", label: "Paid on", keep: true, value: (r) => r.cells.paid_on },
+    { key: "mode", width: "14rem", label: "Mode · reference", keep: true, value: (r) => [r.cells.mode, r.cells.reference].filter(Boolean).join(" · ") },
     {
       key: "check",
+      width: "16rem",
       label: "Check",
       keep: true,
       value: (r) => r.kind,
@@ -91,7 +92,7 @@ function Preview({ id, rows, recorded, save, saving }: { id: string; rows: Check
           {repeats.has(r.row) ? <span className={`block ${MUTED}`}>Same amount, date and reference as a payment already recorded or an earlier row</span> : null}
           {r.kind === "already" || repeats.has(r.row) ? (
             <label className="flex items-center gap-1">
-              <input type="checkbox" checked={again[r.row] ?? false} onChange={(e) => setAgain({ ...again, [r.row]: e.target.checked })} />
+              <input type="checkbox" className="h-[var(--space-5)] w-[var(--space-5)]" checked={again[r.row] ?? false} onChange={(e) => setAgain({ ...again, [r.row]: e.target.checked })} />
               Save anyway
             </label>
           ) : null}
