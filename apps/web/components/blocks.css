@@ -350,6 +350,7 @@
   .b-kitem:has(.b-kcard.b-selected) { box-shadow: 0 0 0 3px var(--action); }
   li.b-kitem .b-kact { box-sizing: border-box; margin: 0 var(--space-2) var(--space-2); width: calc(100% - 2 * var(--space-2)); height: 3rem; padding: 0 var(--space-2); justify-content: center; text-align: center; line-height: 1.2; white-space: normal; overflow-wrap: normal; word-break: normal; }
   .b-kcard .b-ktitle, .b-kcard .b-sub, .b-kcard .b-progress { overflow-wrap: anywhere; }
+  table.list td .b-progress { white-space: normal; min-width: 0; } /* a phone card's count wraps under its label, never past the card (P3) */
   .b-copyrow { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-2); min-height: var(--tap); padding: var(--space-1) var(--space-2); color: var(--ink); text-decoration: none; border-radius: var(--radius-control); }
   .b-copyrow:hover { background: var(--highlight); }
   .b-copyrow [data-says] { margin-left: auto; font-size: var(--text-label); color: var(--ink-muted); }
