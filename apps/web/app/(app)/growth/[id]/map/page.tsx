@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { TaughtAs } from "@/components/taught-as";
 import Link from "@/components/link";
 import { Screen } from "@/components/app-frame";
+import { ChildTabs } from "../tabs";
 import { DataTable } from "@/components/data-table";
 import { EntityLink } from "@/components/entity-link";
 import { FilterBar } from "@/components/filter-bar";
@@ -177,8 +178,9 @@ export default async function ChildMapPage({ params, searchParams }: Props) {
         </EntityLink>
       }
       purpose="Every answer under the objective it tests, in teaching order."
-      next={{ href: `/growth/${id}`, label: `Back to ${name}'s page` }}
+      next={null}
     >
+      <ChildTabs id={id} current="map" />
       <div className="grid gap-5">
         <StatTiles
           label={`${name}'s maths objectives`}

@@ -19,8 +19,9 @@ export function Pct({ p, watch }: { p: number | null; watch: number }) {
 export function PctBlock({ p, watch }: { p: number; watch: number }) {
   const look = lookOf(p, watch);
   return (
-    <span data-pct={look} className="b-pct b-pct-block">
-      {say(p)}
+    // the grid's caption says percent: the cell is the number alone, so it never breaks onto a second line
+    <span data-pct={look} className="b-pct b-pct-block" aria-label={say(p)}>
+      {say(p).replace("%", "")}
     </span>
   );
 }
