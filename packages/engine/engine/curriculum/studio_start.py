@@ -120,3 +120,75 @@ def price(conn: db.Conn, tenant: db.Id, b: dict[str, Any]) -> tuple[int, float, 
     n = len(statements(conn, tenant, b, waiting=True)) + len(jobs(conn, tenant, b, sk))
     once = n * (spend.price(conn, sk, False) + spend.price(conn, sk, True))
     return n, once * (1 + lo_write.RETRY_SHARE), once * 2
+
+
+def library(
+    conn: db.Conn, tenant: db.Id, subject: str = "", grade: str = "", framework: str = ""
+) -> dict[str, Any]:
+    """What the wizard offers, from rows: the school's subjects and grades; the subject's frameworks in the library (those
+    `stmt.scope` files under it), each with its statements of the kinds in scope, the levels `stmt.band_level` gives the
+    grade and how many statements that is; the framework's strands at those levels, each with its statement codes, its
+    statements and how many of the subject and grade's objectives already hold one; and the subject and grade's own
+    objectives and units."""
+    subjects = [
+        {"code": r["code"], "name": r["name"]}
+        for r in conn.execute(
+            "select code, coalesce(label, name) as name from subject where tenant_id = %s order by name", (tenant,)
+        )
+    ]
+    grades = [
+        dict(r) for r in conn.execute("select code, name from grade where tenant_id = %s order by ord", (tenant,))
+    ]
+    scope = settings.config(conn, "stmt.scope", {}, tenant=tenant) or {}
+    levels = (settings.config(conn, "stmt.band_level", {}, tenant=tenant) or {}).get(grade) or []
+    frameworks = []
+    for r in conn.execute(
+        "select code, name from framework where tenant_id = %s and code = any(%s) order by name",
+        (tenant, [c for c, rule in scope.items() if subject and rule.get("subject") == subject]),
+    ):
+        kinds = scope[r["code"]].get("kinds") or []
+        counted = conn.execute(
+            "select count(*) filter (where kind = any(%s)) as statements,"
+            " count(*) filter (where kind = any(%s) and level_code = any(%s)) as at_grade"
+            " from framework_statement where tenant_id = %s and framework_code = %s",
+            (kinds, kinds, levels, tenant, r["code"]),
+        ).fetchone()
+        frameworks.append({"code": r["code"], "name": r["name"], "levels": levels, **counted})
+    strands = []
+    if framework in [f["code"] for f in frameworks]:
+        b = {"source_kind": "framework", "source_ref": framework, "grade": grade, "subject_code": subject}
+        p = _params(conn, tenant, b)
+        held = {s["code"] for s in statements(conn, tenant, b)} - {
+            s["code"] for s in statements(conn, tenant, b, waiting=True)
+        }
+        by: dict[str, dict[str, Any]] = {}
+        for s in conn.execute(_STATEMENTS + _ORDER, p).fetchall():
+            row = by.setdefault(s["area"] or "", {"strand": s["area"] or "", "codes": [], "statements": 0, "lo": set()})
+            head = s["code"].split(".", 1)[0]
+            if head not in row["codes"]:
+                row["codes"].append(head)
+            row["statements"] += 1
+            if s["code"] in held:
+                row["lo"].update(_holders(conn, tenant, b, s["code"]))
+        strands = [{**{k: v for k, v in r.items() if k != "lo"}, "objectives": len(r["lo"])} for r in by.values()]
+    own = conn.execute(
+        "select (select count(*) from learning_objective where tenant_id = %(t)s and subject_code = %(s)s"
+        " and band = %(g)s and not retired) as objectives, (select count(*) from curriculum_unit where tenant_id = %(t)s"
+        " and subject_code = %(s)s and grade = %(g)s and status <> 'retired') as units",
+        {"t": tenant, "s": subject, "g": grade},
+    ).fetchone()
+    return {"subjects": subjects, "grades": grades, "frameworks": frameworks, "strands": strands, "own": dict(own)}
+
+
+def _holders(conn: db.Conn, tenant: db.Id, b: dict[str, Any], code: str) -> set[str]:
+    """The live objectives of the subject and grade that hold statement `code`: made from it or linked to it."""
+    return {
+        r["code"]
+        for r in conn.execute(
+            "select l.code from learning_objective l where l.tenant_id = %(t)s and l.band = %(grade)s"
+            " and l.subject_code = %(subject)s and not l.retired and (l.source_text = %(fw)s || ' ' || %(c)s"
+            " or exists (select 1 from objective_statement o where o.tenant_id = l.tenant_id and o.lo_code = l.code"
+            " and o.framework_code = %(fw)s and o.statement_code = %(c)s and o.relation = any(%(relations)s::text[])))",
+            {**_params(conn, tenant, b), "c": code},
+        )
+    }

@@ -36,16 +36,18 @@ def a_library(conn, subject: str = "NUM", label: str = "Maths") -> dict:
         " 'international')",
         (t, FW),
     )
-    for code, level, area, text in (
-        ("9Nc.01", "Stage X", STRANDS[0], "Count on and back in steps of ten"),
-        ("9Nc.02", "Stage X", STRANDS[0], "Recognise the pattern in a sequence of tens"),
-        ("9Gs.01", "Stage X", STRANDS[1], "Name and sort flat shapes by their sides"),
-        ("10Nc.01", "Stage Y", STRANDS[0], "Count in steps of one hundred"),
+    for at, (code, level, area, text) in enumerate(
+        (
+            ("9Nc.01", "Stage X", STRANDS[0], "Count on and back in steps of ten"),
+            ("9Nc.02", "Stage X", STRANDS[0], "Recognise the pattern in a sequence of tens"),
+            ("9Gs.01", "Stage X", STRANDS[1], "Name and sort flat shapes by their sides"),
+            ("10Nc.01", "Stage Y", STRANDS[0], "Count in steps of one hundred"),
+        )
     ):
         conn.execute(
             "insert into framework_statement (tenant_id, framework_code, code, kind, level_code, area, text, ord)"
             " values (%s, %s, %s, 'learning_objective', %s, %s, %s, %s)",
-            (t, FW, code, level, area, text, len(code)),
+            (t, FW, code, level, area, text, at),
         )
     return {"tenant": t, "subject": subject}
 

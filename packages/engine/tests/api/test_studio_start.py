@@ -93,3 +93,34 @@ def test_a_subject_the_school_has_never_built_runs_to_gate_1_with_no_code_naming
     assert (units["count"], units["run"]["state"]) == (2, "done")
     assert {a["code"].startswith("U-TSS-") for a in units["answers"]} == {True}
     assert _step(client, lead, build, "g1")["run"] is None
+
+
+def _library(client, email, **params):
+    got = client.get("/studio/library", headers=H, params={"actor": email, **params})
+    assert got.status_code == 200, got.text
+    return got.json()
+
+
+def test_the_library_offers_the_subjects_grades_and_the_subjects_frameworks_with_the_grades_strands(engine, monkeypatch):
+    """Drawing s2: each framework says how many statements it has and which levels the grade uses (and how many
+    statements that is); each strand its statement codes, its statements at the grade's levels, and how many of the
+    school's objectives already hold one."""
+    client, conn = engine
+    lib.a_library(conn)
+    lib.model(monkeypatch)
+    lead = _lead(conn)
+    got = _library(client, lead, subject="NUM", grade=lib.GRADE, framework=lib.FW)
+    assert {"code": "NUM", "name": "Maths"} in got["subjects"]
+    assert lib.GRADE in [g["code"] for g in got["grades"]]
+    fw = next(f for f in got["frameworks"] if f["code"] == lib.FW)
+    assert (fw["name"], fw["statements"], fw["levels"], fw["at_grade"]) == ("Test framework", 4, ["Stage X"], 3)
+    assert got["strands"] == [
+        {"strand": "Number · Counting", "codes": ["9Nc"], "statements": 2, "objectives": 0},
+        {"strand": "Geometry · Shapes", "codes": ["9Gs"], "statements": 1, "objectives": 0},
+    ]
+    assert got["own"] == {"objectives": 0, "units": 0}
+    _begin(client, lead, strands=[lib.STRANDS[0]])
+    again = _library(client, lead, subject="NUM", grade=lib.GRADE, framework=lib.FW)
+    assert [s["objectives"] for s in again["strands"]] == [2, 0]
+    assert again["own"] == {"objectives": 2, "units": 1}
+    assert lib.FW not in [f["code"] for f in _library(client, lead, subject="ENG", grade=lib.GRADE)["frameworks"]]

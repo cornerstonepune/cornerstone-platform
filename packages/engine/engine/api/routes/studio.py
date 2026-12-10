@@ -149,3 +149,18 @@ def begin(
         raise HTTPException(status_code=no.status, detail=str(no)) from no
     background.add_task(studio_work.work, tenant, run)
     return {"build": build, "run": run}
+
+
+@keyed.get("/studio/library")
+def library(
+    actor: str,
+    subject: str = "",
+    grade: str = "",
+    framework: str = "",
+    conn=Depends(get_conn, scope="function"),
+    tenant=Depends(get_tenant_id),
+) -> dict:
+    """What Start a curriculum offers, from rows: subjects, grades, the subject's frameworks in the library, the chosen
+    framework's strands at the grade's levels and the subject and grade's own objectives."""
+    studio_staff(conn, actor)
+    return studio_start.library(conn, tenant, subject, grade, framework)
