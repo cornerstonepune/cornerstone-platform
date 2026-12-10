@@ -44,7 +44,7 @@ export default async function StudioRunPage({ params, searchParams }: { params: 
       trail={<Crumbs parts={[{ label: "Curriculum", href: "/setup/curriculum" }, { label: "Studio", href: STUDIO }]} here={title} />}
       purpose={`The machine does every step first; you fix what it made. Source: ${said.source.get(found.source_ref) ?? found.source_ref}.`}
     >
-      <div className="grid items-start gap-[var(--space-4)] min-[1000px]:grid-cols-[minmax(0,1fr)_minmax(0,3fr)]">
+      <div className="grid items-start gap-[var(--space-4)] lg:grid-cols-[minmax(0,1fr)_minmax(0,3fr)]">
         <Card>
           <ol aria-label="The chain: steps and gates" className="grid gap-[var(--space-2)]">
             {found.steps.map((s) => (
@@ -194,7 +194,7 @@ function said(v: Row[string] | Record<string, unknown>, none: string): string {
 /** The step's fix log: who, when, which row, before → after. Newest first. */
 function Fixes({ step, who }: { step: RunStep; who: Map<string, string> }) {
   const rows = step.fixes ?? [];
-  if (!rows.length) return <EmptyState>Nobody has fixed this step's work yet: {kept(step) ?? "it made nothing to keep"}.</EmptyState>;
+  if (!rows.length) return <EmptyState>Nobody has fixed this step&apos;s work yet: {kept(step) ?? "it made nothing to keep"}.</EmptyState>;
   const columns: Column<Row>[] = [
     { key: "by", label: "Who", width: "10rem", value: (r) => who.get(text(r.by)) ?? "A member of staff", cell: (r) => <EntityLink kind="staff" id={text(r.by)}>{who.get(text(r.by)) ?? "A member of staff"}</EntityLink> },
     { key: "at", label: "When", width: "10rem", value: (r) => new Date(text(r.at)).toLocaleString("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata" }) },
@@ -237,6 +237,22 @@ const LESSONS: Column<Row>[] = [
 function Answers({ run, step, back }: { run: Run; step: RunStep; back: string }) {
   const rows = step.answers ?? [];
   if (!rows.length) return <EmptyState>This step shows no answers of its own.</EmptyState>;
+  if (step.key === "read") {
+    const cols: Column<Row>[] = [
+      { key: "code", label: "Statement", width: "9rem", value: (r) => text(r.code) },
+      { key: "text", label: "Words", value: (r) => text(r.text) },
+      { key: "level", label: "Level", width: "8rem", value: (r) => text(r.level) },
+    ];
+    return <DataTable label={`${step.name}: statements`} columns={cols} rows={rows} rowKey={(r) => text(r.code)} {...table} extras={{ attrs: (r) => ({ "data-row": text(r.code) }) }} />;
+  }
+  if (step.key === "units") {
+    const cols: Column<Row>[] = [
+      { key: "ord", label: "Order", num: true, width: "5rem", value: (r) => Number(r.ord) },
+      { key: "title", label: "Unit", value: (r) => text(r.title) },
+      { key: "status", label: "Status", status: true, width: "9rem", value: (r) => text(r.status), cell: (r) => <StatusChip state={(LESSON[text(r.status)] ?? LESSON.draft).state} words={(LESSON[text(r.status)] ?? LESSON.draft).words} /> },
+    ];
+    return <DataTable label={`${step.name}: units`} columns={cols} rows={rows} rowKey={(r) => text(r.code)} {...table} extras={{ attrs: (r) => ({ "data-row": text(r.code) }) }} />;
+  }
   if (step.key === "lessons")
     return <DataTable label={`${step.name}: lessons`} columns={LESSONS} rows={rows} rowKey={(r) => text(r.code)} limit={rows.length} more={{ page: 1, href: () => "#" }} extras={{ attrs: (r) => ({ "data-row": text(r.code) }) }} />;
   const columns: Column<Row>[] = [
