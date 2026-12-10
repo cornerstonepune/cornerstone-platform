@@ -7,6 +7,6 @@ Thread "Redesign fees, money and stock pages". PR 1431 (plan/ux-b5). Kit part Se
 - No more pages: receipts, bank tally, My claims, To approve/To pay, stock on hand. Card piles are DataTable grids (the name opens the panel); u120/u121/u123 follow.
 
 ## Left / known
-- Open: /fees/[family] full account Reverse/Correct act at once with no review step (P14, Nimish's money rule); the Details window already has review + confirm (ChangeLine, FixPayment). Next ticket: use those there.
+- Done (PR 1441): /fees/[family] money edits are reviewed then confirmed: Change/Reverse on charges (ChangeLine, ReverseLine in [family]/confirm.tsx), Fix on payments (FixPayment), Bounced confirmed (ChequeMark). Trap: a type=button that becomes the submit at the same spot submits on the same click; give the buttons keys.
 - u121 "worst case at 400 px" needed 44 px Back/Forward: fixed by kit PR 1419.
 - P7 fails on /fees, /money, /stock: the h1 is the tab name ("Fees 2027-28", "My claims", "On hand"), pinned by u147, u185, u120, u123.
