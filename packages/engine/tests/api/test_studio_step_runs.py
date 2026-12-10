@@ -74,3 +74,40 @@ def test_ordering_into_units_is_code_and_its_estimate_is_nothing(engine):
     assert got.status_code == 200, got.text
     assert got.json()["estimate"]["rupees"] == 0
     assert got.json()["estimate"]["items"] == 3  # the three live objectives with no unit yet
+
+
+def _priced(conn, inr=3):
+    """Every model a call costs `inr` rupees, as measured."""
+    conn.execute(
+        "insert into config (tenant_id, key, value) values (%s, 'skill.measured_inr_per_call', %s)"
+        " on conflict (tenant_id, key) do update set value = excluded.value",
+        (
+            rows.tenant(conn),
+            json.dumps({m: inr for m in ("claude-sonnet-5-5", "claude-opus-5-5", "claude-haiku-4-5")}),
+        ),
+    )
+
+
+def _waiting_for_a_lesson(conn, *codes):
+    """Objectives of the build placed in unit TST-U1 with no lesson yet."""
+    for i, code in enumerate(codes, 5):
+        conn.execute(
+            "insert into learning_objective (tenant_id, code, band, subject, subject_code, unit, title, signal, source,"
+            " unit_code, unit_ord) values (%s, %s, %s, 'Maths', %s, 'u', 'adds two numbers', 's', 'machine', 'TST-U1', %s)",
+            (rows.tenant(conn), code, studio_rows.GRADE, studio_rows.SUBJECT, i),
+        )
+
+
+def test_lessons_are_priced_by_code_a_maker_and_a_checker_call_each_with_the_one_retry_as_the_worst(engine):
+    client, conn = engine
+    made = studio_rows.a_build(conn)
+    _in_scope(conn)
+    _priced(conn, 3)
+    _waiting_for_a_lesson(conn, "TST-LO-5", "TST-LO-6")
+    got = _estimate(client, _lead(conn), made["id"], "lessons")
+    assert got.status_code == 200, got.text
+    assert {k: got.json()["estimate"][k] for k in ("items", "rupees", "worst_rupees")} == {
+        "items": 2,
+        "rupees": 12,
+        "worst_rupees": 24,
+    }
