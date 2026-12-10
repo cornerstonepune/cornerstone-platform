@@ -1,6 +1,10 @@
 # HANDOFF
-**Updated:** 2026-12-10 · **By:** interface spec thread, page speed thread, skill states thread (ADR 0212) and others
+**Updated:** 2026-12-10 · **By:** B2 assessments batch, interface spec thread, page speed thread, skill states thread (ADR 0212) and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
+
+## UX batch B2, assessments (thread "Redesign assessments pages", 10 Dec)
+- Kit fix (claude/project-thread-4qpggu): trail.tsx no longer hides on a top-level page; it keeps back/forward + the section (P7 "no breadcrumb" on /children/assessments and every nested top-level route).
+- Pages PR next on plan/ux-b2-assessments: Assessments = one table, grade switch, topic groups, typed next action, ticks print. Then [key], [roll], report, upload, across, library, taxonomy, materials review.
 
 ## Interface spec and kit (thread "Set UX quality bar and audit every page", 10 Dec, plan/ux-kit)
 - ADR 0213 ACCEPTED (Nimish 12:38 + 12:52 IST): 14 principles, 12 measured by docs/ux/probe.js; goal, thresholds, batches B0-B7 and log in docs/ux/GOAL.md. Read GOAL.md before any screen work.
