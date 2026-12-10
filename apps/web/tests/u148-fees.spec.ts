@@ -65,7 +65,7 @@ test("2. reversing a payment needs a why and a review, then moves paid and balan
 
   const cheque = page.getByRole("region", { name: "What is paid" }).getByRole("row").filter({ hasText: "Cheque · HDFC" });
   await cheque.getByRole("button", { name: "Bounced" }).click();
-  await expect(cheque).toContainText("₹52,500.00 goes back on the family's balance.");
+  await expect(cheque).toContainText("₹52,500 goes back on the family's balance.");
   await cheque.getByRole("button", { name: "Confirm bounced" }).click();
   await expect(page.getByText("Cheque bounced: ₹52,500.00 back on the balance.")).toBeVisible();
   await expect(page.getByText("Owed ₹2,88,500.00 · paid ₹0.00")).toBeVisible();

@@ -27,7 +27,7 @@ export function ReverseLine({ id, family, label, amount, owed, action }: { id: s
           </label>
           {said ? <p role="alert" className="text-[length:var(--text-label)] text-[var(--state-late)]">{said}</p> : null}
           <div className="flex flex-wrap gap-[var(--space-2)]">
-            <Button type="button" onClick={() => (why.trim() ? (setSaid(""), setStep("review")) : setSaid("Say why: it is shown in the history."))}>Review</Button>
+            <Button key="review" type="button" onClick={(e) => { e.preventDefault(); if (why.trim()) { setSaid(""); setStep("review"); } else setSaid("Say why: it is shown in the history."); }}>Review</Button>
             <Button type="button" variant="outline" onClick={() => setStep("idle")}>Cancel</Button>
           </div>
         </>
@@ -38,7 +38,7 @@ export function ReverseLine({ id, family, label, amount, owed, action }: { id: s
             {after < 0 ? <>The family has <span className="num">{rs(-after)}</span> credit after</> : <>The family owes <span className="num">{rs(after)}</span> after</>} · a reversing line is added with your reason and name; nothing is deleted · {why}
           </p>
           <div className="flex flex-wrap gap-[var(--space-2)]">
-            <Button type="submit">Confirm reverse</Button>
+            <Button key="confirm" type="submit">Confirm reverse</Button>
             <Button type="button" variant="outline" onClick={() => setStep("edit")}>Back</Button>
           </div>
         </>
@@ -57,13 +57,14 @@ export function ChequeMark({ id, family, amount, action }: { id: string; family:
       {review ? (
         <>
           <span><strong className="num">{rs(amount)}</strong> goes back on the family&apos;s balance.</span>
-          <Button type="submit" name="event" value="bounced">Confirm bounced</Button>
-          <Button type="button" variant="outline" onClick={() => setReview(false)}>Back</Button>
+          <Button key="confirm" type="submit" name="event" value="bounced">Confirm bounced</Button>
+          <Button key="back" type="button" variant="outline" onClick={() => setReview(false)}>Back</Button>
         </>
       ) : (
         <>
-          <Button type="submit" variant="outline" size="sm" name="event" value="cleared">Cleared</Button>
-          <Button type="button" variant="outline" size="sm" onClick={() => setReview(true)}>Bounced</Button>
+          <Button key="cleared" type="submit" variant="outline" size="sm" name="event" value="cleared">Cleared</Button>
+          {/* its own key and no default: the click must not land on the Confirm button that replaces it and submit (a bounce before Confirm) */}
+          <Button key="bounced" type="button" variant="outline" size="sm" onClick={(e) => { e.preventDefault(); setReview(true); }}>Bounced</Button>
         </>
       )}
     </form>
