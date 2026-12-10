@@ -30,14 +30,24 @@ def engine(monkeypatch):
     monkeypatch.setenv("ENGINE_KEY", KEY)
     with db.connect() as conn:
 
-        class Shared:  # the background work's own connection is the test's transaction; its commits keep nothing
+        class Shared:
+            """The background work's own connection is the test's transaction: a commit keeps nothing past the test
+            but marks a savepoint, and a rollback goes back to the last one, as a real one goes back to the last commit."""
+
             def __getattr__(self, name):
                 return getattr(conn, name)
 
             def commit(self):
-                pass
+                conn.execute("savepoint studio_work")
 
-        monkeypatch.setattr(db, "connect", contextmanager(lambda: (yield Shared())))
+            def rollback(self):
+                conn.execute("rollback to savepoint studio_work")
+
+        def shared():
+            conn.execute("savepoint studio_work")
+            yield Shared()
+
+        monkeypatch.setattr(db, "connect", contextmanager(shared))
         app.dependency_overrides[deps.get_conn] = lambda: conn
         try:
             with TestClient(app) as client:

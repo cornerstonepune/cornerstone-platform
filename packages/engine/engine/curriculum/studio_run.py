@@ -98,14 +98,19 @@ _STEPS = {"units": _units, "lessons": _lessons}
 
 
 def work(tenant: db.Id, run_id: str) -> None:
-    """The run's work, in the background: the step's engine function, then the run's end and what it did."""
+    """The run's work, in the background: the step's engine function, then the run's end and what it did. A failure
+    ends the run in error with why, keeping the items already finished, and frees the step to start again."""
     with db.connect() as conn:
         req = db.one(conn, "select request from flow_run where id = %s", (run_id,))["request"]
-        b = _build(conn, tenant, req["build"])
-        done = _STEPS[req["step"]](conn, tenant, b, run_id)
+        try:
+            b = _build(conn, tenant, req["build"])
+            done, status, why = _STEPS[req["step"]](conn, tenant, b, run_id), "ok", None
+        except Exception as e:  # the run says why; the request that started it has already answered
+            conn.rollback()
+            done, status, why = None, "error", str(e)[:2000]
         conn.execute(
-            "update flow_run set status = 'ok', finished_at = now(), updated_at = now(), result = result || %s,"
-            " idempotency_key = null where id = %s",
-            (Jsonb({"done": done}), run_id),
+            "update flow_run set status = %s, error = %s, finished_at = now(), updated_at = now(),"
+            " result = result || %s, idempotency_key = null where id = %s",
+            (status, why, Jsonb({} if done is None else {"done": done}), run_id),
         )
         conn.commit()
