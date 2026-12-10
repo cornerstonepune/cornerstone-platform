@@ -4,12 +4,16 @@ import { Card } from "@/components/cards";
 import { Crumbs } from "@/components/crumbs";
 import { DataTable } from "@/components/data-table";
 import { EmptyState } from "@/components/empty-state";
+import { EntityLink } from "@/components/entity-link";
 import Link from "@/components/link";
 import { StatusChip, type State } from "@/components/status-chip";
+import { FixButton } from "@/components/studio-fix";
 import { requireStaff } from "@/lib/auth";
 import { grades } from "@/lib/queries";
 import { needRight } from "@/lib/rights";
-import { kept, names, run, type Row, type RunStep } from "@/lib/studio";
+import { staffNames } from "@/lib/timetable-ui";
+import { saveFix } from "./actions";
+import { kept, names, run, type Row, type Run, type RunStep } from "@/lib/studio";
 import type { Column } from "@/lib/ux-rules";
 
 // Curriculum › Studio › one curriculum (#1392, ADR 0211, drawings s3 and s6): the chain on the left, each step with its count and how much
@@ -23,11 +27,14 @@ export default async function StudioRunPage({ params, searchParams }: { params: 
   await needRight("curriculum");
   const me = await requireStaff();
   const { id } = await params;
-  const [found, said, grade] = await Promise.all([run(me.email, id), names(), grades()]);
+  const [found, said, grade, who] = await Promise.all([run(me.email, id), names(), grades(), staffNames()]);
   if (!found) notFound();
   const q = await searchParams;
   const step = found.steps.find((s) => s.key === q.step) ?? found.steps.find((s) => s.key === "objectives") ?? found.steps[0];
   const here = `${STUDIO}/${found.id}`;
+  const tabs = TABS.filter((t) => t.key === "prompt" || t.key === "fixes" || step[t.key] != null);
+  const tab = tabs.find((t) => t.key === q.tab) ?? tabs[0];
+  const back = `${here}?step=${step.key}&tab=${tab.key}`;
   const title = `${grade.name(found.grade)} ${said.subject.get(found.subject) ?? found.subject}`;
   return (
     <Screen
@@ -54,11 +61,125 @@ export default async function StudioRunPage({ params, searchParams }: { params: 
         </Card>
         <section aria-label={step.name} className="grid min-w-0 gap-[var(--space-3)]">
           <h2 className="font-semibold">{step.name}</h2>
-          <Answers step={step} />
+          <nav aria-label={`${step.name}: tabs`} className="b-tabs" data-tabs>
+            {tabs.map((t) => (
+              <Link key={t.key} href={`${here}?step=${step.key}&tab=${t.key}`} className="b-tab" aria-current={t.key === tab.key ? "page" : undefined} data-tab={t.key}>
+                {t.label}
+                {t.key === "prompt" ? null : <span className="text-[var(--ink-faint)]">{n((t.key === "fixes" ? step.fixes : step[t.key])?.length ?? 0)}</span>}
+              </Link>
+            ))}
+          </nav>
+          {tab.key === "answers" ? <Answers step={step} /> : null}
+          {tab.key === "mappings" ? <Mappings run={found} step={step} back={back} /> : null}
+          {tab.key === "fixes" ? <Fixes step={step} who={who} /> : null}
         </section>
       </div>
     </Screen>
   );
+}
+
+const TABS = [
+  { key: "answers", label: "Answers" },
+  { key: "mappings", label: "Mappings" },
+  { key: "prompt", label: "Prompt" },
+  { key: "fixes", label: "Fixes and accuracy" },
+] as const;
+const table = { limit: 1000, more: { page: 1, href: () => "#" } };
+const words = (r: Row, k: string) => (r[k] as string[] | null) ?? [];
+const of = (run: Run, key: string) => run.steps.find((s) => s.key === key)?.answers ?? [];
+
+// How well a framework statement fits its objective, as a chip: meets green, partly amber, extends quiet.
+const FIT: Record<string, { state: State; words: string }> = {
+  meets: { state: "done", words: "meets" },
+  partly_meets: { state: "gettingThere", words: "partly" },
+  extends: { state: "notYet", words: "extends" },
+};
+const FITS = Object.entries(FIT).map(([value, f]) => ({ value, label: f.words }));
+
+function OldName({ r }: { r: Row }) {
+  return words(r, "old_names").length ? <span data-old-name>{words(r, "old_names").join(", ")}</span> : null;
+}
+
+/** Step 4's links (objective ↔ statement, with fit) and step 5's places (objective → unit), each fixed in place behind a Save. */
+function Mappings({ run, step, back }: { run: Run; step: RunStep; back: string }) {
+  const rows = step.mappings ?? [];
+  const base = { build: run.id, step: step.key, kind: "mapping", back };
+  if (step.key === "units") {
+    const units = of(run, "units").map((u) => ({ value: text(u.code), label: text(u.title) }));
+    const columns: Column<Row>[] = [
+      { key: "lo", label: "Objective", width: "9rem", value: (r) => text(r.lo) },
+      { key: "wording", label: "Wording", value: (r) => text(r.wording) },
+      { key: "unit", label: "Unit the machine placed it in", value: (r) => text(r.unit_title) || "Not placed", cell: (r) => <span data-unit={text(r.unit)}>{text(r.unit_title) || "Not placed"}</span> },
+    ];
+    return rows.length ? (
+      <DataTable label={`${step.name}: places`} columns={columns} rows={rows} rowKey={(r) => text(r.lo)} {...table} extras={{ attrs: (r) => ({ "data-row": text(r.lo) }) }}
+        actionsWidth="7rem"
+        actions={(r) => (units.length ? <FixButton label="Move" title={`Move ${text(r.lo)} to another unit`} intro="It goes to the end of the unit you choose." action={saveFix} hidden={{ ...base, key: text(r.lo) }} fields={[{ name: "unit", label: "Unit", value: text(r.unit), options: units }]} /> : null)}
+      />
+    ) : (
+      <EmptyState>No objective of this grade is placed yet.</EmptyState>
+    );
+  }
+  const statements = of(run, "read").map((s) => ({ value: text(s.code), label: `${text(s.code)} ${text(s.text)}` }));
+  const objectives = of(run, "objectives").map((o) => ({ value: text(o.code), label: `${text(o.code)} ${text(o.wording)}` }));
+  const columns: Column<Row>[] = [
+    { key: "lo", label: "Our objective (its wording)", value: (r) => `${text(r.lo)} ${text(r.wording)}`, cell: (r) => <span><span className="font-semibold">{text(r.lo)}</span> {text(r.wording)}</span> },
+    { key: "old", label: "Was called (what educators taught)", keep: true, value: (r) => words(r, "old_names").join(", "), cell: (r) => <OldName r={r} /> },
+    { key: "statement", label: "Framework link the machine made", value: (r) => `${text(r.statement)} ${text(r.statement_text)}`, cell: (r) => <span><span className="font-semibold">{text(r.statement)}</span> {text(r.statement_text)}</span> },
+    { key: "fit", label: "Fit", status: true, width: "8rem", value: (r) => text(r.fit), cell: (r) => <StatusChip state={FIT[text(r.fit)]?.state ?? "notYet"} words={FIT[text(r.fit)]?.words ?? text(r.fit)} /> },
+    { key: "by", label: "Made by", width: "7rem", value: (r) => (r.source === "machine" ? "Machine" : "A person") },
+  ];
+  return (
+    <>
+      {objectives.length && statements.length ? (
+        <div>
+          <FixButton label="Add a link" title="Add a framework link" intro="The machine missed this link; it is kept as a person's." action={saveFix} hidden={{ ...base, key: "new", action: "add" }}
+            fields={[{ name: "lo", label: "Objective", options: objectives }, { name: "statement", label: "Statement", options: statements }, { name: "fit", label: "Fit", options: FITS }]} />
+        </div>
+      ) : null}
+      {rows.length ? (
+        <DataTable label={`${step.name}: links`} columns={columns} rows={rows} rowKey={(r) => text(r.key)} {...table} extras={{ attrs: (r) => ({ "data-row": text(r.key) }) }}
+          actionsWidth="16rem"
+          actions={(r) => (
+            <span className="flex flex-wrap gap-[var(--space-1)]">
+              <FixButton label="Keep" title={`Keep ${text(r.lo)} → ${text(r.statement)}`} intro="The machine got this link right; it stays as it is." action={saveFix} hidden={{ ...base, key: text(r.key), action: "keep" }} />
+              {statements.length ? (
+                <FixButton label="Change" title={`Change ${text(r.lo)} → ${text(r.statement)}`} intro="The link points at the statement you choose, as a person's link." action={saveFix} hidden={{ ...base, key: text(r.key), action: "change" }}
+                  fields={[{ name: "statement", label: "Statement", value: text(r.statement), options: statements }, { name: "fit", label: "Fit", value: text(r.fit), options: FITS }]} />
+              ) : null}
+              <FixButton label="Remove" title={`Remove ${text(r.lo)} → ${text(r.statement)}`} intro="The objective no longer holds this statement." action={saveFix} hidden={{ ...base, key: text(r.key), action: "remove" }} />
+            </span>
+          )}
+        />
+      ) : (
+        <EmptyState>The machine made no links for this grade yet.</EmptyState>
+      )}
+    </>
+  );
+}
+
+/** What a fix's before or after says, in words: a wording, a link and its fit, a unit, or nothing (removed, or not there before). */
+function said(v: Row[string] | Record<string, unknown>, none: string): string {
+  if (v == null) return none;
+  const o = v as Record<string, unknown>;
+  if (o.wording != null) return String(o.wording);
+  if (o.statement != null) return `${String(o.statement)} (${FIT[String(o.fit)]?.words ?? String(o.fit)})`;
+  if ("unit" in o) return o.unit == null ? "Not placed" : String(o.unit);
+  return none;
+}
+
+/** The step's fix log: who, when, which row, before → after. Newest first. */
+function Fixes({ step, who }: { step: RunStep; who: Map<string, string> }) {
+  const rows = step.fixes ?? [];
+  if (!rows.length) return <EmptyState>Nobody has fixed this step's work yet: {kept(step) ?? "it made nothing to keep"}.</EmptyState>;
+  const columns: Column<Row>[] = [
+    { key: "by", label: "Who", width: "10rem", value: (r) => who.get(text(r.by)) ?? "A member of staff", cell: (r) => <EntityLink kind="staff" id={text(r.by)}>{who.get(text(r.by)) ?? "A member of staff"}</EntityLink> },
+    { key: "at", label: "When", width: "10rem", value: (r) => new Date(text(r.at)).toLocaleString("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata" }) },
+    { key: "key", label: "Row", value: (r) => text(r.key) },
+    { key: "kind", label: "Fix", width: "7rem", value: (r) => (r.kind === "answer" ? "Answer" : r.kind === "mapping" ? "Mapping" : "Prompt") },
+    { key: "change", label: "Before → after", value: (r) => `${said(r.before, "Not there")} → ${said(r.after, "Removed")}` },
+  ];
+  return <DataTable label={`${step.name}: fixes`} columns={columns} rows={rows} rowKey={(r) => `${text(r.key)}-${text(r.at)}`} {...table} extras={{ attrs: () => ({ "data-fix": "" }) }} />;
 }
 
 // A lesson's status in the school's words, as a state chip: signed and live green, checked waiting on an educator, the rest to do.
