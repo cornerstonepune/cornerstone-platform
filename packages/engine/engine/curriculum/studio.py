@@ -218,14 +218,23 @@ def _reword(conn: db.Conn, tenant: db.Id, key: str, change: dict) -> tuple[str, 
 
 
 def _relink(conn: db.Conn, tenant: db.Id, key: str, change: dict) -> tuple[str, Any, Any]:
-    """Step 4, a mapping: link `key` (`lo/framework/statement`) removed."""
+    """Step 4, a mapping: link `key` (`lo/framework/statement`) removed, or changed to `change["statement"]` with
+    `change["fit"]` as a person's link."""
     lo, fw, st = key.split("/", 2)
     was = conn.execute(
         "delete from objective_statement where tenant_id = %s and lo_code = %s and framework_code = %s"
         " and statement_code = %s returning statement_code, relation",
         (tenant, lo, fw, st),
     ).fetchone()
-    return "objective_statement", {"statement": was["statement_code"], "fit": was["relation"]}, None
+    before = {"statement": was["statement_code"], "fit": was["relation"]}
+    if change["action"] == "remove":
+        return "objective_statement", before, None
+    conn.execute(
+        "insert into objective_statement (tenant_id, lo_code, framework_code, statement_code, relation, source)"
+        " values (%s, %s, %s, %s, %s, 'person')",
+        (tenant, lo, fw, change["statement"], change["fit"]),
+    )
+    return "objective_statement", before, {"statement": change["statement"], "fit": change["fit"]}
 
 
 _FIXES = {("objectives", "answer"): _reword, ("link", "mapping"): _relink}
