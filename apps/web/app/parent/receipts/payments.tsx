@@ -16,7 +16,7 @@ export const parentReceipts = (me: string, no?: string) => sql<PaymentRow[]>`
          receipt_applied as applied, receipt_balance_after::float8 as "balanceAfter", status, cancelled_why as why, cancelled_on::text as "on"
   from pii.parent_receipts(${me}${no ? sql`, ${no}` : sql``})`;
 
-const HOW: Record<string, string> = { transfer: "Transfer", cheque: "Cheque", cash: "Cash", brought_forward: "Carried over" };
+const HOW: Record<string, string> = { transfer: "Transfer", cheque: "Cheque", cash: "Cash", brought_forward: "From last year" };
 
 const COLUMNS: Column<PaymentRow>[] = [
   { key: "date", label: "Paid on", keep: true, value: (r) => dateWords(r.paidOn) },
