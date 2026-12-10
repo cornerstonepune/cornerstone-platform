@@ -93,3 +93,17 @@ test("2. the owner opens the Studio; a class educator is refused and sees no bui
   await expect(educator.page.locator("[data-build]")).toHaveCount(0);
   await educator.c.close();
 });
+
+test("3. with no build at all, the page says what the Studio is for and how a curriculum starts", async ({ browser }) => {
+  const kept = await sql<Record<string, unknown>[]>`delete from curriculum_build returning *`;
+  try {
+    const { c, page } = await as(browser, LEAD.email);
+    await page.goto("/setup/curriculum/studio");
+    await expect(page.locator("[data-ux=empty]")).toContainText("No curriculum is being built yet");
+    await expect(page.locator("[data-ux=empty]")).toContainText("Each one is a subject and grade");
+    await expect(page.locator("[data-build]")).toHaveCount(0);
+    await c.close();
+  } finally {
+    if (kept.length) await sql`insert into curriculum_build ${sql(kept)}`;
+  }
+});
