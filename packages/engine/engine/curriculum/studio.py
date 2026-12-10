@@ -8,9 +8,10 @@ objectives of the subject and grade, their links to the framework, the units of 
 the question links of the objectives. A gate counts the rows of its table that were signed. A step with no table counts
 nothing (None)."""
 
-from typing import Any, LiteralString
+from typing import Any, Literal, LiteralString
 
 from psycopg.types.json import Jsonb
+from pydantic import BaseModel, ConfigDict, ValidationError, field_validator, model_validator
 
 from engine.core import db, history, settings
 
@@ -414,7 +415,59 @@ def _move(conn: db.Conn, tenant: db.Id, build: dict, key: str, change: dict) -> 
     return "learning_objective", key, before, after, placed["made_by"]
 
 
-_FIXES = {("objectives", "answer"): _reword, ("link", "mapping"): _relink, ("units", "mapping"): _move}
+class _Change(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class Reword(_Change):
+    """Step 3, an answer: the objective's new wording."""
+
+    wording: str
+
+    @field_validator("wording")
+    @classmethod
+    def _said(cls, v: str) -> str:
+        if not v.strip():
+            raise ValueError("a new wording is needed")
+        return v.strip()
+
+
+class Relink(_Change):
+    """Step 4, a mapping: keep, remove or change a link (to `statement` with `fit`), or add one from objective `lo`."""
+
+    action: Literal["keep", "remove", "change", "add"]
+    lo: str | None = None
+    statement: str | None = None
+    fit: Literal["meets", "partly_meets", "extends"] | None = None
+
+    @model_validator(mode="after")
+    def _whole(self) -> "Relink":
+        if self.action in ("change", "add") and not (self.statement and self.fit):
+            raise ValueError("a statement and a fit are needed")
+        if self.action == "add" and not self.lo:
+            raise ValueError("an objective is needed")
+        return self
+
+
+class Move(_Change):
+    """Step 5, a mapping: the unit the objective moves to."""
+
+    unit: str
+
+
+_FIXES = {
+    ("objectives", "answer"): (Reword, _reword),
+    ("link", "mapping"): (Relink, _relink),
+    ("units", "mapping"): (Move, _move),
+}
+
+
+def _why(e: ValidationError) -> str:
+    """A change's faults in words: a field's name and what is wrong with it."""
+    return "; ".join(
+        (f"{'.'.join(map(str, x['loc']))}: " if x["loc"] else "") + x["msg"].removeprefix("Value error, ")
+        for x in e.errors()
+    )
 
 
 def fix(
@@ -433,7 +486,12 @@ def fix(
         raise Refused(404, "The school has no such curriculum.")
     if (step, kind) not in _FIXES:
         raise Refused(400, f"Step {step} takes no {kind} fix here.")
-    table, key, before, after, maker = _FIXES[(step, kind)](conn, tenant, the_build, key, change)
+    shape, make = _FIXES[(step, kind)]
+    try:
+        change = shape.model_validate(change).model_dump()
+    except ValidationError as e:
+        raise Refused(400, f"This {kind} fix is not complete: {_why(e)}.") from e
+    table, key, before, after, maker = make(conn, tenant, the_build, key, change)
     return record_fix(
         conn,
         tenant,
