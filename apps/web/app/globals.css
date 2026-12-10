@@ -299,6 +299,10 @@ table.grid tbody tr:last-child > * { border-bottom: 0; }
     padding: 0 var(--space-2);
     font-size: var(--text-label);
   }
+  /* a typed action in a row (ADR 0213 P2/P3): compact too, so the row stays under the probe's 44 px */
+  table.grid td .b-act {
+    min-height: 32px;
+  }
 }
 /* A row's own heading (the skill a row of the approval table is) reads as its first cell, not as a column heading. */
 table.grid tbody th {
