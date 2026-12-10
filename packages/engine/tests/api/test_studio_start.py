@@ -124,3 +124,30 @@ def test_the_library_offers_the_subjects_grades_and_the_subjects_frameworks_with
     assert [s["objectives"] for s in again["strands"]] == [2, 0]
     assert again["own"] == {"objectives": 2, "units": 1}
     assert lib.FW not in [f["code"] for f in _library(client, lead, subject="ENG", grade=lib.GRADE)["frameworks"]]
+
+
+def _priced_start(client, email, **over):
+    params = {"actor": email, "subject": "NUM", "grade": lib.GRADE, "source_kind": "framework", "source_ref": lib.FW,
+              **over}  # fmt: skip
+    return client.get("/studio/start/estimate", headers=H, params=params)
+
+
+def test_steps_3_to_5_are_priced_by_code_before_anything_is_made(engine):
+    """Every call ₹3: step 3 a writer and a checker call for each of the three statements, one in five retried (₹21.6,
+    worst ₹36); step 4 one call a statement (₹9); step 5 code (₹0). One strand: two statements."""
+    client, conn = engine
+    lib.a_library(conn)
+    _priced(conn, 3)
+    lead = _lead(conn)
+    got = _priced_start(client, lead)
+    assert got.status_code == 200, got.text
+    est = got.json()["estimate"]
+    assert [(s["step"], s["items"], round(s["rupees"], 2)) for s in est["steps"]] == [
+        ("objectives", 3, 21.6),
+        ("link", 3, 9.0),
+        ("units", 0, 0.0),
+    ]
+    assert (round(est["rupees"], 2), round(est["worst_rupees"], 2), est["statements"]) == (30.6, 45.0, 3)
+    one = _priced_start(client, lead, strands=[lib.STRANDS[0]]).json()["estimate"]
+    assert [s["items"] for s in one["steps"]] == [2, 2, 0]
+    assert conn.execute("select count(*) as n from curriculum_build where source_ref = %s", (lib.FW,)).fetchone()["n"] == 0

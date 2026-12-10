@@ -341,3 +341,36 @@ def pause(conn: db.Conn, tenant: db.Id, run_id: str) -> None:
         (tenant, FLOW, run_id),
     ).rowcount:
         raise Refused(409, "That run is not running.")
+
+
+def link_only(conn: db.Conn, tenant: db.Id, b: dict[str, Any]) -> list[str] | None:
+    """What step 4 of a new build asks about (#1397): [] for every statement waiting for a link, the waiting statements
+    of its strands when some are chosen, None when it has nothing to ask (no framework, or none of its strands waits)."""
+    if not b["source_ref"]:
+        return None
+    if not b["strands"]:
+        return []
+    ours = {s["code"] for s in studio_start.statements(conn, tenant, b)}
+    only = [s.code for s in _statements(conn, tenant, b, [])[1] if s.code in ours]
+    return only or None
+
+
+def start_estimate(conn: db.Conn, tenant: db.Id, b: dict[str, Any]) -> dict[str, Any]:
+    """What Start would run, steps 3 to 5 (`studio_start.TO_GATE_1`), priced by code before the build exists: each step
+    as `estimate` prices it, the statements the source gives the grade, and the totals. Nothing is written."""
+    steps = []
+    for step in studio_start.TO_GATE_1:
+        if step == "link" and (only := link_only(conn, tenant, b)) is None:
+            items, rupees, worst = 0, 0.0, 0.0
+        else:
+            try:
+                items, rupees, worst = _PRICES[step](conn, tenant, b, only if step == "link" else [])
+            except lessons.NotInScope as e:
+                raise Refused(409, str(e)) from e
+        steps.append({"step": step, "items": items, "rupees": rupees, "worst_rupees": worst})
+    return {
+        "steps": steps,
+        "rupees": sum(s["rupees"] for s in steps),
+        "worst_rupees": sum(s["worst_rupees"] for s in steps),
+        "statements": len(studio_start.statements(conn, tenant, b)),
+    }

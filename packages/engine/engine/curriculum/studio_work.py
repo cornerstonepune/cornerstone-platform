@@ -12,7 +12,7 @@ from engine.adapters import llm, llm_budget
 from engine.core import db
 from engine.curriculum import lessons, studio, studio_start, units
 from engine.curriculum import link_questions as lq
-from engine.curriculum.studio_run import _PURPOSES, _WHY, _build, _statements, start
+from engine.curriculum.studio_run import _PURPOSES, _WHY, _build, _statements, link_only, start
 from engine.skills import machines, spend
 from engine.w1_bank import lo_write
 from engine.w1_bank import stmt_match as sm
@@ -171,14 +171,9 @@ def _then(tenant: db.Id, req: dict[str, Any], run_id: str) -> None:
     step, rest = req["then"][0], req["then"][1:]
     with db.connect() as conn:
         b = _build(conn, tenant, req["build"])
-        only: list[str] = []
-        if step == "link" and b["strands"]:
-            ours = {s["code"] for s in studio_start.statements(conn, tenant, b)}
-            only = [s.code for s in _statements(conn, tenant, b, [])[1] if s.code in ours]
-            if not only:
-                return _then(tenant, {**req, "then": rest}, run_id) if rest else None
-        if step == "link" and not b["source_ref"]:
-            return _then(tenant, {**req, "then": rest}, run_id) if rest else None
+        only = link_only(conn, tenant, b) if step == "link" else []
+    if only is None:  # nothing for the step to ask: the chain goes on to the next
+        return _then(tenant, {**req, "then": rest}, run_id) if rest else None
     try:
         nxt = start(tenant, req["build"], step, req["by"], only, rest)
     except studio.Refused as no:

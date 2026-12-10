@@ -164,3 +164,23 @@ def library(
     framework's strands at the grade's levels and the subject and grade's own objectives."""
     studio_staff(conn, actor)
     return studio_start.library(conn, tenant, subject, grade, framework)
+
+
+@keyed.get("/studio/start/estimate")
+def start_estimate(
+    actor: str,
+    subject: str,
+    grade: str,
+    source_kind: str,
+    source_ref: str = "",
+    strands: list[str] = Query(default=[]),
+    conn=Depends(get_conn, scope="function"),
+    tenant=Depends(get_tenant_id),
+) -> dict:
+    """What Start would run (steps 3 to 5) and cost, by code, before the curriculum exists."""
+    studio_staff(conn, actor)
+    b = {"subject_code": subject, "grade": grade, "source_kind": source_kind, "source_ref": source_ref, "strands": strands}
+    try:
+        return {"estimate": studio_run.start_estimate(conn, tenant, b)}
+    except studio.Refused as no:
+        raise HTTPException(status_code=no.status, detail=str(no)) from no
