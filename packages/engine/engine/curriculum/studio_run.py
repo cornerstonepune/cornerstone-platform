@@ -9,8 +9,8 @@ from typing import Any, LiteralString
 from psycopg.errors import UniqueViolation
 from psycopg.types.json import Jsonb
 
-from engine.adapters import llm_budget
-from engine.core import db
+from engine.adapters import llm, llm_budget
+from engine.core import db, settings
 from engine.curriculum import lessons, studio, units
 from engine.curriculum import link_questions as lq
 from engine.curriculum.studio import Refused
@@ -18,6 +18,16 @@ from engine.skills import machines, spend
 from engine.w1_bank import stmt_match as sm
 
 FLOW = "curriculum.studio"  # a step's run from the Studio: one flow_run, its request the build and the step
+STALE_KEY = "curriculum.studio.stale_minutes"  # a threshold row: a running run with no heartbeat this long has stalled
+
+# What a person reads when a run stops, by what stopped it; the raw error stays on the run's flow_run row only.
+KEPT = "What it finished is kept."
+_WHY = {
+    "model": f"The model could not be reached, so the run stopped. {KEPT}",
+    "money": f"The campaign's money would run out, so the run stopped before its next call. {KEPT}",
+    "stalled": f"The run stopped answering (its server may have restarted). {KEPT} Resume carries on with the rest.",
+    "other": f"Something went wrong, so the run stopped. {KEPT} Ask the school's developer if it happens again.",
+}
 
 # Step 6's refused rows: the build's objectives with no lesson whose last try the checker refused (`lessons.make` keeps why
 # in config `curriculum.gap.lesson.<objective>`). Parameters as _OUTPUT's.
@@ -33,14 +43,22 @@ _REFUSED: LiteralString = (
 def _run(conn: db.Conn, tenant: db.Id, build_id: str, step: str) -> dict[str, Any] | None:
     """The step's latest run from the Studio, or None: its state (running, paused, done, error) and how many items it did."""
     r = conn.execute(
-        "select id, status, result, error from flow_run where tenant_id = %s and flow = %s"
-        " and request ->> 'build' = %s and request ->> 'step' = %s order by started_at desc, created_at desc limit 1",
-        (tenant, FLOW, build_id, step),
+        "select id, status, result, updated_at < now() - make_interval(mins => %s) as quiet from flow_run"
+        " where tenant_id = %s and flow = %s and request ->> 'build' = %s and request ->> 'step' = %s"
+        " order by started_at desc, created_at desc limit 1",
+        (_stale_minutes(conn), tenant, FLOW, build_id, step),
     ).fetchone()
     if r is None:
         return None
     state = "paused" if r["result"].get("paused") else {"ok": "done"}.get(r["status"], r["status"])
-    return {"id": str(r["id"]), "state": state, "done": r["result"].get("done", 0), "error": r["error"]}
+    if state == "running" and r["quiet"]:
+        state = "stalled"
+    why = _WHY["stalled"] if state == "stalled" else r["result"].get("why")
+    return {"id": str(r["id"]), "state": state, "done": r["result"].get("done", 0), "why": why}
+
+
+def _stale_minutes(conn: db.Conn) -> int:
+    return int(settings.required(conn, STALE_KEY))
 
 
 def progress(conn: db.Conn, tenant: db.Id, found: dict[str, Any]) -> dict[str, Any]:
@@ -197,6 +215,19 @@ def start(tenant: db.Id, build_id: str, step: str, by: db.Id, only: list[str] | 
         _within_cap(conn, step, estimate(conn, tenant, build_id, step, only)["worst_rupees"])
         # the version the run asks with: what the fix log names as the maker of what it makes (S5)
         prompt = studio.version_label(studio.prompt_of(conn, tenant, step, b["subject_code"]))
+        # a run left running with no heartbeat past the threshold has stalled: it ends, and frees the step (S9)
+        conn.execute(
+            "update flow_run set status = 'error', error = %s, finished_at = now(), idempotency_key = null"
+            " where tenant_id = %s and flow = %s and idempotency_key = %s and status = 'running'"
+            " and updated_at < now() - make_interval(mins => %s)",
+            (
+                f"stopped: no sign of life for {_stale_minutes(conn)} minutes",
+                tenant,
+                FLOW,
+                f"{build_id}:{step}",
+                _stale_minutes(conn),
+            ),
+        )
         try:
             with conn.transaction():  # one run per build and step at a time: the key is held while it runs
                 run = db.one(
@@ -226,8 +257,15 @@ def start(tenant: db.Id, build_id: str, step: str, by: db.Id, only: list[str] | 
 
 
 def _paused(conn: db.Conn, run_id: str) -> bool:
-    """Whether a person paused the run: checked between items, so the item in hand is finished and kept."""
-    return bool(db.one(conn, "select result ->> 'paused' as p from flow_run where id = %s", (run_id,))["p"])
+    """Whether a person paused the run: checked between items, so the item in hand is finished and kept. Each check is
+    the run's heartbeat too (its `updated_at`): a run quiet past the threshold has stalled."""
+    return bool(
+        db.one(
+            conn,
+            "update flow_run set updated_at = now() where id = %s returning result ->> 'paused' as p",
+            (run_id,),
+        )["p"]
+    )
 
 
 def pause(conn: db.Conn, tenant: db.Id, run_id: str) -> None:
@@ -301,11 +339,19 @@ def _questions(conn: db.Conn, tenant: db.Id, b: dict[str, Any], run_id: str, onl
 _STEPS = {"link": _link, "units": _units, "lessons": _lessons, "questions": _questions}
 
 
+def _cause(e: Exception) -> str:
+    """What stopped a run, as a key of `_WHY`."""
+    if isinstance(e, llm_budget.Refused | spend.SpendStop):
+        return "money"
+    return "model" if isinstance(e, llm.LLMError) else "other"
+
+
 def work(tenant: db.Id, run_id: str) -> None:
     """The run's work, in the background: the step's engine function, then the run's end and what it did. A failure
     ends the run in error with why, keeping the items already finished, and frees the step to start again."""
     with db.connect() as conn:
         req = db.one(conn, "select request from flow_run where id = %s", (run_id,))["request"]
+        said: dict[str, Any] = {}
         try:
             b = _build(conn, tenant, req["build"])
             done, status, why = (
@@ -316,9 +362,10 @@ def work(tenant: db.Id, run_id: str) -> None:
         except Exception as e:  # the run says why; the request that started it has already answered
             conn.rollback()
             done, status, why = None, "error", str(e)[:2000]
+            said = {"why": _WHY[_cause(e)]}
         conn.execute(
             "update flow_run set status = %s, error = %s, finished_at = now(), updated_at = now(),"
             " result = result || %s, idempotency_key = null where id = %s",
-            (status, why, Jsonb({} if done is None else {"done": done}), run_id),
+            (status, why, Jsonb({"done": done} if status == "ok" else said), run_id),
         )
         conn.commit()

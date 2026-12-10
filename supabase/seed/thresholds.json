@@ -8,6 +8,12 @@
    "description": "Ceiling of one `engine curriculum link-questions` run: it stops before a kind whose worst case would pass it (issue #1305; --max-rupees overrides)"
   },
   {
+   "key": "curriculum.studio.stale_minutes",
+   "value": 10,
+   "unit": "minutes",
+   "description": "A Curriculum Studio run still marked running with no sign of life (its flow_run's heartbeat) for this long has stalled: it no longer holds its step, and Resume starts it again over what is not yet done (ADR 0211)"
+  },
+  {
    "key": "curriculum.link_questions.max_shortlist",
    "value": 25,
    "unit": "objectives",
