@@ -5,7 +5,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query
 from pydantic import BaseModel
 
 from engine.api.deps import get_conn, get_tenant_id, require_engine_key, studio_staff
-from engine.curriculum import studio, studio_fix, studio_run, studio_work
+from engine.curriculum import studio, studio_fix, studio_run, studio_start, studio_work
 
 keyed = APIRouter(dependencies=[Depends(require_engine_key)])
 
@@ -116,3 +116,26 @@ def pause(
     except studio.Refused as no:
         raise HTTPException(status_code=no.status, detail=str(no)) from no
     return {"run": run_id, "state": "paused"}
+
+
+class Begin(BaseModel):
+    actor: str
+    subject: str
+    grade: str
+    source_kind: str
+    source_ref: str = ""
+    strands: list[str] = []
+
+
+@keyed.post("/studio/builds", status_code=202)
+def begin(body: Begin, conn=Depends(get_conn, scope="function"), tenant=Depends(get_tenant_id)) -> dict:
+    """Start a curriculum: one build of a subject and grade from a source (a framework in the library or the school's
+    own objectives) and the strands chosen."""
+    sid = studio_staff(conn, body.actor)
+    try:
+        build = studio_start.begin(
+            tenant, sid, body.subject, body.grade, body.source_kind, body.source_ref, body.strands
+        )
+    except studio.Refused as no:
+        raise HTTPException(status_code=no.status, detail=str(no)) from no
+    return {"build": build}
