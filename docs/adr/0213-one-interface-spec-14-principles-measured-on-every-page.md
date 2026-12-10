@@ -49,3 +49,8 @@ Supersedes: `docs/ux-rules.md` (22 Oct) and `docs/frontend/page-charter.md` (dra
   replaces each with the measured rule.
 - Thresholds (20-word purpose line, 40 links a screen, 44 px rows, the oversized-box limits) are ours, set 10 Dec; they change only in
   `docs/ux/GOAL.md` with the reason in its log.
+
+## Amendment, 10 Dec 2026 (Nimish, on the live site)
+- One list per view. Summaries ("children to watch", "by weekday", side boxes) become filter tags with counts; picking a tag filters ONE full-width table that holds every relevant column for that entity. No second list stacked wherever there is room. Probe P6 fails more than one list table (5+ rows) on a view.
+- Numbers, dates and headings never wrap; a group or summary row keeps its values in the table's columns; a table never wraps its words while leaving room beside it. Probe P3 fails each; the kit sets headings and number/date cells nowrap.
+- Page length: at most 2.5 screens on a laptop (1440) and 4 on a phone (390), measured with the first group opened, no exemption for lists (a long list is filtered by its tags, not scrolled). Text cut off at a box edge fails P13.
