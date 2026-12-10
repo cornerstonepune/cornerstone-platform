@@ -18,3 +18,10 @@
   Child page Learning: topic table ran 12 px past its column and the open-topic panel stretched the page to 4.2 screens:
   Skills column takes the rest, Last paper 12.5rem, State 10.5rem, panel 22rem and scrolls inside itself.
 - Left: the child tab row scrolls sideways at 1440 when a tab says its state ("out of date" on Parent report).
+
+## Live check 10 Dec 16:05 UTC (after PR 1485) and fixes
+- Child tab row ran 202 px past the screen: tabs tighter (gap 0, padding space-2), "The words" tip moved beside the count strip on Learning.
+- /across: last two headers (pinned by u96) ran past the screen: number columns as wide as their headers. Title stays "Across every class"
+  (u96 pins it; Nimish locked the page 22 Oct); its trail already reads Children › Across every class.
+- /attendance Today: Classes table full width (wide); the empty "Away, and no parent has told us" box shows only when a child is in it.
+- Everyone to watch stays one of the reason tags (u190 pins it); each reason tag filters the one table.
