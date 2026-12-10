@@ -1,6 +1,7 @@
 import { NotYours } from "@/components/not-yours";
 import { requireRight } from "@/lib/rights";
 import Link from "@/components/link";
+import { AssessmentTabs } from "@/components/assessment-tabs";
 import { Screen } from "@/components/app-frame";
 import { DataTable } from "@/components/data-table";
 import { DetailPanel, parseOpen, type Opened } from "@/components/detail-panel";
@@ -172,7 +173,7 @@ export default async function AssessmentsPage({ searchParams }: Props) {
       : sk.length === 1 ? (sk[0].length <= SHORT_NAME ? sk[0] : "1 skill")
       : lead.length <= SHORT_NAME ? `${lead} + ${sk.length - 1} more`
       : `${sk.length} skills`;
-    const levels = new Set(lv).size === 1 ? lv[0] : lv.join(", ");
+    const levels = [...new Set(lv)].join(", "); // each level once: "Hard, Medium", never "Hard, Hard, Medium"
     return [manyTopics ? topicOf(topicKey(r)) : null, what, levels || null].filter(Boolean).join(" · ");
   };
   const fullOf = (r: Row) => {
@@ -212,6 +213,8 @@ export default async function AssessmentsPage({ searchParams }: Props) {
   const printable = (r: Row) => (r.w.action.kind === "approve" ? "" : r.a.qrs.join(","));
 
   return (
+    <>
+    <AssessmentTabs />
     <Screen
       stage="Teaching · grades 1 to 4"
       title="Assessments"
@@ -330,5 +333,6 @@ export default async function AssessmentsPage({ searchParams }: Props) {
         </>
       )}
     </Screen>
+    </>
   );
 }

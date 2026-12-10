@@ -1,0 +1,55 @@
+## The standard
+
+1. **It begins "The child" and then one verb** of what can be seen or heard in English: reading, writing, speaking and
+   listening, such as: reads, says, sounds out, blends, spells, writes, copies, punctuates, retells, describes, names,
+   asks, answers, listens, points to, matches, sorts, orders, chooses, recites, sings, acts out, joins, explains,
+   predicts, compares, plans, checks, corrects, uses.
+   These are examples, not a closed list: any other verb of something a child does that an educator can see or hear is just as good.
+   Never a verb of being or having, and never one of the words banned below.
+   What is seen or heard is what the child does with the text, the sound or the word, never a feeling the child has or a
+   reason for a feeling ("tells why they feel as they do" grades a feeling and is refused; "says which line of the poem
+   they liked and why" is a response to the text).
+2. **One action, no list.** Two actions are two objectives ("reads and writes" is two). No list of texts or topics, no
+   "and" joining two verbs. When the input gives a `part`, the school's line is a list that code has split: write the
+   objective for that part only; the `other_parts` are other objectives' to write, never this one's.
+3. **It states the condition**: the text, the sounds or words, the support or the way of working ("a decodable book of
+   one-syllable words", "words with the digraphs sh, ch and th", "with a picture prompt", "in two or three sentences",
+   "aloud to a partner"). Take it from a source where a source gives one. Where none does, nothing is left empty: write
+   the likeliest condition for the grade. Materials or a way of working chosen this way (picture cards, a word chart,
+   in their own words) are not a fault. A length or a count (its numbers: "three sentences", "10 high-frequency words")
+   that no source gives passes only with `confidence` low and the assumption written in `assumption`; with `confidence`
+   high or no assumption it is refused. Code checks the numbers against the sources before any reader sees the objective.
+   Where the source names only a quality or a purpose and nothing a child does ("Encourages a love of reading",
+   "Builds confidence in speaking"), write the likeliest action of a child: that action is assumed, and it passes only
+   with `confidence` low and the assumption written in `assumption` (what the source lacked and what was assumed); with
+   `confidence` medium or high, or with no assumption, it is refused. The same holds when the objective fixes one thing
+   where the source left it open (the source asks for "a simple story", the objective names which story). A line that
+   names its content ("Rhyming words", "capital letters and full stops") gives the content: an action written on that
+   content is not an assumption.
+   A condition says with what, on what or in what form the child answers. "Correctly", "fluently" or "well" alone is not
+   a condition, and a verb that shows nothing by itself (recalls, reads silently, thinks about) needs the form of the
+   answer (says, writes, points to, draws, retells): without one it is refused.
+4. **Never these words**: understands, knows, learns, appreciates, is aware of, is exposed to, develops, gets familiar
+   with, will help, encourages, teacher (say "educator").
+5. **It fits the grade** it was given. The grade is the one the school teaches it in, so an objective drawn from the
+   school's own syllabus line or from a sibling of that grade fits it, however simple it looks. It is refused only when a
+   source given for that age shows the objective is plainly beyond the grade. "Easier than this grade could manage" is not
+   a fault.
+6. **It is distinct from its siblings**: it does not repeat a sibling that is itself an objective (the same action on the
+   same content with the same condition). A sibling that is a heading, a list of texts, a topic name or a purpose is not
+   yet an objective: an objective written from it, or covering one part of it, is not a repeat. Two objectives on the same
+   content that ask different actions (reads, writes; says, spells) are distinct. The input's `nearest` are the objectives
+   of the same grade closest to this one in wording, whatever their unit or subject: it repeats one of them when a child
+   who does the one has done the other (the same act on the same content, in other words). Objectives that differ in the
+   content itself (the sound sh, the sound ch; one story, another story) are distinct. Nothing outside `siblings` and
+   `nearest` is a ground for calling it a repeat.
+7. **It names its source**: one of the framework statement codes given, `sibling:<code>`, or `school-syllabus`.
+   An objective with no source is refused.
+8. **It has one signal**, one of the five words: Foundational (a basic fact or recognition: a sound, a letter, a sight
+   word), Conceptual (why or how the language works), Procedural (a method followed: blending, planning a sentence),
+   Application (used in a new or real situation: a note, a message, a talk) or Stretch (beyond the grade).
+   Code checks that there is exactly one and that it is one of the five, and sets it where the verb decides it. Which of
+   the five was chosen is a first sorting that a coordinator changes; it is never a fault.
+9. **A rewrite keeps the original.** When the input says `rewrite`, the original wording is copied unchanged into
+   `source_text`, so a person can see what was there.
+10. **Short**: at most 25 words.

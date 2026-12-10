@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { Screen } from "@/components/app-frame";
 import { DataTable } from "@/components/data-table";
 import { ChainStrip } from "@/components/chain-strip";
@@ -18,11 +19,38 @@ import type { Column } from "@/lib/ux-rules";
 // The builds and their counts are the engine's (`GET /studio/builds`, which checks the `curriculum` right again); this page only names them.
 const HERE = "/setup/curriculum/studio";
 const n = (v: number | null) => (v == null ? "–" : v.toLocaleString("en-IN"));
+// A framework said short, its publisher's word and its number ("Cambridge 0096"), so every row stays one line; the full name shows on hover
+// and on the build. A name with no number is said whole.
+const shortSource = (name: string) => {
+  const m = /^(\S+).*?\b(\d{3,})\b/.exec(name);
+  return m ? `${m[1]} ${m[2]}` : name;
+};
 
+// The page's frame (title, purpose, Start) is sent at once; the builds follow when the engine answers (`<Suspense>`), so a busy engine
+// leaves a page that is open and says it is reading, not a blank tab.
 export default async function StudioPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   await needRight("curriculum");
   const me = await requireStaff();
-  const [studio, said, looks, grade] = await Promise.all([home(me.email), names(), subjectLooks(), grades()]);
+  return (
+    <Screen
+      stage=""
+      title="Curriculum Studio"
+      purpose="Build a subject's curriculum from a source to lessons and questions. Each row is one subject and grade."
+      action={
+        <Button asChild>
+          <Link href={`${HERE}/start`}>Start a curriculum</Link>
+        </Button>
+      }
+    >
+      <Suspense fallback={<p role="status" className="text-label">Reading the curricula being built…</p>}>
+        <Builds email={me.email} searchParams={searchParams} />
+      </Suspense>
+    </Screen>
+  );
+}
+
+async function Builds({ email, searchParams }: { email: string; searchParams: Promise<Record<string, string | undefined>> }) {
+  const [studio, said, looks, grade] = await Promise.all([home(email), names(), subjectLooks(), grades()]);
   const all = studio.builds.map((b) => ({ ...b, where: whereIs(b.steps) }));
   // waiting on you: a wait on a role the signed-in person holds (a person's step on the Curriculum lead, a gate on its signer)
   const mine = all.filter((b) => waitsOn(studio.me, b, b.where.waiting));
@@ -37,9 +65,15 @@ export default async function StudioPage({ searchParams }: { searchParams: Promi
   const pastGate = all.filter((b) => b.steps.some((s, i) => s.kind === "gate" && b.where.states[i] === "done")).length;
   type Row = (typeof rows)[number];
   const columns: Column<Row>[] = [
-    { key: "subject", label: "Subject", width: "10rem", value: (b) => said.subject.get(b.subject) ?? b.subject, cell: (b) => <SubjectTag look={subjectLook(looks, b.subject)} words={said.subject.get(b.subject) ?? b.subject} /> },
+    { key: "subject", label: "Subject", width: "9rem", value: (b) => said.subject.get(b.subject) ?? b.subject, cell: (b) => <SubjectTag look={subjectLook(looks, b.subject)} words={said.subject.get(b.subject) ?? b.subject} /> },
     { key: "grade", label: "Grade", width: "6rem", value: (b) => grade.name(b.grade) },
-    { key: "source", label: "Source", value: (b: Build) => said.source.get(b.source_ref) ?? b.source_ref },
+    {
+      key: "source",
+      label: "Source",
+      width: "9rem",
+      value: (b: Build) => shortSource(said.source.get(b.source_ref) ?? b.source_ref),
+      cell: (b: Build) => <span className="whitespace-nowrap" title={said.source.get(b.source_ref) ?? b.source_ref}>{shortSource(said.source.get(b.source_ref) ?? b.source_ref)}</span>,
+    },
     {
       key: "chain",
       label: "Chain: steps and gates",
@@ -52,23 +86,29 @@ export default async function StudioPage({ searchParams }: { searchParams: Promi
         />
       ),
     },
-    { key: "now", label: "Now at", width: "11rem", value: (b) => b.where.now?.name ?? "Done", cell: (b) => <span data-now>{b.where.now?.name ?? "Done"}</span> },
-    { key: "waiting", label: "Waiting on", width: "9rem", value: (b) => b.where.waiting ?? "–", cell: (b) => <span data-waiting>{b.where.waiting ?? "–"}</span> },
+    {
+      key: "now",
+      label: "Now at · waiting on",
+      width: "15rem",
+      value: (b) => b.where.now?.name ?? "Done",
+      cell: (b) => (
+        <span className="whitespace-nowrap">
+          <span data-now>{b.where.now?.name ?? "Done"}</span>
+          {b.where.waiting ? (
+            <>
+              {" · "}
+              <span data-waiting>{b.where.waiting}</span>
+            </>
+          ) : null}
+        </span>
+      ),
+    },
     { key: "objectives", label: "Objectives", num: true, keep: true, width: "6rem", value: (b) => madeBy(b, "objectives"), cell: (b) => <span data-objectives>{n(madeBy(b, "objectives"))}</span> },
     { key: "lessons", label: "Lessons", num: true, keep: true, width: "6rem", value: (b) => madeBy(b, "lessons"), cell: (b) => <span data-lessons>{n(madeBy(b, "lessons"))}</span> },
     { key: "spent", label: "Spent", num: true, keep: true, width: "6rem", value: (b) => b.spent_inr ?? 0, cell: (b) => <span data-spent>{rupees(b.spent_inr ?? 0)}</span> },
   ];
   return (
-    <Screen
-      stage=""
-      title="Curriculum Studio"
-      purpose="Build a subject's curriculum from a source to lessons and questions. Each row is one subject and grade."
-      action={
-        <Button asChild>
-          <Link href={`${HERE}/start`}>Start a curriculum</Link>
-        </Button>
-      }
-    >
+    <>
       {all.length ? (
         <StatTiles
           label="The Studio at a glance"
@@ -121,6 +161,6 @@ export default async function StudioPage({ searchParams }: { searchParams: Promi
           objectives, units, lessons and questions, with your signature at two gates. Start one with Start a curriculum.
         </EmptyState>
       )}
-    </Screen>
+    </>
   );
 }

@@ -44,6 +44,7 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 - Local trap: test_curriculum_goal short_of fails with an item_result FK on a db built by `bin/testdb fresh` today (also without this change).
 - lib/db.ts: every signed-in query sets statement_timeout 15s (transaction-local) with app.staff_id in one round trip. Live 10 Dec 13:20 UTC: two /worksheets/taxonomy queries (lib/queries-taxonomy.ts taxonomyMap) ran 55 and 78 s after their pages gave up at 8 s.
 - Next: taxonomyMap itself; child /growth/f2378ef7 11 s; trim /fees and /setup/families payloads.
+- Curriculum Studio (/setup/curriculum/studio): the frame (title, Start) is sent at once and the builds stream in under `<Suspense>` when the engine's `GET /studio/builds` answers. Live 15:20 UTC, calm DB: 3.9 s cold, 0.6 s warm; the 10-20 s seen earlier was the starved DB. The engine reads per build x step (~150 small queries for 4 builds): one query per table would cut it further if it stays slow.
 
 ## Assessment reports v3 (thread "Rebuild per-child assessment reports properly", 10 Dec, plan/assess-report-v3)
 - ADR 0203 (PROPOSED). Drawing /mnt/project-files/assess-report/mock-v3/ (child, class); brief BUILD-BRIEF.md there. Nimish cards 10 Dec: one paper ≥ strong share = "Got it, confirm next paper" (2-day secure rule stays); replace u185 with a new-design test; push plan/assess-report-v3.
@@ -275,4 +276,9 @@ per-child table the issue proposed; u66's "records the number" branch goes once 
 - Payments shows receipts only (pii.parent_receipts); money paid before receipts began is said in words. A full statement (every charge and payment) needs a new pii door = migration = Nimish's OK.
 - Probe on made-up rows: every parent page 12/12 at 390 and 1440 except /parent 11 (P7: h1 greeting pinned by u190) and /login/parent 11 (no breadcrumb; sweep skips login). Test-pinned words kept: "Pay the school" h1 (u165), greeting h1 (u190); changing them needs plan/ test edits.
 
+- 10 Dec, PR 1479: lesson sheet v1 restored to its stored bytes (main prompt tests green); see docs/loop/handoff/lesson-sheet-v1-restore.md.
+
+- 10 Dec, PR (lesson sheet v2): maths lesson sheet v2 = PR 1449 lines; drafts ask with the newest seeded sheet (curriculum/cli.py `_draft_sheet`); v1 stays live and pinned; prompt row stays active:false. After deploy: load_settings, then lessons runs.
 - 10 Dec, plan PR 1478 (#1398): test_prompt_sheet.py line 225 now allows any subject a school lacks (Nimish OK on card); English sheets come in PR 1477.
+
+- 10 Dec, Studio pages fit at 1440 (claude/studio-ui-fit): home merges Now at + Waiting on, short source names (title has the full one); Start page = one panel for subject, grade and source (sources as a table), purpose 20 words, tips on strand, ours already, gate 1. Local probe 12/12 on both; Studio specs 35 pass.

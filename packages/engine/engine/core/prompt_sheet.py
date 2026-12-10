@@ -11,7 +11,8 @@ skill's checker (`skill.<name>.validate`) reads its writer's sheet, as it reads 
 rows only: its sheet composed with the same core gives its prompt, with no code.
 
 One source of truth for which sheet is live. The load makes the pinned version a subject's active sheet only when that
-subject has no active sheet for the purpose yet; after that only the engine moves `active` (ticket 06, by eval). So the
+subject has no active sheet for the purpose yet; a subject no core pins (a second subject, #1398) gets its lowest seeded
+version live the same way, so a new subject is rows only. After that only the engine moves `active` (ticket 06, by eval). So the
 pin and the active row agree on every seeded database (tests/test_prompt_sheet.py holds them together), and whoever moves
 `active` past the pin moves the pin in the same change, or the shared rows and the subject's sheet say different things.
 
@@ -122,8 +123,13 @@ def core(purpose: str) -> str:
 def load(conn: db.Conn, t: db.Id) -> list[str]:
     """The seeded sheets as rows; → what was skipped, each said as a warning too. A version is written once: a second
     load adds only versions not there. The version a core pins is the subject's active sheet when the subject has none
-    active yet."""
+    active yet; for a subject no core pins (#1398), its lowest seeded version is. Maths' sheets are all pinned: unchanged."""
     pins = {(sheet_purpose(p), pin.subject, pin.version) for p, (_, pin) in cores().items()}
+    pinned_subjects = {subject for _, subject, _ in pins}
+    first: dict[tuple[str, str], int] = {}
+    for s in seeded():
+        k = (s["purpose"], s["subject"])
+        first[k] = min(first.get(k, s["version"]), s["version"])
     subjects = {
         r["code"] for r in conn.execute("select code from subject where tenant_id = %s", (t,)).fetchall()
     }
@@ -138,18 +144,29 @@ def load(conn: db.Conn, t: db.Id) -> list[str]:
             "select text from prompt_sheet where tenant_id = %s and purpose = %s and subject = %s and version = %s",
             (t, *key),
         ).fetchone()
+        none_live = (
+            " not exists (select 1 from prompt_sheet where tenant_id = %(t)s and purpose = %(purpose)s"
+            " and subject = %(subject)s and active)"
+        )
+        new_subject_first = (
+            s["subject"] not in pinned_subjects and s["version"] == first[(s["purpose"], s["subject"])]
+        )
         if row:
             if row["text"] != s["text"]:
                 skipped.append(
                     f"{name} skipped: its file differs from the version stored (a change is a new version)"
                 )
+            elif new_subject_first:  # a draft from a load before #1398, nothing of the subject live since
+                conn.execute(
+                    "update prompt_sheet set active = true where tenant_id = %(t)s and purpose = %(purpose)s"
+                    " and subject = %(subject)s and version = %(version)s and" + none_live,
+                    {"t": t, **s},
+                )
             continue
         conn.execute(
             "insert into prompt_sheet (tenant_id, purpose, subject, version, text, active)"
-            " select %(t)s, %(purpose)s, %(subject)s, %(version)s, %(text)s, %(pinned)s and not exists"
-            " (select 1 from prompt_sheet where tenant_id = %(t)s and purpose = %(purpose)s"
-            " and subject = %(subject)s and active)",
-            {"t": t, **s, "pinned": key in pins},
+            " select %(t)s, %(purpose)s, %(subject)s, %(version)s, %(text)s, %(live)s and" + none_live,
+            {"t": t, **s, "live": key in pins or new_subject_first},
         )
     for line in skipped:
         log.warning(line)

@@ -38,8 +38,15 @@ IN_SCOPE = [
 
 def _maths_sheet(purpose: str) -> str:
     want = prompt_sheet.sheet_purpose(purpose)
-    got = [s for s in prompt_sheet.seeded() if s["purpose"] == want and s["subject"] == MATHS]
-    assert len(got) == 1, f"one maths sheet seeded for {want}"
+    pinned = {
+        pin.version for p, (_, pin) in prompt_sheet.cores().items() if prompt_sheet.sheet_purpose(p) == want
+    }
+    got = [
+        s
+        for s in prompt_sheet.seeded()
+        if s["purpose"] == want and s["subject"] == MATHS and s["version"] in pinned
+    ]
+    assert len(got) == 1, f"one pinned maths sheet seeded for {want}"
     return got[0]["text"]
 
 
