@@ -5,19 +5,20 @@ import { StatusChip } from "@/components/status-chip";
 import { rupees } from "@/lib/money-format";
 import { parentPage } from "@/lib/parent-session";
 import { parentAccount, parentPay } from "../data";
-import { PaymentsTable, parentReceipts } from "../receipts/payments";
+import { StatementTable, parentStatement, statementSoFar } from "../receipts/payments";
 import { ClaimForm } from "./claim-form";
 import { schoolToday } from "@/lib/school-clock";
 
 // The Fees tab, /parent/pay (SO-care frame 6, ticket #1136, ADR 0159 item 6, ADR 0169; one kit, ADR 0213 B4): the family's year in one
 // box (fees for the year, paid, still to pay, the next payment), then what is due now with where to pay and "After you pay" (the claim
-// with its screenshot; a claim moves no balance), then every payment the school recorded with its receipt: the family's statement.
+// with its screenshot; a claim moves no balance), then the family's whole statement: every charge and payment with the running balance (ADR 0215).
 const SERVICE = { school: "School", daycare: "Daycare", after_school: "Club", transport: "Transport" } as const;
 const whole = (n: number | string) => rupees(n).replace(/\.00$/, "");
 
 export default async function ParentPayPage() {
   const me = await parentPage();
-  const [pay, account, payments] = await Promise.all([parentPay(me.id), parentAccount(me.id), parentReceipts(me.id)]);
+  const [pay, account, everything] = await Promise.all([parentPay(me.id), parentAccount(me.id), parentStatement(me.id)]);
+  const statement = statementSoFar(everything);
   const lines = pay?.lines ?? [];
   const to = pay?.pay_to ?? null;
   const bank = to?.account_name && to.account_number && to.ifsc ? to : null; // config may hold only UPI, or only the bank
@@ -29,14 +30,10 @@ export default async function ParentPayPage() {
   const rest = lines.some((l) => l.state === "not_paid") ? "act" : lines.length ? "wait" : "quiet";
   const today = await schoolToday();
   const on = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
-  // receipts began on a day (ADR 0165): money paid before it is in the total but has no receipt, so the table alone would under-say it
-  const paidTotal = Number(account?.paid ?? 0);
-  const receipted = payments.filter((r) => r.status !== "cancelled").reduce((n, r) => n + r.amount, 0);
-  const earlier = paidTotal - receipted;
 
   return (
     <ParentFrame me={me} trail={[["Fees"]]}>
-      <ParentHead title="Fees" line="What is due, how to pay, and every payment the school has recorded." />
+      <ParentHead title="Fees" line="What is due, how to pay, and every charge and payment on your account." />
       {newest?.status === "rejected" ? (
         <Notice tone="terracotta">
           The office could not accept your payment of {whole(newest.amount)}. “{newest.reason}” {lines.length > 0 ? "Send it again with the right reference, or message" : "Message"} the school on WhatsApp.
@@ -118,16 +115,14 @@ export default async function ParentPayPage() {
         </div>
       ) : null}
 
-      <section aria-label="Payments" className="mt-[var(--space-5)] grid gap-[var(--space-2)]">
-        <h2 className="text-[length:var(--text-title-section)] font-semibold">Payments</h2>
-        {payments.length ? <PaymentsTable rows={payments} /> : null}
+      <section aria-label="Statement" className="mt-[var(--space-5)] grid gap-[var(--space-2)]">
+        <h2 className="text-[length:var(--text-title-section)] font-semibold">Statement</h2>
         <p className="text-[var(--ink-muted)]">
-          {earlier > 0.5
-            ? `${payments.length ? `These receipts cover ${whole(receipted)} of the ${whole(paidTotal)} paid.` : `The ${whole(paidTotal)} paid so far came before the school began issuing receipts.`} Those earlier payments are counted in the total above; the office can give you a statement of them.`
-            : payments.length
-              ? "Every payment the school has recorded, newest first. Open a receipt to print or save it."
-              : "No payments recorded yet. Each payment the school records gets a receipt here."}
+          {statement.length
+            ? "Every fee that has fallen due and every payment the school has recorded, oldest first, with the balance after each (“ahead” means paid before it was due). Open a receipt to print or save it."
+            : "Nothing has fallen due or been paid yet."}
         </p>
+        {statement.length ? <StatementTable rows={statement} /> : null}
       </section>
     </ParentFrame>
   );
