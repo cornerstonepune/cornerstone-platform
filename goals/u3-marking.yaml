@@ -19,7 +19,7 @@ says:
   - words: "I'm not even able to see what all validations you need from our side"
     proved_by: apps/web/tests/u3-marking.spec.ts::the queue of answers to check is the board at the stage Read, to check, its count one click away
   - words: "each sheet gets its score"
-    proved_by: "apps/web/tests/u87-assessments-board.spec.ts::B6 right side, card chosen: the assessment panel with Copies · Upload · Check · Results"
+    proved_by: "apps/web/tests/u213-assessments-one-table.spec.ts::the right side opens from Upload: Copies · Upload · Check · Results; a link that is not Google Drive is refused in words"
 manual:
   - "On live, once merged: open Marking; switch between by class, by child and by worksheet; open Check answers."
 scenarios: []

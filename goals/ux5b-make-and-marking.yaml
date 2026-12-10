@@ -24,7 +24,7 @@ says:
   - words: "They should have the right set of columns which are important."
     proved_by: "apps/web/tests/u38-make-and-marking.spec.ts::each read paper is a card with what waits on it, and its Check tab opens the paper that needs the next step"
   - words: "All these things should be expandable and collapsible."
-    proved_by: "apps/web/tests/u87-assessments-board.spec.ts::B6 right side, card chosen: the assessment panel with Copies · Upload · Check · Results"
+    proved_by: "apps/web/tests/u213-assessments-one-table.spec.ts::the right side opens from Upload: Copies · Upload · Check · Results; a link that is not Google Drive is refused in words"
 manual: []
 scenarios: []
 criteria:
