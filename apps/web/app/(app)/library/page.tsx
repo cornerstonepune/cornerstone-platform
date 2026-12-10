@@ -1,6 +1,7 @@
 import Link from "@/components/link";
 import { Answers, kindWords, Question } from "@/components/question";
 import { questionKinds } from "@/lib/question-types";
+import { AssessmentTabs } from "@/components/assessment-tabs";
 import { Screen } from "@/components/app-frame";
 import { Section } from "@/components/section";
 import { Tip } from "@/components/tip";
@@ -67,6 +68,8 @@ export default async function LibraryPage({ searchParams }: Props) {
   );
 
   return (
+    <>
+    <AssessmentTabs />
     <Screen
       stage="Question bank · every question"
       title="Every question"
@@ -268,6 +271,7 @@ export default async function LibraryPage({ searchParams }: Props) {
         ) : null}
       </Section>
     </Screen>
+    </>
   );
 }
 

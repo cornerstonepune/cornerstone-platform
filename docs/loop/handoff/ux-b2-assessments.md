@@ -22,3 +22,8 @@ Thread "Redesign assessments pages", 10 Dec 2026.
 - Paper names never wrap: the shortest skill leads (+ N more), a skill name over 26 characters is said as "N skills"; link is nowrap; the full name stays in the title tip.
 - "Sr. No." dropped from names (live showed "Sr. No. 1").
 - Local: 28 assessments specs pass; u16:134 and u33:95 fail on main too.
+
+## 10 Dec, tabs (plan/ux-b2-tabs)
+- /children/assessments and /library carry `<AssessmentTabs />` (from PR 1482) above the Screen, the same as /make.
+- Local: screens laptop /library and phone "a paper…" fail on main too; laptop /children/assessments passes when run alone (it failed once under load).
+- Levels said once each ("Hard, Medium"), from the live check 15:06 UTC.
