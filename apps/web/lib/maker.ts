@@ -172,7 +172,7 @@ export function topicLines(g: Grades, sets: SkillSet[], topic: string, band: str
  *  class's. */
 export type LineLevel = { level: Difficulty; n: number; above: string | null };
 /** A skill as a maker line offers it; `note` says a grade above the class's, or that the class was not taught it. */
-export type LineSkill = { code: string; name: string; note: string; levels: LineLevel[] };
+export type LineSkill = { code: string; name: string; note: string; objectives: string | null; levels: LineLevel[] };
 /** A topic with every skill in it, and the lines choosing the topic alone fills (`topicLines`), as `skill~level~n`. */
 export type LineTopic = { code: string; name: string; skills: LineSkill[]; fill: string[] };
 
@@ -192,6 +192,7 @@ export function lineTopics(g: Grades, sets: CountedSkillSet[], band: string, len
       const skills = [...here.filter(usable), ...here.filter((x) => !usable(x))].map((x) => ({
         code: x.code,
         name: x.name,
+        objectives: x.objectives,
         note: [usable(x) ? "" : g.name(lowest(x)), x.taught ? "" : "not taught yet"].filter(Boolean).join(" · "),
         levels: levelsOf(x).map((d) => ({ level: d, n: x.counts[d] ?? 0, above: usesLevel(g, x, d, band) ? null : g.name(gradeOf(x, d)) })),
       }));
