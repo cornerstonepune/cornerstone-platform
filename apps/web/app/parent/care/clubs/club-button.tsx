@@ -7,7 +7,7 @@ import { useFormStatus } from "react-dom";
 export function ClubButton(props: { children: ReactNode }): ReactNode {
   const { pending } = useFormStatus();
   return (
-    <button type="submit" disabled={pending} aria-busy={pending} className="b-btn b-btn-secondary" data-press>
+    <button type="submit" disabled={pending} aria-busy={pending} className="b-btn b-btn-secondary b-btn-sm" data-press>
       {props.children}
     </button>
   );
