@@ -273,3 +273,5 @@ per-child table the issue proposed; u66's "records the number" branch goes once 
 - Probe on made-up rows: every parent page 12/12 at 390 and 1440 except /parent 11 (P7: h1 greeting pinned by u190) and /login/parent 11 (no breadcrumb; sweep skips login). Test-pinned words kept: "Pay the school" h1 (u165), greeting h1 (u190); changing them needs plan/ test edits.
 
 - 10 Dec, PR 1479: lesson sheet v1 restored to its stored bytes (main prompt tests green); see docs/loop/handoff/lesson-sheet-v1-restore.md.
+
+- 10 Dec, PR (lesson sheet v2): maths lesson sheet v2 = PR 1449 lines; drafts ask with the newest seeded sheet (curriculum/cli.py `_draft_sheet`); v1 stays live and pinned; prompt row stays active:false. After deploy: load_settings, then lessons runs.
