@@ -137,3 +137,19 @@ def test_keeping_a_link_is_logged_and_leaves_step_4_at_all_kept_and_adding_one_i
     assert [(m["lo"], m["statement"], m["source"]) for m in step["mappings"]][-1] == ("TST-LO-3", "S1", "person")
     assert len(step["fixes"]) == 2
     assert step["accuracy"] == 1.0
+
+
+def test_a_fix_to_a_row_not_in_the_build_is_refused_and_changes_nothing(engine):
+    client, conn = engine
+    made = studio_rows.a_build(conn)
+    lead = _lead(conn)
+    other = conn.execute(
+        "select code from learning_objective where tenant_id = %s and band <> 'G9' and not retired limit 1",
+        (rows.tenant(conn),),
+    ).fetchone()["code"]
+    got = _fix(client, lead, made["id"], "objectives", "answer", other, {"wording": "not this build's"})
+    assert got.status_code == 404
+    gone = _fix(client, lead, made["id"], "link", "mapping", "TST-LO-1/TST-STUDIO-FW/S9", {"action": "remove"})
+    assert gone.status_code == 404
+    assert _step(client, lead, made["id"], "objectives")["fixes"] == []
+    assert _step(client, lead, made["id"], "link")["fixes"] == []
