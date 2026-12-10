@@ -13,7 +13,9 @@ import { StatTiles } from "@/components/stat-tile";
 import { StatusChip } from "@/components/status-chip";
 import { shortDate } from "@/lib/queries-coordinator";
 import type { Column } from "@/lib/ux-rules";
-import { ChildLink, ClassLink } from "./entity";
+import { ChildLink } from "./entity";
+import { GradeChip } from "@/components/grade-chip";
+import { classGrades } from "@/lib/class-grades";
 import { Pct, PctBlock, Trend } from "./pct";
 import type { Register } from "./data";
 import { childNames, say, type ChildRow, type ClassRow, type Overview, type Reason } from "./read";
@@ -64,7 +66,7 @@ export async function OverviewTab({ ov, email, names, at, load, reg, prev, why }
   const picked = why && tags.has(why) ? why : undefined;
   const watching = why === "watch" || picked !== undefined;
   const listed = picked ? watched.filter((w) => w.why.includes(picked as Reason)) : watched;
-  const who = await childNames(email, watched.map((w) => w.child.child_id));
+  const [who, grades] = await Promise.all([childNames(email, watched.map((w) => w.child.child_id)), classGrades(ov.classes.map((c) => c.class_id))]);
 
   const withToday = ov.start <= ov.today && ov.today <= ov.end;
   const shown = ov.classes.filter((c) => c.pct !== null || reg.get(c.class_id)?.taken);
@@ -88,7 +90,7 @@ export async function OverviewTab({ ov, email, names, at, load, reg, prev, why }
 
   const months = [...new Set(shown.flatMap((c) => Object.keys(c.months)))].sort();
   const classCols: Column<ClassRow>[] = [
-    { key: "class", label: "Class", width: "10rem", keep: true, value: named, cell: (c) => <ClassLink id={c.class_id} name={named(c)} /> },
+    { key: "class", label: "Class", width: "10rem", keep: true, value: named, cell: (c) => <GradeChip grade={grades.get(c.class_id) ?? ""} label={named(c)} href={`/children/${c.class_id}`} /> },
     ...(withToday
       ? ([
           {
@@ -134,7 +136,7 @@ export async function OverviewTab({ ov, email, names, at, load, reg, prev, why }
 
   const watchCols: Column<Watched>[] = [
     { key: "child", label: "Child", width: "12rem", keep: true, value: (w) => who.get(w.child.child_id), cell: (w) => <ChildLink id={w.child.child_id} name={who.get(w.child.child_id) ?? "A child"} /> },
-    { key: "class", label: "Class", width: "9rem", keep: true, value: (w) => names.get(w.child.class_id), cell: (w) => <ClassLink id={w.child.class_id} name={names.get(w.child.class_id) ?? ""} /> },
+    { key: "class", label: "Class", width: "9rem", keep: true, value: (w) => names.get(w.child.class_id), cell: (w) => <GradeChip grade={grades.get(w.child.class_id) ?? ""} label={names.get(w.child.class_id) ?? ""} href={`/children/${w.child.class_id}`} /> },
     { key: "term", label: "Term", width: "5rem", num: true, keep: true, value: (w) => say(w.child.pct), cell: (w) => <Pct p={w.child.pct} watch={ov.watch_pct} /> },
     { key: "present", label: "Present", width: "5.5rem", num: true, value: (w) => w.child.present },
     { key: "absent", label: "Away", width: "4.5rem", num: true, value: (w) => w.child.absent },

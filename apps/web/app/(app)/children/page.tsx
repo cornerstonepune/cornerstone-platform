@@ -9,6 +9,8 @@ import { PeekProvider, PeekSheet } from "@/components/children/peek";
 import { EmptyState } from "@/components/empty-state";
 import { FilterBar, type Filter } from "@/components/filter-bar";
 import { DataTable } from "@/components/data-table";
+import { GradeChip } from "@/components/grade-chip";
+import { classGrades } from "@/lib/class-grades";
 import type { Column } from "@/lib/ux-rules";
 import { SwitchedOff } from "@/components/children/switched-off";
 import { requireStaff } from "@/lib/auth";
@@ -69,6 +71,7 @@ export default async function Children({ searchParams }: { searchParams: Promise
   // several classes and nothing narrowed: one row a class (live sweep, 10 Dec: every child of every class ran to 10 screens). A class
   // opens its children; a search or "Needs attention" still lists children across classes.
   const overview = several && !f.cls && !f.q && !f.show && sp.group === undefined;
+  const grades = overview ? await classGrades(t.classes.map((c) => c.id)) : new Map<string, string>();
   const perClass = t.classes.map((c) => {
     const kids = t.rows.filter((r) => r.classId === c.id);
     return {
@@ -84,7 +87,7 @@ export default async function Children({ searchParams }: { searchParams: Promise
   });
   type PerClass = (typeof perClass)[number];
   const classCols: Column<PerClass>[] = [
-    { key: "class", label: "Class", width: "11rem", keep: true, value: (c) => c.section, cell: (c) => <Link href={href({ cls: c.id })} className="font-semibold whitespace-nowrap">{c.section}</Link> },
+    { key: "class", label: "Class", width: "11rem", keep: true, value: (c) => c.section, cell: (c) => <GradeChip grade={grades.get(c.id) ?? ""} label={c.section} href={href({ cls: c.id })} /> },
     { key: "n", label: "Children", num: true, width: "6.5rem", value: (c) => c.n },
     { key: "help", label: "Need help on a skill", num: true, width: "11rem", value: (c) => c.help, tone: (c) => (c.help ? "wait" : null) },
     { key: "away", label: "Not seen two weeks", num: true, width: "11rem", value: (c) => c.away, tone: (c) => (c.away ? "wait" : null) },
