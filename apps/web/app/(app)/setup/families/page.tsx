@@ -91,7 +91,7 @@ export default async function FamiliesPage({ searchParams }: Props) {
       key: "child", label: "Child", keep: true, value: (e) => person(e.first, e.last),
       cell: (e) => <EntityLink kind="child" id={null}>{person(e.first, e.last)}</EntityLink>,
     },
-    { key: "row", label: "File row", num: true, width: "6rem", value: (e) => e.sourceRow },
+    { key: "row", label: "In the file", width: "6rem", value: (e) => (e.sourceRow == null ? null : `row ${e.sourceRow}`) },
     {
       key: "family", label: "Family", keep: true, value: (e) => e.familyName,
       cell: (e) => (e.familyId ? <Link href={keepQ({ open: `family:${e.familyId}` })} data-open-key={`family:${e.familyId}`}><EntityLink kind="family" id={e.familyId} inside>{e.familyName ?? "Family"}</EntityLink></Link> : null),
