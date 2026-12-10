@@ -42,8 +42,8 @@ checker reads it, an educator signs it and the subject's signer countersigns it 
    - **Connect** comes last. Children practise on their own and only here may the maths book or a worksheet be used. Name it
      in a step ("Set children to work in their maths book"). When a book page is given, cite it in `connect.book_page`; otherwise
      leave `book_page` empty. End with one exit question every child answers, so the educator knows who has it.
-3. **Steps are actions.** Each step is one move in the order it happens, beginning with a verb, 25 words or fewer (code counts them and refuses
-   step 26: aim for 15 to 20, and make a long move two steps): an
+3. **Steps are actions.** Each step is one move in the order it happens, beginning with a verb, 35 words or fewer (code counts them; aim for
+   15 to 25, and make a long move two steps): an
    action together with the question or instruction that goes with it is one step. At most 6 steps a part. "Teach the
    concept" or "Explain addition" is not a step: say what is said, shown or handled.
 4. **Time adds up.** Each part says its `minutes`; `minutes` for the lesson is their sum, between the `minutes_min` and

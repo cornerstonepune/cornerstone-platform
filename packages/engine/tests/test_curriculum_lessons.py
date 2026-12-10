@@ -402,3 +402,22 @@ def test_the_blind_sample_shows_checked_lessons_whole_and_the_same_pick_twice(sc
         and "Show ten counters in a row" in both
     )
     assert lessons.sample(c, t, "G3", 30).startswith("# G3 lessons: blind sample of 0")
+
+
+def test_an_unscored_prompt_writes_only_drafts_that_no_one_can_sign_live(school):
+    c, t = school["c"], school["t"]
+    who = _signer(c, t)
+    c.execute(
+        "insert into config (tenant_id, key, value, description) values (%s, %s, 'true', '')"
+        " on conflict (tenant_id, key) do update set value = excluded.value",
+        (t, lessons.DRAFTS_KEY),
+    )
+    assert lessons.drafting(c, {"active": False}, t) and not lessons.drafting(c, {"active": True}, t)
+    rep = lessons.make(
+        c, t, "G2", asker(LO_L_A=[good("LO-L-A"), PASS], LO_L_B=[good("LO-L-B", ["LO-L-A"], "M_SEEN"), PASS])
+    )
+    got = made(c, t)
+    assert rep.checked == 2 and (got["LO-L-A"]["status"], got["LO-L-B"]["status"]) == ("draft", "draft")
+    assert lessons.sign_pre_educator(c, t, "G2", who) == 1  # the fixture's checked LO-L-D only: a draft is never signed
+    assert {made(c, t)[lo]["status"] for lo in ("LO-L-A", "LO-L-B")} == {"draft"}
+    assert "blind sample of 2" in lessons.sample(c, t, "G2", 30)
