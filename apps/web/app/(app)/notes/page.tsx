@@ -89,7 +89,7 @@ export default async function Notes({ searchParams }: { searchParams: Promise<Q>
         action={
           coord ? (
             <Link href="/my-day" className="btn secondary">
-              Back to Today
+              Back to My day
             </Link>
           ) : oldest ? (
             <ActionLink kind="sign" primary href={openHref(oldest.note_id)} scroll={false}>

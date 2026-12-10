@@ -6,6 +6,7 @@
 import { useState, useSyncExternalStore, useTransition } from "react";
 import { PhotoRule } from "@/components/capture-bar";
 import { ICON_SIZE, Icon } from "@/lib/icons";
+import { ActionButton } from "@/components/ui/action";
 import { photoTarget, startTyped } from "../../notes/actions";
 
 /** Type the marks: the empty note for this class and lesson, opened on the confirm screen. `main` when the microphone is not an option. */
@@ -14,11 +15,12 @@ export function TypeMarks({ classId, sessionId, main }: { classId: string; sessi
   const [pending, go] = useTransition();
   return (
     <>
-      <button
+      <ActionButton
+        kind="make"
         type="button"
+        primary={main}
         disabled={pending}
-        className={main ? "btn !min-h-14 w-full justify-center" : "btn secondary !min-h-14 w-full justify-center min-[700px]:w-auto"}
-        data-typed
+        data-typed=""
         onClick={() =>
           go(async () => {
             const out = await startTyped(classId, sessionId);
@@ -27,7 +29,7 @@ export function TypeMarks({ classId, sessionId, main }: { classId: string; sessi
         }
       >
         Type the marks
-      </button>
+      </ActionButton>
       {said ? <p role="alert" className="text-[length:var(--text-label)] text-terracotta">{said}</p> : null}
     </>
   );
@@ -61,8 +63,10 @@ export function AddPhoto({ classId, sessionId }: { classId: string; sessionId: s
     });
   return (
     <div className="grid gap-2" data-add-photo data-ready={ready ? "" : undefined}>
-      <label className="btn secondary !min-h-14 w-full cursor-pointer justify-center gap-2 min-[700px]:w-auto">
-        <Icon name="photo" size={ICON_SIZE.row} />
+      <label className="b-act w-fit cursor-pointer" data-action="upload">
+        <span className="b-act-i" aria-hidden="true">
+          <Icon name="photo" size={ICON_SIZE.table} />
+        </span>
         Add a photo
         <input type="file" accept="image/jpeg,image/png,image/heic" className="sr-only" disabled={pending || !ready} onChange={(e) => e.target.files?.[0] && send(e.target.files[0])} />
       </label>

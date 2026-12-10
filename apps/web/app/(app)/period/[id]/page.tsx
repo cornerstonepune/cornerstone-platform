@@ -55,7 +55,7 @@ export default async function Period({ params, searchParams }: { params: Promise
     if (!slot || !(await mayRead(me, slot.section))) notFound();
     const coordinates = me.role === "coordinator" || me.role === "admin";
     return (
-      <Screen stage={`Period · ${slot.starts_at} · ${classWords(slot)}`} title="No lesson here" purpose="Nothing is planned in this period on this day. It may have been moved away on purpose." action={<Link href="/my-day" className="btn secondary">Back to Today</Link>} next={{ href: `/timetable?view=day&class=${q.class}${q.day ? `&day=${q.day}` : ""}`, label: "The day" }}>
+      <Screen stage={`Period · ${slot.starts_at} · ${classWords(slot)}`} title="No lesson here" purpose="Nothing is planned in this period on this day. It may have been moved away on purpose." action={<Link href="/my-day" className="btn secondary">Back to My day</Link>} next={{ href: `/timetable?view=day&class=${q.class}${q.day ? `&day=${q.day}` : ""}`, label: "The day" }}>
         <EmptyState next={coordinates ? { href: "/timetable", label: "Open the Timetable" } : undefined}>No lesson here.</EmptyState>
       </Screen>
     );
@@ -186,7 +186,7 @@ export default async function Period({ params, searchParams }: { params: Promise
             <TypeMarks classId={s.class_id} sessionId={id} main />
           ) : (
             <Link href="/my-day" className="btn secondary">
-              Back to Today
+              Back to My day
             </Link>
           )
         }
@@ -199,7 +199,7 @@ export default async function Period({ params, searchParams }: { params: Promise
         </p>
         {a ? (
           <>
-            <nav className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2" aria-label="This lesson">
+            <nav className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 [&>a]:inline-flex [&>a]:min-h-[var(--tap)] [&>a]:items-center" aria-label="This lesson">
               {/* the site's Link, as every other: a page change, not a reload that streams the activity's page in again */}
               {open ? (
                 <Link href={open} data-open-activity>
@@ -209,7 +209,7 @@ export default async function Period({ params, searchParams }: { params: Promise
               <Link href={`/children/${s.class_id}`}>The class</Link>
             </nav>
             {mine ? (
-              <section className="mb-4 grid max-w-xl gap-2" aria-label="Record this lesson" data-record-lesson>
+              <section className="mb-5 grid max-w-xl gap-2" aria-label="Record this lesson" data-record-lesson>
                 {recording ? <TypeMarks classId={s.class_id} sessionId={id} /> : null}
                 <AddPhoto classId={s.class_id} sessionId={id} />
                 <p className="b-caption" data-kept>
