@@ -186,13 +186,9 @@ export default async function SkillPage({ params, searchParams }: Props) {
           <GradesPanel s={s} grades={g} saved={Boolean(q.grades)} />
           <Section
             id="levels"
-            title="At each level"
+            title={<>At each level <Tip term="level">Each skill is taught at four levels: Easy, Medium, Hard and Advance. A level is approved on its own, and only approved levels reach papers.</Tip></>}
             why={bankless ? "what the child does at each level, its sample questions, and how it is asked" : "the level in words, and a real question from the bank"}
           >
-            <p className="b-label mb-[var(--space-2)] inline-flex items-center gap-[var(--space-1)] text-[var(--ink-muted)]">
-              Four levels, each approved on its own
-              <Tip term="level">Each skill is taught at four levels: Easy, Medium, Hard and Advance. A level is approved on its own, and only approved levels reach papers.</Tip>
-            </p>
             <div className={`grid gap-3 ${bankless ? "" : "md:grid-cols-2 xl:grid-cols-4"}`}>
               {levelsOf(s).map((d) => {
                 const it = example(d);

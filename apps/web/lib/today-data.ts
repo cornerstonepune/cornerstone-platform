@@ -3,8 +3,6 @@
 import { cache } from "react";
 import { EngineDown, engineSendWithin } from "./engine";
 import type { Day } from "./educator/types";
-import { weekOrNull } from "./educator/data";
-import { isLesson } from "./educator/period";
 import type { Session } from "./auth";
 import { actingAsEducator } from "./acting-view";
 import { sql } from "./db";
@@ -15,12 +13,6 @@ import type { School } from "./today-school";
  *  group reaches (`reachOf`, the database's one rule), never by naming a role. A coordinator acting as an educator (the bar's switch)
  *  gets the educator's, as an educator would: a view, never a permission. The page and the bar's count both ask this, so they agree. */
 export const schoolVersion = cache(async (me: Session): Promise<boolean> => (await reachOf(me)).classes === null && !(await actingAsEducator(me)));
-
-/** How many hours a note may wait before it is late: the school's setting (voice.confirm_within_hours, 48). */
-export const lateAfterHours = cache(async (): Promise<number> => {
-  const [r] = await sql<{ v: number | null }[]>`select (value #>> '{}')::int as v from config where key = 'voice.confirm_within_hours'`;
-  return r?.v ?? 48;
-});
 
 export type TodoRow = { note_id: string; activity: string | null; activity_name: string | null; received_at: string; age_hours: number; state: string };
 export type Todo = { groups: Record<"to_confirm" | "fix_this" | "left_unconfirmed" | "being_read", { count: number; rows: TodoRow[] }> };
@@ -97,14 +89,6 @@ export const schoolNotes = (me: Pick<Session, "email">) => coordinatorOf(me.emai
  *  does not give them (the route is not deployed, or the person is not a coordinator) the screen shows what it can read elsewhere. */
 export const schoolCounts = (me: Pick<Session, "email">) => countsOf(me.email);
 
-/** The id of each lesson (a session) of a class on a day, by its period: the engine's day names the period, and the page for one lesson is the session's. */
-export async function sessionsOf(classId: string, day: string): Promise<Record<string, string>> {
-  const rows = await sql<{ id: string; period_id: string }[]>`
-    select s.id::text, s.period_id::text from session s join school_day d on d.id = s.school_day_id
-    where s.school_class_id = ${classId} and d.on_date = ${day}`;
-  return Object.fromEntries(rows.map((r) => [r.period_id, r.id]));
-}
-
 /** The next teaching fortnight of a class's year after a day (its number and first day), for a day outside every fortnight to say
  *  when lessons start again; null when none is on record. */
 export async function nextFortnight(classId: string, after: string): Promise<{ number: number; starts_on: string } | null> {
@@ -112,38 +96,6 @@ export async function nextFortnight(classId: string, after: string): Promise<{ n
     select f.number, f.starts_on::text from fortnight f join school_class c on c.tenant_id = f.tenant_id and c.academic_year_id = f.academic_year_id
     where c.id = ${classId}::uuid and f.kind = 'teaching' and f.starts_on > ${after}::date order by f.starts_on limit 1`;
   return f ?? null;
-}
-
-const addDays = (d: string, n: number) => new Date(Date.parse(`${d}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
-
-/** The next school day after a day with no lesson on which the class has a lesson (page charter B1: on a holiday, Today shows that day):
- *  within a fortnight, the first later day of this week or the next that the engine's week (/timetable/week) gives a lesson; outside every
- *  fortnight, or when none is found, the first day of the class's next teaching fortnight (with its number). Null when neither is on record. */
-export async function nextLessonDay(me: Pick<Session, "email">, d: Pick<Day, "day" | "class" | "fortnight">): Promise<{ day: string; fortnight: number | null } | null> {
-  if (d.fortnight)
-    for (const w of [d.day, addDays(d.day, 7)]) {
-      const week = await weekOrNull(me, { class_id: d.class.id, week_of: w }).catch(() => null);
-      const found = week?.days.find((x) => x.day > d.day && x.kind !== "holiday" && x.kind !== "none" && x.periods.some(isLesson));
-      if (found) return { day: found.day, fortnight: null };
-    }
-  const f = await nextFortnight(d.class.id, d.day);
-  return f ? { day: f.starts_on, fortnight: f.number } : null;
-}
-
-export type Happening = { day: string; what: string };
-/** What is different about the days from `from` for seven days: a day that is not a teaching day (a holiday, changed timing) with its note, and a fortnight that begins. */
-export async function nextWeekEvents(from: string): Promise<Happening[]> {
-  const [days, fortnights] = await Promise.all([
-    sql<{ day: string; kind: string; note: string | null }[]>`
-      select distinct on_date::text as day, kind, note from school_day
-      where on_date between ${from}::date and ${from}::date + 6 and kind <> 'teaching' order by day`,
-    sql<{ day: string; number: number | null }[]>`
-      select starts_on::text as day, number from fortnight where starts_on between ${from}::date and ${from}::date + 6 and kind = 'teaching'`,
-  ]);
-  return [
-    ...days.map((d) => ({ day: d.day, what: d.kind === "holiday" ? `Holiday${d.note ? `: ${d.note}` : ""}` : d.kind === "changed_timing" ? `Changed timing${d.note ? `: ${d.note}` : ""}` : `No school day on record${d.note ? `: ${d.note}` : ""}` })),
-    ...fortnights.map((f) => ({ day: f.day, what: f.number ? `Fortnight ${f.number} begins` : "A fortnight begins" })),
-  ].sort((a, b) => a.day.localeCompare(b.day));
 }
 
 /** The two figures of the strip that are notes, from her groups: left unconfirmed (do now), and still waiting within their time (this

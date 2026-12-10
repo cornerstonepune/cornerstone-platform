@@ -9,6 +9,7 @@ import { KindTile } from "@/components/kind-tile";
 import { Notice } from "@/components/parts";
 import { StackBar } from "@/components/stack-bar";
 import { Stepper } from "@/components/stepper";
+import { ActionButton, ActionLink } from "@/components/ui/action";
 import { GROUPS, groupOf } from "@/lib/copy-groups";
 import { requireStaff } from "@/lib/auth";
 import { sql } from "@/lib/db";
@@ -169,15 +170,15 @@ export default async function AssessmentPage({ params, searchParams }: Props) {
             {toApprove ? (
               <form action={approveThisPack}>
                 <input type="hidden" name="key" value={key} />
-                <button type="submit" className="btn" data-ux={mainId === "approve" ? "action" : undefined}>Approve the pack</button>
+                <ActionButton kind="sign" primary={mainId === "approve"} data-ux={mainId === "approve" ? "action" : undefined}>Approve the pack</ActionButton>
               </form>
             ) : null}
             {toApprove ? (
-              <button type="button" className="btn secondary" aria-disabled="true" title="Print appears once the pack is approved">Print</button>
+              <ActionButton kind="print" type="button" aria-disabled="true" title="Print appears once the pack is approved">Print</ActionButton>
             ) : printHref ? (
-              <a href={printHref} target="_blank" rel="noreferrer" className="btn secondary" data-ux={mainId === "print" ? "action" : undefined}>
+              <ActionLink kind="print" primary={mainId === "print"} href={printHref} target="_blank" rel="noreferrer" data-ux={mainId === "print" ? "action" : undefined}>
                 Print
-              </a>
+              </ActionLink>
             ) : null}
           </div>
           {out.length ? (
@@ -301,10 +302,10 @@ export default async function AssessmentPage({ params, searchParams }: Props) {
     <Screen
       stage={`${a.band ? g.name(a.band) : "Assessment"} · ${live.length} papers`}
       title={named.name}
-      purpose="The board's assessment panel, full page: its copies, upload, the answers to check and its results."
+      purpose="One assessment: each child's copy, the scans, the answers to check and the results."
       next={{ href: "/children", label: "Children" }}
       // with nothing of its own to press, the one main action is the way back to the board, the assessment open on it
-      action={mainId ? undefined : <Link href={`/children/assessments?open=assessment:${openIdOf(key)}`} className="btn">Back to the board</Link>}
+      action={mainId ? undefined : <Link href="/children/assessments" className="btn">Every assessment</Link>}
     >
       {q.said ? (
         <p role="status" className="mb-3 p-3">

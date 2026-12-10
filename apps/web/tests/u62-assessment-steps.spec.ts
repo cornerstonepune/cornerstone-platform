@@ -3,7 +3,7 @@
  * assessment has been through and the one thing to do next, and a file listed against its assessment. No page is opened.
  */
 import { expect, test } from "@playwright/test";
-import { laneOf, waitsFor } from "../lib/assessment-ui";
+import { waitsFor } from "../lib/assessment-ui";
 import {
   actionOf,
   actionOfSig,
@@ -181,7 +181,6 @@ test("a copy held away is not waited for once another copy is back; with none ba
   const done = held({ printed: 1, "signed off": 27 }, 1);
   expect(actionOf(done, 0)).toEqual({ kind: "results", label: "See results" });
   expect(waitsFor(done, 0)).toMatchObject({ state: "done", words: "Results in · 1 away" });
-  expect(laneOf(actionOf(done, 0).kind)?.key).toBe("results");
   expect(stepCells(done).next).toBeNull();
   // the away copy is still a copy of it: 27 of 28, never "Replaced by a newer one"
   expect(stepCells(done).total).toBe(28);

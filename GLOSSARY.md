@@ -71,8 +71,8 @@ _Domain terms, one line each. Agents use these words exactly in code, tickets an
 | three signals | blank, wrong, wrong-with-working; always kept distinct | |
 | week declaration | the educator's statement of what was taught this week | |
 | prescription | which skill and level a child gets next, and why | |
-| sheet template | a paper's design | sheet instance |
-| sheet instance | one printed copy for one child, with QR `CS` + 6 hex | sheet template |
+| sheet template | a paper's design | sheet instance; a subject sheet (part of a prompt) |
+| sheet instance | one printed copy for one child, with QR `CS` + 6 hex | sheet template; a subject sheet (part of a prompt) |
 | spare | an extra unassigned copy in a pack | |
 | pack | a class's printed papers, in order, with a key | |
 | home paper | a paper sent home after the class picture | |
@@ -95,6 +95,8 @@ _Domain terms, one line each. Agents use these words exactly in code, tickets an
 | curriculum proposal | a machine-made curriculum change waiting for a person | |
 | prompt | a versioned row; a new version needs `engine eval` scored before it's active | a string in code (a defect) |
 | eval case | a scored example a prompt version is tested on | |
+| core (prompt) | the locked part of an AI step's prompt, in git and changed only by ADR: the skill's frame and SKILL.md, or a prompt file, with one `{{sheet}}` slot the subject sheet fills (ADR 0195, #1394) | a prompt row (core plus sheet, as the run reads it) |
+| subject sheet | the per-subject part of an AI step's prompt: that subject's words, rules and examples for one purpose, held as versioned rows (`prompt_sheet`, one active per subject and purpose; a version's words are never rewritten); core plus sheet is the prompt. Maths' first sheets are its words from before the split, byte for byte | a printed sheet (sheet template, sheet instance) |
 | flow_run | one logged run of a flow, with its cost | |
 | machine-made vs person | the `source` of a row; machine data never overwrites a person's edit | |
 | fortnight / week A, B | the two-week timetable pattern | |

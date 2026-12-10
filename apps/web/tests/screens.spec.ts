@@ -139,7 +139,7 @@ for (const { name, width, height } of SIZES) {
     // Upload papers page, which listed a student's papers, is retired into the assessment)
     await page.goto("/children/assessments?class=SCREENS-TEST", { waitUntil: "networkidle" });
     // the card's "check" action lands straight on the first paper waiting for a person (18 Nov)
-    await page.locator('[data-lane="check"] [data-card-next]').first().click();
+    await page.locator('[data-assessment-next][data-action="check"]').first().click();
     // the paper opens on its own screen (the old /capture/<sheet> is retired): the h1 says what is done here and the
     // line above it names which paper, by its grade and the child (name and Roll)
     await expect(page).toHaveURL(/\/children\/assessments\/[^/]+\/[^/?#]+/);

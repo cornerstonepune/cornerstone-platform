@@ -60,7 +60,8 @@ export function DataTable<T>({
   columns: readonly Column<T>[];
   rows: readonly T[];
   rowKey: (row: T) => string;
-  more: More<T>;
+  /** Paged or grouped (being retired, ADR 0213 rule 12: no pagination). None: every row, in one scrolling table. */
+  more?: More<T>;
   limit?: number;
   extras?: RowExtras<T>;
   sort?: Sort;
@@ -71,7 +72,7 @@ export function DataTable<T>({
   folds?: Folds<T>;
   /** A class on the table itself, for a screen whose rows need their own layout (globals.css scopes it to that class). */
   tableClass?: string;
-  /** A last cell of icon buttons (components/ui/icon-button.tsx), faint until the row is under the pointer or chosen. It has no heading of its own (a screen reader hears "Actions"). */
+  /** A last cell of small row buttons, faint until the row is under the pointer or chosen. It has no heading of its own (a screen reader hears "Actions"). */
   actions?: (row: T) => React.ReactNode;
   /** The width of the actions cell when its buttons carry words (a CSS length); the icon buttons' room without it. */
   actionsWidth?: string;
@@ -89,7 +90,7 @@ export function DataTable<T>({
   const cols = visibleColumns(columns, rows);
   // without a `tone`, a row takes the tone of its state column's StatusChip (every table with a status column, on every screen); grey is no edge
   tone ??= autoTone(cols);
-  if ("by" in more) {
+  if (more && "by" in more) {
     const { by, href } = more;
     return (
       <div className="grid gap-4" data-block="DataTable">
@@ -122,7 +123,7 @@ export function DataTable<T>({
       </div>
     );
   }
-  if (folds) return <div data-block="DataTable"><Grid label={label} cols={cols} rows={rows} folds={folds} rowKey={rowKey} extras={extras} sort={sort} dense={dense} tableClass={tableClass} actions={actions} actionsWidth={actionsWidth} selected={selected} tone={tone} wide={wide} select={select} />{bar}</div>;
+  if (folds || !more) return <div data-block="DataTable"><Grid label={label} cols={cols} rows={rows} folds={folds} rowKey={rowKey} extras={extras} sort={sort} dense={dense} tableClass={tableClass} actions={actions} actionsWidth={actionsWidth} selected={selected} tone={tone} wide={wide} select={select} />{bar}</div>;
   const p =
     "of" in more
       ? { rows: rows.slice(0, limit), page: Math.max(1, more.page), pages: Math.max(1, Math.ceil(more.of / limit)) }

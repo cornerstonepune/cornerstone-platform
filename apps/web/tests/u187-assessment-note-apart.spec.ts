@@ -84,8 +84,8 @@ test.afterAll(async () => {
 
 async function report(page: Page, roll?: number) {
   await page.goto(BOARD);
-  await page.locator("[data-kcard]").first().click();
-  const href = (await page.locator("[data-block=DetailPanel] [data-panel-full]").getAttribute("href"))!;
+  // the paper's name in the one table opens its own page (ADR 0213 batch B2)
+  const href = (await page.locator("a[data-assessment-row]").first().getAttribute("href"))!;
   await page.goto(`${href}/report${roll ? `/${roll}` : ""}`);
 }
 

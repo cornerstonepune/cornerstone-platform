@@ -45,7 +45,7 @@ def _run(conn: db.Conn, tenant: db.Id, build_id: str, step: str) -> dict[str, An
         "select id, status, result, updated_at < now() - make_interval(mins => %s) as quiet from flow_run"
         " where tenant_id = %s and flow = %s and request ->> 'build' = %s and request ->> 'step' = %s"
         " order by started_at desc, created_at desc limit 1",
-        (_stale_minutes(conn), tenant, FLOW, build_id, step),
+        (stale_minutes(conn), tenant, FLOW, build_id, step),
     ).fetchone()
     if r is None:
         return None
@@ -56,8 +56,25 @@ def _run(conn: db.Conn, tenant: db.Id, build_id: str, step: str) -> dict[str, An
     return {"id": str(r["id"]), "state": state, "done": r["result"].get("done", 0), "why": why}
 
 
-def _stale_minutes(conn: db.Conn) -> int:
+def stale_minutes(conn: db.Conn) -> int:
     return int(settings.required(conn, STALE_KEY))
+
+
+def sweep(conn: db.Conn, tenant: db.Id, flow: str, key: str) -> None:
+    """A run of `flow` holding `key` left running with no heartbeat past the threshold has stalled: it ends, and frees
+    the key (S9). A step's run and a sheet's try or score (#1395) are swept alike."""
+    conn.execute(
+        "update flow_run set status = 'error', error = %s, finished_at = now(), idempotency_key = null"
+        " where tenant_id = %s and flow = %s and idempotency_key = %s and status = 'running'"
+        " and updated_at < now() - make_interval(mins => %s)",
+        (
+            f"stopped: no sign of life for {stale_minutes(conn)} minutes",
+            tenant,
+            flow,
+            key,
+            stale_minutes(conn),
+        ),
+    )
 
 
 def progress(conn: db.Conn, tenant: db.Id, found: dict[str, Any]) -> dict[str, Any]:
@@ -345,19 +362,7 @@ def start_in(
     within_caps(conn, {step: estimate(conn, tenant, build_id, step, only)["worst_rupees"]})
     # the version the run asks with: what the fix log names as the maker of what it makes (S5)
     prompt = studio.version_label(studio.prompt_of(conn, tenant, step, b["subject_code"]))
-    # a run left running with no heartbeat past the threshold has stalled: it ends, and frees the step (S9)
-    conn.execute(
-        "update flow_run set status = 'error', error = %s, finished_at = now(), idempotency_key = null"
-        " where tenant_id = %s and flow = %s and idempotency_key = %s and status = 'running'"
-        " and updated_at < now() - make_interval(mins => %s)",
-        (
-            f"stopped: no sign of life for {_stale_minutes(conn)} minutes",
-            tenant,
-            FLOW,
-            f"{build_id}:{step}",
-            _stale_minutes(conn),
-        ),
-    )
+    sweep(conn, tenant, FLOW, f"{build_id}:{step}")
     request = {
         "build": build_id,
         "step": step,

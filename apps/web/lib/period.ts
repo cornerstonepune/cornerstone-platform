@@ -62,22 +62,6 @@ export async function lastTime(classId: string, activity: string, before: string
   return { day, counts, named };
 }
 
-export type DaySession = { id: string; starts_at: string; name: string };
-
-/** The class's lessons with an activity on a day, by time: the periods a note can be about. A fixed part of the day has no activity
- *  to record, so it is not offered. */
-export async function sessionsOfDay(classId: string, day: string): Promise<DaySession[]> {
-  return sql<DaySession[]>`
-    select s.id, to_char(p.starts_at, 'HH24:MI') as starts_at, coalesce(a.name, nullif(s.text, ''), p.label) as name
-    from session s
-    join school_day d on d.id = s.school_day_id
-    join period p on p.id = s.period_id
-    left join plan_entry pe on pe.id = s.plan_entry_id
-    left join activity a on a.id = coalesce((select x.id from activity x where x.tenant_id = s.tenant_id and x.code = s.activity_code), pe.activity_id)
-    where s.school_class_id = ${classId} and d.on_date = ${day}::date and s.kind <> 'fixed'
-    order by p.starts_at`;
-}
-
 /** How many of the class's children have been seen on this activity (a mark replaced by a correction counts once), and how many are on the roll. */
 export async function seenOn(classId: string, activity: string): Promise<{ seen: number; total: number }> {
   const [r] = await sql<{ seen: number; total: number }[]>`

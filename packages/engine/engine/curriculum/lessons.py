@@ -81,7 +81,7 @@ def skill() -> dict[str, Any]:
 _OBJECTIVES = """
 select o.code, o.title, o.unit, o.unit_code, o.unit_ord from learning_objective o
 where o.tenant_id = %(t)s and o.band = %(grade)s and o.subject_code = %(subject)s and not o.retired
-  and (%(only)s::text is null or o.code = %(only)s) and not exists (select 1 from lesson l where l.tenant_id = o.tenant_id and l.lo_code = o.code and l.status <> 'retired')
+  and (%(only)s::text is null or o.code = %(only)s) and (%(made_too)s or not exists (select 1 from lesson l where l.tenant_id = o.tenant_id and l.lo_code = o.code and l.status <> 'retired'))
 order by o.unit_code nulls last, o.unit_ord, o.code"""
 
 _NEIGHBOURS = """
@@ -162,15 +162,17 @@ def _facts(
 
 
 def plan(conn: db.Conn, t: db.Id, grade: str, sk: dict[str, Any] | None = None, lo: str | None = None,
-         limit: int | None = None) -> tuple[list[Target], int]:  # fmt: skip
+         limit: int | None = None, made_too: bool = False) -> tuple[list[Target], int]:  # fmt: skip
     """(the lessons to make with their inputs, at most `limit` and only `lo` when named; how many objectives wait for
-    a unit). Raises NotInScope first."""
+    a unit). `made_too`: objectives with a lesson as well (a dry run of a sheet draft, #1395). Raises NotInScope first."""
     sk = sk or skill()
     code = lq.subject_of(conn, t, grade)
     subject = db.one(conn, "select code, name from subject where tenant_id = %s and code = %s", (t, code))
     todo: list[Target] = []
     waiting = 0
-    for o in conn.execute(_OBJECTIVES, {"t": t, "grade": grade, "subject": code, "only": lo}).fetchall():
+    for o in conn.execute(
+        _OBJECTIVES, {"t": t, "grade": grade, "subject": code, "only": lo, "made_too": made_too}
+    ).fetchall():
         if o["unit_code"] is None:
             waiting += 1
         elif limit is None or len(todo) < limit:

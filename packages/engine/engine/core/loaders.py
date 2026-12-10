@@ -14,6 +14,7 @@ from engine.core import (
     english,
     frameworks,
     history,
+    prompt_sheet,
     question_formats,
     register,
     settings,
@@ -340,6 +341,7 @@ def load_all() -> dict[str, int]:
             settings.load,
             _skill_sets,
             subject_map.load_subjects,
+            prompt_sheet.load,  # the subject sheets (#1394), once their subjects are rows
             english.subject,
             english.mistakes,
         ):
@@ -374,6 +376,7 @@ def load_settings() -> dict[str, int]:
         t = _tenant(conn)
         settings.load(conn, t)
         subject_map.load_subjects(conn, t)
+        prompt_sheet.load(conn, t)  # #1394: never fails the load; a sheet it cannot place is skipped and said
         subject_map.apply(conn, t)
         english.samples(conn, t)
         # CP-54: like the samples, rows that approve nothing; a link a person made is kept

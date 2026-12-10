@@ -7,6 +7,7 @@ import { rollsSaid, type WentRow } from "@/lib/queries-upload";
 import type { Looks } from "@/lib/subject-looks";
 import { subjectLook } from "@/lib/subject-looks";
 import type { Column } from "@/lib/ux-rules";
+import { ActionLink } from "@/components/ui/action";
 
 // Where each page went (ADR 0184): this week's files, a row for each file and assessment its papers belong to, how its pages were placed
 // (the QR, the code printed in words, a person), and what waits. A child is a class and Sr. No.; another class's papers are counted, never named.
@@ -60,9 +61,11 @@ export function WhereItWent({ rows, looks, subjects, href }: { rows: WentRow[]; 
       value: (r) => r.id,
       cell: (r) =>
         r.kind === "assessment" && r.assessment ? (
-          <Link href={r.toCheck ? `${assessmentHref(r.assessment.key)}?go=check` : assessmentHref(r.assessment.key)} className="btn secondary">
-            {r.toCheck ? "Check" : "Open"}
-          </Link>
+          r.toCheck ? (
+            <ActionLink kind="check" small href={`${assessmentHref(r.assessment.key)}?go=check`}>Check</ActionLink>
+          ) : (
+            <Link href={assessmentHref(r.assessment.key)} className="btn secondary">Open</Link>
+          )
         ) : null,
     },
   ];

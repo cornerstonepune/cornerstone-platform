@@ -45,8 +45,16 @@ def _check_input(skill: dict[str, Any], inputs: dict[str, Any]) -> None:
         raise SkillRefusal(f"{skill['name']}: input is off its contract: {e.message}") from e
 
 
-def model_ask(conn: db.Conn, version: int | None = None, stage: str | None = None) -> Ask:
-    """The asker that calls the model through the adapter. A reply off its schema comes back as {"_refused": why}."""
+def model_ask(
+    conn: db.Conn,
+    version: int | None = None,
+    stage: str | None = None,
+    subject: str | None = None,
+    sheet: int | None = None,
+) -> Ask:
+    """The asker that calls the model through the adapter. A reply off its schema comes back as {"_refused": why}.
+    `subject`: the run's subject, whose sheet the prompt is composed with (#1395; none: the shared words); `sheet`: one
+    version of that sheet (a draft tried or scored)."""
     from engine.adapters import llm  # the one outside service, named only here
 
     def ask(purpose: str, variables: dict[str, Any], about: str) -> dict[str, Any]:
@@ -55,7 +63,14 @@ def model_ask(conn: db.Conn, version: int | None = None, stage: str | None = Non
         }  # a row, read at every call
         try:
             return llm.generate(
-                conn, purpose, {**school, **variables}, version=version, stage=stage, about=about
+                conn,
+                purpose,
+                {**school, **variables},
+                version=version,
+                stage=stage,
+                about=about,
+                subject=subject,
+                sheet=sheet,
             )
         except llm.LLMSchemaError as e:
             return {"_refused": str(e)}

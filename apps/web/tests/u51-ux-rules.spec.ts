@@ -102,7 +102,8 @@ async function breaks(page: Page): Promise<string[]> {
       for (const t of document.querySelectorAll("main table")) {
         // its own rows: a table opened under a row (copies, papers) is counted as its own table
         const rows = [...t.querySelectorAll(":scope > tbody > tr:not(.under)")];
-        if (rows.length > limit) out.add("long-table");
+        // a table folded into groups (one tbody each) keeps each group under the limit, not the whole table
+        if ([...t.querySelectorAll(":scope > tbody")].some((b) => b.querySelectorAll(":scope > tr:not(.under)").length > limit)) out.add("long-table");
         // a paged table keeps its columns the same on every page: a column with nothing on this page has its words on another
         const paged = !!t.closest("div")?.parentElement?.querySelector("nav[aria-label$=' pages']");
         const width = paged ? 0 : Math.max(0, ...rows.map((r) => r.children.length));
@@ -248,13 +249,13 @@ test("Assessments is a table of aligned columns with the one filter row, and a s
   expect(await breaks(page)).toEqual([]);
   const table = page.locator(".data-table table").first();
   const heads = (await table.locator("thead th").allTextContents()).map((h) => h.trim());
-  for (const h of ["Assessment", "Class", "Papers back", "Waits for", "Next"]) expect(heads, "columns").toContain(h);
+  for (const h of ["Paper", "Class", "Back", "Waits for", "Next"]) expect(heads, "columns").toContain(h);
   // text left, numbers right, a state in the middle: heading and cells together
   const align = async (name: string) => {
     const i = heads.indexOf(name);
     return table.locator(`tbody tr[data-assessment] td:nth-child(${i + 1})`).first().evaluate((el) => getComputedStyle(el).textAlign);
   };
-  expect(await align("Assessment")).toBe("left");
+  expect(await align("Paper")).toBe("left");
   expect(await align("Waits for")).toBe("center");
   // every status carries an icon and a word, and is one of the three colours
   const chips = table.locator("[data-status]");

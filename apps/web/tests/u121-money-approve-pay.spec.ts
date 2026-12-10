@@ -104,7 +104,7 @@ test("an operations lead approves, sends back and the next claim opens by itself
   expect(await page.content()).not.toContain(EDUCATOR.email);
   await shot(page, "approve-1440-list");
 
-  await rows(page).nth(0).click();
+  await rows(page).nth(0).getByRole("link").first().click(); // the claim's name opens it (a row of the grid, ADR 0213)
   await expect(page).toHaveURL(onClaim(claim.a));
   const panel = page.locator("#detail-panel");
   await expect(panel.locator("[data-panel-title]")).toHaveText(VENDOR.a);
@@ -179,7 +179,7 @@ test("a founder marks an approved claim paid with the date, how and the referenc
   await expect(page.locator(`[data-claim-row="${claim.b}"]`)).toHaveCount(0);
   const mine = [claim.a, claim.c];
   expect(await rows(page).evaluateAll((r, ids) => r.map((e) => e.getAttribute("data-claim-row")).filter((id) => ids.includes(id ?? "")), mine)).toEqual(mine);
-  await page.locator(`[data-claim-row="${claim.a}"]`).click();
+  await page.locator(`[data-claim-row="${claim.a}"]`).getByRole("link").first().click();
   await expect(page).toHaveURL(onClaim(claim.a));
   const panel = page.locator("#detail-panel");
   const amount = panel.locator("[data-claim-amount]");
@@ -200,7 +200,7 @@ test("a founder marks an approved claim paid with the date, how and the referenc
   await panel.getByRole("button", { name: "Mark paid" }).click();
   await expect(page.locator(`[data-said="refused"]`)).toContainText("reference");
   await expect(page.locator(`[data-claim-row="${claim.c}"]`)).toHaveCount(1);
-  await page.locator(`[data-claim-row="${claim.c}"]`).click();
+  await page.locator(`[data-claim-row="${claim.c}"]`).getByRole("link").first().click();
   await page.locator("#detail-panel").locator('select[name="mode"]').selectOption("Cash");
   await page.locator("#detail-panel").getByLabel("Reference").fill("U121-RCPT-9");
   await page.locator("#detail-panel").getByRole("button", { name: "Mark paid" }).click();
@@ -223,7 +223,7 @@ test("the worst case reads and works at 1440 and at 400 px: a very long vendor, 
     expect(await sideways(lead)).toBeLessThanOrEqual(1);
     if (width === 400) expect(await tooSmall(lead)).toEqual([]);
     await shot(lead, `approve-${width}-worst-list`);
-    await lead.locator(`[data-claim-row="${long}"]`).click();
+    await lead.locator(`[data-claim-row="${long}"]`).getByRole("link").first().click();
     await expect(lead.locator("#detail-panel [data-claim-amount]")).toHaveText("₹9,99,99,99,999.99");
     expect(await sideways(lead)).toBeLessThanOrEqual(1);
     if (width === 400) expect(await tooSmall(lead)).toEqual([]);
@@ -246,7 +246,7 @@ test("the worst case reads and works at 1440 and at 400 px: a very long vendor, 
   expect(await sideways(founder)).toBeLessThanOrEqual(1);
   expect(await tooSmall(founder)).toEqual([]);
   await shot(founder, "pay-400-list");
-  await founder.locator(`[data-claim-row="${long}"]`).click();
+  await founder.locator(`[data-claim-row="${long}"]`).getByRole("link").first().click();
   await expect(founder).toHaveURL(onClaim(long));
   expect(await sideways(founder)).toBeLessThanOrEqual(1);
   expect(await tooSmall(founder)).toEqual([]);
@@ -257,20 +257,17 @@ test("the worst case reads and works at 1440 and at 400 px: a very long vendor, 
   expect((await sql`select payment_ref from expense where id = ${long}`)[0].payment_ref).toBe("U121-UTR-LONG");
 });
 
-test("a long queue is read ten at a time and a claim named in the address opens on its own page", async ({ browser }) => {
+test("a long queue is one grid, oldest first, with no pages; a claim named in the address opens chosen", async ({ browser }) => {
   const ids: string[] = [];
   for (let i = 0; i < 23; i++) ids.push(await file(`U121 Queue ${String(i + 1).padStart(2, "0")}`, "10.00", 100 - i, { campus: campus.other, bill: false }));
   const page = await as(browser, LEAD_TWO.email);
   await page.goto("/money/approve");
-  await expect(rows(page)).toHaveCount(10);
-  await expect(page.getByText("Page 1 of 3")).toBeVisible();
-  await page.getByRole("link", { name: "Later →" }).click();
-  await expect(page.getByText("Page 2 of 3")).toBeVisible();
-  await expect(rows(page).first()).toContainText("U121 Queue 11");
+  // no pages (ADR 0213 item 12, Nimish 7 Dec): all 23 in one grid that scrolls, the oldest first
+  await expect(rows(page)).toHaveCount(23);
+  await expect(page.getByRole("link", { name: "Later →" })).toHaveCount(0);
+  await expect(rows(page).first()).toContainText("U121 Queue 01");
   await page.goto(`/money/approve?open=claim:${ids[22]}`);
-  await expect(page.getByText("Page 3 of 3")).toBeVisible();
-  await expect(rows(page)).toHaveCount(3);
-  await expect(page.locator(`[data-claim-row="${ids[22]}"]`)).toHaveAttribute("aria-current", "true");
+  await expect(page.locator(`[data-claim-row="${ids[22]}"]`)).toHaveAttribute("data-selected", "");
   // the last claim decided, the next to open is the first that still waits
   await page.locator("#detail-panel").getByRole("button", { name: "Approve" }).click();
   await expect(page).toHaveURL(onClaim(ids[0]));

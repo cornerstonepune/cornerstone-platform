@@ -140,6 +140,7 @@ export default async function QuestionBank({ searchParams }: { searchParams: Pro
       title="Question bank"
       purpose="The bank's questions for the skills your classes are taught, by level. Open one to read it as it prints."
       next={{ href: "/setup/curriculum", label: "Curriculum" }}
+      details={{ href: "/library", label: "Every question, by kind" }}
       panel={
         <DetailPanel
           open={chosen?.opened ?? null}

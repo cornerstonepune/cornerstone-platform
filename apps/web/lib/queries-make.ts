@@ -37,12 +37,6 @@ export async function homeByClass(week?: string, scope: Scope = EVERY_CLASS): Pr
     order by class_band(c.tenant_id, c.section), c.section`;
 }
 
-/** How many children the engine proposes a home paper for this week, in the classes a person sees — as Today counts
- *  them. */
-export async function proposedHomePapers(week?: string, scope: Scope = EVERY_CLASS): Promise<number> {
-  return (await homeByClass(week, scope)).reduce((n, c) => n + c.proposed, 0);
-}
-
 export type Proposal = {
   areas: { name: string; level: string; why: string; questions: { item_key: string; text: string }[] }[];
   /** the engine's code for the questions shown, which the approval names back (goals/preview-before-print.yaml) */
