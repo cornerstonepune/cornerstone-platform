@@ -54,7 +54,7 @@
       "built": "live",
       "takes": ["scans on this Mac", "each old paper's answer key"],
       "gives": ["capture", "item_result"],
-      "files": ["engine/w3_read/legacy.py", "engine/w3_read/paper_file.py", "engine/w3_read/checked.py", "engine/w3_read/cli_legacy.py", "engine/w3_read/external.py", "engine/w3_read/stale.py", "engine/w3_read/reread.py"],
+      "files": ["engine/w3_read/legacy.py", "engine/w3_read/paper_file.py", "engine/w3_read/checked.py", "engine/w3_read/cli_legacy.py", "engine/w3_read/legacy_levels.py", "engine/w3_read/external.py", "engine/w3_read/stale.py", "engine/w3_read/reread.py"],
       "commands": ["engine legacy import", "engine legacy remark", "engine read again"],
       "screens": [],
       "subject": {"any": false, "note": "Maths only: each old paper's answer key is maths, and the reader reads numbers. Marking moved to marking.py (N9)."}
