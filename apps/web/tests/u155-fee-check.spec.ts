@@ -3,7 +3,7 @@
  * "the right side, the detail and the action page opens up where someone can make the change, put in a comment"; shipped first on
  * the live family page, then the /fees drawer). Three checks, never layout:
  *   1 the desk lists a family with an open check, and the family's page says why
- *   2 "Correct" reverses the line and adds the new amount with the comment (a comment is required); the balance moves
+ *   2 "Change" reverses the line and adds the new amount with the comment (a comment and a review are required, nothing is written before Confirm); the balance moves
  *   3 "Mark checked" needs a comment, then closes the check, and the family leaves the desk's list
  * The made-up family is tests/fee-rows.ts aFeeAccount (owed 2,88,500, paid 77,500, balance 2,11,000); its check is a `fee_check` row
  * (the 2026-27 balances migration). Money and checks are never deleted; `forgetFees` takes the made-up children out.
@@ -45,16 +45,21 @@ test("1. the desk lists the family that needs a check, and its page says why", a
   await expect(here).toContainText(`Riya${TAG}`);
 });
 
-test("2. Correct reverses the line and adds the new amount with the comment; a comment is required", async ({ page }) => {
+test("2. Change reverses the line and adds the new amount with the comment; a comment and a review are required", async ({ page }) => {
   await page.goto(`/fees/${f.family}`);
-  await owedRow(page).getByLabel("New amount").fill("60000");
-  await owedRow(page).getByRole("button", { name: "Correct" }).click();
-  await expect(page.getByText("Say why: nothing was changed.")).toBeVisible();
+  const row = owedRow(page);
+  await row.getByRole("button", { name: "Change" }).click();
+  await row.getByLabel("New amount").fill("60000");
+  await row.getByRole("button", { name: "Review change" }).click();
+  await expect(row.getByRole("alert")).toHaveText("Say why: it is shown in the history.");
   const [before] = await sql<{ n: number }[]>`select count(*)::int as n from fee_charge where family_id = ${f.family}`;
 
-  await owedRow(page).getByLabel("New amount").fill("60000");
-  await owedRow(page).getByLabel("Comment").fill(`father confirmed ${TAG}`);
-  await owedRow(page).getByRole("button", { name: "Correct" }).click();
+  await row.getByLabel(/^Why/).fill(`father confirmed ${TAG}`);
+  await row.getByRole("button", { name: "Review change" }).click();
+  await expect(row).toContainText("₹60,000");
+  const [held] = await sql<{ n: number }[]>`select count(*)::int as n from fee_charge where family_id = ${f.family}`;
+  expect(held.n, "nothing is written before Confirm").toBe(before.n);
+  await row.getByRole("button", { name: "Confirm change" }).click();
   await expect(page.getByText("Corrected.")).toBeVisible();
 
   const lines = await sql<{ amount: string; kind: string; label: string; due: string; note: string | null; by: string; reverses: string | null }[]>`
