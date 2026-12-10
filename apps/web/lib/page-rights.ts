@@ -23,6 +23,9 @@ const OWN: readonly (readonly [string, string])[] = [
   ["/educator/materials", "timetable"], // the materials of the week's lessons, reached from the Timetable
   ["/topic-actions", "curriculum"], // "taught / not yet" said of a topic, from My day or Curriculum
   ["/voice", "today"], // a voice note, recorded from My day
+  // Fees' own tabs with rights of their own (10 Dec 2026: they are tabs of the Fees line, no longer lines of the menu)
+  ["/fees/care", "care"],
+  ["/fees/receipts", "receipts"],
 ];
 
 const under = (path: string, prefix: string) => path === prefix || path.startsWith(`${prefix}/`);

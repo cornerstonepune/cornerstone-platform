@@ -16,3 +16,4 @@ On a short window (745 px tall) the foot's toggle sat below the rail's scroll. T
 - globals.css: `.rail-body` fades at the bottom (mask on `--space-4`), no scrollbar.
 - Done: the Fees tab is "Fee list"; "Families" is only /setup/families.
 - Fees tab "Families" renamed "Fee list" (coordinator OK, 10 Dec), so one name is one page.
+- lib/page-rights.ts OWN maps /fees/care -> care and /fees/receipts -> receipts (rights no longer come from a menu line; u198 test 1).
