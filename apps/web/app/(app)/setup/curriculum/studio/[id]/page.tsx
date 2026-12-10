@@ -222,11 +222,12 @@ function Prompt({ step }: { step: RunStep }) {
   );
 }
 
-/** What a fix's before or after says, in words: a wording, a link and its fit, a unit, or nothing (removed, or not there before). */
+/** What a fix's before or after says, in words: a wording, a lesson's line, a link and its fit, a unit, or nothing (removed, or not there before). */
 function said(v: Row[string] | Record<string, unknown>, none: string, units: Map<string, string>): string {
   if (v == null) return none;
   const o = v as Record<string, unknown>;
   if (o.wording != null) return String(o.wording);
+  if (o.text != null) return o.line != null ? `${String(o.part)} line ${String(o.line)}: ${String(o.text)}` : String(o.text);
   if (o.statement != null) return `${String(o.statement)} (${FIT[String(o.fit)]?.words ?? String(o.fit)})`;
   if ("unit" in o) return o.unit == null ? "Not placed" : (units.get(String(o.unit)) ?? String(o.unit));
   return none;
@@ -331,8 +332,12 @@ function Answers({ run, step, back, page, href, runnable }: View) {
     ];
     return <DataTable label={`${step.name}: units`} columns={cols} rows={rows} rowKey={(r) => text(r.code)} {...table} extras={{ attrs: (r) => ({ "data-row": text(r.code) }) }} />;
   }
-  if (step.key === "lessons")
-    return <DataTable label={`${step.name}: lessons`} columns={LESSONS} rows={rows} rowKey={(r) => text(r.code)} {...table} extras={{ attrs: (r) => ({ "data-row": text(r.code) }) }} />;
+  if (step.key === "lessons") {
+    // each lesson opens its own page (#1396): read it in order, change a line, sign it
+    const open = (r: Row) => <Link href={`${STUDIO}/${run.id}/lessons/${encodeURIComponent(text(r.code))}`} data-lesson-link>{text(r.title)}</Link>;
+    const columns = LESSONS.map((c) => (c.key === "title" ? { ...c, cell: open } : c));
+    return <DataTable label={`${step.name}: lessons`} columns={columns} rows={rows} rowKey={(r) => text(r.code)} {...table} extras={{ attrs: (r) => ({ "data-row": text(r.code) }) }} />;
+  }
   const columns: Column<Row>[] = [{ ...OBJECTIVE, key: "code", value: (r) => text(r.code), cell: (r) => lo(r.code) }, WORDING, OLD];
   return (
     <DataTable label={`${step.name}: answers`} columns={columns} rows={rows} rowKey={(r) => text(r.code)} {...table} extras={{ attrs: (r) => ({ "data-row": text(r.code) }) }}

@@ -650,6 +650,16 @@
   .b-selbar .b-act { background: var(--ground); color: var(--ink); }
   .b-selbar-clear { min-height: calc(var(--tap) - var(--space-1)); padding: 0 var(--space-2); border: 0; background: none; color: var(--bar-ink); font: inherit; font-size: var(--text-secondary); cursor: pointer; }
 
+  /* A section of a page (ADR 0213, P5/P6; components/section.tsx): heading, count, why, a link at the right; content in no box */
+  .b-sec { min-width: 0; scroll-margin-top: var(--space-5); }
+  .b-sec + .b-sec { margin-top: var(--space-3); }
+  .b-sec-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-2); margin-bottom: var(--space-2); }
+  .b-sec-h h2 { margin: 0; font-size: var(--text-title-section); line-height: var(--lh-title-section); font-weight: 600; color: var(--ink); }
+  .b-sec-n { color: var(--ink-muted); font-size: var(--text-secondary); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .b-sec-why { color: var(--ink-muted); font-size: var(--text-secondary); }
+  .b-sec-aside { margin-left: auto; font-size: var(--text-secondary); }
+  .b-sec-b { min-width: 0; overflow-x: auto; }
+
   /* Back and forward beside the breadcrumb (ADR 0213, P7) */
   .b-hist { display: inline-flex; gap: var(--space-0); margin-right: var(--space-2); }
   /* a full tap target on a phone or touch screen (u121: 44 px at 400 px); compact only where a fine pointer and a wide screen are */

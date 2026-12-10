@@ -688,12 +688,12 @@ table.grid tbody tr[data-tone="wait"] td.lead {
   table.grid.list tbody tr:not(.under) > td.lead {
     font-size: var(--text-body);
   }
-  /* the title cell's link holds its second line under it, not beside it */
+  /* the title cell's link holds its second line under it, not beside it, and stays a thumb's size (ADR 0213 P3 card rules) */
   table.grid.list tbody tr:not(.under) > td:first-child a {
     flex-direction: column;
     align-items: flex-start;
     justify-content: center;
-    min-height: 0;
+    min-height: var(--tap);
   }
   /* a row with no action of its own keeps no empty line for one */
   table.grid.list tbody tr:not(.under) > td.act:not(:has(a, button)) {
@@ -785,12 +785,12 @@ table.grid tbody tr[data-tone="wait"] td.lead {
   table.grid.list tbody tr:not(.under) > td.lead {
     font-size: var(--text-body);
   }
-  /* the title cell's link holds its second line under it, not beside it */
+  /* the title cell's link holds its second line under it, not beside it, and stays a thumb's size (ADR 0213 P3 card rules) */
   table.grid.list tbody tr:not(.under) > td:first-child a {
     flex-direction: column;
     align-items: flex-start;
     justify-content: center;
-    min-height: 0;
+    min-height: var(--tap);
   }
   /* a row with no action of its own keeps no empty line for one */
   table.grid.list tbody tr:not(.under) > td.act:not(:has(a, button)) {
@@ -990,4 +990,12 @@ table.grid tbody tr[data-tone="wait"] td.lead {
   .tabbar-sheet {
     max-height: 70dvh;
   }
+}
+
+/* Print chosen (components/print-chosen.tsx, ADR 0213 P4): on paper, only the page's title and the ticked rows of its tables. */
+@media print {
+  body[data-print-chosen] :is(nav, header, aside, footer, [data-block="SelectBar"], [data-block="FilterBar"], [data-block="StatTiles"], .b-actionrow) { display: none !important; }
+  body[data-print-chosen] tr:has([data-pick-row]):not(:has([data-pick-row]:checked)) { display: none; }
+  body[data-print-chosen] :is(input[type="checkbox"], col.pick) { display: none; }
+  body[data-print-chosen] section:not(:has([data-pick-row]:checked)):has(table) { display: none; }
 }
