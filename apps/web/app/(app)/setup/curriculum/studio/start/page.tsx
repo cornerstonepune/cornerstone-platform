@@ -11,14 +11,7 @@ import { StatusChip } from "@/components/status-chip";
 import { Button } from "@/components/ui/button";
 import { requireStaff } from "@/lib/auth";
 import { needRight } from "@/lib/rights";
-import {
-  home,
-  library,
-  rupees,
-  startEstimate,
-  type Choice,
-  type Library,
-} from "@/lib/studio";
+import { home, library, rupees, startEstimate, type Choice, type Library } from "@/lib/studio";
 import type { Column } from "@/lib/ux-rules";
 import { priceStrands, startCurriculum } from "./actions";
 
@@ -30,54 +23,25 @@ const STUDIO = "/setup/curriculum/studio";
 const HERE = `${STUDIO}/start`;
 type Strand = Library["strands"][number];
 // One row per place a curriculum can come from: each framework of the subject in the library, then the school's own objectives.
-type Source = {
-  kind: "framework" | "objectives";
-  code: string;
-  name: string;
-  library: string;
-  here: string;
-  chosen: boolean;
-  href: string;
-  use: string;
-};
-const list = (v: string | string[] | undefined) =>
-  v == null ? [] : Array.isArray(v) ? v : [v];
+type Source = { kind: "framework" | "objectives"; code: string; name: string; library: string; here: string; chosen: boolean; href: string; use: string };
+const list = (v: string | string[] | undefined) => (v == null ? [] : Array.isArray(v) ? v : [v]);
 const one = (v: string | string[] | undefined) => list(v)[0] ?? "";
 
-export default async function StartPage({
-  searchParams,
-}: {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
-}) {
+export default async function StartPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   await needRight("curriculum");
   const me = await requireStaff();
   const q = await searchParams;
   // with nothing chosen yet, the page opens on the subject and grade of the curriculum most recently started, else the school's first
   const studio = await home(me.email);
-  const last = [...studio.builds].sort((a, b) =>
-    b.started_at.localeCompare(a.started_at),
-  )[0];
-  const first =
-    one(q.subject) && one(q.grade) ? null : await library(me.email, "", "", "");
-  const subject =
-    one(q.subject) || last?.subject || first?.subjects[0]?.code || "";
+  const last = [...studio.builds].sort((a, b) => b.started_at.localeCompare(a.started_at))[0];
+  const first = one(q.subject) && one(q.grade) ? null : await library(me.email, "", "", "");
+  const subject = one(q.subject) || last?.subject || first?.subjects[0]?.code || "";
   const grade = one(q.grade) || last?.grade || first?.grades[0]?.code || "";
-  const source: Choice["source_kind"] =
-    one(q.source) === "objectives" ? "objectives" : "framework";
+  const source: Choice["source_kind"] = one(q.source) === "objectives" ? "objectives" : "framework";
   const lib = await library(me.email, subject, grade, "");
-  const framework =
-    source === "framework"
-      ? ((
-          lib.frameworks.find((f) => f.code === one(q.framework)) ??
-          lib.frameworks[0]
-        )?.code ?? "")
-      : "";
-  const shelf = framework
-    ? await library(me.email, subject, grade, framework)
-    : lib;
-  const strands = list(q.strands).filter((s) =>
-    shelf.strands.some((r) => r.strand === s),
-  );
+  const framework = source === "framework" ? ((lib.frameworks.find((f) => f.code === one(q.framework)) ?? lib.frameworks[0])?.code ?? "") : "";
+  const shelf = framework ? await library(me.email, subject, grade, framework) : lib;
+  const strands = list(q.strands).filter((s) => shelf.strands.some((r) => r.strand === s));
   const choice: Choice = {
     subject,
     grade,
@@ -85,22 +49,11 @@ export default async function StartPage({
     source_ref: framework,
     strands,
   };
-  const cost =
-    source === "objectives" || framework
-      ? await startEstimate(me.email, choice)
-      : null;
-  const subjectName =
-    shelf.subjects.find((s) => s.code === subject)?.name ?? subject;
+  const cost = source === "objectives" || framework ? await startEstimate(me.email, choice) : null;
+  const subjectName = shelf.subjects.find((s) => s.code === subject)?.name ?? subject;
   const gradeName = shelf.grades.find((g) => g.code === grade)?.name ?? grade;
-  const already = studio.builds.find(
-    (b) =>
-      b.subject === subject &&
-      b.grade === grade &&
-      b.source_kind === source &&
-      b.source_ref === framework,
-  );
-  const to = (over: Record<string, string>) =>
-    `${HERE}?${new URLSearchParams({ subject, grade, source, ...(framework ? { framework } : {}), ...over })}`;
+  const already = studio.builds.find((b) => b.subject === subject && b.grade === grade && b.source_kind === source && b.source_ref === framework);
+  const to = (over: Record<string, string>) => `${HERE}?${new URLSearchParams({ subject, grade, source, ...(framework ? { framework } : {}), ...over })}`;
   const columns: Column<Strand>[] = [
     {
       key: "tick",
@@ -117,18 +70,7 @@ export default async function StartPage({
         />
       ),
     },
-    {
-      key: "strand",
-      label: "Strand",
-      width: "20rem",
-      value: (s) => s.strand,
-      tip: (
-        <Tip term="strand">
-          One area of the framework, such as counting or shapes. Take some
-          strands to try the Studio on a small part first.
-        </Tip>
-      ),
-    },
+    { key: "strand", label: "Strand", width: "20rem", value: (s) => s.strand, tip: <Tip term="strand">One area of the framework, such as counting or shapes. Take some strands to try the Studio on a small part first.</Tip> },
     {
       key: "codes",
       label: "Codes",
@@ -151,12 +93,7 @@ export default async function StartPage({
       num: true,
       keep: true,
       width: "9rem",
-      tip: (
-        <Tip term="Ours already">
-          Objectives the school already has for this strand at this grade. The
-          machine writes only the ones still missing.
-        </Tip>
-      ),
+      tip: <Tip term="Ours already">Objectives the school already has for this strand at this grade. The machine writes only the ones still missing.</Tip>,
       value: (s) => s.objectives,
       cell: (s) => <span data-objectives>{s.objectives}</span>,
     },
@@ -198,19 +135,8 @@ export default async function StartPage({
         </span>
       ),
     },
-    {
-      key: "library",
-      label: "In the library",
-      width: "11rem",
-      value: (r) => r.library,
-    },
-    {
-      key: "here",
-      label: "At this grade",
-      width: "20rem",
-      value: (r) => r.here,
-      cell: (r) => <span className="whitespace-nowrap">{r.here}</span>,
-    },
+    { key: "library", label: "In the library", width: "11rem", value: (r) => r.library },
+    { key: "here", label: "At this grade", width: "20rem", value: (r) => r.here, cell: (r) => <span className="whitespace-nowrap">{r.here}</span> },
   ];
   return (
     <Screen
@@ -219,10 +145,7 @@ export default async function StartPage({
       purpose="Pick a subject, grade and source. The machine writes objectives, links them and orders units, then stops at gate 1."
       next={{ href: STUDIO, label: "Studio" }}
     >
-      <Panel
-        title="1 · Subject, grade and source"
-        label="Subject, grade and source"
-      >
+      <Panel title="1 · Subject, grade and source" label="Subject, grade and source">
         <FilterBar
           action={HERE}
           keep={{ source }}
@@ -264,11 +187,7 @@ export default async function StartPage({
             )
           }
         />
-        {!lib.frameworks.length ? (
-          <p className="b-muted">
-            The school&apos;s library has no framework for {subjectName} yet.
-          </p>
-        ) : null}
+        {!lib.frameworks.length ? <p className="b-muted">The school&apos;s library has no framework for {subjectName} yet.</p> : null}
       </Panel>
       <form action={startCurriculum} className="contents">
         <input type="hidden" name="subject" value={subject} />
@@ -277,10 +196,7 @@ export default async function StartPage({
         <input type="hidden" name="framework" value={framework} />
         {source === "framework" && framework ? (
           <Panel title="2 · The whole thing, or some strands?" label="Strands">
-            <p className="b-muted">
-              Start small if you want to see it work first. You can add the rest
-              later without redoing these.
-            </p>
+            <p className="b-muted">Start small if you want to see it work first. You can add the rest later without redoing these.</p>
             {shelf.strands.length ? (
               <>
                 <DataTable
@@ -293,26 +209,14 @@ export default async function StartPage({
                   extras={{ attrs: (s) => ({ "data-strand": s.strand }) }}
                 />
                 {shelf.strands.map((s) => (
-                  <input
-                    key={s.strand}
-                    type="hidden"
-                    name="every"
-                    value={s.strand}
-                  />
+                  <input key={s.strand} type="hidden" name="every" value={s.strand} />
                 ))}
-                <Button
-                  type="submit"
-                  formAction={priceStrands}
-                  variant="outline"
-                  size="sm"
-                >
+                <Button type="submit" formAction={priceStrands} variant="outline" size="sm">
                   Price the ticked strands
                 </Button>
               </>
             ) : (
-              <EmptyState>
-                This framework has no statements at {gradeName}&apos;s levels.
-              </EmptyState>
+              <EmptyState>This framework has no statements at {gradeName}&apos;s levels.</EmptyState>
             )}
           </Panel>
         ) : null}
@@ -321,8 +225,7 @@ export default async function StartPage({
             {already ? (
               <div className="flex flex-wrap items-center gap-[var(--space-2)]">
                 <span>
-                  {gradeName} {subjectName} from this source is already being
-                  built.
+                  {gradeName} {subjectName} from this source is already being built.
                 </span>
                 <Button asChild variant="outline" size="sm">
                   <Link href={`${STUDIO}/${already.id}`}>Open it</Link>
@@ -336,41 +239,23 @@ export default async function StartPage({
                   </Button>
                   <span>
                     Code&apos;s estimate for steps 3 to 5: {rupees(cost.rupees)}
-                    {source === "framework"
-                      ? ` (${cost.statements.toLocaleString("en-IN")} statements)`
-                      : ""}
-                    , at worst {rupees(cost.worst_rupees)}. Lessons and
-                    questions are priced separately after gate 1{" "}
-                    <Tip term="gate 1">
-                      The first time a person signs: you read the objectives,
-                      links and units the machine made before lessons are
-                      written.
-                    </Tip>
-                    .
+                    {source === "framework" ? ` (${cost.statements.toLocaleString("en-IN")} statements)` : ""}, at worst {rupees(cost.worst_rupees)}. Lessons
+                    and questions are priced separately after gate 1{" "}
+                    <Tip term="gate 1">The first time a person signs: you read the objectives, links and units the machine made before lessons are written.</Tip>.
                   </span>
                 </div>
                 {cost.caps.map((c) => (
                   <p key={c.campaign} data-cap={c.campaign} className="b-muted">
-                    Campaign {c.campaign}: {rupees(c.spent_inr)} spent of its{" "}
-                    {rupees(c.cap_inr)} cap; this start could add up to{" "}
-                    {rupees(c.worst_inr)}
-                    {c.spent_inr + c.worst_inr > c.cap_inr
-                      ? ", past the cap, so Start will be refused."
-                      : "."}
+                    Campaign {c.campaign}: {rupees(c.spent_inr)} spent of its {rupees(c.cap_inr)} cap; this start could add up to {rupees(c.worst_inr)}
+                    {c.spent_inr + c.worst_inr > c.cap_inr ? ", past the cap, so Start will be refused." : "."}
                   </p>
                 ))}
                 {source === "framework" && shelf.strands.length ? (
-                  <p className="b-muted">
-                    Start takes the strands ticked above; the price is for the
-                    strands last priced.
-                  </p>
+                  <p className="b-muted">Start takes the strands ticked above; the price is for the strands last priced.</p>
                 ) : null}
               </>
             ) : (
-              <span>
-                Choose a framework from the library or the school&apos;s own
-                objectives to see the price.
-              </span>
+              <span>Choose a framework from the library or the school&apos;s own objectives to see the price.</span>
             )}
           </div>
         </Panel>
