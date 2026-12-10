@@ -41,3 +41,4 @@ Thread "Redesign the curriculum experience". Nimish, 2026-12-10: "the curriculum
 - Live probe: on the bank at 1440 the answers are right-aligned now, but rows are still 54 px because long word problems wrap. The bank is 4.6 screens at 390 and skills is 4.3 at 390.
 - Fix: kit Column `phone: false` (left off phone cards, CSS `td.desk`). Skills Levels uses it, since it is the same on almost every row. Bank: Level moves before Topic and skill, Kind is `line`, Topic and skill is 18rem and Answer 7rem, so a question gets about 700 px.
 - Open: a long text question can't fit on one line at 1440. An ellipsis fails P13 and a wrap fails P3, so the UX owner was asked whether question rows count as exempt.
+- 22:50 UTC: the UX owner said no truncation and no new exemption. The bank question cell is now the kit two-line cell (question, then topic and skill), and the Topic and skill column is gone.
