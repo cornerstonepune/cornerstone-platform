@@ -142,7 +142,7 @@ def builds(conn: db.Conn, tenant: db.Id) -> list[dict[str, Any]]:
 # where no kind is linked yet, those of its grade that sit over the registry skills the objective itself links to
 # (`learning_objective_skill` -> `skill.registry_codes`, as /setup/curriculum reads an objective's skills). No table
 # `skill_set` exists: retired.skill_set_version is history only.
-_OLD_NAMES: LiteralString = (
+OLD_NAMES: LiteralString = (
     " left join lateral (select array_agg(distinct s.name order by s.name) as names from skill s"
     "  where s.tenant_id = lo.tenant_id and (s.code in (select q.skill_set_code from question_objective q"
     "   where q.tenant_id = lo.tenant_id and q.lo_code = lo.code and q.status <> 'retired')"
@@ -159,10 +159,10 @@ _ANSWERS: dict[str, LiteralString] = {
     # the units of the subject and grade, in order, with where each stands
     "units": "select code, title, status, ord from curriculum_unit where tenant_id = %(t)s"
     " and subject_code = %(subject)s and grade = %(grade)s order by ord",
-    # an objective beside the names educators taught it by (`_OLD_NAMES`), read, never copied
+    # an objective beside the names educators taught it by (`OLD_NAMES`), read, never copied
     "objectives": "select lo.code, lo.title as wording, coalesce(old.names, '{}') as old_names"
     " from learning_objective lo"
-    + _OLD_NAMES
+    + OLD_NAMES
     + " where lo.tenant_id = %(t)s and lo.subject_code = %(subject)s"
     " and lo.band = %(grade)s and not lo.retired order by lo.ord nulls last, lo.code",
     # the lessons of the build's units, in unit then lesson order: a list only (editing a lesson is ticket 07)
@@ -181,7 +181,7 @@ _MAPPINGS: dict[str, LiteralString] = {
     " join learning_objective lo on lo.tenant_id = os.tenant_id and lo.code = os.lo_code"
     " join framework_statement fs on fs.tenant_id = os.tenant_id and fs.framework_code = os.framework_code"
     "  and fs.code = os.statement_code"
-    + _OLD_NAMES
+    + OLD_NAMES
     + " where os.tenant_id = %(t)s and os.framework_code = %(source)s and lo.subject_code = %(subject)s"
     " and lo.band = %(grade)s and not lo.retired order by lo.ord nulls last, os.lo_code, os.statement_code",
     # each objective's place: its unit (none while unplaced) and its order in it
