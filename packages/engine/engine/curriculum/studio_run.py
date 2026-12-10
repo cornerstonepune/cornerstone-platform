@@ -47,6 +47,21 @@ def start(tenant: db.Id, build_id: str, step: str, by: db.Id) -> str:
     return str(run)
 
 
+def _paused(conn: db.Conn, run_id: str) -> bool:
+    """Whether a person paused the run: checked between items, so the item in hand is finished and kept."""
+    return bool(db.one(conn, "select result ->> 'paused' as p from flow_run where id = %s", (run_id,))["p"])
+
+
+def pause(conn: db.Conn, tenant: db.Id, run_id: str) -> None:
+    """Mark a running run paused; it stops before its next item. Refused for a run that is not running."""
+    if not conn.execute(
+        "update flow_run set result = result || '{\"paused\": true}', updated_at = now() where tenant_id = %s"
+        " and flow = %s and id::text = %s and status = 'running'",
+        (tenant, FLOW, run_id),
+    ).rowcount:
+        raise Refused(409, "That run is not running.")
+
+
 def _units(conn: db.Conn, tenant: db.Id, b: dict[str, Any], run_id: str) -> int:
     """Step 5, code: each unplaced objective of the grade into its unit. One item: the whole plan."""
     plan = units.plan(conn, tenant, b["grade"])
@@ -59,6 +74,8 @@ def _lessons(conn: db.Conn, tenant: db.Id, b: dict[str, Any], run_id: str) -> in
     ask, done = machines.model_ask(conn), 0
     todo, _ = lessons.plan(conn, tenant, b["grade"])
     for t in todo:
+        if _paused(conn, run_id):
+            break
         lessons.make(conn, tenant, b["grade"], ask, lo=t.code)
         conn.commit()
         done += 1
@@ -75,7 +92,8 @@ def work(tenant: db.Id, run_id: str) -> None:
         b = _build(conn, tenant, req["build"])
         done = _STEPS[req["step"]](conn, tenant, b, run_id)
         conn.execute(
-            "update flow_run set status = 'ok', finished_at = now(), updated_at = now(), result = %s where id = %s",
+            "update flow_run set status = 'ok', finished_at = now(), updated_at = now(), result = result || %s"
+            " where id = %s",
             (Jsonb({"done": done}), run_id),
         )
         conn.commit()

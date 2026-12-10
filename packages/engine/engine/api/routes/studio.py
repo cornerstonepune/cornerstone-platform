@@ -90,3 +90,20 @@ def start(
         raise HTTPException(status_code=no.status, detail=str(no)) from no
     background.add_task(studio_run.work, tenant, run)
     return {"run": run}
+
+
+class Actor(BaseModel):
+    actor: str
+
+
+@keyed.post("/studio/runs/{run_id}/pause")
+def pause(
+    run_id: str, body: Actor, conn=Depends(get_conn, scope="function"), tenant=Depends(get_tenant_id)
+) -> dict:
+    """Pause a running step: it stops before its next item, keeping what it made. 409 for a run not running."""
+    studio_staff(conn, body.actor)
+    try:
+        studio_run.pause(conn, tenant, run_id)
+    except studio.Refused as no:
+        raise HTTPException(status_code=no.status, detail=str(no)) from no
+    return {"run": run_id, "state": "paused"}

@@ -256,7 +256,7 @@ def build(conn: db.Conn, tenant: db.Id, build_id: str) -> dict[str, Any] | None:
 
 
 def _run(conn: db.Conn, tenant: db.Id, build_id: str, step: str) -> dict[str, Any] | None:
-    """The step's latest run from the Studio, or None: its state (running, done, error) and how many items it did."""
+    """The step's latest run from the Studio, or None: its state (running, paused, done, error) and how many items it did."""
     r = conn.execute(
         "select id, status, result, error from flow_run where tenant_id = %s and flow = %s"
         " and request ->> 'build' = %s and request ->> 'step' = %s order by started_at desc, created_at desc limit 1",
@@ -264,7 +264,7 @@ def _run(conn: db.Conn, tenant: db.Id, build_id: str, step: str) -> dict[str, An
     ).fetchone()
     if r is None:
         return None
-    state = {"ok": "done"}.get(r["status"], r["status"])
+    state = "paused" if r["result"].get("paused") else {"ok": "done"}.get(r["status"], r["status"])
     return {"id": str(r["id"]), "state": state, "done": r["result"].get("done", 0), "error": r["error"]}
 
 
