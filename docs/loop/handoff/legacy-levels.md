@@ -7,7 +7,7 @@ Done
 - `engine/w3_read/legacy_levels.py`: straight sum → the bank's numbers rule (`placing.place`); word problem / missing
   number → the level the bank's questions of that kind most often have in the same skill and number size; explanation →
   Advance; other bare (place value) → Medium. Marked `tags.level_by='estimate'` + `level_rule`.
-- `engine curriculum legacy-levels [--apply|--revert]`; runs `legacy_levels_dry`, `legacy_levels_apply` (no spend).
+- `engine curriculum legacy-levels [--apply|--revert]`. Live runs `legacy_levels_dry` / `legacy_levels_apply` need the curriculum-run choice list (a protected workflow file, plan branch only): not in this PR.
 - `legacy.load_paper` levels a new old paper's questions only when config `legacy.estimate_levels` is true (absent = off),
   so test_legacy's "a paper from before the levels names no level" still holds for files loaded without the switch.
 
