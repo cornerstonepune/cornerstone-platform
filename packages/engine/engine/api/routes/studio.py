@@ -5,7 +5,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query
 from pydantic import BaseModel
 
 from engine.api.deps import get_conn, get_tenant_id, require_engine_key, studio_staff
-from engine.curriculum import studio, studio_fix, studio_run
+from engine.curriculum import studio, studio_fix, studio_run, studio_work
 
 keyed = APIRouter(dependencies=[Depends(require_engine_key)])
 
@@ -98,7 +98,7 @@ def start(
         run = studio_run.start(tenant, body.build, body.step, sid, body.only)
     except studio.Refused as no:
         raise HTTPException(status_code=no.status, detail=str(no)) from no
-    background.add_task(studio_run.work, tenant, run)
+    background.add_task(studio_work.work, tenant, run)
     return {"run": run}
 
 
