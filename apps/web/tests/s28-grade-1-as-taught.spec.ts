@@ -18,11 +18,17 @@ test("Grade 1's tally marks and equal groups are on the Question bank, drawn as 
   for (const [fmt, label, words, drawn] of KINDS) {
     await page.goto(`/library?fmt=${fmt}#questions`);
     const main = page.getByRole("main");
-    await expect(main.getByText(label, { exact: true }).first()).toBeVisible();
+    await expect(main.getByRole("table").last().getByText(label, { exact: true }).first()).toBeVisible();
     const questions = main.getByRole("table").last();
     const text = await questions.innerText();
     expect(text, fmt).toMatch(words);
     expect(text, `${fmt}: a code on the page`).not.toMatch(CODE);
+    // the bank lists eight questions a view (P6): a drawn one is looked for page by page
+    for (let p = 2; p <= 13 && !(await questions.getByLabel(drawn).count()); p++) {
+      if (!(await main.getByRole("link", { name: /^Next \d+ →$/ }).count())) break;
+      await page.goto(`/library?fmt=${fmt}&page=${p}#questions`);
+      await expect(questions.locator("tbody tr").first()).toBeVisible();
+    }
     await expect(questions.getByLabel(drawn).first()).toBeVisible();
   }
 });

@@ -98,10 +98,10 @@ test("once taught, every equation is on the Question bank as the child meets it"
   try {
     for (const k of SHOWS) {
       let text = "";
-      for (let n = 1; n <= 3; n++) {
+      for (let n = 1; n <= 19; n++) { // eight a view (P6): as many questions as three pages of fifty held
         await page.goto(`/library?set=MD.EQUALITY&difficulty=${k.level}&fmt=${k.fmt}&page=${n}#questions`);
         const main = page.getByRole("main");
-        await expect(main.getByText(k.kind, { exact: true }).first()).toBeVisible();
+        await expect(main.getByRole("table").last().getByText(k.kind, { exact: true }).first()).toBeVisible();
         text += await main.getByRole("table").last().innerText();
         if (!(await main.getByRole("link", { name: /^Next \d+ →$/ }).count())) break;
       }

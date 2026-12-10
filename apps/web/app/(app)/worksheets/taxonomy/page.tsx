@@ -1,7 +1,7 @@
 import { many } from "@/lib/needs-you";
 import Link from "@/components/link";
 import { Screen } from "@/components/app-frame";
-import { DataTable, type Folds } from "@/components/data-table";
+import { DataTable } from "@/components/data-table";
 import { FilterBar } from "@/components/filter-bar";
 import { DetailPanel } from "@/components/detail-panel";
 import { Tip } from "@/components/tip";
@@ -34,6 +34,9 @@ const TONE = { "on its level": "ok", "across levels": null, "away from its level
 type Props = { searchParams: Promise<Record<string, string | undefined>> };
 const HERE = "/worksheets/taxonomy";
 
+// a case's row is tall (its levels and worksheets), so six a view keep a phone to its four screens (P6)
+const TAXONOMY_ROWS = 6;
+
 export default async function WorksheetsByTaxonomy({ searchParams }: Props) {
   await needRight("assessments");
   await requireStaff();
@@ -43,24 +46,12 @@ export default async function WorksheetsByTaxonomy({ searchParams }: Props) {
   const tally = (s: string) => all.filter((c) => standing(c) === s).length;
   const inChapter = (c: TaxonomyCase) => c.section.split(".")[0] === ch;
   const shown = all.filter(inChapter);
+  // a section at a time, as tags with counts over the one table (Nimish 10 Dec: no group rows inside a table, no list that never ends)
   const sections = [...new Set(shown.map((c) => c.section))];
-  const folds: Folds<TaxonomyCase> = sections.map((s, i) => {
-    const rows = shown.filter((c) => c.section === s);
-    return {
-      key: s,
-      // the chapter's first section open, the rest one press away: a chapter runs to a hundred cases
-      open: i === 0,
-      rows,
-      head: (
-        <span className="flex flex-wrap items-baseline gap-[var(--space-2)]" data-section={s}>
-          <h3 className="m-0 text-[length:var(--text-body)] font-semibold">
-            §{s} · {rows[0].section_name}
-          </h3>
-          <span className="text-[var(--ink-muted)]">{many(rows.length, "case")}</span>
-        </span>
-      ),
-    };
-  });
+  const sec = q.sec && sections.includes(q.sec) ? q.sec : sections[0];
+  const rows = shown.filter((c) => c.section === sec);
+  const page = Math.max(1, Math.trunc(Number(q.page)) || 1);
+  const at = (p: number) => `${HERE}?ch=${ch}${sec ? `&sec=${encodeURIComponent(sec)}` : ""}${p > 1 ? `&page=${p}` : ""}`;
   const columns: Column<TaxonomyCase>[] = [
     { key: "case", label: "Case", width: "7rem", value: (c) => c.code },
     {
@@ -68,10 +59,10 @@ export default async function WorksheetsByTaxonomy({ searchParams }: Props) {
       label: "What it tests",
       value: (c) => c.label,
       cell: (c) => (
-        <>
-          {c.label}
-          {c.example_text ? <span className="block text-[length:var(--text-secondary)] text-[var(--ink-muted)]">{c.example_text}</span> : null}
-        </>
+        <div>
+          <div>{c.label}</div>
+          {c.example_text ? <div className="text-[length:var(--text-secondary)] text-[var(--ink-muted)]">{c.example_text}</div> : null}
+        </div>
       ),
     },
     { key: "standing", label: "Standing", width: "11rem", value: (c) => standing(c), tone: (c) => TONE[standing(c)] },
@@ -84,11 +75,13 @@ export default async function WorksheetsByTaxonomy({ searchParams }: Props) {
         c.set_at.length === 0 ? (
           <span className="text-[var(--ink-muted)]">No one level</span>
         ) : (
-          c.set_at.map((p) => (
-            <span key={`${p.set}-${p.level}`} className="block">
-              <Link href={`/setup/skill-sets/${p.set}?level=${p.level}#worksheets`}>{p.name}</Link> · {p.level}
-            </span>
-          ))
+          <div>
+            {c.set_at.map((p) => (
+              <div key={`${p.set}-${p.level}`}>
+                <Link href={`/setup/skill-sets/${p.set}?level=${p.level}#worksheets`}>{p.name}</Link> · {p.level}
+              </div>
+            ))}
+          </div>
         ),
     },
     {
@@ -97,20 +90,17 @@ export default async function WorksheetsByTaxonomy({ searchParams }: Props) {
       keep: true,
       value: (c) => c.held.length,
       cell: (c) => (
-        <>
-          {c.held.length === 0 ? <span>None yet</span> : null}
+        <div>
+          {c.held.length === 0 ? <div>None yet</div> : null}
           {c.held.slice(0, 3).map((h) => (
             <HeldAt key={`${h.set}-${h.level}`} h={h} />
           ))}
           {c.held.length > 3 ? (
-            <details>
-              <summary className="cursor-pointer text-[var(--ink-muted)]">{many(c.held.length - 3, "more level")}</summary>
-              {c.held.slice(3).map((h) => (
-                <HeldAt key={`${h.set}-${h.level}`} h={h} />
-              ))}
-            </details>
+            <div className="text-[var(--ink-muted)]" title={c.held.slice(3).map((h) => `${h.name} · ${h.level}`).join("; ")}>
+              and {many(c.held.length - 3, "more level")}
+            </div>
           ) : null}
-        </>
+        </div>
       ),
       tone: (c) => (c.held.length === 0 ? "act" : null),
     },
@@ -138,6 +128,8 @@ export default async function WorksheetsByTaxonomy({ searchParams }: Props) {
       <FilterBar
         action={HERE}
         filters={[{ name: "ch", label: "Chapter", value: ch, all: "", required: true, options: Object.entries(CHAPTERS).map(([k, w]) => [k, `§${k} ${w}`] as const) }]}
+        wrap
+        segments={{ name: "sec", label: "Section", options: sections.map((x) => ({ value: x, label: `§${x} ${shown.find((c) => c.section === x)?.section_name ?? ""}`, count: shown.filter((c) => c.section === x).length })), value: sec }}
       />
       <p className="flex flex-wrap items-center gap-[var(--space-3)] text-[length:var(--text-secondary)] text-[var(--ink-muted)]">
         <span>
@@ -150,27 +142,21 @@ export default async function WorksheetsByTaxonomy({ searchParams }: Props) {
           Case <Tip term="case">Which case a question is, is measured from its numbers by the engine, never typed.</Tip>
         </span>
       </p>
-      <DataTable label={`Cases in §${ch} ${CHAPTERS[ch]}`} columns={columns} rows={shown} folds={folds} rowKey={(c) => c.code} wide />
+      <DataTable label={`Cases in §${ch} ${CHAPTERS[ch]}`} columns={columns} rows={rows} rowKey={(c) => c.code} extras={{ attrs: () => ({ "data-section": sec ?? "" }) }} more={{ page, href: at }} limit={TAXONOMY_ROWS} wide />
     </Screen>
   );
 }
 
 function HeldAt({ h }: { h: Held }) {
+  // the level's worksheets are a tap away on its skill set's page; listing every code here ran to hundreds of links a screen (P6)
   return (
-    <span className="block">
-      <Link href={`/setup/skill-sets/${h.set}`}>
+    <div>
+      <Link href={`/setup/skill-sets/${h.set}?level=${h.level}#worksheets`}>
         {h.name} · {h.level}
       </Link>{" "}
       <span className="text-[var(--ink-muted)]">
-        ({many(h.questions, "question")} on {many(h.worksheets, "worksheet")}:
-      </span>{" "}
-      {h.codes.map((code) => (
-        <Link key={code} href={`/worksheets/${code}`} className="mr-1 inline-block tabular-nums whitespace-nowrap">
-          {code}
-        </Link>
-      ))}
-      {h.worksheets > h.codes.length ? <span className="text-[var(--ink-muted)]">…</span> : null}
-      <span className="text-[var(--ink-muted)]">)</span>
-    </span>
+        ({many(h.questions, "question")} on {many(h.worksheets, "worksheet")})
+      </span>
+    </div>
   );
 }

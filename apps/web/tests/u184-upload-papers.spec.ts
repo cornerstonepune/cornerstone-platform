@@ -85,6 +85,12 @@ test.afterAll(async () => {
 
 const needsYou = (page: Page) => page.getByRole("region", { name: "Needs you" });
 const went = (page: Page) => page.getByRole("region", { name: "Where each page went" });
+// one list a view (P6): the pages that need you, or where every page went, a tag each; a row's Place opens that one page's form
+const show = async (page: Page, tag: "Needs you" | "Where each page went") => page.getByRole("group", { name: "Show" }).getByRole("link", { name: new RegExp(`^${tag}`) }).click();
+const placing = async (page: Page, file: string, n: number) => {
+  await needsYou(page).getByRole("row").filter({ hasText: file }).filter({ has: page.getByRole("cell", { name: String(n), exact: true }) }).getByRole("link", { name: "Place page" }).click();
+  return needsYou(page).getByRole("form", { name: `Place page ${n} of ${file}` });
+};
 
 test("@core Upload papers says where each paper went, and a page set aside no longer waits", async ({ page }) => {
   const file = `U184 ${TAG} seeded.pdf`;
@@ -97,20 +103,22 @@ test("@core Upload papers says where each paper went, and a page set aside no lo
   await expect(page.getByRole("heading", { level: 1, name: "Upload papers" })).toBeVisible();
   await expect(page.getByLabel("Choose scans")).toBeAttached();
 
+  await show(page, "Where each page went");
   const row = went(page).getByRole("row").filter({ hasText: file });
   await expect(row).toContainText(CLASS);
   await expect(row).toContainText("printed code 1");
   await expect(went(page), "a class and Sr. No., never a name").not.toContainText(/Ana|Bo\b/);
 
-  const waiting = needsYou(page).getByRole("listitem").filter({ hasText: file });
+  await show(page, "Needs you");
+  const waiting = needsYou(page).getByRole("row").filter({ hasText: file });
   await expect(waiting).toHaveCount(1);
-  await expect(waiting).toContainText("Page 3");
-  await waiting.getByRole("form", { name: `Place page 3 of ${file}` }).getByRole("button", { name: "Not a paper page" }).click();
+  await (await placing(page, file, 3)).getByRole("button", { name: "Not a paper page" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Page 3 is set aside: it is not read." })).toBeVisible();
   const [{ given }] = await sql<{ given: { page: number; skip?: boolean; by: string }[] }[]>`
     select result -> 'given' as given from flow_run where id = ${run}`;
   expect(given.map((g) => [g.page, g.skip, g.by])).toEqual([[3, true, "e2e@cornerstone.test"]]);
-  await expect(needsYou(page).getByRole("listitem").filter({ hasText: file })).toHaveCount(0);
+  await expect(needsYou(page).getByRole("row").filter({ hasText: file })).toHaveCount(0);
+  await show(page, "Where each page went");
   await expect(went(page).getByRole("row").filter({ hasText: file }).filter({ hasText: "Set aside" })).toHaveCount(1);
 });
 
@@ -118,11 +126,11 @@ test("a code the school never printed is refused in words, and the page keeps wa
   const file = `U184 ${TAG} typo.pdf`;
   await aRun(file, [waitingPage(1)], 1);
   await page.goto(HERE);
-  const form = needsYou(page).getByRole("form", { name: `Place page 1 of ${file}` });
+  const form = await placing(page, file, 1);
   await form.getByLabel("Code printed on page 1").fill("CS000123");
   await form.getByRole("button", { name: "Use this code" }).click();
   await expect(page.getByRole("status").filter({ hasText: "CS000123 is not a code the school printed" })).toBeVisible();
-  await expect(needsYou(page).getByRole("listitem").filter({ hasText: file })).toHaveCount(1);
+  await expect(needsYou(page).getByRole("row").filter({ hasText: file })).toHaveCount(1);
 });
 
 test("files dropped together: the same file is read once, and a waiting page is placed by picking the child's copy", async ({ page }) => {
@@ -149,7 +157,7 @@ test("files dropped together: the same file is read once, and a waiting page is 
   await sql`update flow_run set status = 'ok', error = null, result = result || ${sql.json({ copies } as never)} where id = ${f.id}`;
   await page.reload();
 
-  const form = needsYou(page).getByRole("form", { name: `Place page 1 of ${FILE}` });
+  const form = await placing(page, FILE, 1);
   await form.getByLabel("Assessment and child").selectOption({ label: `${CLASS} · Sr. No. 1` });
   await form.getByRole("button", { name: "Place it" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Page 1 is being read now" })).toBeVisible();

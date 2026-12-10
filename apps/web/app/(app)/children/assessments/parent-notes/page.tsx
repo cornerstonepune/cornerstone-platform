@@ -74,12 +74,20 @@ export default async function ParentNotesPage({ searchParams }: { searchParams: 
   const bands = [...new Set(all.map((r) => r.band))].sort((a, b) => g.ord(a) - g.ord(b));
   const papers = [...new Map(all.filter((r) => (!cls || r.section === cls) && (!grade || r.band === grade)).map((r) => [r.key, r.title])).entries()]
     .sort((a, b) => a[1].localeCompare(b[1]));
+  // a title says itself on one line; a long one is cut at a word, whole in its tip
+  const short = (t: string) => (t.length > 40 ? `${t.slice(0, Math.max(t.lastIndexOf(" ", 38), 20))}…` : t);
+  // ten notes a view, the rest a page on (P6: a page is at most two and a half screens)
+  const page = Math.max(1, Math.trunc(Number(q.page)) || 1);
+  const at = (p: number) => {
+    const s = new URLSearchParams(Object.entries({ ...q, page: p > 1 ? String(p) : undefined }).filter((e): e is [string, string] => !!e[1])).toString();
+    return `${HERE}${s ? `?${s}` : ""}`;
+  };
   const open = (r: Row) => `${assessmentHref(r.key)}/report/${encodeURIComponent(r.roll)}`;
 
   const columns: Column<Row>[] = [
     { key: "child", label: "Child", keep: true, value: (r) => r.name, cell: (r) => <EntityLink kind="child" id={r.child_id}>{r.name}</EntityLink> },
     { key: "class", label: "Class", width: "8rem", value: (r) => r.section },
-    { key: "assessment", label: "Assessment", value: (r) => r.title, cell: (r) => <Link href={`${assessmentHref(r.key)}/report`}>{r.title}</Link> },
+    { key: "assessment", label: "Assessment", value: (r) => r.title, cell: (r) => <span className="whitespace-nowrap" title={r.title}>{short(r.title)}</span> },
     { key: "written", label: "Written", width: "7rem", value: (r) => r.written },
     { key: "state", label: "State", status: true, keep: true, width: "12rem", value: (r) => statusOf(r), cell: (r) => <StatusChip state={STATUS[statusOf(r)].state} words={STATUS[statusOf(r)].words} compact /> },
     { key: "open", label: "", keep: true, width: "9rem", value: () => "open", cell: (r) => <Link href={open(r)} data-open-note>{r.signed ? "Read" : "Read and sign"}</Link> },
@@ -120,7 +128,7 @@ export default async function ParentNotesPage({ searchParams }: { searchParams: 
           }] : [])]}
         />
         {shown.length ? (
-          <DataTable label="Parent notes" columns={columns} rows={shown} rowKey={(r) => `${r.child_id}|${r.key}`} extras={{ attrs: (r) => ({ "data-note": `${r.child_id}|${r.key}` }) }} limit={shown.length} more={{ page: 1, href: () => HERE }} />
+          <DataTable label="Parent notes" columns={columns} rows={shown} rowKey={(r) => `${r.child_id}|${r.key}`} extras={{ attrs: (r) => ({ "data-note": `${r.child_id}|${r.key}` }) }} more={{ page, href: at }} />
         ) : (
           <p className="text-body">{all.length ? "No note fits these filters." : "No parent note is written yet. Open an assessment's class report and write the missing notes."}</p>
         )}

@@ -38,6 +38,12 @@ export default async function UploadPapersPage({ searchParams }: Props) {
   const named = namedRows(all, { g, topicName: (c) => names.get(c) ?? c, chosen, files: new Map() });
   const u = await deadline(uploadWeek(me, named.map((a) => ({ key: assessmentKey(a), name: a.name, subject: a.subject, qrs: a.qrs ?? [], all: a.allQrs ?? [] }))));
   const need = u.waiting.length;
+  const went = q.show === "went" || (q.show !== "needs" && need === 0);
+  const page = Math.max(1, Math.trunc(Number(q.page)) || 1);
+  const at = (changes: Record<string, string | undefined>) => {
+    const s = new URLSearchParams(Object.entries({ show: q.show, place: q.place, page: q.page, ...changes }).filter((e): e is [string, string] => !!e[1])).toString();
+    return `${HERE}${s ? `?${s}` : ""}`;
+  };
 
   return (
     <Screen
@@ -67,8 +73,20 @@ export default async function UploadPapersPage({ searchParams }: Props) {
         <ReadSaid read={q.read} why={q.why} pages={q.pages} />
         <UploadScans reading={u.reading} hint="Any assessments, classes and weeks together: PDFs, or photos (JPG, PNG, HEIC), one page per photo. Each page finds its child by the code printed on it." />
       </section>
-      <NeedsYou waiting={u.waiting} offers={u.offers} from={HERE} />
-      <WhereItWent rows={u.rows} looks={looks} subjects={new Map(subjects.map((s) => [s.code, s.label]))} href={HERE} />
+      {/* one list a view (P6): the pages that need you, or where every page went; it opens on the first while any page waits */}
+      <div role="group" aria-label="Show" data-segments="show" className="b-seg w-fit max-w-full min-w-0 overflow-x-auto">
+        <Link href={at({ show: "needs", place: undefined, page: undefined })} aria-current={went ? undefined : "true"} data-seg="needs">
+          Needs you <b>{need}</b>
+        </Link>
+        <Link href={at({ show: "went", place: undefined, page: undefined })} aria-current={went ? "true" : undefined} data-seg="went">
+          Where each page went <b>{u.rows.length}</b>
+        </Link>
+      </div>
+      {went ? (
+        <WhereItWent rows={u.rows} looks={looks} subjects={new Map(subjects.map((s) => [s.code, s.label]))} page={page} href={(p) => at({ page: p > 1 ? String(p) : undefined })} />
+      ) : (
+        <NeedsYou waiting={u.waiting} offers={u.offers} from={HERE} place={q.place} page={page} at={(place, p) => at({ place, page: p && p > 1 ? String(p) : undefined })} />
+      )}
     </Screen>
   );
 }

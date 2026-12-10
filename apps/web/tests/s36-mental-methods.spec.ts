@@ -47,7 +47,7 @@ test("once taught, every mental method is on the Question bank, a blank for each
       );
       const main = page.getByRole("main");
       await expect(
-        main.getByText("quickest method", { exact: true }).first(),
+        main.getByRole("table").last().getByText("quickest method", { exact: true }).first(),
       ).toBeVisible();
       const text = await main.getByRole("table").last().innerText();
       expect(text, k.level).toMatch(k.shows);

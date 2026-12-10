@@ -3,6 +3,7 @@ import { Answers, kindWords, Question } from "@/components/question";
 import { questionKinds } from "@/lib/question-types";
 import { AssessmentTabs } from "@/components/assessment-tabs";
 import { Screen } from "@/components/app-frame";
+import { FilterBar } from "@/components/filter-bar";
 import { Section } from "@/components/section";
 import { Tip } from "@/components/tip";
 import { levels } from "@/lib/levels";
@@ -17,7 +18,8 @@ import { needRight } from "@/lib/rights";
 
 type Props = { searchParams: Promise<Record<string, string | undefined>> };
 
-const PER_PAGE = 50;
+// eight questions a view: a drawn question is tall, and a page is at most two and a half screens (docs/ux/GOAL.md P6)
+const PER_PAGE = 8;
 const n = (x: number) => x.toLocaleString("en-IN");
 
 export default async function LibraryPage({ searchParams }: Props) {
@@ -52,6 +54,10 @@ export default async function LibraryPage({ searchParams }: Props) {
     .filter((r) => r.at.length && r.n);
   const pages = Math.max(1, Math.ceil(total / PER_PAGE));
   const chosen = grid.find((r) => r.code === q.set);
+  // the bank by skill, a grade at a time (one short list a view): the person's own grade first, else the first
+  const bands = [...new Set(grid.map((r) => r.band))];
+  const band = q.band === "all" ? "" : q.band && bands.includes(q.band) ? q.band : (mine.find((b) => bands.includes(b)) ?? bands[0] ?? "");
+  const stockRows = band ? grid.filter((r) => r.band === band) : grid;
   const kinds = chosen?.fmts ?? [...new Set(grid.flatMap((r) => r.fmts))];
 
   // Every choice is a link: the URL is the state, so a view can be bookmarked or sent to a colleague.
@@ -63,17 +69,22 @@ export default async function LibraryPage({ searchParams }: Props) {
   // Where a question came from, saying only what the choices above do not already fix.
   const caption = (it: { skill_set_name: string | null; difficulty: string | null }) =>
     [chosen ? null : it.skill_set_name, q.difficulty ? null : it.difficulty].filter(Boolean).join(" · ");
-  const chip = (k: string, v: string | undefined, label: string) => (
-    <Chip key={`${k}-${v ?? ""}`} href={link({ [k]: v })} on={(q[k] ?? "") === (v ?? "")} label={label} />
-  );
+  // one list a view (P6): the questions, or the bank counted by skill
+  const bySkill = q.view === "skills";
+  const viewHref = (v?: string) => {
+    const s = new URLSearchParams(Object.entries({ grade: q.grade, view: v }).filter((e): e is [string, string] => !!e[1])).toString();
+    return `/library${s ? `?${s}` : ""}`;
+  };
+  // an answer that is one number reads as a number, right-aligned under its heading
+  const oneNumber = (it: (typeof rows)[number]) => it.responses.length === 1 && !it.responses[0].label && it.responses[0].answer !== null && /^[\d,.\-−]+$/.test(String(it.responses[0].answer)) && !it.responses[0].tolerance;
 
   return (
     <>
     <AssessmentTabs />
     <Screen
-      stage="Question bank · every question"
-      title="Every question"
-      purpose={`${n(totals.active)} questions ready to print for the skills taught, of the bank's ${n(totals.bank)}. Open one to see it as it prints.`}
+      stage="Assessments · every question"
+      title="Assessments"
+      purpose={`${n(totals.active)} questions ready to print, of the bank's ${n(totals.bank)}. Open one to see it as it prints.`}
       next={{ href: "/setup/question-bank", label: "Question bank" }}
       details={{ href: "/setup/question-bank", label: "The bank by skill and level" }}
     >
@@ -82,6 +93,15 @@ export default async function LibraryPage({ searchParams }: Props) {
           {q.error}
         </p>
       ) : null}
+      <div role="group" aria-label="View" data-segments="view" className="b-seg mb-[var(--space-3)] w-fit max-w-full min-w-0 overflow-x-auto">
+        <Link href={viewHref()} aria-current={bySkill ? undefined : "true"} data-seg="all">
+          Questions <b>{n(total)}</b>
+        </Link>
+        <Link href={viewHref("skills")} aria-current={bySkill ? "true" : undefined} data-seg="skills">
+          By skill <b>{n(bySkill || !scope.classes || q.grade === "all" ? grid.length : mineGrid.length)}</b>
+        </Link>
+      </div>
+      {bySkill ? (<>
       <Section title="What the bank is" label="What the bank is">
         <div className="grid max-w-3xl gap-[var(--space-2)]">
           <p>
@@ -99,26 +119,26 @@ export default async function LibraryPage({ searchParams }: Props) {
         </div>
       </Section>
       <Proposals />
-      {scope.classes ? (
-        <Section title={`What is in the bank${gradeWords ? ` for ${gradeWords}` : ""}`} count={n(mineGrid.reduce((a, r) => a + r.n, 0))} why="Only skills taught are counted here; Curriculum counts every skill of the grade, taught or not.">
+      {scope.classes && q.grade !== "all" ? (
+        <Section title={`What is in the bank${gradeWords ? ` for ${gradeWords}` : ""}`} count={n(mineGrid.reduce((a, r) => a + r.n, 0))} why="Only skills taught are counted here; Curriculum counts every skill of the grade, taught or not." aside={<Link href="/library?view=skills&grade=all">Every grade</Link>}>
           {/* Curriculum counts every skill of a grade, taught or not, so the two totals differ (goals/ux8c-one-word.yaml) */}
-          <div className="overflow-x-auto">
-            <table className="grid" aria-label={`${gradeWords || "Every grade"}: questions by skill`}>
+          <div className="data-table" tabIndex={0}>
+            <table className="grid list steady" aria-label={`${gradeWords || "Every grade"}: questions by skill`}>
               <thead>
                 <tr>
                   <th>Skill</th>
-                  <th>Kinds of question</th>
-                  <th className="num">Questions</th>
+                  <th className="num w-24">Kinds</th>
+                  <th className="num w-28">Questions</th>
                 </tr>
               </thead>
               <tbody>
                 {mineGrid.map((r) => (
                   <tr key={r.code} aria-current={r.code === q.set ? "true" : undefined}>
-                    <td className="min-w-44">
+                    <td className="min-w-44 md:whitespace-nowrap" data-label="Skill">
                       <Link href={link({ set: r.code, difficulty: undefined, fmt: undefined })} className={r.code === q.set ? "font-semibold" : undefined}>{r.name}</Link>
                     </td>
-                    <td className="text-[var(--ink-muted)]">{r.fmts.map((f) => kindWords(words, f)).join(" · ")}</td>
-                    <td className="num">{n(r.n)}</td>
+                    <td className="num" data-label="Kinds" title={r.fmts.map((f) => kindWords(words, f)).join(" · ")}>{r.fmts.length}</td>
+                    <td className="num" data-label="Questions">{n(r.n)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -126,121 +146,107 @@ export default async function LibraryPage({ searchParams }: Props) {
           </div>
         </Section>
       ) : null}
-      {stock ? (
-        <Section title="What is in the bank" count={`${n(totals.active)} ready · ${n(totals.retired)} removed`} why={<>Each paper is drawn from one cell: a skill set at one level. <Tip term="skill set">A group of skills taught together, at four levels.</Tip></>} aside={<Link href="/children/assessments">See a real paper</Link>}>
-          <div className="overflow-x-auto">
-            <table className="grid" aria-label="Questions by skill set and level">
+      {stock && !(scope.classes && q.grade !== "all") ? (<>
+        <FilterBar
+          action="/library"
+          keep={{ view: "skills", grade: q.grade }}
+          filters={[]}
+          segments={{ name: "band", label: "Grade", all: { value: "all", label: "Every grade", count: grid.length }, options: bands.map((b) => ({ value: b, label: g.name(b), count: grid.filter((r) => r.band === b).length })), value: band || "all" }}
+        />
+        <Section title="What is in the bank" count={`${n(totals.active)} ready · ${n(totals.retired)} removed`} why={<>Each paper is drawn from one cell: a skill set at one level. <Tip term="skill set">A group of skills taught together, at four levels.</Tip></>} aside={mine.length ? <Link href="/library?view=skills">{mine.map((b) => g.name(b)).join(" and ")} only</Link> : <Link href="/children/assessments">See a real paper</Link>}>
+          <div className="data-table" tabIndex={0}>
+            <table className="grid list steady" aria-label="Questions by skill set and level">
               <thead>
                 <tr>
                   <th>Skill set</th>
-                  <th>Grade</th>
-                  <th>Kinds of question</th>
+                  <th className="w-28">Grade</th>
+                  <th className="num w-24">Kinds</th>
                   {order.map((d) => (
-                    <th key={d} className="num">
+                    <th key={d} className="num w-24">
                       {d}
                     </th>
                   ))}
-                  <th className="num">All</th>
+                  <th className="num w-24">All</th>
                 </tr>
               </thead>
               <tbody>
-                {grid.map((r) => (
+                {stockRows.map((r) => (
                   <tr key={r.code} aria-current={r.code === q.set ? "true" : undefined}>
-                    <td className="min-w-56">
+                    <td className="min-w-56 md:whitespace-nowrap" data-label="Skill set">
                       <Link href={link({ set: r.code, difficulty: undefined, fmt: undefined })} className={r.code === q.set ? "font-semibold" : undefined}>{r.name}</Link>
                     </td>
-                    <td className="whitespace-nowrap">{g.name(r.band)}</td>
-                    <td className="min-w-44 text-[var(--ink-muted)]">{r.fmts.map((f) => kindWords(words, f)).join(" · ")}</td>
-                    {order.map((d) => {
-                      const on = r.code === q.set && d === q.difficulty;
-                      return (
-                        <td key={d} className="num">
-                          <Link href={link({ set: r.code, difficulty: d, fmt: undefined })} aria-label={`${r.name}, ${d}: ${r.counts[d] ?? 0} questions`} className={on ? "font-semibold" : undefined}>
-                            {n(r.counts[d] ?? 0)}
-                          </Link>
-                        </td>
-                      );
-                    })}
-                    <td className="num">{n(order.reduce((a, d) => a + (r.counts[d] ?? 0), 0))}</td>
+                    <td className="whitespace-nowrap" data-label="Grade">{g.name(r.band)}</td>
+                    <td className="num" data-label="Kinds" title={r.fmts.map((f) => kindWords(words, f)).join(" · ")}>{r.fmts.length}</td>
+                    {order.map((d) => (
+                      <td key={d} className="num" data-label={d}>
+                        {n(r.counts[d] ?? 0)}
+                      </td>
+                    ))}
+                    <td className="num" data-label="All">{n(order.reduce((a, d) => a + (r.counts[d] ?? 0), 0))}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
         </Section>
-      ) : null}
-
+      </>) : null}
+      </>) : (
       <Section
         id="questions"
         label="Questions"
         title={`${chosen ? `${chosen.name}${q.difficulty ? ` · ${q.difficulty}` : ""}` : gradeWords ? `${gradeWords}'s questions` : "Every question"}${find ? `, with “${find}”` : ""}`}
         aside={<span className="fact">{total ? `${n((page - 1) * PER_PAGE + 1)}–${n(Math.min(page * PER_PAGE, total))} of ${n(total)}` : "none"}</span>}
       >
-        {/* a question found by its words, within the choices already made: they ride along as hidden fields */}
-        <form role="search" aria-label="Find a question" action="/library#questions" className="mb-[var(--space-3)] flex flex-wrap items-end gap-[var(--space-2)]">
-          {(["set", "difficulty", "fmt", "status", "grade"] as const).map((k) => (q[k] ? <input key={k} type="hidden" name={k} value={q[k]} /> : null))}
-          <label className="field min-w-64 flex-1">
-            <span className="label">Words or numbers in the question</span>
-            <input className="input" type="search" name="find" defaultValue={find ?? ""} maxLength={80} />
-          </label>
-          <button className="btn" type="submit">
-            Find
-          </button>
-        </form>
-        {mine.length ? (
-          <div className="mb-[var(--space-2)] flex flex-wrap gap-[var(--space-2)]">
-            {chip("grade", undefined, mine.map((b) => g.name(b)).join(" and "))}
-            {chip("grade", "all", "Every grade")}
-          </div>
-        ) : null}
-        <div className="mb-[var(--space-2)] flex flex-wrap gap-[var(--space-2)]">
-          {chip("difficulty", undefined, "Any level")}
-          {order.map((d) => chip("difficulty", d, d))}
-        </div>
-        <div className="mb-[var(--space-2)] flex flex-wrap gap-[var(--space-2)]">
-          {chip("fmt", undefined, "Any kind")}
-          {kinds
-            .map((f) => [f, kindWords(words, f)])
-            .sort((a, b) => a[1].localeCompare(b[1]))
-            .map(([f, w]) => chip("fmt", f, w))}
-        </div>
-        <div className="mb-[var(--space-3)] flex flex-wrap items-center gap-[var(--space-2)]">
-          {chip("status", undefined, "Ready to print")}
-          {chip("status", "retired", "Removed")}
-          {q.set || q.difficulty || q.fmt || q.status || find ? (
-            <Link href="/library#questions" className="inline-flex min-h-[var(--tap)] items-center">
-              Clear all choices
-            </Link>
-          ) : null}
-        </div>
-
+        {/* the choices are one filter row over the one table (P6): the level as tags, the grade, kind and state as dropdowns, the words as a search */}
+        <FilterBar
+          action="/library"
+          wrap
+          keep={{ set: q.set }}
+          segments={{ name: "difficulty", label: "Level", all: { value: "", label: "Any level" }, options: order.map((d) => ({ value: d, label: d })), value: q.difficulty }}
+          filters={[
+            ...(mine.length ? [{ name: "grade", label: "Grade", all: mine.map((b) => g.name(b)).join(" and "), options: [["all", "Every grade"]] as const, value: q.grade, starting: false }] : []),
+            {
+              name: "fmt",
+              label: "Kind",
+              all: "Any kind",
+              options: kinds.map((f) => [f, kindWords(words, f)] as const).sort((a, b) => a[1].localeCompare(b[1])),
+              value: q.fmt,
+            },
+            { name: "status", label: "Shows", all: "Ready to print", options: [["retired", "Removed"]] as const, value: q.status },
+          ]}
+          search={{ name: "find", value: find, placeholder: "Words or numbers", label: "Words or numbers in the question", wide: true }}
+        />
         {rows.length === 0 ? (
           <p className="note">No questions match these choices. Try other words, or another level or kind.</p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="grid" aria-label="The questions">
+          <div className="data-table" tabIndex={0}>
+            <table className="grid list steady" aria-label="The questions">
               <thead>
                 <tr>
                   <th>Question</th>
-                  <th>Answer</th>
-                  <th>Kind</th>
-                  <th>Worksheets</th>
+                  <th className="num w-32">Answer</th>
+                  <th className="w-48">Kind</th>
+                  <th className="w-40">Worksheets</th>
                 </tr>
               </thead>
               <tbody>
                 {rows.map((it) => (
                   <tr key={it.item_key}>
-                    <td className="min-w-60 max-w-md">
+                    <td className="min-w-60" data-label="Question">
                       <Link href={`/setup/question-bank/${it.item_key}`} className="block text-[var(--ink)]">
                         <Question it={it} />
                       </Link>
                       {caption(it) ? <span className="note mt-[var(--space-1)] block">{caption(it)}</span> : null}
                     </td>
-                    <td>
-                      <Answers it={it} />
-                    </td>
-                    <td className="min-w-28">{kindWords(words, it.fmt)}</td>
-                    <td>
+                    {oneNumber(it) ? (
+                      <td className="num" data-label="Answer">{it.responses[0].answer}</td>
+                    ) : (
+                      <td className="num" data-label="Answer">
+                        <Answers it={it} />
+                      </td>
+                    )}
+                    <td className="min-w-28" data-label="Kind">{kindWords(words, it.fmt)}</td>
+                    <td data-label="Worksheets">
                       {it.worksheets.length ? (
                         <span className="flex flex-wrap gap-x-[var(--space-2)]">
                           {it.worksheets.map((c) => (
@@ -270,15 +276,9 @@ export default async function LibraryPage({ searchParams }: Props) {
           </nav>
         ) : null}
       </Section>
+      )}
     </Screen>
     </>
   );
 }
 
-function Chip({ href, on, label }: { href: string; on: boolean; label: string }) {
-  return (
-    <Link href={href} className={`chip ${on ? "on" : ""}`}>
-      {label}
-    </Link>
-  );
-}

@@ -38,7 +38,7 @@ test("once taught, multiplication's models are on the Question bank, drawn as th
     for (const k of KINDS) {
       await page.goto(`/library?set=MUL.MODELS&fmt=${k.fmt}#questions`);
       const main = page.getByRole("main");
-      await expect(main.getByText(k.label, { exact: true }).first()).toBeVisible();
+      await expect(main.getByRole("table").last().getByText(k.label, { exact: true }).first()).toBeVisible();
       const questions = main.getByRole("table").last();
       const text = await questions.innerText();
       expect(text, k.fmt).toMatch(k.shows);

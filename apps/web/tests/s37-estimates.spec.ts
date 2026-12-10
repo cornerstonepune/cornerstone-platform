@@ -75,10 +75,15 @@ test("once taught, every estimate is on the Question bank as the child meets it"
   await sql`update skill set taught = true where code = ${skill.code}`;
   try {
     for (const k of SHOWS) {
-      await page.goto(`/library?set=MD.ESTIMATE&difficulty=${k.level}&fmt=${k.fmt}#questions`);
-      const main = page.getByRole("main");
-      await expect(main.getByText(k.kind, { exact: true }).first()).toBeVisible();
-      const text = await main.getByRole("table").last().innerText();
+      // eight questions a view (P6): the first pages are read together, as one page of fifty was
+      let text = "";
+      for (let n = 1; n <= 7; n++) {
+        await page.goto(`/library?set=MD.ESTIMATE&difficulty=${k.level}&fmt=${k.fmt}&page=${n}#questions`);
+        const main = page.getByRole("main");
+        await expect(main.getByRole("table").last().getByText(k.kind, { exact: true }).first()).toBeVisible();
+        text += await main.getByRole("table").last().innerText();
+        if (!(await main.getByRole("link", { name: /^Next \d+ →$/ }).count())) break;
+      }
       for (const shows of k.shows) expect(text, `${k.level} ${k.fmt}`).toMatch(shows);
       expect(text, `${k.level} ${k.fmt}: a code on the page`).not.toMatch(CODE);
     }

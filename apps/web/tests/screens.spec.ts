@@ -9,7 +9,7 @@ import { menu, sectionNames, SECTIONS } from "./menu";
 const ROUTES: [string, string][] = [
   ["/today", "My day"],
   ["/setup/curriculum/skills", "Skills and levels"],
-  ["/library", "Question bank"],
+  ["/library", "Assessments"],
   ["/children/assessments", "Assessments"],
   // Class results are the By topic tab of the class picture (UI-3i, #684); `:class` is the test's own class
   ["/children/:class?view=topic", "Class picture"],

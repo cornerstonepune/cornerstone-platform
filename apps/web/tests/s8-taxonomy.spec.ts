@@ -38,7 +38,7 @@ test("every new kind of question is on the Question bank, drawn as the child mee
     expect(n, `${fmt} questions in the bank`).toBeGreaterThan(0);
     await page.goto(`/library?fmt=${fmt}#questions`);
     const main = page.getByRole("main");
-    await expect(main.getByText(label, { exact: true }).first()).toBeVisible();
+    await expect(main.getByRole("table").last().getByText(label, { exact: true }).first()).toBeVisible();
     const text = await main.getByRole("table").last().innerText();
     expect(text, fmt).toMatch(words);
     expect(text, `${fmt}: a code on the page`).not.toMatch(CODE);
