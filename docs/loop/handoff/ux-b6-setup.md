@@ -31,3 +31,7 @@ Done locally: Families 12/12, Roles one list, How it works words, Curriculum che
 Next: Setup home (2 lists, cut off), Staff (words wrap), Catalogue (live: 4 lists, 7.7 screens; local data too small to show it),
 How it works as one table (needs a plan-branch change to tests/workflows.spec.ts), Studio start with the curriculum redesign thread.
 Re-measure on live only after the speed thread says live has recovered.
+
+## Families redo (evening 10 Dec)
+Closed group folds read as an empty table on live; replaced by class tags + first 15 rows + Show all. Never "pass" the
+length cap by hiding rows behind closed bars again: the table must open with rows.

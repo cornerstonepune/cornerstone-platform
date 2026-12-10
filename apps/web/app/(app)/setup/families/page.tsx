@@ -10,7 +10,6 @@ import { Notice } from "@/components/parts";
 import PlaceLink from "@/components/place-link";
 import { ShareBar } from "@/components/share-bar";
 import { GradeChip } from "@/components/grade-chip";
-import { StatTiles } from "@/components/stat-tile";
 import { ServiceChip, TicketChip, type TicketKind } from "@/components/service-chip";
 import { StatusChip } from "@/components/status-chip";
 import { rs } from "@/app/(app)/fees/data";
@@ -73,7 +72,7 @@ export default async function FamiliesPage({ searchParams }: Props) {
   if (!(await requireRight("families"))) return <NotYours what="Families" right />;
   const raw = await searchParams;
   const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
-  const q = { q: one(raw.q), show: one(raw.show), open: one(raw.open), refused: one(raw.refused) };
+  const q = { q: one(raw.q), show: one(raw.show), cls: one(raw.class), all: one(raw.all), open: one(raw.open), refused: one(raw.refused) };
   // the families ticked for fee reminders (?remind=<id>&remind=<id>): a list of WhatsApp chats the office opens one by one
   const remind = new Set([raw.remind ?? []].flat());
   const mayRemind = (await myRights()).includes("fees");
@@ -87,7 +86,7 @@ export default async function FamiliesPage({ searchParams }: Props) {
   const opened = parseOpen(q.open);
   const shown = opened?.kind === "family" ? await readFamily(opened.id, me.email) : null;
   const keepQ = (extra: Record<string, string | undefined>) => {
-    const p = new URLSearchParams(Object.entries({ q: q.q, show: show || undefined, ...extra }).flatMap(([k, v]) => (v ? [[k, v]] : [])));
+    const p = new URLSearchParams(Object.entries({ q: q.q, show: show || undefined, class: q.cls, all: q.all, ...extra }).flatMap(([k, v]) => (v ? [[k, v]] : [])));
     return p.size ? `${HERE}?${p}` : HERE;
   };
 
@@ -246,55 +245,30 @@ export default async function FamiliesPage({ searchParams }: Props) {
         ) : null,
     },
   ];
-  // the rows in groups, what needs the office first (a child with no place next year), then by the eldest child's class now,
   // so a long list is read a class at a time
   const toFix = (f: FamilyLine) => f.kids.some((k) => !k.dayOnly && !(k.xg && k.xgc));
   const rank = (code: string | null) => (!code ? 99 : /^N/i.test(code) ? 0 : /^K(\d)/i.test(code) ? Number(code.slice(1)) : /^G(\d+)/i.test(code) ? 10 + Number(code.slice(1)) : 50);
   const eldest = (f: FamilyLine) => [...f.kids].sort((a, b) => rank(b.ngc) - rank(a.ngc))[0];
-  const byClass = new Map<string, { rank: number; rows: FamilyLine[] }>();
-  for (const f of families.filter((x) => !toFix(x))) {
-    const k = eldest(f);
-    const name = k?.ng ? `Eldest in ${k.ng}` : "No child in a class";
-    const g = byClass.get(name) ?? { rank: rank(k?.ngc ?? null), rows: [] };
-    g.rows.push(f);
-    byClass.set(name, g);
-  }
-  const groups = [
-    { key: "fix", name: "Next year to fix", rows: families.filter(toFix) },
-    ...[...byClass.entries()].sort((a, b) => a[1].rank - b[1].rank).map(([name, g]) => ({ key: name, name, rows: g.rows })),
-  ].filter((g) => g.rows.length);
-  // a page is read a group at a time (ADR 0213, 2.5-screen cap): only "Next year to fix" (the office's work) is open, each class
-  // one press away; a search or a filter opens them all, since it has already cut the list down
-  const folds = groups.map((g) => ({
-    key: g.key,
-    open: g.key === "fix" || Boolean(q.q) || Boolean(show),
-    rows: g.rows,
-    head: (
-      <h3 className="text-[length:var(--text-title-small)] font-semibold">
-        {g.name} <span className="text-[var(--ink-muted)]">{g.rows.length}</span>
-      </h3>
-    ),
-  }));
-  // the stat strip, one brand material each: the older year's fees, the newer year's bill
-  const [older, newer] = stats.plans.length > 1 ? [stats.plans[0], stats.plans[stats.plans.length - 1]] : [undefined, stats.plans[0]];
+  // the eldest child's class is a filter tag with its count (Nimish 10 Dec: summaries are tags over ONE table, never group bars)
+  const classOf = (f: FamilyLine) => eldest(f)?.ng ?? "No class";
+  const classes = [...new Map(all.map((f) => [classOf(f), rank(eldest(f)?.ngc ?? null)])).entries()].sort((a, b) => a[1] - b[1]).map(([c]) => c);
+  const cls = q.cls && classes.includes(q.cls) ? q.cls : "";
+  // what needs the office first (a child with no place next year), then by the eldest child's class
+  const rows = (cls ? families.filter((f) => classOf(f) === cls) : families)
+    .map((f, i) => ({ f, i }))
+    .sort((a, b) => Number(toFix(b.f)) - Number(toFix(a.f)) || rank(eldest(a.f)?.ngc ?? null) - rank(eldest(b.f)?.ngc ?? null) || a.i - b.i)
+    .map(({ f }) => f);
+  // fifteen rows, then the rest one press away: the page stays within its 2.5 screens and never opens on an empty table
+  const FIRST = 15;
+  const shownRows = q.all || q.q ? rows : rows.slice(0, FIRST);
+  // the older year's balance rides on its tag (the stat strip is gone: summaries are the tags' counts)
+  const older = stats.plans.length > 1 ? stats.plans[0] : undefined;
 
   return (
     <Screen
       stage="Families"
       title="Families"
       purpose="Every family on one page: children, both years' fees, daycare, tickets and phones."
-      action={
-        <StatTiles
-          label="Families summary"
-          stats={[
-            { id: "families", line: `families · ${stats.children} children`, n: stats.families },
-            ...(older ? [{ id: "due", line: `${older.label} still due`, value: short(older.balance), tone: older.balance > 0 ? ("act" as const) : ("ok" as const) }] : []),
-            ...(newer ? [{ id: "billed", line: `${newer.label} billed · ${short(newer.paid)} in`, value: short(newer.owed) }] : []),
-            { id: "daycare", line: "booked in daycare this month", n: stats.daycare },
-            { id: "tickets", line: "open tickets", n: stats.tickets, tone: stats.tickets ? ("wait" as const) : ("quiet" as const) },
-          ]}
-        />
-      }
     >
       {shown && opened ? (
         <DetailPanel
@@ -317,24 +291,28 @@ export default async function FamiliesPage({ searchParams }: Props) {
         action={HERE}
         filters={[]}
         keep={{}}
-        segments={{
+        segments={[{
           name: "show", label: "Show", value: show,
-          all: { value: "", label: "All", count: all.length },
+          all: { value: "", label: `All · ${stats.children} children`, count: all.length },
           options: [
-            { value: "due", label: "Balance due", count: count("due") },
+            { value: "due", label: older ? `Balance due · ${short(older.balance)}` : "Balance due", count: count("due"), state: older && older.balance > 0 ? "act" : undefined },
             { value: "care", label: "Daycare or clubs", count: count("care") },
-            { value: "tickets", label: "Open tickets", count: count("tickets") },
+            { value: "tickets", label: "Open tickets", count: count("tickets"), state: count("tickets") ? "wait" : undefined },
             { value: "record", label: "Child not in record", count: Math.max(count("record"), open.length) },
           ],
-        }}
+        }, {
+          name: "class", label: "Eldest child's class", value: cls,
+          all: { value: "", label: "Every class", count: families.length },
+          options: classes.map((c) => ({ value: c, label: c, count: families.filter((f) => classOf(f) === c).length })),
+        }]}
         search={{ name: "q", value: q.q, placeholder: "Find a parent, child or phone", wide: true }}
       />
       {mayRemind && remind.size ? <Reminders families={all.filter((f) => remind.has(f.id))} plans={plans} close={keepQ({})} name={familyName} /> : null}
       {/* "Child not in record" shows the file's lines themselves (below), not the same children a second time as family rows */}
       {show === "record" && open.length ? null : <section aria-label="All families" className="grid gap-[var(--space-2)]">
-        <h2 className="text-[length:var(--text-title-section)] font-semibold">All families <span className="text-[var(--ink-muted)]">{families.length}</span></h2>
-        {families.length ? (
-          <DataTable label="All families" columns={familyColumns} rows={families} folds={folds} rowKey={(f) => f.id} selected={(f) => opened?.id === f.id} limit={Math.max(1, families.length)} more={{ page: 1, href: () => HERE }} wide tableClass="words fam-table"
+        <h2 className="text-[length:var(--text-title-section)] font-semibold">All families <span className="text-[var(--ink-muted)]">{rows.length}</span></h2>
+        {rows.length ? (
+          <DataTable label="All families" columns={familyColumns} rows={shownRows} rowKey={(f) => f.id} selected={(f) => opened?.id === f.id} limit={Math.max(1, shownRows.length)} more={{ page: 1, href: () => HERE }} wide tableClass="words fam-table"
             select={{
               form: "families-chosen", name: "remind", value: (f) => f.id, label: (f) => familyName(f), noun: ["family", "families"],
               actions: (
@@ -347,6 +325,11 @@ export default async function FamiliesPage({ searchParams }: Props) {
         ) : (
           <p className={`${MUTED} mt-2`}>Nobody matches.</p>
         )}
+        {rows.length > shownRows.length ? (
+          <p className={MUTED}>
+            {rows.length - shownRows.length} more families · <PlaceLink href={keepQ({ all: "1" })} data-show-all>Show all {rows.length}</PlaceLink>
+          </p>
+        ) : null}
       </section>}
       {/* one list a view: the file's lines the record cannot place open from their tag (or a search), not under the families */}
       {open.length && (show === "record" || q.q) ? (
