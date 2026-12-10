@@ -1,4 +1,7 @@
 import Link from "@/components/link";
+import { Section } from "@/components/section";
+import { Tip } from "@/components/tip";
+import { ActionLink } from "@/components/ui/action";
 import { FilterBar } from "@/components/filter-bar";
 import { Notice } from "@/components/parts";
 import { Screen } from "@/components/app-frame";
@@ -72,13 +75,13 @@ export default async function ClassHomePapers({ params, searchParams }: Props) {
     <Screen
       stage="Assessments · make"
       title={`${section} · home assessments`}
-      purpose={`This week, ${weekWords(week)}. Each child's home assessment works on one skill from their own map; its questions are on its line.`}
+      purpose={`${weekWords(week)}. Each child's home assessment works on one skill from their own map.`}
       action={
         proposed.length ? (
           // each child's is approved on the child's own row: there is no button over all of them (Nimish, 24 Oct 2026)
-          <Link href="#home-assessments" className="btn">
+          <ActionLink kind="sign" primary href="#home-assessments">
             Go to the first one waiting
-          </Link>
+          </ActionLink>
         ) : (
           <Link href={`${here}/week`} className="btn secondary">
             What the class did this week
@@ -102,19 +105,27 @@ export default async function ClassHomePapers({ params, searchParams }: Props) {
           </Link>
         </p>
       ))}
-      <p className="note mb-3">
-        {proposed.length} waiting for you{each ? ` · ${each} questions each` : ""}.{" "}
-        {scope.classes?.length === 1 ? null : <Link href="/make">← Every class</Link>}
-      </p>
       <FilterBar
         action={here}
         search={{ name: "q", value: find, placeholder: "Find a child" }}
         filters={[{ name: "status", label: "Status", value: stage, all: "Any status", options: Object.entries(STAGE_WORDS) }]}
       />
-      <section aria-label="Home assessments" id="home-assessments" className="scroll-mt-6">
+      <Section
+        title={
+          <>
+            Each child&rsquo;s paper
+            <Tip term="home assessment">One paper per child to do at home: one skill, the weakest they are working on, at a level where their mistake can show. Approve each on its own row; nothing prints before.</Tip>
+          </>
+        }
+        count={shown.length}
+        why={`${proposed.length} waiting for you${each ? `, ${each} questions each` : ""}.`}
+        aside={scope.classes?.length === 1 ? undefined : <Link href="/make">Every class</Link>}
+        label="Home assessments"
+        id="home-assessments"
+      >
         <HomeTable rows={shown} week={week} section={section} draws={draws} differentFor={differentFor} page={page} pageHref={pageHref} each={each} />
-        {shown.length === 0 ? <p className="note mt-2">{children.length ? "Nothing matches these filters." : "No children on this class's list."}</p> : null}
-      </section>
+        {shown.length === 0 ? <p className="note">{children.length ? "Nothing matches these filters." : "No children on this class's list."}</p> : null}
+      </Section>
     </Screen>
   );
 }

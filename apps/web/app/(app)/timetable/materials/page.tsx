@@ -177,7 +177,7 @@ export default async function MaterialsPage({ searchParams }: { searchParams: Pr
     <Screen
       stage={E.area}
       title="Materials, this fortnight"
-      purpose="Built from the activities in the plan, day by day. Choose a line to see how many, which activity needs it, and to change it."
+      purpose="What the plan's activities need, day by day. Choose a line to see or change it."
       action={action}
       next={{ href: `/timetable?view=day${classId ? `&class=${classId}` : ""}&day=${day}`, label: "The day" }}
       panel={

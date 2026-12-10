@@ -4,6 +4,7 @@
 import type { KCard, Lane } from "@/components/kanban-board";
 import type { Kind as Tile } from "@/components/kind-tile";
 import type { State } from "@/components/status-chip";
+import type { ActionKind } from "@/components/ui/action";
 import type { Finished } from "./my-day-done";
 import { count, KINDS, TODO_GROUPS, type Kind, type Task } from "./todo";
 import { SCHOOL_URGENCY, type WaitRow } from "./today-waiting";
@@ -51,6 +52,8 @@ const LANES: { key: LaneKey; label: string; state: State; empty: string }[] = [
 const LANE_OF = ["now", "week", "ready"] as const;
 
 const TILE: Record<Kind, Tile> = { check: "assessment", signoff: "assessment", classpaper: "assessment", home: "assessment", generate: "assessment", empty: "assessment", report: "note", skill: "skill", ask: "skill", taught: "objective", note: "note", record: "note" };
+/** The school job each kind of work's next step does (ADR 0213, P2); a kind with none keeps a plain button. */
+const JOB: Partial<Record<Kind, ActionKind>> = { check: "check", signoff: "sign", classpaper: "sign", home: "sign", report: "sign", taught: "sign", note: "sign", skill: "sign", generate: "make", record: "make", empty: "upload" };
 const OF = (k: Kind) => TODO_GROUPS.find((g) => g.kinds.includes(k))?.of ?? (["item", "items"] as const);
 const HOME = (k: Kind) => TODO_GROUPS.find((g) => g.kinds.includes(k))?.home ?? "/my-day";
 const DONE_WORDS: Record<Finished["kind"], string> = {
@@ -94,7 +97,7 @@ export function waitingCards(tasks: readonly Task[], school: readonly Wait[], do
     const [one, more] = OF(kind);
     const many = count(ts.length, one, more);
     const row: WaitRow = { key, what: KINDS[kind].what, many, state: first.state, go: first.action, href: first.href, home: HOME(kind), tasks: ts };
-    const card: KCard = { key, kind: TILE[kind], title: KINDS[kind].what, sub: classOf(section), progress: many, href: at(key), openKey: `wait:${key}`, state: first.state, action: { href: first.href, label: first.action }, attrs: cardAttrs(kind, section) };
+    const card: KCard = { key, kind: TILE[kind], title: KINDS[kind].what, sub: classOf(section), progress: many, href: at(key), openKey: `wait:${key}`, state: first.state, action: { href: first.href, label: first.action, kind: JOB[kind] }, attrs: cardAttrs(kind, section) };
     return { lane: LANE_OF[KINDS[kind].rank], card, row };
   });
   const school_ = school.map((w): Waiting => {

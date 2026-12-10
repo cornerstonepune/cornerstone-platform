@@ -391,6 +391,18 @@ table.grid.steady tbody tr[data-selected] td,
 table.grid.steady tbody tr[data-selected]:hover td {
   background: var(--highlight);
 }
+/* Work in stages as one grid (components/lane-table.tsx): a row names each stage, its rows under it */
+table.grid tr.b-lane-row > th { padding: var(--space-1) var(--space-3); background: var(--ground); font-size: var(--text-secondary); font-weight: 600; text-align: left; color: var(--ink); }
+table.grid tr.b-lane-row h3 { display: flex; align-items: center; gap: var(--space-1); margin: 0; font: inherit; color: inherit; }
+table.grid tr.b-lane-row[data-state="late"] > th { color: var(--state-late); }
+table.grid tr.b-lane-row[data-state="wait"] > th { color: var(--state-wait); }
+table.grid tr.b-lane-row[data-state="ok"] > th { color: var(--state-ok); }
+table.grid tr.b-lane-row .b-count { margin-left: var(--space-2); font-weight: 400; color: var(--ink-muted); }
+table.grid td.b-lane-empty { color: var(--ink-muted); }
+table.grid col.b-lane-where { width: 11rem; }
+table.grid col.b-lane-many { width: 9rem; }
+table.grid col.b-lane-next { width: 13rem; }
+table.grid .b-krow { font-weight: 600; }
 table.grid.steady tr.under td {
   background: var(--ground);
   padding-left: var(--space-4);

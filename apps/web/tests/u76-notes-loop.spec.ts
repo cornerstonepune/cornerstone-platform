@@ -111,7 +111,8 @@ test("Notes: the coordinator reads the notes of every class and has no Confirm o
   await expect(page.getByRole("button", { name: "Confirm this note" })).toHaveCount(0);
 });
 
-test("Notes: an educator's board lanes count the rows of her table in that state", async ({ browser }) => {
+// ADR 0213 (Nimish 10 Dec): the board view is retired; an old board link shows the same table
+test("Notes: an educator's notes are one table, and an old board link shows that same table", async ({ browser }) => {
   const rows = await inventoryRows(sql);
   const [{ staff: hers }] = await sql<{ staff: string }[]>`select staff_id::text as staff from pii.staff where email = ${EDUCATOR.email}`;
   const mine = { klass: rows.classId, staff: hers };
@@ -122,8 +123,8 @@ test("Notes: an educator's board lanes count the rows of her table in that state
   await p.goto(`/notes?class=${rows.classId}&view=table`);
   const inTable = await p.locator("table tbody tr").count();
   await p.goto(`/notes?class=${rows.classId}&view=board`);
-  const counts = await p.locator("[data-block=KanbanBoard] .b-count").allInnerTexts();
-  expect(counts.map(Number).reduce((a, b) => a + b, 0)).toBe(inTable);
+  await expect(p.locator("[data-block=KanbanBoard]")).toHaveCount(0);
+  await expect(p.locator("table tbody tr")).toHaveCount(inTable);
   await educator.close();
 });
 

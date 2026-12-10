@@ -9,7 +9,7 @@ goal: >
 # important as navigation and ease of approval is important" — "The teacher always approves".
 says:
   - words: "navigation and ease of approval is important"
-    proved_by: "apps/web/tests/u107-my-day.spec.ts::8. a card's one action opens the screen the old Today row opened"
+    proved_by: "apps/web/tests/u107-my-day.spec.ts::8. a row's one action opens the screen the old Today row opened"
   - words: "The teacher always approves"
     proved_by: "apps/web/tests/u107-my-day.spec.ts::6. one card per kind and class, in the column its urgency gives it; Done shows what was finished in the period"
   - words: "this UI is important as navigation"

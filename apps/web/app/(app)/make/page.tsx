@@ -1,5 +1,8 @@
 import { redirect } from "next/navigation";
 import Link from "@/components/link";
+import { ActionLink } from "@/components/ui/action";
+import { Section } from "@/components/section";
+import { Tip } from "@/components/tip";
 import { FilterBar } from "@/components/filter-bar";
 import { Screen } from "@/components/app-frame";
 import { deadline } from "@/lib/deadline";
@@ -44,21 +47,22 @@ export default async function MakePapers({ searchParams }: Props) {
   const packs = allPacks.filter((p) => (!f.class || p.section === f.class) && (!f.grade || g.name(p.band) === f.grade));
   const first = allPacks[0];
   const page = Math.max(1, Math.floor(Number(q.page)) || 1);
+  const week_ = weekWords(await schoolWeek());
   const pageHref = (n: number) => `/make?${new URLSearchParams({ ...Object.fromEntries(Object.entries(f).filter(([, v]) => v)), page: String(n) })}`;
   return (
     <Screen
       stage="Assessments · home assessments"
       title="Home assessments"
-      purpose="Each child's home assessment for the week, from their own map, and the class papers waiting for you. Nothing prints until you approve it."
+      purpose="Each child's home assessment this week, and the class papers waiting for you. Nothing prints until you approve it."
       action={
         first ? (
-          <Link href={`/children/assessments?class=${encodeURIComponent(first.section)}&week=${encodeURIComponent(first.week)}&kind=${first.kind}`} className="btn">
+          <ActionLink kind="sign" primary href={`/children/assessments?class=${encodeURIComponent(first.section)}&week=${encodeURIComponent(first.week)}&kind=${first.kind}`}>
             Approve class papers
-          </Link>
+          </ActionLink>
         ) : (
-          <Link href="/children/assessments?make=class&kind=assessment&way=same" className="btn">
+          <ActionLink kind="make" primary href="/children/assessments?make=class&kind=assessment&way=same">
             Make an assessment
-          </Link>
+          </ActionLink>
         )
       }
       next={{ href: "/children/assessments", label: "Assessments" }}
@@ -71,23 +75,34 @@ export default async function MakePapers({ searchParams }: Props) {
           { name: "status", label: "Status", value: f.status, all: "Any status", options: Object.entries(STAGES) },
         ]}
       />
-      <section aria-label="Home assessments this week" className="mb-6">
-        <h2 className="label mb-2">Home assessments · {weekWords(await schoolWeek())}</h2>
-        <p className="note mb-3">
-          One skill per child, never a mix: the weakest they are working on, at a level where their mistake can show; a child with
-          nothing red or amber is stretched one level up on their strongest skill. Open a class to approve, or to choose a different
-          paper for any child.
-        </p>
+      <Section
+        title={
+          <>
+            Home assessments
+            <Tip term="home assessment">One paper per child to do at home: one skill, the weakest they are working on, at a level where their mistake can show. A child with nothing red or amber is stretched one level up on their strongest skill.</Tip>
+          </>
+        }
+        count={shown.length}
+        why={`${week_}. Open a class to approve, or to choose a different paper for any child.`}
+        label="Home assessments this week"
+      >
         <ClassesTable rows={shown} page={page} pageHref={pageHref} />
-        {shown.length === 0 ? <p className="note mt-2">Nothing matches these filters.</p> : null}
-      </section>
-      <section aria-label="Class papers">
-        <h2 className="label mb-2">Class papers · {packs.length} waiting for you</h2>
+        {shown.length === 0 ? <p className="note">Nothing matches these filters.</p> : null}
+      </Section>
+      <Section
+        title={
+          <>
+            Class papers
+            <Tip term="class paper">One paper the whole class does in school, a practice or an assessment, made for a week. It waits here until you look it over and approve it.</Tip>
+          </>
+        }
+        count={packs.length}
+        why="Waiting for you to look over and approve."
+        aside={<Link href="/children/assessments">Every class&rsquo;s papers, week by week</Link>}
+        label="Class papers"
+      >
         {packs.length ? <PacksTable rows={packs} page={Math.max(1, Math.floor(Number(q.ppage)) || 1)} pageHref={(n) => `/make?${new URLSearchParams({ ...Object.fromEntries(Object.entries(f).filter(([, v]) => v)), ppage: String(n) })}`} /> : <p className="note">Nothing waiting.</p>}
-        <p className="mt-3 text-[length:var(--text-label)]">
-          <Link href="/children/assessments">Every class&rsquo;s papers, week by week →</Link>
-        </p>
-      </section>
+      </Section>
     </Screen>
   );
 }

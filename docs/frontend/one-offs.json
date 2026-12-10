@@ -59,13 +59,13 @@
 
     "app/(app)/make/[section]/home-table.tsx": 4,
 
-    "app/(app)/make/[section]/page.tsx": 2,
+    "app/(app)/make/[section]/page.tsx": 1,
 
     "app/(app)/make/custom/page.tsx": 2,
 
     "app/(app)/make/lines.tsx": 2,
 
-    "app/(app)/make/page.tsx": 3,
+    "app/(app)/make/page.tsx": 2,
 
     "app/(app)/notes/[id]/correct.tsx": 1,
 

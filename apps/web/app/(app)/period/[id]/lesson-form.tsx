@@ -71,7 +71,7 @@ export function LessonForm({ rolls, roster, levels, klass, sessionId, classId, d
         <legend className="mb-1 text-[length:var(--text-label)] text-[var(--ink-muted)]">{W.level.label}</legend>
         {W.level.values.map((n) => (
           <label key={n} className="flex items-start gap-2 text-[length:var(--text-label)]">
-            <input type="radio" name="level" value={n} checked={level === n} onChange={() => setLevel(n)} className="mt-1" />
+            <input type="radio" name="level" value={n} checked={level === n} onChange={() => setLevel(n)} className="mt-0 size-6 shrink-0" />
             <span>
               <b>{n}</b>
               {levels[n] ? <span className="text-[var(--ink-muted)]"> · {levels[n]}</span> : null}

@@ -93,13 +93,14 @@ test("choosing a note opens it on the right with its marks: the address names it
   await page.context().close();
 });
 
-test("a card of the board opens its note on the right too", async ({ browser }) => {
+// ADR 0213 (Nimish 10 Dec): the notes are one grid; the board view is retired
+test("the notes are one table with no board: a row's action opens its note on the right", async ({ browser }) => {
   const note = await aK2Note(sql, mine, "Activity 904, level 2. Above 3.");
   const page = await as(browser);
-  await page.goto(`/notes?class=${mine.klass}`);
-  await page.locator(`[data-block=KanbanBoard] a[data-open-key="note:${note}"]`).click();
+  await page.goto(`/notes?class=${mine.klass}&state=to_confirm`);
+  await expect(page.locator("[data-block=KanbanBoard]")).toHaveCount(0);
+  await page.locator(`main table a[data-open-key="note:${note}"]`).click();
   await expect(panel(page)).toHaveAttribute("data-open", `note:${note}`);
-  await expect(page.locator("[data-block=KanbanBoard]")).toBeVisible();
   await page.context().close();
 });
 
