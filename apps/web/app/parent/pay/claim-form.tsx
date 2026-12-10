@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Notice } from "@/components/parts";
+import { ActionButton } from "@/components/ui/action";
 import { readBill } from "@/lib/bill-file";
 import { rupees } from "@/lib/money-format";
 import { claimPayment, type ClaimSaid } from "./actions";
@@ -75,9 +76,9 @@ export function ClaimForm({ due, today }: { due: number; today: string }) {
           <p className="b-muted b-label">a screenshot or photo; a PDF under 2.5 MB</p>
         </div>
         <div>
-          <button type="submit" className="btn w-full" disabled={pending} data-ux="action">
+          <ActionButton kind="send" primary disabled={pending}>
             Send to the office
-          </button>
+          </ActionButton>
         </div>
       </form>
     </>

@@ -1,6 +1,12 @@
 # HANDOFF
-**Updated:** 2026-12-10 · **By:** interface spec thread, page speed thread, skill states thread (ADR 0212) and others
+**Updated:** 2026-12-10 · **By:** parent console B4 thread, interface spec thread, page speed thread, skill states thread (ADR 0212) and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
+
+## Parent console B4 (thread "Redesign the parent console", 10 Dec, claude/project-thread-0lu9zj)
+- All parent pages on the one kit (ADR 0213): white frame, underline tabs (phone: foot bar), path above every page under Home (ParentFrame `trail`), ParentHead/ParentCard in components/parent-frame.tsx, typed actions (pay, send, print), sign-out at the foot.
+- Home: money said once (head line "Nothing is due now" or "₹X is due now"; Fees box = next payment, Still to pay bar, three figures); two stacks on a computer. Fees tab (/parent/pay) adds This school year, What is due, How to pay, After you pay, Payments (receipts table, app/parent/receipts/payments.tsx).
+- Payments shows receipts only (pii.parent_receipts); money paid before receipts began is said in words. A full statement (every charge and payment) needs a new pii door = migration = Nimish's OK.
+- Probe on made-up rows: every parent page 12/12 at 390 and 1440 except /parent 11 (P7: h1 greeting pinned by u190) and /login/parent 11 (no breadcrumb; sweep skips login). Test-pinned words kept: "Pay the school" h1 (u165), greeting h1 (u190); changing them needs plan/ test edits.
 
 ## Interface spec and kit (thread "Set UX quality bar and audit every page", 10 Dec, plan/ux-kit)
 - ADR 0213 ACCEPTED (Nimish 12:38 + 12:52 IST): 14 principles, 12 measured by docs/ux/probe.js; goal, thresholds, batches B0-B7 and log in docs/ux/GOAL.md. Read GOAL.md before any screen work.
