@@ -6887,6 +6887,13 @@ CREATE INDEX item_skill_set_idx ON public.item USING btree (tenant_id, skill_set
 
 
 --
+-- Name: item_slim_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX item_slim_idx ON public.item USING btree (tenant_id, skill_set_code, template, difficulty) INCLUDE (id, status, source, rung_code, fmt);
+
+
+--
 -- Name: learning_objective_also_bands_idx; Type: INDEX; Schema: public; Owner: -
 --
 
