@@ -128,7 +128,7 @@ export default async function ParentNotesPage({ searchParams }: { searchParams: 
           }] : [])]}
         />
         {shown.length ? (
-          <DataTable label="Parent notes" columns={columns} rows={shown} rowKey={(r) => `${r.child_id}|${r.key}`} extras={{ attrs: (r) => ({ "data-note": `${r.child_id}|${r.key}` }) }} more={{ page, href: at }} />
+          <DataTable label="Parent notes" tableClass="one-by-one" columns={columns} rows={shown} rowKey={(r) => `${r.child_id}|${r.key}`} extras={{ attrs: (r) => ({ "data-note": `${r.child_id}|${r.key}` }) }} more={{ page, href: at }} />
         ) : (
           <p className="text-body">{all.length ? "No note fits these filters." : "No parent note is written yet. Open an assessment's class report and write the missing notes."}</p>
         )}

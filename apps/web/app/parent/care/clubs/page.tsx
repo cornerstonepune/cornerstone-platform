@@ -96,6 +96,7 @@ const COLUMNS: Column<ClubRow>[] = [
   {
     key: "club",
     label: "Club",
+    width: "16rem",
     value: (r) => r.club,
     cell: (r) => (
       <>
@@ -106,13 +107,20 @@ const COLUMNS: Column<ClubRow>[] = [
   {
     key: "when",
     label: "When",
+    width: "20rem",
     value: (r) => whenWords(r.sessions),
     cell: (r) => <WeekStrip days={[...new Set(r.sessions.map((x) => x.weekday))]} words={whenWords(r.sessions)} said="Meets" />,
   },
-  { key: "fee", label: "A month", value: (r) => r.monthly_fee, cell: (r) => rupees(r.monthly_fee), num: true },
-  { key: "state", label: "State", status: true, value: (r) => (r.place_id ? "In it" : ""), cell: stateCell },
+  { key: "fee", label: "A month", width: "7.5rem", value: (r) => r.monthly_fee, cell: (r) => rupees(r.monthly_fee), num: true },
+  { key: "state", label: "State", width: "9rem", status: true, value: (r) => (r.place_id ? "In it" : ""), cell: stateCell },
   { key: "action", label: "", value: () => "action", cell: actionCell, keep: true },
 ];
+
+/** The child a row is for, by first name (the family's surname is the parent's own). */
+function childColumn(children: { child_id: string; first_name: string }[]): Column<ClubRow> {
+  const name = new Map(children.map((c) => [c.child_id, c.first_name]));
+  return { key: "child", label: "Child", width: "9rem", value: (r) => name.get(r.child_id) ?? "", cell: (r) => <strong>{name.get(r.child_id)}</strong> };
+}
 
 // SO-care frame 7, /parent/care/clubs (drawing design/wireframes/SO-care.html; ADR 0157, ADR 0170): per child of the family,
 // the school's clubs with their times and monthly fee, the child's places, and a form to join or stop. Money is only in the
@@ -135,19 +143,17 @@ export default async function ParentClubsPage({ searchParams }: Props) {
         </Notice>
       ) : null}
       {rows.length === 0 ? <p className="text-[var(--ink-muted)]">No clubs are open yet. When the school opens them, each child&apos;s clubs show here to join.</p> : null}
-      {rows.length === 0
-        ? null
-        : children.map((c) => {
-            const mine = rows.filter((r) => r.child_id === c.child_id);
-            return (
-              <section key={c.child_id} aria-label={`${c.first_name} ${c.last_name}`} className="mb-[var(--space-5)] grid gap-[var(--space-2)]">
-                <h2 className="text-[length:var(--text-title-section)] font-semibold">
-                  {c.first_name} {c.last_name}
-                </h2>
-                <DataTable label={`Clubs for ${c.first_name}`} columns={COLUMNS} rows={mine} rowKey={(r) => r.club_id} limit={mine.length} more={{ page: 1, href: () => "/parent/care/clubs" }} />
-              </section>
-            );
-          })}
+      {rows.length === 0 ? null : (
+        // one list for the family (ADR 0213, one list per view): each row names its child when there is more than one
+        <DataTable
+          label="Clubs"
+          columns={children.length > 1 ? [childColumn(children), ...COLUMNS] : COLUMNS}
+          rows={rows}
+          rowKey={(r) => `${r.child_id}-${r.club_id}`}
+          limit={rows.length}
+          more={{ page: 1, href: () => "/parent/care/clubs" }}
+        />
+      )}
     </ParentFrame>
   );
 }

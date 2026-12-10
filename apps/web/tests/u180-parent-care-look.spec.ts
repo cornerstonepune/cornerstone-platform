@@ -66,8 +66,7 @@ test("3. clubs: a club the child is in shows its days as a strip", async ({
   const ctx = await parentSignedIn(browser, c.mother, c.phone);
   const page = await ctx.newPage();
   await page.goto("/parent/care/clubs");
-  const riya = page.getByRole("region", { name: new RegExp(`Riya${TAG}C`) });
-  const row = riya.getByRole("row", { name: new RegExp(`Taekwondo${TAG}C`) });
+  const row = page.getByRole("row", { name: new RegExp(`Riya${TAG}C.*Taekwondo${TAG}C`) });
   await expect(row.locator('[data-block="WeekStrip"]')).toBeVisible();
   await expect(
     row.getByRole("img", { name: /Tuesday, Thursday/ }),

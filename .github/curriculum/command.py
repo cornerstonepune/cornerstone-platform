@@ -1026,6 +1026,11 @@ RUNS = {
         "spends": False,
         "commands": [["engine", "skill", "why", "question-objective", "--hours", "6"]],
     },
+    # the objective checker refused 17 of 44 good objectives in skill_held_lo (10 Dec 12:34 UTC, clean 0.61): read why before a re-score
+    "skill_why_lo": {
+        "spends": False,
+        "commands": [["engine", "skill", "why", "learning-objective", "--hours", "30"]],
+    },
     "stmt_match_g2_redo": {
         "spends": True,
         "commands": [

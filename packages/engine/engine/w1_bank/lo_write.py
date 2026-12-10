@@ -25,7 +25,6 @@ from psycopg.types.json import Jsonb
 from engine.core import db, history, settings
 from engine.skills import lo_source, machines, spend
 from engine.w1_bank import apply_seed, new_lo_ledger, seed_rows
-from engine.w1_bank.seed_activity import by_a_person
 
 OBJECTIVE = "The child"  # what every objective begins with (standard 1); a line that does not is not one yet
 RETRY_SHARE = 0.2  # the share of jobs forecast to need their one retry, as `cli_chain._cost` forecasts
@@ -34,13 +33,14 @@ Job = dict[str, Any]
 
 def rows(conn: db.Conn, t: db.Id, grade: str) -> list[dict[str, Any]]:
     """The grade's live rows that are not yet objectives and that no person has made or edited, in code order."""
-    got = conn.execute(
-        "select code, band, subject, subject_code, unit, title, signal, kind, confidence from learning_objective"
+    # a person's edit is `seed_activity.by_a_person`, asked in the same query (once per row it cost a round trip each)
+    return conn.execute(
+        "select code, band, subject, subject_code, unit, title, signal, kind, confidence from learning_objective lo"
         " where tenant_id = %s and band = %s and not retired and source <> 'person' and btrim(title) <> ''"
-        " and title not like %s order by code",
+        " and title not like %s and not exists (select 1 from change_log c where c.tenant_id = lo.tenant_id"
+        " and c.table_name = 'learning_objective' and c.row_id = lo.code and c.staff_id is not null) order by code",
         (t, grade, OBJECTIVE + "%"),
     ).fetchall()
-    return [r for r in got if not by_a_person(conn, t, "learning_objective", r["code"])]
 
 
 def grades(conn: db.Conn, t: db.Id) -> list[str]:
