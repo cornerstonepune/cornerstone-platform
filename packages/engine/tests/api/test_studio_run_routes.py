@@ -65,12 +65,16 @@ def _fix(client, email, build, step, kind, key, change):
     )
 
 
-def test_rewording_an_objective_changes_its_wording_and_step_3_keeps_one_of_its_two_machine_objectives_as_is(engine):
+def test_rewording_an_objective_changes_its_wording_and_step_3_keeps_one_of_its_two_machine_objectives_as_is(
+    engine,
+):
     client, conn = engine
     made = studio_rows.a_build(conn)
     lead = _lead(conn)
     assert _step(client, lead, made["id"], "objectives")["accuracy"] == 1.0
-    got = _fix(client, lead, made["id"], "objectives", "answer", "TST-LO-1", {"wording": "adds two 2-digit numbers"})
+    got = _fix(
+        client, lead, made["id"], "objectives", "answer", "TST-LO-1", {"wording": "adds two 2-digit numbers"}
+    )
     assert got.status_code == 200, got.text
     step = _step(client, lead, made["id"], "objectives")
     assert step["answers"][0]["wording"] == "adds two 2-digit numbers"
@@ -90,7 +94,9 @@ def test_step_3s_fix_log_says_who_fixed_which_objective_and_its_wording_before_a
     assert fixes[0]["at"]
 
 
-def test_step_4_mappings_are_each_objectives_framework_links_with_their_fit_and_the_objectives_old_name(engine):
+def test_step_4_mappings_are_each_objectives_framework_links_with_their_fit_and_the_objectives_old_name(
+    engine,
+):
     client, conn = engine
     made = studio_rows.a_build(conn)
     studio_rows.an_old_name(conn, "TST-LO-2", "Comparing numbers")
@@ -130,11 +136,18 @@ def test_keeping_a_link_is_logged_and_leaves_step_4_at_all_kept_and_adding_one_i
     client, conn = engine
     made = studio_rows.a_build(conn)
     lead = _lead(conn)
-    assert _fix(client, lead, made["id"], "link", "mapping", made["links"][1], {"action": "keep"}).status_code == 200
+    assert (
+        _fix(client, lead, made["id"], "link", "mapping", made["links"][1], {"action": "keep"}).status_code
+        == 200
+    )
     add = {"action": "add", "lo": "TST-LO-3", "statement": "S1", "fit": "extends"}
     assert _fix(client, lead, made["id"], "link", "mapping", "TST-LO-3", add).status_code == 200
     step = _step(client, lead, made["id"], "link")
-    assert [(m["lo"], m["statement"], m["source"]) for m in step["mappings"]][-1] == ("TST-LO-3", "S1", "person")
+    assert [(m["lo"], m["statement"], m["source"]) for m in step["mappings"]][-1] == (
+        "TST-LO-3",
+        "S1",
+        "person",
+    )
     assert len(step["fixes"]) == 2
     assert step["accuracy"] == 1.0
 
@@ -149,7 +162,9 @@ def test_a_fix_to_a_row_not_in_the_build_is_refused_and_changes_nothing(engine):
     ).fetchone()["code"]
     got = _fix(client, lead, made["id"], "objectives", "answer", other, {"wording": "not this build's"})
     assert got.status_code == 404
-    gone = _fix(client, lead, made["id"], "link", "mapping", "TST-LO-1/TST-STUDIO-FW/S9", {"action": "remove"})
+    gone = _fix(
+        client, lead, made["id"], "link", "mapping", "TST-LO-1/TST-STUDIO-FW/S9", {"action": "remove"}
+    )
     assert gone.status_code == 404
     assert _step(client, lead, made["id"], "objectives")["fixes"] == []
     assert _step(client, lead, made["id"], "link")["fixes"] == []
@@ -176,18 +191,27 @@ def test_a_fix_is_refused_to_the_office_which_holds_no_curriculum_right(engine):
     assert _step(client, _lead(conn), made["id"], "objectives")["answers"][0]["wording"] == "the child can"
 
 
-def test_moving_an_objective_to_another_unit_places_it_there_and_step_5_kept_one_of_its_two_units_as_is(engine):
+def test_moving_an_objective_to_another_unit_places_it_there_and_step_5_kept_one_of_its_two_units_as_is(
+    engine,
+):
     client, conn = engine
     made = studio_rows.a_build(conn)
     studio_rows.placed(conn, "TST-LO-1", "TST-U1", 1)
     studio_rows.placed(conn, "TST-LO-2", "TST-U1", 2)
     lead = _lead(conn)
     before = _step(client, lead, made["id"], "units")["mappings"]
-    assert [(m["lo"], m["unit"]) for m in before] == [("TST-LO-1", "TST-U1"), ("TST-LO-2", "TST-U1"), ("TST-LO-3", None)]
+    assert [(m["lo"], m["unit"]) for m in before] == [
+        ("TST-LO-1", "TST-U1"),
+        ("TST-LO-2", "TST-U1"),
+        ("TST-LO-3", None),
+    ]
     got = _fix(client, lead, made["id"], "units", "mapping", "TST-LO-2", {"unit": "TST-U2"})
     assert got.status_code == 200, got.text
     step = _step(client, lead, made["id"], "units")
-    assert [(m["lo"], m["unit"]) for m in step["mappings"]][:2] == [("TST-LO-1", "TST-U1"), ("TST-LO-2", "TST-U2")]
+    assert [(m["lo"], m["unit"]) for m in step["mappings"]][:2] == [
+        ("TST-LO-1", "TST-U1"),
+        ("TST-LO-2", "TST-U2"),
+    ]
     assert step["accuracy"] == 0.5
 
 
@@ -195,7 +219,9 @@ def test_step_6_answers_list_each_lesson_with_how_it_opens_its_minutes_and_its_s
     client, conn = engine
     made = studio_rows.a_build(conn)
     answers = _step(client, _lead(conn), made["id"], "lessons")["answers"]
-    assert [(a["code"], a["lo"], a["opens_with"], a["minutes"], a["status"], a["pre_educator"]) for a in answers] == [
+    assert [
+        (a["code"], a["lo"], a["opens_with"], a["minutes"], a["status"], a["pre_educator"]) for a in answers
+    ] == [
         ("TST-L1", "TST-LO-1", "game", 30, "draft", False),
         ("TST-L2", "TST-LO-2", "game", 30, "checked", False),
         ("TST-L3", "TST-LO-3", "game", 30, "live", True),
@@ -247,7 +273,9 @@ def test_a_fix_keeps_the_prompt_version_the_step_runs_on(engine):
     client, conn = engine
     made = studio_rows.a_build(conn)
     t = rows.tenant(conn)
-    conn.execute("update prompt set active = false where tenant_id = %s and purpose = 'skill.learning-objective'", (t,))
+    conn.execute(
+        "update prompt set active = false where tenant_id = %s and purpose = 'skill.learning-objective'", (t,)
+    )
     conn.execute(
         "insert into prompt (tenant_id, purpose, version, text, model, json_schema, active, subject)"
         " values (%s, 'skill.learning-objective', 98, 'x', 'm', '{}', true, 'NUM')",
@@ -260,3 +288,12 @@ def test_a_fix_keeps_the_prompt_version_the_step_runs_on(engine):
         "skill.learning-objective v98"
     ]
     assert [f["prompt_version"] for f in _step(client, lead, made["id"], "units")["fixes"]] == [None]
+
+
+def test_a_fix_to_a_build_the_school_lacks_or_to_a_step_that_takes_no_such_fix_is_refused(engine):
+    client, conn = engine
+    made = studio_rows.a_build(conn)
+    lead = _lead(conn)
+    nobuild = "00000000-0000-0000-0000-000000000000"
+    assert _fix(client, lead, nobuild, "objectives", "answer", "TST-LO-1", {"wording": "x"}).status_code == 404
+    assert _fix(client, lead, made["id"], "read", "answer", "S1", {"wording": "x"}).status_code == 400
