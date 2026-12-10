@@ -101,7 +101,7 @@
 
     "app/(app)/skill-sets/[code]/ways.tsx": 4,
 
-    "app/(app)/timetable/rules/page.tsx": 1,
+    "app/(app)/timetable/rules/page.tsx": 0,
 
     "app/(app)/today/shrinking.tsx": 1,
 
