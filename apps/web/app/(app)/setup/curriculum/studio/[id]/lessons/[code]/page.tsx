@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { Screen } from "@/components/app-frame";
 import { Card } from "@/components/cards";
+import { NotYours } from "@/components/not-yours";
 import { Crumbs } from "@/components/crumbs";
 import { DataTable } from "@/components/data-table";
 import Link from "@/components/link";
@@ -39,10 +40,12 @@ export default async function StudioLessonPage({ params }: { params: Promise<{ i
   const { id, code } = await params;
   const [found, said, grade, who] = await Promise.all([lessonOf(me.email, id, decodeURIComponent(code)), names(), grades(), staffNames()]);
   if (!found) notFound();
+  if (found === "refused") return <NotYours what="This lesson" right />;
   const l = found;
   const run = `${STUDIO}/${id}`;
   const here = `${run}/lessons/${encodeURIComponent(l.code)}`;
-  const curriculum = `${grade.name(l.grade)} ${said.subject.get(l.subject) ?? l.subject}`;
+  const subject = said.subject.get(l.subject) ?? l.subject;
+  const curriculum = `${grade.name(l.grade)} ${subject}`;
   const editable = l.status === "draft" || l.status === "checked";
   const fix = { build: id, step: "lessons", kind: "answer", key: l.code, back: here };
   const change = (part: string, value: string, line?: number) => (
@@ -155,7 +158,7 @@ export default async function StudioLessonPage({ params }: { params: Promise<{ i
             <h2 className="font-semibold">Questions linked · {l.questions.reduce((n, r) => n + r.count, 0)} in the bank</h2>
             <DataTable label="Questions at each level" columns={levels} rows={l.questions} rowKey={(r) => r.level} more={{ page: 1, href: () => here }} extras={{ attrs: (r) => ({ "data-level": r.level }) }} />
           </Card>
-          <Signatures l={l} who={who} here={here} build={id} />
+          <Signatures l={l} who={who} here={here} build={id} subject={subject} />
         </div>
       </div>
     </Screen>
@@ -164,7 +167,7 @@ export default async function StudioLessonPage({ params }: { params: Promise<{ i
 
 /** The lesson's signatures by ADR 0200's setting: the mode, the named signer, where it stands, and this person's one signature if it is
  *  theirs to give. Each lesson is signed on its own; there is no sign-all. */
-function Signatures({ l, who, here, build }: { l: Lesson; who: Map<string, string>; here: string; build: string }) {
+function Signatures({ l, who, here, build, subject }: { l: Lesson; who: Map<string, string>; here: string; build: string; subject: string }) {
   const s = l.signing;
   const alone = s.mode === "pre_educator";
   const name = (id: string | null) => (id ? (who.get(id) ?? "A member of staff") : "nobody named yet");
@@ -178,18 +181,18 @@ function Signatures({ l, who, here, build }: { l: Lesson; who: Map<string, strin
           <StatusChip state={alone ? "toConfirm" : "inUse"} words={alone ? "pre-educator mode" : "educator, then countersign"} compact />
         </h2>
         <p className="flex flex-wrap items-center gap-[var(--space-2)]">
-          Maths signer ({name(s.signer)})
+          {subject} signer ({name(s.signer)})
           <StatusChip state={status.state} words={status.words} compact />
         </p>
         {s.signed_by ? <p className="text-[var(--ink-muted)]">Signed by {name(s.signed_by)}{s.countersigned_by ? `, countersigned by ${name(s.countersigned_by)}` : ""}.</p> : null}
         <p className="text-[length:var(--text-label)] text-[var(--ink-muted)]">
           {alone
-            ? 'Until educators use the portal, the maths signer alone makes a lesson live, marked "pre-educator" (ADR 0200). When the school switches educator signing on, an educator signs first and the signer countersigns.'
-            : "An educator signs first; the maths signer then countersigns and the lesson goes live (ADR 0195)."}
+            ? `Until educators use the portal, the ${subject} signer alone makes a lesson live, marked "pre-educator" (ADR 0200). When the school switches educator signing on, an educator signs first and the signer countersigns.`
+            : `An educator signs first; the ${subject} signer then countersigns and the lesson goes live (ADR 0195).`}
         </p>
         {s.can_sign ? (
           <form action={signLesson}>
-            {Object.entries({ build, lesson: l.code, version: String(s.version), back: here }).map(([k, v]) => (
+            {Object.entries({ build, lesson: l.code, version: String(s.version), seen: s.seen, back: here }).map(([k, v]) => (
               <input key={k} type="hidden" name={k} value={v} />
             ))}
             <Button type="submit" className="w-full">{`${button} · v${s.version}`}</Button>

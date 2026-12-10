@@ -142,7 +142,9 @@ export type Signing = {
   signer: string | null;
   next: "sign" | "countersign" | null;
   can_sign: boolean;
+  /** The version a person reads (one more for each fix), and `seen`, the lesson's fingerprint: any change since, by anyone, refuses. */
   version: number;
+  seen: string;
   signed_by: string | null;
   signed_at: string | null;
   countersigned_by: string | null;
@@ -175,10 +177,12 @@ export type Lesson = {
   signing: Signing;
 };
 
-/** Lesson `code` of build `id` for `actor` (who must hold the `curriculum` right); null when it is not a lesson of that build. */
-export async function lesson(actor: string, id: string, code: string): Promise<Lesson | null> {
+/** Lesson `code` of build `id` for `actor` (who must hold the `curriculum` right); null when it is not a lesson of that build, "refused"
+ *  when the engine refuses the person (403), which the page shows as a refusal, never as the engine being down. */
+export async function lesson(actor: string, id: string, code: string): Promise<Lesson | null | "refused"> {
   const res = await engineGet(`/studio/builds/${encodeURIComponent(id)}/lessons/${encodeURIComponent(code)}?actor=${encodeURIComponent(actor)}`);
   if (res.status === 404) return null;
+  if (res.status === 403) return "refused";
   if (!res.ok) throw new EngineDown("The engine could not give this lesson. Try again in a minute.");
   return ((await res.json()) as { lesson: Lesson }).lesson;
 }
@@ -202,8 +206,10 @@ export async function library(actor: string, subject: string, grade: string, fra
 
 /** A start's choice: subject, grade, source (`framework` with its code, or the school's own `objectives`) and the strands (none: all). */
 export type Choice = { subject: string; grade: string; source_kind: "framework" | "objectives"; source_ref: string; strands: string[] };
-/** What Start would run, steps 3 to 5, priced by the engine's code before anything is made. */
-export type StartEstimate = { steps: (Estimate & { step: string })[]; rupees: number; worst_rupees: number; statements: number };
+/** What Start would run, steps 3 to 5, priced by the engine's code before anything is made, and each campaign the steps spend from: its cap,
+ *  its spend so far and the worst case of all the steps that spend from it, added up, which is what Start is refused on. */
+export type StartCap = { campaign: string; cap_inr: number; spent_inr: number; worst_inr: number };
+export type StartEstimate = { steps: (Estimate & { step: string })[]; rupees: number; worst_rupees: number; statements: number; caps: StartCap[] };
 export async function startEstimate(actor: string, c: Choice): Promise<StartEstimate | null> {
   const q = new URLSearchParams({ actor, subject: c.subject, grade: c.grade, source_kind: c.source_kind, source_ref: c.source_ref });
   for (const s of c.strands) q.append("strands", s);

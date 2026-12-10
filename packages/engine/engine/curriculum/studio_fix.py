@@ -172,33 +172,44 @@ def _edit_line(conn: db.Conn, tenant: db.Id, build: dict, key: str, change: dict
     """Step 6, an answer: line `change["line"]` (from 1) of part `change["part"]` of lesson `key` (`engage`,
     `understand`, `connect`), or its `outcome`, `misconception` or `response`, takes `change["text"]`. Refused once the
     lesson is signed or live: what was signed is what was read. The original's maker is the lesson's `made_by`."""
-    was = studio_lesson.row(conn, tenant, build, key)
+    was = studio_lesson.row(
+        conn, tenant, build, key, lock=True
+    )  # held until the fix is kept: no signature between
     if was["status"] in SIGNED:
         raise Refused(409, f"Lesson {key} is {was['status']}; a signed lesson is not edited.")
     part, text = change["part"], change["text"]
+    # the update writes only while the lesson is still as it was read: not signed, not live
+    guard = " and status = %s"
     if part in _ONE_LINE:
         before, after = {"part": part, "text": was[part]}, {"part": part, "text": text}
-        conn.execute(
+        wrote = conn.execute(
             sql.SQL(
-                "update lesson set {c} = %s, updated_at = now() where tenant_id = %s and code = %s"
+                "update lesson set {c} = %s, updated_at = now() where tenant_id = %s and code = %s" + guard
             ).format(c=sql.Identifier(part)),
-            (text, tenant, key),
+            (text, tenant, key, was["status"]),
+        ).rowcount
+    else:
+        steps = list(was[part]["steps"])
+        line = change["line"]
+        if line is None:
+            raise Refused(400, f"Say which line of {part.capitalize()} to change (1 to {len(steps)}).")
+        if not 1 <= line <= len(steps):
+            raise Refused(404, f"{part.capitalize()} of lesson {key} has no line {line}.")
+        before, after = (
+            {"part": part, "line": line, "text": steps[line - 1]},
+            {"part": part, "line": line, "text": text},
         )
-        return "lesson", key, before, after, was["made_by"]
-    steps = list(was[part]["steps"])
-    line = change["line"]
-    if line is None or not 1 <= line <= len(steps):
-        raise Refused(404, f"{part.capitalize()} of lesson {key} has no line {line}.")
-    before = {"part": part, "line": line, "text": steps[line - 1]}
-    steps[line - 1] = text
-    conn.execute(
-        sql.SQL(
-            "update lesson set {c} = jsonb_set({c}, '{{steps}}', %s), updated_at = now()"
-            " where tenant_id = %s and code = %s"
-        ).format(c=sql.Identifier(part)),
-        (Jsonb(steps), tenant, key),
-    )
-    return "lesson", key, before, {"part": part, "line": line, "text": text}, was["made_by"]
+        steps[line - 1] = text
+        wrote = conn.execute(
+            sql.SQL(
+                "update lesson set {c} = jsonb_set({c}, '{{steps}}', %s), updated_at = now()"
+                " where tenant_id = %s and code = %s" + guard
+            ).format(c=sql.Identifier(part)),
+            (Jsonb(steps), tenant, key, was["status"]),
+        ).rowcount
+    if wrote != 1:
+        raise Refused(409, f"Lesson {key} changed while you edited it; read it again.")
+    return "lesson", key, before, after, was["made_by"]
 
 
 class _Change(BaseModel):

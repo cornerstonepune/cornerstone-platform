@@ -10,6 +10,22 @@ import { mustHold } from "@/lib/rights";
 // again, prices steps 3 to 5 and refuses past any campaign's cap before anything is made, then makes the curriculum and runs steps 3 to 5 in
 // the background, stopping at gate 1. The person lands on the new curriculum's run view.
 const said = (form: FormData, k: string) => String(form.get(k) ?? "");
+const HERE = "/setup/curriculum/studio/start";
+
+/** The strands ticked; none when every strand is (the whole framework, as a start with no strands chosen). */
+function ticked(form: FormData): string[] {
+  const strands = form.getAll("strands").map(String);
+  const every = form.getAll("every").map(String);
+  return every.length && every.every((s) => strands.includes(s)) ? [] : strands;
+}
+
+/** Price the ticked strands: the page again, with the choice in its address. */
+export async function priceStrands(form: FormData): Promise<void> {
+  await mustHold("curriculum");
+  const q = new URLSearchParams({ subject: said(form, "subject"), grade: said(form, "grade"), source: said(form, "source"), framework: said(form, "framework") });
+  for (const s of ticked(form)) q.append("strands", s);
+  redirect(`${HERE}?${q}`);
+}
 
 export async function startCurriculum(form: FormData): Promise<void> {
   await mustHold("curriculum");
@@ -20,7 +36,7 @@ export async function startCurriculum(form: FormData): Promise<void> {
     grade: said(form, "grade"),
     source_kind: said(form, "source"),
     source_ref: said(form, "framework"),
-    strands: form.getAll("strands").map(String),
+    strands: ticked(form),
   });
   const got = (await res.json().catch(() => ({}))) as {
     build?: string;

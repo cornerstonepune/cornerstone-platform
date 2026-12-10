@@ -74,7 +74,13 @@ export async function signLesson(form: FormData): Promise<void> {
   await mustHold("curriculum");
   const me = await requireStaff();
   await sent(
-    await engineSend("/studio/lessons/sign", { actor: me.email, build: said(form, "build"), lesson: said(form, "lesson"), version: Number(said(form, "version")) }),
+    await engineSend("/studio/lessons/sign", {
+      actor: me.email,
+      build: said(form, "build"),
+      lesson: said(form, "lesson"),
+      version: Number(said(form, "version")),
+      seen: said(form, "seen") || null,
+    }),
     "The engine did not take this signature.",
   );
   back(form);

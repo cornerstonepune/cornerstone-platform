@@ -37,3 +37,24 @@ Branch `studio/t08` (worktree), not pushed. Spec #1389, drawing s2, ADR 0211.
 - `lo_write.pool` compares a new objective with the whole grade's objectives, every subject (harmless, not narrowed).
 - Not run against a real model; English G2 from 0058 not run end to end (the test proves a made-up subject with rows only).
 - The wireframe s2 is not in design/approved.json (nor are s1/s3, already built). Upload-a-textbook is out of scope.
+
+## Round 2 review fixes (10 Dec 2026, review `eval/reviews/round2-2026-12-10.md`)
+- `POST /studio/builds` is atomic: the build row (`studio_start.begin(conn, ...)`) and its first run
+  (`studio_run.start_in(conn, ...)`, the old `start` now wraps it) are written in one transaction; a refused run leaves no
+  build.
+- Cap: `studio_run.caps` adds up the worst case of every step that spends from one campaign (a step counted once per
+  campaign) and `within_caps` checks each campaign once. `start_estimate` returns `caps` [{campaign, cap_inr, spent_inr,
+  worst_inr}]; the page shows the expected price, the worst case and each campaign's spend and cap, the same numbers the
+  refusal uses.
+- Engine refuses (400) a framework that is not one of the subject's in the library (`stmt.scope` + `framework` row,
+  `studio_start.frameworks_of`), and a subject with no framework starts only from its own objectives.
+- Start page: one form. The ticked strands go with Start without pressing Price ("Price the ticked strands" is a
+  `formAction` to `priceStrands`); all ticked = whole framework (`[]`). Every framework shown (no `slice(0, 2)`).
+- `library()`: one query for the strands' holders (`studio_objectives.HOLDS`, shared with `_HELD`); no N+1, no copied SQL.
+  `make_lines` lost its unused `by`.
+- Tests (red first): `tests/api/test_studio_start_guard.py` (6), `apps/web/tests/u1397-studio-start-strands.spec.ts` (2).
+- GLOSSARY: gate 1, pre-educator, version (of a lesson), countersign.
+
+## Known gaps
+- s2 "taught this year" column not built. The shown price is for the strands last priced; Start uses the ticked ones
+  (the engine re-prices and re-checks caps).

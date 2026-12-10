@@ -5,6 +5,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query
 from pydantic import BaseModel
 
 from engine.api.deps import get_conn, get_tenant_id, require_engine_key, studio_staff
+from engine.core import db
 from engine.curriculum import studio, studio_fix, studio_lesson, studio_run, studio_start, studio_work
 
 keyed = APIRouter(dependencies=[Depends(require_engine_key)])
@@ -53,16 +54,19 @@ class Sign(BaseModel):
     build: str
     lesson: str
     version: int
+    seen: str | None = None  # the lesson's fingerprint as the page read it: any change since refuses
 
 
 @keyed.post("/studio/lessons/sign")
 def sign_lesson(body: Sign, conn=Depends(get_conn, scope="function"), tenant=Depends(get_tenant_id)) -> dict:
     """One person signs ONE lesson, at the version they read, by ADR 0200's setting: the subject's named signer alone
     (live, pre-educator) while it is on; an educator, then the signer's countersign, once it is off. There is no
-    sign-all. 403 for the wrong person, 409 for a lesson changed since or not waiting."""
+    sign-all. 403 for the wrong person, 409 for a lesson changed since, not waiting, or a signature that wrote nothing."""
     sid = studio_staff(conn, body.actor)
     try:
-        return {"signing": studio_lesson.sign(conn, tenant, body.build, body.lesson, sid, body.version)}
+        return {
+            "signing": studio_lesson.sign(conn, tenant, body.build, body.lesson, sid, body.version, body.seen)
+        }
     except studio.Refused as no:
         raise HTTPException(status_code=no.status, detail=str(no)) from no
 
@@ -183,10 +187,23 @@ def begin(
          "source_ref": body.source_ref, "strands": body.strands}  # fmt: skip
     try:
         studio_start.check_start(conn, tenant, b)
-        build = studio_start.begin(
-            tenant, sid, body.subject, body.grade, body.source_kind, body.source_ref, body.strands
-        )
-        run = studio_run.start(tenant, build, "objectives", sid, [], list(studio_start.TO_GATE_1[1:]))
+        # the build and its first run in one transaction of their own: a refused run leaves no build behind
+        with db.connect() as own:
+            with own.transaction():
+                build = studio_start.begin(
+                    own,
+                    tenant,
+                    sid,
+                    body.subject,
+                    body.grade,
+                    body.source_kind,
+                    body.source_ref,
+                    body.strands,
+                )
+                run = studio_run.start_in(
+                    own, tenant, build, "objectives", sid, [], list(studio_start.TO_GATE_1[1:])
+                )
+            own.commit()
     except studio.Refused as no:
         raise HTTPException(status_code=no.status, detail=str(no)) from no
     background.add_task(studio_work.work, tenant, run)

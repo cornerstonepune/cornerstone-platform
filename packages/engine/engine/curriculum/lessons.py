@@ -316,23 +316,36 @@ update lesson set status = 'live', countersigned_by = %(who)s, countersigned_at 
 where tenant_id = %(t)s and code = %(code)s and status = 'signed' and signed_by is distinct from %(who)s"""
 
 
+class NotWaiting(ValueError):
+    """The lesson is not (or no longer) waiting for that signature: nothing was written."""
+
+
 def sign_g2(conn: db.Conn, t: db.Id, subject: str, code: str, who: Any) -> str:
     """ADR 0195 gate G2 for one lesson, with config FLAG_KEY off: an educator who is not the subject's named signer signs
-    a `checked` lesson (`signed`), then the named signer countersigns it (`live`). Returns what was done ("signed",
-    "countersigned"); refused (NotAllowed) with the flag on, or for the wrong person at either step."""
+    a `checked` lesson (`signed`), then the named signer countersigns it (`live`). The lesson's row is locked while it is
+    read and signed, and each update is guarded by the status it was read in. Returns what was done ("signed",
+    "countersigned"); refused (NotAllowed) with the flag on or for the wrong person at either step, and (NotWaiting) when
+    the signature would write nothing."""
     if single_signer(conn, t):
         raise NotAllowed(f"config {FLAG_KEY} is on: the subject's named signer alone signs (ADR 0200)")
-    status = db.one(conn, "select status from lesson where tenant_id = %s and code = %s", (t, code))["status"]
+    found = conn.execute(
+        "select status, signed_by from lesson where tenant_id = %s and code = %s for update", (t, code)
+    ).fetchone()
+    if found is None:
+        raise NotWaiting(f"there is no lesson {code}")
     named = signer_of(conn, t, subject) == str(who)
-    if status == "checked":
+    if found["status"] == "checked":
         if named:
             raise NotAllowed("an educator signs first; the subject's named signer countersigns")
-        conn.execute(_EDUCATOR_SIGNS, {"t": t, "code": code, "who": who})
+        if conn.execute(_EDUCATOR_SIGNS, {"t": t, "code": code, "who": who}).rowcount != 1:
+            raise NotWaiting(f"lesson {code} was not signed: it has no checker's pass")
         return "signed"
     if not named:
         raise NotAllowed("only the subject's named signer countersigns a lesson")
-    if conn.execute(_COUNTERSIGN, {"t": t, "code": code, "who": who}).rowcount != 1:
+    if found["status"] == "signed" and str(found["signed_by"]) == str(who):
         raise NotAllowed("the one who signed a lesson does not countersign it")
+    if conn.execute(_COUNTERSIGN, {"t": t, "code": code, "who": who}).rowcount != 1:
+        raise NotWaiting(f"lesson {code} was not countersigned: it is {found['status']}, not waiting for it")
     return "countersigned"
 
 

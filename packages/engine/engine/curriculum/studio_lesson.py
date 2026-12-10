@@ -2,24 +2,24 @@
 item 6), with code's checks over its words as they stand now, the checker's note, and the questions of its objective at
 each level. Signing is `sign`, by ADR 0200's rule (`lessons.sign_pre_educator`); a line is edited through `studio_fix`."""
 
-from typing import Any
+from typing import Any, LiteralString
 
 from engine.core import db, history
 from engine.curriculum import lessons
-from engine.curriculum.studio import _OLD_NAMES, Refused
+from engine.curriculum.studio import OLD_NAMES, Refused
 from engine.skills.lesson_maths import evaluate, wrong_equations
 from engine.skills.rules import banned
 from engine.w2_print.focus_paper import question_text
 
 PARTS = ("engage", "understand", "connect")
 
-_LESSON = (
+_LESSON: LiteralString = (
     "select l.code, l.lo_code as lo, lo.title as objective, coalesce(old.names, '{}') as old_names, l.unit_code as unit,"
     " u.title as unit_title, l.title, l.outcome, l.engage_kind, l.engage, l.understand, l.connect, l.misconception,"
     " l.response, l.materials, l.minutes, l.status, l.pre_educator, l.made_by, l.checked_by, l.signed_by, l.signed_at,"
-    " l.countersigned_by, l.countersigned_at, l.as_made, l.created_at, l.updated_at"
+    " l.countersigned_by, l.countersigned_at, l.as_made, l.created_at, l.updated_at, md5(l::text) as seen"
     " from lesson l join curriculum_unit u on u.tenant_id = l.tenant_id and u.code = l.unit_code"
-    " join learning_objective lo on lo.tenant_id = l.tenant_id and lo.code = l.lo_code" + _OLD_NAMES + ""
+    " join learning_objective lo on lo.tenant_id = l.tenant_id and lo.code = l.lo_code" + OLD_NAMES + ""
     " where l.tenant_id = %(t)s and l.code = %(code)s and u.subject_code = %(subject)s and u.grade = %(grade)s"
 )
 
@@ -35,10 +35,13 @@ def the_build(conn: db.Conn, tenant: db.Id, build_id: str) -> dict[str, Any]:
     return found
 
 
-def row(conn: db.Conn, tenant: db.Id, build: dict[str, Any], code: str) -> dict[str, Any]:
-    """Lesson `code` when it is one of the build's (a unit of its subject and grade); refused (404) otherwise."""
+def row(conn: db.Conn, tenant: db.Id, build: dict[str, Any], code: str, lock: bool = False) -> dict[str, Any]:
+    """Lesson `code` when it is one of the build's (a unit of its subject and grade); refused (404) otherwise. `lock`:
+    the lesson's row is held until the caller's transaction ends, so no one signs or changes it in between. `seen` is
+    a fingerprint of the whole row: any change to the lesson, by any writer, changes it."""
+    q: LiteralString = _LESSON + " for update of l" if lock else _LESSON
     found = conn.execute(
-        _LESSON, {"t": tenant, "code": code, "subject": build["subject_code"], "grade": build["grade"]}
+        q, {"t": tenant, "code": code, "subject": build["subject_code"], "grade": build["grade"]}
     ).fetchone()
     if found is None:
         raise Refused(404, f"{code} is not a lesson of this curriculum.")
@@ -138,25 +141,28 @@ def checks(r: dict[str, Any]) -> list[dict[str, Any]]:
 
 
 _LEVELS = """
-select d.code as level, count(i.id)::int as count, (array_agg(i.id order by i.item_key))[1] as first
+select d.code as level, count(io.item_id)::int as count, f.fmt, f.stem, f.spec
 from difficulty d
 left join item_objective io on io.tenant_id = d.tenant_id and io.difficulty = d.code and io.lo_code = %(lo)s
-left join item i on i.id = io.item_id
-where d.tenant_id = %(t)s group by d.code, d.ord order by d.ord"""
+left join lateral (
+  select i.fmt, i.stem, i.spec from item_objective x join item i on i.id = x.item_id and i.tenant_id = x.tenant_id
+  where x.tenant_id = d.tenant_id and x.difficulty = d.code and x.lo_code = %(lo)s order by i.item_key limit 1
+) f on true
+where d.tenant_id = %(t)s group by d.code, d.ord, f.fmt, f.stem, f.spec order by d.ord"""
 
 
 def questions(conn: db.Conn, tenant: db.Id, lo: str) -> list[dict[str, Any]]:
     """The active questions of objective `lo` through its kinds' live links (`item_objective`), at each of the school's
-    levels in order (Easy, Medium, Hard, Advance: the `difficulty` table), each with the first by key as its example."""
-    out = []
-    for r in conn.execute(_LEVELS, {"t": tenant, "lo": lo}).fetchall():
-        first = None
-        if r["first"]:
-            first = question_text(
-                db.one(conn, "select fmt, stem, spec from item where id = %s", (r["first"],))
-            )
-        out.append({"level": r["level"], "count": r["count"], "example": first})
-    return out
+    levels in order (Easy, Medium, Hard, Advance: the `difficulty` table), each with the first by key as its example.
+    One query, the school's own rows only."""
+    return [
+        {
+            "level": r["level"],
+            "count": r["count"],
+            "example": question_text(r) if r["fmt"] is not None else None,
+        }
+        for r in conn.execute(_LEVELS, {"t": tenant, "lo": lo}).fetchall()
+    ]
 
 
 _WAITING = """
@@ -223,7 +229,8 @@ def signing(
     conn: db.Conn, tenant: db.Id, build: dict[str, Any], r: dict[str, Any], who: db.Id | None
 ) -> dict[str, Any]:
     """Where the lesson's signatures stand: the mode the setting puts signing in, the subject's named signer, what the
-    lesson waits for, whether `who` may give it, the version on the page, and who signed and countersigned when."""
+    lesson waits for, whether `who` may give it, the version on the page (`version`, counted by fixes, for people, and
+    `seen`, the row's fingerprint, which the page sends back with a signature), and who signed and countersigned when."""
     alone = lessons.single_signer(conn, tenant)
     signer = lessons.signer_of(conn, tenant, build["subject_code"])
     step = _next(r, alone)
@@ -234,6 +241,7 @@ def signing(
         "next": step,
         "can_sign": _may(r, step, alone, signer, who),
         "version": version(conn, tenant, r["code"]),
+        "seen": r["seen"],
         "signed_by": str(r["signed_by"]) if r["signed_by"] else None,
         "signed_at": at(r["signed_at"]),
         "countersigned_by": str(r["countersigned_by"]) if r["countersigned_by"] else None,
@@ -241,14 +249,24 @@ def signing(
     }
 
 
-def sign(conn: db.Conn, tenant: db.Id, build_id: str, code: str, who: db.Id, seen: int) -> dict[str, Any]:
-    """`who` signs lesson `code`, and only it, at version `seen`, by the setting's rule (ADR 0200 on: the named signer
-    alone, live and marked pre-educator, `lessons.sign_pre_educator`; off: ADR 0195 G2, `lessons.sign_g2`). Refused:
-    409 for a lesson changed since `seen` or not waiting for a signature, 403 for the wrong person. Returns where its
-    signatures now stand."""
+def sign(
+    conn: db.Conn,
+    tenant: db.Id,
+    build_id: str,
+    code: str,
+    who: db.Id,
+    seen: int,
+    fingerprint: str | None = None,
+) -> dict[str, Any]:
+    """`who` signs lesson `code`, and only it, at version `seen` (and, when the page sends it, `fingerprint`, the row as
+    it was read: any change since, by anyone, refuses), by the setting's rule (ADR 0200 on: the named signer alone, live
+    and marked pre-educator, `lessons.sign_pre_educator`; off: ADR 0195 G2, `lessons.sign_g2`). The lesson's row is
+    locked from the read to the signature. Refused: 409 for a lesson changed since it was read, not waiting for a
+    signature, or a signature that wrote nothing; 403 for the wrong person. The signature is kept with the version it
+    signed (`change_log`, op `sign` or `countersign`). Returns where its signatures now stand."""
     build = the_build(conn, tenant, build_id)
-    r = row(conn, tenant, build, code)
-    if version(conn, tenant, code) != seen:
+    r = row(conn, tenant, build, code, lock=True)
+    if version(conn, tenant, code) != seen or (fingerprint is not None and fingerprint != r["seen"]):
         raise Refused(409, f"Lesson {code} changed since you read it; read it again before signing.")
     alone = lessons.single_signer(conn, tenant)
     step = _next(r, alone)
@@ -257,9 +275,29 @@ def sign(conn: db.Conn, tenant: db.Id, build_id: str, code: str, who: db.Id, see
     history.by(conn, f"staff:{who}", "a lesson signed in the Curriculum Studio")
     try:
         if alone:
-            lessons.sign_pre_educator(conn, tenant, build["grade"], who, code, build["subject_code"])
+            done = lessons.sign_pre_educator(conn, tenant, build["grade"], who, code, build["subject_code"])
+            if done != 1:
+                raise lessons.NotWaiting(f"Lesson {code} was not signed: it has no checker's pass.")
         else:
             lessons.sign_g2(conn, tenant, build["subject_code"], code, who)
     except lessons.NotAllowed as no:
         raise Refused(403, str(no)) from no
-    return signing(conn, tenant, build, row(conn, tenant, build, code), who)
+    except lessons.NotWaiting as no:
+        raise Refused(409, str(no)[0].upper() + str(no)[1:]) from no
+    after = row(conn, tenant, build, code)
+    history.keep(
+        conn,
+        tenant,
+        ("lesson", code, step),
+        {"status": r["status"]},
+        {
+            "status": after["status"],
+            "version": seen,
+            "seen": r["seen"],
+            "pre_educator": after["pre_educator"],
+        },
+        "curriculum.studio",
+        "a lesson signed in the Curriculum Studio, at the version read",
+        staff=who,
+    )
+    return signing(conn, tenant, build, after, who)

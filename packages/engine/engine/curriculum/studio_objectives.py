@@ -13,24 +13,27 @@ from engine.w1_bank.stmt_match import RELATIONS
 SKILL = "learning-objective"
 
 # The build's statements: the framework's, of the kinds its `stmt.scope` names, at the levels `stmt.band_level` gives the
-# grade, in the strands chosen (every strand when none is), with words. Parameters: t, fw, kinds, levels, strands.
-_STATEMENTS: LiteralString = (
-    "select s.code, s.area, s.text from framework_statement s where s.tenant_id = %(t)s and s.framework_code = %(fw)s"
+# grade, in the strands chosen (every strand when none is), with words. Parameters: `params`'s.
+FROM_STATEMENTS: LiteralString = (
+    " from framework_statement s where s.tenant_id = %(t)s and s.framework_code = %(fw)s"
     " and s.kind = any(%(kinds)s::text[]) and s.level_code = any(%(levels)s::text[])"
     " and (cardinality(%(strands)s::text[]) = 0 or s.area = any(%(strands)s::text[]))"
     " and btrim(coalesce(s.text, '')) <> ''"
 )
-_ORDER: LiteralString = " order by s.ord nulls last, s.code"
-# ... that no live objective of the subject and grade holds: made from it (`source_text`) or linked to it
-_HELD: LiteralString = (
-    " and not exists (select 1 from learning_objective l where l.tenant_id = s.tenant_id and l.band = %(grade)s"
-    " and l.subject_code = %(subject)s and not l.retired and (l.source_text = s.framework_code || ' ' || s.code"
-    " or exists (select 1 from objective_statement o where o.tenant_id = l.tenant_id and o.lo_code = l.code"
-    " and o.framework_code = s.framework_code and o.statement_code = s.code and o.relation = any(%(relations)s::text[]))))"
+STATEMENTS: LiteralString = "select s.code, s.area, s.text" + FROM_STATEMENTS
+ORDER: LiteralString = " order by s.ord nulls last, s.code"
+# A live objective `l` of the subject and grade that holds statement `s`: made from it (`source_text`) or linked to it
+HOLDS: LiteralString = (
+    "l.tenant_id = s.tenant_id and l.band = %(grade)s and l.subject_code = %(subject)s and not l.retired"
+    " and (l.source_text = s.framework_code || ' ' || s.code or exists (select 1 from objective_statement o"
+    " where o.tenant_id = l.tenant_id and o.lo_code = l.code and o.framework_code = s.framework_code"
+    " and o.statement_code = s.code and o.relation = any(%(relations)s::text[])))"
 )
+_HELD: LiteralString = " and not exists (select 1 from learning_objective l where " + HOLDS + ")"
 
 
-def _params(conn: db.Conn, tenant: db.Id, b: dict[str, Any]) -> dict[str, Any]:
+def params(conn: db.Conn, tenant: db.Id, b: dict[str, Any]) -> dict[str, Any]:
+    """The parameters of `STATEMENTS` and `HOLDS` for build `b`."""
     rule = settings.config(conn, "stmt.scope", {}, tenant=tenant).get(b["source_ref"]) or {}
     return {
         "t": tenant,
@@ -51,11 +54,11 @@ def statements(
     of the subject and grade holds yet."""
     if b["source_kind"] != "framework" or not b["source_ref"]:
         return []
-    q: LiteralString = _STATEMENTS + _HELD + _ORDER if waiting else _STATEMENTS + _ORDER
-    return [dict(r) for r in conn.execute(q, _params(conn, tenant, b)).fetchall()]
+    q: LiteralString = STATEMENTS + _HELD + ORDER if waiting else STATEMENTS + ORDER
+    return [dict(r) for r in conn.execute(q, params(conn, tenant, b)).fetchall()]
 
 
-def make_lines(conn: db.Conn, tenant: db.Id, b: dict[str, Any], by: str) -> int:
+def make_lines(conn: db.Conn, tenant: db.Id, b: dict[str, Any]) -> int:
     """Each waiting statement as a machine line of the subject and grade, for the skill to write. Returns how many."""
     rep, n = apply_seed.Report(), 0
     for st in statements(conn, tenant, b, waiting=True):

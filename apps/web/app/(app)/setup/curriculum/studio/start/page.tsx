@@ -13,12 +13,12 @@ import { requireStaff } from "@/lib/auth";
 import { needRight } from "@/lib/rights";
 import { home, library, rupees, startEstimate, type Choice, type Library } from "@/lib/studio";
 import type { Column } from "@/lib/ux-rules";
-import { startCurriculum } from "./actions";
+import { priceStrands, startCurriculum } from "./actions";
 
 // Curriculum › Studio › Start a curriculum (#1397, ADR 0211, drawing s2): subject and grade, where it comes from (a framework already in the
 // school's library, or the school's own objectives), the whole source or some strands, and the code's estimate for steps 3 to 5; Start makes
 // the curriculum and runs those steps, stopping at gate 1. Every choice is a row the engine reads (`GET /studio/library`): a new subject is
-// new rows, never a change here. The choice lives in the address, so the page needs no script of its own.
+// new rows, never a change here. The choice lives in the address, so the page needs no script of its own; the strands ticked go with Start whether or not they were priced.
 const STUDIO = "/setup/curriculum/studio";
 const HERE = `${STUDIO}/start`;
 type Strand = Library["strands"][number];
@@ -63,7 +63,6 @@ export default async function StartPage({ searchParams }: { searchParams: Promis
           type="checkbox"
           name="strands"
           value={s.strand}
-          form="strands-form"
           defaultChecked={!strands.length || strands.includes(s.strand)}
           aria-label={`Take ${s.strand}`}
         />
@@ -129,7 +128,7 @@ export default async function StartPage({ searchParams }: { searchParams: Promis
       </Panel>
       <Panel title="2 · Where does it come from?" label="Where it comes from">
         <div data-block="Cards" className="b-cards">
-          {lib.frameworks.slice(0, 2).map((f) => (
+          {lib.frameworks.map((f) => (
             <Card as="article" key={f.code} className="b-card" data-kind="objective" data-source="framework">
               <div className="b-card-h">
                 <KindTile kind="objective" />
@@ -164,69 +163,76 @@ export default async function StartPage({ searchParams }: { searchParams: Promis
         </div>
         {!lib.frameworks.length ? <p className="b-muted">The school&apos;s library has no framework for {subjectName} yet.</p> : null}
       </Panel>
-      {source === "framework" && framework ? (
-        <Panel title="3 · The whole thing, or some strands?" label="Strands">
-          <p className="b-muted">Start small if you want to see it work first. You can add the rest later without redoing these.</p>
-          {shelf.strands.length ? (
-            <>
-              <DataTable
-                label="Strands of the framework at this grade"
-                columns={columns}
-                rows={shelf.strands}
-                rowKey={(s) => s.strand}
-                limit={shelf.strands.length}
-                more={{ page: 1, href: () => to({}) }}
-                extras={{ attrs: (s) => ({ "data-strand": s.strand }) }}
-              />
-              <form id="strands-form" action={HERE} method="get">
-                <input type="hidden" name="subject" value={subject} />
-                <input type="hidden" name="grade" value={grade} />
-                <input type="hidden" name="source" value={source} />
-                <input type="hidden" name="framework" value={framework} />
-                <Button type="submit" variant="outline" size="sm">
+      <form action={startCurriculum} className="contents">
+        <input type="hidden" name="subject" value={subject} />
+        <input type="hidden" name="grade" value={grade} />
+        <input type="hidden" name="source" value={source} />
+        <input type="hidden" name="framework" value={framework} />
+        {source === "framework" && framework ? (
+          <Panel title="3 · The whole thing, or some strands?" label="Strands">
+            <p className="b-muted">Start small if you want to see it work first. You can add the rest later without redoing these.</p>
+            {shelf.strands.length ? (
+              <>
+                <DataTable
+                  label="Strands of the framework at this grade"
+                  columns={columns}
+                  rows={shelf.strands}
+                  rowKey={(s) => s.strand}
+                  limit={shelf.strands.length}
+                  more={{ page: 1, href: () => to({}) }}
+                  extras={{ attrs: (s) => ({ "data-strand": s.strand }) }}
+                />
+                {shelf.strands.map((s) => (
+                  <input key={s.strand} type="hidden" name="every" value={s.strand} />
+                ))}
+                <Button type="submit" formAction={priceStrands} variant="outline" size="sm">
                   Price the ticked strands
                 </Button>
-              </form>
-            </>
-          ) : (
-            <EmptyState>This framework has no statements at {gradeName}&apos;s levels.</EmptyState>
-          )}
+              </>
+            ) : (
+              <EmptyState>This framework has no statements at {gradeName}&apos;s levels.</EmptyState>
+            )}
+          </Panel>
+        ) : null}
+        <Panel title="Start" label="Start">
+          <div data-start-estimate className="grid gap-[var(--space-2)]">
+            {already ? (
+              <div className="flex flex-wrap items-center gap-[var(--space-2)]">
+                <span>
+                  {gradeName} {subjectName} from this source is already being built.
+                </span>
+                <Button asChild variant="outline" size="sm">
+                  <Link href={`${STUDIO}/${already.id}`}>Open it</Link>
+                </Button>
+              </div>
+            ) : cost ? (
+              <>
+                <div className="flex flex-wrap items-center gap-[var(--space-2)]">
+                  <Button type="submit" data-ux="action">
+                    Start · stops at gate 1
+                  </Button>
+                  <span>
+                    Code&apos;s estimate for steps 3 to 5: {rupees(cost.rupees)}
+                    {source === "framework" ? ` (${cost.statements.toLocaleString("en-IN")} statements)` : ""}, at worst {rupees(cost.worst_rupees)}. Lessons
+                    and questions are priced separately after gate 1.
+                  </span>
+                </div>
+                {cost.caps.map((c) => (
+                  <p key={c.campaign} data-cap={c.campaign} className="b-muted">
+                    Campaign {c.campaign}: {rupees(c.spent_inr)} spent of its {rupees(c.cap_inr)} cap; this start could add up to {rupees(c.worst_inr)}
+                    {c.spent_inr + c.worst_inr > c.cap_inr ? ", past the cap, so Start will be refused." : "."}
+                  </p>
+                ))}
+                {source === "framework" && shelf.strands.length ? (
+                  <p className="b-muted">Start takes the strands ticked above; the price is for the strands last priced.</p>
+                ) : null}
+              </>
+            ) : (
+              <span>Choose a framework from the library or the school&apos;s own objectives to see the price.</span>
+            )}
+          </div>
         </Panel>
-      ) : null}
-      <Panel title="Start" label="Start">
-        <div data-start-estimate className="flex flex-wrap items-center gap-[var(--space-2)]">
-          {already ? (
-            <>
-              <span>
-                {gradeName} {subjectName} from this source is already being built.
-              </span>
-              <Button asChild variant="outline" size="sm">
-                <Link href={`${STUDIO}/${already.id}`}>Open it</Link>
-              </Button>
-            </>
-          ) : cost ? (
-            <form action={startCurriculum} className="flex flex-wrap items-center gap-[var(--space-2)]">
-              <input type="hidden" name="subject" value={subject} />
-              <input type="hidden" name="grade" value={grade} />
-              <input type="hidden" name="source" value={source} />
-              <input type="hidden" name="framework" value={framework} />
-              {strands.map((s) => (
-                <input key={s} type="hidden" name="strands" value={s} />
-              ))}
-              <Button type="submit" data-ux="action">
-                Start · stops at gate 1
-              </Button>
-              <span>
-                Code&apos;s estimate for steps 3 to 5: {rupees(cost.rupees)}
-                {source === "framework" ? ` (${cost.statements.toLocaleString("en-IN")} statements)` : ""}. Lessons and questions are priced separately after
-                gate 1.
-              </span>
-            </form>
-          ) : (
-            <span>Choose a framework from the library or the school&apos;s own objectives to see the price.</span>
-          )}
-        </div>
-      </Panel>
+      </form>
     </Screen>
   );
 }
