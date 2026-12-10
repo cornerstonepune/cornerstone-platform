@@ -10,6 +10,7 @@ from psycopg.types.json import Jsonb
 from engine.core import db
 from engine.curriculum import lessons, units
 from engine.curriculum.studio import FLOW, Refused
+from engine.skills import machines
 
 
 def _build(conn: db.Conn, tenant: db.Id, build_id: str) -> dict[str, Any]:
@@ -46,14 +47,33 @@ def start(tenant: db.Id, build_id: str, step: str, by: db.Id) -> str:
     return str(run)
 
 
+def _units(conn: db.Conn, tenant: db.Id, b: dict[str, Any], run_id: str) -> int:
+    """Step 5, code: each unplaced objective of the grade into its unit. One item: the whole plan."""
+    plan = units.plan(conn, tenant, b["grade"])
+    units.apply(conn, tenant, plan, by=f"studio run {run_id}")
+    return sum(len(u.los) for u in plan.units)
+
+
+def _lessons(conn: db.Conn, tenant: db.Id, b: dict[str, Any], run_id: str) -> int:
+    """Step 6: a lesson for each objective waiting for one, an objective at a time, each kept as it is made."""
+    ask, done = machines.model_ask(conn), 0
+    todo, _ = lessons.plan(conn, tenant, b["grade"])
+    for t in todo:
+        lessons.make(conn, tenant, b["grade"], ask, lo=t.code)
+        conn.commit()
+        done += 1
+    return done
+
+
+_STEPS = {"units": _units, "lessons": _lessons}
+
+
 def work(tenant: db.Id, run_id: str) -> None:
     """The run's work, in the background: the step's engine function, then the run's end and what it did."""
     with db.connect() as conn:
         req = db.one(conn, "select request from flow_run where id = %s", (run_id,))["request"]
         b = _build(conn, tenant, req["build"])
-        plan = units.plan(conn, tenant, b["grade"])
-        units.apply(conn, tenant, plan, by=f"studio run {run_id}")
-        done = sum(len(u.los) for u in plan.units)
+        done = _STEPS[req["step"]](conn, tenant, b, run_id)
         conn.execute(
             "update flow_run set status = 'ok', finished_at = now(), updated_at = now(), result = %s where id = %s",
             (Jsonb({"done": done}), run_id),
