@@ -28,9 +28,11 @@ export function NeedsYou({ waiting, offers, from, place, page = 1, at }: { waiti
       value: (x) => keyOf(x),
       cell: (x) =>
         x.running ? null : (
-          <Link href={at(keyOf(x))} className="btn secondary whitespace-nowrap" aria-current={keyOf(x) === place ? "true" : undefined}>
-            Place page
-          </Link>
+          <div>
+            <Link href={at(keyOf(x))} className="btn secondary whitespace-nowrap" aria-current={keyOf(x) === place ? "true" : undefined}>
+              Place page
+            </Link>
+          </div>
         ),
     },
   ];
