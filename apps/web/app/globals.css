@@ -352,8 +352,17 @@ table.grid td.a-right {
 table.grid.steady {
   table-layout: fixed;
 }
-table.grid.steady td {
+table.grid.steady td:not(.num):not(.a-right) {
   overflow-wrap: anywhere;
+}
+/* a number, a date or a heading reads on one line (Nimish 10 Dec: "100 %" broke over two lines on live). A column too narrow for
+   its value now shows as a spill, and the probe fails it: give the column its width */
+table.grid th,
+table.grid td.num,
+table.grid td.a-right,
+table.grid td.date,
+table.grid td[data-date] {
+  white-space: nowrap;
 }
 /* a table of many narrow columns (an assessment's steps): less room beside each cell */
 table.grid.dense th,
