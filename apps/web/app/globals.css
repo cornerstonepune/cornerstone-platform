@@ -763,8 +763,15 @@ table.grid tbody tr[data-tone="wait"] td.lead {
     display: flex;
     align-items: baseline;
     justify-content: space-between;
-    gap: var(--space-1);
+    flex-wrap: wrap;
+    column-gap: var(--space-1);
     font-size: var(--text-secondary);
+    overflow-wrap: anywhere;
+  }
+  /* a value too long for its half of the card goes under its label, never out past the card's edge (live sweep 10 Dec: 20 cards cut off on /setup/staff) */
+  table.grid.list tbody tr:not(.under) > td:not(:first-child):not(.pick + td):not(.state):not(.act) > * {
+    min-width: 0;
+    max-width: 100%;
   }
   table.grid.list tbody tr:not(.under) > td:not(:first-child):not(.pick + td):not(.state):not(.act)::before {
     display: inline;
