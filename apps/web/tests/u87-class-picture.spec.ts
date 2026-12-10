@@ -1,7 +1,7 @@
 /**
  * U87 — the class picture as the page charter's B5 draws it (docs/frontend/page-charter.md §B5, and Part C's "A child: becomes B5's panel
  * opened full page"). One test per line of the charter, in its order: the skill chooser as the primary action; the four stat tiles; the class
- * as a grid of child cards coloured by state; the child panel and its tabs; the child's page as that panel full page; and names only for the
+ * as one table of children, each row's state as its chip; the child panel and its tabs; the child's page as that panel full page; and names only for the
  * classes the person may see. The class is the spec's own (section U87, used by no other spec), its children from tests/fake-names.ts, and
  * its states are the graph's rows written here, so every count is known: on the first skill one child secure, one practising, one needing
  * help (a red-coloured state), one with too few answers yet and four with no row at all.
@@ -50,7 +50,7 @@ test.afterAll(async () => {
 });
 
 const picture = (q = "") => `/children/${klass}${q}`;
-const cards = (page: Page) => page.locator("main [data-block=ClassGrid] .b-sq");
+const cards = (page: Page) => page.locator('main table[aria-label$="by Sr. No."] tbody tr[data-roll]');
 const panel = (page: Page) => page.locator("[data-block=DetailPanel]");
 
 test("B5 primary action: the skill chooser, All skills or one skill, leads the page and the address carries it", async ({ page }) => {
@@ -72,7 +72,7 @@ test("B5 stat tiles: secure · practising · needs help · not seen, on the one 
     await expect(cards(page)).toHaveCount(NAMES.length); // the page streams in behind its loading screen
     const tiles = panel(page).locator("[data-block=StatTile]");
     await expect(tiles.locator(".b-stat-l")).toHaveText(["secure", "practising", "needs help", "not seen yet"]);
-    expect(await tiles.evaluateAll((els) => els.map((e) => e.getAttribute("data-state")))).toEqual(["ok", "wait", "late", "quiet"]);
+    expect(await tiles.evaluateAll((els) => els.map((e) => e.getAttribute("data-state")))).toEqual(["ok", "wait", "wait", "quiet"]);
     const n = (await tiles.locator(".b-stat-n").allInnerTexts()).map(Number);
     expect(n, q || "all skills").toEqual(want);
     expect(n.reduce((a, b) => a + b, 0)).toBe(NAMES.length);
@@ -81,33 +81,30 @@ test("B5 stat tiles: secure · practising · needs help · not seen, on the one 
   }
 });
 
-test("B5 left: the class as a grid of child cards, Sr. No. and first name in Sr. No. order, coloured by state; never red", async ({ page }) => {
+test("B5 left: the class as one table, Sr. No. and first name in Sr. No. order, each row's state as its chip; never red", async ({ page }) => {
   await page.goto(picture(`?skill=${skills[0].code}`));
   await expect(cards(page)).toHaveCount(NAMES.length);
-  expect(await cards(page).locator(".b-no").allInnerTexts()).toEqual(NAMES.map((_, i) => String(i + 1)));
-  expect(await cards(page).locator(".b-nm").allInnerTexts()).toEqual(NAMES.map((_, i) => first(i)));
-  const looks = await cards(page).evaluateAll((els) => els.map((e) => e.getAttribute("data-state")));
-  // secure green, practising amber, needs help amber with its own mark, too few answers grey, no row dashed: never red
-  expect(looks).toEqual(["ok", "wait", "wait", "unseen", "quiet", "unseen", "unseen", "unseen"]);
+  expect(await cards(page).evaluateAll((els) => els.map((e) => e.getAttribute("data-roll")))).toEqual(NAMES.map((_, i) => String(i + 1)));
+  expect((await cards(page).locator("td:nth-child(3)").allInnerTexts()).map((t) => t.trim())).toEqual(NAMES.map((_, i) => first(i)));
+  const looks = await cards(page).locator("[data-block=StatusChip]").evaluateAll((els) => els.map((e) => e.getAttribute("data-state")));
+  // secure green, practising amber, needs help amber with its own mark (never red), too few answers and no row both "not seen yet"
+  expect(looks).toEqual(["ok", "wait", "wait", "unseen", "unseen", "unseen", "unseen", "unseen"]);
+  await expect(page.locator("main tbody [data-block=StatusChip][data-state=late]")).toHaveCount(0);
   await expect(cards(page).nth(2)).toContainText("under half right");
   await expect(cards(page).nth(3)).toContainText("not seen yet");
-  await expect(page.locator("main [data-block=ClassGrid] [data-state=late]")).toHaveCount(0);
   await expect(page.locator("main img")).toHaveCount(0);
-  const ys = await cards(page).evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().y)));
-  expect(ys.filter((y) => y === ys[0]).length, "8 to a row at 1440").toBe(8);
 });
 
 test("B5 right: a child chosen opens the child panel, tabs Skills · Notes · Papers · Report; Skills is a coloured list; Escape closes it", async ({ page }) => {
   await page.goto(picture(`?skill=${skills[0].code}`));
-  const card = cards(page).nth(2);
-  await card.click();
+  await page.locator('[data-open-key="child:3"]').click();
   await expect(page).toHaveURL(/open=child%3A3|open=child:3/);
   const open = page.locator("[data-panel=open]");
   await expect(open.locator("[data-panel-title]")).toHaveText(NAMES[2]);
   await expect(open.getByRole("tab")).toHaveText(["Skills", "Notes", "Papers", "Report"]);
   const rows = open.locator("[data-skill-list] li");
   await expect(rows).toHaveCount(2);
-  expect(await rows.evaluateAll((els) => els.map((e) => e.getAttribute("data-state")).sort())).toEqual(["late", "ok"]);
+  expect(await rows.evaluateAll((els) => els.map((e) => e.getAttribute("data-state")).sort())).toEqual(["ok", "wait"]);
   await expect(rows.filter({ hasText: skills[0].name }).locator("[data-block=StatusChip]")).toHaveText(/under half right/);
   for (const tab of ["Notes", "Papers", "Report"]) {
     await open.getByRole("tab", { name: tab }).click();
@@ -144,7 +141,7 @@ test("names only for the classes the person may see: an educator of another clas
   for (const url of [picture(), picture("?open=child:1"), `/children/${klass}/1`]) {
     await p.goto(url);
     await expect(p.locator("main"), url).not.toContainText(first(0));
-    await expect(p.locator("[data-block=ClassGrid], [data-panel=open]"), url).toHaveCount(0);
+    await expect(p.locator("main tbody tr[data-roll], [data-panel=open]"), url).toHaveCount(0);
   }
   await other.close();
 });

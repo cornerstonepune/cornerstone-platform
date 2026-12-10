@@ -92,7 +92,7 @@ test("each colour is said in the rule's own numbers, wherever colours show", asy
   const pc = (x: number) => `${Math.round(x * 100)}%`;
   const [{ id: classId }] = await sql<{ id: string }[]>`select id from school_class where label = ${SECTION} limit 1`;
   const byTopic = `/children/${classId}?view=topic`;
-  for (const path of [await matrix(), byTopic, `/growth/${ids.Bina}`]) {
+  for (const path of [await matrix(), byTopic, `/growth/${ids.Bina}?tab=checks`]) {
     await page.goto(path);
     // a class's results by topic put the key behind "Details" (goals/ux10-declutter.yaml)
     if (path === byTopic) await page.getByText("Details", { exact: true }).click();
