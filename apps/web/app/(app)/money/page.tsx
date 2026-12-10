@@ -66,7 +66,7 @@ export default async function MyClaims({ searchParams }: { searchParams: Promise
     </ActionLink>
   );
   return (
-    <Screen stage="Money" title="My claims" purpose="Each claim you filed, and where it stands." action={new_} next={null} panel={<DetailPanel open={opened ? claimPanel(opened, arrived, q.tab) : null} summary={{ title: "My claims", stats }} />}>
+    <Screen stage="Money" title="Claims" purpose="Each claim you filed, and where it stands." action={new_} next={null} panel={<DetailPanel open={opened ? claimPanel(opened, arrived, q.tab) : null} summary={{ title: "My claims", stats }} />}>
       {q.filed ? (
         <p role="status" data-said="filed" className="font-semibold">
           Filed. It is with {opened?.next.includes("founder") ? "a founder" : "your operations lead"}.
@@ -82,8 +82,8 @@ export default async function MyClaims({ searchParams }: { searchParams: Promise
           {q.error}
         </p>
       ) : null}
-      {claims === null ? <EmptyState>Your claims could not be read just now. Try again in a minute.</EmptyState> : null}
-      {claims && !claims.length ? <EmptyState>You have not filed a claim yet. New claim, above, files your first.</EmptyState> : null}
+      {claims === null ? <EmptyState>Your claims could not be read just now. Try again in a minute. <Tip term="claim">Money you spent for the school, with its bill, that the school pays back to you. Your campus&rsquo;s operations lead approves it, then the office pays it.</Tip></EmptyState> : null}
+      {claims && !claims.length ? <EmptyState>You have not filed a claim yet. <Tip term="claim">Money you spent for the school, with its bill, that the school pays back to you. Your campus&rsquo;s operations lead approves it, then the office pays it.</Tip> New claim, above, files your first.</EmptyState> : null}
       {shown.length ? (
         <section aria-label="My claims" className="grid gap-[var(--space-2)]" data-claims>
           <p className="m-0 text-[length:var(--text-secondary)] text-[var(--ink-muted)]">
