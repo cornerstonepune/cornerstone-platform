@@ -1,6 +1,7 @@
 import { revalidateTag } from "next/cache";
 import { requireStaff } from "@/lib/auth";
 import { CURRICULUM_TAG } from "@/lib/curriculum-cache";
+import { LIBRARY_TAG } from "@/lib/queries-taxonomy";
 import { testHook, testHooksOn } from "@/lib/test-hooks";
 
 // The tests' own door onto lib/test-hooks.ts; a 404 on any run that is not a test run, and only for a signed-in person like every route.
@@ -20,7 +21,10 @@ export async function POST(req: Request) {
   await requireStaff();
   const body = (await req.json()) as { match?: string; delayMs?: number; fail?: boolean; expire?: boolean };
   const h = testHook();
-  if (body.expire) revalidateTag(CURRICULUM_TAG, { expire: 0 });
+  if (body.expire) {
+    revalidateTag(CURRICULUM_TAG, { expire: 0 });
+    revalidateTag(LIBRARY_TAG, { expire: 0 });
+  }
   if ("match" in body) h.match = body.match ?? "";
   if ("delayMs" in body) h.delayMs = body.delayMs ?? 0;
   if ("fail" in body) h.fail = !!body.fail;

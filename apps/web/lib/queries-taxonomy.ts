@@ -1,3 +1,4 @@
+import { unstable_cache } from "next/cache";
 import { sql } from "./db";
 
 // The worksheet library read by the school team's taxonomy (goals/s12-worksheets-by-taxonomy.yaml). Which
@@ -19,7 +20,7 @@ export type TaxonomyCase = {
 /** Every case of the addition and subtraction document — the one this screen reads — in its order, with the levels
  *  set for it and the worksheets holding it. Multiplication and division's cases are the other document's rows
  *  (`taxonomy_case.taxonomy`, goals/md1-taxonomy-rows.yaml); both number a §4, §7, §8, §9 and §11. */
-export async function taxonomyMap(): Promise<TaxonomyCase[]> {
+async function readTaxonomyMap(): Promise<TaxonomyCase[]> {
   return sql<TaxonomyCase[]>`
     with set_at as (
       select c.code, jsonb_agg(jsonb_build_object('set', s.code, 'name', s.name, 'level', l.difficulty)
@@ -33,7 +34,7 @@ export async function taxonomyMap(): Promise<TaxonomyCase[]> {
     held as materialized (
       select x as code, t.skill_set_code as set, s.name, t.difficulty as level,
              count(distinct t.id)::int as worksheets, count(*)::int as questions,
-             (array_agg(distinct t.code order by t.code))[1:8] as codes
+             (array_agg(distinct t.code order by t.code))[1:3] as codes -- three named, the rest "…" (the level page lists them): 8 made the page 1 MB
       from sheet_template t
       join skill s on s.tenant_id = t.tenant_id and s.code = t.skill_set_code
       cross join lateral unnest(t.item_ids) u(id)
@@ -55,7 +56,7 @@ export async function taxonomyMap(): Promise<TaxonomyCase[]> {
 }
 
 /** Library worksheets that hold none of this document's cases — multiplication, explaining a claim — outside it. */
-export async function worksheetsOutsideTaxonomy(): Promise<number> {
+async function readWorksheetsOutside(): Promise<number> {
   const [{ n }] = await sql<{ n: number }[]>`
     select count(*)::int as n from sheet_template t
     where t.source = 'library' and t.retired_at is null
@@ -64,6 +65,16 @@ export async function worksheetsOutsideTaxonomy(): Promise<number> {
                       where tc.taxonomy = 'ADD_SUB')`;
   return n;
 }
+
+// Both reads walk every question of every library worksheet (~27,000 index lookups, 1.6 s on live, 5 s when the index is cold), and
+// only the engine makes or retires library worksheets (the website writes none). So they are kept, as lib/curriculum-cache.ts keeps the
+// curriculum, and read afresh `LIBRARY_SECONDS` after: an engine run's new worksheets show within ten minutes. Nothing here reads who
+// is asking: the school's library is one; who may open the page is asked per request (`needRight`).
+export const LIBRARY_TAG = "worksheet-library";
+const LIBRARY_SECONDS = 600;
+const kept = { revalidate: LIBRARY_SECONDS, tags: [LIBRARY_TAG] };
+export const taxonomyMap = unstable_cache(readTaxonomyMap, ["taxonomy-map"], kept);
+export const worksheetsOutsideTaxonomy = unstable_cache(readWorksheetsOutside, ["worksheets-outside-taxonomy"], kept);
 
 /** The cases one worksheet holds, and how many of its questions are each. */
 export async function worksheetCases(code: string): Promise<{ code: string; label: string; section: string; n: number }[]> {
