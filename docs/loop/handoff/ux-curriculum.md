@@ -32,3 +32,7 @@ Thread "Redesign the curriculum experience". Nimish, 2026-12-10: "the curriculum
 - Skills and levels: kit Column `line` (a phone card cell takes the whole line); Skill and Levels use it (card was 351 px, 4.8 screens).
 - Question bank: plain-number answers right-aligned on one line, table `wide`, item key moved to the row link's title.
 - Unverified until live: the scores themselves (re-measured after deploy).
+
+## Pass 6 (10 Dec 22:10 UTC): after PR 1529 went live
+- Live probe at 22:00 UTC: check 12/12 at both widths, sign-off 12/12 at both, skills 12 at 1440 but 4.4 screens at 390, question bank 1440 P3 (Answer cells not right-aligned, rows 54 px from the two-line Topic and skill cell) and 4.5 screens at 390.
+- Fix: the Answer column is `num`, Topic and skill is on one line (26rem, `line` on phone), the skills Topic column is `line`, and the Say button follows the skill sentence on a phone card.

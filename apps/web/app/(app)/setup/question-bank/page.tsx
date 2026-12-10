@@ -106,21 +106,24 @@ export default async function QuestionBank({ searchParams }: { searchParams: Pro
       label: "Answer",
       value: (it) => it.responses.map((r) => r.answer).filter(Boolean).join(" "),
       // a plain number (most answers) reads like every number: one line, on the right; words or parts keep the full drawing
-      cell: (it) => (plain(it) ? <span className="num block whitespace-nowrap text-right">{it.responses.map((r) => r.answer).join(" · ")}</span> : <Answers it={it} />),
+      num: true,
+      cell: (it) => (plain(it) ? <span className="num whitespace-nowrap">{it.responses.map((r) => r.answer).join(" · ")}</span> : <Answers it={it} />),
       width: "9rem",
     },
     {
       key: "skill",
       label: "Topic and skill",
       value: (it) => [it.topic_name, it.skill_set_name].filter(Boolean).join(" · "),
-      // the topic, then the skill under it; the skill's learning objective is its title (and the question's panel)
+      // one line (rows stay one line tall, P3): the topic, then its skill in muted words; on a phone the cell takes the card's whole line
       cell: (it) => (
-        <span className="grid" title={it.objective ?? undefined}>
+        <span title={it.objective ?? undefined}>
           {it.topic_name ? <span className="font-semibold">{it.topic_name}</span> : null}
-          <span className="text-[length:var(--text-label)] text-[var(--ink-muted)]">{it.skill_set_name}</span>
+          {it.topic_name && it.skill_set_name ? " · " : null}
+          <span className="text-[var(--ink-muted)]">{it.skill_set_name}</span>
         </span>
       ),
-      width: "15rem",
+      width: "26rem",
+      line: true,
     },
     { key: "level", label: "Level", value: (it) => it.difficulty ?? "", width: "6rem" },
     { key: "kind", label: "Kind", value: (it) => kindWords(words, it.fmt), width: "10rem" },

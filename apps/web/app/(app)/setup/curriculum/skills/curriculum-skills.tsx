@@ -76,6 +76,7 @@ export function CurriculumSkills({
       label: "Topic",
       width: "12rem",
       keep: true,
+      line: true,
       value: (l) => l.topic,
     },
     {
@@ -88,7 +89,8 @@ export function CurriculumSkills({
         <>
           <Link href={l.href}>{l.skill}</Link>
           {l.notTaught && say ? (
-            <div>
+            // on a phone card the button follows the sentence on its last line, not a line of its own (page length, P6)
+            <div className="ml-[var(--space-1)] inline md:ml-0 md:block">
               <Say line={l} />
             </div>
           ) : null}
