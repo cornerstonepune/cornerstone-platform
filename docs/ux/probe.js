@@ -1,4 +1,4 @@
-// UX probe v2.5 (ADR 0213): measures a rendered page against the 12 measured principles of the interface spec (docs/ux/GOAL.md).
+// UX probe v2.6 (ADR 0213): measures a rendered page against the 12 measured principles of the interface spec (docs/ux/GOAL.md).
 // Reads the DOM and computed styles; no clicks, no form posts. It only opens the first closed <details> to measure page length, then closes it.
 window.__uxProbe = function (w, route) {
   const d = w.document, VH = w.innerHeight, VW = w.innerWidth;
@@ -48,7 +48,7 @@ window.__uxProbe = function (w, route) {
         has(c, 'Left') || (c.previousElementSibling ? has(c.previousElementSibling, 'Right') : frame('Left'))].filter(Boolean).length; if (sides < 4) unbordered++;
       const t2 = txt(c); if (/^[₹\-−]?\s?[\d,.]+\s?%?$/.test(t2) && s.textAlign !== 'right' && s.textAlign !== 'end' && !t.hasAttribute('data-calendar')) numLeft++;
       const bg = s.backgroundColor; if (!t2 && !c.querySelector('input,button,a,svg') && bg !== 'rgba(0, 0, 0, 0)' && bg !== 'rgb(255, 255, 255)') greyEmpty++; });
-    [...t.querySelectorAll('tbody tr')].slice(0, 20).forEach((r) => { const h = r.getBoundingClientRect().height; if (h > 44 && !r.querySelector('td:nth-child(1) br, td div div')) badRow++; });
+    [...t.querySelectorAll('tbody tr')].slice(0, 20).forEach((r) => { const h = r.getBoundingClientRect().height; if (h > 44 && !r.querySelector('td:nth-child(1) br, td div div, td svg, td img, td canvas, td [role=img]')) badRow++; // a drawn question (a column sum, a number wall) is taller than a line by its nature });
     const th = t.querySelector('th'); if (th && t.querySelectorAll('tbody tr').length > 12 && !/sticky/.test(w.getComputedStyle(th).position + w.getComputedStyle(th.parentElement).position + w.getComputedStyle(t.tHead || th).position)) noSticky++; });
   const cut = tables.filter((t) => { let e = t.parentElement; while (e && e !== main) { if (e.scrollWidth > e.clientWidth + 2 && /auto|scroll|hidden/.test(w.getComputedStyle(e).overflowX)) return true; e = e.parentElement; } return false; }).length; R.m.tablesCut = cut; if (cut) fail(3, `${cut} tables cut off sideways (columns hidden)`);
   // card rules: nothing cut off sideways, every tap target a thumb's size, values standing on the card's columns (the same few left edges in every card)
