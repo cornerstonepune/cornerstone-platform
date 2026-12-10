@@ -128,20 +128,45 @@ def month(conn: db.Conn, tenant: db.Id, first: date, today: date | None = None) 
     would charge on `today` (never worked out here; it reads payments by their dates, so a payment dated later does
     not stop it), and, when "Not paid", `not_enlisted` once `today` is past the month's 10th and the line is due the day before the month (ADR 0174)."""
     day: date = today or settings.school_today(conn, tenant)
-    steps: dict[
-        str, dict[tuple[str, date], bool]
-    ] = {}  # per family: (year, due date) -> paid in full by the recorded payments
-
-    def covered(family_id: str, plan_id: str, due_on: date) -> bool:
-        if family_id not in steps:
-            steps[family_id] = {
-                (str(r["plan_id"]), r["due_on"]): r["paid"] >= r["amount"]
-                for r in conn.execute(
-                    "select plan_id, due_on, amount, paid from fee_due_steps('infinity', %s)", (family_id,)
-                )
-            }
-        return steps[family_id].get((str(plan_id), due_on), False)
-
+    standing = conn.execute(
+        _STANDING + " and b.status = 'booked' order by campus.name, b.child_id", (tenant, first)
+    ).fetchall()
+    ids = [b["id"] for b in standing]
+    # Each read below is one query for the whole month, not one per child: the desk page waits on this call, and on
+    # the shared database a few hundred small round trips took longer than the page may wait (10 Dec 2026).
+    lines = {
+        r["care_booking_id"]: r
+        for r in conn.execute(
+            "select c.care_booking_id, c.family_id, c.plan_id, c.due_on from fee_charge c"
+            " where c.care_booking_id = any(%s) and c.kind = 'service'"
+            " and not exists (select 1 from fee_charge x where x.reverses = c.id)",
+            (ids,),
+        )
+    }
+    families = sorted({str(r["family_id"]) for r in lines.values()})
+    steps: dict[tuple[str, str, date], bool] = {
+        (str(r["family_id"]), str(r["plan_id"]), r["due_on"]): r["paid"] >= r["amount"]
+        for r in conn.execute(
+            "select f.family_id, s.plan_id, s.due_on, s.amount, s.paid"
+            " from unnest(%s::uuid[]) as f(family_id), lateral fee_due_steps('infinity', f.family_id) s",
+            (families,),
+        )
+    }  # per family, year and due date: paid in full by the recorded payments
+    weeks: dict[object, list[Slot]] = {}
+    for x in conn.execute(
+        "select booking_id, weekday, starts_at, ends_at from care_booking_slot where booking_id = any(%s)",
+        (ids,),
+    ):
+        weeks.setdefault(x["booking_id"], []).append(
+            Slot(weekday=x["weekday"], starts_at=x["starts_at"], ends_at=x["ends_at"])
+        )
+    lates = {
+        r["id"]: r["n"]
+        for r in conn.execute(
+            "select b.id, care_late_fee_due(%s, b.id, %s) as n from unnest(%s::uuid[]) as b(id)",
+            (tenant, day, ids),
+        )
+    }
     checking = {
         r["family_id"]
         for r in conn.execute(
@@ -149,39 +174,27 @@ def month(conn: db.Conn, tenant: db.Id, first: date, today: date | None = None) 
         )
     }
     rows: list[BookingRow] = []
-    for b in conn.execute(
-        _STANDING + " and b.status = 'booked' order by campus.name, b.child_id", (tenant, first)
-    ):
-        line = conn.execute(
-            "select c.family_id, c.plan_id, c.due_on from fee_charge c where c.care_booking_id = %s and c.kind = 'service'"
-            " and not exists (select 1 from fee_charge x where x.reverses = c.id)",
-            (b["id"],),
-        ).fetchone()
-        whole = bool(line) and line["due_on"] == first - timedelta(days=1)  # due the day before the month
+    for b in standing:
+        line = lines.get(b["id"])
+        # due the day before the month
+        whole = line is not None and line["due_on"] == first - timedelta(days=1)
         pay: Payment = (
             "Paid"
-            if line and covered(str(line["family_id"]), line["plan_id"], line["due_on"])
+            if line and steps.get((str(line["family_id"]), str(line["plan_id"]), line["due_on"]), False)
             else "Checking"
             if b["family_id"] in checking
             else "Not paid"
         )
-        week = [
-            Slot(weekday=x["weekday"], starts_at=x["starts_at"], ends_at=x["ends_at"])
-            for x in conn.execute(
-                "select weekday, starts_at, ends_at from care_booking_slot where booking_id = %s", (b["id"],)
-            )
-        ]
-        late = db.one(conn, "select care_late_fee_due(%s, %s, %s) as n", (tenant, b["id"], day))["n"]
         rows.append(
             BookingRow(
                 child_id=str(b["child_id"]),
                 campus=b["campus"],
-                week=week_text(week),
+                week=week_text(weeks.get(b["id"], [])),
                 hours_a_day=b["hours_a_day"],
                 fee=b["fee"],
                 payment=pay,
                 booking_id=str(b["id"]),
-                late_fee=late,
+                late_fee=lates[b["id"]],
                 not_enlisted=pay == "Not paid" and whole and day > first + timedelta(days=9),
             )
         )
