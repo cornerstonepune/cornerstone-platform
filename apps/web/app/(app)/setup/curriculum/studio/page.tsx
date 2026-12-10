@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { Screen } from "@/components/app-frame";
 import { DataTable } from "@/components/data-table";
 import { ChainStrip } from "@/components/chain-strip";
@@ -19,10 +20,31 @@ import type { Column } from "@/lib/ux-rules";
 const HERE = "/setup/curriculum/studio";
 const n = (v: number | null) => (v == null ? "–" : v.toLocaleString("en-IN"));
 
+// The page's frame (title, purpose, Start) is sent at once; the builds follow when the engine answers (`<Suspense>`), so a busy engine
+// leaves a page that is open and says it is reading, not a blank tab.
 export default async function StudioPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   await needRight("curriculum");
   const me = await requireStaff();
-  const [studio, said, looks, grade] = await Promise.all([home(me.email), names(), subjectLooks(), grades()]);
+  return (
+    <Screen
+      stage=""
+      title="Curriculum Studio"
+      purpose="Build a subject's curriculum from a source to lessons and questions. Each row is one subject and grade."
+      action={
+        <Button asChild>
+          <Link href={`${HERE}/start`}>Start a curriculum</Link>
+        </Button>
+      }
+    >
+      <Suspense fallback={<p role="status" className="text-label">Reading the curricula being built…</p>}>
+        <Builds email={me.email} searchParams={searchParams} />
+      </Suspense>
+    </Screen>
+  );
+}
+
+async function Builds({ email, searchParams }: { email: string; searchParams: Promise<Record<string, string | undefined>> }) {
+  const [studio, said, looks, grade] = await Promise.all([home(email), names(), subjectLooks(), grades()]);
   const all = studio.builds.map((b) => ({ ...b, where: whereIs(b.steps) }));
   // waiting on you: a wait on a role the signed-in person holds (a person's step on the Curriculum lead, a gate on its signer)
   const mine = all.filter((b) => waitsOn(studio.me, b, b.where.waiting));
@@ -59,16 +81,7 @@ export default async function StudioPage({ searchParams }: { searchParams: Promi
     { key: "spent", label: "Spent", num: true, keep: true, width: "6rem", value: (b) => b.spent_inr ?? 0, cell: (b) => <span data-spent>{rupees(b.spent_inr ?? 0)}</span> },
   ];
   return (
-    <Screen
-      stage=""
-      title="Curriculum Studio"
-      purpose="Build a subject's curriculum from a source to lessons and questions. Each row is one subject and grade."
-      action={
-        <Button asChild>
-          <Link href={`${HERE}/start`}>Start a curriculum</Link>
-        </Button>
-      }
-    >
+    <>
       {all.length ? (
         <StatTiles
           label="The Studio at a glance"
@@ -121,6 +134,6 @@ export default async function StudioPage({ searchParams }: { searchParams: Promi
           objectives, units, lessons and questions, with your signature at two gates. Start one with Start a curriculum.
         </EmptyState>
       )}
-    </Screen>
+    </>
   );
 }
