@@ -1,8 +1,10 @@
 "use client";
 
-import { Fragment, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import { Card } from "@/components/cards";
 import { Button } from "@/components/ui/button";
+import { DataTable } from "@/components/data-table";
+import type { Column } from "@/lib/ux-rules";
 import { groupLabel, GROUPS, sectionsFor } from "@/lib/menu";
 import type { RightRow } from "@/lib/rights";
 import { saveRole } from "./actions";
@@ -88,6 +90,61 @@ export function RoleEditor({ role, vocab, holders, addable, mine, ownerOnly }: {
   const groups = [...GROUPS.map((g) => ({ key: g.key, label: groupLabel(g.key, false) })), SETUP_GROUP];
   const asked = turnedOn.filter((c) => sensitive.has(c)).map((c) => vocab.find((r) => r.code === c)!.label);
 
+  const rightColumns: Column<RightRow>[] = [
+    {
+      key: "page",
+      label: "Page",
+      value: (r) => r.label,
+      cell: (r) => (
+        <span className="flex flex-wrap items-center gap-[var(--space-2)]">
+          {r.label}
+          {r.sensitive ? (
+            <span className="b-gchip" data-sensitive title="Sensitive: turning it on asks why">
+              Sensitive
+            </span>
+          ) : null}
+        </span>
+      ),
+    },
+    {
+      key: "open",
+      label: "Open to this role",
+      num: true,
+      keep: true,
+      width: "10rem",
+      value: (r) => (rights.includes(r.code) ? "on" : "off"),
+      cell: (r) => <Switch right={r} on={rights.includes(r.code)} toggle={() => flip(r.code)} locked={ownerOnly || (mine && !rights.includes(r.code))} />,
+    },
+  ];
+  const reachColumns: Column<(typeof CHOICES)[number]>[] = [
+    { key: "records", label: "Records", value: (c) => c.label },
+    {
+      key: "whose",
+      label: "Whose",
+      num: true,
+      keep: true,
+      value: (c) => REACH_WORDS[reach[c.id]],
+      cell: (c) => (
+        <span role="radiogroup" aria-label={c.label} data-reach={c.id} className="b-seg">
+                    {REACH_ORDER.filter((v) => v !== "own" || role.group === "own_classes").map((v) => (
+                      <button
+                        key={v}
+                        disabled={ownerOnly || (mine && REACH_ORDER.indexOf(v) < REACH_ORDER.indexOf(base.reach[c.id]))}
+                        type="button"
+                        role="radio"
+                        aria-checked={reach[c.id] === v}
+                        data-reach-value={v}
+                        onClick={() => (setReach((r) => ({ ...r, [c.id]: v })), setSaid(null))}
+                        className={`cursor-pointer rounded-[var(--radius-control)] px-[var(--space-3)] font-semibold ${reach[c.id] === v ? "bg-[var(--action-soft)] text-[var(--action-soft-ink)]" : "text-[var(--ink-muted)]"}`}
+                      >
+                        {REACH_WORDS[v]}
+                      </button>
+                    ))}
+                  </span>
+      ),
+    },
+  ];
+
   return (
     <div className="grid gap-[var(--space-3)]" data-role-editor={role.code}>
       <div className="grid gap-[var(--space-3)]">
@@ -108,75 +165,21 @@ export function RoleEditor({ role, vocab, holders, addable, mine, ownerOnly }: {
 
       <section aria-label="What they open" className="grid gap-[var(--space-1)]">
         <h3 className="text-[length:var(--text-title-small)] font-semibold">What they open</h3>
-        <table className="grid" aria-label="What they open">
-          <thead>
-            <tr>
-              <th scope="col" className="sticky top-0 z-10">Page</th>
-              <th scope="col" className="a-right sticky top-0 z-10">Open to this role</th>
-            </tr>
-          </thead>
-          <tbody>
-            {groups.map((g) => {
-              const rows = vocab.filter((r) => r.group === g.key);
-              return rows.length ? (
-                <Fragment key={g.key}>
-                  <tr>
-                    <th colSpan={2} scope="colgroup">{g.label}</th>
-                  </tr>
-                  {rows.map((r) => (
-                    <tr key={r.code}>
-                      <td>
-                        <span className="flex flex-wrap items-center gap-[var(--space-2)]">
-                          {r.label}
-                          {r.sensitive ? (
-                            <span className="b-gchip" data-sensitive title="Sensitive: turning it on asks why">
-                              Sensitive
-                            </span>
-                          ) : null}
-                        </span>
-                      </td>
-                      <td className="a-right">
-                        <Switch right={r} on={rights.includes(r.code)} toggle={() => flip(r.code)} locked={ownerOnly || (mine && !rights.includes(r.code))} />
-                      </td>
-                    </tr>
-                  ))}
-                </Fragment>
-              ) : null;
-            })}
-          </tbody>
-        </table>
+        <DataTable
+          label="What they open"
+          columns={rightColumns}
+          rows={vocab}
+          rowKey={(r) => r.code}
+          limit={vocab.length}
+          more={{ page: 1, href: () => "" }}
+          folds={groups.map((g) => ({ key: g.key, head: <h3 className="text-[length:var(--text-body)] font-semibold">{g.label}</h3>, open: true, rows: vocab.filter((r) => r.group === g.key) })).filter((f) => f.rows.length)}
+        />
       </section>
 
       <section aria-label="Whose records" className="grid gap-[var(--space-1)]">
         <h3 className="text-[length:var(--text-title-small)] font-semibold">Whose records</h3>
         <p className="text-[length:var(--text-label)] text-[var(--ink-muted)]">Checked by the database on every read, not only hidden here.</p>
-        <table className="grid" aria-label="Whose records">
-          <tbody>
-            {CHOICES.map((c) => (
-              <tr key={c.id}>
-                <td>{c.label}</td>
-                <td className="a-right">
-                  <span role="radiogroup" aria-label={c.label} data-reach={c.id} className="b-seg">
-                    {REACH_ORDER.filter((v) => v !== "own" || role.group === "own_classes").map((v) => (
-                      <button
-                        key={v}
-                        disabled={ownerOnly || (mine && REACH_ORDER.indexOf(v) < REACH_ORDER.indexOf(base.reach[c.id]))}
-                        type="button"
-                        role="radio"
-                        aria-checked={reach[c.id] === v}
-                        data-reach-value={v}
-                        onClick={() => (setReach((r) => ({ ...r, [c.id]: v })), setSaid(null))}
-                        className={`cursor-pointer rounded-[var(--radius-control)] px-[var(--space-3)] font-semibold ${reach[c.id] === v ? "bg-[var(--action-soft)] text-[var(--action-soft-ink)]" : "text-[var(--ink-muted)]"}`}
-                      >
-                        {REACH_WORDS[v]}
-                      </button>
-                    ))}
-                  </span>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <DataTable label="Whose records" columns={reachColumns} rows={CHOICES} rowKey={(c) => c.id} limit={CHOICES.length} more={{ page: 1, href: () => "" }} />
       </section>
 
       <section aria-label="Their menu" className="grid gap-[var(--space-1)]">
