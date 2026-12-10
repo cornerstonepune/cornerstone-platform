@@ -200,3 +200,26 @@ def test_step_6_answers_list_each_lesson_with_how_it_opens_its_minutes_and_its_s
         ("TST-L2", "TST-LO-2", "game", 30, "checked", False),
         ("TST-L3", "TST-LO-3", "game", 30, "live", True),
     ]
+
+
+def test_a_steps_prompt_tab_reads_its_purposes_active_version_and_its_words_and_a_code_step_has_none(engine):
+    client, conn = engine
+    made = studio_rows.a_build(conn)
+    conn.execute(
+        "update prompt set active = false where tenant_id = %s and purpose = 'skill.learning-objective'",
+        (rows.tenant(conn),),
+    )
+    conn.execute(
+        "insert into prompt (tenant_id, purpose, version, text, model, json_schema, active, subject)"
+        " values (%s, 'skill.learning-objective', 99, 'You write objectives (a test sheet).', 'm', '{}', true, 'NUM')",
+        (rows.tenant(conn),),
+    )
+    lead = _lead(conn)
+    prompt = _step(client, lead, made["id"], "objectives")["prompt"]
+    assert (prompt["purpose"], prompt["version"], prompt["active"], prompt["text"]) == (
+        "skill.learning-objective",
+        99,
+        True,
+        "You write objectives (a test sheet).",
+    )
+    assert _step(client, lead, made["id"], "units")["prompt"] is None
