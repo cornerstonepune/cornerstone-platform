@@ -25,22 +25,33 @@ def _build(conn: db.Conn, tenant: db.Id, build_id: str) -> dict[str, Any]:
     return found
 
 
+def _price_lessons(conn: db.Conn, tenant: db.Id, b: dict[str, Any], only: list[str]) -> tuple[int, float, float]:
+    es = [lessons.estimate(conn, tenant, b["grade"], lo=lo) for lo in only] or [
+        lessons.estimate(conn, tenant, b["grade"])
+    ]
+    return sum(e.lessons for e in es), sum(e.rupees for e in es), sum(e.worst_rupees for e in es)
+
+
+def _price_units(conn: db.Conn, tenant: db.Id, b: dict[str, Any], only: list[str]) -> tuple[int, float, float]:
+    return sum(len(u.los) for u in units.plan(conn, tenant, b["grade"]).units), 0.0, 0.0
+
+
+# Each runnable step's price by code: (items, rupees for one try each, the worst case with the retries)
+_PRICES = {"units": _price_units, "lessons": _price_lessons}
+
+
 def estimate(conn: db.Conn, tenant: db.Id, build_id: str, step: str, only: list[str] | None = None) -> dict[str, Any]:
     """What running `step` of the build would do and cost, by code: no call, no row written. `only`: just those rows
-    (objectives, for step 6's refused rows)."""
+    (objectives, for step 6's refused rows). Refused for a step the Studio does not run (a gate, a person's step) and
+    for a grade outside the school's curriculum scope."""
     b = _build(conn, tenant, build_id)
-    if step == "lessons":
-        es = [lessons.estimate(conn, tenant, b["grade"], lo=lo) for lo in only] if only else [
-            lessons.estimate(conn, tenant, b["grade"])
-        ]
-        return {
-            "step": step,
-            "items": sum(e.lessons for e in es),
-            "rupees": sum(e.rupees for e in es),
-            "worst_rupees": sum(e.worst_rupees for e in es),
-        }
-    plan = units.plan(conn, tenant, b["grade"])
-    return {"step": step, "items": sum(len(u.los) for u in plan.units), "rupees": 0.0, "worst_rupees": 0.0}
+    if step not in _PRICES:
+        raise Refused(400, f"Step {step} is not run from the Studio.")
+    try:
+        items, rupees, worst = _PRICES[step](conn, tenant, b, only or [])
+    except lessons.NotInScope as e:
+        raise Refused(409, str(e)) from e
+    return {"step": step, "items": items, "rupees": rupees, "worst_rupees": worst}
 
 
 # The purposes a step's calls spend from: its campaign's cap is checked against its worst case before it starts.
