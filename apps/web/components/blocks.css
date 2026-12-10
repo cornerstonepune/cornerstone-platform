@@ -191,6 +191,10 @@
   /* ---------- Stepper, Details, Timeline ---------- */
   .b-stepper { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
   .b-step { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-1) var(--space-2) var(--space-1) var(--space-1); border-radius: var(--radius-pill); background: var(--cb); color: var(--c); font-size: var(--text-label); font-weight: 600; }
+  .b-chain { display: flex; align-items: center; gap: var(--space-0); margin: 0; padding: 0; list-style: none; }
+  .b-chain > li { width: var(--space-4); height: var(--space-1); border-radius: var(--radius-pill); background: var(--line); }
+  .b-chain > li[data-state="ok"], .b-chain > li[data-state="wait"] { background: var(--c); }
+  .b-chain > li[data-gate] { width: var(--space-2); height: var(--space-2); border-radius: var(--radius-small); transform: rotate(45deg); }
   .b-details { gap: 0; }
   .b-details > summary { display: flex; align-items: center; gap: var(--space-2); min-height: var(--tap); padding: 0 var(--space-3); cursor: pointer; font-weight: 600; list-style: none; }
   .b-details > summary::-webkit-details-marker { display: none; }

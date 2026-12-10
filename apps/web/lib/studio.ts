@@ -1,0 +1,50 @@
+// The Curriculum Studio's reads (#1391, ADR 0211): the builds come from the engine's `GET /studio/builds` (one row per subject + grade +
+// source, each with its chain of steps and gates and what each made); this file only says, from those counts, where a build is. The page
+// adds the names (subject, grade, framework) the school's own tables hold. Nothing here re-reads the curriculum tables.
+import { sql, TENANT_SLUG } from "./db";
+import { engineGet, EngineDown } from "./engine";
+
+export type StepKind = "code" | "ai" | "person" | "gate";
+export type Step = { key: string; ord: number; name: string; kind: StepKind; count: number | null };
+export type Build = { id: string; subject: string; grade: string; source_kind: string; source_ref: string; strands: string[]; started_at: string; steps: Step[] };
+
+/** Every build of the school, as the engine gives them for `actor` (the signed-in person's email; the engine checks the `studio` right). */
+export async function builds(actor: string): Promise<Build[]> {
+  const res = await engineGet(`/studio/builds?actor=${encodeURIComponent(actor)}`);
+  if (!res.ok) throw new EngineDown("The engine could not give the Studio's builds. Try again in a minute.");
+  return ((await res.json()) as { builds: Build[] }).builds;
+}
+
+/** Who a build waits on: the machine for a code or AI step, the Curriculum lead for a person's step, the signer at a gate. */
+export type Waiting = "Machine" | "Curriculum lead" | "Signer";
+export type StepState = "done" | "waiting" | "queued";
+export type Where = { now: Step | null; waiting: Waiting | null; states: StepState[]; done: number };
+
+/** Where a build is, read from its counts alone: a step that made something is done, and so is a step that makes no rows (a person's pick,
+ *  a step with no table yet) once a later step has made something. The first step not done is where it is now: waiting on a person at a
+ *  person's step or a gate, queued for the machine otherwise. Nothing running is known here (the runs are ticket #1394's). */
+export function whereIs(steps: readonly Step[]): Where {
+  const made = steps.map((s) => (s.count ?? 0) > 0);
+  const done = steps.map((s, i) => made[i] || (s.count == null && made.slice(i + 1).some(Boolean)));
+  const at = done.indexOf(false);
+  const now = at < 0 ? null : steps[at];
+  const waiting: Waiting | null = !now ? null : now.kind === "gate" ? "Signer" : now.kind === "person" ? "Curriculum lead" : "Machine";
+  return {
+    now,
+    waiting,
+    states: steps.map((_, i) => (done[i] ? "done" : i === at && waiting !== "Machine" ? "waiting" : "queued")),
+    done: done.filter(Boolean).length,
+  };
+}
+
+/** What a step made, by its key in the chain (ADR 0195's order: `objectives`, `lessons`, ...): its count, or null when it makes no rows. */
+export const madeBy = (b: Build, key: string): number | null => b.steps.find((s) => s.key === key)?.count ?? null;
+
+/** The names a build's codes are said by: each subject's and each framework's, from the school's own tables. */
+export async function names(): Promise<{ subject: Map<string, string>; source: Map<string, string> }> {
+  const [subjects, frameworks] = await Promise.all([
+    sql<{ code: string; name: string }[]>`select code, coalesce(label, name) as name from subject where tenant_id = (select id from tenant where slug = ${TENANT_SLUG})`,
+    sql<{ code: string; name: string }[]>`select code, name from framework where tenant_id = (select id from tenant where slug = ${TENANT_SLUG})`,
+  ]);
+  return { subject: new Map(subjects.map((s) => [s.code, s.name])), source: new Map(frameworks.map((f) => [f.code, f.name])) };
+}

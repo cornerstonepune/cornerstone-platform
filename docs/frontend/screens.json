@@ -15,6 +15,7 @@
     "FilterBar": "dropdowns + compact search over any table of 6+ rows, in one row: the first three dropdowns, the rest behind More filters (page charter A4); filters in the address",
     "ClassGrid": "a tinted square per child by Sr. No., radius-card: Sr. No., the child's initials disc, the name, and the state's icon + word on the state's tint; not seen = an untinted square with a dashed ring; tap = open ChildPeek (on the confirm screen: change the mark); 8 columns at 1440, 3 on a phone",
     "Stepper": "the steps of a thing; done green, waiting amber, late red, rest quiet",
+    "ChainStrip": "a chain of steps and gates on one line; each step a bar, each gate a diamond; done green, waiting on a person amber, rest quiet; its words are its label",
     "Details": "a fold that opens on click, eye icon; never hides the main action",
     "Timeline": "what was seen, newest last (ChildPeek keeps newest first); words beside the mark; a details fold each",
     "ChildGraph": "the child's initials at the centre in the child colour; a coloured ring around it marks each domain (Number, Language, Arts); each skill is a node on the outer ring, filled with its state's tint and edged in its state colour, sized by times seen, labelled with the skill name and the state word; every node and its label form one link with a 44 px target; a DataTable of the same skills sits beside it; on a phone the graph is replaced by that list",

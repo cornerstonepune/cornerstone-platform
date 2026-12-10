@@ -30,6 +30,7 @@ import { Spark } from "@/components/spark";
 import { ChatThread } from "@/components/chat-thread";
 import { StackBar } from "@/components/stack-bar";
 import { Stepper } from "@/components/stepper";
+import { ChainStrip } from "@/components/chain-strip";
 import { EMERGING, PRACTISING, SECURE, StatusChip, type State } from "@/components/status-chip";
 import { Timeline } from "@/components/timeline";
 import { Trend } from "@/components/trend";
@@ -107,6 +108,8 @@ export function sampleOf(name: string, q: Record<string, string | undefined>, me
       return <div className="b-sample"><GridSample mode="button" /><GridSample mode="link" /></div>;
     case "Stepper":
       return <Stepper label="Sample steps" steps={[{ state: "done", words: "Printed" }, { state: "done", words: "Scanned" }, { state: "overdue", words: "Marking late" }, { state: "toApprove", words: "To approve" }, { state: "toDo", words: "Sent home" }]} />;
+    case "ChainStrip":
+      return <ChainStrip label="Sample chain: 3 of 6 done, Gate 1 waiting" marks={[{ words: "Read", state: "done" }, { words: "Write", state: "done" }, { words: "Order", state: "done" }, { words: "Gate 1", gate: true, state: "waiting" }, { words: "Lessons", state: "queued" }, { words: "Gate 2", gate: true, state: "queued" }]} />;
     case "Details":
       return <Details summary="What the note said">Counted 20 bundles of ten and said how many without recounting.</Details>;
     case "Timeline":
