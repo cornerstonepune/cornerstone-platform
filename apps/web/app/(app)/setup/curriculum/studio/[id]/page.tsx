@@ -9,12 +9,13 @@ import Link from "@/components/link";
 import { StatusChip, type State } from "@/components/status-chip";
 import { KeyValue } from "@/components/key-value";
 import { FixButton } from "@/components/studio-fix";
+import { RefusedRows, StepRunner } from "@/components/studio-run";
 import { requireStaff } from "@/lib/auth";
 import { grades } from "@/lib/queries";
 import { needRight } from "@/lib/rights";
 import { staffNames } from "@/lib/timetable-ui";
-import { saveFix } from "./actions";
-import { kept, names, run, type Row, type Run, type RunStep } from "@/lib/studio";
+import { pauseRun, saveFix, startStep } from "./actions";
+import { estimate, kept, names, run, type Row, type Run, type RunStep } from "@/lib/studio";
 import type { Column } from "@/lib/ux-rules";
 
 // Curriculum › Studio › one curriculum (#1392, ADR 0211, drawings s3 and s6): the chain on the left, each step with its count and how much
@@ -37,6 +38,9 @@ export default async function StudioRunPage({ params, searchParams }: { params: 
   const tab = tabs.find((t) => t.key === q.tab) ?? tabs[0];
   const back = `${here}?step=${step.key}&tab=${tab.key}`;
   const title = `${grade.name(found.grade)} ${said.subject.get(found.subject) ?? found.subject}`;
+  const refused = step.refused ?? [];
+  const [cost, ...rewrites] = await Promise.all([estimate(me.email, found.id, step.key), ...refused.map((r) => estimate(me.email, found.id, "lessons", text(r.lo)))]);
+  const prices = new Map(refused.map((r, i) => [text(r.lo), rewrites[i]?.rupees ?? 0]));
   return (
     <Screen
       stage="Curriculum"
@@ -61,7 +65,11 @@ export default async function StudioRunPage({ params, searchParams }: { params: 
           </ol>
         </Card>
         <section aria-label={step.name} className="grid min-w-0 gap-[var(--space-3)]">
-          <h2 className="font-semibold">{step.name}</h2>
+          <div className="flex flex-wrap items-center justify-between gap-[var(--space-2)]">
+            <h2 className="font-semibold">{step.name}</h2>
+            {cost ? <StepRunner step={step.key} build={found.id} back={back} cost={cost} run={step.run} start={startStep} pause={pauseRun} /> : null}
+          </div>
+          {refused.length ? <RefusedRows rows={refused} prices={prices} build={found.id} back={back} start={startStep} running={step.run?.state === "running"} /> : null}
           <nav aria-label={`${step.name}: tabs`} className="b-tabs" data-tabs>
             {tabs.map((t) => (
               <Link key={t.key} href={`${here}?step=${step.key}&tab=${t.key}`} className="b-tab" aria-current={t.key === tab.key ? "page" : undefined} data-tab={t.key}>

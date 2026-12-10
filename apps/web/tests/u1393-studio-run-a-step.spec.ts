@@ -44,9 +44,8 @@ async function forget() {
   await sql`delete from flow_run where flow = 'curriculum.studio' and request ->> 'build' in (select id::text from curriculum_build where grade = ${GRADE})`;
   await sql`delete from curriculum_build where grade = ${GRADE}`;
   await sql`delete from config where key like 'curriculum.gap.lesson.U1393-%'`;
-  await sql`update learning_objective set unit_code = null where code like 'U1393-%'`;
-  await sql`delete from curriculum_unit where grade = ${GRADE}`;
   await sql`delete from learning_objective where code like 'U1393-%'`;
+  await sql`delete from curriculum_unit where grade = ${GRADE}`;
   await sql`delete from grade where code = ${GRADE}`;
 }
 
