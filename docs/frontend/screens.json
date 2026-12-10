@@ -148,9 +148,7 @@
       "tier": 2,
       "waits_for": "UI-13",
       "what": "The school's new blocks of SPEC §5, built once, each with sample data on a staff-only gallery screen (`blocks`) and screenshots in both themes; every chart drawn to scale from its data. AppFrame is built in UI-13 and the existing blocks moved onto the tokens in UI-1.",
-      "screens": [
-        "blocks"
-      ],
+      "screens": [],
       "done_when": [
         "For every block in screens.json `blocks` except AppFrame (UI-13), a file `components/<kebab-name>.tsx` exists and its root element carries `data-block=\"<Name>\"` (the inventory test checks the list against the folder).",
         "`/setup/blocks` (staff only, behind Setup's details link) renders every block with sample data; the inventory test on the `blocks` screen drives each block's behaviours from `element_kinds` (fold opens and closes; filter writes the address; grid cell acts; stepper states; chip icon+word) and screenshots each in light and dark at 1440 and 400 against committed baselines.",
@@ -163,7 +161,8 @@
         "A state chip placed on a tinted cell or square sits on the panel colour with a 1 px ring in its state colour (the gallery shows a Moved chip on an Arts cell and a To confirm chip on a Language cell; a screenshot baseline holds it), because those fills are within 5 of each other (CIE76) and the chip would otherwise vanish."
       ],
       "out_of_scope": "Pages and their data.",
-      "plain": "A gallery page for the people who build the site, showing every part (the chips, the class grid, the charts, the folds) with sample data. Nothing a teacher uses yet; it is what the next slices are assembled from."
+      "plain": "A gallery page for the people who build the site, showing every part (the chips, the class grid, the charts, the folds) with sample data. Nothing a teacher uses yet; it is what the next slices are assembled from.",
+      "retired": "10 Dec 2026: the blocks gallery is retired (ADR 0213 kit replaces it; design/wireframes/DS-kit.html is the reference)."
     },
     {
       "id": "UI-3",
@@ -5528,45 +5527,6 @@
       "phone": "full form",
       "done_when": [
         "Send writes one staff_note and one issue; the issue body carries no child's name: the page warns not to type one, and a screenshot is kept on the private side, linked by id, never attached to the public GitHub issue (names now appear on some screens and the repository is public)"
-      ]
-    },
-    {
-      "id": "blocks",
-      "route": "/setup/blocks",
-      "group": "Setup",
-      "who": "coordinator",
-      "phase": "Core",
-      "backend": [],
-      "exists": "no",
-      "eyebrow": "Setup · for the people who build the site",
-      "title": "The blocks",
-      "purpose": "Every part the site is built from, with sample data and its words. Open one to see how it behaves.",
-      "blocks": [
-        [
-          "Details",
-          "one fold per block in screens.json `blocks`: the live component on sample data, its states, the words it uses"
-        ]
-      ],
-      "elements": [
-        {
-          "t": "fold",
-          "label": "each block's sample",
-          "note": "closed by default; opening shows the component, never a screenshot"
-        }
-      ],
-      "rail": [],
-      "capture": [],
-      "main": "Open the first block",
-      "next": "Setup",
-      "data": "screens.json `blocks`; sample data lives in the page, never a database row",
-      "empty": "never empty: the list is the block list",
-      "phone": "one column",
-      "folds": [],
-      "done_when": [
-        "there is one fold per entry of `blocks`, and a block with no sample fails the test",
-        "the page is absent for an educator and linked only from Setup's details link",
-        "its first section is the legend: every state with its icon, word and colour, every action with its tile, every kind of thing with its tile, the subjects and the shapes, all read from STATES and tokens.json, nothing typed",
-        "the legend shows the four logo files with where each is used and the rules (no recolour, dark ground uses the tile, clear space a quarter of the mark, no stretch, rotate or shadow)"
       ]
     }
   ],
