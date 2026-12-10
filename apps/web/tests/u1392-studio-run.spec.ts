@@ -155,3 +155,12 @@ test("5. an answer fix: the lead rewords an objective; it shows its new wording 
   await expect(page.locator('[data-step="objectives"] [data-kept]')).toHaveText("AI kept as is 50%");
   await c.close();
 });
+
+test("6. an AI step's Prompt tab reads its purpose; a code step says it runs on no prompt", async ({ browser }) => {
+  const { c, page } = await as(browser, LEAD.email);
+  await page.goto(`${here}?step=objectives&tab=prompt`);
+  await expect(page.locator("[data-prompt]")).toContainText("skill.learning-objective");
+  await page.goto(`${here}?step=units&tab=prompt`);
+  await expect(page.locator("[data-ux=empty]")).toContainText("runs on no prompt");
+  await c.close();
+});
