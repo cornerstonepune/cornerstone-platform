@@ -69,7 +69,7 @@ export default async function StudioRunPage({ params, searchParams }: { params: 
               </Link>
             ))}
           </nav>
-          {tab.key === "answers" ? <Answers step={step} /> : null}
+          {tab.key === "answers" ? <Answers run={found} step={step} back={back} /> : null}
           {tab.key === "mappings" ? <Mappings run={found} step={step} back={back} /> : null}
           {tab.key === "fixes" ? <Fixes step={step} who={who} /> : null}
         </section>
@@ -211,7 +211,7 @@ const LESSONS: Column<Row>[] = [
   },
 ];
 
-function Answers({ step }: { step: RunStep }) {
+function Answers({ run, step, back }: { run: Run; step: RunStep; back: string }) {
   const rows = step.answers ?? [];
   if (!rows.length) return <EmptyState>This step shows no answers of its own.</EmptyState>;
   if (step.key === "lessons")
@@ -219,13 +219,15 @@ function Answers({ step }: { step: RunStep }) {
   const columns: Column<Row>[] = [
     { key: "code", label: "Objective", width: "9rem", value: (r) => text(r.code) },
     { key: "wording", label: "Wording", value: (r) => text(r.wording), cell: (r) => <span data-wording>{text(r.wording)}</span> },
-    {
-      key: "old",
-      label: "Was called (what educators taught)",
-      keep: true,
-      value: (r) => (r.old_names as string[]).join(", "),
-      cell: (r) => ((r.old_names as string[]).length ? <span data-old-name>{(r.old_names as string[]).join(", ")}</span> : null),
-    },
+    { key: "old", label: "Was called (what educators taught)", keep: true, value: (r) => words(r, "old_names").join(", "), cell: (r) => <OldName r={r} /> },
   ];
-  return <DataTable label={`${step.name}: answers`} columns={columns} rows={rows} rowKey={(r) => text(r.code)} limit={rows.length} more={{ page: 1, href: () => "#" }} extras={{ attrs: (r) => ({ "data-row": text(r.code) }) }} />;
+  return (
+    <DataTable label={`${step.name}: answers`} columns={columns} rows={rows} rowKey={(r) => text(r.code)} {...table} extras={{ attrs: (r) => ({ "data-row": text(r.code) }) }}
+      actionsWidth="7rem"
+      actions={(r) => (
+        <FixButton label="Reword" title={`Reword ${text(r.code)}`} intro="Its old name stays beside the new wording." action={saveFix}
+          hidden={{ build: run.id, step: step.key, kind: "answer", key: text(r.code), back }} fields={[{ name: "wording", label: "New wording", value: text(r.wording) }]} />
+      )}
+    />
+  );
 }
