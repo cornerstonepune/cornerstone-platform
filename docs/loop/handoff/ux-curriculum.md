@@ -25,3 +25,10 @@ Thread "Redesign the curriculum experience". Nimish, 2026-12-10: "the curriculum
 
 ## Pass 4: counts on the tabs
 - layout.tsx streams the tabs' numbers after the page (Suspense; fallback = the same tabs with no numbers): To review = offers + open questions + lessons + skills waiting (as page.tsx counts them), Studio = curricula waiting on you. `lib/curriculum-tab-counts.ts`, each read with a 3 s deadline; slow or refused = no number.
+
+## Pass 5 (10 Dec night): 12/12 on live (UX thread's 21:00 UTC re-measure)
+- Check this week: grade tags with counts over the one table (a list over 20 rows opens on its first grade; `?grade=all` shows every row), Confirm/Objectives cells on one line, Tip on "objective", no eyebrow.
+- Sign-off: its tables are `wide` (Cambridge sentences on one line, rows under 44 px).
+- Skills and levels: kit Column `line` (a phone card cell takes the whole line); Skill and Levels use it (card was 351 px, 4.8 screens).
+- Question bank: plain-number answers right-aligned on one line, table `wide`, item key moved to the row link's title.
+- Unverified until live: the scores themselves (re-measured after deploy).

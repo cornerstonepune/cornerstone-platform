@@ -47,6 +47,9 @@ export type Column<T> = {
   tone?: (row: T) => "act" | "wait" | "ok" | null | undefined;
   /** A school word in the heading explained in place (ADR 0213, P10): drawn as a Tip after the label. */
   tip?: React.ReactNode;
+  /** On a phone card the cell takes the card's whole line, not half of it: a long sentence (a skill a child learns) squeezed into half a card
+   *  ran to eight lines and made the list five phone screens long (live, 10 Dec 2026). */
+  line?: boolean;
 };
 
 export function visibleColumns<T>(columns: readonly Column<T>[], rows: readonly T[]): Column<T>[] {

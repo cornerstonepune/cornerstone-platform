@@ -83,7 +83,7 @@ export default async function SignOffPage({ searchParams }: { searchParams: Prom
     { key: "lo", label: "Objective", width: "9rem", value: (l) => l.lo },
     { key: "title", label: "Our words", value: (l) => l.title, cell: (l) => <TaughtAs title={l.title} taught={l.taught_as} /> },
     { key: "relation", label: "How it covers", width: "8rem", value: (l) => l.relation.replace("_", " "), tone: (l) => (l.relation === "extends" ? "wait" : l.relation === "meets" ? "ok" : null) },
-    { key: "peek", label: "Words", width: "6rem", value: () => "Details", cell: words },
+    { key: "peek", label: "Words", width: "8rem", value: () => "Details", cell: words },
   ];
   const oddColumns: Column<{ link: L; why: string }>[] = [
     ...base.map((c) => ({ ...c, value: (r: { link: L }) => c.value(r.link), cell: c.cell && ((r: { link: L }) => c.cell!(r.link)), tone: c.tone && ((r: { link: L }) => c.tone!(r.link)) })),
@@ -140,6 +140,7 @@ export default async function SignOffPage({ searchParams }: { searchParams: Prom
         columns={columns}
         rows={rows}
         rowKey={rowKey}
+        wide
         limit={rows.length}
         more={{ page: 1, href: () => "#" }}
         extras={{ attrs }}
@@ -160,7 +161,7 @@ export default async function SignOffPage({ searchParams }: { searchParams: Prom
           { key: "code", label: "Code", width: "6rem", value: (u: Signoff["unheld"][number]) => u.printed },
           { key: "level", label: "Stage", width: "6rem", value: (u) => u.level },
           { key: "words", label: "Cambridge says", value: (u) => short(u.words) },
-          { key: "peek", label: "Words", width: "6rem", value: () => "Details", cell: words },
+          { key: "peek", label: "Words", width: "8rem", value: () => "Details", cell: words },
         ], s.unheld, (u) => u.statement, undefined, (u) => u.printed), s.unheld.length) : null}
       {s.sentBack.length ? section("Question kinds sent back", "The checker did not agree with the machine's pick. Choose the objective, or leave the kind as it is.",
         table("Question kinds sent back", kindColumns(true), s.sentBack, (k) => k.key, (k) => ({ "data-sent-back": k.key })), s.sentBack.length) : null}

@@ -27,6 +27,7 @@ type Q = Record<string, string | undefined>;
 const HERE = "/setup/question-bank";
 const PER_PAGE = 10;
 const n = (x: number) => x.toLocaleString("en-IN");
+const plain = (it: ItemRow) => it.responses.length > 0 && it.responses.every((r) => r.answer !== null && !r.label && !r.tolerance && /^[-−]?[\d,.]+$/.test(String(r.answer)));
 
 // Question bank, a Workspace (page charter Part C, "Question bank / a question: keep, Workspace"): on the left what is ready to print for
 // the skills taught, by level, ten a page; a question opens on the right (`?open=question:<key>`) as it prints, with its answer, the wrong
@@ -93,14 +94,21 @@ export default async function QuestionBank({ searchParams }: { searchParams: Pro
           data-open-key={`question:${it.item_key}`}
           aria-current={chosen?.it.item_key === it.item_key ? "true" : undefined}
           className="block"
+          title={it.item_key}
           {...(it === rows[0] ? { "data-ux": "action" } : {})}
         >
           <Question it={it} />
-          <span className="num block text-[length:var(--text-label)] text-[var(--ink-muted)]">{it.item_key}</span>
         </Link>
       ),
     },
-    { key: "answer", label: "Answer", value: (it) => it.responses.map((r) => r.answer).filter(Boolean).join(" "), cell: (it) => <Answers it={it} />, width: "9rem" },
+    {
+      key: "answer",
+      label: "Answer",
+      value: (it) => it.responses.map((r) => r.answer).filter(Boolean).join(" "),
+      // a plain number (most answers) reads like every number: one line, on the right; words or parts keep the full drawing
+      cell: (it) => (plain(it) ? <span className="num block whitespace-nowrap text-right">{it.responses.map((r) => r.answer).join(" · ")}</span> : <Answers it={it} />),
+      width: "9rem",
+    },
     {
       key: "skill",
       label: "Topic and skill",
@@ -189,7 +197,7 @@ export default async function QuestionBank({ searchParams }: { searchParams: Pro
       {rows.length === 0 ? (
         <EmptyState next={{ href: HERE, label: "Clear the choices" }}>No questions for this skill yet</EmptyState>
       ) : (
-        <DataTable label="Questions" columns={columns} rows={rows} rowKey={(it) => it.item_key} more={{ page, href, of: total }} extras={{ attrs: (it) => ({ "data-row": it.item_key }) }} />
+        <DataTable label="Questions" wide columns={columns} rows={rows} rowKey={(it) => it.item_key} more={{ page, href, of: total }} extras={{ attrs: (it) => ({ "data-row": it.item_key }) }} />
       )}
       <div className="mt-4" id="statistics">
         <Details summary="Statistics (counts and worksheets by topic)" name="statistics">
