@@ -23,6 +23,7 @@ import uuid
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
+from engine.adapters import llm
 from engine.core import db, settings
 from engine.skills import rules
 
@@ -250,3 +251,52 @@ def held_by(conn: db.Conn, tenant: db.Id) -> dict[tuple[str, str], set[str]]:
     ):
         out.setdefault((r["framework_code"], r["statement_code"]), set()).add(r["lo_code"])
     return out
+
+
+def asker(conn: db.Conn, version: int | None, stage: str | None) -> Ask:
+    """The model, asked with prompt `PURPOSE` (`version`, else the active one; the campaign `stage` pays)."""
+
+    def ask(variables: dict[str, object], about: str) -> dict[str, object]:
+        return llm.generate(conn, PURPOSE, variables, version=version, stage=stage, about=about)
+
+    return ask
+
+
+def answer_or_refused(conn: db.Conn, st: Statement, los: list[Objective], ask: Ask, band: str = "") -> Answer:
+    """The model's answer for one statement; a reply off its schema is a refusal, kept with its shortlist."""
+    try:
+        return answer(conn, st, los, ask, band)
+    except llm.LLMSchemaError as e:
+        short = band_list(conn, st, los, band) if band else shortlist(conn, st, los)
+        return Answer(st, short, asked=True, problems=[f"reply refused: {e}"])
+
+
+def todo(
+    conn: db.Conn, tenant: db.Id, framework: str, band: str, los: list[Objective]
+) -> tuple[list[Statement], list[Statement]]:
+    """The statements to ask and those of them a model is asked about: in band mode all, after the band's list passes
+    its ceiling; else those sharing `stmt.min_shared` words with an objective. ValueError for a band with no level or
+    one over its ceiling, before any call."""
+    if band and band not in settings.config(conn, "stmt.band_level", {}):
+        raise ValueError(f"{band} has no level in stmt.band_level")
+    found = statements(conn, tenant, framework, band=band)
+    for subject in dict.fromkeys(s.subject for s in found if band):
+        # a band over its ceiling, in any subject, is refused before any call
+        band_list(conn, next(s for s in found if s.subject == subject), los, band)
+    need = size(conn, "stmt.min_shared", 2)
+    return found, [s for s in found if band or ((sl := shortlist(conn, s, los)) and sl[0][1] >= need)]
+
+
+def each_inr(conn: db.Conn) -> tuple[float, int, str] | None:
+    """What one call has cost in rupees so far (this purpose's, else the objective match's), over how many calls of
+    which flow; None before any was paid for."""
+    rows = {
+        r["flow"]: r
+        for r in conn.execute(
+            "select flow, count(*) as n, avg(cost_inr) as inr from flow_run where flow = any(%s)"
+            " and cost_inr is not null group by flow",
+            ([PURPOSE, "lo_skill_match"],),
+        ).fetchall()
+    }
+    got = rows.get(PURPOSE) or rows.get("lo_skill_match")
+    return None if got is None else (float(got["inr"]), got["n"], got["flow"])

@@ -11,30 +11,17 @@ import uuid
 
 import typer
 
-from engine.adapters import llm, llm_budget
-from engine.core import db, history, settings
+from engine.adapters import llm_budget
+from engine.core import db, history
 from engine.w1_bank import stmt_gaps as sg
 from engine.w1_bank import stmt_match as sm
 from engine.w1_bank.cli_map import APPLY, BY, _needs_by, _tenant, staff_of
 from engine.w1_bank.k2_upload import curriculum_app
 
-
-def _ask(conn: db.Conn, version: int | None, stage: str | None) -> sm.Ask:
-    def ask(variables: dict[str, object], about: str) -> dict[str, object]:
-        return llm.generate(conn, sm.PURPOSE, variables, version=version, stage=stage, about=about)
-
-    return ask
-
-
-def _answer(
-    conn: db.Conn, st: sm.Statement, los: list[sm.Objective], ask: sm.Ask, band: str = ""
-) -> sm.Answer:
-    """The model's answer for one statement; a reply off its schema is a refusal, kept with its shortlist."""
-    try:
-        return sm.answer(conn, st, los, ask, band)
-    except llm.LLMSchemaError as e:
-        short = sm.band_list(conn, st, los, band) if band else sm.shortlist(conn, st, los)
-        return sm.Answer(st, short, asked=True, problems=[f"reply refused: {e}"])
+_ask = (
+    sm.asker
+)  # the step's model call and answer live in stmt_match (H4); the CLI and the Studio both call them
+_answer = sm.answer_or_refused
 
 
 def spread(items: list[sm.Statement], n: int) -> list[sm.Statement]:
@@ -74,40 +61,26 @@ def campaign(conn: db.Conn) -> str:
     return llm_budget.line(llm_budget.status(conn, db.tenant_slug(), sm.PURPOSE, None))
 
 
+each_inr = sm.each_inr
+
+
 def price(conn: db.Conn, calls: int) -> str:
     """About what `calls` calls cost in rupees, from what this purpose has cost a call so far, else the objective match's."""
-    rows = {
-        r["flow"]: r
-        for r in conn.execute(
-            "select flow, count(*) as n, avg(cost_inr) as inr from flow_run where flow = any(%s)"
-            " and cost_inr is not null group by flow",
-            ([sm.PURPOSE, "lo_skill_match"],),
-        ).fetchall()
-    }
-    got = rows.get(sm.PURPOSE) or rows.get("lo_skill_match")
+    got = each_inr(conn)
     if got is None:
         return f"{calls} calls; no call of this size has been paid for yet"
-    each = float(got["inr"])
-    return (
-        f"{calls} calls, about ₹{calls * each:.0f} (₹{each:.2f} a call over {got['n']} {got['flow']} calls)"
-    )
+    each, n, flow = got
+    return f"{calls} calls, about ₹{calls * each:.0f} (₹{each:.2f} a call over {n} {flow} calls)"
 
 
 def _todo(
     conn: db.Conn, tenant: db.Id, framework: str, band: str, los: list[sm.Objective]
 ) -> tuple[list[sm.Statement], list[sm.Statement]]:
-    """The statements to ask and those of them a model is asked about: in band mode all, after the band's list passes
-    its ceiling; else those sharing `stmt.min_shared` words with an objective."""
-    if band and band not in settings.config(conn, "stmt.band_level", {}):
-        raise typer.BadParameter(f"{band} has no level in stmt.band_level")
-    todo = sm.statements(conn, tenant, framework, band=band)
-    for subject in dict.fromkeys(s.subject for s in todo if band):
-        try:  # a band over its ceiling, in any subject, is refused before any call
-            sm.band_list(conn, next(s for s in todo if s.subject == subject), los, band)
-        except ValueError as e:
-            raise typer.BadParameter(str(e)) from e
-    need = sm.size(conn, "stmt.min_shared", 2)
-    return todo, [s for s in todo if band or ((sl := sm.shortlist(conn, s, los)) and sl[0][1] >= need)]
+    """`stmt_match.todo`, its refusal as a bad option of the command."""
+    try:
+        return sm.todo(conn, tenant, framework, band, los)
+    except ValueError as e:
+        raise typer.BadParameter(str(e)) from e
 
 
 @curriculum_app.command("stmt-match")

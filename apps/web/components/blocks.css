@@ -191,6 +191,27 @@
   /* ---------- Stepper, Details, Timeline ---------- */
   .b-stepper { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
   .b-step { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-1) var(--space-2) var(--space-1) var(--space-1); border-radius: var(--radius-pill); background: var(--cb); color: var(--c); font-size: var(--text-label); font-weight: 600; }
+  .b-chain { display: flex; align-items: center; gap: var(--space-0); margin: 0; padding: 0; list-style: none; }
+  .b-chain > li { width: var(--space-4); height: var(--space-1); border-radius: var(--radius-pill); background: var(--line); }
+  .b-chain > li[data-state="ok"], .b-chain > li[data-state="wait"] { background: var(--c); }
+  .b-chain > li[data-gate] { width: var(--space-2); height: var(--space-2); border-radius: var(--radius-small); transform: rotate(45deg); }
+  .b-chain > li[data-state="run"] { background: var(--action); }
+  /* StepKind, StepDot, CodeTag: the Studio's chain and tables (drawing s3) */
+  .b-stepkind { display: inline-flex; align-items: center; min-height: 20px; padding: 0 var(--space-1); border-radius: var(--radius-small); font-size: var(--text-label); line-height: var(--lh-label); font-weight: 600; white-space: nowrap; }
+  .b-stepkind[data-kind="code"] { color: var(--kind-skill); background: var(--kind-skill-bg); }
+  .b-stepkind[data-kind="ai"] { color: var(--kind-note); background: var(--kind-note-bg); }
+  .b-stepkind[data-kind="person"] { color: var(--state-wait); background: var(--state-wait-bg); }
+  .b-stepkind[data-kind="gate"] { color: var(--kind-period); background: var(--kind-period-bg); }
+  .b-stepdot { display: inline-flex; flex: none; align-items: center; justify-content: center; width: var(--space-5); height: var(--space-5); border-radius: var(--radius-pill); background: var(--surface); color: var(--ink-muted); font-size: var(--text-label); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .b-stepdot[data-dot="done"] { background: var(--state-ok); color: var(--panel); }
+  .b-stepdot[data-dot="running"] { background: var(--action); color: var(--action-ink); }
+  .b-stepdot[data-dot="waiting"] { background: var(--state-wait-bg); color: var(--state-wait); }
+  .b-steplist { display: grid; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
+  .b-steplist > li { display: flex; align-items: start; gap: var(--space-2); padding: var(--space-2); border: 2px solid transparent; border-radius: var(--radius-control); }
+  .b-steplist > li[aria-current="step"] { border-color: var(--action); background: var(--action-soft); }
+  .b-steplist > li[data-gate] { margin-left: var(--space-4); border-radius: var(--radius-small); background: var(--state-wait-bg); }
+  .b-steplist > li[data-gate][aria-current="step"] { border-color: var(--action); }
+  .b-codetag { font-family: var(--font-num); font-weight: 600; font-variant-numeric: tabular-nums; color: var(--k); white-space: nowrap; }
   .b-details { gap: 0; }
   .b-details > summary { display: flex; align-items: center; gap: var(--space-2); min-height: var(--tap); padding: 0 var(--space-3); cursor: pointer; font-weight: 600; list-style: none; }
   .b-details > summary::-webkit-details-marker { display: none; }

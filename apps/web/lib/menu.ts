@@ -76,7 +76,11 @@ export const SECTIONS: readonly Section[] = [
     label: "Curriculum",
     icon: "activity",
     group: "teaching",
-    pages: [{ href: "/setup/curriculum", label: "Curriculum", match: ["/setup/curriculum", "/setup/skills", "/setup/skill-sets", "/setup/activities", "/setup/objectives", "/skill-sets", "/worksheets"] }],
+    pages: [
+      { href: "/setup/curriculum", label: "Curriculum", match: ["/setup/curriculum", "/setup/skills", "/setup/skill-sets", "/setup/activities", "/setup/objectives", "/skill-sets", "/worksheets"] },
+      // the Curriculum Studio (ADR 0211) is a page of Curriculum, opened by its right: every educator and coordinator (Nimish, 2026-12-10)
+      { label: "Studio", href: "/setup/curriculum/studio", match: ["/setup/curriculum/studio"], guide: false },
+    ],
   },
   {
     key: "fees",

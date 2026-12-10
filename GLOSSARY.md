@@ -113,3 +113,11 @@ _Domain terms, one line each. Agents use these words exactly in code, tickets an
 | signer | the one member of staff named per subject who approves the unit map (G1) and countersigns lessons (G2); `config` `curriculum.signer.<SUBJECT>` | Nimish |
 | gate G1 / G2 | the chain's two human stops: G1 the signer approves a unit map; G2 an educator signs a lesson, then the signer countersigns | gate 0 (ADR 0125's database guards) |
 | maker / checker | the step that made a row and the separate step or person that checked it; never the same | |
+| Curriculum Studio | Curriculum › Studio: where a subject's curriculum is built, one build a row, and where people fix what each step made (ADR 0211) | the curriculum map (the finished curriculum) |
+| build | one subject + grade + source (a framework, objectives or a textbook) taken through the chain; points at the existing tables, copies nothing (`curriculum_build`) | a run (one step worked once) |
+| step | one link of the chain, a `curriculum_step` row in ADR 0195 order; done by code, a model (AI), a person ("you") or a gate | a stage of a campaign (money) |
+| run | one step of one build worked once from the Studio, in the background: running, paused, stalled (no sign of life past `curriculum.studio.stale_minutes`), done or stopped with why (`flow_run`, flow `curriculum.studio`) | a build |
+| fix / fix log | a person's change to what a step made (an answer, a mapping or a prompt): the real row changes and one row joins the fix log, who, when, before, after and the version that made the original; never changed or deleted (`curriculum_fix`, a ledger) | `change_log` (any edit to any row) |
+| AI kept as is | an AI step's share of its machine-made rows no person fixed (a removed row still counts as made), also by the prompt version that made them; code and a person's steps show counts, never this | the checker's pass rate |
+| refused row | an objective whose lesson the second checker refused, with its reason; Rewrite makes that one lesson again at its own price | a fix (a person's change) |
+| old name | what educators taught an objective by before it existed: the skill sets whose kinds of question lead to it, or that sit over the registry skills it links to; "—" where none | the objective's own wording |
