@@ -16,11 +16,11 @@ export function SectionTabs({ part, label, tabs, keep = [], hide }: { part: stri
   if (hide && here.startsWith(hide)) return null;
   const hits = (t: SectionTab) => [t.href, ...(t.also ?? [])].some((p) => here === p || here.startsWith(`${p}/`));
   const on = tabs.filter(hits).sort((a, b) => b.href.length - a.href.length)[0]?.href;
-  const carry = new URLSearchParams(keep.flatMap((k) => (q.get(k) ? [[k, q.get(k)!]] : [])));
+  const kept = new URLSearchParams(keep.flatMap((k) => (q.get(k) ? [[k, q.get(k)!]] : [])));
   return (
     <nav aria-label={label} {...{ [`data-${part}-tabs`]: "" }} className="b-tabs">
       {tabs.map((t) => (
-        <Link key={t.href} href={carry.size ? `${t.href}?${carry}` : t.href} className="b-tab" aria-current={t.href === on ? "page" : undefined} data-tab={t.href.split("/").slice(2).join("-") || "home"}>
+        <Link key={t.href} href={kept.size ? `${t.href}?${kept}` : t.href} className="b-tab" aria-current={t.href === on ? "page" : undefined} data-tab={t.href.split("/").slice(2).join("-") || "home"}>
           {t.label}
           {t.count ? <span className="b-num" data-count={t.count}>({t.count.toLocaleString("en-IN")})</span> : null}
         </Link>
