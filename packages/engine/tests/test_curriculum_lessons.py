@@ -418,6 +418,7 @@ def test_an_unscored_prompt_writes_only_drafts_that_no_one_can_sign_live(school)
     )
     got = made(c, t)
     assert rep.checked == 2 and (got["LO-L-A"]["status"], got["LO-L-B"]["status"]) == ("draft", "draft")
-    assert lessons.sign_pre_educator(c, t, "G2", who) == 1  # the fixture's checked LO-L-D only: a draft is never signed
+    # the fixture's checked LO-L-D only: a draft is never signed
+    assert lessons.sign_pre_educator(c, t, "G2", who) == 1
     assert {made(c, t)[lo]["status"] for lo in ("LO-L-A", "LO-L-B")} == {"draft"}
     assert "blind sample of 2" in lessons.sample(c, t, "G2", 30)
