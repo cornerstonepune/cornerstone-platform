@@ -36,7 +36,7 @@ export function childSummary(c: ReportCopy): string {
   else if (got.length) bits.push(`Got it on this paper: ${list(got.map(about))}. Still working on ${list(rest.map(about))}.`);
   else if (bestKind) bits.push(`${who} does best on "${lower(bestKind.words)}" (${bestKind.right} of ${bestKind.of}).`);
   else bits.push(`${who} got ${t.right} of ${t.scored} right.`);
-  if (top) bits.push(`${top.count} times, ${lower(top.name)}.`);
+  if (top) bits.push(`One mistake shows up ${top.count} times: ${lower(top.name)}.`);
   return bits.join(" ");
 }
 
@@ -80,7 +80,7 @@ export function ChildReport({ keyOf, copy, title }: { keyOf: string; copy: Repor
           </div>
         </div>
         <div className="ar-score" data-score>
-          <div className="ar-big">{t.right}<small>of {t.scored} right</small></div>
+          <div className="ar-big" data-stat="right">{t.right} <small>of {t.scored} right</small></div>
           <div className="ar-strip" aria-label="Every question, in order">
             {scored.map((a) => <span key={a.id} className="ar-sq" data-mark={a.mark} title={`Q${a.label}: ${a.mark}`}>{a.label}</span>)}
           </div>
@@ -96,9 +96,11 @@ export function ChildReport({ keyOf, copy, title }: { keyOf: string; copy: Repor
           <div className="ar-qs">
             {copy.answers.map((a) => (
               <div key={a.id} className="ar-qt" data-answer="" data-mark={a.mark}>
-                <div>Q{a.label} <span>{a.mark === "right" ? "✓ right" : a.mark === "blank" ? "blank" : a.mark === "left-out" ? "left out" : `✗ ${a.wrote || "?"}`}</span></div>
+                <div>Q{a.label} <span data-mark={a.mark}>{a.mark === "right" ? "✓ right" : a.mark === "blank" ? "blank" : a.mark === "left-out" ? "left out" : `✗ ${a.wrote || "?"}`}</span></div>
                 <p>{a.asks}</p>
-                {a.mark === "right" ? null : a.right ? <span>answer {a.right}</span> : null}
+                {a.mark === "right" || a.mark === "left-out" ? null : (
+                  <span>{a.right ? `answer ${a.right}` : ""}{a.mark === "working" ? `${a.right ? " · " : ""}wrong, working shown` : ""}{a.mistake ? ` · ${a.mistake}` : ""}</span>
+                )}
               </div>
             ))}
           </div>

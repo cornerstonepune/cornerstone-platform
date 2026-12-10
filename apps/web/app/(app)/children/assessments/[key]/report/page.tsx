@@ -146,17 +146,19 @@ export default async function ClassReportPage({ params, searchParams }: { params
           stats={[
             { id: "settled", line: "papers signed off", n: done.length, value: ` of ${report.copies.length}`, tone: done.length > 0 ? "ok" : undefined },
             { id: "got", line: "got it on this paper", n: gotAll.length, value: ` of ${read.length}`, tone: gotAll.length > 0 ? "ok" : undefined },
-            { id: "right", line: "answers right", n: t.scored ? Math.round((100 * t.right) / t.scored) : 0, value: "%" },
+            { id: "right", line: "answers right", n: t.right, value: ` of ${t.scored}`, tone: t.right > 0 ? "ok" : undefined },
+            { id: "working", line: "wrong, working shown", n: t.working, tone: t.working > 0 ? "wait" : undefined },
+            { id: "blank", line: "left blank", n: t.blank, tone: t.blank > 0 ? "quiet" : undefined },
             { id: "check", line: "papers to check first", n: checks.length, tone: checks.length > 0 ? "wait" : undefined },
           ]}
         />
         {done.some((c) => !c.thresholded) ? <p data-no-thresholds className="b-caption">The report&apos;s thresholds are not loaded yet.</p> : read.length ? <p data-summary className="ar-lead">{classSummary(read)}</p> : null}
         {read.length ? (
           <div className="ar-row">
-            <section className="ar-box" data-box="next" aria-label="Teach next">
+            <section className="ar-box" data-box="next" data-skill="" aria-label="Teach next">
               <h3>Teach next · small groups</h3>
               {groups.length ? groups.map((g) => (
-                <div key={g.key} className="ar-obj" data-teach={g.key}>
+                <div key={g.key} className="ar-obj" data-teach={g.key} {...(g.key.startsWith("mistake:") ? { "data-again": "" } : {})}>
                   <div className="ar-mh"><b>{g.title}</b><span className="b-muted">{g.who.length} {g.who.length === 1 ? "child" : "children"}</span></div>
                   <span className="b-muted">{g.why}</span>
                   <span><Rolls base={base} rs={g.who} /></span>
