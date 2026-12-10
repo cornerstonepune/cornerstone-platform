@@ -123,10 +123,11 @@ export default async function FamiliesPage({ searchParams }: Props) {
     },
   ];
 
-  // a fee year is one column, the year in its head: what is paid with its bar under it, then what is left (red when late)
+  // a fee year is one column, the year in its head: what is paid with its bar under it, then what is left (red when late; the
+  // whole bill and the late date sit in the bar's label and the line's title, so two years fit beside each other at 1440)
   const feeCells = (p: Plan): Column<FamilyLine>[] => [
     {
-      key: `fees-${p.id}`, label: `${p.label} fees`, keep: true, num: true, width: "10rem",
+      key: `fees-${p.id}`, label: `${p.label} fees`, keep: true, num: true, width: "9rem",
       tone: (f) => { const m: Money | undefined = f.money[p.id]; return !m ? undefined : m.balance > 0 && m.lateSince ? "act" : undefined; },
       value: (f) => (f.money[p.id] ? f.money[p.id].balance : null),
       cell: (f) => {
@@ -134,13 +135,13 @@ export default async function FamiliesPage({ searchParams }: Props) {
         if (!m) return <div className={`${MUTED} fam-ln`}>no fees</div>;
         return (
           <div className="fam-money">
-            <div className="fam-ln"><strong className="num">{rs(m.paid)}</strong><span className={MUTED}>of {rs(m.owed)}</span></div>
+            <div className="fam-ln" title={`${rs(m.paid)} of ${rs(m.owed)} paid`}><strong className="num">{rs(m.paid)}</strong><span className={MUTED}>paid</span></div>
             <ShareBar band share={m.owed > 0 ? (m.paid / m.owed) * 100 : 0} rest={m.balance > 0 && m.lateSince ? "act" : "quiet"} label={`${rs(m.paid)} of ${rs(m.owed)} paid`} />
             {m.balance <= 0 ? (
               <div className="fam-ln fam-ok">paid up</div>
             ) : (
-              <div className={`fam-ln${m.lateSince ? " fam-late" : ""}`}>
-                <span className="num">{rs(m.balance)}</span> due{m.lateSince ? ` · late since ${dayMon(m.lateSince)}` : ""}
+              <div className={`fam-ln${m.lateSince ? " fam-late" : ""}`} title={m.lateSince ? `Late since ${dayMon(m.lateSince)}` : undefined}>
+                <span className="num">{rs(m.balance)}</span> {m.lateSince ? "late" : "due"}
               </div>
             )}
           </div>
@@ -151,7 +152,7 @@ export default async function FamiliesPage({ searchParams }: Props) {
   const familyName = (f: FamilyLine) => f.parents[0]?.last || f.parents[0]?.first || "Family";
   const familyColumns: Column<FamilyLine>[] = [
     {
-      key: "family", label: "Family", keep: true, width: "9rem",
+      key: "family", label: "Family", keep: true, width: "7.5rem",
       value: (f) => familyName(f),
       cell: (f) => (
         <div className="fam-lines">
@@ -161,7 +162,7 @@ export default async function FamiliesPage({ searchParams }: Props) {
     },
     {
       // one parent a line, beside their phone
-      key: "parents", label: "Parents", keep: true, width: "12rem",
+      key: "parents", label: "Parents", keep: true, width: "11rem",
       value: (f) => f.parents.map((p) => person(p.first, p.last)).join(" "),
       cell: (f) => (
         <div className="fam-lines">
@@ -175,7 +176,7 @@ export default async function FamiliesPage({ searchParams }: Props) {
       ),
     },
     {
-      key: "phone", width: "8rem", label: "Phone", keep: true, value: (f) => f.parents.map((p) => p.phone).join(" "),
+      key: "phone", width: "7rem", label: "Phone", keep: true, value: (f) => f.parents.map((p) => p.phone).join(" "),
       cell: (f) => (
         <div className="fam-lines">
           {f.parents.map((p, i) => <div key={i} className={`num fam-ln${i ? " fam-faint" : ""}`}>{p.phone ?? "—"}</div>)}
@@ -184,7 +185,7 @@ export default async function FamiliesPage({ searchParams }: Props) {
     },
     {
       // each child is a line of its own, and Class now and Next year draw the same lines at the same height, so a child reads across
-      key: "child", label: "Child", keep: true, width: "8.5rem",
+      key: "child", label: "Child", keep: true, width: "7rem",
       value: (f) => f.kids.length + f.only.length,
       cell: (f) => (
         <div className="fam-lines">
@@ -194,7 +195,7 @@ export default async function FamiliesPage({ searchParams }: Props) {
       ),
     },
     {
-      key: "now", label: "Class now", keep: true, width: "8.5rem",
+      key: "now", label: "Class now", keep: true, width: "9rem",
       value: (f) => f.kids.map((k) => words(k.ng, k.nc)).join(" "),
       cell: (f) => (
         <div className="fam-lines">
@@ -230,13 +231,13 @@ export default async function FamiliesPage({ searchParams }: Props) {
     },
     ...plans.flatMap(feeCells),
     {
-      key: "care", label: "Daycare · tickets", keep: true, width: "10rem",
+      key: "care", label: "Daycare · tickets", keep: true, width: "7.5rem",
       value: (f) => f.daycare.length + unbooked(f).length + f.clubs.length + Object.keys(f.tickets).length,
       cell: (f) =>
         f.daycare.length || unbooked(f).length || f.clubs.length || Object.keys(f.tickets).length ? (
           <span className="fam-chips">
             {f.daycare.map((d, i) => <ServiceChip key={`d${i}`} service="daycare" label={`${d.first} · Daycare ${d.hours} h`} />)}
-            {unbooked(f).length ? <span className="fam-faint whitespace-nowrap" title={`Daycare only, with no daycare booked this month: ${unbooked(f).join(", ")}`}>no daycare booked</span> : null}
+            {unbooked(f).length ? <span className="fam-faint whitespace-nowrap" title={`Daycare only, with no daycare booked this month: ${unbooked(f).join(", ")}`}>none booked</span> : null}
             {[...new Set(f.clubs)].map((c) => <ServiceChip key={c} service="club" label={c} />)}
             {Object.entries(f.tickets).map(([k, n]) => (
               <span key={k} className="fam-ticket">{n} <TicketChip kind={k as TicketKind} /></span>

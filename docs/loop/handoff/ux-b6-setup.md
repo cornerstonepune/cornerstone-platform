@@ -21,3 +21,7 @@ Thread "Redesign setup pages". Converts /setup and /setup/* (not /setup/curricul
 - Cause of the double child and "Daycare or clubs 0": the daycare-only children were since added to the record (family_child, no class), while their pii.family_exception lines still list them; the page drew both. Daycare counted only care_booking, which holds no booking for this month on live (care-carry not run), so daycare-only families counted 0.
 - Now: a record child named in a daycare_only exception and with no class is that child (dayOnly), marked "Daycare only" in Class now, "—" next year, never "to fix"; an exception name the record lacks stays its own line ("not in the record"). Daycare or clubs counts daycare-only children; the column says "no daycare booked" when none is. The stat says "booked in daycare this month".
 - Parents are their own column, one per line beside their phone; Family is the name alone. "to fix" is "set next year" and opens the family panel, where Correct sets it.
+
+## Families fit (follow-up)
+Fee cells no longer spill and nine columns fit 1440 with two fee years. Open: P6 (two list tables, page length) comes from
+main's newer probe rule; "Not in the school record" is a second table pinned by u145's region, so folding it is a plan change.
