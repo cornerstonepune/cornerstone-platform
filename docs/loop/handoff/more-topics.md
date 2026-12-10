@@ -10,3 +10,4 @@ the only cap was the website's fixed line count. Layout unchanged otherwise: the
 Test: tests/u1430-add-another-topic.spec.ts (5 topics, one added line removed). u39, m2, m4, p4, s11 pass locally.
 u47 "placeholder fits" fails locally on main too (font metrics), not from this.
 Unverified: how a long paper (6+ areas) lays out in print; the PDF is the engine's and was not changed.
+Screens: S20-assessments (Make papers lives on the Assessments page), S26-make-custom.
