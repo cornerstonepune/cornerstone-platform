@@ -4,7 +4,7 @@ import { schoolZone } from "./school-clock";
 import { sql, TENANT_SLUG } from "./db";
 import { seesRun, seesSheet, type Who } from "./reach";
 import { matchFiles } from "./assessment-steps";
-import { papersCte } from "./queries-papers";
+import { papersCte, setKeySql, weekSql } from "./papers-cte";
 import { paperHref } from "./assessment-ui";
 
 const CODE = /^CS[0-9A-F]{6}$/i;
@@ -78,10 +78,13 @@ export async function scanFacts(sheetId: string): Promise<{ on: string; pages: n
 /** The paper screen's address for each of these copies (by sheet id), for those a person sees and that are a child's own. */
 export async function paperScreensOf(ids: string[], me: Who): Promise<Map<string, string>> {
   if (!ids.length) return new Map();
+  // the copies' own rows, the way papersCte names them (kind, class, week, set): not papersCte itself, which works out every paper
+  // in the school first (a child's page asked it for a handful of copies: ~1 s of the page on live, 10 Dec 2026)
   const rows = await sql<{ id: string; kind: string; section: string | null; week: string | null; set: string | null; roll: string | null }[]>`
-    with ${papersCte()}
-    select id, kind, section, week, set_key as set, roll_no as roll from papers
-    where id = any(${ids}::uuid[]) and child_id is not null and ${seesSheet(me, sql`id`)}`;
+    select si.id, coalesce(si.kind, 'earlier') as kind, coalesce(si.section, ch.section) as section, ${weekSql("si", "t")} as week,
+           ${setKeySql("si", "t")} as set, ch.roll_no as roll
+    from sheet_instance si join sheet_template t on t.id = si.sheet_template_id join child_now ch on ch.id = si.child_id
+    where si.id = any(${ids}::uuid[]) and si.print_status <> 'void' and ${seesSheet(me, sql`si.id`)}`;
   return new Map(rows.filter((r) => r.roll).map((r) => [r.id, paperHref([r.kind, r.section ?? "", r.week ?? "", r.set ?? ""].join("~"), r.roll!)]));
 }
 
