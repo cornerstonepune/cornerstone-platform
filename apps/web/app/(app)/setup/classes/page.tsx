@@ -67,7 +67,7 @@ export default async function ClassesPage({ searchParams }: Props) {
     <Screen
       stage={`The school · ${total} children`}
       title="Classes and children"
-      purpose="Each class, its grade, its children by Sr. No., and who teaches it. Move a child to another class; every change is kept with who made it."
+      purpose="Each class, its grade, children and educators. Move a child to another class; every move is kept."
       action={<p className="m-0 text-[length:var(--text-label)]">Move a child: open the class, then press Move on the child&rsquo;s row.</p>}
       panel={
         <DetailPanel

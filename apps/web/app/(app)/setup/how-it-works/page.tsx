@@ -1,4 +1,3 @@
-import Link from "@/components/link";
 import { Screen } from "@/components/app-frame";
 import { EngineMap } from "@/components/engine-map";
 import { requireStaff } from "@/lib/auth";
@@ -13,12 +12,7 @@ export default async function HowItWorks() {
     <Screen
       stage="The engine"
       title="How it works"
-      purpose="The twelve steps agreed with the school: what each does, what it hands on, what it has made so far, and which work for one subject only."
-      action={
-        <Link href={screenHref("setup") ?? "/"} className="btn">
-          Setup
-        </Link>
-      }
+      purpose="The twelve steps agreed with the school: what each does, hands on and has made so far."
       next={{ href: screenHref("setup") ?? "/", label: "Setup" }}
     >
       <EngineMap counts={liveMeasures()} />

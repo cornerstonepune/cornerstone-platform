@@ -1,4 +1,6 @@
-import { Panel, Pill } from "@/components/parts";
+import { Pill } from "@/components/parts";
+import { Section } from "@/components/section";
+import { ActionButton } from "@/components/ui/action";
 import type { WaysRow } from "@/lib/queries-skills";
 import { dateWords } from "@/lib/week";
 import { approveWay } from "./actions";
@@ -25,7 +27,7 @@ export function LevelWays({ ways, level }: { ways: WaysRow[]; level: string }) {
 /** Every way the skill is asked, who checks it, and its approval: one approval covers every skill that asks it that way. */
 export function WaysPanel({ ways, code, mayApprove }: { ways: WaysRow[]; code: string; mayApprove: boolean }) {
   return (
-    <Panel id="ways" title="How it is asked" aside="approving one covers every skill that asks it that way">
+    <Section id="ways" title="How it is asked" why="approving one covers every skill that asks it that way">
       <div className="overflow-x-auto">
         <table className="grid" aria-label="How it is asked">
           <thead>
@@ -51,9 +53,9 @@ export function WaysPanel({ ways, code, mayApprove }: { ways: WaysRow[]; code: s
                     <form action={approveWay}>
                       <input type="hidden" name="way" value={w.code} />
                       <input type="hidden" name="back" value={code} />
-                      <button className="btn" type="submit">
+                      <ActionButton kind="sign" small>
                         Approve &ldquo;{w.words}&rdquo;
-                      </button>
+                      </ActionButton>
                     </form>
                   ) : (
                     <span className="note">Waiting for approval</span>
@@ -64,7 +66,7 @@ export function WaysPanel({ ways, code, mayApprove }: { ways: WaysRow[]; code: s
           </tbody>
         </table>
       </div>
-    </Panel>
+    </Section>
   );
 }
 

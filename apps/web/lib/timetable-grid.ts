@@ -91,9 +91,6 @@ export function gridOf(weeks: readonly Week[], show: {
   return { days: days.map((d) => d.day), labels: days.map((d) => shortDate(d.day)), rows, holidays, placed };
 }
 
-/** The cells a grid draws, counted (a test and the page's own words use the same count). */
-export const cellsIn = (rows: readonly FRow[]) => rows.flatMap((r) => ("cells" in r ? r.cells.filter((c) => c !== null) : [])).length;
-
 /** The moves that put a lesson where the grid now shows it: by day and period, the latest move to that place. */
 export const moveInto = (moves: readonly Move[], day: string, periodId: string) => moves.find((m) => m.to === `${day} ${periodId}`);
 

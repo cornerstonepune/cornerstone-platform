@@ -273,6 +273,24 @@ def one_offs() -> dict[str, int]:
     return found
 
 
+ONE_OFFS_NOTE = (
+    "CP-68: the lines of each file of the site that type a colour, a corner, a shadow or a transition time of their own, "
+    "or use an older page's class or material colour, instead of a token or a shared block. Held by "
+    "packages/engine/tests/test_design_scale.py: no file may grow, no file may join, and a count that falls is lowered here. "
+    "Merge-friendly (ADR 0213): one entry per line with a blank line between, a file that reaches 0 stays at 0, no total, "
+    "so parallel PRs that lower different files never touch the same lines."
+)
+
+
+def write_one_offs(counts: dict[str, int]) -> None:
+    """The list as parallel pull requests can each lower without colliding: git merges changes one unchanged line apart."""
+    rows = [f"    {json.dumps(f)}: {n}" for f, n in sorted(counts.items())]
+    body = ",\n\n".join(rows)
+    ONE_OFFS.write_text(
+        '{\n  "note": ' + json.dumps(ONE_OFFS_NOTE) + ',\n\n  "files": {\n\n' + body + "\n\n  }\n}\n"
+    )
+
+
 def test_no_new_one_off_colour_radius_shadow_motion_or_old_class():
     frozen: dict[str, int] = json.loads(ONE_OFFS.read_text())["files"]
     now = one_offs()
@@ -309,14 +327,8 @@ def test_the_shared_blocks_and_the_frame_hold_no_one_off():
 
 if __name__ == "__main__" and "--write" in sys.argv:
     found = one_offs()
-    note = (
-        "CP-68: the lines of each file of the site that type a colour, a corner, a shadow or a transition time of their own, "
-        "or use an older page's class or material colour, instead of a token or a shared block. Held by "
-        "packages/engine/tests/test_design_scale.py: no file may grow, no file may join, and a count that falls is lowered here."
-    )
-    ONE_OFFS.write_text(
-        json.dumps({"note": note, "total": sum(found.values()), "files": found}, indent=2) + "\n"
-    )
+    held = json.loads(ONE_OFFS.read_text())["files"] if ONE_OFFS.exists() else {}
+    write_one_offs({f: found.get(f, 0) for f in sorted(set(held) | set(found))})
     print(f"{len(found)} files, {sum(found.values())} lines")
 
 
