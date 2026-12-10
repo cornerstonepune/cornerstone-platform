@@ -13,8 +13,7 @@ export const BAR_HEIGHT_PX = 72;
 export const BAR_LOGO_PX = 48;
 export const TOP_BAR_MIN_PX = 44;
 export const SEARCH_PX = 240;
-/** At this width or less the four doors are a tab bar at the foot, and the bar keeps the mark, the search and the person. */
-export const PHONE_MAX_PX = 700;
+
 /** A table of more rows than this has a filter row above it (rule 9). */
 export const FILTER_FROM_ROWS = 6;
 

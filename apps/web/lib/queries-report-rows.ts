@@ -37,7 +37,6 @@ export const totalLines = (r: Pick<ReportsRow, "lines">) => r.lines.drafted + r.
 export const stageOf = (r: ReportsRow): Stage => (r.sent_at ? "sent" : totalLines(r) === 0 ? "none" : r.lines.drafted > 0 ? "drafted" : r.lines.educator > 0 ? "educator" : "coordinator");
 
 export const STATE_OF = (r: ReportsRow) => reportWords(r.report).short;
-export const REPORT_STATES = ["out of date", "to approve", "to write", "approved", "nothing yet"] as const;
 
 export async function reportsRows(actor: string, scope: Scope): Promise<ReportsRow[]> {
   const rows = await sql<(Omit<ReportsRow, "consent" | "words" | "lines"> & { consent: string | null; draft: string | null; drafted: number; educator: number; coordinator: number })[]>`

@@ -38,15 +38,6 @@ export const grades = cache(async (): Promise<Grades> => {
   return { list, name: (code) => by.get(code)?.name ?? code, ord: (code) => by.get(code)?.ord ?? -1 };
 });
 
-/** The grades the curriculum runs over, as the menu says them: its lowest and highest grade that a skill is in. */
-export async function gradeSpan(): Promise<string> {
-  const rows = await sql<{ name: string }[]>`
-    select g.name from grade g join tenant t on t.id = g.tenant_id and t.slug = ${TENANT_SLUG}
-    where exists (select 1 from skill s where s.tenant_id = g.tenant_id and s.grade = g.code)
-    order by g.ord`;
-  return [...new Set([rows[0]?.name, rows.at(-1)?.name])].filter(Boolean).join(" to ");
-}
-
 /** Whether a class or child of `band` uses this level: its own grade's levels and those of the grades below
  *  (goals/f1e-the-grade-plan.yaml) — as the engine gives and refuses them (`shelf._levels`). */
 export const usesLevel = (g: Grades, s: { band: string; level_grade?: Partial<Record<Difficulty, string>> }, d: Difficulty, band: string) =>
@@ -190,20 +181,6 @@ export async function misconceptionNames(child?: string): Promise<Record<string,
   return Object.fromEntries(rows.map((r) => [r.key, r.name]));
 }
 
-// Honest empty states read the real tables so a screen can say what exists, even when that is nothing.
-export async function tableCounts(): Promise<Record<string, number>> {
-  const rows = await sql<{ t: string; n: number }[]>`
-    select 'prescription' as t, count(*)::int as n from prescription
-    union all select 'sheet_instance', count(*)::int from sheet_instance
-    union all select 'capture', count(*)::int from capture
-    union all select 'item_result', count(*)::int from item_result
-    union all select 'evidence_event', count(*)::int from evidence_event
-    union all select 'child', count(*)::int from child_now
-    union all select 'child_skill_state', count(*)::int from child_skill_state where kind = 'written'
-    union all select 'parent_note', count(*)::int from parent_note`;
-  return Object.fromEntries(rows.map((r) => [r.t, r.n]));
-}
-
 export const RULE_WORDS: Record<string, string> = {
   band_default: "Not enough of their own work yet, so this is the starting level for their grade.",
   from_state: "From what this child's last papers showed.",
@@ -270,16 +247,6 @@ export async function childrenOnRoll(actor: string, scope: Scope): Promise<Child
 export async function childHeader(id: string, actor: string): Promise<ChildRow | undefined> {
   const [row] = await childRows(actor, sql`c.id = ${id}::uuid`);
   return row;
-}
-
-export type NextStep = { code: string; name: string; rung_code: string; difficulty: string | null; rule: string; targets: string[] };
-
-export async function childNext(id: string): Promise<NextStep[]> {
-  return sql<NextStep[]>`
-    select s.code, s.name, s.rung_code, n.difficulty, n.rule, coalesce(n.targets, '{}') as targets
-    from skill s, lateral next_difficulty(${id}::uuid, s.code) n
-    where ${skillTaughtIn(sql`s.tenant_id`, sql`s.code`, sql`(select section from child_now where id = ${id}::uuid)`)}
-    order by s.code`;
 }
 
 export type PendingResult = {

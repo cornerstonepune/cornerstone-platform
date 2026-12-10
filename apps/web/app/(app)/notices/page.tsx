@@ -6,7 +6,8 @@ import { DataTable } from "@/components/data-table";
 import { EmptyState } from "@/components/empty-state";
 import { GradeChip } from "@/components/grade-chip";
 import { NotYours } from "@/components/not-yours";
-import { Notice, Panel } from "@/components/parts";
+import { Notice } from "@/components/parts";
+import { Section } from "@/components/section";
 import { StatusChip } from "@/components/status-chip";
 import { requireStaff } from "@/lib/auth";
 import { grades } from "@/lib/queries";
@@ -32,6 +33,7 @@ export default async function Notices({ searchParams }: { searchParams: Promise<
   if (!(await requireRight("notices"))) return <NotYours what="Notices" right />;
   const q = await searchParams;
   const [rows, who, g] = await Promise.all([notices(), staffNames(), grades()]);
+  const live = rows.filter((n) => n.live).length;
   const columns: Column<Row>[] = [
     { key: "day", label: "Day", keep: true, width: "8rem", value: (n) => n.on_date ?? n.published_at.slice(0, 10), cell: (n) => dateWords((n.on_date ?? n.published_at).slice(0, 10)) },
     { key: "title", label: "Title", keep: true, value: (n) => n.title },
@@ -56,7 +58,7 @@ export default async function Notices({ searchParams }: { searchParams: Promise<
     {
       key: "state",
       label: "State",
-      width: "6rem",
+      width: "7rem",
       status: true,
       keep: true,
       value: (n) => (n.withdrawn_at ? "withdrawn" : n.live ? "live" : "past"),
@@ -65,7 +67,7 @@ export default async function Notices({ searchParams }: { searchParams: Promise<
     {
       key: "withdraw",
       label: "Withdraw",
-      width: "7rem",
+      width: "9rem",
       keep: true,
       value: (n) => (n.live ? "Withdraw" : ""),
       cell: (n) => (n.live ? <WithdrawButton id={n.id} title={n.title} /> : null),
@@ -74,14 +76,12 @@ export default async function Notices({ searchParams }: { searchParams: Promise<
   return (
     <Screen stage="Office" title="Notices" purpose="What you write here shows on the Home page of the families it is for." next={null}>
       {q.refused ? <Notice tone="terracotta" alert>{REFUSED[q.refused] ?? REFUSED.other}</Notice> : q.done && DONE[q.done] ? <Notice tone="neem">{DONE[q.done]}</Notice> : null}
-      <div className="grid gap-[var(--space-3)]">
-        <Panel title="Write a notice" label="Write a notice">
-          <PublishForm grades={g.list.map((x) => ({ code: x.code, name: x.name }))} />
-        </Panel>
-        <Panel title="Notices" label="Notices">
-          {rows.length ? <DataTable label="Notices" columns={columns} rows={rows} rowKey={(n) => n.id} limit={100} more={{ page: 1, href: () => "/notices" }} /> : <EmptyState>No notice yet.</EmptyState>}
-        </Panel>
-      </div>
+      <Section title="Write a notice" why="Families see it on their Home page until its day has passed. Nothing goes on WhatsApp." label="Write a notice">
+        <PublishForm grades={g.list.map((x) => ({ code: x.code, name: x.name }))} />
+      </Section>
+      <Section title="Notices" count={rows.length} why={live ? `${live} live now. Newest first.` : "Newest first."} label="Notices">
+        {rows.length ? <DataTable label="Notices" columns={columns} rows={rows} rowKey={(n) => n.id} limit={rows.length} more={{ page: 1, href: () => "/notices" }} /> : <EmptyState>No notice yet. Write one above: it shows on the Home page of the families it is for.</EmptyState>}
+      </Section>
     </Screen>
   );
 }
