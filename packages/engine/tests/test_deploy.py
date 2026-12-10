@@ -1009,8 +1009,12 @@ def _engine_repo(tmp_path):
 
     subprocess.run(["git", "init", "-q", str(repo)], check=True)
     base = commit("packages/engine/x.py", "1\n", "base")
+    # the engine change comes with the website's call to it, as a feature does (a lone engine change leaves the website
+    # as it was, so its release need not wait: test_a_website_commit_that_calls_nothing_in_the_engine_...)
+    (repo / "apps" / "web" / "uses.ts").write_text('import { engineGet } from "@/lib/engine";\n')
     engine = commit("packages/engine/x.py", "2\n", "engine change")
-    site = commit("apps/web/z.ts", "1\n", "website only")
+    # the website-only commit calls the engine (as a page that reads what `engine` added would)
+    site = commit("apps/web/z.ts", 'import { engineGet } from "@/lib/engine";\n', "website only")
     return repo, base, engine, site
 
 
@@ -1128,3 +1132,35 @@ def test_a_failed_engine_deploy_of_the_commit_ends_the_wait_at_once(tmp_path):
     assert code == 0 and _statuses(calls) == []
     assert not [c for c in calls if c.startswith("sleep")], "it kept polling after the deploy failed"
     assert "the engine deploy for it failed" in log
+
+
+def test_a_website_commit_that_calls_nothing_in_the_engine_does_not_wait_for_an_engine_change(tmp_path):
+    """10 Dec 2026: a two-hour curriculum run held every website release. A website change in files that never call the
+    engine cannot need newer engine code, so it goes while the engine's deploy waits; one in a file that calls it waits."""
+    import subprocess
+
+    repo = tmp_path / "checkout"
+    (repo / "packages" / "engine").mkdir(parents=True)
+    (repo / "apps" / "web").mkdir(parents=True)
+    git = ["git", "-c", "user.name=t", "-c", "user.email=t@t", "-C", str(repo)]
+
+    def commit(path, text):
+        (repo / path).write_text(text)
+        subprocess.run([*git, "add", "-A"], check=True)
+        subprocess.run([*git, "commit", "-qm", path], check=True)
+        return subprocess.run(
+            [*git, "rev-parse", "HEAD"], check=True, capture_output=True, text=True
+        ).stdout.strip()
+
+    subprocess.run(["git", "init", "-q", str(repo)], check=True)
+    base = commit("packages/engine/x.py", "1\n")
+    commit("packages/engine/x.py", "2\n")  # the engine change the server does not run yet
+    plain = commit("apps/web/plain.ts", "export const words = 1;\n")
+    code, log, calls = _release(tmp_path / "plain", repo, plain, server=[base])
+    assert len(_statuses(calls)) == 1 and "state=success" in _statuses(calls)[0], log
+    assert "no website file that calls the engine changed" in log and not [
+        c for c in calls if c.startswith("sleep")
+    ]
+    calls_it = commit("apps/web/page.ts", 'import { engineGet } from "@/lib/engine";\n')
+    code, log, calls = _release(tmp_path / "calls", repo, calls_it, server=[base], tries="2")
+    assert _statuses(calls) == [] and "the website waits for the engine deploy" in log
