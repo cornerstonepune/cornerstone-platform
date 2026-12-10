@@ -60,7 +60,7 @@ test.afterAll(async () => {
 });
 
 test("a child's page says which areas the home assessment works on and why, and makes it", async ({ page }) => {
-  await page.goto(`/growth/${child}`);
+  await page.goto(`/growth/${child}?tab=home`);
   await expect(page.getByRole("heading", { name: "Home assessment" })).toBeVisible();
   const areas = page.getByRole("list", { name: "Areas the home assessment works on" });
   // one skill, never a mix (goals/m1-make-papers.yaml): the weakest; the practising addition waits its turn
@@ -89,16 +89,16 @@ test("a child's page says which areas the home assessment works on and why, and 
 // like it — "There should not be any lock". They make another; the newest is the week's, the earlier named as replaced.
 test("a home assessment is made again the same week and the newest is the week's", async ({ page }) => {
   await clearUp(child);
-  await page.goto(`/growth/${child}`);
+  await page.goto(`/growth/${child}?tab=home`);
   await page.getByRole("button", { name: "Approve this home assessment" }).click();
   const first = await landedOn(page, sql, child);
-  await page.goto(`/growth/${child}`);
+  await page.goto(`/growth/${child}?tab=home`);
   const panel = page.getByRole("region", { name: "Home assessment" });
   await panel.getByRole("button", { name: "Make a new home assessment" }).click();
   const second = await landedOn(page, sql, child);
   expect(second).toMatch(/^CS[0-9A-F]{6}$/);
   expect(second).not.toBe(first);
-  await page.goto(`/growth/${child}`);
+  await page.goto(`/growth/${child}?tab=home`);
   // the newest is the week's; the earlier, in one line, as replaced — never as waiting
   await expect(panel.getByText("this week’s home assessment")).toBeVisible();
   await expect(panel.getByRole("link", { name: second })).toBeVisible();
@@ -106,7 +106,7 @@ test("a home assessment is made again the same week and the newest is the week's
   await panel.getByRole("button", { name: "Make a new home assessment" }).click();
   const third = await landedOn(page, sql, child);
   expect(new Set([first, second, third]).size).toBe(3);
-  await page.goto(`/growth/${child}`);
+  await page.goto(`/growth/${child}?tab=home`);
   await expect(panel.locator("[data-replaced]")).toContainText(`${second}, ${first}`);
   // the earlier paper's own page says so, and it is kept, approved and readable by its code
   await page.goto(`/worksheets/${first}`);

@@ -230,14 +230,17 @@ test("a child's page shows what their answers show and every mistake that repeat
   await expect(it).toContainText("4 times");
   await expect(mistakes.getByRole("listitem")).toHaveCount(1);
 
+  // a child with no mistake that came back twice gets no section for it: the page shows what is there (Nimish, 10 Dec)
   await page.goto(`/growth/${ids.Chetan}`);
-  await expect(page.getByRole("region", { name: "Repeated mistakes" })).toContainText(
-    "No mistake has come back twice on the checked papers.",
-  );
+  await expect(page.getByTestId("summary")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Repeated mistakes" })).toHaveCount(0);
 });
 
 test("the engine proposes the next paper and a teacher approves it, once, in their own name", async ({ page }) => {
+  // the home assessment is the header's action, opening its own view of the child's page (Nimish, 10 Dec)
   await page.goto(`/growth/${ids.Asha}`);
+  await page.getByRole("link", { name: "Home assessment" }).click();
+  await expect(page).toHaveURL(new RegExp(`/growth/${ids.Asha}\\?tab=home$`));
   const next = page.getByRole("region", { name: "Home assessment" });
   await expect(next.getByRole("list", { name: "Areas the home assessment works on" }).getByRole("listitem").first()).toBeVisible();
   await next.getByRole("button", { name: "Approve this home assessment" }).click();
@@ -248,7 +251,7 @@ test("the engine proposes the next paper and a teacher approves it, once, in the
   expect(made).toEqual({ approved_by: TEST_STAFF.email, print_status: "printed" });
 
   // once approved, the panel says who approved it and offers no second paper this week
-  await page.goto(`/growth/${ids.Asha}`);
+  await page.goto(`/growth/${ids.Asha}?tab=home`);
   await expect(next).toContainText(`Approved by ${TEST_STAFF.name}`);
   // the paper opens its own screen under Assessments
   const screen = (await paperAt({ qr }));
@@ -281,7 +284,7 @@ test("a child's page lists every paper made for them or read from them, with its
   const rows = await sql<{ qr_code: string; kind: string; approved_by: string | null }[]>`
     select qr_code, kind, approved_by from sheet_instance where child_id = ${ids.Asha}::uuid`;
   expect(rows.map((r) => r.kind).sort()).toEqual(["focus", "practice"]);
-  await page.goto(`/growth/${ids.Asha}`);
+  await page.goto(`/growth/${ids.Asha}?tab=papers`);
   const papers = page.getByRole("region", { name: "Their papers" });
   await expect(papers.getByRole("listitem")).toHaveCount(rows.length);
   for (const r of rows) {
