@@ -9,7 +9,6 @@ import { AddGrant, EndGrant } from "./grant-forms";
 // One member of staff in the detail panel of Staff (page charter Part C, "Staff · Classes: keep, Workspace"): tabs Grants (every grant they
 // were given, open or ended, with End on an open one and Add a grant under them) · Roles (what they hold today, and the three whole counts
 // the database stands behind, never ranked). The name is the staff list's, which the page reads only for a viewer who may see names.
-export const PERSON_TABS = ["grants", "roles"] as const;
 
 export function personOpened(
   p: StaffLine,

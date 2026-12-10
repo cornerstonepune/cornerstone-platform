@@ -1,4 +1,5 @@
 import { sql } from "@/lib/db";
+import { ActionButton } from "@/components/ui/action";
 import { moreEnglish, moreMaths } from "./more-actions";
 
 // More questions like a sample (goals/gen_from_a_sample.yaml). Nimish, 2026-10-26: "putting in the sample questions, and
@@ -26,9 +27,9 @@ export function EnglishMore({ code, level, kind, ord, most }: { code: string; le
         <input type="hidden" name="kind" value={kind} />
         <input type="hidden" name="ord" value={ord} />
         <HowMany most={most} />
-        <button className="btn" type="submit" aria-label={`Make questions like sample ${ord}`}>
+        <ActionButton kind="make" small aria-label={`Make questions like sample ${ord}`}>
           Make questions like this
-        </button>
+        </ActionButton>
       </form>
       <p className="note mt-1">Each one is checked before you see it; any that fails is thrown away, and you are told why.</p>
     </details>
@@ -57,9 +58,9 @@ export async function MathsMore({ code, level }: { code: string; level: string }
             <input type="radio" name="layout" value="columns" /> In columns
           </label>
           <HowMany most={most} />
-          <button className="btn" type="submit">
+          <ActionButton kind="make" small>
             Make questions like this
-          </button>
+          </ActionButton>
         </div>
       </form>
     </details>

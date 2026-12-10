@@ -1,5 +1,4 @@
 import { Screen } from "@/components/app-frame";
-import { Card } from "@/components/cards";
 import { DataTable } from "@/components/data-table";
 import { EmptyState } from "@/components/empty-state";
 import { FilterBar } from "@/components/filter-bar";
@@ -41,7 +40,7 @@ export default async function RolesPage({ searchParams }: Props) {
     <Screen
       stage="School setup"
       title="Roles and access"
-      purpose="What each role can see and do. A person can hold several roles and gets everything they allow, never less."
+      purpose="What each role can see and do. A person with several roles gets everything they allow."
       next={{ href: "/setup/staff", label: "Staff and classes" }}
       panel={open ? <PersonPanel person={open} all={all} vocab={vocab} self={open.id === me.id} owner={owner} closeHref={`${HERE}?tab=people`} /> : undefined}
     >
@@ -90,30 +89,41 @@ function RolesTab({ all, role, vocab, there, me, owner }: { all: RoleRow[]; role
   const ownerOnly = role.code === OWNER && !owner;
   const sensitive = new Set(vocab.filter((v) => v.sensitive).map((v) => v.code));
   const holders = there.filter((p) => p.codes.includes(role.code));
-  const list = (title: string, rows: RoleRow[]) =>
-    rows.length ? (
-      <section aria-label={title} className="grid gap-[var(--space-1)]">
-        <h3 className={MUTED}>{title}</h3>
-        <ul className="grid gap-[var(--space-1)]">
-          {rows.map((r) => (
-            <li key={r.code}>
-              <Card href={`${HERE}?role=${r.code}`} compact aria-current={r.code === role.code ? "true" : undefined} data-role-link={r.code} className="flex items-center justify-between gap-[var(--space-2)] no-underline">
-                <span className="grid">
-                  <b>{r.label}</b>
-                  <span className={MUTED}>{reachLine(r)}</span>
-                </span>
-                <span className={MUTED}>{there.filter((p) => p.codes.includes(r.code)).length}</span>
-              </Card>
-            </li>
-          ))}
-        </ul>
-      </section>
-    ) : null;
+  const count = (r: RoleRow) => there.filter((p) => p.codes.includes(r.code)).length;
+  const columns: Column<RoleRow>[] = [
+    {
+      key: "role", label: "Role", keep: true, value: (r) => r.label,
+      cell: (r) => (
+        <Link href={`${HERE}?role=${r.code}`} aria-current={r.code === role.code ? "true" : undefined} data-role-link={r.code} className="font-semibold">
+          {r.label}
+        </Link>
+      ),
+    },
+    { key: "reads", label: "Reads", width: "9.5rem", value: (r) => reachLine(r) },
+    { key: "people", label: "People", width: "4.5rem", num: true, keep: true, value: (r) => count(r) },
+  ];
+  const fold = (key: string, title: string, rows: RoleRow[]) => ({
+    key, open: true, rows,
+    head: <h3 className="text-[length:var(--text-title-small)] font-semibold">{title} <span className="text-[var(--ink-muted)]">{rows.length}</span></h3>,
+  });
+  const ordered = all;
   return (
-    <div className="grid items-start gap-[var(--space-4)] md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+    <div className="grid items-start gap-[var(--space-4)] lg:grid-cols-[minmax(26rem,2fr)_minmax(0,3fr)]">
       <nav aria-label="Roles" className="grid gap-[var(--space-3)]">
-        {list("School-wide", all.filter((r) => !readsOwnClasses(r)))}
-        {list("Class roles", all.filter(readsOwnClasses))}
+        <DataTable
+          label="Roles"
+          columns={columns}
+          rows={ordered}
+          rowKey={(r) => r.code}
+          selected={(r) => r.code === role.code}
+          folds={[
+            fold("school", "Whole school", all.filter((r) => !readsOwnClasses(r) && reachLine(r) === "Whole school")),
+            fold("some", "Part of the school", all.filter((r) => !readsOwnClasses(r) && reachLine(r) !== "Whole school")),
+            fold("class", "Their own classes", all.filter(readsOwnClasses)),
+          ].filter((f) => f.rows.length)}
+          more={{ page: 1, href: () => HERE }}
+          limit={ordered.length}
+        />
         <NewRole copyFrom={all.map((r) => ({ code: r.code, label: r.label }))} />
       </nav>
       <RoleEditor

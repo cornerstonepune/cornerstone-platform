@@ -51,8 +51,8 @@ Grid table, typed action button (8 kinds), facts row, select bar, ⓘ tip, bread
 | B2 Assessments | /children/assessments (+[key], [roll], report, upload), /across, /library, /worksheets/taxonomy, /educator/materials/review | not started |
 | B3 Children | /children, /children/[class], /children/[class]/[roll], /growth/[id] (+map, parent, report), /attendance, /children/register, /children/reports | not started |
 | B4 Parent console | /parent (+progress, timetable, messages, notices, pay, receipts, send, care), /login/parent | converted (PR, 10 Dec): 12/12 except /parent 11 (P7, greeting h1 pinned by u190) |
-| B5 Money | /fees (+[family], bank, care, receipts, upload), /money (+approve, new, pay, rules), /stock (+buy, count) | converted (plan/ux-b5) |
-| B6 Setup | /setup and every /setup/* page, /skill-sets/[code]/edit | not started |
+| B5 Money | /fees (+[family], bank, care, receipts, upload), /money (+approve, new, pay, rules), /stock (+buy, count) | PR 1431 (no page down) |
+| B6 Setup | /setup and every /setup/* page, /skill-sets/[code]/edit | PR 1427 (no page down; 4 of 16 at 12/12, rest wait on kit rows/borders/trail) |
 | B7 Office | /children/parents, /notices, /staff/leave, /feedback, /guide | not started |
 
 Each batch: convert its pages to the kit, delete the code it replaces (dead exports, unused components, broken links), run the sweep, and never merge a page whose score went down.
@@ -60,6 +60,7 @@ Each batch: convert its pages to the kit, delete the code it replaces (dead expo
 ## Log (newest first; one line per batch run)
 
 - 10 Dec 2026, B5 money (local copy: 24 made-up families, claims, stock; engine on; probe of main 010c61a): before → after (1440/390, main cec7520): /fees 7/7 → 10/10, bank 11 → 12/12, receipts 10 → 12/12, upload 9/10 → 10/12, care 12 → 12/12, /money 9 → 10/11, approve 12 → 11/12 (before was empty), new 10/9 → 12/11, pay 12 → 12/12, rules 9/10 → 11/12, /stock 10/9 → 10/11, buy 10/9 → 11/12, count 11 → 11/11, remind (new) 12/12. Left: P3 frame borders (B3), P7 tab-named titles pinned by tests (On hand, My claims, Fees 2027-28). Lists that paged (receipts, bank tally, My claims, To approve/To pay, stock on hand) now scroll. New /fees/remind. Left: /fees/[family] inline Reverse/Correct (no review step yet, see HANDOFF).
+- 10 Dec 2026: B6 setup (PR 1427): /setup 9/8→10/11, families 6/6→11/11, roles 10/11→11/11, curriculum 9/9→12/12, sign-off 8/8→11/11, skills 7/6→11/12, skill set 5/6→10/11; classes, question bank, edit, catalogue 12/12; families gets a WhatsApp fee-reminder click-list for ticked rows (sent by hand) and Print chosen.
 - 10 Dec 2026: probe v2.2: P5 strips count only cells side by side (same top), not stacked phone cards or lists (B3).
 - 10 Dec 2026: probe v2.1: phone card lists checked by card rules (was: failed as grid rows at 390, found by B3); card title link 44 px tall; P7 reads the lit menu link's accessible name (the visible one on a phone); P12 matches NaN by case and as a word ("consonant", B6); the Screen details link is 44 px tall; P4 counts only lists whose first column is the child, family, paper or staff member (B5).
 - 10 Dec 2026: B4 parent console on the kit. Probe on made-up rows (local copy), before -> after, 390 and 1440 alike: /parent 8 -> 11, progress/timetable/messages/notices/receipts/care 11 -> 12, pay 10 -> 12, send 9 -> 12, /login/parent 10 -> 11. Pages with real rows (receipts, timetable, signed notes) not probed: the copy has none.
