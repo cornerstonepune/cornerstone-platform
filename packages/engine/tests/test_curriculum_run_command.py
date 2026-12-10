@@ -91,6 +91,8 @@ def test_a_sign_run_is_the_signers_yes_for_one_grade_and_a_units_apply_names_its
                 ), c
             elif c.startswith("engine curriculum units") and "--apply" in c:
                 assert c.endswith("--by someone@school.invalid"), c
+            elif c.startswith("engine curriculum signer"):  # #1375: the dispatcher, named once
+                assert c == "engine curriculum signer --by someone@school.invalid", c
 
 
 @pytest.mark.parametrize("run", [r for r, v in cmd.RUNS.items() if v["spends"]])

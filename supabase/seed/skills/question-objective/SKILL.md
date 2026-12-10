@@ -1,10 +1,10 @@
 ---
 name: question-objective
-version: 1
+version: 2
 mode: choose
 writer_model: claude-haiku-4-5
 validator_model: claude-opus-5-5
-active: false
+active: true
 max_choices: 1
 sources:
   - one kind of question (a skill set and one template), its words from the school's question types and two of its questions as printed
@@ -37,6 +37,19 @@ pick without the reason, and the subject's signer approves it at gate G1 before 
 9. **The reason names the words** of the examples and of the objective that decided it, in one sentence. Say "educator",
    never "teacher".
 
+## What the checker judges
+
+The checker answers one question: **is the chosen code the right objective for these questions?** It faults only lines 1
+to 5 and 7, and only when the choice breaks them: another objective on the list names the doing, the range or the form
+better, or the code is of another grade or not on the list.
+
+- An objective that names a doing and no range of number fits any range of that doing; it is not "inexact" for that.
+- `confidence`, `assumption` and the reason (lines 6, 8, 9) are the maker's notes for the signer. Code fills them in its
+  own words, including "(words: …; chosen: …)" and "no word of the words is in …: the nearest was chosen". They are never
+  a fault on their own: a right choice with a thin or clumsy note passes; a wrong choice fails whatever its note says.
+- The template's words (`words`) are the school's label for the kind and can disagree with how an example is printed;
+  that is not the maker's fault.
+
 ## Cases (how the files were made)
 
 - `gold.json` (remade 9 Dec 2026): 40 kinds of Grades 1–4 maths question, 20 held and 20 tune, 8 to 11 a grade, over many
@@ -58,5 +71,10 @@ pick without the reason, and the subject's signer approves it at gate G1 before 
 - `smoke.json`: maths kinds with several candidates in three grades, and two English kinds written for the test (made-up
   words and examples, the grade's real English objectives as options); option names refreshed to current titles and
   retired objectives dropped, 9 Dec 2026.
+  Second fix (9 Dec evening): that refresh had left three cases with no fitting objective on the list (G3 and G4
+  addition lost their strategies objective; G2 "read the word" had none in G2), so smoke measured nothing but a forced
+  guess. Each case now lists its fitting objective with its title as stored; the G2 English kind is now dialogue
+  punctuation. The G1 missing-number kind keeps its nearest (subtraction facts within 20): G1 has no missing-number
+  objective.
 - The examples are the bank's own printed questions (names come from the maths library's word templates); no textbook
   text and no child's data.

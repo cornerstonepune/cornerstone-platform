@@ -55,3 +55,26 @@ def test_faults_and_choices_are_printed_with_a_count_per_rule():
         ]
         assert cli_skill.why_lines(conn, "zznone", 6) == ["no zznone calls in the last 6 hours"]
         conn.rollback()
+
+
+def test_a_write_skill_shows_what_it_wrote_or_why_it_was_refused():
+    with db.connect() as conn:
+        _row(conn, "skill.zzwrite", "case-1", {"title": "Cartons and boxes"})
+        _row(conn, "skill.zzwrite", "case-2", {"_refused": "not JSON"})
+        assert cli_skill.why_lines(conn, "zzwrite", 6) == [
+            "case-1: wrote Cartons and boxes",
+            "case-2: wrote not JSON",
+        ]
+        conn.rollback()
+
+
+def test_a_write_reply_to_an_eval_case_shows_what_code_faulted():
+    case = next(c for c in cli_skill.evals.cases(cli_skill._one("lesson"), "gold.json") if "good" in c)
+    bad = {**case["good"], "keywords": ["a", "b", "c", "d", "e", "f", "g", "h"]}
+    with db.connect() as conn:
+        _row(conn, "skill.lesson", case["id"], bad)
+        _row(conn, "skill.lesson", case["id"], case["good"])
+        lines = cli_skill.why_lines(conn, "lesson", 6)
+        assert [line for line in lines if line.startswith("  code:")] and len(lines) == 3, lines
+        assert lines[-1] == f"{case['id']}: wrote {case['good']['title']}"
+        conn.rollback()

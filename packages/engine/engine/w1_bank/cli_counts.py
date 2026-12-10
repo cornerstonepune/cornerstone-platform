@@ -61,6 +61,52 @@ def gather(conn: db.Conn, t: db.Id) -> dict[str, list[dict]]:
             " order by started_at",
             t,
         ),
+        # Nimish, 9 Dec: every marked answer and child linked through question -> objective (ADR 0197 item 3): confirmed
+        # answers, those whose question kind has a live link, and the children with at least one, by the child's grade now
+        "answers_to_objectives": by_grade(
+            rows(
+                "select c.band, count(distinct o.item_result_id) as answers,"
+                " count(distinct o.item_result_id) filter (where o.lo_code is not null) as linked,"
+                " count(distinct o.child_id) as children,"
+                " count(distinct o.child_id) filter (where o.lo_code is not null) as children_linked,"
+                " count(distinct o.lo_code) as objectives_reached"
+                " from evidence_objective o join child_now c on c.id = o.child_id"
+                " where o.tenant_id = %s and c.band = any(%s) group by c.band",
+                t,
+                bands,
+            )
+        ),
+        # 9 Dec night: the confirmed answers with no objective yet, by what their question is, so the gap has a cause
+        "unlinked_answers": rows(
+            "select i.status as item_status, coalesce(s.grade, '-') as skill_grade, coalesce(tp.subject_code, '-') as subject,"
+            " coalesce(i.skill_set_code, '-') as skill_set, coalesce(i.template, '-') as template,"
+            " coalesce((select q.status from question_objective q where q.tenant_id = i.tenant_id"
+            " and q.skill_set_code = i.skill_set_code and q.template = i.template and q.status <> 'retired'"
+            " order by q.status = 'live' desc limit 1), '-') as link, count(distinct o.item_result_id) as answers"
+            " from evidence_objective o join item_result r on r.id = o.item_result_id join item i on i.id = r.item_id"
+            " left join skill s on s.tenant_id = i.tenant_id and s.rung_code = i.rung_code"
+            " left join topic tp on tp.tenant_id = s.tenant_id and tp.code = s.topic_code"
+            " where o.tenant_id = %s and o.lo_code is null group by 1, 2, 3, 4, 5, 6 order by answers desc, 4, 5 limit 40",
+            t,
+        ),
+        # the objectives the last `stmt-gaps` run made, as each now stands (codes and flags only, never a title)
+        "gap_objectives": rows(
+            "select os.statement_code as statement, lo.code, lo.band, coalesce(lo.subject_code, '-') as subject,"
+            " lo.retired, lo.source, lo.title like 'The child%%' as worded, coalesce(lo.unit_code, '-') as unit,"
+            " os.source as link from objective_statement os join learning_objective lo on lo.tenant_id = os.tenant_id"
+            " and lo.code = os.lo_code where os.tenant_id = %s and os.proposal_id = (select id from flow_run where"
+            " tenant_id = %s and flow = 'curriculum.stmt-gaps' order by started_at desc limit 1) order by lo.code",
+            t,
+            t,
+        ),
+        # one note per child per assessment (ADR 0182): written, and signed by an educator (ADR 0196)
+        "assessment_notes": rows(
+            "select count(distinct (child_id, assessment_key)) as notes,"
+            " count(distinct (child_id, assessment_key)) filter (where approved_at is not null) as signed,"
+            " count(distinct assessment_key) as assessments"
+            " from parent_note where tenant_id = %s and assessment_key is not null",
+            t,
+        ),
         "spend": rows(
             "select flow, count(*) as calls, round(sum(cost_inr)::numeric, 2) as cost_inr, min(started_at)::text as first,"
             " max(started_at)::text as last from flow_run where tenant_id = %s and flow like 'skill.%%' group by flow"
@@ -72,7 +118,8 @@ def gather(conn: db.Conn, t: db.Id) -> dict[str, list[dict]]:
 
 @curriculum_app.command("counts")
 def counts() -> None:
-    """What is live: objectives and activities per band, capability links, apply-seed runs, skill spend. Read-only."""
+    """What is live: objectives and activities per band, capability links, answers and children reaching an objective,
+    assessment notes, apply-seed runs, skill spend. Read-only."""
     with db.connect() as conn:
         t = db.one(conn, "select id from tenant where slug = %s", (db.tenant_slug(),))["id"]
         got = gather(conn, t)

@@ -12,7 +12,10 @@ from engine.w1_bank.curriculum_confirm import Refused
 
 def register(app: typer.Typer) -> None:
     """Adds `goal` and `link-questions` to the `engine curriculum` commands."""
+    _register_lessons_sign(app)
+
     units.register(app)
+    register_signing(app)
 
     @app.command("goal")
     def goal_(
@@ -29,18 +32,6 @@ def register(app: typer.Typer) -> None:
         typer.echo(line)
         if not ok:
             raise typer.Exit(1)
-
-    @app.command("sign-off")
-    def sign_off_(
-        grade: str = typer.Option(..., "--grade", help="The grade to sign, e.g. G1"),
-        by: str = typer.Option(..., "--by", help="The email of the maths signer"),
-        drop_odd: bool = typer.Option(
-            False, "--drop-odd", help="First delete the grade's odd links of the extends kind"
-        ),
-    ) -> None:
-        """What the sign-off page's Sign does, as the named signer (#1360). Refused, writing nothing, for anyone else.
-        Prints counts only."""
-        run_sign_off(grade, by, drop_odd)
 
     @app.command("link-questions")
     def link_questions_(
@@ -149,3 +140,75 @@ def run_sign_off(grade: str, by: str, drop_odd: bool) -> None:
         f"{grade}: {r['links']} links confirmed, {dropped} odd links dropped, {r['tags']} question tags made live,"
         f" approval {row['id'] if row else 'none'}"
     )
+
+
+def run_lessons_sign(grade: str, by: str) -> None:
+    """`engine curriculum lessons-sign`: sign under the exception, say the count; refused writes nothing."""
+    with db.connect() as conn:
+        who = staff_of(conn, by)
+        t = db.one(conn, "select tenant_id from staff where id = %s", (who,))["tenant_id"]
+        try:
+            n = lessons.sign_pre_educator(conn, t, grade, who)
+        except (lessons.NotAllowed, lessons.NotInScope) as no:
+            conn.rollback()
+            typer.echo(f"{no}\nNothing was written.")
+            raise typer.Exit(1) from no
+        conn.commit()
+    typer.echo(f"{grade}: {n} lessons made live by the signer alone, each marked pre-educator")
+
+
+def _register_lessons_sign(app: typer.Typer) -> None:
+    """Adds `lessons-sign` (ADR 0195 amendment, 9 Dec 2026)."""
+
+    @app.command("lessons-sign")
+    def lessons_sign_(
+        grade: str = typer.Option(..., "--grade", help="One of config curriculum.scope's grades"),
+        by: str = typer.Option(..., "--by", help="The email of the subject's named signer"),
+    ) -> None:
+        """While config curriculum.lesson.single_signer_until_educators is on, the named signer alone makes the grade's
+        checked lessons live, each marked pre-educator (ADR 0195 amendment, 9 Dec 2026). Refused, writing nothing, otherwise."""
+        run_lessons_sign(grade, by)
+
+    @app.command("lessons-sample")
+    def lessons_sample_(
+        grade: str = typer.Option(..., "--grade", help="One of config curriculum.scope's grades"),
+        n: int = typer.Option(30, "--n", help="How many lessons"),
+    ) -> None:
+        """Read-only, free: n of the grade's checked lessons, picked blind (by a hash of the code), as Markdown (B1)."""
+        with db.connect() as conn:
+            t = db.one(conn, "select id from tenant where slug = %s", (db.tenant_slug(),))["id"]
+            typer.echo(lessons.sample(conn, t, grade, n))
+
+
+def run_signer(by: str) -> None:
+    """`engine curriculum signer`: name the person, or say why not; refused writes nothing."""
+    with db.connect() as conn:
+        try:
+            subject = curriculum_signoff.name_signer(conn, staff_of(conn, by), by)
+        except Refused as no:
+            conn.rollback()
+            typer.echo(f"{no}\nNothing was written.")
+            raise typer.Exit(1) from no
+        conn.commit()
+    typer.echo(f"The signer of subject {subject} is named.")
+
+
+def register_signing(app: typer.Typer) -> None:
+    """The signer's two commands: name the signer (#1375), and sign one grade (#1360)."""
+
+    @app.command("sign-off")
+    def sign_off_(
+        grade: str = typer.Option(..., "--grade", help="The grade to sign, e.g. G1"),
+        by: str = typer.Option(..., "--by", help="The email of the maths signer"),
+        drop_odd: bool = typer.Option(
+            False, "--drop-odd", help="First delete the grade's odd links of the extends kind"
+        ),
+    ) -> None:
+        """What the sign-off page's Sign does, as the named signer (#1360). Refused, writing nothing, for anyone else.
+        Prints counts only."""
+        run_sign_off(grade, by, drop_odd)
+
+    @app.command("signer")
+    def signer_(by: str = typer.Option(..., "--by", help="The email of the person to name")) -> None:
+        """Names the person the maths signer when no one is (#1375). Refused, writing nothing, when someone else is."""
+        run_signer(by)

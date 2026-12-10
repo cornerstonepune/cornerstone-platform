@@ -358,6 +358,9 @@ def _lesson_given(lists: Lists, inputs: Data, out: Data) -> list[str]:
         if m not in shelf and m.lower() not in shelf
     ]
     given = {obj} | {c["code"] for c in inputs["cambridge"]} | before | {a["code"] for a in inputs["after"]}
+    given |= set(codes) | {
+        k["template"] for k in inputs["question_kinds"]
+    }  # the named mistakes and question kinds given
     used = set(out["sources_used"])
     faults += [f"sources_used {c!r} was not given" for c in sorted(used - given)]
     if obj not in used:

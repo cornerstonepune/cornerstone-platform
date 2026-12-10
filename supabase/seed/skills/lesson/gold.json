@@ -645,8 +645,7 @@
      "exchange",
      "subtract",
      "tens",
-     "ones",
-     "difference"
+     "ones"
     ],
     "engage_kind": "story",
     "engage": {
@@ -824,21 +823,19 @@
    "good": {
     "lo_code": "LO-G2-0492",
     "title": "Wheels at the auto stand: the 3 times table",
-    "outcome": "The child can recall the 3 times table up to 10 × 3 and say how one fact gives the next.",
+    "outcome": "The child can recall the 3 times table up to 10 × 3.",
     "prior": [
      "LO-G2-0491"
     ],
     "keywords": [
      "times",
-     "groups of",
-     "multiply",
      "times table"
     ],
     "engage_kind": "game",
     "engage": {
      "minutes": 4,
      "steps": [
-      "Play auto stand: children join the line one by one as auto-rickshaws, each with 3 wheels, until every child has a place.",
+      "Play auto stand: ten children join the line one by one as auto-rickshaws, each with 3 wheels.",
       "Ask the class to count the wheels in threes as each auto joins: 3, 6, 9 and on.",
       "Ask: how many wheels do 6 autos have, without counting every wheel one by one?"
      ]
@@ -850,7 +847,7 @@
       "Count the wheels in 3s along the row, saying each total aloud and placing a number card under each auto.",
       "Draw jumps of 3 on a number line on the board from 0 to 30, marking each landing.",
       "Write the facts beside the jumps: 1 × 3 = 3, 2 × 3 = 6, up to 10 × 3 = 30.",
-      "Ask: if 4 × 3 = 12, how can you find 5 × 3 quickly? Children explain with one more auto.",
+      "Ask: 4 × 3 = 12, so what is 5 × 3? Children explain using the row of autos.",
       "Show the count 3, 6, 9, 15, 18; ask children to find with counters the auto that was missed."
      ]
     },
@@ -1211,8 +1208,6 @@
     ],
     "keywords": [
      "share",
-     "equal groups",
-     "divide",
      "each"
     ],
     "engage_kind": "story",
@@ -1232,7 +1227,7 @@
       "Ask: both ways used 12 laddoos. What did we find by sharing, and what by grouping? Children explain.",
       "Draw 12 dots in 3 rings on the board and write 12 ÷ 3 = 4 beside it.",
       "Show an answer of 12 for how many on each plate; ask children to point to one plate and count only it.",
-      "Repeat with 15 laddoos on 5 plates, drawing the rings before writing 15 ÷ 5 = 3."
+      "Draw 15 dots, ring groups of 5 and write 15 ÷ 5 = 3; ask how many groups there are."
      ]
     },
     "connect": {
@@ -1399,8 +1394,7 @@
      "change",
      "cost",
      "spend",
-     "budget",
-     "rupees"
+     "budget"
     ],
     "engage_kind": "real_task",
     "engage": {
@@ -1559,11 +1553,11 @@
     "understand": {
      "minutes": 23,
      "steps": [
-      "Give each pair a paper plate and markers; children write 1 to 12 round the edge and fix two hands cut from chart paper.",
-      "Count round the clock in fives with the big hand, touching each number: 5, 10, 15, up to 60.",
-      "Ask: why does each number stand for 5 minutes? Children explain using the small marks between the numbers.",
+      "Give each pair a paper plate and markers; children write 1 to 12 round the edge and tie on two chart-paper hands with string.",
+      "Start at 7 o'clock; move the minute hand round in fives, touching each number: 5, 10, 15, up to 60.",
+      "Draw a clock face on the board, mark the 5 small spaces between 12 and 1; ask why each number stands for 5 minutes.",
       "Set the big hand on 7 and count the fives together: 7 × 5 = 35 minutes past.",
-      "Move the hand 3 small marks past the 7 and count on: 35 + 3 = 38 minutes past.",
+      "Move the minute hand 3 small marks past the 7, hour hand just past 7: read 38 minutes past 7.",
       "Show a time read as 4 minutes past when the big hand is on 4; ask children to count the fives and explain."
      ]
     },
@@ -1571,7 +1565,7 @@
      "minutes": 12,
      "steps": [
       "Ask children to draw hands on six clock faces in their maths book and write each time to the minute.",
-      "Ask the exit question every child answers in the book: the big hand is 2 marks past 9. How many minutes past is it?"
+      "Ask the exit question every child answers: hour hand just past 4, minute hand 2 marks past 9. Write the time."
      ],
      "book_page": ""
     },
@@ -1602,7 +1596,8 @@
      "paper plates",
      "markers",
      "chart paper",
-     "scissors"
+     "scissors",
+     "string"
     ],
     "minutes": 39,
     "sources_used": [
@@ -2004,7 +1999,6 @@
     "prior": [],
     "keywords": [
      "tally",
-     "survey",
      "bundle",
      "total"
     ],
@@ -2023,7 +2017,7 @@
       "Count one basket's bean bags together, drawing one tally line on the board for each bean bag.",
       "Stop at four lines and draw the fifth as a line across them, saying five as it is drawn.",
       "Make a bundle with five pencils, four standing and one across, and count every pencil aloud: 1, 2, 3, 4, 5.",
-      "Count a bundle and three lines in fives and ones: 5 + 3 = 8. Ask why the line across counts as five, not six.",
+      "Show a bundle and three lines read as 7; children count the pencils of the bundle again and find 5 + 3 = 8.",
       "Ask: why is a bundle of five quicker to read than eighteen single lines? Children explain.",
       "Record every way to school as tallies in a table on chart paper with markers, and add a total column."
      ]
