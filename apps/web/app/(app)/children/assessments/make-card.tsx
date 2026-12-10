@@ -1,4 +1,5 @@
 import { Card } from "@/components/cards";
+import { ActionSummary } from "@/components/ui/action";
 import { Icon, ICON_SIZE } from "@/lib/icons";
 
 const WAYS = [
@@ -8,16 +9,15 @@ const WAYS = [
   ["sheet", "A ready-made worksheet", "form"],
 ] as const;
 
-/** The board's one primary action (page charter B6): Make an assessment, a button under the title that opens the four ways in. Each opens
- *  the maker for that way, on this screen; the assessment it makes starts in the first lane, To approve and print. */
+/** The page's one primary action (ADR 0213: a typed `make` action): Make an assessment, a button under the title that opens the four ways in. Each opens
+ *  the maker for that way, on this screen; the assessment it makes appears in its grade and topic, waiting for approval or print. */
 export function MakeCard() {
   return (
     <details data-make className="relative">
-      <summary className="btn inline-flex cursor-pointer list-none items-center gap-2" data-make-open>
-        <Icon name="assessment" size={ICON_SIZE.row} />
+      <ActionSummary kind="make" primary data-make-open="">
         Make an assessment
-      </summary>
-      <Card as="section" aria-label="Make an assessment" className="b-card mt-2" data-kind="assessment">
+      </ActionSummary>
+      <Card as="section" aria-label="Make an assessment" className="b-card absolute left-0 z-10 mt-2 w-max" data-kind="assessment">
         <form method="get" action="/children/assessments" className="flex flex-wrap items-center gap-2">
           {WAYS.map(([v, words, icon]) => (
             <button key={v} type="submit" name="make" value={v} className="b-btn">

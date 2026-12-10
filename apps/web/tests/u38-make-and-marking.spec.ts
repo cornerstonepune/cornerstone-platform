@@ -126,8 +126,8 @@ test("Home assessments and Marking open on the educator's own class", async ({ b
   await expect(page.getByRole("link", { name: "← Every class" })).toHaveCount(0);
   // marking is the Assessments board now (page charter B6): every card on it is of their one class
   await page.goto("/children/assessments");
-  // the class is on each card's muted line since Design PR 2 (the title is what it assesses)
-  const lines = await page.locator("[data-kcard] .b-sub").allInnerTexts();
+  // the class is each row's Class cell (ADR 0213 batch B2: one table)
+  const lines = await page.locator('tr[data-assessment] td[data-label="Class"]').allInnerTexts();
   expect(lines.length).toBeGreaterThan(0);
   for (const t of lines) expect(t).toContain(SECTION);
   await page.context().close();
@@ -187,10 +187,10 @@ test("the children already approved are rows of the table, after the ones waitin
 test("each read paper is a card with what waits on it, and its Check tab opens the paper that needs the next step", async ({ browser }) => {
   const page = await asEducator(browser);
   await page.goto("/children/assessments");
-  const toJudge = page.locator('[data-lane="check"] li').filter({ hasText: "2 answers to judge" });
+  const toJudge = page.locator("tr[data-assessment]").filter({ hasText: "2 answers to judge" });
   await expect(toJudge).toHaveCount(1);
-  await expect(toJudge.locator("[data-card-next]")).toHaveText("Check 2 answers");
-  await toJudge.locator("[data-card-next]").click();
+  await expect(toJudge.locator("[data-assessment-next]")).toHaveText("Check 2 answers");
+  await toJudge.locator("[data-assessment-next]").click();
   const ashaAt = await screenOf(sheet.asha.id);
   // the card's action opens the paper waiting for a person, Asha's, straight away (18 Nov)
   await page.waitForURL((u) => u.pathname === ashaAt);
@@ -199,7 +199,7 @@ test("each read paper is a card with what waits on it, and its Check tab opens t
   // every paper of the class, by the panel of the card it is on: Asha's answers to judge, Bina's to sign off (nothing waits), Dev's signed off
   await page.goto("/children/assessments");
   const groups = new Map<string, string>();
-  for (const href of await page.locator("[data-kcard]").evaluateAll((as) => as.map((a) => a.getAttribute("href")!))) {
+  for (const href of await page.locator("a[data-assessment-row]").evaluateAll((as) => as.map((a) => a.getAttribute("href")!))) {
     await page.goto(href);
     for (const c of await page.locator("[data-block=DetailPanel] [data-copies] [data-copy]").all())
       groups.set((await c.locator("a").first().getAttribute("href")) ?? "", (await c.getAttribute("data-group")) ?? "");
@@ -213,8 +213,8 @@ test("each read paper is a card with what waits on it, and its Check tab opens t
 test("the coordinator sees every class on one board, and one class when it is chosen", async ({ page }) => {
   await page.goto(`/children/assessments?class=${SECTION}`);
   await expect(page.locator("[data-active-filters]")).toContainText(`Class: ${SECTION}`);
-  // the class is on a card's one line under its title (Design PR 2)
-  for (const t of await page.locator("[data-kcard] .b-sub").allInnerTexts()) expect(t).toContain(SECTION);
+  // the class is each row's Class cell (ADR 0213 batch B2)
+  for (const t of await page.locator('tr[data-assessment] td[data-label="Class"]').allInnerTexts()) expect(t).toContain(SECTION);
   await page.goto("/children/assessments");
   await expect(page.locator("[data-filterbar] select[name=class]")).toHaveValue("");
 });

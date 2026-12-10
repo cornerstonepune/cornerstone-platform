@@ -1,9 +1,9 @@
 import Link from "@/components/link";
+import { ActionLink } from "@/components/ui/action";
 import { DataTable } from "@/components/data-table";
 import { DetailPanel, parseOpen } from "@/components/detail-panel";
 import { EmptyState } from "@/components/empty-state";
 import { Screen } from "@/components/app-frame";
-import { StatTiles, type Stat } from "@/components/stat-tile";
 import { byClass, classKey, type ClassAcross } from "@/lib/across-classes";
 import { requireStaff } from "@/lib/auth";
 import { deadline } from "@/lib/deadline";
@@ -14,9 +14,9 @@ import { across } from "@/lib/queries-across";
 import { classPanel, StageChips } from "./class-panel";
 import { needRight } from "@/lib/rights";
 
-// Across every class (page charter Part C: "keep its job (Nimish locked it 22 Oct), reshape to Dashboard": stat tiles per class + one
-// table). Its job is the scope Nimish locked on 2026-10-22: "each class and subject's stage, overdue checks, papers missing over 3 days,
-// children struggling in two or more subjects". A tile per class (what waits on it), then one table, a class to a row; a class opens on
+// Across every class (page charter Part C: "keep its job (Nimish locked it 22 Oct)"; ADR 0213 batch B2: one table, a class a row, what
+// to follow up its own column). Its job is the scope Nimish locked on 2026-10-22: "each class and subject's stage, overdue checks, papers missing over 3 days,
+// children struggling in two or more subjects". One table, a class to a row; a class opens on
 // the right (`?open=class:<id>&tab=…`) with the rows behind each number; with nothing chosen the right side is the school's four totals.
 // Every member of staff opens it (goals/ux9c-one-role.yaml); every class is on it, whatever is chosen elsewhere.
 export default async function AcrossPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
@@ -34,7 +34,6 @@ export default async function AcrossPage({ searchParams }: { searchParams: Promi
   const panel = row
     ? classPanel(row, { key: `class:${key(row)}`, name: name(row), full: ids[row.section] ? `/children/${ids[row.section]}` : null, hours: a.hours, days: a.days, subjects: a.subjects, tab })
     : null;
-  const tiles: Stat[] = rows.map((c) => ({ id: `class-${c.section}`, n: c.follow, line: `${name(c)}: to follow up`, tone: c.tone, href: href(c) }));
   const overduePapers = a.overdue.reduce((n, o) => n + o.papers, 0);
   const summary = {
     title: "Every class",
@@ -54,14 +53,13 @@ export default async function AcrossPage({ searchParams }: { searchParams: Promi
       title="Across every class"
       purpose="Where each class's assessments stand: answers waiting too long, papers not back, children needing help in two subjects."
       action={
-        <Link href="/children/assessments?status=check" className="btn">
+        <ActionLink kind="check" primary href="/children/assessments?status=check">
           Check answers
-        </Link>
+        </ActionLink>
       }
       next={{ href: "/children", label: "Children" }}
       panel={<DetailPanel open={panel} summary={summary} />}
     >
-      {rows.length ? <div data-part="class-tiles"><StatTiles label="Each class" stats={tiles} /></div> : null}
       <section className="mt-[var(--space-4)] grid min-w-0 gap-[var(--space-2)]" aria-labelledby="classes-h">
         <h2 id="classes-h" className="text-[length:var(--text-title-small)] font-semibold">Each class</h2>
         {rows.length ? (
@@ -69,8 +67,6 @@ export default async function AcrossPage({ searchParams }: { searchParams: Promi
             label="Each class"
             rows={rows}
             rowKey={(c) => c.section}
-            more={{ page: 1, href: () => "/across" }}
-            limit={Math.max(rows.length, 1)}
             extras={{ attrs: (c) => ({ "data-class": c.section, "data-open-key": `class:${key(c)}` }) }}
             columns={[
               {
@@ -102,6 +98,7 @@ export default async function AcrossPage({ searchParams }: { searchParams: Promi
                     <span className="b-muted">No assessment yet</span>
                   ),
               },
+              { key: "follow", label: "To follow up", num: true, keep: true, width: "7rem", lead: true, tone: (c) => (c.follow ? c.tone ?? null : null) as "act" | "wait" | "ok" | null, value: (c) => c.follow },
               { key: "overdue", label: "Overdue checks", num: true, keep: true, width: "8rem", value: (c) => c.overdue?.papers ?? 0, cell: (c) => <Link href={href(c, "overdue")} data-cell="overdue">{c.overdue?.papers ?? 0}</Link> },
               { key: "missing", label: `Papers not back > ${a.days} days`, num: true, keep: true, width: "9rem", value: (c) => c.missing.length, cell: (c) => <Link href={href(c, "missing")} data-cell="missing">{c.missing.length}</Link> },
               { key: "help", label: "Needing help in ≥ 2 subjects", num: true, keep: true, width: "9rem", value: (c) => c.struggling.length, cell: (c) => <Link href={href(c, "help")} data-cell="help">{c.struggling.length}</Link> },

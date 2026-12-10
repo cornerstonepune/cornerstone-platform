@@ -46,7 +46,7 @@ export const E = {
     toConfirm: "To confirm",
     fromClasses: "From",
     reviewTitle: "Notes to read",
-    reviewPurpose: "Notes the system could not read for sure, oldest first: put what a note asks for on its list, or set it aside.",
+    reviewPurpose: "Notes the reader was unsure of, oldest first. Put each on its class's list, or set it aside.",
     reviewNone: "No note is waiting.",
     notReviewer: "Notes are read by the coordinator.",
     why: "Why it waits",

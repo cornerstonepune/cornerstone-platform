@@ -38,18 +38,15 @@ test("Across classes keeps its job: the page is still Across every class, a page
   await expect(page.locator("nav[data-rail] a[href='/children']").first()).toHaveAttribute("aria-current", "page");
 });
 
-test("Dashboard: a stat tile per class, counting what waits on it", async ({ page }) => {
+test("each class's count of what waits on it is its own column, not a tile row beside the table (ADR 0213 batch B2)", async ({ page }) => {
   await page.goto("/across");
-  const tiles = page.locator("main [data-part=class-tiles] [data-block=StatTile]");
-  const rows = page.getByRole("table", { name: "Each class" }).locator("tbody tr");
-  // a tile for every class in the table, and no other
-  await expect(tiles).toHaveCount(await rows.count());
-  const ours = page.locator(`main [data-stat="class-${SECTION}"]`);
-  await expect(ours).toContainText(`${SECTION}: to follow up`);
-  // its one paper not back, nothing else: amber, and it opens the class on the right
-  await expect(ours.locator(".b-stat-n")).toHaveText("1");
-  await expect(ours).toHaveAttribute("data-state", "wait");
-  await ours.click();
+  await expect(page.locator("main [data-part=class-tiles]")).toHaveCount(0);
+  const row = page.getByRole("table", { name: "Each class" }).locator(`tr[data-class="${SECTION}"]`);
+  // its one paper not back, nothing else: amber, and its name opens the class on the right
+  const follow = row.locator("td").nth(2);
+  await expect(follow).toHaveText("1");
+  await expect(follow).toHaveAttribute("data-tone", "wait");
+  await row.locator("[data-class-open]").click();
   await expect(page).toHaveURL(new RegExp(`open=class:${classId}`));
   await expect(page.locator("[data-block=DetailPanel] [data-panel-title]")).toContainText(SECTION);
 });
@@ -59,7 +56,7 @@ test("one table: a class to a row, with stage, overdue checks, papers missing ov
   const table = page.getByRole("table", { name: "Each class" });
   await expect(page.getByRole("table")).toHaveCount(1);
   const heads = (await table.locator("thead th").allTextContents()).map((h) => h.trim());
-  expect(heads).toEqual(["Class", "Stage", "Overdue checks", "Papers not back > 3 days", "Needing help in ≥ 2 subjects"]);
+  expect(heads).toEqual(["Class", "Stage", "To follow up", "Overdue checks", "Papers not back > 3 days", "Needing help in ≥ 2 subjects"]);
   const row = table.locator(`tr[data-class="${SECTION}"]`);
   await expect(row).toHaveCount(1);
   await expect(row.locator("[data-cell=missing]")).toHaveText("1");

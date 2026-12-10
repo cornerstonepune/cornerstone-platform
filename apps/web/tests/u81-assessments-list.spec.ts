@@ -170,7 +170,7 @@ test("Make an assessment sits above the list with the four ways behind it, and a
   await page.locator("[data-make-open]").click();
   for (const w of ["For a class", "For each child", "For one child", "A ready-made worksheet"]) await expect(page.getByRole("region", { name: "Make an assessment" }).getByRole("button", { name: w })).toBeVisible();
   await page.goto(`${LIST}?class=${SECTION}`);
-  await page.locator("[data-kcard]").first().click();
+  await page.locator("a[data-assessment-row]").first().click(); // its own page: the panel opened full page (ADR 0213 B2)
   const panel = page.locator("[data-block=DetailPanel]");
   await panel.getByRole("tab", { name: "Upload" }).click();
   const rb = panel.getByRole("region", { name: "Upload papers" });

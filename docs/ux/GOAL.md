@@ -48,7 +48,7 @@ Grid table, typed action button (8 kinds), facts row, select bar, ⓘ tip, bread
 |---|---|---|
 | B0 Kit | tokens (type), DataTable grid + select, ActionLink/ActionButton, Tip, SelectBar, facts pills, back/forward, probe + sweep | PR open (plan/ux-kit) |
 | B1 Teaching day | /my-day, /period/[id], /timetable (+build, rules, delayed, materials), /make (+section, week, custom), /notes | not started |
-| B2 Assessments | /children/assessments (+[key], [roll], report, upload), /across, /library, /worksheets/taxonomy, /educator/materials/review | not started |
+| B2 Assessments | /children/assessments (+[key], [roll], report, upload), /across, /library, /worksheets/taxonomy, /educator/materials/review | list, taxonomy, across, review in PR; [key], [roll], report, upload, library next |
 | B3 Children | /children, /children/[class], /children/[class]/[roll], /growth/[id] (+map, parent, report), /attendance, /children/register, /children/reports | not started |
 | B4 Parent console | /parent (+progress, timetable, messages, notices, pay, receipts, send, care), /login/parent | not started |
 | B5 Money | /fees (+[family], bank, care, receipts, upload), /money (+approve, new, pay, rules), /stock (+buy, count) | not started |
@@ -59,5 +59,6 @@ Each batch: convert its pages to the kit, delete the code it replaces (dead expo
 
 ## Log (newest first; one line per batch run)
 
+- 10 Dec 2026, B2: /children/assessments 8 -> 11 (1440) / 8 -> 10 (390); /worksheets/taxonomy 6 -> 10 / 6 -> 9. Left: P3 4-side borders (B3 kit fix), P6 at 390, P9 dev-server speed.
 - 10 Dec 2026: kit PR (B0) opened: type 15/13 px minimum, white grids, facts pills, typed actions, select-many, tips, back/forward.
 - 10 Dec 2026: spec approved; probe v2 (visual borders, oversized boxes by used space, cut-off tables, inline-link exemption); 4 samples 12/12 at 1440 (+ parent at 390); live baseline running.

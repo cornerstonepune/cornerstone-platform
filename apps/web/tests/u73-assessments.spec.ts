@@ -83,7 +83,8 @@ test("every row of Assessments is named topic · skill · level · kind · class
   await page.goto(`/children/assessments?view=table&class=${SECTION}`);
   // the page streams: its rows are read once they are there
   await expect(page.getByRole("table", { name: "Every assessment" }).locator("tbody tr").first()).toBeVisible();
-  const names = await page.getByRole("table", { name: "Every assessment" }).locator("tbody tr td:first-child a").allInnerTexts();
+  // the row shows the short name (its grade and topic are its group's, its class and day are columns: ADR 0213 B2); the full name is its title
+  const names = await page.getByRole("table", { name: "Every assessment" }).locator("a[data-assessment-row]").evaluateAll((as) => as.map((a) => a.getAttribute("title") ?? ""));
   expect(names.length).toBeGreaterThanOrEqual(2);
   for (const n of names) expect(n).toMatch(NAME);
   for (const url of [`/children/assessments?class=${SECTION}`, assessmentHref(HOME()), assessmentHref(KEY()), paperHref(KEY(), "1")]) {
@@ -93,19 +94,13 @@ test("every row of Assessments is named topic · skill · level · kind · class
   }
 });
 
-test("each tile's number equals the rows behind it, and each lane's cards the table's rows at its steps (10)", async ({ page }) => {
-  await page.goto(`/children/assessments?view=table&class=${SECTION}`);
-  // the right side's tiles (page charter B6): the answers to judge are the rows' own, added up
+test("each fact's number equals the rows behind it (10; ADR 0213 B2: one table, the board's lanes are gone)", async ({ page }) => {
+  await page.goto(`/children/assessments?class=${SECTION}`);
   const tile = async (id: string) => Number(await page.locator(`[data-block=DetailPanel] [data-stat="${id}"] .b-stat-n`).innerText());
-  const rows = page.getByRole("table", { name: "Every assessment" }).locator("tbody tr");
-  await expect(rows.first()).toBeVisible(); // the page streams: its rows are read once they are there
-  const next = await rows.locator('td[data-label="Next"] a').allInnerTexts();
-  const waits = await rows.locator('td[data-label="Waits for"]').allInnerTexts();
+  const rows = page.getByRole("table", { name: "Every assessment" }).locator("tr[data-assessment]");
+  await expect(rows.first()).toBeAttached(); // the page streams: its rows are read once they are there
+  const waits = await rows.locator('td[data-label="Stage"]').evaluateAll((tds) => tds.map((t) => t.textContent ?? ""));
   expect(await tile("to-judge")).toBe(waits.reduce((n, w) => n + Number(/(\d+) answers? to judge/i.exec(w)?.[1] ?? 0), 0));
-  await page.goto(`/children/assessments?view=board&class=${SECTION}`);
-  await expect(page.locator("[data-lane]").first()).toBeVisible();
-  const lanes = await page.locator("[data-lane] .b-count").allInnerTexts();
-  expect(lanes.map(Number).reduce((a, b) => a + b, 0)).toBe(next.length);
 });
 
 test("the papers bar's three counts sum to the copies, and the stepper's amber step is the status word (12, 14)", async ({ page }) => {

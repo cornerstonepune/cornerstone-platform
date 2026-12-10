@@ -4,7 +4,8 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
 ## UX batch B2, assessments (thread "Redesign assessments pages", 10 Dec)
 - Kit fix (claude/project-thread-4qpggu, PR 1419): trail.tsx no longer hides on a top-level page; it shows back/forward + "Group › Page" (Teaching › Assessments) (P7 "no breadcrumb" on /children/assessments and every nested top-level route).
-- Pages PR next on plan/ux-b2-assessments: Assessments = one table, grade switch, topic groups, typed next action, ticks print. Then [key], [roll], report, upload, across, library, taxonomy, materials review.
+- Pages PR (plan/ux-b2-assessments): /children/assessments = one table, grade segments, folds per grade+topic, typed Next action per row, ticks print copies; board, lanes, topic view and view toggle deleted (?view=reading kept behind "Files read lately"). /worksheets/taxonomy = "Worksheets by case", one folded table per chapter. /across typed check + follow-up column. Tests moved with it: u87 -> u213, p61 deleted, ~25 specs re-pointed; u51 long-table counts per fold (tbody).
+- Next (second PR): [key] typed actions + no paging, [key]/[roll] purpose <= 20 words, report typed print, upload P13, /library convert or retire.
 
 ## Interface spec and kit (thread "Set UX quality bar and audit every page", 10 Dec, plan/ux-kit)
 - ADR 0213 ACCEPTED (Nimish 12:38 + 12:52 IST): 14 principles, 12 measured by docs/ux/probe.js; goal, thresholds, batches B0-B7 and log in docs/ux/GOAL.md. Read GOAL.md before any screen work.

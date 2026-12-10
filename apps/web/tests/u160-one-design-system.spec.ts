@@ -37,7 +37,6 @@ const OWN_TABLE_TODAY = new Set([
   "app/(app)/skill-sets/[code]/ways.tsx",
   "app/(app)/worksheets/[qr]/library-sheet.tsx",
   "app/(app)/worksheets/[qr]/page.tsx",
-  "app/(app)/worksheets/taxonomy/page.tsx",
 ]);
 // A typed length in a class (a width or padding typed in px or rem inside square brackets): pages that held one on 7 Dec 2026. Only shrinks.
 const LENGTH_TODAY = new Set([
