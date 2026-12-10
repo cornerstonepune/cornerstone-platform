@@ -4,14 +4,14 @@
 .ar-sheet { gap: 0; }
 .ar-band { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-3); padding: var(--space-4) var(--space-5); background: var(--brand-sand); border-bottom: var(--space-1) solid var(--brand-olive); color: var(--brand-basalt); }
 .ar-who { display: flex; align-items: center; gap: var(--space-3); }
-.ar-av { width: var(--space-7); height: var(--space-7); flex: none; display: grid; place-items: center; border-radius: var(--radius-pill); background: var(--brand-olive); color: var(--ground); font-weight: var(--weight-title); font-size: var(--text-lead); }
-.ar-name { font-size: var(--text-title-page); font-weight: var(--weight-title); line-height: var(--lh-title-page); }
+.ar-av { width: var(--space-7); height: var(--space-7); flex: none; display: grid; place-items: center; border-radius: var(--radius-pill); background: var(--brand-olive); color: var(--ground); font-weight: var(--weight-title-section); font-size: var(--text-lead); }
+.ar-name { font-size: var(--text-title-page); font-weight: var(--weight-title-section); line-height: var(--lh-title-page); }
 .ar-meta { font-size: var(--text-caption); color: var(--brand-bark); }
 .ar-score { display: grid; justify-items: end; gap: var(--space-1); }
 .ar-big { font-family: var(--font-num); font-size: var(--text-figure); font-weight: var(--weight-figure); line-height: 1; }
 .ar-big small { font-size: var(--text-label); font-weight: var(--weight-body); color: var(--brand-bark); margin-left: var(--space-1); }
 .ar-strip { display: flex; flex-wrap: wrap; gap: var(--space-1); justify-content: flex-end; }
-.ar-sq { width: var(--space-5); height: var(--space-5); display: grid; place-items: center; border-radius: var(--radius-small); font-size: var(--text-caption); font-weight: var(--weight-title); color: var(--ground); background: var(--state-ok); }
+.ar-sq { width: var(--space-5); height: var(--space-5); display: grid; place-items: center; border-radius: var(--radius-small); font-size: var(--text-caption); font-weight: var(--weight-title-section); color: var(--ground); background: var(--state-ok); }
 .ar-sq[data-mark="working"], .ar-sq[data-mark="wrong"] { background: var(--state-wait-fill); }
 .ar-sq[data-mark="blank"] { background: var(--state-quiet-bg); color: var(--ink-muted); border: 1px dashed var(--line-control); }
 .ar-body { display: grid; gap: var(--space-4); padding: var(--space-4) var(--space-5) var(--space-5); }
@@ -35,8 +35,8 @@
 .ar-mh { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-2); }
 .ar-q { color: var(--ink-muted); margin: 0; }
 .ar-work { font-family: var(--font-num); background: var(--surface); border-radius: var(--radius-small); padding: var(--space-2) var(--space-3); display: grid; gap: var(--space-1); }
-.ar-work [data-v="got"] { color: var(--state-wait); font-weight: var(--weight-title); }
-.ar-work [data-v="right"] { color: var(--state-ok); font-weight: var(--weight-title); }
+.ar-work [data-v="got"] { color: var(--state-wait); font-weight: var(--weight-title-section); }
+.ar-work [data-v="right"] { color: var(--state-ok); font-weight: var(--weight-title-section); }
 .ar-try b { color: var(--state-ok); }
 .ar-qs { display: grid; gap: var(--space-2); grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); }
 .ar-qt { border: 1px solid var(--line); border-radius: var(--radius-control); padding: var(--space-2) var(--space-3); display: grid; gap: var(--space-0); font-size: var(--text-secondary); }
