@@ -24,17 +24,25 @@ def _build(conn: db.Conn, tenant: db.Id, build_id: str) -> dict[str, Any]:
     return found
 
 
-def estimate(conn: db.Conn, tenant: db.Id, build_id: str, step: str) -> dict[str, Any]:
-    """What running `step` of the build would do and cost, by code: no call, no row written."""
+def estimate(conn: db.Conn, tenant: db.Id, build_id: str, step: str, only: list[str] | None = None) -> dict[str, Any]:
+    """What running `step` of the build would do and cost, by code: no call, no row written. `only`: just those rows
+    (objectives, for step 6's refused rows)."""
     b = _build(conn, tenant, build_id)
     if step == "lessons":
-        e = lessons.estimate(conn, tenant, b["grade"])
-        return {"step": step, "items": e.lessons, "rupees": e.rupees, "worst_rupees": e.worst_rupees}
+        es = [lessons.estimate(conn, tenant, b["grade"], lo=lo) for lo in only] if only else [
+            lessons.estimate(conn, tenant, b["grade"])
+        ]
+        return {
+            "step": step,
+            "items": sum(e.lessons for e in es),
+            "rupees": sum(e.rupees for e in es),
+            "worst_rupees": sum(e.worst_rupees for e in es),
+        }
     plan = units.plan(conn, tenant, b["grade"])
     return {"step": step, "items": sum(len(u.los) for u in plan.units), "rupees": 0.0, "worst_rupees": 0.0}
 
 
-def start(tenant: db.Id, build_id: str, step: str, by: db.Id) -> str:
+def start(tenant: db.Id, build_id: str, step: str, by: db.Id, only: list[str] | None = None) -> str:
     """One run of `step` for the build, kept as a `flow_run` and committed before the work begins (the page watches it).
     Returns the run's id; `work` does it."""
     with db.connect() as conn:
@@ -49,7 +57,7 @@ def start(tenant: db.Id, build_id: str, step: str, by: db.Id) -> str:
                         tenant,
                         FLOW,
                         f"studio:{by}",
-                        Jsonb({"build": build_id, "step": step, "by": str(by)}),
+                        Jsonb({"build": build_id, "step": step, "by": str(by), "only": only or []}),
                         f"{build_id}:{step}",
                     ),
                 )["id"]
@@ -74,21 +82,21 @@ def pause(conn: db.Conn, tenant: db.Id, run_id: str) -> None:
         raise Refused(409, "That run is not running.")
 
 
-def _units(conn: db.Conn, tenant: db.Id, b: dict[str, Any], run_id: str) -> int:
+def _units(conn: db.Conn, tenant: db.Id, b: dict[str, Any], run_id: str, only: list[str]) -> int:
     """Step 5, code: each unplaced objective of the grade into its unit. One item: the whole plan."""
     plan = units.plan(conn, tenant, b["grade"])
     units.apply(conn, tenant, plan, by=f"studio run {run_id}")
     return sum(len(u.los) for u in plan.units)
 
 
-def _lessons(conn: db.Conn, tenant: db.Id, b: dict[str, Any], run_id: str) -> int:
-    """Step 6: a lesson for each objective waiting for one, an objective at a time, each kept as it is made."""
+def _lessons(conn: db.Conn, tenant: db.Id, b: dict[str, Any], run_id: str, only: list[str]) -> int:
+    """Step 6: a lesson for each objective waiting for one (or only those named), an objective at a time, each kept
+    as it is made."""
     ask, done = machines.model_ask(conn), 0
-    todo, _ = lessons.plan(conn, tenant, b["grade"])
-    for t in todo:
+    for lo in only or [t.code for t in lessons.plan(conn, tenant, b["grade"])[0]]:
         if _paused(conn, run_id):
             break
-        lessons.make(conn, tenant, b["grade"], ask, lo=t.code)
+        lessons.make(conn, tenant, b["grade"], ask, lo=lo)
         conn.commit()
         done += 1
     return done
@@ -104,7 +112,7 @@ def work(tenant: db.Id, run_id: str) -> None:
         req = db.one(conn, "select request from flow_run where id = %s", (run_id,))["request"]
         try:
             b = _build(conn, tenant, req["build"])
-            done, status, why = _STEPS[req["step"]](conn, tenant, b, run_id), "ok", None
+            done, status, why = _STEPS[req["step"]](conn, tenant, b, run_id, req.get("only") or []), "ok", None
         except Exception as e:  # the run says why; the request that started it has already answered
             conn.rollback()
             done, status, why = None, "error", str(e)[:2000]
