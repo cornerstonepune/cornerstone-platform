@@ -53,9 +53,11 @@ test("2. the desk's row for the year reads that year's paid and balance", async 
 test("3. an amount longer than 8 digits is refused and nothing changes @core", async ({ page }) => {
   await page.goto(`/fees/${f.family}?year=2026-27`);
   const line = page.getByRole("region", { name: "What is owed" }).getByRole("row").filter({ hasText: "2nd instalment" });
+  await line.getByRole("button", { name: "Change" }).click();
   await line.getByLabel("New amount").fill("123456789012");
-  await line.getByLabel("Comment").fill(`too long ${TAG}`);
-  await line.getByRole("button", { name: "Correct" }).click();
-  await expect(page.getByText("The new amount must be a number above 0: nothing was changed.")).toBeVisible();
+  await line.getByLabel(/^Why/).fill(`too long ${TAG}`);
+  await line.getByRole("button", { name: "Review change" }).click();
+  await expect(line.getByRole("alert")).toHaveText("The new amount must be a number above 0, with at most 2 decimals.");
+  await expect(line.getByRole("button", { name: "Confirm change" })).toHaveCount(0);
   await expect(page.getByText("Owed ₹50,000.00 · paid ₹50,000.00")).toBeVisible();
 });
