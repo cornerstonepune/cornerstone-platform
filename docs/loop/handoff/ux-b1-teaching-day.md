@@ -34,3 +34,13 @@ Thread "Redesign teaching day pages", PR 1426. Converts /my-day, /notes (+[id]),
 - Local sweep (probe v2.3, copy DB): my-day, my-day work, notes, timetable, build, rules (all tags), delayed 12/12 at 1440 and 390. Make 12/12 at 1440; at 390 5.5 screens with 19 test classes in the copy (196 px phone cards): measure on live.
 - Specs run: m1-14a, u74 (rules, history), u107, m2-make-papers, u110, u102, u15, u96, u60, u13, m1-04, u95, u76, u65: 96 pass. Failing, and failing on main too (not this change): u74 #263 (rail foot text "SetupSchool setup", since #1446), m1-04 #81 (`.b-progress` is not inside the card link since LaneTable), u96 #122 (no "My tasks" heading since Section), u65 #77 (a card with no typed action in the copy's data). All nightly-only.
 - Not verified: live. Re-measure on live once the speed thread clears it.
+
+## Round 2, live re-measure (10 Dec ~15:40 UTC) and PR 1488
+
+- Live after PR 1482: notes, make, build, rules tags 12/12 at 1440 and 390. Scores per page: docs/ux/log/2026-12-10-b1-live-fixes.md.
+- PR 1488 fixes the live fails: My day Subject column 13rem (a wrapped subject made a 54 px row), phone-card counts wrap
+  (`table.list td .b-progress`), Delayed lessons = Day tags with counts, one "When" column, 15 rows then "Show all".
+- Open, Nimish's call (card 15:35 UTC): Timetable 10/12 on live. 8 subjects give 21 fills (card tints + Lessons-by-subject
+  bar, pinned by u87 #141) and the 14-period week grid runs 1.6 screens without a heading. A probe change exempting the
+  subject scheme from P11 was refused by auto mode: only Nimish can make or approve it.
+- Live at 390: resizing the Chrome window does nothing; probe a 390 px same-origin iframe instead (tab must be active).
