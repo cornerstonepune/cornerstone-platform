@@ -175,8 +175,8 @@ test("a child's page says their standing once, topic by topic, the ones that nee
   await expect(shown.getByRole("list", { name: "Data handling" }).locator("li[data-skill]")).toBeVisible();
   // the key, one line
   await expect(page.locator("details[data-colour-key]")).toHaveCount(1);
-  // nothing runs past its panel's edge: the parent report's state was a pill, which does not wrap
-  await expect(page.getByRole("region", { name: "Parent report" })).toBeVisible();
+  // the parent report is a tab with its own page, its state a word on the tab (Nimish, 10 Dec); nothing runs past its panel's edge
+  await expect(page.locator("[data-child-tabs]").getByRole("link", { name: /^Parent report/ })).toHaveAttribute("href", `/growth/${kids.Asha}/parent`);
   const over = await page.getByRole("main").getByRole("region").evaluateAll((els) =>
     els.filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.getAttribute("aria-label")),
   );

@@ -160,6 +160,7 @@
   --radius-small: 6px;
   --radius-pill: 999px;
   --shadow-card: 0 0 0 1px #eceef2, 0 1px 2px rgb(16 24 40 / 0.04), 0 1px 3px rgb(16 24 40 / 0.06);
+  --shadow-tile: 0 1px 2px rgb(16 24 40 / 0.06), 0 2px 6px -2px rgb(16 24 40 / 0.05);
   --shadow-lift: 0 0 0 1px #e3e6eb, 0 6px 16px -4px rgb(16 24 40 / 0.1), 0 1px 3px rgb(16 24 40 / 0.06);
   --shadow-pop: 0 0 0 1px #eceef2, 0 24px 48px -12px rgb(16 24 40 / 0.18);
   --glass-blur: blur(16px) saturate(1.4);
@@ -269,6 +270,7 @@
     --stage-primary: #c4a8f5;
     --stage-primary-bg: #2a1d45;
     --shadow-card: 0 0 0 1px #23252a;
+    --shadow-tile: 0 1px 2px rgb(0 0 0 / 0.4);
     --shadow-lift: 0 0 0 1px #3d414a, 0 8px 20px rgb(0 0 0 / 0.4);
     --shadow-pop: 0 0 0 1px #2a2d33, 0 24px 48px -12px rgb(0 0 0 / 0.6);
   }

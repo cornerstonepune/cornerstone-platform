@@ -9,7 +9,7 @@ goal: >
 # approve". Today's own groups keep their names (Assessments, Curriculum, Children) until Today moves (UI-3).
 says:
   - words: "Make sure that the navigation and all the menu items are perfect"
-    proved_by: "apps/web/tests/u171-rail.spec.ts::1. at 1440 the rail is a strip of icons at the left with the groups in order, outside the bar, and opens on hover"
+    proved_by: "apps/web/tests/u171-rail.spec.ts::1. at 1440 the rail is a strip of named icons at the left, outside the bar, and its toggle widens it to the groups and names, kept"
   - words: "make it easy to navigate"
     proved_by: "apps/web/tests/u171-rail.spec.ts::9. no step of the week is a dead end: each page of the menu ends on a next step or opens one"
   - words: "Subject-agnostic: nothing in the shared blocks or the menu names Maths or English"

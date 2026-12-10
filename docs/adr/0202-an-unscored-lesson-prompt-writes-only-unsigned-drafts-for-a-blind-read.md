@@ -27,3 +27,10 @@ engine rightly refuses to run an inactive prompt, so no lesson could be written 
 - When the prompt passes its bars (or Nimish's blind read passes and he says so), set SKILL.md `active: true` and the flag to
   false; drafts are then re-checked or rewritten as `checked` before any sign.
 - Switch the flag off to stop drafts at once; drafts already written stay unsigned.
+
+## Amendment, 10 Dec 2026: his read stands in for the score
+
+Nimish read the G2 pack whole (all 29 drafts the checker passed, `/mnt/project-files/lessons/g2-drafts-for-nimish-2026-12-10.md`), said "this is perfect", and chose "Yes, sign all 29 live" on the card "Sign the 29 G2 drafts live in your name, marked pre-educator?" (17:32 IST).
+
+So `engine curriculum lessons-sign --grade G2 --by <signer> --read-drafts` (run `lessons_sign_read_g2`) makes the grade's drafts live along with its checked lessons, under the ADR 0200 exception: named signer only, flag on, each marked pre-educator. Run it before any new drafts of that grade are written, so only what he read goes live. Without `--read-drafts` a draft is still never signed.
+Goal: `test_the_signer_who_read_the_drafts_whole_makes_them_live_and_no_one_else_can`.
