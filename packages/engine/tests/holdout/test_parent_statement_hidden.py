@@ -21,13 +21,20 @@ def school():
 
 
 def _balance(s, family):
-    return s["c"].execute("select balance from fee_account where family_id = %s", (family,)).fetchone()["balance"]
+    return (
+        s["c"]
+        .execute("select balance from fee_account where family_id = %s", (family,))
+        .fetchone()["balance"]
+    )
 
 
 def test_a_parent_sees_only_their_own_familys_charges_and_payments(school):
     a, b = school["a"], school["b"]
     rows = desk.as_web(school, None, STATEMENT, (a["parent"],))
-    assert [(r["entry"], r["charged"], r["due"]) for r in rows] == [("charge", 10000, True), ("charge", 7000, False)]
+    assert [(r["entry"], r["charged"], r["due"]) for r in rows] == [
+        ("charge", 10000, True),
+        ("charge", 7000, False),
+    ]
     assert rows[-1]["balance"] == _balance(school, a["family"]) == 17000
     theirs = desk.as_web(school, None, STATEMENT, (b["parent"],))
     assert [(r["entry"], r["paid"], r["route"]) for r in theirs] == [("payment", 5000, "transfer")]
