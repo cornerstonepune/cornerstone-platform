@@ -7,9 +7,10 @@ import os
 
 import pytest
 
-from engine.core import history
+from engine.core import history, settings
+from engine.core.staff_write import grant
 from tests import rows, studio_rows
-from tests.api.test_studio_lesson_routes import _fix, _lesson, _person, _rules, _sign, _state
+from tests.api.test_studio_lesson_routes import _fix, _lesson, _rules, _sign, _state
 from tests.api.test_studio_lesson_routes import engine as engine  # the lesson routes' fixture
 
 pytestmark = pytest.mark.skipif(not os.getenv("DATABASE_URL"), reason="needs DATABASE_URL (see .env.example)")
@@ -51,7 +52,9 @@ def test_an_educators_signature_that_writes_nothing_is_refused_too(engine):
     client, conn = engine
     made = studio_rows.a_build(conn)
     _rules(conn, False)
-    _, educator = _person(conn)
+    sid, educator = rows.a_member_of_staff(conn)  # an educator of a class of the lesson's grade
+    cls = rows.a_class(conn, f"Guard {str(sid)[:8]}", band=studio_rows.GRADE)
+    grant(conn, rows.tenant(conn), sid, "class_teacher", settings.school_today(conn), "test", class_id=cls)
     conn.execute(
         "update lesson set checked_by = null where tenant_id = %s and code = 'TST-L2'", (rows.tenant(conn),)
     )

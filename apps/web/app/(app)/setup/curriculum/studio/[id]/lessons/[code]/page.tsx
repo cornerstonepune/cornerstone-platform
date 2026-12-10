@@ -150,7 +150,7 @@ export default async function StudioLessonPage({ params }: { params: Promise<{ i
               ))}
               <li data-checker className="flex flex-wrap items-center gap-[var(--space-1)]">
                 <StatusChip state={l.checker ? "done" : "notYet"} words="checker" compact />
-                <span>{l.checker ? `${l.checker.note} (${l.checker.by})` : "Not checked yet."}</span>
+                <span>{l.checker ? `Checked by ${l.checker.by}.` : "Not checked yet."}</span>
               </li>
             </ul>
           </Card>

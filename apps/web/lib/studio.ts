@@ -171,7 +171,8 @@ export type Lesson = {
   status: string;
   pre_educator: boolean;
   checks: LessonCheck[];
-  checker: { by: string; note: string } | null;
+  /** Who checked it; the checker keeps no note, so none is shown. */
+  checker: { by: string } | null;
   questions: { level: string; count: number; example: string | null }[];
   queue: { waiting: number; at: number | null; oldest_days: number | null; previous: string | null; next: string | null };
   signing: Signing;

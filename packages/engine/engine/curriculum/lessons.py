@@ -316,13 +316,28 @@ update lesson set status = 'live', countersigned_by = %(who)s, countersigned_at 
 where tenant_id = %(t)s and code = %(code)s and status = 'signed' and signed_by is distinct from %(who)s"""
 
 
+_EDUCATOR_OF = """
+select exists (
+  select 1 from staff_role_grant g join school_class c on c.id = g.school_class_id and c.tenant_id = g.tenant_id
+  join lesson l on l.tenant_id = g.tenant_id and l.code = %(code)s
+  join curriculum_unit u on u.tenant_id = l.tenant_id and u.code = l.unit_code and u.grade = c.grade_code
+  where g.tenant_id = %(t)s and g.staff_id = %(who)s and g.valid_from <= %(today)s
+    and (g.valid_to is null or g.valid_to > %(today)s)) as ok"""
+
+
+def educator_of(conn: db.Conn, t: db.Id, code: str, who: Any) -> bool:
+    """`who` holds a class today of the grade lesson `code` is for (a role grant with a class, `staff_role_grant`)."""
+    today = settings.school_today(conn, t)
+    return bool(db.one(conn, _EDUCATOR_OF, {"t": t, "code": code, "who": who, "today": today})["ok"])
+
+
 class NotWaiting(ValueError):
     """The lesson is not (or no longer) waiting for that signature: nothing was written."""
 
 
 def sign_g2(conn: db.Conn, t: db.Id, subject: str, code: str, who: Any) -> str:
-    """ADR 0195 gate G2 for one lesson, with config FLAG_KEY off: an educator who is not the subject's named signer signs
-    a `checked` lesson (`signed`), then the named signer countersigns it (`live`). The lesson's row is locked while it is
+    """ADR 0195 gate G2 for one lesson, with config FLAG_KEY off: an educator of a class of its grade (`educator_of`) who
+    is not the subject's named signer signs a `checked` lesson (`signed`), then the named signer countersigns it (`live`). The lesson's row is locked while it is
     read and signed, and each update is guarded by the status it was read in. Returns what was done ("signed",
     "countersigned"); refused (NotAllowed) with the flag on or for the wrong person at either step, and (NotWaiting) when
     the signature would write nothing."""
@@ -337,6 +352,8 @@ def sign_g2(conn: db.Conn, t: db.Id, subject: str, code: str, who: Any) -> str:
     if found["status"] == "checked":
         if named:
             raise NotAllowed("an educator signs first; the subject's named signer countersigns")
+        if not educator_of(conn, t, code, who):
+            raise NotAllowed("only an educator of a class of this lesson's grade signs it first")
         if conn.execute(_EDUCATOR_SIGNS, {"t": t, "code": code, "who": who}).rowcount != 1:
             raise NotWaiting(f"lesson {code} was not signed: it has no checker's pass")
         return "signed"

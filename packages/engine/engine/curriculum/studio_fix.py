@@ -178,14 +178,14 @@ def _edit_line(conn: db.Conn, tenant: db.Id, build: dict, key: str, change: dict
     if was["status"] in SIGNED:
         raise Refused(409, f"Lesson {key} is {was['status']}; a signed lesson is not edited.")
     part, text = change["part"], change["text"]
-    # the update writes only while the lesson is still as it was read: not signed, not live
-    guard = " and status = %s"
+    # the update writes only while the lesson is still as it was read: not signed, not live. A checked lesson goes back
+    # to the checker (`draft`, no checker): the signer never signs words the checker did not see (ADR 0195).
+    guard = ", status = case when status = 'checked' then 'draft' else status end, checked_by = case when status ="
+    guard += " 'checked' then null else checked_by end where tenant_id = %s and code = %s and status = %s"
     if part in _ONE_LINE:
         before, after = {"part": part, "text": was[part]}, {"part": part, "text": text}
         wrote = conn.execute(
-            sql.SQL(
-                "update lesson set {c} = %s, updated_at = now() where tenant_id = %s and code = %s" + guard
-            ).format(c=sql.Identifier(part)),
+            sql.SQL("update lesson set {c} = %s, updated_at = now()" + guard).format(c=sql.Identifier(part)),
             (text, tenant, key, was["status"]),
         ).rowcount
     else:
@@ -194,7 +194,9 @@ def _edit_line(conn: db.Conn, tenant: db.Id, build: dict, key: str, change: dict
         if line is None:
             raise Refused(400, f"Say which line of {part.capitalize()} to change (1 to {len(steps)}).")
         if not 1 <= line <= len(steps):
-            raise Refused(404, f"{part.capitalize()} of lesson {key} has no line {line}.")
+            raise Refused(
+                400, f"{part.capitalize()} of lesson {key} has no line {line} (it has 1 to {len(steps)})."
+            )
         before, after = (
             {"part": part, "line": line, "text": steps[line - 1]},
             {"part": part, "line": line, "text": text},
@@ -202,8 +204,7 @@ def _edit_line(conn: db.Conn, tenant: db.Id, build: dict, key: str, change: dict
         steps[line - 1] = text
         wrote = conn.execute(
             sql.SQL(
-                "update lesson set {c} = jsonb_set({c}, '{{steps}}', %s), updated_at = now()"
-                " where tenant_id = %s and code = %s" + guard
+                "update lesson set {c} = jsonb_set({c}, '{{steps}}', %s), updated_at = now()" + guard
             ).format(c=sql.Identifier(part)),
             (Jsonb(steps), tenant, key, was["status"]),
         ).rowcount

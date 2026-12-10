@@ -76,7 +76,8 @@ def lesson(
         "status": r["status"],
         "pre_educator": r["pre_educator"],
         "checks": checks(r),
-        "checker": {"by": r["checked_by"], "note": "No fault found."} if r["checked_by"] else None,
+        # who checked it; the checker keeps no note, so none is shown (never made-up words)
+        "checker": {"by": r["checked_by"]} if r["checked_by"] else None,
         "questions": questions(conn, tenant, r["lo"]),
         "queue": queue(conn, tenant, build, r["code"]),
         "signing": signing(conn, tenant, build, r, who),
@@ -214,15 +215,17 @@ def _next(r: dict[str, Any], alone: bool) -> str | None:
     return None
 
 
-def _may(r: dict[str, Any], step: str | None, alone: bool, signer: str | None, who: db.Id | None) -> bool:
+def _may(
+    r: dict[str, Any], step: str | None, alone: bool, signer: str | None, who: db.Id | None, educator: bool
+) -> bool:
     """ADR 0200 (setting on): only the named signer signs. ADR 0195 G2 (off): an educator who is not the named signer
-    signs, then the named signer, who did not sign it, countersigns."""
+    signs (an educator of a class of the lesson's grade), then the named signer, who did not sign it, countersigns."""
     if step is None or who is None or signer is None:
         return False
     named = signer == str(who)
     if alone or step == "countersign":
         return named and (step == "sign" or str(r["signed_by"]) != str(who))
-    return not named
+    return not named and educator
 
 
 def signing(
@@ -239,7 +242,9 @@ def signing(
         "mode": "pre_educator" if alone else "educator_then_countersign",
         "signer": signer,
         "next": step,
-        "can_sign": _may(r, step, alone, signer, who),
+        "can_sign": _may(
+            r, step, alone, signer, who, who is not None and lessons.educator_of(conn, tenant, r["code"], who)
+        ),
         "version": version(conn, tenant, r["code"]),
         "seen": r["seen"],
         "signed_by": str(r["signed_by"]) if r["signed_by"] else None,
