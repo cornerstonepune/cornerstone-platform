@@ -561,6 +561,18 @@
    "description": "How far back `engine live watch` counts the set-password emails that could not be sent (goals/auth-email-password.yaml)"
   },
   {
+   "key": "watch.db_slow_ms",
+   "value": 500,
+   "unit": "milliseconds",
+   "description": "`engine live watch` says the database is slow when counting the staff rows takes longer than this (a calm live answers in a few ms)"
+  },
+  {
+   "key": "watch.long_statement_seconds",
+   "value": 60,
+   "unit": "seconds",
+   "description": "`engine live watch` names the database statements of other clients running longer than this"
+  },
+  {
    "key": "across.papers_missing_days",
    "value": 3,
    "unit": "days",
