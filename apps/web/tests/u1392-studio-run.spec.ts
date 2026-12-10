@@ -116,3 +116,24 @@ test("3. step 6 lists the lessons with how each opens, its minutes and its statu
   await expect(lesson).toContainText("Draft");
   await c.close();
 });
+
+test("4. a mapping fix: the lead removes a framework link; it leaves the list, the fix log keeps it and step 4's kept share drops to 50%", async ({ browser }) => {
+  const { c, page } = await as(browser, LEAD.email);
+  await page.goto(`${here}?step=link&tab=mappings`);
+  await expect(page.locator('[data-step="link"] [data-kept]')).toHaveText("AI kept as is 100%");
+  const row = page.locator(`[data-row="${LINK_1}"]`);
+  await expect(row).toContainText("Placeholder statement 1");
+  await expect(row.locator("[data-old-name]")).toHaveText("U1392 two-digit add");
+  await row.getByRole("button", { name: "Remove" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Save" }).click();
+  await expect(page.locator(`[data-row="${LINK_1}"]`)).toHaveCount(0);
+  await expect(page.locator(`[data-row="${LINK_2}"]`)).toHaveCount(1);
+  await expect(page.locator('[data-step="link"] [data-kept]')).toHaveText("AI kept as is 50%");
+  await page.getByRole("link", { name: /^Fixes and accuracy/ }).click();
+  const fix = page.locator("[data-fix]");
+  await expect(fix).toHaveCount(1);
+  await expect(fix).toContainText(LEAD.name);
+  await expect(fix).toContainText("S1");
+  await expect(fix).toContainText("Removed");
+  await c.close();
+});
