@@ -138,7 +138,7 @@ async function expected(days: string[]) {
 }
 const tile = async (page: Page, id: string) => Number((await panel(page).locator(`[data-stat="${id}"] .b-stat-n`).innerText()).replace(/,/g, ""));
 
-test("B2 right, nothing chosen: stat tiles for the week shown: lessons, % by subject, moved, clashes; and they follow the week", async ({ page }) => {
+test("B2 right, nothing chosen: stat tiles for the week shown: lessons, moved, clashes; and they follow the week", async ({ page }) => {
   for (const [days, day] of [[weekA(), f.days[1]], [weekB(), f.days[6]]] as const) {
     const want = await expected([...days]);
     await page.goto(week(day));
@@ -147,12 +147,8 @@ test("B2 right, nothing chosen: stat tiles for the week shown: lessons, % by sub
     expect(await tile(page, "lessons")).toBe(want.lessons);
     expect(await tile(page, "moved")).toBe(want.moved);
     expect(await tile(page, "clashes")).toBe(want.clashes);
-    // the mini bar: each subject of the week by its name, its whole percent; together 100
-    // the mini bar is the summary's other fact: at the page's foot since 13 Nov 2026 (no right column with nothing chosen)
-    const mix = page.locator("[data-panel-more] [data-block=SubjectMix]");
-    await expect(mix.locator(".b-sbar i")).toHaveCount(want.shares.length);
-    for (const s of want.shares) await expect(mix.locator(`[data-subject-share="${s.label}"]`)).toContainText(`${s.pc}%`);
-    expect(want.shares.reduce((t, s) => t + s.pc, 0)).toBe(100);
+    // each subject's share is Time by subject's, not the week's: no mini bar under the week (Nimish, 10 Dec)
+    await expect(page.locator("[data-block=SubjectMix]")).toHaveCount(0);
   }
   // the fixture's hand move is in week A, so the two weeks differ and the tiles are the week's, not the fortnight's
   expect((await expected(weekA())).moved).toBeGreaterThan(0);

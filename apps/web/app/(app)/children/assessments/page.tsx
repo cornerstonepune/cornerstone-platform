@@ -1,6 +1,7 @@
 import { NotYours } from "@/components/not-yours";
 import { requireRight } from "@/lib/rights";
 import Link from "@/components/link";
+import { AssessmentTabs } from "@/components/assessment-tabs";
 import { Screen } from "@/components/app-frame";
 import { DataTable } from "@/components/data-table";
 import { DetailPanel, parseOpen, type Opened } from "@/components/detail-panel";
@@ -157,6 +158,7 @@ export default async function AssessmentsPage({ searchParams }: Props) {
   };
   // the topic is said in a row only while the rows shown are on more than one
   const manyTopics = new Set(rows.map(topicKey)).size > 1;
+  const SHORT_NAME = 26;
   const shortOf = (r: Row) => {
     const own = chosen.get(r.key);
     if (own) return own;
@@ -164,9 +166,15 @@ export default async function AssessmentsPage({ searchParams }: Props) {
     const sk = areas.length ? areas.map((x) => x.name) : r.a.skills;
     const lv = areas.length ? areas.map((x) => x.level) : r.a.levels;
     // the first skill by name and how many more, then each skill's level: papers on the same skills are told apart by their levels
-    const what = sk.length === 0 ? r.a.title : sk.length > 2 ? `${sk[0]} + ${sk.length - 1} more` : sk.join(", ");
-    const levels = new Set(lv).size === 1 ? lv[0] : lv.join(", ");
-    return [manyTopics ? topicOf(topicKey(r)) : null, what, levels || null, r.a.roll ? `Sr. No. ${r.a.roll}` : null].filter(Boolean).join(" · ");
+    // one line, never cut: the shortest skill's name leads, and a paper whose skills all have long names is said as "3 skills"
+    const lead = [...sk].sort((x, y) => x.length - y.length)[0] ?? "";
+    const what =
+      sk.length === 0 ? r.a.title
+      : sk.length === 1 ? (sk[0].length <= SHORT_NAME ? sk[0] : "1 skill")
+      : lead.length <= SHORT_NAME ? `${lead} + ${sk.length - 1} more`
+      : `${sk.length} skills`;
+    const levels = [...new Set(lv)].join(", "); // each level once: "Hard, Medium", never "Hard, Hard, Medium"
+    return [manyTopics ? topicOf(topicKey(r)) : null, what, levels || null].filter(Boolean).join(" · ");
   };
   const fullOf = (r: Row) => {
     const areas = areasOf(r);
@@ -176,7 +184,7 @@ export default async function AssessmentsPage({ searchParams }: Props) {
 
   const columns: Column<Row>[] = [
     { key: "name", label: "Paper", keep: true, value: (r) => shortOf(r), cell: (r) => (
-        <Link href={assessmentHref(r.key)} data-assessment-row="" title={fullOf(r)}>{shortOf(r)}</Link>
+        <Link href={assessmentHref(r.key)} data-assessment-row="" title={fullOf(r)} className="whitespace-nowrap">{shortOf(r)}</Link>
       ),
     },
     ...(oneClass ? [] : [{ key: "class", label: "Class", value: (r: Row) => r.a.section ?? (r.a.band ? g.name(r.a.band) : null), cell: (r: Row) => <span className="whitespace-nowrap">{r.a.section ?? (r.a.band ? g.name(r.a.band) : null)}</span> }]),
@@ -205,6 +213,8 @@ export default async function AssessmentsPage({ searchParams }: Props) {
   const printable = (r: Row) => (r.w.action.kind === "approve" ? "" : r.a.qrs.join(","));
 
   return (
+    <>
+    <AssessmentTabs />
     <Screen
       stage="Teaching · grades 1 to 4"
       title="Assessments"
@@ -323,5 +333,6 @@ export default async function AssessmentsPage({ searchParams }: Props) {
         </>
       )}
     </Screen>
+    </>
   );
 }

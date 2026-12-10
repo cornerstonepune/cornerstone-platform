@@ -263,8 +263,9 @@
   .b-fgrid a.b-dh:hover { background: var(--surface); }
   .b-fgrid .b-tm { display: grid; align-content: start; justify-items: end; padding: var(--space-1) var(--space-1) 0 0; font-size: var(--text-label); font-variant-numeric: tabular-nums; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
   .b-fgrid .b-tm-end { font-size: var(--text-caption); color: var(--ink-muted); }
-  .b-act { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
-  .b-cell .b-subj { display: flex; align-items: center; gap: var(--space-1); min-width: 0; font-size: var(--text-caption); font-weight: 600; color: var(--si, var(--s)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* a lesson block's activity name (not the kit's typed action .b-act, whose button look it took on by sharing the name) */
+  .b-cact { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+  .b-cell .b-subj { display: flex; align-items: center; gap: var(--space-1); min-width: 0; font-size: var(--text-caption); font-weight: 600; color: var(--si, var(--s)); overflow-wrap: anywhere; } /* wraps, never cut (P13) */
   .b-cell { --ring: 0 0 0 0 transparent; gap: var(--space-1); min-height: 84px; height: 100%; padding: var(--space-2); --card-bg: var(--sb); box-shadow: var(--ring); }
   .b-cell[data-press]:hover { box-shadow: var(--ring); }
   .b-cell[aria-current="time"] { --ring: 0 0 0 2px var(--action); }
@@ -347,8 +348,9 @@
   .b-kcard .b-sub, .b-kcard .b-progress { display: block; margin-top: var(--space-0); font-size: var(--text-label); font-weight: 400; color: var(--ink-muted); }
   .b-kcard [data-status] { grid-column: 2; justify-self: start; }
   .b-kitem:has(.b-kcard.b-selected) { box-shadow: 0 0 0 3px var(--action); }
-  .b-kitem .b-kact { box-sizing: border-box; margin: 0 var(--space-2) var(--space-2); width: calc(100% - 2 * var(--space-2)); height: 3rem; padding: 0 var(--space-2); justify-content: center; text-align: center; line-height: 1.2; white-space: normal; overflow-wrap: normal; word-break: normal; }
+  li.b-kitem .b-kact { box-sizing: border-box; margin: 0 var(--space-2) var(--space-2); width: calc(100% - 2 * var(--space-2)); height: 3rem; padding: 0 var(--space-2); justify-content: center; text-align: center; line-height: 1.2; white-space: normal; overflow-wrap: normal; word-break: normal; }
   .b-kcard .b-ktitle, .b-kcard .b-sub, .b-kcard .b-progress { overflow-wrap: anywhere; }
+  table.list td .b-progress { white-space: normal; min-width: 0; } /* a phone card's count wraps under its label, never past the card (P3) */
   .b-copyrow { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-2); min-height: var(--tap); padding: var(--space-1) var(--space-2); color: var(--ink); text-decoration: none; border-radius: var(--radius-control); }
   .b-copyrow:hover { background: var(--highlight); }
   .b-copyrow [data-says] { margin-left: auto; font-size: var(--text-label); color: var(--ink-muted); }
@@ -601,6 +603,8 @@
   .b-gchip[data-stage="early"], .b-avatar[data-stage="early"] { background: var(--stage-early-bg); color: var(--stage-early); }
   .b-gchip[data-stage="kg"], .b-avatar[data-stage="kg"] { background: var(--stage-kg-bg); color: var(--stage-kg); }
   .b-gchip[data-stage="primary"], .b-avatar[data-stage="primary"] { background: var(--stage-primary-bg); color: var(--stage-primary); }
+  a.b-gchip { text-decoration: none; }
+  a.b-gchip:hover, a.b-gchip:focus-visible { box-shadow: inset 0 0 0 1px currentColor; }
 
   /* Typed school actions (ADR 0213, P2; components/ui/action.tsx): one drawing and one colour per kind of job, on every page */
   .b-act { display: inline-flex; align-items: center; gap: var(--space-1); min-height: calc(var(--tap) - var(--space-0)); padding: 0 var(--space-2) 0 var(--space-0); border: 1px solid var(--line-control); border-radius: var(--radius-control); background: var(--ground); color: var(--ink); font: inherit; font-size: var(--text-secondary); font-weight: 600; white-space: nowrap; text-decoration: none; cursor: pointer; }

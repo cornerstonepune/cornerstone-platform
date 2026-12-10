@@ -10,3 +10,19 @@ Thread "Redesign fees, money and stock pages". PR 1431 (plan/ux-b5). Kit part Se
 - Done (PR 1441): /fees/[family] money edits are reviewed then confirmed: Change/Reverse on charges (ChangeLine, ReverseLine in [family]/confirm.tsx), Fix on payments (FixPayment), Bounced confirmed (ChequeMark). Trap: a type=button that becomes the submit at the same spot submits on the same click; give the buttons keys.
 - u121 "worst case at 400 px" needed 44 px Back/Forward: fixed by kit PR 1419.
 - P7 fails on /fees, /money, /stock: the h1 is the tab name ("Fees 2027-28", "My claims", "On hand"), pinned by u147, u185, u120, u123.
+
+## /fees one table (PR after live review, 10 Dec)
+- Families view: one table, tags for status/needs a check/grade, 20 rows then "show all"; By grade view (?view=grades) holds the grade money (u175 opens it). Row actions stay Details + Remind (u156).
+- Left: at 390 the cards make the page 9.5 screens (cap 4); a phone-only row cap needs a kit answer.
+
+## 2026-12-10 grade chip href
+By grade cells use GradeChip href (kit 1464). Family grade chips stay unlinked (P6 link cap). Next: live check of /fees, /money, /stock one page at a time.
+
+## 2026-12-10 child names
+Fees Children column: first name, nowrap, full name in title. Left: /fees at 390 is 5.5 screens (cap 4).
+
+## 2026-12-10 live probe
+Live 1440: /fees 10 (Next due + actions spilled 4 px; widened to 11.75rem), By grade 12, Claims 12, Stock 12 (empty). Child names were already first names.
+
+## 2026-12-10 live finish
+Rules side-by-side kinds, New claim two columns, Fees phone cap 8 (globals.css [data-phone-cap]), Fees columns trimmed so 1487 doesn't cut the table. Next: re-probe live after deploy.

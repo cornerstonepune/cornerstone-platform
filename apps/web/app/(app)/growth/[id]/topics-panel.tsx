@@ -58,7 +58,7 @@ export function TopicsPanel({
     {
       key: "topic",
       label: "Topic",
-      width: "14rem",
+      width: "13rem",
       value: (r) => r.name,
       cell: (r) => (
         <Link id={`topic-${r.code}`} href={href(r)} scroll={false} aria-expanded={isOpen(r)} className="font-semibold">
@@ -67,27 +67,27 @@ export function TopicsPanel({
       ),
     },
     // the topic's skills counted by where they stand, and those no paper has reached: what the row's state is read from
-    { key: "skills", label: "Skills", width: "17rem", value: (r) => skillCounts(r.counts, states) },
+    { key: "skills", label: "Skills", value: (r) => skillCounts(r.counts, states) },
     { key: "level", label: "Level", width: "6rem", value: (r) => r.level },
     {
       key: "last",
       label: "Last paper",
-      width: "11rem",
+      width: "12.5rem",
       value: (r) => (r.last ? r.last.date : null),
+      // one line: the score and the day (live, 10 Dec: the score's second line and the date wrapped the cell); the panel has the rest
       cell: (r) =>
         r.last ? (
           <span className="whitespace-nowrap">
-            <Score s={r.last} /> <span className="text-[var(--ink-muted)]">{dateWords(r.last.date)}</span>
+            {r.last.right} of {r.last.right + r.last.wrong + r.last.wrong_working} right <span className="text-[var(--ink-muted)]">· {dateWords(r.last.date)}</span>
           </span>
         ) : null,
     },
-    { key: "state", label: "State", status: true, width: "9rem", keep: true, value: (r) => topicStanding(r.skills, states), cell: (r) => <StandingChip standing={topicStanding(r.skills, states)} states={states} /> },
-    { key: "note", label: "Strength or weakness", value: (r) => r.note },
+    { key: "state", label: "State", status: true, width: "10.5rem", keep: true, value: (r) => topicStanding(r.skills, states), cell: (r) => <StandingChip standing={topicStanding(r.skills, states)} states={states} /> },
   ];
   const opened = rows.find(isOpen);
   return (
     <Section id="topics" label="What their answers show" title="What their answers show" why="topic by topic, from checked answers only. Pick a topic to see its skills and papers.">
-      <div className={opened ? "grid items-start gap-[var(--space-4)] 2xl:grid-cols-[minmax(0,1fr)_28rem]" : undefined}>
+      <div className={opened ? "grid items-start gap-[var(--space-4)] xl:grid-cols-[minmax(0,1fr)_22rem]" : undefined}>
         <DataTable
           label="Topics"
           columns={columns}
@@ -99,12 +99,14 @@ export function TopicsPanel({
           tableClass="words"
           extras={{ attrs: (r) => ({ "data-topic": r.code }) }}
         />
+        {/* the open topic scrolls inside its own panel, so a topic with many skills does not stretch the page (live, 10 Dec: 4.2 screens) */}
         {opened ? (
-          <aside aria-label={opened.name} data-topic-open={opened.code} className="card grid gap-[var(--space-3)] p-[var(--space-4)] 2xl:sticky 2xl:top-[var(--space-4)]">
+          <aside aria-label={opened.name} data-topic-open={opened.code} className="card grid gap-[var(--space-3)] p-[var(--space-4)] xl:sticky xl:top-[var(--space-4)] xl:max-h-[calc(100dvh_-_var(--space-6))] xl:overflow-y-auto">
             <div className="flex items-baseline justify-between gap-[var(--space-2)]">
               <h3 className="text-[length:var(--text-title-section)] font-semibold">{opened.name}</h3>
               <Link href={href(opened)} scroll={false} className="text-[length:var(--text-label)]">Close</Link>
             </div>
+            {opened.note ? <p className="text-[length:var(--text-label)]">{opened.note}</p> : null}
             <TopicOpen name={name} row={opened} answers={answers} names={names} states={states} papers={papers.filter((p) => p.topic_code === opened.code)} />
           </aside>
         ) : null}

@@ -29,12 +29,12 @@ export default async function OnHand({ searchParams }: { searchParams: Promise<Q
   const q = await searchParams;
   const me = await requireStaff();
   if (!(await requireRight("stock"))) return <NotYours what="Stock" right />;
-  const k = await keeper(me, "On hand", PURPOSE, q.campus);
+  const k = await keeper(me, "Stock", PURPOSE, q.campus);
   if ("refused" in k) return k.refused;
   const got = await onHand(k.me.email, k.campus);
   if (!got.ok)
     return (
-      <Screen stage="Stock" title="On hand" purpose={PURPOSE} next={{ href: "/stock/buy", label: "Buy list" }}>
+      <Screen stage="Stock" title="Stock" purpose={PURPOSE} next={{ href: "/stock/buy", label: "Buy list" }}>
         <EmptyState>{got.words}</EmptyState>
       </Screen>
     );
@@ -64,7 +64,7 @@ export default async function OnHand({ searchParams }: { searchParams: Promise<Q
   return (
     <Screen
       stage="Stock"
-      title="On hand"
+      title="Stock"
       purpose={PURPOSE}
       next={{ href: "/stock/buy", label: "Buy list" }}
       // an empty store has nothing to put in a side panel: none is drawn, so no empty row doubles the gap above the list

@@ -58,13 +58,15 @@ export function ClaimForm({ due, today }: { due: number; today: string }) {
         </Notice>
       ) : null}
       <form onSubmit={submit} noValidate className="b-form" data-claim-form>
-        <div className="b-field">
-          <label htmlFor="pay-amount">Amount you paid</label>
-          <input id="pay-amount" name="amount" type="number" inputMode="decimal" min="0" step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} />
-        </div>
-        <div className="b-field">
-          <label htmlFor="pay-date">Date</label>
-          <input id="pay-date" name="paid_on" type="date" value={paidOn} max={today} onChange={(e) => setPaidOn(e.target.value)} />
+        <div className="grid grid-cols-2 gap-[var(--space-3)]">
+          <div className="b-field min-w-0">
+            <label htmlFor="pay-amount">Amount you paid</label>
+            <input id="pay-amount" className="w-full min-w-0" name="amount" type="number" inputMode="decimal" min="0" step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} />
+          </div>
+          <div className="b-field min-w-0">
+            <label htmlFor="pay-date">Date</label>
+            <input id="pay-date" className="w-full min-w-0" name="paid_on" type="date" value={paidOn} max={today} onChange={(e) => setPaidOn(e.target.value)} />
+          </div>
         </div>
         <div className="b-field">
           <label htmlFor="pay-ref">UPI or bank reference (12 digits on the receipt)</label>

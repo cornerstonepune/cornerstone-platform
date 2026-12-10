@@ -272,16 +272,16 @@ test("Timetable rules: the page sits under Setup, in the person's menu, and no p
   await expect((await you(page)).getByRole("link", { name: "Timetable rules", exact: true })).toBeVisible();
 });
 
-test("Timetable rules: every edit shows who and when, and the history fold lists it", async ({ page }) => {
+test("Timetable rules: every edit shows who and when, and the history tag lists it", async ({ page }) => {
   const reason = `U74 edit ${Date.now()}`;
-  await page.goto(`/timetable/rules?class=${f.klass}`);
+  await page.goto(`/timetable/rules?class=${f.klass}&kind=block`); // each kind of rule is a tag with its own table and add form (ADR 0213 P6)
   const block = page.locator("form").filter({ has: page.getByRole("button", { name: "Block", exact: true }) });
   await block.getByLabel("Date").fill(f.days[12]);
   await block.getByLabel("Reason").fill(reason);
   await block.getByRole("button", { name: "Block", exact: true }).click();
   await expect(page.getByText("Saved.")).toBeVisible();
-  const fold = page.locator("details#history");
-  await expect(fold).toHaveAttribute("open", "");
+  await page.locator("[data-segments=kind]").getByRole("link", { name: /History of edits/ }).click(); // the history is a tag of its own now, a table
+  const fold = page.locator("[data-rules=history]");
   const line = fold.locator("[data-edit]").filter({ hasText: reason });
   await expect(line).toHaveCount(1);
   await expect(line).toContainText(/^.*(You|End-to-end test) added/); // who (the engine says "You" to the person who did it)

@@ -59,7 +59,7 @@ export default async function SignOffPage({ searchParams }: { searchParams: Prom
   const [s, names, subjects] = await Promise.all([signoff(q.grade), schoolGrades(), subjectList()]);
   if (!s) {
     return (
-      <Screen stage="Curriculum" title="Does the curriculum cover Cambridge?" purpose="Sign the Cambridge links and question tags of a grade." next={{ href: "/setup/curriculum", label: "Curriculum" }}>
+      <Screen stage="" title="Does the curriculum cover Cambridge?" purpose="Sign the Cambridge links and question tags of a grade." next={{ href: "/setup/curriculum", label: "Curriculum" }}>
         <EmptyState next={{ href: "/setup/curriculum", label: "Open the curriculum" }}>The school has not named the subject and grades to sign yet.</EmptyState>
       </Screen>
     );
@@ -187,7 +187,7 @@ export default async function SignOffPage({ searchParams }: { searchParams: Prom
   const signed = s.signedAt && s.signedBy;
   return (
     <Screen
-      stage="Curriculum"
+      stage=""
       title={`Does ${gradeName(s.grade)} ${subjects.find((x) => x.code === s.subject)?.name ?? s.subject} cover Cambridge?`}
       purpose="The machine matched each Cambridge code to our objectives. Settle what needs you, then sign the grade."
       next={{ href: "/setup/curriculum", label: "Curriculum" }}

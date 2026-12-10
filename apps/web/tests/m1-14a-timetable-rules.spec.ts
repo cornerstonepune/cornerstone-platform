@@ -36,7 +36,8 @@ test.afterAll(async () => {
   await sql.end();
 });
 
-const PAGE = () => `/timetable/rules?class=${klass}`;
+// one table per view (ADR 0213 P6): each kind of rule is a tag over its own table, with its add form under it
+const PAGE = (kind?: "block" | "limit") => `/timetable/rules?class=${klass}${kind ? `&kind=${kind}` : ""}`;
 
 test("a K2 educator blocks a day and changes a subject's weekly limit in well under five minutes", async ({ page }) => {
   const started = Date.now();
@@ -45,10 +46,11 @@ test("a K2 educator blocks a day and changes a subject's weekly limit in well un
     taps += 1;
     return go;
   };
-  await page.goto(PAGE());
+  await page.goto(PAGE("limit"));
+  await expect(page.getByText("No limits yet.")).toBeVisible();
+  await page.goto(PAGE("block"));
   await expect(page.getByRole("heading", { name: "Timetable rules" })).toBeVisible();
   await expect(page.getByText("Nothing is blocked.")).toBeVisible(); // designed empty state
-  await expect(page.getByText("No limits yet.")).toBeVisible();
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.screenshot({ path: path.join(SHOTS, "empty-1280.png"), fullPage: true });
 
@@ -62,6 +64,7 @@ test("a K2 educator blocks a day and changes a subject's weekly limit in well un
   await expect(page.locator("[data-rules=block]")).toContainText(/Wed, 25 Nov,? 2026/);
 
   // 2. change a subject's weekly limit
+  await tap(page.locator("[data-segments=kind]").getByRole("link", { name: /Subject limits/ }).click());
   const limit = page.locator("form").filter({ has: page.getByRole("button", { name: "Save limit" }) });
   await tap(limit.getByLabel("Subject").selectOption("math"));
   await tap(limit.getByLabel("Most").fill("3"));
@@ -81,7 +84,7 @@ test("a K2 educator blocks a day and changes a subject's weekly limit in well un
 });
 
 test("a rule that cannot be right is refused in the engine's words and nothing is saved", async ({ page }) => {
-  await page.goto(PAGE());
+  await page.goto(PAGE("limit"));
   const limit = page.locator("form").filter({ has: page.getByRole("button", { name: "Save limit" }) });
   await limit.getByLabel("Subject").selectOption("art");
   await limit.getByLabel("Fewest").fill("5");
@@ -100,8 +103,10 @@ test("a period is given new times, and the change is kept with who made it", asy
   await row.getByLabel("Starts").fill("08:25");
   await row.getByRole("button", { name: "Save" }).click();
   await expect(page.getByText("Saved.")).toBeVisible();
+  await page.locator("[data-segments=kind]").getByRole("link", { name: /History of edits/ }).click(); // the history is its own tag
   await expect(page.getByText(/changed period/).first()).toBeVisible();
   await expect(page.getByText(/^You changed period/).first()).toBeVisible();
+  await page.goto(PAGE());
   await edit();
   await row.getByLabel("Starts").fill("08:30"); // put it back: the school's own time
   await row.getByRole("button", { name: "Save" }).click();
@@ -118,7 +123,7 @@ test("the last period of the day, which the school gave no end, can be renamed w
 });
 
 test("a block is removed", async ({ page }) => {
-  await page.goto(PAGE());
+  await page.goto(PAGE("block"));
   await page.locator("[data-rule=block]").first().getByRole("link", { name: "Edit" }).click();
   await page.getByRole("button", { name: "Remove this block" }).click();
   await expect(page.getByText("Saved.")).toBeVisible();

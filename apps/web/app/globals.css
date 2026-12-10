@@ -308,6 +308,12 @@ table.grid td {
   table.grid td .b-act {
     min-height: 32px;
   }
+  /* a choice in a row (Build's "start from" class) is a compact control too */
+  table.grid td .select {
+    min-height: 32px;
+    padding-block: 0;
+    font-size: var(--text-label);
+  }
 }
 /* A row's own heading (the skill a row of the approval table is) reads as its first cell, not as a column heading. */
 table.grid tbody th {
@@ -589,6 +595,11 @@ table.grid.steady tr.under td {
   table.grid.list td {
     display: block;
   }
+  /* a long list capped for a phone (data-phone-cap on its wrapper, ADR 0213 page cap of 4 phone screens): the first 8 cards show,
+     the page says how many and links "show all"; tags filter the rest */
+  [data-phone-cap] table.grid.list > tbody > tr:nth-child(n + 9) {
+    display: none;
+  }
   /* the head is for a screen reader: its cells stack, so a wide column never carries a heading's link off the screen */
   table.grid.list thead th {
     display: block;
@@ -740,6 +751,64 @@ table.grid tbody tr[data-tone="wait"] td.lead {
   }
   /* a row with no action of its own keeps no empty line for one */
   table.grid.list tbody tr:not(.under) > td.act:not(:has(a, button)) {
+    display: none;
+  }
+  /* compact phone cards (ADR 0213 page-length rule; B5 10 Dec: /fees was 9.5 phone screens): a value sits on its label's line, two to a
+     line, and a card shows at most four values besides its title, state, lead number and action; the rest are one tap away on the row's own page */
+  table.grid.list tbody tr:not(.under) {
+    gap: var(--space-0) var(--space-3);
+    padding: var(--space-1) var(--space-2);
+  }
+  table.grid.list tbody tr:not(.under) > td:not(:first-child):not(.pick + td):not(.state):not(.act) {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-1);
+    font-size: var(--text-secondary);
+  }
+  table.grid.list tbody tr:not(.under) > td:not(:first-child):not(.pick + td):not(.state):not(.act)::before {
+    display: inline;
+    margin-bottom: 0;
+  }
+  table.grid.list tbody tr:not(.under) > td:first-child,
+  table.grid.list tbody tr:not(.under) > td.state {
+    order: -2;
+  }
+  table.grid.list tbody tr:not(.under) > td.lead {
+    order: -1;
+  }
+  table.grid.list tbody tr:not(.under) > td:not(:first-child):not(.pick + td):not(.state):not(.act):not(.lead):nth-child(n + 6) {
+    display: none;
+  }
+  /* a row with a tick: the tick is its own narrow column down the card's left, the cell after it is the title */
+  table.grid.list tbody tr:not(.under):has(> td.pick) {
+    grid-template-columns: var(--tap) minmax(0, 1fr) minmax(0, 1fr);
+  }
+  table.grid.list tbody tr:not(.under) > td.pick {
+    grid-column: 1;
+    grid-row: 1 / span 3;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+  }
+  table.grid.list tbody tr:not(.under):has(> td.pick) > td:not(.pick) {
+    grid-column: auto / span 1;
+  }
+  table.grid.list tbody tr:not(.under):has(> td.pick) > td.act {
+    grid-column: 2 / -1;
+  }
+  table.grid.list tbody tr:not(.under) > td.pick + td {
+    grid-column: 2 / -1;
+    order: -2;
+    font-weight: 600;
+  }
+  table.grid.list tbody tr:not(.under):has(> td.state) > td.pick + td {
+    grid-column: 2;
+  }
+  table.grid.list tbody tr:not(.under):has(> td.pick) > td.state {
+    grid-column: 3;
+  }
+  table.grid.list tbody tr:not(.under) > td.pick + td::before {
     display: none;
   }
 }
@@ -1049,7 +1118,7 @@ table.grid tbody tr[data-tone="wait"] td.lead {
 [data-rail-box]:not([data-expanded]) nav[data-rail] .rail-foot {
   margin-inline: var(--space-0);
 }
-[data-rail-box]:not([data-expanded]) nav[data-rail] :is([data-menu-section], [data-rail-toggle]):has(.rail-name) {
+[data-rail-box]:not([data-expanded]) nav[data-rail] :is([data-menu-section], [data-ux="help"], [data-rail-toggle]):has(.rail-name) {
   flex-direction: column;
   justify-content: center;
   gap: 0;

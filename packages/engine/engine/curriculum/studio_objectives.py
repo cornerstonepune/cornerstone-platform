@@ -58,6 +58,38 @@ def statements(
     return [dict(r) for r in conn.execute(q, params(conn, tenant, b)).fetchall()]
 
 
+def of_strands(conn: db.Conn, tenant: db.Id, b: dict[str, Any]) -> set[str]:
+    """The objectives of the subject and grade that hold a statement of the build's strands (made from it or linked to
+    it, `HOLDS`): what step 4 of a build with strands chosen lists (#1398)."""
+    q: LiteralString = (
+        "select l.code from learning_objective l where exists (select 1"
+        + FROM_STATEMENTS
+        + " and "
+        + HOLDS
+        + ")"
+    )
+    return {r["code"] for r in conn.execute(q, params(conn, tenant, b)).fetchall()}
+
+
+def narrow(conn: db.Conn, tenant: db.Id, b: dict[str, Any], los: list[Any]) -> list[Any]:
+    """Step 4's objectives: in a build with strands chosen, the grade's objectives of those strands only (`of_strands`);
+    other grades and subjects stay as `stmt-match --band` lists them."""
+    if not b.get("strands"):
+        return los
+    ours = of_strands(conn, tenant, b)
+    return [o for o in los if o.code in ours or o.band != b["grade"] or o.subject != b["subject_code"]]
+
+
+def too_many(why: str) -> str:
+    """The refusal when step 4's list cannot be asked: for a list over the cap, how to make it smaller."""
+    if "over the" not in why:
+        return f"{why}."
+    return (
+        f"{why}. Step 4 asks each statement against all of them in one list. Start a build with fewer strands: it"
+        " lists only the objectives of the strands chosen."
+    )
+
+
 def make_lines(conn: db.Conn, tenant: db.Id, b: dict[str, Any]) -> int:
     """Each waiting statement as a machine line of the subject and grade, for the skill to write. Returns how many."""
     rep, n = apply_seed.Report(), 0
@@ -73,8 +105,9 @@ def make_lines(conn: db.Conn, tenant: db.Id, b: dict[str, Any]) -> int:
     return n
 
 
-def skill() -> dict[str, Any]:
-    return skill_spec.read(settings.SEED / "skills" / SKILL)
+def skill(subject: str | None = None) -> dict[str, Any]:
+    """The skill, its code rules read for `subject` (a subject code: its own banned words, `rules.for_subject`)."""
+    return {**skill_spec.read(settings.SEED / "skills" / SKILL), "subject": subject}
 
 
 def jobs(conn: db.Conn, tenant: db.Id, b: dict[str, Any], sk: dict[str, Any]) -> list[lo_write.Job]:

@@ -3,11 +3,22 @@ of question in scope gets one objective (ADR 0195)."""
 
 import typer
 
-from engine.core import db
+from engine.core import db, prompt_sheet
 from engine.curriculum import goal, lessons, link_questions, units
 from engine.w1_bank import curriculum_signoff
 from engine.w1_bank.cli_map import staff_of
 from engine.w1_bank.curriculum_confirm import Refused
+
+
+def _draft_sheet(subject: str) -> int | None:
+    """The sheet version lesson drafts ask with: the subject's newest seeded lesson sheet, so a checker fix seeded as a
+    new sheet version reaches the drafts before a score makes it the live one (ADR 0202). None: no lesson sheet."""
+    got = [
+        s["version"]
+        for s in prompt_sheet.seeded()
+        if s["purpose"] == "skill.lesson" and s["subject"] == subject
+    ]
+    return max(got, default=None)
 
 
 def register(app: typer.Typer) -> None:
@@ -108,15 +119,15 @@ def run_lessons(grade: str, lo: str | None, limit: int | None, estimate_only: bo
         )
         if estimate_only:
             return
-        sk = lessons.skill()
-        version = (
-            sk["version"] if lessons.drafting(conn, sk, t) else None
-        )  # ADR 0202: drafts from the unscored prompt
+        sk, subject = lessons.skill(), link_questions.subject_of(conn, t, grade)
+        # ADR 0202: drafts ask with the unscored prompt and the subject's newest seeded lesson sheet
+        drafts = lessons.drafting(conn, sk, t)
+        version, sheet = (sk["version"], _draft_sheet(subject)) if drafts else (None, None)
         r = lessons.make(
             conn,
             t,
             grade,
-            machines.model_ask(conn, version, stage, link_questions.subject_of(conn, t, grade)),
+            machines.model_ask(conn, version, stage, subject, sheet),
             max_rupees,
             sk,
             lo=lo,

@@ -11,9 +11,11 @@ import { STATES, StatusChip, type Tone } from "./status-chip";
 // board, so a page changes one import; the hooks a page's tests read stay (`[data-lane]` round the rows, `[data-kcard]` on the link).
 const LOOK: Record<Tone, string> = { ok: "ok", wait: "wait", act: "late", quiet: "quiet" };
 
-export function LaneTable({ label, lanes, where = "Class", many = "How many", quietChips }: { label: string; lanes: readonly Lane[]; where?: string; many?: string; quietChips?: boolean }) {
+// `cap` keeps a long stage to its first rows with a "Show all" row (`more` is that stage's address), so the page stays short (P6);
+// `wide` lets the grid take the page's width, so a title never wraps beside empty room (P3).
+export function LaneTable({ label, lanes, where = "Class", many = "How many", quietChips, cap, more, wide }: { label: string; lanes: readonly Lane[]; where?: string; many?: string; quietChips?: boolean; cap?: number; more?: (lane: string) => string; wide?: boolean }) {
   return (
-    <div data-block="LaneTable" className="dt-fit" style={{ "--table-fit": "calc(55rem + 2px)" } as React.CSSProperties}>
+    <div data-block="LaneTable" className={wide ? undefined : "dt-fit"} style={wide ? undefined : ({ "--table-fit": "calc(55rem + 2px)" } as React.CSSProperties)}>
       <Card flush>
         <div className="data-table" tabIndex={0}>
           <table className="grid list steady b-lanes" aria-label={label}>
@@ -47,7 +49,7 @@ export function LaneTable({ label, lanes, where = "Class", many = "How many", qu
                 </tbody>,
                 <tbody key={l.key} data-lane={l.key} aria-label={l.label}>
                   {l.cards.length ? (
-                    l.cards.map((c) => <Row key={c.key} c={c} quiet={!!quietChips && c.state === l.state && !c.note && !c.words} />)
+                    l.cards.slice(0, cap ?? l.cards.length).map((c) => <Row key={c.key} c={c} quiet={!!quietChips && c.state === l.state && !c.note && !c.words} />)
                   ) : (
                     <tr className="under">
                       <td colSpan={4} className="b-lane-empty">
@@ -55,6 +57,13 @@ export function LaneTable({ label, lanes, where = "Class", many = "How many", qu
                       </td>
                     </tr>
                   )}
+                  {cap !== undefined && more && l.cards.length > cap ? (
+                    <tr className="under" data-lane-more={l.key}>
+                      <td colSpan={4} className="b-lane-empty">
+                        <Link href={more(l.key)}>Show all {l.cards.length}</Link>
+                      </td>
+                    </tr>
+                  ) : null}
                 </tbody>,
               ];
             })}

@@ -38,8 +38,15 @@ IN_SCOPE = [
 
 def _maths_sheet(purpose: str) -> str:
     want = prompt_sheet.sheet_purpose(purpose)
-    got = [s for s in prompt_sheet.seeded() if s["purpose"] == want and s["subject"] == MATHS]
-    assert len(got) == 1, f"one maths sheet seeded for {want}"
+    pinned = {
+        pin.version for p, (_, pin) in prompt_sheet.cores().items() if prompt_sheet.sheet_purpose(p) == want
+    }
+    got = [
+        s
+        for s in prompt_sheet.seeded()
+        if s["purpose"] == want and s["subject"] == MATHS and s["version"] in pinned
+    ]
+    assert len(got) == 1, f"one pinned maths sheet seeded for {want}"
     return got[0]["text"]
 
 
@@ -210,7 +217,8 @@ def test_sheets_are_rows_versioned_per_subject_and_purpose_and_a_second_load_cha
 @needs_db
 def test_a_school_without_the_subject_loads_its_prompts_as_before_and_skips_the_sheets(caplog):
     """`engine load --settings` never fails whole because of a sheet: a school with no maths subject row gets every
-    prompt row as before, no sheet row, and the load says which sheets it skipped."""
+    prompt row as before, no sheet row, and the load says which sheets it skipped (maths' among them; any subject
+    the school lacks, #1398)."""
     with db.connect() as conn:
         t = conn.execute(
             "insert into tenant (slug, name) values ('t05-no-subjects', 'T05') returning id"
@@ -222,7 +230,7 @@ def test_a_school_without_the_subject_loads_its_prompts_as_before_and_skips_the_
             conn.execute("select count(*) as n from prompt_sheet where tenant_id = %s", (t,)).fetchone()["n"]
             == 0
         )
-        assert skipped and all(MATHS in s for s in skipped)
+        assert skipped and all("no subject" in s for s in skipped) and any(MATHS in s for s in skipped)
         assert "skill.lesson" in caplog.text and "no subject" in caplog.text
         conn.rollback()
 

@@ -112,12 +112,13 @@ export async function MyLessons({ lessons, scope, open, q, looks, gradeName }: {
         rowKey={(l) => l.session_id}
         more={{ page: 1, href: () => dayAt(q) }}
         limit={lessons.length}
+        wide
         selected={(l) => l.session_id === open}
         extras={{ attrs: (l) => ({ "data-lesson": l.session_id, "data-subject": subjectLook(looks, l.subject) }) }}
         columns={[
           { key: "time", label: "Time", width: "8.5rem", value: (l) => `${l.starts_at}${l.ends_at ? `–${l.ends_at}` : ""}`, cell: (l) => <span className="tabular-nums">{`${l.starts_at}${l.ends_at ? `–${l.ends_at}` : ""}`}</span> },
           ...(mixed ? [{ key: "class", label: "Class", width: "10rem", value: klass }] : []),
-          { key: "subject", label: "Subject", width: "10rem", value: subject, cell: (l: MyLesson) => <SubjectDot look={subjectLook(looks, l.subject)} words={subject(l)} /> },
+          { key: "subject", label: "Subject", width: "13rem", value: subject, cell: (l: MyLesson) => <SubjectDot look={subjectLook(looks, l.subject)} words={subject(l)} /> },
           {
             key: "lesson",
             label: "Lesson",

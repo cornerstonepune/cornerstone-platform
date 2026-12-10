@@ -206,15 +206,21 @@ def version_label(p: dict[str, Any] | None) -> str | None:
 
 
 def _prompt(conn: db.Conn, tenant: db.Id, purpose: str | None, subject: str) -> dict[str, Any] | None:
-    """The words an AI step runs on: its purpose's active version for the subject (or the school's), else the newest.
-    None for a step with no prompt."""
+    """The words an AI step runs on: its purpose's active version for the subject (or the school's), else the newest,
+    composed with the subject's live sheet as a run composes it (`prompt_sheet.for_run`, #1398). None for a step with no
+    prompt."""
     if not purpose:
         return None
-    return conn.execute(
-        "select purpose, version, active, text, model from prompt where tenant_id = %s and purpose = %s"
-        " and (subject is null or subject = %s) order by active desc, subject is null, version desc limit 1",
+    row = conn.execute(
+        "select id, tenant_id, subject, purpose, version, active, text, model from prompt where tenant_id = %s"
+        " and purpose = %s and (subject is null or subject = %s) order by active desc, subject is null, version desc"
+        " limit 1",
         (tenant, purpose, subject),
     ).fetchone()
+    if row is None:
+        return None
+    got = prompt_sheet.for_run(conn, row, purpose, subject)
+    return {k: got[k] for k in ("purpose", "version", "active", "text", "model")}
 
 
 def prompt_of(conn: db.Conn, tenant: db.Id, step: str, subject: str) -> dict[str, Any] | None:
