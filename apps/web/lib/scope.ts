@@ -47,35 +47,8 @@ export async function childSection(id: string): Promise<string | null> {
   return r?.section ?? null;
 }
 
-/** A paper's class — its own, or its child's — by its id or its printed code; null for no such paper. */
-export async function paperSection(by: { id: string } | { qr: string }): Promise<string | null> {
-  const [r] = await sql<{ section: string | null }[]>`
-    select coalesce(si.section, ch.section) as section from sheet_instance si left join child_now ch on ch.id = si.child_id
-    where ${"id" in by ? sql`si.id = ${by.id}::uuid` : sql`si.qr_code = ${by.qr}`}`;
-  return r?.section ?? null;
-}
-
-/** The class of the paper a scan was read as; null for a scan not yet sorted onto any paper, which has no class. */
-export async function captureSection(id: string): Promise<string | null> {
-  const [r] = await sql<{ section: string | null }[]>`
-    select coalesce(si.section, ch.section) as section from capture c
-    left join sheet_instance si on si.id = c.sheet_instance_id left join child_now ch on ch.id = si.child_id
-    where c.id = ${id}::uuid`;
-  return r?.section ?? null;
-}
-
 /** The answer an image route gives for another class's child or paper. */
 export const notYoursResponse = () => new Response("not one of your classes", { status: 403 });
-
-/** The class of the paper an answer was read on; null for no such answer. */
-export async function resultSection(id: string): Promise<string | null> {
-  const [r] = await sql<{ section: string | null }[]>`
-    select coalesce(si.section, ch.section) as section from item_result r
-    join capture c on c.id = r.capture_id join sheet_instance si on si.id = c.sheet_instance_id
-    left join child_now ch on ch.id = si.child_id
-    where r.id = ${id}::uuid`;
-  return r?.section ?? null;
-}
 
 /** The class of the child a planned paper is for; null for no such plan. */
 export async function prescriptionSection(id: string): Promise<string | null> {

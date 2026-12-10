@@ -11,8 +11,10 @@ import { DataTable } from "@/components/data-table";
 import { DetailPanel } from "@/components/detail-panel";
 import { EmptyState } from "@/components/empty-state";
 import Link from "@/components/link";
-import { Notice, Panel } from "@/components/parts";
+import { Notice } from "@/components/parts";
+import { Section } from "@/components/section";
 import { StatusChip } from "@/components/status-chip";
+import { ActionButton } from "@/components/ui/action";
 import { Button } from "@/components/ui/button";
 import { requireStaff } from "@/lib/auth";
 import { Icon } from "@/lib/icons";
@@ -45,7 +47,7 @@ const DONE: Record<string, string> = { asked: "Sent to the coordinator.", approv
 const dates = (r: Request) => (r.from_on === r.to_on ? dateWords(r.from_on) : `${dateWords(r.from_on)} to ${dateWords(r.to_on)}`);
 const SHORT = (d: string) => new Date(`${d}T00:00:00`).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" }).replace(",", "");
 const NOMONTH = (d: string) => new Date(`${d}T00:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "long" });
-const daysWords = (r: Request) => (r.part === "whole" ? String(r.days) : "half day");
+const daysWords = (r: Request) => (r.part === "whole" ? String(r.days) : "½");
 const chip = (status: string) =>
   status === "approved" ? <StatusChip state="approved" compact /> : status === "waiting" ? <StatusChip state="waiting" compact /> : status === "declined" ? <StatusChip state="fixThis" words="declined" compact /> : <StatusChip state="stopped" words="withdrawn" compact />;
 
@@ -66,20 +68,20 @@ export default async function Leave({ searchParams }: { searchParams: Promise<Q>
   const last = mine[0];
   const takeaway = decide ? decide.takeaway : last ? `Your leave on ${NOMONTH(last.from_on)} ${last.status === "waiting" ? "waits for the coordinator" : `was ${last.status}`}.` : null;
   const ask = (
-    <Panel key="ask" title="Ask for leave" label="Ask for leave">
+    <Section key="ask" title="Ask for leave" why="It goes to the coordinator, who approves or declines it here." label="Ask for leave">
       <AskForm />
-    </Panel>
+    </Section>
   );
   const yours = (
-    <Panel key="yours" title="Your requests" label="Your requests">
-      {mine.length ? <DataTable label="Your requests" columns={mineColumns} rows={mine} rowKey={(x) => x.id} more={{ page: 1, href: () => HERE }} /> : <EmptyState>You have not asked for leave yet.</EmptyState>}
-    </Panel>
+    <Section key="yours" title="Your requests" count={mine.length} why="Newest first. A waiting request can be withdrawn." label="Your requests">
+      {mine.length ? <DataTable label="Your requests" columns={mineColumns} rows={mine} rowKey={(x) => x.id} limit={mine.length} more={{ page: 1, href: () => HERE }} /> : <EmptyState>You have not asked for leave yet. Ask above: the coordinator sees it at once.</EmptyState>}
+    </Section>
   );
   return (
     <Screen stage="My day" title="Leave" purpose={decides ? "Decide leave, then name who covers the gaps." : "Ask for leave and see the answer."} next={null} panel={panel}>
       {takeaway ? <p className="m-0 mb-[var(--space-3)] text-body">{takeaway}</p> : null}
       {outcomeNotice}
-      <div className="grid gap-[var(--space-3)]">{decide ? [decide.node, ask, yours] : [ask, yours]}</div>
+      {decide ? [decide.node, ask, yours] : [ask, yours]}
     </Screen>
   );
 }
@@ -114,25 +116,25 @@ function AskForm() {
         <input id="ask-note" name="note" maxLength={500} />
       </div>
       <div className="sm:col-span-2">
-        <Button type="submit">
-          <Icon name="send" size={16} />
+        <ActionButton kind="send" primary>
           Send to the coordinator
-        </Button>
+        </ActionButton>
       </div>
     </form>
   );
 }
 
 const mineColumns: Column<Request>[] = [
-  { key: "dates", label: "Dates", keep: true, value: dates },
-  { key: "days", label: "Days", num: true, value: daysWords },
-  { key: "kind", label: "Kind", value: (x) => `${KIND[x.kind] ?? x.kind}${x.part === "whole" ? "" : `, ${PART[x.part].toLowerCase()}`}` },
+  { key: "dates", label: "Dates", keep: true, width: "15rem", value: dates },
+  { key: "days", label: "Days", num: true, width: "5rem", value: daysWords },
+  { key: "kind", label: "Kind", width: "12rem", value: (x) => `${KIND[x.kind] ?? x.kind}${x.part === "whole" ? "" : `, ${PART[x.part].toLowerCase()}`}` },
   { key: "note", label: "Note", value: (x) => x.note },
-  { key: "status", label: "Status", status: true, keep: true, value: (x) => x.status, cell: (x) => chip(x.status) },
-  { key: "reason", label: "Reason", value: (x) => x.reason },
+  { key: "status", label: "Status", status: true, keep: true, width: "8rem", value: (x) => x.status, cell: (x) => chip(x.status) },
+  { key: "reason", label: "Reason", width: "12rem", value: (x) => x.reason },
   {
     key: "change",
     label: "Change",
+    width: "8rem",
     value: (x) => (x.status === "waiting" ? "Withdraw" : ""),
     cell: (x) =>
       x.status === "waiting" ? (
@@ -176,16 +178,16 @@ async function deciding(me: string, on: string | null): Promise<{ takeaway: stri
   const uncovered = new Set(all.filter((x) => strip.includes(x.on) && !x.covered.length).map((x) => x.class_id)).size;
   const takeaway = `${waiting.length ? `${waiting.length} ${waiting.length === 1 ? "request waits" : "requests wait"} for you.` : "Nothing waits for you."} ${uncovered ? `${uncovered} ${uncovered === 1 ? "class has" : "classes have"} no cover in the next 10 school days.` : "Every class has its educator or a cover in the next 10 school days."}`;
   const people: Column<Request>[] = [
-    { key: "who", label: "Person", keep: true, value: (x) => who.get(x.staff_id) ?? "", cell: (x) => <EntityLink kind="staff" id={x.staff_id}>{who.get(x.staff_id) ?? "Someone"}</EntityLink> },
-    { key: "dates", label: "Dates", keep: true, value: dates, cell: (x) => <Link href={`${HERE}?r=${x.id}`}>{dates(x)}</Link> },
-    { key: "days", label: "Days", num: true, value: daysWords },
-    { key: "kind", label: "Kind", value: (x) => KIND[x.kind] ?? x.kind },
+    { key: "who", label: "Person", keep: true, width: "13rem", value: (x) => who.get(x.staff_id) ?? "", cell: (x) => <EntityLink kind="staff" id={x.staff_id}>{who.get(x.staff_id) ?? "Someone"}</EntityLink> },
+    { key: "dates", label: "Dates", keep: true, width: "15rem", value: dates, cell: (x) => <Link href={`${HERE}?r=${x.id}`}>{dates(x)}</Link> },
+    { key: "days", label: "Days", num: true, width: "5rem", value: daysWords },
+    { key: "kind", label: "Kind", width: "9rem", value: (x) => KIND[x.kind] ?? x.kind },
     { key: "note", label: "Note", value: (x) => x.note },
   ];
   const row: Column<Gap>[] = [
-    { key: "class", label: "Class", keep: true, value: (g) => g.class_name },
-    { key: "away", label: "Away", keep: true, value: (g) => g.away, cell: (g) => <EntityLink kind="staff" id={g.away_id}>{g.away}</EntityLink> },
-    { key: "lessons", label: "Lessons", num: true, value: (g) => g.lessons },
+    { key: "class", label: "Class", keep: true, width: "9rem", value: (g) => g.class_name },
+    { key: "away", label: "Away", keep: true, width: "13rem", value: (g) => g.away, cell: (g) => <EntityLink kind="staff" id={g.away_id}>{g.away}</EntityLink> },
+    { key: "lessons", label: "Lessons", num: true, width: "6rem", value: (g) => g.lessons },
     {
       key: "covered",
       label: "Covered by",
@@ -196,6 +198,7 @@ async function deciding(me: string, on: string | null): Promise<{ takeaway: stri
       key: "name",
       label: "Cover",
       keep: true,
+      width: "22rem",
       value: () => "Name cover",
       cell: (g) => (
         <form action={nameCover} className="flex flex-wrap items-end gap-[var(--space-1)]">
@@ -217,10 +220,10 @@ async function deciding(me: string, on: string | null): Promise<{ takeaway: stri
   ];
   const node = (
     <>
-      <Panel title="To decide" label="To decide">
-        {waiting.length ? <DataTable label="To decide" columns={people} rows={waiting} rowKey={(x) => x.id} more={{ page: 1, href: () => HERE }} /> : <EmptyState>Nothing to decide.</EmptyState>}
-      </Panel>
-      <Panel title="Cover" label="Cover">
+      <Section title="To decide" count={waiting.length} why="Soonest first. Open the dates to approve or decline." label="To decide">
+        {waiting.length ? <DataTable label="To decide" columns={people} rows={waiting} rowKey={(x) => x.id} limit={waiting.length} more={{ page: 1, href: () => HERE }} /> : <EmptyState>Nothing to decide.</EmptyState>}
+      </Section>
+      <Section title="Cover" why="The next 10 school days. A number on a day is classes still without an educator." label="Cover">
         <nav aria-label="Days" className="mb-[var(--space-2)] flex flex-wrap gap-[var(--space-1)]">
           {days.map((d) => (
             <Link key={d} href={`${HERE}?on=${d}`} className={d === day ? "chip on" : "chip"} aria-current={d === day ? "date" : undefined}>
@@ -229,8 +232,8 @@ async function deciding(me: string, on: string | null): Promise<{ takeaway: stri
             </Link>
           ))}
         </nav>
-        {todays.length ? <DataTable label="Gaps" columns={row} rows={todays} rowKey={(g) => `${g.class_id}${g.on}${g.away_id}`} more={{ page: 1, href: () => HERE }} /> : <EmptyState>No class is left without its educator that day.</EmptyState>}
-      </Panel>
+        {todays.length ? <DataTable label="Gaps" columns={row} rows={todays} rowKey={(g) => `${g.class_id}${g.on}${g.away_id}`} limit={todays.length} more={{ page: 1, href: () => HERE }} /> : <EmptyState>No class is left without its educator that day.</EmptyState>}
+      </Section>
     </>
   );
   return { takeaway, node };
@@ -260,10 +263,9 @@ async function requestPanel(id: string, me: string): Promise<ReactNode> {
             <input id="reason" name="reason" maxLength={500} />
           </div>
           <div className="flex flex-wrap gap-[var(--space-1)]">
-            <Button type="submit" name="as" value="approved">
-              <Icon name="confirm" size={16} />
+            <ActionButton kind="sign" name="as" value="approved">
               Approve
-            </Button>
+            </ActionButton>
             <Button type="submit" name="as" value="declined" variant="outline">
               <Icon name="no" size={16} />
               Decline
