@@ -148,3 +148,18 @@ test("4. the class report has no approve-all: each note is signed on its child's
   await report(page, 1);
   await expect(page.locator("[data-note] [data-note-draft]")).toBeVisible();
 });
+
+test("5. every note in one list: unsigned first, each opening its child's report to read and sign", async ({ page }) => {
+  await page.goto("/children/assessments");
+  await page.locator("[data-parent-notes]").click();
+  await expect(page).toHaveURL(/\/children\/assessments\/parent-notes$/);
+  const row = page.locator(`[data-note="${kids[ANU]}|${key}"]`);
+  await expect(row).toContainText(ANU);
+  await expect(row).toContainText(SECTION);
+  await expect(row).toContainText("To read and sign");
+  await expect(page.locator(`[data-note="${kids[BEN]}|${key}"]`)).toContainText("Signed");
+  await page.goto("/children/assessments/parent-notes?state=sign");
+  await expect(page.locator(`[data-note="${kids[BEN]}|${key}"]`)).toHaveCount(0);
+  await page.locator(`[data-note="${kids[ANU]}|${key}"] [data-open-note]`).click();
+  await expect(page.locator("[data-note] [data-note-draft]")).toBeVisible();
+});
