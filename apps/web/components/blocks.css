@@ -296,8 +296,9 @@
   .b-pimg img { height: auto; display: block; }
   .b-pimg .b-box { position: absolute; border: 2px solid var(--terracotta); border-radius: var(--radius-small); pointer-events: none; }
   /* Nothing to show (CP-68): one line and the one useful action, quiet, never a green banner. */
-  .b-empty { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); padding: var(--space-card-tight) var(--space-card); border: 1px dashed var(--line-control); border-radius: var(--radius-card); background: var(--ground); color: var(--ink-muted); }
-  .b-empty > p { margin: 0; flex: 1 1 16rem; min-width: 0; }
+  /* as wide as its line and action, never a dashed band across the page round a few words (P5: no box bigger than its content) */
+  .b-empty { display: flex; width: fit-content; max-width: 100%; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); padding: var(--space-card-tight) var(--space-card); border: 1px dashed var(--line-control); border-radius: var(--radius-card); background: var(--ground); color: var(--ink-muted); }
+  .b-empty > p { margin: 0; flex: 0 1 auto; min-width: 0; }
   .b-empty > svg { flex: none; }
 
   /* ---------- Form, KeyValue ---------- */

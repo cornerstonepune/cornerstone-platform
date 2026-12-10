@@ -103,7 +103,7 @@ export function UploadScans({ reading, hint }: { reading: boolean; hint?: string
           setOver(false);
           void put([...e.dataTransfer.files]);
         }}
-        className={`text-center text-[length:var(--text-label)] ${over ? "border-bamboo bg-chalk" : ""}`}
+        className={`relative text-center text-[length:var(--text-label)] ${over ? "border-bamboo bg-chalk" : ""}`}
       >
         <span className="font-semibold">Choose scans or drop them here</span>
         <span className="block text-[length:var(--text-label)] text-ink-soft">{hint ?? "A PDF, or photos of one paper's pages (JPG, PNG or HEIC), taken in page order."}</span>
@@ -113,7 +113,7 @@ export function UploadScans({ reading, hint }: { reading: boolean; hint?: string
           multiple
           accept="application/pdf,.pdf,image/jpeg,image/png,image/heic,image/heif,.heic,.heif"
           aria-label="Choose scans"
-          className="sr-only"
+          className="absolute inset-0 cursor-pointer opacity-0"
           onChange={(e) => {
             void put([...(e.target.files ?? [])]);
             e.target.value = "";

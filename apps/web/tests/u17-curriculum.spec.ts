@@ -113,33 +113,34 @@ test("the question bank finds a question by its words, within the choices made",
   expect(total).toBeGreaterThan(0);
 
   await page.goto("/library");
-  const find = page.getByRole("search", { name: "Find a question" });
-  await find.getByRole("searchbox", { name: "Words or numbers in the question" }).fill(word.toUpperCase());
-  await find.getByRole("button", { name: "Find", exact: true }).click();
+  // the words are the search of the one filter row over the questions (P6); Enter looks
   const found = page.getByRole("region", { name: "Questions", exact: true });
+  const box = found.getByRole("search").getByRole("searchbox", { name: "Words or numbers in the question" });
+  await box.fill(word.toUpperCase());
+  await box.press("Enter");
   await expect(found).toContainText(`of ${total.toLocaleString("en-IN")}`);
   const cells = await found.getByRole("table").locator("tbody tr td:first-child").allInnerTexts();
-  expect(cells.length).toBe(Math.min(total, 50));
+  expect(cells.length).toBe(Math.min(total, 8)); // eight a view (P6)
   for (const c of cells) expect(c.toLowerCase()).toContain(word);
 
   // a level chosen keeps the words; clearing the choices clears them too
-  await found.getByRole("link", { name: "Easy", exact: true }).click();
+  await found.getByRole("group", { name: "Level" }).getByRole("link", { name: "Easy", exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`find=${word.toUpperCase()}.*difficulty=Easy|difficulty=Easy.*find=${word.toUpperCase()}`));
-  await found.getByRole("link", { name: "Clear all choices" }).click();
+  await found.getByRole("link", { name: "Clear", exact: true }).click();
   await expect(page.getByRole("searchbox", { name: "Words or numbers in the question" })).toHaveValue("");
 
   // what is typed is looked for as it is: a % finds only questions with a % in them
   const [{ pct }] = await sql<{ pct: number }[]>`
     select count(*)::int as pct from item i where ${bank} and (strpos(i.stem, '%') > 0 or strpos(coalesce(i.spec ->> 'text', ''), '%') > 0)`;
   await page.getByRole("searchbox", { name: "Words or numbers in the question" }).fill("%");
-  await page.getByRole("button", { name: "Find", exact: true }).click();
+  await page.getByRole("searchbox", { name: "Words or numbers in the question" }).press("Enter");
   if (pct === 0) await expect(found).toContainText("No questions match");
   else await expect(found).toContainText(`of ${pct.toLocaleString("en-IN")}`);
 });
 
 test("every page says the tab it is under, above its title, and the menu marks that tab", async ({ page }) => {
   const pages: [string, string][] = [
-    ["/setup/curriculum/skills", "Curriculum"], ["/setup/skill-sets/ADD.2D2D", "Curriculum"], ["/library", "Question bank"],
+    ["/setup/curriculum/skills", "Curriculum"], ["/setup/skill-sets/ADD.2D2D", "Curriculum"], ["/library", "Assessments"],
     ["/worksheets/taxonomy", "Question bank"],
     ["/make", "Assessments"],
   ];

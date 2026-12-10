@@ -11,7 +11,10 @@ import { ActionLink } from "@/components/ui/action";
 
 // Where each page went (ADR 0184): this week's files, a row for each file and assessment its papers belong to, how its pages were placed
 // (the QR, the code printed in words, a person), and what waits. A child is a class and Sr. No.; another class's papers are counted, never named.
-export function WhereItWent({ rows, looks, subjects, href }: { rows: WentRow[]; looks: Looks; subjects: Map<string, string>; href: string }) {
+// a long name on one line: cut at a word, whole in its tip
+const short = (t: string) => (t.length > 26 ? `${t.slice(0, Math.max(t.lastIndexOf(" ", 24), 14))}…` : t);
+
+export function WhereItWent({ rows, looks, subjects, page = 1, href }: { rows: WentRow[]; looks: Looks; subjects: Map<string, string>; page?: number; href: (page: number) => string }) {
   const columns: Column<WentRow>[] = [
     {
       key: "assessment",
@@ -19,22 +22,24 @@ export function WhereItWent({ rows, looks, subjects, href }: { rows: WentRow[]; 
       value: (r) => r.assessment?.name ?? r.kind,
       cell: (r) =>
         r.kind === "assessment" ? (
-          <>
+          <span className="whitespace-nowrap" title={r.assessment?.name}>
             {r.assessment?.subject ? <SubjectTag look={subjectLook(looks, r.assessment.subject)} words={subjects.get(r.assessment.subject) ?? r.assessment.subject} /> : null}{" "}
-            <strong>{r.assessment?.name ?? "An assessment not on your list"}</strong>
-          </>
+            <strong>{short(r.assessment?.name ?? "An assessment not on your list")}</strong>
+          </span>
         ) : (
           <span className="text-ink-soft">{r.kind === "another" ? "Another class's papers" : r.kind === "aside" ? "Set aside: not a paper page" : `Not read: ${r.why}`}</span>
         ),
     },
     { key: "class", label: "Class", width: "6rem", value: (r) => r.classes.join(", ") },
     { key: "roll", label: "Sr. No.", num: true, width: "6rem", value: (r) => (r.rolls.length ? rollsSaid(r.rolls) : "") },
-    { key: "from", label: "From", value: (r) => r.file, cell: (r) => <span className="break-all">{r.file}</span> },
+    { key: "from", label: "From", width: "12rem", value: (r) => r.file, cell: (r) => <span className="whitespace-nowrap" title={r.file}>{short(r.file)}</span> },
     { key: "papers", label: "Papers", num: true, width: "5rem", value: (r) => r.papers },
     { key: "pages", label: "Pages", num: true, width: "5rem", value: (r) => r.pages },
     {
       key: "how",
       label: "How placed",
+      width: "13rem",
+      tip: "How each page found its child: the QR code read, the code printed in words, or placed by you.",
       value: (r) => r.qr + r.printed + r.byYou,
       cell: (r) => [r.qr ? `QR ${r.qr}` : "", r.printed ? `printed code ${r.printed}` : "", r.byYou ? `by you ${r.byYou}` : ""].filter(Boolean).join(" · "),
     },
@@ -72,7 +77,8 @@ export function WhereItWent({ rows, looks, subjects, href }: { rows: WentRow[]; 
   return (
     <section aria-label="Where each page went" className="grid min-w-0 gap-[var(--space-2)]">
       <h2>Where each page went</h2>
-      <DataTable label="Pages by assessment" columns={columns} rows={rows} rowKey={(r) => r.id} limit={Math.max(rows.length, 1)} tone={() => null} more={{ page: 1, href: () => href }} />
+      {rows.length === 0 ? <p className="text-ink-soft">No file this week yet.</p> : null}
+      {rows.length ? <DataTable label="Pages by assessment" columns={columns} rows={rows} rowKey={(r) => r.id} tone={() => null} more={{ page, href }} /> : null}
     </section>
   );
 }

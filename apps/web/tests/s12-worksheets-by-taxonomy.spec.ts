@@ -26,9 +26,9 @@ test("the library reads case by case, each case with the worksheets that hold it
   const [{ code }] = await sql<{ code: string }[]>`
     select min(t.code) as code from sheet_template t, unnest(t.item_ids) u(id) join item i on i.id = u.id
     where t.source = 'library' and t.retired_at is null and 'A01' = any(i.case_codes)`;
-  const sheet = a01.getByRole("link", { name: code, exact: true });
-  await expect(sheet).toBeVisible();
-  await sheet.click();
+  // the row counts the worksheets; its level's link opens them on the skill set's page (the codes are listed there, not here)
+  await expect(a01).toContainText(/on \d+ worksheets?\)/);
+  await page.goto(`/worksheets/${code}`);
   await expect(page.getByText(`Worksheet ${code}.`)).toBeVisible();
 
   // a pattern that questions at many levels show is named as that, not as a gap

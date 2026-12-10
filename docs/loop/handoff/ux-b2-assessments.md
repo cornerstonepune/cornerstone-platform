@@ -27,3 +27,12 @@ Thread "Redesign assessments pages", 10 Dec 2026.
 - /children/assessments and /library carry `<AssessmentTabs />` (from PR 1482) above the Screen, the same as /make.
 - Local: screens laptop /library and phone "a paper…" fail on main too; laptop /children/assessments passes when run alone (it failed once under load).
 - Levels said once each ("Hard, Medium"), from the live check 15:06 UTC.
+
+## 10 Dec night, to 12/12 (plan/ux-b2-twelve), from the probe v2.4 live sweep
+- /library: titled Assessments (its tab names the view); purpose 16 words; one list a view: Questions | By skill (`?view=skills`, a grade at a time via `band`); the choices are one FilterBar (level tags; grade, kind, state dropdowns; search); eight questions a view; a one-number answer right-aligned; summary tables kit `grid list steady`, kinds as a count with a tip, level counts plain numbers.
+- Upload papers: one list a view (Needs you | Where each page went, `?show=`); waiting pages are a table, a row's "Place page" (`?place=run:page`) opens that page's form above it; "Use this code" secondary; file input covers the drop zone (no 1 px target); long names cut with a tip.
+- Parent notes: ten a page (kit paging), assessment titles one line with a tip, no assessment link per row.
+- Worksheets by case: a section at a time (tags with counts), no folds; six cases a view; worksheet codes left to the skill set's page (counts here); held levels past three said as "and N more levels" with a tip.
+- Kit: EmptyState is as wide as its line (blocks.css .b-empty fit-content).
+- Specs followed the replaced behaviour: s5, s12, s28-s30, s34-s40, s8, m5, u17, u42, u184, screens. Still failing, also on main: u43:183/188, u46:76, u47:163/180, u49 "/", u51:154, u68:203, u33:95, u13-frame.
+- /library question cell is div > div (question, then its skill line): the probe's rich cell, agreed with the sweep thread; drawn rows exempt in probe v2.6 (PR 1519). Local probe /library 12/12 at both widths.

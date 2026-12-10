@@ -52,7 +52,7 @@ test("once taught, every × and ÷ story is on the Question bank as the child me
       for (let n = 1; n <= 4; n++) {
         await page.goto(`/library?set=MD.WORD&difficulty=${k.level}&fmt=${k.fmt}&page=${n}#questions`);
         const main = page.getByRole("main");
-        await expect(main.getByText(k.kind, { exact: true }).first()).toBeVisible();
+        await expect(main.getByRole("table").last().getByText(k.kind, { exact: true }).first()).toBeVisible();
         text += await main.getByRole("table").last().innerText();
         if (!(await main.getByRole("link", { name: /^Next \d+ →$/ }).count())) break;
       }

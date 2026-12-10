@@ -24,7 +24,8 @@ test("the bank says in plain words what it is, with the database's own numbers",
               and s.difficulty ? i.difficulty
               and exists (select 1 from child_now k where k.tenant_id = s.tenant_id and k.active and skill_taught_in(s.tenant_id, s.code, k.section))) as active,
            (select count(*)::int from skill s where exists (select 1 from child_now k where k.tenant_id = s.tenant_id and k.active and skill_taught_in(s.tenant_id, s.code, k.section))) as skills`;
-  await page.goto("/library");
+  // what the bank is, is said on its By skill view (one list a view, P6)
+  await page.goto("/library?view=skills");
   const about = page.getByRole("region", { name: "What the bank is" }).or(page.locator("section[data-card]", { hasText: "What the bank is" }));
   await expect(about.first()).toContainText(`${bank.toLocaleString("en-IN")} today`);
   await expect(about.first()).toContainText(`${active.toLocaleString("en-IN")} of them are of the ${skills} skills taught in a class`);
@@ -45,7 +46,7 @@ test("every question shows its skill, level, kind and worksheets, and every link
     .getByRole("main")
     .locator("a[href]")
     .evaluateAll((as) => [...new Set(as.map((a) => (a as HTMLAnchorElement).getAttribute("href")!.split("#")[0]))]);
-  expect(hrefs.length).toBeGreaterThan(50);
+  expect(hrefs.length).toBeGreaterThan(20); // eight questions a view (P6), each with its page and worksheets, and the filters
   // one link of each kind: a question's page, a worksheet, a filter — each shape once, not every question twice over
   const seen = new Set<string>();
   const sample = hrefs.filter((h) => {

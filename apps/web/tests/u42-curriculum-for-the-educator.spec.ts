@@ -119,7 +119,8 @@ test("the question bank opens on the educator's grade, every grade one tap away"
     join skill_level l on l.tenant_id = i.tenant_id and l.skill_code = i.skill_set_code and l.difficulty = i.difficulty
     where i.item_key = any(${keys}) and l.grade <> ${grade.code}`;
   expect(off.map((r) => r.item_key), "a question of another grade").toEqual([]);
-  await questions.getByRole("link", { name: "Every grade", exact: true }).click();
+  await questions.getByRole("combobox", { name: /Grade/ }).selectOption("all");
+  await expect(page).toHaveURL(/grade=all/);
   await expect(questions.getByRole("heading", { level: 2 })).not.toContainText(grade.name);
   await page.context().close();
 });
@@ -127,18 +128,21 @@ test("the question bank opens on the educator's grade, every grade one tap away"
 test("the bank's stock columns are every member of staff's, beside the educator's own grade's count", async ({ browser, page }) => {
   const { order } = { order: (await sql<{ code: string }[]>`select code from difficulty order by ord`).map((d) => d.code) };
   const educator = await asEducator(browser);
-  await educator.goto("/library");
-  // one role for now (goals/ux9c-one-role.yaml): the stock is theirs too, after their own grade's one count
-  await expect(educator.getByRole("table", { name: "Questions by skill set and level" })).toHaveCount(1);
+  // the bank by skill is its own view (one list a view, P6): the educator's grade's one count per skill first
+  await educator.goto("/library?view=skills");
   const mine = educator.getByRole("table", { name: `${grade.name}: questions by skill` });
-  await expect(mine.locator("thead th")).toHaveText(["Skill", "Kinds of question", "Questions"]);
+  await expect(mine.locator("thead th")).toHaveText(["Skill", "Kinds", "Questions"]);
   // one count per skill, the class's grade's; they add up to the list's
   const counts = await mine.locator("tbody tr td:last-child").allInnerTexts();
   expect(counts.reduce((a, c) => a + number(c), 0)).toBe(await gradeQuestions());
+  // one role for now (goals/ux9c-one-role.yaml): the stock is theirs too, every grade one tap away
+  await expect(educator.getByRole("table", { name: "Questions by skill set and level" })).toHaveCount(0);
+  await educator.getByRole("link", { name: "Every grade", exact: true }).click();
+  await expect(educator.getByRole("table", { name: "Questions by skill set and level" })).toHaveCount(1);
   await educator.context().close();
   // the coordinator keeps the stock: every grade, each level, the removed
-  await page.goto("/library");
+  await page.goto("/library?view=skills");
   const stock = page.getByRole("table", { name: "Questions by skill set and level" });
-  await expect(stock.locator("thead th")).toHaveText(["Skill set", "Grade", "Kinds of question", ...order, "All"]);
+  await expect(stock.locator("thead th")).toHaveText(["Skill set", "Grade", "Kinds", ...order, "All"]);
   await expect(page.getByText(/\d removed/).first()).toBeVisible();
 });
