@@ -90,7 +90,11 @@ export function RoleEditor({ role, vocab, holders, addable, mine, ownerOnly }: {
   const groups = [...GROUPS.map((g) => ({ key: g.key, label: groupLabel(g.key, false) })), SETUP_GROUP];
   const asked = turnedOn.filter((c) => sensitive.has(c)).map((c) => vocab.find((r) => r.code === c)!.label);
 
+  // the menu group is a column of its own (no free-text group rows across the table), the rows in the menu's order
+  const groupOf = new Map(groups.map((g, i) => [g.key, { label: g.label, at: i }]));
+  const rightRows = [...vocab].filter((r) => groupOf.has(r.group)).sort((a, b) => groupOf.get(a.group)!.at - groupOf.get(b.group)!.at);
   const rightColumns: Column<RightRow>[] = [
+    { key: "menu", label: "Menu", width: "8rem", value: (r) => groupOf.get(r.group)?.label },
     {
       key: "page",
       label: "Page",
@@ -117,7 +121,7 @@ export function RoleEditor({ role, vocab, holders, addable, mine, ownerOnly }: {
     },
   ];
   const reachColumns: Column<(typeof CHOICES)[number]>[] = [
-    { key: "records", label: "Records", width: "22rem", value: (c) => c.label },
+    { key: "records", label: "Records", width: "24rem", value: (c) => c.label },
     {
       key: "whose",
       label: "Whose",
@@ -147,7 +151,7 @@ export function RoleEditor({ role, vocab, holders, addable, mine, ownerOnly }: {
 
   return (
     <div className="grid gap-[var(--space-3)]" data-role-editor={role.code}>
-      <div className="grid gap-[var(--space-3)]">
+      <div className="grid items-start gap-[var(--space-3)] md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         <label className="grid max-w-xl gap-[var(--space-1)]">
           <span className="text-[length:var(--text-label)] text-[var(--ink-muted)]">Name</span>
           <input value={label} readOnly={ownerOnly} onChange={(e) => (setLabel(e.target.value), setSaid(null))} className="min-h-[var(--tap)] max-w-full rounded-[var(--radius-control)] border border-[var(--line-control)] bg-[var(--panel)] px-[var(--space-2)] text-[var(--ink)]" />
@@ -164,17 +168,17 @@ export function RoleEditor({ role, vocab, holders, addable, mine, ownerOnly }: {
       </div>
 
       {/* the rights beside what follows from them, so the role reads in one screen at 1440 */}
-      <div className="grid items-start gap-[var(--space-4)] xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+      <div className="grid items-start gap-[var(--space-4)] xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
       <section aria-label="What they open" className="grid gap-[var(--space-1)]">
         <h3 className="text-[length:var(--text-title-small)] font-semibold">What they open</h3>
         <DataTable
           label="What they open"
           columns={rightColumns}
-          rows={vocab}
+          rows={rightRows}
           rowKey={(r) => r.code}
-          limit={vocab.length}
+          limit={rightRows.length}
           more={{ page: 1, href: () => "" }}
-          folds={groups.map((g) => ({ key: g.key, head: <h3 className="text-[length:var(--text-body)] font-semibold">{g.label}</h3>, open: true, rows: vocab.filter((r) => r.group === g.key) })).filter((f) => f.rows.length)}
+          dense
         />
       </section>
 
