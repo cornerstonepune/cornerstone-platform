@@ -232,18 +232,19 @@ test("8. a row's one action opens the screen the old Today row opened", async ({
 
 test("9. at 400 px the page does not scroll sideways, the filters wrap and the lessons stay inside the phone", async ({ browser }) => {
   const page = await as(browser, TEACHER.email, 400);
-  await page.goto(`/my-day?day=${MONDAY}&show=work`);
+  await page.goto(`/my-day?day=${MONDAY}&show=work`); // what waits is My day's second tab (ADR 0213 P6)
   await expect(page.locator("[data-my-tasks]"), "the page streams in: measure it once it is drawn").toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "no sideways scroll of the page").toBe(true);
   // ADR 0213 (Nimish 10 Dec): what waits is one grid grouped by urgency (LaneTable), not a board of columns that swipe
   await expect(page.locator("[data-my-tasks] [data-block=LaneTable]")).toBeVisible();
-  const bar = page.locator("[data-filterbar] form");
-  expect(await bar.evaluate((el) => el.scrollWidth <= el.clientWidth), "the filter bar wraps, it does not scroll sideways").toBe(true);
   await page.goto(`/my-day?day=${MONDAY}`); // the lessons are the first tab
   await expect(lessons(page).first()).toBeVisible();
   const boxes = await lessons(page).evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).map((r) => ({ l: Math.round(r.left), r: Math.round(r.right), w: Math.round(r.width) })));
   expect(boxes.every((b) => b.l >= 0 && b.r <= 400), "every lesson card sits inside the phone").toBe(true);
   expect(new Set(boxes.map((b) => b.w)).size, "the cards are one width").toBe(1);
+  await page.goto(`/my-day?day=${MONDAY}&show=work`); // the filters are the work tab's
+  const bar = page.locator("[data-filterbar] form");
+  expect(await bar.evaluate((el) => el.scrollWidth <= el.clientWidth), "the filter bar wraps, it does not scroll sideways").toBe(true);
 });
 
 // 10. the design system: held by tests/u160-one-design-system.spec.ts and test_design_scale.py (ADR 0153).
