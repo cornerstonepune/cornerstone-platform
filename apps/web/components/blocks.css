@@ -549,7 +549,7 @@
   .b-selbar .b-level b { font-weight: 600; }
   .b-selbar .b-level span { min-width: 0; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
   @media (max-width: 900px) {
-    .b-selbar { position: fixed; left: var(--space-3); right: var(--space-3); bottom: calc(56px + env(safe-area-inset-bottom, 0px) + var(--space-2)); max-height: 50dvh; overflow-y: auto; padding: var(--space-2); }
+    .b-selbar[data-level-picker] { position: fixed; left: var(--space-3); right: var(--space-3); bottom: calc(56px + env(safe-area-inset-bottom, 0px) + var(--space-2)); max-height: 50dvh; overflow-y: auto; padding: var(--space-2); }
     .b-selbar-levels { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .b-selbar .b-level span { display: block; white-space: nowrap; text-overflow: ellipsis; }
   }
