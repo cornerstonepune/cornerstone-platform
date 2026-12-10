@@ -113,3 +113,23 @@ def curriculum_staff(conn, actor: str, *, writes: bool = False):
             status_code=403, detail="The preview only looks: the curriculum screens are not switched on."
         )
     return sid
+
+
+def studio_staff(conn, actor: str):
+    """The member of staff behind `actor` once they hold the `studio` right (ADR 0211): a right of their staff row's role
+    or of a role they hold today by an open grant, read from the tables `public.my_rights()` reads. Checked first by
+    every Curriculum Studio route, before anything is read, so a refused call learns nothing."""
+    sid = db.one(conn, "select public.staff_of_email(%s) as id", (actor,))["id"]
+    if sid is None:
+        raise HTTPException(status_code=403, detail="This sign-in is not on the staff list.")
+    held = conn.execute(
+        "select 1 from staff s cross join lateral (select internal.school_day(s.tenant_id, now()) as d) today"
+        " join role ro on ro.tenant_id = s.tenant_id and (ro.code = s.role_code or exists ("
+        "   select from staff_role_grant g where g.staff_id = s.id and g.tenant_id = s.tenant_id and g.role_code = ro.code"
+        "   and g.valid_from <= today.d and (g.valid_to is null or g.valid_to > today.d)))"
+        " where s.id = %s and 'studio' = any (ro.rights) limit 1",
+        (sid,),
+    ).fetchone()
+    if held is None:
+        raise HTTPException(status_code=403, detail="The Curriculum Studio is for an owner or a Curriculum lead.")
+    return sid
