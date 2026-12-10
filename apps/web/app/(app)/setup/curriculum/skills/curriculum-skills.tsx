@@ -84,6 +84,7 @@ export function CurriculumSkills({
       label: "Skill",
       keep: true,
       line: true,
+      bare: true,
       value: (l) => l.skill,
       cell: (l) => (
         <>

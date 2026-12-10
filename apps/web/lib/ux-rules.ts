@@ -52,6 +52,8 @@ export type Column<T> = {
   line?: boolean;
   /** Left off a phone card (still in the row's own page and on a laptop): a value the same on almost every row (a skill's levels) costs a line per card. */
   phone?: false;
+  /** On a phone card the value stands without its label: a sentence that is its own link (a skill) needs no "Skill" line above it. */
+  bare?: boolean;
 };
 
 export function visibleColumns<T>(columns: readonly Column<T>[], rows: readonly T[]): Column<T>[] {

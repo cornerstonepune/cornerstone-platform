@@ -762,7 +762,11 @@ table.grid tbody tr[data-tone="wait"] td.lead {
     grid-column: 1 / -1;
   }
   /* a value left off phone cards (Column `phone: false`) */
-  table.grid.list tbody tr:not(.under) > td.desk {
+  table.grid.list tbody tr:not(.under) > td.desk:not(:first-child):not(.pick + td):not(.state):not(.act) {
+    display: none; /* as specific as the compact-card value rule below, plus one, so it wins (live 10 Dec: Levels still drawn) */
+  }
+  /* a value with no label line (Column `bare`), as specific as the label rule below, plus one */
+  table.grid.list tbody tr:not(.under) > td.bare:not(:first-child):not(.pick + td):not(.state):not(.act)::before {
     display: none;
   }
   /* compact phone cards (ADR 0213 page-length rule; B5 10 Dec: /fees was 9.5 phone screens): a value sits on its label's line, two to a
