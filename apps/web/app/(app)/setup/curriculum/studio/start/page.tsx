@@ -67,23 +67,26 @@ export default async function StartPage({ searchParams }: { searchParams: Promis
       width: "4rem",
       value: () => "Take",
       cell: (s) => (
-        <input
-          type="checkbox"
-          name="strands"
-          value={s.strand}
-          defaultChecked={!strands.length || strands.includes(s.strand)}
-          aria-label={`Take ${s.strand}`}
-        />
+        // a thumb's size on a phone card; the laptop row keeps its height
+        <label className="inline-flex items-center justify-center max-md:min-h-[var(--tap)] max-md:min-w-[var(--tap)]">
+          <input
+            type="checkbox"
+            name="strands"
+            value={s.strand}
+            defaultChecked={!strands.length || strands.includes(s.strand)}
+            aria-label={`Take ${s.strand}`}
+          />
+        </label>
       ),
     },
-    { key: "strand", label: "Strand", width: "38rem", value: (s) => s.strand, cell: (s) => <span className="whitespace-nowrap">{s.strand}</span>, tip: <Tip term="strand">One area of the framework, such as counting or shapes. Take some strands to try the Studio on a small part first.</Tip> },
+    { key: "strand", label: "Strand", width: "38rem", value: (s) => s.strand, cell: (s) => <span className="md:whitespace-nowrap">{s.strand}</span>, tip: <Tip term="strand">One area of the framework, such as counting or shapes. Take some strands to try the Studio on a small part first.</Tip> },
     {
       key: "codes",
       label: "Codes",
       width: "10rem",
       value: (s) => s.codes.join(" / "),
       cell: (s) => (
-        <span className="whitespace-nowrap">
+        <span className="md:whitespace-nowrap">
           <CodeTag kind="objective">{s.codes.join(" / ")}</CodeTag>
         </span>
       ),
@@ -146,7 +149,7 @@ export default async function StartPage({ searchParams }: { searchParams: Promis
       ),
     },
     { key: "library", label: "In the library", width: "11rem", value: (r) => r.library },
-    { key: "here", label: "At this grade", width: "26rem", value: (r) => r.here, cell: (r) => <span className="whitespace-nowrap">{r.here}</span> },
+    { key: "here", label: "At this grade", width: "26rem", value: (r) => r.here, cell: (r) => <span className="md:whitespace-nowrap">{r.here}</span> },
   ];
   return (
     <Screen
