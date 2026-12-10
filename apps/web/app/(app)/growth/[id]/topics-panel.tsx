@@ -1,7 +1,7 @@
 import { Card } from "@/components/cards";
 import Link from "@/components/link";
 import { DataTable } from "@/components/data-table";
-import { Panel } from "@/components/parts";
+import { Section } from "@/components/section";
 import { Score, StandingChip } from "@/components/standing";
 import type { Evidence } from "@/lib/queries";
 import { PURPOSE, type ChildSkill, type Repeated } from "@/lib/queries-children";
@@ -15,7 +15,7 @@ import { SkillLine } from "./skills-panel";
 
 // A child's page, a row per topic (goals/res_results_by_topic.yaml). Nimish, 24 Oct 2026: "Child page: a row per topic with
 // level, score, strength or weakness", and "Validation is embedded: the child's two or three page images are openable per
-// assessment." Each row: the level of the newest question they answered in it, their last paper's score in it (the three
+// assessment." Nimish, 10 Dec: no inline opening that pushes the page down; a topic opens in a panel beside the table. Each row: the level of the newest question they answered in it, their last paper's score in it (the three
 // signals apart), their state, one line of strength or weakness worked out by code. A topic opens to its skills (each to
 // the answers behind it) and its papers, each paper to the pages the child wrote, here on the page.
 
@@ -53,59 +53,63 @@ export function TopicsPanel({
   });
   // the topic asked for is open; with none asked for, every topic with a skill that needs help (goals/ux4-class-and-child.yaml)
   const isOpen = (r: Row) => (open ? r.code === open : topicStanding(r.skills, states) === "red");
-  const href = (r: Row) => (isOpen(r) ? `/growth/${id}?topic=none#topics` : `/growth/${id}?topic=${r.code}#topic-${r.code}`);
+  const href = (r: Row) => (isOpen(r) ? `/growth/${id}?topic=none` : `/growth/${id}?topic=${r.code}`);
   const columns: Column<Row>[] = [
     {
       key: "topic",
       label: "Topic",
-      width: "12rem",
+      width: "14rem",
       value: (r) => r.name,
       cell: (r) => (
-        <Link id={`topic-${r.code}`} href={href(r)} aria-expanded={isOpen(r)} className="scroll-mt-24 font-semibold no-underline hover:underline">
-          <span aria-hidden="true" className="mr-1.5 inline-block w-3 text-basalt/55">
-            {isOpen(r) ? "▾" : "▸"}
-          </span>
+        <Link id={`topic-${r.code}`} href={href(r)} scroll={false} aria-expanded={isOpen(r)} className="font-semibold">
           {r.name}
         </Link>
       ),
     },
     // the topic's skills counted by where they stand, and those no paper has reached: what the row's state is read from
-    { key: "skills", label: "Skills", width: "10rem", value: (r) => skillCounts(r.counts, states) },
+    { key: "skills", label: "Skills", width: "17rem", value: (r) => skillCounts(r.counts, states) },
     { key: "level", label: "Level", width: "6rem", value: (r) => r.level },
     {
       key: "last",
-      label: "Last assessment",
+      label: "Last paper",
       width: "11rem",
       value: (r) => (r.last ? r.last.date : null),
       cell: (r) =>
         r.last ? (
-          <span>
-            <Score s={r.last} />
-            <span className="block text-label text-basalt/55">{dateWords(r.last.date)}</span>
+          <span className="whitespace-nowrap">
+            <Score s={r.last} /> <span className="text-[var(--ink-muted)]">{dateWords(r.last.date)}</span>
           </span>
         ) : null,
     },
     { key: "state", label: "State", status: true, width: "9rem", keep: true, value: (r) => topicStanding(r.skills, states), cell: (r) => <StandingChip standing={topicStanding(r.skills, states)} states={states} /> },
-    { key: "note", label: "Strength or weakness", value: (r) => r.note, cell: (r) => (r.note ? <span className="text-[length:var(--text-label)]">{r.note}</span> : null) },
+    { key: "note", label: "Strength or weakness", value: (r) => r.note },
   ];
+  const opened = rows.find(isOpen);
   return (
-    <Panel id="topics" label="What their answers show" title="What their answers show" aside="topic by topic, from checked answers only">
-      <DataTable
-        label="Topics"
-        columns={columns}
-        rows={rows}
-        rowKey={(r) => r.code}
-        more={{ page: 1, href: () => `/growth/${id}` }}
-        limit={rows.length}
-        extras={{
-          attrs: (r) => ({ "data-topic": r.code }),
-          expand: (r) =>
-            isOpen(r) ? (
-              <TopicOpen name={name} row={r} answers={answers} names={names} states={states} papers={papers.filter((p) => p.topic_code === r.code)} />
-            ) : null,
-        }}
-      />
-    </Panel>
+    <Section id="topics" label="What their answers show" title="What their answers show" why="topic by topic, from checked answers only. Pick a topic to see its skills and papers.">
+      <div className={opened ? "grid items-start gap-[var(--space-4)] 2xl:grid-cols-[minmax(0,1fr)_28rem]" : undefined}>
+        <DataTable
+          label="Topics"
+          columns={columns}
+          rows={rows}
+          rowKey={(r) => r.code}
+          more={{ page: 1, href: () => `/growth/${id}` }}
+          limit={rows.length}
+          selected={isOpen}
+          tableClass="words"
+          extras={{ attrs: (r) => ({ "data-topic": r.code }) }}
+        />
+        {opened ? (
+          <aside aria-label={opened.name} data-topic-open={opened.code} className="card grid gap-[var(--space-3)] p-[var(--space-4)] 2xl:sticky 2xl:top-[var(--space-4)]">
+            <div className="flex items-baseline justify-between gap-[var(--space-2)]">
+              <h3 className="text-[length:var(--text-title-section)] font-semibold">{opened.name}</h3>
+              <Link href={href(opened)} scroll={false} className="text-[length:var(--text-label)]">Close</Link>
+            </div>
+            <TopicOpen name={name} row={opened} answers={answers} names={names} states={states} papers={papers.filter((p) => p.topic_code === opened.code)} />
+          </aside>
+        ) : null}
+      </div>
+    </Section>
   );
 }
 
@@ -123,7 +127,7 @@ function TopicOpen({ name, row, answers, names, states, papers }: { name: string
   const assessed = row.skills.filter((s) => s.n_events > 0).sort((a, b) => NEED[rag(a)] - NEED[rag(b)]);
   const notYet = row.skills.filter((s) => s.n_events === 0);
   return (
-    <div className="grid gap-4 py-2 pl-5 md:grid-cols-2">
+    <div className="grid gap-[var(--space-4)]">
       <section aria-label={`${row.name}: skills`}>
         <h3 className="label mb-2">Skills</h3>
         {assessed.length ? (
