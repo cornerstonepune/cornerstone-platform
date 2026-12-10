@@ -259,3 +259,21 @@ def test_an_objective_whose_lesson_the_checker_refused_is_listed_with_the_checke
     refused = _step(client, lead, made["id"], "lessons")["refused"]
     assert [r["lo"] for r in refused] == ["TST-LO-5"]
     assert "the doing runs long" in refused[0]["why"]
+
+
+def test_rewriting_one_refused_row_prices_and_writes_only_that_objectives_lesson(engine, monkeypatch):
+    client, conn = engine
+    made = studio_rows.a_build(conn)
+    _in_scope(conn)
+    _priced(conn, 3)
+    _waiting_for_a_lesson(conn, "TST-LO-5", "TST-LO-6")
+    lead = _lead(conn)
+    model(monkeypatch, refuse={"TST-LO-5", "TST-LO-6"})
+    _start(client, lead, made["id"], "lessons")
+    got = _estimate(client, lead, made["id"], "lessons", only="TST-LO-5")
+    assert (got.json()["estimate"]["items"], got.json()["estimate"]["rupees"]) == (1, 6)
+    model(monkeypatch)
+    assert _start(client, lead, made["id"], "lessons", only=["TST-LO-5"]).status_code == 202
+    step = _step(client, lead, made["id"], "lessons")
+    assert [a["lo"] for a in step["answers"] if a["lo"] in ("TST-LO-5", "TST-LO-6")] == ["TST-LO-5"]
+    assert [r["lo"] for r in step["refused"]] == ["TST-LO-6"]
