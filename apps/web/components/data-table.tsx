@@ -5,6 +5,7 @@ import { TableFold } from "@/components/table-fold";
 import { isValidElement } from "react";
 import { StatusChip, rowOf, type Tone } from "@/components/status-chip";
 import { SelectBar } from "@/components/select-bar";
+import { Tip } from "@/components/tip";
 
 // How the rows past the limit are reached, required so a table that can outgrow the limit cannot be written without a way
 // to see the rest: grouped (a week, a class — one table each, the group's own rows capped, `href` to its rest) or paged.
@@ -145,6 +146,8 @@ export function DataTable<T>({
 const FREE_COLUMN_REM = 14;
 /** The icon-button cell: two 32 px buttons and the room round them. */
 const ACTIONS_REM = "5rem";
+/** The tick column's width (blocks.css `table.grid td.pick`), counted in the table's least and fitted widths. */
+const PICK_WIDTH = "calc(var(--tap) - var(--space-1))";
 
 /** In a table that is not `wide`, a free column's width, in rem: a name and a line under it, a short sentence. */
 const FIT_COLUMN_REM = 18;
@@ -182,9 +185,9 @@ function Grid<T>({ label, cols, rows, folds, rowKey, extras, sort, dense, tableC
       ) : null,
     ];
   };
-  const least = `calc(${[...cols.flatMap((c) => (c.width ? [c.width] : [])), ...(actions ? [actionsWidth] : []), `${free * FREE_COLUMN_REM}rem`].join(" + ")})`;
+  const least = `calc(${[...(select ? [PICK_WIDTH] : []), ...cols.flatMap((c) => (c.width ? [c.width] : [])), ...(actions ? [actionsWidth] : []), `${free * FREE_COLUMN_REM}rem`].join(" + ")})`;
   // not wide: the card is as wide as its columns read (fixed widths, FIT_COLUMN_REM a free one), so a short table never runs across the page
-  const fit = wide ? undefined : `calc(${[...cols.flatMap((c) => (c.width ? [c.width] : [])), ...(actions ? [actionsWidth] : []), `${free * FIT_COLUMN_REM}rem`, "2px"].join(" + ")})`;
+  const fit = wide ? undefined : `calc(${[...(select ? [PICK_WIDTH] : []), ...cols.flatMap((c) => (c.width ? [c.width] : [])), ...(actions ? [actionsWidth] : []), `${free * FIT_COLUMN_REM}rem`, "4px"].join(" + ")})`;
   return (
     // a box that scrolls sideways is reached by the keyboard too: tab to it, then the arrow keys (axe: scrollable-region-focusable)
     <div className="dt-fit" style={fit ? ({ "--table-fit": fit } as React.CSSProperties) : undefined}>
@@ -215,6 +218,7 @@ function Grid<T>({ label, cols, rows, folds, rowKey, extras, sort, dense, tableC
                 ) : (
                   c.label
                 )}
+                {c.tip ? <Tip term={c.label}>{c.tip}</Tip> : null}
               </th>
             ))}
             {actions ? (

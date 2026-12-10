@@ -640,8 +640,7 @@
   [data-action="pay"] { --act: var(--kind-note); --act-bg: var(--kind-note-bg); }
 
   /* A tip (ADR 0213, P10; components/tip.tsx): a school word explained in place, on hover, focus or tap */
-  /* the button is a 24 px target (WCAG 2.2 2.5.8) drawn round a 14 px ⓘ; the negative block margin keeps the line's height */
-  .b-tip { position: relative; display: inline-grid; place-items: center; vertical-align: middle; width: var(--space-5); height: var(--space-5); margin: calc(-1 * var(--space-0)) 0 calc(-1 * var(--space-0)) 0; padding: 0; border: 0; border-radius: var(--radius-pill); background: none; color: var(--ink-faint); cursor: help; }
+  .b-tip { position: relative; display: inline-grid; place-items: center; vertical-align: middle; width: 24px; height: 24px; margin-left: var(--space-0); padding: 0; border: 0; border-radius: var(--radius-pill); background: none; color: var(--ink-faint); cursor: help; }
   .b-tip:hover, .b-tip:focus-visible { color: var(--ink); }
   .b-tip-pop { position: absolute; z-index: 30; top: calc(100% + var(--space-0)); left: 50%; transform: translateX(-50%); width: max-content; max-width: 18rem; padding: var(--space-1) var(--space-2); border-radius: var(--radius-control); background: var(--bar); color: var(--bar-ink); box-shadow: var(--shadow-pop); font-size: var(--text-secondary); line-height: var(--lh-secondary); font-weight: 400; text-align: left; white-space: normal; display: none; }
   /* not drawn until asked for: a hidden pop still widened a table's scroll box and cut its last column off (P3) */

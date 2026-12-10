@@ -45,6 +45,8 @@ export type Column<T> = {
   keep?: boolean;
   /** Conditional formatting: this cell, and only this one, is tinted with the state it names (never the whole row; ADR 0185). */
   tone?: (row: T) => "act" | "wait" | "ok" | null | undefined;
+  /** A school word in the heading explained in place (ADR 0213, P10): drawn as a Tip after the label. */
+  tip?: React.ReactNode;
 };
 
 export function visibleColumns<T>(columns: readonly Column<T>[], rows: readonly T[]): Column<T>[] {
