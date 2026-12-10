@@ -71,6 +71,17 @@ Id = UUID | str
 READ_ONLY_ASKED = re.compile(r"default_transaction_read_only\s*=\s*(on|true|1)\b")
 
 
+_yield = False  # a batch command (core/quiet.py register): it waits while live is busy
+_yielded: set[str] = set()  # the databases it has already waited on, once each
+
+
+def yield_to_pages() -> None:
+    """This process is a batch command: before it first reads a database on another machine, it waits while that
+    database is busy serving pages (core/quiet.py, ADR 0215)."""
+    global _yield
+    _yield = True
+
+
 @contextmanager
 def connect(url: str | None = None) -> Generator[Conn, None, None]:
     # `psycopg.connect` is typed for tuple rows whatever factory it is handed; the class named with its row type
@@ -81,6 +92,13 @@ def connect(url: str | None = None) -> Generator[Conn, None, None]:
             # in SQL (ADR 0146). Committed: a SET rolled back with its transaction would undo itself.
             conn.execute("SET SESSION CHARACTERISTICS AS TRANSACTION READ ONLY")
             conn.commit()
+        target = url or dsn()
+        if _yield and target not in _yielded:
+            from engine.core import quiet  # imports this module
+
+            _yielded.add(target)
+            if quiet.remote(target):
+                quiet.wait_for_quiet(conn)
         yield conn
 
 

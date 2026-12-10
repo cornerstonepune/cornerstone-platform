@@ -20,6 +20,8 @@ Status: PROPOSED (Nimish's card asked 10 Dec 2026 13:38 UTC). Follows ADR 0214 (
   the long text read for those rows only.
 - Worksheet taxonomy: ~27,000 lookups of a question's cases by id. Index `item_cases_idx (id) include (case_codes)`.
 - Every signed-in statement stops after 15 s (PR 1460).
+- Engine batch commands yield to pages: before first reading live, a command waits while 3 or more other statements run
+  or one has run over 8 s, up to 10 minutes (engine/core/quiet.py; `engine live …` never waits).
 
 ## Consequences
 - A new page that reads `item` whole fails CI with the page and the statement named.
