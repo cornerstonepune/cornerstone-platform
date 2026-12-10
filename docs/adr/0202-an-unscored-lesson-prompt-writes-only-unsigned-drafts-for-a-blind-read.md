@@ -39,3 +39,5 @@ Goal: `test_the_signer_who_read_the_drafts_whole_makes_them_live_and_no_one_else
 
 Nimish, 21:44 IST: "lessons - i told you to instill into the database. you have my permission." He reads no further packs: every G1–G4 lesson the maker and its checker pass goes live in his name, marked pre-educator, under the ADR 0200 exception. Runs `lessons_sign_drafts_g1` … `_g4` run `lessons-sign --read-drafts` for each grade once its writing is done. The checker still gates: a refused lesson is never written, so never signed. Educators review each lesson once the exception is switched off.
 Goal: `test_the_signer_who_read_the_drafts_whole_makes_them_live_and_no_one_else_can`.
+
+Nimish, 10 Dec 23:19 IST: "dont worry about the cap, increases it to 6k if needed- but ensure its done well". `llm.daily_budget_inr` goes from 3000 to 6000 so G1–G4 finish tonight; the lessons budget (₹8,000) and the checker are unchanged.
