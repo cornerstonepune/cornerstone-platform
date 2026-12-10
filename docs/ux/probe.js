@@ -121,7 +121,8 @@ window.__uxProbe = function (w, route) {
   const tinted = all('tbody tr').filter((r) => { const bg = w.getComputedStyle(r).backgroundColor; return bg !== 'rgba(0, 0, 0, 0)' && bg !== 'rgb(255, 255, 255)'; }).length; R.m.tintedRows = tinted; if (tinted) fail(11, `${tinted} tinted rows`);
   // P12 words
   const T = txt(main); const plural = T.match(/\b1 (parents|children|papers|classes|families|answers|days|lessons|topics|questions|notes|skills)\b/g) || [];
-  const banned = T.match(/payment gateway|taxonomy|\brung\b|undefined|NaN|null\b|\[object/gi) || [];
+  // NaN is matched by case and as a word: "consonant" holds "nan" (B6)
+  const banned = [...(T.match(/payment gateway|taxonomy|\brung\b|\bundefined\b|\bnull\b|\[object/gi) || []), ...(T.match(/\bNaN\b/g) || [])];
   const glued = T.match(/\d₹/g) || [];
   if (plural.length) fail(12, `plural: ${[...new Set(plural)].join(', ')}`); if (banned.length) fail(12, `internal words: ${[...new Set(banned)].join(', ')}`); if (glued.length) fail(12, `count glued to ₹ (${glued.length})`);
   // P13 targets + sideways scroll
