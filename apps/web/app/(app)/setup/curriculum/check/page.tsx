@@ -1,5 +1,6 @@
 import Link from "@/components/link";
 import { Screen } from "@/components/app-frame";
+import { ActionButton } from "@/components/ui/action";
 import { DataTable } from "@/components/data-table";
 import { EmptyState } from "@/components/empty-state";
 import { MachineMark } from "@/components/origin";
@@ -37,7 +38,7 @@ export default async function CheckPage({ searchParams }: { searchParams: Promis
               <form action={confirmBatch} aria-label={`Confirm ${r.grade} ${r.subject}`}>
                 <input type="hidden" name="grade" value={r.grade} />
                 <input type="hidden" name="subject" value={r.subjectCode} />
-                <button className="btn secondary" data-confirm={`${r.grade}~${r.subjectCode}`}>Confirm {r.total}</button>
+                <ActionButton kind="check" small data-confirm={`${r.grade}~${r.subjectCode}`}>Confirm {r.total}</ActionButton>
               </form>
             ),
           },
@@ -73,7 +74,12 @@ export default async function CheckPage({ searchParams }: { searchParams: Promis
         </p>
       ) : null}
       {rows.length ? (
-        <DataTable label="To check" columns={columns} rows={rows} rowKey={(r) => `${r.grade}~${r.subjectCode}`} limit={rows.length} more={{ page: 1, href: () => "#" }} extras={{ attrs: (r) => ({ "data-check": `${r.grade}~${r.subjectCode}`, "data-to-check": String(r.total) }) }} />
+        <DataTable
+          label="To check"
+          columns={columns}
+          rows={rows}
+          folds={[...Map.groupBy(rows, (r) => r.grade)].map(([grade, rs]) => ({ key: grade, open: true, rows: rs, head: <h3 className="text-[length:var(--text-title-small)] font-semibold">{grade} <span className="text-[var(--ink-muted)]">{rs.reduce((t, r) => t + r.total, 0)} to check</span></h3> }))}
+          rowKey={(r) => `${r.grade}~${r.subjectCode}`} limit={rows.length} more={{ page: 1, href: () => "#" }} extras={{ attrs: (r) => ({ "data-check": `${r.grade}~${r.subjectCode}`, "data-to-check": String(r.total) }) }} />
       ) : (
         <EmptyState>
           <span data-nothing-to-check>Nothing the machine made is waiting for a look.</span>

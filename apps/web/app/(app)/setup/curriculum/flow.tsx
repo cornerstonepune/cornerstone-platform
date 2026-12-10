@@ -61,16 +61,18 @@ export async function Flow({ me, q }: { me: Awaited<ReturnType<typeof requireSta
     <Screen
       stage=""
       title="Curriculum"
-      purpose="Grade, subject, unit, objective."
-      details={{ href: "/setup/curriculum/skills", label: "Every skill, with its levels and where it is taught" }}
+      purpose="Every objective the school teaches, by grade, subject and unit. Open one to read and edit it."
       panel={<DetailPanel open={panel} summary={{ title: "The curriculum", stats: [], after: figures }} />}
     >
       <nav aria-label="Curriculum views" data-quiet-links className="b-label mb-[var(--space-3)] flex flex-wrap items-center gap-x-[var(--space-3)] gap-y-[var(--space-1)]">
-        <Link href={viewAt("appendix")} data-view-link="appendix" className="b-muted underline underline-offset-4">
+        <Link href={viewAt("appendix")} data-view-link="appendix" className="b-muted inline-flex min-h-[var(--space-5)] items-center underline underline-offset-4">
           Appendix
         </Link>
-        <Link href={viewAt("review")} data-view-link="review" className="b-muted underline underline-offset-4">
+        <Link href={viewAt("review")} data-view-link="review" className="b-muted inline-flex min-h-[var(--space-5)] items-center underline underline-offset-4">
           To review
+        </Link>
+        <Link href="/setup/curriculum/skills" data-view-link="skills" className="b-muted inline-flex min-h-[var(--space-5)] items-center underline underline-offset-4">
+          Every skill, with its levels
         </Link>
       </nav>
       {/* the page's counts stay in view while an objective is open (the panel's summary band shows them only when nothing is) */}

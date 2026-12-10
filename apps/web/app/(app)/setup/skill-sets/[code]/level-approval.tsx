@@ -1,4 +1,5 @@
 import { Pill } from "@/components/parts";
+import { ActionButton } from "@/components/ui/action";
 import type { Difficulty, SkillSet } from "@/lib/queries";
 import { approveLevel } from "../../../skill-sets/[code]/actions";
 import { dateWords } from "@/lib/week";
@@ -24,9 +25,9 @@ export function LevelApproval({ s, d, mayApprove, opened }: { s: SkillSet; d: Di
       <input type="hidden" name="opened" value={opened ?? ""} />
       <input type="hidden" name="version" value={s.version} />
       <input type="hidden" name="level" value={d} />
-      <button className="btn" type="submit">
+      <ActionButton kind="sign" small>
         Approve {d}
-      </button>
+      </ActionButton>
     </form>
   );
 }
