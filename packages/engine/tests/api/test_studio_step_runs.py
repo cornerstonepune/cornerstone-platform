@@ -277,3 +277,14 @@ def test_rewriting_one_refused_row_prices_and_writes_only_that_objectives_lesson
     step = _step(client, lead, made["id"], "lessons")
     assert [a["lo"] for a in step["answers"] if a["lo"] in ("TST-LO-5", "TST-LO-6")] == ["TST-LO-5"]
     assert [r["lo"] for r in step["refused"]] == ["TST-LO-6"]
+
+
+def test_a_gate_or_a_step_the_studio_cannot_run_yet_is_refused_and_so_is_the_office(engine):
+    client, conn = engine
+    made = studio_rows.a_build(conn)
+    _in_scope(conn)
+    lead = _lead(conn)
+    assert _estimate(client, lead, made["id"], "g1").status_code == 400
+    assert _start(client, lead, made["id"], "objectives").status_code == 400
+    assert _start(client, _lead(conn, "office"), made["id"], "units").status_code == 403
+    assert _step(client, lead, made["id"], "units")["run"] is None
