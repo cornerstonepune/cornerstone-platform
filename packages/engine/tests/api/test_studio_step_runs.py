@@ -219,3 +219,20 @@ def test_a_second_start_of_a_step_already_running_is_refused_and_a_later_one_run
     _start(client, lead, made["id"], "lessons")
     assert second == [409]
     assert _start(client, lead, made["id"], "lessons").status_code == 202  # the first has finished
+
+
+def test_a_run_the_model_fails_ends_in_error_saying_why_and_the_step_can_be_started_again(engine, monkeypatch):
+    client, conn = engine
+    made = studio_rows.a_build(conn)
+    _in_scope(conn)
+    _waiting_for_a_lesson(conn, "TST-LO-5")
+    lead = _lead(conn)
+
+    def down(*a, **k):
+        raise llm.LLMError("the model is unavailable")
+
+    monkeypatch.setattr(llm, "generate", down)
+    _start(client, lead, made["id"], "lessons")
+    run = _step(client, lead, made["id"], "lessons")["run"]
+    assert run["state"] == "error" and "the model is unavailable" in run["error"]
+    assert _start(client, lead, made["id"], "lessons").status_code == 202
