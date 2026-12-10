@@ -1,0 +1,238 @@
+import { Screen } from "@/components/app-frame";
+import { Card } from "@/components/cards";
+import { CodeTag } from "@/components/chain-strip";
+import { DataTable } from "@/components/data-table";
+import { EmptyState } from "@/components/empty-state";
+import { FilterBar } from "@/components/filter-bar";
+import { KindTile } from "@/components/kind-tile";
+import Link from "@/components/link";
+import { Panel } from "@/components/parts";
+import { StatusChip } from "@/components/status-chip";
+import { Button } from "@/components/ui/button";
+import { requireStaff } from "@/lib/auth";
+import { needRight } from "@/lib/rights";
+import { home, library, rupees, startEstimate, type Choice, type Library } from "@/lib/studio";
+import type { Column } from "@/lib/ux-rules";
+import { priceStrands, startCurriculum } from "./actions";
+
+// Curriculum › Studio › Start a curriculum (#1397, ADR 0211, drawing s2): subject and grade, where it comes from (a framework already in the
+// school's library, or the school's own objectives), the whole source or some strands, and the code's estimate for steps 3 to 5; Start makes
+// the curriculum and runs those steps, stopping at gate 1. Every choice is a row the engine reads (`GET /studio/library`): a new subject is
+// new rows, never a change here. The choice lives in the address, so the page needs no script of its own; the strands ticked go with Start whether or not they were priced.
+const STUDIO = "/setup/curriculum/studio";
+const HERE = `${STUDIO}/start`;
+type Strand = Library["strands"][number];
+const list = (v: string | string[] | undefined) => (v == null ? [] : Array.isArray(v) ? v : [v]);
+const one = (v: string | string[] | undefined) => list(v)[0] ?? "";
+
+export default async function StartPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  await needRight("curriculum");
+  const me = await requireStaff();
+  const q = await searchParams;
+  // with nothing chosen yet, the page opens on the subject and grade of the curriculum most recently started, else the school's first
+  const studio = await home(me.email);
+  const last = [...studio.builds].sort((a, b) => b.started_at.localeCompare(a.started_at))[0];
+  const first = one(q.subject) && one(q.grade) ? null : await library(me.email, "", "", "");
+  const subject = one(q.subject) || last?.subject || first?.subjects[0]?.code || "";
+  const grade = one(q.grade) || last?.grade || first?.grades[0]?.code || "";
+  const source: Choice["source_kind"] = one(q.source) === "objectives" ? "objectives" : "framework";
+  const lib = await library(me.email, subject, grade, "");
+  const framework = source === "framework" ? ((lib.frameworks.find((f) => f.code === one(q.framework)) ?? lib.frameworks[0])?.code ?? "") : "";
+  const shelf = framework ? await library(me.email, subject, grade, framework) : lib;
+  const strands = list(q.strands).filter((s) => shelf.strands.some((r) => r.strand === s));
+  const choice: Choice = {
+    subject,
+    grade,
+    source_kind: source,
+    source_ref: framework,
+    strands,
+  };
+  const cost = source === "objectives" || framework ? await startEstimate(me.email, choice) : null;
+  const subjectName = shelf.subjects.find((s) => s.code === subject)?.name ?? subject;
+  const gradeName = shelf.grades.find((g) => g.code === grade)?.name ?? grade;
+  const already = studio.builds.find((b) => b.subject === subject && b.grade === grade && b.source_kind === source && b.source_ref === framework);
+  const to = (over: Record<string, string>) => `${HERE}?${new URLSearchParams({ subject, grade, source, ...(framework ? { framework } : {}), ...over })}`;
+  const columns: Column<Strand>[] = [
+    {
+      key: "tick",
+      label: "Take",
+      width: "4rem",
+      value: () => "Take",
+      cell: (s) => (
+        <input
+          type="checkbox"
+          name="strands"
+          value={s.strand}
+          defaultChecked={!strands.length || strands.includes(s.strand)}
+          aria-label={`Take ${s.strand}`}
+        />
+      ),
+    },
+    { key: "strand", label: "Strand", value: (s) => s.strand },
+    {
+      key: "codes",
+      label: "Codes",
+      width: "10rem",
+      value: (s) => s.codes.join(" / "),
+      cell: (s) => <CodeTag kind="objective">{s.codes.join(" / ")}</CodeTag>,
+    },
+    {
+      key: "statements",
+      label: "Statements",
+      num: true,
+      keep: true,
+      width: "7rem",
+      value: (s) => s.statements,
+      cell: (s) => <span data-statements>{s.statements}</span>,
+    },
+    {
+      key: "objectives",
+      label: "Our objectives already",
+      num: true,
+      keep: true,
+      width: "10rem",
+      value: (s) => s.objectives,
+      cell: (s) => <span data-objectives>{s.objectives}</span>,
+    },
+  ];
+  return (
+    <Screen
+      stage="Curriculum"
+      title="Start a curriculum"
+      purpose="Three choices, then the machine writes the objectives, links them to the framework and orders them into units. It stops at gate 1."
+      next={{ href: STUDIO, label: "Studio" }}
+    >
+      <Panel title="1 · Subject and grade" label="Subject and grade">
+        <FilterBar
+          action={HERE}
+          keep={{ source }}
+          filters={[
+            {
+              name: "subject",
+              label: "Subject",
+              value: subject,
+              required: true,
+              all: "",
+              options: shelf.subjects.map((s) => [s.code, s.name] as const),
+            },
+            {
+              name: "grade",
+              label: "Grade",
+              value: grade,
+              required: true,
+              all: "",
+              options: shelf.grades.map((g) => [g.code, g.name] as const),
+            },
+          ]}
+        />
+      </Panel>
+      <Panel title="2 · Where does it come from?" label="Where it comes from">
+        <div data-block="Cards" className="b-cards">
+          {lib.frameworks.map((f) => (
+            <Card as="article" key={f.code} className="b-card" data-kind="objective" data-source="framework">
+              <div className="b-card-h">
+                <KindTile kind="objective" />
+                {f.name}
+                {source === "framework" && f.code === framework ? <StatusChip state="done" words="Chosen" compact round /> : null}
+              </div>
+              <div className="b-card-b">
+                <span>{f.statements.toLocaleString("en-IN")} statements, already in the school&apos;s library</span>
+                <span className="b-muted">
+                  {f.levels.length
+                    ? `${gradeName} uses ${f.levels.join(" + ")} (${f.at_grade.toLocaleString("en-IN")} statements)`
+                    : `${gradeName} has no level in this framework yet`}
+                </span>
+                {source === "framework" && f.code === framework ? null : <a href={to({ source: "framework", framework: f.code })}>Use this framework</a>}
+              </div>
+            </Card>
+          ))}
+          <Card as="article" className="b-card" data-kind="objective" data-source="objectives">
+            <div className="b-card-h">
+              <KindTile kind="objective" />
+              Use our own objectives
+              {source === "objectives" ? <StatusChip state="done" words="Chosen" compact round /> : null}
+            </div>
+            <div className="b-card-b">
+              <span className="b-muted">Start from the objectives the school already has: no source to read, straight to linking and units.</span>
+              <span>
+                {gradeName} {subjectName}: {lib.own.objectives.toLocaleString("en-IN")} objectives in {lib.own.units.toLocaleString("en-IN")} units
+              </span>
+              {source === "objectives" ? null : <a href={`${HERE}?${new URLSearchParams({ subject, grade, source: "objectives" })}`}>Use our own objectives</a>}
+            </div>
+          </Card>
+        </div>
+        {!lib.frameworks.length ? <p className="b-muted">The school&apos;s library has no framework for {subjectName} yet.</p> : null}
+      </Panel>
+      <form action={startCurriculum} className="contents">
+        <input type="hidden" name="subject" value={subject} />
+        <input type="hidden" name="grade" value={grade} />
+        <input type="hidden" name="source" value={source} />
+        <input type="hidden" name="framework" value={framework} />
+        {source === "framework" && framework ? (
+          <Panel title="3 · The whole thing, or some strands?" label="Strands">
+            <p className="b-muted">Start small if you want to see it work first. You can add the rest later without redoing these.</p>
+            {shelf.strands.length ? (
+              <>
+                <DataTable
+                  label="Strands of the framework at this grade"
+                  columns={columns}
+                  rows={shelf.strands}
+                  rowKey={(s) => s.strand}
+                  limit={shelf.strands.length}
+                  more={{ page: 1, href: () => to({}) }}
+                  extras={{ attrs: (s) => ({ "data-strand": s.strand }) }}
+                />
+                {shelf.strands.map((s) => (
+                  <input key={s.strand} type="hidden" name="every" value={s.strand} />
+                ))}
+                <Button type="submit" formAction={priceStrands} variant="outline" size="sm">
+                  Price the ticked strands
+                </Button>
+              </>
+            ) : (
+              <EmptyState>This framework has no statements at {gradeName}&apos;s levels.</EmptyState>
+            )}
+          </Panel>
+        ) : null}
+        <Panel title="Start" label="Start">
+          <div data-start-estimate className="grid gap-[var(--space-2)]">
+            {already ? (
+              <div className="flex flex-wrap items-center gap-[var(--space-2)]">
+                <span>
+                  {gradeName} {subjectName} from this source is already being built.
+                </span>
+                <Button asChild variant="outline" size="sm">
+                  <Link href={`${STUDIO}/${already.id}`}>Open it</Link>
+                </Button>
+              </div>
+            ) : cost ? (
+              <>
+                <div className="flex flex-wrap items-center gap-[var(--space-2)]">
+                  <Button type="submit" data-ux="action">
+                    Start · stops at gate 1
+                  </Button>
+                  <span>
+                    Code&apos;s estimate for steps 3 to 5: {rupees(cost.rupees)}
+                    {source === "framework" ? ` (${cost.statements.toLocaleString("en-IN")} statements)` : ""}, at worst {rupees(cost.worst_rupees)}. Lessons
+                    and questions are priced separately after gate 1.
+                  </span>
+                </div>
+                {cost.caps.map((c) => (
+                  <p key={c.campaign} data-cap={c.campaign} className="b-muted">
+                    Campaign {c.campaign}: {rupees(c.spent_inr)} spent of its {rupees(c.cap_inr)} cap; this start could add up to {rupees(c.worst_inr)}
+                    {c.spent_inr + c.worst_inr > c.cap_inr ? ", past the cap, so Start will be refused." : "."}
+                  </p>
+                ))}
+                {source === "framework" && shelf.strands.length ? (
+                  <p className="b-muted">Start takes the strands ticked above; the price is for the strands last priced.</p>
+                ) : null}
+              </>
+            ) : (
+              <span>Choose a framework from the library or the school&apos;s own objectives to see the price.</span>
+            )}
+          </div>
+        </Panel>
+      </form>
+    </Screen>
+  );
+}

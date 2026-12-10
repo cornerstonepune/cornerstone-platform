@@ -624,6 +624,10 @@
   .b-act-i { display: inline-grid; place-items: center; width: calc(var(--space-4) + var(--space-0)); height: calc(var(--space-4) + var(--space-0)); border-radius: var(--radius-small); background: var(--act-bg); color: var(--act); }
   .b-act-sm { min-height: calc(var(--tap) - var(--space-2)); font-size: var(--text-label); }
   .b-act-primary { min-height: var(--tap); padding-right: var(--space-3); border-color: transparent; background: var(--act); color: var(--action-ink); font-size: var(--text-body); }
+  /* a phone or a touch screen keeps the thumb's 44 px for every typed action, small or not (u131, u121) */
+  @media (max-width: 767px), (hover: none), (pointer: coarse) {
+    .b-act, .b-act-sm { min-height: var(--tap); }
+  }
   .b-act-primary .b-act-i { background: var(--glass); color: var(--action-ink); }
   .b-act-primary:hover { border-color: transparent; filter: brightness(1.08); }
   [data-action="take"] { --act: var(--kind-child); --act-bg: var(--kind-child-bg); }
