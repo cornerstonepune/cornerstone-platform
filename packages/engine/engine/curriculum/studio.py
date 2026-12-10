@@ -210,12 +210,32 @@ def build(conn: db.Conn, tenant: db.Id, build_id: str) -> dict[str, Any] | None:
     return found
 
 
+class Refused(Exception):
+    """A fix the Studio will not make, with the HTTP status that says why."""
+
+    def __init__(self, status: int, words: str):
+        super().__init__(words)
+        self.status = status
+
+
+def _objective(conn: db.Conn, tenant: db.Id, build: dict, lo: str) -> dict:
+    """Objective `lo`, when it is one of the build's (its subject and grade, not retired); refused otherwise."""
+    found = conn.execute(
+        "select code, title from learning_objective where tenant_id = %s and code = %s and subject_code = %s"
+        " and band = %s and not retired",
+        (tenant, lo, build["subject_code"], build["grade"]),
+    ).fetchone()
+    if found is None:
+        raise Refused(404, f"{lo} is not an objective of this curriculum.")
+    return found
+
+
 Fixed = tuple[str, str, Any, Any]  # the table and key of the row changed, before, after
 
 
 def _reword(conn: db.Conn, tenant: db.Id, build: dict, key: str, change: dict) -> Fixed:
     """Step 3, an answer: objective `key` takes `change["wording"]`."""
-    was = conn.execute("select title from learning_objective where tenant_id = %s and code = %s", (tenant, key)).fetchone()
+    was = _objective(conn, tenant, build, key)
     conn.execute("update learning_objective set title = %s where tenant_id = %s and code = %s", (change["wording"], tenant, key))
     return "learning_objective", key, {"wording": was["title"]}, {"wording": change["wording"]}
 
@@ -230,11 +250,14 @@ def _relink(conn: db.Conn, tenant: db.Id, build: dict, key: str, change: dict) -
         key = f"{lo}/{fw}/{change['statement']}"
     else:
         lo, fw, st = key.split("/", 2)
+        _objective(conn, tenant, build, lo)
         was = conn.execute(
             "select statement_code, relation from objective_statement where tenant_id = %s and lo_code = %s"
             " and framework_code = %s and statement_code = %s",
             (tenant, lo, fw, st),
         ).fetchone()
+        if was is None or fw != build["source_ref"]:
+            raise Refused(404, f"{key} is not a link of this curriculum.")
         before = {"statement": was["statement_code"], "fit": was["relation"]}
         if action == "keep":
             return "objective_statement", key, before, before

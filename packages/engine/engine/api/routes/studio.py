@@ -43,7 +43,10 @@ class Fix(BaseModel):
 def fixes(body: Fix, conn=Depends(get_conn, scope="function"), tenant=Depends(get_tenant_id)) -> dict:
     """One person's fix to a step's answer or mapping: the change and its fix-log row, in one transaction."""
     sid = studio_staff(conn, body.actor)
-    fixed = studio.fix(
-        conn, tenant, sid, build_id=body.build, step=body.step, kind=body.kind, key=body.key, change=body.change
-    )
+    try:
+        fixed = studio.fix(
+            conn, tenant, sid, build_id=body.build, step=body.step, kind=body.kind, key=body.key, change=body.change
+        )
+    except studio.Refused as no:
+        raise HTTPException(status_code=no.status, detail=str(no)) from no
     return {"fix": fixed}
