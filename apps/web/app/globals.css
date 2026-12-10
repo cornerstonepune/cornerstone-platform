@@ -922,11 +922,12 @@ table.grid tbody tr[data-tone="wait"] td.lead {
   margin-block: 0 !important;
 }
 
-/* The left rail (ADR 0171, amended 10 Dec 2026: one steady menu; docs/frontend/DESIGN.md §0: the rail and header on the `menu*` and `bar*` tokens). The widths
-   are the one place the rail names a length. From 1100 px the rail is always 232 px wide with its groups and names, part of the page's row (it never opens
-   over the page: the hover overlay drew a second menu over the first, Nimish 10 Dec). From 901 to 1099 px it is a 96 px strip, each line its drawing with
-   its name small under it, and it never opens either. Under 901 px the tab bar (components/frame/rail.tsx) and no rail. The head is as tall as the bar
-   beside it (72 px). Which shows is said here by width, not in a class, and unlayered so a utility's `flex` cannot undo it. */
+/* The left rail (ADR 0171, amended 10 Dec 2026; docs/frontend/DESIGN.md §0: the rail and header on the `menu*` and `bar*` tokens). The widths are the one
+   place the rail names a length. From 901 px the rail is a 96 px strip by default, each line its drawing with its short name under it, so the page has its
+   width. Its foot's toggle (and the "[" key) widens it to 232 px with group headings and names; the page moves over, nothing is drawn over the page (the
+   8 Dec hover overlay drew a second menu over the first, Nimish 10 Dec). The width eases; the choice is kept in the `cs_rail` cookie. Under 901 px the
+   tab bar (components/frame/rail.tsx) and no rail. The head is as tall as the bar beside it (72 px). Which shows is said here by width, not in a class,
+   and unlayered so a utility's `flex` cannot undo it. */
 @media (max-width: 900px) {
   [data-rail-box] {
     display: none;
@@ -945,8 +946,12 @@ table.grid tbody tr[data-tone="wait"] td.lead {
     z-index: 40;
     flex: none;
     align-self: flex-start;
-    width: 232px;
+    width: 96px;
     height: 100dvh;
+    transition: width var(--motion-fast) var(--motion-ease);
+  }
+  [data-rail-box][data-expanded] {
+    width: 232px;
   }
   nav[data-rail] {
     display: flex;
@@ -978,6 +983,7 @@ table.grid tbody tr[data-tone="wait"] td.lead {
     font-weight: 600;
     letter-spacing: 0.06em;
     text-transform: uppercase;
+    white-space: nowrap;
     color: var(--menu-ink-muted);
   }
   nav[data-rail] .rail-foot {
@@ -992,41 +998,44 @@ table.grid tbody tr[data-tone="wait"] td.lead {
     display: none;
   }
 }
-/* the strip, 901 to 1099 px: each line is its drawing with its name under it (ADR 0213 P7, the approved sample); the lit line names the page */
-@media (min-width: 901px) and (max-width: 1099px) {
+@media (prefers-reduced-motion: reduce) {
   [data-rail-box] {
-    width: 96px;
+    transition: none;
   }
-  nav[data-rail] :is(.rail-label, .rail-count, .rail-heading) {
-    display: none;
-  }
-  nav[data-rail] .rail-body {
-    padding-inline: var(--space-0);
-  }
-  nav[data-rail] [data-menu-section]:has(.rail-name) {
-    flex-direction: column;
-    justify-content: center;
-    gap: 0;
-    padding: var(--space-1) 0 !important; /* over the line's own px utility: a name needs the rail's whole width */
-    white-space: normal;
-  }
-  nav[data-rail] .rail-name {
-    display: block;
-    max-width: 100%;
-    font-size: var(--text-label);
-    line-height: 1.15;
-    text-align: center;
-    white-space: normal;
-    overflow-wrap: normal; /* break between words, never inside one ("Attendan ce") */
-  }
-  nav[data-rail] .rail-head {
-    padding-inline: var(--space-2);
-  }
-  nav[data-rail] .rail-group + .rail-group {
-    margin-top: var(--space-1);
-    padding-top: var(--space-1);
-    border-top: 1px solid var(--line);
-  }
+}
+/* folded (the default): each line is its drawing with its name under it (ADR 0213 P7, the approved sample); the lit line names the page */
+[data-rail-box]:not([data-expanded]) nav[data-rail] :is(.rail-label, .rail-count, .rail-heading) {
+  display: none;
+}
+[data-rail-box]:not([data-expanded]) nav[data-rail] .rail-body {
+  padding-inline: var(--space-0);
+}
+[data-rail-box]:not([data-expanded]) nav[data-rail] .rail-foot {
+  margin-inline: var(--space-0);
+}
+[data-rail-box]:not([data-expanded]) nav[data-rail] :is([data-menu-section], [data-rail-toggle]):has(.rail-name) {
+  flex-direction: column;
+  justify-content: center;
+  gap: 0;
+  padding: var(--space-1) 0 !important; /* over the line's own px utility: a name needs the rail's whole width */
+  white-space: normal;
+}
+[data-rail-box]:not([data-expanded]) nav[data-rail] .rail-name {
+  display: block;
+  max-width: 100%;
+  font-size: var(--text-label);
+  line-height: 1.15;
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: normal; /* break between words, never inside one ("Attendan ce") */
+}
+[data-rail-box]:not([data-expanded]) nav[data-rail] .rail-head {
+  padding-inline: var(--space-2);
+}
+[data-rail-box]:not([data-expanded]) nav[data-rail] .rail-group + .rail-group {
+  margin-top: var(--space-1);
+  padding-top: var(--space-1);
+  border-top: 1px solid var(--line);
 }
 @layer components {
   .tabbar-sheet {

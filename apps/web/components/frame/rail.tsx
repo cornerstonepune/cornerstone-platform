@@ -5,13 +5,13 @@ import { Suspense, use, useEffect, useId, useRef, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Icon } from "@/lib/icons";
 import { guideFor } from "@/lib/guide-path";
-import { GROUPS, groupLabel, locate, type GroupKey } from "@/lib/menu";
+import { GROUPS, RAIL_COOKIE, groupLabel, locate, type GroupKey } from "@/lib/menu";
 import { BrandMark } from "../brand-mark";
 import { useWalk, type FrameSection } from "./walk";
 
-// The menu (ADR 0171, Nimish 8 Dec 2026; one steady menu, 10 Dec): a left rail grouped by the person's job. From 1100 px it is always shown
-// with its groups and names; from 901 to 1099 px it is a strip, each icon with its name small under it. It never opens over the page
-// (globals.css `[data-rail-box]`); under 901 px it is a tab bar at the foot: four lines and More,
+// The menu (ADR 0171, Nimish 8 Dec 2026; amended 10 Dec): a left rail grouped by the person's job. From 901 px it is a strip by default, each icon
+// with its name small under it, so the page keeps its width; the toggle at its foot (or the "[" key) widens it to the labelled menu, moving
+// the page over, never drawing over it, and the choice is kept in a cookie (globals.css `[data-rail-box]`, `data-expanded`); under 901 px it is a tab bar at the foot: four lines and More,
 // whose sheet holds the rest, grouped. The logo is the rail's head; School setup (the coordinator's) and Help are its foot. The page you are on is
 // `aria-current="page"` on a soft accent wash. Only My day carries a count (docs/ux-rules.md rule 5), drawn quiet: small, after the word.
 
@@ -70,14 +70,33 @@ const LINE = "flex min-h-[var(--tap)] items-center gap-[var(--space-2)] whitespa
 const OFF = "text-[var(--menu-ink)] hover:bg-[var(--menu-hover)] hover:text-[var(--menu-ink)]";
 const ON = "bg-[var(--action-soft)] font-semibold text-[var(--action-soft-ink)] hover:text-[var(--action-soft-ink)]";
 
-/** The left rail, from 901 px wide (full from 1100 px, a strip below). `setup`: the coordinator's School setup line in the foot. */
-export function MenuRail({ coordinator, setup }: { coordinator: boolean; setup: boolean }) {
+/** Widen or fold the rail, keeping the choice for the next page and visit (read by components/app-frame.tsx, so the first paint is right). */
+const flip = (was: boolean) => {
+  document.cookie = `${RAIL_COOKIE}=${was ? "folded" : "open"}; path=/; max-age=31536000; samesite=lax`;
+  return !was;
+};
+
+/** The left rail, from 901 px wide. `setup`: the coordinator's School setup line in the foot. `expanded`: the person last left it widened. */
+export function MenuRail({ coordinator, setup, expanded: kept = false }: { coordinator: boolean; setup: boolean; expanded?: boolean }) {
   const { sections, lit, here } = useLines();
   const path = usePathname();
   const uid = useId();
   const inSetup = lit === "setup" || here === "/setup";
+  const [expanded, setExpanded] = useState(kept);
+  const toggle = () => setExpanded(flip);
+  // "[" folds and widens the menu, as in most tools with a side menu; never while typing
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== "[" || e.metaKey || e.ctrlKey || e.altKey) return;
+      const t = e.target as HTMLElement | null;
+      if (t?.closest("input, textarea, select, [contenteditable=''], [contenteditable='true']")) return;
+      setExpanded(flip);
+    };
+    document.addEventListener("keydown", key);
+    return () => document.removeEventListener("keydown", key);
+  }, []);
   return (
-    <div data-rail-box className="print:hidden">
+    <div data-rail-box data-expanded={expanded ? "" : undefined} className="print:hidden">
       <nav aria-label="Menu" data-menu data-rail>
         <div data-rail-head className="rail-head">
           <NextLink href="/my-day" prefetch className="flex shrink-0 items-center rounded-[var(--radius-control)] no-underline focus-visible:outline-2">
@@ -127,13 +146,29 @@ export function MenuRail({ coordinator, setup }: { coordinator: boolean; setup: 
           {setup ? (
             <NextLink href="/setup" prefetch={false} data-menu-section="setup" aria-label="School setup" aria-current={inSetup ? "page" : undefined} className={`${LINE} ${inSetup ? ON : OFF}`}>
               <Icon name="setup" size={20} />
+              <span className="rail-name" aria-hidden="true">Setup</span>
               <span className="rail-label">School setup</span>
             </NextLink>
           ) : null}
           <NextLink href={guideFor(path)} prefetch={false} aria-label="Help" data-ux="help" className={`${LINE} ${OFF}`}>
             <Icon name="help" size={20} />
+            <span className="rail-name" aria-hidden="true">Help</span>
             <span className="rail-label">Help</span>
           </NextLink>
+          <button
+            type="button"
+            data-rail-toggle
+            aria-expanded={expanded}
+            aria-label={expanded ? "Fold the menu" : "Show the menu's names"}
+            aria-keyshortcuts="["
+            title={expanded ? "Fold the menu  [" : "Show the menu's names  ["}
+            onClick={toggle}
+            className={`${LINE} ${OFF} cursor-pointer`}
+          >
+            <Icon name={expanded ? "collapse" : "expand"} size={20} />
+            <span className="rail-name" aria-hidden="true">Expand</span>
+            <span className="rail-label">Fold menu</span>
+          </button>
         </div>
       </nav>
     </div>

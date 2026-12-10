@@ -1,9 +1,10 @@
 /**
  * U171 — the menu is a left rail grouped by job (ADR 0171, Nimish 8 Dec 2026; supersedes u105's top bar, CP-66).
  * Drawing: design/wireframes/SO-menu.html. A rail at the left holds the logo, the groups (Today, Teaching, Office, Staff / Me), each line an icon and a
- * name, and School setup and Help at its foot; the bar keeps search and the person's menu. From 1100 px it is one steady rail with its names; from 901
- * to 1099 px a strip, each icon with its name under it; it never opens a second menu over the page (Nimish, 10 Dec 2026: "its like one appears above the
- * other"; supersedes the 8 Dec hover strip). Under 901 px it is a tab bar of at most five (four lines and More).
+ * name, and School setup and Help at its foot; the bar keeps search and the person's menu. From 901 px it is a strip by default, each icon with its
+ * name under it, so the page has its width; a toggle at its foot (and the "[" key) widens it to the labelled menu, pushing the page over, and the choice
+ * is kept. It never opens a second menu over the page on hover (Nimish, 10 Dec 2026: "its like one appears above the other"; "shows icons when
+ * collapsed so that the content has proper page space"). Under 901 px it is a tab bar of at most five (four lines and More).
  */
 import { existsSync } from "node:fs";
 import path from "node:path";
@@ -39,7 +40,7 @@ async function asEducator(browser: Browser, viewport = WIDE) {
 }
 const headings = (page: Page) => rail(page).locator("[data-rail-group] [data-rail-heading]").allTextContents();
 
-test("1. at 1440 the rail is one steady menu at the left with the groups and names in order, outside the bar", { tag: "@core" }, async ({ page }) => {
+test("1. at 1440 the rail is a strip of named icons at the left, outside the bar, and its toggle widens it to the groups and names, kept", { tag: "@core" }, async ({ page }) => {
   await page.setViewportSize(WIDE);
   await page.goto("/my-day");
   const nav = rail(page);
@@ -49,12 +50,27 @@ test("1. at 1440 the rail is one steady menu at the left with the groups and nam
   await expect(page.locator("nav[data-tabbar]")).toBeHidden();
   expect(await headings(page)).toEqual([...GROUPS.coordinator]);
   expect(await sectionNames(nav)).toEqual([...SECTIONS.coordinator]);
-  // steady: the names and group headings show without the pointer, and nothing opens over the page; the logo is at the rail's head
-  await page.mouse.move(900, 500);
-  await expect(nav.locator("[data-section-label]").first()).toBeVisible();
-  await expect(nav.locator("[data-rail-heading]").first()).toBeVisible();
+  // folded by default: each icon carries its short name, the full labels and headings wait for the toggle; hovering opens nothing
+  const myDay = nav.getByRole("link", { name: /^My day/ });
   await expect(nav.locator("[data-brand-mark]")).toBeVisible();
-  await expect(nav, "no hover state: one menu, never a second over it").not.toHaveAttribute("data-open", /.*/);
+  await expect(myDay.locator(".rail-name")).toBeVisible();
+  await expect(myDay.locator("[data-section-label]")).toBeHidden();
+  await myDay.hover();
+  await expect(myDay.locator("[data-section-label]"), "hover opens nothing").toBeHidden();
+  // the toggle widens it: groups and names; it stays widened on the next page
+  const toggle = nav.locator("[data-rail-toggle]");
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  await expect(myDay.locator("[data-section-label]")).toBeVisible();
+  await expect(nav.locator("[data-rail-heading]").first()).toBeVisible();
+  await page.goto("/children");
+  await expect(rail(page).locator("[data-rail-toggle]"), "the choice is kept").toHaveAttribute("aria-expanded", "true");
+  await expect(rail(page).getByRole("link", { name: /^My day/ }).locator("[data-section-label]")).toBeVisible();
+  // "[" folds it again
+  await page.keyboard.press("[");
+  await expect(rail(page).locator("[data-rail-toggle]")).toHaveAttribute("aria-expanded", "false");
+  await expect(rail(page).getByRole("link", { name: /^My day/ }).locator("[data-section-label]")).toBeHidden();
   // the foot: School setup for the coordinator, and Help
   await expect(nav.locator("[data-rail-foot]").getByRole("link", { name: "School setup" })).toBeVisible();
   await expect(nav.locator("[data-rail-foot]").getByRole("link", { name: "Help" })).toBeVisible();
@@ -74,7 +90,7 @@ test("2. an educator who teaches sees Today, Teaching and Me, and no Office", { 
   }
 });
 
-test("3. the line you are on is marked at 1440 and at 1000 (a strip, each icon named under it, never opening)", { tag: "@core" }, async ({ page }) => {
+test("3. the line you are on is marked at 1440 and at 1000 (a strip, each icon named under it, never opening on hover)", { tag: "@core" }, async ({ page }) => {
   for (const vp of [WIDE, NARROW])
     for (const [at, label] of [["/fees", "Fees"], ["/fees/care", "Daycare and clubs"], ["/children", "Children"], ["/children/parents", "Parent tickets"], ["/attendance", "Attendance"], ["/children/register", "Attendance"], ["/fees/receipts", "Receipts"], ["/staff/leave", "Leave"], ["/setup/curriculum", "Curriculum"], ["/setup/families", "Families"], ["/money", "Claims"]] as const) {
       await page.setViewportSize(vp);
@@ -84,7 +100,7 @@ test("3. the line you are on is marked at 1440 and at 1000 (a strip, each icon n
       await expect(on, `${at} at ${vp.width}`).toHaveAccessibleName(new RegExp(`^${label}`));
       await expect(rail(page).locator("[data-section-group][data-lit]"), `${at} at ${vp.width}`).toHaveCount(1);
     }
-  // 1000: a strip, each icon with its short name under it; the pointer and the keyboard open nothing over the page
+  // 1000: the same strip, each icon with its short name under it; the pointer and the keyboard focus open nothing over the page
   await page.setViewportSize(NARROW);
   await page.goto("/fees");
   const fees = rail(page).getByRole("link", { name: /^Fees/ });

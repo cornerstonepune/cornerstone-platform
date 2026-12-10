@@ -53,10 +53,12 @@ with a left rail (argus `apps/web/src/ui/v2/shell.tsx`).
 - Does the office (Karthik) have a staff login? Without one the Office group has no one to show to but the coordinator.
 - Counts per line (item 6).
 
-## Amended 2026-12-10: one steady menu
+## Amended 2026-12-10: a strip by default, widened by a toggle, never a hover overlay
 Nimish, 10 Dec 2026 (screenshots of /setup/families): "something is weird with the left menu navigation; its like one appears above the other".
+Then: "we want something that shows icons when collapsed so that the content has proper page space; so keep the visiblity of menu dynamic and smooth".
 The 8 Dec strip opened a 232 px labelled copy of itself over the page on hover, so a second menu sat on top of the first.
-- From 1100 px the rail is always 232 px wide with its group headings and names, part of the page's row. It never opens over the page.
-- From 901 to 1099 px it is a 96 px strip, each icon with its short name under it (ADR 0213 P7). It never opens either.
+- From 901 px the rail is a 96 px strip by default, each icon with its short name under it (ADR 0213 P7). Hover opens nothing.
+- A toggle at the rail's foot, and the "[" key, widen it to 232 px with group headings and names. The page moves over; nothing is drawn over it.
+  The width eases (`--motion-fast`, none under reduced motion).
+- The choice is kept in the `cs_rail` cookie, read by the server frame so the first paint is already right.
 - Under 901 px the tab bar, unchanged.
-- The hover timer and `data-open` are gone. The page is 136 px narrower at 1440; tables scroll inside their own box (`.data-table`).

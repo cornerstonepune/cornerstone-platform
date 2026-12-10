@@ -195,3 +195,6 @@ export function sectionsFor({ rights = [], keepsStore = false, teaches = false, 
     return s.key !== "stock" || keepsStore;
   });
 }
+
+/** The cookie that keeps the left rail widened (components/frame/rail.tsx writes it, components/app-frame.tsx reads it). */
+export const RAIL_COOKIE = "cs_rail";
