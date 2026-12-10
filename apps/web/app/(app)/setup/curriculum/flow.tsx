@@ -1,5 +1,4 @@
 import { Suspense } from "react";
-import Link from "@/components/link";
 import { DetailPanel, parseOpen, type Opened } from "@/components/detail-panel";
 import { StatTiles } from "@/components/stat-tile";
 import { Screen } from "@/components/app-frame";
@@ -36,7 +35,6 @@ export async function Flow({ me, q }: { me: Awaited<ReturnType<typeof requireSta
     return s.size ? `${HERE}?${s}` : HERE;
   };
   const shut = at({ open: "", tab: "" });
-  const viewAt = (v: "appendix" | "review") => `${HERE}?view=${v}`;
 
   // the item on the right: an activity or an objective, both behind the curriculum's gate
   let panel: Opened | null = null;
@@ -64,17 +62,6 @@ export async function Flow({ me, q }: { me: Awaited<ReturnType<typeof requireSta
       purpose="Every objective the school teaches, by grade, subject and unit. Open one to read and edit it."
       panel={<DetailPanel open={panel} summary={{ title: "The curriculum", stats: [], after: figures }} />}
     >
-      <nav aria-label="Curriculum views" data-quiet-links className="b-label mb-[var(--space-3)] flex flex-wrap items-center gap-x-[var(--space-3)] gap-y-[var(--space-1)]">
-        <Link href={viewAt("appendix")} data-view-link="appendix" className="b-muted inline-flex min-h-[var(--space-5)] items-center underline underline-offset-4">
-          Appendix
-        </Link>
-        <Link href={viewAt("review")} data-view-link="review" className="b-muted inline-flex min-h-[var(--space-5)] items-center underline underline-offset-4">
-          To review
-        </Link>
-        <Link href="/setup/curriculum/skills" data-view-link="skills" className="b-muted inline-flex min-h-[var(--space-5)] items-center underline underline-offset-4">
-          Every skill, with its levels
-        </Link>
-      </nav>
       {/* the page's counts stay in view while an objective is open (the panel's summary band shows them only when nothing is) */}
       {panel ? <div className="mb-[var(--space-3)]">{figures}</div> : null}
       <Tree path={{ grade: q.grade, subject: q.subject, unit: q.unit, open: q.open }} />
