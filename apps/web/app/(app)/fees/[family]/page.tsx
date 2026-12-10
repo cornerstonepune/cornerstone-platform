@@ -1,4 +1,6 @@
 import { notFound } from "next/navigation";
+import { Section } from "@/components/section";
+import { ActionButton } from "@/components/ui/action";
 import { Screen } from "@/components/app-frame";
 import { Crumbs } from "@/components/crumbs";
 import { EntityLink } from "@/components/entity-link";
@@ -153,25 +155,21 @@ export default async function FamilyFeesPage({ params, searchParams }: Props) {
       trail={<Crumbs parts={[{ label: "Fees", href: "/fees" }]} here={<EntityLink kind="family" id={family}>{a.last}</EntityLink>} />}
     >
       {notice}
-      <p className="mb-1">
+      {a.plans.length > 1 ? (
+        <div data-segments role="group" aria-label="Year" className="b-seg w-fit">
+          {a.plans.map((y) => (
+            <Link key={y} href={`/fees/${family}?year=${encodeURIComponent(y)}`} aria-current={y === a.year ? "page" : undefined}>{y}</Link>
+          ))}
+        </div>
+      ) : null}
+      <p className="m-0">
         <strong>{takeaway}</strong>
       </p>
-      <p className={`${MUTED} mb-4`}>
+      <p className={`${MUTED} m-0`}>
         Owed {money(a.owed)} · paid {money(a.paid)} · <Link href={`/setup/families/${family}`}>the family&rsquo;s record</Link>
       </p>
-      {a.plans.length > 1 ? (
-        <p className={`${MUTED} mb-4`}>
-          Year:{" "}
-          {a.plans.map((y) => (
-            <span key={y} className="mr-2">
-              {y === a.year ? <strong>{y}</strong> : <Link href={`/fees/${family}?year=${encodeURIComponent(y)}`}>{y}</Link>}
-            </span>
-          ))}
-        </p>
-      ) : null}
       {a.checks.length ? (
-        <section aria-label="Needs check" className="mb-6">
-          <h2 className="mb-2 text-body">Needs check</h2>
+        <Section label="Needs check" title="Needs check" count={a.checks.length}>
           <ul className="grid gap-3">
             {a.checks.map((c) => (
               <li key={c.id} className="grid gap-2">
@@ -182,23 +180,19 @@ export default async function FamilyFeesPage({ params, searchParams }: Props) {
                   <input type="hidden" name="id" value={c.id} />
                   <input type="hidden" name="family" value={family} />
                   <div className="b-field"><input name="note" aria-label="Comment" placeholder="Comment" /></div>
-                  <button type="submit" className="b-btn">
-                    Mark checked
-                  </button>
+                  <ActionButton kind="check" small>Mark checked</ActionButton>
                 </form>
               </li>
             ))}
           </ul>
-        </section>
+        </Section>
       ) : null}
-      <section aria-label="What is owed" className="mb-6">
-        <h2 className="mb-2 text-body">What is owed</h2>
+      <Section label="What is owed" title="What is owed" count={a.charges.length}>
         <DataTable label="What is owed" columns={owedColumns} rows={a.charges} rowKey={(l) => l.id} limit={Math.max(1, a.charges.length)} more={{ page: 1, href: () => "" }} />
-      </section>
-      <section aria-label="What is paid">
-        <h2 className="mb-2 text-body">What is paid</h2>
+      </Section>
+      <Section label="What is paid" title="What is paid" count={a.payments.length}>
         <DataTable label="What is paid" columns={payColumns} rows={a.payments} rowKey={(p) => p.id} limit={Math.max(1, a.payments.length)} more={{ page: 1, href: () => "" }} />
-      </section>
+      </Section>
     </Screen>
   );
 }

@@ -1,19 +1,20 @@
 import { requireRight } from "@/lib/rights";
 import { Screen } from "@/components/app-frame";
-import { Avatar } from "@/components/avatar";
 import { DataTable } from "@/components/data-table";
 import { EmptyState } from "@/components/empty-state";
 import { EntityLink } from "@/components/entity-link";
 import { FilterBar } from "@/components/filter-bar";
+import { Section } from "@/components/section";
 import Link from "@/components/link";
 import PlaceLink from "@/components/place-link";
 import { NotYours } from "@/components/not-yours";
 import { ShareBar, shareTone } from "@/components/share-bar";
 import { StatTiles } from "@/components/stat-tile";
 import { StatusChip, type State } from "@/components/status-chip";
+import { ActionButton, ActionLink } from "@/components/ui/action";
 import { Button } from "@/components/ui/button";
+import { Tip } from "@/components/tip";
 import { requireStaff } from "@/lib/auth";
-import { Icon } from "@/lib/icons";
 import { namesMayShow } from "@/lib/queries-coordinator";
 import type { Column } from "@/lib/ux-rules";
 import { AGES, classOptions, feeFamilies, feeLines, feeSummary, gradeTable, needCheck, newestPlan, planYears, dmy, recorded, rs, todayText, type Cut, type FeeLine, type GradeRow, type Status } from "./data";
@@ -113,24 +114,39 @@ export default async function FeesPage({ searchParams }: Props) {
     })),
   ];
   const open = (id: string) => href({ ...keep, drawer: id });
+  // the list in four groups, each under its own heading (P6): what needs the office open, the rest put away until asked for. A search,
+  // a status chosen or an open family's group opens every group, so what was asked for is never hidden.
+  const GROUPS = [
+    { key: "overdue", words: "Overdue", state: "feeOverdue" },
+    { key: "soon", words: `Due in ${plan.soon} days`, state: "feeSoon" },
+    { key: "ok", words: "Up to date", state: "feeUpToDate" },
+    { key: "full", words: "Paid in full", state: "feePaid" },
+  ] as const;
+  const opened = Boolean(q.q || status);
+  const folds = GROUPS.flatMap((g) => {
+    const rows = list.filter((f) => f.status === g.key);
+    return rows.length
+      ? [{ key: g.key, open: opened || g.key === "overdue" || g.key === "soon" || rows.some((f) => f.id === drawer), rows,
+          head: <h3 className="m-0 inline-flex items-center gap-[var(--space-1)] text-[length:var(--text-title-small)]"><StatusChip state={g.state} words={g.words} /> <span className="num text-[var(--ink-muted)]">{families(rows.length)}</span></h3> }]
+      : [];
+  });
 
   const columns: Column<FeeLine>[] = [
     {
-      key: "family", width: "12rem", label: "Family", keep: true, value: (f) => person(f.first, f.last),
+      // the family and the parent the office knows it by, one under the other; the name opens the Details window (ADR 0185 item 9)
+      key: "family", width: "10rem", label: "Family", keep: true, value: (f) => person(f.first, f.last),
       cell: (f) => (
-        <span className="flex items-center gap-[var(--space-2)]">
-          <Avatar name={person(f.first, f.last)} />
-          <PlaceLink href={open(f.id)}>
-            {f.last ? <EntityLink kind="family" id={f.id} inside>{f.last}</EntityLink> : "Unnamed"} family
-            <span className={`${MUTED} block`}>{f.first || f.last ? <EntityLink kind="family" id={f.id} inside>{person(f.first, f.last)}</EntityLink> : null}</span>
-          </PlaceLink>
-        </span>
+        <div>
+          <div className="font-semibold">{f.last || "Unnamed"} family</div>
+          <div className={MUTED}>{person(f.first, f.last)}</div>
+        </div>
       ),
     },
+    // a child's own line (one fact per column); the names link from the Details window, so a screen of rows stays under 40 links (P6)
     { key: "kids", width: "7.5rem", label: "Children", keep: true, value: (f) => f.kids.map((k) => k.name).join(", "),
-      cell: (f) => f.kids.map((k) => <span key={k.id} className="block"><EntityLink kind="child" id={k.id}>{k.name}</EntityLink></span>) },
-    { key: "grade", width: "6rem", label: "Grade", keep: true, value: (f) => f.kids.map((k) => k.grade).join(", "),
-      cell: (f) => f.kids.map((k) => <span key={k.id} className="block whitespace-nowrap">{k.grade ?? "–"}</span>) },
+      cell: (f) => <div>{f.kids.map((k) => <div key={k.id}>{k.name}</div>)}</div> },
+    { key: "grade", width: "5.5rem", label: "Grade", keep: true, value: (f) => f.kids.map((k) => k.grade).join(", "),
+      cell: (f) => <div>{f.kids.map((k) => <div key={k.id} className="whitespace-nowrap">{k.grade ?? "–"}</div>)}</div> },
     {
       key: "status", width: "8.5rem", label: "Status", keep: true, value: (f) => f.status,
       cell: (f) => {
@@ -142,31 +158,31 @@ export default async function FeesPage({ searchParams }: Props) {
         return <StatusChip state={state} words={words} />;
       },
     },
-    { key: "balance", width: "6.5rem", label: "Balance", keep: true, num: true, lead: true, value: (f) => f.balance, cell: (f) => rs(f.balance) },
-    { key: "paid", width: "6.5rem", label: "Paid", keep: true, num: true, value: (f) => f.paid,
+    { key: "balance", width: "7.5rem", label: "Balance", keep: true, num: true, lead: true, value: (f) => f.balance, cell: (f) => rs(f.balance) },
+    { key: "paid", width: "7.5rem", label: "Paid", keep: true, num: true, value: (f) => f.paid,
       cell: (f) => {
         const share = Number(f.owed) > 0 ? (Number(f.paid) / Number(f.owed)) * 100 : 100;
         const due = Number(f.dueSoFar);
         const bandShare = due > 0 ? ((due - Number(f.overdue)) / due) * 100 : 100;
         return (
           <ShareBar band share={share} bandShare={bandShare} paid={Number(f.paid) > 0}
-            label={`${Math.round(share)}% of the year is paid; ${due > 0 ? `${Math.round(bandShare)}% of what is due so far` : "nothing is due yet"}`}>
+            label={`${Math.round(share)}% of the year's ${rs(f.owed)} is paid; ${due > 0 ? `${Math.round(bandShare)}% of what is due so far` : "nothing is due yet"}`}>
             {rs(f.paid)}
           </ShareBar>
         );
       } },
-    { key: "owed", width: "6.5rem", label: "Owed", keep: true, num: true, value: (f) => f.owed, cell: (f) => rs(f.owed) },
+    { key: "owed", width: "7.5rem", label: "Owed", keep: true, num: true, value: (f) => f.owed, cell: (f) => rs(f.owed) },
     {
-      key: "next", width: "12rem", label: "Next due", keep: true, value: (f) => f.nextOn,
+      // one line: what is due next and when, the days late in the state's colour; the instalment's name is the cell's title
+      key: "next", width: "11.5rem", label: "Next due", keep: true, value: (f) => f.nextOn,
       cell: (f) => {
         if (!f.nextOn) return <span className={MUTED}>Nothing due</span>;
         const left = between(day, f.nextOn);
-        const [words, tone] = left < 0 ? [`${daysWord(-left)} late`, "text-[var(--state-late)]"] : left === 0 ? ["due today", "text-[var(--state-wait)]"] : [`in ${daysWord(left)}`, left <= plan.soon ? "text-[var(--state-wait)]" : "text-[var(--ink-muted)]"];
+        const [words, tone] = left < 0 ? [`${daysWord(-left)} late`, "text-[var(--state-late)]"] : left === 0 ? ["today", "text-[var(--state-wait)]"] : [`in ${daysWord(left)}`, left <= plan.soon ? "text-[var(--state-wait)]" : "text-[var(--ink-muted)]"];
         return (
-          <>
-            <span className="num">{rs(f.nextAmt ?? "0")}</span> · {f.nextLabel ?? "Instalment"}
-            <span className={`${MUTED} block`}>{dmy(f.nextOn)} · <span className={tone}>{words}</span></span>
-          </>
+          <span className="whitespace-nowrap" title={`${f.nextLabel ?? "Instalment"}, due ${dmy(f.nextOn)}`}>
+            <span className="num">{rs(f.nextAmt ?? "0")}</span> · <span className={tone}>{words}</span>
+          </span>
         );
       },
     },
@@ -181,15 +197,15 @@ export default async function FeesPage({ searchParams }: Props) {
       purpose={verdict}
       action={
         <>
-          <Button asChild variant="outline"><Link href="/fees/bank">Bank tally</Link></Button>
-          <Button asChild variant="outline"><Link href="/fees/care">Daycare and clubs</Link></Button>
-          <Button asChild variant="outline"><Link href="/fees/upload">Upload payments</Link></Button>
-          <Button asChild><Link href={open("new")}><Icon name="money" size={16} />Record a payment</Link></Button>
           {years.length > 1 ? (
-            <div data-segments role="group" aria-label="Year" className="b-seg ml-auto">
+            <div data-segments role="group" aria-label="Year" className="b-seg">
               {years.map((y) => <Link key={y} href={href({ ...keep, year: y, status: undefined, drawer: undefined })} aria-current={y === plan.label ? "page" : undefined}>{y}</Link>)}
             </div>
           ) : null}
+          <span className="ml-auto flex flex-wrap gap-[var(--space-2)]">
+            <ActionLink kind="upload" href="/fees/upload">Upload payments</ActionLink>
+            <ActionLink kind="pay" primary href={open("new")}>Record a payment</ActionLink>
+          </span>
         </>
       }
     >
@@ -197,29 +213,29 @@ export default async function FeesPage({ searchParams }: Props) {
       <StatTiles
         label="Fees summary"
         stats={[
-          { id: "owed", line: "Owed for the year", n: all.families, value: short(all.owed), icon: "money", tone: "quiet" },
-          { id: "paid", line: "Collected", n: all.payers, value: short(all.paid), icon: "done", tone: "ok" },
-          { id: "late", line: "Past due", n: all.late, value: short(all.lateSum), icon: "late", tone: all.late ? "act" : "quiet", href: href({ ...keep, status: "overdue", drawer: undefined }) },
-          { id: "soon", line: `Due in the next ${plan.soon} days`, n: all.soon, value: short(all.soonSum), icon: "to-confirm", tone: all.soon ? "wait" : "quiet", href: href({ ...keep, status: "soon", drawer: undefined }) },
+          { id: "owed", line: `Owed for the year · ${families(all.families)}`, value: short(all.owed), icon: "money", tone: "quiet" },
+          { id: "paid", line: `Collected · ${families(all.payers)}`, value: short(all.paid), icon: "done", tone: "ok" },
+          { id: "late", line: `Past due · ${families(all.late)}`, value: short(all.lateSum), icon: "late", tone: all.late ? "act" : "quiet", href: href({ ...keep, status: "overdue", drawer: undefined }) },
+          { id: "soon", line: `Due in ${plan.soon} days · ${families(all.soon)}`, value: short(all.soonSum), icon: "to-confirm", tone: all.soon ? "wait" : "quiet", href: href({ ...keep, status: "soon", drawer: undefined }) },
         ]}
       />
       {checks.length ? (
-        <section aria-label="Needs check">
-          <p className="mb-1">
-            <strong>{checks.length === 1 ? "1 family needs a check." : `${checks.length} families need a check.`}</strong>
-          </p>
-          <ul>
+        <Section
+          label="Needs check"
+          title={<>Needs a check <Tip term="needs a check">The fee sheet and the school&rsquo;s record disagree for this family. Open it, compare, and mark it checked; its reminders wait until then.</Tip></>}
+          count={families(checks.length)}
+        >
+          <ul className="flex flex-wrap gap-x-[var(--space-3)] gap-y-[var(--space-1)]">
             {checks.map((c) => (
               <li key={c.id}>
                 <EntityLink kind="family" id={c.id}>{c.name}</EntityLink>
               </li>
             ))}
           </ul>
-        </section>
+        </Section>
       ) : null}
       {grades.rows.length ? (
-        <section aria-label="By grade">
-          <p className="mb-[var(--space-1)]"><strong>{takeaway}</strong></p>
+        <Section label="By grade" title="By grade" why={takeaway}>
           {plan.rules === "copied" ? <p className={`${MUTED} mb-[var(--space-1)]`}>This year holds only what was still owed on 7-Dec-2026, so Collected is not the year’s collection rate.</p> : null}
           <DataTable
             label="By grade"
@@ -231,9 +247,9 @@ export default async function FeesPage({ searchParams }: Props) {
             selected={(g) => g.code !== null && g.code === cut.grade}
             dense
           />
-        </section>
+        </Section>
       ) : null}
-      <section aria-label="All families">
+      <Section label="All families" title="Families" count={found.length}>
         <FilterBar
           action={HERE}
           filters={[
@@ -261,6 +277,7 @@ export default async function FeesPage({ searchParams }: Props) {
             label="All families"
             columns={columns}
             rows={list}
+            folds={folds}
             rowKey={(f) => f.id}
             limit={list.length}
             more={{ page: 1, href: () => href(keep) }}
@@ -268,15 +285,18 @@ export default async function FeesPage({ searchParams }: Props) {
             tone={(f) => (f.status === "overdue" ? "act" : f.status === "soon" ? "wait" : f.status === "full" ? "ok" : undefined)}
             tableClass="words"
             actionsWidth="12rem"
+            select={{
+              // remind many at once: the chosen families' WhatsApp links on one page, each opened by hand (nothing is sent from the console)
+              form: "fees-pick", name: "family", value: (f) => f.id, label: (f) => `${f.last || "Unnamed"} family`, noun: ["family", "families"],
+              actions: <ActionButton kind="send" small formAction="/fees/remind" formMethod="get">Remind on WhatsApp</ActionButton>,
+            }}
             actions={(f) => (
               <>
                 <Button asChild variant="outline" size="sm">
                   <PlaceLink href={open(f.id)}>Details</PlaceLink>
                 </Button>
                 {f.status === "overdue" && !f.held ? (
-                  <Button asChild variant="outline" size="sm">
-                    <a href={`${HERE}/${f.id}/whatsapp`} target="_blank" rel="noopener"><Icon name="send" size={16} />Remind</a>
-                  </Button>
+                  <ActionLink kind="send" small href={`${HERE}/${f.id}/whatsapp`} target="_blank" rel="noopener">Remind</ActionLink>
                 ) : null}
               </>
             )}
@@ -284,7 +304,7 @@ export default async function FeesPage({ searchParams }: Props) {
         ) : (
           <EmptyState>Nobody matches this search.</EmptyState>
         )}
-      </section>
+      </Section>
     </Screen>
   );
 }

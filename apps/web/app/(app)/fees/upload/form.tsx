@@ -7,6 +7,7 @@ import { Notice } from "@/components/parts";
 import { StatTiles } from "@/components/stat-tile";
 import { StatusChip, type State } from "@/components/status-chip";
 import { Button } from "@/components/ui/button";
+import { ActionButton } from "@/components/ui/action";
 import { rupees } from "@/lib/money-format";
 import type { Column } from "@/lib/ux-rules";
 import { checkFile, savePayments, type SaveState } from "./actions";
@@ -33,9 +34,9 @@ export function UploadForm() {
           Payments file (.csv)
           <input type="file" name="file" accept=".csv" className="b-field" />
         </label>
-        <Button type="submit" variant="outline" icon="upload" disabled={checking}>
+        <ActionButton kind="check" primary disabled={checking}>
           Check the file
-        </Button>
+        </ActionButton>
       </form>
       {checked?.notice ? <Notice tone="terracotta" alert>{checked.notice}</Notice> : null}
       {saved?.notice && saved.of === checked?.id ? <Notice tone="terracotta" alert>{saved.notice}</Notice> : null}
@@ -129,7 +130,7 @@ function Preview({ id, rows, recorded, save, saving }: { id: string; rows: Check
         label="The file at a glance"
         stats={[
           { n: rows.length, line: "Rows in the file", icon: "table" },
-          { n: ready.length, line: "Ready to save", tone: "ok", value: rupees(cents(ready)) },
+          { line: `Ready to save · ${ready.length} ${ready.length === 1 ? "row" : "rows"}`, tone: "ok", value: rupees(cents(ready)) },
           { n: asked, line: "Need your choice", tone: "wait" },
           { n: no.length, line: "Can't be saved", tone: "act" },
         ]}
@@ -158,9 +159,9 @@ function Preview({ id, rows, recorded, save, saving }: { id: string; rows: Check
       <section aria-label="Rows in the file" className="my-4">
         <DataTable label="Rows" columns={columns} rows={shown} rowKey={(r) => String(r.row)} limit={Math.max(1, shown.length)} more={{ page: 1, href: () => "/fees/upload" }} />
       </section>
-      <Button type="submit" icon="confirm" disabled={k === 0 || saving}>
+      <ActionButton kind="pay" primary disabled={k === 0 || saving}>
         {`Save ${k} ${k === 1 ? "payment" : "payments"} · ${rupees(cents(go))}`}
-      </Button>
+      </ActionButton>
     </form>
   );
 }

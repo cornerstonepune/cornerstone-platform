@@ -7,6 +7,7 @@ import { Notice } from "@/components/parts";
 import { PaidSplit } from "@/components/share-bar";
 import { StatusChip, type State } from "@/components/status-chip";
 import { Button } from "@/components/ui/button";
+import { ActionButton, ActionLink } from "@/components/ui/action";
 import { recordPayment } from "./actions";
 import { correctCharge, correctPayment, reversePayment, settleCheck } from "./[family]/actions";
 import { ROUTE, dmy, reminder, rs, type Option, type Recorded, type Year } from "./data";
@@ -205,7 +206,7 @@ export async function FeeDrawer({ id, plan, families, years, actor, keep, closeH
         <ul aria-label="WhatsApp reminders" className="grid gap-[var(--space-1)]">
           {wa.reminders.map((r) => (
             <li key={r.wa_link} className={ROW}>
-              <a href={r.wa_link} target="_blank" rel="noopener" aria-label={`WhatsApp ${r.parent_first_name}`}>WhatsApp <EntityLink kind="family" id={id} inside>{r.parent_first_name}</EntityLink></a>
+              <ActionLink kind="send" small href={r.wa_link} target="_blank" rel="noopener" aria-label={`WhatsApp ${r.parent_first_name}`}>WhatsApp <EntityLink kind="family" id={id} inside>{r.parent_first_name}</EntityLink></ActionLink>
               <span className="num">{wa.due}</span>
             </li>
           ))}
@@ -268,7 +269,7 @@ export async function FeeDrawer({ id, plan, families, years, actor, keep, closeH
           <input name="bank" />
         </label>
         <div>
-          <Button type="submit" icon="confirm">Save payment</Button>
+          <ActionButton kind="pay" primary>Save payment</ActionButton>
         </div>
         <p className={MUTED}>Saved payments can&apos;t be edited. A mistake is reversed with a correcting entry.</p>
       </form>

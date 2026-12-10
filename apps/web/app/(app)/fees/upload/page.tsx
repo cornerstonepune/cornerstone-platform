@@ -1,3 +1,5 @@
+import { Crumbs } from "@/components/crumbs";
+import { Section } from "@/components/section";
 import { Screen } from "@/components/app-frame";
 import { DataTable } from "@/components/data-table";
 import Link from "@/components/link";
@@ -27,21 +29,16 @@ export default async function UploadPage() {
   // the staff reach refuses first, in its own words (its tests name them); then the line's right (ADR 0198)
   await needRight("fees");
   return (
-    <Screen stage="Fees" title="Upload payments" purpose="Upload a CSV of payments, see every row checked, then save the ones you choose.">
-      <p className="mb-4">
-        <Link href="/fees">← Fees 2027-28</Link>
-      </p>
-      <section aria-label="Step 1: the template" className="mb-6">
-        <h2 className="mb-2 text-body">1. Get the template</h2>
+    <Screen stage="Fees" title="Upload payments" purpose="Upload a CSV of payments, see every row checked, then save the ones you choose." trail={<Crumbs parts={[{ label: "Fees", href: "/fees" }]} here="Upload payments" />}>
+      <Section label="Step 1: the template" title="1. Get the template">
         <p className="mb-2">
           <Link href="/fees/upload/template">Download template (.csv)</Link>: {COLUMNS.join(", ")}.
         </p>
         <DataTable label="Columns of the template" columns={columns} rows={COLUMN_HELP} rowKey={(r) => r[0]} more={{ page: 1, href: () => "/fees/upload" }} />
-      </section>
-      <section aria-label="Step 2: the file" className="mb-6">
-        <h2 className="mb-2 text-body">2. Upload and check the file</h2>
+      </Section>
+      <Section label="Step 2: the file" title="2. Upload and check the file">
         <UploadForm />
-      </section>
+      </Section>
     </Screen>
   );
 }
