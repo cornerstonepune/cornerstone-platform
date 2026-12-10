@@ -313,3 +313,15 @@ def test_a_fix_to_a_build_the_school_lacks_or_to_a_step_that_takes_no_such_fix_i
         _fix(client, lead, nobuild, "objectives", "answer", "TST-LO-1", {"wording": "x"}).status_code == 404
     )
     assert _fix(client, lead, made["id"], "read", "answer", "S1", {"wording": "x"}).status_code == 400
+
+
+def test_an_objective_with_no_question_link_yet_shows_the_skill_set_its_own_skill_links_reach(engine):
+    """S7: the old name is also read through the objective's own links to skills; none is none (the page says "—")."""
+    client, conn = engine
+    made = studio_rows.a_build(conn)
+    studio_rows.an_old_name_by_its_skills(conn, "TST-LO-2", "Place value to 1000")
+    lead = _lead(conn)
+    answers = {a["code"]: a["old_names"] for a in _step(client, lead, made["id"], "objectives")["answers"]}
+    assert (answers["TST-LO-2"], answers["TST-LO-3"]) == (["Place value to 1000"], [])
+    links = {m["lo"]: m["old_names"] for m in _step(client, lead, made["id"], "link")["mappings"]}
+    assert links["TST-LO-2"] == ["Place value to 1000"]

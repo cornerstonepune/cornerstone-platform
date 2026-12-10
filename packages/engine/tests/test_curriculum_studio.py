@@ -49,7 +49,11 @@ def test_only_a_step_that_calls_a_model_has_an_ai_kept_share_and_step_8_is_one(c
     """S8: step 5 (code) counts what it placed and keeps no "AI kept as is" share; step 8 asks a model to pick and check a
     kind's objective (link-questions), so it is an AI step and has one."""
     steps = _steps(conn, studio_rows.a_build(conn)["id"])
-    assert (steps["units"]["kind"], steps["units"]["count"], steps["units"].get("accuracy")) == ("code", 2, None)
+    assert (steps["units"]["kind"], steps["units"]["count"], steps["units"].get("accuracy")) == (
+        "code",
+        2,
+        None,
+    )
     assert (steps["questions"]["kind"], steps["questions"]["accuracy"]) == ("ai", 1.0)
 
 
@@ -57,7 +61,9 @@ def test_an_ai_steps_kept_share_is_also_given_for_each_prompt_version_that_made_
     """S2: lessons made by v1 (two) and v2 (one); a person fixed one of v1's, so v1 kept half and v2 all."""
     made = studio_rows.a_build(conn)
     t = rows.tenant(conn)
-    conn.execute("update lesson set made_by = 'skill.lesson v2' where tenant_id = %s and code = 'TST-L2'", (t,))
+    conn.execute(
+        "update lesson set made_by = 'skill.lesson v2' where tenant_id = %s and code = 'TST-L2'", (t,)
+    )
     studio.record_fix(
         conn,
         t,
