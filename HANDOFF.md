@@ -1,11 +1,6 @@
 # HANDOFF
-**Updated:** 2026-12-10 · **By:** B4 parent console batch, B2 assessments batch, interface spec thread, page speed thread, skill states thread (ADR 0212) and others
+**Updated:** 2026-12-10 · **By:** B2 assessments batch, interface spec thread, page speed thread, skill states thread (ADR 0212) and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
-## Parent console B4 (thread "Redesign the parent console", 10 Dec, claude/project-thread-0lu9zj)
-- All parent pages on the one kit (ADR 0213): white frame, underline tabs (phone: foot bar), path above every page under Home (ParentFrame `trail`), ParentHead/ParentCard in components/parent-frame.tsx, typed actions (pay, send, print), sign-out at the foot.
-- Home: money said once (head line "Nothing is due now" or "₹X is due now"; Fees box = next payment, Still to pay bar, three figures); two stacks on a computer. Fees tab (/parent/pay) adds This school year, What is due, How to pay, After you pay, Payments (receipts table, app/parent/receipts/payments.tsx).
-- Payments shows receipts only (pii.parent_receipts); money paid before receipts began is said in words. A full statement (every charge and payment) needs a new pii door = migration = Nimish's OK.
-- Probe on made-up rows: every parent page 12/12 at 390 and 1440 except /parent 11 (P7: h1 greeting pinned by u190) and /login/parent 11 (no breadcrumb; sweep skips login). Test-pinned words kept: "Pay the school" h1 (u165), greeting h1 (u190); changing them needs plan/ test edits.
 
 ## UX batch B2, assessments (thread "Redesign assessments pages", 10 Dec)
 - Kit fix (claude/project-thread-4qpggu, PR 1419): trail.tsx no longer hides on a top-level page; it shows back/forward + "Group › Page" (Teaching › Assessments) (P7 "no breadcrumb" on /children/assessments and every nested top-level route).
@@ -20,7 +15,7 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 - ADR 0213 ACCEPTED (Nimish 12:38 + 12:52 IST): 14 principles, 12 measured by docs/ux/probe.js; goal, thresholds, batches B0-B7 and log in docs/ux/GOAL.md. Read GOAL.md before any screen work.
 - B0 kit in this PR: type tokens up (body 15, min 13, h1 26), table.grid = white 4-side grid at body size, StatTiles = fact pills, white segments/empty/summary, components/ui/action.tsx (8 typed kinds, data-action), tip.tsx, select-bar.tsx + DataTable `select`, back/forward in trail.tsx, icons act-*/tip. Look: design/wireframes/SO-ux-kit.html.
 - Sweep: `cd apps/web && node ../../docs/ux/sweep.mjs --base <url> --cookie cs_staff=<v>` writes docs/ux/scoreboard.json; `--check` = ratchet. Not a test (check_pr rule 7).
-- Probe v2.1 (plan/ux-probe-list): phone cards (table.list < 768 px) are checked by card rules, not grid rules (P3), and labelled lists don't count as unbroken stretches (P6). Card title link now 44 px tall (globals.css). Checked on local /children at 390 (cut-off and off-grid cards still fail when injected).
+- Probe v2.2 (PR 1424 merged + plan/ux-probe-strips: P5 strips only side by side): phone cards (table.list < 768 px) are checked by card rules, not grid rules (P3), and labelled lists don't count as unbroken stretches (P6). Card title link now 44 px tall (globals.css). Checked on local /children at 390 (cut-off and off-grid cards still fail when injected).
 - Next: B1-B7 page batches in parallel threads (coordinator), each converts its pages and deletes what it replaces. Unverified: grid look on a table with real rows (local copy has no children); live probe v2 baseline still running.
 
 ## Page speed (thread "Speed up the Assessments page", 10 Dec, claude/project-thread-gvjddd)
@@ -251,3 +246,9 @@ per-child table the issue proposed; u66's "records the number" branch goes once 
 - Migration 20270331090000: state `got_it_confirm` (green, needs_work) for every school, `graph_state_of` rule, every child's written states rebuilt.
 - Map page counts by colour. Pre-existing nightly failures not from this PR: test_no_file_names_a_state_or_a_subject and test_no_file_outside_the_maths_library_names_a_level (map page NUM/LEVELS, legacy_levels.py).
 - Open: green count word "secure" (setting state.colours) — Nimish may rename to "got it".
+
+## Parent console B4 (thread "Redesign the parent console", 10 Dec, claude/project-thread-0lu9zj)
+- All parent pages on the one kit (ADR 0213): white frame, underline tabs (phone: foot bar), path above every page under Home (ParentFrame `trail`), ParentHead/ParentCard in components/parent-frame.tsx, typed actions (pay, send, print), sign-out at the foot.
+- Home: money said once (head line "Nothing is due now" or "₹X is due now"; Fees box = next payment, Still to pay bar, three figures); two stacks on a computer. Fees tab (/parent/pay) adds This school year, What is due, How to pay, After you pay, Payments (receipts table, app/parent/receipts/payments.tsx).
+- Payments shows receipts only (pii.parent_receipts); money paid before receipts began is said in words. A full statement (every charge and payment) needs a new pii door = migration = Nimish's OK.
+- Probe on made-up rows: every parent page 12/12 at 390 and 1440 except /parent 11 (P7: h1 greeting pinned by u190) and /login/parent 11 (no breadcrumb; sweep skips login). Test-pinned words kept: "Pay the school" h1 (u165), greeting h1 (u190); changing them needs plan/ test edits.

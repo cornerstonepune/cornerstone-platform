@@ -5,7 +5,8 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query
 from pydantic import BaseModel
 
 from engine.api.deps import get_conn, get_tenant_id, require_engine_key, studio_staff
-from engine.curriculum import studio, studio_fix, studio_run, studio_work
+from engine.core import db
+from engine.curriculum import studio, studio_fix, studio_lesson, studio_run, studio_start, studio_work
 
 keyed = APIRouter(dependencies=[Depends(require_engine_key)])
 
@@ -28,6 +29,46 @@ def one_build(
     if found is None:
         raise HTTPException(status_code=404, detail="The school has no such curriculum.")
     return {"build": studio_run.progress(conn, tenant, found)}
+
+
+@keyed.get("/studio/builds/{build_id}/lessons/{code}")
+def one_lesson(
+    build_id: str,
+    code: str,
+    actor: str,
+    conn=Depends(get_conn, scope="function"),
+    tenant=Depends(get_tenant_id),
+) -> dict:
+    """One lesson of a curriculum (#1396): Engage, Understand, Connect in order, code's checks, the checker's note, its
+    objective's questions at each level and its signatures. 403 without the `curriculum` right; 404 for a lesson not of
+    this curriculum."""
+    sid = studio_staff(conn, actor)
+    try:
+        return {"lesson": studio_lesson.lesson(conn, tenant, build_id, code, sid)}
+    except studio.Refused as no:
+        raise HTTPException(status_code=no.status, detail=str(no)) from no
+
+
+class Sign(BaseModel):
+    actor: str
+    build: str
+    lesson: str
+    version: int
+    seen: str  # the lesson's fingerprint as the page read it: any change since, by anyone, refuses
+
+
+@keyed.post("/studio/lessons/sign")
+def sign_lesson(body: Sign, conn=Depends(get_conn, scope="function"), tenant=Depends(get_tenant_id)) -> dict:
+    """One person signs ONE lesson, at the version they read, by ADR 0200's setting: the subject's named signer alone
+    (live, pre-educator) while it is on; an educator, then the signer's countersign, once it is off. There is no
+    sign-all. 403 for the wrong person, 409 for a lesson changed since, not waiting, or a signature that wrote nothing."""
+    sid = studio_staff(conn, body.actor)
+    try:
+        return {
+            "signing": studio_lesson.sign(conn, tenant, body.build, body.lesson, sid, body.version, body.seen)
+        }
+    except studio.Refused as no:
+        raise HTTPException(status_code=no.status, detail=str(no)) from no
 
 
 class Fix(BaseModel):
@@ -93,6 +134,10 @@ def start(
 ) -> dict:
     """Start one step of one curriculum → {run}; the work goes on in the background and the build shows its run."""
     sid = studio_staff(conn, body.actor)
+    if body.step in studio_start.ON_START_ONLY:
+        raise HTTPException(
+            status_code=400, detail="Step 3 runs when a curriculum is started, not on its own yet."
+        )
     try:
         run = studio_run.start(tenant, body.build, body.step, sid, body.only)
     except studio.Refused as no:
@@ -116,3 +161,91 @@ def pause(
     except studio.Refused as no:
         raise HTTPException(status_code=no.status, detail=str(no)) from no
     return {"run": run_id, "state": "paused"}
+
+
+class Begin(BaseModel):
+    actor: str
+    subject: str
+    grade: str
+    source_kind: str
+    source_ref: str = ""
+    strands: list[str] = []
+
+
+@keyed.post("/studio/builds", status_code=202)
+def begin(
+    body: Begin,
+    background: BackgroundTasks,
+    conn=Depends(get_conn, scope="function"),
+    tenant=Depends(get_tenant_id),
+) -> dict:
+    """Start a curriculum: one build of a subject and grade from a source (a framework in the library or the school's
+    own objectives) and the strands chosen → {build, run}. Steps 3 to 5 then run in the background, each its own run,
+    and the chain stops at gate 1."""
+    sid = studio_staff(conn, body.actor)
+    b = {"subject_code": body.subject, "grade": body.grade, "source_kind": body.source_kind,
+         "source_ref": body.source_ref, "strands": body.strands}  # fmt: skip
+    try:
+        studio_start.check_start(conn, tenant, b)
+        # the build and its first run in one transaction of their own: a refused run leaves no build behind
+        with db.connect() as own:
+            with own.transaction():
+                build = studio_start.begin(
+                    own,
+                    tenant,
+                    sid,
+                    body.subject,
+                    body.grade,
+                    body.source_kind,
+                    body.source_ref,
+                    body.strands,
+                )
+                run = studio_run.start_in(
+                    own, tenant, build, "objectives", sid, [], list(studio_start.TO_GATE_1[1:])
+                )
+            own.commit()
+    except studio.Refused as no:
+        raise HTTPException(status_code=no.status, detail=str(no)) from no
+    background.add_task(studio_work.work, tenant, run)
+    return {"build": build, "run": run}
+
+
+@keyed.get("/studio/library")
+def library(
+    actor: str,
+    subject: str = "",
+    grade: str = "",
+    framework: str = "",
+    conn=Depends(get_conn, scope="function"),
+    tenant=Depends(get_tenant_id),
+) -> dict:
+    """What Start a curriculum offers, from rows: subjects, grades, the subject's frameworks in the library, the chosen
+    framework's strands at the grade's levels and the subject and grade's own objectives."""
+    studio_staff(conn, actor)
+    return studio_start.library(conn, tenant, subject, grade, framework)
+
+
+@keyed.get("/studio/start/estimate")
+def start_estimate(
+    actor: str,
+    subject: str,
+    grade: str,
+    source_kind: str,
+    source_ref: str = "",
+    strands: list[str] = Query(default=[]),
+    conn=Depends(get_conn, scope="function"),
+    tenant=Depends(get_tenant_id),
+) -> dict:
+    """What Start would run (steps 3 to 5) and cost, by code, before the curriculum exists."""
+    studio_staff(conn, actor)
+    b = {
+        "subject_code": subject,
+        "grade": grade,
+        "source_kind": source_kind,
+        "source_ref": source_ref,
+        "strands": strands,
+    }
+    try:
+        return {"estimate": studio_start.start_estimate(conn, tenant, b)}
+    except studio.Refused as no:
+        raise HTTPException(status_code=no.status, detail=str(no)) from no
