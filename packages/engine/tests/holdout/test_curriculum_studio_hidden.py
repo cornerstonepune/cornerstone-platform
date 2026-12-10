@@ -7,7 +7,7 @@ import psycopg
 import pytest
 
 from engine.core import db
-from engine.curriculum import studio
+from engine.curriculum import studio, studio_fix
 from tests import rows, studio_rows
 
 pytestmark = pytest.mark.skipif(not os.getenv("DATABASE_URL"), reason="needs DATABASE_URL (see .env.example)")
@@ -22,7 +22,7 @@ def conn():
 
 def _a_fix(conn):
     made = studio_rows.a_build(conn)
-    return studio.record_fix(
+    return studio_fix.record_fix(
         conn,
         rows.tenant(conn),
         build_id=made["id"],

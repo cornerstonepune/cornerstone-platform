@@ -12,7 +12,7 @@ from engine.api import deps
 from engine.api.app import app
 from engine.core import db, settings
 from engine.core.staff_write import grant
-from engine.curriculum import studio
+from engine.curriculum import studio_fix
 from tests import rows, studio_rows
 
 pytestmark = pytest.mark.skipif(not os.getenv("DATABASE_URL"), reason="needs DATABASE_URL (see .env.example)")
@@ -116,7 +116,7 @@ def test_each_step_counts_what_it_made_for_its_subject_and_grade_and_a_gate_coun
 def test_the_route_shows_how_much_of_the_machines_work_was_kept_and_none_where_it_made_nothing(engine):
     client, conn = engine
     made = studio_rows.a_build(conn)
-    studio.record_fix(
+    studio_fix.record_fix(
         conn,
         rows.tenant(conn),
         build_id=made["id"],

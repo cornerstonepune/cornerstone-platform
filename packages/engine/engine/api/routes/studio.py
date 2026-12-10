@@ -5,7 +5,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query
 from pydantic import BaseModel
 
 from engine.api.deps import get_conn, get_tenant_id, require_engine_key, studio_staff
-from engine.curriculum import studio, studio_run
+from engine.curriculum import studio, studio_fix, studio_run
 
 keyed = APIRouter(dependencies=[Depends(require_engine_key)])
 
@@ -44,7 +44,7 @@ def fixes(body: Fix, conn=Depends(get_conn, scope="function"), tenant=Depends(ge
     """One person's fix to a step's answer or mapping: the change and its fix-log row, in one transaction."""
     sid = studio_staff(conn, body.actor)
     try:
-        fixed = studio.fix(
+        fixed = studio_fix.fix(
             conn,
             tenant,
             sid,

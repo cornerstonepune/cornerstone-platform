@@ -8,7 +8,7 @@ import os
 import pytest
 
 from engine.core import db
-from engine.curriculum import studio
+from engine.curriculum import studio, studio_fix
 from tests import rows, studio_rows
 
 pytestmark = pytest.mark.skipif(not os.getenv("DATABASE_URL"), reason="needs DATABASE_URL (see .env.example)")
@@ -29,7 +29,7 @@ def _steps(conn, build_id):
 def test_a_fix_to_one_of_two_machine_objectives_takes_the_step_from_all_kept_to_half(conn):
     made = studio_rows.a_build(conn)
     assert _steps(conn, made["id"])["objectives"]["accuracy"] == 1.0
-    studio.record_fix(
+    studio_fix.record_fix(
         conn,
         rows.tenant(conn),
         build_id=made["id"],
@@ -64,7 +64,7 @@ def test_an_ai_steps_kept_share_is_also_given_for_each_prompt_version_that_made_
     conn.execute(
         "update lesson set made_by = 'skill.lesson v2' where tenant_id = %s and code = 'TST-L2'", (t,)
     )
-    studio.record_fix(
+    studio_fix.record_fix(
         conn,
         t,
         build_id=made["id"],
