@@ -664,6 +664,10 @@
 
   /* Back and forward beside the breadcrumb (ADR 0213, P7) */
   .b-hist { display: inline-flex; gap: var(--space-0); margin-right: var(--space-2); }
-  .b-hist button { display: inline-grid; place-items: center; width: calc(var(--tap) - var(--space-2)); height: calc(var(--tap) - var(--space-2)); border: 1px solid var(--line-control); border-radius: var(--radius-control); background: var(--ground); color: var(--ink-muted); cursor: pointer; }
+  /* a full tap target on a phone or touch screen (u121: 44 px at 400 px); compact only where a fine pointer and a wide screen are */
+  .b-hist button { display: inline-grid; place-items: center; width: var(--tap); height: var(--tap); border: 1px solid var(--line-control); border-radius: var(--radius-control); background: var(--ground); color: var(--ink-muted); cursor: pointer; }
   .b-hist button:hover { color: var(--ink); border-color: var(--ink-faint); }
+  @media (min-width: 768px) and (hover: hover) and (pointer: fine) {
+    .b-hist button { width: calc(var(--tap) - var(--space-2)); height: calc(var(--tap) - var(--space-2)); }
+  }
 }
