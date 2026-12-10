@@ -42,15 +42,15 @@ export function EngineMap({ counts, idPrefix = "", builders = false }: { counts:
       ),
     },
     {
-      key: "built", label: "Now · who", width: "10rem", value: (s) => BUILT[s.built].words,
+      key: "built", label: "Now", width: "9rem", value: (s) => BUILT[s.built].words,
       cell: (s) => (
         <div className="grid justify-items-start gap-[var(--space-0)]">
           <StatusChip state={BUILT[s.built].state} words={BUILT[s.built].words} />
           {s.subject.any ? null : <StatusChip state="waiting" words="one subject only" />}
-          <span className="text-[length:var(--text-label)] text-[var(--ink-muted)]">{s.who}</span>
         </div>
       ),
     },
+    { key: "who", label: "Who", width: "9rem", value: (s) => s.who },
     {
       key: "made", label: "Made so far", width: "10rem", value: (s) => s.code,
       cell: (s) => (
@@ -74,7 +74,7 @@ export function EngineMap({ counts, idPrefix = "", builders = false }: { counts:
   ];
   return (
     <div className="grid min-w-0 gap-[var(--space-4)]">
-      <Section title="The steps" count={steps.length} label="The steps" why="Each workflow in the order the school agreed; a step hands on to the steps that take what it gives.">
+      <Section title="The steps" count={steps.length} label="The steps">
         <DataTable label="The steps" columns={columns} rows={steps} rowKey={(s) => s.code} limit={steps.length} more={{ page: 1, href: () => "#" }} wide
           extras={{ attrs: (s) => ({ "data-step": s.code, "data-workflow": s.workflow }) }} />
       </Section>
