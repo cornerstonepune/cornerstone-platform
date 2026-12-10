@@ -11,8 +11,9 @@ import { Icon } from "@/lib/icons";
 export function Trail({ thing, title }: { thing: ReactNode; /** the plain words of `thing`, to compare with the section's label */ title?: string }) {
   const { sections, lit } = useWalk();
   const door = sections.find((d) => d.key === lit);
-  // a top-level page is its own section: the trail would say the title twice, so it is left out
-  if (door && door.label === (title ?? thing)) return null;
+  // a top-level page is its own section: the trail is the back and forward and the section alone, never the title twice (ADR 0213 P7:
+  // a breadcrumb on every page, so a page deep in the address, /children/assessments, still says where it is)
+  const top = !!door && door.label === (title ?? thing);
   return (
     <div className="mb-[var(--space-1)] flex items-center gap-[var(--space-2)] print:hidden">
     {/* back and forward beside the path (ADR 0213, P7): the browser's own, where a non-technical educator looks for them */}
@@ -26,7 +27,7 @@ export function Trail({ thing, title }: { thing: ReactNode; /** the plain words 
     </span>
     <nav aria-label="Where you are" data-trail className="min-w-0">
       <ol className="flex flex-nowrap items-center gap-[var(--space-1)] text-[length:var(--text-label)] text-[var(--ink-muted)]">
-        {door ? (
+        {door && !top ? (
           <li className="inline-flex shrink-0 items-center gap-[var(--space-1)]">
             <Link href={door.pages[0].href} data-trail-door className="inline-flex min-h-[var(--tap)] min-w-[var(--tap)] items-center text-[var(--link)] underline">
               {door.label}
