@@ -4,6 +4,7 @@ Date: 2026-12-09
 Status: ACCEPTED (Nimish, 9 Dec 2026 23:11 IST: "build the curriculum studio fully using the matt pocock skills; and i
 want to really evaluate the quality of development that you do with those skills"; 23:11 IST he chose "Matt's skills
 inside the repo guard" on the thread's card.)
+Goal: none — a decision about how one build is made, judged by the evaluation report (eval plan in the Studio files), not by a test.
 Builds on ADR 0195 (curriculum chain), ADR 0199 (Curriculum lead). Plan and drawings: https://claude.ai/artifact/Ggb8uMxA2dgS2qh6rkLQtv
 
 ## Context
