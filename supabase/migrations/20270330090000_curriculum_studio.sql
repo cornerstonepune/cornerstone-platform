@@ -94,7 +94,7 @@ begin
     (p_tenant, 'lessons', 7, '6 Lessons', 'ai', 'skill.lesson', 'lesson'),
     (p_tenant, 'misconceptions', 8, '7 Misconceptions', 'ai', null, null),
     (p_tenant, 'questions', 9, '8 Questions at 4 levels', 'code', null, 'question_objective'),
-    (p_tenant, 'checker', 10, '9 Second checker', 'ai', 'skill.lesson.validate', 'lesson'),
+    (p_tenant, 'checker', 10, '9 Second checker', 'ai', 'skill.lesson.validate', null),
     (p_tenant, 'g2', 11, 'Gate 2', 'gate', null, 'lesson'),
     (p_tenant, 'publish', 12, '10 Publish', 'code', null, null)
   on conflict (tenant_id, key) do nothing;
