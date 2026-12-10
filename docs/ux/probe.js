@@ -87,7 +87,7 @@ window.__uxProbe = function (w, route) {
   R.m.links = links.length; R.m.maxLinksPerScreen = Math.max(0, ...Object.values(bands)); if (R.m.maxLinksPerScreen > 40) fail(6, `${R.m.maxLinksPerScreen} links in one screen`);
   // P7 wayfinding
   const crumb = d.querySelector('[data-crumbs], nav[aria-label="Where you are"], [data-trail]'); R.m.crumb = !!crumb;
-  const cur = [...d.querySelectorAll('[aria-current=page]')].find((e) => e.getClientRects().length) || null; // the menu on screen (a phone hides the rail) R.m.menuLabel = cur ? txt(cur) : '';
+  const cur = [...d.querySelectorAll('[aria-current=page]')].find((e) => e.getClientRects().length && !e.closest('main')) || null; R.m.menuLabel = cur ? txt(cur) : ''; // the menu on screen, not a page's tabs (a phone hides the rail)
   if (!crumb && route.split('/').filter(Boolean).length > 1) fail(7, 'no breadcrumb');
   if (cur && R.h1 && txt(cur).toLowerCase() !== R.h1.toLowerCase() && route.split('/').filter(Boolean).length === 1) fail(7, `menu "${txt(cur)}" vs title "${R.h1}"`);
   // P10 explained in place
