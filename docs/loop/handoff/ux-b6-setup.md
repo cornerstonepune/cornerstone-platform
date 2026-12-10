@@ -9,3 +9,4 @@ Open:
 - Question bank, Roles phone length, Curriculum check / sign-off / skills lengths: curriculum pages belong to the curriculum thread.
 - 21:10 UTC follow-up PR: Catalogue 12 rows, Roles phone tap height, Staff class cell. Open: Roles length, How it works phone length, P7 (needs Nimish OK for a test change).
 - 22:25 UTC: last length/row fixes (PR after 1526).
+- 23:15 UTC: last length trims (How it works, Roles).

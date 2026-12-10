@@ -40,7 +40,6 @@ export default async function RolesPage({ searchParams }: Props) {
       stage="School setup"
       title="Roles and access"
       purpose="What each role can see and do. A person with several roles gets everything they allow."
-      next={{ href: "/setup/staff", label: "Staff and classes" }}
       panel={open ? <PersonPanel person={open} all={all} vocab={vocab} self={open.id === me.id} owner={owner} closeHref={`${HERE}?tab=people`} /> : undefined}
     >
       {noRole.length ? (
