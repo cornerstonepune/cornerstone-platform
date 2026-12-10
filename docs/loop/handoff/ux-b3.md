@@ -11,3 +11,10 @@
 ## 10 Dec 13:25 UTC: live check
 - Merged + deployed: 1434, 1452, 1454 (main e8a2966). Live Classes table: full width, no wrapping.
 - Found on live at 1250px: Children to watch ran to 1506px (three reason chips, a tag per weekday). Fix: one tag a reason, reasons as words, narrower columns.
+
+## Live check 10 Dec 15:20 UTC (main with PR 1461)
+- /children: class summary table, 1.2 screens (was 10.3), fits. Attendance overview: one Classes table, 1.5 screens, fits.
+- Fixed here: attendance "Everyone to watch" table ran 32 px past the screen (Why words on one line): Why words may now wrap.
+  Child page Learning: topic table ran 12 px past its column and the open-topic panel stretched the page to 4.2 screens:
+  Skills column takes the rest, Last paper 12.5rem, State 10.5rem, panel 22rem and scrolls inside itself.
+- Left: the child tab row scrolls sideways at 1440 when a tab says its state ("out of date" on Parent report).
