@@ -654,4 +654,16 @@
   .b-hist { display: inline-flex; gap: var(--space-0); margin-right: var(--space-2); }
   .b-hist button { display: inline-grid; place-items: center; width: calc(var(--tap) - var(--space-2)); height: calc(var(--tap) - var(--space-2)); border: 1px solid var(--line-control); border-radius: var(--radius-control); background: var(--ground); color: var(--ink-muted); cursor: pointer; }
   .b-hist button:hover { color: var(--ink); border-color: var(--ink-faint); }
+
+  /* A section (ADR 0213, P6; components/section.tsx): heading, count, one line on what it is for, a link beside; no frame of its own */
+  .b-sec { display: grid; gap: var(--space-2); min-width: 0; align-content: start; }
+  .b-sec:not(:first-child), .b-secs:not(:first-child) { margin-top: var(--space-5); }
+  .b-sec-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); }
+  .b-sec-h h2 { display: inline-flex; align-items: baseline; gap: var(--space-2); margin: 0; font-size: var(--text-title-section); font-weight: 600; color: var(--ink); }
+  .b-sec-n { font-size: var(--text-secondary); font-weight: 400; color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+  .b-sec-why { margin: 0; font-size: var(--text-secondary); color: var(--ink-muted); }
+  .b-sec-aside { margin-left: auto; display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); font-size: var(--text-secondary); }
+  .b-sec-aside > a { display: inline-flex; align-items: center; min-height: var(--tap); }
+  .b-secs { display: grid; gap: var(--space-5) var(--space-4); grid-template-columns: repeat(auto-fit, minmax(min(100%, 30rem), 1fr)); align-items: start; }
+
 }

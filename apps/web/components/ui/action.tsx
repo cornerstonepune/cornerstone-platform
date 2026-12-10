@@ -25,9 +25,9 @@ const DRAWING: Record<ActionKind, IconName> = {
 type Common = { kind: ActionKind; children: ReactNode; primary?: boolean; small?: boolean };
 
 /** A link that does the action (it opens the page where it is done). */
-export function ActionLink({ kind, children, primary, small, href, ...rest }: Common & Omit<ComponentProps<typeof Link>, "children">) {
+export function ActionLink({ kind, children, primary, small, href, className, ...rest }: Common & Omit<ComponentProps<typeof Link>, "children">) {
   return (
-    <Link href={href} data-action={kind} data-block="Action" className={cls(primary, small)} {...rest}>
+    <Link href={href} data-action={kind} data-block="Action" className={cls(primary, small, className)} {...rest}>
       <Drawing kind={kind} small={small} />
       {children}
     </Link>
@@ -35,17 +35,17 @@ export function ActionLink({ kind, children, primary, small, href, ...rest }: Co
 }
 
 /** A button that does the action here (a form's submit, a client handler). */
-export function ActionButton({ kind, children, primary, small, type = "submit", ...rest }: Common & Omit<ComponentProps<"button">, "children">) {
+export function ActionButton({ kind, children, primary, small, type = "submit", className, ...rest }: Common & Omit<ComponentProps<"button">, "children">) {
   return (
-    <button type={type} data-action={kind} data-block="Action" className={cls(primary, small)} {...rest}>
+    <button type={type} data-action={kind} data-block="Action" className={cls(primary, small, className)} {...rest}>
       <Drawing kind={kind} small={small} />
       {children}
     </button>
   );
 }
 
-function cls(primary?: boolean, small?: boolean) {
-  return `b-act${primary ? " b-act-primary" : ""}${small ? " b-act-sm" : ""}`;
+function cls(primary?: boolean, small?: boolean, more?: string) {
+  return `b-act${primary ? " b-act-primary" : ""}${small ? " b-act-sm" : ""}${more ? ` ${more}` : ""}`;
 }
 
 function Drawing({ kind, small }: { kind: ActionKind; small?: boolean }) {
