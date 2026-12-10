@@ -106,7 +106,7 @@ function RolesTab({ all, role, vocab, there, me, owner }: { all: RoleRow[]; role
     key, open: true, rows,
     head: <h3 className="text-[length:var(--text-title-small)] font-semibold">{title} <span className="text-[var(--ink-muted)]">{rows.length}</span></h3>,
   });
-  const ordered = [...all.filter((r) => !readsOwnClasses(r)), ...all.filter(readsOwnClasses)];
+  const ordered = all;
   return (
     <div className="grid items-start gap-[var(--space-4)] lg:grid-cols-[minmax(26rem,2fr)_minmax(0,3fr)]">
       <nav aria-label="Roles" className="grid gap-[var(--space-3)]">
@@ -116,7 +116,11 @@ function RolesTab({ all, role, vocab, there, me, owner }: { all: RoleRow[]; role
           rows={ordered}
           rowKey={(r) => r.code}
           selected={(r) => r.code === role.code}
-          folds={[fold("school", "School-wide", all.filter((r) => !readsOwnClasses(r))), fold("class", "Class roles", all.filter(readsOwnClasses))].filter((f) => f.rows.length)}
+          folds={[
+            fold("school", "Whole school", all.filter((r) => !readsOwnClasses(r) && reachLine(r) === "Whole school")),
+            fold("some", "Part of the school", all.filter((r) => !readsOwnClasses(r) && reachLine(r) !== "Whole school")),
+            fold("class", "Their own classes", all.filter(readsOwnClasses)),
+          ].filter((f) => f.rows.length)}
           more={{ page: 1, href: () => HERE }}
           limit={ordered.length}
         />
