@@ -117,7 +117,7 @@ export function RoleEditor({ role, vocab, holders, addable, mine, ownerOnly }: {
     },
   ];
   const reachColumns: Column<(typeof CHOICES)[number]>[] = [
-    { key: "records", label: "Records", value: (c) => c.label },
+    { key: "records", label: "Records", width: "22rem", value: (c) => c.label },
     {
       key: "whose",
       label: "Whose",
@@ -163,6 +163,8 @@ export function RoleEditor({ role, vocab, holders, addable, mine, ownerOnly }: {
         </section>
       </div>
 
+      {/* the rights beside what follows from them, so the role reads in one screen at 1440 */}
+      <div className="grid items-start gap-[var(--space-4)] xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
       <section aria-label="What they open" className="grid gap-[var(--space-1)]">
         <h3 className="text-[length:var(--text-title-small)] font-semibold">What they open</h3>
         <DataTable
@@ -176,6 +178,7 @@ export function RoleEditor({ role, vocab, holders, addable, mine, ownerOnly }: {
         />
       </section>
 
+      <div className="grid gap-[var(--space-4)]">
       <section aria-label="Whose records" className="grid gap-[var(--space-1)]">
         <h3 className="text-[length:var(--text-title-small)] font-semibold">Whose records</h3>
         <p className="text-[length:var(--text-label)] text-[var(--ink-muted)]">Checked by the database on every read, not only hidden here.</p>
@@ -201,6 +204,8 @@ export function RoleEditor({ role, vocab, holders, addable, mine, ownerOnly }: {
           {!menu.length && !now.includes("setup") ? <p>This role sees only Help.</p> : null}
         </div>
       </section>
+      </div>
+      </div>
 
       {asking ? (
         <Card role="dialog" aria-modal="true" aria-label="Why turn this on" className="grid gap-[var(--space-2)]">
