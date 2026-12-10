@@ -13,6 +13,8 @@ the standard and the frame in `skills/_frame/`, so the standard is written once 
 is the front matter's: a writer is Sonnet-class, a chooser Haiku, and the validator the stronger model (6 Nov: Sonnet
 missed 9 faults Opus caught on 55 pages). Grade and subject are inputs, never a skill's name.
 A skill's rows are active only when its SKILL.md says so, which is written only after its eval is recorded (rule 7).
+A SKILL.md whose front matter names a `sheet` is a core: its body holds the slot the subject sheet fills (core/prompt_sheet.py),
+and its standard is that body with the sheet it names, so every reader of the standard reads the words it read before.
 """
 
 import json
@@ -22,7 +24,7 @@ from typing import Any
 
 import yaml
 
-from engine.core import db
+from engine.core import db, prompt_sheet
 
 MODES = ("write", "choose")
 FRONT = re.compile(r"\A---\n(.*?)\n---\n(.*)\Z", re.S)
@@ -78,7 +80,13 @@ def read(folder: Path) -> dict[str, Any]:
     if not m:
         raise SkillError(f"{folder.name}/SKILL.md has no front matter")
     front = yaml.safe_load(m.group(1))
-    standard = m.group(2).strip()
+    body = m.group(2).strip()
+    pin = front.get("sheet")
+    standard = (
+        prompt_sheet.compose(body, prompt_sheet.seeded_text(pin, purpose(front["name"]))).strip()
+        if pin
+        else body
+    )
     contract = json.loads((folder / "contract.json").read_text())
     lists: dict[str, Any] = (
         json.loads((folder / "lists.json").read_text()) if (folder / "lists.json").exists() else {}
@@ -94,11 +102,28 @@ def read(folder: Path) -> dict[str, Any]:
         raise SkillError(f"{folder.name}: a skill names the sources it draws on")
     if set(contract) != {"input", "output"}:
         raise SkillError(f"{folder.name}/contract.json is {{input, output}}")
-    return {**front, "standard": standard, "contract": contract, "lists": lists, "folder": folder}
+    return {
+        **front,
+        "standard": standard,
+        "core": body if pin else None,
+        "contract": contract,
+        "lists": lists,
+        "folder": folder,
+    }
 
 
 def _frame(root: Path, mode: str, validator: bool) -> str:
     return (root / "_frame" / ("validate.txt" if validator else f"{mode}.txt")).read_text()
+
+
+def _text(root: Path, s: dict[str, Any], validator: bool, standard: str) -> str:
+    sources = "\n".join(f"- {x}" for x in s["sources"])
+    return (
+        _frame(root, s["mode"], validator)
+        .replace("{{standard}}", standard)
+        .replace("{{sources}}", sources)
+        .replace("{{title}}", s["name"].replace("-", " "))
+    )
 
 
 def prompt_rows(root: Path) -> list[tuple[dict[str, Any], str]]:
@@ -106,14 +131,7 @@ def prompt_rows(root: Path) -> list[tuple[dict[str, Any], str]]:
     out: list[tuple[dict[str, Any], str]] = []
     for folder in folders(root):
         s = read(folder)
-        sources = "\n".join(f"- {x}" for x in s["sources"])
         for validator in (False, True):
-            text = (
-                _frame(root, s["mode"], validator)
-                .replace("{{standard}}", s["standard"])
-                .replace("{{sources}}", sources)
-                .replace("{{title}}", s["name"].replace("-", " "))
-            )
             schema = (
                 VALIDATOR_SCHEMA
                 if validator
@@ -129,9 +147,21 @@ def prompt_rows(root: Path) -> list[tuple[dict[str, Any], str]]:
                         "active": bool(s.get("active", False)),
                         "effort": s.get("validator_effort" if validator else "writer_effort"),
                     },
-                    text,
+                    _text(root, s, validator, s["standard"]),
                 )
             )
+    return out
+
+
+def cores(root: Path) -> list[tuple[dict[str, Any], str, dict[str, Any]]]:
+    """({purpose, version}, core, the sheet it pins) for both rows of every skill whose SKILL.md is a core."""
+    out: list[tuple[dict[str, Any], str, dict[str, Any]]] = []
+    for folder in folders(root):
+        s = read(folder)
+        if s["core"] is not None:
+            for validator in (False, True):
+                p = {"purpose": purpose(s["name"], validator), "version": s["version"]}
+                out.append((p, _text(root, s, validator, s["core"]), s["sheet"]))
     return out
 
 
