@@ -5,8 +5,8 @@
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { Dialog } from "@/components/dialog";
+import { ActionButton } from "@/components/ui/action";
 import { Button } from "@/components/ui/button";
-import { Icon } from "@/lib/icons";
 import { familiesFor, publishNotice, withdrawNotice } from "./actions";
 
 type Grade = { code: string; name: string };
@@ -57,10 +57,9 @@ export function PublishForm({ grades }: { grades: Grade[] }) {
           ))}
         </fieldset>
         <div>
-          <Button type="button" onClick={ask}>
-            <Icon name="send" size={16} />
+          <ActionButton kind="send" primary type="button" onClick={ask}>
             Publish
-          </Button>
+          </ActionButton>
         </div>
       </form>
       <Dialog open={asking} onClose={() => setAsking(false)} title="Publish this notice?">
@@ -68,9 +67,9 @@ export function PublishForm({ grades }: { grades: Grade[] }) {
           {families === 1 ? "1 family" : `${families ?? 0} families`} will see this on their Home page.
         </p>
         <div className="mt-[var(--space-3)] flex flex-wrap gap-[var(--space-2)]">
-          <Button type="submit" form="notice-form">
+          <ActionButton kind="send" type="submit" form="notice-form">
             Yes, publish
-          </Button>
+          </ActionButton>
           <Button type="button" variant="outline" onClick={() => setAsking(false)}>
             Not yet
           </Button>

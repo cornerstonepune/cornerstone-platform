@@ -101,37 +101,6 @@ export function MarkPill({ status, working }: { status: string; working?: string
   return <Pill tone="monsoon">{status}</Pill>;
 }
 
-// A section whose data does not exist yet says so, names what fills it, and shows the real count.
-export function NotYet({ what, when, facts }: { what: string[]; when: string; facts: [string, number][] }) {
-  return (
-    <div className="grid gap-5 md:grid-cols-[1fr_300px]">
-      <Panel title="What this screen will show">
-        <ul className="grid gap-2 text-[length:var(--text-label)]">
-          {what.map((w) => (
-            <li key={w} className="flex gap-3">
-              <span className="mt-2 h-0.5 w-4 shrink-0 bg-basalt/25" />
-              <span>{w}</span>
-            </li>
-          ))}
-        </ul>
-        <p className="note mt-4">{when}</p>
-      </Panel>
-      <Panel title="In the database today">
-        <table className="grid">
-          <tbody>
-            {facts.map(([k, n]) => (
-              <tr key={k}>
-                <td className="fact">{k}</td>
-                <td className="num">{n}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </Panel>
-    </div>
-  );
-}
-
 /** The classes a person teaches, as the menu says them: the coordinator's are every class. */
 export function classesSaid(me: Pick<Session, "role" | "classes">): string {
   if (me.role === "coordinator") return "Every class";

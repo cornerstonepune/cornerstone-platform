@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { Card } from "@/components/cards";
+import { ActionButton } from "@/components/ui/action";
 import { submitNote, type Said } from "@/lib/feedback-actions";
 import { WARNING } from "@/lib/feedback-words";
 
@@ -31,9 +32,9 @@ export function ReportForm({ from, maxChars }: { from: string; maxChars?: number
         <input id="f-where" name="where" defaultValue={kept.where ?? from} />
       </div>
       <div>
-        <button className="b-btn b-btn-main" type="submit" disabled={pending} data-press data-main>
+        <ActionButton kind="send" primary disabled={pending} data-press data-main>
           {pending ? "Sending…" : "Send"}
-        </button>
+        </ActionButton>
       </div>
     </form>
   );
