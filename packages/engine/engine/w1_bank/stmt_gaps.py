@@ -107,7 +107,6 @@ def fill(
     to rewrite), held by it as `meets`; one `flow_run` row keeps what was made. → (made, the codes it could not make)."""
     history.by(conn, f"engine:stmt-gaps {by}")
     rep, links, undone = apply_seed.Report(), [], []
-    taken: dict[str, int] = {}
     for band, items in sorted(placed.items()):
         for g in items:
             had = conn.execute(
@@ -119,8 +118,9 @@ def fill(
             ):  # no subject to file it under, none the band already teaches, or no words to write from
                 undone.append(g.code)
                 continue
-            code = lo_write._next_code(conn, tenant, band, taken.get(band, 0))
-            taken[band] = taken.get(band, 0) + 1
+            # each one is inserted at once, so the database's highest already counts it: adding a count of those made
+            # as well skipped 1, 2, 3 ... numbers between codes (N156, N158, N161 on live)
+            code = lo_write._next_code(conn, tenant, band, 0)
             apply_seed.new_lo(conn, tenant, {"code": code, "band": band, "subject_code": g.subject,
                 "subject_given": had["subject"], "unit": g.area.rsplit(" · ", 1)[-1], "title": g.text}, rep)  # fmt: skip
             conn.execute(

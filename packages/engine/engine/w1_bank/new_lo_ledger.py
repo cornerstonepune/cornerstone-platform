@@ -32,14 +32,18 @@ def missing_fault(ledger: dict[str, Any], grade: str, file: str) -> str:
 
 
 def orphans(conn: db.Conn, t: db.Id, ledger: dict[str, Any]) -> list[Row]:
-    """Machine-made N-rows no ref points at any more, still live and with no activity link."""
+    """Machine-made N-rows no ref points at any more, still live, with no activity link and no framework code held by
+    them. `stmt-gaps` makes N-rows for the codes nothing held, outside the files' ledger; without the last test every
+    later apply-seed retired them (all 36 of run c9308a20 on live, 9-10 Dec 2026)."""
     used = {c for g in ledger.get("codes", {}).values() for c in g.values()}
     if not used:
         return []  # no ledger, nothing is known to be an orphan
     rows = conn.execute(
         "select code, band, title, source_text, signal from learning_objective lo where tenant_id = %s and source = 'machine' and not retired"
         " and code ~ '^LO-[A-Z0-9]+-N[0-9]+$' and not exists"
-        " (select 1 from activity_objective a where a.tenant_id = lo.tenant_id and a.lo_code = lo.code) order by code",
+        " (select 1 from activity_objective a where a.tenant_id = lo.tenant_id and a.lo_code = lo.code)"
+        " and not exists (select 1 from objective_statement o where o.tenant_id = lo.tenant_id and o.lo_code = lo.code)"
+        " order by code",
         (t,),
     ).fetchall()
     return [r for r in rows if r["code"] not in used and re.search(r"-N\d+$", r["code"])]
