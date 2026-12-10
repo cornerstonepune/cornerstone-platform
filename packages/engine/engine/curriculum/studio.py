@@ -14,30 +14,32 @@ from psycopg.types.json import Jsonb
 
 from engine.core import db, history, settings
 
-# Each output table's rows for one build: (key, machine-made, status, pre-educator). Parameters: tenant, subject, grade,
-# source, levels (None = every level).
+# Each output table's rows for one build: (key, machine-made, status, pre-educator, maker: the version that made it, None
+# where the table keeps none). Parameters: tenant, subject, grade, source, levels (None = every level).
 _LOS: LiteralString = (
     "select code from learning_objective where tenant_id = %(t)s and subject_code = %(subject)s and band = %(grade)s"
     " and not retired"
 )
 _UNITS: LiteralString = "select code from curriculum_unit where tenant_id = %(t)s and subject_code = %(subject)s and grade = %(grade)s"
 _OUTPUT: dict[str, LiteralString] = {
-    "framework_statement": "select code as key, false as machine, null as status, false as pre_educator"
+    "framework_statement": "select code as key, false as machine, null as status, false as pre_educator, null as maker"
     " from framework_statement where tenant_id = %(t)s and framework_code = %(source)s"
     " and (%(levels)s::text[] is null or level_code = any (%(levels)s::text[]))",
-    "learning_objective": "select code as key, source = 'machine' as machine, null as status, false as pre_educator"
+    "learning_objective": "select code as key, source = 'machine' as machine, null as status, false as pre_educator,"
+    " null as maker"
     " from learning_objective where tenant_id = %(t)s and subject_code = %(subject)s and band = %(grade)s"
     " and not retired",
-    "objective_statement": "select lo_code || '/' || framework_code || '/' || statement_code as key,"
-    " source = 'machine' as machine, null as status, false as pre_educator"
-    " from objective_statement where tenant_id = %(t)s and framework_code = %(source)s and lo_code in ("
-    + _LOS
-    + ")",
-    "curriculum_unit": "select code as key, true as machine, status, false as pre_educator from curriculum_unit"
+    # a link a Studio run made names the run (`proposal_id`), which keeps the prompt version it asked with
+    "objective_statement": "select os.lo_code || '/' || os.framework_code || '/' || os.statement_code as key,"
+    " os.source = 'machine' as machine, null as status, false as pre_educator, f.request ->> 'prompt' as maker"
+    " from objective_statement os left join flow_run f on f.id = os.proposal_id and f.flow = 'curriculum.studio'"
+    " where os.tenant_id = %(t)s and os.framework_code = %(source)s and os.lo_code in (" + _LOS + ")",
+    "curriculum_unit": "select code as key, true as machine, status, false as pre_educator, made_by as maker"
+    " from curriculum_unit"
     " where tenant_id = %(t)s and subject_code = %(subject)s and grade = %(grade)s",
-    "lesson": "select code as key, true as machine, status, pre_educator from lesson"
+    "lesson": "select code as key, true as machine, status, pre_educator, made_by as maker from lesson"
     " where tenant_id = %(t)s and unit_code in (" + _UNITS + ")",
-    "question_objective": "select id::text as key, true as machine, status, false as pre_educator"
+    "question_objective": "select id::text as key, true as machine, status, false as pre_educator, made_by as maker"
     " from question_objective where tenant_id = %(t)s and status <> 'retired' and lo_code in (" + _LOS + ")",
 }
 SIGNED = ("signed", "live")
@@ -74,20 +76,31 @@ def _made(conn: db.Conn, tenant: db.Id, step: dict, build: dict) -> dict[str, An
 
 
 def _accuracy(conn: db.Conn, tenant: db.Id, step: dict, build: dict, found: list) -> dict[str, Any]:
-    """An AI step's "AI kept as is": its machine rows no person fixed, over its machine rows."""
-    table = step["output_table"]
-    machine = {r["key"] for r in found if r["machine"]}
-    fixed = {
-        r["target_key"]
-        for r in conn.execute(
-            "select distinct target_key from curriculum_fix where tenant_id = %s and build_id = %s and step_key = %s"
-            " and target_table = %s and coalesce(before, 'null') <> 'null' and before is distinct from after",
-            (tenant, build["id"], step["key"], table),
-        )
-    }
+    """An AI step's "AI kept as is": its machine rows no person fixed, over its machine rows; and the same for each
+    prompt version that made them (a row's own maker, else the version its fix names; None when neither is known)."""
+    machine = {r["key"]: r["maker"] for r in found if r["machine"]}
+    fixed: dict[str, str | None] = {}
+    for r in conn.execute(
+        "select target_key, prompt_version from curriculum_fix where tenant_id = %s and build_id = %s"
+        " and step_key = %s and target_table = %s and coalesce(before, 'null') <> 'null'"
+        " and before is distinct from after order by at",
+        (tenant, build["id"], step["key"], step["output_table"]),
+    ):
+        fixed.setdefault(r["target_key"], r["prompt_version"])
     # a machine row a person removed is gone from the table but still counts as made: the machine made it wrong
-    made = machine | fixed
-    return {"accuracy": len(machine - fixed) / len(made) if made else None}
+    made = {**fixed, **machine}
+    by_version: dict[str | None, list[int]] = {}
+    for key, version in made.items():
+        tally = by_version.setdefault(version, [0, 0])
+        tally[0] += 1
+        tally[1] += key not in fixed
+    return {
+        "accuracy": sum(k for _, k in by_version.values()) / len(made) if made else None,
+        "by_version": [
+            {"version": v, "made": m, "kept": k, "accuracy": k / m}
+            for v, (m, k) in sorted(by_version.items(), key=lambda x: (x[0] is None, x[0] or ""))
+        ],
+    }
 
 
 def builds(conn: db.Conn, tenant: db.Id) -> list[dict[str, Any]]:
