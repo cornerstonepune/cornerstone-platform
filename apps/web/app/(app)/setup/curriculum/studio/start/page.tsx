@@ -31,16 +31,22 @@ export default async function StartPage({ searchParams }: { searchParams: Promis
   await needRight("curriculum");
   const me = await requireStaff();
   const q = await searchParams;
-  // with nothing chosen yet, the page opens on the subject and grade of the curriculum most recently started, else the school's first
-  const studio = await home(me.email);
-  const last = [...studio.builds].sort((a, b) => b.started_at.localeCompare(a.started_at))[0];
-  const first = one(q.subject) && one(q.grade) ? null : await library(me.email, "", "", "");
+  // with nothing chosen yet, the page opens on the subject and grade of the curriculum most recently started, else the school's first.
+  // The engine's answers are asked side by side, never one after another: the builds (`home`) are needed only for that default and for
+  // "already started", so they are asked first and read last.
+  const builds = home(me.email);
+  builds.catch(() => undefined); // read below; this only stops an early failure elsewhere leaving it unhandled
+  const [studio, first] = one(q.subject) && one(q.grade) ? [null, null] : await Promise.all([builds, library(me.email, "", "", "")]);
+  const last = studio ? [...studio.builds].sort((a, b) => b.started_at.localeCompare(a.started_at))[0] : undefined;
   const subject = one(q.subject) || last?.subject || first?.subjects[0]?.code || "";
   const grade = one(q.grade) || last?.grade || first?.grades[0]?.code || "";
   const source: Choice["source_kind"] = one(q.source) === "objectives" ? "objectives" : "framework";
-  const lib = await library(me.email, subject, grade, "");
-  const framework = source === "framework" ? ((lib.frameworks.find((f) => f.code === one(q.framework)) ?? lib.frameworks[0])?.code ?? "") : "";
-  const shelf = framework ? await library(me.email, subject, grade, framework) : lib;
+  // one read gives the subject's frameworks and, when the address names one of them, its strands; a second only when it named none
+  const asked = source === "framework" ? one(q.framework) : "";
+  let shelf = await library(me.email, subject, grade, asked);
+  const framework = source === "framework" ? ((shelf.frameworks.find((f) => f.code === asked) ?? shelf.frameworks[0])?.code ?? "") : "";
+  if (framework !== asked) shelf = await library(me.email, subject, grade, framework);
+  const lib = shelf; // frameworks and the school's own objectives do not depend on the framework chosen
   const strands = list(q.strands).filter((s) => shelf.strands.some((r) => r.strand === s));
   const choice: Choice = {
     subject,
@@ -49,10 +55,10 @@ export default async function StartPage({ searchParams }: { searchParams: Promis
     source_ref: framework,
     strands,
   };
-  const cost = source === "objectives" || framework ? await startEstimate(me.email, choice) : null;
+  const [cost, built] = await Promise.all([source === "objectives" || framework ? startEstimate(me.email, choice) : null, builds]);
   const subjectName = shelf.subjects.find((s) => s.code === subject)?.name ?? subject;
   const gradeName = shelf.grades.find((g) => g.code === grade)?.name ?? grade;
-  const already = studio.builds.find((b) => b.subject === subject && b.grade === grade && b.source_kind === source && b.source_ref === framework);
+  const already = built.builds.find((b) => b.subject === subject && b.grade === grade && b.source_kind === source && b.source_ref === framework);
   const to = (over: Record<string, string>) => `${HERE}?${new URLSearchParams({ subject, grade, source, ...(framework ? { framework } : {}), ...over })}`;
   const columns: Column<Strand>[] = [
     {
