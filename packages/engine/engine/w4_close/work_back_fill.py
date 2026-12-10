@@ -23,7 +23,10 @@ def fill(conn: db.Conn) -> tuple[int, int]:
         if r["was"] is not None and r["was"] == r["reading"]:
             continue
         found = work_back(r["spec"], r["reading"])
-        conn.execute("update item_result set work_back = %s where id = %s", (Jsonb({"reading": r["reading"], **(found or {})}), r["id"]))
+        conn.execute(
+            "update item_result set work_back = %s where id = %s",
+            (Jsonb({"reading": r["reading"], **(found or {})}), r["id"]),
+        )
         done, named = done + 1, named + (found is not None)
     conn.commit()
     return done, named

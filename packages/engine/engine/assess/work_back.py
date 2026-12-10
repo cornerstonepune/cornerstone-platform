@@ -60,7 +60,12 @@ def work_back(spec: dict[str, Any] | None, wrote: Any) -> dict[str, Any] | None:
         return None
     # stopped after the first step, worked right
     if w == s1:
-        return {"code": STOPPED, "step": 1, "steps": [_step(a, ops[0], b, s1, s1), _step(s1, ops[1], c, s1, right)], "stopped": True}
+        return {
+            "code": STOPPED,
+            "step": 1,
+            "steps": [_step(a, ops[0], b, s1, s1), _step(s1, ops[1], c, s1, right)],
+            "stopped": True,
+        }
     first = predict(ops[0], a, b)
     # a named mistake at the first step, and stopped there
     for code, v in first.items():
@@ -70,11 +75,21 @@ def work_back(spec: dict[str, Any] | None, wrote: Any) -> dict[str, Any] | None:
     for code, v in first.items():
         try:
             if compute(ops[1], v, c) == w:
-                return {"code": code, "step": 1, "steps": [_step(a, ops[0], b, v, s1), _step(v, ops[1], c, w, right)], "stopped": False}
+                return {
+                    "code": code,
+                    "step": 1,
+                    "steps": [_step(a, ops[0], b, v, s1), _step(v, ops[1], c, w, right)],
+                    "stopped": False,
+                }
         except ValueError:
             continue
     # the first step right, a named mistake at the second
     for code, v in predict(ops[1], s1, c).items():
         if v == w:
-            return {"code": code, "step": 2, "steps": [_step(a, ops[0], b, s1, s1), _step(s1, ops[1], c, v, right)], "stopped": False}
+            return {
+                "code": code,
+                "step": 2,
+                "steps": [_step(a, ops[0], b, s1, s1), _step(s1, ops[1], c, v, right)],
+                "stopped": False,
+            }
     return None
