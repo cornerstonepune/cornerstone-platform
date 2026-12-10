@@ -203,6 +203,18 @@ _MAPPINGS: dict[str, LiteralString] = {
 }
 
 
+def _prompt(conn: db.Conn, tenant: db.Id, purpose: str | None, subject: str) -> dict[str, Any] | None:
+    """The words an AI step runs on: its purpose's active version for the subject (or the school's), else the newest.
+    None for a step with no prompt."""
+    if not purpose:
+        return None
+    return conn.execute(
+        "select purpose, version, active, text, model from prompt where tenant_id = %s and purpose = %s"
+        " and (subject is null or subject = %s) order by active desc, subject is null, version desc limit 1",
+        (tenant, purpose, subject),
+    ).fetchone()
+
+
 def build(conn: db.Conn, tenant: db.Id, build_id: str) -> dict[str, Any] | None:
     """One build with its chain, each step with what it made and its tabs: `answers` (what it wrote, row by row, or
     None where the Studio shows none). None when the school has no such build."""
@@ -222,11 +234,7 @@ def build(conn: db.Conn, tenant: db.Id, build_id: str) -> dict[str, Any] | None:
     }
     for s in found["steps"]:
         # the words an AI step runs on: its purpose's active version for the subject (or the school's), else the newest
-        s["prompt"] = purposes.get(s["key"]) and conn.execute(
-            "select purpose, version, active, text, model from prompt where tenant_id = %s and purpose = %s"
-            " and (subject is null or subject = %s) order by active desc, subject is null, version desc limit 1",
-            (tenant, purposes[s["key"]], found["subject"]),
-        ).fetchone()
+        s["prompt"] = _prompt(conn, tenant, purposes.get(s["key"]), found["subject"])
         q = _ANSWERS.get(s["key"])
         s["answers"] = [dict(r) for r in conn.execute(q, params).fetchall()] if q else None
         q = _MAPPINGS.get(s["key"])
@@ -344,6 +352,10 @@ def fix(conn: db.Conn, tenant: db.Id, by: db.Id, *, build_id: str, step: str, ki
         (tenant, build_id),
     ).fetchone()
     table, key, before, after = _FIXES[(step, kind)](conn, tenant, the_build, key, change)
+    purpose = conn.execute(
+        "select prompt_purpose from curriculum_step where tenant_id = %s and key = %s", (tenant, step)
+    ).fetchone()["prompt_purpose"]
+    words = _prompt(conn, tenant, purpose, the_build["subject_code"])
     return record_fix(
         conn,
         tenant,
@@ -355,4 +367,5 @@ def fix(conn: db.Conn, tenant: db.Id, by: db.Id, *, build_id: str, step: str, ki
         before=before,
         after=after,
         by=by,
+        prompt_version=f"{words['purpose']} v{words['version']}" if words else None,
     )
