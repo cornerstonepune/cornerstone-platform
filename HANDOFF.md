@@ -3,10 +3,11 @@
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
 ## UX batch B2, assessments (thread "Redesign assessments pages", 10 Dec)
-- Kit PR 1419 MERGED: trail "Group › Page" on top-level pages, 40 px rows, 44 px back/forward on phones. Kit PR 1432: kit Button compact in grid cells, 4 px cell padding, typed actions 44 px on phones.
+- Kit PR 1419 MERGED: trail "Group › Page" on top-level pages, 40 px rows, 44 px back/forward on phones. Kit PR 1432 MERGED: kit Button compact in grid cells, 4 px cell padding, typed actions 44 px on phones.
 - Pages PR (plan/ux-b2-assessments): /children/assessments = one table, grade segments, folds per grade+topic, typed Next action per row, ticks print copies; board, lanes, topic view and view toggle deleted (?view=reading kept behind "Files read lately"). /worksheets/taxonomy = "Worksheets by case", one folded table per chapter. /across typed check + follow-up column. Tests moved with it: u87 -> u213, p61 deleted, ~25 specs re-pointed; u51 long-table counts per fold (tbody).
 - Same PR: [key] typed approve/print/check/sign-off, [roll] purpose 16 words + typed sign off, kit PrintButton typed, upload Check typed; a topic past 10 papers folds its older ones apart.
-- Left: /library (old page, 36 specs) -> recommend retiring into /setup/question-bank with B6; [key] copies still paged by 10; u13-frame + u187 #2 fail on main too (not B2).
+- /library: restyled on the kit in place (next PR, plan/ux-b2-library), URL/filters/Proposals kept; folding it into Question bank is a later piece (coordinator 10 Dec).
+- Left: [key] copies still paged by 10; u13-frame + u187 #2 fail on main too (not B2).
 
 ## SectionTabs, a kit part (thread "Redesign fees, money and stock pages", B5, 10 Dec)
 - `components/section-tabs.tsx` `SectionTabs({ part, label, tabs, keep?, hide? })`: one link-tab row for a part of the site (current tab = longest matching path; `also` lights a tab for more paths; `keep` carries search params; `data-<part>-tabs`). Replaces money-tabs.tsx and stock-tabs.tsx (deleted). Fees, child page, parent and setup batches use it for their tab rows.
