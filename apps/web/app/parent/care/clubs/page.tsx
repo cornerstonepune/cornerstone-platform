@@ -114,7 +114,7 @@ const COLUMNS: Column<ClubRow>[] = [
     cell: (r) => <WeekStrip days={[...new Set(r.sessions.map((x) => x.weekday))]} words={stripWords(r.sessions)} said="Meets" />,
   },
   { key: "fee", label: "A month", width: "6.25rem", value: (r) => r.monthly_fee, cell: (r) => rupees(r.monthly_fee), num: true },
-  { key: "place", label: "Place", width: "13rem", value: (r) => (r.place_id ? "In it" : "action"), cell: placeCell, keep: true },
+  { key: "place", label: "Joined", width: "13rem", value: (r) => (r.place_id ? "In it" : "action"), cell: placeCell, keep: true },
 ];
 
 /** The child a row is for, by first name (the family's surname is the parent's own). */
