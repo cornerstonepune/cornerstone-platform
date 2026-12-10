@@ -178,6 +178,14 @@ def build(conn: db.Conn, tenant: db.Id, build_id: str) -> dict[str, Any] | None:
     for s in found["steps"]:
         q = _ANSWERS.get(s["key"])
         s["answers"] = [dict(r) for r in conn.execute(q, params).fetchall()] if q else None
+        s["fixes"] = [
+            {**r, "by": str(r["by"]), "at": r["at"].isoformat()}
+            for r in conn.execute(
+                'select target_key as key, kind, "by", at, before, after, prompt_version from curriculum_fix'
+                " where tenant_id = %s and build_id = %s and step_key = %s order by at desc, id",
+                (tenant, build_id, s["key"]),
+            ).fetchall()
+        ]
     return found
 
 
