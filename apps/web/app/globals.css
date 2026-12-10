@@ -810,7 +810,7 @@ table.grid tbody tr[data-tone="wait"] td.lead {
 
 
 /* The shared DataTable's look (components/data-table.tsx), inside a flush Card (the box is the card's; as DS-kit .dt): a sticky glass head, 36 px, in
-   12/500 faint ink; rows 52 px tall with the faintest rule between them; the surface on hover; the highlight when chosen;
+   12/500 faint ink; rows 40 px tall (ADR 0213) with the faintest rule between them; the surface on hover; the highlight when chosen;
    the first column (the row's name) in full ink. Numbers sit right in Geist. An actions cell (icon buttons) shows on hover or when chosen. */
 .data-table table.grid thead th {
   background: var(--glass);
@@ -824,7 +824,7 @@ table.grid tbody tr[data-tone="wait"] td.lead {
 }
 @media (min-width: 768px) {
   .data-table table.grid td {
-    height: 52px;
+    height: 40px; /* ADR 0213 rule 4: a row about 40 px (was 52; the probe's P3 fails a row over 44) */
     padding: var(--space-1) var(--space-2);
     border-bottom: 1px solid var(--surface);
   }
