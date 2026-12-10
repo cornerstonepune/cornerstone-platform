@@ -85,7 +85,7 @@ def test_a_fix_cannot_name_another_schools_build(conn):
     ).fetchone()["id"]
     with pytest.raises(psycopg.errors.ForeignKeyViolation):
         conn.execute(
-            "insert into curriculum_fix (tenant_id, build_id, step_key, target_table, target_key, kind, \"by\")"
+            'insert into curriculum_fix (tenant_id, build_id, step_key, target_table, target_key, kind, "by")'
             " select %s, %s, 'objectives', 'learning_objective', 'TST-LO-1', 'answer', %s",
             (other, made["id"], made["staff"]),
         )

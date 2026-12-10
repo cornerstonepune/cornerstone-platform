@@ -27,12 +27,8 @@ from tests.studio_runs import (
 pytestmark = pytest.mark.skipif(not os.getenv("DATABASE_URL"), reason="needs DATABASE_URL (see .env.example)")
 
 
-def test_starting_step_4_holds_the_grades_unlinked_statement_against_its_objectives_and_links_it_as_the_machines(
-    engine, monkeypatch
-):
-    client, conn = engine
-    made = studio_rows.a_build(conn)
-    _in_scope(conn)
+def _an_unlinked_statement(conn):
+    """Statement S4 of the build's framework at the grade's level, linked to nothing, in the framework's stmt scope."""
     t = rows.tenant(conn)
     conn.execute(
         "insert into framework_statement (tenant_id, framework_code, code, kind, level_code, text)"
@@ -49,6 +45,15 @@ def test_starting_step_4_holds_the_grades_unlinked_statement_against_its_objecti
             ),
         ),
     )
+
+
+def test_starting_step_4_holds_the_grades_unlinked_statement_against_its_objectives_and_links_it_as_the_machines(
+    engine, monkeypatch
+):
+    client, conn = engine
+    made = studio_rows.a_build(conn)
+    _in_scope(conn)
+    _an_unlinked_statement(conn)
     model(monkeypatch)
     lead = _lead(conn)
     assert _estimate(client, lead, made["id"], "link").json()["estimate"]["items"] == 1
@@ -58,6 +63,43 @@ def test_starting_step_4_holds_the_grades_unlinked_statement_against_its_objecti
         ("TST-LO-3", "S4", "machine")
     ]
     assert (step["run"]["state"], step["run"]["done"]) == ("done", 1)
+
+
+def test_a_fix_to_a_link_a_studio_run_made_names_the_prompt_version_that_made_it_not_the_one_live_now(
+    engine, monkeypatch
+):
+    """S5: the run keeps the version it asked with; a later version going live does not rewrite what made the link."""
+    client, conn = engine
+    made = studio_rows.a_build(conn)
+    _in_scope(conn)
+    _an_unlinked_statement(conn)
+    t = rows.tenant(conn)
+    for version, live in ((90, True), (91, False)):
+        conn.execute(
+            "insert into prompt (tenant_id, purpose, version, text, model, json_schema, active)"
+            " values (%s, 'statement_match', %s, 'x', 'claude-sonnet-5-5', '{}', %s)",
+            (t, version, live),
+        )
+    conn.execute(
+        "update prompt set active = (version = 90) where tenant_id = %s and purpose = 'statement_match'", (t,)
+    )
+    model(monkeypatch)
+    lead = _lead(conn)
+    _start(client, lead, made["id"], "link")
+    conn.execute(
+        "update prompt set active = (version = 91) where tenant_id = %s and purpose = 'statement_match'", (t,)
+    )
+    key = f"TST-LO-3/{studio_rows.FW}/S4"
+    got = client.post(
+        "/studio/fixes",
+        headers=H,
+        json={"actor": lead, "build": made["id"], "step": "link", "kind": "mapping", "key": key,
+              "change": {"action": "remove"}},
+    )  # fmt: skip
+    assert got.status_code == 200, got.text
+    assert [f["prompt_version"] for f in _step(client, lead, made["id"], "link")["fixes"]] == [
+        "statement_match v90"
+    ]
 
 
 def test_starting_step_8_links_the_grades_kind_of_question_to_its_one_objective_checked(engine, monkeypatch):
