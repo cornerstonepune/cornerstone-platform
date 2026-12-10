@@ -59,7 +59,10 @@ export async function OverviewTab({ ov, email, names, at, load, reg, prev, why }
       tags.set(k, { ...t, n: t.n + 1 });
     });
   const tagOrder = [...tags.keys()].sort((a, b) => ORDER.indexOf(a as Reason) - ORDER.indexOf(b as Reason));
+  // one list at a time (live sweep, 10 Dec: two list tables on one view): the tags pick it. No tag: the classes; "Everyone to watch" or
+  // a reason: the children to watch, that reason's only
   const picked = why && tags.has(why) ? why : undefined;
+  const watching = why === "watch" || picked !== undefined;
   const listed = picked ? watched.filter((w) => w.why.includes(picked as Reason)) : watched;
   const who = await childNames(email, watched.map((w) => w.child.child_id));
 
@@ -154,6 +157,22 @@ export async function OverviewTab({ ov, email, names, at, load, reg, prev, why }
   return (
     <>
       <StatTiles label="Attendance summary" stats={stats} />
+      <FilterBar
+        action="/attendance"
+        filters={[]}
+        keep={{ tab: "overview" }}
+        segments={{
+          name: "why",
+          label: "What to list",
+          value: watching ? (picked ?? "watch") : undefined,
+          all: { value: "", label: "Classes", count: shown.length },
+          options: [
+            ...(watched.length ? [{ value: "watch", label: "Everyone to watch", count: watched.length }] : []),
+            ...tagOrder.map((k) => ({ value: k, label: tags.get(k)!.label, count: tags.get(k)!.n, state: (tags.get(k)!.state === "late" ? "act" : "wait") as "act" | "wait" })),
+          ],
+        }}
+      />
+      {watching ? null : (
       <section aria-label="Classes" className="grid gap-[var(--space-2)]">
         <h2>Classes</h2>
         <p className="text-[var(--ink-muted)]">Percent present of marked days: this term, the last eight weeks, and each month. Green from 90%, amber from {ov.watch_pct}%, red below. A month cell opens that class&apos;s children for the month.</p>
@@ -169,29 +188,21 @@ export async function OverviewTab({ ov, email, names, at, load, reg, prev, why }
         ) : null}
         {shown.length ? <DataTable label="Classes, attendance" columns={classCols} rows={shown} rowKey={(c) => c.class_id} limit={fill(shown.length)} more={{ page: 1, href: () => at({}) }} tone={none} wide /> : empty("No class has a mark in these days. Load the school's attendance report, or take a register.")}
       </section>
+      )}
+      
+      {watching ? (
       <section aria-label="Children to watch" className="grid gap-[var(--space-2)]">
         <h2>Children to watch</h2>
         <p className="text-[var(--ink-muted)]">Under {ov.watch_pct}% this term, away three school days running, away most of one weekday, or often late. Pick a reason to see only those children.</p>
         {watched.length ? (
           <>
-            <FilterBar
-              action="/attendance"
-              filters={[]}
-              keep={{ tab: "overview" }}
-              segments={{
-                name: "why",
-                label: "Why they are listed",
-                value: picked,
-                all: { value: "", label: "Everyone to watch", count: watched.length },
-                options: tagOrder.map((k) => ({ value: k, label: tags.get(k)!.label, count: tags.get(k)!.n, state: tags.get(k)!.state === "late" ? "act" : "wait" })),
-              }}
-            />
             <DataTable label="Children to watch" columns={watchCols} rows={listed} rowKey={(w) => `${w.child.child_id}/${w.child.class_id}`} limit={fill(listed.length)} more={{ page: 1, href: () => at({}) }} tone={none} wide select={showOnly<Watched>("watch-pick", (w) => w.child.child_id, (w) => who.get(w.child.child_id) ?? "a child", "Show their days")} />
           </>
         ) : (
           <EmptyState>No child is under {ov.watch_pct}%, away three days running or often late.</EmptyState>
         )}
       </section>
+      ) : null}
     </>
   );
 }
