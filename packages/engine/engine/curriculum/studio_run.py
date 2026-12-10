@@ -14,7 +14,7 @@ from engine.core import db
 from engine.curriculum import lessons, studio, units
 from engine.curriculum import link_questions as lq
 from engine.curriculum.studio import Refused
-from engine.skills import machines
+from engine.skills import machines, spend
 from engine.w1_bank import stmt_match as sm
 
 FLOW = "curriculum.studio"  # a step's run from the Studio: one flow_run, its request the build and the step
@@ -66,42 +66,71 @@ def _build(conn: db.Conn, tenant: db.Id, build_id: str) -> dict[str, Any]:
 def _price_lessons(
     conn: db.Conn, tenant: db.Id, b: dict[str, Any], only: list[str]
 ) -> tuple[int, float, float]:
+    ours = {
+        r["code"]
+        for r in conn.execute(
+            "select code from learning_objective where tenant_id = %s and subject_code = %s and band = %s"
+            " and not retired and code = any(%s)",
+            (tenant, b["subject_code"], b["grade"], only),
+        )
+    }
+    if strange := set(only) - ours:
+        raise Refused(400, f"{', '.join(sorted(strange))}: not an objective of this curriculum.")
     es = [lessons.estimate(conn, tenant, b["grade"], lo=lo) for lo in only] or [
         lessons.estimate(conn, tenant, b["grade"])
     ]
     return sum(e.lessons for e in es), sum(e.rupees for e in es), sum(e.worst_rupees for e in es)
 
 
+def _whole(step: str, only: list[str]) -> None:
+    """Refused (400) when rows are named for a step that does the whole grade at once."""
+    if only:
+        raise Refused(400, f"{step} does every row of the grade at once; it cannot run on chosen rows.")
+
+
 def _price_units(
     conn: db.Conn, tenant: db.Id, b: dict[str, Any], only: list[str]
 ) -> tuple[int, float, float]:
+    _whole("Step 5", only)
     return sum(len(u.los) for u in units.plan(conn, tenant, b["grade"]).units), 0.0, 0.0
 
 
 def _statements(
-    conn: db.Conn, tenant: db.Id, b: dict[str, Any]
+    conn: db.Conn, tenant: db.Id, b: dict[str, Any], only: list[str]
 ) -> tuple[list[sm.Objective], list[sm.Statement]]:
-    """Step 4's work: the source's statements at the grade's level with no link yet, each held against every objective
-    of the grade (`stmt-match --band`)."""
+    """Step 4's work: the source's statements at the grade's level with no link yet (or only those named, each one of
+    them), each held against every objective of the grade (`stmt-match --band`)."""
     los = sm.objectives(conn, tenant)
     try:
-        _, askable = sm.todo(conn, tenant, b["source_ref"], b["grade"], los)
+        found, askable = sm.todo(conn, tenant, b["source_ref"], b["grade"], los)
     except ValueError as e:  # the grade has no level, or more objectives than one list may hold
         raise Refused(409, str(e)) from e
-    return los, askable
+    if strange := set(only) - {s.code for s in found}:
+        raise Refused(
+            400, f"{', '.join(sorted(strange))}: not a statement of this curriculum waiting for a link."
+        )
+    return los, [s for s in askable if not only or s.code in only]
 
 
 def _price_link(conn: db.Conn, tenant: db.Id, b: dict[str, Any], only: list[str]) -> tuple[int, float, float]:
     """A call a statement, at what a call has cost so far; nothing yet paid for prices at nothing (the adapter still
     stops at the cap before every call)."""
-    n = len(_statements(conn, tenant, b)[1])
-    each = (sm.each_inr(conn) or (0.0,))[0]
+    n = len(_statements(conn, tenant, b, only)[1])
+    paid = sm.each_inr(conn)
+    if paid:
+        each = paid[0]
+    else:  # nothing paid for yet: a call priced by tokens of its prompt's words, as a lesson's is (`spend.price`)
+        p = studio.prompt_of(conn, tenant, "link", b["subject_code"])
+        if p is None:
+            raise Refused(409, "Step 4 has no prompt yet, so it cannot be priced or run.")
+        each = spend.price(conn, {"writer_model": p["model"], "standard": p["text"]}, validator=False)
     return n, n * each, n * each
 
 
 def _price_questions(
     conn: db.Conn, tenant: db.Id, b: dict[str, Any], only: list[str]
 ) -> tuple[int, float, float]:
+    _whole("Step 8", only)
     e = lq.estimate(conn, tenant, b["grade"])
     return e.kinds, e.rupees, e.worst_rupees
 
@@ -149,7 +178,9 @@ def _within_cap(conn: db.Conn, step: str, worst_rupees: float) -> None:
             llm_budget.check(conn, db.tenant_slug(), purpose)
         except llm_budget.Refused as e:
             raise Refused(402, str(e)) from e
-        got = llm_budget.status(conn, db.tenant_slug(), purpose, None) or {}
+        got = llm_budget.status(conn, db.tenant_slug(), purpose, None)
+        if got is None:  # no campaign spends on the purpose after all: no cap to keep
+            continue
         if got["spent_usd"] + worst_rupees / c["inr_per_usd"] > got["limit_usd"]:
             raise Refused(
                 402,
@@ -231,7 +262,7 @@ def _lessons(conn: db.Conn, tenant: db.Id, b: dict[str, Any], run_id: str, only:
 
 def _link(conn: db.Conn, tenant: db.Id, b: dict[str, Any], run_id: str, only: list[str]) -> int:
     """Step 4: each statement asked and its matches kept as the machine's links of this run, a statement at a time."""
-    los, askable = _statements(conn, tenant, b)
+    los, askable = _statements(conn, tenant, b, only)
     ask, done = sm.asker(conn, None, None), 0
     for st in askable:
         if _paused(conn, run_id):
