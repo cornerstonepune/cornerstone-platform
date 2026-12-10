@@ -189,3 +189,14 @@ def test_moving_an_objective_to_another_unit_places_it_there_and_step_5_kept_one
     step = _step(client, lead, made["id"], "units")
     assert [(m["lo"], m["unit"]) for m in step["mappings"]][:2] == [("TST-LO-1", "TST-U1"), ("TST-LO-2", "TST-U2")]
     assert step["accuracy"] == 0.5
+
+
+def test_step_6_answers_list_each_lesson_with_how_it_opens_its_minutes_and_its_status(engine):
+    client, conn = engine
+    made = studio_rows.a_build(conn)
+    answers = _step(client, _lead(conn), made["id"], "lessons")["answers"]
+    assert [(a["code"], a["lo"], a["opens_with"], a["minutes"], a["status"], a["pre_educator"]) for a in answers] == [
+        ("TST-L1", "TST-LO-1", "game", 30, "draft", False),
+        ("TST-L2", "TST-LO-2", "game", 30, "checked", False),
+        ("TST-L3", "TST-LO-3", "game", 30, "live", True),
+    ]
