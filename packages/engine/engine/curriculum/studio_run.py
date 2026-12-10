@@ -3,6 +3,7 @@
 workflow calls (step 4 `stmt_match`, step 5 `units`, step 6 `lessons`, step 8 `link_questions`); nothing here changes
 what they do."""
 
+import uuid
 from typing import Any
 
 from psycopg.errors import UniqueViolation
@@ -13,6 +14,8 @@ from engine.core import db
 from engine.curriculum import lessons, units
 from engine.curriculum.studio import FLOW, Refused
 from engine.skills import machines
+from engine.w1_bank import cli_stmt_match as cli_sm
+from engine.w1_bank import stmt_match as sm
 
 
 def _build(conn: db.Conn, tenant: db.Id, build_id: str) -> dict[str, Any]:
@@ -36,8 +39,27 @@ def _price_units(conn: db.Conn, tenant: db.Id, b: dict[str, Any], only: list[str
     return sum(len(u.los) for u in units.plan(conn, tenant, b["grade"]).units), 0.0, 0.0
 
 
+def _statements(conn: db.Conn, tenant: db.Id, b: dict[str, Any]) -> tuple[list[sm.Objective], list[sm.Statement]]:
+    """Step 4's work: the source's statements at the grade's level with no link yet, each held against every objective
+    of the grade (`stmt-match --band`)."""
+    los = sm.objectives(conn, tenant)
+    try:
+        _, askable = cli_sm._todo(conn, tenant, b["source_ref"], b["grade"], los)
+    except Exception as e:  # the grade has no level, or more objectives than one list may hold
+        raise Refused(409, str(e)) from e
+    return los, askable
+
+
+def _price_link(conn: db.Conn, tenant: db.Id, b: dict[str, Any], only: list[str]) -> tuple[int, float, float]:
+    """A call a statement, at what a call has cost so far; nothing yet paid for prices at nothing (the adapter still
+    stops at the cap before every call)."""
+    n = len(_statements(conn, tenant, b)[1])
+    each = (cli_sm.each_inr(conn) or (0.0,))[0]
+    return n, n * each, n * each
+
+
 # Each runnable step's price by code: (items, rupees for one try each, the worst case with the retries)
-_PRICES = {"units": _price_units, "lessons": _price_lessons}
+_PRICES = {"link": _price_link, "units": _price_units, "lessons": _price_lessons}
 
 
 def estimate(conn: db.Conn, tenant: db.Id, build_id: str, step: str, only: list[str] | None = None) -> dict[str, Any]:
@@ -55,7 +77,7 @@ def estimate(conn: db.Conn, tenant: db.Id, build_id: str, step: str, only: list[
 
 
 # The purposes a step's calls spend from: its campaign's cap is checked against its worst case before it starts.
-_PURPOSES = {"lessons": ["skill.lesson", "skill.lesson.validate"]}
+_PURPOSES = {"link": [sm.PURPOSE], "lessons": ["skill.lesson", "skill.lesson.validate"]}
 
 
 def _within_cap(conn: db.Conn, step: str, worst_rupees: float) -> None:
@@ -138,7 +160,20 @@ def _lessons(conn: db.Conn, tenant: db.Id, b: dict[str, Any], run_id: str, only:
     return done
 
 
-_STEPS = {"units": _units, "lessons": _lessons}
+def _link(conn: db.Conn, tenant: db.Id, b: dict[str, Any], run_id: str, only: list[str]) -> int:
+    """Step 4: each statement asked and its matches kept as the machine's links of this run, a statement at a time."""
+    los, askable = _statements(conn, tenant, b)
+    ask, done = cli_sm._ask(conn, None, None), 0
+    for st in askable:
+        if _paused(conn, run_id):
+            break
+        sm.record(conn, tenant, uuid.UUID(run_id), cli_sm._answer(conn, st, los, ask, b["grade"]))
+        conn.commit()
+        done += 1
+    return done
+
+
+_STEPS = {"link": _link, "units": _units, "lessons": _lessons}
 
 
 def work(tenant: db.Id, run_id: str) -> None:

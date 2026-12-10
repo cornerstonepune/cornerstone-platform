@@ -74,8 +74,9 @@ def campaign(conn: db.Conn) -> str:
     return llm_budget.line(llm_budget.status(conn, db.tenant_slug(), sm.PURPOSE, None))
 
 
-def price(conn: db.Conn, calls: int) -> str:
-    """About what `calls` calls cost in rupees, from what this purpose has cost a call so far, else the objective match's."""
+def each_inr(conn: db.Conn) -> tuple[float, int, str] | None:
+    """What one call has cost in rupees so far (this purpose's, else the objective match's), over how many calls of
+    which flow; None before any was paid for."""
     rows = {
         r["flow"]: r
         for r in conn.execute(
@@ -85,12 +86,16 @@ def price(conn: db.Conn, calls: int) -> str:
         ).fetchall()
     }
     got = rows.get(sm.PURPOSE) or rows.get("lo_skill_match")
+    return None if got is None else (float(got["inr"]), got["n"], got["flow"])
+
+
+def price(conn: db.Conn, calls: int) -> str:
+    """About what `calls` calls cost in rupees, from what this purpose has cost a call so far, else the objective match's."""
+    got = each_inr(conn)
     if got is None:
         return f"{calls} calls; no call of this size has been paid for yet"
-    each = float(got["inr"])
-    return (
-        f"{calls} calls, about ₹{calls * each:.0f} (₹{each:.2f} a call over {got['n']} {got['flow']} calls)"
-    )
+    each, n, flow = got
+    return f"{calls} calls, about ₹{calls * each:.0f} (₹{each:.2f} a call over {n} {flow} calls)"
 
 
 def _todo(
