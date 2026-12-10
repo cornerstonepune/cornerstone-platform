@@ -1,6 +1,13 @@
 # HANDOFF
-**Updated:** 2026-12-10 · **By:** skill states thread (plan/got-it-confirm, ADR 0212) and others
+**Updated:** 2026-12-10 · **By:** page speed thread, skill states thread (ADR 0212) and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
+
+## Page speed (thread "Speed up the Assessments page", 10 Dec, claude/project-thread-gvjddd)
+- Live 10 Dec 06:35 UTC (Nimish's login): /children/assessments 3.6-6.7 s server answer, /my-day 4.3 s, /children 3.9 s, a bare signed-in page 0.35 s. DB: 99.9% cache hits, so CPU-bound; it slows 3-10x while engine jobs (curriculum goal checks 7-10 s each, lesson/question runs) share it.
+- Assessments fix: papersCte reads answer_left_out once (materialized `left_out_now`; per answer it cost ~0.8 s), its drawn-title lateral skips papers with a skill set; page asks topics/names/overdue beside the list, not after; `overdueSummary` (2 queries) replaces `across()` (6, one more papersCte + pii reads); the to-judge link comes from assessmentList's new `judgeRoll` (no paperList). Same rows on live (md5 of papers equal).
+- components/nav-pending.tsx: thin bar from a link click / GET form until the new address shows (AppFrame). Link itself untouched (u186 wants EntityLink to draw nothing).
+- u187 fails locally on /growth/<id>/map (2 names outside EntityLink): not from this change.
+- Next: measure live after deploy; child page /growth/<id> and engine jobs on the shared DB (compute size is Nimish's call).
 
 ## Assessment reports v3 (thread "Rebuild per-child assessment reports properly", 10 Dec, plan/assess-report-v3)
 - ADR 0203 (PROPOSED). Drawing /mnt/project-files/assess-report/mock-v3/ (child, class); brief BUILD-BRIEF.md there. Nimish cards 10 Dec: one paper ≥ strong share = "Got it, confirm next paper" (2-day secure rule stays); replace u185 with a new-design test; push plan/assess-report-v3.

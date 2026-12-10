@@ -128,6 +128,9 @@ export const sigSql = () => sql`
 /** The papers themselves, each with its stage and counts, before any filter. Void papers are left out. A function, not
  *  a constant: `sql` is touched only when data is asked for (lib/db.ts), never when the page is imported to build. */
 export const papersCte = () => sql`
+  -- the answers left out of the marks (ADR 0168), worked out once for the query: asked per paper, the view was rebuilt for
+  -- every answer of every paper read (live, 10 Dec 2026: ~0.8 s of every Assessments list, more when the database is busy)
+  left_out_now as materialized (select distinct item_result_id from answer_left_out),
   papers_raw as (
     select si.id, si.tenant_id, si.qr_code as qr, coalesce(si.kind, 'earlier') as kind, si.child_id, ch.roll_no, t.difficulty as level,
            -- a child's copy is at the child's grade, a spare at its class's (class_band, the one rule), and only a paper
@@ -171,14 +174,16 @@ export const papersCte = () => sql`
                from flow_run where flow = 'absent' order by request ->> 'qr', started_at desc, id desc) ab on ab.qr = si.qr_code
     -- a paper drawn for one child (a home assessment, a paper an educator chose) names no skill set of its own: its
     -- title is its questions' skill sets and levels, in the order they stand on the page
+    -- (the condition sits inside, so a paper with a skill set never reads its questions: on the join it was read for all)
     left join lateral (
       select string_agg(x.name || ' · ' || x.difficulty, ' + ' order by x.first) as title
       from (select s.name, i.difficulty, min(o.n) as first
             from unnest(t.item_ids) with ordinality o(id, n)
             join item i on i.id = o.id
             join skill s on s.tenant_id = i.tenant_id and s.code = i.skill_set_code
+            where ss.name is null
             group by s.name, i.difficulty) x
-    ) drawn on ss.name is null
+    ) drawn on true
     cross join lateral (
       select exists (select 1 from capture k where k.sheet_instance_id = si.id and k.superseded_by is null) as read,
              count(r.id)::int as n,
@@ -188,7 +193,7 @@ export const papersCte = () => sql`
              count(*) filter (where r.status in ('correct', 'wrong', 'blank') and lo.item_result_id is null)::int as scored,
              count(*) filter (where r.status = 'blank' and lo.item_result_id is null)::int as blank,
              count(*) filter (where lo.item_result_id is not null)::int as left_out
-      from capture k join item_result r on r.capture_id = k.id left join answer_left_out lo on lo.item_result_id = r.id
+      from capture k join item_result r on r.capture_id = k.id left join left_out_now lo on lo.item_result_id = r.id
       where k.sheet_instance_id = si.id and k.superseded_by is null
     ) a
     cross join lateral (
@@ -311,6 +316,8 @@ export type AssessmentRow = {
   levels: string[];
   /** The first of its copies waiting to be signed off, where its row's action opens. */
   signId: string | null;
+  /** The roll number of the first of its children's copies (by roll) with answers waiting for a person. */
+  judgeRoll: string | null;
   /** The codes of the topics its questions are on, and the names of their skills. */
   topics: string[];
   skills: string[];
@@ -354,6 +361,8 @@ export async function assessmentList(
            sum(waiting)::int as waiting, count(*) filter (where stage = 'scanned' and answers = 0)::int as unread, max(day) as day,
            coalesce(array_agg(distinct level) filter (where level is not null and not spare), '{}') as levels,
            (array_agg(id order by roll_order(roll_no), qr) filter (where stage = 'checked'))[1] as "signId",
+           -- the first child's copy, by roll, with answers waiting for a person: where "answers to judge" opens
+           (array_agg(roll_no order by roll_order(roll_no), roll_no, qr) filter (where waiting > 0 and roll_no is not null))[1] as "judgeRoll",
            coalesce(sum("right") filter (where stage in ('checked', 'signed off')), 0)::int as "right",
            coalesce(sum(scored) filter (where stage in ('checked', 'signed off')), 0)::int as scored,
            coalesce(sum(left_out), 0)::int as left_out,

@@ -1,4 +1,5 @@
 import { isValidElement, type ReactNode } from "react";
+import { NavPending } from "./nav-pending";
 import Link from "@/components/link";
 import { BrandMark } from "./brand-mark";
 import { HelpLink } from "./frame/help-link";
@@ -47,6 +48,7 @@ export async function AppFrame({ me, waiting, children }: { me: Session; waiting
   return (
     <WalkProvider sections={sections} waiting={waiting}>
       <div data-block="AppFrame" data-frame className="flex min-h-dvh bg-[var(--ground)] text-[var(--ink)]">
+        <NavPending />
         <MenuRail coordinator={coordinator} setup={rights.includes("setup")} />
         <div className="flex min-w-0 flex-1 flex-col">
         <header data-bar className="relative z-30 border-b border-[var(--line)] bg-[var(--bar)] text-[var(--bar-ink)] print:hidden">

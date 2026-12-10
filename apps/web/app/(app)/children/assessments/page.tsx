@@ -15,11 +15,11 @@ import { scopeOf } from "@/lib/scope";
 import { lastScans } from "@/lib/queries-scans";
 import { topics } from "@/lib/queries-people";
 import { readerReport } from "@/lib/queries-read";
-import { across } from "@/lib/queries-across";
+import { overdueSummary } from "@/lib/queries-across";
 import { grades } from "@/lib/queries";
 import { classWords } from "@/lib/needs-you";
 import { chosenNames, fileLinks } from "@/lib/queries-assessment-extras";
-import { assessmentList, KIND_WORDS, paperFilters, paperList, type PaperFilter } from "@/lib/queries-papers";
+import { assessmentList, KIND_WORDS, paperFilters, type PaperFilter } from "@/lib/queries-papers";
 import { assessmentHref, laneOf, LANES, openIdOf, paperHref, STAGE_WORDS, waitsFor } from "@/lib/assessment-ui";
 import { sigsFor } from "@/lib/assessment-steps";
 import { dateWords, weekWords } from "@/lib/week";
@@ -53,26 +53,37 @@ export default async function AssessmentsPage({ searchParams }: Props) {
   const q = await searchParams;
   if (q.make) return <Maker way={q.make} q={q} me={me} />;
   const scope = scopeOf(me);
-  const taught = (await deadline(topics(scope))).filter((t) => t.shown);
+  const byTopic = q.view === "topic";
+  const reading = q.view === "reading";
+  // the right side is the Board's and the Table's (page charter B6); the Reading and By topic views hold no rows of their own to count
+  const panelShown = !reading && !byTopic;
+  // Everything that does not wait on the list is asked at once, beside it (10 Dec 2026: asked one after another, the page
+  // took 4 to 10 seconds). The topics are awaited before the list only when the address names a topic to check.
+  const taughtP = deadline(topics(scope)).then((ts) => ts.filter((t) => t.shown));
+  const namesP = deadline(topicNamesOf());
+  // the "checks overdue" number, for the summary shown when no assessment is open
+  const overdueP = panelShown && !q.open ? deadline(overdueSummary(me)) : Promise.resolve(null);
+  // the files read lately: the Reading view's, and an open assessment's (whether one is being read now)
+  const scansP = reading || q.open ? deadline(lastScans(me)) : Promise.resolve([] as Awaited<ReturnType<typeof lastScans>>);
+  for (const p of [taughtP, namesP, overdueP, scansP]) p.catch(() => {}); // each awaited below; never an unhandled rejection meanwhile
+  const taughtFirst = q.topic ? await taughtP : [];
   const f: PaperFilter & { status?: string } = {
     class: q.class || undefined,
     child: q.child && UUID.test(q.child) ? q.child : undefined,
     kind: q.kind && q.kind in KIND_WORDS ? q.kind : undefined,
     week: q.week || undefined,
-    topic: taught.some((t) => t.code === q.topic) ? q.topic : undefined,
+    topic: taughtFirst.some((t) => t.code === q.topic) ? q.topic : undefined,
     subject: q.subject || undefined,
     q: q.q?.trim() || undefined,
     status: q.status && q.status in STAGE_WORDS ? q.status : undefined,
   };
   const { status, ...sql } = f;
-  const byTopic = q.view === "topic";
-  const reading = q.view === "reading";
   // by topic, no topic narrows the list: each topic is a group of its own, and only the open one's rows are read, a page of them
   const listFilter = byTopic ? { ...sql, topic: undefined } : sql;
-  const [{ rows: all, more }, { options }, scans, g, { subjects }] = await deadline(
+  const [{ rows: all, more }, { options }, scans, g, { subjects }, taught] = await deadline(
     Promise.all([
       byTopic || reading ? Promise.resolve({ rows: [] as Awaited<ReturnType<typeof assessmentList>>["rows"], more: false, total: 0 }) : assessmentList(sql, me, status ? { limit: 300, offset: 0, sigs: sigsFor(status as never) } : undefined),
-      paperFilters(me), lastScans(me), grades(), choices(),
+      paperFilters(me), scansP, grades(), choices(), taughtP,
     ]),
   );
   const topicList = byTopic ? await deadline(topicGroups(listFilter, me)) : [];
@@ -87,7 +98,7 @@ export default async function AssessmentsPage({ searchParams }: Props) {
   all.sort((a, b) => (a.week && b.week ? b.week.localeCompare(a.week) : a.week ? -1 : b.week ? 1 : 0));
   const keys = all.map((a) => ({ key: assessmentKey(a), qrs: a.qrs ?? [] }));
   const [chosen, files] = await deadline(Promise.all([chosenNames(keys.map((k) => k.key)), fileLinks(keys, me)]));
-  const topicNames = new Map((await deadline(topicNamesOf())).map((t) => [t.code, t.name]));
+  const topicNames = new Map((await namesP).map((t) => [t.code, t.name]));
   const named: Named[] = namedRows(all, { g, topicName: (c) => topicNames.get(c) ?? c, chosen, files: files.byKey });
   // a replaced assessment (every copy replaced by a newer one) has no next step and no row here
   const rows = named
@@ -131,18 +142,13 @@ export default async function AssessmentsPage({ searchParams }: Props) {
   const sum = (n: (r: Row) => number) => rows.reduce((s, r) => s + n(r), 0);
   const toCheck = sum((r) => r.a.by.scanned + r.a.by.checked);
   const toJudge = sum((r) => r.a.waiting);
-  // the right side is the Board's and the Table's (page charter B6); the Reading and By topic views hold no rows of their own to count
-  const panelShown = !reading && !byTopic;
-  const overdue = panelShown && !chosenRow ? await deadline(across(me.email, me)) : null;
-  const late = overdue ? overdue.overdue.reduce((s, o) => s + o.papers, 0) : 0;
-  // where the answers-to-judge tile lands: the first paper with answers waiting for a person
+  // the summary's "checks overdue" (asked at the top, beside the list); an address naming no assessment that is here shows it too
+  const overdue = panelShown && !chosenRow ? await (q.open ? deadline(overdueSummary(me)) : overdueP) : null;
+  const late = overdue?.papers ?? 0;
+  // where the answers-to-judge tile lands: the first paper (by roll) with answers waiting for a person, which the list carries
   const judging = rows.find((r) => r.w.action.kind === "check" && r.a.waiting > 0);
   let judgeHref = `${HERE}?status=check`;
-  if (judging && panelShown && !chosenRow) {
-    const copies = await deadline(paperList({ kind: judging.a.kind, class: judging.a.section || undefined, week: judging.a.week || undefined, set: judging.a.set || undefined }, me.email, me, "roll"));
-    const p = copies.rows.find((c) => c.waiting > 0 && c.roll_no);
-    judgeHref = p?.roll_no ? paperHref(judging.key, p.roll_no) : openAt(judging, "check");
-  }
+  if (judging && panelShown && !chosenRow) judgeHref = judging.a.judgeRoll ? paperHref(judging.key, judging.a.judgeRoll) : openAt(judging, "check");
 
   const mainRow = judging ?? rows[0];
   const cards: KCard[] = rows.map((r) => ({
