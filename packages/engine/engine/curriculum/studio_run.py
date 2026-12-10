@@ -10,7 +10,7 @@ from psycopg.types.json import Jsonb
 
 from engine.adapters import llm_budget
 from engine.core import db, settings
-from engine.curriculum import lessons, studio, units
+from engine.curriculum import lessons, studio, studio_objectives, units
 from engine.curriculum import link_questions as lq
 from engine.curriculum.studio import Refused
 from engine.skills import spend
@@ -21,7 +21,7 @@ STALE_KEY = "curriculum.studio.stale_minutes"  # a threshold row: a running run 
 
 # What a person reads when a run stops, by what stopped it; the raw error stays on the run's flow_run row only.
 KEPT = "What it finished is kept."
-_WHY = {
+WHY = {
     "model": f"The model could not be reached, so the run stopped. {KEPT}",
     "money": f"The campaign's money would run out, so the run stopped before its next call. {KEPT}",
     "stalled": f"The run stopped answering (its server may have restarted). {KEPT} Resume goes on with the rest.",
@@ -52,7 +52,7 @@ def _run(conn: db.Conn, tenant: db.Id, build_id: str, step: str) -> dict[str, An
     state = "paused" if r["result"].get("paused") else {"ok": "done"}.get(r["status"], r["status"])
     if state == "running" and r["quiet"]:
         state = "stalled"
-    why = _WHY["stalled"] if state == "stalled" else r["result"].get("why")
+    why = WHY["stalled"] if state == "stalled" else r["result"].get("why")
     return {"id": str(r["id"]), "state": state, "done": r["result"].get("done", 0), "why": why}
 
 
@@ -117,7 +117,7 @@ def home(conn: db.Conn, tenant: db.Id, me: db.Id) -> dict[str, Any]:
     )
     caps = []
     for name, c in llm_budget.campaigns(conn).items():
-        if {p for ps in _PURPOSES.values() for p in ps} & set(c["purposes"]):
+        if {p for ps in PURPOSES.values() for p in ps} & set(c["purposes"]):
             got = llm_budget.status(conn, db.tenant_slug(), c["purposes"][0], None) or {"spent_usd": 0.0}
             rate = c["inr_per_usd"]
             caps.append(
@@ -134,9 +134,10 @@ def home(conn: db.Conn, tenant: db.Id, me: db.Id) -> dict[str, Any]:
     }
 
 
-def _build(conn: db.Conn, tenant: db.Id, build_id: str) -> dict[str, Any]:
+def build_row(conn: db.Conn, tenant: db.Id, build_id: str) -> dict[str, Any]:
     found = conn.execute(
-        "select id, subject_code, grade, source_ref from curriculum_build where tenant_id = %s and id::text = %s",
+        "select id, subject_code, grade, source_kind, source_ref, strands from curriculum_build where tenant_id = %s"
+        " and id::text = %s",
         (tenant, build_id),
     ).fetchone()
     if found is None:
@@ -173,10 +174,17 @@ def _price_units(
     conn: db.Conn, tenant: db.Id, b: dict[str, Any], only: list[str]
 ) -> tuple[int, float, float]:
     _whole("Step 5", only)
-    return sum(len(u.los) for u in units.plan(conn, tenant, b["grade"]).units), 0.0, 0.0
+    return sum(len(u.los) for u in units.plan(conn, tenant, b["grade"], b["subject_code"]).units), 0.0, 0.0
 
 
-def _statements(
+def _price_objectives(
+    conn: db.Conn, tenant: db.Id, b: dict[str, Any], only: list[str]
+) -> tuple[int, float, float]:
+    _whole("Step 3", only)
+    return studio_objectives.price(conn, tenant, b)
+
+
+def link_work(
     conn: db.Conn, tenant: db.Id, b: dict[str, Any], only: list[str]
 ) -> tuple[list[sm.Objective], list[sm.Statement]]:
     """Step 4's work: the source's statements at the grade's level with no link yet (or only those named, each one of
@@ -196,7 +204,7 @@ def _statements(
 def _price_link(conn: db.Conn, tenant: db.Id, b: dict[str, Any], only: list[str]) -> tuple[int, float, float]:
     """A call a statement, at what a call has cost so far; nothing yet paid for prices at nothing (the adapter still
     stops at the cap before every call)."""
-    n = len(_statements(conn, tenant, b, only)[1])
+    n = len(link_work(conn, tenant, b, only)[1])
     paid = sm.each_inr(conn)
     if paid:
         each = paid[0]
@@ -217,7 +225,8 @@ def _price_questions(
 
 
 # Each runnable step's price by code: (items, rupees for one try each, the worst case with the retries)
-_PRICES = {
+PRICES = {
+    "objectives": _price_objectives,
     "link": _price_link,
     "units": _price_units,
     "lessons": _price_lessons,
@@ -231,91 +240,142 @@ def estimate(
     """What running `step` of the build would do and cost, by code: no call, no row written. `only`: just those rows
     (objectives, for step 6's refused rows). Refused for a step the Studio does not run (a gate, a person's step) and
     for a grade outside the school's curriculum scope."""
-    b = _build(conn, tenant, build_id)
-    if step not in _PRICES:
+    b = build_row(conn, tenant, build_id)
+    if step not in PRICES:
         raise Refused(400, f"Step {step} is not run from the Studio.")
     try:
-        items, rupees, worst = _PRICES[step](conn, tenant, b, only or [])
+        items, rupees, worst = PRICES[step](conn, tenant, b, only or [])
     except lessons.NotInScope as e:
         raise Refused(409, str(e)) from e
     return {"step": step, "items": items, "rupees": rupees, "worst_rupees": worst}
 
 
 # The purposes a step's calls spend from: its campaign's cap is checked against its worst case before it starts.
-_PURPOSES = {
+PURPOSES = {
+    "objectives": [f"skill.{studio_objectives.SKILL}", f"skill.{studio_objectives.SKILL}.validate"],
     "link": [sm.PURPOSE],
     "lessons": ["skill.lesson", "skill.lesson.validate"],
     "questions": ["skill.question-objective", "skill.question-objective.validate"],
 }
 
 
-def _within_cap(conn: db.Conn, step: str, worst_rupees: float) -> None:
-    """Refused (402) when the step's campaign cannot be counted or its worst case would take it past the cap."""
-    for purpose in _PURPOSES.get(step, []):
-        c = llm_budget.campaign_for(conn, purpose)
-        if c is None:
-            continue
+def caps(conn: db.Conn, worst: dict[str, float]) -> list[dict[str, Any]]:
+    """Each campaign the steps in `worst` (a step's key → its worst case in rupees) spend from, once, with the worst
+    cases of all its steps added up: {campaign, cap_inr, spent_inr, worst_inr, purpose}. A step two of whose purposes
+    share one campaign counts once there. The cap is what the campaign may spend (its cap less its margin)."""
+    out: dict[str, dict[str, Any]] = {}
+    for step, rupees in worst.items():
+        counted: set[str] = set()
+        for purpose in PURPOSES.get(step, []):
+            c = _campaign_of(conn, purpose)
+            if c is None or c["name"] in counted:
+                continue
+            counted.add(c["name"])
+            got = llm_budget.status(conn, db.tenant_slug(), purpose, None)
+            if got is None:  # no campaign spends on the purpose after all: no cap to keep
+                continue
+            row = out.setdefault(
+                c["name"],
+                {
+                    "campaign": c["name"],
+                    "purpose": purpose,
+                    "cap_inr": got["limit_usd"] * c["inr_per_usd"],
+                    "spent_inr": round(got["spent_usd"] * c["inr_per_usd"], 2),
+                    "worst_inr": 0.0,
+                },
+            )
+            row["worst_inr"] += rupees
+    return list(out.values())
+
+
+def _campaign_of(conn: db.Conn, purpose: str) -> dict[str, Any] | None:
+    """The campaign that spends on `purpose`, with its name, or None."""
+    return next(
+        ({**c, "name": n} for n, c in llm_budget.campaigns(conn).items() if purpose in c["purposes"]), None
+    )
+
+
+def within_caps(conn: db.Conn, worst: dict[str, float]) -> list[dict[str, Any]]:
+    """Refused (402) when a campaign cannot be counted, or when the worst cases of every step in `worst` that spends
+    from one campaign, added up, would take it past its cap. Returns the campaigns as `caps` gives them."""
+    every = caps(conn, worst)
+    for c in every:
         try:
-            llm_budget.check(conn, db.tenant_slug(), purpose)
+            llm_budget.check(conn, db.tenant_slug(), c["purpose"])
         except llm_budget.Refused as e:
             raise Refused(402, str(e)) from e
-        got = llm_budget.status(conn, db.tenant_slug(), purpose, None)
-        if got is None:  # no campaign spends on the purpose after all: no cap to keep
-            continue
-        if got["spent_usd"] + worst_rupees / c["inr_per_usd"] > got["limit_usd"]:
+        if c["spent_inr"] + c["worst_inr"] > c["cap_inr"]:
             raise Refused(
                 402,
-                f"This could cost up to ₹{worst_rupees:.0f}, which would take campaign {got['campaign']} past its cap"
-                f" (${got['spent_usd']:.2f} spent of ${got['limit_usd']:.2f}).",
+                f"This could cost up to ₹{c['worst_inr']:.0f}, which would take campaign {c['campaign']} past its cap"
+                f" (₹{c['spent_inr']:.0f} spent of ₹{c['cap_inr']:.0f}).",
             )
+    return every
 
 
-def start(tenant: db.Id, build_id: str, step: str, by: db.Id, only: list[str] | None = None) -> str:
+def start(
+    tenant: db.Id,
+    build_id: str,
+    step: str,
+    by: db.Id,
+    only: list[str] | None = None,
+    then: list[str] | None = None,
+) -> str:
     """One run of `step` for the build, kept as a `flow_run` and committed before the work begins (the page watches it).
-    Returns the run's id; `work` does it."""
+    Returns the run's id; `work` does it. `then`: the steps `work` starts after it, in order, each its own run (#1397:
+    a new curriculum runs steps 3 to 5 and stops at gate 1)."""
     with db.connect() as conn:
-        b = _build(conn, tenant, build_id)
-        _within_cap(conn, step, estimate(conn, tenant, build_id, step, only)["worst_rupees"])
-        # the version the run asks with: what the fix log names as the maker of what it makes (S5)
-        prompt = studio.version_label(studio.prompt_of(conn, tenant, step, b["subject_code"]))
-        # a run left running with no heartbeat past the threshold has stalled: it ends, and frees the step (S9)
-        conn.execute(
-            "update flow_run set status = 'error', error = %s, finished_at = now(), idempotency_key = null"
-            " where tenant_id = %s and flow = %s and idempotency_key = %s and status = 'running'"
-            " and updated_at < now() - make_interval(mins => %s)",
-            (
-                f"stopped: no sign of life for {_stale_minutes(conn)} minutes",
-                tenant,
-                FLOW,
-                f"{build_id}:{step}",
-                _stale_minutes(conn),
-            ),
-        )
-        try:
-            with conn.transaction():  # one run per build and step at a time: the key is held while it runs
-                run = db.one(
-                    conn,
-                    "insert into flow_run (tenant_id, flow, trigger, request, idempotency_key)"
-                    " values (%s, %s, %s, %s, %s) returning id",
-                    (
-                        tenant,
-                        FLOW,
-                        f"studio:{by}",
-                        Jsonb(
-                            {
-                                "build": build_id,
-                                "step": step,
-                                "by": str(by),
-                                "only": only or [],
-                                "prompt": prompt,
-                            }
-                        ),
-                        f"{build_id}:{step}",
-                    ),
-                )["id"]
-        except UniqueViolation as e:
-            raise Refused(409, "This step is already running for this curriculum.") from e
+        run = start_in(conn, tenant, build_id, step, by, only, then)
         conn.commit()
+    return run
+
+
+def start_in(
+    conn: db.Conn,
+    tenant: db.Id,
+    build_id: str,
+    step: str,
+    by: db.Id,
+    only: list[str] | None = None,
+    then: list[str] | None = None,
+) -> str:
+    """`start`'s work in the caller's transaction, which commits it: Start a curriculum writes the build and its first
+    run in one (#1397), so a refused run leaves no build behind."""
+    b = build_row(conn, tenant, build_id)
+    within_caps(conn, {step: estimate(conn, tenant, build_id, step, only)["worst_rupees"]})
+    # the version the run asks with: what the fix log names as the maker of what it makes (S5)
+    prompt = studio.version_label(studio.prompt_of(conn, tenant, step, b["subject_code"]))
+    # a run left running with no heartbeat past the threshold has stalled: it ends, and frees the step (S9)
+    conn.execute(
+        "update flow_run set status = 'error', error = %s, finished_at = now(), idempotency_key = null"
+        " where tenant_id = %s and flow = %s and idempotency_key = %s and status = 'running'"
+        " and updated_at < now() - make_interval(mins => %s)",
+        (
+            f"stopped: no sign of life for {_stale_minutes(conn)} minutes",
+            tenant,
+            FLOW,
+            f"{build_id}:{step}",
+            _stale_minutes(conn),
+        ),
+    )
+    request = {
+        "build": build_id,
+        "step": step,
+        "by": str(by),
+        "only": only or [],
+        "prompt": prompt,
+        "then": then or [],
+    }
+    try:
+        with conn.transaction():  # one run per build and step at a time: the key is held while it runs
+            run = db.one(
+                conn,
+                "insert into flow_run (tenant_id, flow, trigger, request, idempotency_key)"
+                " values (%s, %s, %s, %s, %s) returning id",
+                (tenant, FLOW, f"studio:{by}", Jsonb(request), f"{build_id}:{step}"),
+            )["id"]
+    except UniqueViolation as e:
+        raise Refused(409, "This step is already running for this curriculum.") from e
     return str(run)
 
 
