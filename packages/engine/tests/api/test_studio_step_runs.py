@@ -193,3 +193,17 @@ def test_a_gate_or_a_step_the_studio_cannot_run_yet_is_refused_and_so_is_the_off
     assert _start(client, lead, made["id"], "objectives").status_code == 400
     assert _start(client, _lead(conn, "office"), made["id"], "units").status_code == 403
     assert _step(client, lead, made["id"], "units")["run"] is None
+
+
+def test_step_5_cannot_run_on_chosen_rows_and_step_6_refuses_a_row_not_the_builds(engine):
+    """H10: step 5 plans the whole grade, so `only` is refused; step 6 takes only the build's own objectives."""
+    client, conn = engine
+    made = studio_rows.a_build(conn)
+    _in_scope(conn)
+    _waiting_for_a_lesson(conn, "TST-LO-5")
+    lead = _lead(conn)
+    assert _estimate(client, lead, made["id"], "units", only="TST-LO-1").status_code == 400
+    assert _start(client, lead, made["id"], "units", only=["TST-LO-1"]).status_code == 400
+    assert _estimate(client, lead, made["id"], "lessons", only="NOT-OURS").status_code == 400
+    assert _start(client, lead, made["id"], "lessons", only=["NOT-OURS"]).status_code == 400
+    assert _step(client, lead, made["id"], "lessons")["run"] is None

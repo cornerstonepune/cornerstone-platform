@@ -27,14 +27,16 @@ from tests.studio_runs import (
 pytestmark = pytest.mark.skipif(not os.getenv("DATABASE_URL"), reason="needs DATABASE_URL (see .env.example)")
 
 
-def _an_unlinked_statement(conn):
-    """Statement S4 of the build's framework at the grade's level, linked to nothing, in the framework's stmt scope."""
+def _an_unlinked_statement(conn, *codes):
+    """Statements (S4 unless named) of the build's framework at the grade's level, linked to nothing, in the framework's
+    stmt scope."""
     t = rows.tenant(conn)
-    conn.execute(
-        "insert into framework_statement (tenant_id, framework_code, code, kind, level_code, text)"
-        " values (%s, %s, 'S4', 'learning_objective', 'Stage X', 'counts on in tens')",
-        (t, studio_rows.FW),
-    )
+    for code in codes or ("S4",):
+        conn.execute(
+            "insert into framework_statement (tenant_id, framework_code, code, kind, level_code, text)"
+            " values (%s, %s, %s, 'learning_objective', 'Stage X', 'counts on in tens')",
+            (t, studio_rows.FW, code),
+        )
     conn.execute(
         "insert into config (tenant_id, key, value) values (%s, 'stmt.scope', %s) on conflict (tenant_id, key)"
         " do update set value = config.value || excluded.value",
@@ -141,3 +143,36 @@ def test_pausing_step_8_stops_it_before_its_next_kind_of_question(engine, monkey
     assert [a for a, _ in asked] == ["TST-KIND/TST-KIND.T"]
     step = _step(client, lead, made["id"], "questions")
     assert (step["count"], step["run"]["state"], step["run"]["done"]) == (2, "paused", 1)
+
+
+def test_step_4_with_no_call_paid_for_yet_is_priced_from_its_prompt_never_at_nothing(engine):
+    """S6: before any statement_match call has a cost, a call is priced by tokens (`spend.price`) like a lesson's."""
+    client, conn = engine
+    made = studio_rows.a_build(conn)
+    _in_scope(conn)
+    _an_unlinked_statement(conn)
+    got = _estimate(client, _lead(conn), made["id"], "link").json()["estimate"]
+    assert got["items"] == 1 and got["rupees"] > 0 and got["worst_rupees"] >= got["rupees"]
+
+
+def test_step_4_runs_only_the_statements_named_and_refuses_a_statement_not_the_builds(engine, monkeypatch):
+    """H10: `only` is honoured: of two unlinked statements, only S5 is asked; S9 is not one of the build's."""
+    client, conn = engine
+    made = studio_rows.a_build(conn)
+    _in_scope(conn)
+    _an_unlinked_statement(conn, "S4", "S5")
+    asked = model(monkeypatch)
+    lead = _lead(conn)
+    assert _estimate(client, lead, made["id"], "link", only="S5").json()["estimate"]["items"] == 1
+    assert _estimate(client, lead, made["id"], "link", only="S9").status_code == 400
+    assert _start(client, lead, made["id"], "link", only=["S9"]).status_code == 400
+    assert _start(client, lead, made["id"], "link", only=["S5"]).status_code == 202
+    assert [a for a, _ in asked] == ["S5"]
+
+
+def test_step_8_cannot_run_on_chosen_rows_and_says_so(engine):
+    client, conn = engine
+    made = studio_rows.a_build(conn)
+    _in_scope(conn)
+    got = _start(client, _lead(conn), made["id"], "questions", only=["TST-LO-1"])
+    assert got.status_code == 400 and "every" in got.json()["detail"]
