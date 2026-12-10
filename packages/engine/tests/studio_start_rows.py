@@ -51,7 +51,7 @@ def a_library(conn, subject: str = "NUM", label: str = "Maths") -> dict:
 
 
 def model(monkeypatch) -> list[tuple[str, str]]:
-    """The model, faked at its adapter: step 3 writes "The child …" from the line it is given and its checker passes it;
+    """The model, faked at its adapter: step 3 writes "The child shows how to …" from the line it is given and its checker passes it;
     step 4 says every statement meets the grade's first objective. Returns what was asked (about, purpose)."""
     asked: list[tuple[str, str]] = []
 
@@ -66,7 +66,7 @@ def model(monkeypatch) -> list[tuple[str, str]]:
             return {"matches": [{"objective_code": first["code"], "relation": "meets", "confidence": 0.9, "reason": "r"}]}
         line = variables["inputs"].get("part") or variables["inputs"]["text"]
         return {
-            "text": f"The child can {line[0].lower()}{line[1:].rstrip('.')} using objects.",
+            "text": f"The child shows how to {line[0].lower()}{line[1:].rstrip('.')} with counters.",
             "signal": "Foundational",
             "source": "school-syllabus",
             "source_text": line,

@@ -93,6 +93,8 @@ def start(
 ) -> dict:
     """Start one step of one curriculum → {run}; the work goes on in the background and the build shows its run."""
     sid = studio_staff(conn, body.actor)
+    if body.step in studio_start.ON_START_ONLY:
+        raise HTTPException(status_code=400, detail="Step 3 runs when a curriculum is started, not on its own yet.")
     try:
         run = studio_run.start(tenant, body.build, body.step, sid, body.only)
     except studio.Refused as no:
@@ -128,14 +130,22 @@ class Begin(BaseModel):
 
 
 @keyed.post("/studio/builds", status_code=202)
-def begin(body: Begin, conn=Depends(get_conn, scope="function"), tenant=Depends(get_tenant_id)) -> dict:
+def begin(
+    body: Begin,
+    background: BackgroundTasks,
+    conn=Depends(get_conn, scope="function"),
+    tenant=Depends(get_tenant_id),
+) -> dict:
     """Start a curriculum: one build of a subject and grade from a source (a framework in the library or the school's
-    own objectives) and the strands chosen."""
+    own objectives) and the strands chosen → {build, run}. Steps 3 to 5 then run in the background, each its own run,
+    and the chain stops at gate 1."""
     sid = studio_staff(conn, body.actor)
     try:
         build = studio_start.begin(
             tenant, sid, body.subject, body.grade, body.source_kind, body.source_ref, body.strands
         )
+        run = studio_run.start(tenant, build, "objectives", sid, [], list(studio_start.TO_GATE_1[1:]))
     except studio.Refused as no:
         raise HTTPException(status_code=no.status, detail=str(no)) from no
-    return {"build": build}
+    background.add_task(studio_work.work, tenant, run)
+    return {"build": build, "run": run}

@@ -44,3 +44,24 @@ def test_starting_from_a_framework_in_the_library_makes_one_build_with_its_sourc
         lib.FW,
         [lib.STRANDS[0]],
     )
+
+
+def test_start_writes_the_objectives_links_them_orders_them_into_units_and_stops_at_gate_1(engine, monkeypatch):
+    """The grade's three statements (Stage X) become three objectives, each linked to the framework, ordered into two
+    units by their strand; gate 1 and every step after it have not run."""
+    client, conn = engine
+    lib.a_library(conn)
+    asked = lib.model(monkeypatch)
+    lead = _lead(conn)
+    build = _begin(client, lead).json()["build"]
+    objectives = _step(client, lead, build, "objectives")
+    assert (objectives["count"], objectives["run"]["state"], objectives["run"]["done"]) == (3, "done", 3)
+    assert all(a["wording"].startswith("The child shows how to ") for a in objectives["answers"])
+    link = _step(client, lead, build, "link")
+    assert sorted(m["statement"] for m in link["mappings"]) == ["9Gs.01", "9Nc.01", "9Nc.02"]
+    assert link["run"]["state"] == "done"
+    units = _step(client, lead, build, "units")
+    assert (units["count"], units["run"]["state"]) == (2, "done")
+    for later in ("g1", "lessons", "questions"):
+        assert _step(client, lead, build, later)["run"] is None, later
+    assert not [p for _, p in asked if p.startswith("skill.lesson")]

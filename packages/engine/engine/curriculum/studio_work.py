@@ -10,10 +10,11 @@ from psycopg.types.json import Jsonb
 
 from engine.adapters import llm, llm_budget
 from engine.core import db
-from engine.curriculum import lessons, units
+from engine.curriculum import lessons, studio, studio_start, units
 from engine.curriculum import link_questions as lq
-from engine.curriculum.studio_run import _PURPOSES, _WHY, _build, _statements
+from engine.curriculum.studio_run import _PURPOSES, _WHY, _build, _statements, start
 from engine.skills import machines, spend
+from engine.w1_bank import lo_write
 from engine.w1_bank import stmt_match as sm
 
 
@@ -31,9 +32,28 @@ def _paused(conn: db.Conn, run_id: str) -> bool:
 
 def _units(conn: db.Conn, tenant: db.Id, b: dict[str, Any], run_id: str, only: list[str]) -> int:
     """Step 5, code: each unplaced objective of the grade into its unit. One item: the whole plan."""
-    plan = units.plan(conn, tenant, b["grade"])
+    plan = units.plan(conn, tenant, b["grade"], b["subject_code"])
     units.apply(conn, tenant, plan, by=f"studio run {run_id}")
     return sum(len(u.los) for u in plan.units)
+
+
+def _objectives(conn: db.Conn, tenant: db.Id, b: dict[str, Any], run_id: str, only: list[str]) -> int:
+    """Step 3: the build's waiting statements made lines (`studio_start.make_lines`), then each line of the subject and
+    grade written as an objective by the skill, a line at a time, each kept as it is written (`lo_write`)."""
+    by = f"studio run {run_id}"
+    studio_start.make_lines(conn, tenant, b, by)
+    conn.commit()
+    sk, ask, done = studio_start.skill(), machines.model_ask(conn), 0
+    for j in studio_start.jobs(conn, tenant, b, sk):
+        if _paused(conn, run_id):
+            break
+        got = lo_write.run(sk, [j], {b["grade"]: lo_write.pool(conn, tenant, b["grade"])}, ask)
+        if got.stopped:
+            raise spend.SpendStop(got.stopped)
+        lo_write.apply(conn, tenant, got, by)
+        conn.commit()
+        done += len(got.written)
+    return done
 
 
 def _lessons(conn: db.Conn, tenant: db.Id, b: dict[str, Any], run_id: str, only: list[str]) -> int:
@@ -87,7 +107,7 @@ def _questions(conn: db.Conn, tenant: db.Id, b: dict[str, Any], run_id: str, onl
     return rep.kinds - rep.left
 
 
-_STEPS = {"link": _link, "units": _units, "lessons": _lessons, "questions": _questions}
+_STEPS = {"objectives": _objectives, "link": _link, "units": _units, "lessons": _lessons, "questions": _questions}
 
 
 def _calls_cost(conn: db.Conn, step: str) -> float:
@@ -139,3 +159,34 @@ def work(tenant: db.Id, run_id: str) -> None:
             ),
         )
         conn.commit()
+        paused = db.one(conn, "select result ->> 'paused' as p from flow_run where id = %s", (run_id,))["p"]
+    if status == "ok" and not paused and req.get("then"):
+        _then(tenant, req, run_id)
+
+
+def _then(tenant: db.Id, req: dict[str, Any], run_id: str) -> None:
+    """The next step a run was started with (`start(..., then=)`), as a run of its own, worked here; then the one after
+    it. Step 4 of a build with strands chosen asks only about its strands' statements, and is passed over when none
+    waits. A step refused (the cap, already running) ends the chain: the run that came before says why."""
+    step, rest = req["then"][0], req["then"][1:]
+    with db.connect() as conn:
+        b = _build(conn, tenant, req["build"])
+        only: list[str] = []
+        if step == "link" and b["strands"]:
+            ours = {s["code"] for s in studio_start.statements(conn, tenant, b)}
+            only = [s.code for s in _statements(conn, tenant, b, [])[1] if s.code in ours]
+            if not only:
+                return _then(tenant, {**req, "then": rest}, run_id) if rest else None
+        if step == "link" and not b["source_ref"]:
+            return _then(tenant, {**req, "then": rest}, run_id) if rest else None
+    try:
+        nxt = start(tenant, req["build"], step, req["by"], only, rest)
+    except studio.Refused as no:
+        with db.connect() as conn:
+            conn.execute(
+                "update flow_run set result = result || %s where id = %s", (Jsonb({"then_refused": str(no)}), run_id)
+            )
+            conn.commit()
+        return None
+    work(tenant, nxt)
+    return None
