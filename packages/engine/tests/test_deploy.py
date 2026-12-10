@@ -76,8 +76,13 @@ def test_a_newer_merge_cancels_mains_older_ci_run():  # the name goals/ci1-main-
     assert cancel == "${{ github.event_name == 'pull_request' }}", "only a pull request's runs are cancelled"
     event = re.search(r"github\.event_name == '(\w+)'", cancel).group(1)
     assert event == "pull_request" and event != "push", "a merge to main (a push) is never cancelled"
-    assert "github.ref" in group["group"], "main's runs must share one group, so they wait their turn"
-    assert "github.sha" not in group["group"], "a group per commit never cancels anything"
+    # 10 Dec 2026 (PR 1483): one group for main kept ONE run waiting, so each merge cancelled the merge before it while it waited
+    # (9 of 11 main runs cancelled, nothing deployed). Main's runs now each have their own group, keyed by the commit; a pull
+    # request's runs still share the PR's number, so its newer push still cancels its older one.
+    assert "github.sha" in group["group"] and "github.event.pull_request.number" in group["group"], (
+        "main: a group per commit"
+    )
+    assert "github.ref" not in group["group"], "a group for all of main replaces its waiting runs"
     # and the two workflows that act on main's merges are never cancelled mid-way
     for name in ("migrate.yml", "deploy-engine.yml"):
         spec = _load(WORKFLOWS / name)
