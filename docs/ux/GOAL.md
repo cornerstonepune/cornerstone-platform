@@ -59,7 +59,8 @@ Each batch: convert its pages to the kit, delete the code it replaces (dead expo
 
 ## Log (newest first; one line per batch run)
 
-- 10 Dec 2026: B6 setup (PR 1427): /setup 9/8→10/9, families 6/6→9/9, roles 10/11→11/11, classes and question bank 12/12, sign-off 8/8→11/9, skills 7/6→9/8, skill set 5/6→9/10; families gets a WhatsApp fee-reminder click-list for ticked rows (sent by hand) and Print chosen.
+- 10 Dec 2026: B6 setup (PR 1427): /setup 9/8→10/11, families 6/6→11/11, roles 10/11→11/11, curriculum 9/9→12/12, sign-off 8/8→11/11, skills 7/6→11/12, skill set 5/6→10/11; classes, question bank, edit, catalogue 12/12; families gets a WhatsApp fee-reminder click-list for ticked rows (sent by hand) and Print chosen.
+- 10 Dec 2026: probe v2.2: P5 strips count only cells side by side (same top), not stacked phone cards or lists (B3).
 - 10 Dec 2026: probe v2.1: phone card lists checked by card rules (was: failed as grid rows at 390, found by B3); card title link 44 px tall; P7 reads the lit menu link's accessible name (the visible one on a phone); P12 matches NaN by case and as a word ("consonant", B6); the Screen details link is 44 px tall; P4 counts only lists whose first column is the child, family, paper or staff member (B5).
 - 10 Dec 2026: kit PR (B0) opened: type 15/13 px minimum, white grids, facts pills, typed actions, select-many, tips, back/forward.
 - 10 Dec 2026: spec approved; probe v2 (visual borders, oversized boxes by used space, cut-off tables, inline-link exemption); 4 samples 12/12 at 1440 (+ parent at 390); live baseline running.
