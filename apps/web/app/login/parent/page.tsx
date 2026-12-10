@@ -33,34 +33,40 @@ export default async function ParentSignIn({ searchParams }: Props) {
   const mine = me ? me.phone.slice(-4) : null;
   return (
     <BareFrame>
-      <h1 className="text-[length:var(--text-title-page)] leading-tight">Your family&apos;s page</h1>
+      <div className="grid gap-[var(--space-1)]">
+        <h1 className="text-[length:var(--text-title-page)] leading-tight font-semibold">Your family&apos;s page</h1>
+        <p className="text-[var(--ink-muted)]">Fees, timetable, progress and messages for your children, all together.</p>
+      </div>
       {gone ? (
-        <div className="mt-4">
+        <div className="mt-[var(--space-4)]">
           <Notice tone="bamboo">This link has run out. Send &apos;hi&apos; to the school&apos;s WhatsApp for a new one.</Notice>
         </div>
       ) : null}
       {press ? (
-        <div className="mt-4">
-          <p className="mb-4 text-[length:var(--text-label)] text-[var(--ink-muted)]">
+        <div className="card mt-[var(--space-4)] grid gap-[var(--space-3)]">
+          <p className="text-[var(--ink-muted)]">
             This link is for the number ending {end}. If that is not your number, do not press it: send &apos;hi&apos; to the school&apos;s WhatsApp from your own phone.
           </p>
           {me && link && me.id !== link.parent ? (
-            <div className="mb-4">
-              <Notice tone="bamboo">
-                {mine === end
-                  ? `You are signed in for another number that also ends ${end}. Pressing opens the page for this link's number instead.`
-                  : `You are signed in for the number ending ${mine}. Pressing opens the page for the number ending ${end} instead.`}
-              </Notice>
-            </div>
+            <Notice tone="bamboo">
+              {mine === end
+                ? `You are signed in for another number that also ends ${end}. Pressing opens the page for this link's number instead.`
+                : `You are signed in for the number ending ${mine}. Pressing opens the page for the number ending ${end} instead.`}
+            </Notice>
           ) : null}
           <Form action={openParentPage} submit="Open my family's page" main fields={[]} />
         </div>
       ) : (
-        <p className="mt-2 mb-4 text-[length:var(--text-label)] text-[var(--ink-muted)]">
-          Send &apos;hi&apos; to the school&apos;s WhatsApp. You get a link that opens this page; it works once, for 10 minutes.
-          <br />
-          Or ask the school&apos;s office for a new link. A link from the office works once, for 48 hours.
-        </p>
+        <div className="card mt-[var(--space-4)] grid gap-[var(--space-2)]">
+          <h2 className="text-[length:var(--text-title-section)] font-semibold">How to open it</h2>
+          <ol className="grid list-decimal gap-[var(--space-2)] pl-[var(--space-4)]">
+            <li>
+              Send &apos;hi&apos; to the school&apos;s WhatsApp. You get a link that opens this page; it works once, for 10 minutes.
+            </li>
+            <li>Or ask the school&apos;s office for a new link. A link from the office works once, for 48 hours.</li>
+          </ol>
+          <p className="text-[length:var(--text-secondary)] text-[var(--ink-muted)]">No password: your WhatsApp number is your key.</p>
+        </div>
       )}
     </BareFrame>
   );

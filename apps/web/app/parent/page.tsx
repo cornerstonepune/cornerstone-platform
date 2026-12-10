@@ -1,10 +1,8 @@
 import Link from "@/components/link";
-import { Card } from "@/components/cards";
-import { KindTile } from "@/components/kind-tile";
 import { NoticeLine } from "@/components/notice-line";
-import { ParentFrame } from "@/components/parent-frame";
-import { Button } from "@/components/ui/button";
+import { ParentCard, ParentFrame, ParentHead } from "@/components/parent-frame";
 import { Notice } from "@/components/parts";
+import { ActionLink } from "@/components/ui/action";
 import { ParentLessons } from "@/components/parent-lessons";
 import { PaidSplit } from "@/components/share-bar";
 import { ServiceChip } from "@/components/service-chip";
@@ -33,12 +31,15 @@ const about = (r: SentRequest) => (r.child_first_name ?? "The family") + (r.kind
 
 const SEND = [
   ["absence", "A child will be absent"],
-  ["concern", "Raise a concern"],
   ["grievance", "Raise a grievance"],
 ] as const;
 
-// SO-parent-home, /parent (ADR 0145, 0147, 0190): the signed-in parent's own family only, in the parent frame (ParentFrame): a greeting, the shown
-// child, then cards of one job each: Fees, Your children, What you sent (with the three forms). Desktop up to three columns, phone one.
+// SO-parent-home, /parent (ADR 0145, 0147, 0190; restyled to the one kit, ADR 0213 B4): the signed-in parent's own family only, in the parent
+// frame: the greeting as the title, one line of what is first, then boxes of one job each, Fees first (what is due is the first thing a parent
+// needs): Fees, Tomorrow, From the school, Your children, What you sent. Two columns on a computer, one on a phone; a box with nothing in it
+// is left out, never shown empty, except Fees, Your children and What you sent, which always have a next step.
+// Fees says one thing about money, in one place (#B4: Home once said "Nothing is due now" in the head beside "Remaining ₹3,21,750" in the
+// box): what is due now, or "Nothing is due now. Thank you." with the next payment, then the year's bar and the three figures.
 // Fees (ticket item 7): a balance below nought is the family's credit: that row reads "In credit" (in place of "Balance")
 // with `rupees(-balance)`, never a negative amount; the "paid up" chip stays. `signOutParent` is left as it is.
 // The Balance row's chip (#1100, Nimish 7 Dec), exactly one of: due now > 0 → "<rupees(dueNow)> due now" (toCheck);
@@ -86,74 +87,59 @@ export default async function ParentHomePage({ searchParams }: Props) {
   const nextDay = coming[0]?.on_date;
   const month = tally(marked);
 
+  const year = Number(account?.owed ?? 0) > 0;
+  // the page's one line says the one thing about money, so the Fees box below never contradicts it (#B4)
+  const firstLine = account
+    ? dueNow > 0
+      ? `${rupees(dueNow).replace(/\.00$/, "")} is due now.`
+      : "Nothing is due now. Thank you."
+    : shown
+      ? `${shown.first_name}${grade ? `, ${grade}` : ""}: the week, fees and news.`
+      : "Your family's week, fees and news.";
+  const looks = await subjectLooks();
+
   return (
     <ParentFrame me={me} child={q.child}>
-      <h1 className="text-[length:var(--text-title-page)] leading-tight">{children[0] ? `${hello}, ${children[0].last_name} family` : "Your family"}</h1>
-      {shown ? <p className="text-[var(--ink-muted)]">{shown.first_name} {shown.last_name}{grade ? ` · ${grade}` : ""}</p> : null}
-      {account ? (
-        <p className="mt-[var(--space-2)]">
-          {dueNow > 0 ? `${rupees(dueNow)} is due now.` : "Nothing is due now. Thank you."}
-          {account.next_due ? ` Next, ${rupees(account.next_amount ?? 0)} on ${day(account.next_due, { day: "numeric", month: "short" }, zone)}.` : ""}
-        </p>
-      ) : null}
-      {month.marked ? (
-        <p className="mt-[var(--space-1)]">
-          <Link href={`/parent/progress?${new URLSearchParams(shown ? { child: shown.child_id } : {})}`} className="underline">
-            {month.in} of {month.marked} days in this month
-          </Link>
-        </p>
-      ) : null}
+      <ParentHead title={children[0] ? `${hello}, ${children[0].last_name} family` : `${hello}`} line={firstLine} />
       {q.sent === "1" ? <Notice tone="neem">Sent. The school will answer you on WhatsApp.</Notice> : null}
 
-      <div className="mt-[var(--space-4)] grid items-start gap-[var(--space-3)] md:grid-cols-2 lg:grid-cols-3">
-        {nextDay ? (
-          <Card>
-            <h2 className="flex items-center gap-[var(--space-2)] text-[length:var(--text-title-small)]">
-              <KindTile kind="assessment" icon="week" />
-              {nextDay === addDays(today, 1) ? "Tomorrow" : weekdayName(nextDay, "long")}
-            </h2>
-            <section aria-label="Tomorrow">
-              <ParentLessons label="Next school day's lessons" lessons={coming.filter((l) => l.on_date === nextDay)} limit={3} looks={await subjectLooks()} />
-              <Link href={`/parent/timetable?${new URLSearchParams({ ...(shown ? { child: shown.child_id } : {}), day: nextDay })}`} className="underline">
-                Timetable
-              </Link>
-            </section>
-          </Card>
-        ) : null}
-        {notices.length ? (
-          <Card>
-            <h2 className="flex items-center gap-[var(--space-2)] text-[length:var(--text-title-small)]">
-              <KindTile kind="activity" icon="notices" />
-              From the school
-            </h2>
-            <section aria-label="From the school" className="grid gap-[var(--space-3)]">
-              <ul className="grid gap-[var(--space-3)]">
-                {notices.slice(0, 3).map((n) => (
-                  <NoticeLine key={n.id} n={n} />
-                ))}
-              </ul>
-              <Link href={`/parent/notices?${new URLSearchParams(shown ? { child: shown.child_id } : {})}`} className="underline">
-                See all
-              </Link>
-            </section>
-          </Card>
-        ) : null}
-        {account ? (
-          <Card>
-            <h2 className="flex items-center gap-[var(--space-2)] text-[length:var(--text-title-small)]">
-              <KindTile kind="assessment" icon="money" />
-              Fees
-            </h2>
-            <section aria-label="Fees" className="grid gap-[var(--space-2)]">
-              <PaidSplit paid={rupees(account.paid)} remaining={rupees(Math.max(balance, 0))} share={owed > 0 ? (Number(account.paid) / owed) * 100 : 100} rest={rest} />
-              <dl className="grid grid-cols-[auto_1fr] gap-x-[var(--space-4)] gap-y-[var(--space-1)]">
-                <dt>Owed</dt>
-                <dd className="text-right">{rupees(account.owed)}</dd>
-                <dt>Paid</dt>
-                <dd className="text-right">{rupees(account.paid)}</dd>
-                <dt>{balance < 0 ? "In credit" : "Balance"}</dt>
-                <dd className="text-right">
-                  {rupees(balance < 0 ? -balance : balance)}{" "}
+      {/* two stacks on a computer (money and the children; then the week, news and messages), so a short box never leaves a hole */}
+      <div className="mt-[var(--space-3)] grid items-start gap-[var(--space-3)] md:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+        <div className="grid content-start gap-[var(--space-3)]">
+          {account ? (
+            <ParentCard title="Fees" aside={year ? <span className="text-[length:var(--text-secondary)] text-[var(--ink-muted)]">This school year</span> : null}>
+              <p className="text-[length:var(--text-figure)] font-semibold">
+              {dueNow > 0 ? (
+                <>
+                  <span className="num">{rupees(dueNow).replace(/\.00$/, "")}</span> to pay now
+                </>
+              ) : balance < 0 ? (
+                "You have paid ahead. Thank you."
+              ) : balance === 0 ? (
+                "All paid for the year. Thank you."
+              ) : account.next_due ? (
+                <>
+                  Next payment <span className="num">{rupees(account.next_amount ?? 0).replace(/\.00$/, "")}</span> on {day(account.next_due, { day: "numeric", month: "long" }, zone)}
+                </>
+              ) : (
+                <>
+                  <span className="num">{rupees(balance).replace(/\.00$/, "")}</span> still to pay this year
+                </>
+              )}
+            </p>
+            {dueNow > 0 && account.next_due ? (
+              <p className="text-[var(--ink-muted)]">
+                Then <span className="num">{rupees(account.next_amount ?? 0).replace(/\.00$/, "")}</span> on {day(account.next_due, { day: "numeric", month: "long" }, zone)}.
+              </p>
+            ) : null}
+            <PaidSplit paid={rupees(account.paid)} remainingWords="Still to pay" remaining={rupees(Math.max(balance, 0))} share={owed > 0 ? (Number(account.paid) / owed) * 100 : 100} rest={rest} />
+              <dl className="grid grid-cols-[auto_1fr] gap-x-[var(--space-4)] gap-y-[var(--space-1)] border-t border-[var(--line)] pt-[var(--space-2)]">
+                <dt className="text-[var(--ink-muted)]">Fees for the year</dt>
+                <dd className="num text-right">{rupees(account.owed)}</dd>
+                <dt className="text-[var(--ink-muted)]">Paid</dt>
+                <dd className="num text-right">{rupees(account.paid)}</dd>
+                <dt className="text-[var(--ink-muted)]">{balance < 0 ? "In credit" : "Balance"}</dt>
+                <dd className="flex flex-wrap items-center justify-end gap-[var(--space-1)] text-right">
                   {dueNow > 0 ? (
                     <StatusChip state="toCheck" words={`${rupees(dueNow)} due now`} compact />
                   ) : balance > 0 ? (
@@ -161,128 +147,139 @@ export default async function ParentHomePage({ searchParams }: Props) {
                   ) : (
                     <StatusChip state="approved" words="paid up" compact />
                   )}
+                  <span className="num">{rupees(balance < 0 ? -balance : balance)}</span>
                 </dd>
               </dl>
-              <div className="flex flex-wrap items-center gap-[var(--space-3)]">
+              <div className="flex flex-wrap items-center gap-[var(--space-3)] pt-[var(--space-1)]">
                 {balance > 0 ? (
-                  <Button asChild>
-                    <Link href="/parent/pay">Pay</Link>
-                  </Button>
+                  <ActionLink kind="pay" href="/parent/pay" primary={dueNow > 0}>
+                    {dueNow > 0 ? `Pay ${rupees(dueNow).replace(/\.00$/, "")}` : "Pay"}
+                  </ActionLink>
                 ) : null}
-                <Link href="/parent/receipts" className="underline">
+                <Link href="/parent/receipts" className="inline-flex min-h-[var(--tap)] items-center underline">
                   Receipts
                 </Link>
               </div>
-            </section>
-          </Card>
-        ) : null}
+            </ParentCard>
+          ) : null}
 
-        <Card>
-          <h2 className="flex items-center gap-[var(--space-2)] text-[length:var(--text-title-small)]">
-            <KindTile kind="child" />
-            Your children
-          </h2>
-          <section aria-label="Your children" className="grid gap-[var(--space-3)]">
-            {children.map((c) => {
-              const [t, n] = [thisCare.get(c.child_id), nextCare.get(c.child_id)];
-              const books = live(t) || live(n);
-              const notPaid = [t, n].some((x) => live(x) && x?.paid === "not_paid");
-              return (
-                <section key={c.child_id} aria-label={`${c.first_name} ${c.last_name}`} className="grid gap-[var(--space-1)]">
-                  <h3>
-                    {c.first_name} {c.last_name}
-                    {gradeOf(c.child_id) ? (
-                      <>
-                        {" "}
-                        <ServiceChip service="school" label={gradeOf(c.child_id) as string} />
-                      </>
+          <ParentCard title="Your children">
+            <div className="grid gap-[var(--space-3)]">
+              {children.map((c) => {
+                const [t, n] = [thisCare.get(c.child_id), nextCare.get(c.child_id)];
+                const books = live(t) || live(n);
+                const notPaid = [t, n].some((x) => live(x) && x?.paid === "not_paid");
+                const isShown = shown?.child_id === c.child_id;
+                return (
+                  <section key={c.child_id} aria-label={`${c.first_name} ${c.last_name}`} className="grid gap-[var(--space-1)] border-t border-[var(--line)] pt-[var(--space-2)] first:border-t-0 first:pt-0">
+                    <h3 className="flex flex-wrap items-center gap-[var(--space-2)] font-semibold">
+                      {c.first_name} {c.last_name}
+                      {gradeOf(c.child_id) ? <ServiceChip service="school" label={gradeOf(c.child_id) as string} /> : null}
+                    </h3>
+                    {isShown && month.marked ? (
+                      <p>
+                        <Link href={`/parent/progress?${new URLSearchParams({ child: c.child_id })}`} className="underline">
+                          {month.in} of {month.marked} days in this month
+                        </Link>
+                      </p>
                     ) : null}
-                  </h3>
-                  {books ? (
-                    <ul className="grid gap-[var(--space-1)]">
-                      {(
-                        [
-                          [thisName, t],
-                          [nextName, n],
-                        ] as const
-                      ).map(([name, x]) => {
-                        const [state, words] = live(x) && x?.paid ? PAID[x.paid] : (["notYet", "Not booked"] as const);
-                        return (
-                          <li key={name} className="flex flex-wrap items-center gap-x-[var(--space-2)] gap-y-[var(--space-1)]">
-                            <ServiceChip service="daycare" />
-                            <strong>{name}</strong>
-                            {live(x) ? <span>{`${x?.campus} · ${Number(x?.hours_a_day)} h a day`}</span> : null}
-                            {live(x) ? <span className="num">{rupees(Number(x?.fee))}</span> : null}
-                            <span className="ml-auto"><StatusChip state={state} words={words} compact /></span>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  ) : familyBooks ? (
-                    <p className="text-[var(--ink-muted)]">No daycare.</p>
-                  ) : n?.open ? (
-                    <p className="text-[var(--ink-muted)]">Daycare and after-school clubs are open for {nextName}.</p>
-                  ) : null}
-                  <p className="flex flex-wrap gap-x-[var(--space-3)]">
-                    {notPaid ? (
-                      <Link href="/parent/pay" className="underline">
-                        Pay
+                    {books ? (
+                      <ul className="grid gap-[var(--space-1)]">
+                        {(
+                          [
+                            [thisName, t],
+                            [nextName, n],
+                          ] as const
+                        ).map(([name, x]) => {
+                          const [state, words] = live(x) && x?.paid ? PAID[x.paid] : (["notYet", "Not booked"] as const);
+                          return (
+                            <li key={name} className="flex flex-wrap items-center gap-x-[var(--space-2)] gap-y-[var(--space-1)]">
+                              <ServiceChip service="daycare" />
+                              <strong>{name}</strong>
+                              {live(x) ? <span className="text-[var(--ink-muted)]">{`${x?.campus} · ${Number(x?.hours_a_day)} h a day`}</span> : null}
+                              {live(x) ? <span className="num">{rupees(Number(x?.fee))}</span> : null}
+                              <span className="ml-auto"><StatusChip state={state} words={words} compact /></span>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    ) : familyBooks ? (
+                      <p className="text-[var(--ink-muted)]">No daycare.</p>
+                    ) : n?.open ? (
+                      <p className="text-[var(--ink-muted)]">Daycare and after-school clubs are open for {nextName}.</p>
+                    ) : null}
+                    <p className="flex flex-wrap gap-x-[var(--space-3)]">
+                      {notPaid ? (
+                        <Link href="/parent/pay" className="underline">
+                          Pay
+                        </Link>
+                      ) : null}
+                      {n?.open ? (
+                        <Link href={`/parent/care/${nextYm}/${c.child_id}`} className="underline">
+                          {live(n) ? "Change" : "Book"} {nextName}
+                        </Link>
+                      ) : null}
+                      <Link href="/parent/care/clubs" className="underline">
+                        Clubs
                       </Link>
-                    ) : null}
-                    {n?.open ? (
-                      <Link href={`/parent/care/${nextYm}/${c.child_id}`} className="underline">
-                        {live(n) ? "Change" : "Book"} {nextName}
-                      </Link>
-                    ) : null}
-                    <Link href="/parent/care/clubs" className="underline">
-                      Clubs
-                    </Link>
-                  </p>
-                </section>
-              );
-            })}
-            {closes ? <p className="text-[var(--ink-muted)]">{nextName} bookings close on {plain(closes)}.</p> : null}
-          </section>
-        </Card>
+                    </p>
+                  </section>
+                );
+              })}
+              {closes ? <p className="text-[length:var(--text-secondary)] text-[var(--ink-muted)]">{nextName} bookings close on {plain(closes)}.</p> : null}
+            </div>
+          </ParentCard>
 
-        <Card>
-          <h2 className="flex items-center gap-[var(--space-2)] text-[length:var(--text-title-small)]">
-            <KindTile kind="note" icon="send" />
-            What you sent
-          </h2>
-          <section aria-label="What you sent" className="grid gap-[var(--space-2)]">
+        </div>
+        <div className="grid content-start gap-[var(--space-3)]">
+          {nextDay ? (
+            <ParentCard title={nextDay === addDays(today, 1) ? "Tomorrow" : weekdayName(nextDay, "long")} label="Tomorrow">
+              <ParentLessons label="Next school day's lessons" lessons={coming.filter((l) => l.on_date === nextDay)} limit={4} looks={looks} />
+              <Link href={`/parent/timetable?${new URLSearchParams({ ...(shown ? { child: shown.child_id } : {}), day: nextDay })}`} className="underline">
+                Timetable
+              </Link>
+            </ParentCard>
+          ) : null}
+
+          {notices.length ? (
+            <ParentCard title="From the school" aside={<Link href={`/parent/notices?${new URLSearchParams(shown ? { child: shown.child_id } : {})}`} className="inline-flex min-h-[var(--tap)] items-center underline">See all</Link>}>
+              <ul className="grid gap-[var(--space-3)]">
+                {notices.slice(0, 3).map((n) => (
+                  <NoticeLine key={n.id} n={n} />
+                ))}
+              </ul>
+            </ParentCard>
+          ) : null}
+
+          <ParentCard title="What you sent" aside={<Link href="/parent/messages" className="inline-flex min-h-[var(--tap)] items-center underline">See all</Link>}>
             {sent.length === 0 ? (
-              <p className="text-[var(--ink-muted)]">You have not sent anything yet.</p>
+              <p className="text-[var(--ink-muted)]">Nothing yet. Write to the school here or on WhatsApp; the answer comes on WhatsApp.</p>
             ) : (
-              <ul className="grid gap-[var(--space-2)]">
+              <ul className="grid">
                 {sent.slice(0, 3).map((r) => (
-                  <li key={r.id} className="grid gap-[var(--space-1)] border-t border-[var(--line)] pt-[var(--space-2)] first:border-t-0 first:pt-0">
-                    <span className="flex items-center justify-between gap-[var(--space-2)] text-[length:var(--text-label)] text-[var(--ink-muted)]">
-                      <strong className="text-[var(--ink)]">{about(r)}</strong>
-                      {day(r.created_at, { day: "numeric", month: "short" }, zone)}
+                  <li key={r.id} className="grid gap-[var(--space-0)] border-t border-[var(--line)] py-[var(--space-2)] first:border-t-0 first:pt-0">
+                    <span className="flex flex-wrap items-baseline justify-between gap-x-[var(--space-2)]">
+                      <strong>{about(r)}</strong>
+                      <span className="num text-[length:var(--text-secondary)] text-[var(--ink-muted)]">{day(r.created_at, { day: "numeric", month: "short" }, zone)}</span>
                     </span>
-                    <span className="whitespace-pre-line">{r.body}</span>
+                    <span className="line-clamp-2 whitespace-pre-line text-[var(--ink-muted)]">{r.body}</span>
+                    {r.answer ? <span><StatusChip state="answered" words="Answered" compact /></span> : null}
                   </li>
                 ))}
               </ul>
             )}
-            <Link href="/parent/messages" className="underline">
-              See all
-            </Link>
-          </section>
-          <Button asChild>
-            <Link href="/parent/send?kind=concern">Ask the school</Link>
-          </Button>
-          <ul className="flex flex-wrap gap-x-[var(--space-3)] gap-y-[var(--space-1)]">
-            {SEND.map(([kind, words]) => (
-              <li key={kind}>
-                <Link href={`/parent/send?kind=${kind}`} className="underline">
+            <div className="flex flex-wrap items-center gap-x-[var(--space-3)] gap-y-[var(--space-2)] pt-[var(--space-1)]">
+              <ActionLink kind="send" href="/parent/send?kind=concern">
+                Ask the school
+              </ActionLink>
+              {SEND.map(([kind, words]) => (
+                <Link key={kind} href={`/parent/send?kind=${kind}`} className="inline-flex min-h-[var(--tap)] items-center underline">
                   {words}
                 </Link>
-              </li>
-            ))}
-          </ul>
-        </Card>
+              ))}
+            </div>
+          </ParentCard>
+        </div>
       </div>
     </ParentFrame>
   );

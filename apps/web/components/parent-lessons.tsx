@@ -24,17 +24,17 @@ export function ParentLessons({ lessons, looks, limit, label }: { lessons: reado
   );
 }
 
-/** Monday to Friday as chips, each a link to `?day=` (and the shown child); the chosen day is dark. */
+/** Monday to Friday as one segmented toggle (ADR 0213), each a link to `?day=` (and the shown child); the chosen day is dark. */
 export function DayChips({ days, shown, href }: { days: readonly string[]; shown: string; href: (day: string) => string }) {
   return (
-    <ul aria-label="Days of the week" className="flex flex-wrap gap-[var(--space-2)]">
+    <ul aria-label="Days of the week" className="grid grid-cols-5 overflow-hidden rounded-[var(--radius-control)] border border-[var(--line-control)]">
       {days.map((d) => (
-        <li key={d}>
+        <li key={d} className="border-l border-[var(--line-control)] first:border-l-0">
           <Link
             href={href(d)}
             aria-current={d === shown ? "date" : undefined}
             aria-label={`${weekdayName(d, "long")} ${dayWords(d)}`}
-            className={`inline-flex min-h-[var(--tap)] items-center rounded-[var(--radius-pill)] px-[var(--space-4)] text-[length:var(--text-label)] font-semibold no-underline ${d === shown ? "bg-[var(--action)] text-[var(--action-ink)]" : "bg-[var(--action-soft)] text-[var(--action-soft-ink)]"}`}
+            className={`flex min-h-[var(--tap)] items-center justify-center text-[length:var(--text-secondary)] font-semibold no-underline ${d === shown ? "bg-[var(--ink)] text-[var(--ground)]" : "bg-[var(--ground)] text-[var(--ink)] hover:bg-[var(--surface)]"}`}
           >
             {weekdayName(d)}
           </Link>

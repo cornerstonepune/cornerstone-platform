@@ -20,9 +20,9 @@ export function ParentTabs({ tabs, child }: { tabs: readonly ParentTab[]; child?
   return (
     <nav
       aria-label="Parent menu"
-      className="max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-30 max-md:border-t max-md:border-[var(--line)] max-md:bg-[var(--panel)] max-md:pb-[env(safe-area-inset-bottom)] md:mr-auto"
+      className="max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-30 max-md:border-t max-md:border-[var(--line)] max-md:bg-[var(--ground)] max-md:px-[var(--space-0)] max-md:pb-[env(safe-area-inset-bottom)]"
     >
-      <ul className="flex md:gap-[var(--space-1)]">
+      <ul className="flex md:-mb-px md:gap-[var(--space-2)]">
         {tabs.map((t) => {
           const on = current(path, t);
           return (
@@ -30,7 +30,7 @@ export function ParentTabs({ tabs, child }: { tabs: readonly ParentTab[]; child?
               <Link
                 href={child ? `${t.href}?child=${child}` : t.href}
                 aria-current={on ? "page" : undefined}
-                className={`flex min-h-[var(--tap)] items-center justify-center gap-[var(--space-2)] rounded-[var(--radius-control)] text-[length:var(--text-label)] font-semibold no-underline max-md:flex-col max-md:gap-0 max-md:py-[var(--space-1)] md:px-[var(--space-3)] ${on ? "bg-[var(--highlight)] text-[var(--ink)]" : "text-[var(--ink-muted)]"}`}
+                className={`flex min-h-[var(--tap)] items-center justify-center gap-[var(--space-1)] font-semibold no-underline max-md:min-h-[calc(var(--tap)+var(--space-2))] max-md:flex-col max-md:gap-0 max-md:text-[length:var(--text-label)] md:border-b-2 md:px-[var(--space-2)] md:text-[length:var(--text-body)] ${on ? "text-[var(--ink)] md:border-[var(--ink)]" : "text-[var(--ink-muted)] md:border-transparent hover:text-[var(--ink)]"}`}
               >
                 <Icon name={t.icon} size={20} />
                 {t.label}
@@ -56,7 +56,7 @@ export function ParentKids({ kids, shown }: { kids: readonly ParentKid[]; shown?
           <Link
             href={`${page}?child=${k.id}`}
             aria-current={page === path && k.id === shown ? "page" : undefined}
-            className={`inline-flex items-center gap-[var(--space-1)] rounded-[var(--radius-pill)] px-[var(--space-3)] py-[var(--space-1)] text-[length:var(--text-label)] font-semibold no-underline ${k.id === shown ? "bg-[var(--action)] text-[var(--action-ink)]" : "bg-[var(--action-soft)] text-[var(--action-soft-ink)]"}`}
+            className={`inline-flex min-h-[calc(var(--tap)-var(--space-1))] items-center gap-[var(--space-1)] rounded-[var(--radius-pill)] border px-[var(--space-3)] text-[length:var(--text-secondary)] font-semibold no-underline ${k.id === shown ? "border-[var(--ink)] bg-[var(--ink)] text-[var(--ground)]" : "border-[var(--line-control)] bg-[var(--ground)] text-[var(--ink)]"}`}
           >
             <Icon name="child" size={16} />
             {k.name}
