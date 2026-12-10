@@ -1,7 +1,8 @@
 """The Curriculum Studio over HTTP (ADR 0211). Only wiring: the rules are `engine.curriculum.studio`'s. The website asks
 with the engine's key and the signed-in person's email as `actor`."""
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel
 
 from engine.api.deps import get_conn, get_tenant_id, require_engine_key, studio_staff
 from engine.curriculum import studio
@@ -14,3 +15,45 @@ def builds(actor: str, conn=Depends(get_conn, scope="function"), tenant=Depends(
     """Every curriculum being built, each with its ten steps and two gates. 403 without the `studio` right."""
     studio_staff(conn, actor)
     return {"builds": studio.builds(conn, tenant)}
+
+
+@keyed.get("/studio/builds/{build_id}")
+def one_build(
+    build_id: str, actor: str, conn=Depends(get_conn, scope="function"), tenant=Depends(get_tenant_id)
+) -> dict:
+    """One curriculum's run: its chain, each step with its outputs per tab. 403 without the `curriculum` right; 404
+    for a build the school does not have."""
+    studio_staff(conn, actor)
+    found = studio.build(conn, tenant, build_id)
+    if found is None:
+        raise HTTPException(status_code=404, detail="The school has no such curriculum.")
+    return {"build": found}
+
+
+class Fix(BaseModel):
+    actor: str
+    build: str
+    step: str
+    kind: str
+    key: str
+    change: dict
+
+
+@keyed.post("/studio/fixes")
+def fixes(body: Fix, conn=Depends(get_conn, scope="function"), tenant=Depends(get_tenant_id)) -> dict:
+    """One person's fix to a step's answer or mapping: the change and its fix-log row, in one transaction."""
+    sid = studio_staff(conn, body.actor)
+    try:
+        fixed = studio.fix(
+            conn,
+            tenant,
+            sid,
+            build_id=body.build,
+            step=body.step,
+            kind=body.kind,
+            key=body.key,
+            change=body.change,
+        )
+    except studio.Refused as no:
+        raise HTTPException(status_code=no.status, detail=str(no)) from no
+    return {"fix": fixed}

@@ -48,3 +48,27 @@ export async function names(): Promise<{ subject: Map<string, string>; source: M
   ]);
   return { subject: new Map(subjects.map((s) => [s.code, s.name])), source: new Map(frameworks.map((f) => [f.code, f.name])) };
 }
+
+/** One row a step wrote (its Answers tab) or a link it made (its Mappings tab), as the engine gives it. */
+export type Row = Record<string, string | number | boolean | string[] | null>;
+/** One step of one build with its tabs (`GET /studio/builds/{id}`): what it wrote, the links it made, its prompt, its fixes. */
+export type RunStep = Step & {
+  accuracy?: number | null;
+  answers: Row[] | null;
+  mappings?: Row[] | null;
+  fixes?: Row[];
+  /** The words an AI step runs on (its purpose's active version, else the newest), or null for a step that runs on no prompt. */
+  prompt?: { purpose: string; version: number; active: boolean; text: string; model: string } | null;
+};
+export type Run = Omit<Build, "steps"> & { steps: RunStep[] };
+
+/** One build as the engine gives it for `actor` (who must hold the `curriculum` right); null when the school has no such build. */
+export async function run(actor: string, id: string): Promise<Run | null> {
+  const res = await engineGet(`/studio/builds/${encodeURIComponent(id)}?actor=${encodeURIComponent(actor)}`);
+  if (res.status === 404) return null;
+  if (!res.ok) throw new EngineDown("The engine could not give this curriculum. Try again in a minute.");
+  return ((await res.json()) as { build: Run }).build;
+}
+
+/** "AI kept as is n%": the share of the machine's rows no person fixed, or null where the step made none. */
+export const kept = (s: { accuracy?: number | null }): string | null => (s.accuracy == null ? null : `AI kept as is ${Math.round(s.accuracy * 100)}%`);
