@@ -12,6 +12,7 @@ import { childNames } from "@/lib/queries-children";
 import { needRight } from "@/lib/rights";
 import type { Column } from "@/lib/ux-rules";
 import { sql } from "@/lib/db";
+import { grades } from "@/lib/queries";
 import { assessmentKey, assessmentTitle } from "../assessment-key";
 
 // Every parent note of an assessment in one list (ADR 0196): each is opened, read and signed on its child's report, one at a time,
@@ -19,7 +20,7 @@ import { assessmentKey, assessmentTitle } from "../assessment-key";
 // class reports. Only the assessments this person can open are read (`assessmentList` keeps to their classes).
 
 const HERE = "/children/assessments/parent-notes";
-type Row = { child_id: string; key: string; roll: string; section: string; written: string; signed: boolean; stale: boolean; name: string; title: string };
+type Row = { child_id: string; key: string; roll: string; section: string; band: string; written: string; signed: boolean; stale: boolean; name: string; title: string };
 type Status = "sign" | "stale" | "signed";
 const STATUS: Record<Status, { state: State; words: string }> = {
   sign: { state: "toConfirm", words: "To read and sign" },
@@ -37,7 +38,7 @@ export default async function ParentNotesPage({ searchParams }: { searchParams: 
   const keys = [...titles.keys()];
   const notes = keys.length
     ? await deadline(sql<Omit<Row, "name" | "title">[]>`
-        select n.child_id::text, n.assessment_key as key, c.roll_no as roll, c.section, to_char(n.created_at, 'YYYY-MM-DD') as written,
+        select n.child_id::text, n.assessment_key as key, c.roll_no as roll, c.section, coalesce(class_band(c.tenant_id, c.section), c.band, '') as band, to_char(n.created_at, 'YYYY-MM-DD') as written,
                n.approved_by is not null as signed,
                exists (select 1 from paper_assessment pa
                        join capture cp on cp.sheet_instance_id = pa.sheet_instance_id and cp.superseded_by is null
@@ -51,8 +52,28 @@ export default async function ParentNotesPage({ searchParams }: { searchParams: 
   const all: Row[] = notes
     .map((n) => ({ ...n, name: names.get(n.child_id) ?? `Sr. No. ${n.roll}`, title: titles.get(n.key) ?? n.key }))
     .sort((a, b) => Number(a.signed) - Number(b.signed) || a.section.localeCompare(b.section) || a.title.localeCompare(b.title) || a.name.localeCompare(b.name));
-  const shown = q.state && q.state in STATUS ? all.filter((r) => statusOf(r) === q.state) : all;
-  const count = (s: Status) => all.filter((r) => statusOf(r) === s).length;
+  // The list grows by a class every paper (Nimish, 10 Dec: "put in proper filters, else the list will become too long"): tags with counts
+  // for state and grade, a class and an assessment to choose, and a child's name to find. It opens on the person's own class, if they
+  // have one with notes and nothing else is chosen; "Every class" shows all. Each tag counts the rows the other filters leave.
+  const g = await deadline(grades());
+  const classes = [...new Set(all.map((r) => r.section))].sort();
+  const own = (me.classes ?? []).filter((c) => classes.includes(c));
+  const bare = !Object.values(q).some((v) => v !== undefined);
+  const cls = q.class || (bare && own.length === 1 ? own[0] : undefined);
+  const grade = q.grade || undefined;
+  const key = q.assessment || undefined;
+  const find = q.q?.trim().toLowerCase() || undefined;
+  const state = q.state && q.state in STATUS ? (q.state as Status) : undefined;
+  const keep = (r: Row, skip?: "state" | "grade") =>
+    (!cls || r.section === cls) && (!key || r.key === key) && (!find || r.name.toLowerCase().includes(find)) &&
+    (skip === "grade" || !grade || r.band === grade) && (skip === "state" || !state || statusOf(r) === state);
+  const shown = all.filter((r) => keep(r));
+  const byState = all.filter((r) => keep(r, "state"));
+  const byGrade = all.filter((r) => keep(r, "grade"));
+  const count = (s: Status) => byState.filter((r) => statusOf(r) === s).length;
+  const bands = [...new Set(all.map((r) => r.band))].sort((a, b) => g.ord(a) - g.ord(b));
+  const papers = [...new Map(all.filter((r) => (!cls || r.section === cls) && (!grade || r.band === grade)).map((r) => [r.key, r.title])).entries()]
+    .sort((a, b) => a[1].localeCompare(b[1]));
   const open = (r: Row) => `${assessmentHref(r.key)}/report/${encodeURIComponent(r.roll)}`;
 
   const columns: Column<Row>[] = [
@@ -74,23 +95,34 @@ export default async function ParentNotesPage({ searchParams }: { searchParams: 
       <div className="grid gap-[var(--space-3)]">
         <FilterBar
           action={HERE}
-          filters={[]}
-          segments={{
+          wrap
+          filters={[
+            { name: "class", label: "Class", value: cls, all: "Every class", starting: !q.class && !!cls, options: classes.map((c) => [c, c] as const) },
+            { name: "assessment", label: "Assessment", value: key, all: "Every assessment", options: (key && !papers.some(([k]) => k === key) ? [...papers, [key, titles.get(key) ?? key] as [string, string]] : papers).map(([k, t]) => [k, t] as const) },
+          ]}
+          search={{ name: "q", value: q.q?.trim() || undefined, placeholder: "Find a child" }}
+          segments={[{
             name: "state",
             label: "State",
-            all: { value: "", label: "All", count: all.length },
+            all: { value: "", label: "All", count: byState.length },
             options: [
               { value: "sign", label: "To sign", count: count("sign"), state: "wait" },
               { value: "stale", label: "Out of date", count: count("stale"), state: "act" },
               { value: "signed", label: "Signed", count: count("signed"), state: "ok" },
             ],
-            value: q.state,
-          }}
+            value: state,
+          }, ...(bands.length > 1 ? [{
+            name: "grade",
+            label: "Grade",
+            all: { value: "", label: "Every grade", count: byGrade.length },
+            options: bands.map((b) => ({ value: b, label: g.name(b) || "No grade", count: byGrade.filter((r) => r.band === b).length })),
+            value: grade,
+          }] : [])]}
         />
         {shown.length ? (
           <DataTable label="Parent notes" columns={columns} rows={shown} rowKey={(r) => `${r.child_id}|${r.key}`} extras={{ attrs: (r) => ({ "data-note": `${r.child_id}|${r.key}` }) }} limit={shown.length} more={{ page: 1, href: () => HERE }} />
         ) : (
-          <p className="text-body">{all.length ? "No note in this state." : "No parent note is written yet. Open an assessment's class report and write the missing notes."}</p>
+          <p className="text-body">{all.length ? "No note fits these filters." : "No parent note is written yet. Open an assessment's class report and write the missing notes."}</p>
         )}
       </div>
     </Screen>

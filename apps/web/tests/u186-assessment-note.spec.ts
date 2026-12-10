@@ -160,6 +160,15 @@ test("5. every note in one list: unsigned first, each opening its child's report
   await expect(page.locator(`[data-note="${kids[BEN]}|${key}"]`)).toContainText("Signed");
   await page.goto("/children/assessments/parent-notes?state=sign");
   await expect(page.locator(`[data-note="${kids[BEN]}|${key}"]`)).toHaveCount(0);
+  // the filters keep a long list short: a child's name, a class, an assessment
+  await page.goto(`/children/assessments/parent-notes?q=${encodeURIComponent(BEN)}`);
+  await expect(page.locator(`[data-note="${kids[BEN]}|${key}"]`)).toHaveCount(1);
+  await expect(page.locator(`[data-note="${kids[ANU]}|${key}"]`)).toHaveCount(0);
+  await page.goto(`/children/assessments/parent-notes?class=${encodeURIComponent(SECTION)}&assessment=${encodeURIComponent(key)}`);
+  await expect(page.locator(`[data-note="${kids[ANU]}|${key}"]`)).toHaveCount(1);
+  await page.goto("/children/assessments/parent-notes?class=No-such-class");
+  await expect(page.locator("[data-note]")).toHaveCount(0);
+  await page.goto("/children/assessments/parent-notes?state=sign");
   await page.locator(`[data-note="${kids[ANU]}|${key}"] [data-open-note]`).click();
   await expect(page.locator("[data-note] [data-note-draft]")).toBeVisible();
 });

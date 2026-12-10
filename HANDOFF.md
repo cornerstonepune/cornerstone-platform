@@ -288,3 +288,5 @@ per-child table the issue proposed; u66's "records the number" branch goes once 
 - 10 Dec, plan PR 1478 (#1398): test_prompt_sheet.py line 225 now allows any subject a school lacks (Nimish OK on card); English sheets come in PR 1477.
 
 - 10 Dec, Studio pages fit at 1440 (claude/studio-ui-fit): home merges Now at + Waiting on, short source names (title has the full one); Start page = one panel for subject, grade and source (sources as a table), purpose 20 words, tips on strand, ours already, gate 1. Local probe 12/12 on both; Studio specs 35 pass.
+
+- 10 Dec, plan/notes-filters: /children/assessments/parent-notes gets filters (Nimish: "the list will become too long"): State and Grade tags with counts (each counts what the other filters leave), Class and Assessment dropdowns, "Find a child" search. Opens on the viewer's own class when they have one and nothing else is chosen. No row cap: the kit has no pagination (UX spec); filters keep it short. u186 test 5 covers search and class. Local u186 test 1 hit "page could not load" on the child report (not touched here); CI is the check.
