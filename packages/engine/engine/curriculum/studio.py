@@ -246,7 +246,7 @@ def _relink(conn: db.Conn, tenant: db.Id, build: dict, key: str, change: dict) -
     `change["statement"]` of the build's framework with `change["fit"]`. A link a person makes is the person's."""
     action = change["action"]
     if action == "add":
-        lo, fw, before = change["lo"], build["source_ref"], None
+        lo, fw, before = _objective(conn, tenant, build, change["lo"])["code"], build["source_ref"], None
         key = f"{lo}/{fw}/{change['statement']}"
     else:
         lo, fw, st = key.split("/", 2)
