@@ -22,12 +22,12 @@ p.mr-line { min-height: 0; padding-block: var(--space-0); } /* read, not a field
 .mr input:user-invalid { border-color: var(--state-late); }
 .mr input[type="number"] { width: 7.5rem; text-align: right; font-variant-numeric: tabular-nums; appearance: textfield; }
 .mr input[type="number"]::-webkit-inner-spin-button, .mr input[type="number"]::-webkit-outer-spin-button { appearance: none; margin: 0; }
-.mr-kinds { list-style: none; margin: 0; padding: 0; display: grid; }
-.mr-kind { padding-block: var(--space-2); border-top: 1px solid var(--line); }
-.mr-kind:first-child { padding-top: 0; border-top: 0; }
-.mr-kind:last-child { padding-bottom: 0; }
+/* the kinds of claim side by side, like the limits above: one tall column of short sentences left the box mostly empty (live probe, 10 Dec) */
+.mr-kinds { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: var(--space-4); }
+.mr-kind { padding: 0; }
 
-/* the ladder: the roles in order, the operations lead lit */
+/* the ladder: the roles in order, the operations lead lit; its box only as wide as the roles */
+[data-section="ladder"] { justify-self: start; }
 .mr-ladder { list-style: none; margin: 0 0 var(--space-1); padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-1); }
 .mr-ladder li { padding: var(--space-0) var(--space-2); border: 1px solid var(--line-control); border-radius: var(--radius-pill); font-size: var(--text-label); font-weight: 600; }
 .mr-ladder li[data-ops] { border-color: var(--action); background: var(--action-soft); color: var(--action-soft-ink); }
