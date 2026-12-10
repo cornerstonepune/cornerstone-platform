@@ -615,8 +615,10 @@
   .b-act-sm { min-height: calc(var(--tap) - var(--space-2)); font-size: var(--text-label); }
   .b-act-primary { min-height: var(--tap); padding-right: var(--space-3); border-color: transparent; background: var(--act); color: var(--action-ink); font-size: var(--text-body); }
   /* a phone or a touch screen keeps the thumb's 44 px for every typed action, small or not (u131, u121) */
+  /* a plain button in a table row, as small as a small typed action on a laptop (a row stays one line, ADR 0213) */
+  .b-btn-sm { min-height: calc(var(--tap) - var(--space-2)); font-size: var(--text-label); box-shadow: none; border-color: var(--line-control); }
   @media (max-width: 767px), (hover: none), (pointer: coarse) {
-    .b-act, .b-act-sm { min-height: var(--tap); }
+    .b-act, .b-act-sm, .b-btn-sm { min-height: var(--tap); }
   }
   .b-act-primary .b-act-i { background: var(--glass); color: var(--action-ink); }
   .b-act-primary:hover { border-color: transparent; filter: brightness(1.08); }
