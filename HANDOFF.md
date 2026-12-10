@@ -32,7 +32,7 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 - Next: B1-B7 page batches in parallel threads (coordinator), each converts its pages and deletes what it replaces. Unverified: grid look on a table with real rows (local copy has no children); live probe v2 baseline still running.
 
 ## Main CI is never cancelled (thread "Speed up the Assessments page", 10 Dec, plan/ci-main-no-cancel)
-- ci.yml concurrency: PR runs grouped by PR number (cancel on push); every other run grouped by its own commit sha, so merges minutes apart no longer replace each other's waiting run (13:52-14:30 UTC 10 Dec: 9 of 11 main runs cancelled, no deploy). migrate.yml already never steps live back when an older commit finishes last.
+- ci.yml concurrency: PR runs grouped by PR number (cancel on push); every other run grouped by its own commit sha, so merges minutes apart no longer replace each other's waiting run (13:52-14:30 UTC 10 Dec: 9 of 11 main runs cancelled, no deploy). migrate.yml's release job now re-checks, just before setting the "live database" status, that no newer main commit is already released (its engine wait can outlast a newer run), so an older build is never promoted after a newer one. Unverified: Vercel's own ordering if two statuses land seconds apart.
 
 ## Page speed (thread "Speed up the Assessments page", 10 Dec, claude/project-thread-gvjddd)
 - Live 10 Dec 06:35 UTC (Nimish's login): /children/assessments 3.6-6.7 s server answer, /my-day 4.3 s, /children 3.9 s, a bare signed-in page 0.35 s. DB: 99.9% cache hits, so CPU-bound; it slows 3-10x while engine jobs (curriculum goal checks 7-10 s each, lesson/question runs) share it.
