@@ -17,7 +17,7 @@ pin and the active row agree on every seeded database (tests/test_prompt_sheet.p
 
 The load never fails as a whole because of a sheet (it runs on every deploy): a sheet whose subject is not a row of the
 school, or whose seeded words differ from the version stored, is skipped and said (a warning, and the returned list).
-The table itself comes from migration 20270331090000, which must run before the code that loads it is deployed.
+The table itself comes from migration 20270401090000, which must run before the code that loads it is deployed.
 """
 
 import functools

@@ -19,7 +19,7 @@ Two commits: the split (f2333f59f) and the round-3 fixes (below, "Round 3").
   `prompt_sheet` by `engine load --settings` (`settings.load_prompts`).
 - `skill_spec.read()` still returns the same `standard` (core + pinned sheet), so spend estimates and every reader are
   unchanged.
-- Migration `supabase/migrations/20270331090000_studio_subject_sheet.sql` (additive, runs twice). Table `prompt_sheet`:
+- Migration `supabase/migrations/20270401090000_studio_subject_sheet.sql` (additive, runs twice). Table `prompt_sheet`:
   - one row per tenant, purpose, subject (FK to `subject`) and version; at most one active row per subject and purpose;
   - a version's words cannot be rewritten or deleted (trigger); only `active` can change;
   - RLS via `apply_conventions`; the engine can insert and update `active`; the website only reads.
@@ -59,7 +59,7 @@ Two commits: the split (f2333f59f) and the round-3 fixes (below, "Round 3").
   runs in `loaders.load_settings` and `load_all` right after `subject_map.load_subjects`. A sheet whose subject is not a
   row of the school, or whose file differs from the version stored, is skipped, logged as a warning and returned.
   Prompt rows are written before it and are unchanged.
-  - **Order, still needed:** migration `20270331090000_studio_subject_sheet.sql` must run on live before the code that
+  - **Order, still needed:** migration `20270401090000_studio_subject_sheet.sql` must run on live before the code that
     loads `prompt_sheet` is deployed (a missing table still stops the load). Merging runs it; needs Nimish's OK.
 - Hidden test `tests/holdout/test_prompt_sheet_hidden.py`: text, version, purpose never updated; never deleted;
   truncate refused; one active per school, subject and purpose; only `active` moves, also as `app_engine`; app_web
