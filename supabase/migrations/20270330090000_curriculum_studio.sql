@@ -67,7 +67,7 @@ create index if not exists curriculum_fix_build_idx on curriculum_fix (tenant_id
 comment on table curriculum_fix is 'Every human change to a machine output (ADR 0211 item 3). Append-only: update and delete are refused. Written only through the engine.';
 
 create or replace function internal.curriculum_fix_append_only() returns trigger
-language plpgsql as $$
+language plpgsql set search_path = public, pg_temp as $$
 begin
   raise exception 'curriculum_fix is append-only: a fix is never changed or deleted (ADR 0211)';
 end $$;
