@@ -111,3 +111,28 @@ def test_lessons_are_priced_by_code_a_maker_and_a_checker_call_each_with_the_one
         "rupees": 12,
         "worst_rupees": 24,
     }
+
+
+def _start(client, email, build, step, only=None):
+    return client.post(
+        "/studio/runs", headers=H, json={"actor": email, "build": build, "step": step, "only": only or []}
+    )
+
+
+def _step(client, email, build, key):
+    got = client.get(f"/studio/builds/{build}", headers=H, params={"actor": email})
+    assert got.status_code == 200, got.text
+    return next(s for s in got.json()["build"]["steps"] if s["key"] == key)
+
+
+def test_starting_step_5_places_the_grades_objectives_in_the_background_and_the_step_shows_its_run_done(engine):
+    client, conn = engine
+    made = studio_rows.a_build(conn)
+    _in_scope(conn)
+    lead = _lead(conn)
+    assert _step(client, lead, made["id"], "units")["count"] == 2
+    got = _start(client, lead, made["id"], "units")
+    assert got.status_code == 202, got.text
+    step = _step(client, lead, made["id"], "units")
+    assert step["count"] == 3  # one new unit, from the objectives' heading
+    assert (step["run"]["id"], step["run"]["state"], step["run"]["done"]) == (got.json()["run"], "done", 3)
