@@ -88,3 +88,14 @@ def test_step_3s_fix_log_says_who_fixed_which_objective_and_its_wording_before_a
         ("TST-LO-2", "answer", str(sid), {"wording": "the child can"}, {"wording": "orders numbers to 1000"})
     ]
     assert fixes[0]["at"]
+
+
+def test_step_4_mappings_are_each_objectives_framework_links_with_their_fit_and_the_objectives_old_name(engine):
+    client, conn = engine
+    made = studio_rows.a_build(conn)
+    studio_rows.an_old_name(conn, "TST-LO-2", "Comparing numbers")
+    maps = _step(client, _lead(conn), made["id"], "link")["mappings"]
+    assert [(m["key"], m["lo"], m["old_names"], m["statement"], m["fit"]) for m in maps] == [
+        (made["links"][0], "TST-LO-1", [], "S1", "meets"),
+        (made["links"][1], "TST-LO-2", ["Comparing numbers"], "S2", "meets"),
+    ]
