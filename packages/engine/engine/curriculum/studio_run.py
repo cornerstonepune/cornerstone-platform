@@ -76,6 +76,46 @@ def progress(conn: db.Conn, tenant: db.Id, found: dict[str, Any]) -> dict[str, A
     return found
 
 
+def home(conn: db.Conn, tenant: db.Id) -> dict[str, Any]:
+    """The Studio's home: every build (`studio.builds`) with what its Studio runs cost and each step's latest run, and
+    the school month's spend on Studio runs against each campaign the Studio's steps spend from (`llm.campaigns`)."""
+    every = studio.builds(conn, tenant)
+    spent = {
+        r["build"]: float(r["inr"])
+        for r in conn.execute(
+            "select request ->> 'build' as build, coalesce(sum(cost_inr), 0) as inr from flow_run"
+            " where tenant_id = %s and flow = %s group by 1",
+            (tenant, FLOW),
+        )
+    }
+    for b in every:
+        b["spent_inr"] = spent.get(b["id"], 0.0)
+        for s in b["steps"]:
+            s["run"] = _run(conn, tenant, b["id"], s["key"])
+    zone = settings.time_zone(conn, tenant)
+    month = float(
+        db.one(
+            conn,
+            "select coalesce(sum(cost_inr), 0) as inr from flow_run where tenant_id = %s and flow = %s"
+            " and started_at >= date_trunc('month', now() at time zone %s) at time zone %s",
+            (tenant, FLOW, zone, zone),
+        )["inr"]
+    )
+    caps = []
+    for name, c in llm_budget.campaigns(conn).items():
+        if {p for ps in _PURPOSES.values() for p in ps} & set(c["purposes"]):
+            got = llm_budget.status(conn, db.tenant_slug(), c["purposes"][0], None) or {"spent_usd": 0.0}
+            rate = c["inr_per_usd"]
+            caps.append(
+                {
+                    "campaign": name,
+                    "cap_inr": c["cap_usd"] * rate,
+                    "spent_inr": round(got["spent_usd"] * rate, 2),
+                }
+            )
+    return {"builds": every, "spend": {"month_inr": month, "caps": caps}}
+
+
 def _build(conn: db.Conn, tenant: db.Id, build_id: str) -> dict[str, Any]:
     found = conn.execute(
         "select id, subject_code, grade, source_ref from curriculum_build where tenant_id = %s and id::text = %s",
@@ -344,6 +384,17 @@ def _questions(conn: db.Conn, tenant: db.Id, b: dict[str, Any], run_id: str, onl
 _STEPS = {"link": _link, "units": _units, "lessons": _lessons, "questions": _questions}
 
 
+def _calls_cost(conn: db.Conn, step: str) -> float:
+    """Rupees the calls of `step`'s purposes have cost in all (each call's own flow_run row, as the adapter keeps it)."""
+    return float(
+        db.one(
+            conn,
+            "select coalesce(sum(cost_inr), 0) as inr from flow_run where flow = any(%s)",
+            (_PURPOSES.get(step, []),),
+        )["inr"]
+    )
+
+
 def _cause(e: Exception) -> str:
     """What stopped a run, as a key of `_WHY`."""
     if isinstance(e, llm_budget.Refused | spend.SpendStop):
@@ -356,6 +407,7 @@ def work(tenant: db.Id, run_id: str) -> None:
     ends the run in error with why, keeping the items already finished, and frees the step to start again."""
     with db.connect() as conn:
         req = db.one(conn, "select request from flow_run where id = %s", (run_id,))["request"]
+        began = _calls_cost(conn, req["step"])
         said: dict[str, Any] = {}
         try:
             b = _build(conn, tenant, req["build"])
@@ -368,9 +420,16 @@ def work(tenant: db.Id, run_id: str) -> None:
             conn.rollback()
             done, status, why = None, "error", str(e)[:2000]
             said = {"why": _WHY[_cause(e)]}
+        # what the run's calls cost: what its step's purposes cost now less what they had cost when it began
         conn.execute(
             "update flow_run set status = %s, error = %s, finished_at = now(), updated_at = now(),"
-            " result = result || %s, idempotency_key = null where id = %s",
-            (status, why, Jsonb({"done": done} if status == "ok" else said), run_id),
+            " result = result || %s, idempotency_key = null, cost_inr = %s where id = %s",
+            (
+                status,
+                why,
+                Jsonb({"done": done} if status == "ok" else said),
+                _calls_cost(conn, req["step"]) - began,
+                run_id,
+            ),
         )
         conn.commit()
