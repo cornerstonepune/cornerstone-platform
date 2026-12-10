@@ -138,7 +138,7 @@ export default async function QuestionBank({ searchParams }: { searchParams: Pro
     <Screen
       stage={`Grades 1 to 4 · ${n(totals.active)} ready`}
       title="Question bank"
-      purpose="What is in the bank for the skills taught in your classes, by level. Open a question to read it as it prints."
+      purpose="The bank's questions for the skills your classes are taught, by level. Open one to read it as it prints."
       next={{ href: "/setup/curriculum", label: "Curriculum" }}
       panel={
         <DetailPanel

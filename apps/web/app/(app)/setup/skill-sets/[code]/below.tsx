@@ -1,6 +1,6 @@
 import Link from "@/components/link";
 import { DataTable } from "@/components/data-table";
-import { Panel } from "@/components/parts";
+import { Section } from "@/components/section";
 import { Question, kindWords } from "@/components/question";
 import type { Column } from "@/lib/ux-rules";
 import { kindsInWords } from "@/lib/worksheet-kinds";
@@ -26,9 +26,9 @@ export function KindsPanel({ kinds, words }: { kinds: Kind[]; words: Words }) {
     { key: "n", label: "Questions", value: (k) => k.n, num: true },
   ];
   return (
-    <Panel title="Kinds of question" aside={`${kinds.length} ${kinds.length === 1 ? "kind" : "kinds"}`}>
+    <Section title="Kinds of question" count={`${kinds.length} ${kinds.length === 1 ? "kind" : "kinds"}`}>
       <DataTable label="Kinds of question" columns={columns} rows={kinds} rowKey={(k) => k.fmt} limit={ALL_ON_ONE_PAGE} more={{ page: 1, href: () => "#" }} />
-    </Panel>
+    </Section>
   );
 }
 
@@ -83,7 +83,7 @@ export function WorksheetsPanel({ s, shown, shownLevel, words }: { s: CountedSki
   const here = `/setup/skill-sets/${s.code}`;
   return (
     <section id="worksheets" className="scroll-mt-6">
-      <Panel title="Worksheets" aside={`${shown.length} ${shownLevel ? `at ${shownLevel}` : "at every level"}`}>
+      <Section title="Worksheets" count={`${shown.length} ${shownLevel ? `at ${shownLevel}` : "at every level"}`}>
         <div className="mb-3 flex flex-wrap items-center gap-2" aria-label="Show worksheets for">
           <Link href={`${here}?level=all#worksheets`} className={`chip ${shownLevel ? "" : "on"}`}>
             Every level
@@ -99,7 +99,7 @@ export function WorksheetsPanel({ s, shown, shownLevel, words }: { s: CountedSki
         ) : (
           <p className="note">No worksheets at this level: it holds too few questions to fill one.</p>
         )}
-      </Panel>
+      </Section>
     </section>
   );
 }

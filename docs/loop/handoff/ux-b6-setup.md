@@ -1,0 +1,18 @@
+# Handoff: UX batch B6, setup pages (ADR 0213)
+
+Thread "Redesign setup pages". Converts /setup and /setup/* (not /setup/curriculum/studio, which the Curriculum Studio thread owns) and /skill-sets/[code]/edit to the kit.
+
+## Done
+- /setup: the cards are one grid (Area | What it holds | Now | Open <area>). Waiting items are fact pills. "Changed lately" is a grid. lib/setup-overview.ts drops the queries the page no longer shows (the page took 11 s on live).
+- /setup/families: one fee column per year (paid, bar, due); daycare and tickets share a column; rows are folded by "Next year to fix" and then by the eldest child's class. Select-many offers "Fee reminders on WhatsApp", a click-list of /fees/<id>/whatsapp links that the office sends by hand (nothing is sent automatically), and "Print chosen".
+- /setup/families/[id]: the parent actions are compact, so the table fits at 1440.
+- /setup/staff, /setup/roles: grids folded by role or reach; switches are table rows.
+- Curriculum, check (grouped by grade), sign-off (grouped by strand), skills, skill sets: typed sign/check/make actions. The skill set page uses Section instead of boxed Panels.
+- Removed: Tile strip on How it works, the families brand CSS, the `thisYear` and `PERSON_TABS` dead exports.
+
+## Left / known
+- The P3 borders, 52 px rows and P7 breadcrumbs fail on every DataTable page until kit PRs 1419 and 1421 merge.
+- How it works keeps its step cards because tests/workflows.spec.ts pins `article`.
+- /setup/blocks is the old design-system gallery (8/12) and is unchanged. Proposed: retire it in favour of the DS-kit; tests u161 and u84 reference it.
+- /setup/objectives, /activities, /skills/[code] and question-bank/[key] return 404 on the local copy (no class or bank data), so they are not measured.
+- Tips go back into section headers once B7's Tip fix merges.

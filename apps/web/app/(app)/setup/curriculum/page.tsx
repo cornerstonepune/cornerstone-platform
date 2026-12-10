@@ -190,8 +190,7 @@ export default async function Curriculum({ searchParams }: { searchParams: Promi
     <Screen
       stage=""
       title="Curriculum"
-      purpose="Grade, subject, unit, objective."
-      details={{ href: "/setup/curriculum/skills", label: "Every skill, with its levels and where it is taught" }}
+      purpose="Every objective the school teaches, by grade, subject and unit. Open one to read and edit it."
       action={
         view !== "appendix" || sect !== "list" ? undefined : <FilterBar
           action={HERE}
@@ -229,20 +228,23 @@ export default async function Curriculum({ searchParams }: { searchParams: Promi
     >
       <nav aria-label="Curriculum views" data-quiet-links className="b-label mb-[var(--space-3)] flex flex-wrap items-center gap-x-[var(--space-3)] gap-y-[var(--space-1)]">
         {view === "flow" ? null : (
-          <Link href={viewAt("flow")} data-view-link="flow" className="underline underline-offset-4">
+          <Link href={viewAt("flow")} data-view-link="flow" className="inline-flex min-h-[var(--space-5)] items-center underline underline-offset-4">
             Back to the curriculum
           </Link>
         )}
         {view === "appendix" ? null : (
-          <Link href={viewAt("appendix")} data-view-link="appendix" className="b-muted underline underline-offset-4">
+          <Link href={viewAt("appendix")} data-view-link="appendix" className="b-muted inline-flex min-h-[var(--space-5)] items-center underline underline-offset-4">
             Appendix
           </Link>
         )}
         {view === "review" ? null : (
-          <Link href={viewAt("review")} data-view-link="review" className="b-muted underline underline-offset-4">
+          <Link href={viewAt("review")} data-view-link="review" className="b-muted inline-flex min-h-[var(--space-5)] items-center underline underline-offset-4">
             To review <span className="b-num">({toReview})</span>
           </Link>
         )}
+        <Link href="/setup/curriculum/skills" data-view-link="skills" className="b-muted inline-flex min-h-[var(--space-5)] items-center underline underline-offset-4">
+          Every skill, with its levels
+        </Link>
       </nav>
       {view === "review" ? (
         <>

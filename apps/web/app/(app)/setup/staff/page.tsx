@@ -71,6 +71,12 @@ export default async function StaffPage({ searchParams }: Props) {
     { key: "late", label: "Notes late", width: "5rem", num: true, value: (p) => p.notesLate },
     { key: "lines", label: "Lines accepted / changed / removed", width: "8rem", num: true, value: (p) => (p.lines ? `${p.lines.accepted} / ${p.lines.changed} / ${p.lines.removed}` : null) },
   ];
+  type GrantChange = (typeof changes)[number];
+  const changeColumns: Column<GrantChange>[] = [
+    { key: "what", label: "What changed", value: (c) => c.line, cell: (c) => <EntityText text={c.line} name={c.who} kind="staff" id={c.whoId} /> },
+    { key: "by", label: "By", width: "16rem", value: (c) => c.note, cell: (c) => <EntityText text={c.note} name={c.by} kind="staff" id={c.byId} /> },
+    { key: "at", label: "When", width: "8rem", value: (c) => shortDate(c.at) },
+  ];
   // the summary: how many people, and how many hold each of the first three roles in the roles' own order (whole counts, never a rank)
   const byRole = [...Map.groupBy([...all].sort((a, b) => a.roleOrd - b.roleOrd), (p) => p.roleLabel)].slice(0, 3);
   const stats = [{ id: "staff", n: all.length, line: "on the staff" }, ...byRole.map(([label, people]) => ({ id: label, n: people.length, line: label }))];
@@ -102,23 +108,33 @@ export default async function StaffPage({ searchParams }: Props) {
         keep={{ open: q.open }}
       />
       {shown.length ? (
-        <DataTable label="Staff" columns={columns} rows={shown} rowKey={(p) => p.id} counted more={{ by: (p) => p.roleLabel.replace(/ \(.*\)$/, "") }} />
+        <DataTable
+          label="Staff"
+          columns={columns}
+          rows={shown}
+          rowKey={(p) => p.id}
+          limit={shown.length}
+          more={{ page: 1, href: () => HERE }}
+          folds={[...Map.groupBy(shown, (p) => p.roleLabel.replace(/ \(.*\)$/, ""))].map(([role, rows]) => ({
+            key: role,
+            open: true,
+            rows,
+            head: <h3 className="text-[length:var(--text-title-small)] font-semibold">{role} <span className="text-[var(--ink-muted)]">{rows.length}</span></h3>,
+          }))}
+        />
       ) : (
         <p className="text-[length:var(--text-label)] text-[var(--ink-muted)] mt-2">Nobody matches these filters.</p>
       )}
-      <section aria-label="Last changes to grants" className="mt-6">
-        <h2 className="mb-2 text-body">Last changes to grants</h2>
+      <section aria-labelledby="grant-changes" className="mt-[var(--space-6)] grid gap-[var(--space-2)]">
+        <h2 id="grant-changes" className="text-[length:var(--text-title-section)] font-semibold">Last changes to grants</h2>
         {changes.length ? (
-          <ul className="grid gap-2">
-            {changes.map((c) => (
-              <li key={c.id}>
-                <EntityText text={c.line} name={c.who} kind="staff" id={c.whoId} />
-                <div className="text-[length:var(--text-label)] text-[var(--ink-muted)]">
-                  <EntityText text={c.note} name={c.by} kind="staff" id={c.byId} /> {shortDate(c.at)}
-                </div>
-              </li>
-            ))}
-          </ul>
+          <DataTable
+            label="Last changes to grants"
+            columns={changeColumns}
+            rows={changes}
+            rowKey={(c) => c.id}
+            more={{ page: 1, href: () => HERE }}
+          />
         ) : (
           <p className="text-[length:var(--text-label)] text-[var(--ink-muted)]">No grant has been added or ended yet.</p>
         )}

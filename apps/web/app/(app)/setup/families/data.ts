@@ -23,13 +23,6 @@ export type Child = {
 };
 export type Parent = { id: string; relation: string; first: string; last: string; phone: string | null; email: string | null; consent: boolean };
 
-/** The latest year that has started: in the summer gap (this year ended, next not started) it is still the year just ended. */
-export async function thisYear(): Promise<{ id: string; endsOn: string } | null> {
-  const [r] = await sql<{ id: string; endsOn: string }[]>`
-    select id::text, ends_on::text as "endsOn" from academic_year where tenant_id = ${school()} and starts_on <= ${today()} order by starts_on desc limit 1`;
-  return r ?? null;
-}
-
 /** The school's earliest year that starts after this year ends: the year being set up. */
 export async function nextYear(): Promise<Next | null> {
   const [r] = await sql<Next[]>`

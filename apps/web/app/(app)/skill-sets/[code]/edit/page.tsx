@@ -23,7 +23,7 @@ export default async function EditSkillWords({ params, searchParams }: Props) {
       <PageHeader
         stage={`Curriculum · ${s.name}`}
         title="Change the description and each level's sentence"
-        sub="What the child can do, and what each level asks of them, in the school's words. The rule every question is checked against stays as it is."
+        sub="What the child can do, and what each level asks, in the school's words. The checking rule stays."
       />
       <Body>
         {q.error === "required" ? <Notice tone="terracotta">Every box needs words. Nothing was saved.</Notice> : null}
