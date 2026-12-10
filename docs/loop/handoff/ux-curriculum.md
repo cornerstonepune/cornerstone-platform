@@ -17,3 +17,8 @@ Thread "Redesign the curriculum experience". Nimish, 2026-12-10: "the curriculum
 - All lists is one table under the filter row: the subject chips and topic list beside it are gone (Subject and Topic are filters), `components/curriculum/navigator.tsx` deleted; the Origin column dropped (Filled already says sheet/machine/person; Origin stays a filter), so the table no longer runs off the right at 1440.
 - Skills and levels says what waits once: the amber waiting line with a typed sign link; the duplicate green button is gone.
 - Studio and Sign-off lose the extra "Curriculum" eyebrow line (the tabs and breadcrumb say it).
+
+## Pass 3: each tab names itself (plan/curriculum-tab-headings)
+- h1: Map "Curriculum", To review "To review", All lists "All lists", Skills "Skills and levels" (Studio and Sign-off already had their own).
+- Four spec lines that pinned "Curriculum" on those views now pin the new words (u74:125, u104:164, m1-13:107, screens.spec skills row). Nimish's card, 10 Dec.
+- Tab counts stay off: To review's counts take seconds on live; add them when those reads are fast.

@@ -161,7 +161,7 @@ test("the old Objectives address leads to the appendix's Objectives list, its ch
   const got = new URL(page.url()).searchParams;
   expect(["view", "part", "subject", "topic"].map((k) => got.get(k))).toEqual(["appendix", "objectives", SUBJECT, TOPIC]);
   await expect(page.locator("[data-total]")).toHaveAttribute("data-total", "12");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Curriculum");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("All lists");
 });
 
 const approvals = async () => (await sql<{ n: number }[]>`select count(*)::int as n from approval where kind = 'curriculum_link' and target like 'G9~ART~%'`)[0].n;
