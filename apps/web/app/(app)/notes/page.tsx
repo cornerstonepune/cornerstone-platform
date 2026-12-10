@@ -1,9 +1,9 @@
 import Link from "@/components/link";
+import { ActionLink } from "@/components/ui/action";
 import { DataTable } from "@/components/data-table";
 import { DetailPanel, parseOpen } from "@/components/detail-panel";
 import { EmptyState } from "@/components/empty-state";
 import { FilterBar } from "@/components/filter-bar";
-import { KanbanBoard, ViewToggle, type KCard } from "@/components/kanban-board";
 import { PeekChip, PeekHost } from "@/components/peek-names";
 import { Screen } from "@/components/app-frame";
 import { StatusChip, type State } from "@/components/status-chip";
@@ -18,8 +18,8 @@ import { pageOf } from "@/lib/ux-rules";
 import { noteOf, noteOpened, noteTitle, OpenNote } from "./note-panel";
 import { needRight } from "@/lib/rights";
 
-// Notes (UI-3a; page charter Part C, "Notes / A note": a Workspace). On the left every note of her classes, waiting, confirmed and left
-// unconfirmed, as rows or lanes; choosing one opens it on the right (`?open=note:<id>&tab=`), its marks to confirm, or (a confirmed one) to
+// Notes (UI-3a; page charter Part C, "Notes / A note": a Workspace; ADR 0213). On the left every note of her classes, waiting, confirmed and
+// left unconfirmed, as one grid, the late first; choosing one opens it on the right (`?open=note:<id>&tab=`), its marks to confirm, or (a confirmed one) to
 // correct, without leaving the list; its own address (/notes/<id>) is the same panel opened full page. With nothing chosen the right side
 // counts the notes by state. The notes are the engine's (POST /voice/class-notes): her own notes of a class she holds, one day at a time, so
 // the week she chose is read a day at a time. A coordinator reads every class's notes and opens none: a note is read for its author only.
@@ -29,7 +29,7 @@ const STATES: Record<string, string> = { to_confirm: "To confirm", confirmed: "C
 const day = (iso: string, back: number) => new Date(Date.parse(`${iso}T00:00:00Z`) - back * 86_400_000).toISOString().slice(0, 10);
 
 type Row = ClassNote & { klass: string; class_id: string };
-type Q = { class?: string; state?: string; week?: string; view?: string; page?: string; open?: string; tab?: string };
+type Q = { class?: string; state?: string; week?: string; page?: string; open?: string; tab?: string };
 const chipOf = (n: ClassNote): { state: State; words: string } =>
   n.state === "confirmed" ? { state: "done", words: "Confirmed" }
   : n.state === "left_unconfirmed" ? { state: "late", words: "Late" }
@@ -48,7 +48,6 @@ export default async function Notes({ searchParams }: { searchParams: Promise<Q>
   const q = await searchParams;
   const week: Week = q.week && q.week in WEEKS ? (q.week as Week) : "fortnight";
   const state = q.state && q.state in STATES ? q.state : undefined;
-  const view = q.view === "table" || coord ? "table" : "board";
   const classes = q.class ? my.classes.filter((c) => c.id === q.class) : my.classes;
   const [today, zone] = await Promise.all([schoolToday(), schoolZone()]);
   const [span, skip] = [WEEKS[week][1], week === "last" ? 7 : 0];
@@ -67,7 +66,7 @@ export default async function Notes({ searchParams }: { searchParams: Promise<Q>
   const names = await activityNames(all.flatMap((n) => (n.activity ? [n.activity] : [])));
   // the list's own address: its filters, view and page; `open`/`tab` name the note shown on the right
   const href = (extra: Record<string, string>) => {
-    const p = new URLSearchParams({ ...(q.class ? { class: q.class } : {}), ...(state ? { state } : {}), ...(q.week ? { week } : {}), ...(view === "table" ? { view } : {}), ...(q.page ? { page: q.page } : {}), ...extra });
+    const p = new URLSearchParams({ ...(q.class ? { class: q.class } : {}), ...(state ? { state } : {}), ...(q.week ? { week } : {}), ...(q.page ? { page: q.page } : {}), ...extra });
     return `/notes${p.size ? `?${p}` : ""}`;
   };
   const openHref = (id: string) => href({ open: `note:${id}` });
@@ -78,10 +77,6 @@ export default async function Notes({ searchParams }: { searchParams: Promise<Q>
   const title = (n: Row) => noteTitle(n, names);
   const when = (n: Row) => new Date(n.received_at).toLocaleString("en-IN", { timeZone: zone, day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false });
   const named = (n: Row) => `${n.children.length} ${n.children.length === 1 ? "child" : "children"} named`;
-  const card = (n: Row): KCard => ({ key: n.note_id, kind: "note", title: title(n), sub: `${n.typed ? "Form" : "Voice note"} · ${named(n)} · ${n.klass}`, href: openHref(n.note_id), openKey: `note:${n.note_id}`, selected: chosen?.id === n.note_id, state: chipOf(n).state });
-  const lane = (key: string, label: string, state: State, rows: Row[]) => ({ key, label, state, count: rows.length, empty: "Nothing here", cards: rows.map(card) });
-  const waiting = all.filter((n) => group(n) !== "confirmed");
-  const done = all.filter((n) => group(n) === "confirmed");
   const paged = pageOf(all, Number(q.page) || 1);
   const kid = (id: string) => kids[id];
   const count = (k: string) => all.filter((n) => group(n) === k).length;
@@ -90,20 +85,20 @@ export default async function Notes({ searchParams }: { searchParams: Promise<Q>
       <Screen
         stage={`${everyClass.length === 1 ? everyClass[0][1] : coord ? "Every class" : "Your classes"} · ${WEEKS[week][0].toLowerCase()}`}
         title="Notes"
-        purpose="Every note of your classes: waiting, confirmed, left unconfirmed. Choose one to confirm its marks, or to correct a confirmed one."
+        purpose="Every note of your classes, late first. Open one to confirm its marks, or correct a confirmed one."
         action={
           coord ? (
             <Link href="/my-day" className="btn secondary">
               Back to Today
             </Link>
           ) : oldest ? (
-            <Link href={openHref(oldest.note_id)} scroll={false} className="btn">
+            <ActionLink kind="sign" primary href={openHref(oldest.note_id)} scroll={false}>
               Confirm the oldest
-            </Link>
+            </ActionLink>
           ) : (
-            <Link href="/my-day" className="btn">
+            <ActionLink kind="make" primary href="/my-day">
               Record on a lesson
-            </Link>
+            </ActionLink>
           )
         }
         next={{ href: "/my-day", label: "Today" }}
@@ -138,22 +133,14 @@ export default async function Notes({ searchParams }: { searchParams: Promise<Q>
       >
         <FilterBar
           action="/notes"
-          keep={{ view: view === "table" ? "table" : undefined }}
           filters={[
             ...(everyClass.length > 1 ? [{ name: "class", label: "Class", value: q.class, all: "All classes", options: everyClass.map(([id, words]) => [id, words] as const) }] : []),
             { name: "state", label: "State", value: state, all: "All", options: Object.entries(STATES) },
             { name: "week", label: "Week", value: q.week ? week : undefined, all: "This fortnight", options: Object.entries(WEEKS).map(([k, v]) => [k, v[0]] as const) },
           ]}
         />
-        {coord ? null : (
-          <div className="mb-3">
-            <ViewToggle current={view} views={[{ key: "table", label: "Table", icon: "table", href: viewHref(q, "table") }, { key: "board", label: "Board", icon: "board", href: viewHref(q, "board") }]} />
-          </div>
-        )}
         {all.length === 0 ? (
           <EmptyState next={coord ? undefined : { href: "/my-day", label: "Record on a lesson" }}>No notes yet this fortnight.</EmptyState>
-        ) : view === "board" ? (
-          <KanbanBoard lanes={[lane("to_confirm", "To confirm", "toConfirm", waiting), lane("confirmed", "Confirmed", "done", done)]} />
         ) : (
           <DataTable
             label="Notes"
@@ -163,12 +150,14 @@ export default async function Notes({ searchParams }: { searchParams: Promise<Q>
             extras={{ attrs: (n): Record<string, string> => (chosen?.id === n.note_id ? { "data-selected": "" } : {}) }}
             columns={[
               { key: "when", label: "When", value: when },
-              { key: "activity", label: "Activity", value: title, cell: (n) => (<><span>{title(n)}</span><br /><span className="muted">{n.klass}</span></>) },
-              { key: "by", label: "By", value: (n) => (n.typed ? "form" : "voice") },
-              { key: "state", label: "State", status: true, value: (n) => chipOf(n).words, cell: (n) => <StatusChip state={chipOf(n).state} words={chipOf(n).words} round /> },
+              { key: "activity", label: "Activity", value: title, cell: (n) => <OpenNote href={openHref(n.note_id)} id={n.note_id}>{title(n)}</OpenNote> },
+              { key: "class", label: "Class", width: "10rem", value: (n) => n.klass },
+              { key: "by", label: "By", width: "6rem", value: (n) => (n.typed ? "form" : "voice") },
+              { key: "state", label: "State", width: "10rem", status: true, value: (n) => chipOf(n).words, cell: (n) => <StatusChip state={chipOf(n).state} words={chipOf(n).words} round /> },
               {
                 key: "children",
                 label: "Children named",
+                width: "14rem",
                 value: (n) => n.children.length,
                 cell: (n) => (
                   <ul className="b-nchips">
@@ -177,22 +166,11 @@ export default async function Notes({ searchParams }: { searchParams: Promise<Q>
                   </ul>
                 ),
               },
-              { key: "next", label: "Next", status: true, keep: true, value: (n) => n.state, cell: (n) => (coord ? <span className="muted">Read only</span> : <OpenNote href={openHref(n.note_id)} id={n.note_id} className="btn">{n.state === "confirmed" ? "Open" : n.state === "being_read" ? "Reading" : "Confirm"}</OpenNote>) },
+              { key: "next", label: "Next", width: "9rem", keep: true, value: (n) => n.state, cell: (n) => (coord ? <span className="muted">Read only</span> : n.state === "confirmed" || n.state === "being_read" ? <OpenNote href={openHref(n.note_id)} id={n.note_id} className="btn secondary">{n.state === "confirmed" ? "Open" : "Reading"}</OpenNote> : <ActionLink kind="sign" small href={openHref(n.note_id)} scroll={false} data-open-key={`note:${n.note_id}`}>Confirm</ActionLink>) },
             ]}
           />
         )}
       </Screen>
     </PeekHost>
   );
-}
-
-/** The address of the other view: the filters kept, the page and the note chosen left behind. */
-function viewHref(q: Q, view: "table" | "board") {
-  const p = new URLSearchParams();
-  for (const k of ["class", "state", "week"] as const) {
-    const v = q[k];
-    if (v) p.set(k, v);
-  }
-  if (view === "table") p.set("view", "table");
-  return `/notes${p.size ? `?${p}` : ""}`;
 }
