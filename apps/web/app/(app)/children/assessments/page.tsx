@@ -173,7 +173,7 @@ export default async function AssessmentsPage({ searchParams }: Props) {
       : sk.length === 1 ? (sk[0].length <= SHORT_NAME ? sk[0] : "1 skill")
       : lead.length <= SHORT_NAME ? `${lead} + ${sk.length - 1} more`
       : `${sk.length} skills`;
-    const levels = new Set(lv).size === 1 ? lv[0] : lv.join(", ");
+    const levels = [...new Set(lv)].join(", "); // each level once: "Hard, Medium", never "Hard, Hard, Medium"
     return [manyTopics ? topicOf(topicKey(r)) : null, what, levels || null].filter(Boolean).join(" · ");
   };
   const fullOf = (r: Row) => {

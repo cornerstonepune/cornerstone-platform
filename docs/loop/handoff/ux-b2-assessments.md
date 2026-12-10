@@ -26,3 +26,4 @@ Thread "Redesign assessments pages", 10 Dec 2026.
 ## 10 Dec, tabs (plan/ux-b2-tabs)
 - /children/assessments and /library carry `<AssessmentTabs />` (from PR 1482) above the Screen, the same as /make.
 - Local: screens laptop /library and phone "a paper…" fail on main too; laptop /children/assessments passes when run alone (it failed once under load).
+- Levels said once each ("Hard, Medium"), from the live check 15:06 UTC.
