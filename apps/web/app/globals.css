@@ -292,6 +292,7 @@ table.grid tbody tr:last-child > * { border-bottom: 0; }
    control, so a row is about 44 px, not 70; on a phone or a touch screen it keeps the thumb's 44 px (the rule below). */
 @media (min-width: 768px) and (hover: hover) and (pointer: fine) {
   table.grid td .btn,
+  table.grid td [data-slot="button"],
   table.grid td .chip,
   summary .btn,
   summary .chip {
@@ -837,7 +838,8 @@ table.grid tbody tr[data-tone="wait"] td.lead {
 @media (min-width: 768px) {
   .data-table table.grid td {
     height: 40px; /* ADR 0213 rule 4: a row about 40 px (was 52; the probe's P3 fails a row over 44) */
-    padding: var(--space-1) var(--space-2);
+    /* 4 px above and below: a 32 px chip or action + 8 + the 1 px line = 41 px, under the 44 px limit (6 px made 45) */
+    padding: var(--space-0) var(--space-2);
     border-bottom: 1px solid var(--surface);
   }
   .data-table table.grid tbody tr:last-child td {

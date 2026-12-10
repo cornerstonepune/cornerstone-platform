@@ -9,7 +9,8 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
 
 ## UX batch B2, assessments (thread "Redesign assessments pages", 10 Dec)
-- Kit fix (claude/project-thread-4qpggu, PR 1419): trail.tsx no longer hides on a top-level page; it shows back/forward + "Group › Page" (Teaching › Assessments) (P7 "no breadcrumb" on /children/assessments and every nested top-level route).
+- Kit fix (claude/project-thread-4qpggu, PR 1419): trail.tsx no longer hides on a top-level page; it shows back/forward + "Group › Page" (Teaching › Assessments) (P7 "no breadcrumb" on /children/assessments and every nested top-level route). MERGED 10 Dec.
+- Kit row fix (PR after 1419): a kit `Button` in a table cell is compact (32 px) on a fine pointer like `.btn`/`.b-act`; DataTable cells pad 4 px above and below, so a row with a 32 px chip or action is 41 px (P3 limit 44). Typed actions (`.b-act`, `.b-act-sm`) are 44 px on a phone or touch screen.
 - Pages PR next on plan/ux-b2-assessments: Assessments = one table, grade switch, topic groups, typed next action, ticks print. Then [key], [roll], report, upload, across, library, taxonomy, materials review.
 
 ## SectionTabs, a kit part (thread "Redesign fees, money and stock pages", B5, 10 Dec)
@@ -22,7 +23,7 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 - ADR 0213 ACCEPTED (Nimish 12:38 + 12:52 IST): 14 principles, 12 measured by docs/ux/probe.js; goal, thresholds, batches B0-B7 and log in docs/ux/GOAL.md. Read GOAL.md before any screen work.
 - B0 kit in this PR: type tokens up (body 15, min 13, h1 26), table.grid = white 4-side grid at body size, StatTiles = fact pills, white segments/empty/summary, components/ui/action.tsx (8 typed kinds, data-action), tip.tsx, select-bar.tsx + DataTable `select`, back/forward in trail.tsx, icons act-*/tip. Look: design/wireframes/SO-ux-kit.html.
 - Sweep: `cd apps/web && node ../../docs/ux/sweep.mjs --base <url> --cookie cs_staff=<v>` writes docs/ux/scoreboard.json; `--check` = ratchet. Not a test (check_pr rule 7).
-- Probe v2.1 (plan/ux-probe-list): phone cards (table.list < 768 px) are checked by card rules, not grid rules (P3), and labelled lists don't count as unbroken stretches (P6). Card title link now 44 px tall (globals.css). Checked on local /children at 390 (cut-off and off-grid cards still fail when injected).
+- Probe v2.2 (PR 1424 merged + plan/ux-probe-strips: P5 strips only side by side): phone cards (table.list < 768 px) are checked by card rules, not grid rules (P3), and labelled lists don't count as unbroken stretches (P6). Card title link now 44 px tall (globals.css). Checked on local /children at 390 (cut-off and off-grid cards still fail when injected).
 - Next: B1-B7 page batches in parallel threads (coordinator), each converts its pages and deletes what it replaces. Unverified: grid look on a table with real rows (local copy has no children); live probe v2 baseline still running.
 
 ## Page speed (thread "Speed up the Assessments page", 10 Dec, claude/project-thread-gvjddd)

@@ -60,6 +60,7 @@ Each batch: convert its pages to the kit, delete the code it replaces (dead expo
 ## Log (newest first; one line per batch run)
 
 - 10 Dec 2026, B1 (local copy + u107 rows, 1440): my-day 7->10, make 7->10, make/[class] 7->9, period 8->10, notes 10, timetable 11, materials 10->12, make/week 11->12, build/delayed 12. Left: P3 outer borders, P7 menu label (B3 kit); P4 make/[class] (no approve-all, Nimish 24 Oct); /period child squares are a card grid. Probe flags an sr-only file input as a small target.
+- 10 Dec 2026: probe v2.2: P5 strips count only cells side by side (same top), not stacked phone cards or lists (B3).
 - 10 Dec 2026: probe v2.1: phone card lists checked by card rules (was: failed as grid rows at 390, found by B3); card title link 44 px tall; P7 reads the lit menu link's accessible name (the visible one on a phone); P12 matches NaN by case and as a word ("consonant", B6); the Screen details link is 44 px tall; P4 counts only lists whose first column is the child, family, paper or staff member (B5).
 - 10 Dec 2026: kit PR (B0) opened: type 15/13 px minimum, white grids, facts pills, typed actions, select-many, tips, back/forward.
 - 10 Dec 2026: spec approved; probe v2 (visual borders, oversized boxes by used space, cut-off tables, inline-link exemption); 4 samples 12/12 at 1440 (+ parent at 390); live baseline running.

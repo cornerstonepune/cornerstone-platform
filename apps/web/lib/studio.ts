@@ -131,3 +131,91 @@ export async function estimate(actor: string, id: string, step: string, only?: s
 
 /** Rupees as a person reads a price: whole rupees, always up, so a price is never less than it will be. */
 export const rupees = (n: number): string => `₹${Math.ceil(n).toLocaleString("en-IN")}`;
+
+/** One lesson of a build as the engine gives it (#1396, `GET /studio/builds/{id}/lessons/{code}`): its three parts in order, code's checks
+ *  over its words as they stand, the checker's note, its objective's questions at each level, where it waits and its signatures. */
+export type LessonPart = { part: "engage" | "understand" | "connect"; minutes: number | null; steps: string[] };
+export type LessonCheck = { name: string; ok: boolean; says: string };
+export type Signing = {
+  /** ADR 0200's setting: the named signer alone (`pre_educator`), or an educator then the signer's countersign. */
+  mode: "pre_educator" | "educator_then_countersign";
+  signer: string | null;
+  next: "sign" | "countersign" | null;
+  can_sign: boolean;
+  /** The version a person reads (one more for each fix), and `seen`, the lesson's fingerprint: any change since, by anyone, refuses. */
+  version: number;
+  seen: string;
+  signed_by: string | null;
+  signed_at: string | null;
+  countersigned_by: string | null;
+  countersigned_at: string | null;
+};
+export type Lesson = {
+  code: string;
+  build: string;
+  subject: string;
+  grade: string;
+  lo: string;
+  objective: string;
+  old_names: string[];
+  unit: string;
+  unit_title: string;
+  title: string;
+  outcome: string;
+  engage_kind: string;
+  parts: LessonPart[];
+  misconception: string;
+  response: string;
+  materials: string[];
+  minutes: number;
+  status: string;
+  pre_educator: boolean;
+  checks: LessonCheck[];
+  /** Who checked it; the checker keeps no note, so none is shown. */
+  checker: { by: string } | null;
+  questions: { level: string; count: number; example: string | null }[];
+  queue: { waiting: number; at: number | null; oldest_days: number | null; previous: string | null; next: string | null };
+  signing: Signing;
+};
+
+/** Lesson `code` of build `id` for `actor` (who must hold the `curriculum` right); null when it is not a lesson of that build, "refused"
+ *  when the engine refuses the person (403), which the page shows as a refusal, never as the engine being down. */
+export async function lesson(actor: string, id: string, code: string): Promise<Lesson | null | "refused"> {
+  const res = await engineGet(`/studio/builds/${encodeURIComponent(id)}/lessons/${encodeURIComponent(code)}?actor=${encodeURIComponent(actor)}`);
+  if (res.status === 404) return null;
+  if (res.status === 403) return "refused";
+  if (!res.ok) throw new EngineDown("The engine could not give this lesson. Try again in a minute.");
+  return ((await res.json()) as { lesson: Lesson }).lesson;
+}
+
+/** What Start a curriculum offers (#1397, drawing s2), all from the school's rows (`GET /studio/library`): its subjects and grades, the
+ *  subject's frameworks in the library (each with its statements, the levels the grade uses and how many statements that is), the chosen
+ *  framework's strands at those levels, and the subject and grade's own objectives and units. */
+export type Library = {
+  subjects: { code: string; name: string }[];
+  grades: { code: string; name: string }[];
+  frameworks: { code: string; name: string; statements: number; levels: string[]; at_grade: number }[];
+  strands: { strand: string; codes: string[]; statements: number; objectives: number }[];
+  own: { objectives: number; units: number };
+};
+export async function library(actor: string, subject: string, grade: string, framework: string): Promise<Library> {
+  const q = new URLSearchParams({ actor, subject, grade, framework });
+  const res = await engineGet(`/studio/library?${q}`);
+  if (!res.ok) throw new EngineDown("The engine could not give the school's library. Try again in a minute.");
+  return (await res.json()) as Library;
+}
+
+/** A start's choice: subject, grade, source (`framework` with its code, or the school's own `objectives`) and the strands (none: all). */
+export type Choice = { subject: string; grade: string; source_kind: "framework" | "objectives"; source_ref: string; strands: string[] };
+/** What Start would run, steps 3 to 5, priced by the engine's code before anything is made, and each campaign the steps spend from: its cap,
+ *  its spend so far and the worst case of all the steps that spend from it, added up, which is what Start is refused on. */
+export type StartCap = { campaign: string; cap_inr: number; spent_inr: number; worst_inr: number };
+export type StartEstimate = { steps: (Estimate & { step: string })[]; rupees: number; worst_rupees: number; statements: number; caps: StartCap[] };
+export async function startEstimate(actor: string, c: Choice): Promise<StartEstimate | null> {
+  const q = new URLSearchParams({ actor, subject: c.subject, grade: c.grade, source_kind: c.source_kind, source_ref: c.source_ref });
+  for (const s of c.strands) q.append("strands", s);
+  const res = await engineGet(`/studio/start/estimate?${q}`);
+  if (res.status === 400 || res.status === 409) return null;
+  if (!res.ok) throw new EngineDown("The engine could not price this start. Try again in a minute.");
+  return ((await res.json()) as { estimate: StartEstimate }).estimate;
+}

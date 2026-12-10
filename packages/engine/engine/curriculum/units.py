@@ -34,9 +34,14 @@ class Plan:
     unplaced: list[tuple[str, str]] = field(default_factory=list)  # (objective code, why or heading)
 
 
-def plan(conn: db.Conn, t: db.Id, grade: str) -> Plan:
-    """What `--apply` would do for `grade`; raises NotInScope. Objectives with a unit are never moved."""
-    subject = subject_of(conn, t, grade)
+def plan(conn: db.Conn, t: db.Id, grade: str, subject: str | None = None) -> Plan:
+    """What `--apply` would do for `grade`; raises NotInScope. Objectives with a unit are never moved. `subject`: a
+    Studio build's own subject (#1397), any grade; its new units are coded `U-<subject>-<grade>-NN` unless it is the scope's
+    subject, so two subjects of one grade never share a code."""
+    scoped = (settings.config(conn, "curriculum.scope", tenant=t) or {}).get("subject")
+    if subject is None:
+        subject = subject_of(conn, t, grade)
+    prefix = f"U-{grade}" if subject == scoped else f"U-{subject}-{grade}"
     cfg = settings.config(conn, "curriculum.units", tenant=t) or {}
     refer, not_units = re.compile(cfg.get("refer_pattern") or r"(?!)"), set(cfg.get("not_units") or [])
     rows = conn.execute(
@@ -77,7 +82,7 @@ def plan(conn: db.Conn, t: db.Id, grade: str) -> Plan:
             out.units.append(Unit(have[h]["code"], h, False, los, have[h]["last"] + 1))
         else:
             n += 1
-            out.units.append(Unit(f"U-{grade}-{n:02d}", h, True, los))
+            out.units.append(Unit(f"{prefix}-{n:02d}", h, True, los))
     return out
 
 

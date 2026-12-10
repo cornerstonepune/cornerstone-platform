@@ -59,7 +59,16 @@ export default async function StudioPage({ searchParams }: { searchParams: Promi
     { key: "spent", label: "Spent", num: true, keep: true, width: "6rem", value: (b) => b.spent_inr ?? 0, cell: (b) => <span data-spent>{rupees(b.spent_inr ?? 0)}</span> },
   ];
   return (
-    <Screen stage="Curriculum" title="Curriculum Studio" purpose="Build a subject's curriculum from a source to lessons and questions. Each row is one subject and grade.">
+    <Screen
+      stage="Curriculum"
+      title="Curriculum Studio"
+      purpose="Build a subject's curriculum from a source to lessons and questions. Each row is one subject and grade."
+      action={
+        <Button asChild>
+          <Link href={`${HERE}/start`}>Start a curriculum</Link>
+        </Button>
+      }
+    >
       {all.length ? (
         <StatTiles
           label="The Studio at a glance"
@@ -109,8 +118,7 @@ export default async function StudioPage({ searchParams }: { searchParams: Promi
       ) : (
         <EmptyState>
           No curriculum is being built yet. Each one is a subject and grade taken from a source, such as a framework in the school&apos;s library, through
-          objectives, units, lessons and questions, with your signature at two gates. Starting one from this page comes next; until then the school&apos;s
-          developer starts it.
+          objectives, units, lessons and questions, with your signature at two gates. Start one with Start a curriculum.
         </EmptyState>
       )}
     </Screen>
