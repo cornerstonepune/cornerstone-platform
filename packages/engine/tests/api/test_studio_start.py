@@ -65,3 +65,31 @@ def test_start_writes_the_objectives_links_them_orders_them_into_units_and_stops
     for later in ("g1", "lessons", "questions"):
         assert _step(client, lead, build, later)["run"] is None, later
     assert not [p for _, p in asked if p.startswith("skill.lesson")]
+
+
+def test_a_start_with_one_strand_writes_and_links_only_that_strands_statements(engine, monkeypatch):
+    client, conn = engine
+    lib.a_library(conn)
+    lib.model(monkeypatch)
+    lead = _lead(conn)
+    build = _begin(client, lead, strands=[lib.STRANDS[0]]).json()["build"]
+    assert _step(client, lead, build, "objectives")["count"] == 2
+    assert sorted(m["statement"] for m in _step(client, lead, build, "link")["mappings"]) == ["9Nc.01", "9Nc.02"]
+    assert _step(client, lead, build, "units")["count"] == 1
+
+
+def test_a_subject_the_school_has_never_built_runs_to_gate_1_with_no_code_naming_it(engine, monkeypatch):
+    """C5: a second subject is rows only (a subject, a framework, its stmt.scope); its units are its own, beside maths'."""
+    client, conn = engine
+    lib.a_library(conn, subject="TSS", label="Test subject")
+    lib.model(monkeypatch)
+    lead = _lead(conn)
+    got = _begin(client, lead, subject="TSS")
+    assert got.status_code == 202, got.text
+    build = got.json()["build"]
+    assert _step(client, lead, build, "objectives")["count"] == 3
+    assert len(_step(client, lead, build, "link")["mappings"]) == 3
+    units = _step(client, lead, build, "units")
+    assert (units["count"], units["run"]["state"]) == (2, "done")
+    assert {a["code"].startswith("U-TSS-") for a in units["answers"]} == {True}
+    assert _step(client, lead, build, "g1")["run"] is None
