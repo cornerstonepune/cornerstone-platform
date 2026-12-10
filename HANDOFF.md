@@ -2,6 +2,8 @@
 **Updated:** 2026-12-10 · **By:** interface spec thread, page speed thread, skill states thread (ADR 0212) and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
+## SectionTabs, a kit part (thread "Redesign fees, money and stock pages", B5, 10 Dec)
+- `components/section-tabs.tsx` `SectionTabs({ part, label, tabs, keep?, hide? })`: one link-tab row for a part of the site (current tab = longest matching path; `also` lights a tab for more paths; `keep` carries search params; `data-<part>-tabs`). Replaces money-tabs.tsx and stock-tabs.tsx (deleted). Fees, child page, parent and setup batches use it for their tab rows.
 ## Section, a kit part (thread "Redesign office and help pages", B7, 10 Dec, plan/ux-section)
 - `components/section.tsx` `Section({ title, count, why, aside, label, id })` + blocks.css `.b-sec*`: the samples' `.sec` (h2 17 px, count, why line, link right), content on white in no box. Use it instead of `Panel` (a Card, which fails P5 on list pages). DESIGN.md parts table lists it. Pages adopt it in their batch PRs.
 

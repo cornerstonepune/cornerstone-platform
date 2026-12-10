@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { MoneyTabs } from "@/components/money-tabs";
+import { SectionTabs } from "@/components/section-tabs";
 import { requireStaff } from "@/lib/auth";
 import { moneyAccess, tabsFor } from "@/lib/money-access";
 
@@ -10,7 +10,7 @@ export default async function MoneyLayout({ children }: { children: ReactNode })
   return (
     <>
       <div className="px-[var(--space-3)] pt-[var(--space-2)] md:px-[var(--space-4)]">
-        <MoneyTabs tabs={tabs} />
+        <SectionTabs part="money" label="Money" tabs={tabs.map((t) => (t.href === "/money" ? { ...t, also: ["/money/new", "/money/bill"] } : t))} />
       </div>
       {children}
     </>
