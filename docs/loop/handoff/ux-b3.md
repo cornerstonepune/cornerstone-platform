@@ -1,12 +1,9 @@
 # Handoff: UX batch B3 (children + attendance), 10 Dec 2026
 
-- Kit PR 1421 merged: .data-table frame, tick column counted in table width, phone card actions + 24 px ticks, folded rail names, Column.tip.
-- Specs PR 1442 merged (u6, u7, u11, u70, u72, u74, u87, u182 updated for the new layouts).
-- Pages PR 1434 (claude/project-thread-zidae2): /children one table (class folds, ticks -> one paper), class picture as a table,
-  /growth/[id] one page with tabs, attendance register in place + taken/not-taken folds + ticks, reports one table by stage.
-  Needs help amber, never red (lib/state-scale.ts).
-- Attendance overview (Nimish, 10 Dec live review): numbers, % and month heads never wrap; reasons are filter tags with counts over ONE
-  full-width children table (every attendance column, reasons as one-line chips); the weekday box is one line under Classes.
-- Next (local branch b3-child, two commits): child page as a flow (Home assessment header action at ?tab=home, Learning tab = sentence,
-  count strip, one topic table with the topic opened beside it; To check tab; parent report state on its tab). Its spec changes
-  (u2, s11, p4, u20, u36) need a plan/ branch and Nimish's OK.
+- Merged: kit PR 1421, specs PR 1442, pages PR 1434 (children, class, child tabs, attendance overview tags + one table, reports).
+- This PR: the child page as a flow (Nimish, 10 Dec, live: "too cluttered... goes on and on"). Header action Home assessment
+  (?tab=home); tabs Learning | To check | Next checks | Papers | Attendance | Notes | Grade and class | Maths map | Report card |
+  Parent report (its state a word on the tab); Learning = one sentence, one count strip, one topic table with the picked topic
+  opened beside it; Repeated mistakes only when there are some. Specs in plan PR 1452 (merge it first).
+- Next: separate count columns in the topic table (Needs help | Practising | Secure | Not yet) need u20/u36 changes; a probe check
+  that no number, date or header wraps; fold /children/[class]/[roll] into /growth/[id].

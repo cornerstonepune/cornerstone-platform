@@ -1,31 +1,35 @@
 import Link from "@/components/link";
 import { Tip } from "@/components/tip";
 
-// The child's page is one page with tabs (ADR 0213, B3): the overview and each part of the child one tab, and the map, the report card
-// and the parent report as tabs of the same row though they have their own addresses. Swap for the kit's SectionTabs once it lands.
+// The child's page is one page with tabs (ADR 0213, B3). Nimish, 10 Dec: the page went "on and on"; it is now a flow: the header (who, how
+// they are coming, the home assessment as its action), then these tabs, Learning first. The maths map, the report card and the parent report
+// keep their own addresses but sit in the row; a tab may say its state in a word ("to approve").
 export const CHILD_TABS = [
-  ["overview", "Overview"],
+  ["overview", "Learning"],
+  ["tocheck", "To check"],
   ["checks", "Next checks"],
   ["papers", "Papers"],
-  ["notes", "Notes"],
   ["attendance", "Attendance"],
+  ["notes", "Notes"],
   ["class", "Grade and class"],
   ["map", "Maths map"],
   ["report", "Report card"],
   ["parent", "Parent report"],
 ] as const;
-export type ChildTab = (typeof CHILD_TABS)[number][0];
+export type ChildTab = (typeof CHILD_TABS)[number][0] | "home";
 const OWN_PAGE = new Set<ChildTab>(["map", "report", "parent"]);
+const ON_PAGE = new Set<string>([...CHILD_TABS.map(([k]) => k), "home"]);
 
-export const childTab = (t: string | undefined): ChildTab => (CHILD_TABS.some(([k]) => k === t) && !OWN_PAGE.has(t as ChildTab) ? (t as ChildTab) : "overview");
+export const childTab = (t: string | undefined): ChildTab => (t && ON_PAGE.has(t) && !OWN_PAGE.has(t as ChildTab) ? (t as ChildTab) : "overview");
 
-export function ChildTabs({ id, current, counts = {} }: { id: string; current: ChildTab; counts?: Partial<Record<ChildTab, number>> }) {
+export function ChildTabs({ id, current, counts = {}, says = {} }: { id: string; current: ChildTab; counts?: Partial<Record<ChildTab, number>>; says?: Partial<Record<ChildTab, string>> }) {
   return (
     <nav aria-label="Parts of the child's page" className="b-tabs" data-child-tabs>
-      {CHILD_TABS.map(([k, label]) => (
+      {CHILD_TABS.filter(([k]) => k !== "tocheck" || counts.tocheck).map(([k, label]) => (
         <Link key={k} href={OWN_PAGE.has(k) ? `/growth/${id}/${k}` : k === "overview" ? `/growth/${id}` : `/growth/${id}?tab=${k}`} className="b-tab" aria-current={k === current ? "page" : undefined} data-tab={k}>
           {label}
           {counts[k] ? <span className="b-count">{counts[k]}</span> : null}
+          {says[k] ? <span className="b-count" data-says="">{says[k]}</span> : null}
         </Link>
       ))}
       <span className="ml-auto inline-flex items-center gap-1 self-center whitespace-nowrap pl-3 text-[length:var(--text-secondary)] text-[var(--ink-muted)]">

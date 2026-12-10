@@ -106,7 +106,7 @@ export async function FocusPanel({ childId, name, staff, draw }: { childId: stri
               <button className="btn" type="submit">
                 {p.approved ? "Make a new home assessment" : "Approve this home assessment"}
               </button>
-              <DifferentQuestions href={`/growth/${childId}?draw=${draw + 1}`} />
+              <DifferentQuestions href={`/growth/${childId}?tab=home&draw=${draw + 1}`} />
               <a href={seeHref(childId, week, [], draw)} target="_blank" rel="noreferrer" className="ml-1 text-[length:var(--text-label)]">
                 See it as it will print
               </a>
