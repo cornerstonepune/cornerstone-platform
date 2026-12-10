@@ -129,8 +129,9 @@ export function MenuRail({ coordinator, setup }: { coordinator: boolean; setup: 
                       >
                         <Icon name={s.icon} size={20} />
                         {/* folded, the name sits small under the drawing (ADR 0213 P7: the lit line names the page); open, the full label */}
-                        {/* drawn from data-name, so the line's text (and a probe reading it) is the label once */}
-                        <span className="rail-name" aria-hidden="true" data-name={s.label} />
+                        <span className="rail-name" aria-hidden="true">
+                          {s.label}
+                        </span>
                         <span data-section-label className="rail-label">
                           {s.label}
                         </span>
