@@ -15,7 +15,6 @@ from engine.curriculum import lessons, studio, units
 from engine.curriculum import link_questions as lq
 from engine.curriculum.studio import Refused
 from engine.skills import machines
-from engine.w1_bank import cli_stmt_match as cli_sm
 from engine.w1_bank import stmt_match as sm
 
 FLOW = "curriculum.studio"  # a step's run from the Studio: one flow_run, its request the build and the step
@@ -86,8 +85,8 @@ def _statements(
     of the grade (`stmt-match --band`)."""
     los = sm.objectives(conn, tenant)
     try:
-        _, askable = cli_sm._todo(conn, tenant, b["source_ref"], b["grade"], los)
-    except Exception as e:  # the grade has no level, or more objectives than one list may hold
+        _, askable = sm.todo(conn, tenant, b["source_ref"], b["grade"], los)
+    except ValueError as e:  # the grade has no level, or more objectives than one list may hold
         raise Refused(409, str(e)) from e
     return los, askable
 
@@ -96,7 +95,7 @@ def _price_link(conn: db.Conn, tenant: db.Id, b: dict[str, Any], only: list[str]
     """A call a statement, at what a call has cost so far; nothing yet paid for prices at nothing (the adapter still
     stops at the cap before every call)."""
     n = len(_statements(conn, tenant, b)[1])
-    each = (cli_sm.each_inr(conn) or (0.0,))[0]
+    each = (sm.each_inr(conn) or (0.0,))[0]
     return n, n * each, n * each
 
 
@@ -233,11 +232,11 @@ def _lessons(conn: db.Conn, tenant: db.Id, b: dict[str, Any], run_id: str, only:
 def _link(conn: db.Conn, tenant: db.Id, b: dict[str, Any], run_id: str, only: list[str]) -> int:
     """Step 4: each statement asked and its matches kept as the machine's links of this run, a statement at a time."""
     los, askable = _statements(conn, tenant, b)
-    ask, done = cli_sm._ask(conn, None, None), 0
+    ask, done = sm.asker(conn, None, None), 0
     for st in askable:
         if _paused(conn, run_id):
             break
-        sm.record(conn, tenant, uuid.UUID(run_id), cli_sm._answer(conn, st, los, ask, b["grade"]))
+        sm.record(conn, tenant, uuid.UUID(run_id), sm.answer_or_refused(conn, st, los, ask, b["grade"]))
         conn.commit()
         done += 1
     return done
