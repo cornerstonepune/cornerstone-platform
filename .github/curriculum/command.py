@@ -844,6 +844,11 @@ RUNS = {
         "spends": False,
         "commands": [["engine", "curriculum", "lessons-sign", "--grade", "G2", "--by", BY]],
     },
+    # ADR 0202 amendment (Nimish, 10 Dec 2026): he read the G2 drafts pack whole and passed it; they go live too
+    "lessons_sign_read_g2": {
+        "spends": False,
+        "commands": [["engine", "curriculum", "lessons-sign", "--grade", "G2", "--by", BY, "--read-drafts"]],
+    },
     "lessons_sign_g3": {
         "spends": False,
         "commands": [["engine", "curriculum", "lessons-sign", "--grade", "G3", "--by", BY]],

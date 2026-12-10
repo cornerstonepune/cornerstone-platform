@@ -433,3 +433,22 @@ def test_an_unscored_prompt_writes_only_drafts_that_no_one_can_sign_live(school)
     assert lessons.sign_pre_educator(c, t, "G2", who) == 1
     assert {made(c, t)[lo]["status"] for lo in ("LO-L-A", "LO-L-B")} == {"draft"}
     assert "blind sample of 2" in lessons.sample(c, t, "G2", 30)
+
+
+def test_the_signer_who_read_the_drafts_whole_makes_them_live_and_no_one_else_can(school):
+    c, t = school["c"], school["t"]
+    who = _signer(c, t)
+    c.execute(
+        "insert into config (tenant_id, key, value, description) values (%s, %s, 'true', '')"
+        " on conflict (tenant_id, key) do update set value = excluded.value",
+        (t, lessons.DRAFTS_KEY),
+    )
+    lessons.make(c, t, "G2", asker(LO_L_A=[good("LO-L-A"), PASS], LO_L_B=[good("LO-L-B"), PASS]))
+    with pytest.raises(lessons.NotAllowed):
+        lessons.sign_pre_educator(c, t, "G2", "00000000-0000-0000-0000-000000000000", read_drafts=True)
+    assert (
+        lessons.sign_pre_educator(c, t, "G2", who, read_drafts=True) == 3
+    )  # two drafts and the fixture's LO-L-D
+    got = made(c, t)
+    assert {got[lo]["status"] for lo in ("LO-L-A", "LO-L-B", "LO-L-D")} == {"live"}
+    assert all(got[lo]["pre_educator"] for lo in ("LO-L-A", "LO-L-B"))
