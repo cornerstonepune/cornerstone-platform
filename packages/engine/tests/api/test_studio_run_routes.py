@@ -295,5 +295,7 @@ def test_a_fix_to_a_build_the_school_lacks_or_to_a_step_that_takes_no_such_fix_i
     made = studio_rows.a_build(conn)
     lead = _lead(conn)
     nobuild = "00000000-0000-0000-0000-000000000000"
-    assert _fix(client, lead, nobuild, "objectives", "answer", "TST-LO-1", {"wording": "x"}).status_code == 404
+    assert (
+        _fix(client, lead, nobuild, "objectives", "answer", "TST-LO-1", {"wording": "x"}).status_code == 404
+    )
     assert _fix(client, lead, made["id"], "read", "answer", "S1", {"wording": "x"}).status_code == 400
