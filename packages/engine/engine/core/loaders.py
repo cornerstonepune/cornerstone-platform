@@ -361,6 +361,8 @@ def load_all() -> dict[str, int]:
         frameworks.load(conn, t)
         # a school's first load is its curriculum's version 1, once it has skills (C3); later loads leave versions alone
         conn.execute("select curriculum_begins(%s)", (t,))
+        # ADR 0211: the Studio's chain, and builds of what `curriculum.scope` holds (config is here only now)
+        conn.execute("select curriculum_studio_begins(%s)", (t,))
         conn.commit()
         return db.counts(conn, FILLED_TABLES + english.SAMPLE_TABLES)
 
@@ -376,5 +378,6 @@ def load_settings() -> dict[str, int]:
         english.samples(conn, t)
         # CP-54: like the samples, rows that approve nothing; a link a person made is kept
         frameworks.load(conn, t)
+        conn.execute("select curriculum_studio_begins(%s)", (t,))  # ADR 0211, as load_all
         conn.commit()
         return db.counts(conn, ("prompt", "config", *english.SAMPLE_TABLES, *FRAMEWORK_TABLES))
