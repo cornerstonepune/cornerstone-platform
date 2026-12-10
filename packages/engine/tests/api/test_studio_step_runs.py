@@ -172,3 +172,32 @@ def test_starting_step_6_writes_a_checked_lesson_for_each_objective_waiting_and_
         "TST-LO-6": "checked",
     }
     assert (step["run"]["state"], step["run"]["done"]) == ("done", 2)
+
+
+def _running(conn, build, step):
+    return conn.execute(
+        "select id::text from flow_run where flow = 'curriculum.studio' and status = 'running'"
+        " and request ->> 'build' = %s and request ->> 'step' = %s",
+        (build, step),
+    ).fetchone()["id"]
+
+
+def test_pausing_a_running_step_stops_it_after_the_item_in_hand_and_the_step_shows_it_paused(engine, monkeypatch):
+    client, conn = engine
+    made = studio_rows.a_build(conn)
+    _in_scope(conn)
+    _waiting_for_a_lesson(conn, "TST-LO-5", "TST-LO-6")
+    lead = _lead(conn)
+    paused = []
+
+    def pause(about):
+        if not paused:  # the lead presses Pause while the first lesson is being written
+            run = _running(conn, made["id"], "lessons")
+            paused.append(client.post(f"/studio/runs/{run}/pause", headers=H, json={"actor": lead}).status_code)
+
+    model(monkeypatch, during=pause)
+    _start(client, lead, made["id"], "lessons")
+    assert paused == [200]
+    step = _step(client, lead, made["id"], "lessons")
+    assert [a["lo"] for a in step["answers"] if a["lo"] in ("TST-LO-5", "TST-LO-6")] == ["TST-LO-5"]
+    assert (step["run"]["state"], step["run"]["done"]) == ("paused", 1)
