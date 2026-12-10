@@ -106,9 +106,11 @@ window.__uxProbe = function (w, route) {
   R.m.links = links.length; R.m.maxLinksPerScreen = Math.max(0, ...Object.values(bands)); if (R.m.maxLinksPerScreen > 40) fail(6, `${R.m.maxLinksPerScreen} links in one screen`);
   // P7 wayfinding
   const crumb = d.querySelector('[data-crumbs], nav[aria-label="Where you are"], [data-trail]'); R.m.crumb = !!crumb;
-  const cur = d.querySelector('[aria-current=page]'); R.m.menuLabel = cur ? txt(cur) : '';
+  // the lit menu link the eye sees (the bottom bar on a phone, where the rail is hidden), named by its accessible name: a hidden link's text runs its words together
+  const curs = [...d.querySelectorAll('[aria-current=page]')].filter((e) => !main.contains(e) || main === d.body); const cur = curs.find(vis) || curs[0];
+  const curName = cur ? (cur.getAttribute('aria-label') || txt(cur) || cur.textContent.replace(/\s+/g, ' ').trim()) : ''; R.m.menuLabel = curName;
   if (!crumb && route.split('/').filter(Boolean).length > 1) fail(7, 'no breadcrumb');
-  if (cur && R.h1 && txt(cur).toLowerCase() !== R.h1.toLowerCase() && route.split('/').filter(Boolean).length === 1) fail(7, `menu "${txt(cur)}" vs title "${R.h1}"`);
+  if (cur && R.h1 && curName.toLowerCase() !== R.h1.toLowerCase() && route.split('/').filter(Boolean).length === 1) fail(7, `menu "${curName}" vs title "${R.h1}"`);
   // P10 explained in place
   const TERMS = /\b(secure|practising|rubric|home assessment|class paper|sign off|answers to judge|skill set|objective|exchange|claim|place|fee band|booking window|part of a paper)\b/i;
   const tips = all('[data-tip], [aria-describedby], abbr[title], .info, [title]').length; R.m.tips = tips; R.m.termsShown = TERMS.test(txt(main));
