@@ -241,3 +241,22 @@ def test_one_build_is_refused_to_the_office(engine):
     got = client.get(f"/studio/builds/{made['id']}", headers=H, params={"actor": _lead(conn, "office")})
     assert got.status_code == 403
     assert "build" not in got.json()
+
+
+def test_a_fix_keeps_the_prompt_version_the_step_runs_on(engine):
+    client, conn = engine
+    made = studio_rows.a_build(conn)
+    t = rows.tenant(conn)
+    conn.execute("update prompt set active = false where tenant_id = %s and purpose = 'skill.learning-objective'", (t,))
+    conn.execute(
+        "insert into prompt (tenant_id, purpose, version, text, model, json_schema, active, subject)"
+        " values (%s, 'skill.learning-objective', 98, 'x', 'm', '{}', true, 'NUM')",
+        (t,),
+    )
+    lead = _lead(conn)
+    _fix(client, lead, made["id"], "objectives", "answer", "TST-LO-1", {"wording": "y"})
+    _fix(client, lead, made["id"], "units", "mapping", "TST-LO-1", {"unit": "TST-U2"})
+    assert [f["prompt_version"] for f in _step(client, lead, made["id"], "objectives")["fixes"]] == [
+        "skill.learning-objective v98"
+    ]
+    assert [f["prompt_version"] for f in _step(client, lead, made["id"], "units")["fixes"]] == [None]
