@@ -205,6 +205,17 @@ _MAPPINGS: dict[str, LiteralString] = {
 }
 
 
+# Step 6's refused rows: the build's objectives with no lesson whose last try the checker refused (`lessons.make` keeps why
+# in config `curriculum.gap.lesson.<objective>`). Parameters as _OUTPUT's.
+_REFUSED: LiteralString = (
+    "select lo.code as lo, lo.title as wording, c.value #>> '{}' as why from learning_objective lo"
+    " join config c on c.tenant_id = lo.tenant_id and c.key = 'curriculum.gap.lesson.' || lo.code"
+    " where lo.tenant_id = %(t)s and lo.subject_code = %(subject)s and lo.band = %(grade)s and not lo.retired"
+    " and not exists (select 1 from lesson l where l.tenant_id = lo.tenant_id and l.lo_code = lo.code"
+    " and l.status <> 'retired') order by lo.unit_ord nulls last, lo.code"
+)
+
+
 def _prompt(conn: db.Conn, tenant: db.Id, purpose: str | None, subject: str) -> dict[str, Any] | None:
     """The words an AI step runs on: its purpose's active version for the subject (or the school's), else the newest.
     None for a step with no prompt."""
@@ -238,6 +249,8 @@ def build(conn: db.Conn, tenant: db.Id, build_id: str) -> dict[str, Any] | None:
     }
     for s in found["steps"]:
         s["run"] = _run(conn, tenant, build_id, s["key"])
+        if s["key"] == "lessons":
+            s["refused"] = [dict(r) for r in conn.execute(_REFUSED, params).fetchall()]
         # the words an AI step runs on: its purpose's active version for the subject (or the school's), else the newest
         s["prompt"] = _prompt(conn, tenant, purposes.get(s["key"]), found["subject"])
         q = _ANSWERS.get(s["key"])
