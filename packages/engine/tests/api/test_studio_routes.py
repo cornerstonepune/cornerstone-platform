@@ -12,7 +12,7 @@ from engine.api import deps
 from engine.api.app import app
 from engine.core import db, settings
 from engine.core.staff_write import grant
-from tests import rows
+from tests import rows, studio_rows
 
 pytestmark = pytest.mark.skipif(not os.getenv("DATABASE_URL"), reason="needs DATABASE_URL (see .env.example)")
 KEY = "test-engine-key"
@@ -76,3 +76,31 @@ def test_an_owner_sees_the_builds_but_an_educator_without_the_studio_right_and_a
     assert educator.status_code == 403
     assert "builds" not in educator.json()
     assert _builds(client, "nobody@school.invalid").status_code == 403
+
+
+def _steps(client, email, build_id):
+    build = next(b for b in _builds(client, email).json()["builds"] if b["id"] == build_id)
+    return {s["key"]: s for s in build["steps"]}
+
+
+def test_each_step_counts_what_it_made_for_its_subject_and_grade_and_a_gate_counts_what_was_signed(engine):
+    client, conn = engine
+    made = studio_rows.a_build(conn)
+    steps = _steps(client, _person(conn, "curriculum_lead"), made["id"])
+    counts = {k: s["count"] for k, s in steps.items()}
+    assert counts == {
+        "read": 2,
+        "strands": None,
+        "objectives": 3,
+        "link": 2,
+        "units": 2,
+        "g1": 1,
+        "lessons": 3,
+        "misconceptions": None,
+        "questions": 1,
+        "checker": None,
+        "g2": 1,
+        "publish": None,
+    }
+    assert steps["lessons"]["by_status"] == {"draft": 1, "checked": 1, "live": 1}
+    assert steps["lessons"]["pre_educator"] == 1
