@@ -62,7 +62,8 @@ right; WCAG 2.2 AA; type is large (body and tables 15 px, nothing under 13 px) a
 | A button | `Button` (`ui/button.tsx`): default is the one primary; `outline` / `ghost` for the rest |
 | A form and its fields | `Form` (`form.tsx`) |
 | A thing opened on the right, in the URL | `DetailPanel` (`detail-panel.tsx`) |
-| A titled box | `Card` (`cards.tsx`) |
+| A part of a page: heading, count, one line of why, a link at the right; its content on white, no box (ADR 0213) | `Section` (`section.tsx`) |
+| A titled box (a form that groups, something that floats) | `Card` (`cards.tsx`) |
 | Nothing to show, a refusal, a notice | `EmptyState`, `NotYours`, `Notice` |
 | Tabs | `ui/tabs.tsx` |
 | An icon | `Icon` (`lib/icons.tsx`), one set, one stroke |
