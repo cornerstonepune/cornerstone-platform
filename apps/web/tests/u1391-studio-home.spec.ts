@@ -42,9 +42,11 @@ test.beforeAll(async () => {
   // The spec's build: 3 statements read, 2 objectives written and linked, 1 unit made and not signed, so it waits at Gate 1 on its signer.
   await sql`insert into subject (tenant_id, code, name) values (${tenant}, ${SUBJECT}, 'Studio test subject')`;
   await sql`insert into framework (tenant_id, code, name, publisher, kind) values (${tenant}, ${FW}, 'U1391 placeholder framework', 'Placeholder', 'school')`;
+  // read at a level the school gives Grade 2 (`stmt.band_level`), or any level when it gives none: the step counts only those
+  const [band] = await sql<{ level: string | null }[]>`select value -> 'G2' ->> 0 as level from config where tenant_id = ${tenant} and key = 'stmt.band_level'`;
   for (const n of [1, 2, 3])
     await sql`insert into framework_statement (tenant_id, framework_code, code, kind, level_code, text)
-      values (${tenant}, ${FW}, ${`S${n}`}, 'learning_objective', 'Stage 1', 'placeholder words')`;
+      values (${tenant}, ${FW}, ${`S${n}`}, 'learning_objective', ${band?.level ?? "Stage 1"}, 'placeholder words')`;
   for (const n of [1, 2]) {
     await sql`insert into learning_objective (tenant_id, code, band, subject, subject_code, unit, title, signal, source)
       values (${tenant}, ${`U1391-LO-${n}`}, 'G2', 'Studio test subject', ${SUBJECT}, 'u', 'the child can', 's', 'machine')`;
