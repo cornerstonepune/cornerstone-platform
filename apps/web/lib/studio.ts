@@ -95,6 +95,8 @@ export type RunStep = Step & {
   prompt?: { purpose: string; version: number; active: boolean; text: string; model: string } | null;
   /** The step's latest run from the Studio (#1393), or null: a `flow_run` the engine works in the background. */
   run?: StepRun | null;
+  /** Whether its prompt is a locked core plus a subject sheet, changed on the step's prompt page (#1395). */
+  sheet?: boolean;
   /** Step 6 only: the objectives whose lesson the checker refused, each with its reason. */
   refused?: Row[];
 };
@@ -218,4 +220,60 @@ export async function startEstimate(actor: string, c: Choice): Promise<StartEsti
   if (res.status === 400 || res.status === 409) return null;
   if (!res.ok) throw new EngineDown("The engine could not price this start. Try again in a minute.");
   return ((await res.json()) as { estimate: StartEstimate }).estimate;
+}
+
+/** A step's prompt for a build's subject (#1395, drawing s4, `GET /studio/builds/{id}/prompts/{step}`): the locked core with its slot, the
+ *  subject's sheet versions newest first (each with its last score and the bars it fell short of, and how much of the work made under it
+ *  educators edited), the bars, the test cases, the code-priced worst cost of a score and of a try, the last try's outputs, and the
+ *  subject's other AI steps with their live sheet. Every number is the engine's. */
+export type SheetRun = {
+  id: string;
+  /** `stalled`: still marked running with no sign of life past the Studio's threshold; it no longer holds its version. */
+  state: "running" | "done" | "error" | "stalled";
+  version: number;
+  at: string;
+  cost_inr: number | null;
+  why?: string | null;
+  scores?: Record<string, number>;
+  short?: string[];
+  outputs?: { about: string; ok: boolean; words: string; more: string; faults: string[] }[];
+};
+export type SheetVersion = {
+  version: number;
+  text: string;
+  active: boolean;
+  made_by: string | null;
+  at: string;
+  score: SheetRun | null;
+  /** Of the work made under the version, how much educators changed; `by_time`: rows that name no sheet version, placed by when they were
+   *  made (the version live then). */
+  edited: { made: number; edited: number; share: number | null; by_time: number } | null;
+};
+export type PromptPage = {
+  build: string;
+  subject: string;
+  subject_name: string;
+  grade: string;
+  step: { key: string; name: string; purpose: string; sheet_purpose: string; writer: string };
+  core: string;
+  /** The cores a score here is made against ({purpose: {version, sha}}); a score of other cores cannot go live. */
+  core_mark: Record<string, { version: number; sha: string }>;
+  slot: string;
+  versions: SheetVersion[];
+  bars: Record<string, number>;
+  /** A skill's cases (the held half, as `engine skill eval` scores), or step 4's statements its matcher is scored against. */
+  cases: { good: number; planted: number; smoke: number } | { reference: number } | null;
+  score_price: number | null;
+  try_price: number | null;
+  /** How many items a try writes for and what they are; null for a step that is scored, not tried. */
+  tries: { count: number; of: string } | null;
+  tried: SheetRun | null;
+  others: { key: string; name: string; purpose: string; live: number | null }[];
+};
+/** The prompt page for `actor`; null for a build the school does not have or a step whose prompt has no subject sheet. */
+export async function promptPage(actor: string, id: string, step: string): Promise<PromptPage | null> {
+  const res = await engineGet(`/studio/builds/${encodeURIComponent(id)}/prompts/${encodeURIComponent(step)}?actor=${encodeURIComponent(actor)}`);
+  if (res.status === 404 || res.status === 400) return null;
+  if (!res.ok) throw new EngineDown("The engine could not give this prompt. Try again in a minute.");
+  return ((await res.json()) as { prompt: PromptPage }).prompt;
 }

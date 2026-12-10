@@ -14,6 +14,18 @@
    "description": "A Curriculum Studio run still marked running with no sign of life (its flow_run's heartbeat) for this long has stalled: it no longer holds its step, and Resume starts it again over what is not yet done (ADR 0211)"
   },
   {
+   "key": "curriculum.studio.sheet_tries",
+   "value": 3,
+   "unit": "items",
+   "description": "How many of a build's objectives (or, for step 4, statements) a try of a subject sheet draft writes for on the Studio's prompt page: a dry run that keeps nothing (#1395)"
+  },
+  {
+   "key": "curriculum.studio.sheet_max_chars",
+   "value": 20000,
+   "unit": "characters",
+   "description": "The longest a subject sheet version may be: a page of a subject's words, rules and examples, not a book (#1395)"
+  },
+  {
    "key": "curriculum.link_questions.max_shortlist",
    "value": 25,
    "unit": "objectives",
