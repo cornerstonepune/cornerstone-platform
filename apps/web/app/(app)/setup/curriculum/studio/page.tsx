@@ -1,5 +1,6 @@
 import { Screen } from "@/components/app-frame";
 import { DataTable } from "@/components/data-table";
+import { EmptyState } from "@/components/empty-state";
 import Link from "@/components/link";
 import { SubjectTag } from "@/components/subject-tag";
 import { Button } from "@/components/ui/button";
@@ -32,6 +33,7 @@ export default async function StudioPage() {
   ];
   return (
     <Screen stage="Curriculum" title="Curriculum Studio" purpose="Build a subject's curriculum from a source to lessons and questions. Each row is one subject and grade.">
+      {rows.length ? (
         <DataTable
           label="Curricula being built"
           columns={columns}
@@ -47,6 +49,13 @@ export default async function StudioPage() {
             </Button>
           )}
         />
+      ) : (
+        <EmptyState>
+          No curriculum is being built yet. Each one is a subject and grade taken from a source, such as a framework in the school&apos;s library, through
+          objectives, units, lessons and questions, with your signature at two gates. Starting one from this page comes next; until then the school&apos;s
+          developer starts it.
+        </EmptyState>
+      )}
     </Screen>
   );
 }
