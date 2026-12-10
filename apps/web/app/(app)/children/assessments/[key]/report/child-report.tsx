@@ -1,3 +1,4 @@
+import { Card } from "@/components/cards";
 import Link from "@/components/link";
 import { StatusChip } from "@/components/status-chip";
 import { StackBar } from "@/components/stack-bar";
@@ -70,7 +71,7 @@ export function ChildReport({ keyOf, copy, title }: { keyOf: string; copy: Repor
   const scored = copy.answers.filter((a) => a.mark !== "left-out");
   const check = toCheck(copy);
   return (
-    <article className="ar-sheet" data-child-sheet={copy.roll}>
+    <Card as="article" flush className="ar-sheet" data-child-sheet={copy.roll}>
       <header className="ar-band">
         <div className="ar-who">
           <span className="ar-av" aria-hidden>{initials(copy.name, copy.roll)}</span>
@@ -91,7 +92,7 @@ export function ChildReport({ keyOf, copy, title }: { keyOf: string; copy: Repor
         {!copy.thresholded ? <p data-no-thresholds className="b-caption">The report&apos;s thresholds are not loaded yet.</p> : null}
         {copy.thresholded && copy.parts.length && !check ? <Boxes copy={copy} /> : null}
         {copy.thresholded && !check && (copy.errors.length || copy.noCause) ? <Mistakes copy={copy} /> : null}
-        <section className="ar-box" aria-label="Every question">
+        <Card as="section" tone="quiet" className="ar-box" aria-label="Every question">
           <h3>Every question</h3>
           <div className="ar-qs">
             {copy.answers.map((a) => (
@@ -104,13 +105,13 @@ export function ChildReport({ keyOf, copy, title }: { keyOf: string; copy: Repor
               </div>
             ))}
           </div>
-        </section>
+        </Card>
         <footer className="ar-foot">
           <span>{copy.signedOn ? `Signed off ${dateWords(copy.signedOn)}` : "Signed off"}</span>
           <span>Green: got it on this paper (8 or more in 10). Amber: still working on it.</span>
         </footer>
       </div>
-    </article>
+    </Card>
   );
 }
 
@@ -130,15 +131,15 @@ function Boxes({ copy }: { copy: ReportCopy }) {
   ];
   return (
     <div className="ar-row">
-      <section className="ar-box" data-box="strong" aria-label="Strong points">
+      <Card as="section" tone="quiet" className="ar-box" data-box="strong" aria-label="Strong points">
         <h3>✓ Strong points</h3>
         {strong.length ? <ul>{strong.slice(0, 4).map((s) => <li key={s}>{s}</li>)}</ul> : <p className="b-muted">Nothing on this paper yet at the got-it mark.</p>}
-      </section>
-      <section className="ar-box" data-box="next" aria-label="Where the effort goes next">
+      </Card>
+      <Card as="section" tone="quiet" className="ar-box" data-box="next" aria-label="Where the effort goes next">
         <h3>→ Where the effort goes next</h3>
         {next.length ? <ul>{next.map((n) => <li key={n.k}><b>{n.b}.</b>{n.t ? ` ${n.t}` : ""}{n.q ? ` (${n.q})` : ""}</li>)}</ul> : <p className="b-muted">Keep going: the next paper checks the same again.</p>}
-      </section>
-      <section className="ar-box" data-box="checks" aria-label="What this paper checked">
+      </Card>
+      <Card as="section" tone="quiet" className="ar-box" data-box="checks" aria-label="What this paper checked">
         <h3>◎ What this paper checked</h3>
         {copy.parts.map((p) => (
           <div key={p.code} className="ar-obj" data-part={p.code} data-verdict={p.verdict}>
@@ -154,7 +155,7 @@ function Boxes({ copy }: { copy: ReportCopy }) {
             ))}
           </div>
         ))}
-      </section>
+      </Card>
     </div>
   );
 }
@@ -165,7 +166,7 @@ const ONE_PART_ANSWER = (w: ErrorSeen["wrote"][number]) => (w.blank ? "left blan
 function Mistakes({ copy }: { copy: ReportCopy }) {
   const unexplained = copy.answers.filter((a) => (a.mark === "wrong" || a.mark === "working") && !a.code && !a.none);
   return (
-    <section className="ar-box" data-errors aria-label="Mistake patterns">
+    <Card as="section" tone="quiet" className="ar-box" data-errors aria-label="Mistake patterns">
       <h3>Mistake patterns · worked back from what was written</h3>
       <div className="ar-mist">
         {copy.errors.map((e) => {
@@ -195,6 +196,6 @@ function Mistakes({ copy }: { copy: ReportCopy }) {
           </div>
         ) : null}
       </div>
-    </section>
+    </Card>
   );
 }

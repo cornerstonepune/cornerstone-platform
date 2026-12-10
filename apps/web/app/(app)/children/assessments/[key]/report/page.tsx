@@ -155,7 +155,7 @@ export default async function ClassReportPage({ params, searchParams }: { params
         {done.some((c) => !c.thresholded) ? <p data-no-thresholds className="b-caption">The report&apos;s thresholds are not loaded yet.</p> : read.length ? <p data-summary className="ar-lead">{classSummary(read)}</p> : null}
         {read.length ? (
           <div className="ar-row">
-            <section className="ar-box" data-box="next" data-skill="" aria-label="Teach next">
+            <Card as="section" tone="quiet" className="ar-box" data-box="next" data-skill="" aria-label="Teach next">
               <h3>Teach next · small groups</h3>
               {groups.length ? groups.map((g) => (
                 <div key={g.key} className="ar-obj" data-teach={g.key} {...(g.key.startsWith("mistake:") ? { "data-again": "" } : {})}>
@@ -164,8 +164,8 @@ export default async function ClassReportPage({ params, searchParams }: { params
                   <span><Rolls base={base} rs={g.who} /></span>
                 </div>
               )) : <p className="b-muted">Every child got it on this paper: nothing to teach again from it.</p>}
-            </section>
-            <section className="ar-box" data-box="checks" aria-label="Check first">
+            </Card>
+            <Card as="section" tone="quiet" className="ar-box" data-box="checks" aria-label="Check first">
               <h3>Check these papers before reading them</h3>
               {checks.length ? (
                 <div className="ar-obj" data-check-papers>
@@ -179,11 +179,11 @@ export default async function ClassReportPage({ params, searchParams }: { params
                   <span className="b-muted">They match no known mistake when worked back. An educator can look at the working on the child&apos;s page.</span>
                 </div>
               ) : null}
-            </section>
+            </Card>
           </div>
         ) : null}
         {read.length ? (
-          <section className="ar-box" aria-label="Every child">
+          <Card as="section" tone="quiet" className="ar-box" aria-label="Every child">
             <h3>Every child{kindCols.length ? ", by kind of question" : ""}</h3>
             <DataTable
               label="Every child"
@@ -200,7 +200,7 @@ export default async function ClassReportPage({ params, searchParams }: { params
                 { key: "mistake", label: "Main mistake", value: (c) => c.errors[0] ? `${c.errors[0].name} (${c.errors[0].count})` : null },
               ]}
             />
-          </section>
+          </Card>
         ) : null}
         <section data-notes aria-label="Notes for the parents" className="grid gap-[var(--space-2)]">
           <h2>Notes for the parents</h2>
