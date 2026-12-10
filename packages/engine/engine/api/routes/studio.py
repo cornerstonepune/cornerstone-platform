@@ -45,7 +45,14 @@ def fixes(body: Fix, conn=Depends(get_conn, scope="function"), tenant=Depends(ge
     sid = studio_staff(conn, body.actor)
     try:
         fixed = studio.fix(
-            conn, tenant, sid, build_id=body.build, step=body.step, kind=body.kind, key=body.key, change=body.change
+            conn,
+            tenant,
+            sid,
+            build_id=body.build,
+            step=body.step,
+            kind=body.kind,
+            key=body.key,
+            change=body.change,
         )
     except studio.Refused as no:
         raise HTTPException(status_code=no.status, detail=str(no)) from no

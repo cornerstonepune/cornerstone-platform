@@ -137,7 +137,8 @@ def record_fix(
     in the same transaction as the change. The log is append-only; the database refuses an unknown step or build.
     Returns the fix's id."""
     return str(
-        conn.execute(
+        db.one(
+            conn,
             "insert into curriculum_fix (tenant_id, build_id, step_key, target_table, target_key, kind, before, after,"
             ' prompt_version, "by") values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s) returning id',
             (
@@ -152,7 +153,7 @@ def record_fix(
                 prompt_version,
                 by,
             ),
-        ).fetchone()["id"]
+        )["id"]
     )
 
 
@@ -230,7 +231,9 @@ def build(conn: db.Conn, tenant: db.Id, build_id: str) -> dict[str, Any] | None:
     }
     purposes = {
         r["key"]: r["prompt_purpose"]
-        for r in conn.execute("select key, prompt_purpose from curriculum_step where tenant_id = %s", (tenant,))
+        for r in conn.execute(
+            "select key, prompt_purpose from curriculum_step where tenant_id = %s", (tenant,)
+        )
     }
     for s in found["steps"]:
         # the words an AI step runs on: its purpose's active version for the subject (or the school's), else the newest
@@ -276,7 +279,10 @@ Fixed = tuple[str, str, Any, Any]  # the table and key of the row changed, befor
 def _reword(conn: db.Conn, tenant: db.Id, build: dict, key: str, change: dict) -> Fixed:
     """Step 3, an answer: objective `key` takes `change["wording"]`."""
     was = _objective(conn, tenant, build, key)
-    conn.execute("update learning_objective set title = %s where tenant_id = %s and code = %s", (change["wording"], tenant, key))
+    conn.execute(
+        "update learning_objective set title = %s where tenant_id = %s and code = %s",
+        (change["wording"], tenant, key),
+    )
     return "learning_objective", key, {"wording": was["title"]}, {"wording": change["wording"]}
 
 
@@ -326,35 +332,41 @@ def _move(conn: db.Conn, tenant: db.Id, build: dict, key: str, change: dict) -> 
     ).fetchone()
     if to is None:
         raise Refused(404, f"{change['unit']} is not a unit of this curriculum.")
-    was = conn.execute(
-        "select unit_code from learning_objective where tenant_id = %s and code = %s", (tenant, key)
-    ).fetchone()["unit_code"]
+    was = db.one(
+        conn, "select unit_code from learning_objective where tenant_id = %s and code = %s", (tenant, key)
+    )["unit_code"]
     conn.execute(
         "update learning_objective set unit_code = %s, unit_ord = (select coalesce(max(unit_ord), 0) + 1"
         " from learning_objective where tenant_id = %s and unit_code = %s) where tenant_id = %s and code = %s",
         (to["code"], tenant, to["code"], tenant, key),
     )
-    target = ("curriculum_unit", was) if was else ("learning_objective", key)
-    return *target, {"lo": key, "unit": was}, {"lo": key, "unit": to["code"]}
+    table, target = ("curriculum_unit", was) if was else ("learning_objective", key)
+    return table, target, {"lo": key, "unit": was}, {"lo": key, "unit": to["code"]}
 
 
 _FIXES = {("objectives", "answer"): _reword, ("link", "mapping"): _relink, ("units", "mapping"): _move}
 
 
-def fix(conn: db.Conn, tenant: db.Id, by: db.Id, *, build_id: str, step: str, kind: str, key: str, change: dict) -> str:
+def fix(
+    conn: db.Conn, tenant: db.Id, by: db.Id, *, build_id: str, step: str, kind: str, key: str, change: dict
+) -> str:
     """One person's fix to what a step made, in the caller's transaction: the real row changes as that person's change
     (kept in `change_log` where the table keeps history) and one row joins the fix log. Returns the fix's id.
     Step 3, an answer: `key` an objective's code, `change` {"wording"}. Step 4, a mapping: `key` a link's
     `lo/framework/statement`, `change` {"action": "remove"}."""
     history.by(conn, f"staff:{by}", "a fix in the Curriculum Studio")
     the_build = conn.execute(
-        "select subject_code, grade, source_ref from curriculum_build where tenant_id = %s and id = %s",
+        "select subject_code, grade, source_ref from curriculum_build where tenant_id = %s and id::text = %s",
         (tenant, build_id),
     ).fetchone()
+    if the_build is None:
+        raise Refused(404, "The school has no such curriculum.")
+    if (step, kind) not in _FIXES:
+        raise Refused(400, f"Step {step} takes no {kind} fix here.")
     table, key, before, after = _FIXES[(step, kind)](conn, tenant, the_build, key, change)
-    purpose = conn.execute(
-        "select prompt_purpose from curriculum_step where tenant_id = %s and key = %s", (tenant, step)
-    ).fetchone()["prompt_purpose"]
+    purpose = db.one(
+        conn, "select prompt_purpose from curriculum_step where tenant_id = %s and key = %s", (tenant, step)
+    )["prompt_purpose"]
     words = _prompt(conn, tenant, purpose, the_build["subject_code"])
     return record_fix(
         conn,
