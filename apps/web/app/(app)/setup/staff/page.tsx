@@ -55,7 +55,7 @@ export default async function StaffPage({ searchParams }: Props) {
     {
       key: "name",
       label: "Name",
-      width: "11rem",
+      width: "14rem",
       keep: true,
       value: (p) => p.name,
       cell: (p) => (

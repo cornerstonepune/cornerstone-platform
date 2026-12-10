@@ -3,7 +3,6 @@ import { DataTable } from "@/components/data-table";
 import { EmptyState } from "@/components/empty-state";
 import { FilterBar } from "@/components/filter-bar";
 import { NotYours } from "@/components/not-yours";
-import { StatTiles } from "@/components/stat-tile";
 import { requireStaff } from "@/lib/auth";
 import { requireRight, rightsVocabulary } from "@/lib/rights";
 import type { Column } from "@/lib/ux-rules";
@@ -44,14 +43,11 @@ export default async function RolesPage({ searchParams }: Props) {
       next={{ href: "/setup/staff", label: "Staff and classes" }}
       panel={open ? <PersonPanel person={open} all={all} vocab={vocab} self={open.id === me.id} owner={owner} closeHref={`${HERE}?tab=people`} /> : undefined}
     >
-      <StatTiles
-        label="Roles and access in numbers"
-        stats={[
-          { id: "roles", n: all.length, line: "roles" },
-          { id: "people", n: there.length, line: "staff on the list" },
-          { id: "norole", n: noRole.length, line: "people with no role: they see only Help", tone: noRole.length ? "act" : "ok" },
-        ]}
-      />
+      {noRole.length ? (
+        <p className="text-[var(--state-late)]" data-no-role>
+          {noRole.length} {noRole.length === 1 ? "person has" : "people have"} no role: they see only Help.
+        </p>
+      ) : null}
       <FilterBar
         action={HERE}
         filters={[]}
