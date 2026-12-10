@@ -1,4 +1,4 @@
-// UX probe v2 (ADR 0213): measures a rendered page against the 12 measured principles of the interface spec (docs/ux/GOAL.md).
+// UX probe v2.1 (ADR 0213): measures a rendered page against the 12 measured principles of the interface spec (docs/ux/GOAL.md).
 // Pure reads of the DOM and computed styles; no clicks, no form posts. Run inside the page's window `w`.
 window.__uxProbe = function (w, route) {
   const d = w.document, VH = w.innerHeight, VW = w.innerWidth;
@@ -32,7 +32,10 @@ window.__uxProbe = function (w, route) {
     if (same.length >= 4 && same.length >= k.length * 0.8) cardRuns.push(same.length); });
   R.m.cardRuns = cardRuns.length; R.m.cardsInRuns = cardRuns.reduce((a, b) => a + b, 0);
   if (cardRuns.length) fail(3, `${cardRuns.length} repeated card lists (${R.m.cardsInRuns} cards) not drawn as tables`);
-  const tables = all('table'); R.m.tables = tables.length; let unbordered = 0, numLeft = 0, badRow = 0, noSticky = 0, greyEmpty = 0;
+  // a phone list (DataTable's table.list below 768 px, or in a narrow side panel) draws each row as a card: it is checked by card rules, not grid rules
+  const isCards = (t) => w.getComputedStyle(t).display !== 'table';
+  const allTables = all('table'); const cardTables = allTables.filter(isCards); const tables = allTables.filter((t) => !isCards(t));
+  R.m.tables = allTables.length; R.m.cardTables = cardTables.length; let unbordered = 0, numLeft = 0, badRow = 0, noSticky = 0, greyEmpty = 0;
   tables.forEach((t) => { const tds = [...t.querySelectorAll('td')].slice(0, 60);
     tds.forEach((c) => { const s = w.getComputedStyle(c); const has = (el, x) => !!el && parseFloat(w.getComputedStyle(el)['border' + x + 'Width']) > 0;
       // a side is drawn if the cell, its neighbour or the table's frame draws it: what the eye sees, not which element owns the line
@@ -48,11 +51,27 @@ window.__uxProbe = function (w, route) {
     [...t.querySelectorAll('tbody tr')].slice(0, 20).forEach((r) => { const h = r.getBoundingClientRect().height; if (h > 44 && !r.querySelector('td:nth-child(1) br, td div div')) badRow++; });
     const th = t.querySelector('th'); if (th && t.querySelectorAll('tbody tr').length > 12 && !/sticky/.test(w.getComputedStyle(th).position + w.getComputedStyle(th.parentElement).position + w.getComputedStyle(t.tHead || th).position)) noSticky++; });
   const cut = tables.filter((t) => { let e = t.parentElement; while (e && e !== main) { if (e.scrollWidth > e.clientWidth + 2 && /auto|scroll|hidden/.test(w.getComputedStyle(e).overflowX)) return true; e = e.parentElement; } return false; }).length; R.m.tablesCut = cut; if (cut) fail(3, `${cut} tables cut off sideways (columns hidden)`);
+  // card rules: nothing cut off sideways, every tap target a thumb's size, values standing on the card's columns (the same few left edges in every card)
+  let cardCut = 0, cardSmall = 0, cardOffGrid = 0;
+  cardTables.forEach((t) => { const box = (t.closest('.data-table') || t.parentElement).getBoundingClientRect(); const edges = new Set();
+    [...t.querySelectorAll('tbody tr:not(.under)')].filter(vis).slice(0, 20).forEach((r) => { const rr = r.getBoundingClientRect();
+      if (rr.right > Math.min(box.right, VW) + 1 || [...r.children].some((c) => vis(c) && c.scrollWidth > c.clientWidth + 2)) cardCut++;
+      [...r.querySelectorAll('a, button, select, [role=button]')].filter(vis).forEach((e) => { if (e.getBoundingClientRect().height < 44) cardSmall++; });
+      [...r.querySelectorAll('input[type=checkbox], input[type=radio]')].filter(vis).forEach((e) => { const q = (e.closest('label') || e).getBoundingClientRect(); if (q.height < 24 || q.width < 24) cardSmall++; });
+      [...r.children].filter((c) => vis(c) && c !== r.firstElementChild && !c.matches('.state, .act, .pick') && txt(c)).forEach((c) => edges.add(Math.round(c.getBoundingClientRect().left - rr.left))); });
+    if (edges.size > 2) cardOffGrid++; });
+  Object.assign(R.m, { cardsCut: cardCut, cardSmallTargets: cardSmall, cardTablesOffGrid: cardOffGrid });
+  if (cardCut) fail(3, `${cardCut} phone cards cut off sideways`); if (cardSmall) fail(3, `${cardSmall} targets in phone cards under 44 px`);
+  if (cardOffGrid) fail(3, `${cardOffGrid} phone card lists with values off the card's columns`);
   Object.assign(R.m, { unborderedCells: unbordered, numbersLeft: numLeft, tallRows: badRow, tablesNoSticky: noSticky, greyEmptyCells: greyEmpty });
   if (unbordered) fail(3, `${unbordered} cells without a full border`); if (numLeft) fail(3, `${numLeft} numbers not right-aligned`);
   if (badRow) fail(3, `${badRow} rows taller than 44 px`); if (noSticky) fail(3, `${noSticky} long tables without a sticky header`);
   // P4 bulk
-  const manyTables = tables.filter((t) => t.querySelectorAll('tbody tr').length >= 6 && t.querySelector('a[data-entity=child], a[data-entity=family], a[href*="/growth/"], a[href*="/fees/"], a[href*="/assessments/"]'));
+  // a list of the things themselves: the first data cell of the rows names a child, family, paper or staff member (a family's fee ledger names a child on a charge row and is not one, B5)
+  const ENTITY = 'a[data-entity=child], a[data-entity=family], a[data-entity=staff], a[href*="/growth/"], a[href*="/fees/"], a[href*="/assessments/"]';
+  const firstCell = (r) => [...r.children].find((c) => c.tagName === 'TD' && !c.classList.contains('pick'));
+  const manyTables = allTables.filter((t) => { const rows = [...t.querySelectorAll('tbody tr:not(.under)')]; if (rows.length < 6) return false;
+    const named = rows.slice(0, 12).filter((r) => { const c = firstCell(r); return c && c.querySelector(ENTITY); }).length; return named >= Math.min(rows.length, 12) / 2; });
   const noBulk = manyTables.filter((t) => !t.querySelector('input[type=checkbox]'));
   R.m.manyTables = manyTables.length; if (noBulk.length) fail(4, `${noBulk.length} lists of children/families/papers without select-many`);
   // P5 boxes sized to content
@@ -75,22 +94,27 @@ window.__uxProbe = function (w, route) {
     const usedW = kids.length ? Math.max(...kids.map((q) => q.right)) - Math.min(...kids.map((q) => q.left)) : 0;
     if (ratio < 0.12 || usedH / inH < 0.7 || (inW > 400 && usedW / inW < 0.45)) sparse.push(`${Math.round(ratio * 100)}% ink, ${Math.round(100 * usedH / inH)}% height used, ${Math.round(100 * usedW / inW)}% width used`); });
   const strips = all('*').filter((p) => { const k = [...p.children].filter(vis); if (k.length < 3 || k.length > 6) return false; const ws = k.map((c) => Math.round(c.getBoundingClientRect().width));
-    const tops = k.map((c) => Math.round(c.getBoundingClientRect().top)); // a strip runs across, side by side; rows stacked down a phone are a list
-    const eq = Math.max(...ws) - Math.min(...ws) <= 4 && ws[0] > 160 && Math.max(...tops) - Math.min(...tops) <= 4; return eq && k.every((c) => txt(c).split(' ').length <= 8 && /\d/.test(txt(c))) && p.getBoundingClientRect().width > VW * 0.6; });
+    const eq = Math.max(...ws) - Math.min(...ws) <= 4 && ws[0] > 160; return eq && k.every((c) => txt(c).split(' ').length <= 8 && /\d/.test(txt(c))) && p.getBoundingClientRect().width > VW * 0.6; });
   R.m.sparseBoxes = sparse.length; R.m.equalStrips = strips.length;
   if (sparse.length) fail(5, `${sparse.length} oversized boxes (${sparse[0]})`); if (strips.length) fail(5, `${strips.length} full-width strips of equal cells`);
   // P6 rich with structure
   const H = d.documentElement.scrollHeight; R.m.screens = +(H / VH).toFixed(1);
   const breaks = all('h2, h3, [role=tab], details > summary').map((e) => e.getBoundingClientRect().top + w.scrollY).sort((a, b) => a - b);
-  let gap = 0, last = 0; [...breaks, H].forEach((y) => { gap = Math.max(gap, y - last); last = y; }); R.m.longestUnbrokenScreens = +(gap / VH).toFixed(1);
+  // a list that labels itself (phone cards, or a table whose header stays on screen) is structure, so its length is not an unbroken stretch
+  const sticky = (t) => { const th = t.querySelector('th'); return !!th && /sticky/.test(w.getComputedStyle(th).position + w.getComputedStyle(th.parentElement).position + w.getComputedStyle(t.tHead || th).position); };
+  const spans = allTables.filter((t) => isCards(t) || sticky(t)).map((t) => { const r = t.getBoundingClientRect(); return [r.top + w.scrollY, r.bottom + w.scrollY]; });
+  const bare = (a, b) => spans.reduce((x, [s0, s1]) => x - Math.max(0, Math.min(b, s1) - Math.max(a, s0)), b - a);
+  let gap = 0, last = 0; [...breaks, H].forEach((y) => { gap = Math.max(gap, bare(last, y)); last = y; }); R.m.longestUnbrokenScreens = +(gap / VH).toFixed(1);
   if (gap > VH * 1.5) fail(6, `${R.m.longestUnbrokenScreens} screens without a heading or tab`);
   const links = all('a'); const bands = {}; links.forEach((a) => { const b = Math.floor((a.getBoundingClientRect().top + w.scrollY) / VH); bands[b] = (bands[b] || 0) + 1; });
   R.m.links = links.length; R.m.maxLinksPerScreen = Math.max(0, ...Object.values(bands)); if (R.m.maxLinksPerScreen > 40) fail(6, `${R.m.maxLinksPerScreen} links in one screen`);
   // P7 wayfinding
   const crumb = d.querySelector('[data-crumbs], nav[aria-label="Where you are"], [data-trail]'); R.m.crumb = !!crumb;
-  const cur = [...d.querySelectorAll('[aria-current=page]')].find((e) => e.getClientRects().length && !e.closest('main')) || null; R.m.menuLabel = cur ? txt(cur) : ''; // the menu on screen, not a page's tabs (a phone hides the rail)
+  // the lit menu link the eye sees (the bottom bar on a phone, where the rail is hidden), named by its accessible name: a hidden link's text runs its words together
+  const curs = [...d.querySelectorAll('[aria-current=page]')].filter((e) => !main.contains(e) || main === d.body); const cur = curs.find(vis) || curs[0];
+  const curName = cur ? (cur.getAttribute('aria-label') || txt(cur) || cur.textContent.replace(/\s+/g, ' ').trim()) : ''; R.m.menuLabel = curName;
   if (!crumb && route.split('/').filter(Boolean).length > 1) fail(7, 'no breadcrumb');
-  if (cur && R.h1 && txt(cur).toLowerCase() !== R.h1.toLowerCase() && route.split('/').filter(Boolean).length === 1) fail(7, `menu "${txt(cur)}" vs title "${R.h1}"`);
+  if (cur && R.h1 && curName.toLowerCase() !== R.h1.toLowerCase() && route.split('/').filter(Boolean).length === 1) fail(7, `menu "${curName}" vs title "${R.h1}"`);
   // P10 explained in place
   const TERMS = /\b(secure|practising|rubric|home assessment|class paper|sign off|answers to judge|skill set|objective|exchange|claim|place|fee band|booking window|part of a paper)\b/i;
   const tips = all('[data-tip], [aria-describedby], abbr[title], .info, [title]').length; R.m.tips = tips; R.m.termsShown = TERMS.test(txt(main));
@@ -101,7 +125,8 @@ window.__uxProbe = function (w, route) {
   const tinted = all('tbody tr').filter((r) => { const bg = w.getComputedStyle(r).backgroundColor; return bg !== 'rgba(0, 0, 0, 0)' && bg !== 'rgb(255, 255, 255)'; }).length; R.m.tintedRows = tinted; if (tinted) fail(11, `${tinted} tinted rows`);
   // P12 words
   const T = txt(main); const plural = T.match(/\b1 (parents|children|papers|classes|families|answers|days|lessons|topics|questions|notes|skills)\b/g) || [];
-  const banned = T.match(/payment gateway|taxonomy|\brung\b|undefined|NaN|null\b|\[object/gi) || [];
+  // NaN is matched by case and as a word: "consonant" holds "nan" (B6)
+  const banned = [...(T.match(/payment gateway|taxonomy|\brung\b|\bundefined\b|\bnull\b|\[object/gi) || []), ...(T.match(/\bNaN\b/g) || [])];
   const glued = T.match(/\d₹/g) || [];
   if (plural.length) fail(12, `plural: ${[...new Set(plural)].join(', ')}`); if (banned.length) fail(12, `internal words: ${[...new Set(banned)].join(', ')}`); if (glued.length) fail(12, `count glued to ₹ (${glued.length})`);
   // P13 targets + sideways scroll
