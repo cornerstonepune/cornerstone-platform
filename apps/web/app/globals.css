@@ -288,12 +288,16 @@ table.grid tr > :first-child { border-left: 0; }
 table.grid tr > :last-child { border-right: 0; }
 table.grid thead tr:first-child > * { border-top: 0; }
 table.grid tbody tr:last-child > * { border-bottom: 0; }
+/* the frame is drawn by the table's own box, so a grid reads as one bordered grid on every page (ADR 0213, P3) */
+.data-table { border: 1px solid var(--line); border-radius: inherit; }
+.card[data-flush]:has(> .data-table) { box-shadow: none; border-color: transparent; }
 /* Dense rows (Nimish, 11 Nov 2026: "things should look properly dense"): on a desktop with a mouse a row's own button is a compact
    control, so a row is about 44 px, not 70; on a phone or a touch screen it keeps the thumb's 44 px (the rule below). */
 @media (min-width: 768px) and (hover: hover) and (pointer: fine) {
   table.grid td .btn,
   table.grid td [data-slot="button"],
   table.grid td .chip,
+  table.grid td .b-nchip,
   summary .btn,
   summary .chip {
     min-height: 32px;
@@ -869,6 +873,18 @@ table.grid tbody tr[data-tone="wait"] td.lead {
   .data-table td.act {
     justify-content: flex-end;
   }
+  /* a card's actions take its whole line (the desktop's 1% shrink-to-fit collapsed them to nothing), a thumb's size, and its tick is
+     24 px (ADR 0213 P3 card rules) */
+  .data-table table.grid.list td.act {
+    width: auto;
+  }
+  .data-table table.grid.list td.act :is(a, button) {
+    min-height: var(--tap);
+  }
+  .data-table table.grid.list .pick input {
+    width: calc(var(--space-2) * 2);
+    height: calc(var(--space-2) * 2);
+  }
   .data-table td.act::before {
     content: none;
   }
@@ -928,7 +944,7 @@ table.grid tbody tr[data-tone="wait"] td.lead {
     z-index: 40;
     flex: none;
     align-self: flex-start;
-    width: 72px;
+    width: 96px;
     height: 100dvh;
   }
   nav[data-rail] {
@@ -978,6 +994,29 @@ table.grid tbody tr[data-tone="wait"] td.lead {
   }
   nav[data-rail]:not([data-open], :has(:focus-visible)) :is(.rail-label, .rail-count, .rail-heading) {
     display: none;
+  }
+  nav[data-rail] .rail-name {
+    display: none;
+  }
+  /* folded, each line is its drawing with its name under it (ADR 0213 P7, the approved sample): the lit line names the page */
+  nav[data-rail]:not([data-open], :has(:focus-visible)) .rail-body {
+    padding-inline: var(--space-0);
+  }
+  nav[data-rail]:not([data-open], :has(:focus-visible)) [data-menu-section]:has(.rail-name) {
+    flex-direction: column;
+    justify-content: center;
+    gap: 0;
+    padding: var(--space-1) 0 !important; /* over the line's own px utility: a name needs the rail's whole width */
+    white-space: normal;
+  }
+  nav[data-rail]:not([data-open], :has(:focus-visible)) .rail-name {
+    display: block;
+    max-width: 100%;
+    font-size: var(--text-label);
+    line-height: 1.15;
+    text-align: center;
+    white-space: normal;
+    overflow-wrap: normal; /* break between words, never inside one ("Attendan ce") */
   }
   nav[data-rail]:not([data-open], :has(:focus-visible)) .rail-head {
     padding-inline: var(--space-2);

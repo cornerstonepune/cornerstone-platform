@@ -1,4 +1,10 @@
 # HANDOFF
+**Updated:** 2026-12-10 · **By:** B3 children batch, interface spec thread, page speed thread, skill states thread (ADR 0212) and others
+_Overwritten at the end of every session. Keep under 30 lines. Facts only._
+
+## UX batch B3, children + attendance (thread "Redesign children and attendance pages", 10 Dec, claude/project-thread-zidae2)
+- Kit PR: .data-table draws its own frame (Card border was transparent + shadow, so P3 counted outer cells unbordered); folded rail shows names under icons (P7); Column.tip; name chip 32 px in rows. Row height left to B2's PR 1419 (note: 40 px + 6 px padding + 32 px chips = 45 px rows; padding 4 px gets 41).
+- Pages PR next: /children one grid (class sections, ticks -> "Make a paper for them", no pages), class page, child page with tabs, attendance, reports.
 **Updated:** 2026-12-10 · **By:** B2 assessments batch, interface spec thread, page speed thread, skill states thread (ADR 0212) and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
