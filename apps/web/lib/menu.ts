@@ -10,7 +10,7 @@ import type { IconName } from "./icons";
 /** `guide: false`: the page has no page of the Guide yet (packages/engine/tests/test_guide.py reads the entries written
  *  `{ href, label, ...`). `coordinator`: only the coordinator's menu lists it. */
 export type MenuPage = { href: string; label: string; match: readonly string[]; guide?: false; coordinator?: boolean };
-export type SectionKey = "today" | "register" | "tickets" | "timetable" | "children" | "assessments" | "curriculum" | "studio" | "fees" | "care" | "receipts" | "families" | "notices" | "leave" | "money" | "stock" | "setup";
+export type SectionKey = "today" | "register" | "tickets" | "timetable" | "children" | "assessments" | "curriculum" | "fees" | "care" | "receipts" | "families" | "notices" | "leave" | "money" | "stock" | "setup";
 export type GroupKey = "today" | "teaching" | "office" | "staff";
 /** The rail's groups, in order. The last reads "Me" for anyone but the coordinator (`groupLabel`). */
 export const GROUPS: readonly { key: GroupKey; label: string }[] = [
@@ -76,14 +76,11 @@ export const SECTIONS: readonly Section[] = [
     label: "Curriculum",
     icon: "activity",
     group: "teaching",
-    pages: [{ href: "/setup/curriculum", label: "Curriculum", match: ["/setup/curriculum", "/setup/skills", "/setup/skill-sets", "/setup/activities", "/setup/objectives", "/skill-sets", "/worksheets"] }],
-  },
-  {
-    key: "studio", // the right `studio` (ADR 0211): the Curriculum lead's and the owner's
-    label: "Studio",
-    icon: "activity",
-    group: "teaching",
-    pages: [{ label: "Studio", href: "/setup/curriculum/studio", match: ["/setup/curriculum/studio"], guide: false }],
+    pages: [
+      { href: "/setup/curriculum", label: "Curriculum", match: ["/setup/curriculum", "/setup/skills", "/setup/skill-sets", "/setup/activities", "/setup/objectives", "/skill-sets", "/worksheets"] },
+      // the Curriculum Studio (ADR 0211) is a page of Curriculum, opened by its right: every educator and coordinator (Nimish, 2026-12-10)
+      { label: "Studio", href: "/setup/curriculum/studio", match: ["/setup/curriculum/studio"], guide: false },
+    ],
   },
   {
     key: "fees",

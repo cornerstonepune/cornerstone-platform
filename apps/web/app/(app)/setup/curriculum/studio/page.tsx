@@ -15,12 +15,12 @@ import { subjectLook, subjectLooks } from "@/lib/subject-looks";
 import type { Column } from "@/lib/ux-rules";
 
 // Curriculum › Studio (#1391, ADR 0211, drawing s1): one row per subject and grade being built, where its chain is and who it waits on.
-// The builds and their counts are the engine's (`GET /studio/builds`, which checks the `studio` right again); this page only names them.
+// The builds and their counts are the engine's (`GET /studio/builds`, which checks the `curriculum` right again); this page only names them.
 const HERE = "/setup/curriculum/studio";
 const n = (v: number | null) => (v == null ? "–" : v.toLocaleString("en-IN"));
 
 export default async function StudioPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
-  await needRight("studio");
+  await needRight("curriculum");
   const me = await requireStaff();
   const [list, said, looks, grade] = await Promise.all([builds(me.email), names(), subjectLooks(), grades()]);
   const all = list.map((b) => ({ ...b, where: whereIs(b.steps) }));

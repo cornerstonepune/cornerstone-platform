@@ -8,8 +8,8 @@
 --   * `curriculum_fix`: every human change to a machine output: step, the row changed (table + key), kind (answer /
 --     mapping / prompt), before and after, who, when, the prompt version that made the original. Append-only: the
 --     database refuses update and delete.
---   * Right `studio` ("Curriculum Studio") in config `access.rights`, given to Owner and Curriculum lead unless the school
---     saved that role on Roles and access.
+--   * No right of its own: the Studio opens for the existing `curriculum` right, which every educator, coordinator,
+--     Curriculum lead and owner holds (Nimish, 2026-12-10: "available to everyone for now").
 --
 -- ADDITIVE ONLY: three tables, one function, one trigger. Nothing existing changes shape. Written to run twice.
 
@@ -99,13 +99,6 @@ begin
     (p_tenant, 'publish', 12, '10 Publish', 'code', null, null)
   on conflict (tenant_id, key) do nothing;
 
-  -- the `studio` right for Owner and Curriculum lead, unless the school saved that role on Roles and access; a role with
-  -- no rights yet is left to internal.role_rights, which runs first on a new school
-  update role r set rights = array(select distinct x from unnest(r.rights || array['studio']) x order by x), updated_at = now()
-  where r.tenant_id = p_tenant and r.code in ('owner', 'curriculum_lead') and r.rights <> '{}'
-    and not 'studio' = any (r.rights)
-    and not exists (select from change_log c where c.tenant_id = p_tenant and c.table_name = 'role' and c.row_id = r.code);
-
   if scope is null or frameworks is null then
     return;
   end if;
@@ -126,19 +119,11 @@ begin
   perform public.curriculum_studio_begins(new.id);
   return new;
 end $$;
--- named to fire after zz_role_rights (triggers fire by name), so the roles have their rights first
 drop trigger if exists zzz_curriculum_studio on tenant;
 create trigger zzz_curriculum_studio after insert on tenant
   for each row execute function internal.curriculum_studio_on_new_school();
 
 select public.curriculum_studio_begins(id) from tenant;
-
--- The right, in the vocabulary (a new school's copy comes from supabase/seed/config.json). curriculum_studio_begins gives it.
-update public.config c
-set value = c.value || '[{"code": "studio", "label": "Curriculum Studio", "group": "teaching", "sensitive": false}]'::jsonb
-where c.key = 'access.rights' and jsonb_typeof(c.value) = 'array'
-  and not exists (select from jsonb_array_elements(c.value) r where r ->> 'code' = 'studio');
-
 
 -- The curriculum is the school's own: school-wide, read and written by the engine.
 insert into access_table (schema_name, table_name, kind_code, key_column, key_type, data_class, reason) values
