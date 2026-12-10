@@ -2,7 +2,8 @@
 # Nimish, 2026-09-30: "the reports havent been generated for grade 3; please go ahead and generate all the reports".
 # Run by hand. For each child due in turn, it writes what the Parent report page's button writes: a draft held to its
 # facts and kept for an educator to approve, or not kept, with why. No parent sees one before an educator approves it.
-# The input is a fixed list, so this runs `engine report parents` or `engine report notes` and nothing else.
+# The input is a fixed list, so this runs `engine report parents`, `engine report notes` or `engine report work-back`
+# (each wrong answer worked back to its step, ADR 0203; no model, no spend) and nothing else.
 # Nimish, 2026-12-09: "go ahead and build the reports" — every assessment's parent notes, each kept unsigned until an
 # educator reads and signs it (ADR 0196).
 name: write reports
@@ -11,9 +12,9 @@ on:
   workflow_dispatch:
     inputs:
       what:
-        description: "parent reports (one per child), or assessment notes (one per child per assessment)"
+        description: "parent reports (one per child), assessment notes (one per child per assessment), or worked-back mistakes (no model)"
         type: choice
-        options: [parent reports, assessment notes]
+        options: [parent reports, assessment notes, worked-back mistakes]
       band:
         description: "parent reports only: every band, or one"
         type: choice
@@ -49,6 +50,9 @@ jobs:
           ACTOR: "${{ github.actor }}"
         run: |
           S="ssh -i $HOME/.ssh/server -o ConnectTimeout=15 -o ServerAliveInterval=30 ubuntu@$HOST"
+          if [ "$WHAT" = "worked-back mistakes" ]; then
+            $S "sudo docker exec deploy-engine-1 engine report work-back"; exit
+          fi
           if [ "$WHAT" = "assessment notes" ]; then
             $S "sudo docker exec deploy-engine-1 engine report notes --by '$ACTOR, write-reports'"; exit
           fi
