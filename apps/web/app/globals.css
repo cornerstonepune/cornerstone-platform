@@ -1049,7 +1049,7 @@ table.grid tbody tr[data-tone="wait"] td.lead {
 [data-rail-box]:not([data-expanded]) nav[data-rail] .rail-foot {
   margin-inline: var(--space-0);
 }
-[data-rail-box]:not([data-expanded]) nav[data-rail] :is([data-menu-section], [data-rail-toggle]):has(.rail-name) {
+[data-rail-box]:not([data-expanded]) nav[data-rail] :is([data-menu-section], [data-ux="help"], [data-rail-toggle]):has(.rail-name) {
   flex-direction: column;
   justify-content: center;
   gap: 0;
