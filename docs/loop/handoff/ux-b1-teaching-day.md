@@ -49,3 +49,6 @@ Thread "Redesign teaching day pages", PR 1426. Converts /my-day, /notes (+[id]),
 
 - Probe v2.4: P11 skips `[data-subject]` like `[data-action]` (GOAL.md P11 line says so). PR 1488 merged 16:02 UTC (79e815a).
 - Week view drops the Lessons-by-subject bar (Time by subject has it); u87 #141 now checks it is absent (renamed: no goals cite it).
+- PR 1494 merged 16:21 UTC (7bb66ef). Live after 1488: Delayed 12/12 at 1440 but 4.5 phone screens (15 cards of 184 px).
+  Follow-up: the tick moves into the "Move · when" cell, so a card is 136 px (simulated on live: 12/12, 3.6 screens). u102 5/5.
+  Local trap: u102 #6 fails on a re-run because its class grant stays: end old 'u102 test' grants (valid_to) first.
