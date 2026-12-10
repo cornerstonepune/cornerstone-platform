@@ -167,6 +167,23 @@ _ANSWERS: dict[str, LiteralString] = {
     " group by lo.code, lo.title, lo.ord order by lo.ord nulls last, lo.code",
 }
 
+# A step's mappings, by its key: the links it made between rows. Parameters as _OUTPUT's.
+_MAPPINGS: dict[str, LiteralString] = {
+    # each objective's links to the build's framework, with the fit the machine gave and the objective's old names
+    "link": "select os.lo_code || '/' || os.framework_code || '/' || os.statement_code as key, os.lo_code as lo,"
+    " lo.title as wording, coalesce(old.names, '{}') as old_names, os.statement_code as statement,"
+    " fs.text as statement_text, os.relation as fit, os.source"
+    " from objective_statement os"
+    " join learning_objective lo on lo.tenant_id = os.tenant_id and lo.code = os.lo_code"
+    " join framework_statement fs on fs.tenant_id = os.tenant_id and fs.framework_code = os.framework_code"
+    "  and fs.code = os.statement_code"
+    " left join lateral (select array_agg(distinct s.name) as names from question_objective q"
+    "  join skill s on s.tenant_id = q.tenant_id and s.code = q.skill_set_code"
+    "  where q.tenant_id = lo.tenant_id and q.lo_code = lo.code and q.status <> 'retired') old on true"
+    " where os.tenant_id = %(t)s and os.framework_code = %(source)s and lo.subject_code = %(subject)s"
+    " and lo.band = %(grade)s and not lo.retired order by lo.ord nulls last, os.lo_code, os.statement_code",
+}
+
 
 def build(conn: db.Conn, tenant: db.Id, build_id: str) -> dict[str, Any] | None:
     """One build with its chain, each step with what it made and its tabs: `answers` (what it wrote, row by row, or
@@ -178,6 +195,8 @@ def build(conn: db.Conn, tenant: db.Id, build_id: str) -> dict[str, Any] | None:
     for s in found["steps"]:
         q = _ANSWERS.get(s["key"])
         s["answers"] = [dict(r) for r in conn.execute(q, params).fetchall()] if q else None
+        q = _MAPPINGS.get(s["key"])
+        s["mappings"] = [dict(r) for r in conn.execute(q, params).fetchall()] if q else None
         s["fixes"] = [
             {**r, "by": str(r["by"]), "at": r["at"].isoformat()}
             for r in conn.execute(
