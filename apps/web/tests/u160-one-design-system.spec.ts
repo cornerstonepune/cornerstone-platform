@@ -89,11 +89,15 @@ test("no page sets a colour, size, weight, radius or shadow inline, or uses a Ta
   for (const f of APP_CSS) if (RAW_CSS.test(src(f).replace(/\/\*[\s\S]*?\*\//g, ""))) bad.push(`${f}: a raw colour`);
   expect(bad, "use a token through the kit (docs/frontend/DESIGN.md §0)").toEqual([]);
 });
-test("the summary is compact: a stat's figure is the largest type on a page, and the scale has four sizes", { tag: "@core" }, () => {
+// ADR 0213 (Nimish, 10 Dec 2026: the page has its whole width, so type is larger and easier to read) replaces "the stat's figure is the
+// largest type": body and table text 15 px, nothing under 13 px, the page title the largest, a fact's figure smaller than the title.
+test("type is large enough to read: body 15 px, nothing under 13 px, the page title the largest", { tag: "@core" }, () => {
   const px = (v: string) => parseFloat(v);
-  const sizes = new Set(Object.keys(T).filter((k) => k.startsWith("--text-")).map((k) => px(T[k])));
-  expect([...sizes].sort((a, b) => a - b)).toEqual([12, 13, 14, 20]);
-  expect(px(T["--text-figure"])).toBe(Math.max(...sizes));
+  const sizes = Object.keys(T).filter((k) => k.startsWith("--text-")).map((k) => px(T[k]));
+  expect(Math.min(...sizes)).toBe(13);
+  expect(px(T["--text-body"])).toBe(15);
+  expect(px(T["--text-title-page"])).toBe(Math.max(...sizes));
+  expect(px(T["--text-figure"])).toBeLessThan(px(T["--text-title-page"]));
 });
 
 test("glass is only for what floats, and the Uptimo accent is the one action", { tag: "@core" }, () => {

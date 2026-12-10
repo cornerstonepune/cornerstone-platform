@@ -1,6 +1,12 @@
 # HANDOFF
-**Updated:** 2026-12-10 · **By:** page speed thread, skill states thread (ADR 0212) and others
+**Updated:** 2026-12-10 · **By:** interface spec thread, page speed thread, skill states thread (ADR 0212) and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
+
+## Interface spec and kit (thread "Set UX quality bar and audit every page", 10 Dec, plan/ux-kit)
+- ADR 0213 ACCEPTED (Nimish 12:38 + 12:52 IST): 14 principles, 12 measured by docs/ux/probe.js; goal, thresholds, batches B0-B7 and log in docs/ux/GOAL.md. Read GOAL.md before any screen work.
+- B0 kit in this PR: type tokens up (body 15, min 13, h1 26), table.grid = white 4-side grid at body size, StatTiles = fact pills, white segments/empty/summary, components/ui/action.tsx (8 typed kinds, data-action), tip.tsx, select-bar.tsx + DataTable `select`, back/forward in trail.tsx, icons act-*/tip. Look: design/wireframes/SO-ux-kit.html.
+- Sweep: `cd apps/web && node ../../docs/ux/sweep.mjs --base <url> --cookie cs_staff=<v>` writes docs/ux/scoreboard.json; `--check` = ratchet. Not a test (check_pr rule 7).
+- Next: B1-B7 page batches in parallel threads (coordinator), each converts its pages and deletes what it replaces. Unverified: grid look on a table with real rows (local copy has no children); live probe v2 baseline still running.
 
 ## Page speed (thread "Speed up the Assessments page", 10 Dec, claude/project-thread-gvjddd)
 - Live 10 Dec 06:35 UTC (Nimish's login): /children/assessments 3.6-6.7 s server answer, /my-day 4.3 s, /children 3.9 s, a bare signed-in page 0.35 s. DB: 99.9% cache hits, so CPU-bound; it slows 3-10x while engine jobs (curriculum goal checks 7-10 s each, lesson/question runs) share it.

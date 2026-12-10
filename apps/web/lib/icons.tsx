@@ -92,6 +92,11 @@ import {
   Music,
   Footprints,
   Globe,
+  CheckCheck,
+  Signature,
+  Printer,
+  Plus,
+  Info,
 } from "lucide-react";
 
 // Every icon the site's K2 screens and its status chip draw, behind this one lookup (task M1-04). One open-source set,
@@ -213,6 +218,13 @@ export const ICONS = {
   // a parent's request kind (tokens.json meanings.ticket): an absence is the absent mark; a concern, a grievance
   "ticket-concern": MessageCircleWarning,
   "ticket-grievance": Megaphone,
+  // the typed school actions (ADR 0213, P2): one drawing per kind of action, on every page; take, upload, send and pay reuse their thing's drawing
+  "act-check": CheckCheck,
+  "act-sign": Signature,
+  "act-print": Printer,
+  "act-make": Plus,
+  // a tip: a school word explained in place (ADR 0213, P10)
+  tip: Info,
 } satisfies Record<string, LucideIcon>;
 export type IconName = keyof typeof ICONS;
 

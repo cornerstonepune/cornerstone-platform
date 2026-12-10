@@ -1,0 +1,57 @@
+import type { ComponentProps, ReactNode } from "react";
+import Link from "@/components/link";
+import { ICON_SIZE, Icon, type IconName } from "@/lib/icons";
+
+// A typed school action (ADR 0213, P2): every button that does one of the school's eight jobs looks the same on every page,
+// its drawing and colour saying which job it is before the words are read. One per kind, never chosen per page:
+//   take (attendance)   upload (papers, scans)   check (answers)   sign (sign off, approve)
+//   send (to a parent)  print (copies)           make (a new thing) pay (money in or out)
+// `primary` is the page's one main action, filled in its kind's colour; every other is a quiet outline with the coloured drawing.
+// A button that does none of the eight is a plain `Button` (components/ui/button.tsx).
+export const ACTION_KINDS = ["take", "upload", "check", "sign", "send", "print", "make", "pay"] as const;
+export type ActionKind = (typeof ACTION_KINDS)[number];
+
+const DRAWING: Record<ActionKind, IconName> = {
+  take: "register",
+  upload: "upload",
+  check: "act-check",
+  sign: "act-sign",
+  send: "send",
+  print: "act-print",
+  make: "act-make",
+  pay: "money",
+};
+
+type Common = { kind: ActionKind; children: ReactNode; primary?: boolean; small?: boolean };
+
+/** A link that does the action (it opens the page where it is done). */
+export function ActionLink({ kind, children, primary, small, href, ...rest }: Common & Omit<ComponentProps<typeof Link>, "children">) {
+  return (
+    <Link href={href} data-action={kind} data-block="Action" className={cls(primary, small)} {...rest}>
+      <Drawing kind={kind} small={small} />
+      {children}
+    </Link>
+  );
+}
+
+/** A button that does the action here (a form's submit, a client handler). */
+export function ActionButton({ kind, children, primary, small, type = "submit", ...rest }: Common & Omit<ComponentProps<"button">, "children">) {
+  return (
+    <button type={type} data-action={kind} data-block="Action" className={cls(primary, small)} {...rest}>
+      <Drawing kind={kind} small={small} />
+      {children}
+    </button>
+  );
+}
+
+function cls(primary?: boolean, small?: boolean) {
+  return `b-act${primary ? " b-act-primary" : ""}${small ? " b-act-sm" : ""}`;
+}
+
+function Drawing({ kind, small }: { kind: ActionKind; small?: boolean }) {
+  return (
+    <span className="b-act-i" aria-hidden="true">
+      <Icon name={DRAWING[kind]} size={small ? ICON_SIZE.table - 2 : ICON_SIZE.table} />
+    </span>
+  );
+}

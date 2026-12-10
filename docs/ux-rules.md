@@ -1,5 +1,8 @@
 # UX rules for the educator's site
 
+> **Superseded by ADR 0213 (10 Dec 2026):** the interface spec in `docs/ux/GOAL.md` is the page rules now. The tests below stay until each page batch replaces them with the measured rule.
+
+
 Approved by Nimish, 2026-10-22. Held by tests (below); the pages that still break them are listed in `workflows.json`
 under `ux.frozen`, and the list only shrinks.
 
