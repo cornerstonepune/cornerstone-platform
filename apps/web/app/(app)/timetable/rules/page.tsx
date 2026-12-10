@@ -252,7 +252,7 @@ function FixedEdit({ f, rules }: { f: Fixed; rules: Rules }) {
 function AddRule({ rules, kind }: { rules: Rules; kind: Kind }) {
   if (kind === "block")
     return (
-      <form action={changeRule} className="tt-row" aria-label="Block a day" id="add">
+      <form action={changeRule} className="tt-row" aria-label="Block a day" id="new-rule">
         <Hidden rule="block" rules={rules} />
         <label>
           Date
@@ -297,7 +297,7 @@ function AddRule({ rules, kind }: { rules: Rules; kind: Kind }) {
     );
   if (kind === "limit")
     return (
-      <form action={changeRule} className="tt-row" aria-label="Set a limit" id="add">
+      <form action={changeRule} className="tt-row" aria-label="Set a limit" id="new-rule">
         <Hidden rule="limit" rules={rules} />
         <label>
           Subject
@@ -329,7 +329,7 @@ function AddRule({ rules, kind }: { rules: Rules; kind: Kind }) {
     );
   if (kind === "fixed")
     return (
-      <form action={changeRule} className="tt-row" aria-label="Pin a slot" id="add">
+      <form action={changeRule} className="tt-row" aria-label="Pin a slot" id="new-rule">
         <Hidden rule="fixed" rules={rules} />
         <label>
           Week
@@ -440,7 +440,7 @@ export default async function RulesPage({ searchParams }: Props) {
       title="Timetable rules"
       purpose="Period times, blocked days, fixed slots and subject limits, kept as rows with who changed them."
       action={
-        <a href={kind === "history" || kind === "period" ? `${here({ kind: "block" })}#add` : "#add"} className="btn" data-ux="action">
+        <a href={kind === "history" || kind === "period" ? `${here({ kind: "block" })}#new-rule` : "#new-rule"} className="btn" data-ux="action">
           Add a rule
         </a>
       }
