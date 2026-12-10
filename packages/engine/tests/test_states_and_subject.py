@@ -25,6 +25,7 @@ RAG = {  # apps/web/lib/rag.ts RAG
     "patterned_error": "red",
     "emerging": "red",
     "practising": "amber",
+    "got_it_confirm": "green",  # ADR 0212, Nimish 10 Dec 2026
     "secure_to_recheck": "amber",  # goals/gr1-state-from-recent-evidence.yaml, 2026-11-03
     "secure": "green",
     "stretch_ready": "green",
@@ -47,6 +48,7 @@ STATE_WORDS = {  # apps/web/lib/queries.ts STATE_WORDS
     "patterned_error": "repeating mistake",
     "emerging": "under half right",
     "practising": "practising",
+    "got_it_confirm": "got it, confirm next paper",  # ADR 0212, Nimish 10 Dec 2026
     "secure_to_recheck": "secure, to re-check",  # gr1
     "secure": "secure",
     "stretch_ready": "ready to move up",
@@ -55,12 +57,14 @@ LAGGING = (
     "patterned_error",
     "emerging",
     "practising",
+    "got_it_confirm",  # ADR 0212, Nimish 10 Dec 2026
     "secure_to_recheck",
 )  # focus.py, weakest first; gr1 adds the last
 PROPOSABLE = {
     "patterned_error",
     "emerging",
     "practising",
+    "got_it_confirm",  # ADR 0212, Nimish 10 Dec 2026
     "secure_to_recheck",
     "secure",
     "stretch_ready",
@@ -70,6 +74,7 @@ WEAKEST_FIRST = (
     "patterned_error",
     "emerging",
     "practising",
+    "got_it_confirm",  # ADR 0212, Nimish 10 Dec 2026
     "secure_to_recheck",  # gr1
     "secure",
     "stretch_ready",
@@ -79,6 +84,7 @@ SEVERITY = {  # lib/queries-children.ts, the CASE a skill set takes its worst sk
     "patterned_error": 1,
     "emerging": 2,
     "practising": 3,
+    "got_it_confirm": 4,  # ADR 0212, Nimish 10 Dec 2026
     "secure_to_recheck": 4,  # gr1
     "not_enough_yet": 4,
     "secure": 5,
@@ -88,6 +94,7 @@ GROUPS = {  # engine/w4_close/card.py GROUPS, and patterned_error grouped by its
     "stretch_ready": "move_up",
     "secure": "secure",
     "practising": "practising",
+    "got_it_confirm": "practising",  # ADR 0212, Nimish 10 Dec 2026
     "secure_to_recheck": "practising",  # gr1: worked on with the practising
     "emerging": "emerging",
     "not_enough_yet": "not_enough_yet",
@@ -98,6 +105,7 @@ WHY = {  # engine/w2_print/focus_paper.py WHY, with next_sheet.promote_at 0.8 an
     "patterned_error": "the same mistake more than once",
     "emerging": "fewer than half right",
     "practising": "not yet four in five right on enough answers and days",  # gr1: not the share alone
+    "got_it_confirm": "four in five right on one paper — the next paper confirms it",  # ADR 0212, Nimish 10 Dec 2026
     "secure_to_recheck": "four in five right — to check again on a later paper",  # gr1
     "secure": "four in five right — a step up",
     "stretch_ready": "ready to move up",
@@ -105,6 +113,7 @@ WHY = {  # engine/w2_print/focus_paper.py WHY, with next_sheet.promote_at 0.8 an
 MOVE_UP = {"stretch_ready"}  # parent_facts.py: a set ready to move up
 NEARLY = {
     "practising",
+    "got_it_confirm",  # ADR 0212, Nimish 10 Dec 2026
     "secure_to_recheck",
 }  # parent_facts.py and report/parts.tsx: a set that may be nearly secure
 

@@ -1,5 +1,5 @@
 # HANDOFF
-**Updated:** 2026-12-10 · **By:** assessment reports v3 thread (plan/assess-report-v3), lesson maker thread, reliability thread, parent note signature thread, parent console thread, parent desk thread, incident thread, loop 0.9 switch, S22 threads, nightly thread · **Branch:** plan/assess-report-v3
+**Updated:** 2026-12-10 · **By:** skill states thread (plan/got-it-confirm, ADR 0212) and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
 ## Assessment reports v3 (thread "Rebuild per-child assessment reports properly", 10 Dec, plan/assess-report-v3)
@@ -218,3 +218,8 @@ per-child table the issue proposed; u66's "records the number" branch goes once 
 - F1 seeds branch from plan/school-os-f1: after #1028 merges, rebase each `plan/t1024…t1027` onto main. Merge #1026 before #1027. Next migration: after `ls supabase/migrations | tail -1`.
 
 ## Other lanes: `git show a6ee33e33:HANDOFF.md` (S22 live, 8 spec reds to triage; nightly; Grades 1-4).
+
+## Skill states: got it, confirm next paper (ADR 0212, plan/got-it-confirm)
+- Migration 20270331090000: state `got_it_confirm` (green, needs_work) for every school, `graph_state_of` rule, every child's written states rebuilt.
+- Map page counts by colour. Pre-existing nightly failures not from this PR: test_no_file_names_a_state_or_a_subject and test_no_file_outside_the_maths_library_names_a_level (map page NUM/LEVELS, legacy_levels.py).
+- Open: green count word "secure" (setting state.colours) — Nimish may rename to "got it".

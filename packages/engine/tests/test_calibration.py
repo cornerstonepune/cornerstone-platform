@@ -328,8 +328,10 @@ def _the_rule(n, share, days, adults, repeating, latest, rechecked, harder):
         return "patterned_error"
     if share < 0.5:
         return "emerging"
-    if share < 0.8 or n < 6 or days < 2 or latest < 0.8 or 0 < adults < 2:
+    if share < 0.8 or latest < 0.8 or 0 < adults < 2:
         return "practising"
+    if n < 6 or days < 2:  # ADR 0212, Nimish 10 Dec 2026: right on one paper, the next paper confirms it
+        return "got_it_confirm"
     if not rechecked:
         return "secure_to_recheck"
     return "stretch_ready" if harder else "secure"

@@ -42,7 +42,8 @@ type Row = MapObjective & {
   answers: number;
   repeating: string | null;
 };
-type Kind = "secure" | "practising" | "few" | "unseen";
+// a row by its state's colour (ADR 0212: "got it, confirm next paper" is green, as secure is), never by a state's name
+type Kind = "green" | "working" | "few" | "unseen";
 
 function rowOf(o: MapObjective, level: string | undefined): Row {
   const ls = level ? o.levels.filter((l) => l.difficulty === level) : o.levels;
@@ -58,7 +59,7 @@ function rowOf(o: MapObjective, level: string | undefined): Row {
 function kindOf(r: Row, states: States): Kind {
   if (!r.at) return "unseen";
   const s = states.of(r.at.state);
-  return !s.enough ? "few" : s.needs_work ? "practising" : "secure";
+  return !s.enough ? "few" : s.colour === "green" ? "green" : "working";
 }
 
 export default async function ChildMapPage({ params, searchParams }: Props) {
@@ -183,14 +184,14 @@ export default async function ChildMapPage({ params, searchParams }: Props) {
           label={`${name}'s maths objectives`}
           stats={[
             {
-              n: count("secure"),
-              line: `of ${rows.length} secure`,
+              n: count("green"),
+              line: `of ${rows.length} ${states.colours.green.count_words}`,
               tone: "ok",
               id: "secure",
             },
             {
-              n: count("practising"),
-              line: "practising",
+              n: count("working"),
+              line: states.colours.amber.count_words,
               tone: "wait",
               id: "practising",
             },
@@ -234,7 +235,7 @@ export default async function ChildMapPage({ params, searchParams }: Props) {
             folds={units.map((u, i) => {
               const mine = rows.filter((r) => r.unit === u);
               const secure = mine.filter(
-                (r) => kindOf(r, states) === "secure",
+                (r) => kindOf(r, states) === "green",
               ).length;
               return {
                 key: u,
@@ -245,7 +246,7 @@ export default async function ChildMapPage({ params, searchParams }: Props) {
                     {i + 1} · {u}{" "}
                     <span className="b-muted">
                       {mine.some((r) => r.at)
-                        ? `${secure} of ${mine.length} secure`
+                        ? `${secure} of ${mine.length} ${states.colours.green.count_words}`
                         : `${mine.length} objectives, not seen yet`}
                     </span>
                   </span>
