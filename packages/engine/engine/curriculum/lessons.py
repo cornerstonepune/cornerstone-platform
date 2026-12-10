@@ -289,15 +289,8 @@ def signer_of(conn: db.Conn, t: db.Id, subject: str) -> str | None:
     return str(who) if who else None
 
 
-def sign_pre_educator(
-    conn: db.Conn,
-    t: db.Id,
-    grade: str,
-    who: Any,
-    code: str | None = None,
-    subject: str | None = None,
-    read_drafts: bool = False,
-) -> int:
+def sign_pre_educator(conn: db.Conn, t: db.Id, grade: str, who: Any, code: str | None = None,
+                      subject: str | None = None, read_drafts: bool = False) -> int:  # fmt: skip
     """ADR 0195 amendment (Nimish, 9 Dec 2026): while config FLAG_KEY is true, the subject's named signer alone makes every
     `checked` lesson of `grade` (or only lesson `code`, the Studio's one-at-a-time door) live, each marked `pre_educator`
     (so it goes to its educator once the flag is off). Rows code or the checker refused never reached `checked`, so they
@@ -311,17 +304,9 @@ def sign_pre_educator(
         )
     if signer_of(conn, t, subject) != str(who):
         raise NotAllowed("only the subject's named signer may make lessons live under the exception")
-    return conn.execute(
-        _SIGN,
-        {
-            "t": t,
-            "grade": grade,
-            "subject": subject,
-            "who": who,
-            "code": code,
-            "states": ["checked", "draft"] if read_drafts else ["checked"],
-        },
-    ).rowcount
+    states = ["checked", "draft"] if read_drafts else ["checked"]
+    p = {"t": t, "grade": grade, "subject": subject, "who": who, "code": code, "states": states}
+    return conn.execute(_SIGN, p).rowcount
 
 
 _EDUCATOR_SIGNS = """
