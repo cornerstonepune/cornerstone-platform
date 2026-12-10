@@ -43,3 +43,11 @@ def test_a_fix_to_one_of_two_machine_objectives_takes_the_step_from_all_kept_to_
         prompt_version="skill.learning-objective v3",
     )
     assert _steps(conn, made["id"])["objectives"]["accuracy"] == 0.5
+
+
+def test_only_a_step_that_calls_a_model_has_an_ai_kept_share_and_step_8_is_one(conn):
+    """S8: step 5 (code) counts what it placed and keeps no "AI kept as is" share; step 8 asks a model to pick and check a
+    kind's objective (link-questions), so it is an AI step and has one."""
+    steps = _steps(conn, studio_rows.a_build(conn)["id"])
+    assert (steps["units"]["kind"], steps["units"]["count"], steps["units"].get("accuracy")) == ("code", 2, None)
+    assert (steps["questions"]["kind"], steps["questions"]["accuracy"]) == ("ai", 1.0)
