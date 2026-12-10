@@ -81,3 +81,15 @@ test("1. the Curriculum lead sees every build: the maths grades and where the sp
   await expect(row.getByRole("link", { name: "Open" })).toHaveAttribute("href", `/setup/curriculum/studio/${build}`);
   await c.close();
 });
+
+test("2. the owner opens the Studio; a class educator is refused and sees no build", async ({ browser }) => {
+  const owner = await as(browser, OWNER.email);
+  await owner.page.goto("/setup/curriculum/studio");
+  await expect(owner.page.locator(`[data-build="${build}"]`)).toContainText("Studio test subject");
+  await owner.c.close();
+  const educator = await as(browser, EDUCATOR.email);
+  await educator.page.goto("/setup/curriculum/studio");
+  await expect(educator.page.getByRole("heading", { name: "Not yours to open" })).toBeVisible();
+  await expect(educator.page.locator("[data-build]")).toHaveCount(0);
+  await educator.c.close();
+});
