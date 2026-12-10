@@ -1,0 +1,57 @@
+"""One curriculum's run in the Studio (ADR 0211, #1392): `GET /studio/builds/{id}` answers with the build's chain, each
+step with its real outputs per tab (answers, mappings, prompt, fixes); `POST /studio/fixes` keeps one person's fix to a
+step's answer or mapping, changing the real row and adding one row to the fix log in one transaction, and the step's
+"AI kept as is" share drops by it. Both refuse a person without the `curriculum` right. The website's calls run on the
+test's own transaction, rolled back; the rows are tests/studio_rows.py's."""
+
+import os
+
+import pytest
+from fastapi.testclient import TestClient
+
+from engine.api import deps
+from engine.api.app import app
+from engine.core import db, settings
+from engine.core.staff_write import grant
+from tests import rows, studio_rows
+
+pytestmark = pytest.mark.skipif(not os.getenv("DATABASE_URL"), reason="needs DATABASE_URL (see .env.example)")
+KEY = "test-engine-key"
+H = {"X-Engine-Key": KEY}
+
+
+@pytest.fixture
+def engine(monkeypatch):
+    monkeypatch.setenv("ENGINE_KEY", KEY)
+    with db.connect() as conn:
+        app.dependency_overrides[deps.get_conn] = lambda: conn
+        try:
+            with TestClient(app) as client:
+                yield client, conn
+        finally:
+            app.dependency_overrides.clear()
+            conn.rollback()
+
+
+def _lead(conn, role="curriculum_lead"):
+    sid, email = rows.a_member_of_staff(conn)
+    grant(conn, rows.tenant(conn), sid, role, settings.school_today(conn), "test")
+    return email
+
+
+def _step(client, email, build, key):
+    got = client.get(f"/studio/builds/{build}", headers=H, params={"actor": email})
+    assert got.status_code == 200, got.text
+    return next(s for s in got.json()["build"]["steps"] if s["key"] == key)
+
+
+def test_step_3_answers_are_the_grades_objectives_each_beside_the_old_name_educators_taught_it_by(engine):
+    client, conn = engine
+    made = studio_rows.a_build(conn)
+    studio_rows.an_old_name(conn, "TST-LO-1", "2-digit + 2-digit")
+    answers = _step(client, _lead(conn), made["id"], "objectives")["answers"]
+    assert [(a["code"], a["wording"], a["old_names"]) for a in answers] == [
+        ("TST-LO-1", "the child can", ["2-digit + 2-digit"]),
+        ("TST-LO-2", "the child can", []),
+        ("TST-LO-3", "the child can", []),
+    ]

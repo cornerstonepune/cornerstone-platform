@@ -82,3 +82,22 @@ def a_build(conn) -> dict:
         (t, SUBJECT, GRADE, FW),
     ).fetchone()["id"]
     return {"id": str(build), "staff": staff, "links": links, "question": str(question)}
+
+
+def an_old_name(conn, lo: str, name: str) -> str:
+    """The skill set educators taught objective `lo` by, named `name`, reaching it the way the school's questions do:
+    a kind of question (that skill set, one template) linked to `lo` (`question_objective`, ADR 0195 item 3). Returns
+    the skill set's code."""
+    t = rows.tenant(conn)
+    code = f"TST-SET-{lo}"
+    conn.execute(
+        "insert into skill (tenant_id, code, rung_code, name, learning_objective, difficulty, grade, descriptor)"
+        " values (%s, %s, %s, %s, 'x', '{}', %s, 'x')",
+        (t, code, f"TST-R-{lo}", name, GRADE),
+    )
+    conn.execute(
+        "insert into question_objective (tenant_id, skill_set_code, template, lo_code, status, made_by)"
+        " values (%s, %s, 'tpl', %s, 'draft', 'code')",
+        (t, code, lo),
+    )
+    return code
