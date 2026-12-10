@@ -1,10 +1,10 @@
 import type { Locator, Page } from "@playwright/test";
 
-/** The lines of the left rail (lib/menu.ts, ADR 0171), in order, as the test database's coordinator and an educator see them. A line is listed once its
+/** The lines of the left rail (lib/menu.ts, ADR 0171), in order (Daycare and clubs and Receipts are Fees' tabs, not lines: 10 Dec 2026), as the test database's coordinator and an educator see them. A line is listed once its
  *  page is on this branch. Stock is for a person who keeps a store (CP-82: a coordinator keeps every
  *  campus's, an educator none); Office lines are for the office (`my_reach('staff') = 'all'`). School setup and Help sit in the rail's foot, not here. */
 export const SECTIONS = {
-  coordinator: ["My day", "Parent tickets", "Attendance", "Timetable", "Children", "Assessments", "Curriculum", "Fees", "Daycare and clubs", "Receipts", "Families", "Notices", "Leave", "Claims", "Stock"],
+  coordinator: ["My day", "Parent tickets", "Attendance", "Timetable", "Children", "Assessments", "Curriculum", "Fees", "Families", "Notices", "Leave", "Claims", "Stock"],
   educator: ["My day", "Parent tickets", "Attendance", "Timetable", "Children", "Assessments", "Curriculum", "Leave", "Claims"],
 } as const;
 

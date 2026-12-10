@@ -111,7 +111,9 @@ test("5. the office sees the Office lines and no teaching, and a teaching page r
   const { context, page } = await as(browser, OFFICE.email);
   await page.goto("/fees");
   const nav = rail(page);
-  for (const name of ["Fees", "Daycare and clubs", "Families"]) await expect(nav.getByRole("link", { name })).toBeVisible();
+  // Daycare and clubs and Receipts are Fees' own tabs, not menu lines (10 Dec 2026)
+  for (const name of ["Fees", "Families"]) await expect(nav.getByRole("link", { name })).toBeVisible();
+  for (const name of ["Daycare and clubs", "Receipts"]) await expect(nav.getByRole("link", { name })).toHaveCount(0);
   for (const name of ["Assessments", "Curriculum", "Timetable"]) await expect(nav.getByRole("link", { name })).toHaveCount(0);
   await page.goto("/children/assessments");
   await expect(page.getByText(/not yours|can't open|cannot open/i).first()).toBeVisible();
