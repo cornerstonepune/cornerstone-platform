@@ -107,3 +107,16 @@ test("3. with no build at all, the page says what the Studio is for and how a cu
     if (kept.length) await sql`insert into curriculum_build ${sql(kept)}`;
   }
 });
+
+test("4. each row's chain says how many of its 12 steps are done and which waits on a person; Waiting on you keeps only those rows", async ({ browser }) => {
+  const { c, page } = await as(browser, LEAD.email);
+  await page.goto("/setup/curriculum/studio");
+  const chain = page.locator(`[data-build="${build}"] [data-chain]`);
+  await expect(chain).toHaveAttribute("aria-label", "5 of 12 done, Gate 1 waiting on Signer");
+  await expect(chain.locator('[data-state="ok"]')).toHaveCount(5);
+  await expect(chain.locator('[data-state="wait"]')).toHaveCount(1);
+  await page.getByRole("link", { name: /^Waiting on you/ }).click();
+  await expect(page.locator(`[data-build="${build}"]`)).toHaveCount(1);
+  await expect(page.locator("[data-build] [data-waiting]").filter({ hasText: "Machine" })).toHaveCount(0);
+  await c.close();
+});
