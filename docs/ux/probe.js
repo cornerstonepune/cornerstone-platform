@@ -75,7 +75,8 @@ window.__uxProbe = function (w, route) {
     const usedW = kids.length ? Math.max(...kids.map((q) => q.right)) - Math.min(...kids.map((q) => q.left)) : 0;
     if (ratio < 0.12 || usedH / inH < 0.7 || (inW > 400 && usedW / inW < 0.45)) sparse.push(`${Math.round(ratio * 100)}% ink, ${Math.round(100 * usedH / inH)}% height used, ${Math.round(100 * usedW / inW)}% width used`); });
   const strips = all('*').filter((p) => { const k = [...p.children].filter(vis); if (k.length < 3 || k.length > 6) return false; const ws = k.map((c) => Math.round(c.getBoundingClientRect().width));
-    const eq = Math.max(...ws) - Math.min(...ws) <= 4 && ws[0] > 160; return eq && k.every((c) => txt(c).split(' ').length <= 8 && /\d/.test(txt(c))) && p.getBoundingClientRect().width > VW * 0.6; });
+    const tops = k.map((c) => Math.round(c.getBoundingClientRect().top)); // a strip runs across, side by side; rows stacked down a phone are a list
+    const eq = Math.max(...ws) - Math.min(...ws) <= 4 && ws[0] > 160 && Math.max(...tops) - Math.min(...tops) <= 4; return eq && k.every((c) => txt(c).split(' ').length <= 8 && /\d/.test(txt(c))) && p.getBoundingClientRect().width > VW * 0.6; });
   R.m.sparseBoxes = sparse.length; R.m.equalStrips = strips.length;
   if (sparse.length) fail(5, `${sparse.length} oversized boxes (${sparse[0]})`); if (strips.length) fail(5, `${strips.length} full-width strips of equal cells`);
   // P6 rich with structure
