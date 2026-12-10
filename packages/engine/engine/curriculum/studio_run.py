@@ -6,7 +6,7 @@ what they do."""
 from typing import Any
 
 from engine.core import db
-from engine.curriculum import units
+from engine.curriculum import lessons, units
 from engine.curriculum.studio import Refused
 
 
@@ -23,5 +23,8 @@ def _build(conn: db.Conn, tenant: db.Id, build_id: str) -> dict[str, Any]:
 def estimate(conn: db.Conn, tenant: db.Id, build_id: str, step: str) -> dict[str, Any]:
     """What running `step` of the build would do and cost, by code: no call, no row written."""
     b = _build(conn, tenant, build_id)
+    if step == "lessons":
+        e = lessons.estimate(conn, tenant, b["grade"])
+        return {"step": step, "items": e.lessons, "rupees": e.rupees, "worst_rupees": e.worst_rupees}
     plan = units.plan(conn, tenant, b["grade"])
     return {"step": step, "items": sum(len(u.los) for u in plan.units), "rupees": 0.0, "worst_rupees": 0.0}
