@@ -10,7 +10,7 @@ from psycopg.types.json import Jsonb
 
 from engine.adapters import llm_budget
 from engine.core import db, settings
-from engine.curriculum import lessons, studio, studio_start, units
+from engine.curriculum import lessons, studio, studio_objectives, units
 from engine.curriculum import link_questions as lq
 from engine.curriculum.studio import Refused
 from engine.skills import spend
@@ -181,7 +181,7 @@ def _price_objectives(
     conn: db.Conn, tenant: db.Id, b: dict[str, Any], only: list[str]
 ) -> tuple[int, float, float]:
     _whole("Step 3", only)
-    return studio_start.price(conn, tenant, b)
+    return studio_objectives.price(conn, tenant, b)
 
 
 def _statements(
@@ -252,7 +252,7 @@ def estimate(
 
 # The purposes a step's calls spend from: its campaign's cap is checked against its worst case before it starts.
 _PURPOSES = {
-    "objectives": [f"skill.{studio_start.SKILL}", f"skill.{studio_start.SKILL}.validate"],
+    "objectives": [f"skill.{studio_objectives.SKILL}", f"skill.{studio_objectives.SKILL}.validate"],
     "link": [sm.PURPOSE],
     "lessons": ["skill.lesson", "skill.lesson.validate"],
     "questions": ["skill.question-objective", "skill.question-objective.validate"],
@@ -281,7 +281,12 @@ def _within_cap(conn: db.Conn, step: str, worst_rupees: float) -> None:
 
 
 def start(
-    tenant: db.Id, build_id: str, step: str, by: db.Id, only: list[str] | None = None, then: list[str] | None = None
+    tenant: db.Id,
+    build_id: str,
+    step: str,
+    by: db.Id,
+    only: list[str] | None = None,
+    then: list[str] | None = None,
 ) -> str:
     """One run of `step` for the build, kept as a `flow_run` and committed before the work begins (the page watches it).
     Returns the run's id; `work` does it. `then`: the steps `work` starts after it, in order, each its own run (#1397:
@@ -341,36 +346,3 @@ def pause(conn: db.Conn, tenant: db.Id, run_id: str) -> None:
         (tenant, FLOW, run_id),
     ).rowcount:
         raise Refused(409, "That run is not running.")
-
-
-def link_only(conn: db.Conn, tenant: db.Id, b: dict[str, Any]) -> list[str] | None:
-    """What step 4 of a new build asks about (#1397): [] for every statement waiting for a link, the waiting statements
-    of its strands when some are chosen, None when it has nothing to ask (no framework, or none of its strands waits)."""
-    if not b["source_ref"]:
-        return None
-    if not b["strands"]:
-        return []
-    ours = {s["code"] for s in studio_start.statements(conn, tenant, b)}
-    only = [s.code for s in _statements(conn, tenant, b, [])[1] if s.code in ours]
-    return only or None
-
-
-def start_estimate(conn: db.Conn, tenant: db.Id, b: dict[str, Any]) -> dict[str, Any]:
-    """What Start would run, steps 3 to 5 (`studio_start.TO_GATE_1`), priced by code before the build exists: each step
-    as `estimate` prices it, the statements the source gives the grade, and the totals. Nothing is written."""
-    steps = []
-    for step in studio_start.TO_GATE_1:
-        if step == "link" and (only := link_only(conn, tenant, b)) is None:
-            items, rupees, worst = 0, 0.0, 0.0
-        else:
-            try:
-                items, rupees, worst = _PRICES[step](conn, tenant, b, only if step == "link" else [])
-            except lessons.NotInScope as e:
-                raise Refused(409, str(e)) from e
-        steps.append({"step": step, "items": items, "rupees": rupees, "worst_rupees": worst})
-    return {
-        "steps": steps,
-        "rupees": sum(s["rupees"] for s in steps),
-        "worst_rupees": sum(s["worst_rupees"] for s in steps),
-        "statements": len(studio_start.statements(conn, tenant, b)),
-    }

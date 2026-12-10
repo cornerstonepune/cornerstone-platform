@@ -10,9 +10,9 @@ from psycopg.types.json import Jsonb
 
 from engine.adapters import llm, llm_budget
 from engine.core import db
-from engine.curriculum import lessons, studio, studio_start, units
+from engine.curriculum import lessons, studio, studio_objectives, studio_start, units
 from engine.curriculum import link_questions as lq
-from engine.curriculum.studio_run import _PURPOSES, _WHY, _build, _statements, link_only, start
+from engine.curriculum.studio_run import _PURPOSES, _WHY, _build, _statements, start
 from engine.skills import machines, spend
 from engine.w1_bank import lo_write
 from engine.w1_bank import stmt_match as sm
@@ -38,13 +38,13 @@ def _units(conn: db.Conn, tenant: db.Id, b: dict[str, Any], run_id: str, only: l
 
 
 def _objectives(conn: db.Conn, tenant: db.Id, b: dict[str, Any], run_id: str, only: list[str]) -> int:
-    """Step 3: the build's waiting statements made lines (`studio_start.make_lines`), then each line of the subject and
+    """Step 3: the build's waiting statements made lines (`studio_objectives.make_lines`), then each line of the subject and
     grade written as an objective by the skill, a line at a time, each kept as it is written (`lo_write`)."""
     by = f"studio run {run_id}"
-    studio_start.make_lines(conn, tenant, b, by)
+    studio_objectives.make_lines(conn, tenant, b, by)
     conn.commit()
-    sk, ask, done = studio_start.skill(), machines.model_ask(conn), 0
-    for j in studio_start.jobs(conn, tenant, b, sk):
+    sk, ask, done = studio_objectives.skill(), machines.model_ask(conn), 0
+    for j in studio_objectives.jobs(conn, tenant, b, sk):
         if _paused(conn, run_id):
             break
         got = lo_write.run(sk, [j], {b["grade"]: lo_write.pool(conn, tenant, b["grade"])}, ask)
@@ -107,7 +107,13 @@ def _questions(conn: db.Conn, tenant: db.Id, b: dict[str, Any], run_id: str, onl
     return rep.kinds - rep.left
 
 
-_STEPS = {"objectives": _objectives, "link": _link, "units": _units, "lessons": _lessons, "questions": _questions}
+_STEPS = {
+    "objectives": _objectives,
+    "link": _link,
+    "units": _units,
+    "lessons": _lessons,
+    "questions": _questions,
+}
 
 
 def _calls_cost(conn: db.Conn, step: str) -> float:
@@ -171,7 +177,7 @@ def _then(tenant: db.Id, req: dict[str, Any], run_id: str) -> None:
     step, rest = req["then"][0], req["then"][1:]
     with db.connect() as conn:
         b = _build(conn, tenant, req["build"])
-        only = link_only(conn, tenant, b) if step == "link" else []
+        only = studio_start.link_only(conn, tenant, b) if step == "link" else []
     if only is None:  # nothing for the step to ask: the chain goes on to the next
         return _then(tenant, {**req, "then": rest}, run_id) if rest else None
     try:
@@ -179,7 +185,8 @@ def _then(tenant: db.Id, req: dict[str, Any], run_id: str) -> None:
     except studio.Refused as no:
         with db.connect() as conn:
             conn.execute(
-                "update flow_run set result = result || %s where id = %s", (Jsonb({"then_refused": str(no)}), run_id)
+                "update flow_run set result = result || %s where id = %s",
+                (Jsonb({"then_refused": str(no)}), run_id),
             )
             conn.commit()
         return None

@@ -63,9 +63,14 @@ def model(monkeypatch) -> list[tuple[str, str]]:
             return PASS
         if purpose == "statement_match":
             first = conn.execute(
-                "select code from learning_objective where band = %s and not retired order by code limit 1", (GRADE,)
+                "select code from learning_objective where band = %s and not retired order by code limit 1",
+                (GRADE,),
             ).fetchone()
-            return {"matches": [{"objective_code": first["code"], "relation": "meets", "confidence": 0.9, "reason": "r"}]}
+            return {
+                "matches": [
+                    {"objective_code": first["code"], "relation": "meets", "confidence": 0.9, "reason": "r"}
+                ]
+            }
         line = variables["inputs"].get("part") or variables["inputs"]["text"]
         return {
             "text": f"The child shows how to {line[0].lower()}{line[1:].rstrip('.')} with counters.",

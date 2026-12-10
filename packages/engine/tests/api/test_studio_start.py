@@ -8,6 +8,7 @@ import os
 
 import pytest
 
+from tests import rows
 from tests import studio_start_rows as lib
 from tests.studio_runs import H, _lead, _priced, _step
 from tests.studio_runs import (
@@ -29,7 +30,9 @@ def _home(client, email):
     return {b["id"]: b for b in got.json()["builds"]}
 
 
-def test_starting_from_a_framework_in_the_library_makes_one_build_with_its_source_and_strands(engine, monkeypatch):
+def test_starting_from_a_framework_in_the_library_makes_one_build_with_its_source_and_strands(
+    engine, monkeypatch
+):
     client, conn = engine
     lib.a_library(conn)
     lib.model(monkeypatch)
@@ -46,7 +49,9 @@ def test_starting_from_a_framework_in_the_library_makes_one_build_with_its_sourc
     )
 
 
-def test_start_writes_the_objectives_links_them_orders_them_into_units_and_stops_at_gate_1(engine, monkeypatch):
+def test_start_writes_the_objectives_links_them_orders_them_into_units_and_stops_at_gate_1(
+    engine, monkeypatch
+):
     """The grade's three statements (Stage X) become three objectives, each linked to the framework, ordered into two
     units by their strand; gate 1 and every step after it have not run."""
     client, conn = engine
@@ -74,7 +79,10 @@ def test_a_start_with_one_strand_writes_and_links_only_that_strands_statements(e
     lead = _lead(conn)
     build = _begin(client, lead, strands=[lib.STRANDS[0]]).json()["build"]
     assert _step(client, lead, build, "objectives")["count"] == 2
-    assert sorted(m["statement"] for m in _step(client, lead, build, "link")["mappings"]) == ["9Nc.01", "9Nc.02"]
+    assert sorted(m["statement"] for m in _step(client, lead, build, "link")["mappings"]) == [
+        "9Nc.01",
+        "9Nc.02",
+    ]
     assert _step(client, lead, build, "units")["count"] == 1
 
 
@@ -101,7 +109,9 @@ def _library(client, email, **params):
     return got.json()
 
 
-def test_the_library_offers_the_subjects_grades_and_the_subjects_frameworks_with_the_grades_strands(engine, monkeypatch):
+def test_the_library_offers_the_subjects_grades_and_the_subjects_frameworks_with_the_grades_strands(
+    engine, monkeypatch
+):
     """Drawing s2: each framework says how many statements it has and which levels the grade uses (and how many
     statements that is); each strand its statement codes, its statements at the grade's levels, and how many of the
     school's objectives already hold one."""
@@ -113,7 +123,12 @@ def test_the_library_offers_the_subjects_grades_and_the_subjects_frameworks_with
     assert {"code": "NUM", "name": "Maths"} in got["subjects"]
     assert lib.GRADE in [g["code"] for g in got["grades"]]
     fw = next(f for f in got["frameworks"] if f["code"] == lib.FW)
-    assert (fw["name"], fw["statements"], fw["levels"], fw["at_grade"]) == ("Test framework", 4, ["Stage X"], 3)
+    assert (fw["name"], fw["statements"], fw["levels"], fw["at_grade"]) == (
+        "Test framework",
+        4,
+        ["Stage X"],
+        3,
+    )
     assert got["strands"] == [
         {"strand": "Number · Counting", "codes": ["9Nc"], "statements": 2, "objectives": 0},
         {"strand": "Geometry · Shapes", "codes": ["9Gs"], "statements": 1, "objectives": 0},
@@ -123,7 +138,9 @@ def test_the_library_offers_the_subjects_grades_and_the_subjects_frameworks_with
     again = _library(client, lead, subject="NUM", grade=lib.GRADE, framework=lib.FW)
     assert [s["objectives"] for s in again["strands"]] == [2, 0]
     assert again["own"] == {"objectives": 2, "units": 1}
-    assert lib.FW not in [f["code"] for f in _library(client, lead, subject="ENG", grade=lib.GRADE)["frameworks"]]
+    assert lib.FW not in [
+        f["code"] for f in _library(client, lead, subject="ENG", grade=lib.GRADE)["frameworks"]
+    ]
 
 
 def _priced_start(client, email, **over):
@@ -150,4 +167,50 @@ def test_steps_3_to_5_are_priced_by_code_before_anything_is_made(engine):
     assert (round(est["rupees"], 2), round(est["worst_rupees"], 2), est["statements"]) == (30.6, 45.0, 3)
     one = _priced_start(client, lead, strands=[lib.STRANDS[0]]).json()["estimate"]
     assert [s["items"] for s in one["steps"]] == [2, 2, 0]
-    assert conn.execute("select count(*) as n from curriculum_build where source_ref = %s", (lib.FW,)).fetchone()["n"] == 0
+    assert (
+        conn.execute(
+            "select count(*) as n from curriculum_build where source_ref = %s", (lib.FW,)
+        ).fetchone()["n"]
+        == 0
+    )
+
+
+def test_a_second_start_of_the_same_subject_grade_and_source_is_refused(engine, monkeypatch):
+    client, conn = engine
+    lib.a_library(conn)
+    lib.model(monkeypatch)
+    lead = _lead(conn)
+    assert _begin(client, lead).status_code == 202
+    again = _begin(client, lead)
+    assert again.status_code == 409, again.text
+    assert "already" in again.json()["detail"]
+
+
+def test_a_start_from_the_schools_own_objectives_writes_its_lines_skips_linking_and_orders_them(
+    engine, monkeypatch
+):
+    """No framework: step 3 writes the grade's two lines not yet objectives, step 4 has nothing to link to, step 5 puts
+    them in their unit; then gate 1."""
+    client, conn = engine
+    lib.a_library(conn)
+    lib.model(monkeypatch)
+    for code, title in (("TST-OWN-1", "Adds two numbers"), ("TST-OWN-2", "Takes one number from another")):
+        conn.execute(
+            "insert into learning_objective (tenant_id, code, band, subject, subject_code, unit, title, signal, source)"
+            " values (%s, %s, %s, 'Maths', 'NUM', 'Adding and taking away', %s, 'Foundational', 'school')",
+            (rows.tenant(conn), code, lib.GRADE, title),
+        )
+    lead = _lead(conn)
+    got = _begin(client, lead, source_kind="objectives", source_ref="")
+    assert got.status_code == 202, got.text
+    build = got.json()["build"]
+    objectives = _step(client, lead, build, "objectives")
+    assert (objectives["count"], objectives["run"]["done"]) == (2, 2)
+    assert _step(client, lead, build, "link")["run"] is None
+    assert (
+        _step(client, lead, build, "units")["count"],
+        _step(client, lead, build, "units")["run"]["state"],
+    ) == (
+        1,
+        "done",
+    )

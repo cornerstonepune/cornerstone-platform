@@ -94,7 +94,9 @@ def start(
     """Start one step of one curriculum → {run}; the work goes on in the background and the build shows its run."""
     sid = studio_staff(conn, body.actor)
     if body.step in studio_start.ON_START_ONLY:
-        raise HTTPException(status_code=400, detail="Step 3 runs when a curriculum is started, not on its own yet.")
+        raise HTTPException(
+            status_code=400, detail="Step 3 runs when a curriculum is started, not on its own yet."
+        )
     try:
         run = studio_run.start(tenant, body.build, body.step, sid, body.only)
     except studio.Refused as no:
@@ -140,7 +142,10 @@ def begin(
     own objectives) and the strands chosen → {build, run}. Steps 3 to 5 then run in the background, each its own run,
     and the chain stops at gate 1."""
     sid = studio_staff(conn, body.actor)
+    b = {"subject_code": body.subject, "grade": body.grade, "source_kind": body.source_kind,
+         "source_ref": body.source_ref, "strands": body.strands}  # fmt: skip
     try:
+        studio_start.check_start(conn, tenant, b)
         build = studio_start.begin(
             tenant, sid, body.subject, body.grade, body.source_kind, body.source_ref, body.strands
         )
@@ -179,8 +184,14 @@ def start_estimate(
 ) -> dict:
     """What Start would run (steps 3 to 5) and cost, by code, before the curriculum exists."""
     studio_staff(conn, actor)
-    b = {"subject_code": subject, "grade": grade, "source_kind": source_kind, "source_ref": source_ref, "strands": strands}
+    b = {
+        "subject_code": subject,
+        "grade": grade,
+        "source_kind": source_kind,
+        "source_ref": source_ref,
+        "strands": strands,
+    }
     try:
-        return {"estimate": studio_run.start_estimate(conn, tenant, b)}
+        return {"estimate": studio_start.start_estimate(conn, tenant, b)}
     except studio.Refused as no:
         raise HTTPException(status_code=no.status, detail=str(no)) from no

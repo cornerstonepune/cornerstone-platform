@@ -3,19 +3,20 @@ the library, or the school's own objectives) and the strands chosen become one `
 wizard offers is read from rows (subjects, grades, `framework` and its statements, `stmt.scope`, `stmt.band_level`), so a
 second subject needs no code."""
 
-from typing import Any, LiteralString
+from typing import Any
 
 from psycopg.errors import UniqueViolation
 
-from engine.core import db, settings, skill_spec
+from engine.core import db, settings
+from engine.curriculum import lessons, studio_run
 from engine.curriculum.studio import Refused
-from engine.skills import spend
-from engine.w1_bank import apply_seed, lo_write
-from engine.w1_bank.stmt_match import RELATIONS
+from engine.curriculum.studio_objectives import _ORDER, _STATEMENTS, _params, statements
 
 SOURCES = ("framework", "objectives")  # a textbook is a later slice
 TO_GATE_1 = ("objectives", "link", "units")  # what Start runs: steps 3 to 5, then the chain waits at gate 1
-ON_START_ONLY = ("objectives",)  # run by Start only: rerunning step 3 on its own from the run page is a later ticket
+ON_START_ONLY = (
+    "objectives",
+)  # run by Start only: rerunning step 3 on its own from the run page is a later ticket
 
 
 def begin(
@@ -39,89 +40,6 @@ def begin(
     return made
 
 
-
-# Step 3, write objectives (`objectives`): the build's statements no objective of its subject and grade holds yet become
-# the machine's lines (the statement's words, under its strand's last part as heading, `source_text` naming it), then the
-# learning-objective skill writes every line of the subject and grade not yet an objective, as `engine curriculum
-# lo-write` does (`lo_write`), one line at a time.
-SKILL = "learning-objective"
-
-# The build's statements: the framework's, of the kinds its `stmt.scope` names, at the levels `stmt.band_level` gives the
-# grade, in the strands chosen (every strand when none is), with words. Parameters: t, fw, kinds, levels, strands.
-_STATEMENTS: LiteralString = (
-    "select s.code, s.area, s.text from framework_statement s where s.tenant_id = %(t)s and s.framework_code = %(fw)s"
-    " and s.kind = any(%(kinds)s::text[]) and s.level_code = any(%(levels)s::text[])"
-    " and (cardinality(%(strands)s::text[]) = 0 or s.area = any(%(strands)s::text[]))"
-    " and btrim(coalesce(s.text, '')) <> ''"
-)
-_ORDER: LiteralString = " order by s.ord nulls last, s.code"
-# ... that no live objective of the subject and grade holds: made from it (`source_text`) or linked to it
-_HELD: LiteralString = (
-    " and not exists (select 1 from learning_objective l where l.tenant_id = s.tenant_id and l.band = %(grade)s"
-    " and l.subject_code = %(subject)s and not l.retired and (l.source_text = s.framework_code || ' ' || s.code"
-    " or exists (select 1 from objective_statement o where o.tenant_id = l.tenant_id and o.lo_code = l.code"
-    " and o.framework_code = s.framework_code and o.statement_code = s.code and o.relation = any(%(relations)s::text[]))))"
-)
-
-
-def _params(conn: db.Conn, tenant: db.Id, b: dict[str, Any]) -> dict[str, Any]:
-    rule = settings.config(conn, "stmt.scope", {}, tenant=tenant).get(b["source_ref"]) or {}
-    return {
-        "t": tenant,
-        "fw": b["source_ref"],
-        "kinds": rule.get("kinds") or ["learning_objective"],
-        "levels": (settings.config(conn, "stmt.band_level", {}, tenant=tenant) or {}).get(b["grade"]) or [],
-        "strands": list(b.get("strands") or []),
-        "grade": b["grade"],
-        "subject": b["subject_code"],
-        "relations": list(RELATIONS),
-    }
-
-
-def statements(conn: db.Conn, tenant: db.Id, b: dict[str, Any], waiting: bool = False) -> list[dict[str, Any]]:
-    """The build's statements (none for a build from the school's own objectives); `waiting`: only those no objective
-    of the subject and grade holds yet."""
-    if b["source_kind"] != "framework" or not b["source_ref"]:
-        return []
-    q: LiteralString = _STATEMENTS + _HELD + _ORDER if waiting else _STATEMENTS + _ORDER
-    return [dict(r) for r in conn.execute(q, _params(conn, tenant, b)).fetchall()]
-
-
-def make_lines(conn: db.Conn, tenant: db.Id, b: dict[str, Any], by: str) -> int:
-    """Each waiting statement as a machine line of the subject and grade, for the skill to write. Returns how many."""
-    rep, n = apply_seed.Report(), 0
-    for st in statements(conn, tenant, b, waiting=True):
-        code = lo_write._next_code(conn, tenant, b["grade"], 0)
-        apply_seed.new_lo(conn, tenant, {"code": code, "band": b["grade"], "subject_code": b["subject_code"],
-            "unit": (st["area"] or "").rsplit(" · ", 1)[-1], "title": st["text"]}, rep)  # fmt: skip
-        conn.execute(
-            "update learning_objective set source_text = %s where tenant_id = %s and code = %s",
-            (f"{b['source_ref']} {st['code']}", tenant, code),
-        )
-        n += 1
-    return n
-
-
-def skill() -> dict[str, Any]:
-    return skill_spec.read(settings.SEED / "skills" / SKILL)
-
-
-def jobs(conn: db.Conn, tenant: db.Id, b: dict[str, Any], sk: dict[str, Any]) -> list[lo_write.Job]:
-    """The subject and grade's lines not yet objectives, as `lo_write` builds its jobs."""
-    return [
-        j for j in lo_write.jobs(conn, tenant, b["grade"], sk["lists"]) if j["row"]["subject_code"] == b["subject_code"]
-    ]
-
-
-def price(conn: db.Conn, tenant: db.Id, b: dict[str, Any]) -> tuple[int, float, float]:
-    """Step 3 by code, no call, nothing written: a line for each waiting statement and each line already waiting, each a
-    writer and a checker call (`spend.price`), one in five retried (`lo_write.RETRY_SHARE`); the worst every one twice."""
-    sk = skill()
-    n = len(statements(conn, tenant, b, waiting=True)) + len(jobs(conn, tenant, b, sk))
-    once = n * (spend.price(conn, sk, False) + spend.price(conn, sk, True))
-    return n, once * (1 + lo_write.RETRY_SHARE), once * 2
-
-
 def library(
     conn: db.Conn, tenant: db.Id, subject: str = "", grade: str = "", framework: str = ""
 ) -> dict[str, Any]:
@@ -133,11 +51,13 @@ def library(
     subjects = [
         {"code": r["code"], "name": r["name"]}
         for r in conn.execute(
-            "select code, coalesce(label, name) as name from subject where tenant_id = %s order by name", (tenant,)
+            "select code, coalesce(label, name) as name from subject where tenant_id = %s order by name",
+            (tenant,),
         )
     ]
     grades = [
-        dict(r) for r in conn.execute("select code, name from grade where tenant_id = %s order by ord", (tenant,))
+        dict(r)
+        for r in conn.execute("select code, name from grade where tenant_id = %s order by ord", (tenant,))
     ]
     scope = settings.config(conn, "stmt.scope", {}, tenant=tenant) or {}
     levels = (settings.config(conn, "stmt.band_level", {}, tenant=tenant) or {}).get(grade) or []
@@ -147,12 +67,13 @@ def library(
         (tenant, [c for c, rule in scope.items() if subject and rule.get("subject") == subject]),
     ):
         kinds = scope[r["code"]].get("kinds") or []
-        counted = conn.execute(
+        counted = db.one(
+            conn,
             "select count(*) filter (where kind = any(%s)) as statements,"
             " count(*) filter (where kind = any(%s) and level_code = any(%s)) as at_grade"
             " from framework_statement where tenant_id = %s and framework_code = %s",
             (kinds, kinds, levels, tenant, r["code"]),
-        ).fetchone()
+        )
         frameworks.append({"code": r["code"], "name": r["name"], "levels": levels, **counted})
     strands = []
     if framework in [f["code"] for f in frameworks]:
@@ -163,21 +84,32 @@ def library(
         }
         by: dict[str, dict[str, Any]] = {}
         for s in conn.execute(_STATEMENTS + _ORDER, p).fetchall():
-            row = by.setdefault(s["area"] or "", {"strand": s["area"] or "", "codes": [], "statements": 0, "lo": set()})
+            row = by.setdefault(
+                s["area"] or "", {"strand": s["area"] or "", "codes": [], "statements": 0, "lo": set()}
+            )
             head = s["code"].split(".", 1)[0]
             if head not in row["codes"]:
                 row["codes"].append(head)
             row["statements"] += 1
             if s["code"] in held:
                 row["lo"].update(_holders(conn, tenant, b, s["code"]))
-        strands = [{**{k: v for k, v in r.items() if k != "lo"}, "objectives": len(r["lo"])} for r in by.values()]
-    own = conn.execute(
+        strands = [
+            {**{k: v for k, v in r.items() if k != "lo"}, "objectives": len(r["lo"])} for r in by.values()
+        ]
+    own = db.one(
+        conn,
         "select (select count(*) from learning_objective where tenant_id = %(t)s and subject_code = %(s)s"
         " and band = %(g)s and not retired) as objectives, (select count(*) from curriculum_unit where tenant_id = %(t)s"
         " and subject_code = %(s)s and grade = %(g)s and status <> 'retired') as units",
         {"t": tenant, "s": subject, "g": grade},
-    ).fetchone()
-    return {"subjects": subjects, "grades": grades, "frameworks": frameworks, "strands": strands, "own": dict(own)}
+    )
+    return {
+        "subjects": subjects,
+        "grades": grades,
+        "frameworks": frameworks,
+        "strands": strands,
+        "own": dict(own),
+    }
 
 
 def _holders(conn: db.Conn, tenant: db.Id, b: dict[str, Any], code: str) -> set[str]:
@@ -192,3 +124,61 @@ def _holders(conn: db.Conn, tenant: db.Id, b: dict[str, Any], code: str) -> set[
             {**_params(conn, tenant, b), "c": code},
         )
     }
+
+
+def link_only(conn: db.Conn, tenant: db.Id, b: dict[str, Any]) -> list[str] | None:
+    """What step 4 of a new build asks about (#1397): [] for every statement waiting for a link, the waiting statements
+    of its strands when some are chosen, None when it has nothing to ask (no framework, or none of its strands waits)."""
+    if not b["source_ref"]:
+        return None
+    if not b["strands"]:
+        return []
+    ours = {s["code"] for s in statements(conn, tenant, b)}
+    only = [s.code for s in studio_run._statements(conn, tenant, b, [])[1] if s.code in ours]
+    return only or None
+
+
+def start_estimate(conn: db.Conn, tenant: db.Id, b: dict[str, Any]) -> dict[str, Any]:
+    """What Start would run, steps 3 to 5 (`TO_GATE_1`), priced by code before the build exists: each step
+    as `estimate` prices it, the statements the source gives the grade, and the totals. Nothing is written."""
+    steps = []
+    for step in TO_GATE_1:
+        only = link_only(conn, tenant, b) if step == "link" else []
+        if only is None:
+            items, rupees, worst = 0, 0.0, 0.0
+        else:
+            try:
+                items, rupees, worst = studio_run._PRICES[step](conn, tenant, b, only)
+            except lessons.NotInScope as e:
+                raise Refused(409, str(e)) from e
+        steps.append({"step": step, "items": items, "rupees": rupees, "worst_rupees": worst})
+    return {
+        "steps": steps,
+        "rupees": sum(s["rupees"] for s in steps),
+        "worst_rupees": sum(s["worst_rupees"] for s in steps),
+        "statements": len(statements(conn, tenant, b)),
+    }
+
+
+def check_start(conn: db.Conn, tenant: db.Id, b: dict[str, Any]) -> dict[str, Any]:
+    """Refused before anything is made: a source the Studio cannot start from (400), a subject or grade the school does
+    not have (400), and steps 3 to 5 whose worst case would take any of their campaigns past its cap (402). Returns the
+    estimate."""
+    if b["source_kind"] not in SOURCES:
+        raise Refused(
+            400, "A curriculum starts from a framework in the library or from the school's own objectives."
+        )
+    if b["source_kind"] == "framework" and not b["source_ref"]:
+        raise Refused(400, "Choose a framework from the library.")
+    known = db.one(
+        conn,
+        "select exists (select 1 from subject where tenant_id = %(t)s and code = %(s)s)"
+        " and exists (select 1 from grade where tenant_id = %(t)s and code = %(g)s) as ok",
+        {"t": tenant, "s": b["subject_code"], "g": b["grade"]},
+    )["ok"]
+    if not known:
+        raise Refused(400, "The school has no such subject or grade.")
+    est = start_estimate(conn, tenant, b)
+    for s in est["steps"]:
+        studio_run._within_cap(conn, s["step"], s["worst_rupees"])
+    return est
