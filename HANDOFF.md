@@ -7,13 +7,17 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 - Sweep (local copy + u107 rows, 1440): my-day 7->10, make 7->10, make/[class] 7->9, notes 11->10 (was an error page before), period 8->10, timetable 11->11, materials 10->12, make/week 11->12. Left: P3 borders + P7 menu label (B3 kit), P4 on make/[class] (Nimish 24 Oct: no approve-all), ClassGrid on /period is a card grid (needs his call).
 - Tests pinned to the old board: u107 #8 #9, u65 (count + action beside the card), u95 board test, u76 board count, u128 type sizes (14 px from ADR 0213). Waiting on Nimish's card to update them; they fail until then.
 
+## SectionTabs, a kit part (thread "Redesign fees, money and stock pages", B5, 10 Dec)
+- `components/section-tabs.tsx` `SectionTabs({ part, label, tabs, keep?, hide? })`: one link-tab row for a part of the site (current tab = longest matching path; `also` lights a tab for more paths; `keep` carries search params; `data-<part>-tabs`). Replaces money-tabs.tsx and stock-tabs.tsx (deleted). Fees, child page, parent and setup batches use it for their tab rows.
+
 ## Section, a kit part (thread "Redesign office and help pages", B7, 10 Dec, plan/ux-section)
 - `components/section.tsx` `Section({ title, count, why, aside, label, id })` + blocks.css `.b-sec*`: the samples' `.sec` (h2 17 px, count, why line, link right), content on white in no box. Use it instead of `Panel` (a Card, which fails P5 on list pages). DESIGN.md parts table lists it. Pages adopt it in their batch PRs.
 
-## Interface spec and kit (thread "Set UX quality bar and audit every page", 10 Dec, plan/ux-kit)
+## Interface spec and kit (thread "Set UX quality bar and audit every page", 10 Dec, PR 1417 merged)
 - ADR 0213 ACCEPTED (Nimish 12:38 + 12:52 IST): 14 principles, 12 measured by docs/ux/probe.js; goal, thresholds, batches B0-B7 and log in docs/ux/GOAL.md. Read GOAL.md before any screen work.
 - B0 kit in this PR: type tokens up (body 15, min 13, h1 26), table.grid = white 4-side grid at body size, StatTiles = fact pills, white segments/empty/summary, components/ui/action.tsx (8 typed kinds, data-action), tip.tsx, select-bar.tsx + DataTable `select`, back/forward in trail.tsx, icons act-*/tip. Look: design/wireframes/SO-ux-kit.html.
 - Sweep: `cd apps/web && node ../../docs/ux/sweep.mjs --base <url> --cookie cs_staff=<v>` writes docs/ux/scoreboard.json; `--check` = ratchet. Not a test (check_pr rule 7).
+- Probe v2.1 (plan/ux-probe-list): phone cards (table.list < 768 px) are checked by card rules, not grid rules (P3), and labelled lists don't count as unbroken stretches (P6). Card title link now 44 px tall (globals.css). Checked on local /children at 390 (cut-off and off-grid cards still fail when injected).
 - Next: B1-B7 page batches in parallel threads (coordinator), each converts its pages and deletes what it replaces. Unverified: grid look on a table with real rows (local copy has no children); live probe v2 baseline still running.
 
 ## Page speed (thread "Speed up the Assessments page", 10 Dec, claude/project-thread-gvjddd)

@@ -702,12 +702,12 @@ table.grid tbody tr[data-tone="wait"] td.lead {
   table.grid.list tbody tr:not(.under) > td.lead {
     font-size: var(--text-body);
   }
-  /* the title cell's link holds its second line under it, not beside it */
+  /* the title cell's link holds its second line under it, not beside it, and stays a thumb's size (ADR 0213 P3 card rules) */
   table.grid.list tbody tr:not(.under) > td:first-child a {
     flex-direction: column;
     align-items: flex-start;
     justify-content: center;
-    min-height: 0;
+    min-height: var(--tap);
   }
   /* a row with no action of its own keeps no empty line for one */
   table.grid.list tbody tr:not(.under) > td.act:not(:has(a, button)) {
@@ -799,12 +799,12 @@ table.grid tbody tr[data-tone="wait"] td.lead {
   table.grid.list tbody tr:not(.under) > td.lead {
     font-size: var(--text-body);
   }
-  /* the title cell's link holds its second line under it, not beside it */
+  /* the title cell's link holds its second line under it, not beside it, and stays a thumb's size (ADR 0213 P3 card rules) */
   table.grid.list tbody tr:not(.under) > td:first-child a {
     flex-direction: column;
     align-items: flex-start;
     justify-content: center;
-    min-height: 0;
+    min-height: var(--tap);
   }
   /* a row with no action of its own keeps no empty line for one */
   table.grid.list tbody tr:not(.under) > td.act:not(:has(a, button)) {
