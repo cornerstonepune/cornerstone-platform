@@ -10,7 +10,7 @@ from psycopg.types.json import Jsonb
 
 from engine.adapters import llm_budget
 from engine.core import db, settings
-from engine.curriculum import lessons, studio, units
+from engine.curriculum import lessons, studio, studio_objectives, units
 from engine.curriculum import link_questions as lq
 from engine.curriculum.studio import Refused
 from engine.skills import spend
@@ -136,7 +136,8 @@ def home(conn: db.Conn, tenant: db.Id, me: db.Id) -> dict[str, Any]:
 
 def _build(conn: db.Conn, tenant: db.Id, build_id: str) -> dict[str, Any]:
     found = conn.execute(
-        "select id, subject_code, grade, source_ref from curriculum_build where tenant_id = %s and id::text = %s",
+        "select id, subject_code, grade, source_kind, source_ref, strands from curriculum_build where tenant_id = %s"
+        " and id::text = %s",
         (tenant, build_id),
     ).fetchone()
     if found is None:
@@ -173,7 +174,14 @@ def _price_units(
     conn: db.Conn, tenant: db.Id, b: dict[str, Any], only: list[str]
 ) -> tuple[int, float, float]:
     _whole("Step 5", only)
-    return sum(len(u.los) for u in units.plan(conn, tenant, b["grade"]).units), 0.0, 0.0
+    return sum(len(u.los) for u in units.plan(conn, tenant, b["grade"], b["subject_code"]).units), 0.0, 0.0
+
+
+def _price_objectives(
+    conn: db.Conn, tenant: db.Id, b: dict[str, Any], only: list[str]
+) -> tuple[int, float, float]:
+    _whole("Step 3", only)
+    return studio_objectives.price(conn, tenant, b)
 
 
 def _statements(
@@ -218,6 +226,7 @@ def _price_questions(
 
 # Each runnable step's price by code: (items, rupees for one try each, the worst case with the retries)
 _PRICES = {
+    "objectives": _price_objectives,
     "link": _price_link,
     "units": _price_units,
     "lessons": _price_lessons,
@@ -243,6 +252,7 @@ def estimate(
 
 # The purposes a step's calls spend from: its campaign's cap is checked against its worst case before it starts.
 _PURPOSES = {
+    "objectives": [f"skill.{studio_objectives.SKILL}", f"skill.{studio_objectives.SKILL}.validate"],
     "link": [sm.PURPOSE],
     "lessons": ["skill.lesson", "skill.lesson.validate"],
     "questions": ["skill.question-objective", "skill.question-objective.validate"],
@@ -270,9 +280,17 @@ def _within_cap(conn: db.Conn, step: str, worst_rupees: float) -> None:
             )
 
 
-def start(tenant: db.Id, build_id: str, step: str, by: db.Id, only: list[str] | None = None) -> str:
+def start(
+    tenant: db.Id,
+    build_id: str,
+    step: str,
+    by: db.Id,
+    only: list[str] | None = None,
+    then: list[str] | None = None,
+) -> str:
     """One run of `step` for the build, kept as a `flow_run` and committed before the work begins (the page watches it).
-    Returns the run's id; `work` does it."""
+    Returns the run's id; `work` does it. `then`: the steps `work` starts after it, in order, each its own run (#1397:
+    a new curriculum runs steps 3 to 5 and stops at gate 1)."""
     with db.connect() as conn:
         b = _build(conn, tenant, build_id)
         _within_cap(conn, step, estimate(conn, tenant, build_id, step, only)["worst_rupees"])
@@ -308,6 +326,7 @@ def start(tenant: db.Id, build_id: str, step: str, by: db.Id, only: list[str] | 
                                 "by": str(by),
                                 "only": only or [],
                                 "prompt": prompt,
+                                "then": then or [],
                             }
                         ),
                         f"{build_id}:{step}",
