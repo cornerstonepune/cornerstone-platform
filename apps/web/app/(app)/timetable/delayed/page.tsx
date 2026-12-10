@@ -67,9 +67,19 @@ export default async function DelayedPage({ searchParams }: Props) {
   const pool = day ? late.filter((l) => l.day === day) : late;
   const shown = q.all ? pool : pool.slice(0, CAP);
   const lateColumns: Column<Late>[] = [
-    { key: "tick", label: "Move", width: "4rem", value: () => "Move", cell: (l) => <input type="checkbox" className="size-6" name="lesson" value={l.id} form="delayed-form" aria-label={`Move ${l.what}, ${shortDate(l.day)}`} /> },
-    // the day and the period in one column: a phone card is a line shorter
-    { key: "when", label: "When", width: "13rem", value: (l) => `${l.day} ${l.starts_at}`, cell: (l) => `${shortDate(l.day)} · ${periodWords(l.starts_at, l.label)}` },
+    // the tick sits with the day and the period, so a phone card's first line holds both (ADR 0213 P6: Delayed was 4.5 phone screens)
+    {
+      key: "when",
+      label: "Move · when",
+      width: "15rem",
+      value: (l) => `${l.day} ${l.starts_at}`,
+      cell: (l) => (
+        <label className="inline-flex items-center gap-2">
+          <input type="checkbox" className="size-6" name="lesson" value={l.id} form="delayed-form" aria-label={`Move ${l.what}, ${shortDate(l.day)}`} />
+          {shortDate(l.day)} · {periodWords(l.starts_at, l.label)}
+        </label>
+      ),
+    },
     { key: "what", label: "Lesson", value: (l) => l.what },
     {
       key: "to",
