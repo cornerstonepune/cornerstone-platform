@@ -288,16 +288,25 @@ table.grid tr > :first-child { border-left: 0; }
 table.grid tr > :last-child { border-right: 0; }
 table.grid thead tr:first-child > * { border-top: 0; }
 table.grid tbody tr:last-child > * { border-bottom: 0; }
+/* the frame is drawn by the table's own box, so a grid reads as one bordered grid on every page (ADR 0213, P3) */
+.data-table { border: 1px solid var(--line); border-radius: inherit; }
+.card[data-flush]:has(> .data-table) { box-shadow: none; border-color: transparent; }
 /* Dense rows (Nimish, 11 Nov 2026: "things should look properly dense"): on a desktop with a mouse a row's own button is a compact
    control, so a row is about 44 px, not 70; on a phone or a touch screen it keeps the thumb's 44 px (the rule below). */
 @media (min-width: 768px) and (hover: hover) and (pointer: fine) {
   table.grid td .btn,
+  table.grid td [data-slot="button"],
   table.grid td .chip,
+  table.grid td .b-nchip,
   summary .btn,
   summary .chip {
     min-height: 32px;
     padding: 0 var(--space-2);
     font-size: var(--text-label);
+  }
+  /* a typed action in a row (ADR 0213 P2/P3): compact too, so the row stays under the probe's 44 px */
+  table.grid td .b-act {
+    min-height: 32px;
   }
 }
 /* A row's own heading (the skill a row of the approval table is) reads as its first cell, not as a column heading. */
@@ -683,12 +692,12 @@ table.grid tbody tr[data-tone="wait"] td.lead {
   table.grid.list tbody tr:not(.under) > td.lead {
     font-size: var(--text-body);
   }
-  /* the title cell's link holds its second line under it, not beside it */
+  /* the title cell's link holds its second line under it, not beside it, and stays a thumb's size (ADR 0213 P3 card rules) */
   table.grid.list tbody tr:not(.under) > td:first-child a {
     flex-direction: column;
     align-items: flex-start;
     justify-content: center;
-    min-height: 0;
+    min-height: var(--tap);
   }
   /* a row with no action of its own keeps no empty line for one */
   table.grid.list tbody tr:not(.under) > td.act:not(:has(a, button)) {
@@ -780,12 +789,12 @@ table.grid tbody tr[data-tone="wait"] td.lead {
   table.grid.list tbody tr:not(.under) > td.lead {
     font-size: var(--text-body);
   }
-  /* the title cell's link holds its second line under it, not beside it */
+  /* the title cell's link holds its second line under it, not beside it, and stays a thumb's size (ADR 0213 P3 card rules) */
   table.grid.list tbody tr:not(.under) > td:first-child a {
     flex-direction: column;
     align-items: flex-start;
     justify-content: center;
-    min-height: 0;
+    min-height: var(--tap);
   }
   /* a row with no action of its own keeps no empty line for one */
   table.grid.list tbody tr:not(.under) > td.act:not(:has(a, button)) {
@@ -806,7 +815,7 @@ table.grid tbody tr[data-tone="wait"] td.lead {
 
 
 /* The shared DataTable's look (components/data-table.tsx), inside a flush Card (the box is the card's; as DS-kit .dt): a sticky glass head, 36 px, in
-   12/500 faint ink; rows 52 px tall with the faintest rule between them; the surface on hover; the highlight when chosen;
+   12/500 faint ink; rows 40 px tall (ADR 0213) with the faintest rule between them; the surface on hover; the highlight when chosen;
    the first column (the row's name) in full ink. Numbers sit right in Geist. An actions cell (icon buttons) shows on hover or when chosen. */
 .data-table table.grid thead th {
   background: var(--glass);
@@ -820,8 +829,9 @@ table.grid tbody tr[data-tone="wait"] td.lead {
 }
 @media (min-width: 768px) {
   .data-table table.grid td {
-    height: 52px;
-    padding: var(--space-1) var(--space-2);
+    height: 40px; /* ADR 0213 rule 4: a row about 40 px (was 52; the probe's P3 fails a row over 44) */
+    /* 4 px above and below: a 32 px chip or action + 8 + the 1 px line = 41 px, under the 44 px limit (6 px made 45) */
+    padding: var(--space-0) var(--space-2);
     border-bottom: 1px solid var(--surface);
   }
   .data-table table.grid tbody tr:last-child td {
@@ -862,6 +872,18 @@ table.grid tbody tr[data-tone="wait"] td.lead {
 @media (max-width: 767px) {
   .data-table td.act {
     justify-content: flex-end;
+  }
+  /* a card's actions take its whole line (the desktop's 1% shrink-to-fit collapsed them to nothing), a thumb's size, and its tick is
+     24 px (ADR 0213 P3 card rules) */
+  .data-table table.grid.list td.act {
+    width: auto;
+  }
+  .data-table table.grid.list td.act :is(a, button) {
+    min-height: var(--tap);
+  }
+  .data-table table.grid.list .pick input {
+    width: calc(var(--space-2) * 2);
+    height: calc(var(--space-2) * 2);
   }
   .data-table td.act::before {
     content: none;
@@ -922,7 +944,7 @@ table.grid tbody tr[data-tone="wait"] td.lead {
     z-index: 40;
     flex: none;
     align-self: flex-start;
-    width: 72px;
+    width: 96px;
     height: 100dvh;
   }
   nav[data-rail] {
@@ -972,6 +994,29 @@ table.grid tbody tr[data-tone="wait"] td.lead {
   }
   nav[data-rail]:not([data-open], :has(:focus-visible)) :is(.rail-label, .rail-count, .rail-heading) {
     display: none;
+  }
+  nav[data-rail] .rail-name {
+    display: none;
+  }
+  /* folded, each line is its drawing with its name under it (ADR 0213 P7, the approved sample): the lit line names the page */
+  nav[data-rail]:not([data-open], :has(:focus-visible)) .rail-body {
+    padding-inline: var(--space-0);
+  }
+  nav[data-rail]:not([data-open], :has(:focus-visible)) [data-menu-section]:has(.rail-name) {
+    flex-direction: column;
+    justify-content: center;
+    gap: 0;
+    padding: var(--space-1) 0 !important; /* over the line's own px utility: a name needs the rail's whole width */
+    white-space: normal;
+  }
+  nav[data-rail]:not([data-open], :has(:focus-visible)) .rail-name {
+    display: block;
+    max-width: 100%;
+    font-size: var(--text-label);
+    line-height: 1.15;
+    text-align: center;
+    white-space: normal;
+    overflow-wrap: normal; /* break between words, never inside one ("Attendan ce") */
   }
   nav[data-rail]:not([data-open], :has(:focus-visible)) .rail-head {
     padding-inline: var(--space-2);

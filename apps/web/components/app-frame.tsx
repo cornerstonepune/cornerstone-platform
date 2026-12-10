@@ -11,7 +11,6 @@ import { WalkProvider, type FrameSection } from "./frame/walk";
 import { Body, Notice, PageHeader, classesSaid } from "./parts";
 import { DetailPanel } from "./detail-panel";
 import { Icon, type IconName as Icon_ } from "@/lib/icons";
-import { KeyValue } from "@/components/key-value";
 import type { Kind } from "@/components/kind-tile";
 import { signOut } from "@/lib/auth-actions";
 import type { Session } from "@/lib/auth";
@@ -166,16 +165,6 @@ const LINE_OF: Partial<Record<string, string>> = {
 // a titled box of the rail: the one card, on a quiet ground (components/cards.tsx)
 const QUIET = { className: "card", "data-card": "", "data-tone": "quiet" } as const;
 
-/** A titled box of label and value rows in the rail (This fortnight, Latest notes, Grants open now). Whole counts and words only. */
-export function RailFacts({ title, rows }: { title: string; rows: readonly { label: string; value: ReactNode }[] }) {
-  return (
-    <section aria-label={title} data-rail-part="facts" {...QUIET}>
-      <h2 className="mb-[var(--space-1)] text-[length:var(--text-eyebrow)] text-[var(--ink-muted)]">{title}</h2>
-      <KeyValue rows={rows.map((r) => ({ label: r.label, value: r.value, num: true }))} />
-    </section>
-  );
-}
-
 export function Rail({ edges = [], capture, peek, facts, cards, boxes = [] }: { edges?: Edge[]; capture?: ReactNode; peek?: ReactNode; facts?: ReactNode; cards?: ReactNode; boxes?: { title: string; body: ReactNode }[] }) {
   const drawn = edges.map((e) => ({ ...e, href: e.href ?? screenHref(e.screen, e.params) ?? e.fallback ?? null })).filter((e): e is typeof e & { href: string } => e.href !== null);
   if (!drawn.length && !capture && !peek && !facts && !cards && !boxes.length) return null;
@@ -291,7 +280,7 @@ export function Screen({
         {action}
         {band}
         {details ? (
-          <Link href={details.href} className="ml-auto text-[length:var(--text-label)]" data-ux="details">
+          <Link href={details.href} className="ml-auto inline-flex min-h-[var(--tap)] items-center text-[length:var(--text-label)]" data-ux="details">
             {details.label}
           </Link>
         ) : null}

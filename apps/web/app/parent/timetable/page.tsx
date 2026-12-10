@@ -1,5 +1,4 @@
-import { Card } from "@/components/cards";
-import { ParentFrame } from "@/components/parent-frame";
+import { ParentCard, ParentFrame, ParentHead } from "@/components/parent-frame";
 import { DayChips, ParentLessons } from "@/components/parent-lessons";
 import { parentPage } from "@/lib/parent-session";
 import { addDays, schoolWeekOf, weekdayName, dayWords, dayToShow } from "@/lib/parent-week";
@@ -14,7 +13,7 @@ const realDay = (d: string) => {
 
 type Props = { searchParams: Promise<Record<string, string | undefined>> };
 
-// SO-parent-console, /parent/timetable (ADR 0192): the shown child's class's week, one day at a time, as the school's live timetable has it. Day chips Monday to
+// SO-parent-console, /parent/timetable (ADR 0192; one kit, ADR 0213 B4): the shown child's class's week, one day at a time, as the school's live timetable has it. Day chips Monday to
 // Friday (`?day=`; today, or the next school day, when none is asked); the day's lessons as rows. The child is checked by the database (`pii.parent_week`
 // returns nothing for a child that is not the signed-in parent's), and a child in the address that is not one of the family's is never shown: the first is.
 export default async function ParentTimetablePage({ searchParams }: Props) {
@@ -32,20 +31,23 @@ export default async function ParentTimetablePage({ searchParams }: Props) {
   const href = (d: string) => `/parent/timetable?${new URLSearchParams({ ...(q.child ? { child: q.child } : {}), day: d })}`;
 
   return (
-    <ParentFrame me={me} child={q.child}>
-      <h1 className="text-[length:var(--text-title-page)] leading-tight">Timetable</h1>
-      <p className="text-[var(--ink-muted)]">{[grade, day ? `${weekdayName(day, "long")} ${dayWords(day)}` : "this week"].filter(Boolean).join(" · ")}</p>
+    <ParentFrame me={me} child={q.child} trail={[["Timetable"]]}>
+      <ParentHead
+        title="Timetable"
+        line={day ? [shown?.first_name, grade, `${weekdayName(day, "long")} ${dayWords(day)}`].filter(Boolean).join(" · ") : "Your child's class, day by day, as the school runs it."}
+      />
       {day ? (
-        <>
-          <div className="mt-[var(--space-3)]">
-            <DayChips days={days} shown={day} href={href} />
-          </div>
-          <Card className="mt-[var(--space-3)] max-w-160">
+        <div className="grid max-w-180 gap-[var(--space-3)]">
+          <DayChips days={days} shown={day} href={href} />
+          <ParentCard title={`${weekdayName(day, "long")} ${dayWords(day)}`} label={`${weekdayName(day, "long")}'s timetable`}>
             <ParentLessons label={`${weekdayName(day, "long")}'s lessons`} lessons={lessons.filter((l) => l.on_date === day)} looks={await subjectLooks()} />
-          </Card>
-        </>
+          </ParentCard>
+        </div>
       ) : (
-        <p className="mt-[var(--space-4)] text-[var(--ink-muted)]">Your child&apos;s timetable will show here once the school publishes it.</p>
+        <ParentCard title="Not published yet" className="max-w-180">
+          <p>Your child&apos;s timetable will show here once the school publishes it.</p>
+          <p className="text-[var(--ink-muted)]">Each school day&apos;s lessons, in order, with the time each starts. Until then, the class educator shares the week on WhatsApp.</p>
+        </ParentCard>
       )}
     </ParentFrame>
   );

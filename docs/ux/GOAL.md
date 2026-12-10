@@ -17,10 +17,10 @@ Read this first in any thread that touches a screen. Update the log at the botto
 |---|---|---|
 | P1 | Explains itself | exactly one h1; a purpose line of 20 words or fewer; at most one primary button |
 | P2 | Typed actions | every school-verb button (upload, check, sign, send, print, make, pay, take…) sits in `[data-action=<kind>]`: one icon + colour per kind, everywhere |
-| P3 | Real grids | lists of like things are tables, not card piles; every cell visibly bordered on 4 sides; numbers right-aligned; rows ≤ 44 px; sticky header past 12 rows; no tinted empty cells; no columns cut off sideways |
-| P4 | Act on many | any table of 6+ children / families / papers has row checkboxes and a select bar |
+| P3 | Real grids | lists of like things are tables, not card piles; every cell visibly bordered on 4 sides; numbers right-aligned; rows ≤ 44 px; sticky header past 12 rows; no tinted empty cells; no columns cut off sideways. On a phone (DataTable `table.list` as cards) the card rules apply instead: no card cut off sideways, every link/button in a card ≥ 44 px tall (ticks ≥ 24 px), values on the card's columns (≤ 2 left edges) |
+| P4 | Act on many | any table of 6+ rows whose first column is a child, family, paper or staff member has row checkboxes and a select bar |
 | P5 | Boxes sized to content | no framed box with < 12% ink, < 70% of its height used, or < 45% of its width used (wide boxes); no full-width strip of equal number cells |
-| P6 | Rich with structure | no stretch over 1.5 screens without a heading or tab; ≤ 40 links per screen |
+| P6 | Rich with structure | no stretch over 1.5 screens without a heading or tab (a phone card list or a table with a sticky header labels itself and does not count); ≤ 40 links per screen |
 | P7 | Wayfinding | breadcrumb on every page; the menu's current item names the page |
 | P8 | Short paths | (not on the probe) the 5 jobs in ≤ 3 clicks: walked by `u13-route-walk` |
 | P9 | Speed | server answer ≤ 1 s; title on screen ≤ 2.5 s; a loading sign within 0.1 s of a press |
@@ -44,20 +44,21 @@ Grid table, typed action button (8 kinds), facts row, select bar, ⓘ tip, bread
 
 ## Batches
 
-| Batch | Pages | State |
-|---|---|---|
-| B0 Kit | tokens (type), DataTable grid + select, ActionLink/ActionButton, Tip, SelectBar, facts pills, back/forward, probe + sweep | PR open (plan/ux-kit) |
-| B1 Teaching day | /my-day, /period/[id], /timetable (+build, rules, delayed, materials), /make (+section, week, custom), /notes | not started |
-| B2 Assessments | /children/assessments (+[key], [roll], report, upload), /across, /library, /worksheets/taxonomy, /educator/materials/review | not started |
-| B3 Children | /children, /children/[class], /children/[class]/[roll], /growth/[id] (+map, parent, report), /attendance, /children/register, /children/reports | not started |
-| B4 Parent console | /parent (+progress, timetable, messages, notices, pay, receipts, send, care), /login/parent | not started |
-| B5 Money | /fees (+[family], bank, care, receipts, upload), /money (+approve, new, pay, rules), /stock (+buy, count) | not started |
-| B6 Setup | /setup and every /setup/* page, /skill-sets/[code]/edit | not started |
-| B7 Office | /children/parents, /notices, /staff/leave, /feedback, /guide | not started |
+| Batch | Pages |
+|---|---|
+| B0 Kit | tokens (type), DataTable grid + select, ActionLink/ActionButton, Tip, SelectBar, facts pills, back/forward, probe + sweep |
+| B1 Teaching day | /my-day, /period/[id], /timetable (+build, rules, delayed, materials), /make (+section, week, custom), /notes |
+| B2 Assessments | /children/assessments (+[key], [roll], report, upload), /across, /library, /worksheets/taxonomy, /educator/materials/review |
+| B3 Children | /children, /children/[class], /children/[class]/[roll], /growth/[id] (+map, parent, report), /attendance, /children/register, /children/reports |
+| B4 Parent console | /parent (+progress, timetable, messages, notices, pay, receipts, send, care), /login/parent |
+| B5 Money | /fees (+[family], bank, care, receipts, upload), /money (+approve, new, pay, rules), /stock (+buy, count) |
+| B6 Setup | /setup and every /setup/* page, /skill-sets/[code]/edit |
+| B7 Office | /children/parents, /notices, /staff/leave, /feedback, /guide |
+
+A batch's state is its log files and PRs, not this table (so parallel PRs never edit the same lines). Each batch PR leaves its handoff in `docs/loop/handoff/ux-<batch>.md` (loop-guard accepts it), not in HANDOFF.md, and lowers `docs/frontend/one-offs.json` with `python packages/engine/tests/test_design_scale.py --write` (one entry per line, blank lines between, zeros kept: different files never collide).
 
 Each batch: convert its pages to the kit, delete the code it replaces (dead exports, unused components, broken links), run the sweep, and never merge a page whose score went down.
 
-## Log (newest first; one line per batch run)
+## Log
 
-- 10 Dec 2026: kit PR (B0) opened: type 15/13 px minimum, white grids, facts pills, typed actions, select-many, tips, back/forward.
-- 10 Dec 2026: spec approved; probe v2 (visual borders, oversized boxes by used space, cut-off tables, inline-link exemption); 4 samples 12/12 at 1440 (+ parent at 390); live baseline running.
+One file per entry in `docs/ux/log/` named `<YYYY-MM-DD>-<batch or topic>.md` (e.g. `2026-12-10-b6-setup.md`): what changed and every page's score before → after at 1440 / 390. A new file never collides with another batch's PR; never add log lines to this file.

@@ -118,6 +118,7 @@ export function CurriculumSkills({
       rows={lines}
       rowKey={(l) => l.id}
       more={{ page, href: pageHref }}
+      wide
       extras={{
         attrs: (l) => ({
           "data-skill": l.skillCode,

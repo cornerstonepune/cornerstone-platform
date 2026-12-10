@@ -30,7 +30,7 @@
 //   school on WhatsApp. The office can change a booking; the fee follows." and, with a live booking, "Booked: <campus>,
 //   <h> h a day, ₹<fee>." with its state (`paid`: StatusChip "Paid"; `checking`: "Checking"; `not_paid`: "Not paid");
 //   no form, no Book button. Not yet open (today before `opens_on`): "<Month> bookings open on <opens>." and no form.
-import { ParentFrame } from "@/components/parent-frame";
+import { ParentFrame, ParentHead } from "@/components/parent-frame";
 import { Card } from "@/components/cards";
 import { Notice } from "@/components/parts";
 import { ServiceChip } from "@/components/service-chip";
@@ -61,8 +61,8 @@ export default async function BookCarePage({ params, searchParams }: Props) {
   const [kid] = row ? await sql<{ first_name: string; last_name: string }[]>`select first_name, last_name from pii.parent_children(${me.id}) where child_id = ${child}` : [];
   if (!valid || !row || !kid) {
     return (
-      <ParentFrame me={me}>
-        <p>This child is not on your family&apos;s record.</p>
+      <ParentFrame me={me} trail={[["Fees", "/parent/pay"], ["Daycare"]]}>
+        <ParentHead title="Daycare" line="This child is not on your family's record." />
       </ParentFrame>
     );
   }
@@ -120,11 +120,8 @@ export default async function BookCarePage({ params, searchParams }: Props) {
   );
 
   return (
-    <ParentFrame me={me} child={child}>
-      <h1 className="text-[length:var(--text-title-page)] leading-tight">
-        {kid.first_name} {kid.last_name}
-      </h1>
-      <p className="mb-2">Daycare, {monthOf(month, true)}</p>
+    <ParentFrame me={me} child={child} trail={[["Fees", "/parent/pay"], [`Daycare, ${name}`]]}>
+      <ParentHead title={`${kid.first_name} ${kid.last_name}`} line={`Daycare, ${monthOf(month, true)}: the hours you book set the month's fee.`} />
       {head}
       {refused ? (
         <Notice tone="terracotta" alert>

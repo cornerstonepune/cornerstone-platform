@@ -1,9 +1,8 @@
 import { cache } from "react";
 import { notFound } from "next/navigation";
-import type { Session } from "./auth";
 import { sql } from "./db";
 import { engineSend } from "./engine";
-import { PART_KEYS, PART_WORDS, type PagePart, type PartKey } from "./page-part";
+import { PART_KEYS, type PagePart, type PartKey } from "./page-part";
 
 // The curriculum screens (task M1-13): the browser, the fill view and its walk-through, the offered-skills queue. Reads
 // are rows the site reads for itself; every answer is the engine's (POST /curriculum/page/* and /curriculum/offers/*),
@@ -12,7 +11,7 @@ import { PART_KEYS, PART_WORDS, type PagePart, type PartKey } from "./page-part"
 /** The eight parts of a page, in the order a person reads them, with the school's words. */
 export const SLOTS = [...PART_KEYS, "skills"] as const;
 export type Slot = (typeof SLOTS)[number];
-export const SLOT_WORDS: Record<Slot, string> = { ...PART_WORDS, skills: "Skills" };
+
 export const PAGE_SIZE = 10;
 
 export type State = "green" | "amber" | "red";
@@ -122,16 +121,8 @@ export const gap = cache(async (): Promise<Gap[]> => {
   return PART_KEYS.map((p) => rows.find((r) => r.part === p) ?? { part: p, school: 0, drafted: 0, person: 0, empty: 0 });
 });
 
-
 // ---- the page as the engine reads it (docs/notes/m1-12b-apply-and-edit.md) ----
 export type ActivityPage = { code: string; name: string; section: string; parts: PagePart[] };
-
-export async function readPage(me: Pick<Session, "email">, code: string): Promise<ActivityPage | null> {
-  const res = await engineSend("/curriculum/page/read", { actor: me.email, code });
-  if (res.status === 404) return null;
-  if (!res.ok) throw new Error(`The engine refused that (${res.status}).`);
-  return (await res.json()) as ActivityPage;
-}
 
 // ---- the offered skills (docs/notes/m1-12c-skill-offers.md) ----
 type Named = { code: string; name: string };
@@ -158,10 +149,3 @@ export async function linked(codes: string[]): Promise<Map<string, (Named & { so
   return out;
 }
 
-/** How many slips a thinking part may hold: the config row `k2.format` (`slips_max`). */
-export const slipsMax = cache(async (): Promise<number> => {
-  const [row] = await sql<{ v: string | null }[]>`select (select value ->> 'slips_max' from config where key = 'k2.format') as v`;
-  const n = Number(row?.v);
-  if (!Number.isInteger(n) || n < 1) throw new Error("config k2.format has no slips_max: run engine load");
-  return n;
-});

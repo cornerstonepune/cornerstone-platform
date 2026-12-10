@@ -1,17 +1,34 @@
 # HANDOFF
-**Updated:** 2026-12-10 · **By:** interface spec thread, page speed thread, skill states thread (ADR 0212) and others
+**Updated:** 2026-12-10 · **By:** B3 children batch, interface spec thread, page speed thread, skill states thread (ADR 0212) and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
-## Guide names (B7 thread, 10 Dec, plan/guide-names): WAITS for Nimish's OK on changing a locked test
-- /guide listed pages by their h1 pattern ("{the built name}", "the skill's name"). screens.json gets an optional `guide: { title, purpose? }` on the 7 pattern-named screens; help.mjs uses it; help.json regenerated (tokens.mjs). u12 now expects the guide name and refuses braces or a lowercase "the " in a summary. Do not merge before Nimish answers the test card.
+## UX batch B3, children + attendance (thread "Redesign children and attendance pages", 10 Dec, claude/project-thread-zidae2)
+- Kit PR: .data-table draws its own frame (Card border was transparent + shadow, so P3 counted outer cells unbordered); folded rail shows names under icons (P7); Column.tip; name chip 32 px in rows. Row height left to B2's PR 1419 (note: 40 px + 6 px padding + 32 px chips = 45 px rows; padding 4 px gets 41).
+- Pages PR next: /children one grid (class sections, ticks -> "Make a paper for them", no pages), class page, child page with tabs, attendance, reports.
+**Updated:** 2026-12-10 · **By:** B2 assessments batch, interface spec thread, page speed thread, skill states thread (ADR 0212) and others
+_Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
+## B7 office pages (thread "Redesign office and help pages", 10 Dec, claude/project-thread-alvz0w)
+- Section kit part MERGED (PR 1420). Pages /children/parents, /notices, /staff/leave, /feedback, /guide moved from Panel cards to Section, no paging, typed actions (send, sign), tips; parents queue grouped by class; guide jobs are a grid grouped by menu group, school words carry a Tip.
+- Tip (blocks.css): 24 px target, pop display:none until shown. Dead code: 57 unused web exports + components/ui/icon-button.tsx, subject-weeks.tsx, lib/queries-check-groups.ts deleted; one-offs.json lowered (parts.tsx 10 → 8).
+- Scores in docs/ux/GOAL.md log. Re-run after B2 (trail) and B3 (grid frame, rows, rail) kit PRs: `B7_LABEL=x npx playwright test u999-zz-b7` is an untracked local spec, not committed.
+- Left for others: dead `Shrinking` (today, B1), `PERSON_TABS`, `thisYear` (setup, B6). /guide placeholder titles ("{the built name}"): fixed in PR 1429 (plan/guide-names), which waits for Nimish's OK on the u12 test change.
+## UX batch B2, assessments (thread "Redesign assessments pages", 10 Dec)
+- Kit fix (claude/project-thread-4qpggu, PR 1419): trail.tsx no longer hides on a top-level page; it shows back/forward + "Group › Page" (Teaching › Assessments) (P7 "no breadcrumb" on /children/assessments and every nested top-level route). MERGED 10 Dec.
+- Kit row fix (PR after 1419): a kit `Button` in a table cell is compact (32 px) on a fine pointer like `.btn`/`.b-act`; DataTable cells pad 4 px above and below, so a row with a 32 px chip or action is 41 px (P3 limit 44). Typed actions (`.b-act`, `.b-act-sm`) are 44 px on a phone or touch screen.
+- /library restyled on the kit in place (plan/ux-b2-library): Screen "Every question" (stage "Question bank · every question"), Sections, no tinted rows or raw colours, a tip for "skill set"; URL, filters, find, Proposals and the 50-a-page list kept so no spec moves. Linked both ways with /setup/question-bank (each page's details link). Fold into Question bank later (coordinator 10 Dec). Sweep 7 -> 9.
+- Pages PR next on plan/ux-b2-assessments: Assessments = one table, grade switch, topic groups, typed next action, ticks print. Then [key], [roll], report, upload, across, library, taxonomy, materials review.
+
+## SectionTabs, a kit part (thread "Redesign fees, money and stock pages", B5, 10 Dec)
+- `components/section-tabs.tsx` `SectionTabs({ part, label, tabs, keep?, hide? })`: one link-tab row for a part of the site (current tab = longest matching path; `also` lights a tab for more paths; `keep` carries search params; `data-<part>-tabs`). Replaces money-tabs.tsx and stock-tabs.tsx (deleted). Fees, child page, parent and setup batches use it for their tab rows.
 ## Section, a kit part (thread "Redesign office and help pages", B7, 10 Dec, plan/ux-section)
 - `components/section.tsx` `Section({ title, count, why, aside, label, id })` + blocks.css `.b-sec*`: the samples' `.sec` (h2 17 px, count, why line, link right), content on white in no box. Use it instead of `Panel` (a Card, which fails P5 on list pages). DESIGN.md parts table lists it. Pages adopt it in their batch PRs.
 
-## Interface spec and kit (thread "Set UX quality bar and audit every page", 10 Dec, plan/ux-kit)
+## Interface spec and kit (thread "Set UX quality bar and audit every page", 10 Dec, PR 1417 merged)
 - ADR 0213 ACCEPTED (Nimish 12:38 + 12:52 IST): 14 principles, 12 measured by docs/ux/probe.js; goal, thresholds, batches B0-B7 and log in docs/ux/GOAL.md. Read GOAL.md before any screen work.
 - B0 kit in this PR: type tokens up (body 15, min 13, h1 26), table.grid = white 4-side grid at body size, StatTiles = fact pills, white segments/empty/summary, components/ui/action.tsx (8 typed kinds, data-action), tip.tsx, select-bar.tsx + DataTable `select`, back/forward in trail.tsx, icons act-*/tip. Look: design/wireframes/SO-ux-kit.html.
 - Sweep: `cd apps/web && node ../../docs/ux/sweep.mjs --base <url> --cookie cs_staff=<v>` writes docs/ux/scoreboard.json; `--check` = ratchet. Not a test (check_pr rule 7).
+- Probe v2.2 (PR 1424 merged + plan/ux-probe-strips: P5 strips only side by side): phone cards (table.list < 768 px) are checked by card rules, not grid rules (P3), and labelled lists don't count as unbroken stretches (P6). Card title link now 44 px tall (globals.css). Checked on local /children at 390 (cut-off and off-grid cards still fail when injected).
 - Next: B1-B7 page batches in parallel threads (coordinator), each converts its pages and deletes what it replaces. Unverified: grid look on a table with real rows (local copy has no children); live probe v2 baseline still running.
 
 ## Page speed (thread "Speed up the Assessments page", 10 Dec, claude/project-thread-gvjddd)
@@ -242,3 +259,9 @@ per-child table the issue proposed; u66's "records the number" branch goes once 
 - Migration 20270331090000: state `got_it_confirm` (green, needs_work) for every school, `graph_state_of` rule, every child's written states rebuilt.
 - Map page counts by colour. Pre-existing nightly failures not from this PR: test_no_file_names_a_state_or_a_subject and test_no_file_outside_the_maths_library_names_a_level (map page NUM/LEVELS, legacy_levels.py).
 - Open: green count word "secure" (setting state.colours) — Nimish may rename to "got it".
+
+## Parent console B4 (thread "Redesign the parent console", 10 Dec, claude/project-thread-0lu9zj)
+- All parent pages on the one kit (ADR 0213): white frame, underline tabs (phone: foot bar), path above every page under Home (ParentFrame `trail`), ParentHead/ParentCard in components/parent-frame.tsx, typed actions (pay, send, print), sign-out at the foot.
+- Home: money said once (head line "Nothing is due now" or "₹X is due now"; Fees box = next payment, Still to pay bar, three figures); two stacks on a computer. Fees tab (/parent/pay) adds This school year, What is due, How to pay, After you pay, Payments (receipts table, app/parent/receipts/payments.tsx).
+- Payments shows receipts only (pii.parent_receipts); money paid before receipts began is said in words. A full statement (every charge and payment) needs a new pii door = migration = Nimish's OK.
+- Probe on made-up rows: every parent page 12/12 at 390 and 1440 except /parent 11 (P7: h1 greeting pinned by u190) and /login/parent 11 (no breadcrumb; sweep skips login). Test-pinned words kept: "Pay the school" h1 (u165), greeting h1 (u190); changing them needs plan/ test edits.

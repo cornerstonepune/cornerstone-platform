@@ -10,8 +10,6 @@ export const timeOf = (p: Pick<Period, "starts_at" | "ends_at">) => `${p.starts_
 /** A lesson: a period with work in it, not a break and not an empty slot. */
 export const isLesson = (p: Pick<Period, "kind">) => p.kind !== "fixed" && p.kind !== "empty";
 
-/** A day with nothing to draw, and what it says instead. */
-export const isBlank = (d: Pick<Day, "kind" | "periods">) => d.kind === "holiday" || d.kind === "none" || d.periods.length === 0;
 /** Why a day has no lesson, in the school's words: a holiday (with its note), no school day on record, a teaching day outside every
  *  fortnight (a buffer week: its note first), or a fortnight's day with nothing planned. */
 export const blankWords = (d: Pick<Day, "kind" | "note"> & Partial<Pick<Day, "fortnight">>) =>

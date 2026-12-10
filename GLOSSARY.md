@@ -112,6 +112,10 @@ _Domain terms, one line each. Agents use these words exactly in code, tickets an
 | kind of question | the questions of one skill set and one template; they lead to one objective (`question_objective`) | a part of a paper (what a paper shows) |
 | signer | the one member of staff named per subject who approves the unit map (G1) and countersigns lessons (G2); `config` `curriculum.signer.<SUBJECT>` | Nimish |
 | gate G1 / G2 | the chain's two human stops: G1 the signer approves a unit map; G2 an educator signs a lesson, then the signer countersigns | gate 0 (ADR 0125's database guards) |
+| gate 1 | the Studio's name for gate G1: where a curriculum started in the Studio stops after steps 3 to 5 (objectives written, linked, ordered into units) for the signer to approve the unit map | G2 (a lesson's signatures) |
+| pre-educator | a lesson the subject's signer alone made live while config `curriculum.lesson.single_signer_until_educators` is on, before educators sign on the portal (ADR 0200); it goes back to its educator for G2 once the setting is off (`lesson.pre_educator`) | a lesson an educator signed |
+| version (of a lesson) | what the signer read: "v" and a count (one more for each fix in the Studio) for people, and the lesson's fingerprint, which changes with any change by anyone; a signature names both and is refused if either moved, and is kept with them (`change_log`, op `sign` / `countersign`) | a prompt version (what made it) |
+| countersign | the subject's signer's second signature on a lesson an educator signed (G2), by someone other than that educator; it makes the lesson live | sign-all (there is none) |
 | maker / checker | the step that made a row and the separate step or person that checked it; never the same | |
 | Curriculum Studio | Curriculum › Studio: where a subject's curriculum is built, one build a row, and where people fix what each step made (ADR 0211) | the curriculum map (the finished curriculum) |
 | build | one subject + grade + source (a framework, objectives or a textbook) taken through the chain; points at the existing tables, copies nothing (`curriculum_build`) | a run (one step worked once) |

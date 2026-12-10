@@ -2,7 +2,10 @@ import { after } from "next/server";
 import { DataTable } from "@/components/data-table";
 import { Screen } from "@/components/app-frame";
 import { ReportForm } from "@/components/report-form";
+import { EmptyState } from "@/components/empty-state";
+import { Section } from "@/components/section";
 import { StatusChip, type State } from "@/components/status-chip";
+import { Tip } from "@/components/tip";
 import { requireStaff } from "@/lib/auth";
 import { deadline } from "@/lib/deadline";
 import { routeOnly } from "@/lib/feedback-words";
@@ -27,7 +30,7 @@ const columns: Column<MyReport>[] = [
   { key: "title", label: "What", value: (r) => r.title },
   { key: "route", label: "Where", value: (r) => r.route, width: "14rem" },
   { key: "on", label: "Sent", value: (r) => dateWords(r.created_at.toISOString()), width: "8rem" },
-  { key: "seen", label: "State", status: true, value: (r) => r.seen, cell: (r) => <StatusChip state={CHIP[r.seen][0]} words={CHIP[r.seen][1]} />, width: "9rem" },
+  { key: "seen", label: "State", status: true, value: (r) => r.seen, cell: (r) => <>{<StatusChip state={CHIP[r.seen][0]} words={CHIP[r.seen][1]} compact />}{r.seen === "received" ? null : <Tip term={CHIP[r.seen][1]}>{r.seen === "takenUp" ? "The team will build it." : "It is finished and live."}</Tip>}</>, width: "10rem" },
 ];
 
 export default async function ReportPage({ searchParams }: Props) {
@@ -35,34 +38,31 @@ export default async function ReportPage({ searchParams }: Props) {
   const q = await searchParams;
   const [mine, { maxChars }] = await deadline(Promise.all([myReports(reporterMark(me.email)), limits()]));
   after(() => sendWaiting());
-  const page = Number(q.page) || 1;
   return (
     <Screen
       stage="To the team"
       title="Report a problem or suggest something"
-      purpose="Tell us what is broken, what you would like, or ask a question. It reaches the team, who decide what is built."
-      action={<span className="b-muted">One note at a time, in your own words.</span>}
+      purpose="Tell the team what is broken or what you would like. They decide what is built."
       next={{ href: routeOnly(q.from ?? "/my-day"), label: "Back to the page you came from" }}
     >
-      <ReportForm from={routeOnly(q.from ?? "/")} maxChars={maxChars} />
-      <section className="mt-8" aria-label="Your reports">
-        <h2 className="mb-2 text-body">Your reports</h2>
+      <Section title="Write a note" why="One note at a time, in your own words." label="Write a note">
+        <ReportForm from={routeOnly(q.from ?? "/")} maxChars={maxChars} />
+      </Section>
+      <Section title="Your reports" count={mine.length} why="Newest first: the last 50 you sent." label="Your reports">
         {mine.length ? (
           <DataTable
             label="Your reports"
             columns={columns}
             rows={mine}
             rowKey={(r) => r.id}
-            more={{ page, href: (n: number) => `/feedback?page=${n}` }}
+            limit={mine.length}
+            more={{ page: 1, href: () => "/feedback" }}
             extras={{ attrs: (r) => ({ "data-report": r.seen }) }}
           />
         ) : (
-          <p className="b-muted">Nothing sent yet. What you send shows here, and whether it was taken up or done.</p>
+          <EmptyState>Nothing sent yet. What you send shows here, and whether it was taken up or done.</EmptyState>
         )}
-        <p className="b-muted mt-2">
-          Taken up means it will be built; done means it is finished.
-        </p>
-      </section>
+      </Section>
     </Screen>
   );
 }

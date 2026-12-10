@@ -17,17 +17,6 @@ const outcomeWords = (c: string) => (c.charAt(0).toUpperCase() + c.slice(1)).rep
 const LIST = "grid gap-[var(--space-2)]";
 const MUTED = "text-[var(--ink-muted)]";
 
-/** Where a link came from, in its word, with the machine's symbol. */
-export function OriginLine({ origin, of }: { origin: Origin | null | undefined; of?: string }) {
-  if (!origin) return null;
-  return (
-    <span className={`text-[length:var(--text-label)] ${MUTED}`} data-origin={origin}>
-      {origin === "machine" ? <MachineMark /> : null} {of ? `${of}: ` : ""}
-      {ORIGIN_WORDS[origin]}
-    </span>
-  );
-}
-
 const none = (filtered: boolean, what: string) => <p className={MUTED}>{filtered ? `No ${what} of that origin.` : `No ${what} linked yet.`}</p>;
 
 export type ActivityPanel = {
@@ -168,30 +157,3 @@ export function objectiveOpened(lo: ObjectivePage, o: ObjectivePanel): Opened {
   };
 }
 
-/** A skill of grades 1 to 4 (a skill set) as the list reads it: its place and how many of its levels a person has approved. */
-export function skillSetOpened(r: { code: string; name: string; grade: string; subject: string; topic: string; levels: number; approved: number }, o: { key: string; closeHref: string; full: string; tab?: string }): Opened {
-  return {
-    key: o.key,
-    kind: "skill",
-    title: r.name,
-    line: [r.grade, r.subject, r.topic].filter(Boolean).join(" · "),
-    full: o.full,
-    closeHref: o.closeHref,
-    tab: o.tab,
-    tabs: [
-      {
-        key: "levels",
-        label: "Levels",
-        body: (
-          <KeyValue
-            rows={[
-              { label: "Levels", value: r.levels, num: true },
-              { label: "Approved by a person", value: r.approved, num: true },
-              { label: "Where it came from", value: "The sheet" },
-            ]}
-          />
-        ),
-      },
-    ],
-  };
-}
