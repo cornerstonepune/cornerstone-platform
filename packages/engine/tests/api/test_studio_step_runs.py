@@ -322,25 +322,25 @@ def test_starting_step_4_holds_the_grades_unlinked_statement_against_its_objecti
     assert (step["run"]["state"], step["run"]["done"]) == ("done", 1)
 
 
-def _a_kind_of_question(conn, lo):
+def _a_kind_of_question(conn, lo, kind="TST-KIND"):
     """A kind of question of the build's grade (skill set TST-KIND, template TST-KIND.T, three active questions) whose
     skill's registry skill sits over objective `lo` alone, made here in a unit heading of its own."""
     t = rows.tenant(conn)
     conn.execute(
         "insert into learning_objective (tenant_id, code, band, subject, subject_code, unit, title, signal, source)"
-        " values (%s, %s, %s, 'Maths', %s, 'questions', 'adds two numbers', 's', 'machine')",
-        (t, lo, studio_rows.GRADE, studio_rows.SUBJECT),
+        " values (%s, %s, %s, 'Maths', %s, %s, 'adds two numbers', 's', 'machine')",
+        (t, lo, studio_rows.GRADE, studio_rows.SUBJECT, f"questions {kind}"),
     )
-    registry = rows.a_registry_skill(conn, t)
+    registry = rows.a_registry_skill(conn, t, "NUM.OPS.01" if kind == "TST-KIND" else "NUM.OPS.02")
     conn.execute(
-        "insert into topic (tenant_id, code, subject_code, name, ord) values (%s, 'TST-TOPIC', %s, 'Adding', 99)",
+        "insert into topic (tenant_id, code, subject_code, name, ord) values (%s, 'TST-TOPIC', %s, 'Adding', 99)"
+        " on conflict do nothing",
         (t, studio_rows.SUBJECT),
     )
     conn.execute(
         "insert into skill (tenant_id, code, rung_code, name, learning_objective, difficulty, grade, descriptor,"
-        " topic_code, registry_codes) values (%s, 'TST-KIND', 'TST-RUNG', 'Kind', 'adds', '{}', %s, 'adds',"
-        " 'TST-TOPIC', %s)",
-        (t, studio_rows.GRADE, [registry]),
+        " topic_code, registry_codes) values (%s, %s, %s, 'Kind', 'adds', '{}', %s, 'adds', 'TST-TOPIC', %s)",
+        (t, kind, f"{kind}-RUNG", studio_rows.GRADE, [registry]),
     )
     conn.execute(
         "insert into learning_objective_skill (tenant_id, lo_code, skill_code) values (%s, %s, %s)", (t, lo, registry)
@@ -348,14 +348,16 @@ def _a_kind_of_question(conn, lo):
     for k in range(3):
         conn.execute(
             "insert into item (tenant_id, item_key, template, rung_code, skill_codes, signal, fmt, spec, responses,"
-            " skill_set_code, difficulty) values (%s, %s, 'TST-KIND.T', 'TST-RUNG', %s, 'Procedural', 'bare_sum', %s,"
-            " %s, 'TST-KIND', 'Easy')",
+            " skill_set_code, difficulty) values (%s, %s, %s, %s, %s, 'Procedural', 'bare_sum', %s, %s, %s, 'Easy')",
             (
                 t,
-                f"tst/kind/{k}",
+                f"tst/{kind}/{k}",
+                f"{kind}.T",
+                f"{kind}-RUNG",
                 [registry],
                 json.dumps({"op": "+", "a": 2 + k, "b": 3}),
                 json.dumps([{"rid": "a", "answer": 5 + k}]),
+                kind,
             ),
         )
 
@@ -373,3 +375,27 @@ def test_starting_step_8_links_the_grades_kind_of_question_to_its_one_objective_
     assert step["count"] == 2  # the build's one question link, and this one
     assert asked == [("TST-KIND/TST-KIND.T", "skill.question-objective.validate")]
     assert (step["run"]["state"], step["run"]["done"]) == ("done", 1)
+
+
+def test_pausing_step_8_stops_it_before_its_next_kind_of_question(engine, monkeypatch):
+    client, conn = engine
+    made = studio_rows.a_build(conn)
+    _in_scope(conn)
+    _a_kind_of_question(conn, "TST-LO-Q", "TST-KIND")
+    _a_kind_of_question(conn, "TST-LO-R", "TST-KIND2")
+    lead = _lead(conn)
+    paused = []
+    asked = model(monkeypatch)
+    checker = llm.generate
+
+    def pause_then_check(conn_, purpose, variables, **k):
+        if not paused:  # the lead presses Pause while the first kind is being checked
+            run = _running(conn, made["id"], "questions")
+            paused.append(client.post(f"/studio/runs/{run}/pause", headers=H, json={"actor": lead}).status_code)
+        return checker(conn_, purpose, variables, **k)
+
+    monkeypatch.setattr(llm, "generate", pause_then_check)
+    _start(client, lead, made["id"], "questions")
+    assert [a for a, _ in asked] == ["TST-KIND/TST-KIND.T"]
+    step = _step(client, lead, made["id"], "questions")
+    assert (step["count"], step["run"]["state"], step["run"]["done"]) == (2, "paused", 1)
