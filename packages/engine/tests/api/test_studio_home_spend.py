@@ -85,3 +85,21 @@ def test_a_step_with_a_run_going_shows_its_run_on_the_home_page(engine):
     build = next(b for b in _home(client, _lead(conn))["builds"] if b["id"] == made["id"])
     steps = {s["key"]: s for s in build["steps"]}
     assert steps["lessons"]["run"]["state"] == "running" and steps["units"]["run"] is None
+
+
+def test_the_home_says_which_roles_the_person_holds_and_who_signs_each_builds_gates(engine):
+    """So "Waiting on you" is a wait on a role the signed-in person holds: the person's roles today, and each build's
+    named signer (config `curriculum.signer.<subject>`), none where the school has named none."""
+    client, conn = engine
+    made = studio_rows.a_build(conn)
+    lead = _lead(conn)
+    educator = _lead(conn, "class_teacher")
+    conn.execute(
+        "insert into config (tenant_id, key, value) values (%s, 'curriculum.signer.NUM', %s)"
+        " on conflict (tenant_id, key) do update set value = excluded.value",
+        (rows.tenant(conn), json.dumps(str(made["staff"]))),
+    )
+    home = _home(client, lead)
+    assert "curriculum_lead" in home["me"]["roles"]
+    assert next(b for b in home["builds"] if b["id"] == made["id"])["signer"] == str(made["staff"])
+    assert "curriculum_lead" not in _home(client, educator)["me"]["roles"]
