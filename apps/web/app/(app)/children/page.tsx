@@ -64,9 +64,9 @@ export default async function Children({ searchParams }: { searchParams: Promise
   const stats: Stat[] = [
     { n: rows.length, line: rows.length === 1 ? "child in view" : "children in view", id: "children" },
     { n: attention.length, line: "not seen for two weeks", tone: attention.length ? "act" : "ok", id: "attention", href: href({ show: "attention" }) },
-    ...(notes ? [{ n: notes.toConfirm, line: "notes to confirm", tone: notes.toConfirm ? ("wait" as const) : ("ok" as const), id: "notes" }] : []),
-    { n: sum("answers"), line: "answers to check", tone: sum("answers") ? "wait" : "ok", id: "answers" },
-    { n: sum("reports"), line: "parent reports waiting", tone: sum("reports") ? "wait" : "ok", id: "reports" },
+    ...(notes ? [{ n: notes.toConfirm, line: notes.toConfirm === 1 ? "note to confirm" : "notes to confirm", tone: notes.toConfirm ? ("wait" as const) : ("ok" as const), id: "notes" }] : []),
+    { n: sum("answers"), line: sum("answers") === 1 ? "answer to check" : "answers to check", tone: sum("answers") ? "wait" : "ok", id: "answers" },
+    { n: sum("reports"), line: sum("reports") === 1 ? "parent report waiting" : "parent reports waiting", tone: sum("reports") ? "wait" : "ok", id: "reports" },
   ];
   // several classes and nothing narrowed: one row a class (live sweep, 10 Dec: every child of every class ran to 10 screens). A class
   // opens its children; a search or "Needs attention" still lists children across classes.

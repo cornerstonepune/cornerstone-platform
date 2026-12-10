@@ -154,13 +154,17 @@ async function officeView(days: ClassDay[], gate: Map<string, { in: number; abse
         <Button type="submit" variant="outline">Show</Button>
       </form>
       <StatTiles label="Register summary" stats={stats} />
-      {/* only when a child is away with no word: the strip above already says "0 away, and not told" (live, 10 Dec: an empty box stacked over the table) */}
-      {silent.length ? (
-        <section aria-label="Away, and no parent has told us" className="grid gap-[var(--space-2)]">
-          <h2>Away, and no parent has told us</h2>
-          <DataTable label="Away, not told" columns={silentCols} rows={silent} rowKey={(r) => r.kid.id} limit={Math.max(1, silent.length)} tone={() => undefined} more={{ page: 1, href: () => at({}) }} select={showOnly<Silent>("away-pick", (r) => r.kid.id, (r) => r.kid.name, "Show their days")} />
-        </section>
-      ) : null}
+      {/* the region stays (u190 #7 reads it), but with no child in it it is one quiet line, not an empty box over the table (live, 10 Dec) */}
+      <section aria-label="Away, and no parent has told us" className="grid gap-[var(--space-2)]">
+        {silent.length ? (
+          <>
+            <h2>Away, and no parent has told us</h2>
+            <DataTable label="Away, not told" columns={silentCols} rows={silent} rowKey={(r) => r.kid.id} limit={Math.max(1, silent.length)} tone={() => undefined} more={{ page: 1, href: () => at({}) }} select={showOnly<Silent>("away-pick", (r) => r.kid.id, (r) => r.kid.name, "Show their days")} />
+          </>
+        ) : (
+          <p className="text-[var(--ink-muted)]">No child is away without a word from home.</p>
+        )}
+      </section>
       <section aria-label="Classes" className="grid gap-[var(--space-2)]">
         <h2>Classes</h2>
         {days.length ? (
