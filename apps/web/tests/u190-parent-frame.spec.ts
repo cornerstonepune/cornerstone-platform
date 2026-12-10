@@ -1,7 +1,7 @@
 /**
  * U190 — SO-parent-console (ADR 0190, #1268): the parent pages sit in one frame with tabs. Never layout: only that the
  * frame, its tabs, the child chips and Home's cards are there by their names and words.
- *   1 home: the frame, the "Parent menu" nav with Home (current) and Fees, a chip per child, the greeting
+ *   1 home: the frame, the "Parent menu" nav with Home (current) and Fees, a chip per child, the title Home and the greeting under it
  *   2 a child chip shows that child: ?child=<id> marks its chip current and names the child under the greeting
  *   3 Fees is current on pay, receipts and the daycare pages; Home's cards keep their regions and "Ask the school"
  *   4 a computer sees the same nav (1-3 run on a phone)
@@ -51,9 +51,8 @@ test("1. home sits in the parent frame with its tabs and the children as chips",
   await expect(
     page.getByRole("link", { name: new RegExp(`Arjun${TAG}`) }).first(),
   ).toBeVisible();
-  await expect(page.getByRole("heading", { level: 1 })).toContainText(
-    /Good (morning|afternoon|evening)/,
-  );
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Home");
+  await expect(page.getByText(/Good (morning|afternoon|evening), \S+ family/)).toBeVisible();
   await ctx.close();
 });
 

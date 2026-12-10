@@ -7,20 +7,28 @@ import Link from "@/components/link";
 // person moves between the part's pages without the page drawing its own links. The current tab is the longest one the path starts
 // with; `also` names more paths that light a tab (My claims holds /money/new). `keep` names search params that go with the person from
 // tab to tab (the campus chosen on Stock). `count` is what waits on the person, shown only when something does. `hide` is a path the
-// row stays off (a print page). `part` names the row for the specs: data-<part>-tabs.
+// row stays off (a print page). `part` names the row for the specs: data-<part>-tabs. A tab's href (or an `also`) may carry a query, such as
+// Curriculum's To review (`/setup/curriculum?view=review`): it lights only on that very path with those very params, and wins over the bare path.
 export type SectionTab = { href: string; label: string; count?: number; also?: readonly string[] };
 
 export function SectionTabs({ part, label, tabs, keep = [], hide }: { part: string; label: string; tabs: readonly SectionTab[]; keep?: readonly string[]; hide?: string }) {
   const here = usePathname();
   const q = useSearchParams();
   if (hide && here.startsWith(hide)) return null;
-  const hits = (t: SectionTab) => [t.href, ...(t.also ?? [])].some((p) => here === p || here.startsWith(`${p}/`));
-  const on = tabs.filter(hits).sort((a, b) => b.href.length - a.href.length)[0]?.href;
+  const fits = (p: string) => {
+    const [path, query] = p.split("?");
+    if (!query) return here === path || here.startsWith(`${path}/`);
+    return here === path && [...new URLSearchParams(query)].every(([k, v]) => q.get(k) === v);
+  };
+  const hits = (t: SectionTab) => [t.href, ...(t.also ?? [])].some(fits);
+  // a tab whose query fits wins over the bare path it shares; else the longest path wins
+  const weight = (t: SectionTab) => ([t.href, ...(t.also ?? [])].some((p) => p.includes("?") && fits(p)) ? 10_000 : 0) + t.href.length;
+  const on = tabs.filter(hits).sort((a, b) => weight(b) - weight(a))[0]?.href;
   const kept = new URLSearchParams(keep.flatMap((k) => (q.get(k) ? [[k, q.get(k)!]] : [])));
   return (
     <nav aria-label={label} {...{ [`data-${part}-tabs`]: "" }} className="b-tabs">
       {tabs.map((t) => (
-        <Link key={t.href} href={kept.size ? `${t.href}?${kept}` : t.href} className="b-tab" aria-current={t.href === on ? "page" : undefined} data-tab={t.href.split("/").slice(2).join("-") || "home"}>
+        <Link key={t.href} href={kept.size ? `${t.href}${t.href.includes("?") ? "&" : "?"}${kept}` : t.href} className="b-tab" aria-current={t.href === on ? "page" : undefined} data-tab={t.href.replace(/\?.*$/, "").split("/").slice(2).join("-") + (t.href.includes("?") ? `-${t.href.split("=").pop()}` : "") || "home"}>
           {t.label}
           {t.count ? <span className="b-num" data-count={t.count}>({t.count.toLocaleString("en-IN")})</span> : null}
         </Link>

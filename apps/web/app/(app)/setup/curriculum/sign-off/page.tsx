@@ -9,6 +9,7 @@ import { StatTiles } from "@/components/stat-tile";
 import { requireStaff } from "@/lib/auth";
 import { signoff, type Kind, type Link as L, type Signoff } from "@/lib/curriculum-signoff";
 import { grades as schoolGrades } from "@/lib/queries";
+import { subjectList } from "@/lib/curriculum-tree";
 import { needRight } from "@/lib/rights";
 import type { Column } from "@/lib/ux-rules";
 import { answer, signGrade } from "./actions";
@@ -55,7 +56,7 @@ export default async function SignOffPage({ searchParams }: { searchParams: Prom
   await needRight("curriculum");
   const me = await requireStaff();
   const q = await searchParams;
-  const [s, names] = await Promise.all([signoff(q.grade), schoolGrades()]);
+  const [s, names, subjects] = await Promise.all([signoff(q.grade), schoolGrades(), subjectList()]);
   if (!s) {
     return (
       <Screen stage="Curriculum" title="Does the curriculum cover Cambridge?" purpose="Sign the Cambridge links and question tags of a grade." next={{ href: "/setup/curriculum", label: "Curriculum" }}>
@@ -187,7 +188,7 @@ export default async function SignOffPage({ searchParams }: { searchParams: Prom
   return (
     <Screen
       stage="Curriculum"
-      title={`Does ${gradeName(s.grade)} ${s.subject} cover Cambridge?`}
+      title={`Does ${gradeName(s.grade)} ${subjects.find((x) => x.code === s.subject)?.name ?? s.subject} cover Cambridge?`}
       purpose="The machine matched each Cambridge code to our objectives. Settle what needs you, then sign the grade."
       next={{ href: "/setup/curriculum", label: "Curriculum" }}
     >

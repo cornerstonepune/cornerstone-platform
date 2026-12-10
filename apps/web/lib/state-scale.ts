@@ -1,6 +1,6 @@
 import { PRACTISING, SECURE, type State, type Tone } from "@/components/status-chip";
 
-// The one state scale of the site (docs/frontend/page-charter.md A3): green secure, amber practising, red needs help, grey not seen, in that
+// The one state scale of the site (docs/frontend/page-charter.md A3): green secure, amber practising, amber needs help (its own mark), grey not seen, in that
 // order wherever a child's standing is counted or drawn. Its words are the STATES rows' (secure and practising are the engine's own
 // `child_state` codes, components/status-chip.tsx), never typed here. A rubric's levels use the scale's colours: the top level green, the
 // lowest grey, every level between amber. Never red: red is never a child (DESIGN.md §3; Nimish, 12 Nov: "Amber, not red"). The words
@@ -17,8 +17,9 @@ export function levelState(n: number, count: number): ScaleState {
 
 // Each in the scale's order (SCALE[i] is drawn TONES[i] and LOOKS[i]): the scale's first two are the engine's growth codes, typed as the
 // whole growth union, so the colours are read by place on the scale, not by a record keyed by the codes' words.
-const TONES = ["ok", "wait", "act", "quiet"] as const satisfies readonly Tone[];
-const LOOKS = ["ok", "wait", "late", "quiet"] as const;
+// needs help is amber too, never red: a child's learning is green or amber only; red is for money and what is overdue (Nimish, 10 Dec)
+const TONES = ["ok", "wait", "wait", "quiet"] as const satisfies readonly Tone[];
+const LOOKS = ["ok", "wait", "wait", "quiet"] as const;
 
 /** The tone (the colour) of a scale state, for a block that draws a fill rather than a chip. */
 export const scaleTone = (s: ScaleState): Tone => TONES[SCALE.indexOf(s)];

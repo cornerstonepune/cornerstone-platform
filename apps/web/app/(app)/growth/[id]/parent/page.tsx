@@ -5,6 +5,8 @@ import Link from "@/components/link";
 import { notFound } from "next/navigation";
 import { EntityLink } from "@/components/entity-link";
 import { Body, Notice, PageHeader } from "@/components/parts";
+import { ActionButton } from "@/components/ui/action";
+import { ChildTabs } from "../tabs";
 import { requireStaff } from "@/lib/auth";
 import { NotYours } from "@/components/not-yours";
 import { childSection, isMine } from "@/lib/scope";
@@ -94,35 +96,29 @@ export default async function ParentReport({ params, searchParams }: Props) {
           stage={`Children · parent report · ${child.section}`}
           title={name}
         heading={who}
-          sub="Written from the answers an educator signed off, held to them by the engine, and approved by an educator before a parent reads it."
+          sub="Written from signed-off answers, then approved by an educator before a parent reads it."
         />
       </div>
       <Body>
+        <div className="mb-4 print:hidden">
+          <ChildTabs id={id} current="parent" />
+        </div>
         <div className="mb-4 flex flex-wrap items-center gap-2 print:hidden">
-          <Link href={`/growth/${id}`} className="chip">
-            ← <EntityLink kind="child" id={id} inside>{name}</EntityLink>&apos;s page
-          </Link>
-          <Link href={`/growth/${id}/report`} className="chip">
-            Report card
-          </Link>
           {typeof got !== "string" && got.ready ? (
             <form action={writeParentReport}>
               <input type="hidden" name="child_id" value={id} />
-              <button type="submit" className="chip cursor-pointer">
+              <ActionButton kind="make" primary={!note}>
                 {note ? "Write it again" : "Write the report"}
-              </button>
+              </ActionButton>
             </form>
           ) : null}
           {note && !note.approved_by && !note.stale ? (
             <form action={approveParentReport}>
               <input type="hidden" name="child_id" value={id} />
               <input type="hidden" name="note_id" value={note.id} />
-              <button
-                type="submit"
-                className="chip cursor-pointer !border-neem !bg-neem !text-chalk"
-              >
+              <ActionButton kind="sign" primary>
                 <span>Approve for <EntityLink kind="child" id={id} inside>{name}</EntityLink>&apos;s parents</span>
-              </button>
+              </ActionButton>
             </form>
           ) : null}
           {note && !note.approved_by && !note.stale && !q.edit ? (

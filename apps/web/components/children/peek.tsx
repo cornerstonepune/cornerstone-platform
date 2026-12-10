@@ -40,7 +40,7 @@ export function PeekChip({ child }: { child: Chosen }) {
   const chip = <NameChip no={child.roll} name={child.name} bare={Boolean(child.childId)} onOpen={() => open(child)} />;
   // the name is the child's link; the Sr. No. chip keeps the peek
   return child.childId ? (
-    <span className="inline-flex items-center gap-2">
+    <span className="flex items-center gap-2">
       {chip}
       <EntityLink kind="child" id={child.childId}>{child.name}</EntityLink>
     </span>

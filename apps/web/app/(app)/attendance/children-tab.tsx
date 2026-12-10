@@ -2,6 +2,7 @@
 // unmarked, last away; sortable, every row shown (no pages). The percent leaves unmarked days out; they are counted on their own. A child is named only on the page
 // drawn (`pii.read_child`, logged).
 import { DataTable } from "@/components/data-table";
+import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/empty-state";
 import type { ReactNode } from "react";
 import type { Column } from "@/lib/ux-rules";
@@ -9,13 +10,33 @@ import { Pct } from "./pct";
 import { ChildLink, ClassLink } from "./entity";
 import { childNames, say, type ChildRow, type Overview } from "./read";
 
+/** Ticks on a list of children that open the Children tab with only those children (a GET: the address carries their ids, never a name). */
+export function showOnly<T>(form: string, id: (r: T) => string, label: (r: T) => string, words: string) {
+  return {
+    form,
+    name: "only",
+    value: id,
+    label,
+    noun: ["child", "children"] as [string, string],
+    actions: (
+      <>
+        <input type="hidden" name="tab" value="children" />
+        <Button type="submit" variant="outline" formAction="/attendance" formMethod="get">
+          {words}
+        </Button>
+      </>
+    ),
+  };
+}
+
 const KEYS = ["pct", "present", "absent", "leave", "late", "unmarked"] as const;
 type Key = (typeof KEYS)[number];
 export const sortKey = (s: string | undefined): Key => (KEYS.includes(s as Key) ? (s as Key) : "pct");
 
-export async function ChildrenTab({ ov, email, names, at, sort, desc, load }: { ov: Overview; email: string; names: Map<string, string>; at: (to: Record<string, string | undefined>) => string; sort: Key; desc: boolean; load?: ReactNode }) {
+export async function ChildrenTab({ ov, email, names, at, sort, desc, load, only }: { ov: Overview; email: string; names: Map<string, string>; at: (to: Record<string, string | undefined>) => string; sort: Key; desc: boolean; load?: ReactNode; only?: readonly string[] }) {
   const val = (c: ChildRow) => c[sort] ?? (desc ? -1 : 101);
-  const marked = ov.children.filter((c) => c.pct !== null);
+  // "Show only these": the children ticked, alone, to read or print (the address carries their ids, never a name)
+  const marked = ov.children.filter((c) => c.pct !== null && (!only?.length || only.includes(c.child_id)));
   const blank = ov.children.length - marked.length;
   const rows = [...marked].sort((a, b) => (desc ? val(b) - val(a) : val(a) - val(b)));
   const who = await childNames(email, rows.map((c) => c.child_id));
@@ -30,6 +51,15 @@ export async function ChildrenTab({ ov, email, names, at, sort, desc, load }: { 
     { key: "unmarked", width: "7rem", label: "Unmarked", num: true, sortable: true, keep: true, value: (c) => `${c.unmarked} unmarked` },
     { key: "last", width: "7rem", label: "Last away", value: (c) => c.last_away },
   ];
+  // a heading row a class when several are shown, so a long list reads in sections (ADR 0213 P6)
+  const classes = [...new Set(rows.map((c) => c.class_id))].sort((a, b) => (names.get(a) ?? "").localeCompare(names.get(b) ?? ""));
+  const folds =
+    classes.length > 1
+      ? classes.map((id) => {
+          const mine = rows.filter((c) => c.class_id === id);
+          return { key: id, open: true, rows: mine, head: <h3 className="b-grp-h">{names.get(id) ?? "A class"} <span className="b-count">{mine.length}</span></h3> };
+        })
+      : undefined;
   return (
     <section aria-label="Children" className="grid gap-[var(--space-2)]">
       <h2>Children</h2>
@@ -44,10 +74,14 @@ export async function ChildrenTab({ ov, email, names, at, sort, desc, load }: { 
           rowKey={(c) => `${c.child_id}/${c.class_id}`}
           sort={{ key: sort, dir: desc ? "descending" : "ascending", href: (k) => at({ sort: k, dir: k === sort && !desc ? "desc" : undefined, cp: undefined }) }}
           more={{ page: 1, href: () => at({}) }}
+          folds={folds}
+          wide
+          select={showOnly<ChildRow>("attendance-pick", (c) => c.child_id, (c) => who.get(c.child_id) ?? "a child", "Show only these")}
         />
       ) : (
         <EmptyState action={load}>No child has a mark in these days. Load the school&apos;s attendance report, or take a register.</EmptyState>
       )}
+      {only?.length ? <p><a href={at({})}>Show every child again</a></p> : null}
       {rows.length && blank ? <p className="text-[var(--ink-muted)]">{blank === 1 ? "1 child has" : `${blank} children have`} no marked day in these dates.</p> : null}
     </section>
   );

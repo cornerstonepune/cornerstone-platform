@@ -215,25 +215,25 @@ test("7. the time filter and the subject, class and kind filters change which ca
   await sql`update pii.educator_note set status_at = now() where id = ${ids.done}`;
 });
 
-test("8. a card's one action opens the screen the old Today row opened", async ({ browser }) => {
+test("8. a row's one action opens the screen the old Today row opened", async ({ browser }) => {
   const page = await as(browser, TEACHER.email);
   await page.goto("/my-day?kind=note");
   const card = lane(page, "week").locator(".b-kitem").filter({ has: page.locator('[data-card-kind="note"]') });
-  await expect(card.locator("a.btn"), "one action, no more").toHaveCount(1);
-  await expect(card.locator("a.btn")).toHaveAttribute("href", `/notes/${ids.note}`);
-  // the card itself opens its work on the right, in place: the kind and the class are in the address
+  await expect(card.locator("a.b-kact"), "one action, no more").toHaveCount(1);
+  await expect(card.locator("a.b-kact")).toHaveAttribute("href", `/notes/${ids.note}`);
+  // the row's title opens its work on the right, in place: the kind and the class are in the address
   await card.locator('[data-kcard]').click();
   await expect.poll(() => param(page, "open")).toMatch(/^wait:note~/);
   await expect(page.locator("[data-block=DetailPanel] table")).toBeVisible();
 });
 
-test("9. at 400 px the page does not scroll sideways, the columns swipe, the filters wrap and the lesson strip wraps", async ({ browser }) => {
+test("9. at 400 px the page does not scroll sideways, the filters wrap and the lessons stay inside the phone", async ({ browser }) => {
   const page = await as(browser, TEACHER.email, 400);
   await page.goto(`/my-day?day=${MONDAY}`);
   await expect(page.locator("[data-my-tasks]"), "the page streams in: measure it once it is drawn").toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "no sideways scroll of the page").toBe(true);
-  const board = page.locator("[data-my-tasks] [data-block=KanbanBoard]");
-  expect(await board.evaluate((el) => el.scrollWidth > el.clientWidth && getComputedStyle(el).scrollSnapType.startsWith("x")), "the board scrolls in its own box, a column at a time").toBe(true);
+  // ADR 0213 (Nimish 10 Dec): what waits is one grid grouped by urgency (LaneTable), not a board of columns that swipe
+  await expect(page.locator("[data-my-tasks] [data-block=LaneTable]")).toBeVisible();
   const boxes = await lessons(page).evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).map((r) => ({ l: Math.round(r.left), r: Math.round(r.right), w: Math.round(r.width) })));
   expect(boxes.every((b) => b.l >= 0 && b.r <= 400), "every lesson card sits inside the phone").toBe(true);
   expect(new Set(boxes.map((b) => b.w)).size, "the cards are one width").toBe(1);

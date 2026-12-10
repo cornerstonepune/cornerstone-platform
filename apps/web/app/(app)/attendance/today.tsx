@@ -14,11 +14,13 @@ import { Notice } from "@/components/parts";
 import { StatTiles } from "@/components/stat-tile";
 import { StatusChip } from "@/components/status-chip";
 import { Button } from "@/components/ui/button";
+import { ActionLink } from "@/components/ui/action";
 import { myDesk } from "@/lib/desk";
 import { namesMayShow } from "@/lib/queries-coordinator";
 import { schoolToday, schoolZone } from "@/lib/school-clock";
 import type { Column } from "@/lib/ux-rules";
 import { saveRegister } from "./actions";
+import { showOnly } from "./children-tab";
 import { firstParents, gateCounts, realDate, registerDay, type ClassDay, type Silent } from "./data";
 import { Marks } from "./marks";
 
@@ -109,12 +111,13 @@ async function officeView(days: ClassDay[], gate: Map<string, { in: number; abse
     { id: "not-told", n: silent.length, line: "away, and not told", tone: silent.length ? ("wait" as const) : undefined },
   ];
   const silentCols: Column<Silent>[] = [
-    { key: "child", label: "Child", keep: true, value: (r) => r.kid.name, cell: (r) => <ChildLink id={r.kid.id} name={r.kid.name} /> },
-    { key: "class", label: "Class", keep: true, value: (r) => r.className, cell: (r) => <ClassLink id={r.kid.classId} name={r.className} /> },
-    { key: "by", label: "Marked by", value: (r) => r.by, cell: (r) => <EntityLink kind="staff" id={r.kid.byId}>{r.by}</EntityLink> },
+    { key: "child", label: "Child", keep: true, width: "13rem", value: (r) => r.kid.name, cell: (r) => <ChildLink id={r.kid.id} name={r.kid.name} /> },
+    { key: "class", label: "Class", keep: true, width: "10rem", value: (r) => r.className, cell: (r) => <ClassLink id={r.kid.classId} name={r.className} /> },
+    { key: "by", label: "Marked by", width: "12rem", value: (r) => r.by, cell: (r) => <EntityLink kind="staff" id={r.kid.byId}>{r.by}</EntityLink> },
     {
       key: "wa",
       label: "Parent",
+      width: "14rem",
       value: (r) => r.parent,
       cell: (r) => {
         return r.phone ? <a href={`https://wa.me/${r.phone}`} target="_blank" rel="noreferrer">WhatsApp {r.parent}</a> : "No phone on file";
@@ -122,13 +125,13 @@ async function officeView(days: ClassDay[], gate: Map<string, { in: number; abse
     },
   ];
   const classCols: Column<ClassDay>[] = [
-    { key: "class", label: "Class", keep: true, value: (d) => d.name, cell: (d) => <Link href={at({ class: d.id })}><ClassLink id={d.id} name={d.name} inside /></Link> },
-    { key: "taken", label: "Register", keep: true, status: true, value: (d) => (taken(d) ? "taken" : "not taken"), cell: (d) => <StatusChip state={taken(d) ? "done" : "waiting"} words={taken(d) ? "taken" : "not taken"} compact /> },
-    { key: "here", label: "Here", keep: true, num: true, value: (d) => count(d, "here") },
-    { key: "away", label: "Away", keep: true, num: true, value: (d) => count(d, "away") },
-    { key: "late", label: "Late", keep: true, num: true, value: (d) => count(d, "late") },
-    { key: "gate-in", label: "In at the gate", keep: true, num: true, value: (d) => gate.get(d.id)?.in ?? 0 },
-    { key: "gate-absent", label: "Absent in the file", keep: true, num: true, value: (d) => gate.get(d.id)?.absent ?? 0 },
+    { key: "class", label: "Class", keep: true, width: "12rem", value: (d) => d.name, cell: (d) => <Link href={at({ class: d.id })}><ClassLink id={d.id} name={d.name} inside /></Link> },
+    { key: "taken", label: "Register", keep: true, status: true, width: "9rem", value: (d) => (taken(d) ? "taken" : "not taken"), cell: (d) => <StatusChip state={taken(d) ? "done" : "waiting"} words={taken(d) ? "taken" : "not taken"} compact /> },
+    { key: "here", label: "Here", keep: true, num: true, width: "5rem", value: (d) => count(d, "here") },
+    { key: "away", label: "Away", keep: true, num: true, width: "5rem", value: (d) => count(d, "away") },
+    { key: "late", label: "Late", keep: true, num: true, width: "5rem", value: (d) => count(d, "late") },
+    { key: "gate-in", label: "In at the gate", keep: true, num: true, width: "8rem", value: (d) => gate.get(d.id)?.in ?? 0 },
+    { key: "gate-absent", label: "Absent in the file", keep: true, num: true, width: "9rem", value: (d) => gate.get(d.id)?.absent ?? 0 },
   ];
   const day = open ? days.find((d) => d.id === open) : null;
   const untaken = days.filter((d) => !taken(d));
@@ -153,19 +156,39 @@ async function officeView(days: ClassDay[], gate: Map<string, { in: number; abse
       <StatTiles label="Register summary" stats={stats} />
       <section aria-label="Away, and no parent has told us" className="grid gap-[var(--space-2)]">
         <h2>Away, and no parent has told us</h2>
-        {silent.length ? <DataTable label="Away, not told" columns={silentCols} rows={silent} rowKey={(r) => r.kid.id} limit={Math.max(1, silent.length)} tone={() => undefined} more={{ page: 1, href: () => at({}) }} /> : <EmptyState>No child is away without a word from home.</EmptyState>}
+        {silent.length ? <DataTable label="Away, not told" columns={silentCols} rows={silent} rowKey={(r) => r.kid.id} limit={Math.max(1, silent.length)} tone={() => undefined} more={{ page: 1, href: () => at({}) }} select={showOnly<Silent>("away-pick", (r) => r.kid.id, (r) => r.kid.name, "Show their days")} /> : <EmptyState>No child is away without a word from home.</EmptyState>}
       </section>
       <section aria-label="Classes" className="grid gap-[var(--space-2)]">
         <h2>Classes</h2>
-        {days.length ? <DataTable label="Classes, register" columns={classCols} rows={ordered} rowKey={(d) => d.id} limit={Math.max(1, ordered.length)} tone={() => undefined} more={{ page: 1, href: () => at({}) }} /> : <EmptyState>No class has a child on its roll this day.</EmptyState>}
+        {days.length ? (
+          <DataTable
+            label="Classes, register"
+            columns={classCols}
+            rows={ordered}
+            rowKey={(d) => d.id}
+            limit={Math.max(1, ordered.length)}
+            tone={() => undefined}
+            more={{ page: 1, href: () => at({}) }}
+            selected={(d) => d.id === day?.id}
+            // what is left to take first, then what is done, each under its own heading and count
+            folds={(
+              [
+                ["open", "Register not taken", ordered.filter((d) => !taken(d))],
+                ["done", "Register taken", ordered.filter(taken)],
+              ] as const
+            )
+              .filter(([, , rows]) => rows.length)
+              .map(([key, words, rows]) => ({ key, open: true, rows: [...rows], head: <h3 className="b-grp-h" data-group={key}>{words} <span className="b-count">{rows.length}</span></h3> }))}
+            actions={(d) => (d.id === day?.id ? <Link href={at({ class: undefined })} className="btn secondary">Close</Link> : <ActionLink kind="take" small href={at({ class: d.id })}>{taken(d) ? "Change" : "Take"}</ActionLink>)}
+            actionsWidth="8rem"
+            tableClass="words"
+            // the register opens in place, under its class's row (ADR 0213: no page jump)
+            extras={{ expand: (d) => (d.id === day?.id ? <div aria-label={`${d.name} register`} className="grid gap-[var(--space-2)] py-[var(--space-2)]"><h3>{d.name} register</h3><p>{d.takenAt ? <>Register taken at {d.takenAt} by <EntityLink kind="staff" id={d.takenById}>{d.takenBy}</EntityLink>.</> : "Register not taken yet."}</p>{marks(d, d.id, on)}</div> : null) }}
+          />
+        ) : (
+          <EmptyState>No class has a child on its roll this day.</EmptyState>
+        )}
       </section>
-      {day ? (
-        <section aria-label={`${day.name} register`} className="grid gap-[var(--space-2)]">
-          <h2>{day.name}</h2>
-          <p>{day.takenAt ? <>Register taken at {day.takenAt} by <EntityLink kind="staff" id={day.takenById}>{day.takenBy}</EntityLink>.</> : "Register not taken yet."}</p>
-          {marks(day, day.id, on)}
-        </section>
-      ) : null}
     </>
   );
 }

@@ -74,19 +74,20 @@ test("the top bar has no Viewing, Class or Subject control, for a coordinator or
   await context.close();
 });
 
-test("what waits is a board of cards, most urgent column first, each opening into its own table with no approve-all", async ({ page }) => {
+test("what waits is one grid grouped by urgency, most urgent group first, each row opening into its own table with no approve-all", async ({ page }) => {
   await open(page, "/my-day");
   const cards = workCards(page);
   const got = await cards.evaluateAll((els) => els.map((e) => ({ kind: e.getAttribute("data-card-kind")!, lane: e.closest("[data-lane]")!.getAttribute("data-lane")! })));
   expect(got.length, "a short list of kinds of work").toBeGreaterThanOrEqual(3);
   const lanes = ["now", "week", "ready"];
   const order = got.map((g) => lanes.indexOf(g.lane));
-  expect(order, "most urgent column first").toEqual([...order].sort((a, b) => a - b));
+  expect(order, "most urgent group first").toEqual([...order].sort((a, b) => a - b));
   for (const card of await cards.all()) {
-    await expect(card.locator(".b-progress"), "a count").toHaveCount(1);
-    await expect(card.locator("xpath=following-sibling::a[contains(@class,'b-kact')]"), "the one next action").toHaveCount(1);
+    const row = card.locator("xpath=ancestor::tr[1]");
+    await expect(row.locator(".b-progress"), "a count").toHaveCount(1);
+    await expect(row.locator("a.b-kact"), "the one next action").toHaveCount(1);
   }
-  await expect(page.locator("main tbody tr[data-kind]:visible"), "no task shows until a card is opened").toHaveCount(0);
+  await expect(page.locator("main tbody tr[data-kind]:visible"), "no task shows until a row is opened").toHaveCount(0);
   await cards.first().click();
   await expect(panel(page).locator("table")).toBeVisible();
   for (const row of await panel(page).locator("tbody tr[data-kind]").all()) {
@@ -104,7 +105,7 @@ test("every row's page and every task opens a page that exists and shows that it
   const links: { href: string; shows: string | null; what: string }[] = [];
   for (const { key, href } of keys) {
     await open(page, href);
-    const card = page.locator(`[data-kcard][href="${href}"] + a.b-kact`);
+    const card = page.locator(`tr:has([data-kcard][href="${href}"]) a.b-kact`);
     for (const a of [card, panel(page).locator("a[data-panel-full]")]) if (await a.count()) links.push({ href: (await a.getAttribute("href"))!, shows: null, what: `${key} next` });
     for (const a of await panel(page).locator("tbody tr[data-kind] a[data-action]").all())
       links.push({ href: (await a.getAttribute("href"))!, shows: await a.evaluate((el) => el.closest("tr")!.getAttribute("data-shows")), what: `${key} row` });

@@ -28,7 +28,7 @@ export function SkillList({ c }: { c: ChildPanel }) {
           <span>{s.name}</span>
           <span className="flex items-center gap-[var(--space-2)]">
             <span className="b-caption">seen {s.seen}</span>
-            <StatusChip state={colourState(s.colour)} words={s.words} compact />
+            <StatusChip state={colourState(s.colour) === "needsHelp" ? "standingAmber" : colourState(s.colour)} words={s.words} compact />
           </span>
         </li>
       ))}

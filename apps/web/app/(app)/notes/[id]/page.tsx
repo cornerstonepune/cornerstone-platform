@@ -22,7 +22,7 @@ export default async function ConfirmWhatTheReaderHeard({ params, searchParams }
       <Screen
         stage={`${n.klass} · note of ${n.heard}${n.draft.activity ? ` · ${n.names[n.draft.activity] ?? ""}` : ""}`}
         title="Confirm what the reader heard"
-        purpose="Left, your words line by line. Right, the class marked from them. Nothing is ticked for you. Confirm is for this note only."
+        purpose="Your words on the left, the class marked from them on the right. Confirm is for this note only."
         action={
           <Link href={`/notes?${new URLSearchParams({ open: `note:${id}` })}`} className="btn secondary">
             All notes

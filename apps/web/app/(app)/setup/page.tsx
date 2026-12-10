@@ -2,7 +2,6 @@ import Link from "@/components/link";
 import { Screen } from "@/components/app-frame";
 import { DataTable } from "@/components/data-table";
 import { StatTiles, type Stat } from "@/components/stat-tile";
-import { mayUse } from "@/lib/access";
 import { myRights } from "@/lib/rights";
 import { requireStaff } from "@/lib/auth";
 import { screenHref } from "@/lib/built";
@@ -43,7 +42,6 @@ export default async function SetupPage() {
     { title: "Money rules", holds: "The limits, approvals and categories the school's money follows", now: "", href: "/money/rules", show: money },
     { title: "Catalogue", holds: "Every material the school uses, and the category each files under", now: "", href: "/setup/catalogue", show: true },
     { title: "How it works", holds: "What the site does for you, and what it leaves to you", now: "", href: "/setup/how-it-works", show: true },
-    { title: "Blocks gallery", holds: "Every part pages are built from, drawn with sample rows", now: "", href: "/setup/blocks", show: mayUse(me, "blocks", rights) },
   ].filter((a) => a.show);
   const areaCols: Column<Area>[] = [
     { key: "area", label: "Area", value: (a) => a.title, cell: (a) => <b className="font-semibold">{a.title}</b>, width: "12rem" },

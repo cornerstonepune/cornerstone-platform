@@ -1,44 +1,67 @@
-// The Overview tab of /attendance (ADR 0190 item 6; design/wireframes/SO-attendance.html): one compact stat strip, then Classes (with a line of the last
-// 8 weeks), Children to watch (the reason a chip) and By weekday (bars). Every number is the engine's
+// The Overview tab of /attendance (ADR 0190 item 6; design/wireframes/SO-attendance.html): one compact stat strip, then Classes (full width, the
+// whole-school weekday percents on one line under it) and Children to watch: reason tags with counts that filter ONE full-width table (Nimish,
+// 10 Dec: no stacked watch-lists; tags filter one table with every attendance column). Every number is the engine's
 // (`POST /attendance/overview`); this only lays them out. No table is paged and no row is tinted: the colour is on the percent cells and the
 // chips. A child is named only on the page of Children to watch being drawn, through `pii.read_child` (logged). Built from the kit (docs/frontend/DESIGN.md §0).
 import type { ReactNode } from "react";
-import { Card } from "@/components/cards";
 import { DataTable } from "@/components/data-table";
+import { FilterBar } from "@/components/filter-bar";
+import { showOnly } from "./children-tab";
 import { EmptyState } from "@/components/empty-state";
 import Link from "@/components/link";
-import { ShareBar } from "@/components/share-bar";
 import { StatTiles } from "@/components/stat-tile";
 import { StatusChip } from "@/components/status-chip";
+import { shortDate } from "@/lib/queries-coordinator";
 import type { Column } from "@/lib/ux-rules";
 import { ChildLink, ClassLink } from "./entity";
 import { Pct, PctBlock, Trend } from "./pct";
 import type { Register } from "./data";
-import { childNames, say, WHY, type ChildRow, type ClassRow, type Overview, type Reason } from "./read";
+import { childNames, say, type ChildRow, type ClassRow, type Overview, type Reason } from "./read";
 
-const MONTH = (m: string) => new Date(`${m}-01T00:00:00Z`).toLocaleDateString("en-GB", { month: "short", year: "2-digit", timeZone: "UTC" });
+// three letters always ("Sep 26", never en-GB's "Sept 26"), so a month heading never wraps
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const MONTH = (m: string) => `${MONTHS[Number(m.slice(5, 7)) - 1]} ${m.slice(2, 4)}`;
 const lastDay = (m: string) => {
   const d = new Date(`${m}-01T00:00:00Z`);
   d.setUTCMonth(d.getUTCMonth() + 1, 0);
   return d.toISOString().slice(0, 10);
 };
+// a reason as a short chip, so a child's reasons sit on one line ("Under 85%", "Away 16 days running", "Most Mondays", "Late 6 times")
+const SHORT: Record<Reason, (detail: string, watchPct: number) => string> = {
+  under: (_d, pct) => `Under ${pct}%`,
+  away_running: (d) => `Away ${d} running`,
+  same_weekday: (d) => `Most ${d}s`,
+  late_often: (d) => `Late ${d}`,
+};
 const ORDER: Reason[] = ["away_running", "under", "same_weekday", "late_often"];
 const none = () => undefined; // no row is tinted: colour goes on the percent and the chip
 
-type Watched = { child: ChildRow; why: Reason[]; words: string[] };
+type Watched = { child: ChildRow; why: Reason[]; words: string[]; details: string[] };
 
-export async function OverviewTab({ ov, email, names, at, load, reg, prev }: { ov: Overview; reg: Map<string, Register>; prev: number | null; email: string; names: Map<string, string>; at: (to: Record<string, string | undefined>) => string; load?: ReactNode }) {
+export async function OverviewTab({ ov, email, names, at, load, reg, prev, why }: { why?: string; ov: Overview; reg: Map<string, Register>; prev: number | null; email: string; names: Map<string, string>; at: (to: Record<string, string | undefined>) => string; load?: ReactNode }) {
   const named = (r: { class_id: string }) => names.get(r.class_id) ?? "";
   const byChild = new Map(ov.children.map((c) => [`${c.child_id}/${c.class_id}`, c]));
-  const reasons = new Map<string, { why: Reason[]; words: string[] }>();
+  const reasons = new Map<string, { why: Reason[]; words: string[]; details: string[] }>();
   for (const w of [...ov.watch].sort((a, b) => ORDER.indexOf(a.reason) - ORDER.indexOf(b.reason))) {
     const key = `${w.child_id}/${w.class_id}`;
-    const so = reasons.get(key) ?? { why: [], words: [] };
-    reasons.set(key, { why: [...so.why, w.reason], words: [...so.words, WHY[w.reason](w.detail, ov.watch_pct)] });
+    const so = reasons.get(key) ?? { why: [], words: [], details: [] };
+    reasons.set(key, { why: [...so.why, w.reason], words: [...so.words, SHORT[w.reason](w.detail, ov.watch_pct)], details: [...so.details, w.detail] });
   }
   const watched: Watched[] = [...reasons]
     .flatMap(([k, r]) => (byChild.get(k) ? [{ child: byChild.get(k)!, ...r }] : []))
     .sort((a, b) => (a.child.pct ?? 101) - (b.child.pct ?? 101));
+  // the reasons are filter tags with their counts over one table of children (Nimish, 10 Dec: no blocks dropped wherever there is room)
+  const tagOf = (r: Reason, d: string) => (r === "same_weekday" ? `day-${d}` : r);
+  const tags = new Map<string, { label: string; n: number; state: "late" | "wait" }>();
+  for (const w of watched)
+    w.why.forEach((r, i) => {
+      const k = tagOf(r, w.details[i]);
+      const t = tags.get(k) ?? { label: r === "same_weekday" ? `Away most ${w.details[i]}s` : r === "under" ? `Under ${ov.watch_pct}%` : r === "away_running" ? "Away 3+ days running" : "Often late", n: 0, state: r === "under" || r === "away_running" ? "late" : "wait" };
+      tags.set(k, { ...t, n: t.n + 1 });
+    });
+  const tagOrder = [...tags.keys()].sort((a, b) => ORDER.indexOf((a.startsWith("day-") ? "same_weekday" : a) as Reason) - ORDER.indexOf((b.startsWith("day-") ? "same_weekday" : b) as Reason) || a.localeCompare(b));
+  const picked = why && tags.has(why) ? why : undefined;
+  const listed = picked ? watched.filter((w) => w.why.some((r, i) => tagOf(r, w.details[i]) === picked)) : watched;
   const who = await childNames(email, watched.map((w) => w.child.child_id));
 
   const withToday = ov.start <= ov.today && ov.today <= ov.end;
@@ -63,12 +86,12 @@ export async function OverviewTab({ ov, email, names, at, load, reg, prev }: { o
 
   const months = [...new Set(shown.flatMap((c) => Object.keys(c.months)))].sort();
   const classCols: Column<ClassRow>[] = [
-    { key: "class", label: "Class", width: "8rem", keep: true, value: named, cell: (c) => <ClassLink id={c.class_id} name={named(c)} /> },
+    { key: "class", label: "Class", width: "10rem", keep: true, value: named, cell: (c) => <ClassLink id={c.class_id} name={named(c)} /> },
     ...(withToday
       ? ([
           {
             key: "reg",
-            label: "Today's register",
+            label: "Today",
             width: "7.5rem",
             value: (c) => (reg.get(c.class_id)?.taken ? "taken" : "not taken"),
             cell: (c) => {
@@ -76,7 +99,7 @@ export async function OverviewTab({ ov, email, names, at, load, reg, prev }: { o
               return r ? <StatusChip state={r.taken ? "done" : "waiting"} words={r.taken ? `Taken${r.takenAt ? ` ${r.takenAt}` : ""}` : "Not taken"} compact /> : null;
             },
           },
-          { key: "hal", label: "Here · away · late", width: "6.5rem", num: true, value: (c) => { const r = reg.get(c.class_id); return r?.taken ? `${r.here} · ${r.away} · ${r.late}` : null; } },
+          { key: "hal", label: "Here · away · late", width: "9.5rem", num: true, value: (c) => { const r = reg.get(c.class_id); return r?.taken ? `${r.here} · ${r.away} · ${r.late}` : null; } },
           {
             key: "told",
             label: "Parents told",
@@ -108,17 +131,22 @@ export async function OverviewTab({ ov, email, names, at, load, reg, prev }: { o
   ];
 
   const watchCols: Column<Watched>[] = [
-    { key: "child", label: "Child", width: "11rem", keep: true, value: (w) => who.get(w.child.child_id), cell: (w) => <ChildLink id={w.child.child_id} name={who.get(w.child.child_id) ?? "A child"} /> },
-    { key: "class", label: "Class", width: "8rem", keep: true, value: (w) => names.get(w.child.class_id), cell: (w) => <ClassLink id={w.child.class_id} name={names.get(w.child.class_id) ?? ""} /> },
-    { key: "term", label: "Term", width: "5rem", num: true, value: (w) => say(w.child.pct), cell: (w) => <Pct p={w.child.pct} watch={ov.watch_pct} /> },
+    { key: "child", label: "Child", width: "13rem", keep: true, value: (w) => who.get(w.child.child_id), cell: (w) => <ChildLink id={w.child.child_id} name={who.get(w.child.child_id) ?? "A child"} /> },
+    { key: "class", label: "Class", width: "10rem", keep: true, value: (w) => names.get(w.child.class_id), cell: (w) => <ClassLink id={w.child.class_id} name={names.get(w.child.class_id) ?? ""} /> },
+    { key: "term", label: "Term", width: "5.5rem", num: true, keep: true, value: (w) => say(w.child.pct), cell: (w) => <Pct p={w.child.pct} watch={ov.watch_pct} /> },
+    { key: "present", label: "Present", width: "6rem", num: true, value: (w) => w.child.present },
+    { key: "absent", label: "Away", width: "5rem", num: true, value: (w) => w.child.absent },
+    { key: "leave", label: "Leave", width: "5rem", num: true, value: (w) => w.child.leave },
+    { key: "late", label: "Late", width: "4.5rem", num: true, value: (w) => w.child.late },
+    { key: "unmarked", label: "Unmarked", width: "6.5rem", num: true, value: (w) => w.child.unmarked },
+    { key: "last", label: "Last away", width: "7rem", value: (w) => (w.child.last_away ? shortDate(w.child.last_away) : "—") },
     {
       key: "why",
       label: "Why",
-      width: "15rem",
       keep: true,
       value: (w) => w.words.join("; "),
       cell: (w) => (
-        <span className="inline-flex flex-wrap gap-[var(--space-1)]">
+        <span className="inline-flex gap-[var(--space-1)] whitespace-nowrap">
           {w.words.map((words, i) => (
             <StatusChip key={words} state={w.why[i] === "late_often" || w.why[i] === "same_weekday" ? "waiting" : "needsHelp"} words={words} compact />
           ))}
@@ -135,34 +163,41 @@ export async function OverviewTab({ ov, email, names, at, load, reg, prev }: { o
       <section aria-label="Classes" className="grid gap-[var(--space-2)]">
         <h2>Classes</h2>
         <p className="text-[var(--ink-muted)]">Percent present of marked days: this term, the last eight weeks, and each month. Green from 90%, amber from {ov.watch_pct}%, red below. A month cell opens that class&apos;s children for the month.</p>
-        {shown.length ? <DataTable label="Classes, attendance" columns={classCols} rows={shown} rowKey={(c) => c.class_id} limit={fill(shown.length)} more={{ page: 1, href: () => at({}) }} tone={none} /> : empty("No class has a mark in these days. Load the school's attendance report, or take a register.")}
+        {ov.weekdays.length ? (
+          <p aria-label="By weekday, whole school" className="flex flex-wrap items-baseline gap-x-[var(--space-3)] gap-y-[var(--space-1)]">
+            <span className="text-[var(--ink-muted)]">By weekday, whole school:</span>
+            {ov.weekdays.map((d) => (
+              <span key={d.weekday} className="whitespace-nowrap">
+                {d.name.slice(0, 3)} <Pct p={d.pct} watch={ov.watch_pct} />
+              </span>
+            ))}
+          </p>
+        ) : null}
+        {shown.length ? <DataTable label="Classes, attendance" columns={classCols} rows={shown} rowKey={(c) => c.class_id} limit={fill(shown.length)} more={{ page: 1, href: () => at({}) }} tone={none} wide /> : empty("No class has a mark in these days. Load the school's attendance report, or take a register.")}
       </section>
-      <div className="grid items-start gap-[var(--space-4)] lg:grid-cols-2">
       <section aria-label="Children to watch" className="grid gap-[var(--space-2)]">
         <h2>Children to watch</h2>
-        <p className="text-[var(--ink-muted)]">Under {ov.watch_pct}% this term, away three school days running, away on the same weekday, or often late.</p>
-        {watched.length ? <DataTable label="Children to watch" columns={watchCols} rows={watched} rowKey={(w) => `${w.child.child_id}/${w.child.class_id}`} limit={fill(watched.length)} more={{ page: 1, href: () => at({}) }} tone={none} /> : <EmptyState>No child is under {ov.watch_pct}%, away three days running or often late.</EmptyState>}
-      </section>
-      <section aria-label="By weekday" className="grid gap-[var(--space-2)]">
-        <h2>By weekday</h2>
-        {ov.weekdays.length ? (
-          <Card>
-            <ul className="grid gap-[var(--space-2)]" aria-label="By weekday, whole school">
-              {ov.weekdays.map((d) => (
-                <li key={d.weekday} className="grid grid-cols-[calc(var(--space-7)*2)_1fr] items-center gap-[var(--space-2)]">
-                  <span>{d.name}</span>
-                  <ShareBar share={d.pct ?? 0} label={`${d.name}: ${say(d.pct)} present`}>
-                    <Pct p={d.pct} watch={ov.watch_pct} />
-                  </ShareBar>
-                </li>
-              ))}
-            </ul>
-          </Card>
+        <p className="text-[var(--ink-muted)]">Under {ov.watch_pct}% this term, away three school days running, away most of one weekday, or often late. Pick a reason to see only those children.</p>
+        {watched.length ? (
+          <>
+            <FilterBar
+              action="/attendance"
+              filters={[]}
+              keep={{ tab: "overview" }}
+              segments={{
+                name: "why",
+                label: "Why they are listed",
+                value: picked,
+                all: { value: "", label: "Everyone to watch", count: watched.length },
+                options: tagOrder.map((k) => ({ value: k, label: tags.get(k)!.label, count: tags.get(k)!.n, state: tags.get(k)!.state === "late" ? "act" : "wait" })),
+              }}
+            />
+            <DataTable label="Children to watch" columns={watchCols} rows={listed} rowKey={(w) => `${w.child.child_id}/${w.child.class_id}`} limit={fill(listed.length)} more={{ page: 1, href: () => at({}) }} tone={none} wide select={showOnly<Watched>("watch-pick", (w) => w.child.child_id, (w) => who.get(w.child.child_id) ?? "a child", "Show their days")} />
+          </>
         ) : (
-          empty("No weekday to show yet. Load the school's attendance report.")
+          <EmptyState>No child is under {ov.watch_pct}%, away three days running or often late.</EmptyState>
         )}
       </section>
-      </div>
     </>
   );
 }

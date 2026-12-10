@@ -3,6 +3,7 @@ import { ICON_SIZE, Icon, type IconName } from "@/lib/icons";
 import { KindTile, type Kind } from "./kind-tile";
 import { STATES, StatusChip, type State, type Tone } from "./status-chip";
 import { Card } from "@/components/cards";
+import type { ActionKind } from "@/components/ui/action";
 
 /** `action`: the card's one next-action button, under it (never inside the card's own link). `openKey`: the card opens the page's detail
  *  panel (page charter A2) at `href` without scrolling, and `selected` marks the card whose detail is open. */
@@ -19,7 +20,8 @@ export type KCard = {
   words?: string;
   main?: boolean;
   attrs?: Record<string, string>;
-  action?: { href: string; label: string; attrs?: Record<string, string> };
+  /** `kind`: the school job it does (ADR 0213, P2), drawn as its typed action where a page lists the work as a grid (components/lane-table.tsx). */
+  action?: { href: string; label: string; attrs?: Record<string, string>; kind?: ActionKind };
   openKey?: string;
   selected?: boolean;
 };

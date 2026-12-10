@@ -192,11 +192,13 @@ def d5_questions_per_level(conn: db.Conn) -> tuple[bool, str]:
     per_level = settings.config(conn, "curriculum.questions_per_level")
     r = _row(
         conn,
-        """, per as (
+        """, at_level as materialized (
+  select io.lo_code, io.difficulty, count(*) as n from item_objective io join qs on qs.id = io.item_id and qs.status = 'active'
+  where io.tenant_id = (select id from t) group by io.lo_code, io.difficulty),
+per as (
   select o.code, (select count(*) from difficulty d where d.tenant_id = o.tenant_id) > 0
-    and not exists (select 1 from difficulty d where d.tenant_id = o.tenant_id and (
-      select count(*) from item_objective io join qs on qs.id = io.item_id and qs.status = 'active'
-      where io.tenant_id = o.tenant_id and io.lo_code = o.code and io.difficulty = d.code)
+    and not exists (select 1 from difficulty d where d.tenant_id = o.tenant_id and coalesce((
+      select x.n from at_level x where x.lo_code = o.code and x.difficulty = d.code), 0)
       < %(per_level)s::int)
     and %(per_level)s::int is not null as whole,
     o.code = any(%(gap)s::text[]) as gap

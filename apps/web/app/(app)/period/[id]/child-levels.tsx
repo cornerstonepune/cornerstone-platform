@@ -11,6 +11,8 @@ import { W } from "@/lib/voice-words";
 import { saveLessonLevels } from "./actions";
 import { SaidError } from "./said-error";
 import { Card } from "@/components/cards";
+import { ActionButton } from "@/components/ui/action";
+import { Tip } from "@/components/tip";
 
 // The lesson's class as a grid of child cards (page charter B4, CP-49, CP-88): Sr. No. and first name, each card in the colour of the level the
 // child showed today (grey until marked; never red). One way to choose: a tap on a card picks the child (a tick and the accent's ring), a tap
@@ -86,10 +88,15 @@ export function ChildLevels({ sessionId, classId, day, klass, kids, levels, save
   return (
     // a flex column, not a grid: the bar below sticks to the foot of the screen, and a grid item may not leave its own cell
     <section className="flex flex-col gap-3" aria-label="Mark the class" data-child-levels onKeyDown={(e) => e.key === "Escape" && ticked.size && clear()}>
-      <h2 className="text-body">Mark the class</h2>
-      <p className="text-[length:var(--text-label)] text-[var(--ink-muted)]" data-default-level>
-        Children you don&apos;t mark are taken as Level 2 (as expected).
-      </p>
+      <div className="flex flex-wrap items-baseline gap-x-[var(--space-3)] gap-y-[var(--space-1)]">
+        <h2 className="text-body inline-flex items-center gap-[var(--space-1)]">
+          Mark the class
+          <Tip term="level">Each level is a line of the activity&apos;s rubric, 0 to {Math.max(0, count - 1)}. Mark only the children who stood out; the rest are taken as Level 2, as expected.</Tip>
+        </h2>
+        <p className="text-[length:var(--text-label)] text-[var(--ink-muted)]" data-default-level>
+          Children you don&apos;t mark are taken as Level 2 (as expected).
+        </p>
+      </div>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <p className="text-[length:var(--text-label)] text-[var(--ink-muted)]" data-select-hint>
           Tap the children, then choose the level they showed.
@@ -142,9 +149,9 @@ export function ChildLevels({ sessionId, classId, day, klass, kids, levels, save
             ))}
           </select>
         </label>
-        <button type="button" className="btn secondary" disabled={pending || !unmarked.length} onClick={() => save({ rest })} data-rest-button>
+        <ActionButton kind="check" type="button" disabled={pending || !unmarked.length} onClick={() => save({ rest })} data-rest-button="">
           Mark the rest at level {rest}
-        </button>
+        </ActionButton>
         <span className="text-[length:var(--text-label)] text-[var(--ink-muted)]" data-unmarked>
           {unmarked.length} not marked
         </span>

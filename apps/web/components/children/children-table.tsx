@@ -1,6 +1,9 @@
 "use client";
 
+import { useState } from "react";
+import { useRouter } from "next/navigation";
 import Link from "@/components/link";
+import { ActionButton } from "@/components/ui/action";
 import { DataTable } from "@/components/data-table";
 import { ICON_SIZE, Icon } from "@/lib/icons";
 import { STATES, StatusChip } from "@/components/status-chip";
@@ -20,13 +23,10 @@ const countWords = (c: Counts) => `${c.secure} secure · ${c.practising} practis
 export function Bar({ c }: { c: Counts }) {
   const label = `${c.secure} ${STATES.secure.words}, ${c.practising} ${STATES.practising.words}, ${c.unseen} ${STATES.notSeenYet.words}`;
   return (
-    <div className="grid gap-1" data-doing={`${c.secure}/${c.practising}/${c.unseen}`}>
-      <div className="b-sbar" role="img" aria-label={label}>
-        <i data-state="ok" style={{ "--n": c.secure } as React.CSSProperties} />
-        <i data-state="wait" style={{ "--n": c.practising } as React.CSSProperties} />
-        <i data-state="unseen" style={{ "--n": c.unseen } as React.CSSProperties} />
-      </div>
-      <span className="b-muted text-[length:var(--text-label)]">{countWords(c)}</span>
+    <div className="b-sbar" role="img" aria-label={label} data-doing={`${c.secure}/${c.practising}/${c.unseen}`}>
+      <i data-state="ok" style={{ "--n": c.secure } as React.CSSProperties} />
+      <i data-state="wait" style={{ "--n": c.practising } as React.CSSProperties} />
+      <i data-state="unseen" style={{ "--n": c.unseen } as React.CSSProperties} />
     </div>
   );
 }
@@ -46,7 +46,7 @@ export function Strip({ r }: { r: Row }) {
   if (n === 0) return <span className="b-muted text-label" aria-label={stripWords(r.strip)}>none</span>;
   return (
     <span className="inline-flex items-center gap-2">
-      <span className="b-days" role="img" aria-label={stripWords(r.strip)} data-days={r.strip.map((d) => d.cell).join(",")}>
+      <span className="b-days max-md:hidden" role="img" aria-label={stripWords(r.strip)} data-days={r.strip.map((d) => d.cell).join(",")}>
         {r.strip.map((d) => (
           <i key={d.date} data-state={d.cell === "absent" ? "quiet" : undefined}>
             {d.cell === "absent" ? <Icon name="absent" size={ICON_SIZE.table} /> : null}
@@ -61,15 +61,19 @@ export function Strip({ r }: { r: Row }) {
 function columns(showClass: boolean, today: string): Column<Row>[] {
   const name = (r: Row) => ({ childId: r.childId, classId: r.classId, roll: r.roll, name: r.name, section: r.section, counts: r.counts });
   return [
-    { key: "who", label: "Sr. No. and name", keep: true, width: "11rem", value: (r) => `${r.roll} ${r.name}`, cell: (r) => <PeekChip child={name(r)} /> },
-    ...(showClass ? [{ key: "class", label: "Class", keep: true, width: "6rem", value: (r: Row) => r.section } satisfies Column<Row>] : []),
-    { key: "doing", label: "How they are doing", keep: true, width: "14rem", value: (r) => countWords(r.counts), cell: (r) => <Bar c={r.counts} /> },
-    { key: "help", label: "Needs help on", width: "11rem", value: (r) => r.helpOn, cell: (r) => (r.helpOn ? <span>{r.helpOn}</span> : null) },
+    { key: "who", label: "Sr. No. and name", keep: true, width: "12rem", value: (r) => `${r.roll} ${r.name}`, cell: (r) => <PeekChip child={name(r)} /> },
+    ...(showClass ? [{ key: "class", label: "Class", keep: true, width: "5rem", value: (r: Row) => r.section } satisfies Column<Row>] : []),
+    { key: "doing", label: "Skills", keep: true, width: "9rem", tip: "Secure: right on the skill again and again. Practising: right sometimes. Not seen: no answer or note on it yet.", value: (r) => countWords(r.counts), cell: (r) => <Bar c={r.counts} /> },
+    // one fact a column (Nimish, 7 Dec): the bar's three counts, each a number under its own heading
+    { key: "secure", label: "Secure", keep: true, num: true, width: "5rem", value: (r) => r.counts.secure, tone: (r) => (r.counts.secure ? "ok" : null) },
+    { key: "practising", label: "Practising", keep: true, num: true, width: "6rem", value: (r) => r.counts.practising, tone: (r) => (r.counts.practising ? "wait" : null) },
+    { key: "unseen", label: "Not seen", keep: true, num: true, width: "5.5rem", value: (r) => r.counts.unseen },
+    { key: "help", label: "Needs help on", width: "8.5rem", value: (r) => r.helpOn, cell: (r) => (r.helpOn ? <span>{r.helpOn}</span> : null) },
     { key: "waiting", label: "Notes waiting", status: true, width: "8rem", value: (r) => r.waiting, cell: (r) => <Waiting n={r.waiting} /> },
     // last seen and absences noted both come from the attendance rows, and sit side by side so they are read as one
-    { key: "seen", label: "Last seen", keep: true, width: "6rem", value: (r) => lastSeenWords(r.lastSeen, today) },
+    { key: "seen", label: "Last seen", keep: true, width: "6.5rem", value: (r) => lastSeenWords(r.lastSeen, today) },
     // the strip is seven 28 px days and a chip: a fixed width, or an equal share of the free width cuts it (14 Nov 2026)
-    { key: "absences", label: "Absences", keep: true, status: true, width: "21rem", value: (r) => noted(r.strip), cell: (r) => <Strip r={r} /> },
+    { key: "absences", label: "Absences", keep: true, status: true, width: "19.5rem", value: (r) => noted(r.strip), cell: (r) => <Strip r={r} /> },
   ];
 }
 
@@ -84,32 +88,54 @@ export function ClassCountsLine({ section, counts, reportsHref }: { section?: st
   );
 }
 
-/** The page's rows, a heading and a count over each group when grouped; the same table, in Sr. No. order, when not. */
-export function ChildrenTable({ sections, grouped, showClass, today, page, hrefOf }: { sections: readonly Section[]; grouped: boolean; showClass: boolean; today: string; page: { n: number; pages: number }; hrefOf: Record<number, string> }) {
+/** The page's rows in one grid (ADR 0213): when grouped, each group is a heading row with its count inside the table, so the columns
+ *  line up and one tick bar acts on children of any group. Every row shows: no pages (Nimish, 7 Dec). Ticked children of one class
+ *  go to the maker as one paper for them ("Make a paper for them"); children of two classes are refused in words. */
+export function ChildrenTable({ sections, grouped, searched, showClass, today }: { sections: readonly Section[]; grouped: boolean; searched?: boolean; showClass: boolean; today: string }) {
   const cols = columns(showClass, today);
+  const router = useRouter();
+  const [refused, setRefused] = useState(false);
+  const rows = sections.flatMap((s) => s.rows);
+  const make = (data: FormData) => {
+    const picked = data.getAll("child").map(String);
+    const chosen = rows.filter((r) => picked.includes(r.childId));
+    const classes = [...new Set(chosen.map((r) => r.section))];
+    if (classes.length !== 1) return setRefused(true);
+    setRefused(false);
+    const q = new URLSearchParams({ make: "each", class: classes[0], picked: "1", of: classes[0], kind: "assessment", way: "each" });
+    for (const r of chosen) q.append("c", r.childId);
+    router.push(`/children/assessments?${q}`);
+  };
+  const select = {
+    form: "children-pick",
+    name: "child",
+    value: (r: Row) => r.childId,
+    label: (r: Row) => `${r.roll} ${r.name}`,
+    noun: ["child", "children"] as [string, string],
+    action: make,
+    actions: (
+      <>
+        <ActionButton kind="make" small>Make a paper for them</ActionButton>
+        {refused ? <span className="b-muted text-[length:var(--text-label)]" role="status">Choose children of one class: a paper is made for one class.</span> : null}
+      </>
+    ),
+  };
+  // a search shows just the children it found, without group rows; otherwise each group has its heading row
+  const folds = grouped && !searched
+    ? sections.filter((s) => s.rows.length).map((s) => ({
+        key: s.key,
+        open: true,
+        rows: s.rows,
+        head: (
+          <h3 className="b-grp-h" data-group={s.key} data-state={GROUP_STATE[s.key]}>
+            {s.words} <span className="b-count" data-count={s.key}>{s.total}</span>
+          </h3>
+        ),
+      }))
+    : undefined;
   return (
-    <div className={grouped ? "b-groups" : undefined} data-block="ChildrenGroups">
-      {sections.map((s) => (
-        <section key={s.key} className="b-grp" data-state={grouped ? GROUP_STATE[s.key] : undefined} aria-label={`${s.words}, ${s.total} ${s.total === 1 ? "child" : "children"}`} data-group={s.key}>
-          {grouped ? (
-            <h3 className="b-grp-h">
-              {s.words} <span className="b-count" data-count={s.key}>{s.total}</span>
-            </h3>
-          ) : null}
-          {s.rows.length === 0 ? (
-            <p className="b-muted text-[length:var(--text-label)]">The {s.total === 1 ? "child" : "children"} of this group {s.total === 1 ? "is" : "are"} on another page.</p>
-          ) : (
-            <DataTable<Row> label={`Children${grouped ? ` · ${s.words}` : ""}`} columns={cols} rows={s.rows} rowKey={(r) => r.childId} extras={{ attrs: (r) => ({ "data-child": r.childId }) }} more={{ page: 1, href: () => "" }} limit={s.rows.length} />
-          )}
-        </section>
-      ))}
-      {page.pages > 1 ? (
-        <nav className="mt-2 flex items-center gap-3 text-[length:var(--text-label)]" aria-label="Children pages" data-more>
-          {page.n > 1 ? <a href={hrefOf[page.n - 1]} className="chip">← Earlier</a> : null}
-          <span>Page {page.n} of {page.pages}</span>
-          {page.n < page.pages ? <a href={hrefOf[page.n + 1]} className="chip">Later →</a> : null}
-        </nav>
-      ) : null}
+    <div data-block="ChildrenGroups">
+      <DataTable<Row> label="Children" columns={cols} rows={rows} folds={folds} rowKey={(r) => r.childId} extras={{ attrs: (r) => ({ "data-child": r.childId }) }} more={{ page: 1, href: () => "" }} limit={rows.length} select={select} wide />
     </div>
   );
 }

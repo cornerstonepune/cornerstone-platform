@@ -1,22 +1,24 @@
 // A child's report card (goals/u6-report-card.yaml) — one page for the educator and the child's parents: what every
 // answer showed, the skill map, what is going well, what they are working on with their own example, and what happens
 // next in class and at home. Only answers an educator signed off count; the card says how many are still waiting.
-import Link from "@/components/link";
 import { notFound } from "next/navigation";
 import { EntityLink } from "@/components/entity-link";
-import { Body, Notice, PageHeader, Panel, Tile } from "@/components/parts";
+import { Body, Notice, PageHeader, Panel } from "@/components/parts";
+import { StatTiles } from "@/components/stat-tile";
+
+const FACT_TONE = { green: "ok", amber: "wait", red: "act", grey: "quiet" } as const;
 import { requireStaff } from "@/lib/auth";
 import { deadline } from "@/lib/deadline";
 import { EngineDown, engineGet } from "@/lib/engine";
 import { childHeader, grades } from "@/lib/queries";
 import { around, coverage, skillMap } from "@/lib/queries-report";
-import { RAG_TONE } from "@/lib/rag";
 import { colourRules } from "@/lib/colours";
 import { childStates } from "@/lib/states";
 import { subjectOf } from "@/lib/subject";
 import { fmtDate } from "../answers";
 import { GoingWell, NextSteps, Signals, WorkingOn, type Report } from "./parts";
 import { PrintButton } from "./print-button";
+import { ChildTabs } from "../tabs";
 import { MapKey, SkillMap } from "./skill-map";
 import { needRight } from "@/lib/rights";
 
@@ -76,15 +78,12 @@ export default async function ReportCard({ params }: Props) {
         sub={`Roll ${child.roll_no} · ${g.name(child.band)} · ${subject} · ${when}`}
       />
       <Body>
-        <p className="mb-4 flex flex-wrap gap-2 print:hidden">
-          <Link href={`/growth/${id}`} className="chip">
-            ← <EntityLink kind="child" id={id} inside>{name}</EntityLink>&apos;s page
-          </Link>
-          <Link href={`/growth/${id}/parent`} className="chip">
-            Parent report →
-          </Link>
-          <PrintButton />
-        </p>
+        <div className="mb-4 grid gap-3 print:hidden">
+          <ChildTabs id={id} current="report" />
+          <div>
+            <PrintButton />
+          </div>
+        </div>
         {waiting > 0 ? (
           <Notice tone="terracotta">
             {waiting} of {cov.answers} answers on {who}&apos;s papers still
@@ -99,18 +98,16 @@ export default async function ReportCard({ params }: Props) {
           </Notice>
         ) : null}
 
-        <div
-          className="mb-5 grid grid-cols-2 gap-3 md:grid-cols-4"
-          data-testid="tiles"
-        >
-          {(["green", "amber", "red", "grey"] as const).map((c) => (
-            <Tile
-              key={c}
-              tone={RAG_TONE[c]}
-              n={count(c)}
-              words={`skill${count(c) === 1 ? "" : "s"} · ${states.colours[c].count_words}`}
-            />
-          ))}
+        <div className="mb-5" data-testid="tiles">
+          <StatTiles
+            label="Skills by colour"
+            stats={(["green", "amber", "red", "grey"] as const).map((c) => ({
+              id: c,
+              n: count(c),
+              tone: FACT_TONE[c],
+              line: `skill${count(c) === 1 ? "" : "s"} · ${states.colours[c].count_words}`,
+            }))}
+          />
         </div>
         <Signals nodes={nodes} />
 

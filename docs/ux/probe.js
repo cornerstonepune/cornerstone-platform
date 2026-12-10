@@ -1,5 +1,5 @@
-// UX probe v2.1 (ADR 0213): measures a rendered page against the 12 measured principles of the interface spec (docs/ux/GOAL.md).
-// Pure reads of the DOM and computed styles; no clicks, no form posts. Run inside the page's window `w`.
+// UX probe v2.3 (ADR 0213): measures a rendered page against the 12 measured principles of the interface spec (docs/ux/GOAL.md).
+// Reads the DOM and computed styles; no clicks, no form posts. It only opens the first closed <details> to measure page length, then closes it.
 window.__uxProbe = function (w, route) {
   const d = w.document, VH = w.innerHeight, VW = w.innerWidth;
   const main = d.querySelector('main') || d.body;
@@ -79,6 +79,30 @@ window.__uxProbe = function (w, route) {
   Object.assign(R.m, { cardsCut: cardCut, cardSmallTargets: cardSmall, cardTablesOffGrid: cardOffGrid });
   if (cardCut) fail(3, `${cardCut} phone cards cut off sideways`); if (cardSmall) fail(3, `${cardSmall} targets in phone cards under 44 px`);
   if (cardOffGrid) fail(3, `${cardOffGrid} phone card lists with values off the card's columns`);
+  // a number, a date or a heading reads on one line; a value never spills out of its cell (Nimish 10 Dec: wrapped dates and amounts on live)
+  const lines = (c) => { const rg = d.createRange(); rg.selectNodeContents(c); const tops = new Set(); [...rg.getClientRects()].forEach((q) => { if (q.width > 1) tops.add(Math.round(q.top / 4)); }); return tops.size; };
+  const NUMDATE = /^([₹\-−+]?\s?[\d,.]+\s?(%|h|m|min|days?|kg|pcs)?|(\d{1,2}\s)?(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*(\s\d{1,4})?(\s\d{4})?|\d{1,2}[\/-]\d{1,2}([\/-]\d{2,4})?|\d{1,2}:\d{2}(\s?[ap]m)?|(Mon|Tue|Wed|Thu|Fri|Sat|Sun)[a-z]*,?\s\d{1,2}(\s\w+)?)$/i;
+  let wrapped = 0, spilled = 0, freeRows = 0, roomy = 0; const wrapEg = [];
+  tables.forEach((t) => {
+    const heads = [...t.querySelectorAll('thead th')].filter(vis); const cols = heads.length || (t.rows[0] ? t.rows[0].cells.length : 0);
+    [...heads, ...[...t.querySelectorAll('tbody td')].filter(vis).slice(0, 400)].forEach((c) => { const tx = txt(c);
+      if (!tx || c.querySelector('br, div, p, ul, svg, progress, meter')) return;
+      if ((c.tagName === 'TH' || NUMDATE.test(tx)) && lines(c) > 1) { wrapped++; if (wrapEg.length < 3) wrapEg.push(tx.slice(0, 24)); }
+      if (c.scrollWidth > c.clientWidth + 1 && w.getComputedStyle(c).overflowX === 'visible') spilled++; });
+    // a group or summary row keeps its values in the table's columns, never as one sentence across the table
+    [...t.querySelectorAll('tbody tr:not(.under)')].filter(vis).forEach((r) => { const wide = [...r.cells].find((c) => c.colSpan >= Math.max(3, cols * 0.6));
+      if (wide && (txt(wide).match(/\d+/g) || []).length >= 2 && !wide.querySelector('table')) freeRows++; });
+    // a table whose words wrap while the page leaves room beside it: give the columns the room
+    const tr = t.getBoundingClientRect(), box = (t.closest('section, article, main') || main).getBoundingClientRect();
+    const textWraps = [...t.querySelectorAll('tbody td')].filter(vis).slice(0, 200).filter((c) => !c.querySelector('br, div, p, ul') && txt(c) && lines(c) > 1).length;
+    if (box.right - tr.right > Math.max(160, box.width * 0.2) && textWraps >= 3) roomy++; });
+  // one list per view (Nimish 10 Dec): summaries are filter tags with counts over ONE full table of the thing, never more lists stacked wherever there is room
+  const lists = allTables.filter((t) => t.querySelectorAll('tbody tr:not(.under)').length >= 5 && !t.closest('[role=dialog], .b-dpanel, details:not([open])'));
+  R.m.listTables = lists.length; if (lists.length > 1) fail(6, `${lists.length} list tables on one view (summaries become filter tags over one full table)`);
+  Object.assign(R.m, { wrappedCells: wrapped, spilledCells: spilled, freeTextRows: freeRows, crampedTables: roomy });
+  if (wrapped) fail(3, `${wrapped} number, date or header cells wrap (${wrapEg.join(' / ')})`); if (spilled) fail(3, `${spilled} cells spill out of their column`);
+  if (freeRows) fail(3, `${freeRows} group/summary rows hold values as text across the table, not in its columns`);
+  if (roomy) fail(3, `${roomy} tables wrap their words while leaving empty space beside them`);
   Object.assign(R.m, { unborderedCells: unbordered, numbersLeft: numLeft, tallRows: badRow, tablesNoSticky: noSticky, greyEmptyCells: greyEmpty });
   if (unbordered) fail(3, `${unbordered} cells without a full border`); if (numLeft) fail(3, `${numLeft} numbers not right-aligned`);
   if (badRow) fail(3, `${badRow} rows taller than 44 px`); if (noSticky) fail(3, `${noSticky} long tables without a sticky header`);
@@ -124,6 +148,12 @@ window.__uxProbe = function (w, route) {
   const bare = (a, b) => spans.reduce((x, [s0, s1]) => x - Math.max(0, Math.min(b, s1) - Math.max(a, s0)), b - a);
   let gap = 0, last = 0; [...breaks, H].forEach((y) => { gap = Math.max(gap, bare(last, y)); last = y; }); R.m.longestUnbrokenScreens = +(gap / VH).toFixed(1);
   if (gap > VH * 1.5) fail(6, `${R.m.longestUnbrokenScreens} screens without a heading or tab`);
+  // a page is at most 2.5 screens on a laptop and 4 on a phone, measured with its first group opened (opening a group is how a page grows),
+  // with no exemption for lists: a long list is filtered by its tags, never scrolled (Nimish 10 Dec: "rules around length of scroll")
+  const fold = main.querySelector('details:not([open])'); if (fold) fold.open = true;
+  const tall = d.documentElement.scrollHeight / VH; if (fold) fold.open = false;
+  R.m.screensOpened = +tall.toFixed(1); const cap = VW >= 768 ? 2.5 : 4;
+  if (tall > cap) fail(6, `page is ${R.m.screensOpened} screens long (cap ${cap})`);
   const links = all('a'); const bands = {}; links.forEach((a) => { const b = Math.floor((a.getBoundingClientRect().top + w.scrollY) / VH); bands[b] = (bands[b] || 0) + 1; });
   R.m.links = links.length; R.m.maxLinksPerScreen = Math.max(0, ...Object.values(bands)); if (R.m.maxLinksPerScreen > 40) fail(6, `${R.m.maxLinksPerScreen} links in one screen`);
   // P7 wayfinding
@@ -147,6 +177,10 @@ window.__uxProbe = function (w, route) {
   const banned = [...(T.match(/payment gateway|taxonomy|\brung\b|\bundefined\b|\bnull\b|\[object/gi) || []), ...(T.match(/\bNaN\b/g) || [])];
   const glued = T.match(/\d₹/g) || [];
   if (plural.length) fail(12, `plural: ${[...new Set(plural)].join(', ')}`); if (banned.length) fail(12, `internal words: ${[...new Set(banned)].join(', ')}`); if (glued.length) fail(12, `count glued to ₹ (${glued.length})`);
+  // text cut at a box's edge (clipped or ellipsed) hides words: a box is as wide as its words, or its words wrap
+  const clipped = all('*').filter((e) => { if (!e.childNodes.length || ![...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) return false;
+    const s = w.getComputedStyle(e); return /hidden|clip/.test(s.overflowX + s.overflow) && e.scrollWidth > e.clientWidth + 1 && !e.closest('.sr-only, [aria-hidden=true]'); });
+  R.m.clippedText = clipped.length; if (clipped.length) fail(13, `${clipped.length} texts cut off at a box edge (${clipped.slice(0, 2).map((e) => txt(e).slice(0, 20)).join(' / ')})`);
   // P13 targets + sideways scroll
   const small = all('a, button, input, select, [role=button], [role=tab]').filter((e) => { const r = e.getBoundingClientRect(); return (r.width < 24 || r.height < 24) && !e.closest('p, td, th') && !(e.tagName === 'A' && w.getComputedStyle(e).display === 'inline') ; });
   R.m.smallTargets = small.length; if (small.length) fail(13, `${small.length} targets under 24 px`);

@@ -258,38 +258,38 @@ body {
 
 /* `grid` is also Tailwind's `display: grid` utility. Without `display: table` here, every table drew
    its header row as a separate box, out of line with the columns under it. */
-/* A real grid (ADR 0213, P3): white cells, every cell drawn on all four sides in the faint line, the head a firmer line under it;
-   colour only on a cell that holds something (a state, the number that matters). Body text size: a person reads tables most. */
+/* Embossed cells (ADR 0213 amendment, Nimish 10 Dec: "each cell ... embossed and highlighted, modern and less dense to the eye"):
+   the table is a pale tray, each cell a white raised tile with its own faint edge and a soft shadow, a small gap between tiles.
+   Headings are bold and dark; a short column (a chip, a state, an action) centres its heading, names stay left, numbers stay right.
+   Colour only on a cell that holds something (a state, a grade chip, the number that matters). Body text size: a person reads tables most. */
 table.grid {
   display: table;
   width: 100%;
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: var(--space-0);
   font-size: var(--text-body);
-  background: var(--ground);
+  background: var(--surface);
 }
 table.grid th {
   text-align: left;
-  font-size: var(--text-label);
-  color: var(--ink-muted);
-  font-weight: 600;
+  font-size: var(--text-secondary);
+  color: var(--ink);
+  font-weight: 700;
   padding: var(--space-1) var(--space-2);
-  border: 1px solid var(--line);
-  border-bottom-color: var(--line-control);
-  background: var(--ground);
+  border: 0;
+  background: var(--surface);
 }
 table.grid td {
   padding: var(--space-1) var(--space-2);
   border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--ground);
+  box-shadow: var(--shadow-tile);
   vertical-align: middle;
   height: calc(var(--tap) - var(--space-0));
 }
-/* the card around a table is its frame: the outer cells leave their outside edge to it */
-table.grid tr > :first-child { border-left: 0; }
-table.grid tr > :last-child { border-right: 0; }
-table.grid thead tr:first-child > * { border-top: 0; }
-table.grid tbody tr:last-child > * { border-bottom: 0; }
-/* the frame is drawn by the table's own box, so a grid reads as one bordered grid on every page (ADR 0213, P3) */
-.data-table { border: 1px solid var(--line); border-radius: inherit; }
+/* the tray is the table's frame */
+.data-table { border-radius: inherit; background: var(--surface); }
 .card[data-flush]:has(> .data-table) { box-shadow: none; border-color: transparent; }
 /* Dense rows (Nimish, 11 Nov 2026: "things should look properly dense"): on a desktop with a mouse a row's own button is a compact
    control, so a row is about 44 px, not 70; on a phone or a touch screen it keeps the thumb's 44 px (the rule below). */
@@ -356,8 +356,17 @@ table.grid td.a-right {
 table.grid.steady {
   table-layout: fixed;
 }
-table.grid.steady td {
+table.grid.steady td:not(.num):not(.a-right) {
   overflow-wrap: anywhere;
+}
+/* a number, a date or a heading reads on one line (Nimish 10 Dec: "100 %" broke over two lines on live). A column too narrow for
+   its value now shows as a spill, and the probe fails it: give the column its width */
+table.grid th,
+table.grid td.num,
+table.grid td.a-right,
+table.grid td.date,
+table.grid td[data-date] {
+  white-space: nowrap;
 }
 /* a table of many narrow columns (an assessment's steps): less room beside each cell */
 table.grid.dense th,
@@ -386,6 +395,18 @@ table.grid.steady tbody tr[data-selected] td,
 table.grid.steady tbody tr[data-selected]:hover td {
   background: var(--highlight);
 }
+/* Work in stages as one grid (components/lane-table.tsx): a row names each stage, its rows under it */
+table.grid tr.b-lane-row > th { padding: var(--space-1) var(--space-3); background: var(--ground); font-size: var(--text-secondary); font-weight: 600; text-align: left; color: var(--ink); }
+table.grid tr.b-lane-row h3 { display: flex; align-items: center; gap: var(--space-1); margin: 0; font: inherit; color: inherit; }
+table.grid tr.b-lane-row[data-state="late"] > th { color: var(--state-late); }
+table.grid tr.b-lane-row[data-state="wait"] > th { color: var(--state-wait); }
+table.grid tr.b-lane-row[data-state="ok"] > th { color: var(--state-ok); }
+table.grid tr.b-lane-row .b-count { margin-left: var(--space-2); font-weight: 400; color: var(--ink-muted); }
+table.grid td.b-lane-empty { color: var(--ink-muted); }
+table.grid col.b-lane-where { width: 11rem; }
+table.grid col.b-lane-many { width: 9rem; }
+table.grid col.b-lane-next { width: 13rem; }
+table.grid .b-krow { font-weight: 600; }
 table.grid.steady tr.under td {
   background: var(--ground);
   padding-left: var(--space-4);
@@ -575,6 +596,20 @@ table.grid.steady tr.under td {
   table.grid.list tr {
     border-bottom: 1px solid var(--line);
     padding: var(--space-1) 0;
+  }
+  /* on a phone the row is the card: its cells are not tiles of their own */
+  table.grid.list td {
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    background: none;
+  }
+  table.grid.list tbody tr:not(.under) {
+    background: var(--ground);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-control);
+    box-shadow: var(--shadow-tile);
+    margin-bottom: var(--space-1);
   }
   table.grid.list td {
     display: flex;
@@ -825,21 +860,16 @@ table.grid tbody tr[data-tone="wait"] td.lead {
   background: var(--glass);
   -webkit-backdrop-filter: var(--glass-blur);
   backdrop-filter: var(--glass-blur);
-  color: var(--ink-faint);
-  font-weight: 500;
+  color: var(--ink);
+  font-weight: 700;
   height: 36px;
   padding: 0 var(--space-2);
-  border-bottom: 1px solid var(--line);
 }
 @media (min-width: 768px) {
   .data-table table.grid td {
     height: 40px; /* ADR 0213 rule 4: a row about 40 px (was 52; the probe's P3 fails a row over 44) */
     /* 4 px above and below: a 32 px chip or action + 8 + the 1 px line = 41 px, under the 44 px limit (6 px made 45) */
     padding: var(--space-0) var(--space-2);
-    border-bottom: 1px solid var(--surface);
-  }
-  .data-table table.grid tbody tr:last-child td {
-    border-bottom: 0;
   }
 }
 .data-table table.grid tbody td:first-child {
@@ -859,7 +889,7 @@ table.grid tbody tr[data-tone="wait"] td.lead {
 }
 @media (hover: hover) and (pointer: fine) {
   .data-table table.grid tbody tr:not(.under):hover td {
-    background: var(--surface);
+    background: var(--highlight);
   }
   .data-table td.act .act-row {
     opacity: 0;
@@ -926,10 +956,12 @@ table.grid tbody tr[data-tone="wait"] td.lead {
   margin-block: 0 !important;
 }
 
-/* The left rail (ADR 0171, docs/frontend/DESIGN.md §0: the rail and header on the `menu*` and `bar*` tokens). The widths are the one place the rail names a length:
-   from 901 px a strip of 72 px (the mark and its clear space), icons only, opening to 232 px over the page (never pushing it) on hover and keyboard focus (Nimish, 8 Dec); under 901 px
-   the tab bar (components/frame/rail.tsx) and no rail. The head is as tall as the bar beside it (72 px). Which of the two shows, and the bar's
-   own logo (only where there is no rail), is said here by width, not in a class, and unlayered so a utility's `flex` cannot undo it. */
+/* The left rail (ADR 0171, amended 10 Dec 2026; docs/frontend/DESIGN.md §0: the rail and header on the `menu*` and `bar*` tokens). The widths are the one
+   place the rail names a length. From 901 px the rail is a 96 px strip by default, each line its drawing with its short name under it, so the page has its
+   width. Its foot's toggle (and the "[" key) widens it to 232 px with group headings and names; the page moves over, nothing is drawn over the page (the
+   8 Dec hover overlay drew a second menu over the first, Nimish 10 Dec). The width eases; the choice is kept in the `cs_rail` cookie. Under 901 px the
+   tab bar (components/frame/rail.tsx) and no rail. The head is as tall as the bar beside it (72 px). Which shows is said here by width, not in a class,
+   and unlayered so a utility's `flex` cannot undo it. */
 @media (max-width: 900px) {
   [data-rail-box] {
     display: none;
@@ -950,13 +982,16 @@ table.grid tbody tr[data-tone="wait"] td.lead {
     align-self: flex-start;
     width: 96px;
     height: 100dvh;
+    transition: width var(--motion-fast) var(--motion-ease);
+  }
+  [data-rail-box][data-expanded] {
+    width: 232px;
   }
   nav[data-rail] {
-    position: absolute;
-    inset: 0 auto 0 0;
     display: flex;
     flex-direction: column;
     width: 100%;
+    height: 100%;
     overflow: hidden auto;
     background: var(--menu);
     color: var(--menu-ink);
@@ -982,6 +1017,7 @@ table.grid tbody tr[data-tone="wait"] td.lead {
     font-weight: 600;
     letter-spacing: 0.06em;
     text-transform: uppercase;
+    white-space: nowrap;
     color: var(--menu-ink-muted);
   }
   nav[data-rail] .rail-foot {
@@ -992,44 +1028,50 @@ table.grid tbody tr[data-tone="wait"] td.lead {
     padding: var(--space-2) 0;
     border-top: 1px solid var(--line);
   }
-  nav[data-rail]:is([data-open], :has(:focus-visible)) {
-    width: 232px;
-    box-shadow: var(--shadow-pop);
-  }
-  nav[data-rail]:not([data-open], :has(:focus-visible)) :is(.rail-label, .rail-count, .rail-heading) {
-    display: none;
-  }
   nav[data-rail] .rail-name {
     display: none;
   }
-  /* folded, each line is its drawing with its name under it (ADR 0213 P7, the approved sample): the lit line names the page */
-  nav[data-rail]:not([data-open], :has(:focus-visible)) .rail-body {
-    padding-inline: var(--space-0);
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-rail-box] {
+    transition: none;
   }
-  nav[data-rail]:not([data-open], :has(:focus-visible)) [data-menu-section]:has(.rail-name) {
-    flex-direction: column;
-    justify-content: center;
-    gap: 0;
-    padding: var(--space-1) 0 !important; /* over the line's own px utility: a name needs the rail's whole width */
-    white-space: normal;
-  }
-  nav[data-rail]:not([data-open], :has(:focus-visible)) .rail-name {
-    display: block;
-    max-width: 100%;
-    font-size: var(--text-label);
-    line-height: 1.15;
-    text-align: center;
-    white-space: normal;
-    overflow-wrap: normal; /* break between words, never inside one ("Attendan ce") */
-  }
-  nav[data-rail]:not([data-open], :has(:focus-visible)) .rail-head {
-    padding-inline: var(--space-2);
-  }
-  nav[data-rail]:not([data-open], :has(:focus-visible)) .rail-group + .rail-group {
-    margin-top: var(--space-1);
-    padding-top: var(--space-1);
-    border-top: 1px solid var(--line);
-  }
+}
+/* folded (the default): each line is its drawing with its name under it (ADR 0213 P7, the approved sample); the lit line names the page */
+[data-rail-box]:not([data-expanded]) nav[data-rail] :is(.rail-label, .rail-count, .rail-heading) {
+  display: none;
+}
+[data-rail-box]:not([data-expanded]) nav[data-rail] .rail-body {
+  padding-inline: var(--space-0);
+}
+[data-rail-box]:not([data-expanded]) nav[data-rail] .rail-foot {
+  margin-inline: var(--space-0);
+}
+[data-rail-box]:not([data-expanded]) nav[data-rail] :is([data-menu-section], [data-rail-toggle]):has(.rail-name) {
+  flex-direction: column;
+  justify-content: center;
+  gap: 0;
+  padding: var(--space-1) 0 !important; /* over the line's own px utility: a name needs the rail's whole width */
+  white-space: normal;
+}
+[data-rail-box]:not([data-expanded]) nav[data-rail] .rail-name {
+  display: block;
+  max-width: 100%;
+  font-size: var(--text-label);
+  line-height: 1.15;
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: normal; /* break between words, never inside one ("Attendan ce") */
+}
+[data-rail-box]:not([data-expanded]) nav[data-rail] .rail-head {
+  padding-inline: var(--space-2);
+}
+[data-rail-box]:not([data-expanded]) nav[data-rail] .rail-group + .rail-group {
+  margin-top: var(--space-1);
+  padding-top: var(--space-1);
+  border-top: 1px solid var(--line);
+}
+@layer components {
   .tabbar-sheet {
     max-height: 70dvh;
   }

@@ -108,7 +108,7 @@ test("2. the office sees the child away with no word from a parent, with a Whats
   expect(((await wa.getAttribute("href")) ?? "").startsWith(`https://wa.me/91${silentPhone}`)).toBe(true);
   await expect(silent.getByRole("row").filter({ hasText: TOLD }).filter({ hasText: CLASS })).toHaveCount(0);
   const classes = page.getByRole("region", { name: "Classes" });
-  await expect(classes.getByRole("row").filter({ hasText: CLASS })).toContainText("taken");
+  await expect(classes.locator("tbody tr").filter({ hasText: CLASS })).toContainText("taken");
 });
 
 test("3. an educator asking for a class that is not theirs sees nothing of it @core", async ({ browser }) => {
