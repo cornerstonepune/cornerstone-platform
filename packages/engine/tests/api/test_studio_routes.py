@@ -67,3 +67,12 @@ def test_a_curriculum_lead_sees_maths_g1_to_g4_built_from_the_framework_with_the
     assert {b["source_kind"] for b in maths} == {"framework"}
     for b in maths:
         assert [(s["kind"], s["name"]) for s in b["steps"]] == CHAIN
+
+
+def test_an_owner_sees_the_builds_but_an_educator_without_the_studio_right_and_a_stranger_are_refused(engine):
+    client, conn = engine
+    assert _builds(client, _person(conn, "owner")).status_code == 200
+    educator = _builds(client, _person(conn))
+    assert educator.status_code == 403
+    assert "builds" not in educator.json()
+    assert _builds(client, "nobody@school.invalid").status_code == 403
