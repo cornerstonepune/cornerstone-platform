@@ -20,3 +20,6 @@ By grade cells use GradeChip href (kit 1464). Family grade chips stay unlinked (
 
 ## 2026-12-10 child names
 Fees Children column: first name, nowrap, full name in title. Left: /fees at 390 is 5.5 screens (cap 4).
+
+## 2026-12-10 live probe
+Live 1440: /fees 10 (Next due + actions spilled 4 px; widened to 11.75rem), By grade 12, Claims 12, Stock 12 (empty). Child names were already first names.
