@@ -32,7 +32,11 @@ def one_build(
 
 @keyed.get("/studio/builds/{build_id}/lessons/{code}")
 def one_lesson(
-    build_id: str, code: str, actor: str, conn=Depends(get_conn, scope="function"), tenant=Depends(get_tenant_id)
+    build_id: str,
+    code: str,
+    actor: str,
+    conn=Depends(get_conn, scope="function"),
+    tenant=Depends(get_tenant_id),
 ) -> dict:
     """One lesson of a curriculum (#1396): Engage, Understand, Connect in order, code's checks, the checker's note, its
     objective's questions at each level and its signatures. 403 without the `curriculum` right; 404 for a lesson not of

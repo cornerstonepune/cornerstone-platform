@@ -98,11 +98,20 @@ def _fix(client, email, build, change, code="TST-L2"):
     return client.post(
         "/studio/fixes",
         headers=H,
-        json={"actor": email, "build": build, "step": "lessons", "kind": "answer", "key": code, "change": change},
+        json={
+            "actor": email,
+            "build": build,
+            "step": "lessons",
+            "kind": "answer",
+            "key": code,
+            "change": change,
+        },
     )
 
 
-def test_a_line_edited_in_place_changes_the_lesson_and_joins_the_fix_log_with_the_version_that_made_it(engine):
+def test_a_line_edited_in_place_changes_the_lesson_and_joins_the_fix_log_with_the_version_that_made_it(
+    engine,
+):
     client, conn = engine
     made = studio_rows.a_build(conn)
     _written(conn)
@@ -112,7 +121,7 @@ def test_a_line_edited_in_place_changes_the_lesson_and_joins_the_fix_log_with_th
     lesson = _lesson(client, email, made["id"]).json()["lesson"]
     assert lesson["parts"][0]["steps"] == ["Engage one", "Engage two, as a game"]
     fix = conn.execute(
-        "select step_key, target_table, target_key, kind, before, after, prompt_version, \"by\" from curriculum_fix"
+        'select step_key, target_table, target_key, kind, before, after, prompt_version, "by" from curriculum_fix'
         " where build_id = %s",
         (made["id"],),
     ).fetchone()
@@ -133,8 +142,13 @@ def test_the_outcome_and_what_to_say_back_are_lines_too(engine):
     made = studio_rows.a_build(conn)
     _written(conn)
     _, email = _person(conn)
-    assert _fix(client, email, made["id"], {"part": "outcome", "text": "The child can add ones."}).status_code == 200
-    assert _fix(client, email, made["id"], {"part": "response", "text": "Show it with rods."}).status_code == 200
+    assert (
+        _fix(client, email, made["id"], {"part": "outcome", "text": "The child can add ones."}).status_code
+        == 200
+    )
+    assert (
+        _fix(client, email, made["id"], {"part": "response", "text": "Show it with rods."}).status_code == 200
+    )
     lesson = _lesson(client, email, made["id"]).json()["lesson"]
     assert (lesson["outcome"], lesson["response"]) == ("The child can add ones.", "Show it with rods.")
 
@@ -150,7 +164,12 @@ def test_a_line_that_is_not_there_a_blank_line_and_a_live_lesson_are_refused_and
     live = _fix(client, email, made["id"], {"part": "engage", "line": 1, "text": "x"}, code="TST-L3")
     assert live.status_code == 409
     assert "live" in live.json()["detail"]
-    assert conn.execute("select count(*) as n from curriculum_fix where build_id = %s", (made["id"],)).fetchone()["n"] == 0
+    assert (
+        conn.execute(
+            "select count(*) as n from curriculum_fix where build_id = %s", (made["id"],)
+        ).fetchone()["n"]
+        == 0
+    )
 
 
 def _rules(conn, flag):
@@ -164,7 +183,9 @@ def _rules(conn, flag):
 
 def _sign(client, email, build, code="TST-L2", version=1):
     return client.post(
-        "/studio/lessons/sign", headers=H, json={"actor": email, "build": build, "lesson": code, "version": version}
+        "/studio/lessons/sign",
+        headers=H,
+        json={"actor": email, "build": build, "lesson": code, "version": version},
     )
 
 
@@ -257,7 +278,12 @@ def test_a_signature_names_the_version_read_so_a_lesson_changed_since_is_refused
     made = studio_rows.a_build(conn)
     _written(conn)
     _, email = _rules(conn, True)
-    assert _fix(client, email, made["id"], {"part": "engage", "line": 1, "text": "Engage one, again"}).status_code == 200
+    assert (
+        _fix(
+            client, email, made["id"], {"part": "engage", "line": 1, "text": "Engage one, again"}
+        ).status_code
+        == 200
+    )
     assert _lesson(client, email, made["id"]).json()["lesson"]["signing"]["version"] == 2
     stale = _sign(client, email, made["id"], version=1)
     assert stale.status_code == 409
@@ -278,3 +304,103 @@ def test_there_is_no_route_that_signs_more_than_one_lesson(engine):
     client, _ = engine
     paths = {p for p in client.app.openapi()["paths"] if "sign" in p and "studio" in p}
     assert paths == {"/studio/lessons/sign"}
+
+
+def _checks(client, email, build, code="TST-L2"):
+    return {c["name"]: c for c in _lesson(client, email, build, code).json()["lesson"]["checks"]}
+
+
+def test_code_checks_the_lesson_as_it_stands_and_a_wrong_sum_or_the_book_in_engage_shows_at_once(engine):
+    client, conn = engine
+    made = studio_rows.a_build(conn)
+    _written(conn)
+    _, email = _person(conn)
+    checks = _checks(client, email, made["id"])
+    assert {k: c["ok"] for k, c in checks.items()} == {
+        "Engage, Understand, Connect in order": True,
+        "Minutes add up": True,
+        "No book before Connect": True,
+        "Sums worked out by code": True,
+        "The school's words": True,
+    }
+    assert checks["Sums worked out by code"]["says"] == "1 of 1 worked sums correct"
+    _fix(client, email, made["id"], {"part": "understand", "line": 1, "text": "Build 23 + 4 = 28 with rods"})
+    _fix(client, email, made["id"], {"part": "engage", "line": 1, "text": "Open the textbook"})
+    _fix(client, email, made["id"], {"part": "connect", "line": 1, "text": "The teacher asks"})
+    checks = _checks(client, email, made["id"])
+    assert (checks["Sums worked out by code"]["ok"], checks["Sums worked out by code"]["says"]) == (
+        False,
+        "'23 + 4 = 28' is wrong",
+    )
+    assert (checks["No book before Connect"]["ok"], checks["No book before Connect"]["says"]) == (
+        False,
+        "Engage names 'textbook'",
+    )
+    assert (checks["The school's words"]["ok"], checks["The school's words"]["says"]) == (
+        False,
+        "'teacher': the school says 'educator'",
+    )
+
+
+def test_the_checkers_note_shows_on_a_checked_lesson_and_a_draft_has_none(engine):
+    client, conn = engine
+    made = studio_rows.a_build(conn)
+    _, email = _person(conn)
+    checked = _lesson(client, email, made["id"]).json()["lesson"]["checker"]
+    assert checked == {"by": "skill.lesson.validate v1", "note": "No fault found."}
+    assert _lesson(client, email, made["id"], "TST-L1").json()["lesson"]["checker"] is None
+
+
+def _questions(conn, lo, levels):
+    """Live questions of objective `lo` through one kind of its own (skill set TST-Q-SET, template TST-Q.T), `levels` a
+    list of (difficulty, count); the first of each level asks `<n> + 1 = ?`."""
+    t = rows.tenant(conn)
+    who, _ = rows.a_member_of_staff(conn)
+    conn.execute(
+        "insert into skill (tenant_id, code, rung_code, name, learning_objective, difficulty, grade, descriptor)"
+        " values (%s, 'TST-Q-SET', 'TST-Q-RUNG', 'Q', 'x', '{}', %s, 'x')",
+        (t, studio_rows.GRADE),
+    )
+    conn.execute(
+        "insert into question_objective (tenant_id, skill_set_code, template, lo_code, status, made_by, checked_by,"
+        " signed_by, signed_at) values (%s, 'TST-Q-SET', 'TST-Q.T', %s, 'live', 'code', 'checker', %s, now())",
+        (t, lo, who),
+    )
+    for level, n in levels:
+        for k in range(n):
+            conn.execute(
+                "insert into item (tenant_id, item_key, template, rung_code, signal, fmt, spec, responses,"
+                " skill_set_code, difficulty) values (%s, %s, 'TST-Q.T', 'TST-Q-RUNG', 'Procedural', 'bare_sum', %s,"
+                " '[]', 'TST-Q-SET', %s)",
+                (t, f"tst/q/{level}/{k}", json.dumps({"op": "+", "a": 10 * (len(level)) + k, "b": 1}), level),
+            )
+
+
+def test_the_questions_of_the_lessons_objective_show_at_each_level_with_an_example(engine):
+    client, conn = engine
+    made = studio_rows.a_build(conn)
+    _questions(conn, "TST-LO-2", [("Easy", 2), ("Hard", 1)])
+    _, email = _person(conn)
+    levels = _lesson(client, email, made["id"]).json()["lesson"]["questions"]
+    assert levels == [
+        {"level": "Easy", "count": 2, "example": "40 + 1 = ?"},
+        {"level": "Medium", "count": 0, "example": None},
+        {"level": "Hard", "count": 1, "example": "40 + 1 = ?"},
+        {"level": "Advance", "count": 0, "example": None},
+    ]
+
+
+def test_lessons_waiting_for_the_signer_come_oldest_first_with_the_one_before_and_after(engine):
+    client, conn = engine
+    made = studio_rows.a_build(conn)
+    _checked(conn)
+    conn.execute(
+        "update lesson set created_at = now() - interval '3 days' where tenant_id = %s and code = 'TST-L1'",
+        (rows.tenant(conn),),
+    )
+    _, email = _rules(conn, True)
+    queue = _lesson(client, email, made["id"]).json()["lesson"]["queue"]
+    assert queue == {"waiting": 2, "at": 2, "oldest_days": 3, "previous": "TST-L1", "next": None}
+    first = _lesson(client, email, made["id"], "TST-L1").json()["lesson"]["queue"]
+    assert (first["at"], first["previous"], first["next"]) == (1, None, "TST-L2")
+    assert _lesson(client, email, made["id"], "TST-L3").json()["lesson"]["queue"]["at"] is None

@@ -302,7 +302,9 @@ def sign_pre_educator(
         )
     if signer_of(conn, t, subject) != str(who):
         raise NotAllowed("only the subject's named signer may make lessons live under the exception")
-    return conn.execute(_SIGN, {"t": t, "grade": grade, "subject": subject, "who": who, "code": code}).rowcount
+    return conn.execute(
+        _SIGN, {"t": t, "grade": grade, "subject": subject, "who": who, "code": code}
+    ).rowcount
 
 
 _EDUCATOR_SIGNS = """

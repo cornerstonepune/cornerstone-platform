@@ -36,6 +36,7 @@ export type EngineRoutes = {
   "GET /skill/{code}/sample/form": null;
   "GET /studio/builds": null;
   "GET /studio/builds/{build_id}": null;
+  "GET /studio/builds/{build_id}/lessons/{code}": null;
   "GET /studio/builds/{build_id}/steps/{step}/estimate": null;
   "GET /week/{section}/{week}/declaration": null;
   "GET /week/{section}/{week}/{kind}/pack.pdf": null;
@@ -201,6 +202,7 @@ export type EngineRoutes = {
   "POST /stock/out": { actor: string; campus: string; material_code: string; quantity: number; class_label: string };
   "POST /stock/writeoff": { actor: string; campus: string; material_code: string; quantity: number; reason?: string };
   "POST /studio/fixes": { actor: string; build: string; step: string; kind: string; key: string; change: Record<string, unknown> };
+  "POST /studio/lessons/sign": { actor: string; build: string; lesson: string; version: number };
   "POST /studio/runs": { actor: string; build: string; step: string; only?: string[] };
   "POST /studio/runs/{run_id}/pause": { actor: string };
   "POST /timetable/activity": { actor: string; class_id?: string | null; day?: string | null; week_of?: string | null; period_id?: string | null };

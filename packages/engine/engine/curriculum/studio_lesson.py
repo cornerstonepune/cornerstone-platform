@@ -7,6 +7,9 @@ from typing import Any
 from engine.core import db, history
 from engine.curriculum import lessons
 from engine.curriculum.studio import _OLD_NAMES, Refused
+from engine.skills.lesson_maths import evaluate, wrong_equations
+from engine.skills.rules import banned
+from engine.w2_print.focus_paper import question_text
 
 PARTS = ("engage", "understand", "connect")
 
@@ -42,7 +45,9 @@ def row(conn: db.Conn, tenant: db.Id, build: dict[str, Any], code: str) -> dict[
     return found
 
 
-def lesson(conn: db.Conn, tenant: db.Id, build_id: str, code: str, who: db.Id | None = None) -> dict[str, Any]:
+def lesson(
+    conn: db.Conn, tenant: db.Id, build_id: str, code: str, who: db.Id | None = None
+) -> dict[str, Any]:
     """Lesson `code` of build `build_id` as the page shows it: its objective (beside the names educators taught it by),
     its unit, its three parts in order, its mistake and what to say back, its materials and where it stands."""
     build = the_build(conn, tenant, build_id)
@@ -65,17 +70,131 @@ def lesson(conn: db.Conn, tenant: db.Id, build_id: str, code: str, who: db.Id | 
         "minutes": r["minutes"],
         "status": r["status"],
         "pre_educator": r["pre_educator"],
+        "checks": checks(r),
+        "checker": {"by": r["checked_by"], "note": "No fault found."} if r["checked_by"] else None,
+        "questions": questions(conn, tenant, r["lo"]),
+        "queue": queue(conn, tenant, build, r["code"]),
         "signing": signing(conn, tenant, build, r, who),
+    }
+
+
+def _check(name: str, faults: list[str], fine: str) -> dict[str, Any]:
+    return {"name": name, "ok": not faults, "says": "; ".join(faults) if faults else fine}
+
+
+def checks(r: dict[str, Any]) -> list[dict[str, Any]]:
+    """Code's checks over the lesson's words as they stand now, so a line a person changed is checked as it reads: the
+    three parts in order, the minutes adding up, no book before Connect, every sum true (the worked examples and every
+    `a + b = c` in a line, worked out by code) and the school's words. The lesson skill's own lists say the words."""
+    lists = lessons.skill()["lists"]
+    remainder = "remainder" in (r["objective"] or "").lower()
+    lines = [s for p in PARTS for s in r[p]["steps"]]
+    worked = (r["as_made"] or {}).get("worked_examples", [])
+
+    def right(ex: dict[str, Any]) -> bool:
+        try:
+            return evaluate(ex["expr"], remainder) == str(ex.get("answer"))
+        except ValueError:
+            return False
+
+    sums = [f"{ex['expr']!r} does not work out to {ex.get('answer')!r}" for ex in worked if not right(ex)]
+    sums += [f"{eq!r} is wrong" for t in [*lines, r["response"]] for eq in wrong_equations(t, remainder)]
+    minutes = [r[p].get("minutes") or 0 for p in PARTS]
+    everything = " ".join([r["title"], r["outcome"], *lines, r["misconception"], r["response"]])
+    return [
+        _check(
+            "Engage, Understand, Connect in order",
+            [p.capitalize() + " has no step" for p in PARTS if not r[p]["steps"]],
+            "Three parts, each with its steps",
+        ),  # fmt: skip
+        _check(
+            "Minutes add up",
+            []
+            if sum(minutes) == r["minutes"]
+            else [f"the parts add up to {sum(minutes)}, the lesson says {r['minutes']}"],
+            f"{' + '.join(map(str, minutes))} = {r['minutes']} minutes",
+        ),
+        _check(
+            "No book before Connect",
+            [
+                f"{p.capitalize()} names {b!r}"
+                for p in ("engage", "understand")
+                for b in banned(" ".join(r[p]["steps"]), lists["book_words"])
+            ],  # fmt: skip
+            "The book comes only in Connect",
+        ),
+        _check("Sums worked out by code", sums, f"{len(worked)} of {len(worked)} worked sums correct"),
+        _check(
+            "The school's words",
+            [
+                f"{b!r}: the school says {lists['school_words'][b]!r}"
+                for b in banned(everything, list(lists["school_words"]))
+            ],
+            "Only the school's words",
+        ),
+    ]
+
+
+_LEVELS = """
+select d.code as level, count(i.id)::int as count, (array_agg(i.id order by i.item_key))[1] as first
+from difficulty d
+left join item_objective io on io.tenant_id = d.tenant_id and io.difficulty = d.code and io.lo_code = %(lo)s
+left join item i on i.id = io.item_id
+where d.tenant_id = %(t)s group by d.code, d.ord order by d.ord"""
+
+
+def questions(conn: db.Conn, tenant: db.Id, lo: str) -> list[dict[str, Any]]:
+    """The active questions of objective `lo` through its kinds' live links (`item_objective`), at each of the school's
+    levels in order (Easy, Medium, Hard, Advance: the `difficulty` table), each with the first by key as its example."""
+    out = []
+    for r in conn.execute(_LEVELS, {"t": tenant, "lo": lo}).fetchall():
+        first = None
+        if r["first"]:
+            first = question_text(
+                db.one(conn, "select fmt, stem, spec from item where id = %s", (r["first"],))
+            )
+        out.append({"level": r["level"], "count": r["count"], "example": first})
+    return out
+
+
+_WAITING = """
+select l.code, extract(day from now() - case when l.status = 'signed' then l.signed_at else l.created_at end)::int
+       as days
+from lesson l join curriculum_unit u on u.tenant_id = l.tenant_id and u.code = l.unit_code
+where l.tenant_id = %(t)s and u.subject_code = %(subject)s and u.grade = %(grade)s
+  and (l.status = 'checked' or (l.status = 'signed' and not %(alone)s))
+order by case when l.status = 'signed' then l.signed_at else l.created_at end, l.code"""
+
+
+def queue(conn: db.Conn, tenant: db.Id, build: dict[str, Any], code: str) -> dict[str, Any]:
+    """The build's lessons waiting for a signature (checked; an educator's signature waiting for the countersign once the
+    setting is off), oldest first (goal C1: nothing waits past 7 days): how many, where this lesson is (None when it is
+    not waiting), how many days the oldest has waited, and the lessons before and after it."""
+    alone = lessons.single_signer(conn, tenant)
+    waiting = conn.execute(
+        _WAITING, {"t": tenant, "subject": build["subject_code"], "grade": build["grade"], "alone": alone}
+    ).fetchall()
+    codes = [w["code"] for w in waiting]
+    at = codes.index(code) if code in codes else None
+    return {
+        "waiting": len(codes),
+        "at": None if at is None else at + 1,
+        "oldest_days": waiting[0]["days"] if waiting else None,
+        "previous": codes[at - 1] if at else None,
+        "next": codes[at + 1] if at is not None and at + 1 < len(codes) else None,
     }
 
 
 def version(conn: db.Conn, tenant: db.Id, code: str) -> int:
     """The lesson as it stands: 1 as the machine made it, one more for each person's fix to it since (the fix log)."""
-    return 1 + db.one(
-        conn,
-        "select count(*) as n from curriculum_fix where tenant_id = %s and target_table = 'lesson' and target_key = %s",
-        (tenant, code),
-    )["n"]
+    return (
+        1
+        + db.one(
+            conn,
+            "select count(*) as n from curriculum_fix where tenant_id = %s and target_table = 'lesson' and target_key = %s",
+            (tenant, code),
+        )["n"]
+    )
 
 
 def _next(r: dict[str, Any], alone: bool) -> str | None:
@@ -98,7 +217,9 @@ def _may(r: dict[str, Any], step: str | None, alone: bool, signer: str | None, w
     return not named
 
 
-def signing(conn: db.Conn, tenant: db.Id, build: dict[str, Any], r: dict[str, Any], who: db.Id | None) -> dict[str, Any]:
+def signing(
+    conn: db.Conn, tenant: db.Id, build: dict[str, Any], r: dict[str, Any], who: db.Id | None
+) -> dict[str, Any]:
     """Where the lesson's signatures stand: the mode the setting puts signing in, the subject's named signer, what the
     lesson waits for, whether `who` may give it, the version on the page, and who signed and countersigned when."""
     alone = lessons.single_signer(conn, tenant)
