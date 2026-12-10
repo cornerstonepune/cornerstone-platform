@@ -223,3 +223,21 @@ def test_a_steps_prompt_tab_reads_its_purposes_active_version_and_its_words_and_
         "You write objectives (a test sheet).",
     )
     assert _step(client, lead, made["id"], "units")["prompt"] is None
+
+
+def test_step_1_answers_are_the_statements_read_at_the_grades_levels_and_step_5s_the_units(engine):
+    client, conn = engine
+    made = studio_rows.a_build(conn)
+    lead = _lead(conn)
+    read = _step(client, lead, made["id"], "read")["answers"]
+    assert [(a["code"], a["level"]) for a in read] == [("S1", "Stage X"), ("S2", "Stage X")]
+    units = _step(client, lead, made["id"], "units")["answers"]
+    assert [(u["code"], u["status"]) for u in units] == [("TST-U1", "checked"), ("TST-U2", "signed")]
+
+
+def test_one_build_is_refused_to_the_office(engine):
+    client, conn = engine
+    made = studio_rows.a_build(conn)
+    got = client.get(f"/studio/builds/{made['id']}", headers=H, params={"actor": _lead(conn, "office")})
+    assert got.status_code == 403
+    assert "build" not in got.json()
