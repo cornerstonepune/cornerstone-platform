@@ -980,6 +980,9 @@ table.grid tbody tr[data-tone="wait"] td.lead {
   nav[data-rail] .rail-name {
     display: none;
   }
+  nav[data-rail] .rail-name::before {
+    content: attr(data-name);
+  }
   /* folded, each line is its drawing with its name under it (ADR 0213 P7, the approved sample): the lit line names the page */
   nav[data-rail]:not([data-open], :has(:focus-visible)) .rail-body {
     padding-inline: var(--space-0);
