@@ -81,7 +81,7 @@ test("while voice notes are switched off no K2 group shows and every K2 address 
 test("Today's waiting on you carries Record a note and Notes to confirm, and a task opens its note", async ({ page }) => {
   await noNotesWaiting(sql, { klass, staff });
   const note = await aK2Note(sql, { klass, staff }, "Activity 904. Above 3, 7. Below 5. Absent 9. The rest did as expected.");
-  await page.goto("/my-day");
+  await page.goto("/my-day?show=work&all=1");
   const record = workRow(page, "record").first().locator("xpath=..");
   await expect(record.getByRole("link", { name: "Record a note" })).toBeVisible();
   const notes = workRow(page, "notes").first();

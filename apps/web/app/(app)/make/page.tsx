@@ -18,7 +18,11 @@ import { needRight } from "@/lib/rights";
 
 type Props = { searchParams: Promise<Record<string, string | undefined>> };
 
-const STAGES: Record<string, string> = { toApprove: "To approve", done: "Approved", waiting: "Not enough work yet" };
+const STAGES: Record<string, string> = {
+  toApprove: "To approve",
+  done: "Approved",
+  waiting: "Not enough work yet",
+};
 
 // Home assessments (goals/m1-make-papers.yaml, goals/uxn5-print-and-give.yaml): each class's home papers for the week,
 // proposed by the engine from each child's own map, and the class papers waiting for a person. A class opens where they
@@ -32,6 +36,7 @@ export default async function MakePapers({ searchParams }: Props) {
   const [classes, allPacks, g] = await deadline(Promise.all([homeByClass(undefined, scope), classPacksWaiting(scope), grades()]));
   const lines: ClassLine[] = classes.map((c) => ({
     section: c.section,
+    band: c.band,
     grade: g.name(c.band),
     children: c.children,
     proposed: c.proposed,
@@ -44,19 +49,25 @@ export default async function MakePapers({ searchParams }: Props) {
     status: q.status && q.status in STAGES ? q.status : undefined,
   };
   const shown = lines.filter((c) => (!f.class || c.section === f.class) && (!f.grade || c.grade === f.grade) && (!f.status || classState(c) === f.status));
-  const packs = allPacks.filter((p) => (!f.class || p.section === f.class) && (!f.grade || g.name(p.band) === f.grade));
+  const packs = allPacks
+    .filter((p) => (!f.class || p.section === f.class) && (!f.grade || g.name(p.band) === f.grade))
+    .map((p) => ({ ...p, grade: g.name(p.band) }));
   const first = allPacks[0];
-  const page = Math.max(1, Math.floor(Number(q.page)) || 1);
   const week_ = weekWords(await schoolWeek());
-  const pageHref = (n: number) => `/make?${new URLSearchParams({ ...Object.fromEntries(Object.entries(f).filter(([, v]) => v)), page: String(n) })}`;
+  // one table at a time (ADR 0213, P6: summaries are filter tags with counts over one table)
+  const view = q.view === "papers" ? "papers" : "home";
   return (
     <Screen
-      stage="Assessments · home assessments"
-      title="Home assessments"
-      purpose="Each child's home assessment this week, and the class papers waiting for you. Nothing prints until you approve it."
+      stage="Home assessments"
+      title="Assessments"
+      purpose="Home assessments: each child's paper this week, and class papers waiting for you. Nothing prints until approved."
       action={
         first ? (
-          <ActionLink kind="sign" primary href={`/children/assessments?class=${encodeURIComponent(first.section)}&week=${encodeURIComponent(first.week)}&kind=${first.kind}`}>
+          <ActionLink
+            kind="sign"
+            primary
+            href={`/children/assessments?class=${encodeURIComponent(first.section)}&week=${encodeURIComponent(first.week)}&kind=${first.kind}`}
+          >
             Approve class papers
           </ActionLink>
         ) : (
@@ -70,39 +81,79 @@ export default async function MakePapers({ searchParams }: Props) {
       <FilterBar
         action="/make"
         filters={[
-          { name: "class", label: "Class", value: f.class, all: "Every class", options: lines.map((c) => [c.section, c.section] as const) },
-          { name: "grade", label: "Grade", value: f.grade, all: "Every grade", options: [...new Set(lines.map((c) => c.grade))].map((x) => [x, x] as const) },
-          { name: "status", label: "Status", value: f.status, all: "Any status", options: Object.entries(STAGES) },
+          {
+            name: "class",
+            label: "Class",
+            value: f.class,
+            all: "Every class",
+            options: lines.map((c) => [c.section, c.section] as const),
+          },
+          {
+            name: "grade",
+            label: "Grade",
+            value: f.grade,
+            all: "Every grade",
+            options: [...new Set(lines.map((c) => c.grade))].map((x) => [x, x] as const),
+          },
+          {
+            name: "status",
+            label: "Status",
+            value: f.status,
+            all: "Any status",
+            options: Object.entries(STAGES),
+          },
         ]}
+        segments={{
+          name: "view",
+          label: "Show",
+          value: view === "papers" ? "papers" : undefined,
+          all: { value: "", label: "Home assessments", count: shown.length },
+          options: [
+            {
+              value: "papers",
+              label: "Class papers to approve",
+              count: packs.length,
+              state: packs.length ? "wait" : undefined,
+            },
+          ],
+        }}
       />
-      <Section
-        title={
-          <>
-            Home assessments
-            <Tip term="home assessment">One paper per child to do at home: one skill, the weakest they are working on, at a level where their mistake can show. A child with nothing red or amber is stretched one level up on their strongest skill.</Tip>
-          </>
-        }
-        count={shown.length}
-        why={`${week_}. Open a class to approve, or to choose a different paper for any child.`}
-        label="Home assessments this week"
-      >
-        <ClassesTable rows={shown} page={page} pageHref={pageHref} />
-        {shown.length === 0 ? <p className="note">Nothing matches these filters.</p> : null}
-      </Section>
-      <Section
-        title={
-          <>
-            Class papers
-            <Tip term="class paper">One paper the whole class does in school, a practice or an assessment, made for a week. It waits here until you look it over and approve it.</Tip>
-          </>
-        }
-        count={packs.length}
-        why="Waiting for you to look over and approve."
-        aside={<Link href="/children/assessments">Every class&rsquo;s papers, week by week</Link>}
-        label="Class papers"
-      >
-        {packs.length ? <PacksTable rows={packs} page={Math.max(1, Math.floor(Number(q.ppage)) || 1)} pageHref={(n) => `/make?${new URLSearchParams({ ...Object.fromEntries(Object.entries(f).filter(([, v]) => v)), ppage: String(n) })}`} /> : <p className="note">Nothing waiting.</p>}
-      </Section>
+      {view === "home" ? (
+        <Section
+          title={
+            <>
+              Home assessments
+              <Tip term="home assessment">
+                One paper per child to do at home: one skill, the weakest they are working on, at a level where their mistake can show. A child with nothing red
+                or amber is stretched one level up on their strongest skill.
+              </Tip>
+            </>
+          }
+          count={shown.length}
+          why={`${week_}. Open a class to approve, or to choose a different paper for any child.`}
+          label="Home assessments this week"
+        >
+          <ClassesTable rows={shown} />
+          {shown.length === 0 ? <p className="note">Nothing matches these filters.</p> : null}
+        </Section>
+      ) : (
+        <Section
+          title={
+            <>
+              Class papers
+              <Tip term="class paper">
+                One paper the whole class does in school, a practice or an assessment, made for a week. It waits here until you look it over and approve it.
+              </Tip>
+            </>
+          }
+          count={packs.length}
+          why="Waiting for you to look over and approve."
+          aside={<Link href="/children/assessments">Every class&rsquo;s papers, week by week</Link>}
+          label="Class papers"
+        >
+          {packs.length ? <PacksTable rows={packs} /> : <p className="note">Nothing waiting.</p>}
+        </Section>
+      )}
     </Screen>
   );
 }

@@ -79,11 +79,11 @@ test("merge into Today: the old address answers 308 to Today, its filters carrie
 });
 
 test("it is the waiting-on-you board: one filter row (Subject, Class, What) narrows the cards", async ({ page }) => {
-  await page.goto("/my-day");
+  await page.goto("/my-day?show=work&all=1");
   await expect(page.locator("[data-filterbar]")).toBeVisible();
   for (const name of ["Class", "What"]) await expect(page.locator("[data-filterbar]").getByRole("combobox", { name, exact: true })).toBeVisible();
   const all = await workCards(page).count();
-  await page.goto("/my-day?group=taught");
+  await page.goto("/my-day?group=taught&all=1");
   await expect(page.locator("[data-active-filters]")).toContainText("What: Topics to mark as taught");
   await expect(workRow(page, "taught").first()).toBeVisible();
   const kinds = await workCards(page).evaluateAll((cs) => [...new Set(cs.map((c) => c.getAttribute("data-card-kind")))]);
@@ -94,7 +94,7 @@ test("it is the waiting-on-you board: one filter row (Subject, Class, What) narr
 });
 
 test("a row opens its tasks on the right, ten to a page, each with its own action, and the page that does that work full page", async ({ page }) => {
-  await page.goto("/my-day");
+  await page.goto("/my-day?show=work&all=1");
   await workRow(page, "taught").first().click();
   await expect(page).toHaveURL(/open=wait(:|%3A)taught/);
   const rows = panel(page).locator("tr[data-kind=taught]");
@@ -122,7 +122,7 @@ test("a topic is marked taught from Today's panel, for the class chosen in the f
 test("an educator's Today carries her own waiting list under her day, opened on the right as the coordinator's is", async ({ browser }) => {
   const { context, page } = await asEducator(browser);
   try {
-    await page.goto("/my-day");
+    await page.goto("/my-day?show=work&all=1");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("My day");
     await expect(page.getByRole("heading", { name: "My tasks" })).toBeVisible();
     const taught = workRow(page, "taught");
@@ -146,7 +146,7 @@ test("what the system now knows this week is folded under the list, for the clas
 });
 
 test("Today opens, and still shows the work waiting, with a child who is in no class", async ({ page }) => {
-  await page.goto("/my-day");
+  await page.goto("/my-day?show=work&all=1");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("My day");
   await expect(page.getByText("This page could not load")).toHaveCount(0);
   await expect(workCards(page).first(), "the board of what waits still draws").toBeVisible();

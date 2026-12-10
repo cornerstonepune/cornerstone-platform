@@ -1,5 +1,6 @@
 import Link from "@/components/link";
 import { ActionLink } from "@/components/ui/action";
+import { DayTabs } from "../my-day/day-tabs";
 import { DataTable } from "@/components/data-table";
 import { DetailPanel, parseOpen } from "@/components/detail-panel";
 import { EmptyState } from "@/components/empty-state";
@@ -58,7 +59,8 @@ export default async function Notes({ searchParams }: { searchParams: Promise<Q>
   const everyClass = coord ? [...new Map(got.flat().map((n) => [n.class_id, n.klass])).entries()] : my.classes.map((c) => [c.id, classWords(c)] as const);
   // late ones first, then the oldest waiting, then the confirmed, newest first
   const rank = (n: Row) => (n.state === "left_unconfirmed" ? 0 : n.state === "confirmed" ? 2 : 1);
-  const all = got.flat().filter((n) => (!state || group(n) === state) && (!q.class || n.class_id === q.class)).sort((a, b) => rank(a) - rank(b) || (rank(a) === 2 ? b.received_at.localeCompare(a.received_at) : a.received_at.localeCompare(b.received_at)));
+  const pool = got.flat().filter((n) => !q.class || n.class_id === q.class);
+  const all = pool.filter((n) => !state || group(n) === state).sort((a, b) => rank(a) - rank(b) || (rank(a) === 2 ? b.received_at.localeCompare(a.received_at) : a.received_at.localeCompare(b.received_at)));
   const kids = await childrenByIds(me, [...new Set(all.flatMap((n) => n.children))]);
   // a note not yet read has no activity of its own: a voice note made from a lesson is named by that lesson's (CP-60)
   const fromLesson = await lessonActivities(all.flatMap((n) => (!n.activity && n.session_id ? [n.session_id] : [])));
@@ -83,8 +85,8 @@ export default async function Notes({ searchParams }: { searchParams: Promise<Q>
     <PeekHost>
       <Screen
         stage={`${everyClass.length === 1 ? everyClass[0][1] : coord ? "Every class" : "Your classes"} · ${WEEKS[week][0].toLowerCase()}`}
-        title="Notes"
-        purpose="Every note of your classes, late first. Open one to confirm its marks, or correct a confirmed one."
+        title="My day"
+        purpose="Your notes, late first. Open one to confirm its marks, or correct a confirmed one."
         action={
           coord ? (
             <Link href="/my-day" className="btn secondary">
@@ -130,11 +132,18 @@ export default async function Notes({ searchParams }: { searchParams: Promise<Q>
           />
         }
       >
+        <DayTabs notes={pool.filter((n) => group(n) === "to_confirm").length} />
         <FilterBar
           action="/notes"
+          segments={{
+            name: "state",
+            label: "State",
+            value: state,
+            all: { value: "", label: "All", count: pool.length },
+            options: Object.entries(STATES).map(([value, label]) => ({ value, label, count: pool.filter((n) => group(n) === value).length, state: value === "unconfirmed" ? ("act" as const) : value === "to_confirm" ? ("wait" as const) : ("ok" as const) })),
+          }}
           filters={[
             ...(everyClass.length > 1 ? [{ name: "class", label: "Class", value: q.class, all: "All classes", options: everyClass.map(([id, words]) => [id, words] as const) }] : []),
-            { name: "state", label: "State", value: state, all: "All", options: Object.entries(STATES) },
             { name: "week", label: "Week", value: q.week ? week : undefined, all: "This fortnight", options: Object.entries(WEEKS).map(([k, v]) => [k, v[0]] as const) },
           ]}
         />

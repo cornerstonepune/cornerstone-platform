@@ -75,7 +75,7 @@ test("the top bar has no Viewing, Class or Subject control, for a coordinator or
 });
 
 test("what waits is one grid grouped by urgency, most urgent group first, each row opening into its own table with no approve-all", async ({ page }) => {
-  await open(page, "/my-day");
+  await open(page, "/my-day?show=work&all=1");
   const cards = workCards(page);
   const got = await cards.evaluateAll((els) => els.map((e) => ({ kind: e.getAttribute("data-card-kind")!, lane: e.closest("[data-lane]")!.getAttribute("data-lane")! })));
   expect(got.length, "a short list of kinds of work").toBeGreaterThanOrEqual(3);
@@ -100,7 +100,7 @@ test("what waits is one grid grouped by urgency, most urgent group first, each r
 
 test("every row's page and every task opens a page that exists and shows that item", async ({ page }) => {
   test.setTimeout(240_000);
-  await open(page, "/my-day");
+  await open(page, "/my-day?show=work&all=1");
   const keys = await workCards(page).evaluateAll((els) => els.map((e) => ({ key: `${e.getAttribute("data-card-kind")}|${e.getAttribute("data-card-class")}`, href: e.getAttribute("href")! })));
   const links: { href: string; shows: string | null; what: string }[] = [];
   for (const { key, href } of keys) {
@@ -127,7 +127,8 @@ test("every row's page and every task opens a page that exists and shows that it
     expect(response?.status(), `${l.what} ${l.href}`).toBeLessThan(400);
     await expect(page.getByText("This page could not load"), l.href).toHaveCount(0);
     await expect(page.getByRole("heading", { level: 1 }).first(), l.href).not.toContainText(/not found|404/i);
-    if (l.shows) await expect(page.locator("main"), `${l.what} ${l.href} shows ${l.shows}`).toContainText(l.shows, { ignoreCase: true });
+    // "Record a note" opens My day's lessons (a note is recorded from a lesson), which name the day's classes, not the one the row was for
+    if (l.shows && l.href !== "/my-day") await expect(page.locator("main"), `${l.what} ${l.href} shows ${l.shows}`).toContainText(l.shows, { ignoreCase: true });
   }
   // a topic is marked taught in its own task row, on Today's panel, and the page comes back showing it done
   const { context, page: her } = await asEducator(page.context().browser()!);
