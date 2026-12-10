@@ -403,3 +403,34 @@ def test_a_part_names_the_objectives_its_questions_lead_to_and_a_new_link_puts_a
     assert parts["QT.B"]["objectives"] == [{"code": lo["code"], "title": lo["title"]}]
     assert parts["QT.A"]["objectives"] == []
     assert N.latest(conn, child, key)["note"]["out_of_date"]
+
+
+def test_a_legacy_question_names_the_objective_its_rungs_skill_leads_to(conn, paper):
+    """ADR 0201: a question made before skill sets (no skill set, template 'legacy') is of the kind its rung's skill and
+    'legacy'; a live link on that kind names its objective in the note's facts, as `evidence_objective` counts it."""
+    child, key = paper
+    t = conn.execute("select id from tenant where slug = %s", (db.tenant_slug(),)).fetchone()["id"]
+    items = f"an/AN-{str(child)[:8]}/%"
+    conn.execute(
+        "update item set skill_set_code = null, template = 'legacy' where item_key like %s", (items,)
+    )
+    skill = conn.execute(
+        "select s.code from item i join skill s on s.tenant_id = i.tenant_id and s.rung_code = i.rung_code"
+        " where i.item_key like %s limit 1",
+        (items,),
+    ).fetchone()
+    assert skill, "the paper's questions sit on a rung some skill holds"
+    lo = conn.execute(
+        "select code, title from learning_objective where tenant_id = %s order by code limit 1", (t,)
+    ).fetchone()
+    camp = conn.execute("select id from campus where tenant_id = %s limit 1", (t,)).fetchone()["id"]
+    signer = conn.execute(
+        "insert into staff (tenant_id, campus_id) values (%s, %s) returning id", (t, camp)
+    ).fetchone()["id"]
+    conn.execute(
+        "insert into question_objective (tenant_id, skill_set_code, template, lo_code, made_by, checked_by, status,"
+        " signed_by, signed_at) values (%s, %s, 'legacy', %s, 'linker v1', 'checker v1', 'live', %s, now())",
+        (t, skill["code"], lo["code"], signer),
+    )
+    parts = N.facts(conn, child, key)["parts"]
+    assert parts and all(p["objectives"] == [{"code": lo["code"], "title": lo["title"]}] for p in parts)

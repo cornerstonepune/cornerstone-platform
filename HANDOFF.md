@@ -1,5 +1,5 @@
 # HANDOFF
-**Updated:** 2026-12-09 · **By:** lesson maker thread, reliability thread (check queue per paper), reliability thread (nightly green), parent note signature thread (prompt v3), reliability thread (deploy starvation), parent note signature thread, parent console thread, parent desk thread (desk settings on deploy), incident thread, loop 0.9 switch, S22 R6 + R7 threads, nightly thread (levels) · **Branch:** plan/counts-children-objective
+**Updated:** 2026-12-09 · **By:** lesson maker thread, reliability thread (check queue per paper), reliability thread (nightly green), parent note signature thread (prompt v3), reliability thread (deploy starvation), parent note signature thread, parent console thread, parent desk thread (desk settings on deploy), incident thread, loop 0.9 switch, S22 R6 + R7 threads, nightly thread (levels) · **Branch:** plan/legacy-in-reports
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
 ## skill why on live (curriculum thread, 9 Dec, fix/skill-why-hours)
@@ -67,6 +67,7 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 - Nimish 9 Dec 13:34 UTC: focus = G1-4 maths tagged properly + strong child and class reports on it. plan/reports-read-objectives: each part of the child and class report names its objective through the live question_objective link; 'What the paper checks' lists the linked objectives, else the skill-derived ones labelled 'may cover ... until its questions are linked' (u185 test 1e). Next: Map view on /growth/[id].
 - plan/child-map (ADR 0197 item 4): /growth/[id]/map, a child's maths map: every grade NUM objective in teaching order (curriculum_unit order, else first code), one DataTable folded by unit, state/level/answers/repeating mistake from graph_objective_states; Level segments; a row opens 'one objective over time' (Dialog, by paper); unlinked answers counted once under the map. Test u200. Next: notes batch when links go live; term report PAUSED.
 - plan/counts-children-objective: `engine curriculum counts` adds answers_to_objectives per grade (answers, linked, children, children_linked, objectives_reached; from evidence_objective) and assessment_notes (written, signed). Asked for by the curriculum thread for Nimish's overnight goal (9 Dec). Notes run dispatched on live 21:28 UTC.
+- plan/legacy-in-reports: note facts reach a legacy question's objective through its rung's skill (ADR 0201), as evidence_objective does; the 10 Dec 02:55 notes run rewrote only 3 because the facts missed it. After merge + deploy: rerun write-reports 'assessment notes'.
 - Earlier: diagnosis + note (ADR 0181/0182) live 9 Dec 03:07 UTC; follow-ups: objectives fold doesn't print; class "out of date" count approximate; assessments board red for "answers to judge"/"overdue".
 
 ## Parent console, five tabs (thread "Plan the parent console and its launch", night 8-9 Dec)
