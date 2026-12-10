@@ -14,4 +14,5 @@ On a short window (745 px tall) the foot's toggle sat below the rail's scroll. T
 - lib/menu.ts: sections `care` and `receipts` removed (Fees' tabs). Fees `opens: ["care","receipts"]` keeps the line for a person holding only those rights. Fees matches every /fees/* page.
 - Tests updated (plan/ branch): tests/menu.ts list, u13 + u62 section label lists, u171 test 3 (lit line on /fees/care and /fees/receipts is Fees), u174 test 5.
 - globals.css: `.rail-body` fades at the bottom (mask on `--space-4`), no scrollbar.
-- Open, not done here: the Fees tab "Families" (/fees) and the menu line "Families" (/setup/families) share a name for two pages.
+- Done: the Fees tab is "Fee list"; "Families" is only /setup/families.
+- Fees tab "Families" renamed "Fee list" (coordinator OK, 10 Dec), so one name is one page.
