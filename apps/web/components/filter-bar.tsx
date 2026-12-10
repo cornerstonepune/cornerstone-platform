@@ -86,43 +86,9 @@ export function FilterBar({
   const bare =
     "min-h-[var(--tap)] min-w-0 max-w-48 text-ellipsis cursor-pointer rounded-[var(--radius-pill)] border-0 bg-transparent pr-[var(--space-1)] text-[length:var(--text-secondary)] font-semibold text-[var(--ink)] outline-offset-2 focus-visible:outline-2 focus-visible:outline-[var(--focus)]";
   const moreOn = filters.slice(shown).filter((f) => f.value && !f.required && !f.starting).length;
-  const drop = (f: Filter) => (
-    <label key={f.name} className={chip}>
-      <span className="whitespace-nowrap">{f.label}</span>
-      <select key={`${f.name}=${f.value ?? ""}`} data-filter="" data-chosen={f.value ? "" : undefined} name={f.name} defaultValue={f.value ?? ""} onChange={() => form.current?.requestSubmit()} className={bare}>
-        {f.required ? null : <option value="">{f.all}</option>}
-        {f.groups
-          ? [
-              ...f.groups.map((g) => (
-                <optgroup key={g.label} label={g.label}>
-                  {f.options
-                    .filter(([v]) => g.values.includes(v))
-                    .map(([v, words]) => (
-                      <option key={v} value={v}>
-                        {words}
-                      </option>
-                    ))}
-                </optgroup>
-              )),
-              ...f.options
-                .filter(([v]) => !f.groups!.some((g) => g.values.includes(v)))
-                .map(([v, words]) => (
-                  <option key={v} value={v}>
-                    {words}
-                  </option>
-                )),
-            ]
-          : f.options.map(([v, words]) => (
-              <option key={v} value={v}>
-                {words}
-              </option>
-            ))}
-      </select>
-    </label>
-  );
   // the search sits at the end of the first line, or of the second when tags take a line of their own
   const searchBox = search ? (
-          <label className="relative ml-auto flex items-center max-[700px]:ml-0">
+          <label className="relative ml-auto flex items-center max-md:ml-0">
             <span className="sr-only">{search.label ?? "Search the list"}</span>
             <svg
               width="15"
@@ -166,6 +132,40 @@ export function FilterBar({
       </div>
     );
   };
+  const drop = (f: Filter) => (
+    <label key={f.name} className={chip}>
+      <span className="whitespace-nowrap">{f.label}</span>
+      <select key={`${f.name}=${f.value ?? ""}`} data-filter="" data-chosen={f.value ? "" : undefined} name={f.name} defaultValue={f.value ?? ""} onChange={() => form.current?.requestSubmit()} className={bare}>
+        {f.required ? null : <option value="">{f.all}</option>}
+        {f.groups
+          ? [
+              ...f.groups.map((g) => (
+                <optgroup key={g.label} label={g.label}>
+                  {f.options
+                    .filter(([v]) => g.values.includes(v))
+                    .map(([v, words]) => (
+                      <option key={v} value={v}>
+                        {words}
+                      </option>
+                    ))}
+                </optgroup>
+              )),
+              ...f.options
+                .filter(([v]) => !f.groups!.some((g) => g.values.includes(v)))
+                .map(([v, words]) => (
+                  <option key={v} value={v}>
+                    {words}
+                  </option>
+                )),
+            ]
+          : f.options.map(([v, words]) => (
+              <option key={v} value={v}>
+                {words}
+              </option>
+            ))}
+      </select>
+    </label>
+  );
   return (
     <section data-block="FilterBar" data-filterbar aria-label="Filters" className="mb-[var(--space-3)] min-w-0 max-w-full">
       <Card
