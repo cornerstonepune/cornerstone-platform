@@ -8,8 +8,8 @@ import pytest
 
 from engine.core import settings
 from tests import rows, studio_rows
-from tests.api import test_studio_step_runs as runs
-from tests.api.test_studio_step_runs import (
+from tests import studio_runs as runs
+from tests.studio_runs import (
     _in_scope,
     _lead,
     _priced,
