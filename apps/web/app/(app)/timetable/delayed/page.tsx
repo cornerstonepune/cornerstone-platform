@@ -23,7 +23,10 @@ const HERE = "/timetable/delayed";
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 const week = (d: string | undefined, fallback: string) => mondayOf(d && ISO.test(d) ? d : fallback);
 const plus = (d: string, n: number) => new Date(Date.parse(`${d}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
-const placeWords = (p: Place) => `${shortDate(p.day)} · ${p.starts_at} ${p.label}`;
+// a period named by its own times ("09:40 - 10:00") is not given its start time again
+const periodWords = (startsAt: string, label: string) => (label.includes(startsAt) ? label : `${startsAt} ${label}`);
+const placeWords = (p: Place) => `${shortDate(p.day)} · ${periodWords(p.starts_at, p.label)}`;
+const CAP = 15; // the rows shown before "Show all": the page stays under 2.5 screens, and 4 on a phone (ADR 0213 P6)
 
 // Delayed lessons (CP-59; Nimish, 16 Nov 2026): the lessons of a class and week that went by without being taught, each with a tick box;
 // a coming week to put them in, each ticked lesson given a free place there (the first free places, in order, until she changes one);
@@ -58,10 +61,25 @@ export default async function DelayedPage({ searchParams }: Props) {
   }
   const [late, placed, free, book] = await Promise.all([notTaught(classId, from, today), weekPlaced(classId, to), freePlaces(classId, to, today), ledger(classId, from)]);
   const proposed = new Map(late.map((l, i) => [l.id, free[i]]));
+  // the not-taught lessons by day: tags with counts over the one list, which shows CAP rows until "Show all"
+  const days = [...new Set(late.map((l) => l.day))];
+  const day = days.includes(q.day ?? "") ? q.day : undefined;
+  const pool = day ? late.filter((l) => l.day === day) : late;
+  const shown = q.all ? pool : pool.slice(0, CAP);
   const lateColumns: Column<Late>[] = [
-    { key: "tick", label: "Move", width: "4rem", value: () => "Move", cell: (l) => <input type="checkbox" className="size-6" name="lesson" value={l.id} form="delayed-form" aria-label={`Move ${l.what}, ${shortDate(l.day)}`} /> },
-    { key: "day", label: "Day", width: "7rem", value: (l) => l.day, cell: (l) => shortDate(l.day) },
-    { key: "when", label: "Period", width: "9rem", value: (l) => l.starts_at, cell: (l) => `${l.starts_at} ${l.label}` },
+    // the tick sits with the day and the period, so a phone card's first line holds both (ADR 0213 P6: Delayed was 4.5 phone screens)
+    {
+      key: "when",
+      label: "Move · when",
+      width: "15rem",
+      value: (l) => `${l.day} ${l.starts_at}`,
+      cell: (l) => (
+        <label className="inline-flex items-center gap-2">
+          <input type="checkbox" className="size-6" name="lesson" value={l.id} form="delayed-form" aria-label={`Move ${l.what}, ${shortDate(l.day)}`} />
+          {shortDate(l.day)} · {periodWords(l.starts_at, l.label)}
+        </label>
+      ),
+    },
     { key: "what", label: "Lesson", value: (l) => l.what },
     {
       key: "to",
@@ -94,7 +112,11 @@ export default async function DelayedPage({ searchParams }: Props) {
       {q.error ? <TtError>{q.error}</TtError> : null}
       {q.done ? <p role="status" className="tt-note">Done: the ticked lessons are moved.</p> : null}
       <div className="tt-filters">
-        <FilterBar action={HERE} keep={{ week: from, to }} filters={[{ name: "class", label: "Class", value: classId, required: true, all: "", options: all.map((c) => [c.id, `${c.grade} ${c.section}`] as const) }]} />
+        <FilterBar
+          action={HERE}
+          keep={{ week: from, to }}
+          segments={{ name: "day", label: "Day", value: day ?? "", all: { value: "", label: "All", count: late.length }, options: days.map((d) => ({ value: d, label: shortDate(d), count: late.filter((l) => l.day === d).length })) }}
+          filters={[{ name: "class", label: "Class", value: classId, required: true, all: "", options: all.map((c) => [c.id, `${c.grade} ${c.section}`] as const) }]} />
       </div>
       {stepper}
       <form id="delayed-form" action="/api/timetable/delayed" method="post" aria-label="Move the ticked lessons" className="tt-form">
@@ -106,7 +128,16 @@ export default async function DelayedPage({ searchParams }: Props) {
         </label>
       </form>
       {late.length ? (
-        <DataTable label="Not taught" wide columns={lateColumns} rows={late} rowKey={(l) => l.id} limit={late.length} extras={{ attrs: (l) => ({ "data-late": l.id }) }} />
+        <>
+          <DataTable label="Not taught" wide columns={lateColumns} rows={shown} rowKey={(l) => l.id} limit={shown.length} extras={{ attrs: (l) => ({ "data-late": l.id }) }} />
+          {shown.length < pool.length ? (
+            <p className="tt-note">
+              <Link href={keep({ day, all: "1" })} className="btn secondary" data-late-more>
+                Show all {pool.length}
+              </Link>
+            </p>
+          ) : null}
+        </>
       ) : (
         <EmptyState>
           <span data-none-late>Every lesson of this week that has gone by was taught.</span>

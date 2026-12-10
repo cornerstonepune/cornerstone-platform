@@ -849,6 +849,14 @@ RUNS = {
         "spends": False,
         "commands": [["engine", "curriculum", "lessons-sign", "--grade", "G2", "--by", BY, "--read-drafts"]],
     },
+    # ADR 0202 amendment 2 (Nimish, 10 Dec 2026, 21:44 IST): "instill into the database. you have my permission"
+    **{
+        f"lessons_sign_drafts_g{n}": {
+            "spends": False,
+            "commands": [["engine", "curriculum", "lessons-sign", "--grade", f"G{n}", "--by", BY, "--read-drafts"]],
+        }
+        for n in (1, 2, 3, 4)
+    },
     "lessons_sign_g3": {
         "spends": False,
         "commands": [["engine", "curriculum", "lessons-sign", "--grade", "G3", "--by", BY]],

@@ -37,7 +37,7 @@ export async function taxonomyMap(): Promise<TaxonomyCase[]> {
       from sheet_template t
       join skill s on s.tenant_id = t.tenant_id and s.code = t.skill_set_code
       cross join lateral unnest(t.item_ids) u(id)
-      join item i on i.id = u.id
+      join item i on i.id = u.id -- read on item_cases_idx alone (ADR 0215): 27,000 lookups that read no table row
       cross join lateral unnest(i.case_codes) x
       where t.source = 'library' and t.retired_at is null
       group by x, t.skill_set_code, s.name, t.difficulty

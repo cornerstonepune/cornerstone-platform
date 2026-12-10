@@ -24,7 +24,9 @@ export const childTab = (t: string | undefined): ChildTab => (t && ON_PAGE.has(t
 
 export function ChildTabs({ id, current, counts = {}, says = {} }: { id: string; current: ChildTab; counts?: Partial<Record<ChildTab, number>>; says?: Partial<Record<ChildTab, string>> }) {
   return (
-    <nav aria-label="Parts of the child's page" className="b-tabs" data-child-tabs>
+    // ten tabs fit one row at 1440 (live, 10 Dec: the row ran 202 px past the screen): tighter tab padding, and the words of the states sit
+    // beside the count strip on Learning, where those words are shown
+    <nav aria-label="Parts of the child's page" className="b-tabs gap-0 [&>.b-tab]:px-[var(--space-2)]" data-child-tabs>
       {CHILD_TABS.filter(([k]) => k !== "tocheck" || counts.tocheck).map(([k, label]) => (
         <Link key={k} href={OWN_PAGE.has(k) ? `/growth/${id}/${k}` : k === "overview" ? `/growth/${id}` : `/growth/${id}?tab=${k}`} className="b-tab" aria-current={k === current ? "page" : undefined} data-tab={k}>
           {label}
@@ -32,13 +34,19 @@ export function ChildTabs({ id, current, counts = {}, says = {} }: { id: string;
           {says[k] ? <span className="b-count" data-says="">{says[k]}</span> : null}
         </Link>
       ))}
-      <span className="ml-auto inline-flex items-center gap-1 self-center whitespace-nowrap pl-3 text-[length:var(--text-secondary)] text-[var(--ink-muted)]">
-        The words
-        <Tip term="secure, practising, sign off">
-          Secure: right on the skill again and again. Practising: right sometimes. Needs help: mostly not yet. Sign off: an educator confirms the
-          marked answers, and only then do they count.
-        </Tip>
-      </span>
     </nav>
+  );
+}
+
+/** What the state words mean, beside the count strip that shows them. */
+export function StateWords() {
+  return (
+    <span className="inline-flex items-center gap-1 self-center whitespace-nowrap text-[length:var(--text-secondary)] text-[var(--ink-muted)]">
+      The words
+      <Tip term="secure, practising, sign off">
+        Secure: right on the skill again and again. Practising: right sometimes. Needs help: mostly not yet. Sign off: an educator confirms the
+        marked answers, and only then do they count.
+      </Tip>
+    </span>
   );
 }

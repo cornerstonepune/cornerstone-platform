@@ -154,10 +154,13 @@ async function officeView(days: ClassDay[], gate: Map<string, { in: number; abse
         <Button type="submit" variant="outline">Show</Button>
       </form>
       <StatTiles label="Register summary" stats={stats} />
-      <section aria-label="Away, and no parent has told us" className="grid gap-[var(--space-2)]">
-        <h2>Away, and no parent has told us</h2>
-        {silent.length ? <DataTable label="Away, not told" columns={silentCols} rows={silent} rowKey={(r) => r.kid.id} limit={Math.max(1, silent.length)} tone={() => undefined} more={{ page: 1, href: () => at({}) }} select={showOnly<Silent>("away-pick", (r) => r.kid.id, (r) => r.kid.name, "Show their days")} /> : <EmptyState>No child is away without a word from home.</EmptyState>}
-      </section>
+      {/* only when a child is away with no word: the strip above already says "0 away, and not told" (live, 10 Dec: an empty box stacked over the table) */}
+      {silent.length ? (
+        <section aria-label="Away, and no parent has told us" className="grid gap-[var(--space-2)]">
+          <h2>Away, and no parent has told us</h2>
+          <DataTable label="Away, not told" columns={silentCols} rows={silent} rowKey={(r) => r.kid.id} limit={Math.max(1, silent.length)} tone={() => undefined} more={{ page: 1, href: () => at({}) }} select={showOnly<Silent>("away-pick", (r) => r.kid.id, (r) => r.kid.name, "Show their days")} />
+        </section>
+      ) : null}
       <section aria-label="Classes" className="grid gap-[var(--space-2)]">
         <h2>Classes</h2>
         {days.length ? (
@@ -182,6 +185,7 @@ async function officeView(days: ClassDay[], gate: Map<string, { in: number; abse
             actions={(d) => (d.id === day?.id ? <Link href={at({ class: undefined })} className="btn secondary">Close</Link> : <ActionLink kind="take" small href={at({ class: d.id })}>{taken(d) ? "Change" : "Take"}</ActionLink>)}
             actionsWidth="8rem"
             tableClass="words"
+            wide
             // the register opens in place, under its class's row (ADR 0213: no page jump)
             extras={{ expand: (d) => (d.id === day?.id ? <div aria-label={`${d.name} register`} className="grid gap-[var(--space-2)] py-[var(--space-2)]"><h3>{d.name} register</h3><p>{d.takenAt ? <>Register taken at {d.takenAt} by <EntityLink kind="staff" id={d.takenById}>{d.takenBy}</EntityLink>.</> : "Register not taken yet."}</p>{marks(d, d.id, on)}</div> : null) }}
           />

@@ -1,4 +1,4 @@
-// UX probe v2.3 (ADR 0213): measures a rendered page against the 12 measured principles of the interface spec (docs/ux/GOAL.md).
+// UX probe v2.4 (ADR 0213): measures a rendered page against the 12 measured principles of the interface spec (docs/ux/GOAL.md).
 // Reads the DOM and computed styles; no clicks, no form posts. It only opens the first closed <details> to measure page length, then closes it.
 window.__uxProbe = function (w, route) {
   const d = w.document, VH = w.innerHeight, VW = w.innerWidth;
@@ -152,7 +152,8 @@ window.__uxProbe = function (w, route) {
   const tips = all('[data-tip], [aria-describedby], abbr[title], .info, [title]').length; R.m.tips = tips; R.m.termsShown = TERMS.test(txt(main));
   if (R.m.termsShown && !tips) fail(10, 'school terms shown, no tips');
   // P11 colour
-  const fills = new Set(); all('*').filter((e) => !e.closest('[data-action], [hidden]')).forEach((e) => { const bg = w.getComputedStyle(e).backgroundColor; if (bg && bg !== 'rgba(0, 0, 0, 0)' && !/^rgb\((25[0-5]|24\d), (25[0-5]|24\d), (25[0-5]|24\d)\)$/.test(bg)) fills.add(bg); });
+  // the school's subject colours are one fixed scheme, like the action kinds (Nimish, 10 Dec): a week of 8 subjects is not 8 stray colours
+  const fills = new Set(); all('*').filter((e) => !e.closest('[data-action], [data-subject], [hidden]')).forEach((e) => { const bg = w.getComputedStyle(e).backgroundColor; if (bg && bg !== 'rgba(0, 0, 0, 0)' && !/^rgb\((25[0-5]|24\d), (25[0-5]|24\d), (25[0-5]|24\d)\)$/.test(bg)) fills.add(bg); });
   R.m.fillColours = fills.size; if (fills.size > 12) fail(11, `${fills.size} different fill colours`);
   const tinted = all('tbody tr').filter((r) => { const bg = w.getComputedStyle(r).backgroundColor; return bg !== 'rgba(0, 0, 0, 0)' && bg !== 'rgb(255, 255, 255)'; }).length; R.m.tintedRows = tinted; if (tinted) fail(11, `${tinted} tinted rows`);
   // P12 words

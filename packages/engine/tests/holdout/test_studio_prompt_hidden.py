@@ -97,4 +97,5 @@ def test_the_engine_refuses_a_sheet_below_its_bars_even_when_its_score_row_claim
     with pytest.raises(studio.Refused) as no:
         studio_prompt.make_live(conn, rows.tenant(conn), made["id"], "lessons", version, me)
     assert no.value.status == 409 and "catch" in str(no.value)
-    assert [r["active"] for r in _sheets(conn)] == [True, False]
+    live = {r["version"]: r["active"] for r in _sheets(conn)}
+    assert live[version] is False and sum(live.values()) == 1

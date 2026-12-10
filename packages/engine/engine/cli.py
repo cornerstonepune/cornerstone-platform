@@ -15,7 +15,7 @@ from engine.checks.evals import of as _of
 from engine.checks.evals import unanswered as _unanswered
 from engine.checks.levels import levels_app
 from engine.cli_school import register as register_school
-from engine.core import asks, db, levels, loaders, references
+from engine.core import asks, db, levels, loaders, quiet, references
 from engine.core.cli_frameworks import frameworks_app
 from engine.core.cli_staff import register as register_staff
 from engine.curriculum.cli import register as register_goal
@@ -95,9 +95,7 @@ register_materials(app)
 register_checks(app)
 
 
-@app.callback()
-def main() -> None:
-    """Keeps subcommand mode on: with one command Typer would otherwise collapse it to the root."""
+quiet.register(app)  # the root callback: subcommand mode, and batch commands yield to pages on live
 
 
 @app.command()
