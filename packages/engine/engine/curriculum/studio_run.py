@@ -205,12 +205,14 @@ def link_work(
     conn: db.Conn, tenant: db.Id, b: dict[str, Any], only: list[str]
 ) -> tuple[list[sm.Objective], list[sm.Statement]]:
     """Step 4's work: the source's statements at the grade's level with no link yet (or only those named, each one of
-    them), each held against every objective of the grade (`stmt-match --band`)."""
-    los = sm.objectives(conn, tenant)
+    them), each held against every objective of the grade (`stmt-match --band`); in a build with strands chosen, only
+    the grade's objectives of those strands (#1398: a subject's whole grade can be over `stmt.full_list_max`). With no
+    strand chosen the list is the grade's, as `stmt-match --band` lists it."""
+    los = studio_objectives.narrow(conn, tenant, b, sm.objectives(conn, tenant))
     try:
         found, askable = sm.todo(conn, tenant, b["source_ref"], b["grade"], los)
     except ValueError as e:  # the grade has no level, or more objectives than one list may hold
-        raise Refused(409, str(e)) from e
+        raise Refused(409, studio_objectives.too_many(str(e))) from e
     if strange := set(only) - {s.code for s in found}:
         raise Refused(
             400, f"{', '.join(sorted(strange))}: not a statement of this curriculum waiting for a link."

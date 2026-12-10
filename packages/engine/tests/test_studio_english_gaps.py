@@ -1,6 +1,7 @@
-"""Ticket 09 (#1398) findings: where English needs more than rows. Each test fails on the code as it is and names the
-line that keeps English from being rows only; tests/test_studio_english_g2.py works round the first two in its own
-transaction. The fixes are listed in docs/loop/handoff/curriculum-studio-t09.md. Nothing is called; all rolled back."""
+"""Ticket 09 (#1398) findings: where English needed more than rows. Each test failed on main and names the line that
+kept English from being rows only; the prefactor on this branch makes gaps 1, 3b and 4 pass. Two stay open on purpose,
+marked xfail (strict): gap 2 (prompt activation, the owner's call) and gap 3's shared cores (changing them changes every
+live maths prompt's bytes). See docs/loop/handoff/curriculum-studio-t09.md. Nothing is called; all rolled back."""
 
 import os
 
@@ -8,8 +9,8 @@ import pytest
 
 from engine.adapters import llm
 from engine.core import db, prompt_sheet, settings
-from engine.curriculum import studio
-from engine.skills import rules_skills
+from engine.curriculum import studio, studio_objectives
+from engine.skills import rules
 
 pytestmark = pytest.mark.skipif(not os.getenv("DATABASE_URL"), reason="needs DATABASE_URL (see .env.example)")
 
@@ -36,6 +37,9 @@ def test_a_new_subjects_seeded_sheet_is_live_after_the_load(seeded, purpose):
     assert prompt_sheet.sheet(conn, t, purpose, SUBJECT)["version"] == 1
 
 
+@pytest.mark.xfail(
+    strict=True, reason="gap 2, open: activating steps 3/4's prompts is the owner's call (rule 7)"
+)
 @pytest.mark.parametrize("purpose", ["skill.learning-objective", "statement_match"])
 def test_steps_3_and_4_have_an_active_prompt_on_the_seeded_rows(seeded, purpose):
     """Gap 2 (every subject, maths too): supabase/seed/skills/learning-objective/SKILL.md:8 `active: false` and
@@ -45,6 +49,11 @@ def test_steps_3_and_4_have_an_active_prompt_on_the_seeded_rows(seeded, purpose)
     assert llm.active_prompt(conn, purpose, SUBJECT)["version"] == prompt_sheet.core_version(purpose)
 
 
+@pytest.mark.xfail(
+    strict=True,
+    reason="gap 3, open: the shared cores hold maths' word rule; changing them changes "
+    "every live maths prompt's bytes (handoff: the smallest future fix)",
+)
 @pytest.mark.parametrize("purpose", SHEETS)
 def test_an_english_prompt_holds_no_maths_word_rule(seeded, purpose):
     """Gap 3: the cores carry maths' word rule ("exchange" or "regroup", never "borrow"):
@@ -58,14 +67,15 @@ def test_an_english_prompt_holds_no_maths_word_rule(seeded, purpose):
 
 
 def test_an_english_objective_about_borrowing_a_book_is_not_refused_by_code():
-    """Gap 3b: supabase/seed/skills/learning-objective/lists.json:78 bans "borrow" for every subject, and the code rule
-    (engine/skills/rules_skills.py:70, `banned`) has no subject: an English library objective is refused."""
-    lists = {"verbs": ["chooses"], "banned": ["borrow", "teacher"], "max_words": 25, "max_commas": 2,
-             "too_alike": 0.8, "named_sources": ["school-syllabus"], "not_actions": ["is"]}  # fmt: skip
+    """Gap 3b: lists.json banned "borrow" for every subject. Now its `banned_by_subject` rows hold each subject's words:
+    English's run (step 3 reads the skill for the build's subject) passes a library objective; maths', and any check
+    that names no subject, still refuse "borrow" (exchange or regroup)."""
     out = {"text": "The child asks the librarian in a full sentence to borrow a picture book.",
            "signal": "Application", "source": "school-syllabus", "source_text": ""}  # fmt: skip
     inputs = {"grade": "G2", "subject": "English", "text": "Library time", "siblings": [], "statements": []}
-    assert rules_skills.learning_objective(lists, inputs, out) == []
+    assert rules.check(studio_objectives.skill(SUBJECT), inputs, out) == []
+    for maths in (studio_objectives.skill("NUM"), studio_objectives.skill()):
+        assert "uses 'borrow', which is never used" in rules.check(maths, inputs, out)
 
 
 @pytest.mark.parametrize(

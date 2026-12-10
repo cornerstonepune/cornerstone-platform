@@ -38,10 +38,22 @@ def computes(name: str) -> Callable[[Compute], Compute]:
     return put
 
 
+def for_subject(lists: dict[str, Any], subject: str | None) -> dict[str, Any]:
+    """The skill's lists for one subject (#1398): `banned` plus the words `banned_by_subject` keeps for that subject code
+    (maths: "borrow", the school says exchange or regroup), or its `default` for a subject with no row of its own and a
+    check that names no subject. A skill with no `banned_by_subject` gets its lists back as they are."""
+    by = lists.get("banned_by_subject")
+    if not by:
+        return lists
+    extra = by[subject] if subject in by else by.get("default", [])
+    return {**lists, "banned": [*lists["banned"], *extra]}
+
+
 def check(skill: dict[str, Any], inputs: dict[str, Any], output: dict[str, Any]) -> list[str]:
-    """The code rules of one skill over one output; a skill with none has only the contract's."""
+    """The code rules of one skill over one output; a skill with none has only the contract's. `skill["subject"]` (a
+    subject code, set where a run is for one subject) picks that subject's words (`for_subject`)."""
     fn = RULES.get(skill["name"])
-    return fn(skill["lists"], inputs, output) if fn else []
+    return fn(for_subject(skill["lists"], skill.get("subject")), inputs, output) if fn else []
 
 
 def compute(skill: dict[str, Any], inputs: dict[str, Any], output: dict[str, Any]) -> dict[str, Any]:
