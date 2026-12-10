@@ -26,7 +26,7 @@ const [ANU, BEN, CIA, DEV] = FAKE_FIRST_NAMES;
 const QR = { 1: "CS185A01", 2: "CS185A02", 3: "CS185A03", 4: "CS185A04" } as const;
 type Mistake = { code: string; name: string; description: string; repair_hint: string };
 let M: Mistake, N: Mistake;
-let A = { code: "", words: "" }, B = { code: "", words: "" };
+let A = { code: "", words: "" };
 let SET = "";
 let SA = "", SB = ""; // the rung skill names of A's and B's questions: the parts while no objective is linked
 
@@ -47,7 +47,6 @@ test.beforeAll(async () => {
   const words = async (code: string) => (await sql<{ words: string }[]>`select words from question_type where code = ${code}`)[0]?.words ?? code;
   SET = ws.set;
   A = { code: ws.a, words: await words(ws.a) };
-  B = { code: ws.b, words: await words(ws.b) };
   [M, N] = await sql<Mistake[]>`select code, name, description, repair_hint from misconception
                                  where description <> '' and repair_hint <> '' order by code limit 2`;
   const skillOf = async (id: string) => (await sql<{ name: string }[]>`select s.name from item i join skill s on s.tenant_id = i.tenant_id and s.rung_code = i.rung_code where i.id = ${id} order by s.code limit 1`)[0]?.name ?? "Other questions";
