@@ -93,7 +93,7 @@ def test_the_home_says_which_roles_the_person_holds_and_who_signs_each_builds_ga
     client, conn = engine
     made = studio_rows.a_build(conn)
     lead = _lead(conn)
-    educator = _lead(conn, "class_teacher")
+    educator = _lead(conn, "educator")
     conn.execute(
         "insert into config (tenant_id, key, value) values (%s, 'curriculum.signer.NUM', %s)"
         " on conflict (tenant_id, key) do update set value = excluded.value",
