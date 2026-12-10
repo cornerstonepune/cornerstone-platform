@@ -183,9 +183,28 @@ def _link(conn: db.Conn, tenant: db.Id, b: dict[str, Any], run_id: str, only: li
     return done
 
 
+class _Paused(Exception):
+    """A person paused the run: raised before the next item's first call, once the items before it are kept."""
+
+
 def _questions(conn: db.Conn, tenant: db.Id, b: dict[str, Any], run_id: str, only: list[str]) -> int:
-    """Step 8: `link_questions.link` for the grade, every kind of question to one objective."""
-    rep = lq.link(conn, tenant, b["grade"], machines.model_ask(conn))
+    """Step 8: `link_questions.link` for the grade, every kind of question to one objective. Its loop is its own, so the
+    pause is checked as the asker reaches a new kind (`about`): what the kinds before it wrote is kept first."""
+    base, asked = machines.model_ask(conn), []
+
+    def ask(purpose: str, variables: dict[str, Any], about: str) -> dict[str, Any]:
+        if not asked or asked[-1] != about:
+            conn.commit()
+            if _paused(conn, run_id):
+                raise _Paused
+            asked.append(about)
+        return base(purpose, variables, about)
+
+    try:
+        rep = lq.link(conn, tenant, b["grade"], ask)
+    except _Paused:
+        conn.rollback()
+        return len(asked)
     return rep.kinds - rep.left
 
 
