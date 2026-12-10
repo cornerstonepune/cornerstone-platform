@@ -174,3 +174,18 @@ def test_a_fix_is_refused_to_the_office_which_holds_no_curriculum_right(engine):
     got = _fix(client, office, made["id"], "objectives", "answer", "TST-LO-1", {"wording": "x"})
     assert got.status_code == 403
     assert _step(client, _lead(conn), made["id"], "objectives")["answers"][0]["wording"] == "the child can"
+
+
+def test_moving_an_objective_to_another_unit_places_it_there_and_step_5_kept_one_of_its_two_units_as_is(engine):
+    client, conn = engine
+    made = studio_rows.a_build(conn)
+    studio_rows.placed(conn, "TST-LO-1", "TST-U1", 1)
+    studio_rows.placed(conn, "TST-LO-2", "TST-U1", 2)
+    lead = _lead(conn)
+    before = _step(client, lead, made["id"], "units")["mappings"]
+    assert [(m["lo"], m["unit"]) for m in before] == [("TST-LO-1", "TST-U1"), ("TST-LO-2", "TST-U1"), ("TST-LO-3", None)]
+    got = _fix(client, lead, made["id"], "units", "mapping", "TST-LO-2", {"unit": "TST-U2"})
+    assert got.status_code == 200, got.text
+    step = _step(client, lead, made["id"], "units")
+    assert [(m["lo"], m["unit"]) for m in step["mappings"]][:2] == [("TST-LO-1", "TST-U1"), ("TST-LO-2", "TST-U2")]
+    assert step["accuracy"] == 0.5

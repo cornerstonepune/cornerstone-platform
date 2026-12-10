@@ -101,3 +101,11 @@ def an_old_name(conn, lo: str, name: str) -> str:
         (t, code, lo),
     )
     return code
+
+
+def placed(conn, lo: str, unit: str, at: int) -> None:
+    """Objective `lo` placed by the machine's step 5 in unit `unit`, at place `at`."""
+    conn.execute(
+        "update learning_objective set unit_code = %s, unit_ord = %s where tenant_id = %s and code = %s",
+        (unit, at, rows.tenant(conn), lo),
+    )
