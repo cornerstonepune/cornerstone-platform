@@ -104,7 +104,7 @@ export default async function Attendance({ searchParams }: { searchParams: Promi
     }
     body =
       tab === "overview" ? (
-        <OverviewTab ov={ov} email={me.email} names={names} at={at} load={office ? <LoadReport /> : undefined} reg={reg} prev={prev} />
+        <OverviewTab ov={ov} email={me.email} names={names} at={at} load={office ? <LoadReport /> : undefined} reg={reg} prev={prev} why={typeof q.why === "string" ? q.why : undefined} />
       ) : (
         <ChildrenTab ov={ov} email={me.email} names={names} at={at} sort={sortKey(q.sort)} desc={q.dir === "desc"} load={office ? <LoadReport /> : undefined} only={([] as string[]).concat((q as Record<string, string | string[] | undefined>).only ?? []).filter((x) => UUID.test(x))} />
       );
