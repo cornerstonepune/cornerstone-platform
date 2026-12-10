@@ -16,3 +16,8 @@ Thread "Redesign setup pages". Converts /setup and /setup/* (not /setup/curricul
 - /setup/blocks is the old design-system gallery (8/12) and is unchanged. Proposed: retire it in favour of the DS-kit; tests u161 and u84 reference it.
 - /setup/objectives, /activities, /skills/[code] and question-bank/[key] return 404 on the local copy (no class or bank data), so they are not measured.
 - Done after #1439: the skill set's level Tip sits in the "At each level" heading. The sign-off Tip stays beside the sign line, where it explains the action.
+
+## Families fix (Nimish, live, 10 Dec 11:59 UTC: "something is off here")
+- Cause of the double child and "Daycare or clubs 0": the daycare-only children were since added to the record (family_child, no class), while their pii.family_exception lines still list them; the page drew both. Daycare counted only care_booking, which holds no booking for this month on live (care-carry not run), so daycare-only families counted 0.
+- Now: a record child named in a daycare_only exception and with no class is that child (dayOnly), marked "Daycare only" in Class now, "—" next year, never "to fix"; an exception name the record lacks stays its own line ("not in the record"). Daycare or clubs counts daycare-only children; the column says "no daycare booked" when none is. The stat says "booked in daycare this month".
+- Parents are their own column, one per line beside their phone; Family is the name alone. "to fix" is "set next year" and opens the family panel, where Correct sets it.
