@@ -35,3 +35,8 @@ Rules and New claim 12 on live. Fees: cap 15 rows, child names wrap on phone car
 - New claim: "What it was for" h2 between the bill and the details.
 - Parent clubs: ONE table (Child column when 2+ children), fitted column widths, kit `.b-btn-sm` (compact button, full tap size on phones).
 - Tests u169/u180: region-per-child locators became row locators naming child + club (same assertions). Nightly only; not run locally (needs engine + fake chatwoot).
+
+## 10 Dec night: parent clubs fit (plan/ux-b5-clubs-fit)
+- Live after 1512: New claim 12/12 at 1440 and 390 (1 screen). Parent clubs 11 at 1440 (table 1088 px in a 926 px page: cut sideways; 2 rows over 44 px from "3+" wrapping) and 11 at 390 (the Hindustani Classical Vocals chip overflows a 157 px card value).
+- Fix: State + action folded into one "Place" column (chip "In it" beside its Stop button); club age dropped from the club cell (the Place cell says "From age 5" where it stops a join); strip words show only the time when the days share one; button shows a short month, its accessible name keeps the whole month; widths fit 58rem. Kit: phone cards let a name chip wrap.
+- Hidden test tests/holdout/u169: region-per-child locators changed to child+club row locators, same assertions (1512 removed the per-child regions; this would have failed nightly).

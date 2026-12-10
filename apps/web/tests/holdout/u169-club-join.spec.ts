@@ -34,7 +34,7 @@ test("a. another family's child: never shown, and a changed form places and char
   const page = await context.newPage();
   await page.goto("/parent/care/clubs");
   expect(await page.content()).not.toContain(`RiyaX${TAG}`);
-  const skating = page.getByRole("region", { name: new RegExp(`Riya${TAG}`) }).getByRole("row", { name: new RegExp(`Skating${TAG}`) });
+  const skating = page.getByRole("row", { name: new RegExp(`Riya${TAG}.*Skating${TAG}`) });
   await page.evaluate((id) => {
     for (const el of document.querySelectorAll<HTMLInputElement>('input[name="child"]')) el.value = id;
   }, d.other.riya);
@@ -51,7 +51,7 @@ test("b. joining twice from two tabs: one place, one charge", async ({ browser }
   const one = await context.newPage();
   const two = await context.newPage();
   const row = (p: typeof one) =>
-    p.getByRole("region", { name: new RegExp(`Arjun${TAG}`) }).getByRole("row", { name: new RegExp(`Taekwondo${TAG}`) });
+    p.getByRole("row", { name: new RegExp(`Arjun${TAG}.*Taekwondo${TAG}`) });
   await one.goto("/parent/care/clubs");
   await two.goto("/parent/care/clubs");
   await row(one).getByRole("button", { name: `Join from ${next}` }).click();
@@ -78,7 +78,7 @@ test("c. a place opened in a past month is stopped from the first open month, an
   const context = await parentSignedIn(browser, d.mother, d.phone);
   const page = await context.newPage();
   await page.goto("/parent/care/clubs");
-  const row = page.getByRole("region", { name: new RegExp(`Riya${TAG}`) }).getByRole("row", { name: new RegExp(`Taekwondo${TAG}`) });
+  const row = page.getByRole("row", { name: new RegExp(`Riya${TAG}.*Taekwondo${TAG}`) });
   await expect(row).toContainText("In it");
   await row.getByRole("button", { name: `Stop after ${monthName(now)}` }).click();
   await expect(row.getByRole("button", { name: `Join from ${monthName(d.nextMonth)}` })).toBeVisible();

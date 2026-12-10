@@ -40,12 +40,22 @@ const clock = (t: string) => `${Number(t.slice(0, 2)) % 12 || 12}:${t.slice(3, 5
 
 /** "Tue, Thu 3:00–4:00": days that share one time are one group, groups are joined by "; ". */
 function whenWords(sessions: Session[]): string {
+  return [...timeGroups(sessions)].map(([time, days]) => `${days.join(", ")} ${time}`).join("; ");
+}
+
+/** The words beside the week strip: the strip already shows the days, so one shared time is just "3:00–4:00". */
+function stripWords(sessions: Session[]): string {
+  const groups = timeGroups(sessions);
+  return groups.size === 1 ? [...groups.keys()][0] : whenWords(sessions);
+}
+
+function timeGroups(sessions: Session[]): Map<string, string[]> {
   const groups = new Map<string, string[]>();
   for (const s of sessions) {
     const k = `${clock(s.starts_at)}–${clock(s.ends_at)}`;
     groups.set(k, [...(groups.get(k) ?? []), DAYS[s.weekday]]);
   }
-  return [...groups].map(([time, days]) => `${days.join(", ")} ${time}`).join("; ");
+  return groups;
 }
 
 const REFUSED = {
@@ -65,26 +75,27 @@ function refusal(q: Record<string, string | undefined>): string | null {
   return code !== undefined && Object.hasOwn(REFUSED, code) ? REFUSED[code as keyof typeof REFUSED] : null;
 }
 
-/** The place's state, a chip the row is tinted by: "In it" (to a month when it ends), nothing for a club not joined. */
-function stateCell(r: ClubRow): ReactNode {
-  if (!r.place_id) return null;
-  return <StatusChip state="approved" words={r.to_month ? `In it to ${monthName(r.to_month)}` : "In it"} compact />;
-}
-
-function actionCell(r: ClubRow): ReactNode {
+/** The child's place and what can be done with it, in one cell: "In it" (to a month when it ends) beside its Stop button,
+ *  or the Join button, or why a club can't be joined. A button shows the short month; its name says the whole month. */
+function placeCell(r: ClubRow): ReactNode {
   const form = (child: string, month: string, join: boolean, words: string) => (
     <form action={setClub}>
       <input type="hidden" name="child" value={child} />
       <input type="hidden" name="club" value={r.club_id} />
       <input type="hidden" name="month" value={month} />
       <input type="hidden" name="join" value={String(join)} />
-      <ClubButton>{words}</ClubButton>
+      <ClubButton name={words}>{words.replace(/(\w{3})\w+$/, "$1")}</ClubButton>
     </form>
   );
-  if (r.place_id && r.to_month) return null;
+  if (r.place_id && r.to_month) return <StatusChip state="approved" words={`In it to ${monthName(r.to_month)}`} compact />;
   if (r.place_id) {
     const stop = r.stop_month ?? r.join_month;
-    return form(r.child_id, stop, false, `Stop after ${monthName(monthAfter(stop, -1))}`);
+    return (
+      <span className="inline-flex flex-wrap items-center gap-[var(--space-2)]">
+        <StatusChip state="approved" words="In it" compact />
+        {form(r.child_id, stop, false, `Stop after ${monthName(monthAfter(stop, -1))}`)}
+      </span>
+    );
   }
   if (!r.old_enough && r.no_birthday) return <span className="text-[var(--ink-muted)]">Birthday not on record</span>;
   if (!r.old_enough) return <span className="text-[var(--ink-muted)]">From age {Math.floor(r.min_age_months / 12)}</span>;
@@ -92,34 +103,24 @@ function actionCell(r: ClubRow): ReactNode {
   return form(r.child_id, r.join_month, true, `Join from ${monthName(r.join_month)}`);
 }
 
+// widths fit the parent page (58rem) with a Child column: the club's age shows only where it stops a join ("From age 5")
 const COLUMNS: Column<ClubRow>[] = [
-  {
-    key: "club",
-    label: "Club",
-    width: "16rem",
-    value: (r) => r.club,
-    cell: (r) => (
-      <>
-        <ServiceChip service="club" label={r.club} /> <span className="text-[var(--ink-muted)]">{Math.floor(r.min_age_months / 12)}+</span>
-      </>
-    ),
-  },
+  { key: "club", label: "Club", width: "15.5rem", value: (r) => r.club, cell: (r) => <ServiceChip service="club" label={r.club} /> },
   {
     key: "when",
     label: "When",
-    width: "20rem",
+    width: "13.25rem",
     value: (r) => whenWords(r.sessions),
-    cell: (r) => <WeekStrip days={[...new Set(r.sessions.map((x) => x.weekday))]} words={whenWords(r.sessions)} said="Meets" />,
+    cell: (r) => <WeekStrip days={[...new Set(r.sessions.map((x) => x.weekday))]} words={stripWords(r.sessions)} said="Meets" />,
   },
-  { key: "fee", label: "A month", width: "7.5rem", value: (r) => r.monthly_fee, cell: (r) => rupees(r.monthly_fee), num: true },
-  { key: "state", label: "State", width: "9rem", status: true, value: (r) => (r.place_id ? "In it" : ""), cell: stateCell },
-  { key: "action", label: "", value: () => "action", cell: actionCell, keep: true },
+  { key: "fee", label: "A month", width: "6.25rem", value: (r) => r.monthly_fee, cell: (r) => rupees(r.monthly_fee), num: true },
+  { key: "place", label: "Place", width: "13rem", value: (r) => (r.place_id ? "In it" : "action"), cell: placeCell, keep: true },
 ];
 
 /** The child a row is for, by first name (the family's surname is the parent's own). */
 function childColumn(children: { child_id: string; first_name: string }[]): Column<ClubRow> {
   const name = new Map(children.map((c) => [c.child_id, c.first_name]));
-  return { key: "child", label: "Child", width: "9rem", value: (r) => name.get(r.child_id) ?? "", cell: (r) => <strong>{name.get(r.child_id)}</strong> };
+  return { key: "child", label: "Child", width: "7rem", value: (r) => name.get(r.child_id) ?? "", cell: (r) => <strong>{name.get(r.child_id)}</strong> };
 }
 
 // SO-care frame 7, /parent/care/clubs (drawing design/wireframes/SO-care.html; ADR 0157, ADR 0170): per child of the family,
