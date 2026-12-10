@@ -1,6 +1,6 @@
 import { sql } from "./db";
 
-// "Taught as" (ADR 0203): an objective's new wording beside the topic names educators taught it under. Those names are the
+// "Taught as" (handoff docs/loop/handoff/taught-as.md): an objective's new wording beside the topic names educators taught it under. Those names are the
 // skill map's (e.g. "2-digit + 2-digit"), reached through the objective's live question links, so nothing new is stored.
 // A name equal to the objective's own title is left out; none left gives null. `alias` is the learning_objective's alias.
 export const taughtAs = (alias: string) => sql`(
