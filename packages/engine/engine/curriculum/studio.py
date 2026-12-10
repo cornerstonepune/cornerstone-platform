@@ -158,6 +158,13 @@ def record_fix(
 
 # A step's answers, by its key: what it wrote, row by row. Parameters as _OUTPUT's.
 _ANSWERS: dict[str, LiteralString] = {
+    # the source's statements at the grade's levels (every level when the grade has none)
+    "read": "select code, level_code as level, text from framework_statement where tenant_id = %(t)s"
+    " and framework_code = %(source)s and (%(levels)s::text[] is null or level_code = any (%(levels)s::text[]))"
+    " order by code",
+    # the units of the subject and grade, in order, with where each stands
+    "units": "select code, title, status, ord from curriculum_unit where tenant_id = %(t)s"
+    " and subject_code = %(subject)s and grade = %(grade)s order by ord",
     # an objective beside the names educators taught it by: the skill sets whose kinds of question lead to it
     # (`question_objective`; a legacy question's kind is its rung's skill, ADR 0201), read, never copied
     "objectives": "select lo.code, lo.title as wording, coalesce(array_agg(distinct s.name)"
@@ -202,7 +209,13 @@ def build(conn: db.Conn, tenant: db.Id, build_id: str) -> dict[str, Any] | None:
     found = next((b for b in builds(conn, tenant) if b["id"] == build_id), None)
     if found is None:
         return None
-    params = {"t": tenant, "subject": found["subject"], "grade": found["grade"], "source": found["source_ref"]}
+    params = {
+        "t": tenant,
+        "subject": found["subject"],
+        "grade": found["grade"],
+        "source": found["source_ref"],
+        "levels": (settings.config(conn, "stmt.band_level", {}, tenant=tenant) or {}).get(found["grade"]),
+    }
     purposes = {
         r["key"]: r["prompt_purpose"]
         for r in conn.execute("select key, prompt_purpose from curriculum_step where tenant_id = %s", (tenant,))
