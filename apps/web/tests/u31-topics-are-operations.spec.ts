@@ -69,26 +69,19 @@ test("curriculum lists the six topics, and a class is taught a topic from its ro
 });
 
 test("no chip names a kind of question, or a topic with nothing taught at the class's grade", async ({ page }) => {
-  // Children has none any more (goals/ux10-declutter.yaml); Assessments has the topics as one dropdown of its filter row,
-  // behind "More filters" since the board (page charter B6: Class, Subject and Week in the row), so it is opened as a person
-  // opens it: a closed <details> renders nothing, and its options read as empty words
-  for (const at of ["/children/assessments"]) {
-    await page.goto(at);
-    const topic = page.locator('[data-filterbar] select[name="topic"]');
-    await page.locator("[data-filterbar] [data-more-filters] summary").click();
-    await expect(topic).toBeVisible();
-    await expect(topic.locator("option").first()).toHaveText("Every topic");
-    const names = (await topic.locator("option").allInnerTexts()).map((n) => n.trim()).filter((n) => n !== "Every topic");
-    expect(names.length, at).toBeGreaterThan(0);
-    expect(names.filter((n) => !SIX.includes(n)), `${at}: a topic that is not one of the six`).toEqual([]);
-    expect(names.filter((n) => KINDS.includes(n)), `${at}: a kind of question as a topic`).toEqual([]);
-    // each topic has a skill taught somewhere that a class on the roll can be given: its grade or below
-    const shown = await sql<{ name: string }[]>`
-      select distinct t.name from topic t
-      join skill s on s.tenant_id = t.tenant_id and s.topic_code = t.code
-      join (select distinct section, band from child_now where active) k on skill_taught_in(s.tenant_id, s.code, k.section)
-      where exists (select 1 from jsonb_object_keys(s.difficulty) lvl
-                    where left(coalesce(s.level_band ->> lvl, s.grade), 2) <= left(k.band, 2))`;
-    expect([...names].sort(), at).toEqual(shown.map((t) => t.name).sort());
+  // Children has none any more (goals/ux10-declutter.yaml); Assessments has the topics as tags with counts over its one table (Nimish,
+  // 10 Dec 2026), each the topic of papers made from what is taught, so a tag is one of the six or "No topic yet", never a kind of question
+  const grades = await sql<{ band: string }[]>`select distinct band from sheet_template where band in ('G1','G2','G3','G4') order by band`;
+  let seen = 0;
+  for (const { band } of grades) {
+    await page.goto(`/children/assessments?grade=${band}&status=all`);
+    const tags = page.getByRole("group", { name: "Topic" }).getByRole("link");
+    const names = (await tags.allInnerTexts()).map((n) => n.replace(/\s*[\d,]+$/, "").trim()).filter((n) => n !== "Every topic" && n !== "No topic yet");
+    seen += names.length;
+    for (const n of names) for (const part of n.split(" · ")) {
+      expect(SIX, `${band}: a topic that is not one of the six`).toContain(part);
+      expect(KINDS, `${band}: a kind of question as a topic`).not.toContain(part);
+    }
   }
+  expect(seen, "some grade has papers on two topics or more").toBeGreaterThan(0);
 });

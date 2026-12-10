@@ -78,8 +78,9 @@ test("an assessment is named from its sheet, never from its file; the file is to
   const r = row(page);
   await expect(r).toHaveCount(1);
   const name = r.locator("a[data-assessment-row]");
-  // ADR 0213 B2: the row says the skill (and its one level); class, kind and day are their own columns; the full name is the link's title
-  await expect(name).toHaveText(new RegExp(`^${skillName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?: · (?:Easy|Medium|Hard|Advance))?$`));
+  // ADR 0213 B2: the row says the skill (and its one level, and its topic while every topic is shown); class, kind and day are their own
+  // columns; the full name is the link's title
+  await expect(name).toHaveText(new RegExp(`^(?:[^·]+ · )?${skillName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?: · (?:Easy|Medium|Hard|Advance))?$`));
   await expect(name).toHaveAttribute("title", new RegExp(`^[^·]+ · ${skillName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?: · (?:Easy|Medium|Hard|Advance))? · Class assessment · Grade 2 · ${SECTION} · \\d{2}-[A-Z][a-z]{2}-\\d{4}$`));
   await expect(name).not.toContainText(/\.pdf|IMG_/);
   // the file is a line of the Reading view, against the assessment its codes belong to
@@ -129,15 +130,16 @@ test("a home assessment waits for approval, its row has no Approve for all, and 
   await page.goto(table(`class=${SECTION}&kind=focus`));
   const home = row(page, "focus~");
   await expect(home).toHaveCount(1);
-  await expect(home).toContainText("Waits for approval");
+  await expect(home.locator("[data-assessment-next]")).toHaveAttribute("data-stage", "approve");
   await expect(page.getByText(/approve all/i)).toHaveCount(0);
   await expect(page.getByRole("button", { name: /approve all/i })).toHaveCount(0);
   await page.goto(table(`class=${SECTION}&kind=assessment`));
-  await expect(row(page)).not.toContainText("Waits for approval");
+  await expect(row(page).locator("[data-assessment-next]")).not.toHaveAttribute("data-stage", "approve");
 });
 
-// ADR 0213 B2: no pages; a topic's papers past ten fold apart, ten to a fold, newest first
-test("the list is newest first, ten to a fold: a topic's older papers fold apart", async ({ page }) => {
+// ADR 0213 B2, then Nimish on live (10 Dec 2026, "never ending tables"): no pages and no folds inside the table; ten rows at most,
+// the most urgent and then the newest first, and the rest said under it, reached by a narrower tag or week
+test("the list is newest first, ten at most: the rest are said under the table, never folded inside it", async ({ page }) => {
   const long = "U81-LONG";
   const kids = await aClass(sql, long, "G2", ["Esha"]);
   const [t] = await sql<{ tenant_id: string; sheet_template_id: string }[]>`select tenant_id, sheet_template_id from sheet_instance where qr_code = ${QR.asha}`;
@@ -151,11 +153,12 @@ test("the list is newest first, ten to a fold: a topic's older papers fold apart
   }
   await page.goto(table(`class=${long}`));
   const rows = page.locator("tr[data-assessment]");
-  await expect(rows).toHaveCount(12);
+  await expect(rows).toHaveCount(10);
   // newest first: the week made last is at the top
   await expect(rows.first()).toHaveAttribute("data-assessment", new RegExp("2026-W21~"));
-  await expect(page.locator("tbody:not([hidden])").filter({ has: rows.first() }).locator("tr[data-assessment]")).toHaveCount(10);
-  await expect(page.locator("[data-topic-older]")).toContainText("older: papers 11 to 12 of 12");
+  await expect(page.locator("[data-hidden-rows]")).toHaveAttribute("data-hidden-rows", "2");
+  await expect(page.locator("[data-hidden-rows]")).toContainText("10 of 12 shown");
+  await expect(page.locator("tr[data-fold]")).toHaveCount(0);
 });
 
 // Page charter B6: the two blocks above the list are gone. Make an assessment is the page's one primary action, above the list, the four

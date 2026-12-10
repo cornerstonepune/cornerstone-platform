@@ -29,8 +29,10 @@ export type Filter = {
 /** One choice of a segmented control: its words, how many rows it holds, and the state its dot is drawn in (none: no dot). */
 export type Segment = { value: string; label: string; count?: number; state?: Tone };
 /** A segmented control (as DS-kit .seg): the few choices a list is cut by (All, To do, Done) as one pill-shaped switch, each with its count and a state dot.
- *  `value` is the chosen one ("" or none: `all`). It is a set of links, so the choice is in the address like every other filter. */
-export type Segments = { name: string; label: string; all: Segment; options: readonly Segment[]; value?: string };
+ *  `value` is the chosen one ("" or none: `all`). It is a set of links, so the choice is in the address like every other filter.
+ *  Without `all` one choice is always on (a grade at a time). Several segmented controls (grade, then stage, then topic) are filter tags
+ *  with counts over ONE table (Nimish, 10 Dec 2026: "summaries are filter tags with counts"): the first sits in the row, each other on a line of its own. */
+export type Segments = { name: string; label: string; all?: Segment; options: readonly Segment[]; value?: string };
 const SEG_STATE: Record<Tone, string> = { ok: "ok", wait: "wait", act: "late", quiet: "quiet" };
 
 /** The dropdowns a filter row shows before "More filters" (page charter A4: one row). */
@@ -55,10 +57,11 @@ export function FilterBar({
   shown?: number;
   /** A phone wraps the row onto more lines instead of scrolling it sideways. */
   wrap?: boolean;
-  /** A segmented control at the start of the row. */
-  segments?: Segments;
+  /** A segmented control at the start of the row; more than one: the rest each on a line under it. */
+  segments?: Segments | readonly Segments[];
 }) {
   const form = useRef<HTMLFormElement>(null);
+  const segs: readonly Segments[] = !segments ? [] : "name" in segments ? [segments as Segments] : (segments as readonly Segments[]);
   const on = [
     ...filters.flatMap((f) =>
       f.value && !f.required && !f.starting ? [{ name: f.name, label: `${f.label}: ${f.options.find(([v]) => v === f.value)?.[1] ?? f.value}` }] : [],
@@ -68,7 +71,7 @@ export function FilterBar({
   const href = (without: string[], pick?: [string, string]) => {
     const q = new URLSearchParams();
     for (const [k, v] of Object.entries(keep)) if (v) q.set(k, v);
-    if (segments && segments.value && !without.includes(segments.name)) q.set(segments.name, segments.value);
+    for (const sg of segs) if (sg.value && !without.includes(sg.name)) q.set(sg.name, sg.value);
     if (pick) q.delete(pick[0]);
     if (pick?.[1]) q.set(pick[0], pick[1]);
     for (const f of filters) if (f.value && !without.includes(f.name)) q.set(f.name, f.value);
@@ -83,6 +86,52 @@ export function FilterBar({
   const bare =
     "min-h-[var(--tap)] min-w-0 max-w-48 text-ellipsis cursor-pointer rounded-[var(--radius-pill)] border-0 bg-transparent pr-[var(--space-1)] text-[length:var(--text-secondary)] font-semibold text-[var(--ink)] outline-offset-2 focus-visible:outline-2 focus-visible:outline-[var(--focus)]";
   const moreOn = filters.slice(shown).filter((f) => f.value && !f.required && !f.starting).length;
+  // the search sits at the end of the first line, or of the second when tags take a line of their own
+  const searchBox = search ? (
+          <label className="relative ml-auto flex items-center max-md:ml-0">
+            <span className="sr-only">{search.label ?? "Search the list"}</span>
+            <svg
+              width="15"
+              height="15"
+              viewBox="0 0 16 16"
+              aria-hidden="true"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.7"
+              className="pointer-events-none absolute left-3 text-[var(--ink-muted)]"
+            >
+              <circle cx="7" cy="7" r="4.6" />
+              <path d="M10.6 10.6L14 14" />
+            </svg>
+            <input
+              data-filter=""
+              type="search"
+              name={search.name}
+              defaultValue={search.value ?? ""}
+              placeholder={search.placeholder}
+              autoComplete="off"
+              className={`min-h-[var(--tap)] ${search.wide ? "w-60" : "w-40"} max-w-full rounded-[var(--radius-pill)] border border-[var(--line)] bg-[var(--ground)] pr-[var(--space-3)] pl-9 text-[length:var(--text-body)] text-[var(--ink)] transition-[width,border-color] duration-[var(--motion-fast)] ease-[var(--motion-ease)] placeholder:text-[var(--ink-muted)] focus:w-60 focus:border-[var(--ink)] outline-offset-2 focus-visible:outline-2 focus-visible:outline-[var(--focus)]`}
+            />
+          </label>
+  ) : null;
+  const seg = (sg: Segments) => {
+    const opts = sg.all ? [sg.all, ...sg.options] : sg.options;
+    const cur = sg.all && sg.value === sg.all.value ? "" : (sg.value ?? "");
+    return (
+      <div data-segments={sg.name} role="group" aria-label={sg.label} className="b-seg max-w-full min-w-0 overflow-x-auto">
+        {opts.map((o, i) => {
+          const v = sg.all && i === 0 ? "" : o.value;
+          return (
+            <Link key={o.value || "all"} href={href([], [sg.name, v])} aria-current={cur === v ? "true" : undefined} data-seg={v || "all"} data-state={o.state ? SEG_STATE[o.state] : undefined}>
+              {o.state ? <StateDot /> : null}
+              {o.label}
+              {o.count != null ? <b>{o.count.toLocaleString("en-IN")}</b> : null}
+            </Link>
+          );
+        })}
+      </div>
+    );
+  };
   const drop = (f: Filter) => (
     <label key={f.name} className={chip}>
       <span className="whitespace-nowrap">{f.label}</span>
@@ -129,22 +178,8 @@ export function FilterBar({
         className={`flex flex-wrap items-center gap-[var(--space-2)] ${wrap ? "" : "max-[700px]:flex-nowrap max-[700px]:overflow-x-auto [&>*]:shrink-0"}`}
       >
         {Object.entries(keep).map(([k, v]) => (v ? <input key={k} type="hidden" name={k} value={v} /> : null))}
-        {segments?.value ? <input type="hidden" name={segments.name} value={segments.value} /> : null}
-        {segments ? (
-          <div data-segments role="group" aria-label={segments.label} className="b-seg">
-            {[segments.all, ...segments.options].map((o, i) => {
-              const cur = segments.value === segments.all.value ? "" : (segments.value ?? "");
-              const on = cur === (i === 0 ? "" : o.value);
-              return (
-                <Link key={o.value} href={href([], [segments.name, i === 0 ? "" : o.value])} aria-current={on ? "true" : undefined} data-state={o.state ? SEG_STATE[o.state] : undefined}>
-                  {o.state ? <StateDot /> : null}
-                  {o.label}
-                  {o.count != null ? <b>{o.count.toLocaleString("en-IN")}</b> : null}
-                </Link>
-              );
-            })}
-          </div>
-        ) : null}
+        {segs.map((sg) => (sg.value ? <input key={sg.name} type="hidden" name={sg.name} value={sg.value} /> : null))}
+        {segs[0] ? seg(segs[0]) : null}
         {filters.slice(0, shown).map(drop)}
         {filters.length > shown ? (
           // closed: one button, as tall as the row's dropdowns (stretched to the line). Open (as it stands while one of its filters is on):
@@ -158,33 +193,14 @@ export function FilterBar({
             </div>
           </details>
         ) : null}
-        {search ? (
-          <label className="relative ml-auto flex items-center max-[700px]:ml-0">
-            <span className="sr-only">{search.label ?? "Search the list"}</span>
-            <svg
-              width="15"
-              height="15"
-              viewBox="0 0 16 16"
-              aria-hidden="true"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.7"
-              className="pointer-events-none absolute left-3 text-[var(--ink-muted)]"
-            >
-              <circle cx="7" cy="7" r="4.6" />
-              <path d="M10.6 10.6L14 14" />
-            </svg>
-            <input
-              data-filter=""
-              type="search"
-              name={search.name}
-              defaultValue={search.value ?? ""}
-              placeholder={search.placeholder}
-              autoComplete="off"
-              className={`min-h-[var(--tap)] ${search.wide ? "w-60" : "w-40"} max-w-full rounded-[var(--radius-pill)] border border-[var(--line)] bg-[var(--ground)] pr-[var(--space-3)] pl-9 text-[length:var(--text-body)] text-[var(--ink)] transition-[width,border-color] duration-[var(--motion-fast)] ease-[var(--motion-ease)] placeholder:text-[var(--ink-muted)] focus:w-60 focus:border-[var(--ink)] outline-offset-2 focus-visible:outline-2 focus-visible:outline-[var(--focus)]`}
-            />
-          </label>
-        ) : null}
+        {segs.length < 2 ? searchBox : null}
+        {segs.slice(1).map((sg, i) => (
+          <div key={sg.name} className="flex min-w-0 max-w-full basis-full flex-wrap items-center gap-[var(--space-2)]">
+            <span className="text-[length:var(--text-secondary)] text-[var(--ink-muted)]">{sg.label}</span>
+            {seg(sg)}
+            {i === 0 ? searchBox : null}
+          </div>
+        ))}
         <noscript>
           <button type="submit" className="btn secondary">
             Show

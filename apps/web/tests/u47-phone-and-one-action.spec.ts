@@ -169,7 +169,8 @@ test("on a phone, what needs doing is on the row: an assessment's stage, and why
   const box = await why.boundingBox();
   expect(box!.x + box!.width, "the reason sits inside the screen").toBeLessThanOrEqual(PHONE.width);
   await open(page, "/children/assessments?view=table");
-  const stage = page.locator("tr[data-assessment] td[data-label='Waits for']").first();
+  // where it stands is its one next action (Nimish, 10 Dec 2026: no "Waits for" column saying it twice)
+  const stage = page.locator("tr[data-assessment] td[data-label='Next']").first();
   await expect(stage).toBeVisible();
   const s = await stage.boundingBox();
   expect(s!.x + s!.width, "where an assessment stands sits inside the screen").toBeLessThanOrEqual(PHONE.width);

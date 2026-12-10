@@ -53,7 +53,7 @@ test.afterAll(async () => {
   await sql.end();
 });
 
-const ours = (page: Page) => page.getByRole("table").locator("tbody tr").filter({ hasText: CLASS });
+const ours = (page: Page) => page.getByRole("table").locator(`tbody tr[data-assessment*="~${CLASS}~"]`);
 
 test("the class papers Today counts are the copies the pages it opens show waiting", async ({ page }) => {
   await page.goto(workAt("classpaper", `&class=${CLASS}`));
@@ -64,11 +64,11 @@ test("the class papers Today counts are the copies the pages it opens show waiti
   await page.goto(`/children/assessments?class=${CLASS}&view=table`);
   // made, none yet printed: the next thing is to print them (a class's papers are approved as they are printed)
   await expect(ours(page)).toHaveCount(1);
-  await expect(ours(page).locator('td[data-label="Waits for"]')).toHaveText(/Waits for print/);
+  await expect(ours(page).locator("[data-assessment-next]")).toHaveAttribute("data-stage", "print");
   await expect(ours(page).locator("[data-assessment-next]")).toHaveText("Print");
   // the stage "Approved, to print" holds the class's one assessment
   await page.goto(`/children/assessments?class=${CLASS}&view=table&status=print`);
-  await expect(page.locator('[data-filterbar] select[name="status"] option[value="print"]')).toHaveText("Approved, to print");
+  await expect(page.getByRole("group", { name: "Stage" }).locator('[data-seg="print"]')).toHaveText(/^Waits for print\s*1$/);
   await expect(ours(page), "the class's assessment waiting to be printed").toHaveCount(1);
 
   // the papers Today's line opens, and the assessment's own screen: two copies to approve, the spare among the spare
@@ -79,7 +79,7 @@ test("the class papers Today counts are the copies the pages it opens show waiti
   await expect(line).toHaveAttribute("href", new RegExp(`^/children/assessments\\?class=${CLASS}&`));
   await page.goto((await line.getAttribute("href"))!);
   // its row's next action, Print, is the assessment's own screen (ADR 0213 batch B2: one table)
-  const card = page.locator("tr[data-assessment]").filter({ hasText: CLASS });
+  const card = ours(page);
   await expect(card).toHaveCount(1);
   await expect(card.locator("[data-assessment-next]")).toHaveText("Print");
   await page.goto((await card.locator("[data-assessment-next]").getAttribute("href"))!);

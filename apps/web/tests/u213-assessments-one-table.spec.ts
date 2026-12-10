@@ -84,34 +84,41 @@ test("the one primary action: Make an assessment, typed `make`, opens the four w
   await expect(page).toHaveURL(/make=class/);
 });
 
-test("grade > topic > paper: a grade switch over one table, each topic a group with a heading and its counts", async ({ page }) => {
-  await page.goto(LIST);
+test("one flat table: a grade switch with no every-grade, stage and topic tags with counts, and no group rows inside the table", async ({ page }) => {
+  // Nimish, 10 Dec 2026, on live: "this isnt even a table", "never ending tables ... multiple tables stacked one below another"
+  await page.goto("/children/assessments");
   await expect(page.getByRole("table")).toHaveCount(1);
+  await expect(table(page).locator("tr[data-fold], tr.under")).toHaveCount(0);
+  expect(await table(page).locator("tbody").count()).toBe(1);
   const grades = page.getByRole("group", { name: "Grade" });
-  await expect(grades.getByRole("link").first()).toHaveText(/^Every grade\s*\d+$/);
-  await expect(grades.getByRole("link", { name: /^Grade 2/ })).toBeVisible();
-  // a topic is a group: its heading says how many papers, how many back, how many signed off
-  const groups = table(page).locator("tr[data-fold] h3");
-  expect(await groups.count()).toBeGreaterThan(0);
-  await expect(table(page).locator("tr[data-fold]").first()).toContainText(/\d+ papers? · \d+ of \d+ back · \d+ signed off/);
-  // choosing a grade keeps only its papers
-  await grades.getByRole("link", { name: /^Grade 2/ }).click();
-  await expect(page).toHaveURL(/grade=G2/);
+  await expect(grades.getByRole("link", { name: /^Every grade/ })).toHaveCount(0);
+  await expect(grades.locator("[aria-current=true]")).toHaveCount(1);
+  // the page opens on what needs the educator: the stage tag "Needs you", with its count
+  const stages = page.getByRole("group", { name: "Stage" });
+  await expect(stages.locator("[aria-current=true]")).toHaveText(/^Needs you\s*\d+$/);
+  for (const k of await table(page).locator("[data-assessment-next]").evaluateAll((es) => es.map((e) => e.getAttribute("data-stage"))))
+    expect(["check", "signoff", "approve"]).toContain(k);
+  // never longer than the page's limit
+  expect(await table(page).locator("tr[data-assessment]").count()).toBeLessThanOrEqual(10);
+  // Grade 2, every paper: the tag's count is the rows shown (or the rows shown and the rest said under the table)
+  await page.goto("/children/assessments?grade=G2&status=all");
   await expect(grades.getByRole("link", { name: /^Grade 2/ })).toHaveAttribute("aria-current", "true");
-  expect(await table(page).locator("tr[data-assessment]").count()).toBeGreaterThan(0);
+  const n = Number((await stages.locator("[aria-current=true] b").innerText()).replace(/,/g, ""));
+  const shown = await table(page).locator("tr[data-assessment]").count();
+  const rest = Number((await page.locator("[data-hidden-rows]").getAttribute("data-hidden-rows").catch(() => null)) ?? 0);
+  expect(shown + rest).toBe(n);
 });
 
 test("a row: the paper, its class and day, papers back, checked, signed off, one chip, and the next step as a typed action", async ({ page }) => {
   await page.goto(LIST);
   await expect(table(page).locator("tr[data-assessment]").first()).toBeVisible(); // the page streams: its head is read once its rows are there
-  const heads = (await table(page).locator("thead th").allTextContents()).map((h) => h.trim());
-  expect(heads).toEqual(["", "Paper", "Class", "Day", "Kind", "Back", "Checked", "Signed off", "Waits for", "Next"]);
+  const heads = (await table(page).locator("thead th").allInnerTexts()).map((h) => h.trim());
+  // the next step is the row's state: no "Waits for" column saying it twice
+  expect(heads).toEqual(["", "Paper", "Day", "Kind", "Back", "Checked", "Signed off", "Next"]);
   const row = rowFor(page, /^Check 1 answer$/);
   await expect(row).toHaveCount(1);
-  await expect(row.locator('td[data-label="Class"]')).toHaveText(SECTION);
   await expect(row.locator('td[data-label="Back"]')).toHaveText("2 of 3");
   await expect(row.locator('td[data-label="Signed off"]')).toHaveText("1");
-  await expect(row.locator("[data-block=StatusChip]")).toHaveText("1 answer to judge");
   const next = row.locator("[data-assessment-next]");
   await expect(next).toHaveAttribute("data-action", "check");
   // checking happens on a child's paper itself: the action lands on the first paper waiting for a person
@@ -166,19 +173,22 @@ test("the right side opens from Upload: Copies · Upload · Check · Results; a 
   await panel(page).getByRole("tab", { name: "Copies" }).click();
   for (const n of [ALBA, BEA, CAL, DOT]) await expect(panel(page)).not.toContainText(n);
   await panel(page).locator("[data-panel-close]").click();
-  await expect(panel(page)).toHaveAttribute("data-panel", "summary");
+  await expect(panel(page)).toHaveCount(0);
 });
 
-test("the facts, nothing chosen: papers to check · answers to judge · papers not back · checks overdue", async ({ page }) => {
+test("the counts are filter tags, not boxes: each stage tag's number is its rows, and overdue checks are a line to Across classes", async ({ page }) => {
   await page.goto(LIST);
-  const p = panel(page);
-  await expect(p).toHaveAttribute("data-panel", "summary");
-  const n = async (id: string) => Number((await p.locator(`[data-stat="${id}"] .b-stat-n`).innerText()).replace(/,/g, ""));
-  await expect(p.locator("[data-stat]")).toHaveCount(4);
-  // the class's own rows: Bea's copy is the one paper in and not yet signed off, with one answer to judge
-  expect(await n("to-check")).toBe(1);
-  expect(await n("to-judge")).toBe(1);
-  await expect(p.locator('[data-stat="to-judge"]')).toHaveAttribute("href", /\/children\/assessments\/assessment~U87-BOARD~.+\/2$/);
+  await expect(panel(page)).toHaveCount(0);
+  const stages = page.getByRole("group", { name: "Stage" });
+  const n = async (k: string) => Number(await stages.locator(`[data-seg="${k}"] b`).innerText());
+  // the class's own rows (see the fixture): this week's class paper to check, the home paper to approve, another week's with the children
+  expect(await n("check")).toBe(1);
+  expect(await n("approve")).toBe(1);
+  expect(await n("needs")).toBe(2);
+  expect(await n("upload")).toBe(1);
+  await stages.locator('[data-seg="check"]').click();
+  await expect(page).toHaveURL(/status=check/);
+  await expect(table(page).locator("tr[data-assessment]")).toHaveCount(1);
   // overdue checks: every paper with an answer waiting longer than the school's setting, as Across classes counts them
   const [{ n: overdue }] = await sql<{ n: number }[]>`
     select count(distinct k.id)::int as n from item_result r join capture k on k.id = r.capture_id and k.superseded_by is null
@@ -186,14 +196,14 @@ test("the facts, nothing chosen: papers to check · answers to judge · papers n
     where r.status in ('unreadable', 'needs_teacher') and coalesce(si.section, ch.section) is not null
       and k.created_at < now() - make_interval(hours => (select value::numeric from config where key = 'across.check_overdue_hours')::int)`;
   expect(overdue).toBeGreaterThan(0); // Bea's, read two days ago
-  expect(await n("overdue")).toBe(overdue);
-  await expect(p.locator('[data-stat="overdue"]')).toHaveAttribute("href", "/across");
+  await expect(page.locator("[data-overdue]")).toHaveAttribute("data-overdue", String(overdue));
+  await expect(page.locator("[data-overdue] a")).toHaveAttribute("href", "/across");
 });
 
 test("school words carry a tip: Checked and Signed off say what they mean in place", async ({ page }) => {
   await page.goto(LIST);
-  await expect(page.getByRole("button", { name: 'What "checked" means' })).toBeVisible();
-  await expect(page.getByRole("button", { name: 'What "signed off" means' })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^What "checked" means$/i })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^What "signed off" means$/i })).toBeVisible();
 });
 
 test("Part C: the Upload papers page is gone: its address answers 308 to the list", async ({ page, request }) => {

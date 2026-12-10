@@ -242,39 +242,39 @@ test("the top bar: the menu button is full-size, the student search is a compact
   await page.context().close();
 });
 
-test("Assessments is a table of aligned columns with the one filter row, and a status is an icon, a word and a colour", async ({ browser }) => {
+test("Assessments is a table of aligned columns with the one filter row, and a row's state is its typed next action", async ({ browser }) => {
   const page = await (await browser.newContext({ storageState: SIGNED_IN, viewport: DESKTOP })).newPage();
   await open(page, "/children/assessments?view=table");
   expect(FROZEN["/children/assessments"]).toBeUndefined();
   expect(await breaks(page)).toEqual([]);
   const table = page.locator(".data-table table").first();
-  const heads = (await table.locator("thead th").allTextContents()).map((h) => h.trim());
-  for (const h of ["Paper", "Class", "Back", "Waits for", "Next"]) expect(heads, "columns").toContain(h);
+  const heads = (await table.locator("thead th").allInnerTexts()).map((h) => h.trim());
+  for (const h of ["Paper", "Day", "Back", "Checked", "Next"]) expect(heads, "columns").toContain(h);
   // text left, numbers right, a state in the middle: heading and cells together
   const align = async (name: string) => {
     const i = heads.indexOf(name);
     return table.locator(`tbody tr[data-assessment] td:nth-child(${i + 1})`).first().evaluate((el) => getComputedStyle(el).textAlign);
   };
   expect(await align("Paper")).toBe("left");
-  expect(await align("Waits for")).toBe("center");
-  // every status carries an icon and a word, and is one of the three colours
-  const chips = table.locator("[data-status]");
-  expect(await chips.count()).toBeGreaterThan(0);
-  for (const c of await chips.all()) {
-    await expect(c.locator("svg")).toHaveCount(1);
+  expect(await align("Back")).toBe("right");
+  // where a paper stands is its one next step (Nimish, 10 Dec 2026: no "Waits for" column saying it twice): a typed action, an icon and words
+  const next = table.locator("[data-assessment-next][data-action]");
+  expect(await next.count()).toBeGreaterThan(0);
+  for (const c of await next.all()) {
+    await expect(c.locator("svg").first()).toBeVisible();
     expect((await c.textContent())!.trim().length).toBeGreaterThan(2);
-    expect(["ok", "wait", "act", "quiet"]).toContain(await c.getAttribute("data-tone"));
   }
   // the filter row is in the same place, and a filter shows itself and clears in one click
   const filters = page.locator("[data-filterbar]");
   await expect(filters).toBeVisible();
-  // one row (page charter A4): the first three dropdowns, the rest behind More filters
-  await filters.locator("details[data-more-filters] summary").click();
-  await filters.locator('select[name="kind"]').selectOption("assessment");
-  await expect(page).toHaveURL(/kind=assessment/);
-  await expect(page.locator("[data-active-filters]")).toContainText("Kind: Class assessment");
+  // one row (page charter A4): three dropdowns, nothing behind More filters; the grade, stage and topic are tags
+  await expect(filters.locator("details[data-more-filters]")).toHaveCount(0);
+  const week = await filters.locator('select[name="week"] option').nth(1).getAttribute("value");
+  await filters.locator('select[name="week"]').selectOption(week!);
+  await expect(page).toHaveURL(/week=/);
+  await expect(page.locator("[data-active-filters]")).toContainText("Week:");
   await page.locator("[data-active-filters]").getByRole("link", { name: "Clear" }).click();
-  await expect(page).not.toHaveURL(/kind=/);
+  await expect(page).not.toHaveURL(/week=/);
   await expect(page.locator("[data-active-filters]")).toHaveCount(0);
   await page.context().close();
 });
