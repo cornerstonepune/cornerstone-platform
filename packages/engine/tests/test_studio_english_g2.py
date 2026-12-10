@@ -100,7 +100,9 @@ def _model(monkeypatch) -> list[dict]:
             out = PASS
         elif call["purpose"] == "statement_match":
             first = v["candidates"].splitlines()[0].split("|")[0].strip()
-            out = {"matches": [{"objective_code": first, "relation": "meets", "confidence": 0.9, "reason": "r"}]}
+            out = {
+                "matches": [{"objective_code": first, "relation": "meets", "confidence": 0.9, "reason": "r"}]
+            }
         else:
             inputs = v["inputs"] if isinstance(v["inputs"], dict) else json.loads(v["inputs"])
             line = inputs.get("part") or inputs["text"]
@@ -123,7 +125,9 @@ def _waiting(conn, t) -> int:
     return len(studio_objectives.statements(conn, t, b, waiting=True))
 
 
-def test_english_g2_from_cambridge_0058_reaches_gate_1_on_seeded_rows_with_english_prompts(engine, monkeypatch):
+def test_english_g2_from_cambridge_0058_reaches_gate_1_on_seeded_rows_with_english_prompts(
+    engine, monkeypatch
+):
     client, conn = engine
     t = rows.tenant(conn)
     _cambridge_words_as_live_holds_them(conn)
@@ -136,8 +140,14 @@ def test_english_g2_from_cambridge_0058_reaches_gate_1_on_seeded_rows_with_engli
     got = client.post(
         "/studio/builds",
         headers=H,
-        json={"actor": lead, "subject": SUBJECT, "grade": GRADE, "source_kind": "framework", "source_ref": FW,
-              "strands": []},  # fmt: skip
+        json={
+            "actor": lead,
+            "subject": SUBJECT,
+            "grade": GRADE,
+            "source_kind": "framework",
+            "source_ref": FW,
+            "strands": [],
+        },  # fmt: skip
     )
     assert got.status_code == 202, got.text
     build = got.json()["build"]
