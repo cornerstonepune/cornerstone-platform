@@ -76,7 +76,6 @@ export default async function Notes({ searchParams }: { searchParams: Promise<Q>
   const oldest = all.find((n) => n.state === "to_confirm" || n.state === "fix_this");
   const title = (n: Row) => noteTitle(n, names);
   const when = (n: Row) => new Date(n.received_at).toLocaleString("en-IN", { timeZone: zone, day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false });
-  const named = (n: Row) => `${n.children.length} ${n.children.length === 1 ? "child" : "children"} named`;
   const paged = pageOf(all, Number(q.page) || 1);
   const kid = (id: string) => kids[id];
   const count = (k: string) => all.filter((n) => group(n) === k).length;
