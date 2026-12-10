@@ -50,17 +50,7 @@ export async function across(actor: string, me: Who): Promise<Across> {
       group by o.tenant_id, o.section, o.class_band, o.subject, o.week
       order by grade_ord(o.tenant_id, o.class_band), o.section, o.subject`,
     // answers waiting for a person longer than the threshold since their paper was read
-    sql<Overdue[]>`
-      select coalesce(si.section, ch.section) as section, class_band(si.tenant_id, coalesce(si.section, ch.section)) as band,
-             count(*)::int as answers, count(distinct k.id)::int as papers,
-             to_char(min(k.created_at) at time zone (select value #>> '{}' from config where key = 'school.time_zone'), 'YYYY-MM-DD') as oldest
-      from item_result r join capture k on k.id = r.capture_id and k.superseded_by is null
-      join sheet_instance si on si.id = k.sheet_instance_id left join child_now ch on ch.id = si.child_id
-      where r.status in ('unreadable', 'needs_teacher') and coalesce(si.section, ch.section) is not null
-        and not exists (select 1 from answer_left_out x where x.item_result_id = r.id)
-        and ${seesSheet(me, sql`si.id`)}
-        and k.created_at < now() - make_interval(hours => (select value::numeric from config where key = 'across.check_overdue_hours')::int)
-      group by 1, 2 order by min(k.created_at)`,
+    overdueChecks(me),
     // a child's paper given (or printed, where no one said the day) longer ago than the threshold and not back; a child
     // said to be away is carried, not missing (w2_print/given.py)
     sql<Missing[]>`
@@ -104,6 +94,34 @@ export async function across(actor: string, me: Who): Promise<Across> {
       join topic t on t.tenant_id = ss.tenant_id and t.code = ss.topic_code where s.kind = 'written'`,
   ]);
   return { stages, overdue, missing, struggling, days: limits.days, hours: limits.hours, subjects };
+}
+
+/** The classes with answers waiting for a person longer than the threshold (`across.check_overdue_hours`) since their paper
+ *  was read, of the papers the person sees: the Across page's list, and the Assessments page's "checks overdue" number. */
+export function overdueChecks(me: Who) {
+  return sql<Overdue[]>`
+      -- the answers left out of the marks, worked out once (asked per answer, the view was rebuilt for each: ~0.5 s)
+      with left_out_now as materialized (select distinct item_result_id from answer_left_out)
+      select coalesce(si.section, ch.section) as section, class_band(si.tenant_id, coalesce(si.section, ch.section)) as band,
+             count(*)::int as answers, count(distinct k.id)::int as papers,
+             to_char(min(k.created_at) at time zone (select value #>> '{}' from config where key = 'school.time_zone'), 'YYYY-MM-DD') as oldest
+      from item_result r join capture k on k.id = r.capture_id and k.superseded_by is null
+      join sheet_instance si on si.id = k.sheet_instance_id left join child_now ch on ch.id = si.child_id
+      where r.status in ('unreadable', 'needs_teacher') and coalesce(si.section, ch.section) is not null
+        and not exists (select 1 from left_out_now x where x.item_result_id = r.id)
+        and ${seesSheet(me, sql`si.id`)}
+        and k.created_at < now() - make_interval(hours => (select value::numeric from config where key = 'across.check_overdue_hours')::int)
+      group by 1, 2 order by min(k.created_at)`;
+}
+
+/** The Assessments page's "checks overdue" number (page charter B6): the papers with answers waiting too long, and how long
+ *  is too long. Only these two queries: the rest of `across()` is the Across page's, and asked here it cost a second a load. */
+export async function overdueSummary(me: Who): Promise<{ papers: number; hours: number }> {
+  const [rows, [{ hours }]] = await Promise.all([
+    overdueChecks(me),
+    sql<{ hours: number }[]>`select (select value::numeric from config where key = 'across.check_overdue_hours')::int as hours`,
+  ]);
+  return { papers: rows.reduce((s, o) => s + o.papers, 0), hours };
 }
 
 /** Where a class's newest assessment stands, in the Assessments list's words: its least advanced copies first. */

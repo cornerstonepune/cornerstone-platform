@@ -1,5 +1,12 @@
 import { sql } from "./db";
 import { seesSheet, type Who } from "./reach";
+import { paperRows, setKeyExpr, weekExpr, weekLabelOf } from "./papers-cte";
+
+// The papers themselves and the expressions they share, written in lib/papers-cte.ts (this file is at its size ceiling)
+export const papersCte = paperRows;
+export const weekSql = weekExpr;
+export const weekOf = weekLabelOf;
+export const setKeySql = setKeyExpr;
 
 // Papers (goals/u9-papers.yaml): every paper, made to signed off, in one list. Nimish, 2026-09-30: "one list of papers
 // with the right filtration and all, and a good view". Where each answer stands is the engine's (item_result, and the
@@ -95,22 +102,6 @@ export type PaperListRow = {
 
 const LIMIT = 300;
 
-/** Which assessment a paper is one of, apart from its kind, class and week (goals/ui5-assessments-readable.yaml): a skill set
- *  or worksheet; none for a class's home assessments and chosen papers, which its class, week and kind already name. One
- *  definition, for the list of assessments and for the queue of answers to check. `si` and `t` are the query's aliases. */
-/** A paper's week as people name it (CP-27: the column holds the week's Monday): its ISO label, "2026-W40", or an old
- *  paper's own label ("Sep W1"), which stays in its key with no date. */
-export const weekSql = (si: string, t: string) => sql`
-  coalesce(to_char(coalesce(${sql(si)}.week, ${sql(t)}.week), 'IYYY-"W"IW'), ${sql(si)}.key ->> 'week', ${sql(t)}.key ->> 'week')`;
-
-/** A `week` column's ISO label ("2026-W40"), to compare with a week as a page names it. */
-export const weekOf = (alias: string) => sql`to_char(${sql(alias)}.week, 'IYYY-"W"IW')`;
-
-export const setKeySql = (si: string, t: string) => sql`
-  case when coalesce(${sql(si)}.kind, 'earlier') in ('focus', 'custom') then null
-       when ${sql(t)}.skill_set_code is null and ${sql(si)}.key ? 'areas' then 'areas:' || (${sql(si)}.key -> 'areas')::text
-       else coalesce(${sql(t)}.skill_set_code, ${sql(t)}.id::text) end`;
-
 /** A group of papers' signature, as `sigOf` (lib/assessment-steps.ts) writes it: the eight facts its next step is read from
  *  (the second is 2 where every printed copy is held away), so a stage can be chosen in the database. Used inside the
  *  grouped query over `papers`. */
@@ -124,95 +115,6 @@ export const sigSql = () => sql`
          (count(*) filter (where stage = 'scanned' and answers = 0) > 0)::int,
          (coalesce(sum(waiting), 0) > 0)::int,
          (kind = 'focus')::int)`;
-
-/** The papers themselves, each with its stage and counts, before any filter. Void papers are left out. A function, not
- *  a constant: `sql` is touched only when data is asked for (lib/db.ts), never when the page is imported to build. */
-export const papersCte = () => sql`
-  papers_raw as (
-    select si.id, si.tenant_id, si.qr_code as qr, coalesce(si.kind, 'earlier') as kind, si.child_id, ch.roll_no, t.difficulty as level,
-           -- a child's copy is at the child's grade, a spare at its class's (class_band, the one rule), and only a paper
-           -- given to no class at its worksheet's (goals/ux2-one-count-one-thing.yaml)
-           coalesce(si.section, ch.section) as section, coalesce(ch.band, cls.band, t.band) as band, cls.band as class_band,
-           ${weekSql("si", "t")} as week,
-           si.child_id is null and si.section is not null and not a.read as spare,
-           coalesce(t.key ->> 'date', si.created_at::date::text) as day, si.created_at,
-           coalesce(ss.name || coalesce(' · ' || t.difficulty, ''), t.key ->> 'title', drawn.title, t.code, t.batch_id,
-                    si.qr_code) as title,
-           case when not a.read and si.kind = 'focus' and exists (
-                  select 1 from sheet_instance n where n.kind = 'focus' and n.child_id = si.child_id
-                    and n.week = si.week and n.created_at > si.created_at and n.print_status <> 'void') then 'replaced'
-                when not a.read then case when si.print_status = 'new' then 'made' else 'printed' end
-                when a.n - a.left_out = 0 or a.waiting > 0 then 'scanned'
-                when a.candidate > 0 then 'checked'
-                else 'signed off' end as stage,
-           a.waiting, a.right, a.scored, a.blank, a.left_out, a.n as answers,
-           -- not back, and the educator's newest word on it is "away": held for later (w2_print/given.py)
-           not a.read and coalesce(ab.away, false) as away,
-           -- one assessment (goals/ui5-assessments-readable.yaml): a kind of paper given to a class in a week on one
-           -- skill set (each child a worksheet of its own, the same skill) or on one worksheet; a class's home
-           -- assessments and chosen papers for a week are one assessment, each child's drawn for them
-           -- a class paper made in the maker is drawn for each child on a worksheet of its own: it is one assessment by
-           -- its skills and levels, which every child's copy names (goals/ux5-papers-grouped.yaml) — it was a row a child
-           ${setKeySql("si", "t")} as set_key, t.source = 'focus' and si.child_id is not null as drawn,
-           coalesce(ss.name, t.key ->> 'title', drawn.title, t.code, t.batch_id, si.qr_code) as set_name,
-           -- the subject of its questions' topics (one of them, by code, where a paper spans two)
-           tk.subject_code,
-           -- the topics its questions are on, and the skills' names: its skill set's, or each of its questions' own
-           coalesce(tk.topics, '{}'::text[]) as topics, coalesce(tk.skill_names, '{}'::text[]) as skill_names
-    from sheet_instance si
-    join sheet_template t on t.id = si.sheet_template_id
-    left join child_now ch on ch.id = si.child_id
-    left join (select k.tenant_id, k.section, class_band(k.tenant_id, k.section) as band
-               from (select distinct tenant_id, section from child_now where active) k) cls
-      on cls.tenant_id = si.tenant_id and cls.section = coalesce(si.section, ch.section)
-    left join skill ss on ss.tenant_id = t.tenant_id and ss.code = t.skill_set_code
-    -- the newest word on each paper stands: away, or back (read once, not once a paper)
-    left join (select distinct on (request ->> 'qr') request ->> 'qr' as qr, (request ->> 'away')::boolean as away
-               from flow_run where flow = 'absent' order by request ->> 'qr', started_at desc, id desc) ab on ab.qr = si.qr_code
-    -- a paper drawn for one child (a home assessment, a paper an educator chose) names no skill set of its own: its
-    -- title is its questions' skill sets and levels, in the order they stand on the page
-    left join lateral (
-      select string_agg(x.name || ' · ' || x.difficulty, ' + ' order by x.first) as title
-      from (select s.name, i.difficulty, min(o.n) as first
-            from unnest(t.item_ids) with ordinality o(id, n)
-            join item i on i.id = o.id
-            join skill s on s.tenant_id = i.tenant_id and s.code = i.skill_set_code
-            group by s.name, i.difficulty) x
-    ) drawn on ss.name is null
-    cross join lateral (
-      select exists (select 1 from capture k where k.sheet_instance_id = si.id and k.superseded_by is null) as read,
-             count(r.id)::int as n,
-             count(*) filter (where r.status in ('unreadable', 'needs_teacher') and lo.item_result_id is null)::int as waiting,
-             count(*) filter (where r.state = 'candidate' and lo.item_result_id is null)::int as candidate,
-             count(*) filter (where r.status = 'correct' and lo.item_result_id is null)::int as right,
-             count(*) filter (where r.status in ('correct', 'wrong', 'blank') and lo.item_result_id is null)::int as scored,
-             count(*) filter (where r.status = 'blank' and lo.item_result_id is null)::int as blank,
-             count(*) filter (where lo.item_result_id is not null)::int as left_out
-      from capture k join item_result r on r.capture_id = k.id left join answer_left_out lo on lo.item_result_id = r.id
-      where k.sheet_instance_id = si.id and k.superseded_by is null
-    ) a
-    cross join lateral (
-      select array_agg(distinct s.topic_code) filter (where s.topic_code is not null) as topics, array_agg(distinct s.name) as skill_names,
-             min(tp.subject_code) as subject_code
-      -- its questions' skill sets first, then the skills by them: one lookup for topics, names and subject, and only the
-      -- paper's own skills are read, never every skill there is (ADR 0134)
-      from (select array_agg(distinct i.skill_set_code) as codes from item i where i.id = any(t.item_ids)) x
-      join skill s on s.tenant_id = t.tenant_id and (s.code = t.skill_set_code or s.code = any(x.codes))
-      left join topic tp on tp.tenant_id = s.tenant_id and tp.code = s.topic_code
-    ) tk
-    where si.print_status <> 'void'
-  ),
-  -- an extra copy: a child's copy of an assessment never handed back, beside another copy of the same assessment that is
-  -- read. A second batch of the same class's papers (the pack made twice) gives every child a second sheet; the read
-  -- one is the child's copy and this is said apart, never counted as a second child (goals/dup_answers_listed_twice.yaml)
-  papers as (
-    select r.*, r.set_key is not null and r.child_id is not null and r.stage in ('made', 'printed')
-           and exists (select 1 from papers_raw o
-                       where o.id <> r.id and o.child_id = r.child_id and o.kind = r.kind and o.section is not distinct from r.section
-                         and o.week is not distinct from r.week and o.set_key = r.set_key
-                         and o.stage in ('scanned', 'checked', 'signed off')) as extra
-    from papers_raw r
-  )`;
 
 /** Every filter but the stage: the stage counts are counted across stages. Only the papers a person sees (`staff_sees`). */
 export const narrowed = (f: PaperFilter, me: Who) => sql`
@@ -311,6 +213,8 @@ export type AssessmentRow = {
   levels: string[];
   /** The first of its copies waiting to be signed off, where its row's action opens. */
   signId: string | null;
+  /** The roll number of the first of its children's copies (by roll) with answers waiting for a person. */
+  judgeRoll: string | null;
   /** The codes of the topics its questions are on, and the names of their skills. */
   topics: string[];
   skills: string[];
@@ -354,6 +258,8 @@ export async function assessmentList(
            sum(waiting)::int as waiting, count(*) filter (where stage = 'scanned' and answers = 0)::int as unread, max(day) as day,
            coalesce(array_agg(distinct level) filter (where level is not null and not spare), '{}') as levels,
            (array_agg(id order by roll_order(roll_no), qr) filter (where stage = 'checked'))[1] as "signId",
+           -- the first child's copy, by roll, with answers waiting for a person: where "answers to judge" opens
+           (array_agg(roll_no order by roll_order(roll_no), roll_no, qr) filter (where waiting > 0 and roll_no is not null))[1] as "judgeRoll",
            coalesce(sum("right") filter (where stage in ('checked', 'signed off')), 0)::int as "right",
            coalesce(sum(scored) filter (where stage in ('checked', 'signed off')), 0)::int as scored,
            coalesce(sum(left_out), 0)::int as left_out,
