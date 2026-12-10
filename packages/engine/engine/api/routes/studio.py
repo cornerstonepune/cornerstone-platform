@@ -14,8 +14,7 @@ keyed = APIRouter(dependencies=[Depends(require_engine_key)])
 def builds(actor: str, conn=Depends(get_conn, scope="function"), tenant=Depends(get_tenant_id)) -> dict:
     """Every curriculum being built, each with its ten steps and two gates, each step's latest run and what the build's
     runs cost; the month's Studio spend against the campaign caps. 403 without the `curriculum` right."""
-    studio_staff(conn, actor)
-    return studio_run.home(conn, tenant)
+    return studio_run.home(conn, tenant, studio_staff(conn, actor))
 
 
 @keyed.get("/studio/builds/{build_id}")

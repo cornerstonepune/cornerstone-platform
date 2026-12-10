@@ -75,10 +75,25 @@ def progress(conn: db.Conn, tenant: db.Id, found: dict[str, Any]) -> dict[str, A
     return found
 
 
-def home(conn: db.Conn, tenant: db.Id) -> dict[str, Any]:
-    """The Studio's home: every build (`studio.builds`) with what its Studio runs cost and each step's latest run, and
-    the school month's spend on Studio runs against each campaign the Studio's steps spend from (`llm.campaigns`)."""
+def home(conn: db.Conn, tenant: db.Id, me: db.Id) -> dict[str, Any]:
+    """The Studio's home: every build (`studio.builds`) with what its Studio runs cost, each step's latest run and the
+    build's named signer (config `curriculum.signer.<subject>`, None where none is named); the school month's spend on
+    Studio runs against each campaign the Studio's steps spend from (`llm.campaigns`); and `me`, the person and the
+    roles they hold today, so the page says which waits are theirs."""
     every = studio.builds(conn, tenant)
+    for b in every:
+        named = settings.config(conn, f"curriculum.signer.{b['subject']}", tenant=tenant)
+        b["signer"] = str(named) if named else None
+    today = settings.school_today(conn, tenant)
+    roles = [
+        r["code"]
+        for r in conn.execute(
+            "select s.role_code as code from staff s where s.id = %(s)s and s.role_code is not null"
+            " union select g.role_code from staff_role_grant g where g.staff_id = %(s)s and g.valid_from <= %(d)s"
+            " and (g.valid_to is null or g.valid_to > %(d)s) order by 1",
+            {"s": me, "d": today},
+        )
+    ]
     spent = {
         r["build"]: float(r["inr"])
         for r in conn.execute(
@@ -112,7 +127,11 @@ def home(conn: db.Conn, tenant: db.Id) -> dict[str, Any]:
                     "spent_inr": round(got["spent_usd"] * rate, 2),
                 }
             )
-    return {"builds": every, "spend": {"month_inr": month, "caps": caps}}
+    return {
+        "builds": every,
+        "spend": {"month_inr": month, "caps": caps},
+        "me": {"id": str(me), "roles": roles},
+    }
 
 
 def _build(conn: db.Conn, tenant: db.Id, build_id: str) -> dict[str, Any]:
