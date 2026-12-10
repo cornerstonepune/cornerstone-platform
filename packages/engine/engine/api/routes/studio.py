@@ -5,7 +5,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query
 from pydantic import BaseModel
 
 from engine.api.deps import get_conn, get_tenant_id, require_engine_key, studio_staff
-from engine.curriculum import studio, studio_fix, studio_run, studio_work
+from engine.curriculum import studio, studio_fix, studio_lesson, studio_run, studio_work
 
 keyed = APIRouter(dependencies=[Depends(require_engine_key)])
 
@@ -28,6 +28,20 @@ def one_build(
     if found is None:
         raise HTTPException(status_code=404, detail="The school has no such curriculum.")
     return {"build": studio_run.progress(conn, tenant, found)}
+
+
+@keyed.get("/studio/builds/{build_id}/lessons/{code}")
+def one_lesson(
+    build_id: str, code: str, actor: str, conn=Depends(get_conn, scope="function"), tenant=Depends(get_tenant_id)
+) -> dict:
+    """One lesson of a curriculum (#1396): Engage, Understand, Connect in order, code's checks, the checker's note, its
+    objective's questions at each level and its signatures. 403 without the `curriculum` right; 404 for a lesson not of
+    this curriculum."""
+    sid = studio_staff(conn, actor)
+    try:
+        return {"lesson": studio_lesson.lesson(conn, tenant, build_id, code, sid)}
+    except studio.Refused as no:
+        raise HTTPException(status_code=no.status, detail=str(no)) from no
 
 
 class Fix(BaseModel):
