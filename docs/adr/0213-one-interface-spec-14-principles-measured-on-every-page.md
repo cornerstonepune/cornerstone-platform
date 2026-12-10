@@ -1,7 +1,7 @@
 # 0213 — One interface spec: 14 principles, measured on every page
 
 Date: 2026-12-10
-Goal: every console and parent page passes the 12 measured principles at 1440 px and 390 px (`docs/ux/GOAL.md`, `docs/ux/scoreboard.json`).
+Goal: none — a rule, measured by `node docs/ux/sweep.mjs` against `docs/ux/GOAL.md` (every page 12/12 at 1440 and 390 px), not by a test.
 Status: ACCEPTED. Nimish, 10 Dec 2026: the spec (Claude Doc "Console interface spec and test plan") approved 12:38 IST; the four
 sample pages (`design/wireframes/SO-ux-kit.html`) approved 12:52 IST with "bigger fonts, as much white background as possible,
 alignments … this should become the whole design system for everything going ahead; remove everything else".
