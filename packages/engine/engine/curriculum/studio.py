@@ -167,6 +167,10 @@ _ANSWERS: dict[str, LiteralString] = {
     " left join skill s on s.tenant_id = q.tenant_id and s.code = q.skill_set_code"
     " where lo.tenant_id = %(t)s and lo.subject_code = %(subject)s and lo.band = %(grade)s and not lo.retired"
     " group by lo.code, lo.title, lo.ord order by lo.ord nulls last, lo.code",
+    # the lessons of the build's units, in unit then lesson order: a list only (editing a lesson is ticket 07)
+    "lessons": "select l.code, l.lo_code as lo, l.title, l.engage_kind as opens_with, l.minutes, l.status,"
+    " l.pre_educator from lesson l join curriculum_unit u on u.tenant_id = l.tenant_id and u.code = l.unit_code"
+    " where l.tenant_id = %(t)s and u.subject_code = %(subject)s and u.grade = %(grade)s order by u.ord, l.ord",
 }
 
 # A step's mappings, by its key: the links it made between rows. Parameters as _OUTPUT's.
