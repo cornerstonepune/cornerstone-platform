@@ -7,3 +7,4 @@ Open:
 - Setup home P7: h1 "Setup" vs menu "School setup". Changing the h1 needs a u73 test change (plan-only, Nimish's OK).
 - Live check 18:35 UTC found wraps from longer live values; fixed in the follow-up PR. Re-check on live after it deploys.
 - Question bank, Roles phone length, Curriculum check / sign-off / skills lengths: curriculum pages belong to the curriculum thread.
+- 21:10 UTC follow-up PR: Catalogue 12 rows, Roles phone tap height, Staff class cell. Open: Roles length, How it works phone length, P7 (needs Nimish OK for a test change).

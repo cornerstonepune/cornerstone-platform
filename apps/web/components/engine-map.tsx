@@ -39,20 +39,20 @@ export function EngineMap({ counts, idPrefix = "", builders = false }: { counts:
       cell: (s) => (
         <div className="grid gap-[var(--space-0)]">
           <span id={`${idPrefix}${s.code}`} className="scroll-mt-6"><b>{s.code} {s.name}</b></span>
-          <span className="text-[length:var(--text-label)] text-[var(--ink-muted)]">{firstLine(s.does)}</span>
+          <span className="text-[length:var(--text-label)] text-[var(--ink-muted)] max-md:hidden">{firstLine(s.does)}</span>
         </div>
       ),
     },
     {
-      key: "built", label: "Now", width: "9rem", value: (s) => BUILT[s.built].words,
+      key: "built", label: "Now · who", width: "10rem", value: (s) => BUILT[s.built].words,
       cell: (s) => (
         <div className="grid justify-items-start gap-[var(--space-0)]">
           <StatusChip state={BUILT[s.built].state} words={BUILT[s.built].words} />
           {s.subject.any ? null : <StatusChip state="waiting" words="one subject only" />}
+          <span className="text-[length:var(--text-label)] text-[var(--ink-muted)]">{s.who}</span>
         </div>
       ),
     },
-    { key: "who", label: "Who", width: "9rem", value: (s) => s.who },
     {
       key: "made", label: "Made so far", width: "10rem", value: (s) => s.code,
       cell: (s) => (
