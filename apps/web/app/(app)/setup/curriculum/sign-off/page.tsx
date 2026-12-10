@@ -2,6 +2,7 @@ import Link from "@/components/link";
 import { Screen } from "@/components/app-frame";
 import { DataTable } from "@/components/data-table";
 import { EmptyState } from "@/components/empty-state";
+import { TaughtAs } from "@/components/taught-as";
 import { StatTiles } from "@/components/stat-tile";
 import { requireStaff } from "@/lib/auth";
 import { signoff, type Kind, type Link as L, type Signoff } from "@/lib/curriculum-signoff";
@@ -77,7 +78,7 @@ export default async function SignOffPage({ searchParams }: { searchParams: Prom
     { key: "level", label: "Stage", width: "6rem", value: (l) => l.level },
     { key: "words", label: "Cambridge says", value: (l) => short(l.words) },
     { key: "lo", label: "Objective", width: "9rem", value: (l) => l.lo },
-    { key: "title", label: "Our words", value: (l) => l.title },
+    { key: "title", label: "Our words", value: (l) => l.title, cell: (l) => <TaughtAs title={l.title} taught={l.taught_as} /> },
     { key: "relation", label: "How it covers", width: "8rem", value: (l) => l.relation.replace("_", " "), tone: (l) => (l.relation === "extends" ? "wait" : l.relation === "meets" ? "ok" : null) },
     { key: "peek", label: "Words", width: "6rem", value: () => "Details", cell: words },
   ];
@@ -101,7 +102,7 @@ export default async function SignOffPage({ searchParams }: { searchParams: Prom
     { key: "kind", label: "Kind of question", width: "12rem", value: (k) => k.key },
     { key: "ex", label: "Example questions", value: (k) => k.examples.join(" · ") || "No active question yet" },
     { key: "lo", label: "Objective", width: "9rem", value: (k) => k.lo },
-    { key: "title", label: "Our words", value: (k) => k.title },
+    { key: "title", label: "Our words", value: (k) => k.title, cell: (k) => <TaughtAs title={k.title} taught={k.taught} /> },
     { key: "why", label: withPick ? "Why it is here" : "Why it was chosen", value: (k) => k.reason },
     ...(withPick && mine
       ? [{ key: "call", label: "Your pick", width: "17rem", value: () => "Use", cell: (k: Kind) => (

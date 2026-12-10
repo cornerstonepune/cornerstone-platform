@@ -64,7 +64,7 @@ export default async function ChildReportPage({ params, searchParams }: { params
             />
           </div>
         ) : null}
-        <ChildReport keyOf={key} copy={copy} />
+        <ChildReport keyOf={key} copy={copy} title={report.title} />
       </div>
     </Screen>
   );

@@ -69,8 +69,18 @@ def gather(conn: db.Conn, t: db.Id) -> dict[str, list[dict]]:
                 " count(distinct o.item_result_id) filter (where o.lo_code is not null) as linked,"
                 " count(distinct o.child_id) as children,"
                 " count(distinct o.child_id) filter (where o.lo_code is not null) as children_linked,"
-                " count(distinct o.lo_code) as objectives_reached"
+                " count(distinct o.lo_code) as objectives_reached,"
+                # Nimish, 10 Dec: every answer keeps its level (Easy..Advance)? on the question, or on its paper
+                " count(distinct o.item_result_id) filter (where i.source = 'legacy') as old_papers,"
+                " count(distinct o.item_result_id) filter (where i.difficulty is not null) as level_on_question,"
+                " count(distinct o.item_result_id) filter (where st.difficulty is not null) as level_on_paper,"
+                " count(distinct o.item_result_id) filter (where i.difficulty is null and st.difficulty is null"
+                " and st.level is not null) as paper_level_word_only,"
+                " count(distinct o.item_result_id) filter (where coalesce(i.difficulty, st.difficulty) is null) as no_level"
                 " from evidence_objective o join child_now c on c.id = o.child_id"
+                " join item_result r on r.id = o.item_result_id join item i on i.id = r.item_id"
+                " left join capture cp on cp.id = r.capture_id left join sheet_instance si on si.id = cp.sheet_instance_id"
+                " left join sheet_template st on st.id = si.sheet_template_id"
                 " where o.tenant_id = %s and c.band = any(%s) group by c.band",
                 t,
                 bands,

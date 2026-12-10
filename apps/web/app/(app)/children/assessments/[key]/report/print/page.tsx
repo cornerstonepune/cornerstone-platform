@@ -28,18 +28,19 @@ export default async function PrintEveryChild({ params }: { params: Promise<{ ke
     <Screen
       stage={`Report · ${report.title}`}
       title="Every child's report"
-      purpose="One page a child, in Sr. No. order."
+      purpose="One boxed page a child, in Sr. No. order: each child starts on a new A4 page when printed."
       next={{ href: `${assessmentHref(key)}/report`, label: "Class report" }}
       action={<PrintButton label="Print every child" />}
     >
-      <style>{"@page { size: A4 portrait; margin: 12mm; } @media print { [data-child-report]:not(:last-of-type) { break-after: page; } }"}</style>
+      <style>{"@page { size: A4 portrait; margin: 10mm; }"}</style>
       {done.length === 0 ? <p>No paper is signed off yet.</p> : null}
+      <div className="grid gap-[var(--space-5)]">
       {done.map((c) => (
-        <section key={c.roll} data-child-report={c.roll} className="grid gap-[var(--space-3)]">
-          <h2>{report.title} · Sr. No. {c.roll}{c.name ? ` · ${c.name}` : ""}</h2>
-          <ChildReport keyOf={key} copy={c} />
+        <section key={c.roll} data-child-report={c.roll} aria-label={`Sr. No. ${c.roll}${c.name ? ` · ${c.name}` : ""}`}>
+          <ChildReport keyOf={key} copy={c} title={report.title} />
         </section>
       ))}
+      </div>
     </Screen>
   );
 }

@@ -1,0 +1,333 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="../tokens.css">
+<title>Curriculum Studio: drawings</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--ground);color:var(--ink)}
+.screen{display:flex;width:1440px;min-height:900px;background:var(--surface);margin:0 0 40px}
+.rail{width:212px;background:var(--menu);color:var(--menu-ink);padding:18px 14px;flex:none}
+.rail .logo{font-weight:800;color:var(--brand-clay);font-size:16px;margin-bottom:18px}
+.rail .grp{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--menu-ink-muted);margin:14px 0 4px}
+.rail a{display:block;padding:5px 8px;border-radius:7px;color:var(--menu-ink);text-decoration:none;font-size:13px}
+.rail a.on{background:var(--menu-hover);font-weight:700}
+.main{flex:1;padding:22px 30px 30px;min-width:0}
+.crumb{color:var(--ink-faint);font-size:12px}
+h1{font-size:22px;margin:4px 0 2px}
+.lede{color:var(--ink-muted);margin:0 0 14px;max-width:820px}
+.stats{display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:7px 14px;min-width:120px}
+.stat b{display:block;font-size:20px}
+.stat span{font-size:12px;color:var(--ink-muted)}
+.stat.ok b{color:var(--state-ok)} .stat.wait b{color:var(--state-wait)} .stat.brand b{color:var(--brand-clay)}
+h2{font-size:16px;margin:18px 0 4px} .hint{color:var(--ink-muted);margin:0 0 8px;font-size:13px}
+table{border-collapse:collapse;background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+th{font-size:12px;text-align:left;color:var(--ink-muted);font-weight:600;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--surface);white-space:nowrap}
+th.n,td.n{text-align:right}
+td{padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:0}
+.code{font-family:ui-monospace,monospace;font-weight:700;font-size:12px;color:var(--kind-objective)}
+.tag{display:inline-block;white-space:nowrap;font-size:11px;font-weight:700;padding:1px 8px;border-radius:99px}
+.subj-num{background:var(--subject-numeracy-bg);color:var(--subject-numeracy)}
+.subj-lang{background:var(--subject-language-bg);color:var(--subject-language)}
+.subj-world{background:var(--subject-world-bg);color:var(--subject-world)}
+.st-ok{background:var(--state-ok-bg);color:var(--state-ok)} .st-wait{background:var(--state-wait-bg);color:var(--state-wait)}
+.st-quiet{background:var(--state-quiet-bg);color:var(--state-quiet)} .st-late{background:var(--state-late-bg);color:var(--state-late)}
+.k-act{background:var(--kind-activity-bg);color:var(--kind-activity)} .k-skill{background:var(--kind-skill-bg);color:var(--kind-skill)}
+.k-ass{background:var(--kind-assessment-bg);color:var(--kind-assessment)} .k-note{background:var(--kind-note-bg);color:var(--kind-note)}
+.btn{display:inline-block;padding:6px 12px;border-radius:7px;border:1px solid var(--line-control);font-weight:600;font-size:13px;background:var(--panel);color:var(--ink);white-space:nowrap}
+.btn.pri{background:var(--action);color:var(--action-ink);border-color:var(--action)}
+.btn.sm{font-size:12px;padding:3px 9px}
+.muted{color:var(--ink-muted)} .faint{color:var(--ink-faint);font-size:12px}
+/* chain strip */
+.strip{display:flex;gap:3px;align-items:center}
+.strip i{width:20px;height:8px;border-radius:3px;background:var(--line);display:block}
+.strip i.d{background:var(--state-ok)} .strip i.r{background:var(--action)} .strip i.w{background:var(--state-wait)}
+.strip b{width:8px;height:8px;transform:rotate(45deg);background:var(--line);display:block;margin:0 2px}
+.strip b.d{background:var(--state-ok)} .strip b.w{background:var(--state-wait)}
+.cards{display:flex;gap:12px;margin:6px 0 4px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;width:330px}
+.card.on{border:2px solid var(--action);box-shadow:var(--shadow-card)}
+.card h3{margin:0 0 4px;font-size:15px}
+.icon{font-size:20px;margin-bottom:4px}
+.found{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin-top:8px;font-size:12.5px}
+.seg{display:inline-flex;border:1px solid var(--line-control);border-radius:8px;overflow:hidden;margin:2px 8px 8px 0}
+.seg a{padding:5px 13px;font-weight:600;color:var(--ink-muted);border-right:1px solid var(--line-control);font-size:13px}
+.seg a:last-child{border-right:0} .seg a.on{background:var(--action);color:var(--action-ink)}
+.chk{display:inline-block;width:15px;height:15px;border:1.5px solid var(--line-control);border-radius:4px;vertical-align:-3px;margin-right:6px;text-align:center;font-size:11px;line-height:13px;font-weight:800}
+.chk.y{background:var(--action);border-color:var(--action);color:var(--action-ink)}
+.foot{display:flex;gap:14px;align-items:center;margin-top:16px;background:var(--brand-basalt);color:var(--action-ink);padding:12px 16px;border-radius:12px}
+.foot .btn.pri{background:var(--brand-haldi);color:var(--brand-basalt);border-color:var(--brand-haldi)}
+/* run view */
+.two{display:flex;gap:18px;align-items:flex-start}
+.chain{width:330px;flex:none;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px}
+.step{display:flex;gap:10px;padding:8px 8px;border-radius:8px;align-items:flex-start}
+.step.sel{background:var(--action-soft);outline:2px solid var(--action)}
+.dot{width:24px;height:24px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;background:var(--line);color:var(--ink-muted)}
+.dot.d{background:var(--state-ok);color:transparent} .dot.d::after{content:"✓";color:var(--panel)}
+.dot.r{background:var(--action);color:var(--action-ink)} .dot.w{background:var(--state-wait);color:var(--panel)}
+.step .t{font-weight:700;font-size:13.5px} .step .s{font-size:12px;color:var(--ink-muted)}
+.who{font-size:10.5px;font-weight:700;padding:0 6px;border-radius:99px;margin-left:6px;vertical-align:1px}
+.who.code{background:var(--kind-skill-bg);color:var(--kind-skill);font-family:inherit}
+.who.ai{background:var(--kind-note-bg);color:var(--kind-note)}
+.who.you{background:var(--state-wait-bg);color:var(--state-wait)}
+.acc{font-size:11.5px;font-weight:700;color:var(--state-ok)}
+.tabs{display:flex;gap:0;border-bottom:2px solid var(--line);margin:4px 0 10px}
+.tabs a{padding:8px 16px;font-weight:700;color:var(--ink-muted);border-bottom:3px solid transparent;margin-bottom:-2px}
+.tabs a.on{color:var(--ink);border-color:var(--action)}
+.tabs a small{font-weight:600;color:var(--ink-faint);margin-left:4px}
+.ed{background:var(--state-wait-bg);border-radius:4px;padding:0 3px}
+.was{display:block;font-size:12px;color:var(--ink-faint);text-decoration:line-through}
+.gate{margin:2px 8px 2px 19px;padding:6px 10px;border-left:3px solid var(--state-ok);background:var(--state-ok-bg);font-size:12px;border-radius:0 6px 6px 0}
+.gate.w{border-color:var(--state-wait);background:var(--state-wait-bg)}
+.pane{flex:1;min-width:0}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:12px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.meter{display:inline-block;width:90px;height:7px;background:var(--line);border-radius:4px;vertical-align:middle;margin-left:6px;position:relative}
+.meter i{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:var(--state-ok)}
+.meter s{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink)}
+.prompt{font-family:ui-monospace,monospace;font-size:12px;line-height:1.55;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px 12px;white-space:pre-wrap;margin:0}
+.prompt.edit{background:var(--panel);border:2px solid var(--action)}
+.prompt .add{background:var(--state-ok-bg)} .prompt .del{background:var(--state-late-bg);text-decoration:line-through}
+.lock{font-size:12px;color:var(--ink-faint)}
+.arc h4{margin:10px 0 4px;font-size:13px;display:flex;gap:8px;align-items:center}
+.arc ol{margin:0 0 4px 0;padding-left:20px} .arc li{margin:2px 0}
+.lv{display:inline-block;min-width:62px;text-align:center}
+</style></head><body>
+
+<!-- ========== S1 STUDIO HOME ========== -->
+<section class="screen" id="s1">
+<nav class="rail"><div class="logo">Cornerstone</div>
+<div class="grp">Today</div><a>My day</a>
+<div class="grp">Teaching</div><a>Attendance</a><a>Assessments</a><a>Lessons</a>
+<div class="grp">Curriculum</div><a class="on">Studio</a><a>Curriculum map</a><a>Sign-off</a>
+<div class="grp">Office</div><a>Families</a><a>Fees</a></nav>
+<div class="main">
+<div class="crumb">Curriculum › Studio</div>
+<h1>Curriculum Studio</h1>
+<p class="lede">Build a subject's curriculum from a source all the way to lessons and questions. Each row is one subject and grade. The machine does the steps; you check what it flags and sign at two gates. Nothing reaches a class until it is signed.</p>
+<div class="stats">
+<div class="stat"><b>6</b><span>curricula</span></div>
+<div class="stat wait"><b>2</b><span>waiting on you</span></div>
+<div class="stat ok"><b>4</b><span>past gate 1</span></div>
+<div class="stat brand"><b>₹2,140</b><span>spent this month · cap ₹10,000</span></div>
+</div>
+<div class="row" style="justify-content:space-between;max-width:1150px"><div><span class="seg"><a class="on">All · 6</a><a>Waiting on you · 2</a><a>Running · 1</a><a>Live · 0</a></span></div><span class="btn pri">+ Start a curriculum</span></div>
+<table>
+<tr><th>Subject</th><th>Grade</th><th>Source</th><th>Chain: 10 steps, 2 gates</th><th>Now at</th><th>Waiting on</th><th class="n">Objectives</th><th class="n">Lessons</th><th class="n">Spent</th><th></th></tr>
+<tr><td><span class="tag subj-num">Maths</span></td><td>Grade 2</td><td>Cambridge 0096 · Stage 2+3</td><td><div class="strip"><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><b class="d"></b><i class="r"></i><i></i><i></i><i></i><b></b><i></i></div></td><td>6 Lessons · 41 of 101</td><td><span class="tag st-quiet">Machine</span></td><td class="n">122</td><td class="n">41</td><td class="n">₹780</td><td><span class="btn sm">Edit</span></td></tr>
+<tr><td><span class="tag subj-num">Maths</span></td><td>Grade 1</td><td>Cambridge 0096 · Stage 1+2</td><td><div class="strip"><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><b class="d"></b><i class="w"></i><i></i><i></i><i></i><b></b><i></i></div></td><td>6 Lessons · 7 refused</td><td><span class="tag st-wait">Nimish</span></td><td class="n">118</td><td class="n">99</td><td class="n">₹610</td><td><span class="btn sm">Edit</span></td></tr>
+<tr><td><span class="tag subj-num">Maths</span></td><td>Grade 3</td><td>Cambridge 0096 · Stage 3+4</td><td><div class="strip"><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><b class="d"></b><i></i><i></i><i></i><i></i><b></b><i></i></div></td><td>Queued for lessons</td><td><span class="tag st-quiet">Machine</span></td><td class="n">68</td><td class="n">0</td><td class="n">₹210</td><td><span class="btn sm">Edit</span></td></tr>
+<tr><td><span class="tag subj-num">Maths</span></td><td>Grade 4</td><td>Cambridge 0096 · Stage 4+5</td><td><div class="strip"><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><b class="d"></b><i></i><i></i><i></i><i></i><b></b><i></i></div></td><td>Queued for lessons</td><td><span class="tag st-quiet">Machine</span></td><td class="n">64</td><td class="n">0</td><td class="n">₹190</td><td><span class="btn sm">Edit</span></td></tr>
+<tr><td><span class="tag subj-lang">English</span></td><td>Grade 2</td><td>Textbook · 84 pages uploaded</td><td><div class="strip"><i class="d"></i><i class="w"></i><i></i><i></i><i></i><b></b><i></i><i></i><i></i><i></i><b></b><i></i></div></td><td>2 Pick chapters</td><td><span class="tag st-wait">Curriculum lead</span></td><td class="n">–</td><td class="n">–</td><td class="n">₹0</td><td><span class="btn sm">Edit</span></td></tr>
+<tr><td><span class="tag subj-world">Science</span></td><td>Grade 3</td><td>Cambridge 0097 · found online</td><td><div class="strip"><i></i><i></i><i></i><i></i><i></i><b></b><i></i><i></i><i></i><i></i><b></b><i></i></div></td><td>Not started</td><td><span class="faint">–</span></td><td class="n">–</td><td class="n">–</td><td class="n">₹0</td><td><span class="btn sm">Edit</span></td></tr>
+</table>
+<p class="faint" style="margin-top:10px">Drawing. Maths rows use 9 Dec numbers (units and Cambridge links are real; lesson counts are illustrative while tonight's run is going). English and Science rows are examples of a second subject.</p>
+<p class="faint">Strip key: green done · blue running · amber needs a person · diamond = gate (a signature).</p>
+</div></section>
+
+<!-- ========== S2 START A CURRICULUM ========== -->
+<section class="screen" id="s2">
+<nav class="rail"><div class="logo">Cornerstone</div>
+<div class="grp">Curriculum</div><a class="on">Studio</a><a>Curriculum map</a><a>Sign-off</a></nav>
+<div class="main">
+<div class="crumb">Curriculum › Studio › Start a curriculum</div>
+<h1>Start a curriculum</h1>
+<p class="lede">Three choices, then the machine starts. It reads the source, writes the objectives, links them to the framework and orders them into units. It stops at gate 1 for your check.</p>
+<h2>1 · Subject and grade</h2>
+<span class="seg"><a class="on">Maths</a><a>English</a><a>Science</a><a>EVS</a><a>Hindi</a><a>Marathi</a></span>
+<span class="seg"><a>Grade 1</a><a class="on">Grade 2</a><a>Grade 3</a><a>Grade 4</a></span>
+<h2>2 · Where does it come from?</h2>
+<div class="cards">
+<div class="card"><div class="icon">📖</div><h3>Upload a textbook</h3><p class="muted" style="margin:0">PDF or phone photos of the pages. The machine reads every page and keeps the page numbers, so each lesson can say "book p. 42".</p><div class="found">Drop files here · PDF, JPG, PNG · up to 300 pages</div></div>
+<div class="card on"><div class="icon">🌐</div><h3>Find a framework online</h3><p class="muted" style="margin:0">Name a framework. The machine finds it, reads its statements and keeps a link to where it found them.</p>
+<div class="found"><b>Cambridge Primary Mathematics (0096) v1.1</b> · 316 statements, Stages 1 to 6<br><span class="faint">Already in the school's library since ADR 0041 · Grade 2 uses Stage 2 + Stage 3 (101 statements)</span><br><span class="tag st-ok" style="margin-top:4px">Ready</span></div></div>
+<div class="card"><div class="icon">🗂️</div><h3>Use our own objectives</h3><p class="muted" style="margin:0">Start from objectives the school already has. Skips reading a source and goes straight to linking and units.</p><div class="found">Grade 2 maths: 122 objectives in 18 units</div></div>
+</div>
+<h2>3 · The whole thing, or some strands?</h2>
+<p class="hint">Start small if you want to see it work first. You can add the rest later without redoing these.</p>
+<table>
+<tr><th>Strand</th><th>Codes</th><th class="n">Statements</th><th class="n">Our objectives already</th><th>Taught this year</th></tr>
+<tr><td><span class="chk y">✓</span>Number: counting and sequences</td><td class="code">2Nc / 3Nc</td><td class="n">14</td><td class="n">11</td><td><span class="tag st-ok">Term 1</span></td></tr>
+<tr><td><span class="chk y">✓</span>Number: integers and powers</td><td class="code">2Ni / 3Ni</td><td class="n">18</td><td class="n">24</td><td><span class="tag st-ok">Term 1</span></td></tr>
+<tr><td><span class="chk y">✓</span>Number: place value, ordering, rounding</td><td class="code">2Np / 3Np</td><td class="n">9</td><td class="n">8</td><td><span class="tag st-ok">Term 1</span></td></tr>
+<tr><td><span class="chk y">✓</span>Number: fractions</td><td class="code">2Nf / 3Nf</td><td class="n">12</td><td class="n">6</td><td><span class="tag st-wait">Term 2</span></td></tr>
+<tr><td><span class="chk y">✓</span>Geometry and measure</td><td class="code">2Gg / 2Gp / 3Gg</td><td class="n">31</td><td class="n">19</td><td><span class="tag st-wait">Term 2</span></td></tr>
+<tr><td><span class="chk y">✓</span>Statistics and probability</td><td class="code">2Ss / 2Sp / 3Ss</td><td class="n">17</td><td class="n">10</td><td><span class="tag st-quiet">Term 3</span></td></tr>
+</table>
+<div class="foot"><span class="btn pri">Start · stops at gate 1</span><span>Code's estimate for steps 3 to 5: <b>₹160</b> (101 statements). Lessons and questions are priced separately after gate 1.</span></div>
+</div></section>
+
+<!-- ========== S3 RUN VIEW ========== -->
+<section class="screen" id="s3">
+<nav class="rail"><div class="logo">Cornerstone</div>
+<div class="grp">Curriculum</div><a class="on">Studio</a><a>Curriculum map</a><a>Sign-off</a></nav>
+<div class="main">
+<div class="crumb">Curriculum › Studio › Grade 2 maths</div>
+<div class="row" style="justify-content:space-between"><h1>Grade 2 maths <span class="tag subj-num" style="vertical-align:4px">Maths</span></h1><span class="faint">Source: Cambridge 0096, Stage 2+3 · started 9 Dec 14:30</span></div>
+<p class="lede">The machine does every step first. You fix it three ways: change its <b>answer</b>, change a <b>mapping</b> it made, or change its <b>prompt</b>. Every fix is kept, so the next run starts closer to right.</p>
+<div class="two">
+<div class="chain">
+<div class="step"><div class="dot d"></div><div><div class="t">1 Read the source <span class="who code">code</span></div><div class="s">101 statements, Stage 2+3 · ₹0</div></div></div>
+<div class="step"><div class="dot d"></div><div><div class="t">2 Pick strands <span class="who you">you</span></div><div class="s">All 6 strands</div></div></div>
+<div class="step"><div class="dot d"></div><div><div class="t">3 Write objectives <span class="who ai">AI</span></div><div class="s">122 objectives · 44 new, 78 kept</div><div class="acc">AI kept as is 91% · 11 edits</div></div></div>
+<div class="step"><div class="dot d"></div><div><div class="t">4 Link to framework <span class="who ai">AI</span></div><div class="s">147 links · 82 of 101 codes covered · ₹155</div><div class="acc">AI kept as is 84% · 23 edits</div></div></div>
+<div class="step"><div class="dot d"></div><div><div class="t">5 Order into units <span class="who code">code</span></div><div class="s">18 units · 101 placed, 21 waiting</div><div class="acc">AI kept as is 97% · 3 moves</div></div></div>
+<div class="gate">Gate 1 · signed by Nimish, 9 Dec 21:12 · approved by exception, 3 changed</div>
+<div class="step sel"><div class="dot r">6</div><div><div class="t">6 Lessons <span class="who ai">AI</span></div><div class="s">41 of 101 · 3 refused by checker · ₹480 so far</div><div class="acc">AI kept as is 78% · 9 edits</div></div></div>
+<div class="step"><div class="dot">7</div><div><div class="t">7 Misconceptions <span class="who ai">AI</span></div><div class="s">From 1,862 wrong answers already marked</div></div></div>
+<div class="step"><div class="dot">8</div><div><div class="t">8 Questions at 4 levels <span class="who code">code</span></div><div class="s">Easy · Medium · Hard · Advance, from the bank</div></div></div>
+<div class="step"><div class="dot">9</div><div><div class="t">9 Second checker <span class="who ai">AI</span></div><div class="s">A different model reads every lesson</div></div></div>
+<div class="gate w">Gate 2 · educator signs each lesson, Nimish countersigns</div>
+<div class="step"><div class="dot">10</div><div><div class="t">10 Publish <span class="who code">code</span></div><div class="s">To Lessons, the class map and reports</div></div></div>
+</div>
+<div class="pane">
+<div class="box">
+<div class="row" style="justify-content:space-between"><div><b style="font-size:16px">Step 6 · Lessons</b> <span class="tag st-quiet">running</span></div><div class="row"><span class="btn">Pause</span><span class="btn pri">Run the rest · ≈ ₹1,320</span></div></div>
+<p class="muted" style="margin:6px 0 10px">One lesson per objective, in the fixed arc Engage → Understand → Connect. Uses the school's own materials, the named mistakes children made, and the questions linked to the objective.</p>
+<div class="row" style="gap:22px">
+<div><span class="faint">Prompt</span><br><b>lesson v1</b> + <b>maths sheet v1</b> <span class="btn sm">Edit prompt</span></div>
+<div><span class="faint">Checker catches planted faults</span><br><b>38 of 40</b><span class="meter"><i style="width:95%"></i><s style="left:90%"></s></span> <span class="faint">bar 36</span></div>
+<div><span class="faint">Checker passes good lessons</span><br><b>12 of 12</b><span class="meter"><i style="width:100%"></i><s style="left:90%"></s></span></div>
+<div><span class="faint">Educators changed</span><br><b>–</b> <span class="faint">none signed yet</span></div>
+</div></div>
+<div class="tabs"><a class="on">Answers<small>41</small></a><a>Mappings<small>lesson → objective, materials</small></a><a>Prompt<small>v1 + maths sheet</small></a><a>Fixes and accuracy<small>9</small></a></div><span class="seg"><a class="on">Written · 38</a><a>Refused · 3</a><a>Waiting · 60</a><a>Fixed by you · 9</a></span>
+<table>
+<tr><th>Objective</th><th>Unit</th><th>Lesson</th><th>Opens with</th><th class="n">Minutes</th><th>Checker</th><th></th></tr>
+<tr><td><span class="code">LO-G2-0480</span><br><span class="faint">Read, write and represent numbers up to 1,000</span></td><td>Numbers to 1000</td><td><span class="was">Counting notes</span><span class="ed">Rupee notes in the cash box</span> <span class="faint">fixed by Neha</span></td><td><span class="tag k-act">real task</span></td><td class="n">40</td><td><span class="tag st-ok">passed</span></td><td><span class="btn sm">Edit</span></td></tr>
+<tr><td><span class="code">LO-G2-0481</span><br><span class="faint">Extended place value: hundreds, tens and ones</span></td><td>Numbers to 1000</td><td>Cartons, boxes and loose packets</td><td><span class="tag k-act">real task</span></td><td class="n">38</td><td><span class="tag st-ok">passed</span></td><td><span class="btn sm">Edit</span></td></tr>
+<tr><td><span class="code">LO-G2-0482</span><br><span class="faint">Compare and order numbers using &lt;, &gt;, =</span></td><td>Numbers to 1000</td><td>The crocodile eats the bigger number</td><td><span class="tag k-skill">game</span></td><td class="n">35</td><td><span class="tag st-ok">passed</span></td><td><span class="btn sm">Edit</span></td></tr>
+<tr><td><span class="code">LO-G2-0483</span><br><span class="faint">Counts aloud in 2s, 5s or 10s from a given number</span></td><td>Patterns and sequences</td><td>Skip-count hopscotch</td><td><span class="tag k-skill">game</span></td><td class="n">32</td><td><span class="tag st-wait">refused</span><br><span class="faint">Engage runs 9 min, over the 5-min limit</span></td><td><span class="btn sm">Rewrite · ₹6</span></td></tr>
+<tr><td><span class="code">LO-G2-0484</span><br><span class="faint">Sorts numbers to 100 into odd and even</span></td><td>Patterns and sequences</td><td>Pairs at the door</td><td><span class="tag k-note">story</span></td><td class="n">36</td><td><span class="tag st-ok">passed</span></td><td><span class="btn sm">Edit</span></td></tr>
+<tr><td><span class="code">LO-G2-0492</span><br><span class="faint">Says the 2–5 and 10 times-table facts from memory</span></td><td>Multiplication</td><td>Equal rows in the vegetable market</td><td><span class="tag k-act">real task</span></td><td class="n">40</td><td><span class="tag st-ok">passed</span></td><td><span class="btn sm">Edit</span></td></tr>
+</table>
+</div></div>
+</div></section>
+
+<!-- ========== S4 PROMPT EDITOR ========== -->
+<section class="screen" id="s4">
+<nav class="rail"><div class="logo">Cornerstone</div>
+<div class="grp">Curriculum</div><a class="on">Studio</a><a>Curriculum map</a><a>Sign-off</a></nav>
+<div class="main">
+<div class="crumb">Curriculum › Studio › Grade 2 maths › Step 6 Lessons › Prompt</div>
+<h1>Lesson prompt for Maths</h1>
+<p class="lede">The steps stay the same for every subject. What changes is the subject sheet, which holds this subject's words, rules and examples. Change it here. A new version goes live only after it scores at or above the bar on the test lessons.</p>
+<div class="two">
+<div class="pane">
+<div class="box"><div class="row" style="justify-content:space-between"><b>Core · same for every subject</b><span class="lock">🔒 Changed only by the developers, with a decision record</span></div>
+<pre class="prompt">A lesson teaches ONE objective in one sitting. An educator reads it
+on a screen the evening before and can run it the next day with
+what the school already has.
+Arc, in this order: Engage (3–5 min, a game, activity, story or real
+task, never the book) → Understand → Connect (the book comes last).
+Use only materials from the catalogue given. Name one mistake
+children really made, and what the educator says back.</pre></div>
+<div class="box"><div class="row" style="justify-content:space-between"><b>Maths sheet · draft v2</b><span class="faint">edited by Curriculum lead, 10 Dec 07:40</span></div>
+<pre class="prompt edit">School words: "exchange" or "regroup", never "borrow" or "carry".
+Difficulty words: Easy, Medium, Hard, Advance.
+Concept before procedure: build it with base-ten blocks, then draw
+it, then write it.
+<span class="add">Settings children know: kirana shop, auto fares, cricket scores,
+Pune bus numbers. Rupees, not dollars.</span>
+Every Understand step that uses a number shows it worked once.
+<span class="del">Use the textbook page in Understand if it helps.</span>
+Exit question: one, answered in the book, read by the educator.</pre>
+<div class="row" style="margin-top:10px"><span class="btn pri">Score this draft · 52 test lessons · ≈ ₹60</span><span class="btn">Try on 3 objectives</span><span class="btn">Discard</span></div></div>
+</div>
+<div style="width:420px;flex:none">
+<div class="box"><b>Versions</b>
+<table style="margin-top:8px;width:100%">
+<tr><th>Version</th><th class="n">Catch</th><th class="n">Clean</th><th class="n">Edited by educators</th><th>State</th></tr>
+<tr><td>v2 draft</td><td class="n">–</td><td class="n">–</td><td class="n">–</td><td><span class="tag st-wait">not scored</span></td></tr>
+<tr><td>v1</td><td class="n" style="color:var(--state-ok);font-weight:700">0.95</td><td class="n" style="color:var(--state-ok);font-weight:700">1.00</td><td class="n">–</td><td><span class="tag st-ok">live</span></td></tr>
+</table>
+<p class="faint" style="margin:8px 0 0">Catch = planted faults the checker finds (bar 0.90). Clean = good lessons it lets through (bar 0.90). "Edited by educators" fills in once lessons are signed: how much of each lesson they rewrote.</p></div>
+<div class="box"><b>Test lessons this is scored on</b>
+<p class="muted" style="margin:4px 0 8px">12 good lessons written by hand, 40 with a planted fault (book in Engage, a "borrow", a material the school lacks).</p>
+<span class="btn sm">See the 52</span> <span class="btn sm">Add one from a signed lesson</span></div>
+<div class="box"><b>Other steps for Maths</b>
+<table style="margin-top:6px;width:100%">
+<tr><th>Step</th><th>Prompt</th><th class="n">Score</th></tr>
+<tr><td>3 Write objectives</td><td>learning-objective v5</td><td class="n" style="color:var(--state-ok);font-weight:700">0.93</td></tr>
+<tr><td>4 Link to framework</td><td>statement-match v2</td><td class="n" style="color:var(--state-wait);font-weight:700">0.81</td></tr>
+<tr><td>7 Misconceptions</td><td><span class="faint">not written yet</span></td><td class="n">–</td></tr>
+<tr><td>8 Questions</td><td>question-objective v1</td><td class="n" style="color:var(--state-ok);font-weight:700">0.95</td></tr>
+</table></div>
+</div></div>
+</div></section>
+
+<!-- ========== S5 LESSON REVIEW + SIGN ========== -->
+<section class="screen" id="s5">
+<nav class="rail"><div class="logo">Cornerstone</div>
+<div class="grp">Curriculum</div><a class="on">Studio</a><a>Curriculum map</a><a>Sign-off</a></nav>
+<div class="main">
+<div class="crumb">Curriculum › Studio › Grade 2 maths › Lessons › LO-G2-0481</div>
+<div class="row" style="justify-content:space-between"><h1>Cartons, boxes and loose packets</h1><div class="row"><span class="faint">1 of 38 waiting for the maths signer · oldest 1 day</span><span class="btn">← Previous</span><span class="btn">Next →</span></div></div>
+<p class="lede"><span class="code">LO-G2-0481</span> Understand extended place value: hundreds, tens and ones · Unit: Numbers to 1000 · 38 min · base-ten blocks, place value mat</p>
+<div class="two">
+<div class="pane">
+<div class="box arc">
+<p style="margin:0 0 6px"><b>The child can</b> say what each digit of a number up to 1000 is worth as hundreds, tens and ones, a zero included.</p>
+<h4><span class="tag k-act">Engage · real task</span> 4 min</h4>
+<ol><li>Tell the delivery: a kirana shop in Kothrud gets 305 biscuit packets in cartons of 100, boxes of 10 and loose packets.</li>
+<li>Give each group base-ten blocks: flats are cartons, rods are boxes, cubes are loose packets; ask them to show the delivery.</li>
+<li>Ask: the shopkeeper says no box of ten came today. How can that be, with 305 packets?</li></ol>
+<h4><span class="tag k-skill">Understand</span> 22 min</h4>
+<ol><li>Build 236 on the place value mat: 2 hundreds, 3 tens and 6 ones; children count each column aloud.</li>
+<li>Exchange one rod for 10 cubes and ask: is it still 236? Children explain why the total stays the same.</li>
+<li>Draw 236 as squares, sticks and dots, then write 200 + 30 + 6 = 236 beside it.</li>
+<li>Build 305 and ask what goes in the empty tens column, and why a 0 must be written there.</li>
+<li>Write 35 and 305; children build both and explain which is bigger and why.</li></ol>
+<h4><span class="tag k-ass">Connect</span> 12 min</h4>
+<ol><li>In the maths book: write six numbers as hundreds, tens and ones, building the first with blocks.</li>
+<li>Exit question every child answers: what is the 0 in 608 worth, and why is it there?</li></ol>
+<div class="found" style="margin-top:10px"><b>Watch for</b> · Drops the zero that holds the empty tens place: writes 35 for three hundreds and five ones. <span class="faint">(19 wrong answers in Grade 2 papers)</span><br><b>Say back</b> · Build 305 on the mat, point to the empty tens column, and write 0 there while children say "no tens".</div>
+</div>
+<div class="box"><div class="row"><span class="muted">✏️ Click any line to change it, or ask:</span><span class="found" style="margin:0;flex:1">Make Engage a game instead, for a restless class</span><span class="btn">Reword</span></div></div>
+</div>
+<div style="width:380px;flex:none">
+<div class="box"><b>Checks</b>
+<p style="margin:6px 0 2px"><span class="tag st-ok">code</span> Arc in order · minutes add up · materials all in the catalogue · worked sums correct (4 of 4)</p>
+<p style="margin:6px 0 2px"><span class="tag st-ok">checker</span> No fault found. "The zero case is taught, not just mentioned."</p></div>
+<div class="box"><b>Questions linked · 46 in the bank</b>
+<table style="margin-top:6px;width:100%">
+<tr><th>Level</th><th class="n">Questions</th><th>Example</th></tr>
+<tr><td><span class="tag st-ok lv">Easy</span></td><td class="n">14</td><td>Write 352 as hundreds, tens and ones.</td></tr>
+<tr><td><span class="tag st-quiet lv">Medium</span></td><td class="n">16</td><td>400 + □ + 7 = 427</td></tr>
+<tr><td><span class="tag st-wait lv">Hard</span></td><td class="n">11</td><td>□ + 60 + 5 = 865</td></tr>
+<tr><td><span class="tag k-note lv">Advance</span></td><td class="n" style="color:var(--state-wait);font-weight:700">5</td><td>Make the biggest number with 0, 3, 8.</td></tr>
+</table></div>
+<div class="box"><b>Signatures</b> <span class="tag st-wait">pre-educator mode</span>
+<p style="margin:6px 0">Maths signer <span class="faint">(Nimish)</span> <span class="tag st-wait">waiting</span></p>
+<p class="faint" style="margin:4px 0">Until educators use the console, the maths signer alone makes a lesson live, marked "pre-educator" (ADR 0200). When the school switches educator signing on, an educator signs first and the signer countersigns.</p>
+<span class="btn pri" style="display:block;text-align:center;margin-top:8px">Sign and make live · v1</span>
+<p class="faint" style="margin:6px 0 0">Each lesson is signed on its own. No sign-all. The signature records who, when and which version.</p></div>
+</div></div>
+</div></section>
+
+<!-- ========== S6 MAPPINGS TAB (step 4) ========== -->
+<section class="screen" id="s6">
+<nav class="rail"><div class="logo">Cornerstone</div>
+<div class="grp">Curriculum</div><a class="on">Studio</a><a>Curriculum map</a><a>Sign-off</a></nav>
+<div class="main">
+<div class="crumb">Curriculum › Studio › Grade 2 maths › Step 4 Link to framework</div>
+<div class="row" style="justify-content:space-between"><h1>Step 4 · Link to framework</h1><div class="row"><span class="btn">Rerun on changed rows · ≈ ₹8</span><span class="btn pri">Accept the rest</span></div></div>
+<p class="lede">The machine linked each Grade 2 objective to Cambridge codes. Change a link, remove it or add one. Every change you make is saved as a fix, and fixes become test cases for the next prompt.</p>
+<div class="stats">
+<div class="stat ok"><b>84%</b><span>AI links kept as is</span></div>
+<div class="stat wait"><b>23</b><span>fixed by people</span></div>
+<div class="stat"><b>9</b><span>fixes now test cases</span></div>
+<div class="stat brand"><b>0.81 → 0.88</b><span>score, v2 → v3 draft</span></div>
+</div>
+<div class="tabs"><a>Answers<small>122 objectives</small></a><a class="on">Mappings<small>147 links</small></a><a>Prompt<small>statement-match v2</small></a><a>Fixes and accuracy<small>23</small></a></div>
+<span class="seg"><a class="on">Needs a look · 19</a><a>All · 147</a><a>Fixed · 23</a><a>Codes with no objective · 19</a></span>
+<table>
+<tr><th>Our objective (new wording)</th><th>Was called (what educators taught)</th><th>Cambridge link the machine made</th><th>Fit</th><th>Your fix</th></tr>
+<tr><td><span class="code">LO-G2-0481</span><br>Shows the hundreds, tens and ones of a 3-digit number with base-ten blocks.</td><td><span class="tag k-skill">Place value to 1000</span><br><span class="faint">Term 1, worksheets W14–W16</span></td><td><span class="code">3Np.01</span> Understand and explain the value of each digit in 3-digit numbers</td><td><span class="tag st-ok">meets</span></td><td><span class="btn sm">Keep</span><span class="btn sm">Change</span><span class="btn sm">Remove</span></td></tr>
+<tr><td><span class="code">LO-G2-0503</span><br>Adds two 2-digit numbers in columns and in a line, regrouping exactly when a column needs it.</td><td><span class="tag k-skill">2-digit + 2-digit</span><br><span class="faint">ADD.2D2D · 412 answers marked</span></td><td><span class="was">2Ni.02 Number bonds</span><span class="ed"><span class="code">2Ni.04</span> Add and subtract 2-digit numbers</span></td><td><span class="tag st-ok">meets</span></td><td><span class="tag st-wait">fixed by Nimish, 9 Dec</span></td></tr>
+<tr><td><span class="code">LO-G2-0504</span><br>Takes a 2-digit number from a 2-digit number, exchanging a ten for ten ones when the ones need it.</td><td><span class="tag k-skill">2-digit − 2-digit</span><br><span class="faint">SUB.2D2D · 377 answers marked</span></td><td><span class="code">2Ni.04</span> Add and subtract 2-digit numbers</td><td><span class="tag st-quiet">partly</span></td><td><span class="btn sm">Keep</span><span class="btn sm">Change</span><span class="btn sm">Remove</span></td></tr>
+<tr><td><span class="code">LO-G2-0492</span><br>Says the 2–5 and 10 times-table facts from memory.</td><td><span class="tag k-skill">Equal groups (repeated addition)</span><br><span class="faint">MUL.GROUPS · 96 answers</span></td><td><span class="code">2Ni.07</span> Know some times tables</td><td><span class="tag st-wait">extends</span></td><td><span class="btn sm">Keep</span><span class="btn sm">Change</span><span class="btn sm">Remove</span></td></tr>
+<tr><td><span class="code">LO-G2-0483</span><br>Counts aloud in 2s, 5s or 10s when the educator gives a starting number.</td><td><span class="tag k-skill">Number sequences</span><br><span class="faint">NUM.SEQUENCE · 58 answers</span></td><td><span class="code">2Nc.04</span> Count on and back in steps<br><span class="ed">+ <span class="code">2Nc.05</span> Recognise patterns in counting</span> <span class="faint">added by you</span></td><td><span class="tag st-ok">meets</span></td><td><span class="tag st-wait">fixed, not yet saved</span></td></tr>
+</table>
+<div class="foot"><span class="btn pri">Save 1 fix</span><span>Saved fixes go into the edit log with who, when, before and after. The next prompt version is scored on them. Phase 2: the machine proposes a better prompt from the fixes by itself.</span></div>
+<p class="faint" style="margin-top:10px">The "Was called" column keeps the names educators have taught by all year (the old skill names), beside the new objective wording, so nobody loses track of what they taught. Answer counts and some links are illustrative.</p>
+</div></section>
+</body></html>

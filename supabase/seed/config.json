@@ -2700,6 +2700,56 @@
       "key": "curriculum.lesson.single_signer_until_educators",
       "description": "ADR 0195 amendment, Nimish 9 Dec 2026 23:05 IST: true lets the subject's named signer alone make a checked lesson live, marked pre_educator. Switch to false once educators sign on the portal; pre-educator lessons then go to their educators for the G2 signature.",
       "value": true
+    },
+    {
+      "key": "report.story_kinds",
+      "description": "Plain words for each kind of story a question's template states (item.spec.structure, case_dimensions `structure`), shown on an assessment's report inside its objective. A kind with no words here is not shown. The school's to change.",
+      "value": {
+        "JOIN_RESULT": "Some join: how many now",
+        "JOIN_CHANGE": "Some join: how many joined",
+        "JOIN_START": "Some join: how many at the start",
+        "SEPARATE_RESULT": "Some go away: how many left",
+        "SEPARATE_CHANGE": "Some go away: how many went",
+        "SEPARATE_START": "Some go away: how many at the start",
+        "PPW_WHOLE": "Two parts: find the whole",
+        "PPW_PART": "Whole and one part: find the other part",
+        "COMPARE_DIFFERENCE": "Compare: how many more",
+        "COMPARE_LARGER": "Compare: find the bigger amount",
+        "COMPARE_SMALLER": "Compare: find the smaller amount",
+        "EXTRA_INFORMATION": "Story with a number not needed",
+        "ADD_ADD": "Add, then add again",
+        "SUB_SUB": "Take away, then take away again",
+        "SUB_ADD": "Take away, then add",
+        "ADD_SUB": "Add, then take away",
+        "UNKNOWN_FIRST": "The start is unknown",
+        "CONSTRAINT": "Find numbers that fit a rule",
+        "EQUAL_GROUPS": "Equal groups",
+        "SHARING": "Share equally",
+        "GROUPING": "Make equal groups of a size",
+        "ARRAY": "Rows and columns",
+        "RATE_TOTAL": "Price or rate: find the total",
+        "RATE_UNIT": "Price or rate: find one",
+        "TIMES_AS_MANY_LARGER": "Times as many: find the bigger",
+        "TIMES_AS_MANY_SMALLER": "Times as many: find the smaller",
+        "HOW_MANY_TIMES": "How many times as many",
+        "TWICE_AS_MANY": "Twice as many",
+        "HALF_AS_MANY": "Half as many",
+        "COMBINATIONS": "How many ways to choose",
+        "AREA": "Area of a rectangle",
+        "MULTIPLY_THEN_ADD": "Multiply, then add",
+        "MULTIPLY_THEN_SUBTRACT": "Multiply, then take away",
+        "DIVIDE_THEN_MULTIPLY": "Divide, then multiply",
+        "TWO_PRODUCTS_ADDED": "Two products added",
+        "ADD_THEN_DIVIDE": "Add, then divide",
+        "BAR_MODEL_TIMES_AS_MANY": "Times as many, shown as bars",
+        "GROUPING_BY_EACH": "Groups of each"
+      },
+      "seed_once": true
+    },
+    {
+      "key": "curriculum.lessons.unscored_drafts",
+      "description": "ADR 0202, Nimish 10 Dec 2026: true lets the lesson maker run before its prompt has passed its score, writing every lesson as an unsigned DRAFT (never checked, so never signable live) for his blind read of 30. Switch to false once skill.lesson passes its bars.",
+      "value": true
     }
   ]
 }

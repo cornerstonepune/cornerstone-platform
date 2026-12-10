@@ -298,7 +298,7 @@
   },
   {
    "key": "llm.daily_budget_inr",
-   "value": 1000,
+   "value": 3000,
    "unit": "INR",
    "description": "The adapter refuses a new call once today's cost_inr for the tenant passes this. A row, not a limit in code — raise it here."
   },
