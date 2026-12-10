@@ -149,8 +149,9 @@ export async function OverviewTab({ ov, email, names, at, load, reg, prev, why }
       label: "Why",
       keep: true,
       value: (w) => w.words.join("; "),
-      // the reasons as words on one line, no chips: the tags above already carry the colour (live, 10 Dec: three chips ran the table past the screen)
-      cell: (w) => <span className="whitespace-nowrap">{w.words.join(" · ")}</span>,
+      // the reasons as plain words, no chips: the tags above already carry the colour. Words may wrap (numbers and dates never do):
+      // on one line the longest reasons ran the table 32 px past the screen on live (10 Dec).
+      cell: (w) => w.words.join(" · "),
     },
   ];
   const empty = (line: string) => <EmptyState action={load}>{line}</EmptyState>;
