@@ -34,3 +34,11 @@
 - u190 #7 reads the "Away, and no parent has told us" region on a day with none: the region stays, as one quiet line.
 - Known: u24 "a child's page shows their newest papers" expects Their papers on the child page's first tab; since PR 1454 it is the
   Papers tab (?tab=papers). Needs a plan-branch test change (Nimish's OK). u74 #1 fails on main too (row order), not this PR's.
+
+## Live re-measure 10 Dec 21:00 UTC (sweep thread) and fixes
+- Attendance overview P3 "64 cells wrap": the month figure sat in a padded inline-block (read as two lines). Now bare text, the
+  colour on the cell's tone; PctBlock and .b-pct-block removed (no other user).
+- Children P12 "1 notes": the probe read "...two weeks 1" + "notes to confirm" across tiles; the tile now says "parent notes to confirm".
+- Reports at 390 scrolled sideways: summary tiles with long lines (u74 pins the consent words). Kit: on a phone a tile line wraps
+  inside its tile (blocks.css .b-stat), the figure never.
+- /across P7 (menu "Children" vs h1 "Across every class"): kept; u96 pins the title, Nimish locked the page 22 Oct, coordinator agreed.

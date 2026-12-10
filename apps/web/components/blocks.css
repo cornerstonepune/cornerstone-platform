@@ -426,6 +426,8 @@
   .b-stat-i { display: none; }
   .b-stat-t { display: inline-flex; flex-direction: row-reverse; align-items: baseline; gap: var(--space-1); min-width: 0; }
   .b-stat-l { font-size: var(--text-secondary); line-height: var(--lh-secondary); color: var(--ink-muted); }
+  /* on a phone a long tile line wraps inside its tile; the figure never does (live sweep 10 Dec: Reports scrolled sideways at 390) */
+  @media (max-width: 767px) { .b-stats > li, .b-stat { max-width: 100%; } .b-stat { white-space: normal; } }
   .b-stat-n { font-family: var(--font-num); font-size: var(--text-figure); line-height: var(--lh-figure); font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; white-space: nowrap; color: var(--ink); }
   .b-stat[data-state="ok"] .b-stat-n { color: var(--state-ok); }
   .b-stat[data-state="wait"] .b-stat-n { color: var(--state-wait); }
@@ -437,17 +439,13 @@
   .b-stat-d[data-dir="up"] { background: var(--state-ok-bg); color: var(--state-ok); }
   .b-stat-d[data-dir="down"] { background: var(--state-late-bg); color: var(--state-late); }
 
-  /* ---------- Pct: a percent in its state colour (ok from 90, wait from the watch line, late below); PctBlock tints the cell ---------- */
+  /* ---------- Pct: a percent in its state colour (ok from 90, wait from the watch line, late below) ---------- */
   .b-pct { font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
   /* a number and its unit, and a number column's heading, stay on one line */
   table.grid :is(th, td).num { white-space: nowrap; }
   .b-pct[data-pct="ok"] { color: var(--state-ok); }
   .b-pct[data-pct="wait"] { color: var(--state-wait); }
   .b-pct[data-pct="late"] { color: var(--state-late); }
-  .b-pct-block { display: inline-block; min-width: var(--space-7); padding: var(--space-0) var(--space-1); text-align: right; }
-  .b-pct-block[data-pct="ok"] { background: var(--state-ok-bg); }
-  .b-pct-block[data-pct="wait"] { background: var(--state-wait-bg); }
-  .b-pct-block[data-pct="late"] { background: var(--state-late-bg); }
 
   /* ---------- StatusChip: the 6 px dot, in the state's fill (DS-kit .dot) ---------- */
   .b-sdot { display: inline-block; flex: none; fill: var(--state-quiet); }
