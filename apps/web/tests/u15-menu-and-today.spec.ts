@@ -98,7 +98,7 @@ test.afterAll(async () => {
 // the title is the one goals/ui1-menu-and-today.yaml names; since UI-7b the count is Today's strip (do-now plus this-week), and What needs doing sits in Setup
 // the title is the one goals/ui1-menu-and-today.yaml names; since the page charter (A1) it proves the sidebar's five sections and Today's one count
 test("the menu is four groups, and only What needs doing carries the count of what waits", async ({ page }) => {
-  await page.goto("/my-day");
+  await page.goto("/my-day?show=work&all=1");
   const menu = await theMenu(page);
   expect(await sectionNames(menu)).toEqual([...SECTIONS.coordinator]);
   expect(await menu.getByTestId("waiting").count(), "one count, on one group at most (none while nothing waits)").toBeLessThanOrEqual(1);

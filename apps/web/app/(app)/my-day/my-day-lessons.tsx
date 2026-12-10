@@ -112,6 +112,7 @@ export async function MyLessons({ lessons, scope, open, q, looks, gradeName }: {
         rowKey={(l) => l.session_id}
         more={{ page: 1, href: () => dayAt(q) }}
         limit={lessons.length}
+        wide
         selected={(l) => l.session_id === open}
         extras={{ attrs: (l) => ({ "data-lesson": l.session_id, "data-subject": subjectLook(looks, l.subject) }) }}
         columns={[

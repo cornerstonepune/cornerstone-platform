@@ -110,7 +110,7 @@ function Cell({ c }: { c: FCell }) {
   const inside = (
     <>
       <span className="b-subj"><Icon name={c.subject} size={ICON_SIZE.table} />{c.label}</span>
-      <span className="b-act" title={c.activity}>{c.activity}{c.machine ? <> <MachineMark /></> : null}</span>
+      <span className="b-cact" title={c.activity}>{c.activity}{c.machine ? <> <MachineMark /></> : null}</span>
       {chip ? <StatusChip state={chip} words={c.clash ? "Clash" : c.moved ? "Moved" : undefined} onTint round /> : null}
       {c.note ? <small className="b-note" data-clash-note>{c.note}</small> : null}
     </>

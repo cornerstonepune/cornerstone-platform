@@ -1,6 +1,8 @@
 import { Screen } from "@/components/app-frame";
 import { DataTable } from "@/components/data-table";
+import { Details } from "@/components/details";
 import { EmptyState } from "@/components/empty-state";
+import { Tip } from "@/components/tip";
 import { FilterBar } from "@/components/filter-bar";
 import Link from "@/components/link";
 import { NotYours } from "@/components/not-yours";
@@ -57,7 +59,7 @@ export default async function DelayedPage({ searchParams }: Props) {
   const [late, placed, free, book] = await Promise.all([notTaught(classId, from, today), weekPlaced(classId, to), freePlaces(classId, to, today), ledger(classId, from)]);
   const proposed = new Map(late.map((l, i) => [l.id, free[i]]));
   const lateColumns: Column<Late>[] = [
-    { key: "tick", label: "Move", width: "4rem", value: () => "Move", cell: (l) => <input type="checkbox" name="lesson" value={l.id} form="delayed-form" aria-label={`Move ${l.what}, ${shortDate(l.day)}`} /> },
+    { key: "tick", label: "Move", width: "4rem", value: () => "Move", cell: (l) => <input type="checkbox" className="size-6" name="lesson" value={l.id} form="delayed-form" aria-label={`Move ${l.what}, ${shortDate(l.day)}`} /> },
     { key: "day", label: "Day", width: "7rem", value: (l) => l.day, cell: (l) => shortDate(l.day) },
     { key: "when", label: "Period", width: "9rem", value: (l) => l.starts_at, cell: (l) => `${l.starts_at} ${l.label}` },
     { key: "what", label: "Lesson", value: (l) => l.what },
@@ -67,7 +69,7 @@ export default async function DelayedPage({ searchParams }: Props) {
       width: "16rem",
       value: () => "Place",
       cell: (l) => (
-        <select name={`to_${l.id}`} form="delayed-form" aria-label={`Place for ${l.what}`} defaultValue={proposed.get(l.id) ? `${proposed.get(l.id)!.day}~${proposed.get(l.id)!.ord}` : ""}>
+        <select className="select w-auto min-h-[var(--tap)]" name={`to_${l.id}`} form="delayed-form" aria-label={`Place for ${l.what}`} defaultValue={proposed.get(l.id) ? `${proposed.get(l.id)!.day}~${proposed.get(l.id)!.ord}` : ""}>
           <option value="">No place chosen</option>
           {free.map((p) => (
             <option key={`${p.day}~${p.ord}`} value={`${p.day}~${p.ord}`}>
@@ -83,7 +85,8 @@ export default async function DelayedPage({ searchParams }: Props) {
       Not taught in the week of {dateWords(from)} ·{" "}
       <Link href={keep({ week: plus(from, -7) })} data-step="back">Earlier week</Link> · <Link href={keep({ week: plus(from, 7) })} data-step="on">Later week</Link>
       {" "}— moving to the week of {dateWords(to)} ·{" "}
-      <Link href={keep({ to: plus(to, -7) })} data-step="to-back">Earlier</Link> · <Link href={keep({ to: plus(to, 7) })} data-step="to-on">Later</Link>
+      <Link href={keep({ to: plus(to, -7) })} data-step="to-back">Earlier</Link> · <Link href={keep({ to: plus(to, 7) })} data-step="to-on">Later</Link>{" "}
+      <Tip term="place">A free place is a period of the coming week with no lesson in it yet. Each ticked lesson goes to the place chosen in its row.</Tip>
     </p>
   );
   return (
@@ -103,7 +106,7 @@ export default async function DelayedPage({ searchParams }: Props) {
         </label>
       </form>
       {late.length ? (
-        <DataTable label="Not taught" columns={lateColumns} rows={late} rowKey={(l) => l.id} limit={late.length} more={{ page: 1, href: () => "#" }} extras={{ attrs: (l) => ({ "data-late": l.id }) }} />
+        <DataTable label="Not taught" wide columns={lateColumns} rows={late} rowKey={(l) => l.id} limit={late.length} extras={{ attrs: (l) => ({ "data-late": l.id }) }} />
       ) : (
         <EmptyState>
           <span data-none-late>Every lesson of this week that has gone by was taught.</span>
@@ -114,36 +117,35 @@ export default async function DelayedPage({ searchParams }: Props) {
       ) : late.length && !free.length ? (
         <p className="tt-note" data-no-free>The week of {dateWords(to)} has no free place left.</p>
       ) : null}
+      {/* the week's ledger, folded under the list (one list per view, ADR 0213 P6): what moved, what changed, and how many were not taught */}
       <section aria-label="What moved" data-ledger>
-        <h2 className="b-label b-muted">What moved in the week of {dateWords(from)}</h2>
-        <h3 className="b-label b-muted">Moved ({book.moved.length})</h3>
-        {book.moved.length ? (
-          <ul className="tt-list" data-moved-list>
-            {book.moved.map((m) => (
-              <li key={m.id} data-moved>
-                <strong>{m.lesson}</strong>: {m.from} to {m.to}, by {m.who} on {dateWords(m.at.slice(0, 10))}{m.why ? `, because ${m.why}` : ""}
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="tt-note">Nothing moved in this week.</p>
-        )}
-        <h3 className="b-label b-muted">Changed ({book.changed.length})</h3>
-        {book.changed.length ? (
-          <ul className="tt-list" data-changed-list>
-            {book.changed.map((c) => (
-              <li key={c.id} data-changed>
-                <strong>{c.lesson}</strong>: from {c.was} to {c.now}, by {c.who} on {dateWords(c.at.slice(0, 10))}{c.why ? `, because ${c.why}` : ""}
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="tt-note">No lesson of this week was edited.</p>
-        )}
-        <h3 className="b-label b-muted">Not taught ({late.length})</h3>
-        <p className="tt-note" data-not-taught-count={late.length}>
-          {late.length ? `${late.length} lesson${late.length === 1 ? "" : "s"} of this week went by and ${late.length === 1 ? "was" : "were"} not taught: listed above.` : "None."}
-        </p>
+        <Details summary={`What moved in the week of ${dateWords(from)}: ${book.moved.length} moved, ${book.changed.length} changed, ${late.length} not taught`} open={!!q.done}>
+          {book.moved.length ? (
+            <ul className="tt-list" data-moved-list>
+              {book.moved.map((m) => (
+                <li key={m.id} data-moved>
+                  <strong>{m.lesson}</strong>: {m.from} to {m.to}, by {m.who} on {dateWords(m.at.slice(0, 10))}{m.why ? `, because ${m.why}` : ""}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="tt-note">Nothing moved in this week.</p>
+          )}
+          {book.changed.length ? (
+            <ul className="tt-list" data-changed-list>
+              {book.changed.map((c) => (
+                <li key={c.id} data-changed>
+                  <strong>{c.lesson}</strong>: from {c.was} to {c.now}, by {c.who} on {dateWords(c.at.slice(0, 10))}{c.why ? `, because ${c.why}` : ""}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="tt-note">No lesson of this week was edited.</p>
+          )}
+          <p className="tt-note" data-not-taught-count={late.length}>
+            {late.length ? `${late.length} lesson${late.length === 1 ? "" : "s"} of this week went by and ${late.length === 1 ? "was" : "were"} not taught: listed above.` : "None."}
+          </p>
+        </Details>
       </section>
     </Screen>
   );

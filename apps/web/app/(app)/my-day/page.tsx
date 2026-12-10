@@ -23,11 +23,12 @@ import { DaySwitch } from "./my-day-switch";
 import { lessonPanel, MyLessons } from "./my-day-lessons";
 import { Section } from "@/components/section";
 import { KnowNote, todayAt, workPanel } from "./waiting-work";
+import { DayTabs } from "./day-tabs";
 
 // My day (CP-69, specs/CP-69/spec.md; the page that was Today, one address `/my-day`, the old `/my-day` answers 308 here with its query).
-// Two sections for any chosen day (ADR 0213): my lessons (one grid, each subject in its colour, a lesson opening on the right to what to
-// prepare) and what waits on me (one grid grouped by urgency, with Done for the period chosen). The day, the period and every filter are in
-// the address, so a link says what it shows.
+// One table per view (ADR 0213, P6; Nimish 10 Dec): tabs choose my lessons for the chosen day (each subject in its colour, a lesson opening
+// on the right to what to prepare) or what waits on me (`?show=work`: one grid grouped by urgency, with Done for the period chosen); Notes is
+// the third tab. The day, the view, the period and every filter are in the address, so a link says what it shows.
 const DOOR: Record<Wait["key"], () => Door> = { clash: DOORS.moves, draft: DOORS.draft, late: DOORS.notes, undone: DOORS.staff, materials: DOORS.materials };
 
 export default async function MyDay({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
@@ -35,6 +36,8 @@ export default async function MyDay({ searchParams }: { searchParams: Promise<Re
   // a person without My day (the Office) lands on their own first line, never on a refusal (ADR 0198)
   if (!(await requireRight("today"))) redirect(homeFor(await myRights()));
   const q = await searchParams;
+  // the work tab is open when asked for, or when the address narrows or opens the work (a filter, a stage, a row opened on the right)
+  const show = q.show === "work" || (q.show !== "lessons" && (["kind", "group", "subject", "class", "lane", "all"].some((k) => q[k]) || q.open?.startsWith("wait:"))) ? "work" : "lessons";
   const today = await schoolToday();
   // a day in the address that is not a date is no day: the page opens on today rather than on "not found"
   const day = isDay(q.day) ? q.day : today;
@@ -62,25 +65,26 @@ export default async function MyDay({ searchParams }: { searchParams: Promise<Re
     <Screen
       stage={stage}
       title="My day"
-      purpose="Your lessons, then what is waiting on you."
+      purpose={show === "work" ? "What is waiting on you, most urgent first. A row opens its work on the right." : "Your lessons for the day. A lesson's name opens what to prepare."}
       action={<DaySwitch words={dateWords(day)} prev={todayAt(q, { day: addDays(day, -1), open: undefined })} next={todayAt(q, { day: addDays(day, 1), open: undefined })} today={todayAt(q, { day: undefined, open: undefined })} isToday={day === today} at={todayAt(q, { day: undefined, open: undefined })} day={day} />}
       next={null}
       panel={
         <DetailPanel
           open={opened}
-          summary={{ title: "My day", stats: [{ id: "lessons", n: list.length, line: list.length === 1 ? "lesson" : "lessons" }, { id: "waiting", n: waitingCount, line: "waiting on you" }, { id: "done", n: board[3].count, line: "finished" }, { id: "notes", n: notes, line: "notes to confirm" }] }}
+          summary={{ title: "My day", stats: [{ id: "lessons", n: list.length, line: list.length === 1 ? "lesson" : "lessons" }, { id: "waiting", n: waitingCount, line: "waiting on you" }, { id: "notes", n: notes, line: notes === 1 ? "note to confirm" : "notes to confirm" }, { id: "done", n: board[3].count, line: "finished" }] }}
         />
       }
     >
+      <DayTabs waiting={waitingCount} notes={notes} show={show} />
       <TaughtNotice q={q} />
-      {!lessons.ok ? <EmptyState>{lessons.down ? `Your lessons could not be read just now. ${lessons.words}` : lessons.words}</EmptyState> : null}
-      {lessons.ok ? (
+      {show === "lessons" && !lessons.ok ? <EmptyState>{lessons.down ? `Your lessons could not be read just now. ${lessons.words}` : lessons.words}</EmptyState> : null}
+      {show === "lessons" && lessons.ok ? (
         <Section title="Lessons" count={list.length} why={lessons.value.note && !list.length ? lessons.value.note : "A lesson's name opens what to prepare. Open lesson records it."} aside={<Link href="/timetable">Whole week</Link>} label={`Lessons on ${dayWords(day)}`}>
           <MyLessons lessons={list} scope={scope} open={lessonOpen} q={{ ...q, day }} looks={looks} gradeName={names.name} />
         </Section>
       ) : null}
-      {tasks ? <MyBoard lanes={board} q={q} day={day} period={period} f={f} classes={classes} subjects={work?.subjects ?? []} /> : <p className="b-muted" data-unread="tasks">What waits on you could not be read just now.</p>}
-      {tasks ? <KnowNote me={me} f={f} subjects={work?.subjects ?? []} /> : null}
+      {show === "lessons" ? null : tasks ? <MyBoard lanes={board} q={q} day={day} period={period} f={f} classes={classes} subjects={work?.subjects ?? []} /> : <p className="b-muted" data-unread="tasks">What waits on you could not be read just now.</p>}
+      {show === "work" && tasks ? <KnowNote me={me} f={f} subjects={work?.subjects ?? []} /> : null}
     </Screen>
   );
 }

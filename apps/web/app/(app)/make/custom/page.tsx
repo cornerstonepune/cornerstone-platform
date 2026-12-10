@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import Link from "@/components/link";
 import { Body, Notice, PageHeader, Panel } from "@/components/parts";
 import { requireStaff } from "@/lib/auth";
@@ -33,6 +33,8 @@ export default async function CustomPaper({ searchParams }: Props) {
   const me = await requireStaff();
   const q = await searchParams;
   const id = all(q.child)[0] ?? "";
+  // a paper is for one child: with none chosen, Home assessments is where a class and then a child are chosen
+  if (!id) redirect("/make");
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const section = await deadline(childSection(id));
   if (!isMine(await reachOf(me), section)) return <NotYours what="This child's class" />;

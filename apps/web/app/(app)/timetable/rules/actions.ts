@@ -22,7 +22,10 @@ export async function changeRule(form: FormData): Promise<void> {
   const me = await requireStaff();
   await mustHold("timetable");
   const classId = text(form, "class_id");
-  const back = (q: string) => redirect(`/timetable/rules?${classId ? `class=${classId}&` : ""}${q}`);
+  // back to the same view: the kind of rule just changed is the tag the page opens on (one table per view, ADR 0213 P6)
+  const rule = text(form, "rule");
+  const kind = rule === "block" || rule === "limit" || rule === "fixed" ? rule : "period";
+  const back = (q: string) => redirect(`/timetable/rules?${classId ? `class=${classId}&` : ""}kind=${kind}&${q}`);
   const date = text(form, "on_date");
   let res: Response;
   try {
