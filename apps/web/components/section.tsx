@@ -1,24 +1,19 @@
 import type { ReactNode } from "react";
 
-// A section of a page (ADR 0213, P5/P6): a heading, how many it holds, one line on what it is for, and links beside it. No frame of its
-// own: what is in it (a grid, a list) is the box. A rich page is a few of these, so a long page always has a heading in sight.
-export function Section({ title, count, why, aside, label, id, children, ...data }: { title: ReactNode; count?: number; why?: ReactNode; aside?: ReactNode; label?: string; id?: string; children: ReactNode } & { [k: `data-${string}`]: string | undefined }) {
+// A section of a page (ADR 0213, P5 + P6): a heading, how many it holds, one line on what it is for, and a link at the right; then its
+// content on the page's white, in no box. A section is how a rich page stays clear without a card around every part (the samples'
+// `.sec`, design/wireframes/SO-ux-kit.html). `label` names it as a region for a screen reader (and a test); `id` makes it a link target.
+// A titled box that floats or groups a form is still `Card`; a list, a table or a strip of days is a Section.
+export function Section({ title, count, why, aside, label, id, children }: { title: ReactNode; count?: number | string; why?: ReactNode; aside?: ReactNode; label?: string; id?: string; children: ReactNode }) {
   return (
-    <section data-block="Section" className="b-sec" aria-label={label} id={id} {...data}>
+    <section className="b-sec" aria-label={label} id={id} data-block="Section">
       <div className="b-sec-h">
-        <h2>
-          {title}
-          {count !== undefined ? <span className="b-sec-n">{count}</span> : null}
-        </h2>
-        {why ? <p className="b-sec-why">{why}</p> : null}
-        {aside ? <div className="b-sec-aside">{aside}</div> : null}
+        <h2>{title}</h2>
+        {count !== undefined ? <span className="b-sec-n">{count}</span> : null}
+        {why ? <span className="b-sec-why">{why}</span> : null}
+        {aside ? <span className="b-sec-aside">{aside}</span> : null}
       </div>
-      {children}
+      <div className="b-sec-b">{children}</div>
     </section>
   );
-}
-
-/** Two sections side by side on a wide screen, one under the other on a narrow one. */
-export function Sections({ children }: { children: ReactNode }) {
-  return <div className="b-secs">{children}</div>;
 }

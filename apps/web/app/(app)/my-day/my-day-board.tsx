@@ -12,6 +12,7 @@ type Q = Record<string, string | undefined>;
 export function MyBoard({ lanes, q, day, period, f, classes, subjects }: { lanes: readonly Lane[]; q: Q; day: string; period: Period; f: WorkFilters; classes: readonly string[]; subjects: readonly { code: string; label: string }[] }) {
   const waiting = lanes.filter((l) => l.key !== "done").reduce((n, l) => n + l.count, 0);
   return (
+    <div data-my-tasks="" data-day={day}>
     <Section
       title="Waiting on you"
       count={waiting}
@@ -22,12 +23,11 @@ export function MyBoard({ lanes, q, day, period, f, classes, subjects }: { lanes
           <ViewToggle current={period} views={PERIODS.map((p) => ({ key: p.key, label: p.label, icon: "period" as const, href: todayAt(q, { period: p.key }) }))} />
         </span>
       }
-      data-my-tasks=""
-      data-day={day}
       label="My tasks"
     >
       <WorkFilterBar q={q} f={f} classes={classes} subjects={subjects} />
       <LaneTable label="Waiting on you" lanes={lanes} quietChips />
     </Section>
+    </div>
   );
 }

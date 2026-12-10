@@ -1004,3 +1004,11 @@ table.grid tbody tr[data-tone="wait"] td.lead {
     max-height: 70dvh;
   }
 }
+
+/* Print chosen (components/print-chosen.tsx, ADR 0213 P4): on paper, only the page's title and the ticked rows of its tables. */
+@media print {
+  body[data-print-chosen] :is(nav, header, aside, footer, [data-block="SelectBar"], [data-block="FilterBar"], [data-block="StatTiles"], .b-actionrow) { display: none !important; }
+  body[data-print-chosen] tr:has([data-pick-row]):not(:has([data-pick-row]:checked)) { display: none; }
+  body[data-print-chosen] :is(input[type="checkbox"], col.pick) { display: none; }
+  body[data-print-chosen] section:not(:has([data-pick-row]:checked)):has(table) { display: none; }
+}

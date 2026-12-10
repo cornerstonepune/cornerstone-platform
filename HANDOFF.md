@@ -3,9 +3,12 @@
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
 ## UX batch B1, teaching day (thread "Redesign teaching day pages", 10 Dec, claude/project-thread-gh4yg9)
-- Converted: /my-day (lessons grid + waiting work as components/lane-table.tsx, one grid grouped by urgency; lesson prep in the right panel), /notes (one grid, board view retired), /period (typed actions, level tip), /make (+[section], week: Section + tips + typed actions), /timetable (no link cards; today header in the action wash), /timetable/materials purpose. Kit: components/section.tsx (same props as B7's PR 1420: drop mine when it lands), LaneTable (mine), ActionLink/ActionButton take className, grid rows 40 px (B2 PR 1419 owns this: keep theirs on conflict), Tip 24 px.
+- Converted: /my-day (lessons grid + waiting work as components/lane-table.tsx, one grid grouped by urgency; lesson prep in the right panel), /notes (one grid, board view retired), /period (typed actions, level tip), /make (+[section], week: Section + tips + typed actions), /timetable (no link cards; today header in the action wash), /timetable/materials purpose. Kit: uses B7's Section (merged); LaneTable (mine), ActionLink/ActionButton take className, grid rows 40 px (B2 PR 1419 owns this: keep theirs on conflict), Tip 24 px.
 - Sweep (local copy + u107 rows, 1440): my-day 7->10, make 7->10, make/[class] 7->9, notes 11->10 (was an error page before), period 8->10, timetable 11->11, materials 10->12, make/week 11->12. Left: P3 borders + P7 menu label (B3 kit), P4 on make/[class] (Nimish 24 Oct: no approve-all), ClassGrid on /period is a card grid (needs his call).
 - Tests pinned to the old board: u107 #8 #9, u65 (count + action beside the card), u95 board test, u76 board count, u128 type sizes (14 px from ADR 0213). Waiting on Nimish's card to update them; they fail until then.
+
+## Section, a kit part (thread "Redesign office and help pages", B7, 10 Dec, plan/ux-section)
+- `components/section.tsx` `Section({ title, count, why, aside, label, id })` + blocks.css `.b-sec*`: the samples' `.sec` (h2 17 px, count, why line, link right), content on white in no box. Use it instead of `Panel` (a Card, which fails P5 on list pages). DESIGN.md parts table lists it. Pages adopt it in their batch PRs.
 
 ## Interface spec and kit (thread "Set UX quality bar and audit every page", 10 Dec, plan/ux-kit)
 - ADR 0213 ACCEPTED (Nimish 12:38 + 12:52 IST): 14 principles, 12 measured by docs/ux/probe.js; goal, thresholds, batches B0-B7 and log in docs/ux/GOAL.md. Read GOAL.md before any screen work.
