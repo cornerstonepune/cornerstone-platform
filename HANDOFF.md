@@ -1,5 +1,5 @@
 # HANDOFF
-**Updated:** 2026-12-10 · **By:** interface spec thread, page speed thread, skill states thread (ADR 0212) and others
+**Updated:** 2026-12-10 · **By:** B2 assessments batch, interface spec thread, page speed thread, skill states thread (ADR 0212) and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
 ## B5 Fees, Money, Stock to the kit (thread "Redesign fees, money and stock pages", 10 Dec, plan/ux-b5)
@@ -8,6 +8,10 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 - DataTable: the select-many tick column now counts in the table's width (a table with ticks was cut off sideways).
 - Open: /fees/[family] full account Reverse/Correct act at once with no review step (P14, Nimish's money rule); the Details window already has review + confirm (ChangeLine, FixPayment). Next ticket: use those there.
 - u121 "worst case at 400 px" fails on main: trail Back/Forward are 32 px (kit, B2 told).
+
+## UX batch B2, assessments (thread "Redesign assessments pages", 10 Dec)
+- Kit fix (claude/project-thread-4qpggu, PR 1419): trail.tsx no longer hides on a top-level page; it shows back/forward + "Group › Page" (Teaching › Assessments) (P7 "no breadcrumb" on /children/assessments and every nested top-level route).
+- Pages PR next on plan/ux-b2-assessments: Assessments = one table, grade switch, topic groups, typed next action, ticks print. Then [key], [roll], report, upload, across, library, taxonomy, materials review.
 
 ## SectionTabs, a kit part (thread "Redesign fees, money and stock pages", B5, 10 Dec)
 - `components/section-tabs.tsx` `SectionTabs({ part, label, tabs, keep?, hide? })`: one link-tab row for a part of the site (current tab = longest matching path; `also` lights a tab for more paths; `keep` carries search params; `data-<part>-tabs`). Replaces money-tabs.tsx and stock-tabs.tsx (deleted). Fees, child page, parent and setup batches use it for their tab rows.
