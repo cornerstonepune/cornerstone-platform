@@ -133,11 +133,11 @@
     },
     {
       "id": "period",
-      "title": "the session's name",
+      "title": "A lesson",
       "eyebrow": "Period · 09:15 · K2 Red · Numeracy",
       "group": "Today",
       "route": "/period/[id]",
-      "purpose": "the activity's objective in one line; 'No activity for this lesson yet' when it has none",
+      "purpose": "One lesson of your day: what to teach, how, and what to lay out. Mark it taught here.",
       "does": [
         {
           "label": "Record"
@@ -830,11 +830,11 @@
     },
     {
       "id": "assessment",
-      "title": "{the built name}",
+      "title": "An assessment",
       "eyebrow": "Grade 1 · 22 papers",
       "group": "Children",
       "route": "/children/assessments/[key]",
-      "purpose": "The board's assessment panel, full page: its copies, upload, the answers to check and its results.",
+      "purpose": "One assessment on one page: its copies, uploads, the answers to check, and the results.",
       "does": [
         {
           "label": "Open the skill"
@@ -1061,11 +1061,11 @@
     },
     {
       "id": "activity",
-      "title": "the activity's name",
+      "title": "An activity",
       "eyebrow": "Activity 112 · Numeracy",
       "group": "Setup",
       "route": "/setup/activities/[code]",
-      "purpose": "the objective",
+      "purpose": "One lesson activity: what the children do, and the objective it serves.",
       "does": [
         {
           "label": "Origin"
@@ -1104,7 +1104,7 @@
     },
     {
       "id": "objective",
-      "title": "the objective's title",
+      "title": "An objective",
       "eyebrow": "Learning objective · K2 · Numeracy",
       "group": "Setup",
       "route": "/setup/objectives/[code]",
@@ -1129,7 +1129,7 @@
     },
     {
       "id": "skill",
-      "title": "the skill's name",
+      "title": "A skill",
       "eyebrow": "Skill · Numeracy",
       "group": "Setup",
       "route": "/setup/skills/[code]",
@@ -1187,7 +1187,7 @@
     },
     {
       "id": "skillset",
-      "title": "the skill set's outcome (what the child can do)",
+      "title": "A skill set",
       "eyebrow": "Curriculum · Skill set · Grade 3 · Skill 4 of 21",
       "group": "Setup",
       "route": "/setup/skill-sets/[code]",
@@ -1579,7 +1579,7 @@
     },
     {
       "id": "question",
-      "title": "{the question as it prints}",
+      "title": "A question",
       "eyebrow": "Numeracy · Easy",
       "group": "Setup",
       "route": "/setup/question-bank/[key]",

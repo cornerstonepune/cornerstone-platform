@@ -767,6 +767,10 @@
       ],
       "eyebrow": "Period · 09:15 · K2 Red · Numeracy",
       "title": "the session's name",
+      "guide": {
+        "title": "A lesson",
+        "purpose": "One lesson of your day: what to teach, how, and what to lay out. Mark it taught here."
+      },
       "purpose": "the activity's objective in one line; 'No activity for this lesson yet' when it has none",
       "blocks": [
         [
@@ -2744,6 +2748,10 @@
       "exists": "part (/papers/approve, /papers/card)",
       "eyebrow": "Grade 1 · 22 papers",
       "title": "{the built name}",
+      "guide": {
+        "title": "An assessment",
+        "purpose": "One assessment on one page: its copies, uploads, the answers to check, and the results."
+      },
       "purpose": "The board's assessment panel, full page: its copies, upload, the answers to check and its results.",
       "blocks": [
         [
@@ -3418,6 +3426,10 @@
       "exists": "yes (/educator/activity/[code], /curriculum/fill/[code])",
       "eyebrow": "Activity 112 · Numeracy",
       "title": "the activity's name",
+      "guide": {
+        "title": "An activity",
+        "purpose": "One lesson activity: what the children do, and the objective it serves."
+      },
       "purpose": "the objective",
       "blocks": [
         [
@@ -3527,6 +3539,9 @@
       "exists": "no",
       "eyebrow": "Learning objective · K2 · Numeracy",
       "title": "the objective's title",
+      "guide": {
+        "title": "An objective"
+      },
       "purpose": "An objective names the skills it builds. The system reads a child's state on those skills; it never scores the objective itself.",
       "blocks": [
         [
@@ -3590,6 +3605,9 @@
       "exists": "part (/skill-sets/[code])",
       "eyebrow": "Skill · Numeracy",
       "title": "the skill's name",
+      "guide": {
+        "title": "A skill"
+      },
       "purpose": "Where the class stands on this skill, from confirmed notes and papers. A child not seen on it is not seen, nothing more.",
       "blocks": [
         [
@@ -3739,6 +3757,9 @@
       "exists": "part (/skill-sets/[code])",
       "eyebrow": "Curriculum · Skill set · Grade 3 · Skill 4 of 21",
       "title": "the skill set's outcome (what the child can do)",
+      "guide": {
+        "title": "A skill set"
+      },
       "purpose": "What this skill looks like at each level, each with a real question from the bank, the kinds of question, and the mistakes it watches for.",
       "blocks": [
         [
@@ -4829,6 +4850,9 @@
       "exists": "yes (/library/[key])",
       "eyebrow": "Numeracy · Easy",
       "title": "{the question as it prints}",
+      "guide": {
+        "title": "A question"
+      },
       "purpose": "The question, its answer, the wrong answers it catches, and where it came from. Correct the wording or remove it.",
       "blocks": [
         [
