@@ -922,10 +922,11 @@ table.grid tbody tr[data-tone="wait"] td.lead {
   margin-block: 0 !important;
 }
 
-/* The left rail (ADR 0171, docs/frontend/DESIGN.md §0: the rail and header on the `menu*` and `bar*` tokens). The widths are the one place the rail names a length:
-   from 901 px a strip of 72 px (the mark and its clear space), icons only, opening to 232 px over the page (never pushing it) on hover and keyboard focus (Nimish, 8 Dec); under 901 px
-   the tab bar (components/frame/rail.tsx) and no rail. The head is as tall as the bar beside it (72 px). Which of the two shows, and the bar's
-   own logo (only where there is no rail), is said here by width, not in a class, and unlayered so a utility's `flex` cannot undo it. */
+/* The left rail (ADR 0171, amended 10 Dec 2026: one steady menu; docs/frontend/DESIGN.md §0: the rail and header on the `menu*` and `bar*` tokens). The widths
+   are the one place the rail names a length. From 1100 px the rail is always 232 px wide with its groups and names, part of the page's row (it never opens
+   over the page: the hover overlay drew a second menu over the first, Nimish 10 Dec). From 901 to 1099 px it is a 96 px strip, each line its drawing with
+   its name small under it, and it never opens either. Under 901 px the tab bar (components/frame/rail.tsx) and no rail. The head is as tall as the bar
+   beside it (72 px). Which shows is said here by width, not in a class, and unlayered so a utility's `flex` cannot undo it. */
 @media (max-width: 900px) {
   [data-rail-box] {
     display: none;
@@ -944,15 +945,14 @@ table.grid tbody tr[data-tone="wait"] td.lead {
     z-index: 40;
     flex: none;
     align-self: flex-start;
-    width: 96px;
+    width: 232px;
     height: 100dvh;
   }
   nav[data-rail] {
-    position: absolute;
-    inset: 0 auto 0 0;
     display: flex;
     flex-direction: column;
     width: 100%;
+    height: 100%;
     overflow: hidden auto;
     background: var(--menu);
     color: var(--menu-ink);
@@ -988,28 +988,29 @@ table.grid tbody tr[data-tone="wait"] td.lead {
     padding: var(--space-2) 0;
     border-top: 1px solid var(--line);
   }
-  nav[data-rail]:is([data-open], :has(:focus-visible)) {
-    width: 232px;
-    box-shadow: var(--shadow-pop);
-  }
-  nav[data-rail]:not([data-open], :has(:focus-visible)) :is(.rail-label, .rail-count, .rail-heading) {
-    display: none;
-  }
   nav[data-rail] .rail-name {
     display: none;
   }
-  /* folded, each line is its drawing with its name under it (ADR 0213 P7, the approved sample): the lit line names the page */
-  nav[data-rail]:not([data-open], :has(:focus-visible)) .rail-body {
+}
+/* the strip, 901 to 1099 px: each line is its drawing with its name under it (ADR 0213 P7, the approved sample); the lit line names the page */
+@media (min-width: 901px) and (max-width: 1099px) {
+  [data-rail-box] {
+    width: 96px;
+  }
+  nav[data-rail] :is(.rail-label, .rail-count, .rail-heading) {
+    display: none;
+  }
+  nav[data-rail] .rail-body {
     padding-inline: var(--space-0);
   }
-  nav[data-rail]:not([data-open], :has(:focus-visible)) [data-menu-section]:has(.rail-name) {
+  nav[data-rail] [data-menu-section]:has(.rail-name) {
     flex-direction: column;
     justify-content: center;
     gap: 0;
     padding: var(--space-1) 0 !important; /* over the line's own px utility: a name needs the rail's whole width */
     white-space: normal;
   }
-  nav[data-rail]:not([data-open], :has(:focus-visible)) .rail-name {
+  nav[data-rail] .rail-name {
     display: block;
     max-width: 100%;
     font-size: var(--text-label);
@@ -1018,14 +1019,16 @@ table.grid tbody tr[data-tone="wait"] td.lead {
     white-space: normal;
     overflow-wrap: normal; /* break between words, never inside one ("Attendan ce") */
   }
-  nav[data-rail]:not([data-open], :has(:focus-visible)) .rail-head {
+  nav[data-rail] .rail-head {
     padding-inline: var(--space-2);
   }
-  nav[data-rail]:not([data-open], :has(:focus-visible)) .rail-group + .rail-group {
+  nav[data-rail] .rail-group + .rail-group {
     margin-top: var(--space-1);
     padding-top: var(--space-1);
     border-top: 1px solid var(--line);
   }
+}
+@layer components {
   .tabbar-sheet {
     max-height: 70dvh;
   }
