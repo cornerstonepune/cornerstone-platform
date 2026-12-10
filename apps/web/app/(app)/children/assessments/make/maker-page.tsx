@@ -16,7 +16,7 @@ import { ThePapers } from "./parts";
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
-const LINES = 3; // a paper of up to three skills
+const LINES = 3; // lines on the form to start with; the educator adds as many more as the paper needs
 const all = (v: string | string[] | undefined) => (Array.isArray(v) ? v : v ? [v] : []);
 
 function Choice({ name, value, words, line, checked }: { name: string; value: string; words: string; line: string; checked: boolean }) {
@@ -61,7 +61,7 @@ export default async function Maker({ searchParams }: Props) {
   const planned = ready ? await planBatch(ready) : null;
   // a form the engine did not answer on comes back with its own `once`, so sending it again makes its papers once
   const once = UUID.test(get("once")[0] ?? "") ? get("once")[0] : randomUUID();
-  const lines = Array.from({ length: LINES }, (_, i) => batch?.areas[i]);
+  const lines = Array.from({ length: Math.max(LINES, batch?.areas.length ?? 0) }, (_, i) => batch?.areas[i]);
 
   return (
     <>
@@ -130,6 +130,7 @@ export default async function Maker({ searchParams }: Props) {
                       usual={usual}
                       start={lines.map((a, i) => (a ? `${a.skill_set}~${a.level}~${a.n}` : i === 0 ? `~~${homeN ?? ""}` : ""))}
                       topic={topic}
+                      least={LINES}
                       fill
                     />
                   </fieldset>
