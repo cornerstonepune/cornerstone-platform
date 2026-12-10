@@ -133,8 +133,9 @@ def objectives(conn: db.Conn, tenant: db.Id) -> list[Objective]:
         " where tenant_id = %s and not retired and btrim(coalesce(title, '')) <> '' order by code",
         (tenant,),
     ).fetchall()
+    plain = settings.config(conn, "stmt.plain_words", [])  # once, not once per objective
     return [
-        Objective(r["code"], r["band"], r["subject_code"], r["unit"], r["title"], stems_of(conn, f"{r['unit']} {r['title']}"))
+        Objective(r["code"], r["band"], r["subject_code"], r["unit"], r["title"], frozenset(rules.stems(f"{r['unit']} {r['title']}", plain)))
         for r in rows
     ]  # fmt: skip
 

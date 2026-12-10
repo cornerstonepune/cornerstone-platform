@@ -46,9 +46,17 @@ _OUTPUT: dict[str, LiteralString] = {
 SIGNED = ("signed", "live")
 
 
-def made_rows(conn: db.Conn, tenant: db.Id, table: str, build: dict) -> list[dict[str, Any]]:
-    """The build's rows of output table `table` (`_OUTPUT`): key, machine, status, pre_educator, maker, made_at."""
-    levels = (settings.config(conn, "stmt.band_level", {}, tenant=tenant) or {}).get(build["grade"])
+def made_rows(
+    conn: db.Conn, tenant: db.Id, table: str, build: dict, band_level: dict | None = None
+) -> list[dict[str, Any]]:
+    """The build's rows of output table `table` (`_OUTPUT`): key, machine, status, pre_educator, maker, made_at.
+    `band_level`: config `stmt.band_level` when the caller has read it already."""
+    known = (
+        band_level
+        if band_level is not None
+        else settings.config(conn, "stmt.band_level", {}, tenant=tenant) or {}
+    )
+    levels = known.get(build["grade"])
     params = {
         "t": tenant,
         "subject": build["subject_code"],
@@ -59,11 +67,11 @@ def made_rows(conn: db.Conn, tenant: db.Id, table: str, build: dict) -> list[dic
     return conn.execute(_OUTPUT[table], params).fetchall()
 
 
-def _made(conn: db.Conn, tenant: db.Id, step: dict, build: dict) -> dict[str, Any]:
+def _made(conn: db.Conn, tenant: db.Id, step: dict, build: dict, band_level: dict) -> dict[str, Any]:
     table = step["output_table"]
     if table not in _OUTPUT:
         return {"count": None}
-    found = made_rows(conn, tenant, table, build)
+    found = made_rows(conn, tenant, table, build, band_level)
     if step["kind"] == "gate":
         return {"count": sum(r["status"] in SIGNED for r in found)}
     out: dict[str, Any] = {"count": len(found)}
@@ -115,6 +123,7 @@ def builds(conn: db.Conn, tenant: db.Id) -> list[dict[str, Any]]:
         "select key, ord, name, kind, prompt_purpose, output_table from curriculum_step where tenant_id = %s order by ord",
         (tenant,),
     ).fetchall()
+    band_level = settings.config(conn, "stmt.band_level", {}, tenant=tenant) or {}  # once, not once per step
     out = []
     for b in conn.execute(
         "select id, subject_code, grade, source_kind, source_ref, strands, started_at from curriculum_build"
@@ -136,7 +145,7 @@ def builds(conn: db.Conn, tenant: db.Id) -> list[dict[str, Any]]:
                         "ord": s["ord"],
                         "name": s["name"],
                         "kind": s["kind"],
-                        **_made(conn, tenant, s, b),
+                        **_made(conn, tenant, s, b, band_level),
                     }
                     for s in steps
                 ],

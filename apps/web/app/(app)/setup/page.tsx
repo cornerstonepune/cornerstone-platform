@@ -20,7 +20,8 @@ type Change = { title: string; by: string; at: string };
 // Setup (ADR 0213): the pages that change rarely, as one grid, a row per area (what it holds, where it stands now, the way in),
 // what waits in set-up as facts beside the title, and the last set-up changes in a second grid. Each count is computed once, in
 // lib/queries-coordinator.ts and lib/setup-overview.ts. A row whose screen is not built opens the page that exists (lib/built.ts).
-export default async function SetupPage() {
+export default async function SetupPage({ searchParams }: { searchParams: Promise<{ changes?: string }> }) {
+  const changesView = (await searchParams).changes === "1";
   const me = await requireStaff();
   const rights = await myRights();
   const coordinator = await namesMayShow();
@@ -29,7 +30,7 @@ export default async function SetupPage() {
     coordinator ? familyCounts() : null,
     coordinator ? feeCounts() : null,
     setupOverview(me.email),
-    coordinator ? changedLately(8) : [],
+    coordinator && changesView ? changedLately(30) : [],
     maySetMoneyRules(me.email),
   ]);
   const areas: Area[] = [
@@ -44,11 +45,11 @@ export default async function SetupPage() {
     { title: "How it works", holds: "What the site does for you, and what it leaves to you", now: "", href: "/setup/how-it-works", show: true },
   ].filter((a) => a.show);
   const areaCols: Column<Area>[] = [
-    { key: "area", label: "Area", value: (a) => a.title, cell: (a) => <b className="font-semibold">{a.title}</b>, width: "12rem" },
+    { key: "area", label: "Area", value: (a) => a.title, cell: (a) => <b className="font-semibold">{a.title}</b>, width: "10rem" },
     { key: "holds", label: "What it holds", value: (a) => a.holds },
-    { key: "now", label: "Now", value: (a) => a.now, width: "16rem" },
+    { key: "now", label: "Now", value: (a) => a.now, width: "12rem" },
     // the way in, worded "Open <area>" (u73 test 12-13, u122, u124 follow these links by name)
-    { key: "open", label: "Open", value: (a) => a.href, cell: (a) => <Link href={a.href}>Open {a.title}</Link>, width: "14rem", keep: true },
+    { key: "open", label: "Open", value: (a) => a.href, cell: (a) => <Link href={a.href}>Open {a.title}</Link>, width: "15rem", keep: true },
   ];
   const facts: Stat[] = coordinator
     ? [
@@ -69,18 +70,24 @@ export default async function SetupPage() {
       purpose="The pages you change rarely: staff, classes, families, roles and the school's rules."
       action={facts.length ? <StatTiles label="Waiting in set-up" stats={facts} /> : undefined}
     >
-      <div className="grid gap-[var(--space-6)]">
+      {/* one list a view: the areas, or (one link away) what changed in them lately */}
+      {changesView ? (
+        <section aria-labelledby="setup-changes" className="grid gap-[var(--space-2)]">
+          <h2 id="setup-changes" className="text-[length:var(--text-title-section)] font-semibold">Changed lately</h2>
+          {rows.length ? (
+            <DataTable label="Changed lately" columns={changeCols} rows={rows} rowKey={(c) => `${c.at}${c.title}`} more={{ page: 1, href: () => "/setup?changes=1" }} limit={50} />
+          ) : (
+            <p className="b-muted">Nothing changed in set-up lately.</p>
+          )}
+          <Link href="/setup" className="inline-flex min-h-[var(--tap)] items-center">Back to the areas</Link>
+        </section>
+      ) : (
         <section aria-labelledby="setup-areas" className="grid gap-[var(--space-2)]" data-block="Cards">
           <h2 id="setup-areas" className="text-[length:var(--text-title-section)] font-semibold">Areas</h2>
           <DataTable label="Setup areas" columns={areaCols} rows={areas} rowKey={(a) => a.title} more={{ page: 1, href: () => "/setup" }} limit={50} wide />
+          {coordinator ? <Link href="/setup?changes=1" className="inline-flex min-h-[var(--tap)] items-center" data-setup-changes>What changed lately</Link> : null}
         </section>
-        {rows.length ? (
-          <section aria-labelledby="setup-changes" className="grid gap-[var(--space-2)]">
-            <h2 id="setup-changes" className="text-[length:var(--text-title-section)] font-semibold">Changed lately</h2>
-            <DataTable label="Changed lately" columns={changeCols} rows={rows} rowKey={(c) => `${c.at}${c.title}`} more={{ page: 1, href: () => "/setup" }} limit={50} />
-          </section>
-        ) : null}
-      </div>
+      )}
     </Screen>
   );
 }

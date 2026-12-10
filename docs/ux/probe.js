@@ -1,4 +1,4 @@
-// UX probe v2.4 (ADR 0213): measures a rendered page against the 12 measured principles of the interface spec (docs/ux/GOAL.md).
+// UX probe v2.5 (ADR 0213): measures a rendered page against the 12 measured principles of the interface spec (docs/ux/GOAL.md).
 // Reads the DOM and computed styles; no clicks, no form posts. It only opens the first closed <details> to measure page length, then closes it.
 window.__uxProbe = function (w, route) {
   const d = w.document, VH = w.innerHeight, VW = w.innerWidth;
@@ -96,7 +96,8 @@ window.__uxProbe = function (w, route) {
   const firstCell = (r) => [...r.children].find((c) => c.tagName === 'TD' && !c.classList.contains('pick'));
   const manyTables = allTables.filter((t) => { const rows = [...t.querySelectorAll('tbody tr:not(.under)')]; if (rows.length < 6) return false;
     const named = rows.slice(0, 12).filter((r) => { const c = firstCell(r); return c && c.querySelector(ENTITY); }).length; return named >= Math.min(rows.length, 12) / 2; });
-  const noBulk = manyTables.filter((t) => !t.querySelector('input[type=checkbox]'));
+  // a list signed one row at a time by rule (parent notes: Nimish 9 Dec, never bulk-approved) carries table.one-by-one and owes no select-many
+  const noBulk = manyTables.filter((t) => !t.querySelector('input[type=checkbox]') && !t.matches('.one-by-one'));
   R.m.manyTables = manyTables.length; if (noBulk.length) fail(4, `${noBulk.length} lists of children/families/papers without select-many`);
   // P5 boxes sized to content
   const boxes = all('section, article, div').filter((b) => { const s = w.getComputedStyle(b); const r = b.getBoundingClientRect();

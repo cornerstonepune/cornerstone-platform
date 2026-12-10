@@ -247,7 +247,7 @@ export default async function FamiliesPage({ searchParams }: Props) {
   ];
   // so a long list is read a class at a time
   const toFix = (f: FamilyLine) => f.kids.some((k) => !k.dayOnly && !(k.xg && k.xgc));
-  const rank = (code: string | null) => (!code ? 99 : /^N/i.test(code) ? 0 : /^K(\d)/i.test(code) ? Number(code.slice(1)) : /^G(\d+)/i.test(code) ? 10 + Number(code.slice(1)) : 50);
+  const rank = (code: string | null) => (!code ? 99 : /^P/i.test(code) ? -1 : /^N/i.test(code) ? 0 : /^K(\d)/i.test(code) ? Number(code.slice(1)) : /^G(\d+)/i.test(code) ? 10 + Number(code.slice(1)) : 50);
   const eldest = (f: FamilyLine) => [...f.kids].sort((a, b) => rank(b.ngc) - rank(a.ngc))[0];
   // the eldest child's class is a filter tag with its count (Nimish 10 Dec: summaries are tags over ONE table, never group bars)
   const classOf = (f: FamilyLine) => eldest(f)?.ng ?? "No class";
@@ -258,8 +258,8 @@ export default async function FamiliesPage({ searchParams }: Props) {
     .map((f, i) => ({ f, i }))
     .sort((a, b) => Number(toFix(b.f)) - Number(toFix(a.f)) || rank(eldest(a.f)?.ngc ?? null) - rank(eldest(b.f)?.ngc ?? null) || a.i - b.i)
     .map(({ f }) => f);
-  // fifteen rows, then the rest one press away: the page stays within its 2.5 screens and never opens on an empty table
-  const FIRST = 15;
+  // ten rows, then the rest one press away: the page stays within its 2.5 screens and never opens on an empty table
+  const FIRST = 10;
   const shownRows = q.all || q.q ? rows : rows.slice(0, FIRST);
   // the older year's balance rides on its tag (the stat strip is gone: summaries are the tags' counts)
   const older = stats.plans.length > 1 ? stats.plans[0] : undefined;

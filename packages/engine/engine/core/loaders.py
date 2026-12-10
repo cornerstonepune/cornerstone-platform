@@ -341,8 +341,10 @@ def load_all() -> dict[str, int]:
             settings.load,
             _skill_sets,
             subject_map.load_subjects,
-            prompt_sheet.load,  # the subject sheets (#1394), once their subjects are rows
             english.subject,
+            # the subject sheets (#1394), once their subjects are rows: English's too, or a first load skips its sheets
+            # ("no subject") and the next load adds them (test_loaders left 2 prompt_sheet rows, 10 Dec)
+            prompt_sheet.load,
             english.mistakes,
         ):
             step(conn, t)

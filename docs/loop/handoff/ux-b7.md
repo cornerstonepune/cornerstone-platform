@@ -8,3 +8,6 @@
 
 ## Guide fits the length cap (10 Dec, after the live sweep: 4.2 screens > 2.5)
 - The "I want to" table repeated every page that "Each page" already lists. It is gone: each page row now carries its own Open link (`a[data-job]`, only for built screens), and the menu groups sit in columns. Local probe v2.3: /guide 12/12 at 1440 and 390, about 1.9 screens at 1440.
+
+## Trail wraps a long page name (10 Dec, live sweep 23:20 IST)
+- /feedback scored 11 at 390 because the trail truncated "Report a problem or suggest something". components/trail.tsx now lets the current-page name wrap to two lines. Local probe: /feedback 390 12/12. PR 1510.

@@ -129,7 +129,7 @@ export function EngineMap({ counts, idPrefix = "", builders = false }: { counts:
 }
 
 /** A step's first sentence, for the table; the whole of it waits in the step's detail. */
-const firstLine = (t: string) => t.match(/^.*?[.;:](?=\s|$)/)?.[0] ?? t;
+const firstLine = (t: string) => (t.match(/^.*?[.;:](?=\s|$)/)?.[0] ?? t).replace(/[;:]$/, ".");
 
 /** A step's builders' detail (what it takes and gives, its screens, files and commands): the code's words, on the builders' view. */
 function StepFiles({ s }: { s: Step }) {
