@@ -186,9 +186,11 @@ function Grid<T>({ label, cols, rows, folds, rowKey, extras, sort, dense, tableC
       ) : null,
     ];
   };
-  const least = `calc(${[...(select ? [PICK_WIDTH] : []), ...cols.flatMap((c) => (c.width ? [c.width] : [])), ...(actions ? [actionsWidth] : []), `${free * FREE_COLUMN_REM}rem`].join(" + ")})`;
+  // embossed cells sit var(--space-0) apart (globals.css table.grid border-spacing): one gap more than there are columns
+  const gaps = `(var(--space-0) * ${cols.length + (select ? 1 : 0) + (actions ? 1 : 0) + 1})`;
+  const least = `calc(${[...(select ? [PICK_WIDTH] : []), ...cols.flatMap((c) => (c.width ? [c.width] : [])), ...(actions ? [actionsWidth] : []), `${free * FREE_COLUMN_REM}rem`, gaps].join(" + ")})`;
   // not wide: the card is as wide as its columns read (fixed widths, FIT_COLUMN_REM a free one), so a short table never runs across the page
-  const fit = wide ? undefined : `calc(${[...(select ? [PICK_WIDTH] : []), ...cols.flatMap((c) => (c.width ? [c.width] : [])), ...(actions ? [actionsWidth] : []), `${free * FIT_COLUMN_REM}rem`, "4px"].join(" + ")})`;
+  const fit = wide ? undefined : `calc(${[...(select ? [PICK_WIDTH] : []), ...cols.flatMap((c) => (c.width ? [c.width] : [])), ...(actions ? [actionsWidth] : []), `${free * FIT_COLUMN_REM}rem`, gaps, "4px"].join(" + ")})`;
   return (
     // a box that scrolls sideways is reached by the keyboard too: tab to it, then the arrow keys (axe: scrollable-region-focusable)
     <div className="dt-fit" style={fit ? ({ "--table-fit": fit } as React.CSSProperties) : undefined}>

@@ -1,10 +1,10 @@
 /**
  * U175 — the fee desk reads by grade (ADR 0176, SO-fee-desk v3). Checks, never layout:
- *   1 the "By grade" table gives a grade its children, billed, collected, outstanding, % collected, overdue and the overdue
+ *   1 the "By grade" view's table gives a grade its children, billed, collected, outstanding, % collected, overdue and the overdue
  *     money's age (a made-up grade holding one child: 20,000 due 40 days ago, 5,000 paid → 31–60 days)
  *   2 a family's payments are shared over its children's charges in proportion to their amounts (tests/fee-rows.ts's family:
  *     Arjun's share of 77,500 paid is 25,000 + 27,500 × 70,000 ÷ 1,22,500 = 40,714)
- *   3 a grade's link narrows the families and the summary to that grade (?grade=): the summary reads 20,000 owed, 5,000 collected
+ *   3 a grade's chip (a link) opens the families of that grade (?grade=): the summary reads 20,000 owed, 5,000 collected
  *   4 the overdue-age filter (?age=60) keeps only families with money 31–60 days late (not one 10 days late); a year with
  *     no classes offers no class filter
  *   5 a grade's money is its children's shares of the family's steps, each step shared over the whole net of its date, so a
@@ -90,7 +90,7 @@ const gradeRow = (page: import("@playwright/test").Page, name: string) =>
 test("1. a grade's row gives its children, billed, collected, outstanding, % collected and the overdue money's age @core", async ({
   page,
 }) => {
-  await page.goto("/fees?year=2027-28");
+  await page.goto("/fees?year=2027-28&view=grades");
   const row = gradeRow(page, LATE.name);
   await expect(row).toHaveCount(1);
   for (const words of ["₹20,000", "₹5,000", "₹15,000", "25.0%"])
@@ -105,7 +105,7 @@ test("1. a grade's row gives its children, billed, collected, outstanding, % col
 test("2. a family's payments are shared over its children in proportion to their charges", async ({
   page,
 }) => {
-  await page.goto("/fees?year=2027-28");
+  await page.goto("/fees?year=2027-28&view=grades");
   const row = gradeRow(page, SHARE.name);
   for (const words of ["₹1,65,000", "₹40,714", "₹1,24,286", "24.7%"])
     await expect(row).toContainText(words);
@@ -114,7 +114,7 @@ test("2. a family's payments are shared over its children in proportion to their
 test("3. a grade's link narrows the families and the summary to that grade", async ({
   page,
 }) => {
-  await page.goto("/fees?year=2027-28");
+  await page.goto("/fees?year=2027-28&view=grades");
   await gradeRow(page, LATE.name)
     .getByRole("link", { name: LATE.name })
     .click();
@@ -143,7 +143,7 @@ test("4. the overdue-age filter keeps money 31–60 days late; a year with no cl
     families.getByRole("row").filter({ hasText: `Arjun${TAG}E` }),
   ).toHaveCount(0);
   await expect(page.getByRole("combobox", { name: "Class" })).toHaveCount(0);
-  await expect(page.getByRole("combobox", { name: "Grade" })).toBeVisible();
+  await expect(page.getByRole("group", { name: "Grade" })).toBeVisible();
   await expect(
     page.getByRole("combobox", { name: "Overdue age" }),
   ).toBeVisible();
@@ -152,7 +152,7 @@ test("4. the overdue-age filter keeps money 31–60 days late; a year with no cl
 test("5. a step's paid is shared over the whole net of its date, so a benefit on a date of its own makes no money up", async ({
   page,
 }) => {
-  await page.goto("/fees?year=2027-28");
+  await page.goto("/fees?year=2027-28&view=grades");
   const row = gradeRow(page, NET.name);
   for (const words of ["₹1,50,000", "₹55,714", "₹94,286"])
     await expect(row).toContainText(words);
@@ -165,7 +165,7 @@ test("6. the Total row is the year's owed and paid, a child with no grade and a 
     select coalesce(sum(owed), 0)::text as owed, coalesce(sum(paid), 0)::text as paid from fee_year_account
     where tenant_id = ${net.tenant} and plan_id = ${net.plan}`;
   const rs = (n: string) => `₹${Math.round(Number(n)).toLocaleString("en-IN")}`;
-  await page.goto("/fees?year=2027-28");
+  await page.goto("/fees?year=2027-28&view=grades");
   await expect(gradeRow(page, "No grade")).toHaveCount(1);
   const total = gradeRow(page, "Total");
   for (const words of [rs(owed), rs(paid)])
@@ -175,7 +175,7 @@ test("6. the Total row is the year's owed and paid, a child with no grade and a 
 test("7. a benefit bigger than its child's charge on a shared date never shows below zero", async ({
   page,
 }) => {
-  await page.goto("/fees?year=2027-28");
+  await page.goto("/fees?year=2027-28&view=grades");
   await expect(gradeRow(page, BIG_A.name)).toContainText("₹1,57,500");
   const riya = gradeRow(page, BIG_R.name);
   await expect(riya).toHaveCount(1);

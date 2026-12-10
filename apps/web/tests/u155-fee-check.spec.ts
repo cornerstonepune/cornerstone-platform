@@ -2,7 +2,7 @@
  * U155 — Karthik's needs-check review on the family's fee page, /fees/[family] (ADR 0151 amendment, Nimish 7 Dec 2026:
  * "the right side, the detail and the action page opens up where someone can make the change, put in a comment"; shipped first on
  * the live family page, then the /fees drawer). Three checks, never layout:
- *   1 the desk lists a family with an open check, and the family's page says why
+ *   1 the desk's "Needs a check" tag lists a family with an open check, and the family's page says why
  *   2 "Change" reverses the line and adds the new amount with the comment (a comment and a review are required, nothing is written before Confirm); the balance moves
  *   3 "Mark checked" needs a comment, then closes the check, and the family leaves the desk's list
  * The made-up family is tests/fee-rows.ts aFeeAccount (owed 2,88,500, paid 77,500, balance 2,11,000); its check is a `fee_check` row
@@ -35,11 +35,14 @@ test.afterAll(async () => {
 const owedRow = (page: Page) =>
   page.getByRole("region", { name: "What is owed" }).getByRole("row").filter({ hasText: `Riya${TAG}` }).filter({ hasText: "1st instalment" }).filter({ hasNotText: "Reversal" });
 
-test("1. the desk lists the family that needs a check, and its page says why", async ({ page }) => {
-  await page.goto("/fees");
-  const list = page.getByRole("region", { name: "Needs check" });
-  await list.getByRole("link", { name: `Priya${TAG} Testfamily` }).click();
-  await expect(page).toHaveURL(new RegExp(`^https?://[^/]+/fees/${f.family}`));
+test("1. the desk's Needs a check tag lists the family that needs a check, and its page says why", async ({ page }) => {
+  await page.goto("/fees?year=2027-28");
+  const tag = page.getByRole("group", { name: "Status" }).getByRole("link", { name: /^Needs a check/ });
+  await expect(tag).toBeVisible();
+  await tag.click();
+  await expect(page).toHaveURL(/[?&]status=check(&|$)/);
+  await expect(page.getByRole("region", { name: "All families" }).getByRole("row").filter({ hasText: `Priya${TAG} Testfamily` })).toHaveCount(1);
+  await page.goto(`/fees/${f.family}`);
   const here = page.getByRole("region", { name: "Needs check" });
   await expect(here).toContainText(`sheet says 50,000 but Pending says 1,25,000 ${TAG}`);
   await expect(here).toContainText(`Riya${TAG}`);
@@ -94,6 +97,6 @@ test("3. Mark checked needs a comment, then closes the check and the desk stops 
   expect(done.by).toMatch(/@/);
   await expect(page.getByRole("region", { name: "Needs check" })).toHaveCount(0);
 
-  await page.goto("/fees");
-  await expect(page.getByRole("region", { name: "Needs check" }).getByRole("link", { name: `Priya${TAG} Testfamily` })).toHaveCount(0);
+  await page.goto("/fees?year=2027-28&status=check");
+  await expect(page.getByRole("region", { name: "All families" }).getByRole("row").filter({ hasText: `Priya${TAG} Testfamily` })).toHaveCount(0);
 });
