@@ -246,3 +246,16 @@ def test_a_run_the_model_fails_ends_in_error_saying_why_and_the_step_can_be_star
     run = _step(client, lead, made["id"], "lessons")["run"]
     assert run["state"] == "error" and "the model is unavailable" in run["error"]
     assert _start(client, lead, made["id"], "lessons").status_code == 202
+
+
+def test_an_objective_whose_lesson_the_checker_refused_is_listed_with_the_checkers_reason(engine, monkeypatch):
+    client, conn = engine
+    made = studio_rows.a_build(conn)
+    _in_scope(conn)
+    _waiting_for_a_lesson(conn, "TST-LO-5", "TST-LO-6")
+    model(monkeypatch, refuse={"TST-LO-5"})
+    lead = _lead(conn)
+    _start(client, lead, made["id"], "lessons")
+    refused = _step(client, lead, made["id"], "lessons")["refused"]
+    assert [r["lo"] for r in refused] == ["TST-LO-5"]
+    assert "the doing runs long" in refused[0]["why"]
