@@ -1,9 +1,9 @@
 /**
- * U185 — an assessment's report diagnoses before it counts (ADR 0182, amending 0181). For one child and for the class: each part
- * of the paper (question type) got it / getting there / not yet, the conceptual errors (a named mistake: what it looks like, the child's answers that show it,
- * what to do; a pattern when seen `state.repeat_min` times, else maybe a slip), what this level asks and the objectives the paper
- * checks; for the class, teaching groups per question type and each named mistake with its children. Words from the school's rows.
- *
+ * U185 — an assessment's report diagnoses before it counts (ADR 0182, regrouped by ADR 0203: Nimish 10 Dec card "Yes, replace u185").
+ * For one child: a boxed page whose parts are the objectives the answers reach (else the rung's skill; never "legacy"), each got it on
+ * this paper / getting there / keep working on it; each named mistake shown with the child's own question and answer and one thing to
+ * try, never the school list's stock example; a pattern when seen `state.repeat_min` times, else maybe a slip. For the class: who to
+ * teach again in small groups, and one row a child. Words from the school's rows. *
  * A class of the spec's own (U185-DIAG, Grade 2), one class assessment of a library worksheet with two question types (A, B), three
  * questions of each read on each copy, mistakes M and N from the school's list:
  *   Sr. No. 1 — A right ×3, B right ×3                       (signed off)
@@ -26,10 +26,9 @@ const [ANU, BEN, CIA, DEV] = FAKE_FIRST_NAMES;
 const QR = { 1: "CS185A01", 2: "CS185A02", 3: "CS185A03", 4: "CS185A04" } as const;
 type Mistake = { code: string; name: string; description: string; repair_hint: string };
 let M: Mistake, N: Mistake;
-let A = { code: "", words: "" }, B = { code: "", words: "" };
-let looksLike = "";
-let objectives: string[] = [];
+let A = { code: "", words: "" };
 let SET = "";
+let SA = "", SB = ""; // the rung skill names of A's and B's questions: the parts while no objective is linked
 
 test.beforeAll(async () => {
   const kids = await aClass(sql, SECTION, "G2", [ANU, BEN, CIA, DEV]);
@@ -48,19 +47,10 @@ test.beforeAll(async () => {
   const words = async (code: string) => (await sql<{ words: string }[]>`select words from question_type where code = ${code}`)[0]?.words ?? code;
   SET = ws.set;
   A = { code: ws.a, words: await words(ws.a) };
-  B = { code: ws.b, words: await words(ws.b) };
   [M, N] = await sql<Mistake[]>`select code, name, description, repair_hint from misconception
                                  where description <> '' and repair_hint <> '' order by code limit 2`;
-  const [lv] = await sql<{ looks_like: string }[]>`
-    select l.looks_like from skill_level l join item i on i.id = ${ws.a_items[0]}
-    where l.skill_code = ${ws.set} and l.difficulty = i.difficulty limit 1`;
-  looksLike = lv?.looks_like ?? "";
-  objectives = (
-    await sql<{ title: string }[]>`
-      select distinct o.title from item i, unnest(i.skill_codes) s(code)
-      join learning_objective_skill l on l.skill_code = s.code join learning_objective o on o.code = l.lo_code
-      where i.id = any(${[...ws.a_items, ...ws.b_items]}::uuid[]) order by o.title`
-  ).map((r) => r.title);
+  const skillOf = async (id: string) => (await sql<{ name: string }[]>`select s.name from item i join skill s on s.tenant_id = i.tenant_id and s.rung_code = i.rung_code where i.id = ${id} order by s.code limit 1`)[0]?.name ?? "Other questions";
+  [SA, SB] = [await skillOf(ws.a_items[0]), await skillOf(ws.b_items[0])];
   const items = [...ws.a_items, ...ws.b_items];
   const by = "e2e@cornerstone.test";
   const R: Read = { status: "correct", key: true };
@@ -98,47 +88,43 @@ async function assessmentPage(page: Page): Promise<string> {
   return href;
 }
 
-test("1. a child's report leads with each part of the paper: got it, getting there, not yet", async ({ page }) => {
+test("1. a child's report leads with each part of the paper, named by skill or objective, never by question type", async ({ page }) => {
   await page.goto(`${await assessmentPage(page)}/report/2`);
-  await expect(page.locator("[data-summary]")).toContainText(B.words);
-  const strong = page.locator('[data-verdict="got-it"]');
-  await expect(strong.filter({ hasText: A.words })).toContainText("3 of 3");
-  const notYet = page.locator('[data-verdict="not-yet"]');
-  await expect(notYet.filter({ hasText: B.words })).toContainText("0 of 3");
-  // never the words the school does not use of a child
+  await expect(page.locator("[data-summary]")).toBeVisible();
+  await expect(page.locator('[data-stat="right"]')).toContainText("3 of 6");
+  if (SA !== SB) {
+    await expect(page.locator('[data-verdict="got-it"]').filter({ hasText: SA })).toContainText("3 of 3");
+    await expect(page.locator('[data-verdict="not-yet"]').filter({ hasText: SB })).toContainText("0 of 3");
+  } else await expect(page.locator('[data-verdict="getting-there"]').filter({ hasText: SA })).toContainText("3 of 6");
+  // never the code of a question type, never the words the school does not use of a child
+  await expect(page.locator("main")).not.toContainText(/\blegacy\b/i);
   await expect(page.locator("main")).not.toContainText(/\b(good|bad|weak|poor) at\b/i);
-  // the diagnosis comes before the evidence
+  // strong points, where the effort goes next, what the paper checked: side by side, before the evidence
+  for (const b of ["strong", "next", "checks"]) await expect(page.locator(`[data-box="${b}"]`)).toBeVisible();
   const order = await page.locator("[data-summary], [data-verdict], [data-errors], [data-answer]").evaluateAll((els) => els.map((e) => (e.hasAttribute("data-answer") ? "evidence" : "diagnosis")));
   expect(order.indexOf("evidence")).toBeGreaterThan(order.lastIndexOf("diagnosis"));
 });
 
-test("1b. a conceptual error: what it looks like, the child's own answers that show it, what to do; twice is a pattern", async ({ page }) => {
+test("1b. a mistake is the child's own: their questions and answers and one thing to try, never the list's stock example; twice is a pattern", async ({ page }) => {
   await page.goto(`${await assessmentPage(page)}/report/2`);
   const err = page.locator(`[data-errors] [data-error="${M.code}"]`);
   await expect(err).toHaveAttribute("data-pattern", "yes");
   await expect(err).toContainText(M.name);
-  await expect(err).toContainText(M.description);
-  await expect(err).toContainText("5");
-  await expect(err).toContainText("6");
-  await expect(err.locator("[data-repair]")).toContainText(M.repair_hint);
-  await expect(page.locator("[data-summary]")).toContainText(M.name);
+  await expect(err).not.toContainText(M.description);
+  await expect(err).toContainText("2 times");
+  await expect(err).toContainText(/Wrote (5|6)/);
+  await expect(err).toContainText(M.repair_hint);
+  await expect(page.locator("[data-summary]")).toContainText(M.name.charAt(0).toLowerCase() + M.name.slice(1));
 });
 
-test("1c. seen once is said as maybe a slip, not a pattern; two of three is getting there", async ({ page }) => {
+test("1c. seen once is said as maybe a slip, not a pattern", async ({ page }) => {
   await page.goto(`${await assessmentPage(page)}/report/3`);
-  await expect(page.locator('[data-verdict="getting-there"]').filter({ hasText: A.words })).toContainText("2 of 3");
   const err = page.locator(`[data-errors] [data-error="${N.code}"]`);
   await expect(err).toHaveAttribute("data-pattern", "no");
   await expect(err).toContainText("slip");
 });
 
-test("1d. what this level asks, and the objectives the paper checks", async ({ page }) => {
-  await page.goto(`${await assessmentPage(page)}/report/2`);
-  if (looksLike) await expect(page.locator("[data-level]")).toContainText(looksLike);
-  for (const o of objectives) await expect(page.locator("[data-objectives]")).toContainText(o);
-});
-
-test("1e. once a question kind is linked to an objective (live), each report names it on that part", async ({ page }) => {
+test("1e. once a question kind is linked to an objective (live), its answers count under that objective, named in full", async ({ page }) => {
   const [lo] = await sql<{ tenant: string; code: string; title: string }[]>`
     select tenant_id as tenant, code, title from learning_objective where band = 'G2' order by code limit 1`;
   const [st] = await sql<{ id: string }[]>`select id from staff where tenant_id = ${lo.tenant} order by id limit 1`;
@@ -148,37 +134,21 @@ test("1e. once a question kind is linked to an objective (live), each report nam
     on conflict do nothing returning id`;
   test.skip(!link, "this question kind already has a link: its own objective shows instead");
   try {
-    const base = await assessmentPage(page);
-    await page.goto(`${base}/report/2`);
-    await expect(page.locator(`[data-part="${A.code}"] [data-part-objective]`)).toHaveText(lo.title);
-    await expect(page.locator(`[data-part="${B.code}"] [data-part-objective]`)).toHaveCount(0);
-    await expect(page.locator("[data-objectives]")).toContainText("What the paper checks (1)");
-    await page.goto(`${base}/report`);
-    await expect(page.locator(`[data-qtype="${A.code}"] [data-part-objective]`)).toHaveText(lo.title);
+    await page.goto(`${await assessmentPage(page)}/report/2`);
+    const part = page.locator(`[data-part="${lo.code}"]`);
+    await expect(part).toContainText(lo.title.replace(/\.$/, ""));
+    await expect(part).toContainText("3 of 3");
   } finally {
     await sql`delete from question_objective where id = ${link.id}`;
   }
 });
 
-test("2. the class report: teaching groups per question type, never a ranking", async ({ page }) => {
+test("2. the class report: small groups to teach next and one row a child, never a ranking; a paper not signed off is in neither", async ({ page }) => {
   await page.goto(`${await assessmentPage(page)}/report`);
-  await expect(page.locator("[data-summary]")).toContainText(B.words);
-  const b = page.locator(`[data-qtype="${B.code}"]`);
-  await expect(b.locator('[data-group="ready"]')).toContainText("Sr. No. 1, 3");
-  await expect(b.locator('[data-group="reteach"]')).toContainText("Sr. No. 2");
-  const a = page.locator(`[data-qtype="${A.code}"]`);
-  await expect(a.locator('[data-group="ready"]')).toContainText("Sr. No. 1, 2");
-  await expect(a.locator('[data-group="practice"]')).toContainText("Sr. No. 3");
-});
-
-test("2b. the class's conceptual errors: each named mistake with how many children, what to do, and who", async ({ page }) => {
-  await page.goto(`${await assessmentPage(page)}/report`);
-  const m = page.locator(`[data-class-errors] [data-error="${M.code}"]`);
-  await expect(m).toContainText(M.name);
-  await expect(m).toContainText("1 child");
-  await expect(m).toContainText("Sr. No. 2");
-  await expect(m.locator("[data-repair]")).toContainText(M.repair_hint);
-  await expect(page.locator(`[data-class-errors] [data-error="${N.code}"]`)).toContainText("Sr. No. 3");
-  // the paper not signed off is in no group and no error
-  await expect(page.locator("[data-qtype] [data-group]").filter({ hasText: "Sr. No. 4" })).toHaveCount(0);
+  await expect(page.locator("[data-summary]")).toBeVisible();
+  expect(await page.locator("[data-child-row]").evaluateAll((rs) => rs.map((r) => r.getAttribute("data-child-row")))).toEqual(["1", "2", "3"]);
+  await expect(page.locator('[data-child-row="2"]')).toContainText(M.name);
+  if (SA !== SB) await expect(page.locator(`[data-teach="part:skill:${SB}"]`)).toContainText("Sr. No. 2");
+  await expect(page.locator("[data-teach]").filter({ hasText: "Sr. No. 4" })).toHaveCount(0);
+  await expect(page.locator("[data-teach]").filter({ hasText: /Sr\. No\. 1\b/ })).toHaveCount(0);
 });
