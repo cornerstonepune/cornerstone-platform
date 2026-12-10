@@ -283,13 +283,6 @@ table.grid td {
   vertical-align: middle;
   height: calc(var(--tap) - var(--space-0));
 }
-/* a button in a cell is a control's compact height, so the row stays a row */
-table.grid td .btn,
-table.grid td .chip {
-  min-height: calc(var(--tap) - var(--space-2));
-  padding: 0 var(--space-2);
-  font-size: var(--text-secondary);
-}
 /* the card around a table is its frame: the outer cells leave their outside edge to it */
 table.grid tr > :first-child { border-left: 0; }
 table.grid tr > :last-child { border-right: 0; }
@@ -305,6 +298,10 @@ table.grid tbody tr:last-child > * { border-bottom: 0; }
     min-height: 32px;
     padding: 0 var(--space-2);
     font-size: var(--text-label);
+  }
+  /* a typed action in a row (ADR 0213 P2/P3): compact too, so the row stays under the probe's 44 px */
+  table.grid td .b-act {
+    min-height: 32px;
   }
 }
 /* A row's own heading (the skill a row of the approval table is) reads as its first cell, not as a column heading. */
@@ -825,7 +822,7 @@ table.grid tbody tr[data-tone="wait"] td.lead {
 
 
 /* The shared DataTable's look (components/data-table.tsx), inside a flush Card (the box is the card's; as DS-kit .dt): a sticky glass head, 36 px, in
-   12/500 faint ink; rows 52 px tall with the faintest rule between them; the surface on hover; the highlight when chosen;
+   12/500 faint ink; rows 40 px tall (ADR 0213) with the faintest rule between them; the surface on hover; the highlight when chosen;
    the first column (the row's name) in full ink. Numbers sit right in Geist. An actions cell (icon buttons) shows on hover or when chosen. */
 .data-table table.grid thead th {
   background: var(--glass);
@@ -839,8 +836,8 @@ table.grid tbody tr[data-tone="wait"] td.lead {
 }
 @media (min-width: 768px) {
   .data-table table.grid td {
-    height: calc(var(--tap) - var(--space-0)); /* ADR 0213: a 40 px row, and no taller with a button in it (was 52 px, DESIGN.md §0 rule 6 before 0213) */
-    padding: var(--space-0) var(--space-2);
+    height: 40px; /* ADR 0213 rule 4: a row about 40 px (was 52; the probe's P3 fails a row over 44) */
+    padding: var(--space-1) var(--space-2);
     border-bottom: 1px solid var(--surface);
   }
   .data-table table.grid tbody tr:last-child td {
