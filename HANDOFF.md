@@ -39,7 +39,8 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 - Live DB load (12:05 UTC): curriculum goal checks run in loops (`engine curriculum goal --live`). d5 counted item_objective (a view over 157 MB `item`) once per objective x level: 39.4 s on a calm DB. Now one grouped count (`at_level`): 0.6 s, same 402 objectives / 20 full. a1 (2.5 s idle) is a plain read of `item`; left as is.
 - PR 1451 merged (d5). ADR 0214 (Nimish card 12:34 UTC): `item_slim_idx` (tenant_id, skill_set_code, template, difficulty) include (id, status, source, rung_code, fmt): item (140 MB) never stays in Micro's cache, so every count over it read disk (1.7-12.8 s). Counts that name only these columns become index-only. tests/test_item_slim_index.py.
 - Local trap: test_curriculum_goal short_of fails with an item_result FK on a db built by `bin/testdb fresh` today (also without this change).
-- Next: trim /fees and /setup/families payloads.
+- lib/db.ts: every signed-in query sets statement_timeout 15s (transaction-local) with app.staff_id in one round trip. Live 10 Dec 13:20 UTC: two /worksheets/taxonomy queries (lib/queries-taxonomy.ts taxonomyMap) ran 55 and 78 s after their pages gave up at 8 s.
+- Next: taxonomyMap itself; child /growth/f2378ef7 11 s; trim /fees and /setup/families payloads.
 
 ## Assessment reports v3 (thread "Rebuild per-child assessment reports properly", 10 Dec, plan/assess-report-v3)
 - ADR 0203 (PROPOSED). Drawing /mnt/project-files/assess-report/mock-v3/ (child, class); brief BUILD-BRIEF.md there. Nimish cards 10 Dec: one paper ≥ strong share = "Got it, confirm next paper" (2-day secure rule stays); replace u185 with a new-design test; push plan/assess-report-v3.

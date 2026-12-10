@@ -601,6 +601,8 @@
   .b-gchip[data-stage="early"], .b-avatar[data-stage="early"] { background: var(--stage-early-bg); color: var(--stage-early); }
   .b-gchip[data-stage="kg"], .b-avatar[data-stage="kg"] { background: var(--stage-kg-bg); color: var(--stage-kg); }
   .b-gchip[data-stage="primary"], .b-avatar[data-stage="primary"] { background: var(--stage-primary-bg); color: var(--stage-primary); }
+  a.b-gchip { text-decoration: none; }
+  a.b-gchip:hover, a.b-gchip:focus-visible { box-shadow: inset 0 0 0 1px currentColor; }
 
   /* Typed school actions (ADR 0213, P2; components/ui/action.tsx): one drawing and one colour per kind of job, on every page */
   .b-act { display: inline-flex; align-items: center; gap: var(--space-1); min-height: calc(var(--tap) - var(--space-0)); padding: 0 var(--space-2) 0 var(--space-0); border: 1px solid var(--line-control); border-radius: var(--radius-control); background: var(--ground); color: var(--ink); font: inherit; font-size: var(--text-secondary); font-weight: 600; white-space: nowrap; text-decoration: none; cursor: pointer; }

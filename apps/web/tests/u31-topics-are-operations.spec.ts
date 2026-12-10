@@ -75,6 +75,7 @@ test("no chip names a kind of question, or a topic with nothing taught at the cl
   let seen = 0;
   for (const { band } of grades) {
     await page.goto(`/children/assessments?grade=${band}&status=all`);
+    await expect(page.getByRole("group", { name: "Stage" })).toBeVisible(); // the page streams: its tags are read once they are there
     const tags = page.getByRole("group", { name: "Topic" }).getByRole("link");
     const names = (await tags.allInnerTexts()).map((n) => n.replace(/\s*[\d,]+$/, "").trim()).filter((n) => n !== "Every topic" && n !== "No topic yet");
     seen += names.length;
