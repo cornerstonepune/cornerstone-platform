@@ -104,7 +104,7 @@ test("Curriculum counts each part by where its words came from, and the four cou
   const parts = w.school + w.drafted + w.person + w.empty;
   expect(parts).toBe(8 * total); // every part of every activity is one of the four
   await page.goto(`/setup/curriculum?view=appendix&topic=${encodeURIComponent(RED)}`);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Curriculum");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("All lists");
   // with nothing chosen, the panel counts what matters in plain words: objectives, those with an activity, those the machine made to check
   const [c] = await sql<{ objectives: number; withActivity: number; machine: number }[]>`
     select count(*)::int as objectives,

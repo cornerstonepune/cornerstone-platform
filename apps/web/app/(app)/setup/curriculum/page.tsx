@@ -178,7 +178,8 @@ export default async function Curriculum({ searchParams }: { searchParams: Promi
   return (
     <Screen
       stage=""
-      title="Curriculum"
+      // each tab names itself (the map is the curriculum itself); the tabs above say where it sits
+      title={view === "review" ? "To review" : view === "appendix" ? "All lists" : "Curriculum"}
       purpose={
         view === "review"
           ? "What waits for a person: the machine's offers, the engine's questions, lessons and skills. Answer each one."

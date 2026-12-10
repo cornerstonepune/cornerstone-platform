@@ -122,7 +122,7 @@ test.describe("Curriculum", () => {
 
   test("goal: find an activity by a word of its name and open it to read it, on the right of the list (page charter Part C)", async ({ page }) => {
     await page.goto("/setup/curriculum?view=appendix");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Curriculum");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("All lists");
     await page.getByRole("searchbox").fill("Placeholder activity 3");
     await page.getByRole("searchbox").press("Enter");
     const row = page.locator(`[data-activity-row]`).filter({ hasText: "Placeholder activity 3" }).first();
