@@ -9,7 +9,7 @@ import { StatTiles, type Stat } from "@/components/stat-tile";
 import { Timeline } from "@/components/timeline";
 import { ActionButton, ActionLink } from "@/components/ui/action";
 import { historyOf } from "@/lib/children-peek";
-import { ChildTabs, childTab } from "./tabs";
+import { ChildTabs, childTab, StateWords } from "./tabs";
 import { ChildDays, attendanceOf } from "./days";
 import { requireStaff } from "@/lib/auth";
 import { NotYours } from "@/components/not-yours";
@@ -253,7 +253,12 @@ export default async function ChildPage({ params, searchParams }: Props) {
             </>
           ) : null}
         </p>
-        {firstCheck ? null : <StatTiles label="Skills by where they stand" stats={strip} />}
+        {firstCheck ? null : (
+          <div className="flex flex-wrap items-center gap-[var(--space-3)]">
+            <StatTiles label="Skills by where they stand" stats={strip} />
+            <StateWords />
+          </div>
+        )}
         {firstCheck ? null : <TopicsPanel id={id} name={child.first_name} open={q.topic} skills={skills} answers={evidence} names={names} mistakes={mistakes} papers={topicPapers} levels={levels} states={states} />}
         {mistakes.length ? <RepeatedMistakes rows={mistakes} opens={new Set(evidence.map((e) => `${e.rung_code}|${e.skill_code}`))} /> : null}
       </div>
