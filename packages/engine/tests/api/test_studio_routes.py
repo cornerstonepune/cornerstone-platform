@@ -12,6 +12,7 @@ from engine.api import deps
 from engine.api.app import app
 from engine.core import db, settings
 from engine.core.staff_write import grant
+from engine.curriculum import studio
 from tests import rows, studio_rows
 
 pytestmark = pytest.mark.skipif(not os.getenv("DATABASE_URL"), reason="needs DATABASE_URL (see .env.example)")
@@ -104,3 +105,22 @@ def test_each_step_counts_what_it_made_for_its_subject_and_grade_and_a_gate_coun
     }
     assert steps["lessons"]["by_status"] == {"draft": 1, "checked": 1, "live": 1}
     assert steps["lessons"]["pre_educator"] == 1
+
+
+def test_the_route_shows_how_much_of_the_machines_work_was_kept_and_none_where_it_made_nothing(engine):
+    client, conn = engine
+    made = studio_rows.a_build(conn)
+    studio.record_fix(
+        conn,
+        rows.tenant(conn),
+        build_id=made["id"],
+        step_key="link",
+        target_table="objective_statement",
+        target_key=made["links"][0],
+        kind="mapping",
+        before={"statement": "S1"},
+        after={"statement": "S2"},
+        by=made["staff"],
+    )
+    steps = _steps(client, _person(conn, "curriculum_lead"), made["id"])
+    assert (steps["link"]["accuracy"], steps["units"]["accuracy"], steps["read"]["accuracy"]) == (0.5, 1.0, None)
