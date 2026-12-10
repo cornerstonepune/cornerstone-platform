@@ -600,6 +600,10 @@ table.grid.steady tr.under td {
   [data-phone-cap] table.grid.list > tbody > tr:nth-child(n + 9) {
     display: none;
   }
+  /* a card's value is half a phone wide: a long name chip ("Hindustani Classical Vocals") wraps inside it, never past the card */
+  table.grid.list .b-svc {
+    white-space: normal;
+  }
   /* the head is for a screen reader: its cells stack, so a wide column never carries a heading's link off the screen */
   table.grid.list thead th {
     display: block;
