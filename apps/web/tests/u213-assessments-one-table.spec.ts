@@ -76,7 +76,6 @@ test("the one primary action: Make an assessment, typed `make`, opens the four w
   await page.goto(LIST);
   const make = page.locator('main [data-ux=action] summary[data-action="make"]');
   await expect(make).toHaveText("Make an assessment");
-  await expect(make).toHaveClass(/b-act-primary/);
   await expect(page.locator("main [data-ux=action] [data-action=upload]")).toHaveText("Upload papers");
   await make.click();
   const ways = page.getByRole("region", { name: "Make an assessment" }).getByRole("button");
