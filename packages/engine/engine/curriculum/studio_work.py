@@ -1,7 +1,8 @@
 """A Studio run's work, in the background (ADR 0211, #1393): the step's engine function an item at a time, the pause
 and the heartbeat checked between items, then the run's end: what it did, what its calls cost, and why it stopped in
 plain words (the raw error on its `flow_run` row only). The work is the same engine functions the `curriculum run`
-workflow calls (step 4 `stmt_match`, step 5 `units`, step 6 `lessons`, step 8 `link_questions`)."""
+workflow calls (step 4 `stmt_match`, step 5 `units`, step 6 `lessons`, step 8 `link_questions`). Every call asks with the
+build's subject, so the prompt is the core with that subject's live sheet (#1395)."""
 
 import uuid
 from typing import Any
@@ -43,7 +44,7 @@ def _objectives(conn: db.Conn, tenant: db.Id, b: dict[str, Any], run_id: str, on
     by = f"studio run {run_id}"
     studio_objectives.make_lines(conn, tenant, b)
     conn.commit()
-    sk, ask, done = studio_objectives.skill(), machines.model_ask(conn), 0
+    sk, ask, done = studio_objectives.skill(), machines.model_ask(conn, subject=b["subject_code"]), 0
     for j in studio_objectives.jobs(conn, tenant, b, sk):
         if _paused(conn, run_id):
             break
@@ -59,7 +60,7 @@ def _objectives(conn: db.Conn, tenant: db.Id, b: dict[str, Any], run_id: str, on
 def _lessons(conn: db.Conn, tenant: db.Id, b: dict[str, Any], run_id: str, only: list[str]) -> int:
     """Step 6: a lesson for each objective waiting for one (or only those named), an objective at a time, each kept
     as it is made."""
-    ask, done = machines.model_ask(conn), 0
+    ask, done = machines.model_ask(conn, subject=b["subject_code"]), 0
     for lo in only or [t.code for t in lessons.plan(conn, tenant, b["grade"])[0]]:
         if _paused(conn, run_id):
             break
@@ -72,7 +73,7 @@ def _lessons(conn: db.Conn, tenant: db.Id, b: dict[str, Any], run_id: str, only:
 def _link(conn: db.Conn, tenant: db.Id, b: dict[str, Any], run_id: str, only: list[str]) -> int:
     """Step 4: each statement asked and its matches kept as the machine's links of this run, a statement at a time."""
     los, askable = link_work(conn, tenant, b, only)
-    ask, done = sm.asker(conn, None, None), 0
+    ask, done = sm.asker(conn, None, None, b["subject_code"]), 0
     for st in askable:
         if _paused(conn, run_id):
             break
@@ -89,7 +90,7 @@ class _Paused(Exception):
 def _questions(conn: db.Conn, tenant: db.Id, b: dict[str, Any], run_id: str, only: list[str]) -> int:
     """Step 8: `link_questions.link` for the grade, every kind of question to one objective. Its loop is its own, so the
     pause is checked as the asker reaches a new kind (`about`): what the kinds before it wrote is kept first."""
-    base, asked = machines.model_ask(conn), []
+    base, asked = machines.model_ask(conn, subject=b["subject_code"]), []
 
     def ask(purpose: str, variables: dict[str, Any], about: str) -> dict[str, Any]:
         if not asked or asked[-1] != about:

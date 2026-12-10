@@ -8,7 +8,7 @@ import { mustHold } from "@/lib/rights";
 
 // The Curriculum Studio's one write (#1392, ADR 0211): a person's fix to what a step made, sent to the engine's `POST /studio/fixes`, which
 // changes the real row and keeps the fix in one transaction, and checks the `curriculum` right again.
-const BACK = /^\/setup\/curriculum\/studio\/[0-9a-f-]{36}(\/lessons\/[\w.-]+)?(\?[\w=&%.-]*)?$/;
+const BACK = /^\/setup\/curriculum\/studio\/[0-9a-f-]{36}(\/lessons\/[\w.-]+|\/prompt\/[\w-]+)?(\?[\w=&%.-]*)?$/;
 const said = (form: FormData, k: string) => String(form.get(k) ?? "");
 
 /** The change a fix carries, by its step: a reword (step 3), a link kept, changed, removed or added (step 4), a move to a unit (step 5), a
@@ -83,5 +83,40 @@ export async function signLesson(form: FormData): Promise<void> {
     }),
     "The engine did not take this signature.",
   );
+  back(form);
+}
+
+/** The prompt page's writes (#1395): each goes to the engine, which checks the right again. A new sheet version is kept as a draft (never live)
+ *  and as a prompt fix; a try and a score are priced by code and refused above the campaign's cap before any call; a version goes live only when
+ *  the engine finds its last score at or above every bar of its skill. */
+const build = (form: FormData) => encodeURIComponent(said(form, "build"));
+const stepOf = (form: FormData) => encodeURIComponent(said(form, "step"));
+
+export async function saveSheet(form: FormData): Promise<void> {
+  await mustHold("curriculum");
+  const me = await requireStaff();
+  const base = said(form, "base");
+  await sent(await engineSend(`/studio/builds/${build(form)}/prompts/${stepOf(form)}/drafts`, { actor: me.email, text: said(form, "text"), base: base ? Number(base) : null }), "The engine did not keep this draft.");
+  back(form);
+}
+
+export async function trySheet(form: FormData): Promise<void> {
+  await mustHold("curriculum");
+  const me = await requireStaff();
+  await sent(await engineSend(`/studio/builds/${build(form)}/prompts/${stepOf(form)}/tries`, { actor: me.email, version: Number(said(form, "version")) }), "The engine did not start this try.");
+  back(form);
+}
+
+export async function scoreSheet(form: FormData): Promise<void> {
+  await mustHold("curriculum");
+  const me = await requireStaff();
+  await sent(await engineSend(`/studio/builds/${build(form)}/prompts/${stepOf(form)}/scores`, { actor: me.email, version: Number(said(form, "version")) }), "The engine did not start this score.");
+  back(form);
+}
+
+export async function makeSheetLive(form: FormData): Promise<void> {
+  await mustHold("curriculum");
+  const me = await requireStaff();
+  await sent(await engineSend(`/studio/builds/${build(form)}/prompts/${stepOf(form)}/live`, { actor: me.email, version: Number(said(form, "version")) }), "The engine did not make this version live.");
   back(form);
 }

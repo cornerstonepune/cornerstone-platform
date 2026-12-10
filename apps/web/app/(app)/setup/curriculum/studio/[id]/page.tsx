@@ -97,7 +97,7 @@ export default async function StudioRunPage({ params, searchParams }: { params: 
           </nav>
           {tab.key === "answers" ? <Answers {...view} /> : null}
           {tab.key === "mappings" ? <Mappings {...view} /> : null}
-          {tab.key === "prompt" ? <Prompt step={step} /> : null}
+          {tab.key === "prompt" ? <Prompt step={step} edit={SHEETS.has(step.key) ? `${here}/prompt/${step.key}` : null} /> : null}
           {tab.key === "fixes" ? <Fixes {...view} who={who} zone={zone} /> : null}
         </section>
       </div>
@@ -202,14 +202,25 @@ function Mappings({ run, step, back, page, href }: View) {
   );
 }
 
-/** The step's prompt, read only here: the step it belongs to and its version, whether it is live, its model and its words. */
-function Prompt({ step }: { step: RunStep }) {
+// The AI steps whose prompt is a locked core plus a subject sheet (#1394): their sheet is changed on the step's prompt page (#1395).
+const SHEETS = new Set(["objectives", "link", "lessons", "questions", "checker"]);
+
+/** The step's prompt, read only here: the step it belongs to and its version, whether it is live, its model and its words; and, for a step
+ *  with a subject sheet, the way to the page where the sheet is changed, tried, scored and made live. */
+function Prompt({ step, edit }: { step: RunStep; edit: string | null }) {
   const p = step.prompt;
   if (!p) return <EmptyState>{step.name} runs on no prompt: code or a person does this step. Its answers and mappings are fixed on their own tabs.</EmptyState>;
   return (
     <Card>
       <div data-prompt className="grid gap-[var(--space-3)]">
-        <h3 data-prompt-name className="font-semibold">{`${step.name} · v${p.version}`}</h3>
+        <div className="flex flex-wrap items-center justify-between gap-[var(--space-2)]">
+          <h3 data-prompt-name className="font-semibold">{`${step.name} · v${p.version}`}</h3>
+          {edit ? (
+            <Link href={edit} data-edit-sheet>
+              Change the subject sheet
+            </Link>
+          ) : null}
+        </div>
         <KeyValue
           rows={[
             { label: "Live", value: <StatusChip state={p.active ? "inUse" : "notYet"} words={p.active ? "live" : "not live: no version has passed its bar"} /> },

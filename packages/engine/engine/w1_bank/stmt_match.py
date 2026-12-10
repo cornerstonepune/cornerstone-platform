@@ -253,11 +253,20 @@ def held_by(conn: db.Conn, tenant: db.Id) -> dict[tuple[str, str], set[str]]:
     return out
 
 
-def asker(conn: db.Conn, version: int | None, stage: str | None) -> Ask:
-    """The model, asked with prompt `PURPOSE` (`version`, else the active one; the campaign `stage` pays)."""
+def asker(
+    conn: db.Conn,
+    version: int | None,
+    stage: str | None,
+    subject: str | None = None,
+    sheet: int | None = None,
+) -> Ask:
+    """The model, asked with prompt `PURPOSE` (`version`, else the active one; the campaign `stage` pays), composed with
+    `subject`'s sheet (its active one, or version `sheet`) when a subject is named (#1395)."""
 
     def ask(variables: dict[str, object], about: str) -> dict[str, object]:
-        return llm.generate(conn, PURPOSE, variables, version=version, stage=stage, about=about)
+        return llm.generate(
+            conn, PURPOSE, variables, version=version, stage=stage, about=about, subject=subject, sheet=sheet
+        )
 
     return ask
 

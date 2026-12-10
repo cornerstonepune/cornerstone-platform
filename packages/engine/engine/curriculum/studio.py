@@ -13,40 +13,41 @@ from typing import Any, LiteralString
 from engine.core import db, settings
 
 # Each output table's rows for one build: (key, machine-made, status, pre-educator, maker: the version that made it, None
-# where the table keeps none). Parameters: tenant, subject, grade, source, levels (None = every level).
+# where the table keeps none, made_at: when it was written). Parameters: tenant, subject, grade, source, levels (None = every level).
 _LOS: LiteralString = (
     "select code from learning_objective where tenant_id = %(t)s and subject_code = %(subject)s and band = %(grade)s"
     " and not retired"
 )
 _UNITS: LiteralString = "select code from curriculum_unit where tenant_id = %(t)s and subject_code = %(subject)s and grade = %(grade)s"
 _OUTPUT: dict[str, LiteralString] = {
-    "framework_statement": "select code as key, false as machine, null as status, false as pre_educator, null as maker"
-    " from framework_statement where tenant_id = %(t)s and framework_code = %(source)s"
+    "framework_statement": "select code as key, false as machine, null as status, false as pre_educator, null as maker,"
+    " created_at as made_at from framework_statement where tenant_id = %(t)s and framework_code = %(source)s"
     " and (%(levels)s::text[] is null or level_code = any (%(levels)s::text[]))",
     "learning_objective": "select code as key, source = 'machine' as machine, null as status, false as pre_educator,"
-    " null as maker"
+    " null as maker, created_at as made_at"
     " from learning_objective where tenant_id = %(t)s and subject_code = %(subject)s and band = %(grade)s"
     " and not retired",
     # a link a Studio run made names the run (`proposal_id`), which keeps the prompt version it asked with
     "objective_statement": "select os.lo_code || '/' || os.framework_code || '/' || os.statement_code as key,"
-    " os.source = 'machine' as machine, null as status, false as pre_educator, f.request ->> 'prompt' as maker"
-    " from objective_statement os left join flow_run f on f.id = os.proposal_id and f.flow = 'curriculum.studio'"
+    " os.source = 'machine' as machine, null as status, false as pre_educator, f.request ->> 'prompt' as maker,"
+    " os.created_at as made_at from objective_statement os left join flow_run f on f.id = os.proposal_id and f.flow = 'curriculum.studio'"
     " where os.tenant_id = %(t)s and os.framework_code = %(source)s and os.lo_code in (" + _LOS + ")",
-    "curriculum_unit": "select code as key, true as machine, status, false as pre_educator, made_by as maker"
-    " from curriculum_unit"
+    "curriculum_unit": "select code as key, true as machine, status, false as pre_educator, made_by as maker,"
+    " created_at as made_at from curriculum_unit"
     " where tenant_id = %(t)s and subject_code = %(subject)s and grade = %(grade)s",
-    "lesson": "select code as key, true as machine, status, pre_educator, made_by as maker from lesson"
+    "lesson": "select code as key, true as machine, status, pre_educator, made_by as maker, created_at as made_at"
+    " from lesson"
     " where tenant_id = %(t)s and unit_code in (" + _UNITS + ")",
-    "question_objective": "select id::text as key, true as machine, status, false as pre_educator, made_by as maker"
-    " from question_objective where tenant_id = %(t)s and status <> 'retired' and lo_code in (" + _LOS + ")",
+    "question_objective": "select id::text as key, true as machine, status, false as pre_educator, made_by as maker,"
+    " created_at as made_at from question_objective where tenant_id = %(t)s and status <> 'retired' and lo_code in ("
+    + _LOS
+    + ")",
 }
 SIGNED = ("signed", "live")
 
 
-def _made(conn: db.Conn, tenant: db.Id, step: dict, build: dict) -> dict[str, Any]:
-    table = step["output_table"]
-    if table not in _OUTPUT:
-        return {"count": None}
+def made_rows(conn: db.Conn, tenant: db.Id, table: str, build: dict) -> list[dict[str, Any]]:
+    """The build's rows of output table `table` (`_OUTPUT`): key, machine, status, pre_educator, maker, made_at."""
     levels = (settings.config(conn, "stmt.band_level", {}, tenant=tenant) or {}).get(build["grade"])
     params = {
         "t": tenant,
@@ -55,7 +56,14 @@ def _made(conn: db.Conn, tenant: db.Id, step: dict, build: dict) -> dict[str, An
         "source": build["source_ref"],
         "levels": levels,
     }
-    found = conn.execute(_OUTPUT[table], params).fetchall()
+    return conn.execute(_OUTPUT[table], params).fetchall()
+
+
+def _made(conn: db.Conn, tenant: db.Id, step: dict, build: dict) -> dict[str, Any]:
+    table = step["output_table"]
+    if table not in _OUTPUT:
+        return {"count": None}
+    found = made_rows(conn, tenant, table, build)
     if step["kind"] == "gate":
         return {"count": sum(r["status"] in SIGNED for r in found)}
     out: dict[str, Any] = {"count": len(found)}

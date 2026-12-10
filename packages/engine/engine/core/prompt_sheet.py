@@ -20,6 +20,7 @@ school, or whose seeded words differ from the version stored, is skipped and sai
 The table itself comes from migration 20270331090000, which must run before the code that loads it is deployed.
 """
 
+import functools
 import logging
 from typing import Any
 
@@ -32,7 +33,9 @@ __all__ = [
     "SheetError",
     "compose",
     "core",
+    "core_version",
     "cores",
+    "for_run",
     "load",
     "seeded",
     "sheet",
@@ -56,6 +59,56 @@ def cores() -> dict[str, tuple[str, Pin]]:
         if p.get("sheet"):
             out[p["purpose"]] = ((settings.SEED / p["text_file"]).read_text(), Pin.of(p["sheet"]))
     return out
+
+
+@functools.cache
+def _core_versions() -> dict[str, tuple[str, int]]:
+    """{purpose: (core, the prompt version that core is)}, read once a process: a run asks for it at every call."""
+    out = {
+        p["purpose"]: (core, int(p["version"])) for p, core, _ in skill_spec.cores(settings.SEED / "skills")
+    }
+    for p in settings.seed("prompts.json", "prompts"):
+        if p.get("sheet"):
+            out[p["purpose"]] = ((settings.SEED / p["text_file"]).read_text(), int(p["version"]))
+    return out
+
+
+def core_version(purpose: str) -> int | None:
+    """The prompt version whose words are `purpose`'s core with a sheet; None for a purpose that is one row."""
+    got = _core_versions().get(purpose)
+    return got[1] if got else None
+
+
+def for_run(
+    conn: db.Conn, row: dict[str, Any], purpose: str, subject: str, version: int | None = None
+) -> dict[str, Any]:
+    """The prompt row a run for `subject` asks with (ticket 06, #1395): `row` (the shared row `llm.active_prompt`
+    found) with its words made of the core and the subject's active sheet, or sheet `version` (a draft tried or scored),
+    and `sheet` naming that version. Its model, schema, effort and id stay the row's. As it is:
+      * a row of the subject's own (ADR 0009), or a purpose that is one row, or an older version than the core's (an
+        eval of that version): its words are not a core's;
+      * a subject with no sheet for the purpose: the shared words, as every run asked before the sheets.
+    A sheet version named that is not there is refused (SheetError), never guessed. Maths' active sheet composes the
+    shared row's bytes (tests/test_prompt_sheet_runtime.py)."""
+    got = _core_versions().get(purpose)
+    if row.get("subject") is not None or got is None or got[1] != row["version"]:
+        if version is not None:
+            raise SheetError(
+                f"{purpose!r} v{row['version']} is not a core with a sheet: no sheet {version} to ask with"
+            )
+        return row
+    found = conn.execute(
+        "select version, text from prompt_sheet where tenant_id = %s and purpose = %s and subject = %s"
+        " and (active and %s::int is null or version = %s::int)",
+        (row["tenant_id"], sheet_purpose(purpose), subject, version, version),
+    ).fetchone()
+    if found is None:
+        if version is not None:
+            raise SheetError(
+                f"no sheet version {version} for {sheet_purpose(purpose)!r} (subject {subject!r})"
+            )
+        return row
+    return {**row, "text": compose(got[0], found["text"]), "sheet": found["version"]}
 
 
 def core(purpose: str) -> str:
@@ -117,6 +170,6 @@ def sheet(conn: db.Conn, t: db.Id, purpose: str, subject: str, version: int | No
 
 
 def text(conn: db.Conn, t: db.Id, purpose: str, subject: str, version: int | None = None) -> str:
-    """The prompt `purpose` composes for `subject`: the locked core with the subject's sheet. Not yet used at run time:
-    every run reads the shared prompt row (ticket 06 decides how a subject's own sheet reaches `llm.generate`)."""
+    """The prompt `purpose` composes for `subject`: the locked core with the subject's sheet. A run asks with the same
+    words through `for_run` (`llm.generate(..., subject=)`)."""
     return compose(core(purpose), sheet(conn, t, purpose, subject, version)["text"])

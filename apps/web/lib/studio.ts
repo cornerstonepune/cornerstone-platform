@@ -219,3 +219,51 @@ export async function startEstimate(actor: string, c: Choice): Promise<StartEsti
   if (!res.ok) throw new EngineDown("The engine could not price this start. Try again in a minute.");
   return ((await res.json()) as { estimate: StartEstimate }).estimate;
 }
+
+/** A step's prompt for a build's subject (#1395, drawing s4, `GET /studio/builds/{id}/prompts/{step}`): the locked core with its slot, the
+ *  subject's sheet versions newest first (each with its last score and the bars it fell short of, and how much of the work made while it was
+ *  live educators edited), the skill's bars, its test cases, the code-priced worst cost of a score and of a try, the last try's outputs, and the
+ *  subject's other AI steps with their live sheet. Every number is the engine's. */
+export type SheetRun = {
+  id: string;
+  state: "running" | "done" | "error";
+  version: number;
+  at: string;
+  cost_inr: number | null;
+  why?: string | null;
+  scores?: Record<string, number>;
+  short?: string[];
+  outputs?: { about: string; ok: boolean; words: string; more: string; faults: string[] }[];
+};
+export type SheetVersion = {
+  version: number;
+  text: string;
+  active: boolean;
+  made_by: string | null;
+  at: string;
+  score: SheetRun | null;
+  edited: { made: number; edited: number; share: number | null } | null;
+};
+export type PromptPage = {
+  build: string;
+  subject: string;
+  subject_name: string;
+  grade: string;
+  step: { key: string; name: string; purpose: string; sheet_purpose: string; writer: string };
+  core: string;
+  slot: string;
+  versions: SheetVersion[];
+  bars: Record<string, number>;
+  cases: { good: number; planted: number; smoke: number } | null;
+  score_price: number | null;
+  try_price: number | null;
+  tried: SheetRun | null;
+  others: { key: string; name: string; purpose: string; live: number | null }[];
+};
+/** The prompt page for `actor`; null for a build the school does not have or a step whose prompt has no subject sheet. */
+export async function promptPage(actor: string, id: string, step: string): Promise<PromptPage | null> {
+  const res = await engineGet(`/studio/builds/${encodeURIComponent(id)}/prompts/${encodeURIComponent(step)}?actor=${encodeURIComponent(actor)}`);
+  if (res.status === 404 || res.status === 400) return null;
+  if (!res.ok) throw new EngineDown("The engine could not give this prompt. Try again in a minute.");
+  return ((await res.json()) as { prompt: PromptPage }).prompt;
+}

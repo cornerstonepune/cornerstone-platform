@@ -122,7 +122,7 @@ where m.tenant_id = %(t)s and (made.n > 0 or m.op = 'any' or m.op in (select op 
 order by m.code"""
 
 
-def _facts(
+def facts(
     conn: db.Conn, t: db.Id, grade: str, subject: dict[str, Any], o: dict[str, Any], sk: dict[str, Any]
 ) -> dict[str, Any]:
     p = {"t": t, "grade": grade, "subject": subject["code"], "lo": o["code"], "n": NEIGHBOURS}
@@ -175,7 +175,7 @@ def plan(conn: db.Conn, t: db.Id, grade: str, sk: dict[str, Any] | None = None, 
             waiting += 1
         elif limit is None or len(todo) < limit:
             todo.append(
-                Target(o["code"], o["unit_code"], o["unit_ord"], _facts(conn, t, grade, subject, o, sk))
+                Target(o["code"], o["unit_code"], o["unit_ord"], facts(conn, t, grade, subject, o, sk))
             )
     return todo, waiting
 
