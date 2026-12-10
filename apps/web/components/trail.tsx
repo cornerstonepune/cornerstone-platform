@@ -11,7 +11,7 @@ import { Icon } from "@/lib/icons";
 export function Trail({ thing, title }: { thing: ReactNode; /** the plain words of `thing`, to compare with the section's label */ title?: string }) {
   const { sections, lit } = useWalk();
   const door = sections.find((d) => d.key === lit);
-  // a top-level page is its own section: the trail is the back and forward and the section alone, never the title twice (ADR 0213 P7:
+  // a top-level page is its own section: the trail is the back and forward and the page's own name, small, with no section before it (ADR 0213 P7:
   // a breadcrumb on every page, so a page deep in the address, /children/assessments, still says where it is)
   const top = !!door && door.label === (title ?? thing);
   return (
