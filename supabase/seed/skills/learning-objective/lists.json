@@ -75,9 +75,17 @@
   "gets familiar with",
   "will help",
   "encourages",
-  "borrow",
   "teacher"
  ],
+ "banned_by_subject": {
+  "default": [
+   "borrow"
+  ],
+  "NUM": [
+   "borrow"
+  ],
+  "ENG": []
+ },
  "max_words": 25,
  "max_commas": 2,
  "too_alike": 0.8,

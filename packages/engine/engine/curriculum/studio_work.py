@@ -44,7 +44,11 @@ def _objectives(conn: db.Conn, tenant: db.Id, b: dict[str, Any], run_id: str, on
     by = f"studio run {run_id}"
     studio_objectives.make_lines(conn, tenant, b)
     conn.commit()
-    sk, ask, done = studio_objectives.skill(), machines.model_ask(conn, subject=b["subject_code"]), 0
+    sk, ask, done = (
+        studio_objectives.skill(b["subject_code"]),
+        machines.model_ask(conn, subject=b["subject_code"]),
+        0,
+    )
     for j in studio_objectives.jobs(conn, tenant, b, sk):
         if _paused(conn, run_id):
             break
