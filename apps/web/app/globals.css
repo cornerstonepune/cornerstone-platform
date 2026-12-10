@@ -777,6 +777,18 @@ table.grid tbody tr[data-tone="wait"] td.lead {
     min-width: 0;
     max-width: 100%;
   }
+  /* and so does everything deeper in it: a page's own no-wrap line (parents on /setup/families, an answer on /library) or a picker with its
+     button (/setup/catalogue) shrinks and wraps inside its half of the card (live sweep 10 Dec night: 7 pages had values past the cell) */
+  table.grid.list tbody tr:not(.under) > td:not(:first-child):not(.pick + td):not(.state):not(.act) * {
+    min-width: 0;
+    max-width: 100%;
+  }
+  table.grid.list tbody tr:not(.under) > td:not(:first-child):not(.pick + td):not(.state):not(.act) *:not(.num):not(time):not(.b-gchip) {
+    white-space: normal;
+  }
+  table.grid.list tbody tr:not(.under) > td:not(:first-child):not(.pick + td):not(.state):not(.act) :where(div, span, p, label, form):not(:where(.num, time)) {
+    flex-wrap: wrap;
+  }
   table.grid.list tbody tr:not(.under) > td:not(:first-child):not(.pick + td):not(.state):not(.act)::before {
     display: inline;
     margin-bottom: 0;
