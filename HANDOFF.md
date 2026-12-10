@@ -271,3 +271,5 @@ per-child table the issue proposed; u66's "records the number" branch goes once 
 - Home: money said once (head line "Nothing is due now" or "₹X is due now"; Fees box = next payment, Still to pay bar, three figures); two stacks on a computer. Fees tab (/parent/pay) adds This school year, What is due, How to pay, After you pay, Payments (receipts table, app/parent/receipts/payments.tsx).
 - Payments shows receipts only (pii.parent_receipts); money paid before receipts began is said in words. A full statement (every charge and payment) needs a new pii door = migration = Nimish's OK.
 - Probe on made-up rows: every parent page 12/12 at 390 and 1440 except /parent 11 (P7: h1 greeting pinned by u190) and /login/parent 11 (no breadcrumb; sweep skips login). Test-pinned words kept: "Pay the school" h1 (u165), greeting h1 (u190); changing them needs plan/ test edits.
+
+- 10 Dec, PR 1479: lesson sheet v1 restored to its stored bytes (main prompt tests green); see docs/loop/handoff/lesson-sheet-v1-restore.md.
