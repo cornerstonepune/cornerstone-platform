@@ -7,75 +7,28 @@ back. The rows are tests/studio_rows.py's."""
 
 import json
 import os
-from contextlib import contextmanager
 
 import pytest
-from fastapi.testclient import TestClient
 
 from engine.adapters import llm
-from engine.api import deps
-from engine.api.app import app
-from engine.core import db, settings
-from engine.core.staff_write import grant
 from tests import rows, studio_rows
-from tests.test_curriculum_lessons import PASS, fail, good
+from tests.studio_runs import (
+    H,
+    _estimate,
+    _in_scope,
+    _lead,
+    _priced,
+    _running,
+    _start,
+    _step,
+    _waiting_for_a_lesson,
+    model,
+)
+from tests.studio_runs import (
+    engine as engine,  # the fixture: the website's calls and the work on the test's transaction
+)
 
 pytestmark = pytest.mark.skipif(not os.getenv("DATABASE_URL"), reason="needs DATABASE_URL (see .env.example)")
-KEY = "test-engine-key"
-H = {"X-Engine-Key": KEY}
-
-
-@pytest.fixture
-def engine(monkeypatch):
-    monkeypatch.setenv("ENGINE_KEY", KEY)
-    with db.connect() as conn:
-
-        class Shared:
-            """The background work's own connection is the test's transaction: a commit keeps nothing past the test
-            but marks a savepoint, and a rollback goes back to the last one, as a real one goes back to the last commit."""
-
-            def __getattr__(self, name):
-                return getattr(conn, name)
-
-            def commit(self):
-                conn.execute("savepoint studio_work")
-
-            def rollback(self):
-                conn.execute("rollback to savepoint studio_work")
-
-        def shared():
-            conn.execute("savepoint studio_work")
-            yield Shared()
-
-        monkeypatch.setattr(db, "connect", contextmanager(shared))
-        app.dependency_overrides[deps.get_conn] = lambda: conn
-        try:
-            with TestClient(app) as client:
-                yield client, conn
-        finally:
-            app.dependency_overrides.clear()
-            conn.rollback()
-
-
-def _lead(conn, role="curriculum_lead"):
-    sid, email = rows.a_member_of_staff(conn)
-    grant(conn, rows.tenant(conn), sid, role, settings.school_today(conn), "test")
-    return email
-
-
-def _in_scope(conn):
-    """The build's grade is in the school's curriculum scope, as maths G1-G4 are."""
-    conn.execute(
-        "update config set value = jsonb_set(value, '{grades}', (value -> 'grades') || %s::jsonb)"
-        " where tenant_id = %s and key = 'curriculum.scope'",
-        (json.dumps([studio_rows.GRADE]), rows.tenant(conn)),
-    )
-
-
-def _estimate(client, email, build, step, **params):
-    return client.get(
-        f"/studio/builds/{build}/steps/{step}/estimate", headers=H, params={"actor": email, **params}
-    )
 
 
 def test_ordering_into_units_is_code_and_its_estimate_is_nothing(engine):
@@ -86,28 +39,6 @@ def test_ordering_into_units_is_code_and_its_estimate_is_nothing(engine):
     assert got.status_code == 200, got.text
     assert got.json()["estimate"]["rupees"] == 0
     assert got.json()["estimate"]["items"] == 3  # the three live objectives with no unit yet
-
-
-def _priced(conn, inr=3):
-    """Every model a call costs `inr` rupees, as measured."""
-    conn.execute(
-        "insert into config (tenant_id, key, value) values (%s, 'skill.measured_inr_per_call', %s)"
-        " on conflict (tenant_id, key) do update set value = excluded.value",
-        (
-            rows.tenant(conn),
-            json.dumps({m: inr for m in ("claude-sonnet-5-5", "claude-opus-5-5", "claude-haiku-4-5")}),
-        ),
-    )
-
-
-def _waiting_for_a_lesson(conn, *codes):
-    """Objectives of the build placed in unit TST-U1 with no lesson yet."""
-    for i, code in enumerate(codes, 5):
-        conn.execute(
-            "insert into learning_objective (tenant_id, code, band, subject, subject_code, unit, title, signal, source,"
-            " unit_code, unit_ord) values (%s, %s, %s, 'Maths', %s, 'u', 'adds two numbers', 's', 'machine', 'TST-U1', %s)",
-            (rows.tenant(conn), code, studio_rows.GRADE, studio_rows.SUBJECT, i),
-        )
 
 
 def test_lessons_are_priced_by_code_a_maker_and_a_checker_call_each_with_the_one_retry_as_the_worst(engine):
@@ -125,18 +56,6 @@ def test_lessons_are_priced_by_code_a_maker_and_a_checker_call_each_with_the_one
     }
 
 
-def _start(client, email, build, step, only=None):
-    return client.post(
-        "/studio/runs", headers=H, json={"actor": email, "build": build, "step": step, "only": only or []}
-    )
-
-
-def _step(client, email, build, key):
-    got = client.get(f"/studio/builds/{build}", headers=H, params={"actor": email})
-    assert got.status_code == 200, got.text
-    return next(s for s in got.json()["build"]["steps"] if s["key"] == key)
-
-
 def test_starting_step_5_places_the_grades_objectives_in_the_background_and_the_step_shows_its_run_done(
     engine,
 ):
@@ -150,31 +69,6 @@ def test_starting_step_5_places_the_grades_objectives_in_the_background_and_the_
     step = _step(client, lead, made["id"], "units")
     assert step["count"] == 3  # one new unit, from the objectives' heading
     assert (step["run"]["id"], step["run"]["state"], step["run"]["done"]) == (got.json()["run"], "done", 3)
-
-
-def model(monkeypatch, refuse=(), during=None):
-    """The model, faked at its adapter: a lesson that meets the skill for each objective, passed by the checker unless
-    its objective is in `refuse`; `during(about)` runs as each objective's lesson is asked for. Returns what was asked."""
-    asked: list[tuple[str, str]] = []
-
-    def generate(conn, purpose, variables, version=None, stage=None, about="", **_):
-        asked.append((about, purpose))
-        if purpose == "statement_match":  # step 4: every statement meets the build's third objective
-            return {
-                "matches": [
-                    {"objective_code": "TST-LO-3", "relation": "meets", "confidence": 0.9, "reason": "r"}
-                ]
-            }
-        if purpose == "skill.question-objective.validate":
-            return PASS
-        if purpose.endswith(".validate"):
-            return fail("the doing runs long") if about in refuse else PASS
-        if during:
-            during(about)
-        return good(lo=about)
-
-    monkeypatch.setattr(llm, "generate", generate)
-    return asked
 
 
 def test_starting_step_6_writes_a_checked_lesson_for_each_objective_waiting_and_the_run_counts_them(
@@ -194,14 +88,6 @@ def test_starting_step_6_writes_a_checked_lesson_for_each_objective_waiting_and_
         "TST-LO-6": "checked",
     }
     assert (step["run"]["state"], step["run"]["done"]) == ("done", 2)
-
-
-def _running(conn, build, step):
-    return conn.execute(
-        "select id::text from flow_run where flow = 'curriculum.studio' and status = 'running'"
-        " and request ->> 'build' = %s and request ->> 'step' = %s",
-        (build, step),
-    ).fetchone()["id"]
 
 
 def test_pausing_a_running_step_stops_it_after_the_item_in_hand_and_the_step_shows_it_paused(
@@ -262,8 +148,63 @@ def test_a_run_the_model_fails_ends_in_error_saying_why_and_the_step_can_be_star
     monkeypatch.setattr(llm, "generate", down)
     _start(client, lead, made["id"], "lessons")
     run = _step(client, lead, made["id"], "lessons")["run"]
-    assert run["state"] == "error" and "the model is unavailable" in run["error"]
+    # the page says it in plain words; the model's own error stays on the run's flow_run row
+    assert run["state"] == "error" and "error" not in run
+    assert run["why"] == "The model could not be reached, so the run stopped. What it finished is kept."
+    raw = conn.execute("select error from flow_run where id = %s", (run["id"],)).fetchone()["error"]
+    assert "the model is unavailable" in raw
     assert _start(client, lead, made["id"], "lessons").status_code == 202
+
+
+def _stale(conn, made, minutes):
+    """A step 6 run left running `minutes` ago with no sign of life since (its server stopped mid-run)."""
+    conn.execute(
+        "insert into config (tenant_id, key, value) values (%s, 'curriculum.studio.stale_minutes', '10')"
+        " on conflict (tenant_id, key) do update set value = excluded.value",
+        (rows.tenant(conn),),
+    )
+    return conn.execute(
+        "insert into flow_run (tenant_id, flow, trigger, request, idempotency_key, started_at, updated_at)"
+        " values (%s, 'curriculum.studio', 't', %s, %s, now() - make_interval(mins => %s),"
+        " now() - make_interval(mins => %s)) returning id::text as id",
+        (
+            rows.tenant(conn),
+            json.dumps({"build": made["id"], "step": "lessons", "only": []}),
+            f"{made['id']}:lessons",
+            minutes,
+            minutes,
+        ),
+    ).fetchone()["id"]
+
+
+def test_a_run_left_running_with_no_sign_of_life_shows_stalled_and_a_new_start_resumes_the_rest(
+    engine, monkeypatch
+):
+    """S9: past `curriculum.studio.stale_minutes` a running run with no heartbeat no longer holds the step."""
+    client, conn = engine
+    made = studio_rows.a_build(conn)
+    _in_scope(conn)
+    _waiting_for_a_lesson(conn, "TST-LO-5")
+    old = _stale(conn, made, 30)
+    lead = _lead(conn)
+    assert _step(client, lead, made["id"], "lessons")["run"]["state"] == "stalled"
+    model(monkeypatch)
+    got = _start(client, lead, made["id"], "lessons")
+    assert got.status_code == 202, got.text
+    assert _step(client, lead, made["id"], "lessons")["run"]["state"] == "done"
+    ended = conn.execute("select status, error from flow_run where id = %s", (old,)).fetchone()
+    assert ended["status"] == "error" and "no sign of life" in ended["error"]
+
+
+def test_a_run_with_a_recent_heartbeat_still_holds_the_step(engine):
+    client, conn = engine
+    made = studio_rows.a_build(conn)
+    _in_scope(conn)
+    _waiting_for_a_lesson(conn, "TST-LO-5")
+    _stale(conn, made, 2)
+    lead = _lead(conn)
+    assert _step(client, lead, made["id"], "lessons")["run"]["state"] == "running"
+    assert _start(client, lead, made["id"], "lessons").status_code == 409
 
 
 def test_an_objective_whose_lesson_the_checker_refused_is_listed_with_the_checkers_reason(
@@ -310,116 +251,15 @@ def test_a_gate_or_a_step_the_studio_cannot_run_yet_is_refused_and_so_is_the_off
     assert _step(client, lead, made["id"], "units")["run"] is None
 
 
-def test_starting_step_4_holds_the_grades_unlinked_statement_against_its_objectives_and_links_it_as_the_machines(
-    engine, monkeypatch
-):
+def test_step_5_cannot_run_on_chosen_rows_and_step_6_refuses_a_row_not_the_builds(engine):
+    """H10: step 5 plans the whole grade, so `only` is refused; step 6 takes only the build's own objectives."""
     client, conn = engine
     made = studio_rows.a_build(conn)
     _in_scope(conn)
-    t = rows.tenant(conn)
-    conn.execute(
-        "insert into framework_statement (tenant_id, framework_code, code, kind, level_code, text)"
-        " values (%s, %s, 'S4', 'learning_objective', 'Stage X', 'counts on in tens')",
-        (t, studio_rows.FW),
-    )
-    conn.execute(
-        "insert into config (tenant_id, key, value) values (%s, 'stmt.scope', %s) on conflict (tenant_id, key)"
-        " do update set value = config.value || excluded.value",
-        (
-            t,
-            json.dumps(
-                {studio_rows.FW: {"kinds": ["learning_objective"], "levels": ["Stage X"], "subject": "NUM"}}
-            ),
-        ),
-    )
-    model(monkeypatch)
+    _waiting_for_a_lesson(conn, "TST-LO-5")
     lead = _lead(conn)
-    assert _estimate(client, lead, made["id"], "link").json()["estimate"]["items"] == 1
-    assert _start(client, lead, made["id"], "link").status_code == 202
-    step = _step(client, lead, made["id"], "link")
-    assert [(m["lo"], m["statement"], m["source"]) for m in step["mappings"] if m["statement"] == "S4"] == [
-        ("TST-LO-3", "S4", "machine")
-    ]
-    assert (step["run"]["state"], step["run"]["done"]) == ("done", 1)
-
-
-def _a_kind_of_question(conn, lo, kind="TST-KIND"):
-    """A kind of question of the build's grade (skill set TST-KIND, template TST-KIND.T, three active questions) whose
-    skill's registry skill sits over objective `lo` alone, made here in a unit heading of its own."""
-    t = rows.tenant(conn)
-    conn.execute(
-        "insert into learning_objective (tenant_id, code, band, subject, subject_code, unit, title, signal, source)"
-        " values (%s, %s, %s, 'Maths', %s, %s, 'adds two numbers', 's', 'machine')",
-        (t, lo, studio_rows.GRADE, studio_rows.SUBJECT, f"questions {kind}"),
-    )
-    registry = rows.a_registry_skill(conn, t, "NUM.OPS.01" if kind == "TST-KIND" else "NUM.OPS.02")
-    conn.execute(
-        "insert into topic (tenant_id, code, subject_code, name, ord) values (%s, 'TST-TOPIC', %s, 'Adding', 99)"
-        " on conflict do nothing",
-        (t, studio_rows.SUBJECT),
-    )
-    conn.execute(
-        "insert into skill (tenant_id, code, rung_code, name, learning_objective, difficulty, grade, descriptor,"
-        " topic_code, registry_codes) values (%s, %s, %s, 'Kind', 'adds', '{}', %s, 'adds', 'TST-TOPIC', %s)",
-        (t, kind, f"{kind}-RUNG", studio_rows.GRADE, [registry]),
-    )
-    conn.execute(
-        "insert into learning_objective_skill (tenant_id, lo_code, skill_code) values (%s, %s, %s)",
-        (t, lo, registry),
-    )
-    for k in range(3):
-        conn.execute(
-            "insert into item (tenant_id, item_key, template, rung_code, skill_codes, signal, fmt, spec, responses,"
-            " skill_set_code, difficulty) values (%s, %s, %s, %s, %s, 'Procedural', 'bare_sum', %s, %s, %s, 'Easy')",
-            (
-                t,
-                f"tst/{kind}/{k}",
-                f"{kind}.T",
-                f"{kind}-RUNG",
-                [registry],
-                json.dumps({"op": "+", "a": 2 + k, "b": 3}),
-                json.dumps([{"rid": "a", "answer": 5 + k}]),
-                kind,
-            ),
-        )
-
-
-def test_starting_step_8_links_the_grades_kind_of_question_to_its_one_objective_checked(engine, monkeypatch):
-    client, conn = engine
-    made = studio_rows.a_build(conn)
-    _in_scope(conn)
-    _a_kind_of_question(conn, "TST-LO-Q")
-    asked = model(monkeypatch)
-    lead = _lead(conn)
-    assert _estimate(client, lead, made["id"], "questions").json()["estimate"]["items"] == 1
-    assert _start(client, lead, made["id"], "questions").status_code == 202
-    step = _step(client, lead, made["id"], "questions")
-    assert step["count"] == 2  # the build's one question link, and this one
-    assert asked == [("TST-KIND/TST-KIND.T", "skill.question-objective.validate")]
-    assert (step["run"]["state"], step["run"]["done"]) == ("done", 1)
-
-
-def test_pausing_step_8_stops_it_before_its_next_kind_of_question(engine, monkeypatch):
-    client, conn = engine
-    made = studio_rows.a_build(conn)
-    _in_scope(conn)
-    _a_kind_of_question(conn, "TST-LO-Q", "TST-KIND")
-    _a_kind_of_question(conn, "TST-LO-R", "TST-KIND2")
-    lead = _lead(conn)
-    paused = []
-    asked = model(monkeypatch)
-    checker = llm.generate
-
-    def pause_then_check(conn_, purpose, variables, **k):
-        if not paused:  # the lead presses Pause while the first kind is being checked
-            run = _running(conn, made["id"], "questions")
-            paused.append(
-                client.post(f"/studio/runs/{run}/pause", headers=H, json={"actor": lead}).status_code
-            )
-        return checker(conn_, purpose, variables, **k)
-
-    monkeypatch.setattr(llm, "generate", pause_then_check)
-    _start(client, lead, made["id"], "questions")
-    assert [a for a, _ in asked] == ["TST-KIND/TST-KIND.T"]
-    step = _step(client, lead, made["id"], "questions")
-    assert (step["count"], step["run"]["state"], step["run"]["done"]) == (2, "paused", 1)
+    assert _estimate(client, lead, made["id"], "units", only="TST-LO-1").status_code == 400
+    assert _start(client, lead, made["id"], "units", only=["TST-LO-1"]).status_code == 400
+    assert _estimate(client, lead, made["id"], "lessons", only="NOT-OURS").status_code == 400
+    assert _start(client, lead, made["id"], "lessons", only=["NOT-OURS"]).status_code == 400
+    assert _step(client, lead, made["id"], "lessons")["run"] is None

@@ -5,16 +5,16 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query
 from pydantic import BaseModel
 
 from engine.api.deps import get_conn, get_tenant_id, require_engine_key, studio_staff
-from engine.curriculum import studio, studio_run
+from engine.curriculum import studio, studio_fix, studio_run, studio_work
 
 keyed = APIRouter(dependencies=[Depends(require_engine_key)])
 
 
 @keyed.get("/studio/builds")
 def builds(actor: str, conn=Depends(get_conn, scope="function"), tenant=Depends(get_tenant_id)) -> dict:
-    """Every curriculum being built, each with its ten steps and two gates. 403 without the `studio` right."""
-    studio_staff(conn, actor)
-    return {"builds": studio.builds(conn, tenant)}
+    """Every curriculum being built, each with its ten steps and two gates, each step's latest run and what the build's
+    runs cost; the month's Studio spend against the campaign caps. 403 without the `curriculum` right."""
+    return studio_run.home(conn, tenant, studio_staff(conn, actor))
 
 
 @keyed.get("/studio/builds/{build_id}")
@@ -44,7 +44,7 @@ def fixes(body: Fix, conn=Depends(get_conn, scope="function"), tenant=Depends(ge
     """One person's fix to a step's answer or mapping: the change and its fix-log row, in one transaction."""
     sid = studio_staff(conn, body.actor)
     try:
-        fixed = studio.fix(
+        fixed = studio_fix.fix(
             conn,
             tenant,
             sid,
@@ -97,7 +97,7 @@ def start(
         run = studio_run.start(tenant, body.build, body.step, sid, body.only)
     except studio.Refused as no:
         raise HTTPException(status_code=no.status, detail=str(no)) from no
-    background.add_task(studio_run.work, tenant, run)
+    background.add_task(studio_work.work, tenant, run)
     return {"run": run}
 
 

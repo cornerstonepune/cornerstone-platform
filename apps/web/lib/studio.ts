@@ -5,35 +5,67 @@ import { sql, TENANT_SLUG } from "./db";
 import { engineGet, EngineDown } from "./engine";
 
 export type StepKind = "code" | "ai" | "person" | "gate";
-export type Step = { key: string; ord: number; name: string; kind: StepKind; count: number | null };
-export type Build = { id: string; subject: string; grade: string; source_kind: string; source_ref: string; strands: string[]; started_at: string; steps: Step[] };
+export type Step = { key: string; ord: number; name: string; kind: StepKind; count: number | null; run?: StepRun | null };
+export type Build = {
+  id: string;
+  subject: string;
+  grade: string;
+  source_kind: string;
+  source_ref: string;
+  strands: string[];
+  started_at: string;
+  steps: Step[];
+  /** What the build's Studio runs have cost, in rupees (each run's calls, kept on its flow_run). */
+  spent_inr?: number;
+  /** The member of staff named to sign the subject's gates (config `curriculum.signer.<subject>`), or null where none is named. */
+  signer?: string | null;
+};
+/** The month's Studio spend and each campaign the Studio's steps spend from, with its cap; the person and the roles they hold today. */
+export type Home = {
+  builds: Build[];
+  spend: { month_inr: number; caps: { campaign: string; cap_inr: number; spent_inr: number }[] };
+  me: { id: string; roles: string[] };
+};
 
-/** Every build of the school, as the engine gives them for `actor` (the signed-in person's email; the engine checks the `curriculum` right). */
-export async function builds(actor: string): Promise<Build[]> {
+/** The Studio's home as the engine gives it for `actor` (the signed-in person's email; the engine checks the `curriculum` right). */
+export async function home(actor: string): Promise<Home> {
   const res = await engineGet(`/studio/builds?actor=${encodeURIComponent(actor)}`);
   if (!res.ok) throw new EngineDown("The engine could not give the Studio's builds. Try again in a minute.");
-  return ((await res.json()) as { builds: Build[] }).builds;
+  return (await res.json()) as Home;
+}
+
+/** The role that answers a step a person does, and signs a gate where the school has named no signer. */
+export const LEAD_ROLE = "curriculum_lead";
+
+/** Whether a build's wait is the signed-in person's: a person's step waits on the Curriculum lead; a gate on the subject's named signer, or
+ *  on the Curriculum lead where none is named. The machine's waits are nobody's. */
+export function waitsOn(me: Home["me"], b: Pick<Build, "signer">, waiting: Waiting | null): boolean {
+  if (waiting === "Curriculum lead") return me.roles.includes(LEAD_ROLE);
+  if (waiting === "Signer") return b.signer ? b.signer === me.id : me.roles.includes(LEAD_ROLE);
+  return false;
 }
 
 /** Who a build waits on: the machine for a code or AI step, the Curriculum lead for a person's step, the signer at a gate. */
 export type Waiting = "Machine" | "Curriculum lead" | "Signer";
-export type StepState = "done" | "waiting" | "queued";
-export type Where = { now: Step | null; waiting: Waiting | null; states: StepState[]; done: number };
+export type StepState = "done" | "running" | "waiting" | "queued";
+export type Where = { now: Step | null; waiting: Waiting | null; states: StepState[]; done: number; running: Step | null };
 
-/** Where a build is, read from its counts alone: a step that made something is done, and so is a step that makes no rows (a person's pick,
- *  a step with no table yet) once a later step has made something. The first step not done is where it is now: waiting on a person at a
- *  person's step or a gate, queued for the machine otherwise. Nothing running is known here (the runs are ticket #1394's). */
+/** Where a build is, read from its counts and runs: a step that made something is done, and so is a step that makes no rows (a person's
+ *  pick, a step with no table yet) once a later step has made something. The first step not done is where it is now: waiting on a person at
+ *  a person's step or a gate, queued for the machine otherwise. A step whose latest run is going is running, whatever its counts. */
 export function whereIs(steps: readonly Step[]): Where {
   const made = steps.map((s) => (s.count ?? 0) > 0);
   const done = steps.map((s, i) => made[i] || (s.count == null && made.slice(i + 1).some(Boolean)));
   const at = done.indexOf(false);
   const now = at < 0 ? null : steps[at];
   const waiting: Waiting | null = !now ? null : now.kind === "gate" ? "Signer" : now.kind === "person" ? "Curriculum lead" : "Machine";
+  const going = steps.map((s) => s.run?.state === "running");
   return {
     now,
     waiting,
-    states: steps.map((_, i) => (done[i] ? "done" : i === at && waiting !== "Machine" ? "waiting" : "queued")),
+    states: steps.map((_, i) => (going[i] ? "running" : done[i] ? "done" : i === at && waiting !== "Machine" ? "waiting" : "queued")),
     done: done.filter(Boolean).length,
+    running: steps.find((_, i) => going[i]) ?? null,
   };
 }
 
@@ -54,6 +86,8 @@ export type Row = Record<string, string | number | boolean | string[] | null>;
 /** One step of one build with its tabs (`GET /studio/builds/{id}`): what it wrote, the links it made, its prompt, its fixes. */
 export type RunStep = Step & {
   accuracy?: number | null;
+  /** An AI step's kept share by the prompt version that made its rows (null: a version the rows do not record). */
+  by_version?: { version: string | null; made: number; kept: number; accuracy: number }[];
   answers: Row[] | null;
   mappings?: Row[] | null;
   fixes?: Row[];
@@ -64,7 +98,9 @@ export type RunStep = Step & {
   /** Step 6 only: the objectives whose lesson the checker refused, each with its reason. */
   refused?: Row[];
 };
-export type StepRun = { id: string; state: "running" | "paused" | "done" | "error"; done: number; error: string | null };
+/** A step's latest run: `stalled` is a run still marked running with no sign of life past the threshold; `why` says in plain words why it
+ *  stopped (the raw error stays on its flow_run row). */
+export type StepRun = { id: string; state: "running" | "paused" | "done" | "error" | "stalled"; done: number; why: string | null };
 export type Run = Omit<Build, "steps"> & { steps: RunStep[] };
 
 /** One build as the engine gives it for `actor` (who must hold the `curriculum` right); null when the school has no such build. */
@@ -75,8 +111,12 @@ export async function run(actor: string, id: string): Promise<Run | null> {
   return ((await res.json()) as { build: Run }).build;
 }
 
-/** "AI kept as is n%": the share of the machine's rows no person fixed, or null where the step made none. */
-export const kept = (s: { accuracy?: number | null }): string | null => (s.accuracy == null ? null : `AI kept as is ${Math.round(s.accuracy * 100)}%`);
+/** "AI kept as is n%": the share of an AI step's rows no person fixed, or null for a code or person's step and where it made none. */
+export const kept = (s: { accuracy?: number | null }): string | null => (s.accuracy == null ? null : `AI kept as is ${percent(s.accuracy)}`);
+export const percent = (share: number): string => `${Math.round(share * 100)}%`;
+
+/** A step's kind in the chain's words: code, AI, you (a person's step) or gate. */
+export const KIND_WORDS: Record<StepKind, string> = { code: "code", ai: "AI", person: "you", gate: "gate" };
 
 /** What running a step (or only the rows named) would do and cost, priced by the engine's code before anything is spent; null for a step
  *  the Studio does not run (a gate, a person's step) or cannot price (a grade outside the school's scope). */

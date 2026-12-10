@@ -13,7 +13,7 @@ from fastapi import Depends, Header, HTTPException
 from psycopg.rows import dict_row
 from psycopg_pool import ConnectionPool
 
-from engine.core import db
+from engine.core import db, settings
 from engine.w2_print import educator_gate
 
 _pool: ConnectionPool | None = None
@@ -118,20 +118,18 @@ def curriculum_staff(conn, actor: str, *, writes: bool = False):
 def studio_staff(conn, actor: str):
     """The member of staff behind `actor` once they hold the `curriculum` right (ADR 0211; every educator,
     coordinator, Curriculum lead and owner, Nimish 2026-12-10): a right of their staff row's role
-    or of a role they hold today (the school's date, `school.time_zone`) by an open grant, read from the tables `public.my_rights()` reads
+    or of a role they hold today (the school's date, `settings.school_today`) by an open grant, read from the tables `public.my_rights()` reads
     (not `internal.school_day`: the engine's role may not use schema `internal`). Checked first by
     every Curriculum Studio route, before anything is read, so a refused call learns nothing."""
     sid = db.one(conn, "select public.staff_of_email(%s) as id", (actor,))["id"]
     if sid is None:
         raise HTTPException(status_code=403, detail="This sign-in is not on the staff list.")
     held = conn.execute(
-        "select 1 from staff s cross join lateral (select (now() at time zone (select value #>> '{}' from config c"
-        "   where c.tenant_id = s.tenant_id and c.key = 'school.time_zone'))::date as d) today"
-        " join role ro on ro.tenant_id = s.tenant_id and (ro.code = s.role_code or exists ("
+        "select 1 from staff s join role ro on ro.tenant_id = s.tenant_id and (ro.code = s.role_code or exists ("
         "   select from staff_role_grant g where g.staff_id = s.id and g.tenant_id = s.tenant_id and g.role_code = ro.code"
-        "   and g.valid_from <= today.d and (g.valid_to is null or g.valid_to > today.d)))"
-        " where s.id = %s and 'curriculum' = any (ro.rights) limit 1",
-        (sid,),
+        "   and g.valid_from <= %(d)s and (g.valid_to is null or g.valid_to > %(d)s)))"
+        " where s.id = %(s)s and 'curriculum' = any (ro.rights) limit 1",
+        {"s": sid, "d": settings.school_today(conn)},
     ).fetchone()
     if held is None:
         raise HTTPException(

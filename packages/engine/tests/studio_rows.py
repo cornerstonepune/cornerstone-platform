@@ -109,3 +109,22 @@ def placed(conn, lo: str, unit: str, at: int) -> None:
         "update learning_objective set unit_code = %s, unit_ord = %s where tenant_id = %s and code = %s",
         (unit, at, rows.tenant(conn), lo),
     )
+
+
+def an_old_name_by_its_skills(conn, lo: str, name: str) -> str:
+    """The skill set educators taught objective `lo` by, named `name`, reached through the objective's own link to a
+    registry skill (`learning_objective_skill`) that the skill set sits over (`skill.registry_codes`), with no kind of
+    question linked to `lo` yet. Returns the skill set's code."""
+    t = rows.tenant(conn)
+    registry = rows.a_registry_skill(conn, t, "NUM.OPS.01")
+    conn.execute(
+        "insert into learning_objective_skill (tenant_id, lo_code, skill_code) values (%s, %s, %s)",
+        (t, lo, registry),
+    )
+    code = f"TST-SET-R-{lo}"
+    conn.execute(
+        "insert into skill (tenant_id, code, rung_code, name, learning_objective, difficulty, grade, descriptor,"
+        " registry_codes) values (%s, %s, %s, %s, 'x', '{}', %s, 'x', %s)",
+        (t, code, f"TST-R2-{lo}", name, GRADE, [registry]),
+    )
+    return code

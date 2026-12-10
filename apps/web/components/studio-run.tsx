@@ -1,3 +1,4 @@
+import { CodeTag } from "@/components/chain-strip";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/data-table";
 import { Refresh } from "@/components/refresh";
@@ -8,7 +9,9 @@ import type { Column } from "@/lib/ux-rules";
 // Running one Curriculum Studio step (#1393, ADR 0211, drawing s3): what it would do and cost, priced by the engine's code, with Start; its
 // latest run (running with Pause, paused, done, or an error with why); and step 6's refused lessons, each with "Rewrite · ₹n" for that row
 // alone. The page's server actions do the asking; the engine checks the right and the cap again.
-const STATE: Record<StepRun["state"], State> = { running: "waiting", paused: "stopped", done: "done", error: "fixThis" };
+const STATE: Record<StepRun["state"], State> = { running: "waiting", paused: "stopped", done: "done", error: "fixThis", stalled: "fixThis" };
+// A run a person can carry on: paused by them, or stalled (no sign of life); the next start does only what is not yet done.
+const RESUMES: readonly StepRun["state"][] = ["paused", "stalled"];
 type Act = (form: FormData) => Promise<void>;
 
 function Send({ action, label, fields, variant = "default" }: { action: Act; label: string; fields: Record<string, string>; variant?: "default" | "outline" }) {
@@ -37,7 +40,7 @@ export function StepRunner({ step, build, back, cost, run, start, pause }: { ste
             <StatusChip state={STATE[run.state]} words={run.state} />
           </span>
           <span className="text-[length:var(--text-label)] text-[var(--ink-muted)]">
-            {run.done.toLocaleString("en-IN")} done{run.error ? ` · ${run.error}` : ""}
+            {run.done.toLocaleString("en-IN")} done{run.why ? ` · ${run.why}` : ""}
           </span>
         </span>
       ) : null}
@@ -45,7 +48,7 @@ export function StepRunner({ step, build, back, cost, run, start, pause }: { ste
       {running ? (
         <Send action={pause} label="Pause" variant="outline" fields={{ run: run.id, back }} />
       ) : (
-        <Send action={start} label={`Start · ≈ ${rupees(cost.rupees)}`} fields={{ build, step, back }} />
+        <Send action={start} label={`${run && RESUMES.includes(run.state) ? "Resume" : run?.state === "error" ? "Start again" : "Start"} · ≈ ${rupees(cost.rupees)}`} fields={{ build, step, back }} />
       )}
     </div>
   );
@@ -55,7 +58,7 @@ export function StepRunner({ step, build, back, cost, run, start, pause }: { ste
 export function RefusedRows({ rows, prices, build, back, start, running }: { rows: Row[]; prices: Map<string, number>; build: string; back: string; start: Act; running: boolean }) {
   const text = (v: Row[string]) => (v == null ? "" : String(v));
   const columns: Column<Row>[] = [
-    { key: "lo", label: "Objective", width: "9rem", value: (r) => text(r.lo) },
+    { key: "lo", label: "Objective", width: "9rem", value: (r) => text(r.lo), cell: (r) => <CodeTag kind="objective">{text(r.lo)}</CodeTag> },
     { key: "wording", label: "Wording", value: (r) => text(r.wording) },
     { key: "why", label: "Why the checker refused it", value: (r) => text(r.why) },
   ];
@@ -66,7 +69,7 @@ export function RefusedRows({ rows, prices, build, back, start, running }: { row
       rows={rows}
       rowKey={(r) => text(r.lo)}
       limit={rows.length}
-      more={{ page: 1, href: () => "#" }}
+      more={{ page: 1, href: () => back }}
       extras={{ attrs: (r) => ({ "data-refused": text(r.lo) }) }}
       actionsWidth="9rem"
       actions={(r) => (running ? null : <Send action={start} label={`Rewrite · ${rupees(prices.get(text(r.lo)) ?? 0)}`} variant="outline" fields={{ build, step: "lessons", only: text(r.lo), back }} />)}

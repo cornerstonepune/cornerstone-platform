@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { requireStaff } from "@/lib/auth";
 import { grades } from "@/lib/queries";
 import { needRight } from "@/lib/rights";
-import { builds, madeBy, names, whereIs, type Build } from "@/lib/studio";
+import { home, madeBy, names, rupees, waitsOn, whereIs, type Build } from "@/lib/studio";
 import { subjectLook, subjectLooks } from "@/lib/subject-looks";
 import type { Column } from "@/lib/ux-rules";
 
@@ -22,11 +22,17 @@ const n = (v: number | null) => (v == null ? "–" : v.toLocaleString("en-IN"));
 export default async function StudioPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   await needRight("curriculum");
   const me = await requireStaff();
-  const [list, said, looks, grade] = await Promise.all([builds(me.email), names(), subjectLooks(), grades()]);
-  const all = list.map((b) => ({ ...b, where: whereIs(b.steps) }));
-  const mine = all.filter((b) => b.where.waiting && b.where.waiting !== "Machine");
-  const show = (await searchParams).show === "waiting" ? "waiting" : "";
-  const rows = show ? mine : all;
+  const [studio, said, looks, grade] = await Promise.all([home(me.email), names(), subjectLooks(), grades()]);
+  const all = studio.builds.map((b) => ({ ...b, where: whereIs(b.steps) }));
+  // waiting on you: a wait on a role the signed-in person holds (a person's step on the Curriculum lead, a gate on its signer)
+  const mine = all.filter((b) => waitsOn(studio.me, b, b.where.waiting));
+  const going = all.filter((b) => b.where.running);
+  const q = await searchParams;
+  const show = q.show === "waiting" || q.show === "running" ? q.show : "";
+  const rows = show === "waiting" ? mine : show === "running" ? going : all;
+  const page = Math.max(1, Number(q.page) || 1);
+  const pageHref = (n: number) => `${HERE}?${new URLSearchParams({ ...(show ? { show } : {}), page: String(n) })}`;
+  const caps = studio.spend.caps.map((c) => rupees(c.cap_inr)).join(" + ");
   // past gate 1: the chain's first gate is done
   const pastGate = all.filter((b) => b.steps.some((s, i) => s.kind === "gate" && b.where.states[i] === "done")).length;
   type Row = (typeof rows)[number];
@@ -41,7 +47,7 @@ export default async function StudioPage({ searchParams }: { searchParams: Promi
       value: (b) => b.where.done,
       cell: (b) => (
         <ChainStrip
-          label={`${b.where.done} of ${b.steps.length} done${b.where.now ? `, ${b.where.now.name} waiting on ${b.where.waiting}` : ""}`}
+          label={`${b.where.done} of ${b.steps.length} done${b.where.running ? `, ${b.where.running.name} running` : ""}${b.where.now ? `, ${b.where.now.name} waiting on ${b.where.waiting}` : ""}`}
           marks={b.steps.map((s, i) => ({ words: s.name, gate: s.kind === "gate", state: b.where.states[i] }))}
         />
       ),
@@ -50,6 +56,7 @@ export default async function StudioPage({ searchParams }: { searchParams: Promi
     { key: "waiting", label: "Waiting on", width: "9rem", value: (b) => b.where.waiting ?? "–", cell: (b) => <span data-waiting>{b.where.waiting ?? "–"}</span> },
     { key: "objectives", label: "Objectives", num: true, keep: true, width: "6rem", value: (b) => madeBy(b, "objectives"), cell: (b) => <span data-objectives>{n(madeBy(b, "objectives"))}</span> },
     { key: "lessons", label: "Lessons", num: true, keep: true, width: "6rem", value: (b) => madeBy(b, "lessons"), cell: (b) => <span data-lessons>{n(madeBy(b, "lessons"))}</span> },
+    { key: "spent", label: "Spent", num: true, keep: true, width: "6rem", value: (b) => b.spent_inr ?? 0, cell: (b) => <span data-spent>{rupees(b.spent_inr ?? 0)}</span> },
   ];
   return (
     <Screen stage="Curriculum" title="Curriculum Studio" purpose="Build a subject's curriculum from a source to lessons and questions. Each row is one subject and grade.">
@@ -60,6 +67,7 @@ export default async function StudioPage({ searchParams }: { searchParams: Promi
             { id: "curricula", n: all.length, line: "curricula", icon: "activity" },
             { id: "waiting", n: mine.length, line: "waiting on you", tone: mine.length ? "wait" : "ok" },
             { id: "gate", n: pastGate, line: "past gate 1", tone: pastGate ? "ok" : "quiet" },
+            { id: "spent", value: rupees(studio.spend.month_inr), line: caps ? `spent this month · cap ${caps}` : "spent this month · no campaign cap", icon: "activity" },
           ]}
         />
       ) : null}
@@ -67,7 +75,16 @@ export default async function StudioPage({ searchParams }: { searchParams: Promi
         <FilterBar
           action={HERE}
           filters={[]}
-          segments={{ name: "show", label: "Which curricula", value: show, all: { value: "", label: "All", count: all.length }, options: [{ value: "waiting", label: "Waiting on you", count: mine.length, state: "wait" }] }}
+          segments={{
+            name: "show",
+            label: "Which curricula",
+            value: show,
+            all: { value: "", label: "All", count: all.length },
+            options: [
+              { value: "waiting", label: "Waiting on you", count: mine.length, state: "wait" },
+              { value: "running", label: "Running", count: going.length },
+            ],
+          }}
         />
       ) : null}
       {rows.length ? (
@@ -76,8 +93,7 @@ export default async function StudioPage({ searchParams }: { searchParams: Promi
           columns={columns}
           rows={rows}
           rowKey={(b) => b.id}
-          limit={rows.length}
-          more={{ page: 1, href: () => HERE }}
+          more={{ page, href: pageHref }}
           extras={{ attrs: (b) => ({ "data-build": b.id }) }}
           actionsWidth="6rem"
           actions={(b) => (
@@ -87,7 +103,9 @@ export default async function StudioPage({ searchParams }: { searchParams: Promi
           )}
         />
       ) : all.length ? (
-        <EmptyState next={{ href: HERE, label: "Show all" }}>Nothing waits on you: every curriculum is with the machine.</EmptyState>
+        <EmptyState next={{ href: HERE, label: "Show all" }}>
+          {show === "running" ? "No step is running now. Open a curriculum and press Start on a step to run it." : "Nothing waits on you: every wait is the machine's or another person's."}
+        </EmptyState>
       ) : (
         <EmptyState>
           No curriculum is being built yet. Each one is a subject and grade taken from a source, such as a framework in the school&apos;s library, through

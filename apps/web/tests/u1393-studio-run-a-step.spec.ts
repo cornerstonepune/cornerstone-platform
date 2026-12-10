@@ -81,7 +81,6 @@ test("1. step 5 is code: it shows ₹0 before it starts, and Start runs it to do
   const run = page.locator('[data-run="units"]');
   await expect(run.locator("[data-estimate]")).toContainText("₹0");
   await expect(page.locator('[data-step="units"] [data-count]')).toHaveText("1");
-  await page.screenshot({ path: "/mnt/project-files/curriculum-studio/built/s4run-1-estimate.png", fullPage: true });
   await run.getByRole("button", { name: /^Start/ }).click();
   await expect(run.locator("[data-run-state]")).toHaveText("done", { timeout: 15_000 });
   await expect(page.locator('[data-step="units"] [data-count]')).toHaveText("2");
@@ -96,7 +95,6 @@ test("2. step 6 shows its price by the engine's code, and the refused lesson wit
   const refused = page.locator('[data-refused="U1393-LO-2"]');
   await expect(refused).toContainText("Engage runs 9 min, over the 5-min limit");
   await expect(refused.getByRole("button", { name: `Rewrite · ${rupees(await priced("lessons", "U1393-LO-2"))}` })).toBeVisible();
-  await page.screenshot({ path: "/mnt/project-files/curriculum-studio/built/s4run-2-refused.png", fullPage: true });
   await c.close();
 });
 
@@ -107,9 +105,9 @@ test("3. a running step shows running with Pause; Pause shows it paused", async 
   await page.goto(`${here}?step=lessons`);
   const run = page.locator('[data-run="lessons"]');
   await expect(run.locator("[data-run-state]")).toHaveText("running");
-  await page.screenshot({ path: "/mnt/project-files/curriculum-studio/built/s4run-3-running.png", fullPage: true });
   await run.getByRole("button", { name: "Pause" }).click();
   await expect(run.locator("[data-run-state]")).toHaveText("paused");
   await expect(run.getByRole("button", { name: "Pause" })).toHaveCount(0);
+  await expect(run.getByRole("button", { name: /^Resume · ≈ ₹/ })).toBeVisible();
   await c.close();
 });

@@ -191,13 +191,13 @@ def test_a_fix_is_refused_to_the_office_which_holds_no_curriculum_right(engine):
     assert _step(client, _lead(conn), made["id"], "objectives")["answers"][0]["wording"] == "the child can"
 
 
-def test_moving_an_objective_to_another_unit_places_it_there_and_step_5_kept_one_of_its_two_units_as_is(
-    engine,
-):
+def test_moving_an_objective_to_another_unit_places_it_there_and_logs_the_fix_against_the_objective(engine):
+    """S10: the fix is the moved objective's (learning_objective, its code), once, whichever unit it left."""
     client, conn = engine
     made = studio_rows.a_build(conn)
     studio_rows.placed(conn, "TST-LO-1", "TST-U1", 1)
     studio_rows.placed(conn, "TST-LO-2", "TST-U1", 2)
+    _a_unit(conn)
     lead = _lead(conn)
     before = _step(client, lead, made["id"], "units")["mappings"]
     assert [(m["lo"], m["unit"]) for m in before] == [
@@ -205,14 +205,39 @@ def test_moving_an_objective_to_another_unit_places_it_there_and_step_5_kept_one
         ("TST-LO-2", "TST-U1"),
         ("TST-LO-3", None),
     ]
-    got = _fix(client, lead, made["id"], "units", "mapping", "TST-LO-2", {"unit": "TST-U2"})
+    got = _fix(client, lead, made["id"], "units", "mapping", "TST-LO-2", {"unit": "TST-U3"})
     assert got.status_code == 200, got.text
     step = _step(client, lead, made["id"], "units")
     assert [(m["lo"], m["unit"]) for m in step["mappings"]][:2] == [
         ("TST-LO-1", "TST-U1"),
-        ("TST-LO-2", "TST-U2"),
+        ("TST-LO-2", "TST-U3"),
     ]
-    assert step["accuracy"] == 0.5
+    assert [(f["table"], f["key"]) for f in step["fixes"]] == [("learning_objective", "TST-LO-2")]
+    assert step.get("accuracy") is None  # step 5 is code: a move is logged, no AI-kept share (S8)
+
+
+def test_a_move_into_or_out_of_a_signed_unit_is_refused_in_plain_words(engine):
+    """S10: TST-U2 is signed: nothing moves into it or out of it until it is sent back."""
+    client, conn = engine
+    made = studio_rows.a_build(conn)
+    conn.execute(
+        "insert into grade (tenant_id, code, name, ord) values (%s, %s, 'Grade 9', 909) on conflict do nothing",
+        (rows.tenant(conn), studio_rows.GRADE),
+    )
+    conn.execute("update curriculum_unit set title = 'Numbers to 1000' where code = 'TST-U2'")
+    studio_rows.placed(conn, "TST-LO-1", "TST-U1", 1)
+    studio_rows.placed(conn, "TST-LO-3", "TST-U2", 1)
+    lead = _lead(conn)
+    into = _fix(client, lead, made["id"], "units", "mapping", "TST-LO-1", {"unit": "TST-U2"})
+    out = _fix(client, lead, made["id"], "units", "mapping", "TST-LO-3", {"unit": "TST-U1"})
+    words = "Grade 9 unit 'Numbers to 1000' is signed; send it back before moving objectives."
+    assert (into.status_code, into.json()["detail"]) == (409, words)
+    assert (out.status_code, out.json()["detail"]) == (409, words)
+    assert [(m["lo"], m["unit"]) for m in _step(client, lead, made["id"], "units")["mappings"]] == [
+        ("TST-LO-1", "TST-U1"),
+        ("TST-LO-2", None),
+        ("TST-LO-3", "TST-U2"),
+    ]
 
 
 def test_step_6_answers_list_each_lesson_with_how_it_opens_its_minutes_and_its_status(engine):
@@ -269,25 +294,39 @@ def test_one_build_is_refused_to_the_office(engine):
     assert "build" not in got.json()
 
 
-def test_a_fix_keeps_the_prompt_version_the_step_runs_on(engine):
+def _a_unit(conn, code="TST-U3", status="draft"):
+    """Another unit of the build, made by step 5's code (`code:units v2`)."""
+    conn.execute(
+        "insert into curriculum_unit (tenant_id, code, subject_code, grade, ord, title, status, made_by)"
+        " values (%s, %s, %s, %s, 3, 'Numbers to 1000', %s, 'code:units v2')",
+        (rows.tenant(conn), code, studio_rows.SUBJECT, studio_rows.GRADE, status),
+    )
+
+
+def test_a_fix_keeps_the_version_that_made_the_row_not_the_one_live_now(engine):
+    """S5: the fix log names what made the original row, from the row's own maker: a unit placing (its unit's
+    `made_by`); an objective keeps no maker, so none, even with a prompt live now."""
     client, conn = engine
     made = studio_rows.a_build(conn)
     t = rows.tenant(conn)
     conn.execute(
-        "update prompt set active = false where tenant_id = %s and purpose = 'skill.learning-objective'", (t,)
-    )
-    conn.execute(
         "insert into prompt (tenant_id, purpose, version, text, model, json_schema, active, subject)"
-        " values (%s, 'skill.learning-objective', 98, 'x', 'm', '{}', true, 'NUM')",
+        " values (%s, 'skill.learning-objective', 98, 'x', 'm', '{}', false, 'NUM')",
         (t,),
     )
+    conn.execute(
+        "update prompt set active = (version = 98) where tenant_id = %s and purpose = 'skill.learning-objective'",
+        (t,),
+    )
+    studio_rows.placed(conn, "TST-LO-1", "TST-U1", 1)
+    _a_unit(conn)
     lead = _lead(conn)
     _fix(client, lead, made["id"], "objectives", "answer", "TST-LO-1", {"wording": "y"})
-    _fix(client, lead, made["id"], "units", "mapping", "TST-LO-1", {"unit": "TST-U2"})
-    assert [f["prompt_version"] for f in _step(client, lead, made["id"], "objectives")["fixes"]] == [
-        "skill.learning-objective v98"
+    _fix(client, lead, made["id"], "units", "mapping", "TST-LO-1", {"unit": "TST-U3"})
+    assert [f["prompt_version"] for f in _step(client, lead, made["id"], "objectives")["fixes"]] == [None]
+    assert [f["prompt_version"] for f in _step(client, lead, made["id"], "units")["fixes"]] == [
+        "code:units v1"
     ]
-    assert [f["prompt_version"] for f in _step(client, lead, made["id"], "units")["fixes"]] == [None]
 
 
 def test_a_fix_to_a_build_the_school_lacks_or_to_a_step_that_takes_no_such_fix_is_refused(engine):
@@ -299,3 +338,46 @@ def test_a_fix_to_a_build_the_school_lacks_or_to_a_step_that_takes_no_such_fix_i
         _fix(client, lead, nobuild, "objectives", "answer", "TST-LO-1", {"wording": "x"}).status_code == 404
     )
     assert _fix(client, lead, made["id"], "read", "answer", "S1", {"wording": "x"}).status_code == 400
+
+
+def test_an_objective_with_no_question_link_yet_shows_the_skill_set_its_own_skill_links_reach(engine):
+    """S7: the old name is also read through the objective's own links to skills; none is none (the page says "—")."""
+    client, conn = engine
+    made = studio_rows.a_build(conn)
+    studio_rows.an_old_name_by_its_skills(conn, "TST-LO-2", "Place value to 1000")
+    lead = _lead(conn)
+    answers = {a["code"]: a["old_names"] for a in _step(client, lead, made["id"], "objectives")["answers"]}
+    assert (answers["TST-LO-2"], answers["TST-LO-3"]) == (["Place value to 1000"], [])
+    links = {m["lo"]: m["old_names"] for m in _step(client, lead, made["id"], "link")["mappings"]}
+    assert links["TST-LO-2"] == ["Place value to 1000"]
+
+
+@pytest.mark.parametrize(
+    ("step", "key", "change"),
+    [
+        ("objectives", "TST-LO-1", {}),
+        ("objectives", "TST-LO-1", {"wording": "  "}),
+        ("link", "LINK", {"action": "change"}),
+        ("link", "LINK", {"action": "change", "statement": "S2", "fit": "loosely"}),
+        ("link", "LINK", {"action": "add", "statement": "S2", "fit": "meets"}),
+        ("link", "LINK", {"action": "shuffle"}),
+        ("units", "TST-LO-1", {"place": "TST-U1"}),
+    ],
+)
+def test_a_fix_with_a_change_that_is_not_well_formed_is_refused_in_words_and_changes_nothing(
+    engine, step, key, change
+):
+    client, conn = engine
+    made = studio_rows.a_build(conn)
+    key = made["links"][0] if key == "LINK" else key
+    got = _fix(
+        client, _lead(conn), made["id"], step, "answer" if step == "objectives" else "mapping", key, change
+    )
+    assert got.status_code == 400, got.text
+    assert isinstance(got.json()["detail"], str)
+    assert (
+        conn.execute(
+            "select count(*) as n from curriculum_fix where build_id = %s", (made["id"],)
+        ).fetchone()["n"]
+        == 0
+    )

@@ -6,12 +6,13 @@
 --     chosen, who started it. It points at the existing tables and copies nothing. Maths G1-G4 are made from config
 --     `curriculum.scope` and the framework `stmt.scope` names for that subject.
 --   * `curriculum_fix`: every human change to a machine output: step, the row changed (table + key), kind (answer /
---     mapping / prompt), before and after, who, when, the prompt version that made the original. Append-only: the
---     database refuses update and delete.
+--     mapping / prompt), before and after, who, when, the prompt version that made the original. A ledger like every
+--     other (`internal.forbid_change`): `apply_conventions` takes update, delete and truncate from both services.
+--   * Only the engine writes the three tables; the website reads them.
 --   * No right of its own: the Studio opens for the existing `curriculum` right, which every educator, coordinator,
 --     Curriculum lead and owner holds (Nimish, 2026-12-10: "available to everyone for now").
 --
--- ADDITIVE ONLY: three tables, one function, one trigger. Nothing existing changes shape. Written to run twice.
+-- ADDITIVE ONLY: three tables, two functions, three triggers. Nothing existing changes shape. Written to run twice.
 
 create table if not exists curriculum_step (
   id             uuid primary key default gen_random_uuid(),
@@ -42,7 +43,8 @@ create table if not exists curriculum_build (
   started_at   timestamptz not null default now(),
   created_at   timestamptz not null default now(),
   updated_at   timestamptz not null default now(),
-  unique (tenant_id, subject_code, grade, source_kind, source_ref)
+  unique (tenant_id, subject_code, grade, source_kind, source_ref),
+  unique (tenant_id, id)
 );
 comment on table curriculum_build is 'One subject + grade + source (ADR 0211). Points at the existing tables; copies nothing. started_by null: made from what was already live.';
 comment on column curriculum_build.strands is 'The strands chosen; empty means the whole source.';
@@ -50,7 +52,7 @@ comment on column curriculum_build.strands is 'The strands chosen; empty means t
 create table if not exists curriculum_fix (
   id             uuid primary key default gen_random_uuid(),
   tenant_id      uuid not null references tenant(id) on delete cascade,
-  build_id       uuid not null references curriculum_build(id),
+  build_id       uuid not null,
   step_key       text not null,
   target_table   text not null check (btrim(target_table) <> ''),
   target_key     text not null check (btrim(target_key) <> ''),
@@ -61,19 +63,28 @@ create table if not exists curriculum_fix (
   "by"           uuid not null references staff(id),
   at             timestamptz not null default now(),
   created_at     timestamptz not null default now(),
-  foreign key (tenant_id, step_key) references curriculum_step(tenant_id, key)
+  foreign key (tenant_id, step_key) references curriculum_step(tenant_id, key),
+  foreign key (tenant_id, build_id) references curriculum_build(tenant_id, id)
 );
-create index if not exists curriculum_fix_build_idx on curriculum_fix (tenant_id, build_id, step_key);
-comment on table curriculum_fix is 'Every human change to a machine output (ADR 0211 item 3). Append-only: update and delete are refused. Written only through the engine.';
-
-create or replace function internal.curriculum_fix_append_only() returns trigger
-language plpgsql set search_path = public, pg_temp as $$
-begin
-  raise exception 'curriculum_fix is append-only: a fix is never changed or deleted (ADR 0211)';
+-- a copy made before the build's key named its school: the same keys as a fresh one
+do $$ begin
+  if not exists (select from pg_constraint where conname = 'curriculum_build_tenant_id_id_key') then
+    alter table curriculum_build add constraint curriculum_build_tenant_id_id_key unique (tenant_id, id);
+  end if;
+  alter table curriculum_fix drop constraint if exists curriculum_fix_build_id_fkey;
+  if not exists (select from pg_constraint where conname = 'curriculum_fix_tenant_id_build_id_fkey') then
+    alter table curriculum_fix add constraint curriculum_fix_tenant_id_build_id_fkey
+      foreign key (tenant_id, build_id) references curriculum_build(tenant_id, id);
+  end if;
 end $$;
+create index if not exists curriculum_fix_build_idx on curriculum_fix (tenant_id, build_id, step_key);
+comment on table curriculum_fix is 'Every human change to a machine output (ADR 0211 item 3). A ledger: update, delete and truncate are refused. Written only by the engine.';
+
 drop trigger if exists curriculum_fix_append_only on curriculum_fix;
-create trigger curriculum_fix_append_only before update or delete on curriculum_fix
-  for each row execute function internal.curriculum_fix_append_only();
+drop function if exists internal.curriculum_fix_append_only();
+drop trigger if exists curriculum_fix_kept on curriculum_fix;
+create trigger curriculum_fix_kept before update or delete or truncate on curriculum_fix
+  for each statement execute function internal.forbid_change();
 
 -- A school's chain (ADR 0195 order) and the builds of what is already live: the subject and grades of config
 -- `curriculum.scope`, from the framework config `stmt.scope` names for that subject. Run twice, changes nothing.
@@ -93,11 +104,12 @@ begin
     (p_tenant, 'g1', 6, 'Gate 1', 'gate', null, 'curriculum_unit'),
     (p_tenant, 'lessons', 7, '6 Lessons', 'ai', 'skill.lesson', 'lesson'),
     (p_tenant, 'misconceptions', 8, '7 Misconceptions', 'ai', null, null),
-    (p_tenant, 'questions', 9, '8 Questions at 4 levels', 'code', null, 'question_objective'),
+    (p_tenant, 'questions', 9, '8 Questions at 4 levels', 'ai', 'skill.question-objective', 'question_objective'),
     (p_tenant, 'checker', 10, '9 Second checker', 'ai', 'skill.lesson.validate', null),
     (p_tenant, 'g2', 11, 'Gate 2', 'gate', null, 'lesson'),
     (p_tenant, 'publish', 12, '10 Publish', 'code', null, null)
-  on conflict (tenant_id, key) do nothing;
+  -- what a step is (code, a model, a person, a gate) is the chain's, so a second run puts it right (step 8 calls a model)
+  on conflict (tenant_id, key) do update set kind = excluded.kind, prompt_purpose = excluded.prompt_purpose;
 
   if scope is null or frameworks is null then
     return;
@@ -133,10 +145,17 @@ insert into access_table (schema_name, table_name, kind_code, key_column, key_ty
 on conflict (schema_name, table_name) do update set kind_code = excluded.kind_code, key_column = excluded.key_column,
   key_type = excluded.key_type, data_class = excluded.data_class, reason = excluded.reason;
 
+-- The engine writes the chain, the builds and the fix log (never changing a fix: the ledger's guard below); the website reads.
 revoke execute on function public.curriculum_studio_begins(uuid) from public;
 do $$ begin
   if exists (select from pg_roles where rolname = 'app_engine') then
+    grant select, insert, update on curriculum_step, curriculum_build to app_engine;
+    grant select, insert on curriculum_fix to app_engine;
     grant execute on function public.curriculum_studio_begins(uuid) to app_engine;
+  end if;
+  if exists (select from pg_roles where rolname = 'app_web') then
+    grant select on curriculum_step, curriculum_build, curriculum_fix to app_web;
+    revoke insert, update, delete, truncate on curriculum_step, curriculum_build, curriculum_fix from app_web;
   end if;
 end $$;
 
