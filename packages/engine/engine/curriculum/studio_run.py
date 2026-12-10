@@ -8,6 +8,7 @@ from typing import Any
 from psycopg.errors import UniqueViolation
 from psycopg.types.json import Jsonb
 
+from engine.adapters import llm_budget
 from engine.core import db
 from engine.curriculum import lessons, units
 from engine.curriculum.studio import FLOW, Refused
@@ -42,11 +43,35 @@ def estimate(conn: db.Conn, tenant: db.Id, build_id: str, step: str, only: list[
     return {"step": step, "items": sum(len(u.los) for u in plan.units), "rupees": 0.0, "worst_rupees": 0.0}
 
 
+# The purposes a step's calls spend from: its campaign's cap is checked against its worst case before it starts.
+_PURPOSES = {"lessons": ["skill.lesson", "skill.lesson.validate"]}
+
+
+def _within_cap(conn: db.Conn, step: str, worst_rupees: float) -> None:
+    """Refused (402) when the step's campaign cannot be counted or its worst case would take it past the cap."""
+    for purpose in _PURPOSES.get(step, []):
+        c = llm_budget.campaign_for(conn, purpose)
+        if c is None:
+            continue
+        try:
+            llm_budget.check(conn, db.tenant_slug(), purpose)
+        except llm_budget.Refused as e:
+            raise Refused(402, str(e)) from e
+        got = llm_budget.status(conn, db.tenant_slug(), purpose, None) or {}
+        if got["spent_usd"] + worst_rupees / c["inr_per_usd"] > got["limit_usd"]:
+            raise Refused(
+                402,
+                f"This could cost up to ₹{worst_rupees:.0f}, which would take campaign {got['campaign']} past its cap"
+                f" (${got['spent_usd']:.2f} spent of ${got['limit_usd']:.2f}).",
+            )
+
+
 def start(tenant: db.Id, build_id: str, step: str, by: db.Id, only: list[str] | None = None) -> str:
     """One run of `step` for the build, kept as a `flow_run` and committed before the work begins (the page watches it).
     Returns the run's id; `work` does it."""
     with db.connect() as conn:
         _build(conn, tenant, build_id)
+        _within_cap(conn, step, estimate(conn, tenant, build_id, step, only)["worst_rupees"])
         try:
             with conn.transaction():  # one run per build and step at a time: the key is held while it runs
                 run = db.one(
