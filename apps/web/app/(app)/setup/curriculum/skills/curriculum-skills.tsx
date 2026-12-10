@@ -82,6 +82,7 @@ export function CurriculumSkills({
       key: "skill",
       label: "Skill",
       keep: true,
+      line: true,
       value: (l) => l.skill,
       cell: (l) => (
         <>
@@ -99,6 +100,7 @@ export function CurriculumSkills({
       label: "Levels",
       width: "13rem",
       keep: true,
+      line: true,
       value: (l) => l.levels.join(" · "),
     },
     {
