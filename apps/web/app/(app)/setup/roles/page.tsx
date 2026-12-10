@@ -90,40 +90,28 @@ function RolesTab({ all, role, vocab, there, me, owner }: { all: RoleRow[]; role
   const sensitive = new Set(vocab.filter((v) => v.sensitive).map((v) => v.code));
   const holders = there.filter((p) => p.codes.includes(role.code));
   const count = (r: RoleRow) => there.filter((p) => p.codes.includes(r.code)).length;
-  const columns: Column<RoleRow>[] = [
-    {
-      key: "role", label: "Role", keep: true, value: (r) => r.label,
-      cell: (r) => (
-        <Link href={`${HERE}?role=${r.code}`} aria-current={r.code === role.code ? "true" : undefined} data-role-link={r.code} className="font-semibold">
-          {r.label}
-        </Link>
-      ),
-    },
-    { key: "reads", label: "Reads", width: "9.5rem", value: (r) => reachLine(r) },
-    { key: "people", label: "People", width: "4.5rem", num: true, keep: true, value: (r) => count(r) },
-  ];
-  const fold = (key: string, title: string, rows: RoleRow[]) => ({
-    key, open: true, rows,
-    head: <h3 className="text-[length:var(--text-title-small)] font-semibold">{title} <span className="text-[var(--ink-muted)]">{rows.length}</span></h3>,
-  });
-  const ordered = all;
+  // the roles are a picker over the one table that matters, the chosen role's rights (one list a view, ADR 0213): a row of
+  // role links per reach, each with how many hold it, the chosen one lit
+  const groups = [
+    { key: "school", title: "Whole school", rows: all.filter((r) => !readsOwnClasses(r) && reachLine(r) === "Whole school") },
+    { key: "some", title: "Part of the school", rows: all.filter((r) => !readsOwnClasses(r) && reachLine(r) !== "Whole school") },
+    { key: "class", title: "Their own classes", rows: all.filter(readsOwnClasses) },
+  ].filter((g) => g.rows.length);
   return (
-    <div className="grid items-start gap-[var(--space-4)] lg:grid-cols-[minmax(26rem,2fr)_minmax(0,3fr)]">
-      <nav aria-label="Roles" className="grid gap-[var(--space-3)]">
-        <DataTable
-          label="Roles"
-          columns={columns}
-          rows={ordered}
-          rowKey={(r) => r.code}
-          selected={(r) => r.code === role.code}
-          folds={[
-            fold("school", "Whole school", all.filter((r) => !readsOwnClasses(r) && reachLine(r) === "Whole school")),
-            fold("some", "Part of the school", all.filter((r) => !readsOwnClasses(r) && reachLine(r) !== "Whole school")),
-            fold("class", "Their own classes", all.filter(readsOwnClasses)),
-          ].filter((f) => f.rows.length)}
-          more={{ page: 1, href: () => HERE }}
-          limit={ordered.length}
-        />
+    <div className="grid items-start gap-[var(--space-4)]">
+      <nav aria-label="Roles" className="grid gap-[var(--space-2)]">
+        {groups.map((g) => (
+          <div key={g.key} className="flex flex-wrap items-center gap-[var(--space-2)]">
+            <h3 className="w-40 text-[length:var(--text-label)] font-semibold text-[var(--ink-muted)]">{g.title}</h3>
+            <div data-segments={`roles-${g.key}`} role="group" aria-label={g.title} className="b-seg max-w-full min-w-0 flex-wrap">
+              {g.rows.map((r) => (
+                <Link key={r.code} href={`${HERE}?role=${r.code}`} aria-current={r.code === role.code ? "true" : undefined} data-role-link={r.code}>
+                  {r.label} <b>{count(r)}</b>
+                </Link>
+              ))}
+            </div>
+          </div>
+        ))}
         <NewRole copyFrom={all.map((r) => ({ code: r.code, label: r.label }))} />
       </nav>
       <RoleEditor
