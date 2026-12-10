@@ -129,5 +129,5 @@ export async function estimate(actor: string, id: string, step: string, only?: s
   return ((await res.json()) as { estimate: Estimate }).estimate;
 }
 
-/** Rupees as a person reads a price: whole rupees, rounded up so a price is never less than it will be. */
+/** Rupees as a person reads a price: whole rupees, always up, so a price is never less than it will be. */
 export const rupees = (n: number): string => `₹${Math.ceil(n).toLocaleString("en-IN")}`;

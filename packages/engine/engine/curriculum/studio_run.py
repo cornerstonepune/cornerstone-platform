@@ -24,7 +24,7 @@ KEPT = "What it finished is kept."
 _WHY = {
     "model": f"The model could not be reached, so the run stopped. {KEPT}",
     "money": f"The campaign's money would run out, so the run stopped before its next call. {KEPT}",
-    "stalled": f"The run stopped answering (its server may have restarted). {KEPT} Resume carries on with the rest.",
+    "stalled": f"The run stopped answering (its server may have restarted). {KEPT} Resume goes on with the rest.",
     "other": f"Something went wrong, so the run stopped. {KEPT} Ask the school's developer if it happens again.",
 }
 

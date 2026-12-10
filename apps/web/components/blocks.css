@@ -209,7 +209,7 @@
   .b-steplist { display: grid; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
   .b-steplist > li { display: flex; align-items: start; gap: var(--space-2); padding: var(--space-2); border: 2px solid transparent; border-radius: var(--radius-control); }
   .b-steplist > li[aria-current="step"] { border-color: var(--action); background: var(--action-soft); }
-  .b-steplist > li[data-gate] { margin-left: var(--space-4); border-left: 3px solid var(--state-wait); border-radius: var(--radius-small); background: var(--state-wait-bg); }
+  .b-steplist > li[data-gate] { margin-left: var(--space-4); border-radius: var(--radius-small); background: var(--state-wait-bg); }
   .b-steplist > li[data-gate][aria-current="step"] { border-color: var(--action); }
   .b-codetag { font-family: var(--font-num); font-weight: 600; font-variant-numeric: tabular-nums; color: var(--k); white-space: nowrap; }
   .b-details { gap: 0; }
