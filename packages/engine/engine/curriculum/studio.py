@@ -184,6 +184,11 @@ _MAPPINGS: dict[str, LiteralString] = {
     "  where q.tenant_id = lo.tenant_id and q.lo_code = lo.code and q.status <> 'retired') old on true"
     " where os.tenant_id = %(t)s and os.framework_code = %(source)s and lo.subject_code = %(subject)s"
     " and lo.band = %(grade)s and not lo.retired order by lo.ord nulls last, os.lo_code, os.statement_code",
+    # each objective's place: its unit (none while unplaced) and its order in it
+    "units": "select lo.code as lo, lo.title as wording, lo.unit_code as unit, u.title as unit_title, lo.unit_ord as at"
+    " from learning_objective lo left join curriculum_unit u on u.tenant_id = lo.tenant_id and u.code = lo.unit_code"
+    " where lo.tenant_id = %(t)s and lo.subject_code = %(subject)s and lo.band = %(grade)s and not lo.retired"
+    " order by lo.ord nulls last, lo.code",
 }
 
 
@@ -276,7 +281,29 @@ def _relink(conn: db.Conn, tenant: db.Id, build: dict, key: str, change: dict) -
     return "objective_statement", key, before, {"statement": change["statement"], "fit": change["fit"]}
 
 
-_FIXES = {("objectives", "answer"): _reword, ("link", "mapping"): _relink}
+def _move(conn: db.Conn, tenant: db.Id, build: dict, key: str, change: dict) -> Fixed:
+    """Step 5, a mapping: objective `key` moves to the end of unit `change["unit"]`, one of the build's units. The fix
+    is against the unit the machine placed it in (or the objective, when the machine left it unplaced)."""
+    _objective(conn, tenant, build, key)
+    to = conn.execute(
+        "select code from curriculum_unit where tenant_id = %s and code = %s and subject_code = %s and grade = %s",
+        (tenant, change["unit"], build["subject_code"], build["grade"]),
+    ).fetchone()
+    if to is None:
+        raise Refused(404, f"{change['unit']} is not a unit of this curriculum.")
+    was = conn.execute(
+        "select unit_code from learning_objective where tenant_id = %s and code = %s", (tenant, key)
+    ).fetchone()["unit_code"]
+    conn.execute(
+        "update learning_objective set unit_code = %s, unit_ord = (select coalesce(max(unit_ord), 0) + 1"
+        " from learning_objective where tenant_id = %s and unit_code = %s) where tenant_id = %s and code = %s",
+        (to["code"], tenant, to["code"], tenant, key),
+    )
+    target = ("curriculum_unit", was) if was else ("learning_objective", key)
+    return *target, {"lo": key, "unit": was}, {"lo": key, "unit": to["code"]}
+
+
+_FIXES = {("objectives", "answer"): _reword, ("link", "mapping"): _relink, ("units", "mapping"): _move}
 
 
 def fix(conn: db.Conn, tenant: db.Id, by: db.Id, *, build_id: str, step: str, kind: str, key: str, change: dict) -> str:
