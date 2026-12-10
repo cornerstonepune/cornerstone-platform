@@ -37,7 +37,7 @@ const row = (page: Page, tag: string) => table(page).getByRole("row").filter({ h
 
 test("1. the office sees every column, the family's fees and the right status tag on each family", async ({ page }) => {
   await page.goto(`/fees?year=2027-28&q=${TAG}`);
-  await expect(page.getByRole("heading", { level: 1, name: "Fees", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: /^Fees 2027-28/ })).toBeVisible();
   await expect(page.getByRole("group", { name: "Year" }).locator('[aria-current="page"]')).toHaveText("2027-28");
   for (const h of ["Family", "Children", "Grade", "Status", "Next due", "Owed", "Paid", "Balance"])
     await expect(table(page).getByRole("columnheader", { name: h, exact: true })).toBeVisible();
