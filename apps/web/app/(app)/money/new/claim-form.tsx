@@ -56,7 +56,7 @@ export function ClaimForm({ categories, subcategories, campuses, today, start, f
   };
 
   return (
-    <form onSubmit={submit} noValidate className="b-form md:grid-cols-2 md:max-w-3xl md:gap-x-[var(--space-4)]" data-claim-form>
+    <form onSubmit={submit} noValidate className="b-form md:grid-cols-2 md:items-start md:max-w-3xl md:gap-x-[var(--space-4)]" data-claim-form>
       {errors.whole ? (
         <p role="alert" data-error className="text-[var(--state-late)] md:col-span-2">
           {errors.whole}

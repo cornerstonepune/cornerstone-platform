@@ -26,3 +26,6 @@ Live 1440: /fees 10 (Next due + actions spilled 4 px; widened to 11.75rem), By g
 
 ## 2026-12-10 live finish
 Rules side-by-side kinds, New claim two columns, Fees phone cap 8 (globals.css [data-phone-cap]), Fees columns trimmed so 1487 doesn't cut the table. Next: re-probe live after deploy.
+
+## 2026-12-10 live last
+Rules and New claim 12 on live. Fees: cap 15 rows, child names wrap on phone cards, claim form items-start. Re-probe after deploy.
