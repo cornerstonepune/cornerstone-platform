@@ -2,6 +2,13 @@
 **Updated:** 2026-12-10 · **By:** interface spec thread, page speed thread, skill states thread (ADR 0212) and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
+## B5 Fees, Money, Stock to the kit (thread "Redesign fees, money and stock pages", 10 Dec, plan/ux-b5)
+- /fees: tab row (Families, Bank tally, Upload payments, Receipts, Daycare and clubs) replaces header buttons; facts carry the count in the label (fixes "23₹ 43.00 L"); families grouped by status under headings (overdue + due soon open, rest folded); ticks + "Remind on WhatsApp" → new /fees/remind (each chat opened by hand, nothing sent; max 40). Children plain text in that grid to keep a screen under 40 links; they link from Details.
+- No more pages: receipts, bank tally, My claims, To approve/To pay, stock on hand. Card piles are DataTable grids (the name opens the panel); u120/u121/u123 follow.
+- DataTable: the select-many tick column now counts in the table's width (a table with ticks was cut off sideways).
+- Open: /fees/[family] full account Reverse/Correct act at once with no review step (P14, Nimish's money rule); the Details window already has review + confirm (ChangeLine, FixPayment). Next ticket: use those there.
+- u121 "worst case at 400 px" fails on main: trail Back/Forward are 32 px (kit, B2 told).
+
 ## SectionTabs, a kit part (thread "Redesign fees, money and stock pages", B5, 10 Dec)
 - `components/section-tabs.tsx` `SectionTabs({ part, label, tabs, keep?, hide? })`: one link-tab row for a part of the site (current tab = longest matching path; `also` lights a tab for more paths; `keep` carries search params; `data-<part>-tabs`). Replaces money-tabs.tsx and stock-tabs.tsx (deleted). Fees, child page, parent and setup batches use it for their tab rows.
 ## Section, a kit part (thread "Redesign office and help pages", B7, 10 Dec, plan/ux-section)

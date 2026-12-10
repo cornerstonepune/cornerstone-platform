@@ -137,7 +137,7 @@ test("1c. a category with regular expenses offers them, the claim keeps the one 
 test("1b. a sent-back claim says why, and File it again opens the form filled in", async ({ browser }) => {
   const page = await as(browser, CLAIMANT.email);
   await page.goto("/money");
-  await page.locator("[data-claims] [data-claim]", { hasText: "Ravi Traders" }).click();
+  await page.locator("[data-claims] [data-claim]", { hasText: "Ravi Traders" }).getByRole("link").first().click(); // the name opens it
   await expect(page).toHaveURL(/open=claim(:|%3A)/);
   const id = claimId(page);
   const [lead] = await sql<{ id: string }[]>`select staff_id::text as id from pii.staff where email = ${LEAD.email}`;
@@ -189,14 +189,14 @@ for (const width of [1440, 400]) {
     expect(await noSidewaysScroll(page)).toBe(true);
     await shot(page, "my-claims-worst-case");
 
-    // more than a page of claims: ten a page, the rest a link away
+    // more than ten claims: one grid that scrolls, no pages (ADR 0213 item 12)
     const [{ tenant_id, id, claimant_id, campus_id }] = await sql<{ tenant_id: string; id: string; claimant_id: string; campus_id: string }[]>`select * from expense order by created_at desc limit 1`;
     if (width === 1440)
       await sql`insert into expense (tenant_id, campus_id, claimant_id, spent_on, amount, vendor, category, rule_version)
                 select ${tenant_id}, ${campus_id}, ${claimant_id}, '2026-11-10', 10 + n, 'Stationery shop ' || n, 'Printing', 1 from generate_series(1, 14) n`;
     await page.goto("/money");
-    await expect(page.locator("[data-claims] [data-claim]")).toHaveCount(10);
-    await expect(page.getByRole("link", { name: "Older" })).toBeVisible();
+    expect(await page.locator("[data-claims] [data-claim]").count()).toBeGreaterThan(14);
+    await expect(page.getByRole("link", { name: "Older" })).toHaveCount(0);
     expect(await noSidewaysScroll(page)).toBe(true);
     await page.goto(`/money?open=claim:${id}`);
     await expect(page.locator("[data-panel-title]")).toBeVisible();

@@ -182,9 +182,11 @@ function Grid<T>({ label, cols, rows, folds, rowKey, extras, sort, dense, tableC
       ) : null,
     ];
   };
-  const least = `calc(${[...cols.flatMap((c) => (c.width ? [c.width] : [])), ...(actions ? [actionsWidth] : []), `${free * FREE_COLUMN_REM}rem`].join(" + ")})`;
+  // the tick column of select-many counts too (blocks.css td.pick), or a table with ticks is cut off sideways by exactly that much
+  const pick = select ? ["(var(--tap) - var(--space-1))"] : [];
+  const least = `calc(${[...pick, ...cols.flatMap((c) => (c.width ? [c.width] : [])), ...(actions ? [actionsWidth] : []), `${free * FREE_COLUMN_REM}rem`].join(" + ")})`;
   // not wide: the card is as wide as its columns read (fixed widths, FIT_COLUMN_REM a free one), so a short table never runs across the page
-  const fit = wide ? undefined : `calc(${[...cols.flatMap((c) => (c.width ? [c.width] : [])), ...(actions ? [actionsWidth] : []), `${free * FIT_COLUMN_REM}rem`, "2px"].join(" + ")})`;
+  const fit = wide ? undefined : `calc(${[...pick, ...cols.flatMap((c) => (c.width ? [c.width] : [])), ...(actions ? [actionsWidth] : []), `${free * FIT_COLUMN_REM}rem`, "2px"].join(" + ")})`;
   return (
     // a box that scrolls sideways is reached by the keyboard too: tab to it, then the arrow keys (axe: scrollable-region-focusable)
     <div className="dt-fit" style={fit ? ({ "--table-fit": fit } as React.CSSProperties) : undefined}>

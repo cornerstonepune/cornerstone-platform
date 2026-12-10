@@ -51,7 +51,7 @@ Grid table, typed action button (8 kinds), facts row, select bar, ⓘ tip, bread
 | B2 Assessments | /children/assessments (+[key], [roll], report, upload), /across, /library, /worksheets/taxonomy, /educator/materials/review | not started |
 | B3 Children | /children, /children/[class], /children/[class]/[roll], /growth/[id] (+map, parent, report), /attendance, /children/register, /children/reports | not started |
 | B4 Parent console | /parent (+progress, timetable, messages, notices, pay, receipts, send, care), /login/parent | not started |
-| B5 Money | /fees (+[family], bank, care, receipts, upload), /money (+approve, new, pay, rules), /stock (+buy, count) | not started |
+| B5 Money | /fees (+[family], bank, care, receipts, upload), /money (+approve, new, pay, rules), /stock (+buy, count) | converted (plan/ux-b5) |
 | B6 Setup | /setup and every /setup/* page, /skill-sets/[code]/edit | not started |
 | B7 Office | /children/parents, /notices, /staff/leave, /feedback, /guide | not started |
 
@@ -59,6 +59,7 @@ Each batch: convert its pages to the kit, delete the code it replaces (dead expo
 
 ## Log (newest first; one line per batch run)
 
+- 10 Dec 2026, B5 money (local copy: 24 made-up families, claims, stock; engine on; probe of main 010c61a): see the PR for before → after per page. Lists that paged (receipts, bank tally, My claims, To approve/To pay, stock on hand) now scroll. New /fees/remind. Left: /fees/[family] inline Reverse/Correct (no review step yet, see HANDOFF).
 - 10 Dec 2026: probe v2.1: phone card lists checked by card rules (was: failed as grid rows at 390, found by B3); card title link 44 px tall; P7 reads the lit menu link's accessible name (the visible one on a phone); P12 matches NaN by case and as a word ("consonant", B6); the Screen details link is 44 px tall; P4 counts only lists whose first column is the child, family, paper or staff member (B5).
 - 10 Dec 2026: kit PR (B0) opened: type 15/13 px minimum, white grids, facts pills, typed actions, select-many, tips, back/forward.
 - 10 Dec 2026: spec approved; probe v2 (visual borders, oversized boxes by used space, cut-off tables, inline-link exemption); 4 samples 12/12 at 1440 (+ parent at 390); live baseline running.

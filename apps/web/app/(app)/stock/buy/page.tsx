@@ -1,4 +1,5 @@
 import { Screen } from "@/components/app-frame";
+import { ActionLink } from "@/components/ui/action";
 import { DataTable } from "@/components/data-table";
 import { EmptyState } from "@/components/empty-state";
 import { FilterBar } from "@/components/filter-bar";
@@ -61,9 +62,9 @@ export default async function BuyListPage({ searchParams }: { searchParams: Prom
       purpose={PURPOSE}
       action={
         checklist ? (
-          <a href={checklist} target="_blank" rel="noreferrer" className="btn" data-send-checklist>
+          <ActionLink kind="send" primary href={checklist} target="_blank" rel="noreferrer" data-send-checklist>
             Send checklist
-          </a>
+          </ActionLink>
         ) : undefined
       }
       next={{ href: "/stock", label: "On hand" }}
