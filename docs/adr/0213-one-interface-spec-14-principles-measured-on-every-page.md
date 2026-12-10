@@ -49,3 +49,7 @@ Supersedes: `docs/ux-rules.md` (22 Oct) and `docs/frontend/page-charter.md` (dra
   replaces each with the measured rule.
 - Thresholds (20-word purpose line, 40 links a screen, 44 px rows, the oversized-box limits) are ours, set 10 Dec; they change only in
   `docs/ux/GOAL.md` with the reason in its log.
+
+## Amendment, 10 Dec 2026 (Nimish, on the live site)
+- Tables are embossed cells (Nimish chose drawing B, then "okay better" on its colour version): the table is a pale tray (`--surface`), each cell a white tile with its hairline, `--radius-control` and the new `--shadow-tile`, 4 px apart. Headings bold, in full ink; short columns (chips, states, actions) centre their heading, names stay left, numbers right. A grade is always its GradeChip (stage colours) in a table. On a phone the row is one raised card.
+

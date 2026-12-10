@@ -258,38 +258,38 @@ body {
 
 /* `grid` is also Tailwind's `display: grid` utility. Without `display: table` here, every table drew
    its header row as a separate box, out of line with the columns under it. */
-/* A real grid (ADR 0213, P3): white cells, every cell drawn on all four sides in the faint line, the head a firmer line under it;
-   colour only on a cell that holds something (a state, the number that matters). Body text size: a person reads tables most. */
+/* Embossed cells (ADR 0213 amendment, Nimish 10 Dec: "each cell ... embossed and highlighted, modern and less dense to the eye"):
+   the table is a pale tray, each cell a white raised tile with its own faint edge and a soft shadow, a small gap between tiles.
+   Headings are bold and dark; a short column (a chip, a state, an action) centres its heading, names stay left, numbers stay right.
+   Colour only on a cell that holds something (a state, a grade chip, the number that matters). Body text size: a person reads tables most. */
 table.grid {
   display: table;
   width: 100%;
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: var(--space-0);
   font-size: var(--text-body);
-  background: var(--ground);
+  background: var(--surface);
 }
 table.grid th {
   text-align: left;
-  font-size: var(--text-label);
-  color: var(--ink-muted);
-  font-weight: 600;
+  font-size: var(--text-secondary);
+  color: var(--ink);
+  font-weight: 700;
   padding: var(--space-1) var(--space-2);
-  border: 1px solid var(--line);
-  border-bottom-color: var(--line-control);
-  background: var(--ground);
+  border: 0;
+  background: var(--surface);
 }
 table.grid td {
   padding: var(--space-1) var(--space-2);
   border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--ground);
+  box-shadow: var(--shadow-tile);
   vertical-align: middle;
   height: calc(var(--tap) - var(--space-0));
 }
-/* the card around a table is its frame: the outer cells leave their outside edge to it */
-table.grid tr > :first-child { border-left: 0; }
-table.grid tr > :last-child { border-right: 0; }
-table.grid thead tr:first-child > * { border-top: 0; }
-table.grid tbody tr:last-child > * { border-bottom: 0; }
-/* the frame is drawn by the table's own box, so a grid reads as one bordered grid on every page (ADR 0213, P3) */
-.data-table { border: 1px solid var(--line); border-radius: inherit; }
+/* the tray is the table's frame */
+.data-table { border-radius: inherit; background: var(--surface); }
 .card[data-flush]:has(> .data-table) { box-shadow: none; border-color: transparent; }
 /* Dense rows (Nimish, 11 Nov 2026: "things should look properly dense"): on a desktop with a mouse a row's own button is a compact
    control, so a row is about 44 px, not 70; on a phone or a touch screen it keeps the thumb's 44 px (the rule below). */
@@ -572,6 +572,20 @@ table.grid.steady tr.under td {
     border-bottom: 1px solid var(--line);
     padding: var(--space-1) 0;
   }
+  /* on a phone the row is the card: its cells are not tiles of their own */
+  table.grid.list td {
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    background: none;
+  }
+  table.grid.list tbody tr:not(.under) {
+    background: var(--ground);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-control);
+    box-shadow: var(--shadow-tile);
+    margin-bottom: var(--space-1);
+  }
   table.grid.list td {
     display: flex;
     justify-content: space-between;
@@ -821,21 +835,16 @@ table.grid tbody tr[data-tone="wait"] td.lead {
   background: var(--glass);
   -webkit-backdrop-filter: var(--glass-blur);
   backdrop-filter: var(--glass-blur);
-  color: var(--ink-faint);
-  font-weight: 500;
+  color: var(--ink);
+  font-weight: 700;
   height: 36px;
   padding: 0 var(--space-2);
-  border-bottom: 1px solid var(--line);
 }
 @media (min-width: 768px) {
   .data-table table.grid td {
     height: 40px; /* ADR 0213 rule 4: a row about 40 px (was 52; the probe's P3 fails a row over 44) */
     /* 4 px above and below: a 32 px chip or action + 8 + the 1 px line = 41 px, under the 44 px limit (6 px made 45) */
     padding: var(--space-0) var(--space-2);
-    border-bottom: 1px solid var(--surface);
-  }
-  .data-table table.grid tbody tr:last-child td {
-    border-bottom: 0;
   }
 }
 .data-table table.grid tbody td:first-child {
@@ -855,7 +864,7 @@ table.grid tbody tr[data-tone="wait"] td.lead {
 }
 @media (hover: hover) and (pointer: fine) {
   .data-table table.grid tbody tr:not(.under):hover td {
-    background: var(--surface);
+    background: var(--highlight);
   }
   .data-table td.act .act-row {
     opacity: 0;
