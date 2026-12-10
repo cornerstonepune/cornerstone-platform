@@ -47,7 +47,7 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
   const areaCols: Column<Area>[] = [
     { key: "area", label: "Area", value: (a) => a.title, cell: (a) => <b className="font-semibold">{a.title}</b>, width: "10rem" },
     { key: "holds", label: "What it holds", value: (a) => a.holds },
-    { key: "now", label: "Now", value: (a) => a.now, width: "12rem" },
+    { key: "now", label: "Now", value: (a) => a.now, width: "16rem" },
     // the way in, worded "Open <area>" (u73 test 12-13, u122, u124 follow these links by name)
     { key: "open", label: "Open", value: (a) => a.href, cell: (a) => <Link href={a.href}>Open {a.title}</Link>, width: "15rem", keep: true },
   ];

@@ -61,7 +61,7 @@ export default async function CataloguePage({ searchParams }: { searchParams: Pr
     { key: "unit", label: "Unit", width: "7rem", value: (i) => i.unit },
     { key: "words", label: "Approved words", width: "14rem", value: (i) => i.aliases.join(", ") },
     can.categorise
-      ? { key: "category", label: "Category", width: "22rem", keep: true, value: (i: Item) => i.category ?? NEEDS, cell: (i: Item) => <CategoryForm code={i.code} name={i.name} current={i.category} categories={categories} /> }
+      ? { key: "category", label: "Category", width: "28rem", keep: true, value: (i: Item) => i.category ?? NEEDS, cell: (i: Item) => <CategoryForm code={i.code} name={i.name} current={i.category} categories={categories} /> }
       : { key: "category", label: "Category", width: "14rem", value: (i: Item) => i.category ?? NEEDS, cell: (i: Item) => (i.category ? i.category : <StatusChip state="toConfirm" words="needs a category" compact />) },
   ];
   const page = Math.max(1, Number(q.page) || 1);
@@ -118,7 +118,7 @@ export default async function CataloguePage({ searchParams }: { searchParams: Pr
       }) : one.length ? (
         // no search: ONE list, the items that need a category first, the tags above it filter it
         <section aria-label={chosen === undefined ? "Every item" : groupName(chosen)} data-group={chosen === undefined ? undefined : groupName(chosen)} className="grid gap-[var(--space-2)]">
-          <DataTable label={chosen === undefined ? "Every item" : groupName(chosen)} columns={columns()} rows={oneShown} rowKey={(i) => i.code} limit={one.length} more={{ page: 1, href: () => catalogueAt({ category: q.category }) }} />
+          <DataTable label={chosen === undefined ? "Every item" : groupName(chosen)} columns={columns()} rows={oneShown} rowKey={(i) => i.code} limit={one.length} wide more={{ page: 1, href: () => catalogueAt({ category: q.category }) }} />
           {oneShown.length < one.length ? (
             <p className="b-label">
               <span className="b-muted b-num">{(one.length - oneShown.length).toLocaleString("en-IN")} more</span>

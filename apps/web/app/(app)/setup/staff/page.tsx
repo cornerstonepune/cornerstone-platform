@@ -64,7 +64,7 @@ export default async function StaffPage({ searchParams }: Props) {
         </Link>
       ),
     },
-    { key: "role", label: "Role", width: "9rem", keep: true, value: (p) => p.roleLabel },
+    { key: "role", label: "Role", width: "15rem", keep: true, value: (p) => p.roleLabel },
     { key: "class", label: "Class", keep: true, value: (p) => (p.classes ? p.classes.join(", ") : "Every class") },
     { key: "sessions", label: "Sessions done", width: "8.5rem", num: true, value: (p) => (p.planned ? `${p.done} of ${p.planned}` : null) },
     { key: "confirmed", label: "Notes confirmed", width: "9.5rem", num: true, value: (p) => p.notesConfirmed },
@@ -115,6 +115,7 @@ export default async function StaffPage({ searchParams }: Props) {
       {shown.length ? (
         <DataTable
           label="Staff"
+          wide
           columns={columns}
           rows={shown}
           rowKey={(p) => p.id}
