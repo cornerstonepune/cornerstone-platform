@@ -142,7 +142,7 @@ export default async function StartPage({ searchParams }: { searchParams: Promis
       width: "24rem",
       value: (r) => r.name,
       cell: (r) => (
-        <span className="inline-flex items-center gap-[var(--space-2)] whitespace-nowrap">
+        <span className="inline-flex items-center gap-[var(--space-2)] md:whitespace-nowrap">
           <KindTile kind="objective" />
           {r.name}
         </span>
