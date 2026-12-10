@@ -61,7 +61,7 @@ test.afterAll(async () => {
 test("1. a member of staff files a claim with a bill, sees it in words, adds a bill later and withdraws a claim", async ({ browser }) => {
   const page = await as(browser, CLAIMANT.email);
   await page.goto("/money");
-  await expect(page.getByRole("heading", { level: 1, name: "My claims" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Claims", exact: true })).toBeVisible();
   await expect(page.getByText("You have not filed a claim yet")).toBeVisible();
   await page.getByRole("link", { name: "New claim" }).first().click();
   await expect(page).toHaveURL(/\/money\/new/);
