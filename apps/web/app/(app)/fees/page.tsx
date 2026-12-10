@@ -103,7 +103,7 @@ export default async function FeesPage({ searchParams }: Props) {
   const gradeColumns: Column<GradeRow>[] = [
     // the grade the takeaway names is the line above the table; the chip opens the families of that grade
     { key: "grade", width: "8rem", label: "Grade", keep: true, status: true, value: (g) => g.name, cell: (g) => (
-      g.code ? <Link href={href({ ...keep, view: undefined, grade: g.code, drawer: undefined })}><GradeChip grade={g.code} label={g.name} /></Link> : <strong>{g.name}</strong>
+      g.code ? <GradeChip grade={g.code} label={g.name} href={href({ ...keep, view: undefined, grade: g.code, drawer: undefined })} /> : <strong>{g.name}</strong>
     ) },
     { key: "children", width: "6rem", label: "Children", keep: true, num: true, value: (g) => g.children },
     { key: "billed", width: "7rem", label: "Billed", keep: true, num: true, value: (g) => g.billed, cell: (g) => whole(g.billed) },

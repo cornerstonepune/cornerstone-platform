@@ -60,7 +60,7 @@ export default async function StudioPage({ searchParams }: { searchParams: Promi
   ];
   return (
     <Screen
-      stage="Curriculum"
+      stage=""
       title="Curriculum Studio"
       purpose="Build a subject's curriculum from a source to lessons and questions. Each row is one subject and grade."
       action={

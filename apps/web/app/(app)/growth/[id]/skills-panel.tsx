@@ -23,9 +23,9 @@ export function SkillLine({ s, of, answers, names, states }: { s: ChildSkill; of
           <span className="fact">
             {s.n_correct} of {s.n_events} right
           </span>
-          <Pill tone={RAG_TONE[state.colour]}>{states.say(s.state)}</Pill>
+          <Pill tone={state.colour === "red" ? RAG_TONE.amber : RAG_TONE[state.colour]}>{states.say(s.state)}</Pill>
           {s.repeating_misconception ? (
-            <span className="text-label text-terracotta">
+            <span className="text-label text-[var(--ink)]">
               keeps: {mistakeName(names, s.repeating_misconception, null, s.skill_code)}
             </span>
           ) : null}

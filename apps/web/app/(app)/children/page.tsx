@@ -8,6 +8,10 @@ import { ChildrenTable, ClassCountsLine, type Section } from "@/components/child
 import { PeekProvider, PeekSheet } from "@/components/children/peek";
 import { EmptyState } from "@/components/empty-state";
 import { FilterBar, type Filter } from "@/components/filter-bar";
+import { DataTable } from "@/components/data-table";
+import { GradeChip } from "@/components/grade-chip";
+import { classGrades } from "@/lib/class-grades";
+import type { Column } from "@/lib/ux-rules";
 import { SwitchedOff } from "@/components/children/switched-off";
 import { requireStaff } from "@/lib/auth";
 import { screensOn, childrenTable, latestNotes } from "@/lib/children-reads";
@@ -64,6 +68,33 @@ export default async function Children({ searchParams }: { searchParams: Promise
     { n: sum("answers"), line: "answers to check", tone: sum("answers") ? "wait" : "ok", id: "answers" },
     { n: sum("reports"), line: "parent reports waiting", tone: sum("reports") ? "wait" : "ok", id: "reports" },
   ];
+  // several classes and nothing narrowed: one row a class (live sweep, 10 Dec: every child of every class ran to 10 screens). A class
+  // opens its children; a search or "Needs attention" still lists children across classes.
+  const overview = several && !f.cls && !f.q && !f.show && sp.group === undefined;
+  const grades = overview ? await classGrades(t.classes.map((c) => c.id)) : new Map<string, string>();
+  const perClass = t.classes.map((c) => {
+    const kids = t.rows.filter((r) => r.classId === c.id);
+    return {
+      id: c.id,
+      section: c.section,
+      n: kids.length,
+      help: kids.filter((r) => r.helpOn).length,
+      away: kids.filter((r) => needsAttention(r, t.today, t.days)).length,
+      notes: kids.reduce((a, r) => a + (r.waiting ?? 0), 0),
+      answers: t.counts[c.id]?.answers ?? 0,
+      reports: t.counts[c.id]?.reports ?? 0,
+    };
+  });
+  type PerClass = (typeof perClass)[number];
+  const classCols: Column<PerClass>[] = [
+    { key: "class", label: "Class", width: "11rem", keep: true, value: (c) => c.section, cell: (c) => <GradeChip grade={grades.get(c.id) ?? ""} label={c.section} href={href({ cls: c.id })} /> },
+    { key: "n", label: "Children", num: true, width: "6.5rem", value: (c) => c.n },
+    { key: "help", label: "Need help on a skill", num: true, width: "11rem", value: (c) => c.help, tone: (c) => (c.help ? "wait" : null) },
+    { key: "away", label: "Not seen two weeks", num: true, width: "11rem", value: (c) => c.away, tone: (c) => (c.away ? "wait" : null) },
+    { key: "notes", label: "Notes to confirm", num: true, width: "10rem", value: (c) => c.notes, tone: (c) => (c.notes ? "wait" : null) },
+    { key: "answers", label: "Answers to check", num: true, width: "10rem", value: (c) => c.answers, tone: (c) => (c.answers ? "wait" : null) },
+    { key: "reports", label: "Parent reports", num: true, width: "9rem", value: (c) => c.reports, tone: (c) => (c.reports ? "wait" : null) },
+  ];
   return (
     <PeekProvider initial={initial}>
       <Screen
@@ -82,6 +113,8 @@ export default async function Children({ searchParams }: { searchParams: Promise
             {oneClass ? <ClassCountsLine section={oneClass.section} counts={t.counts[oneClass.id] ?? { answers: 0, reports: 0 }} reportsHref={`/children/reports?class=${encodeURIComponent(oneClass.section)}`} /> : null}
             {rows.length === 0 ? (
               <EmptyState>No child matches. Check the spelling, or <Link href="/children">Clear</Link> the filters.</EmptyState>
+            ) : overview ? (
+              <DataTable label="Classes" columns={classCols} rows={perClass} rowKey={(c) => c.id} limit={perClass.length} more={{ page: 1, href: () => "/children" }} tableClass="words" wide />
             ) : (
               <ChildrenTable sections={sections} grouped={Boolean(f.group)} searched={Boolean(f.q)} showClass={several && !f.cls} today={t.today} />
             )}
