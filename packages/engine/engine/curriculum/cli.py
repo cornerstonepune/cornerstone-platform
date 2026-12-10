@@ -111,7 +111,15 @@ def run_lessons(grade: str, lo: str | None, limit: int | None, estimate_only: bo
             sk["version"] if lessons.drafting(conn, sk, t) else None
         )  # ADR 0202: drafts from the unscored prompt
         r = lessons.make(
-            conn, t, grade, machines.model_ask(conn, version, stage), max_rupees, sk, lo=lo, limit=limit
+            conn,
+            t,
+            grade,
+            machines.model_ask(conn, version, stage),
+            max_rupees,
+            sk,
+            lo=lo,
+            limit=limit,
+            done=conn.commit,
         )
         conn.commit()
     typer.echo(

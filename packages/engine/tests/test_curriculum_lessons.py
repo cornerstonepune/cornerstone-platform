@@ -103,6 +103,7 @@ def school(monkeypatch):
             (lessons.MAX_RUPEES_KEY, 300),
             (lessons.MINUTES_MIN_KEY, 30),
             (lessons.MINUTES_MAX_KEY, 45),
+            (lessons.DRAFTS_KEY, False),  # the school's own value, not the seeded ADR 0202 flag
         ):
             c.execute(
                 "insert into config (tenant_id, key, value) values (%s, %s, %s)"
@@ -335,6 +336,16 @@ def test_a_second_run_repeats_nothing_and_a_grade_out_of_scope_is_refused(school
     assert lessons.make(c, t, "G2", again).lessons == 0 and again.asked == []
     with pytest.raises(lessons.NotInScope):
         lessons.plan(c, t, "G9")
+
+
+def test_a_run_reports_each_objective_as_done_so_a_stopped_run_keeps_its_lessons(school):
+    c, t = school["c"], school["t"]
+    seen: list[set[str]] = []
+    lessons.make(
+        c, t, "G2", asker(LO_L_A=[good("LO-L-A"), PASS], LO_L_B=[good("LO-L-B"), fail("x"), good("LO-L-B"), fail("y")]),
+        done=lambda: seen.append(set(made(c, t))),
+    )  # fmt: skip
+    assert seen == [{"LO-L-D", "LO-L-A"}, {"LO-L-D", "LO-L-A"}] and gap(c, t, "LO-L-B")
 
 
 def _signer(c, t, flag=True):
