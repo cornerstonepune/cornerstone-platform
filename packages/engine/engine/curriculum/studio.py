@@ -152,3 +152,30 @@ def record_fix(
             ),
         ).fetchone()["id"]
     )
+
+
+# A step's answers, by its key: what it wrote, row by row. Parameters as _OUTPUT's.
+_ANSWERS: dict[str, LiteralString] = {
+    # an objective beside the names educators taught it by: the skill sets whose kinds of question lead to it
+    # (`question_objective`; a legacy question's kind is its rung's skill, ADR 0201), read, never copied
+    "objectives": "select lo.code, lo.title as wording, coalesce(array_agg(distinct s.name)"
+    " filter (where s.name is not null), '{}') as old_names"
+    " from learning_objective lo"
+    " left join question_objective q on q.tenant_id = lo.tenant_id and q.lo_code = lo.code and q.status <> 'retired'"
+    " left join skill s on s.tenant_id = q.tenant_id and s.code = q.skill_set_code"
+    " where lo.tenant_id = %(t)s and lo.subject_code = %(subject)s and lo.band = %(grade)s and not lo.retired"
+    " group by lo.code, lo.title, lo.ord order by lo.ord nulls last, lo.code",
+}
+
+
+def build(conn: db.Conn, tenant: db.Id, build_id: str) -> dict[str, Any] | None:
+    """One build with its chain, each step with what it made and its tabs: `answers` (what it wrote, row by row, or
+    None where the Studio shows none). None when the school has no such build."""
+    found = next((b for b in builds(conn, tenant) if b["id"] == build_id), None)
+    if found is None:
+        return None
+    params = {"t": tenant, "subject": found["subject"], "grade": found["grade"], "source": found["source_ref"]}
+    for s in found["steps"]:
+        q = _ANSWERS.get(s["key"])
+        s["answers"] = [dict(r) for r in conn.execute(q, params).fetchall()] if q else None
+    return found
