@@ -69,6 +69,7 @@ const NOT_BY_CLICK: Record<string, string> = {
   "/growth/[id]": "a child's name on a class's page: the class list is click two, a class's page click three, so a child's page is click four. It only counted as reached while the static page /growth/reports (which matches the pattern /growth/[^/]+) was in the app",
   "/growth/[id]/parent": "a link on a child's page (click four)",
   "/growth/[id]/report": "a link on a child's page (click four)",
+  "/growth/[id]/map": "a link on a child's page (click four): the child's maths map (ADR 0197 item 4)",
   "/setup/families/[id]": "a family's row on Families, which needs a family the test database does not hold (tests/u146-family.spec.ts opens it with rows)",
 };
 

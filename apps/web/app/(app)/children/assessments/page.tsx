@@ -225,6 +225,7 @@ export default async function AssessmentsPage({ searchParams }: Props) {
         <>
           <ActionLink kind="upload" href={`${HERE}/upload`}>Upload papers</ActionLink>
           <MakeCard />
+          <ActionLink kind="sign" href={`${HERE}/parent-notes`} data-parent-notes>Parent notes to sign</ActionLink>
         </>
       }
       panel={!reading && panelOpen ? <DetailPanel open={panelOpen} summary={{ title: "", stats: [] }} /> : undefined}
