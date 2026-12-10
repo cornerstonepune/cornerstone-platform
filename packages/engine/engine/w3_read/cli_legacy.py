@@ -167,3 +167,38 @@ def legacy_show(
         )
     if m["pending"]:
         typer.echo(f"  {m['pending']} candidate results awaiting confirmation")
+
+
+@legacy_app.command("levels")
+def levels_cmd(
+    apply: bool = typer.Option(False, "--apply", help="set the levels (marked as an estimate)"),
+    revert: bool = typer.Option(False, "--revert", help="take every estimated level off again"),
+) -> None:
+    """Old papers' questions without a level: the level each would get (`legacy_levels`), and the rules' agreement with
+    the bank; `--apply` sets them, `--revert` takes every estimated level off."""
+    from collections import Counter
+
+    from engine.w3_read import legacy_levels
+
+    with db.connect() as conn:
+        if revert:
+            n = legacy_levels.revert(conn)
+            conn.commit()
+            typer.echo(f"reverted: {n} estimated levels taken off")
+            return
+        agree = legacy_levels.check(conn)
+        for fmt in sorted({f for f, _ in agree}):
+            n = agree[(fmt, True)] + agree[(fmt, False)]
+            typer.echo(
+                f"check {fmt}: {agree[(fmt, True)]} of {n} bank questions (the half not learnt from) get their level"
+            )
+        rows = legacy_levels.plan(conn)
+        for (band, level, rule), n in sorted(
+            Counter((r["band"], r["level"], r["rule"]) for r in rows).items()
+        ):
+            typer.echo(f"  band={band}  level={level}  rule={rule}  questions={n}")
+        typer.echo(f"{len(rows)} old questions without a level")
+        if apply:
+            n = legacy_levels.apply(conn, rows)
+            conn.commit()
+            typer.echo(f"applied: {n} levels set, marked level_by=estimate")

@@ -166,11 +166,11 @@ RUNS = {
     # Nimish, 10 Dec: a level for every old paper's question (estimated, marked; `--revert` takes them off)
     "legacy_levels_dry": {
         "spends": False,
-        "commands": [["engine", "curriculum", "legacy-levels"]],
+        "commands": [["engine", "legacy", "levels"]],
     },
     "legacy_levels_apply": {
         "spends": False,
-        "commands": [["engine", "curriculum", "legacy-levels", "--apply"]],
+        "commands": [["engine", "legacy", "levels", "--apply"]],
     },
     "skill_goods_forecast": {
         "spends": False,

@@ -74,7 +74,7 @@ def level_of(spec, skill, where, learnt):
 
 
 def _where(conn):
-    from engine.w3_read.legacy import where_they_go  # legacy files its own questions' levels with level_of
+    from engine.w3_read.legacy import where_they_go
 
     return where_they_go(conn)
 

@@ -19,7 +19,7 @@ from engine.assess import equation, placing, tags
 from engine.assess import misconceptions as M
 from engine.assess.items import Item
 from engine.core import db, levels, settings
-from engine.w3_read import checked, legacy_levels, paper_file, reading, render_pdf, whose_paper
+from engine.w3_read import checked, paper_file, reading, render_pdf, whose_paper
 from engine.w3_read.marking import _MINUS, normalise_answer, response_of, verdicts
 
 PAPERS = db.REPO_ROOT / "supabase" / "seed" / "papers"
@@ -118,31 +118,16 @@ def load_paper(conn, path):
     paper = json.loads(Path(path).read_text())
     tenant = conn.execute("select id from tenant where slug = %s", (db.tenant_slug(),)).fetchone()["id"]
     ids, keys, where = [], [], where_they_go(conn)
-    learnt = legacy_levels.learn(conn, where) if settings.config(conn, legacy_levels.SWITCH, False) else None
-    skill_of = {
-        r["rung_code"]: r["code"]
-        for r in conn.execute("select code, rung_code from skill order by code desc")
-    }
     for it in paper["items"]:
         t = _template_item(paper, it, where)
         keys.append((t["item_key"], str(it["n"]), t["rung"]))
-        # its level, estimated as the bank levels such a question (legacy_levels), when the school has switched it on;
-        # a level a person set is kept
-        level, rule = (
-            legacy_levels.level_of(t["spec"], skill_of.get(t["rung"]), where, learnt)
-            if learnt is not None
-            else (None, None)
-        )
         row = conn.execute(
             "insert into item (tenant_id, item_key, template, rung_code, skill_codes, signal, fmt, stem,"
-            " spec, responses, source, status, difficulty, tags)"
-            " values (%s,%s,'legacy',%s,%s,%s,%s,%s,%s,%s,'legacy','active',%s,"
-            " case when %s::text is null then '{}'::jsonb else jsonb_build_object('level_by', %s::text, 'level_rule', %s::text) end)"
+            " spec, responses, source, status)"
+            " values (%s,%s,'legacy',%s,%s,%s,%s,%s,%s,%s,'legacy','active')"
             " on conflict (tenant_id, item_key) do update set rung_code = excluded.rung_code,"
             " skill_codes = excluded.skill_codes, signal = excluded.signal, fmt = excluded.fmt,"
-            " stem = excluded.stem, spec = excluded.spec, responses = excluded.responses, updated_at = now(),"
-            " difficulty = coalesce(item.difficulty, excluded.difficulty),"
-            " tags = case when item.difficulty is null then item.tags || excluded.tags else item.tags end"
+            " stem = excluded.stem, spec = excluded.spec, responses = excluded.responses, updated_at = now()"
             " returning id",
             (
                 tenant,
@@ -154,10 +139,6 @@ def load_paper(conn, path):
                 t["stem"],
                 json.dumps(t["spec"]),
                 json.dumps(t["responses"]),
-                level,
-                level,
-                legacy_levels.ESTIMATE,
-                rule,
             ),
         ).fetchone()
         ids.append(row["id"])
