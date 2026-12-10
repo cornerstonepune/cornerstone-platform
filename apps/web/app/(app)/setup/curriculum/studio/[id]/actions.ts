@@ -37,3 +37,31 @@ export async function saveFix(form: FormData): Promise<void> {
   revalidatePath("/setup/curriculum/studio");
   redirect(BACK.test(back) ? back : "/setup/curriculum/studio");
 }
+
+async function sent(res: Response, refused: string): Promise<void> {
+  if (!res.ok) throw new Error(((await res.json().catch(() => ({}))) as { detail?: string }).detail ?? refused);
+}
+
+/** Start one step of the build (#1393), or only the rows named (`only`, step 6's refused objectives), through the engine's `POST /studio/runs`,
+ *  which checks the right again, prices it and refuses above the campaign's cap before anything is spent. */
+export async function startStep(form: FormData): Promise<void> {
+  await mustHold("curriculum");
+  const me = await requireStaff();
+  const only = said(form, "only");
+  await sent(await engineSend("/studio/runs", { actor: me.email, build: said(form, "build"), step: said(form, "step"), only: only ? [only] : [] }), "The engine did not start this step.");
+  back(form);
+}
+
+/** Pause a running step: the engine stops it before its next item, keeping what it made. */
+export async function pauseRun(form: FormData): Promise<void> {
+  await mustHold("curriculum");
+  const me = await requireStaff();
+  await sent(await engineSend(`/studio/runs/${encodeURIComponent(said(form, "run"))}/pause`, { actor: me.email }), "The engine did not pause this run.");
+  back(form);
+}
+
+function back(form: FormData): never {
+  const to = said(form, "back");
+  revalidatePath("/setup/curriculum/studio");
+  redirect(BACK.test(to) ? to : "/setup/curriculum/studio");
+}

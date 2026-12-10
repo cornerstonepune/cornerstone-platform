@@ -59,7 +59,12 @@ export type RunStep = Step & {
   fixes?: Row[];
   /** The words an AI step runs on (its purpose's active version, else the newest), or null for a step that runs on no prompt. */
   prompt?: { purpose: string; version: number; active: boolean; text: string; model: string } | null;
+  /** The step's latest run from the Studio (#1393), or null: a `flow_run` the engine works in the background. */
+  run?: StepRun | null;
+  /** Step 6 only: the objectives whose lesson the checker refused, each with its reason. */
+  refused?: Row[];
 };
+export type StepRun = { id: string; state: "running" | "paused" | "done" | "error"; done: number; error: string | null };
 export type Run = Omit<Build, "steps"> & { steps: RunStep[] };
 
 /** One build as the engine gives it for `actor` (who must hold the `curriculum` right); null when the school has no such build. */
@@ -72,3 +77,17 @@ export async function run(actor: string, id: string): Promise<Run | null> {
 
 /** "AI kept as is n%": the share of the machine's rows no person fixed, or null where the step made none. */
 export const kept = (s: { accuracy?: number | null }): string | null => (s.accuracy == null ? null : `AI kept as is ${Math.round(s.accuracy * 100)}%`);
+
+/** What running a step (or only the rows named) would do and cost, priced by the engine's code before anything is spent; null for a step
+ *  the Studio does not run (a gate, a person's step) or cannot price (a grade outside the school's scope). */
+export type Estimate = { items: number; rupees: number; worst_rupees: number };
+export async function estimate(actor: string, id: string, step: string, only?: string): Promise<Estimate | null> {
+  const q = new URLSearchParams({ actor, ...(only ? { only } : {}) });
+  const res = await engineGet(`/studio/builds/${encodeURIComponent(id)}/steps/${encodeURIComponent(step)}/estimate?${q}`);
+  if (res.status === 400 || res.status === 409) return null;
+  if (!res.ok) throw new EngineDown("The engine could not price this step. Try again in a minute.");
+  return ((await res.json()) as { estimate: Estimate }).estimate;
+}
+
+/** Rupees as a person reads a price: whole rupees, rounded up so a price is never less than it will be. */
+export const rupees = (n: number): string => `₹${Math.ceil(n).toLocaleString("en-IN")}`;

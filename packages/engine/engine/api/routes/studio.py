@@ -1,11 +1,11 @@
 """The Curriculum Studio over HTTP (ADR 0211). Only wiring: the rules are `engine.curriculum.studio`'s. The website asks
 with the engine's key and the signed-in person's email as `actor`."""
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query
 from pydantic import BaseModel
 
 from engine.api.deps import get_conn, get_tenant_id, require_engine_key, studio_staff
-from engine.curriculum import studio
+from engine.curriculum import studio, studio_run
 
 keyed = APIRouter(dependencies=[Depends(require_engine_key)])
 
@@ -27,7 +27,7 @@ def one_build(
     found = studio.build(conn, tenant, build_id)
     if found is None:
         raise HTTPException(status_code=404, detail="The school has no such curriculum.")
-    return {"build": found}
+    return {"build": studio_run.progress(conn, tenant, found)}
 
 
 class Fix(BaseModel):
@@ -57,3 +57,62 @@ def fixes(body: Fix, conn=Depends(get_conn, scope="function"), tenant=Depends(ge
     except studio.Refused as no:
         raise HTTPException(status_code=no.status, detail=str(no)) from no
     return {"fix": fixed}
+
+
+@keyed.get("/studio/builds/{build_id}/steps/{step}/estimate")
+def estimate(
+    build_id: str,
+    step: str,
+    actor: str,
+    only: list[str] = Query(default=[]),
+    conn=Depends(get_conn, scope="function"),
+    tenant=Depends(get_tenant_id),
+) -> dict:
+    """What running one step of a curriculum (or only the rows named) would do and cost, by code, before anything is
+    spent."""
+    studio_staff(conn, actor)
+    try:
+        return {"estimate": studio_run.estimate(conn, tenant, build_id, step, only)}
+    except studio.Refused as no:
+        raise HTTPException(status_code=no.status, detail=str(no)) from no
+
+
+class Start(BaseModel):
+    actor: str
+    build: str
+    step: str
+    only: list[str] = []
+
+
+@keyed.post("/studio/runs", status_code=202)
+def start(
+    body: Start,
+    background: BackgroundTasks,
+    conn=Depends(get_conn, scope="function"),
+    tenant=Depends(get_tenant_id),
+) -> dict:
+    """Start one step of one curriculum → {run}; the work goes on in the background and the build shows its run."""
+    sid = studio_staff(conn, body.actor)
+    try:
+        run = studio_run.start(tenant, body.build, body.step, sid, body.only)
+    except studio.Refused as no:
+        raise HTTPException(status_code=no.status, detail=str(no)) from no
+    background.add_task(studio_run.work, tenant, run)
+    return {"run": run}
+
+
+class Actor(BaseModel):
+    actor: str
+
+
+@keyed.post("/studio/runs/{run_id}/pause")
+def pause(
+    run_id: str, body: Actor, conn=Depends(get_conn, scope="function"), tenant=Depends(get_tenant_id)
+) -> dict:
+    """Pause a running step: it stops before its next item, keeping what it made. 409 for a run not running."""
+    studio_staff(conn, body.actor)
+    try:
+        studio_run.pause(conn, tenant, run_id)
+    except studio.Refused as no:
+        raise HTTPException(status_code=no.status, detail=str(no)) from no
+    return {"run": run_id, "state": "paused"}
