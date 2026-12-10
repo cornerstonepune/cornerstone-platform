@@ -121,6 +121,11 @@ async function identity(): Promise<string | undefined> {
   }
 }
 
+/** The longest one statement of a request may run. A page stops waiting at PAGE_WAIT_MS (lib/deadline.ts), but its query
+ *  kept running on the server: on live, 10 Dec 2026, two abandoned /worksheets/taxonomy queries ran 55 and 78 s and slowed
+ *  every other page. Past this the server cancels it (57014), so nothing outlives the person who asked by much. */
+const STATEMENT_WAIT = "15s";
+
 // One connection is held for the whole of the request's query, and nothing is stacked on it: BEGIN, the setting, the
 // query, COMMIT, each awaited before the next. Under transaction pooling BEGIN pins one backend until COMMIT, so the
 // setting cannot reach another request's query, and `true` (transaction-local) means it cannot outlive this one.
@@ -129,7 +134,9 @@ async function asking<T>(staff: string | undefined, run: (tx: Sql) => Promise<T>
   try {
     await tx`begin`;
     try {
-      if (staff) await tx`select set_config('app.staff_id', ${staff}, true)`;
+      // One round trip: the statement limit always, the person's id when there is one.
+      if (staff) await tx`select set_config('statement_timeout', ${STATEMENT_WAIT}, true), set_config('app.staff_id', ${staff}, true)`;
+      else await tx`select set_config('statement_timeout', ${STATEMENT_WAIT}, true)`;
       const out = await run(tx as unknown as Sql);
       await tx`commit`;
       return out;
