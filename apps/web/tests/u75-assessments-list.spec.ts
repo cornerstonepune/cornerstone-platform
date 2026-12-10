@@ -59,86 +59,49 @@ test.afterAll(async () => {
   await sql.end();
 });
 
-const topicRow = (page: Page, code: string) => page.locator(`tr[data-topic='${code}']`);
 const LIST = `/children/assessments?class=${SECTION}`;
+const table = (page: Page) => page.getByRole("table", { name: "Every assessment" });
+/** A topic's group in the one table: its heading row, and its rows (the body after it). */
+const topicHead = (page: Page, code: string) => table(page).locator(`tr[data-fold]:has([data-topic='${code}'])`);
+const topicRows = (page: Page, code: string) => table(page).locator(`tbody:has(tr[data-fold] [data-topic='${code}']) + tbody tr[data-assessment]`);
 
-test("a By topic view lists the topics collapsed, each with its count, next to Board and Table", async ({ page }) => {
-  await page.goto(`${LIST}&view=table`);
-  const views = page.getByRole("tablist", { name: "View" });
-  await expect(views.getByRole("tab")).toHaveText(["Board", "Table", "By topic", "Reading"]);
-  await views.getByRole("tab", { name: "By topic" }).click();
-  await expect(page).toHaveURL(/view=topic/);
-  await expect(views.getByRole("tab", { name: "By topic" })).toHaveAttribute("aria-selected", "true");
-  const table = page.getByRole("table", { name: "Assessments by topic" });
-  await expect(table.locator("thead th")).toContainText(["Topic", "Subject", "Assessments"]);
-  const add = topicRow(page, "ADDSUB");
-  await expect(add).toContainText("Addition & subtraction");
-  await expect(add.locator("td").nth(2)).toHaveText("12");
-  await expect(topicRow(page, "MUL").locator("td").nth(2)).toHaveText("2");
-  // collapsed: no topic's assessments are drawn, and each topic says it is closed
-  await expect(page.locator("tr[data-assessment]")).toHaveCount(0);
-  await expect(add.locator("a[aria-expanded]")).toHaveAttribute("aria-expanded", "false");
-  // the view is a place of its own, with the filters inside the page
+// ADR 0213 batch B2 (Nimish, 10 Dec 2026: "grade > topic > paper"): the By topic view is now the one table itself, each topic a group in it.
+test("each topic is a group of the one table, with its heading and its count; a class chosen, every group is open", async ({ page }) => {
+  await page.goto(LIST);
+  await expect(page.getByRole("tablist", { name: "View" })).toHaveCount(0); // no Board / Table / By topic switch any more
+  const add = topicHead(page, "ADDSUB");
+  await expect(add.getByRole("heading", { level: 3 })).toHaveText("Addition & subtraction");
+  await expect(add).toContainText("12 papers");
+  await expect(topicHead(page, "MUL")).toContainText("2 papers");
+  // a filter has narrowed the list to one class: its groups are open (unnarrowed and long, only the groups with work for the educator are)
+  await expect(add.getByRole("button", { name: "Show them" })).toHaveCount(0);
+  await expect(topicRows(page, "ADDSUB").first()).toBeVisible();
   await expect(page.locator("[data-filterbar]")).toContainText("Class");
 });
 
-test("opening a topic shows only its assessments, ten to a page, and no other topic's rows are read", async ({ page }) => {
-  await page.goto(`${LIST}&view=topic`);
-  await topicRow(page, "ADDSUB").locator("a[aria-expanded]").click();
-  await expect(page).toHaveURL(/t=ADDSUB/);
-  const rows = page.locator("[data-topic-rows='ADDSUB'] tr[data-assessment]");
-  await expect(rows).toHaveCount(10);
-  // all of them Addition & subtraction; none of Multiplication's two is read or drawn
-  await expect(page.locator("tr[data-assessment]")).toHaveCount(10);
+test("a topic's group holds only its assessments, newest first, all of them (no pages)", async ({ page }) => {
+  await page.goto(LIST);
+  const rows = topicRows(page, "ADDSUB");
+  await expect(rows).toHaveCount(12);
+  await expect(rows.first()).toBeVisible();
   for (const name of await rows.locator("a[data-assessment-row]").allInnerTexts()) expect(name).toContain(addName);
-  await expect(page.locator("[data-topic-rows='MUL']")).toHaveCount(0);
-  await expect(page.getByText("Page 1 of 2")).toBeVisible();
-  // the newest week first
+  await expect(topicRows(page, "MUL")).toHaveCount(2);
   expect(await rows.first().getAttribute("data-assessment")).toContain(`~${WEEKS[11]}~`);
-  await page.getByRole("link", { name: "Later →" }).click();
-  await expect(page.locator("tr[data-assessment]")).toHaveCount(2);
-  await expect(page.getByText("Page 2 of 2")).toBeVisible();
-  // closing it again leaves every topic collapsed
-  await page.goto(`${LIST}&view=topic&t=ADDSUB`);
-  await topicRow(page, "ADDSUB").locator("a[aria-expanded]").click();
-  await expect(page.locator("tr[data-assessment]")).toHaveCount(0);
+  await expect(page.getByText(/Page \d+ of \d+/)).toHaveCount(0);
 });
 
-test("a stage and a class narrow the topics, and a class with nothing says so", async ({ page }) => {
-  await page.goto(`${LIST}&view=topic&t=MUL`);
-  // the papers are printed and not yet in, so they wait to be uploaded
+test("a stage and a class narrow the table, and a class with nothing says so", async ({ page }) => {
+  await page.goto(LIST);
   const stage = page.locator("[data-filterbar] select[name=status]");
   // one row (page charter A4): the stage is behind More filters, which stays open while one of its filters is on
   await page.locator("[data-filterbar] details[data-more-filters] summary").click();
   await stage.selectOption("upload");
   await expect(page).toHaveURL(/status=upload/);
-  await expect(page.locator("tr[data-assessment]")).toHaveCount(2);
+  await expect(table(page).locator("tr[data-assessment]")).toHaveCount(14);
   await stage.selectOption("check");
-  await expect(page.locator("tr[data-assessment]")).toHaveCount(0);
-  await expect(page.getByText(/Nothing in .* matches these filters/)).toBeVisible();
+  await expect(table(page)).toHaveCount(0);
+  await expect(page.getByText("Nothing matches these filters")).toBeVisible();
   await expect(page.locator("[data-filterbar] select[name=class]")).toHaveValue(SECTION);
-  await page.goto("/children/assessments?class=NO-SUCH-CLASS&view=topic");
-  await expect(page.locator("tr[data-topic]")).toHaveCount(0);
-});
-
-test("a name an educator gives wins: from a row of the table, each name a row of the history log", async ({ page }) => {
-  const key = keyOf(WEEKS[0]);
-  // built until named: the topic, the skill, the class
-  await page.goto(`${LIST}&week=${WEEKS[1]}&view=table`);
-  const built = page.locator(`a[href="${assessmentHref(keyOf(WEEKS[1]))}"]`).first();
-  await expect(built).toContainText(addName);
-  await page.goto(`${LIST}&week=${WEEKS[0]}&view=table`);
-  const names = [`Term 2 check ${Date.now()}`, `Term 2 check, retake ${Date.now()}`];
-  for (const name of names) {
-    const row = page.locator("tr", { has: page.locator(`a[href="${assessmentHref(key)}"]`) });
-    await expect(row).toHaveCount(1);
-    await row.getByLabel("Name this assessment").fill(name);
-    await row.getByRole("button", { name: "Save the name" }).click();
-    await expect(page.locator(`a[href="${assessmentHref(key)}"]`).first()).toHaveText(name);
-  }
-  const rows = await sql<{ name: string }[]>`select after ->> 'name' as name from change_log
-    where table_name = 'assessment' and op = 'name' and row_id = ${key} order by at, id`;
-  expect(rows.map((x) => x.name).slice(-2)).toEqual(names);
 });
 
 test("the assessment's own screen takes the name as its title, and a new name replaces it", async ({ page }) => {
@@ -151,8 +114,9 @@ test("the assessment's own screen takes the name as its title, and a new name re
     await page.getByRole("button", { name: "Save the name" }).click();
     await expect(page.locator("h1")).toHaveText(name);
   }
-  await page.goto(`${LIST}&week=${WEEKS[2]}&view=table`);
-  await expect(page.locator(`a[href="${assessmentHref(key)}"]`).first()).toHaveText(names[1]);
+  // the list's row says the name too (an educator's name is the row's own words, ADR 0213 B2)
+  await page.goto(`${LIST}&week=${WEEKS[2]}`);
+  await expect(page.locator(`a[data-assessment-row][href="${assessmentHref(key)}"]`)).toHaveText(names[1]);
   const rows = await sql<{ name: string }[]>`select after ->> 'name' as name from change_log
     where table_name = 'assessment' and op = 'name' and row_id = ${key} order by at, id`;
   expect(rows.map((x) => x.name).slice(-2)).toEqual(names);
@@ -169,8 +133,9 @@ test("a Reading view says how the reader is doing and lists the files read latel
   await sql`insert into flow_run (tenant_id, flow, trigger, status, finished_at, result)
     values (${t.id}, 'read-scan', ${`e2e@cornerstone.test: ${FILE}`}, 'ok', now(), ${sql.json({ pages: 2, file: FILE, copies: [] })})`;
   try {
-    await page.goto(`${LIST}&view=reading`);
-    await expect(page.getByRole("tab", { name: "Reading" })).toHaveAttribute("aria-selected", "true");
+    await page.goto(LIST);
+    await page.getByRole("link", { name: "Files read lately" }).click();
+    await expect(page).toHaveURL(/view=reading/);
     // the reader's record is the school's, never one person's: it names no child and no educator
     await expect(page.getByRole("heading", { name: "How the reader is doing" })).toBeVisible();
     const run = page.getByRole("table", { name: "Scans read last" }).getByRole("row").filter({ hasText: FILE }).first();

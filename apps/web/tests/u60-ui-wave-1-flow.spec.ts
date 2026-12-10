@@ -222,7 +222,7 @@ test("Uploading papers, and the papers read", async ({ page }) => {
   await wholePage(page, `/children/assessments?class=${SECTION}&view=table`, /Assessments/, { chips: true });
   await page.goto(`/children/assessments?class=${SECTION}`);
   await expect(page.getByText("This page could not load")).toHaveCount(0);
-  await page.locator("[data-kcard]").first().click();
+  await page.locator("a[data-assessment-row]").first().click(); // its own page: the panel opened full page (ADR 0213 B2)
   await page.locator("[data-block=DetailPanel]").getByRole("tab", { name: "Upload" }).click();
   await expect(page.locator("[data-block=DetailPanel]").getByLabel("Choose scans")).toHaveCount(1);
 });

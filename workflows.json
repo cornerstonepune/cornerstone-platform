@@ -252,8 +252,7 @@
       "/make/custom": ["purpose", "shell", "taglist"],
       "/refused": ["shell"],
       "/skill-sets/[code]/edit": ["shell", "taglist"],
-      "/worksheets/[qr]": ["filter", "shell", "status", "table", "taglist"],
-      "/worksheets/taxonomy": ["filter", "shell", "status", "table", "taglist"]
+      "/worksheets/[qr]": ["filter", "shell", "status", "table", "taglist"]
     }
   },
   "ceilings": {

@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState, type SyntheticEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Card } from "@/components/cards";
+import { ActionButton } from "@/components/ui/action";
 import Link from "@/components/link";
 import { Notice } from "@/components/parts";
 import { NO_PICTURE } from "@/lib/no-picture";
@@ -212,9 +213,9 @@ export function PaperChecker({ items, paper, here, leave, focus, lost, lostOn, b
                 <summary className="cursor-pointer">Keys</summary>
                 ↓ ↑ move between rows · type in Fix reading only where the system got it wrong · Enter saves a fix and goes to the next row · B in an empty box says blank · to sign off, click the button, or press Enter or Space on it
               </details>
-              <button type="button" className="btn shrink-0" data-ux="action" data-sign-off="" aria-describedby="sign-off-says" disabled={!!locked || !!why || signing} onClick={signOff}>
+              <ActionButton kind="sign" primary type="button" className="b-act b-act-primary shrink-0" data-ux="action" data-sign-off="" aria-describedby="sign-off-says" disabled={!!locked || !!why || signing} onClick={signOff}>
                 <span>Sign off{next ? <span className="max-lg:sr-only"> and open the next child</span> : null}</span>
-              </button>
+              </ActionButton>
             </Card>
           ) : refused ? (
             <p role="alert" className="text-[var(--state-late)]" data-sign-error="">{refused}</p>

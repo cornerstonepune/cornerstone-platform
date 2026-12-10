@@ -11,7 +11,7 @@ import { randomBytes } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 import postgres from "postgres";
 import { aClass, aReadPaper } from "./rows";
-import { assessmentHref, openIdOf } from "../lib/assessment-ui";
+import { assessmentHref } from "../lib/assessment-ui";
 
 test.describe.configure({ mode: "serial" });
 const sql = postgres(process.env.DATABASE_URL!, { max: 2 });
@@ -26,7 +26,9 @@ let tenant = "";
 const key = () => ["practice", SECTION, week, ws.set].join("~");
 // the one thing to do next, said under the steps
 const next = (page: Page) => page.locator('[data-block="Stepper"] + p.b-caption');
-const onBoard = (page: Page, lane: string) => page.locator(`[data-lane="${lane}"] [data-assessment-card="${openIdOf(key())}"]`);
+// the assessment's row in the one table (ADR 0213 batch B2: the board's lanes are each row's stage and next step)
+const onBoard = (page: Page, lane: "children" | "results") =>
+  page.locator(`tr[data-assessment="${key()}"]`).filter(lane === "children" ? { has: page.locator('[data-assessment-next][data-action="upload"]') } : { has: page.locator("[data-block=StatusChip]", { hasText: "Results in" }) });
 const board = (status?: string) => `/children/assessments?class=${SECTION}${status ? `&status=${status}` : ""}`;
 // the educator's word on the third child's paper: away, or back
 const say = (away: boolean) => sql`

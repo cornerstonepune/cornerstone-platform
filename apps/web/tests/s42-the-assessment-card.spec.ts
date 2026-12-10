@@ -67,10 +67,10 @@ test.afterAll(async () => {
 
 // The Upload papers page is retired (page charter B6): papers are uploaded inside the assessment they belong to, on its Upload tab on the
 // board and on its own page once its pack is printed.
-test("the upload box is inside the assessment: its Upload tab on the board, and the same tab on its own page (the panel opened full page)", async ({ page }) => {
+test("the upload box is inside the assessment: its Upload tab beside the list, and the same tab on its own page (the panel opened full page)", async ({ page }) => {
   await page.goto(`/children/assessments?class=${SECTION}`);
-  // the printed class assessment is with the children: its card's next action is Upload, which opens that tab of its panel
-  await page.locator('[data-lane="children"] [data-card-next]', { hasText: "Upload" }).first().click();
+  // the printed class assessment is with the children: its row's next action is Upload, which opens that tab of its panel (ADR 0213 B2: the board is one table)
+  await page.locator('[data-assessment-next][data-action="upload"]').first().click();
   const panel = page.locator("[data-block=DetailPanel]");
   await expect(panel.getByRole("tab", { name: "Upload" })).toHaveAttribute("aria-selected", "true");
   const tab = panel.getByRole("region", { name: "Upload papers" });
