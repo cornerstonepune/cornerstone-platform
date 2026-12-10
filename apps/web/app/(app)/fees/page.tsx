@@ -299,12 +299,12 @@ export default async function FeesPage({ searchParams }: Props) {
             <EmptyState>Nobody matches this search.</EmptyState>
           )}
           {hidden ? (
-            <p className={`${MUTED} m-0 max-[767px]:hidden`} data-hidden-rows={hidden}>
+            <p className={`${MUTED} m-0 max-md:hidden`} data-hidden-rows={hidden}>
               {shown.length} of {list.length} shown, most pressing first. Pick a status or a grade above, or <Link href={href({ ...keep, rows: "all", drawer: undefined })}>show all {list.length}</Link>.
             </p>
           ) : null}
           {!every && shown.length > PHONE ? (
-            <p className={`${MUTED} m-0 min-[768px]:hidden`} data-phone-hidden={list.length - PHONE}>
+            <p className={`${MUTED} m-0 md:hidden`} data-phone-hidden={list.length - PHONE}>
               {PHONE} of {list.length} shown, most pressing first. Pick a status or a grade above, or <Link href={href({ ...keep, rows: "all", drawer: undefined })}>show all {list.length}</Link>.
             </p>
           ) : null}

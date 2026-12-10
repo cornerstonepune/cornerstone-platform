@@ -56,13 +56,13 @@ export function ClaimForm({ categories, subcategories, campuses, today, start, f
   };
 
   return (
-    <form onSubmit={submit} noValidate className="b-form min-[701px]:grid-cols-2 min-[701px]:max-w-3xl min-[701px]:gap-x-[var(--space-4)]" data-claim-form>
+    <form onSubmit={submit} noValidate className="b-form md:grid-cols-2 md:max-w-3xl md:gap-x-[var(--space-4)]" data-claim-form>
       {errors.whole ? (
-        <p role="alert" data-error className="text-[var(--state-late)] min-[701px]:col-span-2">
+        <p role="alert" data-error className="text-[var(--state-late)] md:col-span-2">
           {errors.whole}
         </p>
       ) : null}
-      <fieldset className="b-field min-[701px]:col-span-2" data-field="bill">
+      <fieldset className="b-field md:col-span-2" data-field="bill">
         <legend className="b-label">The bill</legend>
         {bill ? (
           <div className="flex items-center gap-[var(--space-2)]" data-bill-chosen>
@@ -135,7 +135,7 @@ export function ClaimForm({ categories, subcategories, campuses, today, start, f
       <Row name="note" label="Note (optional)">
         <textarea id="claim-note" name="note" value={v.note} onChange={set("note")} rows={3} maxLength={500} className="py-[var(--space-1)]" />
       </Row>
-      <div className="min-[701px]:col-span-2">
+      <div className="md:col-span-2">
         <button type="submit" className="btn w-full min-[701px]:w-auto" disabled={pending} data-ux="action" data-file-claim>
           {pending ? "Filing…" : "File the claim"}
         </button>
