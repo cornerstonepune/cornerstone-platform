@@ -179,6 +179,19 @@ def record_fix(
     )
 
 
+# The names educators taught objective `lo` by: the skill sets (`skill` rows: a skill-set code is a skill's code, and a
+# legacy question's kind is its rung's skill, ADR 0201) whose kinds of question lead to it (`question_objective`), and,
+# where no kind is linked yet, those of its grade that sit over the registry skills the objective itself links to
+# (`learning_objective_skill` -> `skill.registry_codes`, as /setup/curriculum reads an objective's skills). No table
+# `skill_set` exists: retired.skill_set_version is history only.
+_OLD_NAMES: LiteralString = (
+    " left join lateral (select array_agg(distinct s.name order by s.name) as names from skill s"
+    "  where s.tenant_id = lo.tenant_id and (s.code in (select q.skill_set_code from question_objective q"
+    "   where q.tenant_id = lo.tenant_id and q.lo_code = lo.code and q.status <> 'retired')"
+    "  or s.grade = lo.band and s.registry_codes && array(select k.skill_code from learning_objective_skill k"
+    "   where k.tenant_id = lo.tenant_id and k.lo_code = lo.code))) old on true"
+)
+
 # A step's answers, by its key: what it wrote, row by row. Parameters as _OUTPUT's.
 _ANSWERS: dict[str, LiteralString] = {
     # the source's statements at the grade's levels (every level when the grade has none)
@@ -188,15 +201,12 @@ _ANSWERS: dict[str, LiteralString] = {
     # the units of the subject and grade, in order, with where each stands
     "units": "select code, title, status, ord from curriculum_unit where tenant_id = %(t)s"
     " and subject_code = %(subject)s and grade = %(grade)s order by ord",
-    # an objective beside the names educators taught it by: the skill sets whose kinds of question lead to it
-    # (`question_objective`; a legacy question's kind is its rung's skill, ADR 0201), read, never copied
-    "objectives": "select lo.code, lo.title as wording, coalesce(array_agg(distinct s.name)"
-    " filter (where s.name is not null), '{}') as old_names"
+    # an objective beside the names educators taught it by (`_OLD_NAMES`), read, never copied
+    "objectives": "select lo.code, lo.title as wording, coalesce(old.names, '{}') as old_names"
     " from learning_objective lo"
-    " left join question_objective q on q.tenant_id = lo.tenant_id and q.lo_code = lo.code and q.status <> 'retired'"
-    " left join skill s on s.tenant_id = q.tenant_id and s.code = q.skill_set_code"
-    " where lo.tenant_id = %(t)s and lo.subject_code = %(subject)s and lo.band = %(grade)s and not lo.retired"
-    " group by lo.code, lo.title, lo.ord order by lo.ord nulls last, lo.code",
+    + _OLD_NAMES
+    + " where lo.tenant_id = %(t)s and lo.subject_code = %(subject)s"
+    " and lo.band = %(grade)s and not lo.retired order by lo.ord nulls last, lo.code",
     # the lessons of the build's units, in unit then lesson order: a list only (editing a lesson is ticket 07)
     "lessons": "select l.code, l.lo_code as lo, l.title, l.engage_kind as opens_with, l.minutes, l.status,"
     " l.pre_educator from lesson l join curriculum_unit u on u.tenant_id = l.tenant_id and u.code = l.unit_code"
@@ -213,10 +223,8 @@ _MAPPINGS: dict[str, LiteralString] = {
     " join learning_objective lo on lo.tenant_id = os.tenant_id and lo.code = os.lo_code"
     " join framework_statement fs on fs.tenant_id = os.tenant_id and fs.framework_code = os.framework_code"
     "  and fs.code = os.statement_code"
-    " left join lateral (select array_agg(distinct s.name) as names from question_objective q"
-    "  join skill s on s.tenant_id = q.tenant_id and s.code = q.skill_set_code"
-    "  where q.tenant_id = lo.tenant_id and q.lo_code = lo.code and q.status <> 'retired') old on true"
-    " where os.tenant_id = %(t)s and os.framework_code = %(source)s and lo.subject_code = %(subject)s"
+    + _OLD_NAMES
+    + " where os.tenant_id = %(t)s and os.framework_code = %(source)s and lo.subject_code = %(subject)s"
     " and lo.band = %(grade)s and not lo.retired order by lo.ord nulls last, os.lo_code, os.statement_code",
     # each objective's place: its unit (none while unplaced) and its order in it
     "units": "select lo.code as lo, lo.title as wording, lo.unit_code as unit, u.title as unit_title, lo.unit_ord as at"
