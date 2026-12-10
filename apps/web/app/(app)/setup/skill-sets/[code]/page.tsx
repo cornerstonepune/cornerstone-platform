@@ -5,7 +5,8 @@ import Link from "@/components/link";
 import { Tip } from "@/components/tip";
 import { Answers, mistakeOf, Question } from "@/components/question";
 import { questionKinds } from "@/lib/question-types";
-import { Notice, Panel, Pill } from "@/components/parts";
+import { Notice, Pill } from "@/components/parts";
+import { Section } from "@/components/section";
 import { Screen } from "@/components/app-frame";
 import { Crumbs } from "@/components/crumbs";
 import { screenHref } from "@/lib/built";
@@ -183,10 +184,10 @@ export default async function SkillPage({ params, searchParams }: Props) {
 
         <div className="grid gap-5">
           <GradesPanel s={s} grades={g} saved={Boolean(q.grades)} />
-          <Panel
+          <Section
             id="levels"
             title="At each level"
-            aside={bankless ? "what the child does at each level, its sample questions, and how it is asked" : "the level in words, and a real question from the bank"}
+            why={bankless ? "what the child does at each level, its sample questions, and how it is asked" : "the level in words, and a real question from the bank"}
           >
             <p className="b-label mb-[var(--space-2)] inline-flex items-center gap-[var(--space-1)] text-[var(--ink-muted)]">
               Four levels, each approved on its own
@@ -257,7 +258,7 @@ export default async function SkillPage({ params, searchParams }: Props) {
                 {decide}
               </div>
             ) : null}
-          </Panel>
+          </Section>
 
           {bankless ? (
             <WaysPanel ways={ways} code={s.code} mayApprove={mayApprove} />
@@ -265,17 +266,17 @@ export default async function SkillPage({ params, searchParams }: Props) {
             <KindsPanel kinds={full ? kinds : kinds.slice(0, 3)} words={words} />
           )}
           {mayChange ? <details className="card" data-card><summary className="flex min-h-[var(--tap)] cursor-pointer items-center font-semibold">Stop using a kind of question</summary><KindStops code={s.code} ways={ways} levels={levelsOf(s)} q={q} mayChange={mayChange} /></details> : <KindStops code={s.code} ways={ways} levels={levelsOf(s)} q={q} mayChange={mayChange} />}
-          <Panel
+          <Section
             id="mistakes"
             title="Mistakes it watches for"
-            aside="the wrong answers its questions are built to recognise"
+            why="the wrong answers its questions are built to recognise"
           >
             {bankless ? (
               <Watched watched={watched} />
             ) : (
               <MistakesList mistakes={mistakes} />
             )}
-          </Panel>
+          </Section>
 
           {bankless ? null : <WorksheetsPanel s={s} shown={full ? shown : shown.slice(0, 5)} shownLevel={shownLevel} words={words} />}
         </div>
