@@ -57,6 +57,8 @@ export type RunStep = Step & {
   answers: Row[] | null;
   mappings?: Row[] | null;
   fixes?: Row[];
+  /** The words an AI step runs on (its purpose's active version, else the newest), or null for a step that runs on no prompt. */
+  prompt?: { purpose: string; version: number; active: boolean; text: string; model: string } | null;
 };
 export type Run = Omit<Build, "steps"> & { steps: RunStep[] };
 

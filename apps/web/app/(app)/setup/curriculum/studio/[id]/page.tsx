@@ -7,6 +7,7 @@ import { EmptyState } from "@/components/empty-state";
 import { EntityLink } from "@/components/entity-link";
 import Link from "@/components/link";
 import { StatusChip, type State } from "@/components/status-chip";
+import { KeyValue } from "@/components/key-value";
 import { FixButton } from "@/components/studio-fix";
 import { requireStaff } from "@/lib/auth";
 import { grades } from "@/lib/queries";
@@ -71,6 +72,7 @@ export default async function StudioRunPage({ params, searchParams }: { params: 
           </nav>
           {tab.key === "answers" ? <Answers run={found} step={step} back={back} /> : null}
           {tab.key === "mappings" ? <Mappings run={found} step={step} back={back} /> : null}
+          {tab.key === "prompt" ? <Prompt step={step} /> : null}
           {tab.key === "fixes" ? <Fixes step={step} who={who} /> : null}
         </section>
       </div>
@@ -155,6 +157,27 @@ function Mappings({ run, step, back }: { run: Run; step: RunStep; back: string }
         <EmptyState>The machine made no links for this grade yet.</EmptyState>
       )}
     </>
+  );
+}
+
+/** The step's prompt, read only here: its purpose, version, whether it is live, and its words. */
+function Prompt({ step }: { step: RunStep }) {
+  const p = step.prompt;
+  if (!p) return <EmptyState>{step.name} runs on no prompt: code or a person does this step.</EmptyState>;
+  return (
+    <Card>
+      <div data-prompt className="grid gap-[var(--space-3)]">
+        <KeyValue
+          rows={[
+            { label: "Purpose", value: p.purpose },
+            { label: "Version", value: `v${p.version}`, num: true },
+            { label: "Live", value: <StatusChip state={p.active ? "inUse" : "notYet"} words={p.active ? "live" : "not live: no version has passed its bar"} /> },
+            { label: "Model", value: p.model },
+          ]}
+        />
+        <pre className="whitespace-pre-wrap text-[length:var(--text-label)]">{p.text}</pre>
+      </div>
+    </Card>
   );
 }
 
