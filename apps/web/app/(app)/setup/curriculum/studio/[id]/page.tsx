@@ -5,6 +5,7 @@ import { Crumbs } from "@/components/crumbs";
 import { DataTable } from "@/components/data-table";
 import { EmptyState } from "@/components/empty-state";
 import Link from "@/components/link";
+import { StatusChip, type State } from "@/components/status-chip";
 import { requireStaff } from "@/lib/auth";
 import { grades } from "@/lib/queries";
 import { needRight } from "@/lib/rights";
@@ -60,9 +61,40 @@ export default async function StudioRunPage({ params, searchParams }: { params: 
   );
 }
 
+// A lesson's status in the school's words, as a state chip: signed and live green, checked waiting on an educator, the rest to do.
+const LESSON: Record<string, { state: State; words: string }> = {
+  draft: { state: "toDo", words: "Draft" },
+  checked: { state: "toSignOff", words: "Checked" },
+  signed: { state: "done", words: "Signed" },
+  live: { state: "done", words: "Live" },
+  sent_back: { state: "fixThis", words: "Sent back" },
+  retired: { state: "stopped", words: "Retired" },
+};
+const OPENS: Record<string, string> = { game: "Game", activity: "Activity", story: "Story", real_task: "Real task" };
+
+const LESSONS: Column<Row>[] = [
+  { key: "title", label: "Lesson", value: (r) => text(r.title) },
+  { key: "lo", label: "Objective", width: "9rem", value: (r) => text(r.lo) },
+  { key: "opens", label: "Opens with", width: "8rem", value: (r) => OPENS[text(r.opens_with)] ?? text(r.opens_with) },
+  { key: "minutes", label: "Minutes", num: true, width: "6rem", value: (r) => Number(r.minutes), cell: (r) => <span data-minutes>{n(Number(r.minutes))}</span> },
+  {
+    key: "status",
+    label: "Status",
+    status: true,
+    width: "9rem",
+    value: (r) => text(r.status),
+    cell: (r) => {
+      const s = LESSON[text(r.status)] ?? { state: "toDo" as State, words: text(r.status) };
+      return <StatusChip state={s.state} words={r.pre_educator ? `${s.words}, before educators` : s.words} />;
+    },
+  },
+];
+
 function Answers({ step }: { step: RunStep }) {
   const rows = step.answers ?? [];
   if (!rows.length) return <EmptyState>This step shows no answers of its own.</EmptyState>;
+  if (step.key === "lessons")
+    return <DataTable label={`${step.name}: lessons`} columns={LESSONS} rows={rows} rowKey={(r) => text(r.code)} limit={rows.length} more={{ page: 1, href: () => "#" }} extras={{ attrs: (r) => ({ "data-row": text(r.code) }) }} />;
   const columns: Column<Row>[] = [
     { key: "code", label: "Objective", width: "9rem", value: (r) => text(r.code) },
     { key: "wording", label: "Wording", value: (r) => text(r.wording), cell: (r) => <span data-wording>{text(r.wording)}</span> },
