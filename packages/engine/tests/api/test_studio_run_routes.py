@@ -124,3 +124,16 @@ def test_changing_a_link_points_the_objective_at_another_statement_as_a_persons_
         ("TST-LO-2", "S2", "meets", "machine"),
     ]
     assert step["accuracy"] == 0.5
+
+
+def test_keeping_a_link_is_logged_and_leaves_step_4_at_all_kept_and_adding_one_is_not_a_machine_row(engine):
+    client, conn = engine
+    made = studio_rows.a_build(conn)
+    lead = _lead(conn)
+    assert _fix(client, lead, made["id"], "link", "mapping", made["links"][1], {"action": "keep"}).status_code == 200
+    add = {"action": "add", "lo": "TST-LO-3", "statement": "S1", "fit": "extends"}
+    assert _fix(client, lead, made["id"], "link", "mapping", "TST-LO-3", add).status_code == 200
+    step = _step(client, lead, made["id"], "link")
+    assert [(m["lo"], m["statement"], m["source"]) for m in step["mappings"]][-1] == ("TST-LO-3", "S1", "person")
+    assert len(step["fixes"]) == 2
+    assert step["accuracy"] == 1.0
