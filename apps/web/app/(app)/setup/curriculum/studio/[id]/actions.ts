@@ -79,7 +79,7 @@ export async function signLesson(form: FormData): Promise<void> {
       build: said(form, "build"),
       lesson: said(form, "lesson"),
       version: Number(said(form, "version")),
-      seen: said(form, "seen") || null,
+      seen: said(form, "seen"),
     }),
     "The engine did not take this signature.",
   );

@@ -261,22 +261,27 @@ def sign(
     code: str,
     who: db.Id,
     seen: int,
-    fingerprint: str | None = None,
+    fingerprint: str,
 ) -> dict[str, Any]:
-    """`who` signs lesson `code`, and only it, at version `seen` (and, when the page sends it, `fingerprint`, the row as
-    it was read: any change since, by anyone, refuses), by the setting's rule (ADR 0200 on: the named signer alone, live
+    """`who` signs lesson `code`, and only it, at version `seen` and `fingerprint`, the row as it was read (any
+    change since, by anyone, refuses), by the setting's rule (ADR 0200 on: the named signer alone, live
     and marked pre-educator, `lessons.sign_pre_educator`; off: ADR 0195 G2, `lessons.sign_g2`). The lesson's row is
     locked from the read to the signature. Refused: 409 for a lesson changed since it was read, not waiting for a
     signature, or a signature that wrote nothing; 403 for the wrong person. The signature is kept with the version it
     signed (`change_log`, op `sign` or `countersign`). Returns where its signatures now stand."""
     build = the_build(conn, tenant, build_id)
     r = row(conn, tenant, build, code, lock=True)
-    if version(conn, tenant, code) != seen or (fingerprint is not None and fingerprint != r["seen"]):
-        raise Refused(409, f"Lesson {code} changed since you read it; read it again before signing.")
     alone = lessons.single_signer(conn, tenant)
     step = _next(r, alone)
     if step is None:
         raise Refused(409, f"Lesson {code} is {r['status']}; it is not waiting for a signature.")
+    signer = lessons.signer_of(conn, tenant, build["subject_code"])
+    if not _may(r, step, alone, signer, who, lessons.educator_of(conn, tenant, code, who)):
+        raise Refused(
+            403, f"You may not {step} lesson {code}."
+        )  # who may sign is asked first: a refusal tells nothing of the lesson
+    if version(conn, tenant, code) != seen or fingerprint != r["seen"]:
+        raise Refused(409, f"Lesson {code} changed since you read it; read it again before signing.")
     history.by(conn, f"staff:{who}", "a lesson signed in the Curriculum Studio")
     try:
         if alone:

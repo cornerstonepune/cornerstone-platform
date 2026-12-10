@@ -54,7 +54,7 @@ class Sign(BaseModel):
     build: str
     lesson: str
     version: int
-    seen: str | None = None  # the lesson's fingerprint as the page read it: any change since refuses
+    seen: str  # the lesson's fingerprint as the page read it: any change since, by anyone, refuses
 
 
 @keyed.post("/studio/lessons/sign")

@@ -9,7 +9,7 @@
  */
 import { expect, test, type Browser } from "@playwright/test";
 import postgres from "postgres";
-import { aPerson } from "./rows";
+import { aClass, aPerson } from "./rows";
 import { sessionFor } from "./inventory-fixtures";
 
 test.describe.configure({ mode: "serial" });
@@ -18,7 +18,8 @@ const SUBJECT = "U1396";
 const FW = "U1396-FW";
 const FLAG = "curriculum.lesson.single_signer_until_educators";
 const SIGNER = { email: "u1396-signer@cornerstone.test", name: "Lesson Signer", role: "curriculum_lead", classes: [], subjects: [] };
-const EDUCATOR = { email: "u1396-educator@cornerstone.test", name: "Lesson Educator", role: "class_teacher", classes: [], subjects: [] };
+// an educator of a Grade 2 class: with the setting off, only an educator of the lesson's grade signs first (ADR 0200 item 4)
+const EDUCATOR = { email: "u1396-educator@cornerstone.test", name: "Lesson Educator", role: "class_teacher", classes: ["U1396-A"], subjects: [] };
 const OFFICE = { email: "u1396-office@cornerstone.test", name: "Lesson Office", role: "office", classes: [], subjects: [] };
 let tenant = "";
 let build = "";
@@ -78,6 +79,7 @@ test.beforeAll(async () => {
   [{ id: build }] = await sql<{ id: string }[]>`insert into curriculum_build (tenant_id, subject_code, grade, source_kind, source_ref)
     values (${tenant}, ${SUBJECT}, 'G2', 'framework', ${FW}) returning id::text as id`;
   const signer = await aPerson(sql, SIGNER);
+  await aClass(sql, "U1396-A", "G2", ["Test One"]);
   for (const p of [EDUCATOR, OFFICE]) await aPerson(sql, p);
   await sql`insert into config (tenant_id, key, value, description) values (${tenant}, ${`curriculum.signer.${SUBJECT}`}, ${sql.json(signer.id)}, 'u1396')`;
   await setFlag(true);
@@ -96,7 +98,7 @@ test("1. an educator opens a lesson: Engage, Understand, Connect in order, code'
   await expect(page.locator("[data-part]")).toHaveText([/^Engage/, /^Understand/, /^Connect/]);
   await expect(page.locator('[data-part="engage"] [data-line]')).toHaveText(["Count the delivery", "Show it with blocks"]);
   await expect(page.locator('[data-check="Sums worked out by code"]')).toContainText("1 of 1 worked sums correct");
-  await expect(page.locator("[data-checker]")).toContainText("No fault found.");
+  await expect(page.locator("[data-checker]")).toContainText("Checked by skill.lesson.validate v1.");
   await expect(page.locator("[data-level]")).toHaveText([/^Easy/, /^Medium/, /^Hard/, /^Advance/]);
   await expect(page.locator("[data-queue]")).toContainText("1 of 2 waiting for a signature");
   // before educators sign, only the subject's named signer signs: the educator is offered no signature
@@ -122,7 +124,9 @@ test("3. a line changed in place: the lesson reads it, code checks it, and step 
   await dialog.getByRole("button", { name: "Save" }).click();
   await expect(page.locator('[data-part="understand"] [data-line]')).toHaveText(["Build 23 + 4 = 28 with rods"]);
   await expect(page.locator('[data-check="Sums worked out by code"]')).toContainText("'23 + 4 = 28' is wrong");
-  await expect(page.getByRole("button", { name: /^Sign/ })).toContainText("v2");
+  // changed words go back to the checker: no signature is offered until it has read them (round 2 of the review)
+  await expect(page.locator("[data-checker]")).toContainText("Not checked yet.");
+  await expect(page.getByRole("button", { name: /^Sign/ })).toHaveCount(0);
   await page.goto(`/setup/curriculum/studio/${build}?step=lessons&tab=fixes`);
   await expect(page.locator("[data-fix]")).toHaveCount(1);
   await expect(page.locator("[data-fix] [data-after]")).toContainText("Build 23 + 4 = 28 with rods");
@@ -130,6 +134,8 @@ test("3. a line changed in place: the lesson reads it, code checks it, and step 
 });
 
 test("4. the named signer signs this one lesson live, marked pre-educator; the other lesson still waits", async ({ browser }) => {
+  // the checker passes test 3's changed words again (its run is the engine's, not this page's)
+  await sql`update lesson set status = 'checked', checked_by = 'skill.lesson.validate v1' where code = 'U1396-L1'`;
   const { c, page } = await as(browser, SIGNER.email);
   await page.goto(page1());
   await page.getByRole("button", { name: /^Sign and make live/ }).click();

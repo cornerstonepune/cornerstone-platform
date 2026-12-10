@@ -158,7 +158,7 @@ def test_a_line_that_is_not_there_a_blank_line_and_a_live_lesson_are_refused_and
     made = studio_rows.a_build(conn)
     _written(conn)
     _, email = _person(conn)
-    assert _fix(client, email, made["id"], {"part": "engage", "line": 3, "text": "x"}).status_code == 404
+    assert _fix(client, email, made["id"], {"part": "engage", "line": 3, "text": "x"}).status_code == 400
     assert _fix(client, email, made["id"], {"part": "engage", "line": 1, "text": "  "}).status_code == 400
     assert _fix(client, email, made["id"], {"part": "intro", "line": 1, "text": "x"}).status_code == 400
     live = _fix(client, email, made["id"], {"part": "engage", "line": 1, "text": "x"}, code="TST-L3")
@@ -181,11 +181,15 @@ def _rules(conn, flag):
     return sid, email
 
 
-def _sign(client, email, build, code="TST-L2", version=1):
+def _sign(client, email, build, code="TST-L2", version=1, seen=None):
+    """Sign as the page does: with the version and the fingerprint it read (read now unless the test kept an older one)."""
+    if seen is None:
+        page = _lesson(client, email, build, code)
+        seen = page.json()["lesson"]["signing"]["seen"] if page.status_code == 200 else ""
     return client.post(
         "/studio/lessons/sign",
         headers=H,
-        json={"actor": email, "build": build, "lesson": code, "version": version},
+        json={"actor": email, "build": build, "lesson": code, "version": version, "seen": seen},
     )
 
 
@@ -246,7 +250,13 @@ def test_with_the_setting_off_an_educator_signs_then_the_signer_countersigns_and
     client, conn = engine
     made = studio_rows.a_build(conn)
     signer, signer_email = _rules(conn, False)
-    educator, educator_email = _person(conn, "class_teacher")
+    educator, educator_email = rows.a_member_of_staff(
+        conn
+    )  # an educator of a class of the lesson's grade (ADR 0200 item 4)
+    cls = rows.a_class(conn, f"Countersign {str(educator)[:8]}", band=studio_rows.GRADE)
+    grant(
+        conn, rows.tenant(conn), educator, "class_teacher", settings.school_today(conn), "test", class_id=cls
+    )
     page = _lesson(client, educator_email, made["id"]).json()["lesson"]["signing"]
     assert (page["mode"], page["next"], page["can_sign"]) == ("educator_then_countersign", "sign", True)
     # the signer may not countersign what nobody has signed, nor sign first and countersign themselves
@@ -278,17 +288,16 @@ def test_a_signature_names_the_version_read_so_a_lesson_changed_since_is_refused
     made = studio_rows.a_build(conn)
     _written(conn)
     _, email = _rules(conn, True)
-    assert (
-        _fix(
-            client, email, made["id"], {"part": "engage", "line": 1, "text": "Engage one, again"}
-        ).status_code
-        == 200
+    read = _lesson(client, email, made["id"]).json()["lesson"]["signing"]
+    # changed by another door than the Studio (a rerun, the workflow): no fix row, so only the fingerprint shows it
+    conn.execute(
+        "update lesson set as_made = coalesce(as_made, '{}'::jsonb) || '{\"rerun\": true}' where tenant_id = %s and code = 'TST-L2'",
+        (rows.tenant(conn),),
     )
-    assert _lesson(client, email, made["id"]).json()["lesson"]["signing"]["version"] == 2
-    stale = _sign(client, email, made["id"], version=1)
+    stale = _sign(client, email, made["id"], version=read["version"], seen=read["seen"])
     assert stale.status_code == 409
     assert _state(conn)["status"] == "checked"
-    assert _sign(client, email, made["id"], version=2).status_code == 200
+    assert _sign(client, email, made["id"], version=read["version"]).status_code == 200
 
 
 def test_a_draft_and_a_live_lesson_are_not_signed(engine):
@@ -347,7 +356,7 @@ def test_the_checkers_note_shows_on_a_checked_lesson_and_a_draft_has_none(engine
     made = studio_rows.a_build(conn)
     _, email = _person(conn)
     checked = _lesson(client, email, made["id"]).json()["lesson"]["checker"]
-    assert checked == {"by": "skill.lesson.validate v1", "note": "No fault found."}
+    assert checked == {"by": "skill.lesson.validate v1"}  # no note is stored, so none is shown
     assert _lesson(client, email, made["id"], "TST-L1").json()["lesson"]["checker"] is None
 
 

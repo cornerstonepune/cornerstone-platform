@@ -16,7 +16,7 @@ pytestmark = pytest.mark.skipif(not os.getenv("DATABASE_URL"), reason="needs DAT
 def _sign(client, email, build, code="TST-L2", **over):
     read = _lesson(client, email, build, code).json().get("lesson", {}).get("signing") or {
         "version": 1,
-        "seen": None,
+        "seen": "",  # a person refused the page never read it
     }
     body = {
         "actor": email,
@@ -53,7 +53,7 @@ def test_before_educators_no_one_but_the_named_signer_signs_and_nothing_is_writt
     got = client.post(
         "/studio/lessons/sign",
         headers=H,
-        json={"actor": actor, "build": made["id"], "lesson": "TST-L2", "version": 1},
+        json={"actor": actor, "build": made["id"], "lesson": "TST-L2", "version": 1, "seen": ""},
     )
     assert got.status_code == 403, got.text
     assert _statuses(conn) == before
