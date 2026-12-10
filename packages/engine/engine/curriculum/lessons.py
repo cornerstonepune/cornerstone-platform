@@ -268,25 +268,70 @@ _SIGN = """
 update lesson l set status = 'live', signed_by = %(who)s, signed_at = now(), pre_educator = true, updated_at = now()
 from learning_objective o
 where l.tenant_id = %(t)s and o.tenant_id = l.tenant_id and o.code = l.lo_code and o.band = %(grade)s
-  and o.subject_code = %(subject)s and l.status = 'checked' and l.checked_by is not null"""
+  and o.subject_code = %(subject)s and l.status = 'checked' and l.checked_by is not null
+  and (%(code)s::text is null or l.code = %(code)s)"""
 
 
 class NotAllowed(ValueError):
     """The exception is off, or the one signing is not the subject's named signer: nothing is written."""
 
 
-def sign_pre_educator(conn: db.Conn, t: db.Id, grade: str, who: Any) -> int:
+def single_signer(conn: db.Conn, t: db.Id) -> bool:
+    """ADR 0200: while config FLAG_KEY is true, the subject's named signer alone makes a lesson live."""
+    return settings.config(conn, FLAG_KEY, tenant=t) is True
+
+
+def signer_of(conn: db.Conn, t: db.Id, subject: str) -> str | None:
+    """The subject's named signer (config `curriculum.signer.<SUBJECT>`, ADR 0195 item 7), as text; None with none."""
+    who = settings.config(conn, f"curriculum.signer.{subject}", tenant=t)
+    return str(who) if who else None
+
+
+def sign_pre_educator(
+    conn: db.Conn, t: db.Id, grade: str, who: Any, code: str | None = None, subject: str | None = None
+) -> int:
     """ADR 0195 amendment (Nimish, 9 Dec 2026): while config FLAG_KEY is true, the subject's named signer alone makes every
-    `checked` lesson of `grade` live, each marked `pre_educator` (so it goes to its educator once the flag is off). Rows code
-    or the checker refused never reached `checked`, so they stay out. Returns how many went live; the caller commits."""
-    subject = lq.subject_of(conn, t, grade)
-    if settings.config(conn, FLAG_KEY, tenant=t) is not True:
+    `checked` lesson of `grade` (or only lesson `code`, the Studio's one-at-a-time door) live, each marked `pre_educator`
+    (so it goes to its educator once the flag is off). Rows code or the checker refused never reached `checked`, so they
+    stay out. `subject` is the scope's unless named (a Studio build names its own). Returns how many went live; the
+    caller commits."""
+    subject = subject or lq.subject_of(conn, t, grade)
+    if not single_signer(conn, t):
         raise NotAllowed(
             f"config {FLAG_KEY} is not on: a lesson goes live only with an educator's signature and a countersign"
         )
-    if str(settings.config(conn, f"curriculum.signer.{subject}", tenant=t)) != str(who):
+    if signer_of(conn, t, subject) != str(who):
         raise NotAllowed("only the subject's named signer may make lessons live under the exception")
-    return conn.execute(_SIGN, {"t": t, "grade": grade, "subject": subject, "who": who}).rowcount
+    return conn.execute(_SIGN, {"t": t, "grade": grade, "subject": subject, "who": who, "code": code}).rowcount
+
+
+_EDUCATOR_SIGNS = """
+update lesson set status = 'signed', signed_by = %(who)s, signed_at = now(), updated_at = now()
+where tenant_id = %(t)s and code = %(code)s and status = 'checked' and checked_by is not null"""
+
+_COUNTERSIGN = """
+update lesson set status = 'live', countersigned_by = %(who)s, countersigned_at = now(), updated_at = now()
+where tenant_id = %(t)s and code = %(code)s and status = 'signed' and signed_by is distinct from %(who)s"""
+
+
+def sign_g2(conn: db.Conn, t: db.Id, subject: str, code: str, who: Any) -> str:
+    """ADR 0195 gate G2 for one lesson, with config FLAG_KEY off: an educator who is not the subject's named signer signs
+    a `checked` lesson (`signed`), then the named signer countersigns it (`live`). Returns what was done ("signed",
+    "countersigned"); refused (NotAllowed) with the flag on, or for the wrong person at either step."""
+    if single_signer(conn, t):
+        raise NotAllowed(f"config {FLAG_KEY} is on: the subject's named signer alone signs (ADR 0200)")
+    status = db.one(conn, "select status from lesson where tenant_id = %s and code = %s", (t, code))["status"]
+    named = signer_of(conn, t, subject) == str(who)
+    if status == "checked":
+        if named:
+            raise NotAllowed("an educator signs first; the subject's named signer countersigns")
+        conn.execute(_EDUCATOR_SIGNS, {"t": t, "code": code, "who": who})
+        return "signed"
+    if not named:
+        raise NotAllowed("only the subject's named signer countersigns a lesson")
+    if conn.execute(_COUNTERSIGN, {"t": t, "code": code, "who": who}).rowcount != 1:
+        raise NotAllowed("the one who signed a lesson does not countersign it")
+    return "countersigned"
 
 
 _SAMPLE = """

@@ -151,3 +151,130 @@ def test_a_line_that_is_not_there_a_blank_line_and_a_live_lesson_are_refused_and
     assert live.status_code == 409
     assert "live" in live.json()["detail"]
     assert conn.execute("select count(*) as n from curriculum_fix where build_id = %s", (made["id"],)).fetchone()["n"] == 0
+
+
+def _rules(conn, flag):
+    """ADR 0200's setting `flag` and a named maths signer of the test's own: (their id, their email)."""
+    t = rows.tenant(conn)
+    sid, email = _person(conn)
+    settings.put(conn, FLAG, flag, tenant=t)
+    settings.put(conn, "curriculum.signer.NUM", str(sid), tenant=t)
+    return sid, email
+
+
+def _sign(client, email, build, code="TST-L2", version=1):
+    return client.post(
+        "/studio/lessons/sign", headers=H, json={"actor": email, "build": build, "lesson": code, "version": version}
+    )
+
+
+def _state(conn, code="TST-L2"):
+    return dict(
+        conn.execute(
+            "select status, pre_educator, signed_by, signed_at is not null as dated, countersigned_by from lesson"
+            " where tenant_id = %s and code = %s",
+            (rows.tenant(conn), code),
+        ).fetchone()
+    )
+
+
+def _checked(conn, code="TST-L1"):
+    conn.execute(
+        "update lesson set status = 'checked', checked_by = 'skill.lesson.validate v1' where tenant_id = %s and code = %s",
+        (rows.tenant(conn), code),
+    )
+
+
+def test_before_educators_the_maths_signer_signs_one_lesson_live_marked_pre_educator_and_no_other(engine):
+    client, conn = engine
+    made = studio_rows.a_build(conn)
+    _checked(conn)  # a second checked lesson in the same grade: signing one must not sign it
+    signer, email = _rules(conn, True)
+    page = _lesson(client, email, made["id"]).json()["lesson"]["signing"]
+    assert (page["mode"], page["signer"], page["next"], page["can_sign"], page["version"]) == (
+        "pre_educator",
+        str(signer),
+        "sign",
+        True,
+        1,
+    )
+    got = _sign(client, email, made["id"])
+    assert got.status_code == 200, got.text
+    assert _state(conn) == {
+        "status": "live",
+        "pre_educator": True,
+        "signed_by": signer,
+        "dated": True,
+        "countersigned_by": None,
+    }
+    assert _state(conn, "TST-L1")["status"] == "checked"
+
+
+def test_before_educators_anyone_but_the_named_signer_is_refused_and_nothing_is_written(engine):
+    client, conn = engine
+    made = studio_rows.a_build(conn)
+    _rules(conn, True)
+    _, lead = _person(conn)
+    assert _lesson(client, lead, made["id"]).json()["lesson"]["signing"]["can_sign"] is False
+    refused = _sign(client, lead, made["id"])
+    assert refused.status_code == 403
+    assert _state(conn)["status"] == "checked"
+
+
+def test_with_the_setting_off_an_educator_signs_then_the_signer_countersigns_and_only_then_it_is_live(engine):
+    client, conn = engine
+    made = studio_rows.a_build(conn)
+    signer, signer_email = _rules(conn, False)
+    educator, educator_email = _person(conn, "class_teacher")
+    page = _lesson(client, educator_email, made["id"]).json()["lesson"]["signing"]
+    assert (page["mode"], page["next"], page["can_sign"]) == ("educator_then_countersign", "sign", True)
+    # the signer may not countersign what nobody has signed, nor sign first and countersign themselves
+    assert _sign(client, signer_email, made["id"]).status_code == 403
+    assert _sign(client, educator_email, made["id"]).status_code == 200
+    assert _state(conn) == {
+        "status": "signed",
+        "pre_educator": False,
+        "signed_by": educator,
+        "dated": True,
+        "countersigned_by": None,
+    }
+    page = _lesson(client, signer_email, made["id"]).json()["lesson"]["signing"]
+    assert (page["next"], page["can_sign"], page["signed_by"]) == ("countersign", True, str(educator))
+    other, other_email = _person(conn)
+    assert _sign(client, other_email, made["id"]).status_code == 403
+    assert _sign(client, signer_email, made["id"]).status_code == 200
+    assert _state(conn) == {
+        "status": "live",
+        "pre_educator": False,
+        "signed_by": educator,
+        "dated": True,
+        "countersigned_by": signer,
+    }
+
+
+def test_a_signature_names_the_version_read_so_a_lesson_changed_since_is_refused(engine):
+    client, conn = engine
+    made = studio_rows.a_build(conn)
+    _written(conn)
+    _, email = _rules(conn, True)
+    assert _fix(client, email, made["id"], {"part": "engage", "line": 1, "text": "Engage one, again"}).status_code == 200
+    assert _lesson(client, email, made["id"]).json()["lesson"]["signing"]["version"] == 2
+    stale = _sign(client, email, made["id"], version=1)
+    assert stale.status_code == 409
+    assert _state(conn)["status"] == "checked"
+    assert _sign(client, email, made["id"], version=2).status_code == 200
+
+
+def test_a_draft_and_a_live_lesson_are_not_signed(engine):
+    client, conn = engine
+    made = studio_rows.a_build(conn)
+    _, email = _rules(conn, True)
+    assert _sign(client, email, made["id"], "TST-L1").status_code == 409  # a draft: not past the checker
+    assert _sign(client, email, made["id"], "TST-L3").status_code == 409
+    assert _lesson(client, email, made["id"], "TST-L1").json()["lesson"]["signing"]["next"] is None
+
+
+def test_there_is_no_route_that_signs_more_than_one_lesson(engine):
+    client, _ = engine
+    paths = {p for p in client.app.openapi()["paths"] if "sign" in p and "studio" in p}
+    assert paths == {"/studio/lessons/sign"}

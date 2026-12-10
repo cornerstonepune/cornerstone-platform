@@ -44,6 +44,25 @@ def one_lesson(
         raise HTTPException(status_code=no.status, detail=str(no)) from no
 
 
+class Sign(BaseModel):
+    actor: str
+    build: str
+    lesson: str
+    version: int
+
+
+@keyed.post("/studio/lessons/sign")
+def sign_lesson(body: Sign, conn=Depends(get_conn, scope="function"), tenant=Depends(get_tenant_id)) -> dict:
+    """One person signs ONE lesson, at the version they read, by ADR 0200's setting: the subject's named signer alone
+    (live, pre-educator) while it is on; an educator, then the signer's countersign, once it is off. There is no
+    sign-all. 403 for the wrong person, 409 for a lesson changed since or not waiting."""
+    sid = studio_staff(conn, body.actor)
+    try:
+        return {"signing": studio_lesson.sign(conn, tenant, body.build, body.lesson, sid, body.version)}
+    except studio.Refused as no:
+        raise HTTPException(status_code=no.status, detail=str(no)) from no
+
+
 class Fix(BaseModel):
     actor: str
     build: str

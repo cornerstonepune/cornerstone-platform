@@ -4,7 +4,8 @@ each level. Signing is `sign`, by ADR 0200's rule (`lessons.sign_pre_educator`);
 
 from typing import Any
 
-from engine.core import db
+from engine.core import db, history
+from engine.curriculum import lessons
 from engine.curriculum.studio import _OLD_NAMES, Refused
 
 PARTS = ("engage", "understand", "connect")
@@ -64,4 +65,78 @@ def lesson(conn: db.Conn, tenant: db.Id, build_id: str, code: str, who: db.Id | 
         "minutes": r["minutes"],
         "status": r["status"],
         "pre_educator": r["pre_educator"],
+        "signing": signing(conn, tenant, build, r, who),
     }
+
+
+def version(conn: db.Conn, tenant: db.Id, code: str) -> int:
+    """The lesson as it stands: 1 as the machine made it, one more for each person's fix to it since (the fix log)."""
+    return 1 + db.one(
+        conn,
+        "select count(*) as n from curriculum_fix where tenant_id = %s and target_table = 'lesson' and target_key = %s",
+        (tenant, code),
+    )["n"]
+
+
+def _next(r: dict[str, Any], alone: bool) -> str | None:
+    """What the lesson waits for: `sign` (checked), `countersign` (an educator signed, the setting off), or nothing."""
+    if r["status"] == "checked":
+        return "sign"
+    if r["status"] == "signed" and not alone:
+        return "countersign"
+    return None
+
+
+def _may(r: dict[str, Any], step: str | None, alone: bool, signer: str | None, who: db.Id | None) -> bool:
+    """ADR 0200 (setting on): only the named signer signs. ADR 0195 G2 (off): an educator who is not the named signer
+    signs, then the named signer, who did not sign it, countersigns."""
+    if step is None or who is None or signer is None:
+        return False
+    named = signer == str(who)
+    if alone or step == "countersign":
+        return named and (step == "sign" or str(r["signed_by"]) != str(who))
+    return not named
+
+
+def signing(conn: db.Conn, tenant: db.Id, build: dict[str, Any], r: dict[str, Any], who: db.Id | None) -> dict[str, Any]:
+    """Where the lesson's signatures stand: the mode the setting puts signing in, the subject's named signer, what the
+    lesson waits for, whether `who` may give it, the version on the page, and who signed and countersigned when."""
+    alone = lessons.single_signer(conn, tenant)
+    signer = lessons.signer_of(conn, tenant, build["subject_code"])
+    step = _next(r, alone)
+    at = lambda v: v.isoformat() if v else None  # noqa: E731
+    return {
+        "mode": "pre_educator" if alone else "educator_then_countersign",
+        "signer": signer,
+        "next": step,
+        "can_sign": _may(r, step, alone, signer, who),
+        "version": version(conn, tenant, r["code"]),
+        "signed_by": str(r["signed_by"]) if r["signed_by"] else None,
+        "signed_at": at(r["signed_at"]),
+        "countersigned_by": str(r["countersigned_by"]) if r["countersigned_by"] else None,
+        "countersigned_at": at(r["countersigned_at"]),
+    }
+
+
+def sign(conn: db.Conn, tenant: db.Id, build_id: str, code: str, who: db.Id, seen: int) -> dict[str, Any]:
+    """`who` signs lesson `code`, and only it, at version `seen`, by the setting's rule (ADR 0200 on: the named signer
+    alone, live and marked pre-educator, `lessons.sign_pre_educator`; off: ADR 0195 G2, `lessons.sign_g2`). Refused:
+    409 for a lesson changed since `seen` or not waiting for a signature, 403 for the wrong person. Returns where its
+    signatures now stand."""
+    build = the_build(conn, tenant, build_id)
+    r = row(conn, tenant, build, code)
+    if version(conn, tenant, code) != seen:
+        raise Refused(409, f"Lesson {code} changed since you read it; read it again before signing.")
+    alone = lessons.single_signer(conn, tenant)
+    step = _next(r, alone)
+    if step is None:
+        raise Refused(409, f"Lesson {code} is {r['status']}; it is not waiting for a signature.")
+    history.by(conn, f"staff:{who}", "a lesson signed in the Curriculum Studio")
+    try:
+        if alone:
+            lessons.sign_pre_educator(conn, tenant, build["grade"], who, code, build["subject_code"])
+        else:
+            lessons.sign_g2(conn, tenant, build["subject_code"], code, who)
+    except lessons.NotAllowed as no:
+        raise Refused(403, str(no)) from no
+    return signing(conn, tenant, build, row(conn, tenant, build, code), who)
