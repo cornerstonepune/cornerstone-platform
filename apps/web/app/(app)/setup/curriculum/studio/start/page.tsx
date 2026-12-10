@@ -29,13 +29,16 @@ export default async function StartPage({ searchParams }: { searchParams: Promis
   await needRight("curriculum");
   const me = await requireStaff();
   const q = await searchParams;
-  const subject = one(q.subject) || "NUM";
-  const first = one(q.grade) ? null : await library(me.email, subject, "", "");
-  const grade = one(q.grade) || first?.grades.find((g) => g.code === "G2")?.code || first?.grades[0]?.code || "";
+  // with nothing chosen yet, the page opens on the subject and grade of the curriculum most recently started, else the school's first
+  const studio = await home(me.email);
+  const last = [...studio.builds].sort((a, b) => b.started_at.localeCompare(a.started_at))[0];
+  const first = one(q.subject) && one(q.grade) ? null : await library(me.email, "", "", "");
+  const subject = one(q.subject) || last?.subject || first?.subjects[0]?.code || "";
+  const grade = one(q.grade) || last?.grade || first?.grades[0]?.code || "";
   const source: Choice["source_kind"] = one(q.source) === "objectives" ? "objectives" : "framework";
   const lib = await library(me.email, subject, grade, "");
   const framework = source === "framework" ? ((lib.frameworks.find((f) => f.code === one(q.framework)) ?? lib.frameworks[0])?.code ?? "") : "";
-  const [shelf, studio] = await Promise.all([framework ? library(me.email, subject, grade, framework) : Promise.resolve(lib), home(me.email)]);
+  const shelf = framework ? await library(me.email, subject, grade, framework) : lib;
   const strands = list(q.strands).filter((s) => shelf.strands.some((r) => r.strand === s));
   const choice: Choice = {
     subject,
@@ -97,7 +100,7 @@ export default async function StartPage({ searchParams }: { searchParams: Promis
     <Screen
       stage="Curriculum"
       title="Start a curriculum"
-      purpose="Three choices, then the machine starts. It writes the objectives, links them to the framework and orders them into units. It stops at gate 1 for your check."
+      purpose="Three choices, then the machine writes the objectives, links them to the framework and orders them into units. It stops at gate 1."
       next={{ href: STUDIO, label: "Studio" }}
     >
       <Panel title="1 · Subject and grade" label="Subject and grade">
