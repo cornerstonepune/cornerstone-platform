@@ -39,7 +39,7 @@ export default async function StaffPage({ searchParams }: Props) {
     open ? grantsOf(open.id) : Promise.resolve([]),
     rolesHeld(),
     open ? givable(me.email) : Promise.resolve(null),
-    grantChanges(),
+    q.changes === "1" ? grantChanges() : Promise.resolve([]),
     schoolFacts(),
   ]);
   // a grant is signed with the coordinator's staff id (the engine's give), older ones with a word: the name when the list knows the id
@@ -66,10 +66,10 @@ export default async function StaffPage({ searchParams }: Props) {
     },
     { key: "role", label: "Role", width: "9rem", keep: true, value: (p) => p.roleLabel },
     { key: "class", label: "Class", keep: true, value: (p) => (p.classes ? p.classes.join(", ") : "Every class") },
-    { key: "sessions", label: "Sessions done of planned", width: "6.5rem", num: true, value: (p) => (p.planned ? `${p.done} of ${p.planned}` : null) },
-    { key: "confirmed", label: "Notes confirmed", width: "7rem", num: true, value: (p) => p.notesConfirmed },
-    { key: "late", label: "Notes late", width: "5rem", num: true, value: (p) => p.notesLate },
-    { key: "lines", label: "Lines accepted / changed / removed", width: "8rem", num: true, value: (p) => (p.lines ? `${p.lines.accepted} / ${p.lines.changed} / ${p.lines.removed}` : null) },
+    { key: "sessions", label: "Sessions done", width: "8.5rem", num: true, value: (p) => (p.planned ? `${p.done} of ${p.planned}` : null) },
+    { key: "confirmed", label: "Notes confirmed", width: "9.5rem", num: true, value: (p) => p.notesConfirmed },
+    { key: "late", label: "Notes late", width: "6.5rem", num: true, value: (p) => p.notesLate },
+    { key: "lines", label: "Lines accepted / changed / removed", width: "18rem", num: true, value: (p) => (p.lines ? `${p.lines.accepted} / ${p.lines.changed} / ${p.lines.removed}` : null) },
   ];
   type GrantChange = (typeof changes)[number];
   const changeColumns: Column<GrantChange>[] = [
@@ -78,8 +78,8 @@ export default async function StaffPage({ searchParams }: Props) {
     { key: "at", label: "When", width: "8rem", value: (c) => shortDate(c.at) },
   ];
   // the summary: how many people, and how many hold each of the first three roles in the roles' own order (whole counts, never a rank)
-  const byRole = [...Map.groupBy([...all].sort((a, b) => a.roleOrd - b.roleOrd), (p) => p.roleLabel)].slice(0, 3);
-  const stats = [{ id: "staff", n: all.length, line: "on the staff" }, ...byRole.map(([label, people]) => ({ id: label, n: people.length, line: label }))];
+  // the counts are the role tags over the one list (no number band beside it)
+  const byRole = [...Map.groupBy([...all].sort((a, b) => a.roleOrd - b.roleOrd), (p) => p.roleLabel)];
   return (
     <Screen
       stage={`This fortnight${facts.now ? ` · Fortnight ${facts.now.number ?? ""}, ${shortDate(facts.now.from)} to ${shortDate(facts.now.to)}` : ""} · ${all.length} staff`}
@@ -89,7 +89,7 @@ export default async function StaffPage({ searchParams }: Props) {
       panel={
         <DetailPanel
           open={open ? personOpened(open, { grants, options, byName, tab: q.tab, closeHref: here() }) : null}
-          summary={{ title: "The staff", stats }}
+          summary={{ title: "The staff", stats: [] }}
         />
       }
     >
@@ -103,7 +103,12 @@ export default async function StaffPage({ searchParams }: Props) {
       {answered ? null : <p className="text-[length:var(--text-label)] text-[var(--ink-muted)] mb-2">The note counts are not available right now.</p>}
       <FilterBar
         action={HERE}
-        filters={[{ name: "role", label: "Role", value: q.role, all: "Every role", options: roles.map((r) => [r, r] as const) }]}
+        filters={[]}
+        segments={{
+          name: "role", label: "Role", value: q.role && roles.includes(q.role) ? q.role : "",
+          all: { value: "", label: "Every role", count: all.length },
+          options: byRole.map(([label, people]) => ({ value: label, label, count: people.length })),
+        }}
         search={{ name: "q", value: q.q, placeholder: "Find a person" }}
         keep={{ open: q.open }}
       />
@@ -115,30 +120,23 @@ export default async function StaffPage({ searchParams }: Props) {
           rowKey={(p) => p.id}
           limit={shown.length}
           more={{ page: 1, href: () => HERE }}
-          folds={[...Map.groupBy(shown, (p) => p.roleLabel.replace(/ \(.*\)$/, ""))].map(([role, rows]) => ({
-            key: role,
-            open: true,
-            rows,
-            head: <h3 className="text-[length:var(--text-title-small)] font-semibold">{role} <span className="text-[var(--ink-muted)]">{rows.length}</span></h3>,
-          }))}
         />
       ) : (
         <p className="text-[length:var(--text-label)] text-[var(--ink-muted)] mt-2">Nobody matches these filters.</p>
       )}
-      <section aria-labelledby="grant-changes" className="mt-[var(--space-6)] grid gap-[var(--space-2)]">
-        <h2 id="grant-changes" className="text-[length:var(--text-title-section)] font-semibold">Last changes to grants</h2>
-        {changes.length ? (
-          <DataTable
-            label="Last changes to grants"
-            columns={changeColumns}
-            rows={changes}
-            rowKey={(c) => c.id}
-            more={{ page: 1, href: () => HERE }}
-          />
-        ) : (
-          <p className="text-[length:var(--text-label)] text-[var(--ink-muted)]">No grant has been added or ended yet.</p>
-        )}
-      </section>
+      {/* one list a view: the grant changes are one link away, not a second list under the staff */}
+      {q.changes === "1" ? (
+        <section aria-labelledby="grant-changes" className="mt-[var(--space-6)] grid gap-[var(--space-2)]">
+          <h2 id="grant-changes" className="text-[length:var(--text-title-section)] font-semibold">Last changes to grants</h2>
+          {changes.length ? (
+            <DataTable label="Last changes to grants" columns={changeColumns} rows={changes} rowKey={(c) => c.id} more={{ page: 1, href: () => HERE }} />
+          ) : (
+            <p className="text-[length:var(--text-label)] text-[var(--ink-muted)]">No grant has been added or ended yet.</p>
+          )}
+        </section>
+      ) : (
+        <Link href={`${HERE}?changes=1`} className="inline-flex min-h-[var(--tap)] items-center" data-grant-changes>Last changes to grants</Link>
+      )}
     </Screen>
   );
 }
