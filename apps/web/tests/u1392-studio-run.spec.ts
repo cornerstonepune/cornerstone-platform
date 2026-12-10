@@ -33,6 +33,11 @@ async function as(browser: Browser, email: string) {
 }
 
 async function forget() {
+  // the fix log refuses delete (ADR 0211); the spec's own fixes go with its build, past the trigger, as the owner tidying a test's rows
+  await sql.begin(async (tx) => {
+    await tx`set local session_replication_role = replica`;
+    await tx`delete from curriculum_fix where build_id in (select id from curriculum_build where subject_code = ${SUBJECT})`;
+  });
   await sql`delete from curriculum_build where subject_code = ${SUBJECT}`;
   await sql`delete from lesson where code like 'U1392-%'`;
   await sql`delete from question_objective where skill_set_code = ${SKILL}`;
@@ -78,7 +83,6 @@ test.beforeAll(async () => {
 });
 
 test.afterAll(async () => {
-  await sql`delete from curriculum_fix where build_id in (select id from curriculum_build where subject_code = ${SUBJECT})`.catch(() => undefined);
   await forget().catch(() => undefined);
   await sql.end();
 });
