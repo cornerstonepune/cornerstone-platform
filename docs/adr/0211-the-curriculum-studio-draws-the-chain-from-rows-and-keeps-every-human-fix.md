@@ -23,8 +23,9 @@ Builds on ADR 0195 (chain, gates), ADR 0198/0199 (rights, Curriculum lead), ADR 
    prompt version. Phase 1 keeps the data and lets a lead make a fix a test case; phase 2 proposes prompts from fixes.
 5. **Old names stay visible.** An objective shows the name educators taught it by (its skill set's name), read through the
    existing links, beside its new wording.
-6. **A `studio` right** opens the Studio: owner and Curriculum lead get it; a role the school has saved is not changed.
-   The engine checks it on every Studio route.
+6. **Who opens it.** For now the Studio opens on the existing `curriculum` right: every educator, coordinator,
+   Curriculum lead and owner (Nimish, 10 Dec 2026 08:02 IST: "make it available to everyone for now - all educators
+   and coordinators"). The engine checks it on every Studio route. A narrower right can come later with its own ADR.
 
 ## Consequences
 - Lesson signing in the Studio follows ADR 0200; the Studio adds no signing rule.
