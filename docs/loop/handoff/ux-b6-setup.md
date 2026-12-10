@@ -5,5 +5,5 @@ This PR: Setup home one list, Staff one list with role tags, Catalogue one table
 
 Open:
 - Setup home P7: h1 "Setup" vs menu "School setup". Changing the h1 needs a u73 test change (plan-only, Nimish's OK).
-- Check Setup home, Staff, Catalogue on live after deploy (local copy has no engine, so Catalogue and Staff's note columns are unverified locally).
+- Live check 18:35 UTC found wraps from longer live values; fixed in the follow-up PR. Re-check on live after it deploys.
 - Question bank, Roles phone length, Curriculum check / sign-off / skills lengths: curriculum pages belong to the curriculum thread.

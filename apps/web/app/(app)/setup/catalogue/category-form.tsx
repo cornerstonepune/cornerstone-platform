@@ -19,7 +19,7 @@ export function CategoryForm({ code, name, current, categories }: { code: string
     });
   return (
     <div data-category-form={code} className="grid gap-[var(--space-1)]">
-      <div className="flex flex-wrap items-center gap-[var(--space-2)]">
+      <div className="flex items-center gap-[var(--space-2)] max-[700px]:flex-wrap">
         <select aria-label={`Category of ${name}`} value={value} onChange={(e) => setValue(e.target.value)} className="min-h-[var(--tap)] min-w-0 max-w-full rounded-[var(--radius-control)] border border-[var(--line-control)] bg-[var(--ground)] px-[var(--space-2)] text-[var(--ink)]">
           {current === null ? <option value="">Choose a category</option> : null}
           {categories.map((c) => (
