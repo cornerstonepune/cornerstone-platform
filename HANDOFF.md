@@ -279,3 +279,5 @@ per-child table the issue proposed; u66's "records the number" branch goes once 
 
 - 10 Dec, PR (lesson sheet v2): maths lesson sheet v2 = PR 1449 lines; drafts ask with the newest seeded sheet (curriculum/cli.py `_draft_sheet`); v1 stays live and pinned; prompt row stays active:false. After deploy: load_settings, then lessons runs.
 - 10 Dec, plan PR 1478 (#1398): test_prompt_sheet.py line 225 now allows any subject a school lacks (Nimish OK on card); English sheets come in PR 1477.
+
+- 10 Dec, Studio pages fit at 1440 (claude/studio-ui-fit): home merges Now at + Waiting on, short source names (title has the full one); Start page = one panel for subject, grade and source (sources as a table), purpose 20 words, tips on strand, ours already, gate 1. Local probe 12/12 on both; Studio specs 35 pass.
