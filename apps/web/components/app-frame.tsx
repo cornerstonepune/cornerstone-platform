@@ -3,6 +3,7 @@ import { NavPending } from "./nav-pending";
 import Link from "@/components/link";
 import { BrandMark } from "./brand-mark";
 import { HelpLink } from "./frame/help-link";
+import { cookies } from "next/headers";
 import { MenuRail, TabBar } from "./frame/rail";
 import { ActingAsSwitch, AccountLink, Person, SetupLinks } from "./frame/person";
 import { MapLink, ReportLink } from "./frame/foot-links";
@@ -15,7 +16,7 @@ import type { Kind } from "@/components/kind-tile";
 import { signOut } from "@/lib/auth-actions";
 import type { Session } from "@/lib/auth";
 import { mayUse } from "@/lib/access";
-import { sectionsFor, type Job } from "@/lib/menu";
+import { RAIL_COOKIE, sectionsFor, type Job } from "@/lib/menu";
 import { screenHref } from "@/lib/built";
 import { actingAsEducator } from "@/lib/acting-view";
 import { stockCampuses } from "@/lib/stock-access";
@@ -41,14 +42,14 @@ function sectionsOf(job: Job): FrameSection[] {
 }
 
 export async function AppFrame({ me, waiting, children }: { me: Session; waiting: Promise<number>; children: ReactNode }) {
-  const [acting, kept, office, rights] = await Promise.all([actingAsEducator(me), stockCampuses(me.email), namesMayShow(), myRights()]);
+  const [acting, kept, office, rights, jar] = await Promise.all([actingAsEducator(me), stockCampuses(me.email), namesMayShow(), myRights(), cookies()]);
   const coordinator = me.role === "coordinator";
   const sections = sectionsOf({ rights, keepsStore: !!kept?.length, teaches: coordinator || !!me.classes?.length || office, office });
   return (
     <WalkProvider sections={sections} waiting={waiting}>
       <div data-block="AppFrame" data-frame className="flex min-h-dvh bg-[var(--ground)] text-[var(--ink)]">
         <NavPending />
-        <MenuRail coordinator={coordinator} setup={rights.includes("setup")} />
+        <MenuRail coordinator={coordinator} setup={rights.includes("setup")} expanded={jar.get(RAIL_COOKIE)?.value === "open"} />
         <div className="flex min-w-0 flex-1 flex-col">
         <header data-bar className="relative z-30 border-b border-[var(--line)] bg-[var(--bar)] text-[var(--bar-ink)] print:hidden">
           <div className="flex h-[72px] w-full items-center gap-[var(--space-3)] px-[var(--space-3)] min-[701px]:gap-[var(--space-4)] md:px-[var(--space-4)]">

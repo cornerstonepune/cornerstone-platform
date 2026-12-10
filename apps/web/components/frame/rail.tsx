@@ -5,13 +5,13 @@ import { Suspense, use, useEffect, useId, useRef, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Icon } from "@/lib/icons";
 import { guideFor } from "@/lib/guide-path";
-import { GROUPS, groupLabel, locate, type GroupKey } from "@/lib/menu";
+import { GROUPS, RAIL_COOKIE, groupLabel, locate, type GroupKey } from "@/lib/menu";
 import { BrandMark } from "../brand-mark";
 import { useWalk, type FrameSection } from "./walk";
 
-// The menu (ADR 0171, Nimish 8 Dec 2026): a left rail grouped by the person's job. From 901 px it is a thin strip of icons that
-// opens over the page when the pointer rests on it (a short wait, so passing over it does nothing) and on keyboard focus (globals.css
-// `[data-rail-box]`, `data-open`); under 901 px it is a tab bar at the foot: four lines and More,
+// The menu (ADR 0171, Nimish 8 Dec 2026; amended 10 Dec): a left rail grouped by the person's job. From 901 px it is a strip by default, each icon
+// with its name small under it, so the page keeps its width; the toggle at its foot (or the "[" key) widens it to the labelled menu, moving
+// the page over, never drawing over it, and the choice is kept in a cookie (globals.css `[data-rail-box]`, `data-expanded`); under 901 px it is a tab bar at the foot: four lines and More,
 // whose sheet holds the rest, grouped. The logo is the rail's head; School setup (the coordinator's) and Help are its foot. The page you are on is
 // `aria-current="page"` on a soft accent wash. Only My day carries a count (docs/ux-rules.md rule 5), drawn quiet: small, after the word.
 
@@ -66,40 +66,38 @@ function grouped(sections: readonly FrameSection[]): { key: GroupKey; lines: Fra
   return GROUPS.map((g) => ({ key: g.key, lines: sections.filter((s) => s.group === g.key) })).filter((g) => g.lines.length);
 }
 
-/** How long the pointer rests on the strip before it opens: passing over it on the way to the page opens nothing. */
-const OPEN_AFTER_MS = 120;
-
 const LINE = "flex min-h-[var(--tap)] items-center gap-[var(--space-2)] whitespace-nowrap rounded-[var(--radius-control)] px-[var(--space-2)] text-[length:var(--text-body)] no-underline focus-visible:outline-2";
 const OFF = "text-[var(--menu-ink)] hover:bg-[var(--menu-hover)] hover:text-[var(--menu-ink)]";
 const ON = "bg-[var(--action-soft)] font-semibold text-[var(--action-soft-ink)] hover:text-[var(--action-soft-ink)]";
 
-/** The left rail, from 901 px wide. `setup`: the coordinator's School setup line in the foot. */
-export function MenuRail({ coordinator, setup }: { coordinator: boolean; setup: boolean }) {
+/** Widen or fold the rail, keeping the choice for the next page and visit (read by components/app-frame.tsx, so the first paint is right). */
+const flip = (was: boolean) => {
+  document.cookie = `${RAIL_COOKIE}=${was ? "folded" : "open"}; path=/; max-age=31536000; samesite=lax`;
+  return !was;
+};
+
+/** The left rail, from 901 px wide. `setup`: the coordinator's School setup line in the foot. `expanded`: the person last left it widened. */
+export function MenuRail({ coordinator, setup, expanded: kept = false }: { coordinator: boolean; setup: boolean; expanded?: boolean }) {
   const { sections, lit, here } = useLines();
   const path = usePathname();
   const uid = useId();
   const inSetup = lit === "setup" || here === "/setup";
-  // Opened by a pointer that moves over the lines and rests there (OPEN_AFTER_MS); the logo's head never opens it, so a pointer left in
-  // the corner as the page loads does not cover the page. Move, not enter: a pointer that was inside before the page could listen still
-  // opens it once it moves.
-  const [open, setOpen] = useState(false);
-  const wait = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  useEffect(() => () => clearTimeout(wait.current), []);
-  const move = (e: React.PointerEvent) => {
-    if (open || wait.current !== undefined || (e.target as Element).closest("[data-rail-head]")) return;
-    wait.current = setTimeout(() => {
-      wait.current = undefined;
-      setOpen(true);
-    }, OPEN_AFTER_MS);
-  };
-  const leave = () => {
-    clearTimeout(wait.current);
-    wait.current = undefined;
-    setOpen(false);
-  };
+  const [expanded, setExpanded] = useState(kept);
+  const toggle = () => setExpanded(flip);
+  // "[" folds and widens the menu, as in most tools with a side menu; never while typing
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== "[" || e.metaKey || e.ctrlKey || e.altKey) return;
+      const t = e.target as HTMLElement | null;
+      if (t?.closest("input, textarea, select, [contenteditable=''], [contenteditable='true']")) return;
+      setExpanded(flip);
+    };
+    document.addEventListener("keydown", key);
+    return () => document.removeEventListener("keydown", key);
+  }, []);
   return (
-    <div data-rail-box className="print:hidden">
-      <nav aria-label="Menu" data-menu data-rail data-open={open ? "" : undefined} onPointerMove={move} onPointerLeave={leave}>
+    <div data-rail-box data-expanded={expanded ? "" : undefined} className="print:hidden">
+      <nav aria-label="Menu" data-menu data-rail>
         <div data-rail-head className="rail-head">
           <NextLink href="/my-day" prefetch className="flex shrink-0 items-center rounded-[var(--radius-control)] no-underline focus-visible:outline-2">
             <BrandMark size="rail" />
@@ -128,7 +126,7 @@ export function MenuRail({ coordinator, setup }: { coordinator: boolean; setup: 
                         className={`${LINE} ${on ? ON : OFF}`}
                       >
                         <Icon name={s.icon} size={20} />
-                        {/* folded, the name sits small under the drawing (ADR 0213 P7: the lit line names the page); open, the full label */}
+                        {/* in the strip the name sits small under the drawing (ADR 0213 P7); on the full rail, the label beside it */}
                         <span className="rail-name" aria-hidden="true">
                           {s.label}
                         </span>
@@ -148,13 +146,29 @@ export function MenuRail({ coordinator, setup }: { coordinator: boolean; setup: 
           {setup ? (
             <NextLink href="/setup" prefetch={false} data-menu-section="setup" aria-label="School setup" aria-current={inSetup ? "page" : undefined} className={`${LINE} ${inSetup ? ON : OFF}`}>
               <Icon name="setup" size={20} />
+              <span className="rail-name" aria-hidden="true">Setup</span>
               <span className="rail-label">School setup</span>
             </NextLink>
           ) : null}
           <NextLink href={guideFor(path)} prefetch={false} aria-label="Help" data-ux="help" className={`${LINE} ${OFF}`}>
             <Icon name="help" size={20} />
+            <span className="rail-name" aria-hidden="true">Help</span>
             <span className="rail-label">Help</span>
           </NextLink>
+          <button
+            type="button"
+            data-rail-toggle
+            aria-expanded={expanded}
+            aria-label={expanded ? "Fold the menu" : "Show the menu's names"}
+            aria-keyshortcuts="["
+            title={expanded ? "Fold the menu  [" : "Show the menu's names  ["}
+            onClick={toggle}
+            className={`${LINE} ${OFF} cursor-pointer`}
+          >
+            <Icon name={expanded ? "collapse" : "expand"} size={20} />
+            <span className="rail-name" aria-hidden="true">Expand</span>
+            <span className="rail-label">Fold menu</span>
+          </button>
         </div>
       </nav>
     </div>
