@@ -16,3 +16,4 @@ Thread "Redesign assessments pages", 10 Dec 2026.
 - Fold /library into Question bank (its own piece later, coordinator 10 Dec): 36 specs open /library.
 - One assessment's copies still paged by 10; its Upload/Check tabs read as untyped actions (P2).
 - Failing on main too (not B2): u13-frame BrandMark clear space, u187 #2 (report has no [data-answer]), u187-names-link (/growth map), u51 /make empty-column, u33 stops at /setup/how-it-works locally.
+- PR (plan/ux-b2-names), after the live check of the flat table: paper names from the paper's own skills and levels, topic tags only when there is a choice.
