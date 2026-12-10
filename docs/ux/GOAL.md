@@ -53,11 +53,12 @@ Grid table, typed action button (8 kinds), facts row, select bar, ⓘ tip, bread
 | B4 Parent console | /parent (+progress, timetable, messages, notices, pay, receipts, send, care), /login/parent | not started |
 | B5 Money | /fees (+[family], bank, care, receipts, upload), /money (+approve, new, pay, rules), /stock (+buy, count) | not started |
 | B6 Setup | /setup and every /setup/* page, /skill-sets/[code]/edit | not started |
-| B7 Office | /children/parents, /notices, /staff/leave, /feedback, /guide | not started |
+| B7 Office | /children/parents, /notices, /staff/leave, /feedback, /guide | converted (PR after 1420); left: kit fixes owned by B2 (trail) and B3 (grid frame, row height, rail labels) |
 
 Each batch: convert its pages to the kit, delete the code it replaces (dead exports, unused components, broken links), run the sweep, and never merge a page whose score went down.
 
 ## Log (newest first; one line per batch run)
 
+- 10 Dec 2026, B7 office: local copy + made-up rows (8 tickets, 7 notices, 6 leave requests, 6 reports). 1440 before → after: /children/parents 11 → 11 (open ticket 10 → 11), /notices 10 → 10, /staff/leave 8 → 10, /feedback 9 → 11, /guide 8 → 11. 390: 10 → 11, 11 → 11, 9 → 10, 9 → 11, 7 → 10. No page dropped. Every remaining fail is P3 grid frame/row height and P7 rail/trail (B2/B3 kit PRs), plus /guide 390 P6 and /staff/leave 390 phone-list numbers. Kit: `Section` (PR 1420), Tip 24 px target, Tip pop not drawn until shown. 57 dead web symbols and 3 dead files deleted.
 - 10 Dec 2026: kit PR (B0) opened: type 15/13 px minimum, white grids, facts pills, typed actions, select-many, tips, back/forward.
 - 10 Dec 2026: spec approved; probe v2 (visual borders, oversized boxes by used space, cut-off tables, inline-link exemption); 4 samples 12/12 at 1440 (+ parent at 390); live baseline running.

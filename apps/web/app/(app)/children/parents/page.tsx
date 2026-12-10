@@ -1,7 +1,7 @@
 // SO-class-desk, /children/parents (ADR 0150; design/wireframes/SO-class-desk.html, approved 7 Dec 2026): the WhatsApp tickets
 // of the parents of the classes the signed-in educator teaches today, read and answered through the engine. Built only
-// from the kit (docs/frontend/DESIGN.md §0): Screen, StatTiles, FilterBar + DataTable, DetailPanel (`?t=<id>`), StatusChip,
-// ChatThread, Form, Button, Notice, EmptyState. What it shows: its ticket's body.
+// from the kit (docs/frontend/DESIGN.md §0, ADR 0213): Screen, StatTiles as facts, a Section holding the segments and the grid (no
+// paging), DetailPanel (`?t=<id>`), StatusChip, ChatThread, ActionButton (send), Button, Notice, EmptyState. What it shows: its ticket's body.
 import { NotYours } from "@/components/not-yours";
 import { requireRight } from "@/lib/rights";
 import type { ReactNode } from "react";
@@ -14,9 +14,11 @@ import { EntityLink } from "@/components/entity-link";
 import { EmptyState } from "@/components/empty-state";
 import { FilterBar } from "@/components/filter-bar";
 import { Notice } from "@/components/parts";
+import { Section } from "@/components/section";
 import { TicketChip, type TicketKind } from "@/components/service-chip";
 import { StatTiles } from "@/components/stat-tile";
 import { StatusChip } from "@/components/status-chip";
+import { ActionButton } from "@/components/ui/action";
 import { Button } from "@/components/ui/button";
 import { requireStaff } from "@/lib/auth";
 import { sql } from "@/lib/db";
@@ -32,6 +34,7 @@ type Q = Record<string, string | undefined>;
 const HERE = "/children/parents";
 const SHOWS = ["waiting", "answered", "all"] as const;
 type Show = (typeof SHOWS)[number];
+const SHOW_WORDS: Record<Show, string> = { waiting: "Waiting on us", answered: "Answered", all: "Every ticket" };
 
 const NOT_SET_UP = "The WhatsApp desk is not set up yet. Tickets will show here once it is.";
 const NOT_ANSWERING = "The school's WhatsApp desk is not answering. Nothing was sent. Try again in a minute; parents' messages wait in the desk meanwhile.";
@@ -153,15 +156,25 @@ async function desk(q: Q): Promise<{ body: ReactNode; panel?: ReactNode }> {
     ...(oldest == null ? [] : [{ id: "oldest", n: mins >= 60 ? Math.floor(mins / 60) : mins, line: `oldest wait in ${mins >= 60 ? "hours" : "minutes"}${aim != null ? ` · aim: ${aimWords(aim)}` : ""}`, tone: over(oldest) ? ("act" as const) : ("wait" as const) }]),
     { id: "answered", n: answered, line: "answered", href: `${HERE}?show=answered` },
   ];
-  const filter = [{ name: "show", label: "Show", all: "All", required: true, value: show, options: [["waiting", `Waiting on us (${n})`], ["answered", `Answered (${answered})`], ["all", `All (${rows.length})`]] as const }];
+  const segments = {
+    name: "show",
+    label: "Show",
+    value: show,
+    all: { value: "waiting", label: "Waiting on us", count: n, state: n ? ("wait" as const) : undefined },
+    options: [
+      { value: "answered", label: "Answered", count: answered },
+      { value: "all", label: "All", count: rows.length },
+    ],
+  };
   const shown = show === "all" ? rows : rows.filter((r) => r.state === show);
-  const page = Math.max(1, Number(q.page) || 1);
   const at = (to: Q) => {
     const p = new URLSearchParams();
     for (const [k, v] of Object.entries({ show: show === "waiting" ? undefined : show, ...to })) if (v) p.set(k, v);
     return p.size ? `${HERE}?${p}` : HERE;
   };
 
+  // the queue in one group per class, each longest wait first (the engine's order), so an educator of two classes reads each class's parents together
+  const classOf = (r: DeskRow) => r.labels.map((l) => names.get(l) ?? "").filter(Boolean).join(", ") || "No class yet";
   const mine = (r: DeskRow, c: Column<DeskRow>) => c.value(r);
   const all: Column<DeskRow>[] = [
     { key: "waited", width: "6rem", label: "Waited", keep: true, value: (r) => (r.since == null ? "" : r.state === "waiting" ? waited(r.since, now) : said(r.since, zone).slice(0, -6)), cell: (r) => (r.since != null && r.state === "waiting" && over(r.since) ? <StatusChip state="overdue" words={waited(r.since, now)} compact /> : mine(r, all[0])) },
@@ -189,12 +202,14 @@ async function desk(q: Q): Promise<{ body: ReactNode; panel?: ReactNode }> {
         <strong>{takeaway}</strong>
       </p>
       <StatTiles label="Parents' tickets" stats={stats} />
-      <FilterBar action={HERE} filters={filter} keep={{ t: t ?? undefined }} />
-      {shown.length ? (
-        <DataTable label="Parents' tickets" columns={columns} rows={shown} rowKey={(r) => String(r.id)} tone={(r) => (r.state === "waiting" ? (r.since != null && over(r.since) ? "act" : "wait") : "ok")} more={{ page, href: (to: number) => at({ t: t ?? undefined, page: String(to) }) }} extras={{ attrs: (r): Record<string, string> => (String(r.id) === t ? { "aria-current": "true" } : {}) }} />
-      ) : (
-        <EmptyState>{show === "waiting" ? "Nobody is waiting." : show === "answered" ? "Nothing is answered yet." : "There are no tickets."}</EmptyState>
-      )}
+      <Section title={SHOW_WORDS[show]} count={shown.length} why={show === "answered" ? "Newest first. A row opens its chat beside the list." : "Longest wait first. A row opens its chat beside the list."} label="Tickets">
+        <FilterBar action={HERE} filters={[]} segments={segments} keep={{ t: t ?? undefined }} />
+        {shown.length ? (
+          <DataTable label="Parents' tickets" columns={columns} rows={shown} rowKey={(r) => String(r.id)} tone={(r) => (r.state === "waiting" ? (r.since != null && over(r.since) ? "act" : "wait") : "ok")} more={{ by: (r) => classOf(r) }} counted limit={shown.length} selected={(r) => String(r.id) === t} extras={{ attrs: (r): Record<string, string> => (String(r.id) === t ? { "aria-current": "true" } : {}) }} />
+        ) : (
+          <EmptyState>{show === "waiting" ? "Nobody is waiting." : show === "answered" ? "Nothing is answered yet." : "There are no tickets."}</EmptyState>
+        )}
+      </Section>
     </>
   );
   return { body, panel: opened };
@@ -250,10 +265,9 @@ function ticketPanel(t: DeskTicket, me: Desk, names: Map<string, string>, zone: 
         </div>
         {t.can_reply ? null : <Notice tone="bamboo">{WINDOW_CLOSED(parent)}</Notice>}
         <div className="flex flex-wrap gap-[var(--space-1)]">
-          <Button type="submit" name="as" value="send" disabled={!t.can_reply}>
-            <Icon name="send" size={16} />
+          <ActionButton kind="send" primary name="as" value="send" disabled={!t.can_reply}>
             <span>Send to <EntityLink kind="ticket" id={String(t.id)} inside>{parent}</EntityLink></span>
-          </Button>
+          </ActionButton>
           <Button type="submit" name="as" value="note" variant="outline">
             <Icon name="form" size={16} />
             Save as a note for staff

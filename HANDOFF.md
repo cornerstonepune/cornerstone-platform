@@ -2,8 +2,11 @@
 **Updated:** 2026-12-10 · **By:** interface spec thread, page speed thread, skill states thread (ADR 0212) and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
-## Section, a kit part (thread "Redesign office and help pages", B7, 10 Dec, plan/ux-section)
-- `components/section.tsx` `Section({ title, count, why, aside, label, id })` + blocks.css `.b-sec*`: the samples' `.sec` (h2 17 px, count, why line, link right), content on white in no box. Use it instead of `Panel` (a Card, which fails P5 on list pages). DESIGN.md parts table lists it. Pages adopt it in their batch PRs.
+## B7 office pages (thread "Redesign office and help pages", 10 Dec, claude/project-thread-alvz0w)
+- Section kit part MERGED (PR 1420). Pages /children/parents, /notices, /staff/leave, /feedback, /guide moved from Panel cards to Section, no paging, typed actions (send, sign), tips; parents queue grouped by class; guide jobs are a grid grouped by menu group, school words carry a Tip.
+- Tip (blocks.css): 24 px target, pop display:none until shown. Dead code: 57 unused web exports + components/ui/icon-button.tsx, subject-weeks.tsx, lib/queries-check-groups.ts deleted; one-offs.json lowered (parts.tsx 10 → 8).
+- Scores in docs/ux/GOAL.md log. Re-run after B2 (trail) and B3 (grid frame, rows, rail) kit PRs: `B7_LABEL=x npx playwright test u999-zz-b7` is an untracked local spec, not committed.
+- Left for others: dead `Shrinking` (today, B1), `PERSON_TABS`, `thisYear` (setup, B6). /guide shows help.json placeholder titles ("{the built name}") pinned by u12: fix in screens.json/help.mjs, not the page.
 
 ## Interface spec and kit (thread "Set UX quality bar and audit every page", 10 Dec, plan/ux-kit)
 - ADR 0213 ACCEPTED (Nimish 12:38 + 12:52 IST): 14 principles, 12 measured by docs/ux/probe.js; goal, thresholds, batches B0-B7 and log in docs/ux/GOAL.md. Read GOAL.md before any screen work.

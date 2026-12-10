@@ -1,6 +1,6 @@
 {
   "note": "CP-68: the lines of each file of the site that type a colour, a corner, a shadow or a transition time of their own, or use an older page's class or material colour, instead of a token or a shared block. Held by packages/engine/tests/test_design_scale.py: no file may grow, no file may join, and a count that falls is lowered here.",
-  "total": 342,
+  "total": 340,
   "files": {
     "app/(app)/children/assessments/[key]/[roll]/answer-panel.tsx": 2,
     "app/(app)/children/assessments/[key]/[roll]/edit-paper.tsx": 4,
@@ -22,9 +22,9 @@
     "app/(app)/growth/[id]/parent/edit-form.tsx": 3,
     "app/(app)/growth/[id]/parent/letter.tsx": 19,
     "app/(app)/growth/[id]/parent/page.tsx": 2,
-    "app/(app)/growth/[id]/report-panel.tsx": 2,
     "app/(app)/growth/[id]/report/parts.tsx": 18,
     "app/(app)/growth/[id]/report/skill-map.tsx": 2,
+    "app/(app)/growth/[id]/report-panel.tsx": 2,
     "app/(app)/growth/[id]/skills-panel.tsx": 7,
     "app/(app)/growth/[id]/topics-panel.tsx": 8,
     "app/(app)/library/page.tsx": 12,
@@ -70,7 +70,7 @@
     "components/data-table.tsx": 1,
     "components/engine-map.tsx": 11,
     "components/methods.tsx": 7,
-    "components/parts.tsx": 10,
+    "components/parts.tsx": 8,
     "components/pictures.tsx": 9,
     "components/question.tsx": 11,
     "components/report-form.tsx": 1,
