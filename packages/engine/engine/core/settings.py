@@ -9,7 +9,7 @@ import json
 from typing import Any, LiteralString
 from zoneinfo import ZoneInfo
 
-from engine.core import db, skill_spec
+from engine.core import db, sheet_text, skill_spec
 
 SEED = db.REPO_ROOT / "supabase" / "seed"
 # The school's clock inside SQL: `now() at time zone <this>` (CP-24: one clock, never the server's)
@@ -49,10 +49,16 @@ def put_prompt(conn: db.Conn, t: db.Id, p: dict[str, Any], text: str) -> None:
 
 def load_prompts(conn: db.Conn, t: db.Id) -> None:
     for p in seed("prompts.json", "prompts"):
-        put_prompt(conn, t, p, (SEED / p["text_file"]).read_text() if p.get("text_file") else p["text"])
+        text = (SEED / p["text_file"]).read_text() if p.get("text_file") else p["text"]
+        if p.get("sheet"):  # a core: its shared row is made with the subject sheet it names (#1394)
+            text = sheet_text.compose(
+                text, sheet_text.seeded_text(sheet_text.Pin.of(p["sheet"]), p["purpose"])
+            )
+        put_prompt(conn, t, p, text)
     for p, text in skill_spec.prompt_rows(SEED / "skills"):  # CP-54: made from the skills' folders
         put_prompt(conn, t, p, text)
     skill_spec.retire_old_versions(conn, t, SEED / "skills")
+    # the subject sheets as rows load after the school's subjects (prompt_sheet.load, from loaders): a row names its subject
 
 
 def load_thresholds(conn: db.Conn, t: db.Id) -> None:

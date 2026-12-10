@@ -6,7 +6,16 @@ from pydantic import BaseModel
 
 from engine.api.deps import get_conn, get_tenant_id, require_engine_key, studio_staff
 from engine.core import db
-from engine.curriculum import studio, studio_fix, studio_lesson, studio_run, studio_start, studio_work
+from engine.curriculum import (
+    studio,
+    studio_fix,
+    studio_lesson,
+    studio_prompt,
+    studio_prompt_runs,
+    studio_run,
+    studio_start,
+    studio_work,
+)
 
 keyed = APIRouter(dependencies=[Depends(require_engine_key)])
 
@@ -247,5 +256,112 @@ def start_estimate(
     }
     try:
         return {"estimate": studio_start.start_estimate(conn, tenant, b)}
+    except studio.Refused as no:
+        raise HTTPException(status_code=no.status, detail=str(no)) from no
+
+
+@keyed.get("/studio/builds/{build_id}/prompts/{step}")
+def prompt_page(
+    build_id: str,
+    step: str,
+    actor: str,
+    conn=Depends(get_conn, scope="function"),
+    tenant=Depends(get_tenant_id),
+) -> dict:
+    """One AI step's prompt for the build's subject (#1395, drawing s4): the locked core, the subject's sheet versions with
+    their scores and how much educators edited the work made under each, the bars, the test cases, and what a try and a
+    score would cost. 403 without the `curriculum` right; 400 for a step whose prompt has no subject sheet."""
+    studio_staff(conn, actor)
+    try:
+        return {"prompt": studio_prompt.page(conn, tenant, build_id, step)}
+    except studio.Refused as no:
+        raise HTTPException(status_code=no.status, detail=str(no)) from no
+
+
+class Draft(BaseModel):
+    actor: str
+    text: str
+    base: int | None = None  # the version the person edited (the live one when none)
+
+
+@keyed.post("/studio/builds/{build_id}/prompts/{step}/drafts", status_code=201)
+def draft_sheet(
+    build_id: str,
+    step: str,
+    body: Draft,
+    conn=Depends(get_conn, scope="function"),
+    tenant=Depends(get_tenant_id),
+) -> dict:
+    """A new, not live, version of the subject's sheet, kept with a fix of kind `prompt` → {version}."""
+    sid = studio_staff(conn, body.actor)
+    try:
+        return {"version": studio_prompt.draft(conn, tenant, build_id, step, body.text, sid, body.base)}
+    except studio.Refused as no:
+        raise HTTPException(status_code=no.status, detail=str(no)) from no
+
+
+class SheetVersion(BaseModel):
+    actor: str
+    version: int
+
+
+@keyed.post("/studio/builds/{build_id}/prompts/{step}/tries", status_code=202)
+def try_sheet(
+    build_id: str,
+    step: str,
+    body: SheetVersion,
+    background: BackgroundTasks,
+    conn=Depends(get_conn, scope="function"),
+    tenant=Depends(get_tenant_id),
+) -> dict:
+    """A dry run of one sheet version on a few of the build's items (`curriculum.studio.sheet_tries`), in the background → {run}. Priced by code and refused
+    (402) above the campaign's cap before any call; nothing it writes is kept but its run."""
+    sid = studio_staff(conn, body.actor)
+    try:
+        run = studio_prompt_runs.start_try(conn, tenant, build_id, step, body.version, sid)
+    except studio.Refused as no:
+        raise HTTPException(status_code=no.status, detail=str(no)) from no
+    background.add_task(studio_prompt_runs.work_try, tenant, run)
+    return {"run": run}
+
+
+@keyed.post("/studio/builds/{build_id}/prompts/{step}/scores", status_code=202)
+def score_sheet(
+    build_id: str,
+    step: str,
+    body: SheetVersion,
+    background: BackgroundTasks,
+    conn=Depends(get_conn, scope="function"),
+    tenant=Depends(get_tenant_id),
+) -> dict:
+    """Score one sheet version on its prompt's eval (a skill's held cases; step 4's statement matcher eval), in the background → {run}. Priced by code and refused (402)
+    above the campaign's cap before any call."""
+    sid = studio_staff(conn, body.actor)
+    try:
+        run = studio_prompt_runs.start_score(conn, tenant, build_id, step, body.version, sid)
+    except studio.Refused as no:
+        raise HTTPException(status_code=no.status, detail=str(no)) from no
+    background.add_task(studio_prompt_runs.work_score, tenant, run)
+    return {"run": run}
+
+
+class GoLive(SheetVersion):
+    was: int | None = None  # the version the page showed live: refused (409) when another went live since
+
+
+@keyed.post("/studio/builds/{build_id}/prompts/{step}/live")
+def make_sheet_live(
+    build_id: str,
+    step: str,
+    body: GoLive,
+    conn=Depends(get_conn, scope="function"),
+    tenant=Depends(get_tenant_id),
+) -> dict:
+    """Make one sheet version live: only when its last score, made on today's core, meets every bar, checked here by
+    code. 409 below a bar, not scored, still scoring, scored on another core, or when another version went live since
+    `was`; the change is recorded with who, when and the scores."""
+    sid = studio_staff(conn, body.actor)
+    try:
+        return {"live": studio_prompt.make_live(conn, tenant, build_id, step, body.version, sid, body.was)}
     except studio.Refused as no:
         raise HTTPException(status_code=no.status, detail=str(no)) from no

@@ -37,6 +37,7 @@ export type EngineRoutes = {
   "GET /studio/builds": null;
   "GET /studio/builds/{build_id}": null;
   "GET /studio/builds/{build_id}/lessons/{code}": null;
+  "GET /studio/builds/{build_id}/prompts/{step}": null;
   "GET /studio/builds/{build_id}/steps/{step}/estimate": null;
   "GET /studio/library": null;
   "GET /studio/start/estimate": null;
@@ -204,6 +205,10 @@ export type EngineRoutes = {
   "POST /stock/out": { actor: string; campus: string; material_code: string; quantity: number; class_label: string };
   "POST /stock/writeoff": { actor: string; campus: string; material_code: string; quantity: number; reason?: string };
   "POST /studio/builds": { actor: string; subject: string; grade: string; source_kind: string; source_ref?: string; strands?: string[] };
+  "POST /studio/builds/{build_id}/prompts/{step}/drafts": { actor: string; text: string; base?: number | null };
+  "POST /studio/builds/{build_id}/prompts/{step}/live": { actor: string; version: number; was?: number | null };
+  "POST /studio/builds/{build_id}/prompts/{step}/scores": { actor: string; version: number };
+  "POST /studio/builds/{build_id}/prompts/{step}/tries": { actor: string; version: number };
   "POST /studio/fixes": { actor: string; build: string; step: string; kind: string; key: string; change: Record<string, unknown> };
   "POST /studio/lessons/sign": { actor: string; build: string; lesson: string; version: number; seen: string };
   "POST /studio/runs": { actor: string; build: string; step: string; only?: string[] };

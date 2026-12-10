@@ -48,11 +48,7 @@ def gold_scores(version: int = 0, stage: str = "") -> dict[str, float]:
     """`engine eval statement_match`: the prompt against the statements the earlier machine links already hold; links
     nothing and records only what it cost. Its bars are the rows `eval.statement_match.*`."""
     with db.connect() as conn:
-        tenant = _tenant(conn)
-        los, held = sm.objectives(conn, tenant), sm.held_by(conn, tenant)
-        ask = _ask(conn, version or None, stage or None)
-        made = [_answer(conn, s, los, ask) for s in sm.statements(conn, tenant, reference=True)]
-        scores = sm.score(made, held)
+        scores = sm.reference_scores(conn, _tenant(conn), _ask(conn, version or None, stage or None))
         conn.commit()  # the flow_run rows: what the eval spent
     return scores
 
