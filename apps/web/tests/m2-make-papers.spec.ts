@@ -78,7 +78,7 @@ test("each class's home papers are proposed from each child's own map, one skill
   page,
 }) => {
   await page.goto(`/make?class=${SECTION}`);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Home assessments");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Assessments"); // the menu's name (ADR 0213 P7); Home assessments is its tab
   const row = page.getByRole("table", { name: "Home assessments this week" }).locator("tbody tr").filter({ hasText: SECTION });
   await expect(row.locator("[data-n=proposed]")).toHaveText("2");
   await row.getByRole("link", { name: "Open" }).click();

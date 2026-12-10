@@ -255,6 +255,7 @@ export function TabBar({ coordinator }: { coordinator: boolean }) {
                 href={p.href}
                 prefetch={false}
                 data-menu-section={s.key}
+                aria-label={s.label}
                 aria-current={on ? "page" : undefined}
                 aria-describedby={p.counted ? id : undefined}
                 className={`${tab} ${on ? "font-semibold text-[var(--action)]" : "text-[var(--ink-muted)]"}`}

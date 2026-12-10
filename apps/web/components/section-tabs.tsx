@@ -11,7 +11,8 @@ import Link from "@/components/link";
 // Curriculum's To review (`/setup/curriculum?view=review`): it lights only on that very path with those very params, and wins over the bare path.
 export type SectionTab = { href: string; label: string; count?: number; also?: readonly string[] };
 
-export function SectionTabs({ part, label, tabs, keep = [], hide }: { part: string; label: string; tabs: readonly SectionTab[]; keep?: readonly string[]; hide?: string }) {
+/** `current`: the lit tab's href, when the page knows better than its address (My day opens its work tab for a filter in the address). */
+export function SectionTabs({ part, label, tabs, keep = [], hide, current }: { part: string; label: string; tabs: readonly SectionTab[]; keep?: readonly string[]; hide?: string; current?: string }) {
   const here = usePathname();
   const q = useSearchParams();
   if (hide && here.startsWith(hide)) return null;
@@ -23,7 +24,7 @@ export function SectionTabs({ part, label, tabs, keep = [], hide }: { part: stri
   const hits = (t: SectionTab) => [t.href, ...(t.also ?? [])].some(fits);
   // a tab whose query fits wins over the bare path it shares; else the longest path wins
   const weight = (t: SectionTab) => ([t.href, ...(t.also ?? [])].some((p) => p.includes("?") && fits(p)) ? 10_000 : 0) + t.href.length;
-  const on = tabs.filter(hits).sort((a, b) => weight(b) - weight(a))[0]?.href;
+  const on = current ?? tabs.filter(hits).sort((a, b) => weight(b) - weight(a))[0]?.href;
   const kept = new URLSearchParams(keep.flatMap((k) => (q.get(k) ? [[k, q.get(k)!]] : [])));
   return (
     <nav aria-label={label} {...{ [`data-${part}-tabs`]: "" }} className="b-tabs">

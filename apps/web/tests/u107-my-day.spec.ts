@@ -42,6 +42,8 @@ const as = async (browser: Browser, email: string, width = 1440): Promise<Page> 
 const lessons = (page: Page) => page.locator("[data-my-lessons] [data-lesson]");
 const lane = (page: Page, key: "now" | "week" | "ready" | "done") => page.locator(`[data-my-tasks] [data-lane="${key}"]`);
 const cards = (page: Page) => page.locator("[data-my-tasks] [data-kcard]");
+// what waits on her is My day's second tab (ADR 0213 P6: one table per view); `all` shows every row of every stage, as the board did
+const WORK = "/my-day?show=work&all=1";
 const param = (page: Page, name: string) => new URL(page.url()).searchParams.get(name);
 
 test.beforeAll(async () => {
@@ -139,7 +141,8 @@ test("2. the day switcher moves to tomorrow, next week and a picked date; the da
   await switcher.locator("input[type=date]").fill(MONDAY);
   await expect.poll(() => param(page, "day")).toBe(MONDAY);
   await expect(lessons(page)).toHaveCount(2);
-  // the board keeps the chosen day in every link it draws, and its Done column is counted to that day
+  // the board keeps the chosen day in every link it draws, and its Done column is counted to that day (its tab keeps the day too)
+  await page.locator("[data-day-tabs]").getByRole("link", { name: /^Waiting on you/ }).click();
   await expect(page.locator("[data-my-tasks]")).toHaveAttribute("data-day", MONDAY);
 });
 
@@ -182,7 +185,7 @@ test("5. a subject educator sees only her subject's lessons, in every class; a c
 
 test("6. one card per kind and class, in the column its urgency gives it; Done shows what was finished in the period", async ({ browser }) => {
   const page = await as(browser, TEACHER.email);
-  await page.goto("/my-day");
+  await page.goto(WORK);
   for (const key of ["now", "week", "ready", "done"] as const) await expect(lane(page, key)).toHaveCount(1);
   const waiting = lane(page, "week").locator('[data-kcard][data-card-kind="note"][data-card-class$="U107A"]');
   await expect(waiting, "her waiting notes of one class are one card").toHaveCount(1);
@@ -193,7 +196,7 @@ test("6. one card per kind and class, in the column its urgency gives it; Done s
 
 test("7. the time filter and the subject, class and kind filters change which cards show, and are in the address", async ({ browser }) => {
   const page = await as(browser, TEACHER.email);
-  await page.goto("/my-day?period=month");
+  await page.goto(WORK + "&period=month");
   const done = lane(page, "done").locator('[data-card-kind="note"]');
   await expect(done).toHaveCount(1);
   // a note confirmed a week ago is done this month, not today
@@ -202,14 +205,14 @@ test("7. the time filter and the subject, class and kind filters change which ca
   await expect.poll(() => param(page, "period")).toBe("today");
   await expect(done).toHaveCount(0);
   await expect(lane(page, "week").locator('[data-card-kind="note"]'), "work that waits is never hidden by the time filter").toHaveCount(1);
-  await page.goto("/my-day?kind=note");
+  await page.goto(WORK + "&kind=note");
   expect(await cards(page).evaluateAll((els) => els.every((e) => e.getAttribute("data-card-kind") === "note"))).toBe(true);
   // a class filter is the class as the cards say it ("Grade 9 U107A"); one she has no work in is no filter
-  await page.goto("/my-day");
+  await page.goto(WORK);
   const said = (await lane(page, "week").locator('[data-card-kind="note"]').first().getAttribute("data-card-class"))!;
-  await page.goto(`/my-day?class=${encodeURIComponent(said)}`);
+  await page.goto(`${WORK}&class=${encodeURIComponent(said)}`);
   expect(await cards(page).evaluateAll((els, c) => els.every((e) => [c, ""].includes(e.getAttribute("data-card-class") ?? "")), said)).toBe(true);
-  await page.goto("/my-day?class=U107B");
+  await page.goto(WORK + "&class=U107B");
   expect(param(page, "class")).toBe("U107B");
   await expect(lane(page, "week").locator('[data-card-kind="note"]'), "a class she has no work in narrows nothing").toHaveCount(1);
   await sql`update pii.educator_note set status_at = now() where id = ${ids.done}`;
@@ -217,7 +220,7 @@ test("7. the time filter and the subject, class and kind filters change which ca
 
 test("8. a row's one action opens the screen the old Today row opened", async ({ browser }) => {
   const page = await as(browser, TEACHER.email);
-  await page.goto("/my-day?kind=note");
+  await page.goto(WORK + "&kind=note");
   const card = lane(page, "week").locator(".b-kitem").filter({ has: page.locator('[data-card-kind="note"]') });
   await expect(card.locator("a.b-kact"), "one action, no more").toHaveCount(1);
   await expect(card.locator("a.b-kact")).toHaveAttribute("href", `/notes/${ids.note}`);
@@ -229,16 +232,18 @@ test("8. a row's one action opens the screen the old Today row opened", async ({
 
 test("9. at 400 px the page does not scroll sideways, the filters wrap and the lessons stay inside the phone", async ({ browser }) => {
   const page = await as(browser, TEACHER.email, 400);
-  await page.goto(`/my-day?day=${MONDAY}`);
+  await page.goto(`/my-day?day=${MONDAY}&show=work`);
   await expect(page.locator("[data-my-tasks]"), "the page streams in: measure it once it is drawn").toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "no sideways scroll of the page").toBe(true);
   // ADR 0213 (Nimish 10 Dec): what waits is one grid grouped by urgency (LaneTable), not a board of columns that swipe
   await expect(page.locator("[data-my-tasks] [data-block=LaneTable]")).toBeVisible();
+  const bar = page.locator("[data-filterbar] form");
+  expect(await bar.evaluate((el) => el.scrollWidth <= el.clientWidth), "the filter bar wraps, it does not scroll sideways").toBe(true);
+  await page.goto(`/my-day?day=${MONDAY}`); // the lessons are the first tab
+  await expect(lessons(page).first()).toBeVisible();
   const boxes = await lessons(page).evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).map((r) => ({ l: Math.round(r.left), r: Math.round(r.right), w: Math.round(r.width) })));
   expect(boxes.every((b) => b.l >= 0 && b.r <= 400), "every lesson card sits inside the phone").toBe(true);
   expect(new Set(boxes.map((b) => b.w)).size, "the cards are one width").toBe(1);
-  const bar = page.locator("[data-filterbar] form");
-  expect(await bar.evaluate((el) => el.scrollWidth <= el.clientWidth), "the filter bar wraps, it does not scroll sideways").toBe(true);
 });
 
 // 10. the design system: held by tests/u160-one-design-system.spec.ts and test_design_scale.py (ADR 0153).

@@ -308,6 +308,12 @@ table.grid td {
   table.grid td .b-act {
     min-height: 32px;
   }
+  /* a choice in a row (Build's "start from" class) is a compact control too */
+  table.grid td .select {
+    min-height: 32px;
+    padding-block: 0;
+    font-size: var(--text-label);
+  }
 }
 /* A row's own heading (the skill a row of the approval table is) reads as its first cell, not as a column heading. */
 table.grid tbody th {
