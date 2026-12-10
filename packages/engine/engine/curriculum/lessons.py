@@ -24,6 +24,7 @@ pass `max_rupees` (threshold `curriculum.lessons.max_rupees`, or --max-rupees); 
 """
 
 import json
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -194,8 +195,11 @@ def estimate(conn: db.Conn, t: db.Id, grade: str, sk: dict[str, Any] | None = No
 
 
 def make(conn: db.Conn, t: db.Id, grade: str, ask: machines.Ask, max_rupees: float | None = None,
-         sk: dict[str, Any] | None = None, lo: str | None = None, limit: int | None = None) -> Report:  # fmt: skip
-    """The run: a lesson, checked, or a gap row, for each objective of `grade` not yet done (at most `limit`)."""
+         sk: dict[str, Any] | None = None, lo: str | None = None, limit: int | None = None,
+         done: Callable[[], None] | None = None) -> Report:  # fmt: skip
+    """The run: a lesson, checked, or a gap row, for each objective of `grade` not yet done (at most `limit`). `done`
+    runs after each objective (the command commits there), so a run that stops part-way keeps what it made and paid
+    for, and a rerun starts where it stopped."""
     sk = sk or skill()
     if max_rupees is None:
         max_rupees = settings.required(conn, MAX_RUPEES_KEY)
@@ -226,6 +230,8 @@ def make(conn: db.Conn, t: db.Id, grade: str, ask: machines.Ask, max_rupees: flo
                          description=f"No lesson could be made for {target.code}")  # fmt: skip
             rep.refused += 1
             rep.faults.append(f"{target.code}: {why}")
+        if done:
+            done()
     return rep
 
 
