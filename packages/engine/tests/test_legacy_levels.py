@@ -2,6 +2,7 @@
 
 import json
 import os
+from collections import Counter
 
 import pytest
 
@@ -19,13 +20,26 @@ def conn():
         c.rollback()
 
 
-def test_a_sum_is_levelled_by_its_numbers_and_other_kinds_by_the_bank(conn):
+def test_a_sum_is_levelled_by_its_numbers_and_other_kinds_as_the_bank_levels_them(conn):
     where = where_they_go(conn)
-    easy, rule = L.level_of({"kind": "bare", "op": "+", "a": 3, "b": 4}, where)
-    assert rule == "numbers" and easy in ("Easy", "Medium", "Hard", "Advance")
-    assert L.level_of({"kind": "word", "op": "+", "a": 246, "b": 26}, where) == ("Advance", "kind:word")
-    assert L.level_of({"kind": "missing", "question": "47 + ___ = 100"}, where) == ("Advance", "kind:missing")
-    assert L.level_of({"kind": "bare", "question": "What is the value of the digit 7?"}, where) == (
+    _, rule = L.level_of({"kind": "bare", "op": "+", "a": 3, "b": 4}, "ADD.1D1D", where, {})
+    assert rule == "numbers"
+    learnt = {
+        ("word", "S", "Easy"): Counter({"Medium": 3, "Advance": 1}),
+        ("word", "S"): Counter({"Hard": 9}),
+        ("word",): Counter({"Advance": 1}),
+    }
+    assert L.level_of({"kind": "word", "op": "+", "a": 3, "b": 4}, "S", where, learnt)[0] in (
+        "Medium",
+        "Hard",
+    )
+    assert L.level_of({"kind": "word", "question": "x"}, "S", where, learnt) == ("Hard", "bank:skill:word")
+    assert L.level_of({"kind": "word", "question": "x"}, "T", where, learnt) == ("Advance", "bank:kind:word")
+    assert L.level_of({"kind": "missing", "question": "47 + ___ = 100"}, "T", where, {}) == (
+        "Advance",
+        "default:missing",
+    )
+    assert L.level_of({"kind": "bare", "question": "What is the value of the digit 7?"}, "T", where, {}) == (
         "Medium",
         "kind:bare",
     )
@@ -50,7 +64,9 @@ def test_apply_sets_only_missing_levels_and_marks_them(conn):
     assert [r["id"] for r in rows] == [ids[0]], "a question that has a level is not planned"
     assert L.apply(conn, rows) == 1
     got = conn.execute("select difficulty, tags from item where id = %s", (ids[0],)).fetchone()
-    assert got["difficulty"] == "Advance" and got["tags"]["level_by"] == "estimate"
+    assert (
+        got["difficulty"] in ("Easy", "Medium", "Hard", "Advance") and got["tags"]["level_by"] == "estimate"
+    )
     assert (
         conn.execute("select difficulty from item where id = %s", (ids[1],)).fetchone()["difficulty"]
         == "Easy"
@@ -58,5 +74,5 @@ def test_apply_sets_only_missing_levels_and_marks_them(conn):
 
 
 def test_check_scores_the_rules_on_the_bank(conn):
-    agree = L.check(conn, sample=200)
+    agree = L.check(conn)
     assert sum(agree.values()) > 0

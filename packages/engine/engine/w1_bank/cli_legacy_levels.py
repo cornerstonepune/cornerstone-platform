@@ -19,7 +19,9 @@ def legacy_levels_cmd(
         agree = legacy_levels.check(conn)
         for fmt in sorted({f for f, _ in agree}):
             n = agree[(fmt, True)] + agree[(fmt, False)]
-            typer.echo(f"check {fmt}: {agree[(fmt, True)]} of {n} bank questions get the level they have")
+            typer.echo(
+                f"check {fmt}: {agree[(fmt, True)]} of {n} bank questions (the half not learnt from) get the level they have"
+            )
         rows = legacy_levels.plan(conn)
         for (band, level, rule), n in sorted(
             Counter((r["band"], r["level"], r["rule"]) for r in rows).items()
