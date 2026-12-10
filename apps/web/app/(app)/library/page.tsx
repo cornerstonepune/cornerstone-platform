@@ -233,10 +233,15 @@ export default async function LibraryPage({ searchParams }: Props) {
                 {rows.map((it) => (
                   <tr key={it.item_key}>
                     <td className="min-w-60" data-label="Question">
-                      <Link href={`/setup/question-bank/${it.item_key}`} className="block text-[var(--ink)]">
-                        <Question it={it} />
-                      </Link>
-                      {caption(it) ? <span className="note mt-[var(--space-1)] block">{caption(it)}</span> : null}
+                      {/* the question, then its skill line under it: one cell of two lines (the probe's rich cell, div > div) */}
+                      <div>
+                        <div>
+                          <Link href={`/setup/question-bank/${it.item_key}`} className="block text-[var(--ink)]">
+                            <Question it={it} />
+                          </Link>
+                        </div>
+                        {caption(it) ? <div className="note mt-[var(--space-1)]">{caption(it)}</div> : null}
+                      </div>
                     </td>
                     {oneNumber(it) ? (
                       <td className="num" data-label="Answer">{it.responses[0].answer}</td>
