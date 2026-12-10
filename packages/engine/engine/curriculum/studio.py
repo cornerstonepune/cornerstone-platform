@@ -68,7 +68,9 @@ def _made(conn: db.Conn, tenant: db.Id, step: dict, build: dict) -> dict[str, An
             (tenant, build["id"], step["key"], table),
         )
     }
-    out["accuracy"] = len(machine - fixed) / len(machine) if machine else None
+    # a machine row a person removed is gone from the table but still counts as made: the machine made it wrong
+    made = machine | fixed
+    out["accuracy"] = len(machine - fixed) / len(made) if made else None
     if any(r["status"] for r in found):
         by_status: dict[str, int] = {}
         for r in found:
@@ -208,26 +210,43 @@ def build(conn: db.Conn, tenant: db.Id, build_id: str) -> dict[str, Any] | None:
     return found
 
 
+def _reword(conn: db.Conn, tenant: db.Id, key: str, change: dict) -> tuple[str, Any, Any]:
+    """Step 3, an answer: objective `key` takes `change["wording"]`."""
+    was = conn.execute("select title from learning_objective where tenant_id = %s and code = %s", (tenant, key)).fetchone()
+    conn.execute("update learning_objective set title = %s where tenant_id = %s and code = %s", (change["wording"], tenant, key))
+    return "learning_objective", {"wording": was["title"]}, {"wording": change["wording"]}
+
+
+def _relink(conn: db.Conn, tenant: db.Id, key: str, change: dict) -> tuple[str, Any, Any]:
+    """Step 4, a mapping: link `key` (`lo/framework/statement`) removed."""
+    lo, fw, st = key.split("/", 2)
+    was = conn.execute(
+        "delete from objective_statement where tenant_id = %s and lo_code = %s and framework_code = %s"
+        " and statement_code = %s returning statement_code, relation",
+        (tenant, lo, fw, st),
+    ).fetchone()
+    return "objective_statement", {"statement": was["statement_code"], "fit": was["relation"]}, None
+
+
+_FIXES = {("objectives", "answer"): _reword, ("link", "mapping"): _relink}
+
+
 def fix(conn: db.Conn, tenant: db.Id, by: db.Id, *, build_id: str, step: str, kind: str, key: str, change: dict) -> str:
     """One person's fix to what a step made, in the caller's transaction: the real row changes as that person's change
     (kept in `change_log` where the table keeps history) and one row joins the fix log. Returns the fix's id.
-    Step 3, an answer: `key` an objective's code, `change` {"wording"}."""
+    Step 3, an answer: `key` an objective's code, `change` {"wording"}. Step 4, a mapping: `key` a link's
+    `lo/framework/statement`, `change` {"action": "remove"}."""
     history.by(conn, f"staff:{by}", "a fix in the Curriculum Studio")
-    before = conn.execute(
-        "select title from learning_objective where tenant_id = %s and code = %s", (tenant, key)
-    ).fetchone()
-    conn.execute(
-        "update learning_objective set title = %s where tenant_id = %s and code = %s", (change["wording"], tenant, key)
-    )
+    table, before, after = _FIXES[(step, kind)](conn, tenant, key, change)
     return record_fix(
         conn,
         tenant,
         build_id=build_id,
         step_key=step,
-        target_table="learning_objective",
+        target_table=table,
         target_key=key,
         kind=kind,
-        before={"wording": before["title"]},
-        after={"wording": change["wording"]},
+        before=before,
+        after=after,
         by=by,
     )
