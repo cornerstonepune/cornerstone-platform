@@ -201,3 +201,21 @@ def test_pausing_a_running_step_stops_it_after_the_item_in_hand_and_the_step_sho
     step = _step(client, lead, made["id"], "lessons")
     assert [a["lo"] for a in step["answers"] if a["lo"] in ("TST-LO-5", "TST-LO-6")] == ["TST-LO-5"]
     assert (step["run"]["state"], step["run"]["done"]) == ("paused", 1)
+
+
+def test_a_second_start_of_a_step_already_running_is_refused_and_a_later_one_runs(engine, monkeypatch):
+    client, conn = engine
+    made = studio_rows.a_build(conn)
+    _in_scope(conn)
+    _waiting_for_a_lesson(conn, "TST-LO-5")
+    lead = _lead(conn)
+    second = []
+
+    def again(about):
+        if not second:  # the lead presses Start again while the lesson is being written
+            second.append(_start(client, lead, made["id"], "lessons").status_code)
+
+    model(monkeypatch, during=again)
+    _start(client, lead, made["id"], "lessons")
+    assert second == [409]
+    assert _start(client, lead, made["id"], "lessons").status_code == 202  # the first has finished
