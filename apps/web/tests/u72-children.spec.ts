@@ -137,30 +137,22 @@ test("8 · the peek is newest first with who and when; Escape closes it and focu
   await expect(opener).toBeFocused();
 });
 
-test("9 · each card shows the Sr. No. and the first name, no photo, in Sr. No. order, 8 to a row at 1440 and 3 at 400", async ({ page }) => {
+test("9 · each row shows the Sr. No. and the first name, no photo, in Sr. No. order", async ({ page }) => {
   await page.goto(`/children/${classA}?group=class`);
-  const squares = page.locator(".b-sq");
-  await expect(squares).toHaveCount(NAMES_A.length);
-  expect(await squares.locator(".b-no").allInnerTexts()).toEqual(NAMES_A.map((_, i) => String(i + 1)));
-  await expect(squares.first()).toContainText(NAMES_A[0].split(" ")[0]); // the card is Sr. No. and first name (page charter B5)
+  const rows = page.locator('main table[aria-label$="by Sr. No."] tbody tr[data-roll]');
+  await expect(rows).toHaveCount(NAMES_A.length);
+  expect(await rows.evaluateAll((els) => els.map((e) => e.getAttribute("data-roll")))).toEqual(NAMES_A.map((_, i) => String(i + 1)));
+  await expect(rows.first()).toContainText(NAMES_A[0].split(" ")[0]); // the row is Sr. No. and first name (page charter B5)
   await expect(page.locator("main img")).toHaveCount(0);
-  const perRow = async () => {
-    await page.waitForLoadState("networkidle");
-    const ys = await squares.evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().y)));
-    return ys.filter((y) => y === ys[0]).length;
-  };
-  expect(await perRow()).toBe(8);
-  await page.setViewportSize({ width: 400, height: 900 });
-  expect(await perRow()).toBe(3);
 });
 
-test("10 · the tiles equal the cards by state; a card with no state is 'not seen yet', never 'not secure'", async ({ page }) => {
+test("10 · the tiles equal the rows by state; a row with no state is 'not seen yet', never 'not secure'", async ({ page }) => {
   await page.goto(`/children/${classA}`);
   const n = (await page.locator("[data-panel=summary] [data-block=StatTile] .b-stat-n").allInnerTexts()).map(Number);
   expect(n.reduce((a, b) => a + b, 0)).toBe(NAMES_A.length);
-  const unseen = page.locator('main .b-sq[data-state="unseen"]');
-  expect(await unseen.count()).toBeLessThanOrEqual(n[3]);
-  await expect(unseen.first()).toContainText("not seen yet");
+  const unseen = page.locator('main tr[data-scale="notSeenYet"]');
+  await expect(unseen).toHaveCount(n[3]);
+  if (n[3]) await expect(unseen.first()).toContainText("not seen yet");
   await expect(page.locator("body")).not.toContainText(/not secure/i);
 });
 
