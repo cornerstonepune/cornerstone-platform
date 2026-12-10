@@ -89,9 +89,10 @@ export default async function AcrossPage({ searchParams }: { searchParams: Promi
                 value: (c) => c.stages.length,
                 cell: (c) =>
                   c.stages.length ? (
+                    // a subject and its chips on one line, so a class row stays one row high (live sweep, 10 Dec: 54 px rows)
                     <ul className="grid gap-1">
                       {c.stages.map((s) => (
-                        <li key={s.subject} data-stage={s.subject}>
+                        <li key={s.subject} data-stage={s.subject} className="flex flex-wrap items-center gap-x-[var(--space-1)]">
                           <span className="b-label">{s.subject}</span> <StageChips s={s} />
                         </li>
                       ))}

@@ -8,7 +8,6 @@ import { DataTable } from "@/components/data-table";
 import { FilterBar } from "@/components/filter-bar";
 import { showOnly } from "./children-tab";
 import { EmptyState } from "@/components/empty-state";
-import Link from "@/components/link";
 import { StatTiles } from "@/components/stat-tile";
 import { StatusChip } from "@/components/status-chip";
 import { shortDate } from "@/lib/queries-coordinator";
@@ -23,11 +22,6 @@ import { childNames, say, type ChildRow, type ClassRow, type Overview, type Reas
 // three letters always ("Sep 26", never en-GB's "Sept 26"), so a month heading never wraps
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const MONTH = (m: string) => `${MONTHS[Number(m.slice(5, 7)) - 1]} ${m.slice(2, 4)}`;
-const lastDay = (m: string) => {
-  const d = new Date(`${m}-01T00:00:00Z`);
-  d.setUTCMonth(d.getUTCMonth() + 1, 0);
-  return d.toISOString().slice(0, 10);
-};
 // a reason as a short chip, so a child's reasons sit on one line ("Under 85%", "Away 16 days running", "Most Mondays", "Late 6 times")
 const SHORT: Record<Reason, (detail: string, watchPct: number) => string> = {
   under: (_d, pct) => `Under ${pct}%`,
@@ -125,12 +119,8 @@ export async function OverviewTab({ ov, email, names, at, load, reg, prev, why }
       width: "4.5rem",
       num: true,
       value: (c) => (c.months[m] == null ? null : say(c.months[m])),
-      cell: (c) =>
-        c.months[m] == null ? null : (
-          <Link href={at({ tab: "children", class: c.class_id, from: `${m}-01`, to: lastDay(m) })}>
-            <PctBlock p={c.months[m]!} watch={ov.watch_pct} />
-          </Link>
-        ),
+      // plain figures, not links: seventy month links on one screen (live sweep, 10 Dec); the Children tab takes a class and dates
+      cell: (c) => (c.months[m] == null ? null : <PctBlock p={c.months[m]!} watch={ov.watch_pct} />),
     })),
   ];
 
@@ -178,7 +168,7 @@ export async function OverviewTab({ ov, email, names, at, load, reg, prev, why }
       {watching ? null : (
       <section aria-label="Classes" className="grid gap-[var(--space-2)]">
         <h2>Classes</h2>
-        <p className="text-[var(--ink-muted)]">Percent present of marked days: this term, the last eight weeks, and each month. Green from 90%, amber from {ov.watch_pct}%, red below. A month cell opens that class&apos;s children for the month.</p>
+        <p className="text-[var(--ink-muted)]">Percent present of marked days: this term, the last eight weeks, and each month. Green from 90%, amber from {ov.watch_pct}%, red below.</p>
         {ov.weekdays.length ? (
           <p aria-label="By weekday, whole school" className="flex flex-wrap items-baseline gap-x-[var(--space-3)] gap-y-[var(--space-1)]">
             <span className="text-[var(--ink-muted)]">By weekday, whole school:</span>

@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/data-table";
 import { DetailPanel, parseOpen } from "@/components/detail-panel";
 import { EmptyState } from "@/components/empty-state";
+import { GradeChip } from "@/components/grade-chip";
+import { gradesByLabel } from "@/lib/class-grades";
 import { FilterBar } from "@/components/filter-bar";
 import { StackBar } from "@/components/stack-bar";
 import type { Stat } from "@/components/stat-tile";
@@ -81,6 +83,34 @@ export default async function ReportsScreen({ searchParams }: Props) {
     // consent is the coordinator's alone to see (the school's access rule), so an educator's summary has no consent tile
     ...(coordinator ? [{ id: "consent", n: noConsent, line: "consent missing: a report cannot be sent until a parent's consent is recorded", tone: noConsent ? ("act" as const) : undefined }] : []),
     { id: "sent", n: sent, line: "reports sent this term, with both approvals and consent", href: sent ? href({ state: "sent", open: undefined }) : undefined },
+  ];
+
+  // several classes and nothing narrowed: one row a class, its counts in columns (live sweep, 10 Dec: every child of every class ran to
+  // 10.8 screens). A class opens its children; a filter or a ticked list shows the children as before.
+  const byClass = classes.length > 1 && !f.class && !f.state && !only.length && !open;
+  type ClassRow = { section: string; band: string; children: number; waiting: number; approved: number; noConsent: number; sent: number };
+  const classRows: ClassRow[] = byClass
+    ? classes.map((section) => {
+        const kids = all.filter((r) => r.section === section);
+        return {
+          section,
+          band: kids[0]?.band ?? "",
+          children: kids.length,
+          waiting: kids.reduce((n, r) => n + r.lines.drafted + (coordinator ? r.lines.educator : 0), 0),
+          approved: kids.filter((r) => totalLines(r) > 0 && r.lines.coordinator === totalLines(r)).length,
+          noConsent: kids.filter((r) => r.consent && r.consent !== "given").length,
+          sent: kids.filter((r) => r.sent_at).length,
+        };
+      })
+    : [];
+  const gradeOf = byClass ? await gradesByLabel(classes) : new Map<string, string>();
+  const classColumns: Column<ClassRow>[] = [
+    { key: "class", label: "Class", width: "11rem", keep: true, value: (c) => classWords(g, c.band, c.section), cell: (c) => <GradeChip grade={gradeOf.get(c.section) ?? ""} label={classWords(g, c.band, c.section)} href={href({ class: c.section })} /> },
+    { key: "children", label: "Children", num: true, width: "7rem", value: (c) => c.children },
+    { key: "waiting", label: coordinator ? "Lines waiting for you" : "Lines to approve", num: true, width: "11rem", value: (c) => c.waiting, tone: (c) => (c.waiting ? "wait" : null) },
+    { key: "approved", label: "Reports approved", num: true, width: "10rem", value: (c) => c.approved },
+    ...(coordinator ? [{ key: "consent", label: "Consent missing", num: true, width: "10rem", value: (c: ClassRow) => c.noConsent, tone: (c: ClassRow) => (c.noConsent ? ("act" as const) : null) }] : []),
+    { key: "sent", label: "Sent", num: true, width: "6rem", value: (c) => c.sent },
   ];
 
   const columns: Column<ReportsRow>[] = [
@@ -185,7 +215,9 @@ export default async function ReportsScreen({ searchParams }: Props) {
           <Link href={href({ open: undefined })}>Show every child again</Link>
         </p>
       ) : null}
-      {rows.length === 0 ? (
+      {byClass ? (
+        <DataTable label="Classes" columns={classColumns} rows={classRows} rowKey={(c) => c.section} more={{ page: 1, href: () => HERE }} limit={classRows.length} wide tableClass="words" />
+      ) : rows.length === 0 ? (
         <EmptyState>No report lines drafted yet</EmptyState>
       ) : (
         <DataTable

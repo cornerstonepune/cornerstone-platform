@@ -25,3 +25,12 @@
   (u96 pins it; Nimish locked the page 22 Oct); its trail already reads Children › Across every class.
 - /attendance Today: Classes table full width (wide); the empty "Away, and no parent has told us" box shows only when a child is in it.
 - Everyone to watch stays one of the reason tags (u190 pins it); each reason tag filters the one table.
+
+## Live sweep 10 Dec 23:20 IST (sweep thread) and fixes
+- Children "1 notes": the strip's words take the singular.
+- Reports (10.8 screens): with several classes and nothing chosen, one row a class (GradeChip -> ?class=); a class shows its children.
+- Across tall rows: a subject and its stage chips on one line.
+- Attendance overview 58 links: month cells are plain figures.
+- u190 #7 reads the "Away, and no parent has told us" region on a day with none: the region stays, as one quiet line.
+- Known: u24 "a child's page shows their newest papers" expects Their papers on the child page's first tab; since PR 1454 it is the
+  Papers tab (?tab=papers). Needs a plan-branch test change (Nimish's OK). u74 #1 fails on main too (row order), not this PR's.
