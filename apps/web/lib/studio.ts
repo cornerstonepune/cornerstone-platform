@@ -8,7 +8,7 @@ export type StepKind = "code" | "ai" | "person" | "gate";
 export type Step = { key: string; ord: number; name: string; kind: StepKind; count: number | null };
 export type Build = { id: string; subject: string; grade: string; source_kind: string; source_ref: string; strands: string[]; started_at: string; steps: Step[] };
 
-/** Every build of the school, as the engine gives them for `actor` (the signed-in person's email; the engine checks the `studio` right). */
+/** Every build of the school, as the engine gives them for `actor` (the signed-in person's email; the engine checks the `curriculum` right). */
 export async function builds(actor: string): Promise<Build[]> {
   const res = await engineGet(`/studio/builds?actor=${encodeURIComponent(actor)}`);
   if (!res.ok) throw new EngineDown("The engine could not give the Studio's builds. Try again in a minute.");
