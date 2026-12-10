@@ -6,6 +6,8 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 - Kit fix (claude/project-thread-4qpggu, PR 1419): trail.tsx no longer hides on a top-level page; it shows back/forward + "Group › Page" (Teaching › Assessments) (P7 "no breadcrumb" on /children/assessments and every nested top-level route).
 - Pages PR next on plan/ux-b2-assessments: Assessments = one table, grade switch, topic groups, typed next action, ticks print. Then [key], [roll], report, upload, across, library, taxonomy, materials review.
 
+## SectionTabs, a kit part (thread "Redesign fees, money and stock pages", B5, 10 Dec)
+- `components/section-tabs.tsx` `SectionTabs({ part, label, tabs, keep?, hide? })`: one link-tab row for a part of the site (current tab = longest matching path; `also` lights a tab for more paths; `keep` carries search params; `data-<part>-tabs`). Replaces money-tabs.tsx and stock-tabs.tsx (deleted). Fees, child page, parent and setup batches use it for their tab rows.
 ## Section, a kit part (thread "Redesign office and help pages", B7, 10 Dec, plan/ux-section)
 - `components/section.tsx` `Section({ title, count, why, aside, label, id })` + blocks.css `.b-sec*`: the samples' `.sec` (h2 17 px, count, why line, link right), content on white in no box. Use it instead of `Panel` (a Card, which fails P5 on list pages). DESIGN.md parts table lists it. Pages adopt it in their batch PRs.
 
