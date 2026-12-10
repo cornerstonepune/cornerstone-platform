@@ -34,3 +34,8 @@ Nimish read the G2 pack whole (all 29 drafts the checker passed, `/mnt/project-f
 
 So `engine curriculum lessons-sign --grade G2 --by <signer> --read-drafts` (run `lessons_sign_read_g2`) makes the grade's drafts live along with its checked lessons, under the ADR 0200 exception: named signer only, flag on, each marked pre-educator. Run it before any new drafts of that grade are written, so only what he read goes live. Without `--read-drafts` a draft is still never signed.
 Goal: `test_the_signer_who_read_the_drafts_whole_makes_them_live_and_no_one_else_can`.
+
+## Amendment 2, 10 Dec 2026: every grade's drafts go live on his word
+
+Nimish, 21:44 IST: "lessons - i told you to instill into the database. you have my permission." He reads no further packs: every G1–G4 lesson the maker and its checker pass goes live in his name, marked pre-educator, under the ADR 0200 exception. Runs `lessons_sign_drafts_g1` … `_g4` run `lessons-sign --read-drafts` for each grade once its writing is done. The checker still gates: a refused lesson is never written, so never signed. Educators review each lesson once the exception is switched off.
+Goal: `test_the_signer_who_read_the_drafts_whole_makes_them_live_and_no_one_else_can`.
