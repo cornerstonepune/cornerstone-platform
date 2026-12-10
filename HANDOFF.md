@@ -7,7 +7,7 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 - No more pages: receipts, bank tally, My claims, To approve/To pay, stock on hand. Card piles are DataTable grids (the name opens the panel); u120/u121/u123 follow.
 - DataTable: the select-many tick column now counts in the table's width (a table with ticks was cut off sideways).
 - Open: /fees/[family] full account Reverse/Correct act at once with no review step (P14, Nimish's money rule); the Details window already has review + confirm (ChangeLine, FixPayment). Next ticket: use those there.
-- u121 "worst case at 400 px" fails on main: trail Back/Forward are 32 px (kit, B2 told).
+- u121 "worst case at 400 px" needed 44 px Back/Forward: fixed by kit PR 1419.
 
 ## UX batch B2, assessments (thread "Redesign assessments pages", 10 Dec)
 - Kit fix (claude/project-thread-4qpggu, PR 1419): trail.tsx no longer hides on a top-level page; it shows back/forward + "Group › Page" (Teaching › Assessments) (P7 "no breadcrumb" on /children/assessments and every nested top-level route).
@@ -15,6 +15,7 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
 ## SectionTabs, a kit part (thread "Redesign fees, money and stock pages", B5, 10 Dec)
 - `components/section-tabs.tsx` `SectionTabs({ part, label, tabs, keep?, hide? })`: one link-tab row for a part of the site (current tab = longest matching path; `also` lights a tab for more paths; `keep` carries search params; `data-<part>-tabs`). Replaces money-tabs.tsx and stock-tabs.tsx (deleted). Fees, child page, parent and setup batches use it for their tab rows.
+
 ## Section, a kit part (thread "Redesign office and help pages", B7, 10 Dec, plan/ux-section)
 - `components/section.tsx` `Section({ title, count, why, aside, label, id })` + blocks.css `.b-sec*`: the samples' `.sec` (h2 17 px, count, why line, link right), content on white in no box. Use it instead of `Panel` (a Card, which fails P5 on list pages). DESIGN.md parts table lists it. Pages adopt it in their batch PRs.
 
