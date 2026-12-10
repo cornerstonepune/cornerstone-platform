@@ -1,17 +1,20 @@
 import { sql } from "./db";
 import { staffList } from "./queries";
+import { taughtAs } from "./taught-as";
 
 // The sign-off page's reads (#1360): what the machine linked to the Cambridge statements of one grade, split into what needs the signer,
 // what looks fine, and the objectives with no code; the question kinds tagged to objectives; and who signed when. Counted from the tables;
 // the rules (an odd link) are read here and the writes are the engine's (`/curriculum/sign-off`). The Cambridge words are read, never stored.
 
-export type Link = { lo: string; title: string; relation: string; source: string; framework: string; statement: string; printed: string; level: string; words: string };
+export type Link = { lo: string; title: string; taught_as: string | null; relation: string; source: string; framework: string; statement: string; printed: string; level: string; words: string };
 export type Odd = { link: Link; why: string };
 export type Kind = {
   key: string; // "<skill set>/<template>"
   status: "checked" | "sent_back" | "live";
   lo: string;
   title: string;
+  /** The kind's topic name in the skill map, the name educators taught it under ("Taught as"). */
+  taught: string | null;
   reason: string;
   examples: string[];
   options: { code: string; title: string }[];
@@ -73,7 +76,7 @@ export async function signoff(gradeAsked: string | undefined): Promise<Signoff |
       from framework_statement where framework_code = any(${frameworks}) and kind = any(${kinds}) and level_code = any(${levels})
       order by framework_code, ord nulls last, code`,
     sql<Row[]>`
-      select os.lo_code as lo, lo.title, os.relation, os.source, os.framework_code as framework, os.statement_code as statement,
+      select os.lo_code as lo, lo.title, ${taughtAs("lo")} as taught_as, os.relation, os.source, os.framework_code as framework, os.statement_code as statement,
         coalesce(s.printed_code, s.code) as printed, s.level_code as level, coalesce(s.text, '') as words, 0 as objectives
       from objective_statement os
       join learning_objective lo on lo.tenant_id = os.tenant_id and lo.code = os.lo_code and not lo.retired and lo.band = ${grade} and lo.subject_code = ${subject}
@@ -89,9 +92,12 @@ export async function signoff(gradeAsked: string | undefined): Promise<Signoff |
       order by lo.code`,
     sql<(Omit<Kind, "key" | "examples" | "options"> & { skill_set_code: string; template: string; examples: { stem: string | null; fmt: string; spec: Record<string, unknown> }[]; options: { code: string; title: string }[] })[]>`
       select q.skill_set_code, q.template, q.status, q.lo_code as lo, lo.title, q.reason,
+        (select s.name from skill s where s.tenant_id = q.tenant_id and s.code = q.skill_set_code) as taught,
         coalesce((select jsonb_agg(jsonb_build_object('stem', x.stem, 'fmt', x.fmt, 'spec', x.spec) order by x.item_key)
           from (select stem, fmt, spec, item_key from item i where i.tenant_id = q.tenant_id and i.status = 'active'
-                and i.skill_set_code = q.skill_set_code and i.template = q.template order by item_key limit 2) x), '[]') as examples,
+                and i.template = q.template and (i.skill_set_code = q.skill_set_code or i.skill_set_code is null and q.template = 'legacy'
+                  and i.rung_code = (select k.rung_code from skill k where k.tenant_id = q.tenant_id and k.code = q.skill_set_code))  -- ADR 0201
+                order by item_key limit 2) x), '[]') as examples,
         case when q.status <> 'sent_back' then '[]'::jsonb else coalesce((select jsonb_agg(o order by o->>'code') from (
           select distinct jsonb_build_object('code', o.code, 'title', o.title) as o from skill_registry_link l
           join learning_objective_skill los on los.tenant_id = l.tenant_id and los.skill_code = l.registry_skill
@@ -123,7 +129,7 @@ export async function signoff(gradeAsked: string | undefined): Promise<Signoff |
   const unheld = sts.filter((s) => !byStatement.has(`${s.framework}/${s.statement}`));
 
   const kindOf = (r: (typeof kindRows)[number]): Kind => ({
-    key: `${r.skill_set_code}/${r.template}`, status: r.status, lo: r.lo, title: r.title, reason: r.reason,
+    key: `${r.skill_set_code}/${r.template}`, status: r.status, lo: r.lo, title: r.title, taught: r.taught, reason: r.reason,
     examples: r.examples.map(printed), options: r.options,
   });
   const signed = kindRows.filter((r) => r.status === "live");
