@@ -2700,6 +2700,11 @@
       "key": "curriculum.lesson.single_signer_until_educators",
       "description": "ADR 0195 amendment, Nimish 9 Dec 2026 23:05 IST: true lets the subject's named signer alone make a checked lesson live, marked pre_educator. Switch to false once educators sign on the portal; pre-educator lessons then go to their educators for the G2 signature.",
       "value": true
+    },
+    {
+      "key": "curriculum.lessons.unscored_drafts",
+      "description": "ADR 0202, Nimish 10 Dec 2026: true lets the lesson maker run before its prompt has passed its score, writing every lesson as an unsigned DRAFT (never checked, so never signable live) for his blind read of 30. Switch to false once skill.lesson passes its bars.",
+      "value": true
     }
   ]
 }

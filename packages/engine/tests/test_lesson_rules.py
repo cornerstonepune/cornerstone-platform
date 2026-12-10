@@ -158,7 +158,7 @@ def test_engage_kind_and_minutes():
 def test_steps_count_and_words():
     rule_fires("0 steps", **with_steps("understand", []))
     rule_fires("7 steps", **with_steps("understand", ["Show blocks."] * 7))
-    rule_fires("words; at most 25", **with_steps("understand", ["Show " + "blocks " * 30]))
+    rule_fires("words; at most 35", **with_steps("understand", ["Show " + "blocks " * 40]))
 
 
 def test_minutes():

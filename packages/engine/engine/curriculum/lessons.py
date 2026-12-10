@@ -202,6 +202,9 @@ def make(conn: db.Conn, t: db.Id, grade: str, ask: machines.Ask, max_rupees: flo
     todo, waiting = plan(conn, t, grade, sk, lo, limit)
     rep = Report(lessons=len(todo), waiting=waiting)
     _, worst = _worst(conn, sk)
+    status = (
+        "draft" if drafting(conn, sk, t) else "checked"
+    )  # ADR 0202: an unscored prompt's lessons are never signable
 
     def counted(purpose: str, variables: dict[str, Any], about: str) -> dict[str, Any]:
         rep.calls += 1
@@ -215,7 +218,7 @@ def make(conn: db.Conn, t: db.Id, grade: str, ask: machines.Ask, max_rupees: flo
             break
         out = machines.write(sk, target.inputs, counted, about=target.code)
         if out.status == "ok" and out.output:
-            _write_lesson(conn, t, sk, target, out.output)
+            _write_lesson(conn, t, sk, target, out.output, status)
             rep.checked += 1
         else:
             why = "; ".join(out.faults)
@@ -226,7 +229,8 @@ def make(conn: db.Conn, t: db.Id, grade: str, ask: machines.Ask, max_rupees: flo
     return rep
 
 
-def _write_lesson(conn: db.Conn, t: db.Id, sk: dict[str, Any], target: Target, out: dict[str, Any]) -> None:
+def _write_lesson(conn: db.Conn, t: db.Id, sk: dict[str, Any], target: Target, out: dict[str, Any],
+                  status: str = "checked") -> None:  # fmt: skip
     connect = {k: v for k, v in out["connect"].items() if k != "book_page" or v}
     m = out["misconception"]
     version = sk["version"]
@@ -234,18 +238,26 @@ def _write_lesson(conn: db.Conn, t: db.Id, sk: dict[str, Any], target: Target, o
         "insert into lesson (tenant_id, code, unit_code, lo_code, ord, title, outcome, prior_knowledge, keywords,"
         " engage_kind, engage, understand, connect, misconception, response, materials, minutes, as_made, status,"
         " made_by, checked_by) values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s,"
-        " 'checked', %s, %s)",
+        " %s, %s, %s)",
         (
             t, f"{target.code}.L1", target.unit_code, target.code, target.ord, out["title"], out["outcome"],
             ", ".join(out["prior"]), out["keywords"], out["engage_kind"], json.dumps(out["engage"]),
             json.dumps(out["understand"]), json.dumps(connect), f"{m['code']}: {m['says']}", m["response"],
-            out["materials"], out["minutes"], json.dumps(out),
+            out["materials"], out["minutes"], json.dumps(out), status,
             f"{skill_spec.purpose(SKILL)} v{version}", f"{skill_spec.purpose(SKILL, True)} v{version}",
         ),
     )  # fmt: skip
 
 
 FLAG_KEY = "curriculum.lesson.single_signer_until_educators"
+DRAFTS_KEY = "curriculum.lessons.unscored_drafts"
+
+
+def drafting(conn: db.Conn, sk: dict[str, Any], t: db.Id | None = None) -> bool:
+    """ADR 0202: the prompt has not passed its score (SKILL.md not active) and the flag lets it write drafts anyway."""
+    return not sk.get("active") and settings.config(conn, DRAFTS_KEY, tenant=t) is True
+
+
 _SIGN = """
 update lesson l set status = 'live', signed_by = %(who)s, signed_at = now(), pre_educator = true, updated_at = now()
 from learning_objective o
@@ -275,7 +287,7 @@ _SAMPLE = """
 select l.code, l.lo_code, o.title as objective, l.title, l.outcome, l.engage_kind, l.engage, l.understand, l.connect,
        l.misconception, l.response, l.materials, l.minutes, l.keywords
 from lesson l join learning_objective o on o.tenant_id = l.tenant_id and o.code = l.lo_code
-where l.tenant_id = %(t)s and o.band = %(grade)s and l.status = 'checked'
+where l.tenant_id = %(t)s and o.band = %(grade)s and l.status in ('checked', 'draft')
 order by md5(l.code || %(seed)s) limit %(n)s"""
 
 

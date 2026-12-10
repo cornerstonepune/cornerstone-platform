@@ -106,12 +106,16 @@ def run_lessons(grade: str, lo: str | None, limit: int | None, estimate_only: bo
         )
         if estimate_only:
             return
+        sk = lessons.skill()
+        version = (
+            sk["version"] if lessons.drafting(conn, sk, t) else None
+        )  # ADR 0202: drafts from the unscored prompt
         r = lessons.make(
-            conn, t, grade, machines.model_ask(conn, None, stage), max_rupees, lo=lo, limit=limit
+            conn, t, grade, machines.model_ask(conn, version, stage), max_rupees, sk, lo=lo, limit=limit
         )
         conn.commit()
     typer.echo(
-        f"  {r.checked} checked, {r.refused} refused, {r.left} left; {r.calls} calls, ₹{r.rupees:.0f}"
+        f"  {r.checked} {'drafts (unscored prompt, unsigned)' if version else 'checked'}, {r.refused} refused, {r.left} left; {r.calls} calls, ₹{r.rupees:.0f}"
         + (f"; stopped: {r.stopped}" if r.stopped else "")
     )
     for f in r.faults:
