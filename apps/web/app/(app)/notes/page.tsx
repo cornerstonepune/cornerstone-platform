@@ -150,7 +150,7 @@ export default async function Notes({ searchParams }: { searchParams: Promise<Q>
             extras={{ attrs: (n): Record<string, string> => (chosen?.id === n.note_id ? { "data-selected": "" } : {}) }}
             columns={[
               { key: "when", label: "When", value: when },
-              { key: "activity", label: "Activity", value: title, cell: (n) => <OpenNote href={openHref(n.note_id)} id={n.note_id}>{title(n)}</OpenNote> },
+              { key: "activity", label: "Activity", value: title, cell: (n) => <span className="font-semibold">{title(n)}</span> },
               { key: "class", label: "Class", width: "10rem", value: (n) => n.klass },
               { key: "by", label: "By", width: "6rem", value: (n) => (n.typed ? "form" : "voice") },
               { key: "state", label: "State", width: "10rem", status: true, value: (n) => chipOf(n).words, cell: (n) => <StatusChip state={chipOf(n).state} words={chipOf(n).words} round /> },

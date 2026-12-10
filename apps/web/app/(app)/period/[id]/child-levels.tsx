@@ -88,12 +88,12 @@ export function ChildLevels({ sessionId, classId, day, klass, kids, levels, save
   return (
     // a flex column, not a grid: the bar below sticks to the foot of the screen, and a grid item may not leave its own cell
     <section className="flex flex-col gap-3" aria-label="Mark the class" data-child-levels onKeyDown={(e) => e.key === "Escape" && ticked.size && clear()}>
-      <div className="b-sec-h">
-        <h2>
+      <div className="flex flex-wrap items-baseline gap-x-[var(--space-3)] gap-y-[var(--space-1)]">
+        <h2 className="text-body inline-flex items-center gap-[var(--space-1)]">
           Mark the class
           <Tip term="level">Each level is a line of the activity&apos;s rubric, 0 to {Math.max(0, count - 1)}. Mark only the children who stood out; the rest are taken as Level 2, as expected.</Tip>
         </h2>
-        <p className="b-sec-why" data-default-level>
+        <p className="text-[length:var(--text-label)] text-[var(--ink-muted)]" data-default-level>
           Children you don&apos;t mark are taken as Level 2 (as expected).
         </p>
       </div>
