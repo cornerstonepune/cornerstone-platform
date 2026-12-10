@@ -156,16 +156,8 @@ async function desk(q: Q): Promise<{ body: ReactNode; panel?: ReactNode }> {
     ...(oldest == null ? [] : [{ id: "oldest", n: mins >= 60 ? Math.floor(mins / 60) : mins, line: `oldest wait in ${mins >= 60 ? "hours" : "minutes"}${aim != null ? ` · aim: ${aimWords(aim)}` : ""}`, tone: over(oldest) ? ("act" as const) : ("wait" as const) }]),
     { id: "answered", n: answered, line: "answered", href: `${HERE}?show=answered` },
   ];
-  const segments = {
-    name: "show",
-    label: "Show",
-    value: show,
-    all: { value: "waiting", label: "Waiting on us", count: n, state: n ? ("wait" as const) : undefined },
-    options: [
-      { value: "answered", label: "Answered", count: answered },
-      { value: "all", label: "All", count: rows.length },
-    ],
-  };
+  // the Show box (a select: u163 holds its chosen value to the address), each choice with its count
+  const filter = [{ name: "show", label: "Show", all: "All", required: true, value: show, options: [["waiting", `Waiting on us (${n})`], ["answered", `Answered (${answered})`], ["all", `All (${rows.length})`]] as const }];
   const shown = show === "all" ? rows : rows.filter((r) => r.state === show);
   const at = (to: Q) => {
     const p = new URLSearchParams();
@@ -203,7 +195,7 @@ async function desk(q: Q): Promise<{ body: ReactNode; panel?: ReactNode }> {
       </p>
       <StatTiles label="Parents' tickets" stats={stats} />
       <Section title={SHOW_WORDS[show]} count={shown.length} why={show === "answered" ? "Newest first. A row opens its chat beside the list." : "Longest wait first. A row opens its chat beside the list."} label="Tickets">
-        <FilterBar action={HERE} filters={[]} segments={segments} keep={{ t: t ?? undefined }} />
+        <FilterBar action={HERE} filters={filter} keep={{ t: t ?? undefined }} />
         {shown.length ? (
           <DataTable label="Parents' tickets" columns={columns} rows={shown} rowKey={(r) => String(r.id)} tone={(r) => (r.state === "waiting" ? (r.since != null && over(r.since) ? "act" : "wait") : "ok")} more={{ by: (r) => classOf(r) }} counted limit={shown.length} selected={(r) => String(r.id) === t} extras={{ attrs: (r): Record<string, string> => (String(r.id) === t ? { "aria-current": "true" } : {}) }} />
         ) : (
