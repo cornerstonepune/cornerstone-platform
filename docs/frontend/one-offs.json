@@ -21,7 +21,7 @@
 
     "app/(app)/children/assessments/reading/scans-table.tsx": 3,
 
-    "app/(app)/children/assessments/topic-view.tsx": 1,
+    "app/(app)/children/assessments/topic-view.tsx": 0,
 
     "app/(app)/children/assessments/upload/read-box.tsx": 1,
 
@@ -115,7 +115,7 @@
 
     "app/(app)/worksheets/[qr]/page.tsx": 4,
 
-    "app/(app)/worksheets/taxonomy/page.tsx": 8,
+    "app/(app)/worksheets/taxonomy/page.tsx": 0,
 
     "app/error.tsx": 1,
 

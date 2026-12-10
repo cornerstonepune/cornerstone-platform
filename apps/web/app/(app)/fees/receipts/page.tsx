@@ -1,4 +1,5 @@
 import { requireRight } from "@/lib/rights";
+import { Crumbs } from "@/components/crumbs";
 import { Screen } from "@/components/app-frame";
 import { DataTable } from "@/components/data-table";
 import { DetailPanel } from "@/components/detail-panel";
@@ -16,7 +17,7 @@ import { rupees } from "@/lib/money-format";
 import { namesMayShow } from "@/lib/queries-coordinator";
 import type { Column } from "@/lib/ux-rules";
 import { dateWords } from "@/lib/week";
-import { list, mobile, one, whatsapp, PER_PAGE, receiptsOn, type Row, yearOther, yearTotals } from "./data";
+import { list, mobile, one, whatsapp, receiptsOn, type Row, yearOther, yearTotals } from "./data";
 
 type Props = { searchParams: Promise<Record<string, string | undefined>> };
 const HERE = "/fees/receipts";
@@ -29,8 +30,7 @@ export default async function Receipts({ searchParams }: Props) {
   if (!(await requireRight("receipts"))) return <NotYours what="Receipts" right />;
   const q = await searchParams;
   const search = (q.q ?? "").trim().slice(0, 40);
-  const page = Math.max(1, Math.floor(Number(q.page)) || 1);
-  const [on, totals, other, { rows, of }, open] = await Promise.all([receiptsOn(), yearTotals(), yearOther(), list(search, page), q.r ? one(q.r, me.email) : null]);
+  const [on, totals, other, { rows }, open] = await Promise.all([receiptsOn(), yearTotals(), yearOther(), list(search), q.r ? one(q.r, me.email) : null]);
   const at = (to: Record<string, string | undefined>) => {
     const p = new URLSearchParams();
     for (const [k, v] of Object.entries({ q: search || undefined, ...to })) if (v) p.set(k, v);
@@ -40,7 +40,7 @@ export default async function Receipts({ searchParams }: Props) {
   const made = totals.n + other.cancelled;
 
   const columns: Column<Row>[] = [
-    { key: "no", label: "Receipt", keep: true, width: "9rem", value: (r) => r.no, cell: (r) => <Link href={at({ r: r.no, page: page > 1 ? String(page) : undefined })}>{r.no}</Link> },
+    { key: "no", label: "Receipt", keep: true, width: "9rem", value: (r) => r.no, cell: (r) => <Link href={at({ r: r.no })}>{r.no}</Link> },
     { key: "date", label: "Date", keep: true, width: "8rem", value: (r) => dateWords(r.paidOn) },
     { key: "family", label: "Family", keep: true, value: (r) => r.family || "—", cell: (r) => (r.family ? <EntityLink kind="family" id={r.familyId}>{r.family}</EntityLink> : "—") },
     { key: "amount", label: "Amount", keep: true, width: "8rem", num: true, value: (r) => rupees(r.amount) },
@@ -58,7 +58,7 @@ export default async function Receipts({ searchParams }: Props) {
         kind: "note",
         icon: "money",
         title: open.no,
-        closeHref: at({ page: page > 1 ? String(page) : undefined }),
+        closeHref: at({}),
         tabs: [
           {
             key: "receipt",
@@ -90,7 +90,7 @@ export default async function Receipts({ searchParams }: Props) {
   ) : undefined;
 
   return (
-    <Screen stage="Fees" title="Receipts" purpose="Made by themselves when a payment is recorded on Fees; nothing to upload. Find a receipt, print it, or send it on WhatsApp." next={null} panel={panel}>
+    <Screen stage="Fees" title="Receipts" purpose="Made when a payment is recorded on Fees. Find a receipt, print it, or send it on WhatsApp." trail={<Crumbs parts={[{ label: "Fees", href: "/fees" }]} here="Receipts" />} next={null} panel={panel}>
       <p className="m-0 mb-[var(--space-2)]">
         <strong>
           {made} receipts this year: {rupees(totals.sum)} received
@@ -114,11 +114,11 @@ export default async function Receipts({ searchParams }: Props) {
           actionsWidth="11rem"
           actions={(r) => (
             <>
-              <Button asChild variant="outline" size="sm"><Link href={at({ r: r.no, page: page > 1 ? String(page) : undefined })}>Open</Link></Button>
+              <Button asChild variant="outline" size="sm"><Link href={at({ r: r.no })}>Open</Link></Button>
               <Button asChild variant="outline" size="sm"><Link href={`${HERE}/print?r=${encodeURIComponent(r.no)}`}>Print</Link></Button>
             </>
           )}
-          columns={columns} rows={rows} rowKey={(r) => r.no} limit={PER_PAGE} more={{ page, href: (to: number) => at({ r: open?.no, page: String(to) }, ), of }} selected={(r) => r.no === open?.no} />
+          columns={columns} rows={rows} rowKey={(r) => r.no} limit={Math.max(1, rows.length)} more={{ page: 1, href: () => at({ r: open?.no }) }} selected={(r) => r.no === open?.no} />
       ) : (
         on ? (
           <EmptyState next={{ href: "/fees?drawer=new", label: "Record a payment" }}>

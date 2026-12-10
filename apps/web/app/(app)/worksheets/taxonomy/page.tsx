@@ -1,13 +1,19 @@
 import { many } from "@/lib/needs-you";
 import Link from "@/components/link";
-import { Body, PageHeader, Panel, Pill, Tile } from "@/components/parts";
+import { Screen } from "@/components/app-frame";
+import { DataTable, type Folds } from "@/components/data-table";
+import { FilterBar } from "@/components/filter-bar";
+import { DetailPanel } from "@/components/detail-panel";
+import { Tip } from "@/components/tip";
 import { requireStaff } from "@/lib/auth";
 import { deadline } from "@/lib/deadline";
 import { type Held, type TaxonomyCase, standing, taxonomyMap, worksheetsOutsideTaxonomy } from "@/lib/queries-taxonomy";
 import { needRight } from "@/lib/rights";
+import type { Column } from "@/lib/ux-rules";
 
-// The worksheet library read by the school team's taxonomy (goals/s12-worksheets-by-taxonomy.yaml): each
-// section, each case with the document's example, the level the rules set it at, and the worksheets holding it.
+// The worksheet library read by the school team's taxonomy (goals/s12-worksheets-by-taxonomy.yaml): each chapter a switch over one
+// table, each section a group in it, each case a row with the document's example, the level the rules set it at, and the worksheets
+// holding it (ADR 0213, batch B2: the kit's facts, segments and grid, nothing drawn in the page).
 
 const CHAPTERS: Record<string, string> = {
   "2": "Addition",
@@ -22,14 +28,11 @@ const CHAPTERS: Record<string, string> = {
   "11": "Finding the mistake",
 };
 
-const TONE = {
-  "on its level": "neem",
-  "across levels": "monsoon",
-  "away from its level": "terracotta",
-  "on no worksheet": "terracotta",
-} as const;
+// a case's standing as a tinted cell (Column.tone): on its level is right, across levels says nothing is wrong, the rest wait on the team
+const TONE = { "on its level": "ok", "across levels": null, "away from its level": "wait", "on no worksheet": "act" } as const;
 
 type Props = { searchParams: Promise<Record<string, string | undefined>> };
+const HERE = "/worksheets/taxonomy";
 
 export default async function WorksheetsByTaxonomy({ searchParams }: Props) {
   await needRight("assessments");
@@ -38,135 +41,136 @@ export default async function WorksheetsByTaxonomy({ searchParams }: Props) {
   const [all, outside] = await deadline(Promise.all([taxonomyMap(), worksheetsOutsideTaxonomy()]));
   const ch = q.ch && q.ch in CHAPTERS ? q.ch : "2";
   const tally = (s: string) => all.filter((c) => standing(c) === s).length;
-  const shown = all.filter((c) => c.section.split(".")[0] === ch);
+  const inChapter = (c: TaxonomyCase) => c.section.split(".")[0] === ch;
+  const shown = all.filter(inChapter);
   const sections = [...new Set(shown.map((c) => c.section))];
-
-  return (
-    <>
-      <PageHeader
-        stage="Question bank · Worksheets by taxonomy"
-        title="Worksheets by taxonomy"
-        sub="The team's Addition & Subtraction taxonomy, case by case: the level the rules set each case at, and the worksheets that hold its questions."
-      />
-      <Body>
-        <p className="mb-4 flex flex-wrap gap-2">
-          <Link href="/worksheets#library" className="chip">
-            ← Worksheets by skill and level
-          </Link>
-        </p>
-        <div className="mb-5 grid grid-cols-2 gap-3 md:grid-cols-5">
-          <Tile tone="neem" n={tally("on its level")} words="cases on worksheets at their own level" />
-          <Tile tone="monsoon" n={tally("across levels")} words="patterns across many levels" />
-          <Tile tone="terracotta" n={tally("away from its level")} words="only away from their level" />
-          <Tile tone="terracotta" n={tally("on no worksheet")} words="on no worksheet" />
-          <Tile tone="bamboo" n={outside} words="worksheets outside this taxonomy" />
-        </div>
-        <nav aria-label="Taxonomy chapters" className="mb-5 flex flex-wrap gap-2">
-          {Object.entries(CHAPTERS).map(([k, words]) => (
-            <Link
-              key={k}
-              href={`/worksheets/taxonomy?ch=${k}`}
-              className={`chip ${k === ch ? "!bg-basalt !text-chalk" : ""}`}
-              aria-current={k === ch ? "page" : undefined}
-            >
-              §{k} {words}
-            </Link>
-          ))}
-        </nav>
-        <div className="grid gap-5">
-          {sections.map((s) => {
-            const rows = shown.filter((c) => c.section === s);
-            return (
-              <Panel key={s} title={`§${s} · ${rows[0].section_name}`} aside={`${rows.length} cases`}>
-                <div className="overflow-x-auto">
-                  <table className="grid" aria-label={`Cases in §${s}`}>
-                    <thead>
-                      <tr>
-                        <th>Case</th>
-                        <th>What it tests</th>
-                        <th>Set at</th>
-                        <th>On worksheets</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {rows.map((c) => (
-                        <CaseRow key={c.code} c={c} />
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </Panel>
-            );
-          })}
-        </div>
-        <p className="note mt-4">
-          Which cases a question is, is measured from its numbers by the engine, never typed. “Across levels” is a
-          pattern — the order of the numbers, how a regrouping falls — that questions at many levels show, so no one level
-          owns it.
-        </p>
-      </Body>
-    </>
-  );
-}
-
-function CaseRow({ c }: { c: TaxonomyCase }) {
-  const st = standing(c);
-  return (
-    <tr>
-      <td className="align-top whitespace-nowrap">
-        <span className="fact">{c.code}</span>
-        <div className="mt-1">
-          <Pill tone={TONE[st]}>{st}</Pill>
-        </div>
-      </td>
-      <td className="min-w-56 align-top">
-        {c.label}
-        {c.example_text ? <div className="text-label text-basalt/62">{c.example_text}</div> : null}
-      </td>
-      <td className="align-top text-label">
-        {c.set_at.length === 0 ? (
-          <span className="text-basalt/62">no one level</span>
+  const folds: Folds<TaxonomyCase> = sections.map((s, i) => {
+    const rows = shown.filter((c) => c.section === s);
+    return {
+      key: s,
+      // the chapter's first section open, the rest one press away: a chapter runs to a hundred cases
+      open: i === 0,
+      rows,
+      head: (
+        <span className="flex flex-wrap items-baseline gap-[var(--space-2)]" data-section={s}>
+          <h3 className="m-0 text-[length:var(--text-body)] font-semibold">
+            §{s} · {rows[0].section_name}
+          </h3>
+          <span className="text-[var(--ink-muted)]">{many(rows.length, "case")}</span>
+        </span>
+      ),
+    };
+  });
+  const columns: Column<TaxonomyCase>[] = [
+    { key: "case", label: "Case", width: "7rem", value: (c) => c.code },
+    {
+      key: "what",
+      label: "What it tests",
+      value: (c) => c.label,
+      cell: (c) => (
+        <>
+          {c.label}
+          {c.example_text ? <span className="block text-[length:var(--text-secondary)] text-[var(--ink-muted)]">{c.example_text}</span> : null}
+        </>
+      ),
+    },
+    { key: "standing", label: "Standing", width: "11rem", value: (c) => standing(c), tone: (c) => TONE[standing(c)] },
+    {
+      key: "set",
+      label: "Set at",
+      keep: true,
+      value: (c) => c.set_at.length,
+      cell: (c) =>
+        c.set_at.length === 0 ? (
+          <span className="text-[var(--ink-muted)]">No one level</span>
         ) : (
           c.set_at.map((p) => (
-            <div key={`${p.set}-${p.level}`}>
+            <span key={`${p.set}-${p.level}`} className="block">
               <Link href={`/setup/skill-sets/${p.set}?level=${p.level}#worksheets`}>{p.name}</Link> · {p.level}
-            </div>
+            </span>
           ))
-        )}
-      </td>
-      <td className="min-w-64 align-top text-label">
-        {c.held.length === 0 ? <span className="text-terracotta">none yet</span> : null}
-        {c.held.slice(0, 3).map((h) => (
-          <HeldAt key={`${h.set}-${h.level}`} h={h} />
-        ))}
-        {c.held.length > 3 ? (
-          <details className="mt-1">
-            <summary className="cursor-pointer text-basalt/62">{c.held.length - 3} more levels</summary>
-            {c.held.slice(3).map((h) => (
-              <HeldAt key={`${h.set}-${h.level}`} h={h} />
-            ))}
-          </details>
-        ) : null}
-      </td>
-    </tr>
+        ),
+    },
+    {
+      key: "held",
+      label: "On worksheets",
+      keep: true,
+      value: (c) => c.held.length,
+      cell: (c) => (
+        <>
+          {c.held.length === 0 ? <span>None yet</span> : null}
+          {c.held.slice(0, 3).map((h) => (
+            <HeldAt key={`${h.set}-${h.level}`} h={h} />
+          ))}
+          {c.held.length > 3 ? (
+            <details>
+              <summary className="cursor-pointer text-[var(--ink-muted)]">{many(c.held.length - 3, "more level")}</summary>
+              {c.held.slice(3).map((h) => (
+                <HeldAt key={`${h.set}-${h.level}`} h={h} />
+              ))}
+            </details>
+          ) : null}
+        </>
+      ),
+      tone: (c) => (c.held.length === 0 ? "act" : null),
+    },
+  ];
+
+  return (
+    <Screen
+      stage="Question bank · worksheets by case"
+      title="Worksheets by case"
+      purpose="Each addition and subtraction case the team listed: the level it is set at, and the worksheets that hold it."
+      details={{ href: "/worksheets#library", label: "Worksheets by skill and level" }}
+      next={null}
+      panel={
+        <DetailPanel
+          summary={{ title: "The cases", stats: [
+            { id: "on", n: tally("on its level"), line: "cases on worksheets at their own level", tone: "ok" },
+            { id: "across", n: tally("across levels"), line: "patterns across many levels" },
+            { id: "away", n: tally("away from its level"), line: "only away from their level", tone: tally("away from its level") ? "wait" : undefined },
+            { id: "none", n: tally("on no worksheet"), line: "on no worksheet", tone: tally("on no worksheet") ? "act" : undefined },
+            { id: "outside", n: outside, line: "worksheets on no listed case" },
+          ] }}
+        />
+      }
+    >
+      <FilterBar
+        action={HERE}
+        filters={[{ name: "ch", label: "Chapter", value: ch, all: "", required: true, options: Object.entries(CHAPTERS).map(([k, w]) => [k, `§${k} ${w}`] as const) }]}
+      />
+      <p className="flex flex-wrap items-center gap-[var(--space-3)] text-[length:var(--text-secondary)] text-[var(--ink-muted)]">
+        <span>
+          Across levels{" "}
+          <Tip term="across levels">
+            A pattern (the order of the numbers, how a regrouping falls) that questions at many levels show, so no one level owns it.
+          </Tip>
+        </span>
+        <span>
+          Case <Tip term="case">Which case a question is, is measured from its numbers by the engine, never typed.</Tip>
+        </span>
+      </p>
+      <DataTable label={`Cases in §${ch} ${CHAPTERS[ch]}`} columns={columns} rows={shown} folds={folds} rowKey={(c) => c.code} wide />
+    </Screen>
   );
 }
 
 function HeldAt({ h }: { h: Held }) {
   return (
-    <div className="mb-1">
+    <span className="block">
       <Link href={`/setup/skill-sets/${h.set}`}>
         {h.name} · {h.level}
       </Link>{" "}
-      <span className="text-basalt/62">
-        — {many(h.questions, "question")} on {many(h.worksheets, "worksheet")}:
+      <span className="text-[var(--ink-muted)]">
+        ({many(h.questions, "question")} on {many(h.worksheets, "worksheet")}:
       </span>{" "}
       {h.codes.map((code) => (
         <Link key={code} href={`/worksheets/${code}`} className="mr-1 inline-block tabular-nums whitespace-nowrap">
           {code}
         </Link>
       ))}
-      {h.worksheets > h.codes.length ? <span className="text-basalt/62">…</span> : null}
-    </div>
+      {h.worksheets > h.codes.length ? <span className="text-[var(--ink-muted)]">…</span> : null}
+      <span className="text-[var(--ink-muted)]">)</span>
+    </span>
   );
 }

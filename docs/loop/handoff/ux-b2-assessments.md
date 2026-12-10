@@ -1,0 +1,14 @@
+# Handoff: UX batch B2, assessments pages (ADR 0213)
+
+Thread "Redesign assessments pages", 10 Dec 2026.
+
+## Done
+- Kit PR 1419 (trail "Group › Page" on top-level pages, 40 px rows, 44 px back/forward on phones) and PR 1432 (kit Button compact in grid cells, 4 px cell padding, typed actions 44 px on phones): MERGED.
+- PR 1433 (plan/ux-b2-assessments): /children/assessments is one table: grade segments, one fold per grade and topic, newest first, a topic past 10 papers folds its older ones apart, typed Next action per row, ticks print copies. Board, lanes, topic view and view toggle deleted (?view=reading kept behind "Files read lately"). /worksheets/taxonomy is "Worksheets by case". /across typed check + follow-up column. One assessment, a child's paper, upload: typed approve/print/check/sign off.
+- PR 1435: /library on the kit in place ("Every question"), linked both ways with /setup/question-bank. MERGED.
+- Specs moved with the replaced behaviour: u87 -> u213, p61 deleted, ~25 re-pointed; u51 long-table counts each fold; u49 accepts a fold whose "Show them" goes once open; goals/*.yaml name the moved tests.
+
+## Left
+- Fold /library into Question bank (its own piece later, coordinator 10 Dec): 36 specs open /library.
+- One assessment's copies still paged by 10; its Upload/Check tabs read as untyped actions (P2).
+- Failing on main too (not B2): u13-frame BrandMark clear space, u187 #2 (report has no [data-answer]), u187-names-link (/growth map), u51 /make empty-column, u33 stops at /setup/how-it-works locally.

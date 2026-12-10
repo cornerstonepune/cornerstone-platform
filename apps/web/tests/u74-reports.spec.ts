@@ -36,7 +36,7 @@ const table = (page: import("@playwright/test").Page) => page.getByRole("main").
 /** The rows of the tables once they have drawn: the page shows a loading skeleton first, so nothing is counted before a table is there. */
 const rowsOf = async (page: import("@playwright/test").Page) => {
   await expect(table(page)).toBeVisible();
-  return page.getByRole("main").locator("table tbody tr:not(.under)").allInnerTexts();
+  return page.getByRole("main").locator("table tbody tr:not(.under)").allInnerTexts().then((t) => t.map((s) => s.trim()));
 };
 
 test("an educator sees only their own class's children, each with Sr. No., state, educator approval and consent (1, 2)", async ({ browser }) => {
@@ -45,7 +45,7 @@ test("an educator sees only their own class's children, each with Sr. No., state
   await page.goto("/children/reports");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Reports");
   const body = await rowsOf(page);
-  expect(body.length).toBe(Math.min(10, Object.keys(rows.children).length)); // the table pages at 10 rows (rule 3)
+  expect(body.length).toBe(Object.keys(rows.children).length); // every row shows: no pages (ADR 0213 rule 12)
   expect(body.join("\n")).not.toContain(rows.otherNames[0]);
   expect(body[0]).toMatch(new RegExp(`^1 ${Object.keys(rows.children)[0]}`));
   expect(body[0]).toMatch(/to approve/);
@@ -62,9 +62,9 @@ test("an educator sees only their own class's children, each with Sr. No., state
 
 test("a coordinator sees other classes too, and the class and state filters narrow the rows (3)", async ({ page }) => {
   await page.goto(`/children/reports?class=${rows.section}`);
-  expect((await rowsOf(page)).length).toBe(Math.min(10, Object.keys(rows.children).length));
+  expect((await rowsOf(page)).length).toBe(Object.keys(rows.children).length);
   await page.goto(`/children/reports?class=${rows.section}&state=none`);
-  expect((await rowsOf(page)).length).toBe(Math.min(10, Object.keys(rows.children).length));
+  expect((await rowsOf(page)).length).toBe(Object.keys(rows.children).length);
   await page.goto(`/children/reports?class=${rows.other ? "U70B" : ""}&state=sent`);
   await expect(page.getByText("No report lines drafted yet")).toBeVisible();
 });
@@ -143,10 +143,10 @@ test("the summary's tiles count what waits, the reports are grouped by stage, an
   await expect(tile("consent")).toHaveText(String(kids - 1));
   await expect(tile("sent")).toHaveText("0");
 
-  // one table for each stage a report stands at, each headed by its words and its count
-  await expect(page.getByRole("heading", { level: 3, name: "Drafted · 1" })).toBeVisible();
-  await expect(page.getByRole("heading", { level: 3, name: "Coordinator approved, ready to send · 2" })).toBeVisible();
-  await expect(page.getByRole("heading", { level: 3, name: `No lines yet · ${kids - 3}` })).toBeVisible();
+  // one table, a heading row for each stage a report stands at, with its words and its count
+  await expect(page.getByRole("heading", { level: 3, name: "Drafted 1" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 3, name: "Coordinator approved, ready to send 2" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 3, name: `No lines yet ${kids - 3}` })).toBeVisible();
 
   // the consent bar, the coordinator's alone: the first child has consent, the rest of the class have none
   await expect(page.getByRole("img", { name: `1 on file, ${kids - 1} missing` })).toBeVisible();

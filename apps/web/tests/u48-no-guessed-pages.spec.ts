@@ -63,7 +63,7 @@ test("a page whose code cannot be read is listed by its number, read as no child
   test.setTimeout(240_000);
   // put in on an assessment's Upload tab (page charter B6: the Upload papers page is retired); what it came to is the Reading view
   await page.goto(`/children/assessments?class=${CLASS}`);
-  await page.locator("[data-kcard]").first().click();
+  await page.locator("a[data-assessment-row]").first().click(); // its own page: the panel opened full page (ADR 0213 B2)
   await page.locator("[data-block=DetailPanel]").getByRole("tab", { name: "Upload" }).click();
   const upload = page.locator("[data-block=DetailPanel]").getByRole("region", { name: "Upload papers" });
   await upload.getByLabel("Choose scans").setInputFiles([scan]);

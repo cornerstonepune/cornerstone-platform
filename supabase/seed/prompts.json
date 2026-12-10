@@ -3924,6 +3924,7 @@
       "model": "claude-sonnet-5-5",
       "active": false,
       "text_file": "prompts/statement_match.v2.txt",
+      "sheet": {"subject": "NUM", "version": 1},
       "json_schema": {
         "type": "object",
         "additionalProperties": false,

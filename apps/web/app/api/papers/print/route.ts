@@ -11,7 +11,8 @@ const QR = /^CS[0-9A-F]{6}$/;
 export async function GET(request: Request) {
   const me = await currentStaff();
   if (!me) return new Response("sign in first", { status: 401 });
-  const qrs = new URL(request.url).searchParams.getAll("qr").filter((q) => QR.test(q));
+  // `qr` once a paper, or a pack's codes in one value, comma-joined (the Assessments page's ticks: one per assessment)
+  const qrs = new URL(request.url).searchParams.getAll("qr").flatMap((q) => q.split(",")).filter((q) => QR.test(q));
   if (!qrs.length) return new Response("no such paper", { status: 404 });
   if (!(await sees(me, qrs.map((qr) => ({ qr }))))) return notYoursResponse();
   try {

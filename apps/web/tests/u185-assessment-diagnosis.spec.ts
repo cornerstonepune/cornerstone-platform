@@ -82,8 +82,8 @@ test.afterAll(async () => {
 
 async function assessmentPage(page: Page): Promise<string> {
   await page.goto(BOARD);
-  await page.locator("[data-kcard]").first().click();
-  const href = (await page.locator("[data-block=DetailPanel] [data-panel-full]").getAttribute("href"))!;
+  // the paper's name in the one table opens its own page (ADR 0213 batch B2)
+  const href = (await page.locator("a[data-assessment-row]").first().getAttribute("href"))!;
   expect(href).toMatch(/^\/children\/assessments\/assessment~U185-DIAG~/);
   return href;
 }

@@ -1,5 +1,6 @@
 import { Screen } from "@/components/app-frame";
 import { EmptyState } from "@/components/empty-state";
+import { Tip } from "@/components/tip";
 import { requireStaff } from "@/lib/auth";
 import { claimForm, myClaims } from "@/lib/money-claims";
 import { ClaimForm } from "./claim-form";
@@ -15,6 +16,9 @@ export default async function NewClaim({ searchParams }: { searchParams: Promise
   const again = from ? claims?.find((c) => c.id === from && c.status === "sent back") : undefined;
   return (
     <Screen stage="Money" title="File a claim" purpose="Add the bill and say what it was for." next={{ href: "/money", label: "Back to My claims" }}>
+      <p className="m-0 text-[length:var(--text-secondary)] text-[var(--ink-muted)]">
+        What happens to a claim <Tip term="claim">Money you spent for the school, with its bill, that the school pays back to you. Your campus&rsquo;s operations lead approves it, then the office pays it.</Tip>
+      </p>
       {form ? (
         <ClaimForm
           categories={form.categories}

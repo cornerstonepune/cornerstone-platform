@@ -129,7 +129,7 @@ test("the report is reached from the child's page, and says when its writer has 
   page,
 }) => {
   await page.goto(`/growth/${id}`);
-  await page.getByRole("link", { name: "Parent report →" }).click();
+  await page.locator("[data-child-tabs]").getByRole("link", { name: "Parent report" }).click(); // a tab of the child's page (ADR 0213, B3)
   await expect(page).toHaveURL(`/growth/${id}/parent`);
   const [{ active }] = await sql<{ active: boolean }[]>`
     select coalesce(bool_or(active), false) as active from prompt where purpose = 'parent_report'`;

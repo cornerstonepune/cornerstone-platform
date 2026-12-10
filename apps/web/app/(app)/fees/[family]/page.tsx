@@ -1,4 +1,6 @@
 import { notFound } from "next/navigation";
+import { Section } from "@/components/section";
+import { ActionButton } from "@/components/ui/action";
 import { Screen } from "@/components/app-frame";
 import { Crumbs } from "@/components/crumbs";
 import { EntityLink } from "@/components/entity-link";
@@ -12,8 +14,11 @@ import { rupees } from "@/lib/money-format";
 import { namesMayShow } from "@/lib/queries-coordinator";
 import type { Column } from "@/lib/ux-rules";
 import { dateWords } from "@/lib/week";
-import { correctCharge, markCheque, reverseCharge, reversePayment, settleCheck } from "./actions";
-import { ROUTE } from "../data";
+import { correctCharge, correctPayment, markCheque, reverseCharge, reversePayment, settleCheck } from "./actions";
+import { ROUTE, feeFamilies, newestPlan, planYears } from "../data";
+import { ChangeLine } from "../change-line";
+import { FixPayment } from "../fix-payment";
+import { ChequeMark, ReverseLine } from "./confirm";
 import { oneAccount, type Line, type Pay } from "./data";
 import { needRight } from "@/lib/rights";
 
@@ -22,33 +27,6 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MUTED = "text-[length:var(--text-label)] text-[var(--ink-muted)]";
 // a negative line is "−" and the rupees of its size: rupees() of a negative prints "₹-6,500.00". u148 states this page's money with paise, so it keeps rupees().
 const money = (n: number) => (n < 0 ? `−${rupees(-n)}` : rupees(n));
-function Reverse({ id, family, action }: { id: string; family: string; action: (form: FormData) => Promise<void> }) {
-  return (
-    <form action={action} className="flex flex-wrap items-center gap-2">
-      <input type="hidden" name="id" value={id} />
-      <input type="hidden" name="family" value={family} />
-      <div className="b-field"><input name="note" aria-label="Note" placeholder="Note" /></div>
-      <button type="submit" className="b-btn">
-        Reverse
-      </button>
-    </form>
-  );
-}
-
-function Correct({ id, family }: { id: string; family: string }) {
-  return (
-    <form action={correctCharge} className="flex flex-wrap items-center gap-2">
-      <input type="hidden" name="id" value={id} />
-      <input type="hidden" name="family" value={family} />
-      <div className="b-field"><input name="amount" aria-label="New amount" placeholder="New amount" inputMode="decimal" /></div>
-      <div className="b-field"><input name="note" aria-label="Comment" placeholder="Comment" /></div>
-      <button type="submit" className="b-btn">
-        Correct
-      </button>
-    </form>
-  );
-}
-
 // One family's fee account (docs/loop/notes/school-os.md §3, SO-fees): what is owed, what is paid, the balance. Office only: the 'everything' group.
 export default async function FamilyFeesPage({ params, searchParams }: Props) {
   const me = await requireStaff();
@@ -59,6 +37,9 @@ export default async function FamilyFeesPage({ params, searchParams }: Props) {
   const q = await searchParams;
   const a = UUID.test(family) ? await oneAccount(family, me.email, q.year) : null;
   if (!a) notFound();
+  // a payment can be corrected onto another family or year (FixPayment, as in the Details window)
+  const [plan, years] = await Promise.all([newestPlan(), planYears()]);
+  const families = plan ? await feeFamilies(plan) : [];
 
   const takeaway =
     a.balance === 0
@@ -70,6 +51,7 @@ export default async function FamilyFeesPage({ params, searchParams }: Props) {
     q.refused === "note" ? <Notice tone="terracotta" alert>Say why: nothing was changed.</Notice>
     : q.refused === "done" ? <Notice tone="terracotta" alert>That was already done: nothing was changed.</Notice>
     : q.refused === "newamount" ? <Notice tone="terracotta" alert>The new amount must be a number above 0: nothing was changed.</Notice>
+    : q.refused === "payment" ? <Notice tone="terracotta" alert>That payment is not complete: nothing was changed.</Notice>
     : q.refused === "gone" ? <Notice tone="terracotta" alert>That line was not found: nothing was changed.</Notice>
     : q.done === "bounced" ? <Notice tone="neem">Cheque bounced{Number.isFinite(Number(q.amount)) && q.amount ? `: ${money(Number(q.amount))} back on the balance.` : "."}</Notice>
     : q.done === "reversed" ? <Notice tone="neem">Reversed.</Notice>
@@ -97,8 +79,8 @@ export default async function FamilyFeesPage({ params, searchParams }: Props) {
       cell: (l) =>
         l.reverses || l.reversedBy ? null : (
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            {correctable(l) ? <Correct id={l.id} family={family} /> : null}
-            <Reverse id={l.id} family={family} action={reverseCharge} />
+            {correctable(l) ? <ChangeLine id={l.id} family={family} from="" amount={l.amount} owed={a.balance} action={correctCharge} /> : null}
+            <ReverseLine id={l.id} family={family} label={l.label} amount={l.amount} owed={a.balance} action={reverseCharge} />
           </div>
         ),
     },
@@ -126,19 +108,9 @@ export default async function FamilyFeesPage({ params, searchParams }: Props) {
       cell: (p) =>
         !standing(p) ? null : (
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            {p.route === "cheque" && !p.event ? (
-              <form action={markCheque} className="flex flex-wrap gap-2">
-                <input type="hidden" name="id" value={p.id} />
-                <input type="hidden" name="family" value={family} />
-                <button type="submit" name="event" value="cleared" className="b-btn">
-                  Cleared
-                </button>
-                <button type="submit" name="event" value="bounced" className="b-btn">
-                  Bounced
-                </button>
-              </form>
-            ) : null}
-            <Reverse id={p.id} family={family} action={reversePayment} />
+            {p.route === "cheque" && !p.event ? <ChequeMark id={p.id} family={family} amount={p.amount} action={markCheque} /> : null}
+            {p.route !== "brought_forward" ? <FixPayment p={p} family={family} from="" families={families} years={years} reverse={reversePayment} correct={correctPayment} />
+              : <ReverseLine id={p.id} family={family} label={`Brought forward ${dateWords(p.paidOn)}`} amount={-p.amount} owed={a.balance} action={reversePayment} />}
           </div>
         ),
     },
@@ -153,25 +125,21 @@ export default async function FamilyFeesPage({ params, searchParams }: Props) {
       trail={<Crumbs parts={[{ label: "Fees", href: "/fees" }]} here={<EntityLink kind="family" id={family}>{a.last}</EntityLink>} />}
     >
       {notice}
-      <p className="mb-1">
+      {a.plans.length > 1 ? (
+        <div data-segments role="group" aria-label="Year" className="b-seg w-fit">
+          {a.plans.map((y) => (
+            <Link key={y} href={`/fees/${family}?year=${encodeURIComponent(y)}`} aria-current={y === a.year ? "page" : undefined}>{y}</Link>
+          ))}
+        </div>
+      ) : null}
+      <p className="m-0">
         <strong>{takeaway}</strong>
       </p>
-      <p className={`${MUTED} mb-4`}>
+      <p className={`${MUTED} m-0`}>
         Owed {money(a.owed)} · paid {money(a.paid)} · <Link href={`/setup/families/${family}`}>the family&rsquo;s record</Link>
       </p>
-      {a.plans.length > 1 ? (
-        <p className={`${MUTED} mb-4`}>
-          Year:{" "}
-          {a.plans.map((y) => (
-            <span key={y} className="mr-2">
-              {y === a.year ? <strong>{y}</strong> : <Link href={`/fees/${family}?year=${encodeURIComponent(y)}`}>{y}</Link>}
-            </span>
-          ))}
-        </p>
-      ) : null}
       {a.checks.length ? (
-        <section aria-label="Needs check" className="mb-6">
-          <h2 className="mb-2 text-body">Needs check</h2>
+        <Section label="Needs check" title="Needs check" count={a.checks.length}>
           <ul className="grid gap-3">
             {a.checks.map((c) => (
               <li key={c.id} className="grid gap-2">
@@ -182,23 +150,19 @@ export default async function FamilyFeesPage({ params, searchParams }: Props) {
                   <input type="hidden" name="id" value={c.id} />
                   <input type="hidden" name="family" value={family} />
                   <div className="b-field"><input name="note" aria-label="Comment" placeholder="Comment" /></div>
-                  <button type="submit" className="b-btn">
-                    Mark checked
-                  </button>
+                  <ActionButton kind="check" small>Mark checked</ActionButton>
                 </form>
               </li>
             ))}
           </ul>
-        </section>
+        </Section>
       ) : null}
-      <section aria-label="What is owed" className="mb-6">
-        <h2 className="mb-2 text-body">What is owed</h2>
+      <Section label="What is owed" title="What is owed" count={a.charges.length}>
         <DataTable label="What is owed" columns={owedColumns} rows={a.charges} rowKey={(l) => l.id} limit={Math.max(1, a.charges.length)} more={{ page: 1, href: () => "" }} />
-      </section>
-      <section aria-label="What is paid">
-        <h2 className="mb-2 text-body">What is paid</h2>
+      </Section>
+      <Section label="What is paid" title="What is paid" count={a.payments.length}>
         <DataTable label="What is paid" columns={payColumns} rows={a.payments} rowKey={(p) => p.id} limit={Math.max(1, a.payments.length)} more={{ page: 1, href: () => "" }} />
-      </section>
+      </Section>
     </Screen>
   );
 }

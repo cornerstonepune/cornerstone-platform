@@ -1,0 +1,1015 @@
+{
+ "_about": "Every prompt row settings.load_prompts wrote at a022624e3 (before #1394), captured from that commit's code; never regenerated from new code.",
+ "rows": [
+  {
+   "purpose": "assessment_note",
+   "version": 1,
+   "subject": null,
+   "model": "claude-haiku-4-5",
+   "active": false,
+   "effort": null,
+   "json_schema_sha256": "8c8447648b782a4c1fc2c8a90be347cde0734701e8c1121a4e58e4b11303ac50",
+   "text_sha256": "91d2244f63c46509d2922e69d194769f75a5aaea1deb723ac35bab635ab956b7"
+  },
+  {
+   "purpose": "assessment_note",
+   "version": 2,
+   "subject": null,
+   "model": "claude-haiku-4-5",
+   "active": false,
+   "effort": null,
+   "json_schema_sha256": "8c8447648b782a4c1fc2c8a90be347cde0734701e8c1121a4e58e4b11303ac50",
+   "text_sha256": "08d436d2a939a0c3f34a1d9944ce00eabcf1d53388bcd7652251f5bfa1a5b3d8"
+  },
+  {
+   "purpose": "assessment_note",
+   "version": 3,
+   "subject": null,
+   "model": "claude-haiku-4-5",
+   "active": true,
+   "effort": null,
+   "json_schema_sha256": "8c8447648b782a4c1fc2c8a90be347cde0734701e8c1121a4e58e4b11303ac50",
+   "text_sha256": "a2afe4987ac0cf9d2028ffd740ea2daf57bbbd32e78d0e0913702bbfc147c9b1"
+  },
+  {
+   "purpose": "assessment_note_rewrite",
+   "version": 1,
+   "subject": null,
+   "model": "claude-haiku-4-5",
+   "active": true,
+   "effort": null,
+   "json_schema_sha256": "7c6eb9084afb8b0552dd4a64906e0e4137dd0df5a594806356d806734a60bb27",
+   "text_sha256": "ab9aa41a887d529938851abcfcae60ea1a4b9ca2f1ff9aa45ae60e67d39605dd"
+  },
+  {
+   "purpose": "curriculum_map_propose",
+   "version": 1,
+   "subject": null,
+   "model": "claude-sonnet-5-5",
+   "active": false,
+   "effort": null,
+   "json_schema_sha256": "8a683dc1f359cba06f1dbcf00c0143260928e93e51025e72b32f8a454ce0c635",
+   "text_sha256": "a7a6b2175d94f934f8da47dbbd694fed23e764ad0f6228b88842b1c24617843b"
+  },
+  {
+   "purpose": "curriculum_map_propose",
+   "version": 2,
+   "subject": null,
+   "model": "claude-sonnet-5-5",
+   "active": false,
+   "effort": null,
+   "json_schema_sha256": "8a683dc1f359cba06f1dbcf00c0143260928e93e51025e72b32f8a454ce0c635",
+   "text_sha256": "e5408f4e1d7c8f7ea027358789ec2d48a24b8bebd29f93b48ab0ae0cbab666c2"
+  },
+  {
+   "purpose": "curriculum_map_propose",
+   "version": 3,
+   "subject": null,
+   "model": "claude-sonnet-5-5",
+   "active": true,
+   "effort": null,
+   "json_schema_sha256": "2d3140cd6d534021b00646ff76075d901a6a6952dff2bfd304bf2980f4f64008",
+   "text_sha256": "e576ee2e9d088c39009267deacf8119341a3c8e1d44470aa183c9a97fd3de869"
+  },
+  {
+   "purpose": "curriculum_map_validate",
+   "version": 1,
+   "subject": null,
+   "model": "claude-opus-5-5",
+   "active": false,
+   "effort": "low",
+   "json_schema_sha256": "c816a633a2c779b24b97495b24a130a604f9d2fea4ceb146d0800f1c597e8c92",
+   "text_sha256": "b737e8ee8b3f2b043fb51898d778b75f740314932f19a6700a4def8f3f49d883"
+  },
+  {
+   "purpose": "curriculum_map_validate",
+   "version": 2,
+   "subject": null,
+   "model": "claude-haiku-4-5",
+   "active": false,
+   "effort": null,
+   "json_schema_sha256": "c816a633a2c779b24b97495b24a130a604f9d2fea4ceb146d0800f1c597e8c92",
+   "text_sha256": "b737e8ee8b3f2b043fb51898d778b75f740314932f19a6700a4def8f3f49d883"
+  },
+  {
+   "purpose": "english_generate",
+   "version": 1,
+   "subject": null,
+   "model": "claude-haiku-4-5",
+   "active": false,
+   "effort": null,
+   "json_schema_sha256": "fc5691bde35eecd3986730423036b9e5c08abb29c683db1afe93db17999302fd",
+   "text_sha256": "35cb16575ebeea5e1ea6f832d2fc09ef170d8bde0ee02f6364b82245f015bf00"
+  },
+  {
+   "purpose": "english_generate",
+   "version": 2,
+   "subject": null,
+   "model": "claude-haiku-4-5",
+   "active": true,
+   "effort": null,
+   "json_schema_sha256": "fc5691bde35eecd3986730423036b9e5c08abb29c683db1afe93db17999302fd",
+   "text_sha256": "48fa934b31a04f3813caeb80b9ced3ed6916ddfe6de6d31e008e0839d99dd44a"
+  },
+  {
+   "purpose": "item_generate",
+   "version": 1,
+   "subject": null,
+   "model": "claude-haiku-4-5",
+   "active": true,
+   "effort": null,
+   "json_schema_sha256": "d6b6c06b5d63f188ef540c6feccac5fe493516ca84b0517b73af92daec7900c4",
+   "text_sha256": "91a81420c3587902a4754a5238edee16dc97c9449f363b84477095f74d6c2d64"
+  },
+  {
+   "purpose": "k2_materials_split",
+   "version": 1,
+   "subject": null,
+   "model": "claude-haiku-4-5",
+   "active": false,
+   "effort": null,
+   "json_schema_sha256": "eb597b249040686d765d870f48c7daa090cd4cae497f107bba60812762325a98",
+   "text_sha256": "1031951f3fef7403e76c66e8adb27f1a8c05cdb9a4961070a775ac846b1070a6"
+  },
+  {
+   "purpose": "k2_materials_split",
+   "version": 2,
+   "subject": null,
+   "model": "claude-haiku-4-5",
+   "active": false,
+   "effort": null,
+   "json_schema_sha256": "e477ca62ab508271c82df693e5f3ca1e885c99e68e3c7d9df20c289b422ddc0e",
+   "text_sha256": "55d0829f8f3dca498ab445ac6fb9d6ba35cbb0226a53b5193ca565c1a421702f"
+  },
+  {
+   "purpose": "k2_materials_split",
+   "version": 3,
+   "subject": null,
+   "model": "claude-haiku-4-5",
+   "active": false,
+   "effort": null,
+   "json_schema_sha256": "5d5f8625fc7d50ea0f22ec72735d1163552fc6abffe700fa65b9a54ee135778c",
+   "text_sha256": "f3113c3628ad1bb4a1d22f19701e6448adb6b27184e8e285c0d55a903dced21f"
+  },
+  {
+   "purpose": "k2_page_check",
+   "version": 1,
+   "subject": null,
+   "model": "claude-opus-5-5",
+   "active": false,
+   "effort": "low",
+   "json_schema_sha256": "62fac32d540ebc43ded1f387cbe1d5e4ab0e0ea00bd8971ca9d9d0817ccb8879",
+   "text_sha256": "439a7bc6aa8eafbc41137912e7bd3edc3a8dbe36d36ec49cc40972bf2cdd40f0"
+  },
+  {
+   "purpose": "k2_page_check_b",
+   "version": 1,
+   "subject": null,
+   "model": "claude-sonnet-5-5",
+   "active": false,
+   "effort": null,
+   "json_schema_sha256": "62fac32d540ebc43ded1f387cbe1d5e4ab0e0ea00bd8971ca9d9d0817ccb8879",
+   "text_sha256": "439a7bc6aa8eafbc41137912e7bd3edc3a8dbe36d36ec49cc40972bf2cdd40f0"
+  },
+  {
+   "purpose": "k2_page_draft",
+   "version": 1,
+   "subject": null,
+   "model": "claude-sonnet-5-5",
+   "active": false,
+   "effort": null,
+   "json_schema_sha256": "c2749519f66aaa6419af667e55c5415c09c8cfbef64238e2f0ff5e7ba3aea448",
+   "text_sha256": "09e9b727b1344da5b3e66fc3746d72e804a27bd31767ec097cadf0318cedf4f7"
+  },
+  {
+   "purpose": "k2_page_draft",
+   "version": 2,
+   "subject": null,
+   "model": "claude-sonnet-5-5",
+   "active": false,
+   "effort": null,
+   "json_schema_sha256": "a76dd69a7618f5a85c865db1ebc62012ab3745f1a81ab15275ee77419ddcf558",
+   "text_sha256": "20ea67c13e01d3f518b2076b8c79edeabf6760419ce998f5072c82a811d7b65e"
+  },
+  {
+   "purpose": "k2_page_draft",
+   "version": 3,
+   "subject": null,
+   "model": "claude-sonnet-5-5",
+   "active": false,
+   "effort": null,
+   "json_schema_sha256": "d73d3c05959bf5be6ca46dc93f97d7e3fde86860c88cee58e2413c1a2a2b7f38",
+   "text_sha256": "fb406d721aea4b408cb173f85137705ebb3d0edc4a7121bf3825accbd08e08fd"
+  },
+  {
+   "purpose": "k2_page_draft",
+   "version": 4,
+   "subject": null,
+   "model": "claude-sonnet-5-5",
+   "active": false,
+   "effort": null,
+   "json_schema_sha256": "1a35921140754d7692014a98b6b4e894ab8af12a9fbcb5a57a0a89a5937b2703",
+   "text_sha256": "a02683b7d59a5431689fdbfd0df7d981850ad51d9a32c68a8cf57bab741cc460"
+  },
+  {
+   "purpose": "k2_page_validate",
+   "version": 1,
+   "subject": null,
+   "model": "claude-haiku-4-5",
+   "active": false,
+   "effort": null,
+   "json_schema_sha256": "c816a633a2c779b24b97495b24a130a604f9d2fea4ceb146d0800f1c597e8c92",
+   "text_sha256": "7a917db9636fc646db3bc2744192f2b0771cae818364dd772b21f6048dea75c4"
+  },
+  {
+   "purpose": "k2_page_validate",
+   "version": 2,
+   "subject": null,
+   "model": "claude-haiku-4-5",
+   "active": false,
+   "effort": null,
+   "json_schema_sha256": "869ce14ec0e93560e7bc90d581989b5d39b71c72451d6a669e858e5874832a2d",
+   "text_sha256": "2598eaab0ac300f81d454caf7328e3d991a5109d405efc77bfd3f96e2f6a81c8"
+  },
+  {
+   "purpose": "k2_page_validate",
+   "version": 3,
+   "subject": null,
+   "model": "claude-haiku-4-5",
+   "active": false,
+   "effort": null,
+   "json_schema_sha256": "c63d7d009846c930dfba2080ce8fd531dea918266c4898190e2215a5d65798a5",
+   "text_sha256": "0bbcb97ec2d7f6a9b0191fefbe04411d63cb576aa1384964ed02d831de613a3e"
+  },
+  {
+   "purpose": "language_review",
+   "version": 1,
+   "subject": null,
+   "model": "claude-haiku-4-5",
+   "active": true,
+   "effort": null,
+   "json_schema_sha256": "fd16c0b988e8bab0dabfad524f01aaeb3da54293bff2f360dc5c998b2bd89a1c",
+   "text_sha256": "1fd8afffdebd3bede41c65fe7422e734ae89085a36b9c839ae1904f3f20a666a"
+  },
+  {
+   "purpose": "legacy_extract",
+   "version": 1,
+   "subject": null,
+   "model": "claude-sonnet-5",
+   "active": false,
+   "effort": null,
+   "json_schema_sha256": "a76ba5f31688930e386e70c0efc24644ca85d3bd9291166ff07aa19206333035",
+   "text_sha256": "2d290b88111b1adc5c0132040b878020a730ec681f22c4fae8618dc3c57eb9f3"
+  },
+  {
+   "purpose": "legacy_extract",
+   "version": 2,
+   "subject": null,
+   "model": "claude-haiku-4-5",
+   "active": false,
+   "effort": null,
+   "json_schema_sha256": "a76ba5f31688930e386e70c0efc24644ca85d3bd9291166ff07aa19206333035",
+   "text_sha256": "407ad81a6444120bf3c243da36daf689a0d81cb9d6b1f31498f4331f97ea5a40"
+  },
+  {
+   "purpose": "legacy_extract",
+   "version": 3,
+   "subject": null,
+   "model": "claude-haiku-4-5",
+   "active": false,
+   "effort": null,
+   "json_schema_sha256": "e6ee5056582db032c71c9621f6a45b426c50cf2b7eb59700f96b89e7cdfb7aed",
+   "text_sha256": "9e6ac38d81d0557f9b770c691b433e1c8a870445042a816712b748eee535975e"
+  },
+  {
+   "purpose": "legacy_extract",
+   "version": 4,
+   "subject": null,
+   "model": "claude-haiku-4-5",
+   "active": true,
+   "effort": null,
+   "json_schema_sha256": "5985e4217f8a22506c39450466a3e26d7cb2556894bcb2eaf10beb102c4a3fb9",
+   "text_sha256": "93c7e67fcf428c9311c66f20de1e4058dc48d931c29c99f18715d612dc65c629"
+  },
+  {
+   "purpose": "lo_skill_match",
+   "version": 1,
+   "subject": null,
+   "model": "claude-sonnet-5-5",
+   "active": false,
+   "effort": null,
+   "json_schema_sha256": "9a3a056cb1c266de061f41cae90a2eb456dca1d7badb4de25cf19f2566d6ed5f",
+   "text_sha256": "580d5faf3869d84ca4d46573d30d0cd36d90f5a1c0e7481270ab7fd82870fc29"
+  },
+  {
+   "purpose": "materials_read",
+   "version": 1,
+   "subject": null,
+   "model": "claude-haiku-4-5",
+   "active": false,
+   "effort": null,
+   "json_schema_sha256": "af5c911e1a4c2e2953c23ab7f8e424c40c84438a2ac8fe176b9a959412d345f0",
+   "text_sha256": "2e3443613c97786a80a5c3ae6a8aaa2f6576a647d456977e7f457f644a07dfd8"
+  },
+  {
+   "purpose": "materials_read",
+   "version": 2,
+   "subject": null,
+   "model": "claude-haiku-4-5",
+   "active": false,
+   "effort": null,
+   "json_schema_sha256": "af5c911e1a4c2e2953c23ab7f8e424c40c84438a2ac8fe176b9a959412d345f0",
+   "text_sha256": "93c4f59d12a2d1e92cb10813e8275c3f2449cdd369f38d3650251c50cbc7918b"
+  },
+  {
+   "purpose": "misconception_list",
+   "version": 1,
+   "subject": null,
+   "model": "claude-haiku-4-5",
+   "active": false,
+   "effort": null,
+   "json_schema_sha256": "0ad6ef8022fb8f3b42ae76664d0f515c22af54949ec1d586927779db267d13ca",
+   "text_sha256": "1068eb7eada94f79192dfff5167182c6f1598e06dfb184ced8a633dc73b2dfb6"
+  },
+  {
+   "purpose": "misconception_list",
+   "version": 2,
+   "subject": null,
+   "model": "claude-haiku-4-5",
+   "active": false,
+   "effort": null,
+   "json_schema_sha256": "fda2646562128cbc7bd56823ed9448906f8a803e1579e78b0ce706bfd5c41718",
+   "text_sha256": "69a42cd77f92ccaa848592a6a2a019d183aed2324c2bdf3ae10ef2a178577d29"
+  },
+  {
+   "purpose": "misconception_list",
+   "version": 3,
+   "subject": null,
+   "model": "claude-haiku-4-5",
+   "active": false,
+   "effort": null,
+   "json_schema_sha256": "f487bd3236f2b9d3222aa073df5661c684078a164c8e9029c3374ada7caeb4cc",
+   "text_sha256": "b7bd8cc8150ae5f989820910ef68898e8ad8eb14f5a6b5c852c2a05c846f9eeb"
+  },
+  {
+   "purpose": "misconception_list",
+   "version": 4,
+   "subject": null,
+   "model": "claude-haiku-4-5",
+   "active": false,
+   "effort": null,
+   "json_schema_sha256": "180697c910cb5e4098192f9c0d3ac360a312bfc4136983773642aebd1ce853f6",
+   "text_sha256": "83c85446d2d85a5414dc01ed817e111878f8607f2e1690533ef0b0d9c2e582fc"
+  },
+  {
+   "purpose": "misconception_list",
+   "version": 5,
+   "subject": null,
+   "model": "claude-haiku-4-5",
+   "active": true,
+   "effort": null,
+   "json_schema_sha256": "39bf4a896f2ff4c1f57a1a351252356132c1c85b04464919f406719e7178d0ae",
+   "text_sha256": "fcb2a7b13a1bf216fc8a6ac13b98bef360d9a194f5f6ebd06311583e3d6e8df5"
+  },
+  {
+   "purpose": "mistake_guess",
+   "version": 1,
+   "subject": null,
+   "model": "jev-latest",
+   "active": true,
+   "effort": null,
+   "json_schema_sha256": "2c609af469446780e083b31d8a90c1699d00149a59d4f1490920997b2c0755e9",
+   "text_sha256": "2e7835dad632866dbac5176448aab99c20440ba7a5d0a7436e805decec585d15"
+  },
+  {
+   "purpose": "parent_note",
+   "version": 1,
+   "subject": null,
+   "model": "claude-haiku-4-5",
+   "active": false,
+   "effort": null,
+   "json_schema_sha256": "efd1eed1323ec89550918e03d423b9bb6a44d87ac6f8786f1d353781b40b2d1b",
+   "text_sha256": "acbaec21911d96d041f0daa44c9389d7b1f38990b468e7e6fa872ae1c9eeca11"
+  },
+  {
+   "purpose": "parent_report",
+   "version": 1,
+   "subject": null,
+   "model": "claude-haiku-4-5",
+   "active": false,
+   "effort": null,
+   "json_schema_sha256": "db0f860495fe33533851c4cccaeeeb49954d3186d93ad407f17815a60362e0c5",
+   "text_sha256": "50e48670d55de9d5ab17865929dcbfbf7691692bfc3ba3af0318ef4ad55f69f0"
+  },
+  {
+   "purpose": "parent_report",
+   "version": 2,
+   "subject": null,
+   "model": "claude-haiku-4-5",
+   "active": false,
+   "effort": null,
+   "json_schema_sha256": "db0f860495fe33533851c4cccaeeeb49954d3186d93ad407f17815a60362e0c5",
+   "text_sha256": "c44bc9e8b7a74255aa497e3c988cbadc677b7c3b1ac9944492850d0de2393880"
+  },
+  {
+   "purpose": "parent_report",
+   "version": 3,
+   "subject": null,
+   "model": "claude-haiku-4-5",
+   "active": false,
+   "effort": null,
+   "json_schema_sha256": "db0f860495fe33533851c4cccaeeeb49954d3186d93ad407f17815a60362e0c5",
+   "text_sha256": "de498057276f064f497aa52a08cdea7aa43f38bff92c85173bc2fc5ef32833d1"
+  },
+  {
+   "purpose": "parent_report",
+   "version": 4,
+   "subject": null,
+   "model": "claude-haiku-4-5",
+   "active": false,
+   "effort": null,
+   "json_schema_sha256": "db0f860495fe33533851c4cccaeeeb49954d3186d93ad407f17815a60362e0c5",
+   "text_sha256": "5bbb2592a47c6ae1c77f3ee3ec86ad2d19e603586b70023c2a42f5ddee189855"
+  },
+  {
+   "purpose": "parent_report",
+   "version": 5,
+   "subject": null,
+   "model": "claude-haiku-4-5",
+   "active": false,
+   "effort": null,
+   "json_schema_sha256": "db0f860495fe33533851c4cccaeeeb49954d3186d93ad407f17815a60362e0c5",
+   "text_sha256": "acc406cf41e6a439be114fff8eedf2cd7b27f7661dc8885aa87f1eb972225095"
+  },
+  {
+   "purpose": "parent_report",
+   "version": 6,
+   "subject": null,
+   "model": "claude-haiku-4-5",
+   "active": false,
+   "effort": null,
+   "json_schema_sha256": "8ff1e2ec0af3200fb556d1f9103d9879614b7c41412200ef2279b5c991dfa5e6",
+   "text_sha256": "0b78fd8cd3744d3a7867f558d08d445ec0c88ed4ad1aa55a49e2e00e77f50f52"
+  },
+  {
+   "purpose": "parent_report",
+   "version": 7,
+   "subject": null,
+   "model": "claude-haiku-4-5",
+   "active": false,
+   "effort": null,
+   "json_schema_sha256": "caaaad3782f7aa4293036a9af71aebf6ec1c9b5e1dd895b9874ba756e0ccc779",
+   "text_sha256": "e87ec771470d0502fc9ee1b1e93df49360ac3efba438b962f7eb0f7be2354305"
+  },
+  {
+   "purpose": "parent_report",
+   "version": 8,
+   "subject": null,
+   "model": "claude-haiku-4-5",
+   "active": false,
+   "effort": null,
+   "json_schema_sha256": "caaaad3782f7aa4293036a9af71aebf6ec1c9b5e1dd895b9874ba756e0ccc779",
+   "text_sha256": "4bec7669a6d0039d1411edeb080d91fc71e701a2c33a1cb1557101c1d902b6a3"
+  },
+  {
+   "purpose": "parent_report",
+   "version": 9,
+   "subject": null,
+   "model": "claude-haiku-4-5",
+   "active": false,
+   "effort": null,
+   "json_schema_sha256": "caaaad3782f7aa4293036a9af71aebf6ec1c9b5e1dd895b9874ba756e0ccc779",
+   "text_sha256": "3d6dd5e8ba98257dc1ff90fd65dac5a3de1107a1f3568407c98ee6e487b2ee0a"
+  },
+  {
+   "purpose": "parent_report",
+   "version": 10,
+   "subject": null,
+   "model": "claude-haiku-4-5",
+   "active": false,
+   "effort": null,
+   "json_schema_sha256": "caaaad3782f7aa4293036a9af71aebf6ec1c9b5e1dd895b9874ba756e0ccc779",
+   "text_sha256": "b29ff4f5432954fc3b1b8c332fd907254dbbfee4279290e58c376c93e68c26f9"
+  },
+  {
+   "purpose": "parent_report",
+   "version": 11,
+   "subject": null,
+   "model": "claude-haiku-4-5",
+   "active": false,
+   "effort": null,
+   "json_schema_sha256": "caaaad3782f7aa4293036a9af71aebf6ec1c9b5e1dd895b9874ba756e0ccc779",
+   "text_sha256": "c83bf5fde058229099083d68c7333f5f7874a2be9f890fc04f260f6f2d1bafff"
+  },
+  {
+   "purpose": "parent_report",
+   "version": 12,
+   "subject": null,
+   "model": "claude-haiku-4-5",
+   "active": true,
+   "effort": null,
+   "json_schema_sha256": "caaaad3782f7aa4293036a9af71aebf6ec1c9b5e1dd895b9874ba756e0ccc779",
+   "text_sha256": "33cca8dbaf9a2e8faaf03742c5fa772e571c60361000a1092a2df00e7f35b070"
+  },
+  {
+   "purpose": "parent_review",
+   "version": 1,
+   "subject": null,
+   "model": "claude-sonnet-5",
+   "active": false,
+   "effort": null,
+   "json_schema_sha256": "f31eeb0572b7124927e811a19b032f9487b5d41f59784a10a1d917a318e35fd2",
+   "text_sha256": "640e4ea3dcf161a917cab09c66c8466b88475758b2135e43336da3478159d69a"
+  },
+  {
+   "purpose": "parent_review",
+   "version": 2,
+   "subject": null,
+   "model": "claude-haiku-4-5",
+   "active": false,
+   "effort": null,
+   "json_schema_sha256": "f31eeb0572b7124927e811a19b032f9487b5d41f59784a10a1d917a318e35fd2",
+   "text_sha256": "640e4ea3dcf161a917cab09c66c8466b88475758b2135e43336da3478159d69a"
+  },
+  {
+   "purpose": "parent_review",
+   "version": 3,
+   "subject": null,
+   "model": "claude-haiku-4-5",
+   "active": false,
+   "effort": null,
+   "json_schema_sha256": "f31eeb0572b7124927e811a19b032f9487b5d41f59784a10a1d917a318e35fd2",
+   "text_sha256": "1206fdf385639d54e828da5eaefd5c06a34a31c6858b061903d4942a91187fad"
+  },
+  {
+   "purpose": "parent_review",
+   "version": 4,
+   "subject": null,
+   "model": "claude-sonnet-5-5",
+   "active": false,
+   "effort": "low",
+   "json_schema_sha256": "f31eeb0572b7124927e811a19b032f9487b5d41f59784a10a1d917a318e35fd2",
+   "text_sha256": "1206fdf385639d54e828da5eaefd5c06a34a31c6858b061903d4942a91187fad"
+  },
+  {
+   "purpose": "parent_review",
+   "version": 5,
+   "subject": null,
+   "model": "claude-opus-5-5",
+   "active": false,
+   "effort": "low",
+   "json_schema_sha256": "f31eeb0572b7124927e811a19b032f9487b5d41f59784a10a1d917a318e35fd2",
+   "text_sha256": "1206fdf385639d54e828da5eaefd5c06a34a31c6858b061903d4942a91187fad"
+  },
+  {
+   "purpose": "parent_review.claims",
+   "version": 1,
+   "subject": null,
+   "model": "jev-latest",
+   "active": false,
+   "effort": null,
+   "json_schema_sha256": "1c401940b7d3d6d2927742e187b21b20b673b965916c653bb071ee612795c36e",
+   "text_sha256": "8c97f33bc5da6fe7dae71938a515a3b7417c13e9fa2256cd77f4d2d9a07d3383"
+  },
+  {
+   "purpose": "parent_review.home",
+   "version": 1,
+   "subject": null,
+   "model": "jev-latest",
+   "active": false,
+   "effort": null,
+   "json_schema_sha256": "f75545dfcecbe19d684954ab0e865d23dff54d9ae80008070a6c474359ce2bac",
+   "text_sha256": "fa9412ab3fa4a70f1ff3ee793df2b4d3571661ef6df46026ab3b54dcde6ca2d9"
+  },
+  {
+   "purpose": "parent_review.mistakes",
+   "version": 1,
+   "subject": null,
+   "model": "jev-latest",
+   "active": false,
+   "effort": null,
+   "json_schema_sha256": "ae7a88d03667c8062517a0fc55f1bb6931cae299fad8619c5d4d0728aacadfc8",
+   "text_sha256": "a2008a378ee77ac8822f8a43267fd0864b23f462bcae802f9c613c15c282cf85"
+  },
+  {
+   "purpose": "parent_review.skills",
+   "version": 1,
+   "subject": null,
+   "model": "jev-latest",
+   "active": false,
+   "effort": null,
+   "json_schema_sha256": "09ebf52823012aa971288a07c9dbec4e9a0dfb3ef89519fa1fe7a109e73a6291",
+   "text_sha256": "9adecdc72c175765884fb238e9fa161911a71394c07b1afde75affc496404103"
+  },
+  {
+   "purpose": "pedagogy_review",
+   "version": 1,
+   "subject": null,
+   "model": "claude-haiku-4-5",
+   "active": true,
+   "effort": null,
+   "json_schema_sha256": "fd16c0b988e8bab0dabfad524f01aaeb3da54293bff2f360dc5c998b2bd89a1c",
+   "text_sha256": "68a44fbb5389e2716b9726de9e1da220a2a4948e9f4645fa1282edeedbfd1278"
+  },
+  {
+   "purpose": "plan_line_kind",
+   "version": 1,
+   "subject": null,
+   "model": "claude-sonnet-5-5",
+   "active": false,
+   "effort": null,
+   "json_schema_sha256": "03d39eb0a8904beb49d03b29ca6504f38856e301865d38896dbe18d4608e7b40",
+   "text_sha256": "17d6be7f7200faee7e6f0d968036296bc485000d0203aac8a0f7db15547afc44"
+  },
+  {
+   "purpose": "plan_line_match",
+   "version": 1,
+   "subject": null,
+   "model": "claude-sonnet-5-5",
+   "active": false,
+   "effort": null,
+   "json_schema_sha256": "3e3dbe2d6921a6871387d12e700d90666871be7ef2ae1db428178fb65eddc5c1",
+   "text_sha256": "df4fd739e223968a26739849076fe6543de1ac54433e02f843f9c1ad10445f83"
+  },
+  {
+   "purpose": "question_extract",
+   "version": 1,
+   "subject": null,
+   "model": "claude-haiku-4-5",
+   "active": false,
+   "effort": null,
+   "json_schema_sha256": "9f8d82074ece506d2e25819014ab5a59ce2836ea8fe1eed8fbb0ffc7517b248d",
+   "text_sha256": "e0da2fa5361cff2b36fa1273885d21b4fb5c068d7a8022fad14d6a559e9c6856"
+  },
+  {
+   "purpose": "question_extract",
+   "version": 2,
+   "subject": null,
+   "model": "claude-haiku-4-5",
+   "active": true,
+   "effort": null,
+   "json_schema_sha256": "dc03517dd7c7b3696e73bd2460e7acd37d406620a63b30579a98579cd29ca6df",
+   "text_sha256": "e27cb8333bb2c042d9a1d1978c144bc1a87d001e5dd5bd3759841ce5a02711ff"
+  },
+  {
+   "purpose": "read_cells",
+   "version": 1,
+   "subject": null,
+   "model": "claude-haiku-4-5",
+   "active": false,
+   "effort": null,
+   "json_schema_sha256": "175a0281909b8fb973e4100884cad6e99c424744f07057cb52145dbdee12d359",
+   "text_sha256": "ab807797beda284347d37fe1801e1c63848a662b05528aa467eefa94b32b94e5"
+  },
+  {
+   "purpose": "read_page",
+   "version": 1,
+   "subject": null,
+   "model": "claude-haiku-4-5",
+   "active": false,
+   "effort": null,
+   "json_schema_sha256": "f25853efb5bf4d627d7abb06c02392a63e509fcba495c1ccc8e0533b1852a975",
+   "text_sha256": "ac782af8f375f27a9a8761ed8cf2b2ff6e3e69601299facb6afbd95b00db4d29"
+  },
+  {
+   "purpose": "read_with_examples",
+   "version": 1,
+   "subject": null,
+   "model": "claude-haiku-4-5",
+   "active": true,
+   "effort": null,
+   "json_schema_sha256": "2d4abc63996ad6eaa63a2c14a13c86ad755c33663fe2b30a4d9ef70d9db1aa50",
+   "text_sha256": "d8834f2bc78d36992f6bf73ec02792a2127443f3282946c35a5503f3bb142e67"
+  },
+  {
+   "purpose": "skill.activity",
+   "version": 1,
+   "subject": null,
+   "model": "claude-sonnet-5-5",
+   "active": false,
+   "effort": null,
+   "json_schema_sha256": "583ab18b98bdc8dbc5f6a846d55f89469e61f7d51cf9dd195e3e29f533553cdf",
+   "text_sha256": "54590f05da3237d4454887b2768f7d870253ec3c985dbebf2d202eed65b21dbf"
+  },
+  {
+   "purpose": "skill.activity.validate",
+   "version": 1,
+   "subject": null,
+   "model": "claude-opus-5-5",
+   "active": false,
+   "effort": null,
+   "json_schema_sha256": "22fe7bae0ae8ce1b04ae112a58914a64137c58401090043abeed9e0933d09726",
+   "text_sha256": "148eba378e5c556b54c10e15624a33fce7f4159e8e0868c4af052c9e56136262"
+  },
+  {
+   "purpose": "skill.behaviour",
+   "version": 1,
+   "subject": null,
+   "model": "claude-sonnet-5-5",
+   "active": false,
+   "effort": null,
+   "json_schema_sha256": "b2b581c640d6d8788cfd72c74f86cba874fab9b96b8c0d1f55c9bd2cadef87ff",
+   "text_sha256": "ee5bd0202cfedd929a4b5aaaddd24ea61bb3639ca04337bc6d457c77684b137c"
+  },
+  {
+   "purpose": "skill.behaviour.validate",
+   "version": 1,
+   "subject": null,
+   "model": "claude-opus-5-5",
+   "active": false,
+   "effort": null,
+   "json_schema_sha256": "22fe7bae0ae8ce1b04ae112a58914a64137c58401090043abeed9e0933d09726",
+   "text_sha256": "38b88f6a969640119c612b37c3fab366506b8ee59caaef33e9c505cb7c6eaa51"
+  },
+  {
+   "purpose": "skill.capability-link",
+   "version": 3,
+   "subject": null,
+   "model": "claude-haiku-4-5",
+   "active": false,
+   "effort": null,
+   "json_schema_sha256": "68cd701f43f93b6d55a8acd8e9943dbad301f13a7e801fe3f37bac64b3619ec4",
+   "text_sha256": "c6e48cf269ca03c06e990670724ae77bc853b1debb9e4380a6157e734eeb677f"
+  },
+  {
+   "purpose": "skill.capability-link.validate",
+   "version": 3,
+   "subject": null,
+   "model": "claude-opus-5-5",
+   "active": false,
+   "effort": null,
+   "json_schema_sha256": "22fe7bae0ae8ce1b04ae112a58914a64137c58401090043abeed9e0933d09726",
+   "text_sha256": "a638e62663058ad23e9e1de69f0b306b69cf836019f1b62ecad4e0e8b89c9ad3"
+  },
+  {
+   "purpose": "skill.learning-objective",
+   "version": 5,
+   "subject": null,
+   "model": "claude-sonnet-5-5",
+   "active": false,
+   "effort": null,
+   "json_schema_sha256": "962fa472224fde9bc912d446e3ea212ae9d73102059ee73013a379e343276e8c",
+   "text_sha256": "e75b507fe49940e554f6000856546696dfbdfe229c8bad095cd47f0605dcbacc"
+  },
+  {
+   "purpose": "skill.learning-objective.validate",
+   "version": 5,
+   "subject": null,
+   "model": "claude-opus-5-5",
+   "active": false,
+   "effort": null,
+   "json_schema_sha256": "22fe7bae0ae8ce1b04ae112a58914a64137c58401090043abeed9e0933d09726",
+   "text_sha256": "fe96ee90c8da4e5472b57c7a068b6e9bf5af3ef7a9c4082616af82a324c9c92a"
+  },
+  {
+   "purpose": "skill.lesson",
+   "version": 1,
+   "subject": null,
+   "model": "claude-sonnet-5-5",
+   "active": false,
+   "effort": null,
+   "json_schema_sha256": "3d279a1b95760bb35c1c25a0451d5a4e1c93a97e8544e2490ebbd94ad1ab5d47",
+   "text_sha256": "1d1c131c1ee9c3b45b800d188fc608232488f3593dc3d072ad755be10f498219"
+  },
+  {
+   "purpose": "skill.lesson.validate",
+   "version": 1,
+   "subject": null,
+   "model": "claude-opus-5-5",
+   "active": false,
+   "effort": null,
+   "json_schema_sha256": "22fe7bae0ae8ce1b04ae112a58914a64137c58401090043abeed9e0933d09726",
+   "text_sha256": "edf563b90990a2440d9c318e108a407a6f172c4c38f4e73cc6a8afd9bf84ef0f"
+  },
+  {
+   "purpose": "skill.materials",
+   "version": 1,
+   "subject": null,
+   "model": "claude-sonnet-5-5",
+   "active": false,
+   "effort": null,
+   "json_schema_sha256": "2eae7872b8dc2047b314fae1a8c8273e21f8b4265ea79990c7726a155a02b941",
+   "text_sha256": "95be155d6dd8a94d805f603aadf1adadbf1552b07f7a104592c49f13cff19c19"
+  },
+  {
+   "purpose": "skill.materials.validate",
+   "version": 1,
+   "subject": null,
+   "model": "claude-opus-5-5",
+   "active": false,
+   "effort": null,
+   "json_schema_sha256": "22fe7bae0ae8ce1b04ae112a58914a64137c58401090043abeed9e0933d09726",
+   "text_sha256": "ca2487de163425a03eb50fc42a75421c4625fb1f44126ba247f98d484d78f80f"
+  },
+  {
+   "purpose": "skill.placement",
+   "version": 1,
+   "subject": null,
+   "model": "claude-haiku-4-5",
+   "active": true,
+   "effort": null,
+   "json_schema_sha256": "68cd701f43f93b6d55a8acd8e9943dbad301f13a7e801fe3f37bac64b3619ec4",
+   "text_sha256": "f0b9d0282e036543e1e2dbb4de2323690db554069ffd70877ba41bb55d94aff3"
+  },
+  {
+   "purpose": "skill.placement.validate",
+   "version": 1,
+   "subject": null,
+   "model": "claude-opus-5-5",
+   "active": true,
+   "effort": null,
+   "json_schema_sha256": "22fe7bae0ae8ce1b04ae112a58914a64137c58401090043abeed9e0933d09726",
+   "text_sha256": "6cda49eed6bf3e3815c3879d5293e2b432a3230378bc5024dc0df7a991fb5566"
+  },
+  {
+   "purpose": "skill.question",
+   "version": 1,
+   "subject": null,
+   "model": "claude-sonnet-5-5",
+   "active": false,
+   "effort": null,
+   "json_schema_sha256": "96d353fa67b32dd26a9d790bd0c934e95f91bc7894194c33c2eac39ccfe7685a",
+   "text_sha256": "734f89f75074a7660a97cd01f261dae0aced1d86010d6fd754bc07eac87df256"
+  },
+  {
+   "purpose": "skill.question-objective",
+   "version": 2,
+   "subject": null,
+   "model": "claude-haiku-4-5",
+   "active": true,
+   "effort": null,
+   "json_schema_sha256": "68cd701f43f93b6d55a8acd8e9943dbad301f13a7e801fe3f37bac64b3619ec4",
+   "text_sha256": "5a056de4013cff40b9f174fddcb65fc6670e91302031001df7aa3aaa09c90b12"
+  },
+  {
+   "purpose": "skill.question-objective.validate",
+   "version": 2,
+   "subject": null,
+   "model": "claude-opus-5-5",
+   "active": true,
+   "effort": null,
+   "json_schema_sha256": "22fe7bae0ae8ce1b04ae112a58914a64137c58401090043abeed9e0933d09726",
+   "text_sha256": "59e977e009b8ef0cdf8d1f2d775bd91ea91e0fd072c33a81e0d1b6d765366696"
+  },
+  {
+   "purpose": "skill.question.validate",
+   "version": 1,
+   "subject": null,
+   "model": "claude-opus-5-5",
+   "active": false,
+   "effort": null,
+   "json_schema_sha256": "22fe7bae0ae8ce1b04ae112a58914a64137c58401090043abeed9e0933d09726",
+   "text_sha256": "ce787d4e75cffc7ddd772bde1f0ff3436c9809bd3830729081d07844ac13b1ff"
+  },
+  {
+   "purpose": "skill.rubric",
+   "version": 1,
+   "subject": null,
+   "model": "claude-sonnet-5-5",
+   "active": false,
+   "effort": null,
+   "json_schema_sha256": "05ebd4f4586baaa24de2c54f698c0ef194dba3ec0dc5eb425bd2d30c89d9e0f6",
+   "text_sha256": "3fbbefb5456d33ec704d5ac384744520a3310549262c6b8c7121b16e10e63be8"
+  },
+  {
+   "purpose": "skill.rubric.validate",
+   "version": 1,
+   "subject": null,
+   "model": "claude-opus-5-5",
+   "active": false,
+   "effort": null,
+   "json_schema_sha256": "22fe7bae0ae8ce1b04ae112a58914a64137c58401090043abeed9e0933d09726",
+   "text_sha256": "9746a5e36609ea19b201b17cae82601445537b67673f59f0fdbf7f1363871285"
+  },
+  {
+   "purpose": "skill.skill-group",
+   "version": 1,
+   "subject": null,
+   "model": "claude-haiku-4-5",
+   "active": false,
+   "effort": null,
+   "json_schema_sha256": "68cd701f43f93b6d55a8acd8e9943dbad301f13a7e801fe3f37bac64b3619ec4",
+   "text_sha256": "6265e515f7eceac3b230a5227f94e2302d502185307e2fe0b32c260d70f8d4b8"
+  },
+  {
+   "purpose": "skill.skill-group.validate",
+   "version": 1,
+   "subject": null,
+   "model": "claude-opus-5-5",
+   "active": false,
+   "effort": null,
+   "json_schema_sha256": "22fe7bae0ae8ce1b04ae112a58914a64137c58401090043abeed9e0933d09726",
+   "text_sha256": "8000a75e843c1ff4da5802b5ad0b2c62a43b5695171068302951a4c30f7fe513"
+  },
+  {
+   "purpose": "skill.skill-link",
+   "version": 2,
+   "subject": null,
+   "model": "claude-haiku-4-5",
+   "active": false,
+   "effort": null,
+   "json_schema_sha256": "68cd701f43f93b6d55a8acd8e9943dbad301f13a7e801fe3f37bac64b3619ec4",
+   "text_sha256": "b0bb725cedac61ac7dbac5e489b69bf67daee3c1b899e70b9aa827867834ad88"
+  },
+  {
+   "purpose": "skill.skill-link.validate",
+   "version": 2,
+   "subject": null,
+   "model": "claude-opus-5-5",
+   "active": false,
+   "effort": null,
+   "json_schema_sha256": "22fe7bae0ae8ce1b04ae112a58914a64137c58401090043abeed9e0933d09726",
+   "text_sha256": "56d9166979ad6caaa112e88545d862d7162f4d41587560e386921c8f149368f8"
+  },
+  {
+   "purpose": "skill.topic",
+   "version": 1,
+   "subject": null,
+   "model": "claude-sonnet-5-5",
+   "active": false,
+   "effort": null,
+   "json_schema_sha256": "94a2dd95d323b00d5d1126d481c60e9ac00f8b527f1f3e75c38861d41baf1c35",
+   "text_sha256": "9d134982803de2f3bff9e6a9ced886fe420fa47d5bcc27432165acec794e97e1"
+  },
+  {
+   "purpose": "skill.topic.validate",
+   "version": 1,
+   "subject": null,
+   "model": "claude-opus-5-5",
+   "active": false,
+   "effort": null,
+   "json_schema_sha256": "22fe7bae0ae8ce1b04ae112a58914a64137c58401090043abeed9e0933d09726",
+   "text_sha256": "63d5d50510c2883259828531e865da80c14679dc2dc17ab81d475f6d239c957f"
+  },
+  {
+   "purpose": "skill_match",
+   "version": 1,
+   "subject": null,
+   "model": "claude-haiku-4-5",
+   "active": true,
+   "effort": null,
+   "json_schema_sha256": "834affa6ee01025261b7e3be5d0d32781356286ae868048185fac18bea503762",
+   "text_sha256": "ebd52a3f32fec7d87fef48c3acc4f848248469869953d9acd0aa597242dc75eb"
+  },
+  {
+   "purpose": "statement_match",
+   "version": 1,
+   "subject": null,
+   "model": "claude-sonnet-5-5",
+   "active": false,
+   "effort": null,
+   "json_schema_sha256": "8d511f7cad2f66b548eda21f33c79313c2557ac0bcf0c83ff545a4a6baebc161",
+   "text_sha256": "3033ef0b9fcf51463f84204f690fe171fc8781229f6006923cedb9303ba24e0b"
+  },
+  {
+   "purpose": "statement_match",
+   "version": 2,
+   "subject": null,
+   "model": "claude-sonnet-5-5",
+   "active": false,
+   "effort": null,
+   "json_schema_sha256": "8d511f7cad2f66b548eda21f33c79313c2557ac0bcf0c83ff545a4a6baebc161",
+   "text_sha256": "94b2e15a9095fdef7f33b256f79e227e1ea3098fcd57b2c7110da1ba5d1f1880"
+  },
+  {
+   "purpose": "story_shape",
+   "version": 1,
+   "subject": null,
+   "model": "jev-latest",
+   "active": false,
+   "effort": null,
+   "json_schema_sha256": "2c609af469446780e083b31d8a90c1699d00149a59d4f1490920997b2c0755e9",
+   "text_sha256": "5ce437dacc63d41344a4d1dfaf4d6d9993985353aedec223b88cabea0baa360e"
+  },
+  {
+   "purpose": "story_shape",
+   "version": 2,
+   "subject": null,
+   "model": "jev-latest",
+   "active": true,
+   "effort": null,
+   "json_schema_sha256": "08f6bd2871ed866efd4288975b7aed72b02a387320491b73b0e3c3ad71d93900",
+   "text_sha256": "e8b6136b4a3fcfb9b157782de1093bed026897479e13cef74b32eb8b04cf5798"
+  },
+  {
+   "purpose": "week_skills",
+   "version": 1,
+   "subject": null,
+   "model": "jev-latest",
+   "active": true,
+   "effort": null,
+   "json_schema_sha256": "d50fe048eacef9599c227ff180edd6d4b1556c38327b3e4a4af8f8dc07ba62a6",
+   "text_sha256": "e354e2dab30083724a9a6553223ec2b4b80592ecdedaca70ef16541c20ce4c8f"
+  },
+  {
+   "purpose": "word_context",
+   "version": 1,
+   "subject": null,
+   "model": "claude-haiku-4-5",
+   "active": false,
+   "effort": null,
+   "json_schema_sha256": "8036e3138adde07b6cdbe4e6c58f8af82aad66e12984ccfa48d82c202c5cd260",
+   "text_sha256": "cdb7e0133bac19b6837080e3e0e1474ec96e9aa662e239378a4029a18a519509"
+  }
+ ]
+}

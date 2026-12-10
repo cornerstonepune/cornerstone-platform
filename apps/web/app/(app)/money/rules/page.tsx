@@ -1,4 +1,5 @@
 import { Card } from "@/components/cards";
+import { Tip } from "@/components/tip";
 import { Screen } from "@/components/app-frame";
 import { Icon } from "@/lib/icons";
 import { requireStaff } from "@/lib/auth";
@@ -64,6 +65,10 @@ export default async function MoneyRulesPage({ searchParams }: Props) {
       next={{ href: "/money", label: "My claims" }}
     >
       <div className="mr-page">
+        <p className="m-0 text-[length:var(--text-secondary)] text-[var(--ink-muted)]">
+          These rules decide who approves and who pays each claim{" "}
+          <Tip term="claim">Money a member of staff spent for the school, with its bill, that the school pays back. The rules below say who approves it and who pays it.</Tip>
+        </p>
         {down ? (
           <p className="mr-alert" role="alert">
             {down}

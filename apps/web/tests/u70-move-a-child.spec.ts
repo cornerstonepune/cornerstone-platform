@@ -36,14 +36,14 @@ const moves = (id: string) => sql<{ to_band: string; reason: string }[]>`select 
   where table_name = 'child' and op = 'move' and row_id = ${id}`;
 
 test("the grades offered are the rows of the grade table, in its order", async ({ page }) => {
-  await page.goto(`/growth/${kids.Ann}`);
+  await page.goto(`/growth/${kids.Ann}?tab=class`);
   const offered = await page.locator('[data-testid="change-grade"] select option').evaluateAll((o) => o.map((x) => (x as HTMLOptionElement).value));
   const table = await sql<{ code: string }[]>`select g.code from grade g join tenant t on t.id = g.tenant_id order by g.ord`;
   expect(offered).toEqual(table.map((g) => g.code));
 });
 
 test("a coordinator changes a grade after a confirm screen, and the history shows it", async ({ page }) => {
-  await page.goto(`/growth/${kids.Ann}`);
+  await page.goto(`/growth/${kids.Ann}?tab=class`);
   await expect(page.getByTestId("where")).toContainText(`${FROM}`);
   await page.locator('[data-testid="change-grade"] select').selectOption("G4");
   await page.getByRole("button", { name: "Review the change" }).click();
@@ -64,7 +64,7 @@ test("a coordinator changes a grade after a confirm screen, and the history show
 });
 
 test("Cancel writes nothing", async ({ page }) => {
-  await page.goto(`/growth/${kids.Bea}`);
+  await page.goto(`/growth/${kids.Bea}?tab=class`);
   await page.locator('[data-testid="change-grade"] select').selectOption("G4");
   await page.getByRole("button", { name: "Review the change" }).click();
   await page.getByRole("link", { name: "Cancel" }).click();
@@ -79,7 +79,7 @@ test("a move to a class that works at another grade asks which grade, keeps the 
     insert into sheet_template (tenant_id, band, child_id, week, key, batch_id) values (${tenant}, 'G3', ${kids.Cai}, date_trunc('week', now())::date, ${sql.json({ code: "MV" })}, ${"MV" + RUN}) returning id`;
   await sql`insert into sheet_instance (tenant_id, qr_code, sheet_template_id, child_id, print_status) values (${tenant}, ${"CS" + RUN.padEnd(6, "0").slice(-6)}, ${tpl.id}, ${kids.Cai}, 'new')`;
 
-  await page.goto(`/growth/${kids.Cai}`);
+  await page.goto(`/growth/${kids.Cai}?tab=class`);
   await page.locator('[data-testid="move-class"] select').selectOption(TO);
   await page.locator('[data-testid="move-class"] input[name="roll"]').fill("12");
   await page.getByRole("button", { name: "Review the move" }).click();
@@ -100,7 +100,7 @@ test("a move to a class that works at another grade asks which grade, keeps the 
 });
 
 test("a roll number that is taken is said in words and nothing changes", async ({ page }) => {
-  await page.goto(`/growth/${kids.Dev}`);
+  await page.goto(`/growth/${kids.Dev}?tab=class`);
   await page.locator('[data-testid="move-class"] select').selectOption(TO);
   await page.locator('[data-testid="move-class"] input[name="roll"]').fill("2");
   await page.getByRole("button", { name: "Review the move" }).click();
@@ -122,18 +122,18 @@ async function asTeacher(browser: Browser) {
 
 test("a teacher sees the section and its history but no buttons, and a form posted by hand changes nothing", async ({ browser, page }) => {
   // the coordinator's confirm form, read as the browser holds it
-  await page.goto(`/growth/${kids.Eli}?act=grade&band=G4`);
+  await page.goto(`/growth/${kids.Eli}?tab=class&act=grade&band=G4`);
   const fields = await page.locator('[data-testid="confirm-move"] input').evaluateAll((els) => els.map((e) => [(e as HTMLInputElement).name, (e as HTMLInputElement).value]));
   expect(fields.length).toBeGreaterThan(3);
 
   const { context, page: teacher } = await asTeacher(browser);
-  await teacher.goto(`/growth/${kids.Eli}`);
+  await teacher.goto(`/growth/${kids.Eli}?tab=class`);
   await expect(teacher.locator("#grade-class")).toContainText("Only the coordinator changes a child's grade or class.");
   await expect(teacher.locator("#grade-class")).toContainText(`${FROM}`);
   await expect(teacher.locator("#grade-class").getByRole("button")).toHaveCount(0);
   await expect(teacher.getByTestId("change-grade")).toHaveCount(0);
   // even with the address of a review, no confirm form is drawn for a teacher
-  await teacher.goto(`/growth/${kids.Eli}?act=grade&band=G4`);
+  await teacher.goto(`/growth/${kids.Eli}?tab=class&act=grade&band=G4`);
   await expect(teacher.getByTestId("confirm-move")).toHaveCount(0);
 
   // the same post, made by hand: a coordinator's changes the grade (so the post is well formed), a teacher's does not

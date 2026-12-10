@@ -1,5 +1,6 @@
 import Link from "@/components/link";
 import { StatusChip } from "@/components/status-chip";
+import { ActionButton, ActionLink } from "@/components/ui/action";
 import { GROUPS, type Group } from "@/lib/copy-groups";
 import type { PaperListRow } from "@/lib/queries-papers";
 import { paperHref } from "@/lib/assessment-ui";
@@ -57,13 +58,13 @@ export const copyColumns = (grp: Group, c: CopyContext): Column<PaperListRow>[] 
     cell: (p) => {
       const main = c.mainId === p.id ? "action" : undefined;
       if (grp === "judge" || grp === "check")
-        return <Link href={paperHref(c.key, p.roll_no ?? "")} className={`btn ${main ? "" : "secondary"}`} data-check-paper="" data-ux={main}>Check this paper</Link>;
+        return <ActionLink kind="check" small primary={!!main} href={paperHref(c.key, p.roll_no ?? "")} data-check-paper="" data-ux={main}>Check this paper</ActionLink>;
       if (grp === "signoff")
         return (
           <form action={signOffPaper}>
             <input type="hidden" name="key" value={c.key} />
             <input type="hidden" name="paper_id" value={p.id} />
-            <button type="submit" data-signoff="" className={`btn ${main ? "" : "secondary"}`} data-ux={main}>Sign it off</button>
+            <ActionButton kind="sign" small primary={!!main} data-signoff="" data-ux={main}>Sign it off</ActionButton>
           </form>
         );
       if (grp === "results") return <Link href={p.child_id ? `/growth/${p.child_id}` : "/children"} className="btn secondary" data-child-link="">The child</Link>;

@@ -1,5 +1,4 @@
-// What the three assessment screens (UI-4) say about an assessment, from the rows the queries give: where its address is, which
-// lane of the board it stands in, the chip that says what it waits for, and the three tiles' counts. Pure: the steps themselves
+// What the three assessment screens (UI-4) say about an assessment, from the rows the queries give: where its address is and the chip that says what it waits for. Pure: the steps themselves
 // are lib/assessment-steps.ts, and nothing here changes them.
 import type { State } from "@/components/status-chip";
 import type { Stage } from "./queries-papers";
@@ -18,16 +17,6 @@ export function openIdOf(key: string): string {
   for (let i = 0; i < key.length; i++) h = Math.imul(h ^ key.charCodeAt(i), 0x01000193) >>> 0;
   return h.toString(16).padStart(8, "0");
 }
-
-/** The board's lanes: who has the paper. A lane is the table's rows whose next action is one of its kinds. */
-export const LANES: readonly { key: string; label: string; state: State; kinds: readonly Action["kind"][]; empty: string }[] = [
-  { key: "approve", label: "To approve and print", state: "toApprove", kinds: ["approve", "print"], empty: "Nothing to approve or print" },
-  { key: "children", label: "With the children", state: "toDo", kinds: ["upload"], empty: "No paper is with the children" },
-  { key: "check", label: "To read and check", state: "toSignOff", kinds: ["reading", "check", "signoff"], empty: "Nothing to read or check" },
-  { key: "results", label: "Results in", state: "done", kinds: ["results"], empty: "No results in yet" },
-];
-
-export const laneOf = (kind: Action["kind"]) => LANES.find((l) => l.kinds.includes(kind));
 
 /** What an assessment waits for, said as a chip: the state and the words. The same words are the stepper's amber step. */
 export function waitsFor(c: Counts, waiting: number): { state: State; words: string; action: Action } {
@@ -54,19 +43,6 @@ export function waitsFor(c: Counts, waiting: number): { state: State; words: str
     default:
       return { state: "replaced", words: "Replaced by a newer one", action };
   }
-}
-
-type Waiting = { counts: Counts; waiting: number };
-
-/** The three tiles of the strip, each counting the rows it stands for: answers for you to judge (do now); packs to approve and
- *  papers to sign off (this week); every paper confirmed (done). */
-export function tiles(rows: readonly Waiting[]) {
-  const kinds = rows.map((r) => ({ kind: actionOf(r.counts, r.waiting).kind, waiting: r.waiting }));
-  return {
-    doNow: kinds.filter((k) => k.kind === "check" && k.waiting > 0).length,
-    thisWeek: kinds.filter((k) => k.kind === "approve" || k.kind === "signoff").length,
-    done: kinds.filter((k) => k.kind === "results").length,
-  };
 }
 
 /** The stage filter's choices: the one thing each row waits for, in the words the row says. */
