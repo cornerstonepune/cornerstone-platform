@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import Link from "@/components/link";
 import { useWalk } from "./frame/walk";
 import { Icon } from "@/lib/icons";
+import { GROUPS } from "@/lib/menu";
 
 // Where she is: two fixed levels, the section and then the thing (docs/frontend/SPEC.md §3), plus the browser's Back. The section is
 // the one lit in the menu, so the walk's own; it links to its first page. The thing is the page itself. Nothing deeper: a deeper
@@ -11,9 +12,10 @@ import { Icon } from "@/lib/icons";
 export function Trail({ thing, title }: { thing: ReactNode; /** the plain words of `thing`, to compare with the section's label */ title?: string }) {
   const { sections, lit } = useWalk();
   const door = sections.find((d) => d.key === lit);
-  // a top-level page is its own section: the trail is the back and forward and the page's own name, small, with no section before it (ADR 0213 P7:
-  // a breadcrumb on every page, so a page deep in the address, /children/assessments, still says where it is)
+  // a top-level page is its own section: the trail names the menu's group instead ("Teaching › Assessments", "Staff › Leave"), never the
+  // title twice (ADR 0213 P7: a breadcrumb on every page, so a page deep in the address, /children/assessments, still says where it is)
   const top = !!door && door.label === (title ?? thing);
+  const group = top ? GROUPS.find((g) => g.key === door.group)?.label : undefined;
   return (
     <div className="mb-[var(--space-1)] flex items-center gap-[var(--space-2)] print:hidden">
     {/* back and forward beside the path (ADR 0213, P7): the browser's own, where a non-technical educator looks for them */}
@@ -27,6 +29,12 @@ export function Trail({ thing, title }: { thing: ReactNode; /** the plain words 
     </span>
     <nav aria-label="Where you are" data-trail className="min-w-0">
       <ol className="flex flex-nowrap items-center gap-[var(--space-1)] text-[length:var(--text-label)] text-[var(--ink-muted)]">
+        {group ? (
+          <li className="inline-flex shrink-0 items-center gap-[var(--space-1)]" data-trail-group>
+            {group}
+            <span aria-hidden="true">›</span>
+          </li>
+        ) : null}
         {door && !top ? (
           <li className="inline-flex shrink-0 items-center gap-[var(--space-1)]">
             <Link href={door.pages[0].href} data-trail-door className="inline-flex min-h-[var(--tap)] min-w-[var(--tap)] items-center text-[var(--link)] underline">
