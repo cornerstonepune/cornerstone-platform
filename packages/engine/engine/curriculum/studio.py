@@ -41,6 +41,7 @@ _OUTPUT: dict[str, LiteralString] = {
     " from question_objective where tenant_id = %(t)s and status <> 'retired' and lo_code in (" + _LOS + ")",
 }
 SIGNED = ("signed", "live")
+FLOW = "curriculum.studio"  # a step's run from the Studio: one flow_run, its request the build and the step
 
 
 def _made(conn: db.Conn, tenant: db.Id, step: dict, build: dict) -> dict[str, Any]:
@@ -236,6 +237,7 @@ def build(conn: db.Conn, tenant: db.Id, build_id: str) -> dict[str, Any] | None:
         )
     }
     for s in found["steps"]:
+        s["run"] = _run(conn, tenant, build_id, s["key"])
         # the words an AI step runs on: its purpose's active version for the subject (or the school's), else the newest
         s["prompt"] = _prompt(conn, tenant, purposes.get(s["key"]), found["subject"])
         q = _ANSWERS.get(s["key"])
@@ -251,6 +253,19 @@ def build(conn: db.Conn, tenant: db.Id, build_id: str) -> dict[str, Any] | None:
             ).fetchall()
         ]
     return found
+
+
+def _run(conn: db.Conn, tenant: db.Id, build_id: str, step: str) -> dict[str, Any] | None:
+    """The step's latest run from the Studio, or None: its state (running, done, error) and how many items it did."""
+    r = conn.execute(
+        "select id, status, result, error from flow_run where tenant_id = %s and flow = %s"
+        " and request ->> 'build' = %s and request ->> 'step' = %s order by started_at desc, created_at desc limit 1",
+        (tenant, FLOW, build_id, step),
+    ).fetchone()
+    if r is None:
+        return None
+    state = {"ok": "done"}.get(r["status"], r["status"])
+    return {"id": str(r["id"]), "state": state, "done": r["result"].get("done", 0), "error": r["error"]}
 
 
 class Refused(Exception):

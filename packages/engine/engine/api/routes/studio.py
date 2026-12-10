@@ -1,7 +1,7 @@
 """The Curriculum Studio over HTTP (ADR 0211). Only wiring: the rules are `engine.curriculum.studio`'s. The website asks
 with the engine's key and the signed-in person's email as `actor`."""
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 from pydantic import BaseModel
 
 from engine.api.deps import get_conn, get_tenant_id, require_engine_key, studio_staff
@@ -69,3 +69,24 @@ def estimate(
         return {"estimate": studio_run.estimate(conn, tenant, build_id, step)}
     except studio.Refused as no:
         raise HTTPException(status_code=no.status, detail=str(no)) from no
+
+
+class Start(BaseModel):
+    actor: str
+    build: str
+    step: str
+    only: list[str] = []
+
+
+@keyed.post("/studio/runs", status_code=202)
+def start(
+    body: Start, background: BackgroundTasks, conn=Depends(get_conn, scope="function"), tenant=Depends(get_tenant_id)
+) -> dict:
+    """Start one step of one curriculum → {run}; the work goes on in the background and the build shows its run."""
+    sid = studio_staff(conn, body.actor)
+    try:
+        run = studio_run.start(tenant, body.build, body.step, sid)
+    except studio.Refused as no:
+        raise HTTPException(status_code=no.status, detail=str(no)) from no
+    background.add_task(studio_run.work, tenant, run)
+    return {"run": run}

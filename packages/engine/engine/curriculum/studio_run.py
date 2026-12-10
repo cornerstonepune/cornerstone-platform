@@ -5,9 +5,11 @@ what they do."""
 
 from typing import Any
 
+from psycopg.types.json import Jsonb
+
 from engine.core import db
 from engine.curriculum import lessons, units
-from engine.curriculum.studio import Refused
+from engine.curriculum.studio import FLOW, Refused
 
 
 def _build(conn: db.Conn, tenant: db.Id, build_id: str) -> dict[str, Any]:
@@ -28,3 +30,32 @@ def estimate(conn: db.Conn, tenant: db.Id, build_id: str, step: str) -> dict[str
         return {"step": step, "items": e.lessons, "rupees": e.rupees, "worst_rupees": e.worst_rupees}
     plan = units.plan(conn, tenant, b["grade"])
     return {"step": step, "items": sum(len(u.los) for u in plan.units), "rupees": 0.0, "worst_rupees": 0.0}
+
+
+def start(tenant: db.Id, build_id: str, step: str, by: db.Id) -> str:
+    """One run of `step` for the build, kept as a `flow_run` and committed before the work begins (the page watches it).
+    Returns the run's id; `work` does it."""
+    with db.connect() as conn:
+        _build(conn, tenant, build_id)
+        run = db.one(
+            conn,
+            "insert into flow_run (tenant_id, flow, trigger, request) values (%s, %s, %s, %s) returning id",
+            (tenant, FLOW, f"studio:{by}", Jsonb({"build": build_id, "step": step, "by": str(by)})),
+        )["id"]
+        conn.commit()
+    return str(run)
+
+
+def work(tenant: db.Id, run_id: str) -> None:
+    """The run's work, in the background: the step's engine function, then the run's end and what it did."""
+    with db.connect() as conn:
+        req = db.one(conn, "select request from flow_run where id = %s", (run_id,))["request"]
+        b = _build(conn, tenant, req["build"])
+        plan = units.plan(conn, tenant, b["grade"])
+        units.apply(conn, tenant, plan, by=f"studio run {run_id}")
+        done = sum(len(u.los) for u in plan.units)
+        conn.execute(
+            "update flow_run set status = 'ok', finished_at = now(), updated_at = now(), result = %s where id = %s",
+            (Jsonb({"done": done}), run_id),
+        )
+        conn.commit()
