@@ -43,3 +43,4 @@ Thread "Redesign the curriculum experience". Nimish, 2026-12-10: "the curriculum
 - Open: a long text question can't fit on one line at 1440. An ellipsis fails P13 and a wrap fails P3, so the UX owner was asked whether question rows count as exempt.
 - 22:50 UTC: the UX owner said no truncation and no new exemption. The bank question cell is now the kit two-line cell (question, then topic and skill), and the Topic and skill column is gone.
 - 23:30 UTC: on live, the bank scores 12 at 1440 and at 390 (3.8 screens). Skills at 390 was 5 screens: `td.desk` lost on specificity to the compact-card value rule (display flex). Fixed with a selector one step more specific.
+- Also added kit Column `bare` (no label line on a phone card) for the Skill sentence. Tested on live by injecting the CSS: skills at 390 went to 3.6 screens with no fails.
