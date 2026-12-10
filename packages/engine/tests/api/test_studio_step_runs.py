@@ -12,8 +12,8 @@ from contextlib import contextmanager
 import pytest
 from fastapi.testclient import TestClient
 
-from engine.api import deps
 from engine.adapters import llm
+from engine.api import deps
 from engine.api.app import app
 from engine.core import db, settings
 from engine.core.staff_write import grant
@@ -137,7 +137,9 @@ def _step(client, email, build, key):
     return next(s for s in got.json()["build"]["steps"] if s["key"] == key)
 
 
-def test_starting_step_5_places_the_grades_objectives_in_the_background_and_the_step_shows_its_run_done(engine):
+def test_starting_step_5_places_the_grades_objectives_in_the_background_and_the_step_shows_its_run_done(
+    engine,
+):
     client, conn = engine
     made = studio_rows.a_build(conn)
     _in_scope(conn)
@@ -158,7 +160,11 @@ def model(monkeypatch, refuse=(), during=None):
     def generate(conn, purpose, variables, version=None, stage=None, about="", **_):
         asked.append((about, purpose))
         if purpose == "statement_match":  # step 4: every statement meets the build's third objective
-            return {"matches": [{"objective_code": "TST-LO-3", "relation": "meets", "confidence": 0.9, "reason": "r"}]}
+            return {
+                "matches": [
+                    {"objective_code": "TST-LO-3", "relation": "meets", "confidence": 0.9, "reason": "r"}
+                ]
+            }
         if purpose == "skill.question-objective.validate":
             return PASS
         if purpose.endswith(".validate"):
@@ -171,7 +177,9 @@ def model(monkeypatch, refuse=(), during=None):
     return asked
 
 
-def test_starting_step_6_writes_a_checked_lesson_for_each_objective_waiting_and_the_run_counts_them(engine, monkeypatch):
+def test_starting_step_6_writes_a_checked_lesson_for_each_objective_waiting_and_the_run_counts_them(
+    engine, monkeypatch
+):
     client, conn = engine
     made = studio_rows.a_build(conn)
     _in_scope(conn)
@@ -196,7 +204,9 @@ def _running(conn, build, step):
     ).fetchone()["id"]
 
 
-def test_pausing_a_running_step_stops_it_after_the_item_in_hand_and_the_step_shows_it_paused(engine, monkeypatch):
+def test_pausing_a_running_step_stops_it_after_the_item_in_hand_and_the_step_shows_it_paused(
+    engine, monkeypatch
+):
     client, conn = engine
     made = studio_rows.a_build(conn)
     _in_scope(conn)
@@ -207,7 +217,9 @@ def test_pausing_a_running_step_stops_it_after_the_item_in_hand_and_the_step_sho
     def pause(about):
         if not paused:  # the lead presses Pause while the first lesson is being written
             run = _running(conn, made["id"], "lessons")
-            paused.append(client.post(f"/studio/runs/{run}/pause", headers=H, json={"actor": lead}).status_code)
+            paused.append(
+                client.post(f"/studio/runs/{run}/pause", headers=H, json={"actor": lead}).status_code
+            )
 
     model(monkeypatch, during=pause)
     _start(client, lead, made["id"], "lessons")
@@ -235,7 +247,9 @@ def test_a_second_start_of_a_step_already_running_is_refused_and_a_later_one_run
     assert _start(client, lead, made["id"], "lessons").status_code == 202  # the first has finished
 
 
-def test_a_run_the_model_fails_ends_in_error_saying_why_and_the_step_can_be_started_again(engine, monkeypatch):
+def test_a_run_the_model_fails_ends_in_error_saying_why_and_the_step_can_be_started_again(
+    engine, monkeypatch
+):
     client, conn = engine
     made = studio_rows.a_build(conn)
     _in_scope(conn)
@@ -252,7 +266,9 @@ def test_a_run_the_model_fails_ends_in_error_saying_why_and_the_step_can_be_star
     assert _start(client, lead, made["id"], "lessons").status_code == 202
 
 
-def test_an_objective_whose_lesson_the_checker_refused_is_listed_with_the_checkers_reason(engine, monkeypatch):
+def test_an_objective_whose_lesson_the_checker_refused_is_listed_with_the_checkers_reason(
+    engine, monkeypatch
+):
     client, conn = engine
     made = studio_rows.a_build(conn)
     _in_scope(conn)
@@ -309,7 +325,12 @@ def test_starting_step_4_holds_the_grades_unlinked_statement_against_its_objecti
     conn.execute(
         "insert into config (tenant_id, key, value) values (%s, 'stmt.scope', %s) on conflict (tenant_id, key)"
         " do update set value = config.value || excluded.value",
-        (t, json.dumps({studio_rows.FW: {"kinds": ["learning_objective"], "levels": ["Stage X"], "subject": "NUM"}})),
+        (
+            t,
+            json.dumps(
+                {studio_rows.FW: {"kinds": ["learning_objective"], "levels": ["Stage X"], "subject": "NUM"}}
+            ),
+        ),
     )
     model(monkeypatch)
     lead = _lead(conn)
@@ -343,7 +364,8 @@ def _a_kind_of_question(conn, lo, kind="TST-KIND"):
         (t, kind, f"{kind}-RUNG", studio_rows.GRADE, [registry]),
     )
     conn.execute(
-        "insert into learning_objective_skill (tenant_id, lo_code, skill_code) values (%s, %s, %s)", (t, lo, registry)
+        "insert into learning_objective_skill (tenant_id, lo_code, skill_code) values (%s, %s, %s)",
+        (t, lo, registry),
     )
     for k in range(3):
         conn.execute(
@@ -391,7 +413,9 @@ def test_pausing_step_8_stops_it_before_its_next_kind_of_question(engine, monkey
     def pause_then_check(conn_, purpose, variables, **k):
         if not paused:  # the lead presses Pause while the first kind is being checked
             run = _running(conn, made["id"], "questions")
-            paused.append(client.post(f"/studio/runs/{run}/pause", headers=H, json={"actor": lead}).status_code)
+            paused.append(
+                client.post(f"/studio/runs/{run}/pause", headers=H, json={"actor": lead}).status_code
+            )
         return checker(conn_, purpose, variables, **k)
 
     monkeypatch.setattr(llm, "generate", pause_then_check)

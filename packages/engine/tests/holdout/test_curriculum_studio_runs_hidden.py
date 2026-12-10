@@ -8,16 +8,20 @@ import pytest
 
 from engine.core import settings
 from tests import rows, studio_rows
-from tests.api.test_studio_step_runs import (  # noqa: F401  (`engine` is a fixture)
+from tests.api import test_studio_step_runs as runs
+from tests.api.test_studio_step_runs import (
     _in_scope,
     _lead,
     _priced,
     _start,
     _step,
     _waiting_for_a_lesson,
-    engine,
     model,
 )
+
+engine = (
+    runs.engine
+)  # the run routes' fixture: the website's calls and the background work on the test's transaction
 
 pytestmark = pytest.mark.skipif(not os.getenv("DATABASE_URL"), reason="needs DATABASE_URL (see .env.example)")
 

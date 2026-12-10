@@ -4,7 +4,7 @@ workflow calls (step 4 `stmt_match`, step 5 `units`, step 6 `lessons`, step 8 `l
 what they do."""
 
 import uuid
-from typing import Any
+from typing import Any, LiteralString
 
 from psycopg.errors import UniqueViolation
 from psycopg.types.json import Jsonb
@@ -13,10 +13,45 @@ from engine.adapters import llm_budget
 from engine.core import db
 from engine.curriculum import lessons, units
 from engine.curriculum import link_questions as lq
-from engine.curriculum.studio import FLOW, Refused
+from engine.curriculum.studio import Refused
 from engine.skills import machines
 from engine.w1_bank import cli_stmt_match as cli_sm
 from engine.w1_bank import stmt_match as sm
+
+FLOW = "curriculum.studio"  # a step's run from the Studio: one flow_run, its request the build and the step
+
+# Step 6's refused rows: the build's objectives with no lesson whose last try the checker refused (`lessons.make` keeps why
+# in config `curriculum.gap.lesson.<objective>`). Parameters as _OUTPUT's.
+_REFUSED: LiteralString = (
+    "select lo.code as lo, lo.title as wording, c.value #>> '{}' as why from learning_objective lo"
+    " join config c on c.tenant_id = lo.tenant_id and c.key = 'curriculum.gap.lesson.' || lo.code"
+    " where lo.tenant_id = %(t)s and lo.subject_code = %(subject)s and lo.band = %(grade)s and not lo.retired"
+    " and not exists (select 1 from lesson l where l.tenant_id = lo.tenant_id and l.lo_code = lo.code"
+    " and l.status <> 'retired') order by lo.unit_ord nulls last, lo.code"
+)
+
+
+def _run(conn: db.Conn, tenant: db.Id, build_id: str, step: str) -> dict[str, Any] | None:
+    """The step's latest run from the Studio, or None: its state (running, paused, done, error) and how many items it did."""
+    r = conn.execute(
+        "select id, status, result, error from flow_run where tenant_id = %s and flow = %s"
+        " and request ->> 'build' = %s and request ->> 'step' = %s order by started_at desc, created_at desc limit 1",
+        (tenant, FLOW, build_id, step),
+    ).fetchone()
+    if r is None:
+        return None
+    state = "paused" if r["result"].get("paused") else {"ok": "done"}.get(r["status"], r["status"])
+    return {"id": str(r["id"]), "state": state, "done": r["result"].get("done", 0), "error": r["error"]}
+
+
+def progress(conn: db.Conn, tenant: db.Id, found: dict[str, Any]) -> dict[str, Any]:
+    """The build as `studio.build` gives it, each step with its latest run and step 6 with its refused rows."""
+    params = {"t": tenant, "subject": found["subject"], "grade": found["grade"]}
+    for s in found["steps"]:
+        s["run"] = _run(conn, tenant, found["id"], s["key"])
+        if s["key"] == "lessons":
+            s["refused"] = [dict(r) for r in conn.execute(_REFUSED, params).fetchall()]
+    return found
 
 
 def _build(conn: db.Conn, tenant: db.Id, build_id: str) -> dict[str, Any]:
@@ -29,18 +64,24 @@ def _build(conn: db.Conn, tenant: db.Id, build_id: str) -> dict[str, Any]:
     return found
 
 
-def _price_lessons(conn: db.Conn, tenant: db.Id, b: dict[str, Any], only: list[str]) -> tuple[int, float, float]:
+def _price_lessons(
+    conn: db.Conn, tenant: db.Id, b: dict[str, Any], only: list[str]
+) -> tuple[int, float, float]:
     es = [lessons.estimate(conn, tenant, b["grade"], lo=lo) for lo in only] or [
         lessons.estimate(conn, tenant, b["grade"])
     ]
     return sum(e.lessons for e in es), sum(e.rupees for e in es), sum(e.worst_rupees for e in es)
 
 
-def _price_units(conn: db.Conn, tenant: db.Id, b: dict[str, Any], only: list[str]) -> tuple[int, float, float]:
+def _price_units(
+    conn: db.Conn, tenant: db.Id, b: dict[str, Any], only: list[str]
+) -> tuple[int, float, float]:
     return sum(len(u.los) for u in units.plan(conn, tenant, b["grade"]).units), 0.0, 0.0
 
 
-def _statements(conn: db.Conn, tenant: db.Id, b: dict[str, Any]) -> tuple[list[sm.Objective], list[sm.Statement]]:
+def _statements(
+    conn: db.Conn, tenant: db.Id, b: dict[str, Any]
+) -> tuple[list[sm.Objective], list[sm.Statement]]:
     """Step 4's work: the source's statements at the grade's level with no link yet, each held against every objective
     of the grade (`stmt-match --band`)."""
     los = sm.objectives(conn, tenant)
@@ -59,16 +100,25 @@ def _price_link(conn: db.Conn, tenant: db.Id, b: dict[str, Any], only: list[str]
     return n, n * each, n * each
 
 
-def _price_questions(conn: db.Conn, tenant: db.Id, b: dict[str, Any], only: list[str]) -> tuple[int, float, float]:
+def _price_questions(
+    conn: db.Conn, tenant: db.Id, b: dict[str, Any], only: list[str]
+) -> tuple[int, float, float]:
     e = lq.estimate(conn, tenant, b["grade"])
     return e.kinds, e.rupees, e.worst_rupees
 
 
 # Each runnable step's price by code: (items, rupees for one try each, the worst case with the retries)
-_PRICES = {"link": _price_link, "units": _price_units, "lessons": _price_lessons, "questions": _price_questions}
+_PRICES = {
+    "link": _price_link,
+    "units": _price_units,
+    "lessons": _price_lessons,
+    "questions": _price_questions,
+}
 
 
-def estimate(conn: db.Conn, tenant: db.Id, build_id: str, step: str, only: list[str] | None = None) -> dict[str, Any]:
+def estimate(
+    conn: db.Conn, tenant: db.Id, build_id: str, step: str, only: list[str] | None = None
+) -> dict[str, Any]:
     """What running `step` of the build would do and cost, by code: no call, no row written. `only`: just those rows
     (objectives, for step 6's refused rows). Refused for a step the Studio does not run (a gate, a person's step) and
     for a grade outside the school's curriculum scope."""
@@ -218,7 +268,11 @@ def work(tenant: db.Id, run_id: str) -> None:
         req = db.one(conn, "select request from flow_run where id = %s", (run_id,))["request"]
         try:
             b = _build(conn, tenant, req["build"])
-            done, status, why = _STEPS[req["step"]](conn, tenant, b, run_id, req.get("only") or []), "ok", None
+            done, status, why = (
+                _STEPS[req["step"]](conn, tenant, b, run_id, req.get("only") or []),
+                "ok",
+                None,
+            )
         except Exception as e:  # the run says why; the request that started it has already answered
             conn.rollback()
             done, status, why = None, "error", str(e)[:2000]

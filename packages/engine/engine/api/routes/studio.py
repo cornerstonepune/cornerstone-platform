@@ -27,7 +27,7 @@ def one_build(
     found = studio.build(conn, tenant, build_id)
     if found is None:
         raise HTTPException(status_code=404, detail="The school has no such curriculum.")
-    return {"build": found}
+    return {"build": studio_run.progress(conn, tenant, found)}
 
 
 class Fix(BaseModel):
@@ -86,7 +86,10 @@ class Start(BaseModel):
 
 @keyed.post("/studio/runs", status_code=202)
 def start(
-    body: Start, background: BackgroundTasks, conn=Depends(get_conn, scope="function"), tenant=Depends(get_tenant_id)
+    body: Start,
+    background: BackgroundTasks,
+    conn=Depends(get_conn, scope="function"),
+    tenant=Depends(get_tenant_id),
 ) -> dict:
     """Start one step of one curriculum → {run}; the work goes on in the background and the build shows its run."""
     sid = studio_staff(conn, body.actor)
