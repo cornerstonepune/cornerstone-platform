@@ -144,23 +144,44 @@ export default async function AssessmentsPage({ searchParams }: Props) {
   const oneClass = new Set(rows.map((r) => r.a.section ?? "")).size <= 1;
   // a paper's words: the educator's name for it, else what it asks (its topic too while every topic is shown) and its level; its grade,
   // class, day and kind are columns, so none of them is said twice
+  // the skills and levels a paper was made on: a class paper's key carries them (`areas:[{name, level}]`)
+  const areasOf = (r: Row): { name: string; level: string }[] => {
+    const i = r.key.indexOf("areas:");
+    if (i < 0) return [];
+    try {
+      const a = JSON.parse(r.key.slice(i + 6));
+      return Array.isArray(a) ? a.filter((x) => x && typeof x.name === "string") : [];
+    } catch {
+      return [];
+    }
+  };
+  // the topic is said in a row only while the rows shown are on more than one
+  const manyTopics = new Set(rows.map(topicKey)).size > 1;
   const shortOf = (r: Row) => {
     const own = chosen.get(r.key);
     if (own) return own;
-    const sk = r.a.skills;
-    const what = sk.length === 0 ? r.a.title : sk.length > 2 ? `${sk[0]} and ${sk.length - 1} more skills` : sk.join(", ");
-    return [topic ? null : topicOf(topicKey(r)), what, r.a.levels.length === 1 ? r.a.levels[0] : null, r.a.roll ? `Sr. No. ${r.a.roll}` : null].filter(Boolean).join(" · ");
+    const areas = areasOf(r);
+    const sk = areas.length ? areas.map((x) => x.name) : r.a.skills;
+    const lv = areas.length ? areas.map((x) => x.level) : r.a.levels;
+    // the first skill by name and how many more, then each skill's level: papers on the same skills are told apart by their levels
+    const what = sk.length === 0 ? r.a.title : sk.length > 2 ? `${sk[0]} + ${sk.length - 1} more` : sk.join(", ");
+    const levels = new Set(lv).size === 1 ? lv[0] : lv.join(", ");
+    return [manyTopics ? topicOf(topicKey(r)) : null, what, levels || null, r.a.roll ? `Sr. No. ${r.a.roll}` : null].filter(Boolean).join(" · ");
+  };
+  const fullOf = (r: Row) => {
+    const areas = areasOf(r);
+    return areas.length ? `${r.a.name}: ${areas.map((x) => `${x.name} (${x.level})`).join(", ")}` : r.a.name;
   };
   const KIND_SHORT: Record<string, string> = { practice: "Practice", assessment: "Class", focus: "Home", custom: "Chosen", earlier: "Earlier" };
 
   const columns: Column<Row>[] = [
     { key: "name", label: "Paper", keep: true, value: (r) => shortOf(r), cell: (r) => (
-        <Link href={assessmentHref(r.key)} data-assessment-row="" title={r.a.name}>{shortOf(r)}</Link>
+        <Link href={assessmentHref(r.key)} data-assessment-row="" title={fullOf(r)}>{shortOf(r)}</Link>
       ),
     },
     ...(oneClass ? [] : [{ key: "class", label: "Class", value: (r: Row) => r.a.section ?? (r.a.band ? g.name(r.a.band) : null), cell: (r: Row) => <span className="whitespace-nowrap">{r.a.section ?? (r.a.band ? g.name(r.a.band) : null)}</span> }]),
-    { key: "day", label: "Day", width: "8.5rem", value: (r) => (r.a.day ? dateWords(r.a.day) : weekWords(r.a.week)), cell: (r) => <span className="whitespace-nowrap">{r.a.day ? dateWords(r.a.day) : weekWords(r.a.week)}</span> },
-    { key: "kind", label: "Kind", width: "7rem", value: (r) => KIND_SHORT[r.a.kind] ?? KIND_WORDS[r.a.kind] ?? r.a.kind, tip: "Class: a paper done in class. Home: a home assessment, one child’s own paper. Practice: class practice." },
+    { key: "day", label: "Day", width: "7.5rem", value: (r) => (r.a.day ? dateWords(r.a.day) : weekWords(r.a.week)), cell: (r) => <span className="whitespace-nowrap">{r.a.day ? dateWords(r.a.day) : weekWords(r.a.week)}</span> },
+    { key: "kind", label: "Kind", width: "5.5rem", value: (r) => KIND_SHORT[r.a.kind] ?? KIND_WORDS[r.a.kind] ?? r.a.kind },
     { key: "back", label: "Back", num: true, keep: true, width: "5.5rem", value: (r) => `${back(r.a)} of ${r.a.copies}`, cell: (r) => <span className="whitespace-nowrap">{back(r.a)} of {r.a.copies}</span> },
     { key: "checked", label: "Checked", num: true, width: "7.5rem", value: (r) => r.a.by.checked + r.a.by["signed off"], tip: "Every answer on the paper has a mark, from the reader or from you." },
     { key: "signed", label: "Signed off", num: true, width: "8.5rem", value: (r) => r.a.by["signed off"], tip: "An educator has looked over the marks and put their name to them. Only then do the results count." },
@@ -247,7 +268,8 @@ export default async function AssessmentsPage({ searchParams }: Props) {
                   .filter((k) => k === "needs" || k === "all" || (v.showCounts.get(k) ?? 0) > 0)
                   .map((k) => ({ value: k, label: SHOW[k], count: v.showCounts.get(k), state: k === "needs" && v.showCounts.get(k) ? ("act" as const) : undefined })),
               },
-              ...(v.topics.length > 1
+              // the topic tags only while there is a choice: two topics with papers at this stage, or one chosen
+              ...(topic || v.topics.filter((t) => (v.topicCounts.get(t) ?? 0) > 0).length > 1
                 ? [{
                     name: "topic",
                     label: "Topic",
