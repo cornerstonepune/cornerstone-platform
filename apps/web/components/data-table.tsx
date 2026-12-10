@@ -5,6 +5,7 @@ import { TableFold } from "@/components/table-fold";
 import { isValidElement } from "react";
 import { StatusChip, rowOf, type Tone } from "@/components/status-chip";
 import { SelectBar } from "@/components/select-bar";
+import { Tip } from "@/components/tip";
 
 // How the rows past the limit are reached, required so a table that can outgrow the limit cannot be written without a way
 // to see the rest: grouped (a week, a class — one table each, the group's own rows capped, `href` to its rest) or paged.
@@ -215,6 +216,7 @@ function Grid<T>({ label, cols, rows, folds, rowKey, extras, sort, dense, tableC
                 ) : (
                   c.label
                 )}
+                {c.tip ? <Tip term={c.label}>{c.tip}</Tip> : null}
               </th>
             ))}
             {actions ? (
