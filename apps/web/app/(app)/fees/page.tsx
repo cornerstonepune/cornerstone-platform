@@ -2,9 +2,8 @@ import { requireRight } from "@/lib/rights";
 import { Screen } from "@/components/app-frame";
 import { DataTable } from "@/components/data-table";
 import { EmptyState } from "@/components/empty-state";
-import { EntityLink } from "@/components/entity-link";
+import { GradeChip } from "@/components/grade-chip";
 import { FilterBar } from "@/components/filter-bar";
-import { Section } from "@/components/section";
 import Link from "@/components/link";
 import PlaceLink from "@/components/place-link";
 import { NotYours } from "@/components/not-yours";
@@ -13,7 +12,6 @@ import { StatTiles } from "@/components/stat-tile";
 import { StatusChip, type State } from "@/components/status-chip";
 import { ActionButton, ActionLink } from "@/components/ui/action";
 import { Button } from "@/components/ui/button";
-import { Tip } from "@/components/tip";
 import { requireStaff } from "@/lib/auth";
 import { namesMayShow } from "@/lib/queries-coordinator";
 import type { Column } from "@/lib/ux-rules";
@@ -24,6 +22,7 @@ type Props = { searchParams: Promise<Record<string, string | undefined>> };
 const HERE = "/fees";
 const MUTED = "text-[length:var(--text-label)] text-[var(--ink-muted)]";
 const STATUSES = ["overdue", "soon", "ok", "full"] as const;
+const MOST = 20;
 const person = (first: string | null, last: string | null) => [first, last].filter(Boolean).join(" ");
 const families = (n: number) => `${n} ${n === 1 ? "family" : "families"}`;
 /** ₹ 1.83 cr, ₹ 4.50 L, ₹ 12,345: the stat tile's short money. */
@@ -55,7 +54,9 @@ export default async function FeesPage({ searchParams }: Props) {
   const q = await searchParams;
   const [plan, years] = await Promise.all([newestPlan(q.year), planYears()]);
   if (!plan) return <Screen stage="Fees" title="Fees" purpose="Every family's fees, overdue first."><EmptyState>No fee plan is set up yet.</EmptyState></Screen>;
-  const status = STATUSES.find((s) => s === q.status);
+  const status = q.status === "check" ? "check" : STATUSES.find((s) => s === q.status);
+  // one list per view (ADR 0213 amendment): the families, or the grades' money (ADR 0176) on its own
+  const view = q.view === "grades" ? "grades" : undefined;
   const year = q.year === plan.label ? plan.label : undefined;
   const drawer = q.drawer === "new" || UUID.test(q.drawer ?? "") ? q.drawer : undefined;
   const [grades, classes, fams, day, done, checks] = await Promise.all([
@@ -73,14 +74,21 @@ export default async function FeesPage({ searchParams }: Props) {
   };
   const [all, found] = await Promise.all([feeSummary(plan, cut), feeLines(plan, q.q ?? "", me.email, cut)]);
   const count = (s: Status) => found.filter((r) => r.status === s).length;
-  const list = status ? found.filter((r) => r.status === status) : found;
+  const checked = new Set(checks.map((c) => c.id));
+  const order = (r: FeeLine) => STATUSES.indexOf(r.status);
+  // most pressing first; at most MOST rows unless asked (page under 2.5 screens): a long list is cut by its tags, not scrolled
+  const list = (status === "check" ? found.filter((r) => checked.has(r.id)) : status ? found.filter((r) => r.status === status) : found)
+    .map((r, i) => [r, i] as const).sort(([a, i], [b, j]) => order(a) - order(b) || i - j).map(([r]) => r);
+  const every = Boolean(q.rows === "all" || q.q || drawer);
+  const shown = every ? list : list.slice(0, MOST);
+  const hidden = list.length - shown.length;
 
   const verdict = all.late
     ? `${families(all.late)} ${all.late === 1 ? "is" : "are"} overdue: ${rs(all.lateSum)} past its date.`
     : all.soon && all.soonOn
       ? `No family is overdue. ${families(all.soon)} owe${all.soon === 1 ? "s" : ""} ${rs(all.soonSum)} by ${dmy(all.soonOn)}.`
       : "No family is overdue.";
-  const keep = { q: q.q, status, year, grade: cut.grade, class: cut.klass, age: cut.age };
+  const keep = { q: q.q, status, year, grade: cut.grade, class: cut.klass, age: cut.age, view };
   const total: GradeRow = {
     code: null, name: "Total", children: grades.rows.reduce((n, g) => n + g.children, 0), billed: grades.owed, collected: grades.paid, overdue: grades.rows.reduce((n, g) => n + g.overdue, 0),
     ages: [0, 1, 2, 3].map((i) => grades.rows.reduce((n, g) => n + g.ages[i], 0)) as GradeRow["ages"],
@@ -92,15 +100,12 @@ export default async function FeesPage({ searchParams }: Props) {
   const rowsBilled = grades.rows.reduce((n, g) => n + g.billed, 0), rowsCollected = grades.rows.reduce((n, g) => n + g.collected, 0);
   const calm = !worst && billedGrades.every((g) => g.collected / g.billed >= rowsCollected / rowsBilled);
   const takeaway = calm || !lowest ? "No grade stands out." : `Lowest collected: ${lowest.name}, ${percent(lowest.collected, lowest.billed)} of ${rs(Math.round(lowest.billed))}.${worst ? ` Most overdue: ${worst.name}, ${rs(Math.round(worst.overdue))}.` : ""}`;
-  const watch = (g: GradeRow) => !calm && g.code !== null && (g === lowest || g === worst);
   const gradeColumns: Column<GradeRow>[] = [
-    { key: "grade", width: "11rem", label: "Grade", keep: true, value: (g) => g.name, cell: (g) => (
-      <span className="inline-flex items-center gap-[var(--space-1)] whitespace-nowrap">
-        {g.code ? <Link href={href({ ...keep, grade: g.code === cut.grade ? undefined : g.code, drawer: undefined })}>{g.name}</Link> : <strong>{g.name}</strong>}
-        {watch(g) ? <StatusChip state="feeSoon" words="Look here" compact /> : null}
-      </span>
+    // the grade the takeaway names is the line above the table; the chip opens the families of that grade
+    { key: "grade", width: "8rem", label: "Grade", keep: true, status: true, value: (g) => g.name, cell: (g) => (
+      g.code ? <Link href={href({ ...keep, view: undefined, grade: g.code, drawer: undefined })}><GradeChip grade={g.code} label={g.name} /></Link> : <strong>{g.name}</strong>
     ) },
-    { key: "children", width: "5.5rem", label: "Children", keep: true, num: true, value: (g) => g.children },
+    { key: "children", width: "6rem", label: "Children", keep: true, num: true, value: (g) => g.children },
     { key: "billed", width: "7rem", label: "Billed", keep: true, num: true, value: (g) => g.billed, cell: (g) => whole(g.billed) },
     {
       key: "collected", width: "7rem", label: "Collected", keep: true, num: true, value: (g) => g.collected,
@@ -110,27 +115,10 @@ export default async function FeesPage({ searchParams }: Props) {
     { key: "pct", width: "6rem", label: "% collected", keep: true, num: true, value: (g) => percent(g.collected, g.billed), tone: (g) => bandOf(g.collected, g.billed) },
     { key: "overdue", width: "7rem", label: "Overdue", keep: true, num: true, value: (g) => g.overdue, cell: (g) => whole(g.overdue), tone: (g) => (Math.round(g.overdue) === 0 ? undefined : g.ages.slice(1).some((n) => Math.round(n) > 0) ? "act" : "wait") },
     ...(["0–30 days", "31–60", "61–90", "Over 90"] as const).map((label, i): Column<GradeRow> => ({
-      key: `age${i}`, width: "6.5rem", label, keep: true, num: true, value: (g) => g.ages[i], cell: (g) => whole(g.ages[i]), tone: (g) => (Math.round(g.ages[i]) === 0 ? undefined : i === 0 ? "wait" : "act"),
+      key: `age${i}`, width: "6rem", label, keep: true, num: true, value: (g) => g.ages[i], cell: (g) => whole(g.ages[i]), tone: (g) => (Math.round(g.ages[i]) === 0 ? undefined : i === 0 ? "wait" : "act"),
     })),
   ];
   const open = (id: string) => href({ ...keep, drawer: id });
-  // the list in four groups, each under its own heading (P6): what needs the office open, the rest put away until asked for. A search,
-  // a status chosen or an open family's group opens every group, so what was asked for is never hidden.
-  const GROUPS = [
-    { key: "overdue", words: "Overdue", state: "feeOverdue" },
-    { key: "soon", words: `Due in ${plan.soon} days`, state: "feeSoon" },
-    { key: "ok", words: "Up to date", state: "feeUpToDate" },
-    { key: "full", words: "Paid in full", state: "feePaid" },
-  ] as const;
-  const opened = Boolean(q.q || status);
-  const folds = GROUPS.flatMap((g) => {
-    const rows = list.filter((f) => f.status === g.key);
-    return rows.length
-      ? [{ key: g.key, open: opened || g.key === "overdue" || g.key === "soon" || rows.some((f) => f.id === drawer), rows,
-          head: <h3 className="m-0 inline-flex items-center gap-[var(--space-1)] text-[length:var(--text-title-small)]"><StatusChip state={g.state} words={g.words} /> <span className="num text-[var(--ink-muted)]">{families(rows.length)}</span></h3> }]
-      : [];
-  });
-
   const columns: Column<FeeLine>[] = [
     {
       // the family and the parent the office knows it by, one under the other; the name opens the Details window (ADR 0185 item 9)
@@ -143,12 +131,12 @@ export default async function FeesPage({ searchParams }: Props) {
       ),
     },
     // a child's own line (one fact per column); the names link from the Details window, so a screen of rows stays under 40 links (P6)
-    { key: "kids", width: "7.5rem", label: "Children", keep: true, value: (f) => f.kids.map((k) => k.name).join(", "),
+    { key: "kids", width: "7rem", label: "Children", keep: true, value: (f) => f.kids.map((k) => k.name).join(", "),
       cell: (f) => <div>{f.kids.map((k) => <div key={k.id}>{k.name}</div>)}</div> },
-    { key: "grade", width: "5.5rem", label: "Grade", keep: true, value: (f) => f.kids.map((k) => k.grade).join(", "),
-      cell: (f) => <div>{f.kids.map((k) => <div key={k.id} className="whitespace-nowrap">{k.grade ?? "–"}</div>)}</div> },
+    { key: "grade", width: "6.5rem", label: "Grade", keep: true, status: true, value: (f) => f.kids.map((k) => k.grade).join(", "),
+      cell: (f) => <div className="grid justify-items-center gap-[var(--space-1)]">{f.kids.map((k) => (k.code ? <GradeChip key={k.id} grade={k.code} label={k.grade ?? k.code} /> : <span key={k.id}>–</span>))}</div> },
     {
-      key: "status", width: "8.5rem", label: "Status", keep: true, value: (f) => f.status,
+      key: "status", width: "9rem", label: "Status", keep: true, status: true, value: (f) => f.status,
       cell: (f) => {
         const [state, words]: [State, string | undefined] =
           f.status === "overdue" ? ["feeOverdue", undefined]
@@ -158,8 +146,8 @@ export default async function FeesPage({ searchParams }: Props) {
         return <StatusChip state={state} words={words} />;
       },
     },
-    { key: "balance", width: "7.5rem", label: "Balance", keep: true, num: true, lead: true, value: (f) => f.balance, cell: (f) => rs(f.balance) },
-    { key: "paid", width: "7.5rem", label: "Paid", keep: true, num: true, value: (f) => f.paid,
+    { key: "balance", width: "7rem", label: "Balance", keep: true, num: true, lead: true, value: (f) => f.balance, cell: (f) => rs(f.balance) },
+    { key: "paid", width: "7rem", label: "Paid", keep: true, num: true, value: (f) => f.paid,
       cell: (f) => {
         const share = Number(f.owed) > 0 ? (Number(f.paid) / Number(f.owed)) * 100 : 100;
         const due = Number(f.dueSoFar);
@@ -171,17 +159,18 @@ export default async function FeesPage({ searchParams }: Props) {
           </ShareBar>
         );
       } },
-    { key: "owed", width: "7.5rem", label: "Owed", keep: true, num: true, value: (f) => f.owed, cell: (f) => rs(f.owed) },
+    { key: "owed", width: "7rem", label: "Owed", keep: true, num: true, value: (f) => f.owed, cell: (f) => rs(f.owed) },
     {
       // one line: what is due next and when, the days late in the state's colour; the instalment's name is the cell's title
-      key: "next", width: "11.5rem", label: "Next due", keep: true, value: (f) => f.nextOn,
+      key: "next", width: "11rem", label: "Next due", keep: true, value: (f) => f.nextOn,
       cell: (f) => {
         if (!f.nextOn) return <span className={MUTED}>Nothing due</span>;
         const left = between(day, f.nextOn);
         const [words, tone] = left < 0 ? [`${daysWord(-left)} late`, "text-[var(--state-late)]"] : left === 0 ? ["today", "text-[var(--state-wait)]"] : [`in ${daysWord(left)}`, left <= plan.soon ? "text-[var(--state-wait)]" : "text-[var(--ink-muted)]"];
         return (
-          <span className="whitespace-nowrap" title={`${f.nextLabel ?? "Instalment"}, due ${dmy(f.nextOn)}`}>
+          <span className="block whitespace-nowrap" title={`${f.nextLabel ?? "Instalment"}, due ${dmy(f.nextOn)}`}>
             <span className="num">{rs(f.nextAmt ?? "0")}</span> · <span className={tone}>{words}</span>
+            <span className={`${MUTED} block`}>{dmy(f.nextOn)}</span>
           </span>
         );
       },
@@ -193,7 +182,7 @@ export default async function FeesPage({ searchParams }: Props) {
       stage={`Fees ${plan.label}`}
       stageChip={<StatusChip state={all.late ? "feeOverdue" : all.soon ? "feeSoon" : "feeUpToDate"} />}
       trail={<></>}
-      title={`Fees ${plan.label}`}
+      title="Fees"
       purpose={verdict}
       action={
         <>
@@ -202,6 +191,10 @@ export default async function FeesPage({ searchParams }: Props) {
               {years.map((y) => <Link key={y} href={href({ ...keep, year: y, status: undefined, drawer: undefined })} aria-current={y === plan.label ? "page" : undefined}>{y}</Link>)}
             </div>
           ) : null}
+          <div data-segments="view" role="group" aria-label="View" className="b-seg">
+            <Link href={href({ ...keep, view: undefined, drawer: undefined })} aria-current={view ? undefined : "page"}>Families</Link>
+            <Link href={href({ ...keep, view: "grades", status: undefined, drawer: undefined })} aria-current={view ? "page" : undefined}>By grade</Link>
+          </div>
           <span className="ml-auto flex flex-wrap gap-[var(--space-2)]">
             <ActionLink kind="upload" href="/fees/upload">Upload payments</ActionLink>
             <ActionLink kind="pay" primary href={open("new")}>Record a payment</ActionLink>
@@ -219,24 +212,10 @@ export default async function FeesPage({ searchParams }: Props) {
           { id: "soon", line: `Due in ${plan.soon} days · ${families(all.soon)}`, value: short(all.soonSum), icon: "to-confirm", tone: all.soon ? "wait" : "quiet", href: href({ ...keep, status: "soon", drawer: undefined }) },
         ]}
       />
-      {checks.length ? (
-        <Section
-          label="Needs check"
-          title={<>Needs a check <Tip term="needs a check">The fee sheet and the school&rsquo;s record disagree for this family. Open it, compare, and mark it checked; its reminders wait until then.</Tip></>}
-          count={families(checks.length)}
-        >
-          <ul className="flex flex-wrap gap-x-[var(--space-3)] gap-y-[var(--space-1)]">
-            {checks.map((c) => (
-              <li key={c.id}>
-                <EntityLink kind="family" id={c.id}>{c.name}</EntityLink>
-              </li>
-            ))}
-          </ul>
-        </Section>
-      ) : null}
-      {grades.rows.length ? (
-        <Section label="By grade" title="By grade" why={takeaway}>
-          {plan.rules === "copied" ? <p className={`${MUTED} mb-[var(--space-1)]`}>This year holds only what was still owed on 7-Dec-2026, so Collected is not the year’s collection rate.</p> : null}
+      {view ? (
+        <section aria-label="By grade" className="grid gap-[var(--space-2)]">
+          <p className="m-0" data-takeaway>{takeaway}</p>
+          {plan.rules === "copied" ? <p className={`${MUTED} m-0`}>This year holds only what was still owed on 7-Dec-2026, so Collected is not the year’s collection rate.</p> : null}
           <DataTable
             label="By grade"
             columns={gradeColumns}
@@ -245,66 +224,83 @@ export default async function FeesPage({ searchParams }: Props) {
             limit={grades.rows.length + 1}
             more={{ page: 1, href: () => href(keep) }}
             selected={(g) => g.code !== null && g.code === cut.grade}
-            dense
           />
-        </Section>
-      ) : null}
-      <Section label="All families" title="Families" count={found.length}>
-        <FilterBar
-          action={HERE}
-          filters={[
-            { name: "grade", label: "Grade", value: cut.grade, all: "Every grade", options: grades.rows.flatMap((g) => (g.code ? [[g.code, g.name] as const] : [])) },
-            ...(classes.length ? [{ name: "class", label: "Class", value: cut.klass, all: "Every class", options: classes.map((c) => [c.id, c.name] as const) }] : []),
-            { name: "age", label: "Overdue age", value: cut.age, all: "Any", options: AGES.map((a) => [a, AGE_WORDS[a]] as const) },
-          ]}
-          keep={{ year }}
-          search={{ name: "q", value: q.q, placeholder: "Find a parent or child" }}
-          segments={{
-            name: "status",
-            label: "Status",
-            value: status,
-            all: { value: "all", label: "All", count: found.length },
-            options: [
-              { value: "overdue", label: "Overdue", count: count("overdue"), state: "act" },
-              { value: "soon", label: `Due in ${plan.soon} days`, count: count("soon"), state: "wait" },
-              { value: "ok", label: "Up to date", count: count("ok"), state: "ok" },
-              { value: "full", label: "Paid in full", count: count("full"), state: "ok" },
-            ],
-          }}
-        />
-        {list.length ? (
-          <DataTable
-            label="All families"
-            columns={columns}
-            rows={list}
-            folds={folds}
-            rowKey={(f) => f.id}
-            limit={list.length}
-            more={{ page: 1, href: () => href(keep) }}
-            selected={(f) => f.id === drawer}
-            tone={(f) => (f.status === "overdue" ? "act" : f.status === "soon" ? "wait" : f.status === "full" ? "ok" : undefined)}
-            tableClass="words"
-            actionsWidth="12rem"
-            select={{
-              // remind many at once: the chosen families' WhatsApp links on one page, each opened by hand (nothing is sent from the console)
-              form: "fees-pick", name: "family", value: (f) => f.id, label: (f) => `${f.last || "Unnamed"} family`, noun: ["family", "families"],
-              actions: <ActionButton kind="send" small formAction="/fees/remind" formMethod="get">Remind on WhatsApp</ActionButton>,
-            }}
-            actions={(f) => (
-              <>
-                <Button asChild variant="outline" size="sm">
-                  <PlaceLink href={open(f.id)}>Details</PlaceLink>
-                </Button>
-                {f.status === "overdue" && !f.held ? (
-                  <ActionLink kind="send" small href={`${HERE}/${f.id}/whatsapp`} target="_blank" rel="noopener">Remind</ActionLink>
-                ) : null}
-              </>
-            )}
+        </section>
+      ) : (
+        <section aria-label="All families" className="grid gap-[var(--space-2)]">
+          <FilterBar
+            action={HERE}
+            wrap
+            filters={[
+              ...(classes.length ? [{ name: "class", label: "Class", value: cut.klass, all: "Every class", options: classes.map((c) => [c.id, c.name] as const) }] : []),
+              { name: "age", label: "Overdue age", value: cut.age, all: "Any", options: AGES.map((a) => [a, AGE_WORDS[a]] as const) },
+            ]}
+            keep={{ year }}
+            search={{ name: "q", value: q.q, placeholder: "Find a parent or child" }}
+            segments={[
+              {
+                name: "status",
+                label: "Status",
+                value: status,
+                all: { value: "all", label: "All", count: found.length },
+                options: [
+                  ...(checks.length ? [{ value: "check", label: "Needs a check", count: found.filter((r) => checked.has(r.id)).length, state: "act" as const }] : []),
+                  { value: "overdue", label: "Overdue", count: count("overdue"), state: "act" as const },
+                  { value: "soon", label: `Due in ${plan.soon} days`, count: count("soon"), state: "wait" as const },
+                  { value: "ok", label: "Up to date", count: count("ok"), state: "ok" as const },
+                  { value: "full", label: "Paid in full", count: count("full"), state: "ok" as const },
+                ],
+              },
+              {
+                // the grades as tags: the children in each, the dot the grade's % collected band (the money is under By grade)
+                name: "grade",
+                label: "Grade",
+                value: cut.grade,
+                all: { value: "", label: "Every grade", count: total.children },
+                options: grades.rows.flatMap((g) => (g.code ? [{ value: g.code, label: g.name, count: g.children, state: bandOf(g.collected, g.billed) }] : [])),
+              },
+            ]}
           />
-        ) : (
-          <EmptyState>Nobody matches this search.</EmptyState>
-        )}
-      </Section>
+          {status === "check" ? <p className={`${MUTED} m-0`}>The fee sheet and the school&rsquo;s record disagree for these families. Open one, compare, and mark it checked; its reminders wait until then.</p> : null}
+          {shown.length ? (
+            <DataTable
+              label="All families"
+              columns={columns}
+              rows={shown}
+              rowKey={(f) => f.id}
+              limit={shown.length}
+              more={{ page: 1, href: () => href(keep) }}
+              selected={(f) => f.id === drawer}
+              tone={(f) => (f.status === "overdue" ? "act" : f.status === "soon" ? "wait" : f.status === "full" ? "ok" : undefined)}
+              wide
+              tableClass="words"
+              actionsWidth="11rem"
+              select={{
+                // remind many at once: the chosen families' WhatsApp links on one page, each opened by hand (nothing is sent from the console)
+                form: "fees-pick", name: "family", value: (f) => f.id, label: (f) => `${f.last || "Unnamed"} family`, noun: ["family", "families"],
+                actions: <ActionButton kind="send" small formAction="/fees/remind" formMethod="get">Remind on WhatsApp</ActionButton>,
+              }}
+              actions={(f) => (
+                <>
+                  <Button asChild variant="outline" size="sm">
+                    <PlaceLink href={open(f.id)}>Details</PlaceLink>
+                  </Button>
+                  {f.status === "overdue" && !f.held ? (
+                    <ActionLink kind="send" small href={`${HERE}/${f.id}/whatsapp`} target="_blank" rel="noopener">Remind</ActionLink>
+                  ) : null}
+                </>
+              )}
+            />
+          ) : (
+            <EmptyState>Nobody matches this search.</EmptyState>
+          )}
+          {hidden ? (
+            <p className={`${MUTED} m-0`} data-hidden-rows={hidden}>
+              {shown.length} of {list.length} shown, most pressing first. Pick a status or a grade above, or <Link href={href({ ...keep, rows: "all", drawer: undefined })}>show all {list.length}</Link>.
+            </p>
+          ) : null}
+        </section>
+      )}
     </Screen>
   );
 }

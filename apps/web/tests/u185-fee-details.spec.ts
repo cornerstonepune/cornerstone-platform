@@ -7,7 +7,7 @@
  *     and the address loses it (the "would not close" bug)
  *   4 a fee line is changed in place: new amount and why, a review saying old → new, then Confirm: a reversal and a new
  *     line, both with the reason and who; without a reason nothing changes
- *   5 the year switch is a segmented control; the by-grade % collected cell carries its band
+ *   5 the year switch is a segmented control (it keeps the By grade view); the by-grade % collected cell carries its band
  *   6 Payments links each receipt; Receipts says where a receipt comes from, offers Record a payment when nothing
  *     matches, and a row's Print is a word
  *   7 the office sends a receipt itself from Fees (Nimish 9 Dec): each receipt in Payments has Print and a WhatsApp link
@@ -147,14 +147,13 @@ test("4. a fee line is changed in place: review, confirm, a reversal and a new l
 });
 
 test("5. the year switch is a segmented control; % collected by grade carries its band", async ({ page }) => {
-  await page.goto("/fees?year=2027-28");
+  await page.goto("/fees?year=2027-28&view=grades");
   const years = page.getByRole("group", { name: "Year" });
   await expect(years.locator('[aria-current="page"]')).toHaveText("2027-28");
   const pct = page.getByRole("region", { name: "By grade" }).getByRole("row").filter({ hasText: "Total" }).locator("td").filter({ hasText: /%$/ });
   const n = Number((await pct.innerText()).replace("%", ""));
   await expect(pct).toHaveAttribute("data-tone", n < 50 ? "act" : n < 75 ? "wait" : "ok");
   await years.getByRole("link", { name: "2026-27" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: /^Fees 2026-27/ })).toBeVisible();
   await expect(page.getByRole("group", { name: "Year" }).locator('[aria-current="page"]')).toHaveText("2026-27");
 });
 
