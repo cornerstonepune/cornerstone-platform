@@ -1,0 +1,167 @@
+#!/usr/bin/env python3
+"""Was the loop (and the skills it vendors: tdd, code-review, domain-modeling, diagnosing-bugs) followed? Read-only.
+
+    bin/audit-process 2026-12-06            # PRs merged since that day: a table, then totals
+    bin/audit-process 2026-12-06 --json     # one row per PR
+
+A skill call leaves no trace in git, so this measures what each skill must leave behind:
+  - tdd             the ticket's tests arrive on its seed branch plan/t<N> before the build, and the build PR
+                    changes no test file (tests written first, by someone other than the builder)
+  - code-review     a review on the PR, a review comment, or a "review" section in its handoff
+  - domain-modeling a PR adding a migration also adds an ADR or touches GLOSSARY.md
+  - loop shape      the PR body carries the ticket's Budget: line; the PR has a handoff
+Needs `gh` signed in (REST only). Nothing is written to GitHub.
+"""
+
+import json
+import pathlib
+import re
+import subprocess
+import sys
+
+REPO = pathlib.Path(__file__).resolve().parent.parent
+SLUG = "cornerstonepune/cornerstone-platform"
+TEST = re.compile(r"(^|/)(tests?|e2e|holdout)/|\.spec\.ts$|(^|/)test_[^/]*\.py$")
+
+
+def api(path):
+    out = subprocess.run(["gh", "api", f"repos/{SLUG}/{path}"], capture_output=True, text=True)
+    if out.returncode:
+        raise SystemExit(f"gh api {path}: {out.stderr.strip()}")
+    return json.loads(out.stdout)
+
+
+def paged(path):
+    rows, page = [], 1
+    while True:
+        got = api(f"{path}{'&' if '?' in path else '?'}per_page=100&page={page}")
+        rows += got
+        if len(got) < 100:
+            return rows
+        page += 1
+
+
+def merged_since(day):
+    rows, page = [], 1
+    while True:
+        got = api(f"pulls?state=closed&sort=updated&direction=desc&per_page=100&page={page}")
+        rows += [p for p in got if p["merged_at"] and p["merged_at"] >= day]
+        if len(got) < 100 or got[-1]["updated_at"] < day:
+            return rows
+        page += 1
+
+
+def ticket_of(pr):
+    m = re.search(r"(?:Closes|Fixes) #(\d+)", pr["body"] or "") or re.match(r"#(\d+)\b", pr["title"]) \
+        or re.match(r"(?:plan/)?t(\d+)\b", pr["head"]["ref"])
+    return int(m.group(1)) if m else None
+
+
+def kind_of(pr, ticket):
+    ref = pr["head"]["ref"]
+    if re.fullmatch(r"plan/t\d+", ref):
+        return "seed"
+    if ref.startswith("plan/"):
+        return "plan"
+    if ticket and re.match(rf"(t{ticket}\b|claude/t{ticket}\b)", ref):
+        return "build"
+    return "off-loop"  # a thread's own branch (claude/project-thread-…) or anything else: built and planned in one place
+
+
+def handoff(ticket, pr_files):
+    """The ticket's handoff on main, else HANDOFF.md if the PR changed it."""
+    if ticket and (REPO / f"docs/loop/handoff/{ticket}.md").exists():
+        return (REPO / f"docs/loop/handoff/{ticket}.md").read_text(errors="replace")
+    return "HANDOFF.md" if "HANDOFF.md" in pr_files else ""
+
+
+def order(n):
+    """Which came first on the PR's own commits (merges skipped): "tests first", "together" (one commit), "code first",
+    "tests only", "code only" or "neither"."""
+    first = {}
+    for i, c in enumerate(c for c in paged(f"pulls/{n}/commits") if len(c["parents"]) == 1):
+        for f in api(f"commits/{c['sha']}").get("files", []):
+            name = f["filename"]
+            k = "test" if TEST.search(name) else "code" if re.search(r"\.(py|ts|tsx|sql)$", name) else None
+            if k and k not in first:
+                first[k] = i
+    if "test" in first and "code" in first:
+        return "tests first" if first["test"] < first["code"] else "together" if first["test"] == first["code"] else "code first"
+    return "tests only" if "test" in first else "code only" if "code" in first else "neither"
+
+
+def row(pr, seeds):
+    n, ticket = pr["number"], ticket_of(pr)
+    listed = paged(f"pulls/{n}/files")
+    files = [f["filename"] for f in listed]
+    if ticket and ticket not in seeds:  # a seed merged before the window still counts
+        found = api(f"pulls?state=all&head={SLUG.split('/')[0]}:plan/t{ticket}")
+        seeds[ticket] = found[0]["number"] if found else None
+    reviews = api(f"pulls/{n}/reviews")
+    comments = api(f"issues/{n}/comments") + api(f"pulls/{n}/comments")
+    body = pr["body"] or ""
+    hand = handoff(ticket, files)
+    said_review = bool(re.search(r"(?i:review|verdict)|\bPASS\b|\bFAIL\b", hand)) if isinstance(hand, str) else False
+    migr = [f for f in files if f.startswith("supabase/migrations/")]
+    kind = kind_of(pr, ticket)
+    msgs = " ".join(c["commit"]["message"] for c in paged(f"pulls/{n}/commits"))
+    on_seed = bool(seeds.get(ticket)) or pr["base"]["ref"].startswith("plan/") or "plan/" in msgs
+    return {
+        "pr": n,
+        "merged": pr["merged_at"][:16],
+        "branch": pr["head"]["ref"],
+        "kind": kind,
+        "ticket": ticket,
+        "files": len(files),
+        "test_files": sum(bool(TEST.search(f)) for f in files),
+        "tests_added": sum(bool(TEST.search(f["filename"])) and f["status"] == "added" for f in listed),
+        "tests_changed": sum(bool(TEST.search(f["filename"])) and f["status"] != "added" for f in listed),
+        "code_files": sum(bool(re.search(r"\.(py|ts|tsx|sql)$", f)) and not TEST.search(f) for f in files),
+        "seed_pr": seeds.get(ticket),
+        "on_seed": on_seed,
+        "order": order(n),
+        "tests_first": kind == "build" and on_seed and not any(TEST.search(f) for f in files),
+        "review_on_github": len(reviews) + sum(bool(re.search(r"(?i:review|verdict)|\bPASS\b|\bFAIL\b", c.get("body") or "")) for c in comments),
+        "review_in_handoff": said_review,
+        "budget_line": "Budget:" in body,
+        "has_handoff": bool(hand),
+        "migration": bool(migr),
+        "adr_or_glossary": any(f.startswith("docs/adr/") or f == "GLOSSARY.md" for f in files),
+        "says_red_first": bool(re.search(r"\bred\b|fail(s|ed)? first|tdd", body + (hand or ""), re.I)),
+    }
+
+
+def main(argv):
+    day = argv[0] if argv and not argv[0].startswith("-") else "2026-12-06"
+    prs = merged_since(day)
+    seeds = {int(m.group(1)): p["number"] for p in prs if (m := re.fullmatch(r"plan/t(\d+)", p["head"]["ref"]))}
+    rows = [row(p, seeds) for p in sorted(prs, key=lambda p: p["merged_at"])]
+    if "--json" in argv:
+        print(json.dumps(rows, indent=1))
+        return
+    cols = ["pr", "merged", "kind", "ticket", "order", "on_seed", "tests_added", "tests_changed", "code_files", "seed_pr", "tests_first",
+            "review_on_github", "review_in_handoff", "budget_line", "migration", "adr_or_glossary"]
+    print("\t".join(cols))
+    for r in rows:
+        print("\t".join(str(r[c]) for c in cols))
+    t = len(rows)
+    code = [r for r in rows if r["code_files"]]
+    build = [r for r in rows if r["kind"] == "build"]
+    mig = [r for r in rows if r["migration"]]
+    print(f"\nmerged since {day}: {t}")
+    for k in ("seed", "build", "plan", "off-loop"):
+        print(f"  {k:9} {sum(r['kind'] == k for r in rows)}")
+    print(f"PRs changing code: {len(code)}")
+    print(f"  with any review evidence (GitHub or handoff): {sum(bool(r['review_on_github'] or r['review_in_handoff']) for r in code)}")
+    print(f"  with a review on GitHub itself: {sum(bool(r['review_on_github']) for r in code)}")
+    print(f"  changing code with no test file and no seed: {sum(not r['test_files'] and not r['seed_pr'] for r in code)}")
+    print(f"build PRs built on a plan/ seed: {sum(r['on_seed'] for r in build)}/{len(build)}")
+    for o in ("tests first", "together", "code first", "code only", "tests only", "neither"):
+        print(f"  code PRs, commit order {o!r}: {sum(r['order'] == o for r in code)}")
+    print(f"build PRs whose tests all came first on the seed: {sum(r['tests_first'] for r in build)}/{len(build)}")
+    print(f"build PRs that changed an existing test: {sum(bool(r['tests_changed']) for r in build)}/{len(build)}")
+    print(f"PRs adding a migration with an ADR or glossary change: {sum(r['adr_or_glossary'] for r in mig)}/{len(mig)}")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

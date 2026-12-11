@@ -111,8 +111,12 @@ export default async function WorksheetsByTaxonomy({ searchParams }: Props) {
       stage="Question bank · worksheets by case"
       title="Worksheets by case"
       purpose="Each addition and subtraction case the team listed: the level it is set at, and the worksheets that hold it."
-      details={{ href: "/library?view=skills", label: "Worksheets by skill and level" }}
-      next={null}
+      action={
+        <Link href="/library?view=skills" className="btn secondary">
+          Worksheets by skill and level
+        </Link>
+      }
+      next={{ href: "/setup/question-bank", label: "Question bank" }}
       panel={
         <DetailPanel
           summary={{ title: "The cases", stats: [

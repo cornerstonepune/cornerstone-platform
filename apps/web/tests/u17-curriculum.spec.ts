@@ -142,17 +142,19 @@ test("every page says the tab it is under, above its title, and the menu marks t
   const pages: [string, string][] = [
     ["/setup/curriculum/skills", "Curriculum"], ["/setup/skill-sets/ADD.2D2D", "Curriculum"], ["/library", "Assessments"],
     ["/worksheets/taxonomy", "Question bank"],
-    ["/make", "Assessments"],
+    ["/make", "Home assessments"], // the Assessments section's tab is named Home assessments (its tab row, UX batch B2)
   ];
   // the tab is a page of a section of the sidebar (lib/menu.ts): the section is lit, and the page in it is marked
-  const group: Record<string, string> = { Curriculum: "Curriculum", "Question bank": "Assessments", Assessments: "Assessments", "Papers to approve": "Assessments" };
+  const group: Record<string, string> = { Curriculum: "Curriculum", "Question bank": "Assessments", Assessments: "Assessments", "Home assessments": "Assessments", "Papers to approve": "Assessments" };
   for (const [path, tab] of pages) {
     await page.goto(path);
     // the eyebrow says the tab; where the title already says it, the eyebrow is not drawn (#690: no line that repeats the title)
     // a skill group's page names what it is ("Skill group · Grade 2") and carries the tab in its trail
-    const eyebrow = path.startsWith("/setup/skill-sets/") ? "Skill group" : tab;
+    // Curriculum's tabs name themselves (#1493): the Skills and levels tab's title is its own name, under the Curriculum section
+    const eyebrow = path.startsWith("/setup/skill-sets/") ? "Skill group" : path === "/setup/curriculum/skills" ? "Skills and levels" : tab;
     await expect(page.locator("[data-testid=stage], h1").first(), path).toHaveText(new RegExp(`^${eyebrow}\\b`));
     await expect(litSection(page), path).toHaveText(group[tab]);
-    await expect((await menu(page)).locator("[aria-current=page]"), path).toHaveText(new RegExp(`^${group[tab]}\\b`));
+    // the folded rail draws a short caption beside the line's name, so the line is read by its name
+    await expect((await menu(page)).locator("[aria-current=page]"), path).toHaveAccessibleName(new RegExp(`^${group[tab]}\\b`));
   }
 });

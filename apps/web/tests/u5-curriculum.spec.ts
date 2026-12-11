@@ -33,7 +33,7 @@ async function openAll(page: Page) {
 test("the tree reads grade, subject, skill, level, worksheets, and every count is the database's own", async ({ page }) => {
   const all = await levels();
   await page.goto("/setup/curriculum/skills?details=1");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Curriculum");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Skills and levels"); // the tab names itself (#1493)
   const [{ subject }] = await sql<{ subject: string }[]>`select name as subject from subject where code = 'NUM'`;
   await openAll(page);
   for (const grade of [...new Set(all.map((l) => l.band))]) {
@@ -75,7 +75,7 @@ test("the taxonomy is two clicks from the tree, behind Question bank details, an
   await page.goto("/setup/curriculum/skills");
   await page.getByRole("link", { name: "Question bank details" }).click();
   await page.getByRole("link", { name: "Every case, with its worksheets" }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Worksheets by taxonomy");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Worksheets by case"); // the taxonomy page names its rows as cases (B2)
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/setup/curriculum/skills?details=1", { waitUntil: "networkidle" });
   await openAll(page);

@@ -52,7 +52,8 @@ test("Staff is a Workspace: the staff on the left, the summary on the right unti
   await page.goto("/setup/staff", { waitUntil: "networkidle" });
   await expect(page.locator("[data-ux=action]").getByRole("button", { name: "Add a person" })).toBeVisible();
   await expect(panel(page)).toHaveAttribute("data-panel", "summary");
-  await expect(panel(page).locator("[data-stat=staff] .b-stat-n")).toHaveText(/^\d+$/);
+  // the staff count is the Every role tag over the one list (UX batch B6: summaries are filter tags with counts)
+  await expect(page.locator("[data-segments=role] a[data-seg=all] b")).toHaveText(/^\d+$/);
   const row = page.locator(`main [data-staff-row][data-open-key="person:${person}"]`);
   await expect(row).toHaveText(PERSON.name);
   await row.click();

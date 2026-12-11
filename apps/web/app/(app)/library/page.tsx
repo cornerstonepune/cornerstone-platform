@@ -179,7 +179,14 @@ export default async function LibraryPage({ searchParams }: Props) {
                     <td className="num" data-label="Kinds" title={r.fmts.map((f) => kindWords(words, f)).join(" · ")}>{r.fmts.length}</td>
                     {order.map((d) => (
                       <td key={d} className="num" data-label={d}>
-                        {n(r.counts[d] ?? 0)}
+                        {/* a count opens those questions: the cell is the paper's one source (skill set at one level) */}
+                        {r.counts[d] ? (
+                          <Link href={link({ view: undefined, set: r.code, difficulty: d, fmt: undefined })} aria-label={`${r.name}, ${d}: ${r.counts[d]} questions`}>
+                            {n(r.counts[d])}
+                          </Link>
+                        ) : (
+                          n(0)
+                        )}
                       </td>
                     ))}
                     <td className="num" data-label="All">{n(order.reduce((a, d) => a + (r.counts[d] ?? 0), 0))}</td>

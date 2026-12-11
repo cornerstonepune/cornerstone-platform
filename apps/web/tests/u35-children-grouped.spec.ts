@@ -83,7 +83,9 @@ async function asEducator(browser: Browser): Promise<Page> {
 // UI-3b: the list of children is the Children screen (tests/u72-children.spec.ts holds its columns, bar, filters and grouping).
 // Kept from the old list: who sees which class, and nothing scrolls sideways on a phone. The old per-class counts of answers and
 // parent reports waiting, and the colour key, belong to the screens that now hold them (Reports, the child's page).
-const childRows = (page: Page) => page.getByRole("main").locator('table[aria-label^="Children"] tbody tr');
+// a child's row is the one that links to their page: the table is grouped by state, and a group's heading is a row of its own
+const childRows = (page: Page) =>
+  page.getByRole("main").locator('table[aria-label^="Children"] tbody tr').filter({ has: page.locator('a[href^="/growth/"]') });
 
 test("an educator sees their own class as a table of its children, and no other", async ({ browser }) => {
   const page = await asEducator(browser);

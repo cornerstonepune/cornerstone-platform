@@ -132,7 +132,7 @@ test("every assessment's stage, class and week are said in words", async ({ page
 });
 
 test("an answer is checked and a paper signed off, one word for each", async ({ page }) => {
-  await page.goto(`/growth/${kids.Asha}`);
+  await page.goto(`/growth/${kids.Asha}?tab=tocheck`); // the child page's To check tab
   const main = page.getByRole("main");
   await expect(main.getByRole("region", { name: "Answers to check", exact: true })).toBeVisible();
   await expect(main.getByRole("button", { name: /^Sign off 1 answer as / })).toBeVisible();

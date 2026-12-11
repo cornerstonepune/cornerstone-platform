@@ -106,7 +106,7 @@ async function figures(page: Page) {
   const menu = (await theMenu(page)).getByRole("link", { name: /^My day/ }).getByTestId("waiting");
   // Today's notes tile (page charter B1, B1b: notes to confirm, or notes unconfirmed past their time) is the menu's one figure; the page
   // streams, so its tiles are waited for before they are read (a person whose notes cannot be read has no notes tile)
-  await page.getByRole("heading", { name: "My tasks" }).waitFor();
+  await page.locator("[data-stat=notes]").first().waitFor({ state: "attached" });
   const tile = page.locator("[data-stat=notes] .b-stat-n");
   const todo = (await tile.count()) ? number(await tile.first().innerText()) : 0;
   // the badge streams in after the page: wait for it to arrive (when anything waits) before it is read
@@ -115,8 +115,9 @@ async function figures(page: Page) {
   // the answers that wait for a person are the rows whose next step is "check"; asking for those lifts the table's ten-row page (the coordinator's
   // own papers would otherwise sit behind other rows made by earlier specs), and every one of them is a line of it
   await open(page, "/children/assessments?view=table&status=check");
-  // "N answers to judge" says how many wait for a person, row by row
-  const listed = (await page.locator('tr[data-assessment] td[data-label="Waits for"]').allInnerTexts()).reduce((x, t) => x + number(/(\d+) answers? to judge/.exec(t)?.[1] ?? "0"), 0);
+  // "N answers to judge" says how many wait for a person, row by row: the Next step's own words
+  const said = await page.locator("tr[data-assessment] [data-assessment-next]").evaluateAll((els) => els.map((e) => e.getAttribute("title") ?? ""));
+  const listed = said.reduce((x, t) => x + number(/(\d+) answers? to judge/.exec(t)?.[1] ?? "0"), 0);
   const classes = await page.locator("tr[data-assessment]").evaluateAll((els) => els.map((e) => e.getAttribute("data-assessment")!.split("~")[1]));
   return { badge, todo, listed, classes };
 }

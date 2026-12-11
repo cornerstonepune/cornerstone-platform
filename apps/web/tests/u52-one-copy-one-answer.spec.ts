@@ -163,7 +163,7 @@ test("a child's page lists each answer once, and every count on it is the answer
     join item_result r on r.id = e.item_result_id join capture c on c.id = r.capture_id
     where e.child_id = ${kids.Asha} and e.confirmed_by is not null and c.superseded_by is null`;
   expect(n).toBe(3);
-  await expect(page.getByText(/\b3 answers signed off over 1 paper\b/)).toBeVisible();
+  // the child page's B3 layout has no total line ("3 answers signed off over 1 paper"): its counts are per topic, checked below
   const skills = await sql<{ skill: string; events: number; right: number }[]>`
     select e.skill_code as skill, count(distinct e.item_result_id)::int as events,
            count(distinct e.item_result_id) filter (where e.correct)::int as right

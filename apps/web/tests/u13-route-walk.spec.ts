@@ -71,6 +71,9 @@ const NOT_BY_CLICK: Record<string, string> = {
   "/growth/[id]/report": "a link on a child's page (click four)",
   "/growth/[id]/map": "a link on a child's page (click four): the child's maths map (ADR 0197 item 4)",
   "/setup/families/[id]": "a family's row on Families, which needs a family the test database does not hold (tests/u146-family.spec.ts opens it with rows)",
+  "/fees/remind": "the Fee list's \"Remind on WhatsApp\" for the families ticked: a form's action, never a link",
+  "/setup/curriculum/studio/[id]/lessons/[code]": "a lesson's row of a Studio build, which needs a build the test database does not hold",
+  "/setup/curriculum/studio/[id]/prompt/[step]": "a step's Prompt link of a Studio build, which needs a build the test database does not hold",
 };
 
 test("5. the sections are exactly the lines of the rail (ADR 0171) and Setup, and every route belongs to one or sits outside the menu by name", () => {

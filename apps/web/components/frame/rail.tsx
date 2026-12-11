@@ -159,9 +159,10 @@ export function MenuRail({ setup, expanded: kept = false }: { setup: boolean; ex
             type="button"
             data-rail-toggle
             aria-expanded={expanded}
-            aria-label={expanded ? "Fold the menu" : "Show the menu's names"}
+            // the name starts with the words drawn on it (WCAG 2.5.3, axe label-content-name-mismatch): Expand folded, Fold menu open
+            aria-label={expanded ? "Fold menu" : "Expand the menu's names"}
             aria-keyshortcuts="["
-            title={expanded ? "Fold the menu  [" : "Show the menu's names  ["}
+            title={expanded ? "Fold menu  [" : "Expand the menu's names  ["}
             onClick={toggle}
             className={`${LINE} ${OFF} cursor-pointer`}
           >

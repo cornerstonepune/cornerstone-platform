@@ -65,7 +65,7 @@ const current = async () => {
 /** Made from the child's page (the home assessment the planner proposes, approved in the educator's name). */
 async function made(page: Page): Promise<{ qr: string; here: string }> {
   await clearUp(child);
-  await page.goto(`/growth/${child}`);
+  await page.goto(`/growth/${child}?tab=home`); // the home assessment is a tab of the child's page
   await page.getByRole("button", { name: "Approve this home assessment" }).click();
   await expect.poll(async () => (await sql`select 1 from sheet_instance where child_id = ${child} and kind = 'focus' and print_status <> 'void'`).length).toBeGreaterThan(0);
   return current();

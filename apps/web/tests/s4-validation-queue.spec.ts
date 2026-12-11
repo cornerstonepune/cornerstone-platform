@@ -288,7 +288,7 @@ test("a child's papers open from their page, and each steps to the child's next 
     select child_id, max(id) filter (where k = 1) as first, max(id) filter (where k = 2) as second, max(n) as n
     from p group by child_id having max(n) >= 2 order by child_id limit 1`;
   expect(c, "a child with two papers read").toBeTruthy();
-  await page.goto(`/growth/${c.child_id}`);
+  await page.goto(`/growth/${c.child_id}?tab=papers`); // the child page's Papers tab
   await page.locator(`a[href="${await paperAt({ sheet: c.first })}"]`).first().click();
   await expect(page.getByRole("heading", { name: "Check the answers" })).toBeVisible();
   const walk = page.getByLabel("This child's papers");
