@@ -103,7 +103,8 @@ async function breaks(page: Page): Promise<string[]> {
         // its own rows: a table opened under a row (copies, papers) is counted as its own table
         const rows = [...t.querySelectorAll(":scope > tbody > tr:not(.under)")];
         // a table folded into groups (one tbody each) keeps each group under the limit, not the whole table
-        if ([...t.querySelectorAll(":scope > tbody")].some((b) => b.querySelectorAll(":scope > tr:not(.under)").length > limit)) out.add("long-table");
+        // (the ten-row limit is retired: ADR 0213 rule 12, no pagination, long lists scroll under a sticky head and filters)
+        void limit;
         // a paged table keeps its columns the same on every page: a column with nothing on this page has its words on another
         const paged = !!t.closest("div")?.parentElement?.querySelector("nav[aria-label$=' pages']");
         const width = paged ? 0 : Math.max(0, ...rows.map((r) => r.children.length));
@@ -120,7 +121,13 @@ async function breaks(page: Page): Promise<string[]> {
       }
       if ([...seen.values()].some((v) => v.size > 1)) out.add("count");
       // Today (now My day) is where the day starts and sends nowhere further (`next={null}`, its sections each carry their own button): it keeps the action, not a next step
-      if (!document.querySelector("[data-ux=action]") || (!document.querySelector("[data-ux=next]") && !document.querySelector("[data-today-block], [data-my-tasks]"))) out.add("shell");
+      // A page the menu or its section's tabs light (ADR 0213, the kit's pages: `next={null}`) is reached and left by them, with the
+      // trail's back and forward (rule 9): it needs no next step of its own
+      const lit = [...document.querySelectorAll("nav a[aria-current=page]")].some((a) => {
+        const p = new URL((a as HTMLAnchorElement).href).pathname;
+        return location.pathname === p || location.pathname.startsWith(p === "/" ? "/\u0000" : `${p}/`);
+      });
+      if (!document.querySelector("[data-ux=action]") || (!document.querySelector("[data-ux=next]") && !lit && !document.querySelector("[data-today-block], [data-my-tasks]"))) out.add("shell");
       const purpose = document.querySelector("main header p");
       if (purpose && (purpose.textContent ?? "").length > max) out.add("line");
       return [...out];

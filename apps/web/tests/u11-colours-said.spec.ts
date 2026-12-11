@@ -177,9 +177,11 @@ test("a skill has one check, though its rung tests two skills, and a skill no ch
 
   // the child's own page: one check, and a line for each skill, saying which (its topic opened: goals/res_results_by_topic.yaml)
   const [{ topic }] = await sql<{ topic: string }[]>`select topic_code as topic from skill where code = 'WORD.1_2STEP'`;
-  await page.goto(`/growth/${ids.Dev}?topic=${topic}`);
+  // the checks are the child page's "Checks that would place" tab; the answers, the Learning tab with the topic open (UX batch B3)
+  await page.goto(`/growth/${ids.Dev}?tab=checks`);
   const his = page.getByRole("region", { name: "Checks that would place Dev" });
   await expect(his.locator('[data-check="WORD.1_2STEP"]')).toHaveCount(1);
+  await page.goto(`/growth/${ids.Dev}?topic=${topic}`);
   const lines = page.getByRole("region", { name: "What their answers show" }).locator('li[data-skill="WORD.1_2STEP"]');
   await expect(lines).toHaveCount(2);
   await expect(lines.filter({ hasText: "· Money" })).toHaveCount(1);

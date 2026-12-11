@@ -1718,7 +1718,7 @@
     },
     {
       "id": "setup",
-      "title": "Setup",
+      "title": "School setup",
       "eyebrow": "Changed rarely",
       "group": "Setup",
       "route": "/setup",

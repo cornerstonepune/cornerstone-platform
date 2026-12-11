@@ -22,10 +22,10 @@ const BUILT: Record<Step["built"], { state: State; words: string }> = {
 };
 const byNumber = (a: Step, b: Step) => Number(a.code.slice(1)) - Number(b.code.slice(1));
 
-export function EngineMap({ counts, idPrefix = "", builders = false }: { counts: Counts; idPrefix?: string; builders?: boolean }) {
+export function EngineMap({ counts, idPrefix = "", builders = false, workflow, buildersLink = true }: { counts: Counts; idPrefix?: string; builders?: boolean; /** The page carries the link as its action; the dialog keeps it under the map. */ buildersLink?: boolean; /** One workflow's steps (the page's filter); none: every step. */ workflow?: string }) {
   const wf = new Map(WORKFLOWS.map((w) => [w.code, w]));
   const order = new Map(WORKFLOWS.map((w, i) => [w.code, i]));
-  const steps = [...STEPS].sort((a, b) => (order.get(a.workflow) ?? 99) - (order.get(b.workflow) ?? 99) || byNumber(a, b));
+  const steps = [...STEPS].filter((s) => !workflow || s.workflow === workflow).sort((a, b) => (order.get(a.workflow) ?? 99) - (order.get(b.workflow) ?? 99) || byNumber(a, b));
   // one table of the steps (ADR 0213: one list a view, no group rows across it): the workflow is a column of its own
   const columns: Column<Step>[] = [
     {
@@ -110,7 +110,7 @@ export function EngineMap({ counts, idPrefix = "", builders = false }: { counts:
         </Section>
       </div>
       </>
-      ) : (
+      ) : !buildersLink ? null : (
         <Link href="/setup/how-it-works?builders=1" data-builders className="inline-flex min-h-[var(--tap)] items-center text-[length:var(--text-label)]">For builders: each step&rsquo;s files and commands, and how the code connects</Link>
       )}
     </div>

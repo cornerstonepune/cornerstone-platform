@@ -1,0 +1,401 @@
+#!/usr/bin/env python3
+"""Measure the code underneath the screens: sizes, loose ends, hard-coded values, error handling, gates, tests.
+
+Read-only. Standard library only. Run from anywhere:
+    bin/audit                 # a table on the terminal
+    bin/audit --json          # every measure as JSON (commit it under docs/audit/ to compare later runs)
+    bin/audit --list <key>    # every file:line behind one measure, e.g. --list broad_except_pass
+
+Every number is a count a second run reproduces; nothing here is a judgement. The scores live in
+docs/audit/<date>-report.md and cite these keys. Thresholds are named once below, so a change is visible."""
+
+import ast
+import collections
+import json
+import os
+import pathlib
+import re
+import subprocess
+import sys
+
+REPO = pathlib.Path(__file__).resolve().parent.parent
+ENGINE = REPO / "packages/engine/engine"
+WEB = REPO / "apps/web"
+WEB_DIRS = ("app", "lib", "components")
+
+CEILING = 400  # the repo's own rule (PROJECT.md non-negotiables, workflows.json ceilings.limit)
+NEAR = 350  # "pressed against the ceiling": within 50 lines of it
+LONG_FN_PY = 60  # lines in one Python function
+LONG_FN_TS = 120  # lines in one TS/TSX function or component
+WIDE_LINE = 140  # characters; ruff's limit is 110 for Python, the web has none
+
+BASE_GUARDS = {"requireStaff", "requireParent", "requireRight", "currentStaff", "parentPage", "parentIdentity"}
+OPEN_ON_PURPOSE = {  # no signed-in person exists yet, by design; each listed so a new one is noticed
+    "apps/web/app/health/route.ts",
+    "apps/web/app/login/page.tsx",
+    "apps/web/app/login/parent/page.tsx",
+    "apps/web/app/login/link/route.ts",
+    "apps/web/app/login/parent/open/route.ts",
+    "apps/web/lib/auth-actions.ts",  # signIn, signOut
+    "apps/web/app/parent/actions.ts",  # signOutParent
+    "apps/web/lib/password-actions.ts::askForLink",  # a forgotten password: rate-limited by askedTooOften
+    "apps/web/lib/password-actions.ts::setNewPassword",  # spends the emailed link's token
+}
+
+
+def git_files():
+    out = subprocess.run(["git", "ls-files"], cwd=REPO, capture_output=True, text=True, check=True).stdout
+    return [REPO / f for f in out.splitlines()]
+
+
+FILES = git_files()
+
+
+def rel(p):
+    return str(p.relative_to(REPO))
+
+
+def is_test(p):
+    s = rel(p)
+    return bool(re.search(r"(^|/)(tests?|e2e|__tests__|holdout|proofs)/|\.spec\.|\.test\.|(^|/)test_[^/]*\.py$", s))
+
+
+def engine_code():
+    return [p for p in FILES if p.suffix == ".py" and str(p).startswith(str(ENGINE)) and not is_test(p)]
+
+
+def web_code():
+    return [
+        p
+        for p in FILES
+        if p.suffix in {".ts", ".tsx"}
+        and any(str(p).startswith(str(WEB / d) + "/") for d in WEB_DIRS)
+        and not is_test(p)
+    ]
+
+
+def lines_of(p):
+    try:
+        return p.read_text(errors="replace").splitlines()
+    except (FileNotFoundError, IsADirectoryError):
+        return []
+
+
+def grep(files, pattern, flags=0, skip_comments=False):
+    """[(file, line no, text)] for every line matching."""
+    rx = re.compile(pattern, flags)
+    hits = []
+    for p in files:
+        for i, line in enumerate(lines_of(p), 1):
+            body = line.strip()
+            if skip_comments and (body.startswith(("#", "//", "*", "/*"))):
+                continue
+            if rx.search(line):
+                hits.append((rel(p), i, body[:160]))
+    return hits
+
+
+# ---------------------------------------------------------------- sizes
+
+def sizes(files):
+    n = {rel(p): len(lines_of(p)) for p in files}
+    return {
+        "files": len(n),
+        "lines": sum(n.values()),
+        "over_ceiling": sorted([(f, c) for f, c in n.items() if c > CEILING], key=lambda x: -x[1]),
+        "near_ceiling": sorted([(f, c) for f, c in n.items() if NEAR < c <= CEILING], key=lambda x: -x[1]),
+        "p90_lines": sorted(n.values())[int(len(n) * 0.9)] if n else 0,
+    }
+
+
+def long_py_functions():
+    out = []
+    for p in engine_code():
+        try:
+            tree = ast.parse(p.read_text())
+        except SyntaxError:
+            continue
+        for node in ast.walk(tree):
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                span = node.end_lineno - node.lineno + 1
+                if span > LONG_FN_PY:
+                    out.append((rel(p), node.lineno, f"{node.name}: {span} lines"))
+    return sorted(out, key=lambda x: -int(x[2].split(": ")[1].split()[0]))
+
+
+TS_FN = re.compile(r"^(export\s+)?(default\s+)?(async\s+)?function\s+(\w+)|^(export\s+)?const\s+(\w+)\s*=\s*(async\s*)?\(")
+
+
+def long_ts_functions():
+    """Top-level functions/components by span: from one top-level declaration to the next (brace-free estimate)."""
+    out = []
+    for p in web_code():
+        ls = lines_of(p)
+        starts = [(i, (m.group(4) or m.group(6))) for i, line in enumerate(ls) if (m := TS_FN.match(line))]
+        for k, (i, name) in enumerate(starts):
+            end = starts[k + 1][0] if k + 1 < len(starts) else len(ls)
+            span = end - i
+            if span > LONG_FN_TS:
+                out.append((rel(p), i + 1, f"{name}: ~{span} lines"))
+    return sorted(out, key=lambda x: -int(re.search(r"~(\d+)", x[2]).group(1)))
+
+
+# ---------------------------------------------------------------- loose ends
+
+def loose_ends(code):
+    return {
+        "todo_fixme": grep(code, r"\b(TODO|FIXME|XXX|HACK)\b"),
+        "noqa": grep(code, r"#\s*noqa"),
+        "type_ignore": grep(code, r"#\s*type:\s*ignore"),
+        "eslint_disable": grep(code, r"eslint-disable"),
+        "ts_ignore": grep(code, r"@ts-(ignore|expect-error|nocheck)"),
+        "ts_any": grep([p for p in code if p.suffix in {".ts", ".tsx"}], r":\s*any\b|\bas any\b|<any>", skip_comments=True),
+        "skipped_tests": grep([p for p in FILES if is_test(p) and p.suffix in {".py", ".ts"}],
+                              r"pytest\.mark\.(skip|xfail)\b|\btest\.(skip|fixme)\(|\bit\.skip\(|describe\.skip\("),
+    }
+
+
+def unused_web_exports():
+    """An exported name in lib/ or components/ that no other tracked web file mentions. A floor, not proof:
+    a name used only through a re-export or a string is missed."""
+    pool = [p for p in FILES if p.suffix in {".ts", ".tsx"} and str(p).startswith(str(WEB) + "/")]
+    texts = {rel(p): p.read_text(errors="replace") for p in pool}
+    rx = re.compile(r"^export\s+(?:async\s+)?(?:function|const|class|type|interface)\s+(\w+)", re.M)
+    total = collections.Counter(w for t in texts.values() for w in re.findall(r"\w+", t))
+    out = []
+    for f, t in texts.items():
+        if not re.match(r"apps/web/(lib|components)/", f) or is_test(REPO / f):
+            continue
+        for m in rx.finditer(t):
+            name = m.group(1)
+            if total[name] == 1:
+                out.append((f, t[: m.start()].count("\n") + 1, name))
+    return out
+
+
+def unused_py_functions():
+    """A top-level engine function whose name appears nowhere else in tracked Python, SQL, JSON or YAML (and once
+    in its own file). FastAPI routes and CLI commands register by decorator, so decorated functions are left out."""
+    pool = [p for p in FILES if p.suffix in {".py", ".sql", ".json", ".yml", ".yaml", ".sh", ".toml"}]
+    words = collections.Counter()
+    for f in pool:
+        if f.stat().st_size < 3_000_000:
+            words.update(re.findall(r"\w+", f.read_text(errors="replace")))
+    out = []
+    for p in engine_code():
+        try:
+            tree = ast.parse(p.read_text())
+        except SyntaxError:
+            continue
+        for node in tree.body:
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and not node.decorator_list:
+                if node.name.startswith("__"):
+                    continue
+                if words[node.name] == 1:
+                    out.append((rel(p), node.lineno, node.name))
+    return out
+
+
+# ---------------------------------------------------------------- hard-coded values
+
+def hard_coded(code, web):
+    tsx_css = [p for p in FILES if p.suffix in {".tsx", ".css"} and str(p).startswith(str(WEB) + "/")
+               and "tokens" not in p.name and not is_test(p)]
+    return {
+        "urls": grep(code, r"https?://(?!localhost|127\.0\.0\.1|schemas\.|www\.w3\.org)", skip_comments=True),
+        "ip_addresses": grep(code, r"\b\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\b(?!\.)", skip_comments=True),
+        "emails": grep(code, r"[\w.+-]+@[\w-]+\.(com|in|org|net|io)\b", skip_comments=True),
+        "phone_numbers": grep(code, r"(\+91[\s-]?)?\b[6-9]\d{9}\b", skip_comments=True),
+        "uuid_literals": grep(code, r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", re.I),
+        "env_with_default": grep(code, r"(os\.environ\.get|os\.getenv)\([^)]*,\s*['\"][^'\"]+['\"]|process\.env\.\w+\s*(\?\?|\|\|)\s*['\"]"),
+        "raw_colours_web": grep(tsx_css, r"(?<![\w&])#([0-9a-fA-F]{6}|[0-9a-fA-F]{8})\b|\brgba?\(\s*\d", skip_comments=True),
+        "prompt_like_strings": grep(code, r"['\"`](You are an?|You are the|Return (only )?(valid )?JSON|Respond (only )?with|As an AI)\b"),
+    }
+
+
+# ---------------------------------------------------------------- debugging and errors
+
+def py_error_handling():
+    broad, swallowed, bare = [], [], []
+    logged_files, files = 0, engine_code()
+    for p in files:
+        src = p.read_text()
+        if re.search(r"\blog(ger|ging)?\.(debug|info|warning|error|exception|critical)\(", src):
+            logged_files += 1
+        try:
+            tree = ast.parse(src)
+        except SyntaxError:
+            continue
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.ExceptHandler):
+                continue
+            name = ast.unparse(node.type) if node.type else ""
+            where = (rel(p), node.lineno, name or "bare except")
+            if node.type is None:
+                bare.append(where)
+            if name in {"Exception", "BaseException"}:
+                broad.append(where)
+                if all(isinstance(s, ast.Pass) or (isinstance(s, ast.Expr) and isinstance(s.value, ast.Constant))
+                       or isinstance(s, (ast.Return, ast.Continue)) for s in node.body):
+                    swallowed.append(where)
+    return {
+        "bare_except": bare,
+        "broad_except": broad,
+        "broad_except_pass": swallowed,  # catches everything and says nothing: the hardest thing to debug
+        "engine_files_that_log": f"{logged_files}/{len(files)}",
+        "print_in_engine": grep([p for p in files if not p.name.startswith("cli")], r"^\s*print\("),
+    }
+
+
+def ts_error_handling(web):
+    empty = []
+    for p in web:
+        t = p.read_text(errors="replace")
+        for m in re.finditer(r"catch\s*(\([^)]*\))?\s*\{(\s*(//[^\n]*\n\s*)*)\}", t):
+            empty.append((rel(p), t[: m.start()].count("\n") + 1, "empty catch"))
+    return {
+        "empty_catch": empty,
+        "catch_returns_null": grep(web, r"catch\s*(\([^)]*\))?\s*\{\s*return (null|undefined|\[\]|\{\})"),
+        "console_calls": grep(web, r"\bconsole\.(log|error|warn)\(", skip_comments=True),
+    }
+
+
+# ---------------------------------------------------------------- gates
+
+def web_guards():
+    """The base guards plus every exported lib function that calls one, to a fixed point: `deciding("answers")`
+    counts because its body calls requireStaff. A file that imports a guard but never calls it is not guarded."""
+    libs = {rel(p): p.read_text(errors="replace") for p in web_code() if rel(p).startswith("apps/web/lib/")}
+    rx = re.compile(r"^export\s+(?:async\s+)?function\s+(\w+)[^\n]*\n(.*?)(?=^export\s|\Z)", re.M | re.S)
+    found, grew = set(BASE_GUARDS), True
+    while grew:
+        call = re.compile(r"\b(" + "|".join(sorted(found)) + r")\(")
+        new = {m.group(1) for t in libs.values() for m in rx.finditer(t) if call.search(m.group(2))}
+        grew = bool(new - found)
+        found |= new
+    return found
+
+
+def catalog(url):
+    """From a database built from the migrations (bin/testdb fresh): tables without row level security, and tables
+    the website's role can touch with no policy. Text search cannot see RLS: the migrations enable it in loops."""
+    q = {
+        "db_tables": "select count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace "
+                     "where c.relkind in ('r','p') and n.nspname in ('public','pii')",
+        "db_tables_without_rls": "select n.nspname||'.'||c.relname from pg_class c join pg_namespace n on "
+                                 "n.oid=c.relnamespace where c.relkind in ('r','p') and n.nspname in ('public','pii') "
+                                 "and not c.relrowsecurity order by 1",
+        "db_tables_rls_not_forced": "select n.nspname||'.'||c.relname from pg_class c join pg_namespace n on "
+                                    "n.oid=c.relnamespace where c.relkind in ('r','p') and n.nspname in ('public','pii') "
+                                    "and c.relrowsecurity and not c.relforcerowsecurity order by 1",
+        "db_web_tables_without_policy": "select distinct table_schema||'.'||table_name from information_schema.role_table_grants g "
+                                        "where grantee='app_web' and table_schema in ('public','pii') and not exists (select 1 "
+                                        "from pg_policies p where p.schemaname=g.table_schema and p.tablename=g.table_name) "
+                                        "and exists (select 1 from pg_class c join pg_namespace n on n.oid=c.relnamespace "
+                                        "where n.nspname=g.table_schema and c.relname=g.table_name and c.relkind in ('r','p')) order by 1",
+        "db_grants_to_anon_or_public": "select distinct table_schema||'.'||table_name||':'||grantee from "
+                                       "information_schema.role_table_grants where grantee in ('anon','PUBLIC') "
+                                       "and table_schema in ('public','pii') order by 1",
+        "db_definer_without_search_path": "select n.nspname||'.'||p.proname from pg_proc p join pg_namespace n on "
+                                          "n.oid=p.pronamespace where p.prosecdef and n.nspname in ('public','pii','internal') "
+                                          "and not exists (select 1 from unnest(coalesce(p.proconfig,'{}')) c where c like "
+                                          "'search_path=%') order by 1",
+    }
+    out = {}
+    for k, sql in q.items():
+        r = subprocess.run(["psql", url, "-Atc", sql], capture_output=True, text=True)
+        rows = r.stdout.split() if r.returncode == 0 else [f"error: {r.stderr.strip()[:120]}"]
+        out[k] = int(rows[0]) if k == "db_tables" and rows and rows[0].isdigit() else rows
+    return out
+
+def gates():
+    routes = [p for p in FILES if str(p).startswith(str(ENGINE / "api/routes")) and p.suffix == ".py"]
+    open_routers = grep(routes, r"=\s*APIRouter\((?![^)]*require_engine_key)")
+    web_doors = [p for p in FILES if p.name in {"page.tsx", "route.ts"} and str(p).startswith(str(WEB / "app"))]
+    actions = [p for p in web_code() if re.search(r"^[\"']use server[\"']", p.read_text(errors="replace"), re.M)]
+    guard = re.compile(r"\b(" + "|".join(sorted(web_guards())) + r")\(")
+    unguarded = [(rel(p), 1, "no guard call") for p in web_doors
+                 if rel(p) not in OPEN_ON_PURPOSE and not guard.search(p.read_text(errors="replace"))]
+    # a server action is a public POST endpoint: each exported function must call a guard in its own body
+    fn = re.compile(r"^export\s+async\s+function\s+(\w+)[^\n]*\n(.*?)(?=^export\s|\Z)", re.M | re.S)
+    for p in actions:
+        if rel(p) in OPEN_ON_PURPOSE:
+            continue
+        t = p.read_text(errors="replace")
+        for m in fn.finditer(t):
+            if not guard.search(m.group(2)) and f"{rel(p)}::{m.group(1)}" not in OPEN_ON_PURPOSE:
+                unguarded.append((rel(p), t[: m.start()].count("\n") + 1, f"action {m.group(1)} calls no guard"))
+    secrets = grep([p for p in FILES if p.suffix not in {".png", ".jpg", ".pdf", ".lock"} and p.stat().st_size < 2_000_000
+                    and p != pathlib.Path(__file__).resolve()],  # this file holds the patterns themselves
+                   r"(sk-ant-|sk-[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|eyJhbGciOi[\w-]{20,}\.[\w-]{20,}|postgres(ql)?://[^:\s\[]+:(?!postgres@)[^@\s$<{\[\]*]{6,}@(?!localhost|127\.|host|db:))")
+    return {
+        "engine_routers_without_key": open_routers,
+        "web_doors": len(web_doors), "server_action_files": len(actions),
+        "web_doors_without_guard": unguarded,
+        **(catalog(os.environ["AUDIT_DATABASE_URL"]) if os.environ.get("AUDIT_DATABASE_URL")
+           else {"db_catalog": "not measured: set AUDIT_DATABASE_URL to a database built by bin/testdb fresh"}),
+        "secret_shaped_strings": [(f, n, "<masked>") for f, n, _ in secrets],
+        "env_files_tracked": [rel(p) for p in FILES if re.search(r"(^|/)\.env(\.|$)", rel(p)) and "example" not in rel(p)],
+    }
+
+
+# ---------------------------------------------------------------- tests and drift
+
+def tests_and_drift():
+    py_tests = [p for p in FILES if p.suffix == ".py" and is_test(p) and p.name.startswith("test_")]
+    ts_tests = [p for p in FILES if re.search(r"\.spec\.ts$|\.test\.ts$", p.name)]
+    py_cases = sum(len(re.findall(r"^\s*(async )?def test_", p.read_text(errors="replace"), re.M)) for p in py_tests)
+    ts_cases = sum(len(re.findall(r"^\s*test\(", p.read_text(errors="replace"), re.M)) for p in ts_tests)
+    schema = (REPO / "db/schema.sql").read_text(errors="replace") if (REPO / "db/schema.sql").exists() else ""
+    budget = json.loads((REPO / "supabase/table-budget.json").read_text()).get("tables", 0)
+    return {
+        "python_test_files": len(py_tests), "python_test_cases": py_cases,
+        "browser_test_files": len(ts_tests), "browser_test_cases": ts_cases,
+        "schema_sql_tables": len(re.findall(r"^CREATE TABLE ", schema, re.M)),
+        "table_budget_tables": budget,
+    }
+
+
+def measure():
+    eng, web = engine_code(), web_code()
+    code = eng + web
+    return {
+        "sizes_engine": sizes(eng),
+        "sizes_web": sizes(web),
+        "long_py_functions": long_py_functions(),
+        "long_ts_functions": long_ts_functions(),
+        **loose_ends(code),
+        "unused_web_exports": unused_web_exports(),
+        "unused_py_functions": unused_py_functions(),
+        **hard_coded(code, web),
+        **py_error_handling(),
+        **ts_error_handling(web),
+        **gates(),
+        **tests_and_drift(),
+    }
+
+
+def count(v):
+    if isinstance(v, list):
+        return len(v)
+    if isinstance(v, dict):
+        return {k: count(x) for k, x in v.items()}
+    return v
+
+
+def main(argv):
+    m = measure()
+    if "--json" in argv:
+        print(json.dumps(m, indent=1, ensure_ascii=False))
+    elif "--list" in argv:
+        key = argv[argv.index("--list") + 1]
+        v = m[key]
+        for row in v if isinstance(v, list) else [v]:
+            print(":".join(str(x) for x in row) if isinstance(row, (list, tuple)) else row)
+    else:
+        for k, v in m.items():
+            print(f"{k:42} {json.dumps(count(v))}")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

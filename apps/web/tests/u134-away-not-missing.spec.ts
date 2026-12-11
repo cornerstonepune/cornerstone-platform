@@ -81,7 +81,9 @@ test("the papers back are signed off and a child is away: the results are in, on
   await expect(page.getByTestId("in")).toHaveText(/2 of 3 in · away, held for later: roll 3/);
   // the board opens on what needs you (status=needs): a paper whose results are in is under Results in, and under Every paper
   await page.goto(board("all"));
-  await expect(page.locator(`tr[data-assessment="${key()}"]`)).toContainText("1 away");
+  // the board's row counts the copies in (2 of 3: the away child is not counted as missing) and opens the results (B2 row)
+  await expect(page.locator(`tr[data-assessment="${key()}"]`)).toContainText("2 of 3");
+  await expect(page.locator(`tr[data-assessment="${key()}"]`)).toContainText("See results");
   await expect(onBoard(page, "children")).toHaveCount(0);
   // the stage chosen in the database is the same one
   await page.goto(board("results"));

@@ -6,7 +6,7 @@
  *   3 Classes: each class has its Class picture link; a class's children are in two groups, moved in this year first
  * Rows are the test's own (two classes with a random label, a person, children named from tests/fake-names.ts), made once per run.
  */
-import { expect, test } from "@playwright/test";
+import { expect, test, type Locator } from "@playwright/test";
 import postgres from "postgres";
 import built from "../design-system/built.json";
 import { ENGINE_PORT } from "../playwright.config";
@@ -49,23 +49,29 @@ test.afterAll(async () => {
   await sql.end();
 });
 
-test("1. each role group of Staff says how many people it holds", async ({ page }) => {
+// The role groups became filter tags with counts over ONE staff table (Nimish, 10 Dec 2026; UX batch B6, ADR 0213 amendment)
+test("1. each role tag of Staff says how many people it holds, and picking it shows those people", async ({ page }) => {
   await page.goto("/setup/staff", { waitUntil: "networkidle" });
-  const groups = page.locator("main section[aria-label] > h3");
-  expect(await groups.count(), "at least one role group").toBeGreaterThan(0);
-  for (const h of await groups.all()) {
-    const n = Number((await h.innerText()).match(/(\d+)\s*$/)?.[1]);
-    expect(n, `“${await h.innerText()}” ends in how many`).toBeGreaterThan(0);
-    const rows = await h.locator("xpath=..").locator("tbody tr").count();
-    expect(rows, "a group shows its people, ten at most (rule 3)").toBe(Math.min(n, 10));
-  }
+  const n = async (tag: Locator) => Number((await tag.locator("b").innerText()).replace(/,/g, ""));
+  const rows = page.getByRole("table", { name: "Staff" }).locator("tbody tr");
+  const tags = page.locator("[data-segments=role] a:not([data-seg=all])");
+  expect(await tags.count(), "at least one role tag").toBeGreaterThan(0);
+  await expect(rows).toHaveCount(await n(page.locator("[data-segments=role] a[data-seg=all]")));
+  const first = await n(tags.first());
+  expect(first, "a tag counts the people it holds").toBeGreaterThan(0);
+  await tags.first().click();
+  await expect(page).toHaveURL(/[?&]role=/);
+  await expect(rows).toHaveCount(first);
 });
 
 test("2. “Last changes to grants” lists the latest give and end, newest first, with who did it", async ({ page }) => {
   const given = await engine("/staff/grants/give", { staff_id: person, role: "assistant", class_label: TO });
   await engine("/staff/grants/end", { grant_id: given.grant_id });
+  // one list a view: the grant changes are one link from the staff list (UX batch B6), a table of their own
   await page.goto("/setup/staff", { waitUntil: "networkidle" });
-  const list = page.getByRole("region", { name: "Last changes to grants" }).getByRole("listitem");
+  await page.locator("[data-grant-changes]").click();
+  await expect(page).toHaveURL(/[?&]changes=1/);
+  const list = page.getByRole("table", { name: "Last changes to grants" }).locator("tbody tr");
   await expect(list.first()).toContainText(`${PERSON.name}: Assistant, ${TO}, every subject, ended`);
   await expect(list.first()).toContainText("Ended by");
   await expect(list.nth(1)).toContainText(`${PERSON.name}: Assistant, ${TO}, every subject, from`);

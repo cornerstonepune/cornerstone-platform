@@ -77,6 +77,8 @@ test("the question bank says what its total counts, beside Curriculum's", async 
   const page = await asEducator(browser);
   await page.goto("/library");
   await expect(page.locator("main")).toContainText(/questions ready to print, of the bank.s [\d,]+/); // the bank says what its total counts (B2 wording)
+  // the per-skill counts, with the line that says why they differ from Curriculum's, are the bank's By skill view (UX batch B2)
+  await page.goto("/library?view=skills");
   await expect(page.locator("main")).toContainText("Curriculum counts every skill of the grade, taught or not");
   await page.context().close();
 });

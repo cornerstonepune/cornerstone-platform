@@ -131,8 +131,8 @@ test("a child's page is a row per topic: level, last score in three signals, sta
   await page.goto(`/growth/${kids.Bina}?topic=${TOPIC}`);
   await expect(page.locator(`[data-topic-open="${TOPIC}"]`)).toContainText(`Strongest: ${skillName}, 9 of 10 right`);
   await expect(page.getByRole("link", { name: "1 answer waiting to be checked: results may change" })).toBeVisible();
-  // the move-a-child section still sits on the page
-  await expect(page.getByRole("heading", { name: /Grade and class/ })).toBeVisible();
+  // the move-a-child section is still on the child's page, as its Grade and class tab (UX batch B3: tabs, not stacked sections)
+  await expect(page.getByRole("link", { name: "Grade and class", exact: true })).toBeVisible();
   await page.context().close();
 });
 

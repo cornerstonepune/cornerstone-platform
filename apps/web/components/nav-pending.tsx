@@ -54,7 +54,7 @@ function Bar() {
     <span
       aria-hidden
       data-nav-pending={pending ? "" : undefined}
-      className={`pointer-events-none fixed inset-x-0 top-0 z-50 h-1 bg-[var(--primary)] transition-opacity print:hidden ${pending ? "animate-pulse opacity-100" : "opacity-0"}`}
+      className={`pointer-events-none fixed inset-x-0 top-0 z-50 h-1 bg-[var(--primary)] transition-opacity print:hidden ${pending ? "animate-pulse opacity-100" : "invisible opacity-0"}`}
     />
   );
 }

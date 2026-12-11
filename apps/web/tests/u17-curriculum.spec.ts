@@ -142,10 +142,10 @@ test("every page says the tab it is under, above its title, and the menu marks t
   const pages: [string, string][] = [
     ["/setup/curriculum/skills", "Curriculum"], ["/setup/skill-sets/ADD.2D2D", "Curriculum"], ["/library", "Assessments"],
     ["/worksheets/taxonomy", "Question bank"],
-    ["/make", "Assessments"],
+    ["/make", "Home assessments"], // the Assessments section's tab is named Home assessments (its tab row, UX batch B2)
   ];
   // the tab is a page of a section of the sidebar (lib/menu.ts): the section is lit, and the page in it is marked
-  const group: Record<string, string> = { Curriculum: "Curriculum", "Question bank": "Assessments", Assessments: "Assessments", "Papers to approve": "Assessments" };
+  const group: Record<string, string> = { Curriculum: "Curriculum", "Question bank": "Assessments", Assessments: "Assessments", "Home assessments": "Assessments", "Papers to approve": "Assessments" };
   for (const [path, tab] of pages) {
     await page.goto(path);
     // the eyebrow says the tab; where the title already says it, the eyebrow is not drawn (#690: no line that repeats the title)

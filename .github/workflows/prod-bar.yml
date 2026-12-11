@@ -1,0 +1,26 @@
+# The production-grade bar, read every night from live (thread "Make the platform production grade", 11 Dec 2026):
+# each line pass or fail with today's number. bin/prod-bar reads live in a read-only transaction and prints counts only,
+# never a name (the repository is public). A red bar is the job's red: it does not page anyone, it is read in the morning.
+name: production bar
+
+on:
+  schedule: [{ cron: "30 21 * * *" }] # 03:00 IST, after the nightly suite
+  workflow_dispatch:
+
+permissions: { contents: read, actions: read }
+
+concurrency: { group: prod-bar, cancel-in-progress: true }
+
+jobs:
+  bar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: the bar, live
+        env:
+          GH_TOKEN: "${{ github.token }}"
+          PROD_BAR_DATABASE_URL: "${{ secrets.LIVE_DATABASE_URL }}"
+        run: |
+          echo "::add-mask::$PROD_BAR_DATABASE_URL"
+          python3 bin/prod-bar | tee -a "$GITHUB_STEP_SUMMARY"

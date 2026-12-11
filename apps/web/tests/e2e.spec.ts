@@ -158,7 +158,8 @@ test("the bank's grid holds exactly what the database holds, and a cell opens th
            (select count(*)::int from item where status = 'active' and source = 'generated'
               and skill_set_code = 'SUB.2D2D' and difficulty = 'Hard') as n,
            (select name from skill where code = 'SUB.2D2D') as name`;
-  await page.goto("/library");
+  // the grid is the bank's By skill view (UX batch B2: one list a view; the bank opens on its questions)
+  await page.goto("/library?view=skills");
   await expect(page.getByText(`${total.toLocaleString("en-IN")} questions ready to print`)).toBeVisible();
   const cell = page.getByRole("link", { name: `${name}, Hard: ${n} questions` });
   await expect(cell).toHaveText(n.toLocaleString("en-IN"));
