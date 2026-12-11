@@ -4,6 +4,7 @@ model, runs it through `run_idempotent`, and shapes the result. No route contain
 every decision is the function it calls, which is also what the CLI calls, which is also what the
 tests in `tests/` already cover. This file only wires."""
 
+import logging
 import os
 from contextlib import asynccontextmanager
 
@@ -13,6 +14,7 @@ from fastapi.responses import JSONResponse
 from psycopg.errors import DeadlockDetected, LockNotAvailable
 
 from engine.api.idempotency import InProgress
+from engine.api.request_log import RequestLog
 from engine.api.routes import (
     approve,
     assessment_note,
@@ -78,6 +80,10 @@ async def lifespan(app: FastAPI):
     yield
 
 
+# the engine's own lines (engine.request and any engine.* logger) go to the server's output beside uvicorn's
+if not logging.getLogger().handlers:
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
+
 app = FastAPI(title="Cornerstone engine", lifespan=lifespan)
 
 app.include_router(runs.health_router)
@@ -142,6 +148,8 @@ app.add_middleware(
     allow_headers=["x-upload-token"],
     max_age=3600,
 )
+# outermost: it times every request, CORS included, and sees an error no handler turned into an answer
+app.add_middleware(RequestLog)
 
 
 @app.exception_handler(InProgress)
