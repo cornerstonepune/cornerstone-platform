@@ -134,12 +134,12 @@ test("12. every setup page is two clicks from the menu", async ({ page }) => {
   // Setup is in the person's menu (CP-66, lib/menu.ts BAR_KEYS); the Setup page's own cards lead to Staff and Classes
   await page.goto("/my-day", { waitUntil: "networkidle" });
   await (await you(page)).getByRole("link", { name: /^Setup/ }).first().click();
-  await expect(page.locator("h1")).toHaveText("Setup");
+  await expect(page.locator("h1")).toHaveText("School setup");
   for (const [card, title] of [["Open Staff", "Staff and classes"], ["Open Classes", "Classes and children"]] as const) {
     await page.locator("main").getByRole("link", { name: card, exact: true }).click();
     await expect(page.locator("h1")).toHaveText(title);
     await page.goBack();
-    await expect(page.locator("h1")).toHaveText("Setup");
+    await expect(page.locator("h1")).toHaveText("School setup");
   }
 });
 

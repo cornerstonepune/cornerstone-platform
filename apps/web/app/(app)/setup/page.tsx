@@ -66,7 +66,7 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
   return (
     <Screen
       stage="Changed rarely"
-      title="Setup"
+      title="School setup"
       purpose="The pages you change rarely: staff, classes, families, roles and the school's rules."
       action={facts.length ? <StatTiles label="Waiting in set-up" stats={facts} /> : undefined}
     >
