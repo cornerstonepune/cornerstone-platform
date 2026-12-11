@@ -795,6 +795,14 @@ table.grid tbody tr[data-tone="wait"] td.lead {
     min-width: 0;
     max-width: 100%;
   }
+  /* the title cell too: a name kept on one line on a laptop (whitespace-nowrap) wraps inside the card on a phone (live 11 Dec: 3 cut cards on
+     /children/assessments, the paper's name) */
+  table.grid.list tbody tr:not(.under) > :is(td:first-child, td.pick + td) :where(*) {
+    min-width: 0;
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
   table.grid.list tbody tr:not(.under) > td:not(:first-child):not(.pick + td):not(.state):not(.act) *:not(.num):not(time):not(.b-gchip) {
     white-space: normal;
   }
