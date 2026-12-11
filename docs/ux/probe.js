@@ -1,4 +1,4 @@
-// UX probe v2.6.1 (ADR 0213): measures a rendered page against the 12 measured principles of the interface spec (docs/ux/GOAL.md).
+// UX probe v2.7 (ADR 0213): measures a rendered page against the 12 measured principles of the interface spec (docs/ux/GOAL.md).
 // Reads the DOM and computed styles; no clicks, no form posts. It only opens the first closed <details> to measure page length, then closes it.
 window.__uxProbe = function (w, route) {
   const d = w.document, VH = w.innerHeight, VW = w.innerWidth;
@@ -147,7 +147,9 @@ window.__uxProbe = function (w, route) {
   const curs = [...d.querySelectorAll('[aria-current=page]')].filter((e) => !main.contains(e) || main === d.body); const cur = curs.find(vis) || curs[0];
   const curName = cur ? (cur.getAttribute('aria-label') || txt(cur) || cur.textContent.replace(/\s+/g, ' ').trim()) : ''; R.m.menuLabel = curName;
   if (!crumb && route.split('/').filter(Boolean).length > 1) fail(7, 'no breadcrumb');
-  if (cur && R.h1 && curName.toLowerCase() !== R.h1.toLowerCase() && route.split('/').filter(Boolean).length === 1) fail(7, `menu "${curName}" vs title "${R.h1}"`);
+  // a page whose trail names its menu door first (/across: Children › Across every class) is a page of that section, not the section's own page
+  const door = d.querySelector('[data-trail-door]');
+  if (cur && R.h1 && !door && curName.toLowerCase() !== R.h1.toLowerCase() && route.split('/').filter(Boolean).length === 1) fail(7, `menu "${curName}" vs title "${R.h1}"`);
   // P10 explained in place
   const TERMS = /\b(secure|practising|rubric|home assessment|class paper|sign off|answers to judge|skill set|objective|exchange|claim|place|fee band|booking window|part of a paper)\b/i;
   const tips = all('[data-tip], [aria-describedby], abbr[title], .info, [title]').length; R.m.tips = tips; R.m.termsShown = TERMS.test(txt(main));
