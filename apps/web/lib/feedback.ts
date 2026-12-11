@@ -1,5 +1,6 @@
 import { createHmac } from "node:crypto";
 import { sql, TENANT_SLUG } from "./db";
+import { secret as authSecret } from "./session-cookie";
 import { createIssue, FROM_THE_TOOL, toolIssues } from "./github";
 import { issueBody, issueTitle, KINDS, seenAs, type Note, type NoteKind, type HowOften, type Seen } from "./feedback-words";
 import { schoolZone } from "./school-clock";
@@ -12,7 +13,7 @@ import { schoolZone } from "./school-clock";
 /** Who wrote a note, as the row keeps it: an HMAC of their email under the site's secret. It counts a person's notes
  *  and finds their own, and names nobody. */
 export function reporterMark(email: string): string {
-  return createHmac("sha256", process.env.AUTH_SECRET ?? "").update(`staff_note.${email.toLowerCase()}`).digest("hex").slice(0, 32);
+  return createHmac("sha256", authSecret()).update(`staff_note.${email.toLowerCase()}`).digest("hex").slice(0, 32);
 }
 
 export type Limits = { perHour: number; maxChars: number; perTry: number };

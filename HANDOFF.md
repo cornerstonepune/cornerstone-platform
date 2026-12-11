@@ -1,5 +1,30 @@
-**Updated:** 2026-12-11 · **By:** "Test every button on every page" thread and others
+# HANDOFF
+**Updated:** 2026-12-11 · **By:** production-grade thread and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
+
+## Production-grade bar (thread "Make the platform production grade", 11 Dec, claude/project-thread-sheuuw)
+- Bar: 14 pass/fail lines (doc https://claude.ai/artifact/ErY3RcXX2j9yZkEzZQLFms); live sanctity 23/23 at 0; nightly red since 18 Nov.
+- PR 1546: legacy_levels and placing name levels from assess; spend counts the writer's answer the checker reads; bin/check runs the level/state scanners + CP-1 owner proof; engine logs one line per request (engine/api/request_log.py). Map page, its query and workflows.json were PR 1545's.
+- PR 1547 (merged): stale engine tests (studio prompt versions, curriculum_lead role, ADR 0202 drafts, d5 FK) and u185/u200 skip -> expect.
+- Next: ~40 stale browser tests on plan/nightly-green-1211; phone cards keep `keep` columns (Assessments' Next).
+
+_Overwritten at the end of every session. Keep under 30 lines. Facts only._
+
+## Make papers for a class in one engine call (thread "Test every button on every page", 11 Dec)
+
+- Live walk: /make/G1 took 8 s every load. Cause: lib/queries-make.ts classHome asked the engine once per child
+  (`GET /child/{id}/focus`), each re-reading the class catalogue (shelf._catalog, ~0.5 s, the `drawable_item` ladder).
+- Fix: engine `POST /focus/plans` {week, children, draws} plans every child inside `shelf.one_batch()`; answers
+  equal the per-child route (tests/api/test_focus_plans.py). Local, 14 children: 6.15 s -> 0.38 s.
+- Sign-off (/setup/curriculum/sign-off): the question-kind examples read every question of a skill set from the 140 MB
+  item table to order by item_key (12 s on live, G2). Now two ids per kind from item_slim_idx, then read (0.8 s on live,
+  same 112 rows). Examples may be different questions of the same kind.
+- Worksheets by case linked "Worksheets by skill and level" to /worksheets (404): now /library?view=skills.
+- A library worksheet page (/worksheets/X1-E29, 9 s) read the whole roll with three answer counts per child for its
+  "Print for children" ticks: new lib/queries.ts `rollNames` (names and places only); childrenOnRoll unchanged (u165 pins it).
+- Live walk 11 Dec: 1,249 pages, 0 error pages, one dead link. It drained live's disk budget near the end (count of
+  staff 1.4 s, /refused 13 s at ~10:35 IST): stopped. Next walk: fewer pages per pattern, and off school hours.
+- Unverified until live: the /make/<section>, sign-off and worksheet page times after deploy.
 
 ## Button sweep (thread "Test every button on every page", 11 Dec, claude/project-thread-z09whi)
 - Live read-only walk: 276 distinct pages/tabs/filters, 0 errors (stopped 08:42 IST when live slowed). Parent pages via See as parent: 18/18 load.

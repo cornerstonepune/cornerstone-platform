@@ -22,7 +22,8 @@ export function devBypass(): boolean {
   return process.env.NODE_ENV === "development" && process.env.AUTH_DEV_BYPASS === "1";
 }
 
-function secret(): string {
+/** The site's secret, or a refusal: nothing is signed or marked under an empty key (code audit, 11 Dec). */
+export function secret(): string {
   const s = process.env.AUTH_SECRET;
   if (!s || s.length < 32) throw new Error("AUTH_SECRET is missing or too short (32+ chars).");
   return s;

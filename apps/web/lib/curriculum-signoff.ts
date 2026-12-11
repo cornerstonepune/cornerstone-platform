@@ -94,9 +94,16 @@ export async function signoff(gradeAsked: string | undefined): Promise<Signoff |
       select q.skill_set_code, q.template, q.status, q.lo_code as lo, lo.title, q.reason,
         (select s.name from skill s where s.tenant_id = q.tenant_id and s.code = q.skill_set_code) as taught,
         coalesce((select jsonb_agg(jsonb_build_object('stem', x.stem, 'fmt', x.fmt, 'spec', x.spec) order by x.item_key)
-          from (select stem, fmt, spec, item_key from item i where i.tenant_id = q.tenant_id and i.status = 'active'
-                and i.template = q.template and (i.skill_set_code = q.skill_set_code or i.skill_set_code is null and q.template = 'legacy'
-                  and i.rung_code = (select k.rung_code from skill k where k.tenant_id = q.tenant_id and k.code = q.skill_set_code))  -- ADR 0201
+          from (select stem, fmt, spec, item_key from item i where i.id in (
+                  -- two examples picked by id from item_slim_idx alone, then read: ordering every question of a skill set by
+                  -- item_key read the whole set from the 140 MB table (12 s on live for G2, 11 Dec 2026)
+                  (select j.id from item j where j.tenant_id = q.tenant_id and j.skill_set_code = q.skill_set_code
+                     and j.template = q.template and j.status = 'active' order by j.id limit 2)
+                  union all
+                  (select j.id from item j where q.template = 'legacy' and j.tenant_id = q.tenant_id and j.skill_set_code is null
+                     and j.template = 'legacy' and j.status = 'active'
+                     and j.rung_code = (select k.rung_code from skill k where k.tenant_id = q.tenant_id and k.code = q.skill_set_code)  -- ADR 0201
+                     order by j.id limit 2))
                 order by item_key limit 2) x), '[]') as examples,
         case when q.status <> 'sent_back' then '[]'::jsonb else coalesce((select jsonb_agg(o order by o->>'code') from (
           select distinct jsonb_build_object('code', o.code, 'title', o.title) as o from skill_registry_link l

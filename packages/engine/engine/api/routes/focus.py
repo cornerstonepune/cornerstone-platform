@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from pydantic import BaseModel, Field
 
 from engine.api.deps import get_conn, require_engine_key
-from engine.w2_print import focus_paper, seen
+from engine.w2_print import focus_paper, seen, shelf
 
 # "different questions" (goals/preview-before-print.yaml): the same paper drawn again; 0 is the first draw
 Draw = Field(0, ge=0)
@@ -59,6 +59,26 @@ def focus_plan(
     child = _child(child_id)
     p = focus_paper.plan(conn, child, week, draw=draw)
     return {**p, "seen": seen.of([p]), "approved": focus_paper.approved(conn, child, week)}
+
+
+class ClassPlans(BaseModel):
+    week: str
+    children: list[str]
+    draws: dict[str, int] = {}  # {child id: its draw}; a child not named is on its first draw
+
+
+@router.post("/focus/plans")
+def focus_plans(body: ClassPlans, conn=Depends(get_conn, scope="function")) -> dict:
+    """`GET /child/{id}/focus` for many children at once ({child id: that answer}), each exactly as asked
+    alone: the bank's catalogue for the class, its levels and the rule are read once, not once a child (Make papers
+    asked one child at a time and took 8 s for a class on live, 11 Dec 2026). Writes nothing."""
+    b, out = body, {}
+    with shelf.one_batch():
+        for c in b.children:
+            child = _child(c)
+            p = focus_paper.plan(conn, child, b.week, draw=b.draws.get(child, 0))
+            out[child] = {**p, "seen": seen.of([p]), "approved": focus_paper.approved(conn, child, b.week)}
+    return out
 
 
 def _made(make) -> dict:
