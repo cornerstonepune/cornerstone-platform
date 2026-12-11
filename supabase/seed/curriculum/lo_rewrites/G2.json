@@ -5027,7 +5027,7 @@
    "ref": "G2-LONEW-022",
    "title": "The child counts on in 3s, 4s or 50s from a number shown on a card.",
    "subject_code": "NUM",
-   "unit": "see source LO",
+   "unit": "same unit as LO-G2-0483",
    "signal": "Foundational",
    "sources": [
     "lo:LO-G2-0483",
@@ -5039,7 +5039,7 @@
    "ref": "G2-LONEW-023",
    "title": "The child counts on in 100s from a 3-digit number written on the board.",
    "subject_code": "NUM",
-   "unit": "see source LO",
+   "unit": "same unit as LO-G2-0483",
    "signal": "Foundational",
    "sources": [
     "lo:LO-G2-0483",
@@ -5051,7 +5051,7 @@
    "ref": "G2-LONEW-025",
    "title": "The child shades a ten-part strip to show 1/10 or a five-part strip to show 1/5.",
    "subject_code": "NUM",
-   "unit": "see source LO",
+   "unit": "same unit as LO-G2-0499",
    "signal": "Conceptual",
    "sources": [
     "lo:LO-G2-0499",
@@ -5063,7 +5063,7 @@
    "ref": "G2-LONEW-027",
    "title": "The child points out horizontal and vertical lines on a drawing of a room.",
    "subject_code": "NUM",
-   "unit": "see source LO",
+   "unit": "same unit as LO-G2-0509",
    "signal": "Conceptual",
    "sources": [
     "lo:LO-G2-0509",
@@ -5075,7 +5075,7 @@
    "ref": "G2-LONEW-028",
    "title": "The child estimates the mass of an object in grams before weighing it on a scale.",
    "subject_code": "NUM",
-   "unit": "see source LO",
+   "unit": "same unit as LO-G2-0510",
    "signal": "Procedural",
    "sources": [
     "lo:LO-G2-0510",
@@ -5087,7 +5087,7 @@
    "ref": "G2-LONEW-029",
    "title": "The child sorts event cards into certain and impossible groups using a chance scale.",
    "subject_code": "NUM",
-   "unit": "see source LO",
+   "unit": "same unit as LO-G2-0519",
    "signal": "Conceptual",
    "sources": [
     "lo:LO-G2-0519",
@@ -5099,7 +5099,7 @@
    "ref": "G2-LONEW-030",
    "title": "The child gives directions using the words clockwise and anti-clockwise.",
    "subject_code": "NUM",
-   "unit": "see source LO",
+   "unit": "same unit as LO-G2-0531",
    "signal": "Conceptual",
    "sources": [
     "lo:LO-G2-0531",
@@ -5111,7 +5111,7 @@
    "ref": "G2-LONEW-031",
    "title": "The child chooses multiply or divide for a given word problem from its key words.",
    "subject_code": "NUM",
-   "unit": "see source LO",
+   "unit": "same unit as LO-G2-0558",
    "signal": "Application",
    "sources": [
     "lo:LO-G2-0558",
