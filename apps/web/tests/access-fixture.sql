@@ -115,19 +115,19 @@ end $$;
 -- a person's grants follow the classes they teach and their role
 create or replace function test_fixture.sync(p_staff uuid) returns void
 language plpgsql security definer set search_path = public, pg_temp as $$
-declare cls uuid; lbl text; want_role text; g record; s record; taught text[];
+declare cls uuid; lbl text; want_role text; g record; s record; want_classes text[];
 begin
   select * into s from staff where id = p_staff;
   if s.id is null then return; end if;
   if exists (select from pii.staff p where p.staff_id = s.id and p.email = 'e2e@cornerstone.test') then return; end if;
-  taught := coalesce((select t.classes from test_fixture.taught t where t.staff_id = s.id), '{}');
+  want_classes := coalesce((select t.classes from test_fixture.taught t where t.staff_id = s.id), '{}');
   want_role := case when not s.active then null when s.role_code = 'coordinator' then 'coordinator' else 'assistant' end;
   -- end what the person no longer has (a grant is ended, never deleted)
   for g in select gr.id, gr.school_class_id, gr.role_code from staff_role_grant gr
            where gr.staff_id = s.id and gr.granted_by = 'test fixture' and gr.valid_to is null loop
     if g.role_code is distinct from want_role
        or (want_role = 'assistant' and not exists (select from school_class sc where sc.id = g.school_class_id
-                                                    and sc.label = any (taught))) then
+                                                    and sc.label = any (want_classes))) then
       update staff_role_grant set valid_to = valid_from where id = g.id;
     end if;
   end loop;
@@ -137,7 +137,7 @@ begin
         values (s.tenant_id, s.id, 'coordinator', current_date - 1, 'test fixture');
     end if;
   elsif want_role = 'assistant' then
-    foreach lbl in array taught loop
+    foreach lbl in array want_classes loop
       cls := test_fixture.class_of(s.tenant_id, lbl,
                (select c2.band from child_now c2 where c2.tenant_id = s.tenant_id and c2.section = lbl limit 1));
       if not exists (select from staff_role_grant where staff_id = s.id and school_class_id = cls
