@@ -4,7 +4,7 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
 ## Retire duplicate columns (thread "Retire duplicate columns and old tables", 11 Dec, claude/project-thread-gupxe5, ADR 0217)
 - Step 1 (PR 1553, plan/retire-duplicates): grades read this year's year_programme (child_grade view, child_now.band from it; educators get grades through my_child_grades() (child's own website rule), year_programme stays office-only); engine staff list reads `staff_list`, writes classes as grants (`staff.teach`); `staff_add` stops writing staff.classes/subjects; test fixtures (rows.py, rows.ts, access-fixture.sql `test_fixture.taught`) no longer write the columns.
-- Next: after 1553 is live, one drop migration (child.band, staff.classes/subjects, schema retired; exported to engine server ~/backups/retired-2026-12-11.dump). register_mark KEPT (Nimish 05:03 UTC).
+- Step 1 PR 1553 MERGED 11 Dec (7d9bd524e). Step 2 (plan/retire-duplicates-drop, migration 20270408120000): drop child.band, staff.classes/subjects, schema retired (dump on engine server ~/backups/retired-2026-12-11.dump). register_mark KEPT (Nimish 05:03 UTC).
 
 ## Maths lessons (thread "Build maths lessons for G1–G4", 11 Dec)
 - Cap 8500 for 11 Dec (Nimish 13:11 IST "finish"); lower to 3000 after the lessons are done.

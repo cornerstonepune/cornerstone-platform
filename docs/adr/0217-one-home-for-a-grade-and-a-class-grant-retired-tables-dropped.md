@@ -48,3 +48,10 @@ Read on live, 11 Dec 2026:
   `test_roster`, CP-13's `test_grade_min` and u166 change the programme where they changed `band`.
 - `move_child` no longer reprices a fee: a grade changed on the child's page changes this year's programme only.
   The family page's "change programme" (ADR 0178) is the door that reprices; use it when the fee must follow.
+- Step 2 (migration 20270408120000) drops `child.band` (and its key into `grade`), `staff.classes`, `staff.subjects`
+  and the `retired` schema. `test_grants_one_source` replays only `staff_list` from 20270126110000; its three backfill
+  tests are removed (the backfill read the dropped columns; it ran on live, where grants and columns agreed for all 5
+  people on 11 Dec 2026). `bin/prod-bar-sanctity.sql` drops its "child.band disagrees" line (one home cannot disagree);
+  `rules.json` loses `child_tenant_id_band_fkey`.
+- To read a retired table again: restore `~/backups/retired-2026-12-11.dump` (engine server) into a scratch database
+  with `pg_restore`; create the enum `public.eval_type` first.
