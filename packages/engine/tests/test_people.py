@@ -454,6 +454,7 @@ def test_the_twelve_roles_of_d026_are_rows_with_their_scope_and_the_rule_is_a_co
             "profile_approver",  # ADR 0115: approves a skill's capability-profile group; a founder grants it
             "office",  # ADR 0174 (roles and access): fees, daycare, receipts, families, the register; no children's work
             "owner",  # ADR 0174: Nimish and Aseem (8 Dec 2026); manages every role; only an owner grants it
+            "curriculum_lead",  # ADR 0199: a campus seat over the curriculum; head or coordinator grants it
         }
     )
     assert got["subject_educator"] == "class_subject" and got["mentor"] == "child" and got["head"] == "campus"
