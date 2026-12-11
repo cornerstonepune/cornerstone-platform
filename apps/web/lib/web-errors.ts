@@ -1,7 +1,7 @@
 import type postgres from "postgres";
 import { TENANT_SLUG } from "./db";
 
-/** What an error is, without what it says (ADR 0217): its class, a database error's SQLSTATE, and the first stack frame
+/** What an error is, without what it says (ADR 0218): its class, a database error's SQLSTATE, and the first stack frame
  *  inside the website's own code. Never the message: it can carry a child's name. */
 export function describeError(error: unknown): { name: string | null; code: string | null; frame: string | null } {
   if (!error || typeof error !== "object") return { name: null, code: null, frame: null };
@@ -23,7 +23,7 @@ export function describeError(error: unknown): { name: string | null; code: stri
 }
 
 /** An error a page raised, by the page's pattern, for the live watcher (goals/p2-live-is-watched.yaml), with what kind of
- *  error it was (ADR 0217). No message: it can carry a child's name; Vercel's own log keeps it for an hour, found by the digest. */
+ *  error it was (ADR 0218). No message: it can carry a child's name; Vercel's own log keeps it for an hour, found by the digest. */
 export async function recordError(sql: postgres.Sql, route: string, kind: string, digest: string | null, error?: unknown): Promise<void> {
   const d = describeError(error);
   await sql`

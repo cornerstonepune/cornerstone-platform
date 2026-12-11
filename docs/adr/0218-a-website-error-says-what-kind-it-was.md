@@ -1,4 +1,4 @@
-# ADR 0217: a website error says what kind it was, never what it says
+# ADR 0218: a website error says what kind it was, never what it says
 
 Date: 2026-12-11 · Status: proposed (live migration waits for Nimish's OK)
 
