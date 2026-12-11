@@ -24,7 +24,7 @@ async function load(actor: string) {
         coalesce((select json_agg(json_build_object('first', pp.first_name, 'last', pp.last_name) order by p.created_at, p.id)
                   from parent p join pii.parent pp on pp.parent_id = p.id where p.family_id = f.id), '[]') as parents,
         coalesce((select json_agg(json_build_object('first', n.first_name, 'last', n.last_name, 'grade', c.band) order by n.first_name)
-                  from family_child fc join child c on c.id = fc.child_id cross join lateral pii.read_child(fc.child_id, ${actor}) n
+                  from family_child fc join child_now c on c.id = fc.child_id cross join lateral pii.read_child(fc.child_id, ${actor}) n
                   where fc.family_id = f.id), '[]') as kids
       from family f
       where f.tenant_id = ${school()} and exists (
