@@ -5,7 +5,7 @@ import { Suspense, use, useEffect, useId, useRef, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Icon } from "@/lib/icons";
 import { guideFor } from "@/lib/guide-path";
-import { GROUPS, RAIL_COOKIE, groupLabel, locate, type GroupKey } from "@/lib/menu";
+import { RAIL_COOKIE, RAIL_GROUPS, locate } from "@/lib/menu";
 import { BrandMark } from "../brand-mark";
 import { useWalk, type FrameSection } from "./walk";
 
@@ -59,11 +59,11 @@ function Words() {
   return n ? <>{n.toLocaleString("en-IN")} waiting</> : null;
 }
 
-const isOn = (s: FrameSection, lit?: string, here?: string) => s.key === lit || s.pages[0].href === here;
+const isOn = (s: FrameSection, lit?: string, here?: string) => s.key === lit || s.pages.some((p) => p.href === here);
 
-/** The lines of each group, in the order of GROUPS, the empty groups left out. */
-function grouped(sections: readonly FrameSection[]): { key: GroupKey; lines: FrameSection[] }[] {
-  return GROUPS.map((g) => ({ key: g.key, lines: sections.filter((s) => s.group === g.key) })).filter((g) => g.lines.length);
+/** The lines of each of the rail's groups (lib/menu.ts RAIL_GROUPS, ADR 0216: Teaching holds Today's lines), the empty groups left out. */
+function grouped(sections: readonly FrameSection[]): { key: string; label: string; lines: FrameSection[] }[] {
+  return RAIL_GROUPS.map((g) => ({ key: g.key, label: g.label, lines: sections.filter((s) => g.holds.includes(s.group)) })).filter((g) => g.lines.length);
 }
 
 const LINE = "flex min-h-[var(--tap)] items-center gap-[var(--space-2)] whitespace-nowrap rounded-[var(--radius-control)] px-[var(--space-2)] text-[length:var(--text-body)] no-underline focus-visible:outline-2";
@@ -77,7 +77,7 @@ const flip = (was: boolean) => {
 };
 
 /** The left rail, from 901 px wide. `setup`: the coordinator's School setup line in the foot. `expanded`: the person last left it widened. */
-export function MenuRail({ coordinator, setup, expanded: kept = false }: { coordinator: boolean; setup: boolean; expanded?: boolean }) {
+export function MenuRail({ setup, expanded: kept = false }: { setup: boolean; expanded?: boolean }) {
   const { sections, lit, here } = useLines();
   const path = usePathname();
   const uid = useId();
@@ -107,7 +107,7 @@ export function MenuRail({ coordinator, setup, expanded: kept = false }: { coord
           {grouped(sections).map((g, gi) => (
             <section key={g.key} data-rail-group={g.key} aria-labelledby={`${uid}-${g.key}`} className="rail-group">
               <h2 id={`${uid}-${g.key}`} data-rail-heading className="rail-heading">
-                {groupLabel(g.key, coordinator)}
+                {g.label}
               </h2>
               <ul className="grid gap-[var(--space-0)]">
                 {g.lines.map((s, i) => {
@@ -177,7 +177,7 @@ export function MenuRail({ coordinator, setup, expanded: kept = false }: { coord
 
 /** The phone's menu: a tab bar fixed to the foot of the screen, five items at most, under 901 px. More than five lines: the first four and More,
  *  which opens a sheet with the rest, grouped. */
-export function TabBar({ coordinator }: { coordinator: boolean }) {
+export function TabBar() {
   const { sections, lit, here } = useLines();
   const path = usePathname();
   const uid = useId();
@@ -224,7 +224,7 @@ export function TabBar({ coordinator }: { coordinator: boolean }) {
           {grouped(rest).map((g) => (
             <section key={g.key} data-rail-group={g.key} aria-labelledby={`${uid}-${g.key}`} className="pb-[var(--space-1)]">
               <h2 id={`${uid}-${g.key}`} data-rail-heading className="px-[var(--space-2)] py-[var(--space-1)] text-[length:var(--text-eyebrow)] font-semibold tracking-wide text-[var(--ink-muted)] uppercase">
-                {groupLabel(g.key, coordinator)}
+                {g.label}
               </h2>
               <ul className="grid">
                 {g.lines.map((s) => {

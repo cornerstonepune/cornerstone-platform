@@ -11,7 +11,8 @@ import type { IconName } from "@/lib/icons";
 // belongs to the section its route is mapped to (lib/menu.ts), and Back returns to the section that page had.
 /** `counted`: the page whose link carries the one count on the site (Today), drawn when it arrives (`Walk.waiting`). */
 export type FramePage = { href: string; label: string; counted?: boolean };
-export type FrameSection = { key: SectionKey; label: string; icon: IconName; group: GroupKey; pages: readonly FramePage[] };
+/** `also`: the sections folded into this line as its tabs (lib/menu.ts `railFor`, ADR 0216): their pages light it. */
+export type FrameSection = { key: SectionKey; label: string; icon: IconName; group: GroupKey; also?: readonly SectionKey[]; pages: readonly FramePage[] };
 /** `waiting`: the Today count, still on its way: the layout starts it and does not wait for it, so a page's first byte is not held by
  *  the school's counts (p6 measured 1.3 s before the first byte on a slow runner, 12 Nov 2026); the badge reads it with `use`. */
 type Walk = { sections: readonly FrameSection[]; lit: SectionKey | undefined; waiting: Promise<number> };
@@ -32,7 +33,8 @@ function remembered(path: string): SectionKey | undefined {
 
 export function WalkProvider({ sections, waiting = NONE, children }: { sections: readonly FrameSection[]; waiting?: Promise<number>; children: ReactNode }) {
   const path = usePathname();
-  const shown = (k: SectionKey | undefined) => (k && sections.some((d) => d.key === k) ? k : undefined);
+  // a section folded into a line (Parent tickets in Parents) lights that line; a section not on the rail (Leave) lights none
+  const shown = (k: SectionKey | undefined) => (k ? sections.find((d) => d.key === k || d.also?.includes(k))?.key : undefined);
   const [lit, setLit] = useState<SectionKey | undefined>(() => shown(sectionOf(path)?.key));
   const current = useRef<SectionKey | undefined>(lit);
   const pending = useRef<SectionKey | undefined>(undefined);

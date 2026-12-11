@@ -3,12 +3,11 @@
 import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import Link from "@/components/link";
-import { Icon } from "@/lib/icons";
+import { Icon, type IconName } from "@/lib/icons";
 import { setActingAs } from "@/lib/acting-as";
-import { SETUP_LINKS } from "@/lib/menu";
 
-// The person's menu, at the right of the bar (CP-66): one button at every width, and behind it the account, Acting as, Setup and its
-// pages, help and sign out (Claims and Stock are lines of the left rail since ADR 0171). It closes on Escape, on a click outside it, and when the page changes.
+// The person's menu, at the right of the bar (CP-66): one button at every width, and behind it the account, Acting as, the person's
+// own pages (Leave, Claims, Stock: ADR 0216), Setup, help and sign out. It closes on Escape, on a click outside it, and when the page changes.
 export function Person({ name, children }: { name: string; children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
@@ -54,20 +53,37 @@ export function Person({ name, children }: { name: string; children: ReactNode }
   );
 }
 
-/** Setup and its four pages (lib/menu.ts SETUP_LINKS), a group in the person's menu. */
-export function SetupLinks() {
+const ITEM = "flex min-h-[var(--tap)] items-center gap-[var(--space-2)] rounded-[var(--radius-control)] px-[var(--space-2)] text-[var(--ink)] no-underline hover:bg-[var(--surface)]";
+
+/** The person's own pages (lib/menu.ts `mineFor`, ADR 0216): Leave, Claims and, for a keeper of a store, Stock. Here, never on the rail.
+ *  `data-menu-section` tells the walk (components/frame/walk.tsx) that no rail line is lit on them. */
+export function MineLinks({ lines }: { lines: readonly { key: string; label: string; icon: IconName; href: string }[] }) {
+  const path = usePathname();
+  if (!lines.length) return null;
   return (
-    <nav aria-label="Setup" data-setup-links className="my-[var(--space-1)] border-y border-[var(--line)] py-[var(--space-1)]">
+    <nav aria-label="Yours" data-mine-links className="my-[var(--space-1)] border-y border-[var(--line)] py-[var(--space-1)]">
       <ul className="grid">
-        {SETUP_LINKS.map((l) => (
-          <li key={l.href}>
-            <Link href={l.href} className="flex min-h-[var(--tap)] items-center rounded-[var(--radius-control)] px-[var(--space-2)] text-[var(--ink)] no-underline hover:bg-[var(--surface)]">
+        {lines.map((l) => (
+          <li key={l.key}>
+            <Link href={l.href} data-menu-section={l.key} data-stock-link={l.key === "stock" ? "" : undefined} aria-current={path === l.href || path.startsWith(`${l.href}/`) ? "page" : undefined} className={ITEM}>
+              <Icon name={l.icon} size={20} />
               {l.label}
             </Link>
           </li>
         ))}
       </ul>
     </nav>
+  );
+}
+
+/** Setup's page, which lists its own pages (Staff, Classes, Timetable rules, How it works). On a wide screen it is also the rail's foot; on a
+ *  phone, whose tab bar has no foot, this is the way to it. */
+export function SetupLink() {
+  return (
+    <Link href="/setup" className={ITEM}>
+      <Icon name="setup" size={20} />
+      Setup
+    </Link>
   );
 }
 
