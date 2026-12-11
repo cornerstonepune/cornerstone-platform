@@ -184,7 +184,7 @@ def plan(conn: db.Conn, t: db.Id, grade: str, sk: dict[str, Any] | None = None, 
 
 def _worst(conn: db.Conn, sk: dict[str, Any]) -> tuple[float, float]:
     one = spend.price(conn, sk, False) + spend.price(conn, sk, True)
-    return one, 2 * one
+    return one, 2 * one + int(sk.get("code_retries", 0)) * spend.price(conn, sk, False)
 
 
 def estimate(conn: db.Conn, t: db.Id, grade: str, sk: dict[str, Any] | None = None, lo: str | None = None,

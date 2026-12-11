@@ -315,8 +315,8 @@ def test_the_ceiling_stops_the_run_before_a_lesson_could_pass_it(school):
     c, t = school["c"], school["t"]
     ask = asker(LO_L_A=[good("LO-L-A"), PASS])
     rep = lessons.make(
-        c, t, "G2", ask, max_rupees=50
-    )  # one lesson's worst is ₹40: the second could pass ₹50 (20 + 40)
+        c, t, "G2", ask, max_rupees=70
+    )  # one lesson's worst is ₹60 (two code-only writer tries, 11 Dec): the second could pass ₹70 (20 + 60)
     assert (rep.checked, rep.left, rep.rupees) == (1, 1, 20.0) and rep.stopped
     assert set(made(c, t)) == {"LO-L-D", "LO-L-A"}
 
@@ -324,7 +324,7 @@ def test_the_ceiling_stops_the_run_before_a_lesson_could_pass_it(school):
 def test_the_estimate_prices_every_call_and_makes_none(school):
     c, t = school["c"], school["t"]
     e = lessons.estimate(c, t, "G2")
-    assert (e.lessons, e.waiting, e.calls, e.rupees, e.worst_rupees) == (2, 1, 4, 40.0, 80.0)
+    assert (e.lessons, e.waiting, e.calls, e.rupees, e.worst_rupees) == (2, 1, 4, 40.0, 120.0)
     assert set(made(c, t)) == {"LO-L-D"} and gap(c, t, "LO-L-A") is None
     assert lessons.estimate(c, t, "G2", lo="LO-L-B", limit=1).lessons == 1
 

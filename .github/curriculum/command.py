@@ -869,6 +869,18 @@ RUNS = {
             )
         ],
     },
+    # Writer fix 2 (code_retries, 11 Dec): ten other objectives refused on 10 Dec (6 by code, 4 by the checker, as the
+    # refusals ran); the full retry runs only if 6 of 10 pass with the checks unchanged
+    "lessons_retry_sample2": {
+        "spends": True,
+        "commands": [
+            ["engine", "curriculum", "lessons", "--grade", g, "--lo", lo, "--max-rupees", "60", "--stage", "draft"]
+            for g, lo in (
+                ("G4", "LO-G4-1377"), ("G2", "LO-G2-0535"), ("G2", "LO-G2-0508"), ("G1", "LO-G1-N006"), ("G4", "LO-G4-1362"),
+                ("G2", "LO-G2-0556"), ("G3", "LO-G3-0989"), ("G2", "LO-G2-0533"), ("G3", "LO-G3-0945"), ("G1", "LO-G1-N242"),
+            )
+        ],
+    },
     "lessons_sign_g3": {
         "spends": False,
         "commands": [["engine", "curriculum", "lessons-sign", "--grade", "G3", "--by", BY]],
