@@ -2,20 +2,24 @@
 -- Nothing reads `child.band` after this migration; a later one drops it. Equal on live for every child on 11 Dec 2026
 -- (143 graded and daycare-only children; the 10 daycare-only have no grade in either home), checked below too.
 
--- 1. A programme is the child's record, not the office's: an educator reads her own classes' children's grades, the
---    office and the founders every row (they reach every child), as `child` itself is read.
-update access_table set kind_code = 'children', key_column = 'child_id', key_type = 'child'
-where schema_name = 'public' and table_name = 'year_programme';
-select internal.apply_conventions();
-
--- 2. Each child's programme in the school year of the school's today (the year turns on its own on 1 April).
-create view child_grade with (security_invoker = true) as
+-- 1. Each child's programme in the school year of the school's today (the year turns on its own on 1 April).
+--    `year_programme` stays the office's record (ADR 0143 item 7: an educator reads none of it and corrects none).
+--    This view hands out only the grade, to whoever may read the child: it runs as its owner (no `security_invoker`)
+--    and repeats `child`'s own website rule, so an educator sees her own classes' grades, the office every child's,
+--    as `child.band` was read. The engine reads every row, as it reads every table.
+create view child_grade as
 select yp.child_id, yp.tenant_id, yp.academic_year_id, yp.grade_code, yp.campus_id, yp.daycare
 from academic_year y
 join year_programme yp on yp.academic_year_id = y.id
--- the school's today as `internal.school_day` says it, written out: the website's role may not call `internal` functions
+-- the school's today as `internal.school_day` says it, written out: a function in a view runs with the reader's rights,
+-- and the website's role may not call `internal` functions
 where (now() at time zone (select c.value #>> '{}' from config c where c.tenant_id = y.tenant_id
-                           and c.key = 'school.time_zone'))::date between y.starts_on and y.ends_on;
+                           and c.key = 'school.time_zone'))::date between y.starts_on and y.ends_on
+  and (current_user <> 'app_web'
+       or (yp.tenant_id = (select public.my_tenant())
+           and ((select public.my_reach('children') = 'all')
+                or ((select public.my_reach('children') = 'own')
+                    and yp.child_id = any ((select public.my_ids('children', 'child'))::uuid[])))));
 
 do $$ begin
   if exists (select from pg_roles where rolname = 'app_web') then grant select on child_grade to app_web; end if;
@@ -33,7 +37,7 @@ begin
   end if;
 end $$;
 
--- 3. `child_now.band` is the programme's grade: the same columns, so every page reading `child_now` is unchanged.
+-- 2. `child_now.band` is the programme's grade: the same columns, so every page reading `child_now` is unchanged.
 create or replace view child_now with (security_invoker = true) as
 select c.id, c.tenant_id, g.grade_code as band, c.active, c.created_at, c.updated_at, e.class_id, sc.label as section,
        e.roll_no
@@ -57,7 +61,7 @@ from child c
 left join child_grade g on g.child_id = c.id
 where not exists (select from enrolment o where o.child_id = c.id);
 
--- 4. The five functions that read `child.band` read `child_now` (one row a child, its `band` the programme's).
+-- 3. The five functions that read `child.band` read `child_now` (one row a child, its `band` the programme's).
 do $$
 declare
   f record;
@@ -80,7 +84,7 @@ begin
   end loop;
 end $$;
 
--- 5. `move_child` changes the grade in this year's programme (as the office's change, with the reason), never `band`.
+-- 4. `move_child` changes the grade in this year's programme (as the office's change, with the reason), never `band`.
 do $$
 declare
   src text := pg_get_functiondef('move_child(uuid,text,text,text,text,text,timestamptz)'::regprocedure);

@@ -47,11 +47,7 @@ def a_child(conn, section=None, enrolled=True):
     child = (
         a_child_in(conn, section, "G2", "1", t)
         if enrolled
-        else _only(
-            conn.execute(
-                "insert into child (tenant_id) values (%s) returning id", (t,)
-            ).fetchone()
-        )
+        else _only(conn.execute("insert into child (tenant_id) values (%s) returning id", (t,)).fetchone())
     )
     conn.execute(
         "insert into pii.child (tenant_id, child_id, first_name) values (%s, %s, 'Rowstest')", (t, child)

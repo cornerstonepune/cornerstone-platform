@@ -151,9 +151,9 @@ def test_a_grade_with_no_fee_or_a_blank_reason_is_refused_and_nothing_is_saved(s
 
 def test_a_child_with_no_programme_that_year_is_not_found(school):
     c, s = school
-    stranger = c.execute(
-        "insert into child (tenant_id) values (%s) returning id", (s["tenant"],)
-    ).fetchone()["id"]
+    stranger = c.execute("insert into child (tenant_id) values (%s) returning id", (s["tenant"],)).fetchone()[
+        "id"
+    ]
     with pytest.raises(LookupError):
         reprice.child(c, stranger, YEAR, "G1", campus=s["gurukul"], daycare=False, by="office@test", why="x")
 

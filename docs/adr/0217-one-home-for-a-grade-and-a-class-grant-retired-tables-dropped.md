@@ -23,9 +23,10 @@ Read on live, 11 Dec 2026:
 ## Decision
 1. **A grade is `year_programme`'s.** `child_grade` (view) is each child's programme in the school year of the school's
    today. `child_now.band` reads it, so every reader of `child_now` is unchanged. The four functions read it; `move_child`
-   changes this year's programme row (and refuses a child with none: `no_programme`). `year_programme` becomes child data
-   (`access_table` kind `children`, key `child_id`): an educator reads the programmes of her own classes' children,
-   the office and the founders every row, as before. Then `child.band` is dropped.
+   changes this year's programme row (and refuses a child with none: `no_programme`). `year_programme` stays the
+   office's record (ADR 0143 item 7); `child_grade` runs as its owner and repeats `child`'s website rule, so it hands an
+   educator only her own classes' children's grades, the office every child's, as `child.band` was read. Then
+   `child.band` is dropped.
 2. **A person's classes are their grants.** The engine reads the list through `staff_list` and writes a class as a
    dated grant (`class_teacher`, or `subject_educator` per subject), ending a grant no longer said; grants are never
    deleted. `staff_add` no longer touches the columns. Then `staff.classes` and `staff.subjects` are dropped.

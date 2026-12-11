@@ -3,7 +3,7 @@
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
 ## Retire duplicate columns (thread "Retire duplicate columns and old tables", 11 Dec, claude/project-thread-gupxe5, ADR 0217)
-- Step 1 (PR 1553, plan/retire-duplicates): grades read this year's year_programme (child_grade view, child_now.band from it; year_programme now kind children); engine staff list reads `staff_list`, writes classes as grants (`staff.teach`); `staff_add` stops writing staff.classes/subjects; test fixtures (rows.py, rows.ts, access-fixture.sql `test_fixture.taught`) no longer write the columns.
+- Step 1 (PR 1553, plan/retire-duplicates): grades read this year's year_programme (child_grade view, child_now.band from it; the view carries child's own website rule, year_programme stays office-only); engine staff list reads `staff_list`, writes classes as grants (`staff.teach`); `staff_add` stops writing staff.classes/subjects; test fixtures (rows.py, rows.ts, access-fixture.sql `test_fixture.taught`) no longer write the columns.
 - Next: after 1553 is live, one drop migration (child.band, staff.classes/subjects, schema retired; exported to engine server ~/backups/retired-2026-12-11.dump). register_mark KEPT (Nimish 05:03 UTC).
 ## Class picture first load (thread "Test every button on every page", 11 Dec)
 

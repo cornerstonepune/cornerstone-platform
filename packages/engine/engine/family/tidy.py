@@ -178,8 +178,7 @@ class _Tidy:
 
     def fix(self) -> int:
         kids = self.conn.execute(
-            self._KIDS
-            + " and e.id is not null and s.grade_code <> y.grade_code",
+            self._KIDS + " and e.id is not null and s.grade_code <> y.grade_code",
             (self.this, self.t),
         ).fetchall()
         n = 0

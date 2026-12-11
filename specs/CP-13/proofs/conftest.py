@@ -142,11 +142,25 @@ def school(c) -> uuid.UUID:
 
 def child(c, t, band="G2") -> uuid.UUID:
     kid = c.execute("insert into child (tenant_id) values (%s) returning id", (t,)).fetchone()[0]
-    # the child's grade is this year's programme (ADR 0217), where the school has a year and a campus
+    # the child's grade is this school year's programme (ADR 0217): the year of the school's today, and a campus,
+    # made when the proof school has none
+    day = "coalesce(internal.school_day(%s, now()), current_date)"
+    c.execute(
+        f"with s as (select make_date(extract(year from {day} - interval '3 months')::int, 4, 1) as s)"
+        " insert into academic_year (tenant_id, label, starts_on, ends_on)"
+        " select %s, to_char(s, 'YYYY') || '-' || to_char(s + interval '1 year', 'YY'), s, (s + interval '1 year' - interval '1 day')::date from s"
+        " where not exists (select from academic_year where tenant_id = %s and " + day + " between starts_on and ends_on)",
+        (t, t, t, t),
+    )
+    c.execute(
+        "insert into campus (tenant_id, name) select %s, 'Proof campus'"
+        " where not exists (select from campus where tenant_id = %s)",
+        (t, t),
+    )
     c.execute(
         "insert into year_programme (tenant_id, child_id, academic_year_id, grade_code, campus_id, intake, set_by,"
         " recorded_by) select %s, %s, y.id, %s, p.id, 'new', 'file', 'CP-13 proof' from academic_year y, campus p"
-        " where y.tenant_id = %s and p.tenant_id = %s and internal.school_day(%s, now()) between y.starts_on and y.ends_on"
+        " where y.tenant_id = %s and p.tenant_id = %s and " + day + " between y.starts_on and y.ends_on"
         " order by p.created_at limit 1",
         (t, kid, band, t, t, t),
     )
