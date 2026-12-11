@@ -133,8 +133,8 @@ export default async function QuestionBank({ searchParams }: { searchParams: Pro
       return { band: x.code, grade: x.name, skills: of.length, counts: Object.fromEntries(lv.order.map((d) => [d, of.reduce((a, r) => a + (r.counts[d] ?? 0), 0)])) };
     });
   const statColumns: Column<StatRow>[] = [
-    { key: "grade", label: "Grade", value: (r) => r.grade },
-    { key: "skills", label: "Skills", value: (r) => r.skills, num: true, width: "6rem" },
+    { key: "grade", label: "Grade", value: (r) => r.grade, width: "7rem" },
+    { key: "skills", label: "Skills", value: (r) => r.skills, num: true, width: "4.5rem" },
     ...lv.order.map((d): Column<StatRow> => ({ key: d, label: d, value: (r) => r.counts[d], num: true, width: "6rem" })),
   ];
 
@@ -156,13 +156,22 @@ export default async function QuestionBank({ searchParams }: { searchParams: Pro
               { id: "skills", n: skills.length, line: skills.length === 1 ? "skill with questions" : "skills with questions" },
             ],
             after: (
-              <div className="grid gap-[var(--space-3)]">
-                <LevelBars levels={byLevel.map((l, i) => ({ level: i, n: l.n, label: l.d }))} />
-                <Details summary="Read what the bank is" name="what-the-bank-is">
-                  <p className="text-[length:var(--text-label)]">
-                    Every question a paper can print. The engine makes each question from its skill&rsquo;s rule for that level, and a computer checks every answer before it is kept. A removed question is kept with its reason and never printed again. {n(totals.active)} are ready for the skills taught, {n(totals.retired)} removed.
-                  </p>
-                </Details>
+              // two columns on a laptop (xl): the levels and what the bank is beside what changed lately, so the foot is one band, not three (P6)
+              <div className="grid items-start gap-[var(--space-3)] xl:grid-cols-2">
+                <div className="grid gap-[var(--space-3)]">
+                  <LevelBars levels={byLevel.map((l, i) => ({ level: i, n: l.n, label: l.d }))} />
+                  <Details summary="Read what the bank is" name="what-the-bank-is">
+                    <p className="text-[length:var(--text-label)]">
+                      Every question a paper can print. The engine makes each question from its skill&rsquo;s rule for that level, and a computer checks every answer before it is kept. A removed question is kept with its reason and never printed again. {n(totals.active)} are ready for the skills taught, {n(totals.retired)} removed.
+                    </p>
+                  </Details>
+                  <div id="statistics">
+                    <Details summary="Statistics (counts and worksheets by topic)" name="statistics">
+                      <p className="mb-2 text-[length:var(--text-label)] text-[var(--ink-muted)]">Questions ready to print, by grade and level.</p>
+                      <DataTable label="Questions by grade and level" columns={statColumns} rows={stats} rowKey={(r) => r.band} more={{ page: 1, href: () => HERE }} />
+                    </Details>
+                  </div>
+                </div>
                 {lately.length ? (
                   <section aria-label="Changed lately">
                     <h3 className="mb-[var(--space-1)] text-[length:var(--text-label)]">Changed lately</h3>
@@ -195,12 +204,6 @@ export default async function QuestionBank({ searchParams }: { searchParams: Pro
       ) : (
         <DataTable label="Questions" wide columns={columns} rows={rows} rowKey={(it) => it.item_key} more={{ page, href, of: total }} extras={{ attrs: (it) => ({ "data-row": it.item_key }) }} />
       )}
-      <div className="mt-4" id="statistics">
-        <Details summary="Statistics (counts and worksheets by topic)" name="statistics">
-          <p className="mb-2 text-[length:var(--text-label)] text-[var(--ink-muted)]">Questions ready to print, by grade and level.</p>
-          <DataTable label="Questions by grade and level" columns={statColumns} rows={stats} rowKey={(r) => r.band} more={{ page: 1, href: () => HERE }} />
-        </Details>
-      </div>
     </Screen>
   );
 }
