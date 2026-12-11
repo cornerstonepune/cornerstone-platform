@@ -6,7 +6,7 @@ import { Body, Notice, PageHeader, Panel } from "@/components/parts";
 import { deadline } from "@/lib/deadline";
 import { requireStaff } from "@/lib/auth";
 import { workScope } from "@/lib/reach";
-import { childrenOnRoll, grades, type ChildRow } from "@/lib/queries";
+import { rollNames, grades, type RollChild } from "@/lib/queries";
 import { worksheetCases } from "@/lib/queries-taxonomy";
 import { libraryWorksheet, worksheetItems } from "@/lib/queries-worksheets";
 import { kindsInWords } from "@/lib/worksheet-kinds";
@@ -22,7 +22,7 @@ export const sheetWords = (code: string) => `sheet ${Number(code.split("-").pop(
 export async function LibraryWorksheetPage({ code }: { code: string }) {
   const me = await requireStaff();
   const [w, questions, cases, kids, g, { words }] = await deadline(
-    Promise.all([libraryWorksheet(code), worksheetItems(code), worksheetCases(code), childrenOnRoll(me.email, await workScope(me)), grades(), questionKinds()]),
+    Promise.all([libraryWorksheet(code), worksheetItems(code), worksheetCases(code), rollNames(me.email, await workScope(me)), grades(), questionKinds()]),
   );
   if (!w) notFound();
   const kinds = questions.reduce<Record<string, number>>((a, q) => ({ ...a, [q.fmt]: (a[q.fmt] ?? 0) + 1 }), {});
@@ -148,7 +148,7 @@ export async function LibraryWorksheetPage({ code }: { code: string }) {
 
 // Printing is for children, never for a pile: each ticked child gets a copy with its own code, recorded as theirs,
 // so the scan of the class reads itself onto each child. The copy prints their name; the code carries none.
-function PrintFor({ code, kids }: { code: string; kids: ChildRow[] }) {
+function PrintFor({ code, kids }: { code: string; kids: RollChild[] }) {
   const sections = [...new Set(kids.map((k) => k.section))];
   return (
     <Panel title="Print for children" aside="one copy each, each with its own code">
