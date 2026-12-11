@@ -7,6 +7,7 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 - Next: after 1553 is live, one drop migration (child.band, staff.classes/subjects, schema retired; exported to engine server ~/backups/retired-2026-12-11.dump). register_mark KEPT (Nimish 05:03 UTC).
 
 ## Maths lessons (thread "Build maths lessons for G1–G4", 11 Dec)
+- Cap 8500 for 11 Dec (Nimish 13:11 IST "finish"); lower to 3000 after the lessons are done.
 - Live: G1 72, G2 58, G3 22, G4 30. Refused 193 (code-only 111, checker-only 74). PR 1557 (plan/lesson-sheet-v3): sheet v3 writer notes + run lessons_retry_sample (10 refused, bar 6/10). Then lessons_gN + lessons_sign_drafts_gN after 18:30 UTC (live IO-starved in school hours).
 
 ## Class picture first load (thread "Test every button on every page", 11 Dec)
