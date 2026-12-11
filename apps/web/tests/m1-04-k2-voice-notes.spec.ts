@@ -85,8 +85,10 @@ test("Today's waiting on you carries Record a note and Notes to confirm, and a t
   const record = workRow(page, "record").first().locator("xpath=..");
   await expect(record.getByRole("link", { name: "Record a note" })).toBeVisible();
   const notes = workRow(page, "notes").first();
-  await expect(notes.locator(".b-progress")).toHaveText("1 to confirm");
-  await expect(notes.locator("[data-status=toConfirm]").first()).toBeVisible();
+  // My day's waiting work is a lane table (components/lane-table.tsx): the card is the row's link, its count and state are in the row
+  const notesRow = notes.locator("xpath=ancestor::tr[1]");
+  await expect(notesRow.locator(".b-progress")).toHaveText("1 to confirm");
+  await expect(notesRow.locator("[data-status=toConfirm]").first()).toBeVisible();
   await notes.click();
   await panel(page).locator(`a[data-action=note][href="/notes/${note}"]`).click();
   await expect(page).toHaveURL(new RegExp(`/notes/${note}$`));

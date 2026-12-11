@@ -117,7 +117,9 @@ test("a count on the skill map opens exactly those questions", async ({ page }) 
   const hard = (await openSkill(page, grade, "SUB.2D2D")).locator('td[data-level="Hard"]');
   await hard.getByRole("link", { name: n.toLocaleString("en-IN") }).click();
   await expect(page).toHaveURL(/set=SUB\.2D2D&difficulty=Hard/);
-  await expect(page.locator("#questions tbody tr")).toHaveCount(Math.min(n, 50));
+  // the question bank shows a page of 8 (library/page.tsx PER_PAGE, a phone's page under four screens) and says the total beside it
+  await expect(page.locator("#questions tbody tr")).toHaveCount(Math.min(n, 8));
+  await expect(page.locator("#questions")).toContainText(`of ${n.toLocaleString("en-IN")}`);
 });
 
 test("a skill on the map opens its own page", async ({ page }) => {
@@ -156,13 +158,16 @@ test("the bank's grid holds exactly what the database holds, and a cell opens th
            (select count(*)::int from item where status = 'active' and source = 'generated'
               and skill_set_code = 'SUB.2D2D' and difficulty = 'Hard') as n,
            (select name from skill where code = 'SUB.2D2D') as name`;
-  await page.goto("/library");
+  // the grid is the bank's By skill view (UX batch B2: one list a view; the bank opens on its questions)
+  await page.goto("/library?view=skills");
   await expect(page.getByText(`${total.toLocaleString("en-IN")} questions ready to print`)).toBeVisible();
   const cell = page.getByRole("link", { name: `${name}, Hard: ${n} questions` });
   await expect(cell).toHaveText(n.toLocaleString("en-IN"));
   await cell.click();
   await expect(page).toHaveURL(/set=SUB\.2D2D/);
-  await expect(page.locator("#questions tbody tr")).toHaveCount(Math.min(n, 50));
+  // the question bank shows a page of 8 (library/page.tsx PER_PAGE, a phone's page under four screens) and says the total beside it
+  await expect(page.locator("#questions tbody tr")).toHaveCount(Math.min(n, 8));
+  await expect(page.locator("#questions")).toContainText(`of ${n.toLocaleString("en-IN")}`);
 });
 
 test("every question in the list shows its answer and opens its own page", async ({ page }) => {

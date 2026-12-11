@@ -17,7 +17,7 @@ export function MakeCard() {
       <ActionSummary kind="make" primary data-make-open="">
         Make an assessment
       </ActionSummary>
-      <Card as="section" aria-label="Make an assessment" className="b-card absolute left-0 z-10 mt-2 w-max" data-kind="assessment">
+      <Card as="section" aria-label="Make an assessment" className="b-card absolute z-10 mt-2" data-kind="assessment" data-make-ways="">
         <form method="get" action="/children/assessments" className="flex flex-wrap items-center gap-2">
           {WAYS.map(([v, words, icon]) => (
             <button key={v} type="submit" name="make" value={v} className="b-btn">

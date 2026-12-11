@@ -97,7 +97,7 @@ export function ChildReport({ keyOf, copy, title }: { keyOf: string; copy: Repor
           <div className="ar-qs">
             {copy.answers.map((a) => (
               <div key={a.id} className="ar-qt" data-answer="" data-mark={a.mark}>
-                <div>Q{a.label} <span data-mark={a.mark}>{a.mark === "right" ? "✓ right" : a.mark === "blank" ? "blank" : a.mark === "left-out" ? "left out" : `✗ ${a.wrote || "?"}`}</span></div>
+                <div>Q{a.label} <span data-mark={a.mark} data-tone={a.mark === "wrong" ? "wait" : undefined}>{a.mark === "right" ? "✓ right" : a.mark === "blank" ? "blank" : a.mark === "left-out" ? "left out" : `✗ ${a.wrote || "?"}`}</span></div>
                 <p>{a.asks}</p>
                 {a.mark === "right" || a.mark === "left-out" ? null : (
                   <span>{a.right ? `answer ${a.right}` : ""}{a.mark === "working" ? `${a.right ? " · " : ""}wrong, working shown` : ""}{a.mistake ? ` · ${a.mistake}` : ""}</span>

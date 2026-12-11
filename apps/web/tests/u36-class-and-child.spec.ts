@@ -173,14 +173,15 @@ test("a child's page says their standing once, topic by topic, the ones that nee
   await expect(shown.getByRole("list", { name: "Data handling" })).toHaveCount(0);
   await opener("DATA").click();
   await expect(shown.getByRole("list", { name: "Data handling" }).locator("li[data-skill]")).toBeVisible();
-  // the key, one line
-  await expect(page.locator("details[data-colour-key]")).toHaveCount(1);
   // the parent report is a tab with its own page, its state a word on the tab (Nimish, 10 Dec); nothing runs past its panel's edge
   await expect(page.locator("[data-child-tabs]").getByRole("link", { name: /^Parent report/ })).toHaveAttribute("href", `/growth/${kids.Asha}/parent`);
   const over = await page.getByRole("main").getByRole("region").evaluateAll((els) =>
     els.filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.getAttribute("aria-label")),
   );
   expect(over).toEqual([]);
+  // the key, one line, on the Checks tab beside the checks it colours (the Learning tab says its words with one tip)
+  await page.goto(`/growth/${kids.Asha}?tab=checks`);
+  await expect(page.locator("details[data-colour-key]")).toHaveCount(1);
 });
 
 test("a child with no answers gets one sentence and one action", async ({ page }) => {
@@ -189,10 +190,11 @@ test("a child with no answers gets one sentence and one action", async ({ page }
   await expect(sentence).toHaveText(/^Chetan has no checked answers yet: a first check of \d+ questions on each of .+ shows where Chetan stands\.$/);
   const main = page.getByRole("main");
   // nothing else about the child: no panel, and one action beside the way back. The coordinator's "Grade and class" section
-  // (goals/mov_move_a_child.yaml) is the one thing on every child's page that is not about the child's work; it is set apart.
-  await expect(main.getByRole("region").filter({ hasNot: page.locator("#grade-class") })).toHaveCount(1);
-  await expect(main.locator("#grade-class")).toHaveCount(1);
-  const actions = main.locator("a:not(nav a):not(#grade-class a), button:not(nav button):not(#grade-class button)");
+  // (goals/mov_move_a_child.yaml) is the one thing on every child's page that is not about the child's work: it is a tab of its own.
+  await expect(main.getByRole("region").filter({ hasNot: page.locator("#grade-class") })).toHaveCount(0);
+  await expect(page.locator("[data-child-tabs]").getByRole("link", { name: /^Grade and class/ })).toHaveAttribute("href", `/growth/${kids.Chetan}?tab=class`);
+  // the trail's back and forward are the frame's, not the child's (ADR 0213 rule 9)
+  const actions = main.locator("a:not(nav a):not(#grade-class a), button:not(nav button):not(#grade-class button):not([data-block=HistoryNav] button)");
   await expect(actions).toHaveCount(1);
   const first = main.getByRole("link", { name: "Make Chetan’s first check →" });
   await expect(first).toBeVisible();
@@ -213,14 +215,14 @@ test("a child with no answers gets one sentence and one action", async ({ page }
   // a paper already made for the child, waiting to be read, is the one action: no second check
   await page.goto(`/growth/${kids.Dev}`);
   await expect(sentence).toHaveText(`Dev has no checked answers yet: class assessment ${DEVS} waits to be read.`);
-  await expect(main.getByRole("region").filter({ hasNot: page.locator("#grade-class") })).toHaveCount(1);
+  await expect(main.getByRole("region").filter({ hasNot: page.locator("#grade-class") })).toHaveCount(0);
   await expect(actions).toHaveCount(1);
   await expect(main.getByRole("link", { name: `Open paper ${DEVS} →` })).toHaveAttribute("href", `/worksheets/${DEVS}`);
 
   // several waiting: the one action is every one of them, on Assessments
   await page.goto(`/growth/${kids.Ela}`);
   await expect(sentence).toHaveText(`Ela has no checked answers yet: 2 papers made for Ela wait to be approved or read.`);
-  await expect(main.getByRole("region").filter({ hasNot: page.locator("#grade-class") })).toHaveCount(1);
+  await expect(main.getByRole("region").filter({ hasNot: page.locator("#grade-class") })).toHaveCount(0);
   await expect(actions).toHaveCount(1);
   await expect(main.getByRole("link", { name: "See Ela’s 2 papers →" })).toHaveAttribute("href", `/children/assessments?child=${kids.Ela}`);
 });

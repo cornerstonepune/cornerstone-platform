@@ -795,6 +795,11 @@ table.grid tbody tr[data-tone="wait"] td.lead {
     min-width: 0;
     max-width: 100%;
   }
+  /* but a tick keeps its whole tap target (44 px, u131): the rule above would shrink its label to the box */
+  table.grid.list tbody tr:not(.under) > td label:has(> input[type="checkbox"]) {
+    min-width: var(--tap) !important; /* over the cell rules' min-width: 0, whichever cell the tick sits in */
+    min-height: var(--tap);
+  }
   /* the title cell too: a name kept on one line on a laptop (whitespace-nowrap) wraps inside the card on a phone (live 11 Dec: 3 cut cards on
      /children/assessments, the paper's name) */
   table.grid.list tbody tr:not(.under) > :is(td:first-child, td.pick + td) :where(*) {
@@ -1202,4 +1207,27 @@ table.grid tbody tr[data-tone="wait"] td.lead {
   body[data-print-chosen] tr:has([data-pick-row]):not(:has([data-pick-row]:checked)) { display: none; }
   body[data-print-chosen] :is(input[type="checkbox"], col.pick) { display: none; }
   body[data-print-chosen] section:not(:has([data-pick-row]:checked)):has(table) { display: none; }
+}
+
+/* On a phone a page under its section's tabs drops the eyebrow: the tab row above already names where it is, and the
+   heading stays on the first quarter of the screen (s41). The trail with back and forward stays (ADR 0213 rule 9). */
+@media (max-width: 700px) {
+  div:has(> nav.b-tabs) + div header [data-testid="stage"],
+  div:has(nav.b-tabs) + header [data-testid="stage"] {
+    display: none;
+  }
+}
+
+/* The four ways to make an assessment open under their button as wide as their words, never past the screen's edge: on a
+   phone the buttons wrap inside the card and the card lines up with the button's right edge (u43, no action off-screen). */
+[data-make-ways] {
+  left: 0;
+  width: max-content;
+  max-width: min(48rem, calc(100vw - 2 * var(--space-3)));
+}
+@media (max-width: 700px) {
+  [data-make-ways] {
+    left: auto;
+    right: 0;
+  }
 }

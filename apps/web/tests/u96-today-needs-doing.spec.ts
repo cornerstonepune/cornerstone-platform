@@ -125,7 +125,7 @@ test("an educator's Today carries her own waiting list under her day, opened on 
   try {
     await page.goto("/my-day?show=work&all=1");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("My day");
-    await expect(page.getByRole("heading", { name: "My tasks" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /^Waiting on you/ })).toBeVisible(); // My day's work tab (B1): "Waiting on you"
     const taught = workRow(page, "taught");
     await expect(taught.first()).toBeVisible();
     await taught.first().click();

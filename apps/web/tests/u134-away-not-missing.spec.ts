@@ -28,7 +28,7 @@ const key = () => ["practice", SECTION, week, ws.set].join("~");
 const next = (page: Page) => page.locator('[data-block="Stepper"] + p.b-caption');
 // the assessment's row in the one table (ADR 0213 batch B2: the board's lanes are each row's stage and next step)
 const onBoard = (page: Page, lane: "children" | "results") =>
-  page.locator(`tr[data-assessment="${key()}"]`).filter(lane === "children" ? { has: page.locator('[data-assessment-next][data-action="upload"]') } : { has: page.locator("[data-block=StatusChip]", { hasText: "Results in" }) });
+  page.locator(`tr[data-assessment="${key()}"]`).filter(lane === "children" ? { has: page.locator('[data-assessment-next][data-action="upload"]') } : { hasText: /Results in|See results/ }); // a row's state is its typed next action (Assessments table)
 const board = (status?: string) => `/children/assessments?class=${SECTION}${status ? `&status=${status}` : ""}`;
 // the educator's word on the third child's paper: away, or back
 const say = (away: boolean) => sql`
@@ -79,8 +79,11 @@ test("the papers back are signed off and a child is away: the results are in, on
   // the copy held away is still a copy of it
   await expect(page.locator('[data-block="Stepper"]')).toContainText("Results in 2 of 3");
   await expect(page.getByTestId("in")).toHaveText(/2 of 3 in · away, held for later: roll 3/);
-  await page.goto(board());
-  await expect(onBoard(page, "results")).toContainText("Results in · 1 away");
+  // the board opens on what needs you (status=needs): a paper whose results are in is under Results in, and under Every paper
+  await page.goto(board("all"));
+  // the board's row counts the copies in (2 of 3: the away child is not counted as missing) and opens the results (B2 row)
+  await expect(page.locator(`tr[data-assessment="${key()}"]`)).toContainText("2 of 3");
+  await expect(page.locator(`tr[data-assessment="${key()}"]`)).toContainText("See results");
   await expect(onBoard(page, "children")).toHaveCount(0);
   // the stage chosen in the database is the same one
   await page.goto(board("results"));

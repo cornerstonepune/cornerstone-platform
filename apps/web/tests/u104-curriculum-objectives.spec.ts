@@ -140,7 +140,8 @@ test("3. an objective's page shows its whole chain: up to its place, capability 
 });
 
 test("4. Check this week lists the machine-made rows by grade and subject, counted from the tables, and shows no group with none", async ({ page }) => {
-  await page.goto("/setup/curriculum/check");
+  // the list is paged and narrowed by grade tags: G4's rows are under its own tag
+  await page.goto("/setup/curriculum/check?grade=G4");
   const [expected] = await sql<{ n: number }[]>`
     select (
       (select count(*) from activity_objective x join learning_objective lo on lo.tenant_id = x.tenant_id and lo.code = x.lo_code where x.source = 'machine' and not lo.retired and lo.band = 'G4' and lo.subject_code = ${SUBJECT})
@@ -171,7 +172,7 @@ const sources = async () => (await sql<{ s: string }[]>`
 test("5. a coordinator confirms a batch: its rows become a person's, one approval row keeps the yes, and a second confirm changes nothing", async ({ page }) => {
   const before = await approvals();
   expect(await sources()).toEqual(["machine", "machine", "machine"]); // two activity links and one skill link, the machine's
-  await page.goto("/setup/curriculum/check");
+  await page.goto("/setup/curriculum/check?grade=G9");
   await expect(page.locator('[data-check="G9~ART"]')).toHaveAttribute("data-to-check", "3");
   await page.locator('[data-confirm="G9~ART"]').click();
   await expect(page.locator("[data-confirmed]")).toHaveAttribute("data-confirmed", "3");
@@ -180,7 +181,7 @@ test("5. a coordinator confirms a batch: its rows become a person's, one approva
   const [row] = await sql<{ by: string; decision: string }[]>`select "by", decision from approval where kind = 'curriculum_link' and target like 'G9~ART~%' order by seq desc limit 1`;
   expect(row).toEqual({ by: "e2e@cornerstone.test", decision: "approved" });
   // the group has nothing left of the machine's, so it is no longer listed, and nothing more is written
-  await page.goto("/setup/curriculum/check");
+  await page.goto("/setup/curriculum/check?grade=all");
   await expect(page.locator('[data-check="G9~ART"]')).toHaveCount(0);
   expect(await approvals()).toBe(before + 1);
 });

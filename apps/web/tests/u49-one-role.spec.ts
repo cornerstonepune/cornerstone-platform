@@ -148,7 +148,7 @@ test.describe("an educator reaches every page and every action the coordinator d
       expect(mine.refused, `${at} refuses an educator`).toBe(theirs.refused);
       // what the school's access rule keeps from an educator by name: consent is the coordinator's alone to see (CP-3: the educators'
       // group has reach "none" on consent), so the Reports screen draws its Consent column for the coordinator only
-      const KEPT_BY_ACCESS_RULE = at === "/children/reports" ? new Set(["column: Consent"]) : new Set<string>();
+      const KEPT_BY_ACCESS_RULE = at === "/children/reports" ? new Set(["column: Consent missing"]) : new Set<string>();
       // Stock is in the menu only for a person who keeps a store (CP-82, lib/menu.ts keepsStore): a coordinator keeps every campus's, an educator none
       KEPT_BY_ACCESS_RULE.add("link: /stock");
       // Notices is in the menu only for a person with the right `notices` (ADR 0193): an educator has it not
@@ -161,7 +161,11 @@ test.describe("an educator reaches every page and every action the coordinator d
       if (at === "/" && !mine.actions.includes("button: Notes to confirm")) for (const k of ["button: Notes to confirm", "link: /notes"]) KEPT_BY_ACCESS_RULE.add(k);
       // the Notes block opens the notes by a link only while a note waits: an educator with none has the block and no link
       if (at === "/") KEPT_BY_ACCESS_RULE.add("link: /notes");
-      expect(theirs.actions.filter((a) => !mine.actions.includes(a) && !KEPT_BY_ACCESS_RULE.has(a)), `on ${at}, offered to the coordinator only`).toEqual([]);
+      // Today's day table is the person's own lessons (My day): a coordinator who teaches today has periods, the educator made here
+      // none, so its columns, its Prepare and its period links are their day, not an offer kept from an educator
+      const ownDay = (a: string) =>
+        at === "/" && (a.startsWith("link: /period/") || ["button: Prepare", "column: Class", "column: Lesson", "column: Next", "column: Subject", "column: Taught", "column: Time"].includes(a));
+      expect(theirs.actions.filter((a) => !mine.actions.includes(a) && !KEPT_BY_ACCESS_RULE.has(a) && !ownDay(a)), `on ${at}, offered to the coordinator only`).toEqual([]);
       walked.push(name);
     });
   });

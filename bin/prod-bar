@@ -1,0 +1,141 @@
+#!/usr/bin/env python3
+"""The production-grade bar: each line pass or fail, with today's number. Read-only. Standard library only.
+
+    bin/prod-bar                         the lines measured from the code and GitHub
+    PROD_BAR_DATABASE_URL=<url> bin/prod-bar
+                                         adds the lines read from a database (live, or a copy): sanctity, errors, schema
+    bin/prod-bar --json                  every line as JSON
+
+Exit 0 only when every measured line passes. A line that cannot be measured here says so and counts as not passing: an
+unmeasured line is not a green one. The bar itself, and why each line is there: the doc "Production-grade bar for the
+console" (11 Dec 2026, thread "Make the platform production grade"). The database lines run in a read-only
+transaction and return counts only, never a name.
+"""
+
+import json
+import os
+import pathlib
+import subprocess
+import sys
+
+REPO = pathlib.Path(__file__).resolve().parent.parent
+OWNER_REPO = "cornerstonepune/cornerstone-platform"
+NIGHTS = 7  # nightly green this many runs in a row on main
+ERRORS_A_DAY = 5  # page errors on live, at most, each of the last 7 days
+
+
+def sh(*args, stdin=None):
+    r = subprocess.run(args, cwd=REPO, capture_output=True, text=True, input=stdin)
+    if r.returncode:
+        raise RuntimeError((r.stderr or r.stdout).strip()[:300])
+    return r.stdout
+
+
+def gh(path, jq):
+    return sh("gh", "api", path, "--jq", jq).strip()
+
+
+def psql(url, sql):
+    out = sh("psql", url, "-At", "-F", "\t", "-v", "ON_ERROR_STOP=1", stdin="begin read only;\n" + sql + "\nrollback;\n")
+    return [line.split("\t") for line in out.splitlines() if "\t" in line]
+
+
+def line(n, name, ok, today):
+    return {"n": n, "line": name, "pass": ok, "today": today}
+
+
+def unmeasured(n, name, why):
+    return {"n": n, "line": name, "pass": None, "today": f"not measured: {why}"}
+
+
+def nightly():
+    runs = gh(f"repos/{OWNER_REPO}/actions/workflows/nightly.yml/runs?branch=main&status=completed&per_page={NIGHTS}",
+              "[.workflow_runs[].conclusion] | join(\",\")").split(",")
+    streak = 0
+    for c in runs:
+        if c != "success":
+            break
+        streak += 1
+    return line(1, "Full suite green on main", streak >= NIGHTS, f"{streak} green in a row (of the last {len(runs)})")
+
+
+def protection():
+    strict = gh(f"repos/{OWNER_REPO}/branches/main/protection", ".required_status_checks.strict")
+    return line(12, "Main is protected (strict)", strict == "true", f"strict = {strict}")
+
+
+def code(db_url):
+    env = {**os.environ, **({"AUDIT_DATABASE_URL": db_url} if db_url else {})}
+    r = subprocess.run([str(REPO / "bin/audit"), "--json"], cwd=REPO, capture_output=True, text=True, env=env)
+    a = {k: (len(v) if isinstance(v, list) else v) for k, v in json.loads(r.stdout).items()}  # a list is its count
+    gates = {k: a.get(k) for k in ("web_doors_without_guard", "env_files_tracked")}
+    gates["secret_shaped_strings"] = a.get("secret_shaped_strings", 0)
+    db_keys = ("db_tables_without_rls", "db_tables_rls_not_forced", "db_grants_to_anon_or_public", "db_definer_without_search_path")
+    if isinstance(a.get("db_tables"), int):
+        gates |= {k: a.get(k) for k in db_keys}
+    out = [line(3, "Access gates", all(v == 0 for v in gates.values()), ", ".join(f"{k} {v}" for k, v in gates.items()))]
+    if isinstance(a.get("db_tables"), int):
+        out.append(line(6, "Schema file is true", a["schema_sql_tables"] == a["db_tables"],
+                        f"db/schema.sql {a['schema_sql_tables']} tables, migrations build {a['db_tables']}"))
+    else:
+        out.append(unmeasured(6, "Schema file is true", "set PROD_BAR_DATABASE_URL to a database built by bin/testdb fresh"))
+    logs = str(a.get("engine_files_that_log", "0/0"))
+    out.append(line(7, "Engine requests logged", (REPO / "packages/engine/engine/api/request_log.py").exists(),
+                    f"request log {'present' if (REPO / 'packages/engine/engine/api/request_log.py').exists() else 'missing'}; files that log {logs}"))
+    silent = a.get("empty_catch", 0) + a.get("broad_except_pass", 0)
+    out.append(line(9, "No silent failures", silent == 0, f"{a.get('empty_catch')} empty catches, {a.get('broad_except_pass')} broad except-pass"))
+    dead = a.get("unused_web_exports", 0) + a.get("unused_py_functions", 0)
+    out.append(line(10, "No dead code", dead == 0, f"{a.get('unused_web_exports')} unused exports, {a.get('unused_py_functions')} unused functions"))
+    return out
+
+
+def database(url):
+    rows = psql(url, (REPO / "bin/prod-bar-sanctity.sql").read_text())
+    bad = [f"{name} {n}" for name, n in rows if n != "0"]
+    out = [line(4, "Live data sanctity", not bad and bool(rows), f"{len(rows) - len(bad)} of {len(rows)} checks at 0" + (f"; {'; '.join(bad)}" if bad else ""))]
+    days = psql(url, "select d::date, (select count(*) from web_error where created_at::date = d::date)"
+                     " from generate_series(now()::date - 6, now()::date, '1 day') d order by 1;")
+    worst = max((int(n) for _, n in days), default=0)
+    out.append(line(8, "Errors rare", worst <= ERRORS_A_DAY, f"worst day {worst} page errors (limit {ERRORS_A_DAY}); " + " ".join(n for _, n in days)))
+    return out
+
+
+def main():
+    db_url = os.environ.get("PROD_BAR_DATABASE_URL", "")
+    lines = []
+    for n, name, fn in ((1, "Full suite green on main", nightly), (12, "Main is protected (strict)", protection)):
+        try:
+            lines.append(fn())
+        except Exception as e:  # no gh, no token, no rights: say so, never pass
+            lines.append(unmeasured(n, name, str(e)[:120]))
+    lines += code(db_url)
+    if db_url:
+        lines += database(db_url)
+    else:
+        for n, name in ((4, "Live data sanctity"), (8, "Errors rare")):
+            lines.append(unmeasured(n, name, "set PROD_BAR_DATABASE_URL"))
+    for n, name, why in ((2, "Cheap checks on every PR", "bin/check runs the scanners; read from bin/check below"),):
+        text = (REPO / "bin/check").read_text()
+        ok = "test_states_and_subject.py::" in text and "test_levels.py::" in text
+        lines.append(line(n, name, ok, "level and state scanners in bin/check" if ok else "scanners not in bin/check"))
+    for n, name, why in (
+        (5, "One fact, one home", "child.band, staff.classes, register_mark, two child pages: see the doc"),
+        (11, "Recovery proven", "no restore drill recorded"),
+        (13, "Pages fast on live", "no nightly timing job yet"),
+        (14, "Supabase advisors", "read with the Supabase advisor, not from here"),
+    ):
+        lines.append(unmeasured(n, name, why))
+    lines.sort(key=lambda x: x["n"])
+    if "--json" in sys.argv:
+        print(json.dumps(lines, indent=1))
+    else:
+        for x in lines:
+            mark = {True: "PASS", False: "FAIL", None: "  - "}[x["pass"]]
+            print(f"{x['n']:>2} {mark}  {x['line']:<28} {x['today']}")
+        passed = sum(1 for x in lines if x["pass"])
+        print(f"\n{passed} of {len(lines)} lines pass")
+    sys.exit(0 if all(x["pass"] for x in lines) else 1)
+
+
+if __name__ == "__main__":
+    main()

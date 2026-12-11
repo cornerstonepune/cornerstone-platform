@@ -170,8 +170,9 @@ test("A3: subject colours come from the subject rows and any block can wear them
 });
 
 test("A4: the filter row shows its first dropdowns and puts the rest behind More filters, which says how many are on", async ({ page }) => {
-  // a real page's filter row (the blocks gallery that held a sample is retired, ADR 0213): Assessments, with its Status filter on
-  await page.goto("/children/assessments?status=check");
+  // a real page's filter row (the blocks gallery that held a sample is retired, ADR 0213): Skills and levels' four filters, its Status on
+  // (Assessments now has three dropdowns and its status as tags, UX batch B2, so nothing of it sits behind More filters)
+  await page.goto("/setup/curriculum/skills?status=approved");
   const bar = page.locator("[data-filterbar]").first();
   await expect(bar.locator("form > label select")).toHaveCount(FILTERS_IN_ROW);
   const more = bar.locator("details[data-more-filters]");

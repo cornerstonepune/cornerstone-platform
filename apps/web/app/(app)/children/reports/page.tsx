@@ -156,7 +156,7 @@ export default async function ReportsScreen({ searchParams }: Props) {
       key: "consent",
       label: "Consent",
       status: true,
-      width: "10rem",
+      width: "13rem", // "none on record: needed" ran over the Sent cell at 10rem (local run, 11 Dec)
       value: (r) => (r.consent ? CONSENT_WORDS[r.consent] : null),
       cell: (r) => (r.consent ? <StatusChip state={r.consent === "given" ? "done" : "notYet"} words={CONSENT_WORDS[r.consent]} /> : null),
     },

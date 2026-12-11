@@ -6,6 +6,7 @@ import { GradeChip } from "@/components/grade-chip";
 import { FilterBar } from "@/components/filter-bar";
 import Link from "@/components/link";
 import PlaceLink from "@/components/place-link";
+import { EntityLink } from "@/components/entity-link";
 import { NotYours } from "@/components/not-yours";
 import { ShareBar, shareTone } from "@/components/share-bar";
 import { StatTiles } from "@/components/stat-tile";
@@ -127,14 +128,15 @@ export default async function FeesPage({ searchParams }: Props) {
       key: "family", width: "9.75rem", label: "Family", keep: true, value: (f) => person(f.first, f.last),
       cell: (f) => (
         <div>
-          <div className="font-semibold">{f.last || "Unnamed"} family</div>
-          <div className={MUTED}>{person(f.first, f.last)}</div>
+          {/* drawn through EntityLink without a link (inside): the name opens Details, and a screen of rows stays under 40 links (P6) */}
+          <div className="font-semibold">{f.last ? <EntityLink kind="family" id={f.id} inside>{f.last}</EntityLink> : "Unnamed"} family</div>
+          <div className={MUTED}><EntityLink kind="family" id={f.id} inside>{person(f.first, f.last)}</EntityLink></div>
         </div>
       ),
     },
     // a child's own line (one fact per column); the names link from the Details window, so a screen of rows stays under 40 links (P6)
     { key: "kids", width: "6.5rem", label: "Children", keep: true, value: (f) => f.kids.map((k) => k.name).join(", "),
-      cell: (f) => <div>{f.kids.map((k) => <div key={k.id} className="md:whitespace-nowrap" title={k.name}>{k.name.split(" ")[0]}</div>)}</div> },
+      cell: (f) => <div>{f.kids.map((k) => <div key={k.id} className="md:whitespace-nowrap" title={k.name}><EntityLink kind="child" id={k.id} inside>{k.name.split(" ")[0]}</EntityLink></div>)}</div> },
     { key: "grade", width: "6rem", label: "Grade", keep: true, status: true, value: (f) => f.kids.map((k) => k.grade).join(", "),
       cell: (f) => <div className="grid justify-items-center gap-[var(--space-1)]">{f.kids.map((k) => (k.code ? <GradeChip key={k.id} grade={k.code} label={k.grade ?? k.code} /> : <span key={k.id}>–</span>))}</div> },
     {

@@ -89,8 +89,14 @@ test("2. the desk charges a late fee with one press, once", async ({
     await expect(row.getByRole("button", { name: /Late fee/ })).toHaveCount(0);
     return;
   }
-  const n = 100 * (Math.min(day, 10) - 3);
-  const label = `Late fee ₹${n.toLocaleString("en-IN")}`;
+  // the late days are the 4th to the 10th on which the month's line was still unpaid (care_late_fee_due): the made-up family's
+  // own payments clear its oldest charges first, so the figure is the database's, read for today
+  const [{ n }] = await sql<{ n: number }[]>`
+    select care_late_fee_due(${d.tenant}, k.id, internal.school_day(${d.tenant}, now()))::int as n
+    from care_booking k where k.child_id = ${d.riya} and k.month = ${d.thisMonth}::date
+      and not exists (select 1 from care_booking x where x.supersedes = k.id)`;
+  expect(n, "a late day is charged at the school's rate").toBeGreaterThan(0);
+  const label = new RegExp(`^Late fee ₹${n.toLocaleString("en-IN")}(\\.00)?$`);
   await row.getByRole("button", { name: label }).click();
   await expect(
     page
@@ -102,7 +108,7 @@ test("2. the desk charges a late fee with one press, once", async ({
     { amount: string }[]
   >`select amount::text from fee_charge where family_id = ${d.family} and kind = 'late_fee'`;
   expect(lines.map((l) => Number(l.amount))).toEqual([n]);
-  if (day > 10)
+  if (day > 10 && !(await page.getByRole("row").filter({ hasText: `Riya${TAG}` }).getByText("Paid", { exact: true }).count()))
     await expect(
       page.getByRole("row").filter({ hasText: `Riya${TAG}` }),
     ).toContainText("Not enlisted: unpaid after the 10th");

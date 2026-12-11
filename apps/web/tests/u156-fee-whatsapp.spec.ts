@@ -34,7 +34,7 @@ test.afterAll(async () => {
 const chat = (phone: string) => new RegExp(`^https://wa\\.me/91${phone}\\?text=`);
 
 test("1. the panel and the row open each parent's chat with the reminder for what is due now", async ({ page }) => {
-  await page.goto(`/fees?q=${TAG}L&drawer=${late.family}`);
+  await page.goto(`/fees?year=2027-28&q=${TAG}L&drawer=${late.family}`);
   const panel = page; // the open panel is the only place a parent's chat is named
   const link = panel.getByRole("link", { name: `WhatsApp Priya${TAG}L` });
   await expect(link).toHaveAttribute("href", chat(late.phone));
@@ -43,7 +43,7 @@ test("1. the panel and the row open each parent's chat with the reminder for wha
   expect(text).toContain("Balance due: ₹15,000");
   await expect(panel.getByRole("link", { name: `WhatsApp Nikhil${TAG}L` })).toHaveCount(0); // no phone, no chat
 
-  await page.goto(`/fees?q=${TAG}L`);
+  await page.goto(`/fees?year=2027-28&q=${TAG}L`);
   const row = page.getByRole("region", { name: "All families" }).getByRole("row").filter({ hasText: `Priya${TAG}L Testfamily` });
   const href = await row.getByRole("link", { name: /^Remind/ }).getAttribute("href"); // a row action is a word (ADR 0185 item 8)
   const res = await page.request.get(href!, { maxRedirects: 0 });
@@ -53,7 +53,7 @@ test("1. the panel and the row open each parent's chat with the reminder for wha
 });
 
 test("2. a family with an open fee check is held: no chat is offered", async ({ page }) => {
-  await page.goto(`/fees?q=${TAG}H&drawer=${held.family}`);
+  await page.goto(`/fees?year=2027-28&q=${TAG}H&drawer=${held.family}`);
   const panel = page; // the open panel is the only place a parent's chat is named
   await expect(panel.getByText("Reminder held: this family needs a check first.")).toBeVisible();
   await expect(panel.getByRole("link", { name: /^WhatsApp/ })).toHaveCount(0);
@@ -62,7 +62,7 @@ test("2. a family with an open fee check is held: no chat is offered", async ({ 
 test("3. an educator is refused and gets no chat", async ({ browser }) => {
   const context = await signedInAs(browser, "educator", { width: 1280, height: 800 });
   const page = await context.newPage();
-  await page.goto(`/fees?q=${TAG}L&drawer=${late.family}`);
+  await page.goto(`/fees?year=2027-28&q=${TAG}L&drawer=${late.family}`);
   await expect(page.getByRole("heading", { name: "Not one of your classes" })).toBeVisible();
   await expect(page.getByRole("link", { name: /^WhatsApp/ })).toHaveCount(0);
   await context.close();

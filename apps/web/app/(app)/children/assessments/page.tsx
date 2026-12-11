@@ -202,9 +202,9 @@ export default async function AssessmentsPage({ searchParams }: Props) {
       cell: (r) => {
         const n = nextOf(r);
         return n.kind ? (
-          <ActionLink kind={n.kind} small href={n.href} data-assessment-next="" data-stage={r.w.action.kind}>{n.label}</ActionLink>
+          <ActionLink kind={n.kind} small href={n.href} title={r.w.words} data-assessment-next="" data-stage={r.w.action.kind}>{n.label}</ActionLink>
         ) : (
-          <Link href={n.href} className="btn secondary whitespace-nowrap" data-assessment-next="" data-stage={r.w.action.kind}>{r.w.action.kind === "reading" ? r.w.words : n.label}</Link>
+          <Link href={n.href} title={r.w.words} className="btn secondary whitespace-nowrap" data-assessment-next="" data-stage={r.w.action.kind}>{r.w.action.kind === "reading" ? r.w.words : n.label}</Link>
         );
       },
     },
