@@ -812,7 +812,9 @@ table.grid tbody tr[data-tone="wait"] td.lead {
   table.grid.list tbody tr:not(.under) > td.lead {
     order: -1;
   }
-  table.grid.list tbody tr:not(.under) > td:not(:first-child):not(.pick + td):not(.state):not(.act):not(.lead):nth-child(n + 6) {
+  /* past the fifth cell a card drops its cells, never one the educator acts in (Column `keep`): the Assessments row's "Check 3 answers"
+     sat in its eighth cell and vanished on every phone (nightly 11 Dec 2026, screens/u3/u47) */
+  table.grid.list tbody tr:not(.under) > td:not(:first-child):not(.pick + td):not(.state):not(.act):not(.lead):not(.keep):nth-child(n + 6) {
     display: none;
   }
   /* a row with a tick: the tick is its own narrow column down the card's left, the cell after it is the title */
