@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>SO-short-menu — the short menu (ADR 0216)</title>
+<link rel="stylesheet" href="../../docs/frontend/wireframes/kit.css">
+<style>
+body{font-family:var(--font-body,system-ui);color:var(--ink,#222);background:var(--ground,#fff);padding:var(--space-4,24px)}
+.roles{display:flex;gap:var(--space-4,24px);flex-wrap:wrap}
+.role{border:1px solid var(--line,#ddd);border-radius:var(--radius-card,12px);padding:var(--space-3,16px);min-width:16rem}
+.rail ul,.mine ul{list-style:none;padding:0;margin:0 0 var(--space-2,8px)}
+.rail li,.mine li{padding:var(--space-1,4px) var(--space-2,8px)}
+h3{font-size:var(--text-eyebrow,12px);text-transform:uppercase;color:var(--ink-muted,#666);margin:var(--space-2,8px) 0 0}
+.foot{border-top:1px solid var(--line,#ddd);padding-top:var(--space-1,4px);color:var(--ink-muted,#666)}
+.tabs{display:flex;gap:var(--space-3,16px);border-bottom:1px solid var(--line,#ddd);padding:var(--space-1,4px) 0}
+.tabs b{border-bottom:2px solid var(--action,#333)}
+</style></head><body>
+<h1>The short menu (ADR 0216)</h1>
+<p>One line per place a person opens most days. Tabs of a page are never lines; the person's own pages are in the person's menu.
+Before: owner 13 lines, educator 9, office 7. After: 8, 7, 4. Lines follow each role's rights (default rights shown).</p>
+<div class="roles"><section class="role"><h2>Owner / coordinator</h2><div class="rail"><h3>Teaching</h3><ul><li>My day</li><li>Attendance</li><li>Timetable</li><li>Children</li><li>Assessments</li><li>Curriculum</li></ul><h3>Office</h3><ul><li>Fees</li><li>Parents</li></ul><p class="foot">School setup · Help · Fold</p></div><div class="mine"><h3>Person's menu</h3><ul><li>Owner (name)</li><li>Acting as</li><li>Leave</li><li>Claims</li><li>Stock</li><li>Setup</li><li>Help</li><li>Sign out</li></ul></div></section><section class="role"><h2>Educator who teaches</h2><div class="rail"><h3>Teaching</h3><ul><li>My day</li><li>Attendance</li><li>Timetable</li><li>Children</li><li>Assessments</li><li>Curriculum</li><li>Parents (their tickets)</li></ul><p class="foot">School setup · Help · Fold</p></div><div class="mine"><h3>Person's menu</h3><ul><li>Educator (name)</li><li>Leave</li><li>Claims</li><li>Setup</li><li>Help</li><li>Sign out</li></ul></div></section><section class="role"><h2>Office</h2><div class="rail"><h3>Teaching</h3><ul><li>Attendance</li><li>Children</li></ul><h3>Office</h3><ul><li>Fees</li><li>Parents</li></ul><p class="foot">School setup · Help · Fold</p></div><div class="mine"><h3>Person's menu</h3><ul><li>Office (name)</li><li>Leave</li><li>Claims</li><li>Setup</li><li>Help</li><li>Sign out</li></ul></div></section></div>
+<h2>Parents: one line, three tabs</h2>
+<div class="tabs"><b>Families</b><span>Tickets</span><span>Notices</span></div>
+<p>Each tab only for a person whose rights open its page. Breadcrumb: Parents › Families.</p>
+</body></html>

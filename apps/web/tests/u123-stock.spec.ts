@@ -222,8 +222,11 @@ test("3. the buy list says to confirm where a class gave no quantity, names each
 test("4. a person who keeps no store sees no Stock line and is refused at its addresses; a keeper sees only their campus", async ({ browser }) => {
   const outsider = await as(browser, OUTSIDER.email);
   await outsider.goto("/my-day");
-  // a person with no class and no store is shown the lines of a person who teaches none (ADR 0171: Today and Teaching need a class today): Leave (everyone asks for leave, ADR 0167) and Claims
-  expect(await sectionNames(await menu(outsider))).toEqual(["Leave", "Claims"]);
+  // a person with no class and no store has no line of the rail (ADR 0171: Teaching needs a class today); their own Leave (everyone asks for
+  // leave, ADR 0167) and Claims are in the person's menu (ADR 0216), and no Stock
+  expect(await sectionNames(await menu(outsider))).toEqual([]);
+  await expect((await you(outsider)).getByRole("link", { name: "Claims", exact: true })).toBeVisible();
+  await expect((await you(outsider)).locator("[data-stock-link]")).toHaveCount(0);
   for (const address of ["/stock", "/stock/buy", "/stock/count"]) {
     await outsider.goto(address);
     await expect(outsider.getByRole("heading", { level: 1, name: "Not for you" }), address).toBeVisible();
@@ -235,8 +238,8 @@ test("4. a person who keeps no store sees no Stock line and is refused at its ad
 
   const lead = await as(browser, KEEPER.email);
   await lead.goto("/stock");
-  expect(await sectionNames(await menu(lead))).toEqual(["Leave", "Claims", "Stock"]);
-  await expect((await menu(lead)).locator("[aria-current=page] [data-section-label]")).toHaveText("Stock");
+  expect(await sectionNames(await menu(lead))).toEqual([]);
+  await expect((await you(lead)).locator("[data-stock-link]")).toHaveAttribute("aria-current", "page");
   // another campus's address changes nothing: the keeper's own store is what shows, and the other's item is not there
   await lead.goto(`/stock?campus=${encodeURIComponent(OTHER)}`);
   await expect(card(lead, ITEMS.pens.code)).toBeVisible();
@@ -245,7 +248,7 @@ test("4. a person who keeps no store sees no Stock line and is refused at its ad
 });
 
 for (const width of [1440, 400]) {
-  test(`5. at ${width} px the Stock pages do not scroll sideways, and on a phone Stock is a tab`, async ({ browser }) => {
+  test(`5. at ${width} px the Stock pages do not scroll sideways, and Stock is in the person's menu`, async ({ browser }) => {
     const page = await as(browser, KEEPER.email, width);
     for (const address of ["/stock", `/stock?open=item:${ITEMS.paper.code}`, "/stock/buy", "/stock/count"]) {
       await page.goto(address);
@@ -254,11 +257,11 @@ for (const width of [1440, 400]) {
       await shot(page, `look-${address.replace(/\W+/g, "-").replace(/^-|-$/g, "")}`);
     }
     if (width === 400) {
-      // the tab bar keeps its five; the keeper's lines are few (Claims, Stock), so Stock is a tab, and the person's menu no longer repeats it (ADR 0171)
+      // the tab bar keeps its five; Stock is the keeper's own page, in the person's menu and never a tab (ADR 0216)
       await page.goto("/stock");
       expect(await (await menu(page)).getByRole("link").count()).toBeLessThanOrEqual(5);
-      await expect(page.locator("nav[data-tabbar]").getByRole("link", { name: /^Stock/ })).toHaveCount(1);
-      await expect((await you(page)).locator("[data-stock-link]")).toHaveCount(0);
+      await expect(page.locator("nav[data-tabbar]").getByRole("link", { name: /^Stock/ })).toHaveCount(0);
+      await expect((await you(page)).locator("[data-stock-link]")).toHaveCount(1);
 
       // the phone gate on the count: the heading within the top 240 px, every control 44 px tall and 8 px from the next
       await page.goto("/stock/count");
@@ -278,7 +281,7 @@ for (const width of [1440, 400]) {
       for (const h of form) expect(h).toBeGreaterThanOrEqual(44);
       await shot(page, "stock-in-form");
     } else {
-      await expect((await you(page)).locator("[data-stock-link]")).toHaveCount(0);
+      await expect((await you(page)).locator("[data-stock-link]")).toHaveCount(1);
     }
     await page.context().close();
   });

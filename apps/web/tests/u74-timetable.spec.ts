@@ -260,16 +260,16 @@ test("Fortnight, moving: accepting a clash needs a reason ('Say why' otherwise),
   expect(a.reason).toBe("Sports day is on purpose");
 });
 
-test("Timetable rules: the page sits under Setup, in the person's menu, and no page of the bar is marked (CP-66)", async ({ page }) => {
+test("Timetable rules: the page sits under Setup, and no page of the bar is marked (CP-66)", async ({ page }) => {
   // the Setup section is the person's menu now (CP-66), not a section of the bar; the page still belongs to it in lib/menu.ts
   expect(locate("/timetable/rules")?.section.key).toBe("setup");
   expect(locate("/timetable/rules")?.page.label).toBe("Setup");
   await page.goto(`/timetable/rules?class=${f.klass}`);
   await expect(page.getByRole("heading", { name: "Timetable rules", level: 1 })).toBeVisible();
-  // the rail marks none of its lines here (School setup, in its foot, is the one that is marked), and the person's menu holds the page's own link
+  // the rail marks none of its lines here (School setup, in its foot, is the one that is marked), and the person's menu leads to Setup (ADR 0216)
   await expect((await menu(page)).locator("[data-section-group] [aria-current=page]")).toHaveCount(0);
   await expect((await menu(page)).locator("[data-rail-foot] [aria-current=page]")).toHaveText("School setup");
-  await expect((await you(page)).getByRole("link", { name: "Timetable rules", exact: true })).toBeVisible();
+  await expect((await you(page)).getByRole("link", { name: "Setup", exact: true })).toBeVisible();
 });
 
 test("Timetable rules: every edit shows who and when, and the history tag lists it", async ({ page }) => {
