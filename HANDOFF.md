@@ -2,6 +2,14 @@
 **Updated:** 2026-12-11 · **By:** production-grade thread and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
+## Class picture first load (thread "Test every button on every page", 11 Dec)
+
+- /children/<class id> took 15 s on a first load on live (1.9 s warm). The page read the whole school's children table
+  (`childrenTable`: every child's states, register, notes, childTable) only for one class's two header counts, after the
+  picture and the chosen child, one after another.
+- Fix: lib/children-reads.ts `classCounts(me, section)` reads childTable for that class alone; the chosen child and the
+  counts load side by side. Unverified until live: the first-load time after deploy.
+
 ## Production-grade bar (thread "Make the platform production grade", 11 Dec, claude/project-thread-sheuuw)
 - Bar: 14 pass/fail lines (doc https://claude.ai/artifact/ErY3RcXX2j9yZkEzZQLFms); live sanctity 23/23 at 0; nightly red since 18 Nov.
 - PR 1546: legacy_levels and placing name levels from assess; spend counts the writer's answer the checker reads; bin/check runs the level/state scanners + CP-1 owner proof; engine logs one line per request (engine/api/request_log.py). Map page, its query and workflows.json were PR 1545's.

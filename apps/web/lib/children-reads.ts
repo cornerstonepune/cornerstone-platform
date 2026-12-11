@@ -122,6 +122,15 @@ export async function childrenTable(me: Me): Promise<Table> {
   return { today, days: window, rows, classes, counts };
 }
 
+/** One class's header counts, read for that class alone: the class picture read the whole school's table for them (15 s on
+ *  live on a first load, 11 Dec 2026). The same sums as `childrenTable(me).counts[...]` for a class the person sees. */
+export async function classCounts(me: Me, section: string): Promise<ClassCounts> {
+  const work = await workScope(me);
+  if (work.classes && !work.classes.includes(section)) return { answers: 0, reports: 0 };
+  const rows = await childTable(me.email, null, { classes: [section], note: null });
+  return rows.reduce((c, o) => ({ answers: c.answers + (o.waiting ?? 0), reports: c.reports + (reportWaits(o.report) ? 1 : 0) }), { answers: 0, reports: 0 });
+}
+
 function groupBy<T>(xs: readonly T[], key: (x: T) => string): Map<string, T[]> {
   const m = new Map<string, T[]>();
   for (const x of xs) m.set(key(x), [...(m.get(key(x)) ?? []), x]);
