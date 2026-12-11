@@ -1,7 +1,7 @@
 /**
  * U171 — the menu is a left rail grouped by job (ADR 0171, Nimish 8 Dec 2026; supersedes u105's top bar, CP-66).
- * Drawing: design/wireframes/SO-menu.html. A rail at the left holds the logo, the groups (Today, Teaching, Office, Staff / Me), each line an icon and a
- * name, and School setup and Help at its foot; the bar keeps search and the person's menu. From 901 px it is a strip by default, each icon with its
+ * Drawing: design/wireframes/SO-menu.html, shortened by ADR 0216 (design/wireframes/SO-short-menu.html, 11 Dec 2026): a rail at the left holds the
+ * logo, the groups (Teaching, Office; the person's own Leave, Claims and Stock are in the person's menu), each line an icon and a name, and School setup and Help at its foot; the bar keeps search and the person's menu. From 901 px it is a strip by default, each icon with its
  * name under it, so the page has its width; a toggle at its foot (and the "[" key) widens it to the labelled menu, pushing the page over, and the choice
  * is kept. It never opens a second menu over the page on hover (Nimish, 10 Dec 2026: "its like one appears above the other"; "shows icons when
  * collapsed so that the content has proper page space"). Under 901 px it is a tab bar of at most five (four lines and More).
@@ -12,7 +12,7 @@ import { expect, test, type Browser, type Page } from "@playwright/test";
 import postgres from "postgres";
 import { createHmac } from "node:crypto";
 import { aClass, aPerson } from "./rows";
-import { GROUPS, menu, SECTIONS, sectionNames, you } from "./menu";
+import { GROUPS, menu, MINE, SECTIONS, sectionNames, you } from "./menu";
 import { SECTIONS as LINES } from "../lib/menu";
 
 const WIDE = { width: 1440, height: 900 };
@@ -76,13 +76,15 @@ test("1. at 1440 the rail is a strip of named icons at the left, outside the bar
   await expect(nav.locator("[data-rail-foot]").getByRole("link", { name: "Help" })).toBeVisible();
 });
 
-test("2. an educator who teaches sees Today, Teaching and Me, and no Office", { tag: "@core" }, async ({ browser }) => {
+test("2. an educator who teaches sees Teaching, and no Office; their Leave and Claims are in the person's menu", { tag: "@core" }, async ({ browser }) => {
   const { context, page } = await asEducator(browser);
   try {
     await page.goto("/my-day");
     expect(await headings(page)).toEqual([...GROUPS.educator]);
     expect(await sectionNames(rail(page))).toEqual([...SECTIONS.educator]);
-    for (const name of ["Fees", "Daycare and clubs", "Families", "Stock"]) await expect(rail(page).getByRole("link", { name }), name).toHaveCount(0);
+    for (const name of ["Fees", "Daycare and clubs", "Families", "Stock", "Leave", "Claims"]) await expect(rail(page).getByRole("link", { name }), name).toHaveCount(0);
+    const box = await you(page);
+    for (const name of MINE.educator) await expect(box.getByRole("link", { name, exact: true }), name).toBeVisible();
     await expect(rail(page).locator("[data-rail-group=office]")).toHaveCount(0);
     await expect(rail(page).locator("[data-rail-foot]").getByRole("link", { name: "School setup" })).toHaveCount(0);
   } finally {
@@ -92,7 +94,7 @@ test("2. an educator who teaches sees Today, Teaching and Me, and no Office", { 
 
 test("3. the line you are on is marked at 1440 and at 1000 (a strip, each icon named under it, never opening on hover)", { tag: "@core" }, async ({ page }) => {
   for (const vp of [WIDE, NARROW])
-    for (const [at, label] of [["/fees", "Fees"], ["/fees/care", "Fees"], ["/children", "Children"], ["/children/parents", "Parent tickets"], ["/attendance", "Attendance"], ["/children/register", "Attendance"], ["/fees/receipts", "Fees"], ["/staff/leave", "Leave"], ["/setup/curriculum", "Curriculum"], ["/setup/families", "Families"], ["/money", "Claims"]] as const) {
+    for (const [at, label] of [["/fees", "Fees"], ["/fees/care", "Fees"], ["/children", "Children"], ["/children/parents", "Parents"], ["/attendance", "Attendance"], ["/children/register", "Attendance"], ["/fees/receipts", "Fees"], ["/notices", "Parents"], ["/setup/curriculum", "Curriculum"], ["/setup/families", "Parents"]] as const) {
       await page.setViewportSize(vp);
       await page.goto(at);
       const on = rail(page).locator("a[aria-current=page]");
@@ -100,6 +102,11 @@ test("3. the line you are on is marked at 1440 and at 1000 (a strip, each icon n
       await expect(on, `${at} at ${vp.width}`).toHaveAccessibleName(new RegExp(`^${label}`));
       await expect(rail(page).locator("[data-section-group][data-lit]"), `${at} at ${vp.width}`).toHaveCount(1);
     }
+  // the person's own pages light no line of the rail: they are the person's menu's
+  for (const at of ["/staff/leave", "/money"]) {
+    await page.goto(at);
+    await expect(rail(page).locator("a[aria-current=page]"), at).toHaveCount(0);
+  }
   // 1000: the same strip, each icon with its short name under it; the pointer and the keyboard focus open nothing over the page
   await page.setViewportSize(NARROW);
   await page.goto("/fees");
@@ -133,7 +140,7 @@ test("4. at 400 px the tab bar has at most five items, four lines and More, and 
   await expect(sheet).toBeVisible();
   const rest = await sheet.locator("[data-section-label]").allTextContents();
   expect([...names.slice(0, 4), ...rest]).toEqual([...SECTIONS.coordinator]);
-  expect(await sheet.locator("[data-rail-heading]").allTextContents()).toEqual(["Teaching", "Office", "Staff"]);
+  expect(await sheet.locator("[data-rail-heading]").allTextContents()).toEqual(["Teaching", "Office"]);
   await page.keyboard.press("Escape");
   await expect(sheet).toBeHidden();
   await bar.getByRole("button", { name: "More" }).click();
@@ -151,12 +158,16 @@ test("5. only My day carries a count, and no word of the menu names a subject", 
   for (const text of [await nav.innerText(), await page.locator("[data-bar]").first().innerText()]) expect(text).not.toMatch(/\b(maths|english|hindi|science|evs)\b/i);
 });
 
-test("6. Setup's links are reachable from the person's menu", { tag: "@core" }, async ({ page }) => {
+test("6. the person's menu holds their own pages and Setup, whose page leads to its own (ADR 0216)", { tag: "@core" }, async ({ page }) => {
   await page.setViewportSize(WIDE);
-  for (const [label, at] of [["Staff", "/setup/staff"], ["Classes", "/setup/classes"], ["Timetable rules", "/timetable/rules"], ["How it works", "/setup/how-it-works"]] as const) {
-    await page.goto("/my-day");
-    const box = await you(page);
-    await box.getByRole("link", { name: label, exact: true }).click();
+  await page.goto("/my-day");
+  const box = await you(page);
+  for (const name of MINE.coordinator) await expect(box.getByRole("link", { name, exact: true }), name).toBeVisible();
+  await box.getByRole("link", { name: "Setup", exact: true }).click();
+  await page.waitForURL((u) => u.pathname === "/setup");
+  for (const [label, at] of [["Open Staff", "/setup/staff"], ["Open Classes", "/setup/classes"], ["Open Timetable rules", "/timetable/rules"], ["Open How it works", "/setup/how-it-works"]] as const) {
+    await page.goto("/setup");
+    await page.getByRole("main").getByRole("link", { name: label, exact: true }).click();
     await page.waitForURL((u) => u.pathname === at);
     await expect(page.locator("h1").first(), label).toBeVisible();
   }
@@ -167,14 +178,16 @@ test("7. a line is listed only when its page is on the branch (ADR 0171, item 4)
   expect(missing).toEqual([]);
 });
 
-test("8. the groups are read from the person, never stored: no teaching, no Today or Teaching", async ({ browser }) => {
+test("8. the groups are read from the person, never stored: no teaching, no Teaching", async ({ browser }) => {
   const { context, page } = await asEducator(browser);
   try {
-    // the educator teaches CLASS today; with none, Today and Teaching go and Leave and Claims stay
+    // the educator teaches CLASS today; with none, Teaching goes and Leave and Claims stay, in the person's menu
     await sql`update staff set classes = '{}'::text[] where id in (select staff_id from pii.staff where email = ${EDUCATOR.email})`;
     await page.goto("/money");
-    expect(await sectionNames(rail(page))).toEqual(["Leave", "Claims"]);
-    expect(await headings(page)).toEqual(["Me"]);
+    expect(await sectionNames(rail(page))).toEqual([]);
+    expect(await headings(page)).toEqual([]);
+    const box = await you(page);
+    for (const name of MINE.educator) await expect(box.getByRole("link", { name, exact: true }), name).toBeVisible();
   } finally {
     await sql`update staff set classes = ${[CLASS]}::text[] where id in (select staff_id from pii.staff where email = ${EDUCATOR.email})`;
     await context.close();

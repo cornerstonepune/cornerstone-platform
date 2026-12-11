@@ -20,9 +20,17 @@ export const GROUPS: readonly { key: GroupKey; label: string }[] = [
   { key: "staff", label: "Staff" },
 ];
 export const groupLabel = (key: GroupKey, coordinator: boolean) => (key === "staff" && !coordinator ? "Me" : (GROUPS.find((g) => g.key === key)?.label ?? key));
+/** The rail's own headings (ADR 0216, Nimish 11 Dec 2026: "the menu has become too long"): Teaching holds Today's lines too, Office the rest.
+ *  The Staff group's lines (Leave, Claims, Stock) are not on the rail: they are the person's own, in the person's menu (`mineFor`). */
+export const RAIL_GROUPS: readonly { key: "teaching" | "office"; label: string; holds: readonly GroupKey[] }[] = [
+  { key: "teaching", label: "Teaching", holds: ["today", "teaching"] },
+  { key: "office", label: "Office", holds: ["office"] },
+];
+export const railGroup = (g: GroupKey) => RAIL_GROUPS.find((r) => r.holds.includes(g))?.key;
 /** One menu line is one section holding its one page, in one group (ADR 0171). The other pages of a section are reached from inside it (Setup lists
  *  its own; the Timetable's views are its own buttons). Setup is not a line of a group: it is School setup in the rail's foot. */
-export type Section = { key: SectionKey; label: string; icon: IconName; group?: GroupKey; coordinator?: boolean; opens?: readonly string[]; pages: readonly MenuPage[] };
+/** `tabOf`: the section is a tab of another line (ADR 0216): it keeps its own key, right and pages, but the rail shows it inside that line. */
+export type Section = { key: SectionKey; label: string; icon: IconName; group?: GroupKey; coordinator?: boolean; opens?: readonly string[]; tabOf?: SectionKey; pages: readonly MenuPage[] };
 
 export const SECTIONS: readonly Section[] = [
   {
@@ -37,6 +45,7 @@ export const SECTIONS: readonly Section[] = [
     label: "Parent tickets",
     icon: "tickets",
     group: "today",
+    tabOf: "families", // a tab of Parents (ADR 0216)
     pages: [{ label: "Parent tickets", href: "/children/parents", match: ["/children/parents"], guide: false }],
   },
   {
@@ -102,6 +111,7 @@ export const SECTIONS: readonly Section[] = [
     label: "Notices",
     icon: "notices",
     group: "office",
+    tabOf: "families", // a tab of Parents (ADR 0216)
     pages: [{ label: "Notices", href: "/notices", match: ["/notices"], guide: false }],
   },
   {
@@ -136,17 +146,6 @@ export const SECTIONS: readonly Section[] = [
   },
 ];
 
-/** Setup's own page and its four, in the person's menu (CP-66). Written label first: they are not pages of the menu, so the Guide test
- *  (packages/engine/tests/test_guide.py, which reads `{ href, label`) does not ask for a guide page each. */
-export const SETUP_LINKS: readonly { href: string; label: string }[] = [
-  { label: "Setup", href: "/setup" },
-  { label: "Staff", href: "/setup/staff" },
-  { label: "Classes", href: "/setup/classes" },
-  { label: "Timetable rules", href: "/timetable/rules" },
-  { label: "Build the timetable", href: "/timetable/build" },
-  { label: "How it works", href: "/setup/how-it-works" },
-];
-
 const reach = (path: string, m: string) => (m === "/" ? (path === "/" ? 1 : -1) : path === m || path.startsWith(`${m}/`) || (m === "/worksheets/CS" && path.startsWith(m)) ? m.length : -1);
 
 /** The section and page an address belongs to: the longest matching prefix, so /children/assessments is Assessments, not Children.
@@ -171,8 +170,8 @@ export const sectionOf = (address: string): Section | undefined => locate(addres
  *  Read and never stored. */
 export type Job = { rights?: readonly string[]; keepsStore?: boolean; teaches?: boolean; office?: boolean };
 
-/** The lines of the rail a person sees, in order, each with its group: a line shows when the person holds its right (the section's key is the right's
- *  code, config `access.rights`). Setup is not here (the rail's foot, which needs the right `setup`). */
+/** The sections a person holds, in order, each with its group: a section shows when the person holds its right (the section's key is the right's
+ *  code, config `access.rights`). Setup is not here (the rail's foot, which needs the right `setup`). Unfolded: `railFor` and `mineFor` split it. */
 export function sectionsFor({ rights = [], keepsStore = false, teaches = false, office = false }: Job = {}): (Section & { group: GroupKey })[] {
   return SECTIONS.filter((s): s is Section & { group: GroupKey } => {
     if (!s.group || ![s.key, ...(s.opens ?? [])].some((r) => rights.includes(r))) return false;
@@ -181,6 +180,37 @@ export function sectionsFor({ rights = [], keepsStore = false, teaches = false, 
     return s.key !== "stock" || keepsStore;
   });
 }
+
+/** The name of the line that holds Families, Parent tickets and Notices as its tabs (ADR 0216). */
+export const PARENTS = { label: "Parents", icon: "parent" as IconName };
+
+/** One line of the rail: a section, with the sections that are its tabs folded in (`also`: their keys, which light this line). */
+export type RailLine = Section & { group: GroupKey; also: readonly SectionKey[] };
+
+/** The rail's lines a person sees, in order (ADR 0216: one line per place, never a tab of another page, never the person's own pages). A section
+ *  that is a tab of another line (`tabOf`) is folded into it, its pages after the line's own; the line shows when the person holds any of them,
+ *  opens the first page they hold, and sits in the group of that first page's section (an educator's Parents is their tickets, in Teaching). */
+export function railFor(job: Job = {}): RailLine[] {
+  const held = sectionsFor(job).filter((s) => s.group !== "staff");
+  const lines: RailLine[] = [];
+  for (const s of SECTIONS) {
+    if (s.tabOf || !s.group || s.group === "staff") continue;
+    const parts = held.filter((h) => h.key === s.key || h.tabOf === s.key).sort((a, b) => Number(b.key === s.key) - Number(a.key === s.key));
+    if (!parts.length) continue;
+    const folded = SECTIONS.some((t) => t.tabOf === s.key);
+    lines.push({
+      ...s,
+      ...(folded ? PARENTS : {}),
+      group: parts[0].group,
+      also: parts.map((p) => p.key).filter((k) => k !== s.key),
+      pages: parts.flatMap((p) => p.pages),
+    });
+  }
+  return lines;
+}
+
+/** The person's own pages (ADR 0216): Leave, Claims and, for a keeper of a store, Stock. In the person's menu, never on the rail. */
+export const mineFor = (job: Job = {}) => sectionsFor(job).filter((s) => s.group === "staff");
 
 /** The cookie that keeps the left rail widened (components/frame/rail.tsx writes it, components/app-frame.tsx reads it). */
 export const RAIL_COOKIE = "cs_rail";

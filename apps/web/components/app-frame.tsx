@@ -5,7 +5,7 @@ import { BrandMark } from "./brand-mark";
 import { HelpLink } from "./frame/help-link";
 import { cookies } from "next/headers";
 import { MenuRail, TabBar } from "./frame/rail";
-import { ActingAsSwitch, AccountLink, Person, SetupLinks } from "./frame/person";
+import { ActingAsSwitch, AccountLink, MineLinks, Person, SetupLink } from "./frame/person";
 import { MapLink, ReportLink } from "./frame/foot-links";
 import { SearchBox } from "./frame/search-box";
 import { WalkProvider, type FrameSection } from "./frame/walk";
@@ -16,7 +16,7 @@ import type { Kind } from "@/components/kind-tile";
 import { signOut } from "@/lib/auth-actions";
 import type { Session } from "@/lib/auth";
 import { mayUse } from "@/lib/access";
-import { RAIL_COOKIE, sectionsFor, type Job } from "@/lib/menu";
+import { RAIL_COOKIE, mineFor, railFor, type Job } from "@/lib/menu";
 import { screenHref } from "@/lib/built";
 import { actingAsEducator } from "@/lib/acting-view";
 import { stockCampuses } from "@/lib/stock-access";
@@ -25,18 +25,19 @@ import { myRights } from "@/lib/rights";
 import { EntityRights } from "./entity-link";
 
 // AppFrame (docs/frontend/SPEC.md §5, UI-13; ADR 0171): the one frame of every signed-in page. A left rail at the side holds the school's logo (a link to My day),
-// the menu grouped by the person's job (Today, Teaching, Office, Staff or Me), and School setup and Help at its foot. Right of it, the bar carries
-// search and the person's menu (account, Acting as, Setup and its pages, help, sign out), and the main column and its foot take the rest of the width.
+// the menu grouped by the person's job (Teaching, Office; ADR 0216), and School setup and Help at its foot. Right of it, the bar carries
+// search and the person's menu (account, Acting as, their own Leave, Claims and Stock, Setup, help, sign out), and the main column and its foot take the rest of the width.
 // Under 901 px the rail is a tab bar at the foot of the screen and the logo is the bar's. The page itself is `Screen`, which holds the title, the one main
 // action, the right side and the next step. Nothing here names a subject.
 
-/** The lines a person sees (lib/menu.ts `sectionsFor`): read from their job, never stored. Only My day carries a count (docs/ux-rules.md rule 5). */
+/** The lines a person sees (lib/menu.ts `railFor`): read from their job, never stored. Only My day carries a count (docs/ux-rules.md rule 5). */
 function sectionsOf(job: Job): FrameSection[] {
-  return sectionsFor(job).map((s) => ({
+  return railFor(job).map((s) => ({
     key: s.key,
     label: s.label,
     icon: s.icon,
     group: s.group,
+    also: s.also,
     pages: s.pages.map((p) => ({ href: p.href, label: p.label, counted: p.href === "/my-day" })),
   }));
 }
@@ -44,12 +45,14 @@ function sectionsOf(job: Job): FrameSection[] {
 export async function AppFrame({ me, waiting, children }: { me: Session; waiting: Promise<number>; children: ReactNode }) {
   const [acting, kept, office, rights, jar] = await Promise.all([actingAsEducator(me), stockCampuses(me.email), namesMayShow(), myRights(), cookies()]);
   const coordinator = me.role === "coordinator";
-  const sections = sectionsOf({ rights, keepsStore: !!kept?.length, teaches: coordinator || !!me.classes?.length || office, office });
+  const job: Job = { rights, keepsStore: !!kept?.length, teaches: coordinator || !!me.classes?.length || office, office };
+  const sections = sectionsOf(job);
+  const mine = mineFor(job).map((s) => ({ key: s.key, label: s.label, icon: s.icon, href: s.pages[0].href }));
   return (
     <WalkProvider sections={sections} waiting={waiting}>
       <div data-block="AppFrame" data-frame className="flex min-h-dvh bg-[var(--ground)] text-[var(--ink)]">
         <NavPending />
-        <MenuRail coordinator={coordinator} setup={rights.includes("setup")} expanded={jar.get(RAIL_COOKIE)?.value === "open"} />
+        <MenuRail setup={rights.includes("setup")} expanded={jar.get(RAIL_COOKIE)?.value === "open"} />
         <div className="flex min-w-0 flex-1 flex-col">
         <header data-bar className="relative z-30 border-b border-[var(--line)] bg-[var(--bar)] text-[var(--bar-ink)] print:hidden">
           <div className="flex h-[72px] w-full items-center gap-[var(--space-3)] px-[var(--space-3)] min-[701px]:gap-[var(--space-4)] md:px-[var(--space-4)]">
@@ -62,7 +65,8 @@ export async function AppFrame({ me, waiting, children }: { me: Session; waiting
               <Person name={me.name}>
                 <AccountLink name={me.name} classes={classesSaid(me)} />
                 {coordinator ? <ActingAsSwitch on={acting} /> : null}
-                <SetupLinks />
+                <MineLinks lines={mine} />
+                <SetupLink />
                 <HelpLink />
                 {me.devBypass ? (
                   <span className="rounded-[var(--radius-pill)] bg-[var(--state-wait-bg)] px-[var(--space-2)] text-[var(--ink)]">dev bypass</span>
@@ -90,7 +94,7 @@ export async function AppFrame({ me, waiting, children }: { me: Session; waiting
           </footer>
         </div>
         </div>
-        <TabBar coordinator={coordinator} />
+        <TabBar />
       </div>
     </WalkProvider>
   );

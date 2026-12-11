@@ -5,7 +5,7 @@ import { Card } from "@/components/cards";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/data-table";
 import type { Column } from "@/lib/ux-rules";
-import { groupLabel, GROUPS, sectionsFor } from "@/lib/menu";
+import { groupLabel, GROUPS, mineFor, RAIL_GROUPS, railFor } from "@/lib/menu";
 import type { RightRow } from "@/lib/rights";
 import { saveRole } from "./actions";
 import { Grants, type Chip, type Choice } from "./grants";
@@ -86,7 +86,14 @@ export function RoleEditor({ role, vocab, holders, addable, mine, ownerOnly }: {
     write(reason);
   };
 
-  const menu = sectionsFor({ rights: now, teaches: true, office: true, keepsStore: true });
+  // the menu this role makes, as the rail and the person's menu show it (ADR 0216): the rail's groups, their own pages, School setup
+  const job = { rights: now, teaches: true, office: true, keepsStore: true };
+  const rail = railFor(job);
+  const menuGroups = [
+    ...RAIL_GROUPS.map((g) => ({ key: g.key, label: g.label, lines: rail.filter((s) => g.holds.includes(s.group)).map((s) => s.label) })),
+    { key: "mine", label: "Their own (person's menu)", lines: mineFor(job).map((s) => s.label) },
+    { key: "setup", label: SETUP_GROUP.label, lines: now.includes("setup") ? ["School setup"] : [] },
+  ];
   const groups = [...GROUPS.map((g) => ({ key: g.key, label: groupLabel(g.key, false) })), SETUP_GROUP];
   const asked = turnedOn.filter((c) => sensitive.has(c)).map((c) => vocab.find((r) => r.code === c)!.label);
 
@@ -192,8 +199,8 @@ export function RoleEditor({ role, vocab, holders, addable, mine, ownerOnly }: {
       <section aria-label="Their menu" className="grid gap-[var(--space-1)]">
         <h3 className="text-[length:var(--text-title-small)] font-semibold">Their menu</h3>
         <div className="grid gap-[var(--space-2)]">
-          {groups.map((g) => {
-            const lines = g.key === "setup" ? (now.includes("setup") ? ["School setup"] : []) : menu.filter((s) => s.group === g.key).map((s) => s.label);
+          {menuGroups.map(({ key, label, lines }) => {
+            const g = { key, label };
             return lines.length ? (
               <div key={g.key} data-menu-group={g.key}>
                 <b className="text-[length:var(--text-label)] text-[var(--ink-muted)]">{g.label}</b>
@@ -205,7 +212,7 @@ export function RoleEditor({ role, vocab, holders, addable, mine, ownerOnly }: {
               </div>
             ) : null;
           })}
-          {!menu.length && !now.includes("setup") ? <p>This role sees only Help.</p> : null}
+          {menuGroups.every((g) => !g.lines.length) ? <p>This role sees only Help.</p> : null}
         </div>
       </section>
       </div>
