@@ -72,11 +72,10 @@ READ_ONLY_ASKED = re.compile(r"default_transaction_read_only\s*=\s*(on|true|1)\b
 
 
 _yield = False  # a batch command (core/quiet.py register): it waits while live is busy
-_yielded: set[str] = set()  # the databases it has already waited on, once each
 
 
 def yield_to_pages() -> None:
-    """This process is a batch command: before it first reads a database on another machine, it waits while that
+    """This process is a batch command: while it reads a database on another machine, it waits whenever that
     database is busy serving pages (core/quiet.py, ADR 0215)."""
     global _yield
     _yield = True
@@ -86,19 +85,19 @@ def yield_to_pages() -> None:
 def connect(url: str | None = None) -> Generator[Conn, None, None]:
     # `psycopg.connect` is typed for tuple rows whatever factory it is handed; the class named with its row type
     # says what `dict_row` makes, so every `row["id"]` downstream is checked against a dict, not a tuple.
-    with Conn.connect(url or dsn(), row_factory=dict_row) as conn:
+    target = url or dsn()
+    kind: type[Conn] = Conn
+    if _yield:
+        from engine.core import quiet  # imports this module
+
+        if quiet.remote(target):
+            kind = quiet.Yielding  # a batch command on live looks again while it runs, not only at the start
+    with kind.connect(target, row_factory=dict_row) as conn:
         if READ_ONLY_ASKED.search(os.getenv("PGOPTIONS", "")):
             # `loop scoreboard`/`loop board` ask live for read-only in PGOPTIONS; Supabase's pooler drops it, so say it
             # in SQL (ADR 0146). Committed: a SET rolled back with its transaction would undo itself.
             conn.execute("SET SESSION CHARACTERISTICS AS TRANSACTION READ ONLY")
             conn.commit()
-        target = url or dsn()
-        if _yield and target not in _yielded:
-            from engine.core import quiet  # imports this module
-
-            _yielded.add(target)
-            if quiet.remote(target):
-                quiet.wait_for_quiet(conn)
         yield conn
 
 
