@@ -71,7 +71,11 @@ def test_editing_a_written_grades_row_moves_the_written_result(conn):
     conn.execute("update grade set min_adults = 1 where tenant_id = %s and code = 'G2'", (t,))
     assert one_state(conn, kid)["state"] == "secure_to_recheck"
 
-    conn.execute("update child set band = 'G3' where id = %s", (kid,))  # the child's grade now, read live
+    conn.execute(  # the child's grade now (this year's programme, ADR 0217), read live
+        "update year_programme yp set grade_code = 'G3' from child_grade g"
+        " where g.child_id = yp.child_id and g.academic_year_id = yp.academic_year_id and yp.child_id = %s",
+        (kid,),
+    )
     assert one_state(conn, kid)["state"] == "practising"
 
 

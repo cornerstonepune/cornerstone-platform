@@ -22,7 +22,7 @@ from typing import Any
 
 import psycopg
 
-from engine.core import db, settings, signer
+from engine.core import db, programme, settings, signer
 from engine.core import staff_write as write
 from engine.core.report import Report
 from engine.core.staff import staff as signin_list
@@ -323,9 +323,10 @@ def enrol_k2(
     if apply and not out.refused:
         for r, child_id, what in plan:
             if what == "new":
-                child_id = db.one(
-                    conn, "insert into child (tenant_id, band) values (%s,%s) returning id", (tenant, grade)
-                )["id"]
+                child_id = db.one(conn, "insert into child (tenant_id) values (%s) returning id", (tenant,))[
+                    "id"
+                ]
+                programme.place(conn, child_id, class_id, grade, who)
                 conn.execute(
                     "insert into pii.child (tenant_id, child_id, first_name, last_name, birthday) values (%s,%s,%s,%s,%s)",
                     (tenant, child_id, r.first, r.last, r.born),

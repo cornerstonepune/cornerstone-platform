@@ -54,9 +54,9 @@ def client(school, chat):
 
 def _second_child(s, family):
     c, t = s["c"], s["tenant"]
-    kid = c.execute(
-        "insert into child (tenant_id, band, active) values (%s, 'K2', true) returning id", (t,)
-    ).fetchone()["id"]
+    kid = c.execute("insert into child (tenant_id, active) values (%s, true) returning id", (t,)).fetchone()[
+        "id"
+    ]
     c.execute(
         "insert into pii.child (tenant_id, child_id, first_name, last_name) values (%s, %s, 'Sibling', 'Testfamily')",
         (t, kid),

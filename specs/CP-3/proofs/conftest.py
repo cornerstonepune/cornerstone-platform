@@ -136,7 +136,7 @@ class School:
         self.y = one(c, cls, (self.t, campus, year, grade, "PY"))
         self.kids = {self.x: [], self.y: []}
         for n, k in enumerate([self.x, self.x, self.y], start=1):
-            child = one(c, "insert into child (tenant_id, band) values (%s, 'G1') returning id", (self.t,))
+            child = one(c, "insert into child (tenant_id) values (%s) returning id", (self.t,))
             c.execute("insert into pii.child (tenant_id, child_id, first_name) values (%s, %s, 'Fake')",
                       (self.t, child))
             c.execute("insert into enrolment (tenant_id, child_id, class_id, roll_no, from_date, recorded_by) "

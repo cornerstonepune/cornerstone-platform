@@ -62,7 +62,7 @@ def test_a_child_of_another_family_is_never_named_from_outside(school, client):
 def test_two_children_of_one_first_name_are_never_guessed(school, client):
     c, a = school["c"], school["a"]
     twin = c.execute(
-        "insert into child (tenant_id, band, active) values (%s, 'K2', true) returning id",
+        "insert into child (tenant_id, active) values (%s, true) returning id",
         (school["tenant"],),
     ).fetchone()["id"]
     c.execute(

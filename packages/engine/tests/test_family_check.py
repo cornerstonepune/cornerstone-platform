@@ -63,7 +63,7 @@ def school(monkeypatch):
         )
         kids = []
         for band, nxt_grade in (("G2", "G3"), ("K2", "G1")):
-            kid = _one(c, "insert into child (tenant_id, band) values (%s, %s) returning id", t, band)
+            kid = _one(c, "insert into child (tenant_id) values (%s) returning id", t)
             c.execute(
                 "insert into family_child (child_id, tenant_id, family_id) values (%s, %s, %s)", (kid, t, fam)
             )
@@ -118,7 +118,7 @@ def test_an_empty_school_passes_nothing(monkeypatch):
 
 def test_a_child_with_no_family_and_no_list_line_fails_its_sentences(school):
     c, t = school["c"], school["t"]
-    _one(c, "insert into child (tenant_id, band) values (%s, 'G1') returning id", t)
+    _one(c, "insert into child (tenant_id) values (%s) returning id", t)
     got = _verdicts(c)
     assert not got["one-family"][0] and not got["exceptions-listed"][0]
     assert got["parent-phone"][0] and got["siblings-linked"][0]

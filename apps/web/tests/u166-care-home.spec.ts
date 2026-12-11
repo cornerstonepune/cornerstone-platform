@@ -94,7 +94,6 @@ test("2. a daycare-only family: no school tag; this month's booking and next mon
   // a family made daycare-only: its daughter has no band and no programme, its son has left
   m = await aFamily(sql, `M${TAG}`);
   const kabir = m.riya;
-  await sql`update child set band = null where id = ${kabir}`;
   await sql`delete from year_programme where child_id = ${kabir}`;
   await sql`update child set active = false where id = ${m.arjun}`;
   await sql`update pii.child set birthday = (${d.nextMonth}::date - interval '5 years')::date where child_id = ${kabir}`;

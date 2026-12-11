@@ -36,7 +36,7 @@ def test_a_first_class_from_tidy_starts_at_the_school_years_start(school):  # no
 def test_a_child_moved_out_of_a_class_is_moved_from_today(school):  # noqa: F811  (the fixture, imported)
     s = school
     g1 = a_class(s, "G1", "Neev", "G1")
-    k = kid(s, "G2", "Neev", "Movedatekid", band="G1")
+    k = kid(s, "G2", "Neev", "Movedatekid")
     enrol(s, k, g1, "3")
     got = tidy.run(s["c"], by=BY, apply=True)
     assert got["children_moved"] == 1

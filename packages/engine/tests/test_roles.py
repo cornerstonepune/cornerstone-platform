@@ -157,6 +157,7 @@ WEB_CALLS = {
     "signed_in_staff",
     "my_tenant",
     "my_reach",
+    "my_child_grades",  # the grade alone of each child the person may read (ADR 0217): child_now.band for an educator
     "my_ids",
     "my_sections",  # the class labels of the classes a person may see (CP-4)
     "sheet_code_exists",  # a yes or no: is there a paper with this printed code (the paper page's "not found" or "another class's")

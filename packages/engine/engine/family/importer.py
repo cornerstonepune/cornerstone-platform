@@ -296,9 +296,7 @@ class _Run:
             self.year(child, self.next_id, later, joined, "continuing", "rule")
 
     def _make(self, grade: str, first: str, last: str, born: date | None) -> Any:
-        child = db.one(
-            self.conn, "insert into child (tenant_id, band) values (%s, %s) returning id", (self.t, grade)
-        )["id"]
+        child = db.one(self.conn, "insert into child (tenant_id) values (%s) returning id", (self.t,))["id"]
         self.conn.execute("select pii.add_child(%s, %s, %s, %s, %s)", (child, first, last, born, self.by))
         self.created.add(child)
         self.made += 1

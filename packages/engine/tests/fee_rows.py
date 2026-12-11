@@ -54,7 +54,7 @@ def a_child(
     """A child with a 2027-28 programme at Gurukul (Neev for Playgroup), in `family` when one is given."""
     t = school["tenant"]
     kid = conn.execute(
-        "insert into child (tenant_id, band, active) values (%s, %s, true) returning id", (t, grade)
+        "insert into child (tenant_id, active) values (%s, true) returning id", (t,)
     ).fetchone()["id"]
     conn.execute(
         "insert into pii.child (tenant_id, child_id, first_name, last_name, birthday) values (%s, %s, %s, 'Up', %s)",

@@ -1,7 +1,8 @@
 """Who signs in to the website: the staff list, the database's alone (goals/ui4a-staff-and-search.yaml; CP-27 group 4).
 
-Each person is a `staff` row (active, role, the classes and subjects they teach: ADR 0073, D1, the grade follows from
-the class; the coordinator's classes are every class) and its `pii.staff` row (name, email, the password hash the
+Each person is a `staff` row (active, role) with the classes and subjects they teach as dated grants in
+`staff_role_grant` (ADR 0073, D1, the grade follows from the class; the coordinator's classes are every class; read back
+through `staff_list`, the website's one reader: ADR 0217) and its `pii.staff` row (name, email, the password hash the
 website checks and when it was set). The seed holds no one, so no one's email is in the public repository; a person
 is put on the list by `engine staff add`, run by Nimish on his own machine, and their password is typed there and
 nowhere else. Taking a person off makes them inactive and clears their password; no one is ever deleted.
@@ -12,6 +13,7 @@ from collections.abc import Sequence
 from typing import Any
 
 import psycopg
+from psycopg.rows import dict_row
 
 from engine.core import db, history, settings, signer, staff_write
 
@@ -29,23 +31,10 @@ def staff_hash(password: str, salt: str, n: int = NODE_DEFAULT_N) -> str:
     return f"scrypt${n}${salt}${digest.hex()}"
 
 
-PERSON = (
-    "select s.id, p.email, p.name, s.role_code as role, p.password_hash as password, p.password_set_at,"
-    " s.classes, s.subjects from staff s join pii.staff p on p.staff_id = s.id"
-    " where s.tenant_id = (select id from tenant where slug = %s)"
-)
-
-
 def staff(conn: db.Conn) -> list[dict[str, Any]]:
     """Everyone who may sign in, in the order they were put on: id, email, name, role, password (the hash, or None),
-    password_set_at, classes, subjects."""
-    return [
-        dict(r)
-        for r in conn.execute(
-            f"{PERSON} and s.active and s.role_code is not null order by s.created_at, s.id",
-            (db.tenant_slug(),),
-        ).fetchall()
-    ]
+    password_set_at, classes, subjects (the classes and subjects from today's grants, as the website reads them)."""
+    return [dict(r) for r in conn.execute("select * from staff_list(%s)", (db.tenant_slug(),)).fetchall()]
 
 
 def hold(conn: db.Conn) -> None:
@@ -72,7 +61,6 @@ def put(conn: db.Conn, person: dict[str, Any]) -> None:
     someone with that email already (on the list, or taken off it before) is updated, keeping their id and when their
     password was set; anyone else is added. No one else is touched."""
     email = str(person["email"]).strip().lower()
-    values = (person["role"], list(person.get("classes") or []), list(person.get("subjects") or []))
     campus = person.get("campus")  # a campus's name; none: the first, as every member of staff has been
     had = conn.execute(
         "select p.staff_id, p.password_hash from pii.staff p"
@@ -82,26 +70,73 @@ def put(conn: db.Conn, person: dict[str, Any]) -> None:
     if had is None:
         sid = db.one(
             conn,
-            "insert into staff (tenant_id, campus_id, role_code, classes, subjects)"
+            "insert into staff (tenant_id, campus_id, role_code)"
             " select t.id, (select id from campus where tenant_id = t.id and (name = %s::text or %s::text is null)"
-            " order by created_at, name limit 1), %s, %s, %s from tenant t where t.slug = %s returning id",
-            (campus, campus, *values, db.tenant_slug()),
+            " order by created_at, name limit 1), %s from tenant t where t.slug = %s returning id",
+            (campus, campus, person["role"], db.tenant_slug()),
         )["id"]
         conn.execute(
             "insert into pii.staff (tenant_id, staff_id, name, email, password_hash)"
             " select tenant_id, id, %s, %s, %s from staff where id = %s",
             (str(person["name"]).strip(), email, person.get("password") or None, sid),
         )
+    else:
+        sid = had["staff_id"]
+        conn.execute(  # someone taken off and put back is put on the list again, last
+            "update staff set role_code = %s,"
+            " created_at = case when active then created_at else clock_timestamp() end, active = true where id = %s",
+            (person["role"], sid),
+        )
+        conn.execute(
+            "update pii.staff set name = %s, password_hash = %s where staff_id = %s",
+            (str(person["name"]).strip(), person.get("password") or None, sid),
+        )
+    if (
+        "classes" in person or "subjects" in person
+    ):  # a person given without classes keeps the grants they hold
+        teach(conn, sid, person.get("classes") or [], person.get("subjects") or [])
+
+
+def teach(conn: db.Conn, staff_id: Any, classes: Sequence[str], subjects: Sequence[str]) -> None:
+    """The person's class grants made to say exactly these classes and subjects, from the school's today: a class and
+    subjects is that subject in that class (`subject_educator`), a class and no subject its class teacher
+    (`class_teacher`), as the website gives them. A grant no longer said ends today (grants are never deleted); one
+    still said is left as it is."""
+    wanted = {(c, s) for c in classes for s in (list(subjects) or [None])}
+    cur = conn.cursor(row_factory=dict_row)  # a proof's connection may give tuples
+    day = cur.execute(
+        "select internal.school_day(tenant_id, now()) as d from staff where id = %s", (staff_id,)
+    ).fetchone()
+    if day is None:
         return
-    conn.execute(  # someone taken off and put back is put on the list again, last
-        "update staff set role_code = %s, classes = %s, subjects = %s,"
-        " created_at = case when active then created_at else clock_timestamp() end, active = true where id = %s",
-        (*values, had["staff_id"]),
-    )
-    conn.execute(
-        "update pii.staff set name = %s, password_hash = %s where staff_id = %s",
-        (str(person["name"]).strip(), person.get("password") or None, had["staff_id"]),
-    )
+    today: Any = day["d"]
+    held: list[dict[str, Any]] = cur.execute(
+        "select g.id, sc.label, g.subject_code from staff_role_grant g"
+        " join role ro on ro.tenant_id = g.tenant_id and ro.code = g.role_code and ro.access_group = 'own_classes'"
+        " join school_class sc on sc.id = g.school_class_id"
+        " where g.staff_id = %s and g.valid_from <= %s and (g.valid_to is null or g.valid_to > %s)",
+        (staff_id, today, today),
+    ).fetchall()
+    for g in held:
+        if (g["label"], g["subject_code"]) not in wanted:
+            cur.execute("update staff_role_grant set valid_to = %s where id = %s", (today, g["id"]))
+    have = {(g["label"], g["subject_code"]) for g in held}
+    for label, subject in sorted(wanted - have, key=str):
+        cur.execute(
+            "insert into staff_role_grant (tenant_id, staff_id, role_code, school_class_id, subject_code, valid_from,"
+            " granted_by) select s.tenant_id, s.id, %s, sc.id, %s, %s, 'engine staff' from staff s"
+            " join school_class sc on sc.tenant_id = s.tenant_id and sc.label = %s"
+            " join academic_year y on y.id = sc.academic_year_id and %s between y.starts_on and y.ends_on"
+            " where s.id = %s",
+            (
+                "class_teacher" if subject is None else "subject_educator",
+                subject,
+                today,
+                label,
+                today,
+                staff_id,
+            ),
+        )
 
 
 def take_off(conn: db.Conn, email: str) -> None:
@@ -135,8 +170,9 @@ def campuses_of(conn: db.Conn, staff_id: Any) -> list[str]:
     """The campuses (names) a person acts for: a role held for one campus (`people.campus_roles`) is that campus alone;
     anyone else is the campuses of the classes they teach, and every campus when they teach none (as the list says)."""
     me = conn.execute(
-        "select s.role_code, s.classes, c.name from staff s join campus c on c.id = s.campus_id where s.id = %s",
-        (staff_id,),
+        "select s.role_code, coalesce(l.classes, '{}') as classes, c.name from staff s"
+        " join campus c on c.id = s.campus_id left join staff_list(%s) l on l.id = s.id where s.id = %s",
+        (db.tenant_slug(), staff_id),
     ).fetchone()
     if me is None:
         return []

@@ -186,7 +186,7 @@ def tenant(conn):
 
 
 def a_child(conn, t):
-    child = conn.execute("insert into child (tenant_id, band) values (%s, 'G2') returning id", (t,)).fetchone()["id"]
+    child = conn.execute("insert into child (tenant_id) values (%s) returning id", (t,)).fetchone()["id"]
     conn.execute("insert into pii.child (tenant_id, child_id, first_name) values (%s, %s, 'Placeholder')", (t, child))
     return child
 

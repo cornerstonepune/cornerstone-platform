@@ -27,8 +27,7 @@ type Who = "educator" | "signed out" | "role only" | "granted" | "coordinator";
 // the staff list as it stands (since CP-27 group 4, the staff tables), each person as the sign-in keeps them
 const staffList = async () =>
   sql<{ email: string; classes: string[]; subjects: string[] }[]>`
-    select p.email, s.role_code, s.classes, s.subjects, p.password_hash from staff s join pii.staff p on p.staff_id = s.id
-    where s.active order by s.created_at, s.id`;
+    select l.email, l.role, l.classes, l.subjects, l.password from tenant t cross join lateral staff_list(t.slug) l`;
 const staffIdOf = async (email: string) =>
   (await sql<{ id: string }[]>`select staff_id as id from pii.staff where email = ${email}`)[0]?.id;
 
@@ -63,8 +62,10 @@ test.afterAll(async () => {
 
 // each test starts with the target teaching nothing
 test.beforeEach(async () => {
-  await sql`update staff set classes = '{}', subjects = '{}'
-    where id in (select staff_id from pii.staff where email = ${TARGET.email})`;
+  await sql`update staff_role_grant g set valid_to = g.valid_from from role ro
+    where ro.tenant_id = g.tenant_id and ro.code = g.role_code and ro.access_group = 'own_classes' and g.valid_to is null
+      and g.staff_id in (select staff_id from pii.staff where email = ${TARGET.email})`;
+  await sql`select test_fixture.teaches(${TARGET.email}, '{}'::text[])`;
 });
 
 /** Opens the form as the coordinator, fills it, swaps the session for `who`, sends it; returns the new person's email. */

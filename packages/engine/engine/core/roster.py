@@ -1,7 +1,7 @@
 """The class list.
 
 A child's name is the one piece of this system that is genuinely sensitive, so it lives in the
-`pii` schema and nowhere else: `child` carries a band, its open `enrolment` the class (a `school_class` and its
+`pii` schema and nowhere else: a child's grade is this year's `year_programme` (ADR 0217), its open `enrolment` the class (a `school_class` and its
 label, the section pages show) and the roll number (CP-27 group 4; `child_now` reads them together), and every other
 table joins to that. The roster file itself stays outside the repository — it has names in
 it — and is read by path.
@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any, TypedDict
 from uuid import UUID
 
-from engine.core import db, settings
+from engine.core import db, programme, settings
 from engine.core.people import year_label
 
 Loaded = TypedDict(
@@ -53,7 +53,8 @@ def load(path: Path) -> Loaded:
                 kept.append(told)
                 continue
             if was:
-                conn.execute("update child set band = %s where id = %s", (c["band"], was["id"]))
+                cls = db.one(conn, "select class_id from child_now where id = %s", (was["id"],))["class_id"]
+                programme.place(conn, was["id"], cls, c["band"], "engine roster load")
                 row, updated = was, updated + 1
             else:
                 row = {
@@ -113,15 +114,15 @@ def _changed_on_the_site(
 def a_child(conn: db.Conn, tenant: UUID, label: str, band: str, roll: str, by: str) -> UUID:
     """A new child of grade `band`, enrolled from the school year's start at roll `roll` of the class labelled `label`
     (made when there is none). → their id. A roll already held in the class is refused (UniqueViolation)."""
-    child = db.one(conn, "insert into child (tenant_id, band) values (%s,%s) returning id", (tenant, band))[
-        "id"
-    ]
+    child = db.one(conn, "insert into child (tenant_id) values (%s) returning id", (tenant,))["id"]
+    cls = _class(conn, tenant, label, band)
     conn.execute(
         "insert into enrolment (tenant_id, child_id, class_id, roll_no, from_date, recorded_by)"
         " select %s, %s, sc.id, %s, y.starts_on, %s from school_class sc"
         " join academic_year y on y.id = sc.academic_year_id where sc.id = %s",
-        (tenant, child, roll, by, _class(conn, tenant, label, band)),
+        (tenant, child, roll, by, cls),
     )
+    programme.place(conn, child, cls, band, by)
     return child
 
 

@@ -84,7 +84,7 @@ def _items(c, t, skill_set, template, n, level="Easy"):
 def _answer(c, t, template):
     """One child's confirmed answer to a question of `template`: the paper, the answer and its mark (evidence)."""
     item = _id(c, "select id from item where tenant_id = %s and template = %s limit 1", t, template)
-    child = _id(c, "insert into child (tenant_id, band) values (%s, 'G1') returning id", t)
+    child = _id(c, "insert into child (tenant_id) values (%s) returning id", t)
     cap = _id(
         c,
         "insert into capture (tenant_id, path, pages, status) values (%s, 'goal.pdf', 1, 'processed') returning id",

@@ -187,7 +187,7 @@ def school(monkeypatch):
                 (t, code, op, f"mistake {code}"),
             )
         rows.a_registry_skill(c, t, "NUM.OPS.01")
-        child = _id(c, "insert into child (tenant_id, band) values (%s, 'G2') returning id", t)
+        child = _id(c, "insert into child (tenant_id) values (%s) returning id", t)
         cap = _id(c, "insert into capture (tenant_id, path) values (%s, 'x') returning id", t)
         for item in items[:2]:
             r = _id(

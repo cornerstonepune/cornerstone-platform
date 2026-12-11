@@ -375,7 +375,7 @@ def _planned(conn, child_id, week, ask, draw=0):
 def _render(conn, child_id, week, actor, kind, p, ids, qr, outdir, how=None, pw=None):
     """The paper as it prints, into `outdir` as `<qr>.pdf`; returns its key. Approving and seeing it both come here;
     a batch passes its one Playwright (`pw`) to every paper."""
-    band = conn.execute("select band from child where id = %s", (child_id,)).fetchone()["band"]
+    band = conn.execute("select band from child_now where id = %s", (child_id,)).fetchone()["band"]
     rows = {str(r["id"]): r for r in conn.execute("select * from item where id = any(%s::uuid[])", (ids,))}
     name = roster.names(conn, [child_id], actor).get(child_id, "")
     title, label = heading(kind, [a["name"] for a in p["areas"]], name, how)
