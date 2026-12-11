@@ -1,4 +1,13 @@
-**Updated:** 2026-12-11 · **By:** "Test every button on every page" thread and others
+# HANDOFF
+**Updated:** 2026-12-11 · **By:** production-grade thread and others
+_Overwritten at the end of every session. Keep under 30 lines. Facts only._
+
+## Production-grade bar (thread "Make the platform production grade", 11 Dec, claude/project-thread-sheuuw)
+- Bar: 14 pass/fail lines (doc https://claude.ai/artifact/ErY3RcXX2j9yZkEzZQLFms); live sanctity 23/23 at 0; nightly red since 18 Nov.
+- PR 1546: legacy_levels and placing name levels from assess; spend counts the writer's answer the checker reads; bin/check runs the level/state scanners + CP-1 owner proof; engine logs one line per request (engine/api/request_log.py). Map page, its query and workflows.json were PR 1545's.
+- PR 1547 (merged): stale engine tests (studio prompt versions, curriculum_lead role, ADR 0202 drafts, d5 FK) and u185/u200 skip -> expect.
+- Next: ~40 stale browser tests on plan/nightly-green-1211; phone cards keep `keep` columns (Assessments' Next).
+
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
 ## Make papers for a class in one engine call (thread "Test every button on every page", 11 Dec)

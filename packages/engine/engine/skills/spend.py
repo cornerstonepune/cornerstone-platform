@@ -27,6 +27,8 @@ def price(conn: db.Conn, skill: dict[str, Any], validator: bool, n: int = 1, ext
     case = skill.get("est_case_chars", 1500)
     out = skill.get("est_validator_out_tokens" if validator else "est_out_tokens", 400)
     tokens_in = (len(skill["standard"]) + case + extra_chars) / 3.5 + 600
+    if validator:  # the checker reads the writer's answer as well as the case: a long lesson is read twice
+        tokens_in += skill.get("est_out_tokens", 400)
     return n * (tokens_in * p["in"] + out * p["out"]) / 1_000_000
 
 

@@ -26,7 +26,8 @@ def require_engine_key(x_engine_key: str | None = Header(None)) -> None:
     configured = os.environ.get("ENGINE_KEY")
     if not configured:
         raise HTTPException(status_code=500, detail="ENGINE_KEY is not configured")
-    if x_engine_key != configured:
+    # constant time: a byte-by-byte compare tells a caller how much of a guess was right (code audit, 9 Dec)
+    if not x_engine_key or not hmac.compare_digest(x_engine_key.encode(), configured.encode()):
         raise HTTPException(status_code=401, detail="missing or wrong X-Engine-Key")
 
 

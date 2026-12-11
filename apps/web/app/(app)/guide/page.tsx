@@ -20,7 +20,7 @@ const STAGES = ["1 · The bank: skills and questions made and checked", "2 · As
 // The school's words a first-time educator meets in the guide, explained where they stand (ADR 0213, P10), in GLOSSARY.md's meaning.
 const WORDS: Record<string, string> = {
   objective: "What the curriculum says a child learns. Activities and lessons hang from it; skills show whether it is learnt.",
-  "skill set": "One skill described at its four levels, Easy, Medium, Hard and Advance.",
+  "skill set": "One skill described at each of the school's levels, from the easiest to the hardest.",
   "sign off": "An educator's approval that a paper's results stand. Until then parents see nothing of it.",
   secure: "The child has shown the skill steadily, on more than one day.",
   practising: "The child gets it right sometimes; more practice comes next.",
