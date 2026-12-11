@@ -15,6 +15,7 @@ from engine.assess.draw import STRAIGHT as CALCULATION
 
 OPERATIONS = ("+", "-", "×", "÷")  # the ones the skills place
 STRAIGHT = ("Hard", "Medium", "Easy")  # hardest first: a carry onto a zero is Hard even if it is one carry
+OTHER = "Advance"  # the level of a question that is not a straight calculation
 
 
 def shaped(skills: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -39,7 +40,7 @@ def place(
     if not home:
         return None
     s = home[0]
-    for level in (*(STRAIGHT if fmt in CALCULATION else ()), "Advance"):
+    for level in (*(STRAIGHT if fmt in CALCULATION else ()), OTHER):
         check = s["difficulty"].get(level, {}).get("check")
         if check and not verify.dimension_problems(tags, check, fmt, case_matches):
             return s, level

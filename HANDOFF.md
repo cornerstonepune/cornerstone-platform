@@ -1,6 +1,11 @@
 # HANDOFF
-**Updated:** 2026-12-10 · **By:** B3 children batch, interface spec thread, page speed thread, skill states thread (ADR 0212) and others
+**Updated:** 2026-12-11 · **By:** production-grade thread and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
+
+## Production-grade bar (thread "Make the platform production grade", 11 Dec, claude/project-thread-sheuuw)
+- Bar: 14 pass/fail lines (doc https://claude.ai/artifact/ErY3RcXX2j9yZkEzZQLFms); live sanctity 23/23 at 0; nightly red since 18 Nov.
+- PR 1 (nightly green, code side): map page reads its subject from live question links (else the lookup-marked subject) and levels from `difficulty`; legacy_levels takes level names from assess/placing; validator price counts the writer's answer it reads; 4 Studio tables named in workflows.json (CP-1 proof 6); bin/check now runs the level/state/subject scanners and the CP-1 owner proof on every PR.
+- Test-side nightly fixes (u185/u200 test.skip, test_curriculum_goal deletes a referenced Advance item) wait for Nimish's OK to push a plan/ branch.
 
 ## UX batch B3, children + attendance (thread "Redesign children and attendance pages", 10 Dec, claude/project-thread-zidae2)
 - Kit PR: .data-table draws its own frame (Card border was transparent + shadow, so P3 counted outer cells unbordered); folded rail shows names under icons (P7); Column.tip; name chip 32 px in rows. Row height left to B2's PR 1419 (note: 40 px + 6 px padding + 32 px chips = 45 px rows; padding 4 px gets 41).

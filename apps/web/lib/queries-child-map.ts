@@ -26,6 +26,24 @@ export type MapObjective = {
   levels: MapLevel[];
 };
 
+/** The subject a grade's map shows, and its name: the one most of the grade's live question links reach, else the subject
+ *  whose answers are marked by lookup (ADR 0197: maths first, because that is where answers are marked and linked). Rows
+ *  decide, so no code names a subject. Null when neither exists. */
+export async function mapSubject(band: string): Promise<{ code: string; name: string } | null> {
+  const [row] = await sql<{ code: string; name: string }[]>`
+    with pick as (
+      select coalesce(
+        (select lo.subject_code
+         from question_objective qo
+         join learning_objective lo on lo.tenant_id = qo.tenant_id and lo.code = qo.lo_code
+         where qo.status = 'live' and lo.band = ${band} and not lo.retired
+         group by lo.subject_code order by count(*) desc, lo.subject_code limit 1),
+        (select code from subject where mark_mode = 'lookup' order by code limit 1)) as code
+    )
+    select s.code, coalesce(s.label, s.name) as name from pick join subject s on s.code = pick.code limit 1`;
+  return row ?? null;
+}
+
 /** The objectives of the child's grade in `subject`, each with its levels' states (none: not seen yet). */
 export async function childMap(child: string, band: string, subject: string): Promise<MapObjective[]> {
   return sql<MapObjective[]>`

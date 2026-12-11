@@ -39,7 +39,10 @@ run() {
     DATABASE_URL= TEST_DATABASE_URL= .venv/bin/python -m pytest tests/test_layout.py tests/test_promises.py tests/test_ratchet.py \
       tests/test_types.py tests/test_contract.py tests/test_migration_order.py tests/test_grades.py tests/test_school_words.py \
       tests/test_check_db_url.py tests/test_ux_rules.py tests/test_design_scale.py \
+      'tests/test_levels.py::test_no_file_outside_the_maths_library_names_a_level' \
+      'tests/test_states_and_subject.py::test_no_file_names_a_state_or_a_subject' \
       -q -p no:cacheprovider -o addopts= &&
+    .venv/bin/python -I "$here/specs/CP-1/proofs/new_tables_owned.py" &&
     .venv/bin/ruff check engine tests -q &&
     .venv/bin/ruff format --check engine tests -q
 }
