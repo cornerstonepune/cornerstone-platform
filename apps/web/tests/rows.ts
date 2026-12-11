@@ -99,7 +99,8 @@ export async function aClass(sql: Sql, section: string, band: string, names: str
  *  → the child's id. */
 export async function aChildIn(sql: Writer, section: string, band: string, roll: string): Promise<string> {
   const t = await tenant(sql);
-  const [{ id }] = await sql<{ id: string }[]>`insert into child (tenant_id, band) values (${t}, ${band}) returning id`;
+  const [{ id }] = await sql<{ id: string }[]>`insert into child (tenant_id) values (${t}) returning id`;
+  await sql`select test_fixture.place(${id}, ${band})`;
   // the access fixture's (global-setup.ts) one door to a class: the class of that label this school year, made once
   await sql`select test_fixture.enrol(${id}, ${section}, ${roll})`;
   return id;

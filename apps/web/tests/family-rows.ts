@@ -35,7 +35,7 @@ export async function aFamily(sql: Sql, tag: string): Promise<FamilyRows> {
     await sql`insert into pii.parent (tenant_id, parent_id, first_name, last_name, phone) values (${t}, ${parent}, ${first}, 'Testfamily', ${number})`;
   }
   const child = async (first: string, grade: string, at: string, daycare: boolean, nextGrade: string, nextAt: string) => {
-    const id = await one(sql`insert into child (tenant_id, band) values (${t}, ${grade}) returning id`);
+    const id = await one(sql`insert into child (tenant_id) values (${t}) returning id`);
     await sql`insert into pii.child (tenant_id, child_id, first_name, last_name) values (${t}, ${id}, ${first}, 'Testfamily')`;
     await sql`insert into family_child (child_id, tenant_id, family_id) values (${id}, ${t}, ${family})`;
     await sql`

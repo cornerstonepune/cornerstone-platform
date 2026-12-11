@@ -45,8 +45,9 @@ test.beforeAll(async () => {
   // `null.localeCompare` threw inside the page and My day answered "This page could not load" for everybody
   // (7 Dec 2026, on a copy 245 unplaced children had been left in)
   const [{ id: t }] = await sql<{ id: string }[]>`select id from tenant limit 1`;
-  [{ id: unplaced }] = await sql<{ id: string }[]>`insert into child (tenant_id, band) values (${t}, 'G2') returning id`;
+  [{ id: unplaced }] = await sql<{ id: string }[]>`insert into child (tenant_id) values (${t}) returning id`;
   await sql`insert into pii.child (tenant_id, child_id, first_name) values (${t}, ${unplaced}, 'Unplaced')`;
+  await sql`select test_fixture.place(${unplaced}, 'G2')`;
   const [ws] = await sql<{ id: string; item_ids: string[] }[]>`
     select id, item_ids from sheet_template where source = 'library' and retired_at is null and difficulty = 'Medium'
     order by code limit 1`;

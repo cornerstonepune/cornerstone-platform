@@ -64,6 +64,6 @@ def test_refusals_are_the_engine_s_words(ask):
         "insert into tenant (slug, name) values ('elsewhere-x', 'Elsewhere') returning id"
     ).fetchone()["id"]
     stranger = c.execute(
-        "insert into child (tenant_id, band) values (%s, 'K2') returning id", (other,)
+        "insert into child (tenant_id) values (%s) returning id", (other,)
     ).fetchone()["id"]
     assert post(stranger).status_code == 404

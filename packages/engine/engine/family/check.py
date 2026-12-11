@@ -123,7 +123,7 @@ def _records(conn: db.Conn) -> tuple[bool, str]:
         conn,
         "with this as (select id from academic_year where tenant_id = %(t)s"
         " and %(today)s between starts_on and ends_on order by starts_on desc limit 1),"
-        " k as (select c.id, c.band, y.id is not null as placed, y.grade_code as grade, s.grade_code as class_grade,"
+        " k as (select c.id, y.id is not null as placed, y.grade_code as grade, s.grade_code as class_grade,"
         "  e.id is not null as enrolled, exists (select 1 from family_child f where f.child_id = c.id) as fam"
         "  from child c left join year_programme y on y.child_id = c.id and y.academic_year_id = (select id from this)"
         "  left join enrolment e on e.child_id = c.id and e.to_date is null"
@@ -134,7 +134,7 @@ def _records(conn: db.Conn) -> tuple[bool, str]:
         " (select count(*) from k where not placed) as no_programme,"
         " (select count(*) from k where grade is not null and not enrolled) as no_class,"
         " (select count(*) from k where grade is not null and enrolled"
-        "  and (class_grade <> grade or band is distinct from grade)) as disagree,"
+        "  and class_grade <> grade) as disagree,"
         " (select count(*) from pii.family_exception where tenant_id = %(t)s and reason = 'daycare_only'"
         "  and resolved_at is null) as daycare_lines,"
         " (select count(*) from staff s where s.tenant_id = %(t)s and s.active and s.role_code is null"
@@ -147,7 +147,7 @@ def _records(conn: db.Conn) -> tuple[bool, str]:
         "without a family": r["no_family"],
         "without a programme this year": r["no_programme"],
         "graded without a class": r["no_class"],
-        "class or band differing from the programme": r["disagree"],
+        "class differing from the programme": r["disagree"],
         "open daycare-only lines": r["daycare_lines"],
         "inactive and unreferenced": junk,
     }

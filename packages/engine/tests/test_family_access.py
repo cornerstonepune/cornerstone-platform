@@ -38,7 +38,7 @@ def school():
             " values (%s, %s, %s, 'K2', 'F') returning id",
             t, camp, year,
         )  # fmt: skip
-        child = _one(c, "insert into child (tenant_id, band, active) values (%s, 'K2', true) returning id", t)
+        child = _one(c, "insert into child (tenant_id, active) values (%s, true) returning id", t)
         c.execute(
             "insert into enrolment (tenant_id, child_id, class_id, roll_no, from_date, recorded_by)"
             " values (%s, %s, %s, '1', current_date - 30, 'f1 access')",

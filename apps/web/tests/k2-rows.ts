@@ -29,8 +29,9 @@ export async function k2Class(sql: Sql, section: string = SECTION): Promise<K2> 
     if (on) continue;
     // the child row may outlive its enrolment (another spec, or a copy that kept children and not enrolments): reuse it
     const [had] = await sql<{ id: string }[]>`select id from child_now where tenant_id = ${t} and section = ${section} and roll_no = ${roll}`;
-    const child = had?.id ?? (await sql<{ id: string }[]>`insert into child (tenant_id, band) values (${t}, 'K2') returning id`)[0].id;
+    const child = had?.id ?? (await sql<{ id: string }[]>`insert into child (tenant_id) values (${t}) returning id`)[0].id;
     if (!had) await sql`insert into pii.child (tenant_id, child_id, first_name) values (${t}, ${child}, 'Placeholder')`;
+    if (!had) await sql`select test_fixture.place(${child}, 'K2')`;
     await sql`insert into enrolment (tenant_id, child_id, class_id, roll_no, from_date, recorded_by) values (${t}, ${child}, ${klass}, ${roll}, '2026-01-01', 'm1-04 test')`;
   }
   const skills = await sql<{ code: string }[]>`select code from registry_skill where tenant_id = ${t} order by code limit 2`;

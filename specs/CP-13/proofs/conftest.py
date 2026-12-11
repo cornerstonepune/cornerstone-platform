@@ -141,7 +141,16 @@ def school(c) -> uuid.UUID:
 
 
 def child(c, t, band="G2") -> uuid.UUID:
-    return c.execute("insert into child (tenant_id, band) values (%s, %s) returning id", (t, band)).fetchone()[0]
+    kid = c.execute("insert into child (tenant_id) values (%s) returning id", (t,)).fetchone()[0]
+    # the child's grade is this year's programme (ADR 0217), where the school has a year and a campus
+    c.execute(
+        "insert into year_programme (tenant_id, child_id, academic_year_id, grade_code, campus_id, intake, set_by,"
+        " recorded_by) select %s, %s, y.id, %s, p.id, 'new', 'file', 'CP-13 proof' from academic_year y, campus p"
+        " where y.tenant_id = %s and p.tenant_id = %s and internal.school_day(%s, now()) between y.starts_on and y.ends_on"
+        " order by p.created_at limit 1",
+        (t, kid, band, t, t, t),
+    )
+    return kid
 
 
 def at(day: int) -> dt.datetime:

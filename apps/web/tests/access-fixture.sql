@@ -11,12 +11,11 @@
 -- Since CP-27 group 4 a child's class and roll live only in the enrolment, and the staff list only in the staff tables.
 create schema if not exists test_fixture;
 
--- the class labelled p_section in this school year (April to March, as the engine makes one), made when there is none
-create or replace function test_fixture.class_of(p_tenant uuid, p_section text, p_band text) returns uuid
+-- this school year (April to March, as the engine makes one), made when there is none
+create or replace function test_fixture.year_of(p_tenant uuid) returns uuid
 language plpgsql security definer set search_path = public, pg_temp as $$
-declare cls uuid; yr uuid; camp uuid; s date;
+declare yr uuid; s date;
 begin
-  select id into camp from campus where tenant_id = p_tenant order by created_at limit 1;
   s := make_date(extract(year from internal.school_day(p_tenant, now()) - interval '3 months')::int, 4, 1);
   -- read first, made only when missing: an upsert would hold the year every spec's classes share
   select id into yr from academic_year where tenant_id = p_tenant and starts_on = s;
@@ -27,12 +26,36 @@ begin
       on conflict (tenant_id, label) do nothing;
     select id into yr from academic_year where tenant_id = p_tenant and starts_on = s;
   end if;
+  return yr;
+end $$;
+
+-- the class labelled p_section in this school year, made when there is none
+create or replace function test_fixture.class_of(p_tenant uuid, p_section text, p_band text) returns uuid
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare cls uuid; yr uuid := test_fixture.year_of(p_tenant); camp uuid;
+begin
+  select id into camp from campus where tenant_id = p_tenant order by created_at limit 1;
   select id into cls from school_class where tenant_id = p_tenant and academic_year_id = yr and label = p_section;
   if cls is null then
     insert into school_class (tenant_id, campus_id, academic_year_id, grade_code, section, label)
       values (p_tenant, camp, yr, coalesce(p_band, 'G2'), p_section, p_section) returning id into cls;
   end if;
   return cls;
+end $$;
+
+-- a child's grade this school year (their `year_programme` row, ADR 0217), on the school's first campus
+create or replace function test_fixture.place(p_child uuid, p_band text) returns void
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare c record; yr uuid;
+begin
+  select * into c from child where id = p_child;
+  if c.id is null then return; end if;
+  yr := test_fixture.year_of(c.tenant_id);
+  insert into year_programme (tenant_id, child_id, academic_year_id, grade_code, campus_id, daycare, intake, set_by,
+                              recorded_by)
+    values (c.tenant_id, c.id, yr, p_band, (select id from campus where tenant_id = c.tenant_id order by created_at limit 1),
+            p_band is null, 'new', 'file', 'test fixture')
+    on conflict (child_id, academic_year_id) do update set grade_code = excluded.grade_code, daycare = excluded.daycare;
 end $$;
 
 -- a child at roll p_roll of the class labelled p_section: their open enrolment, from the year's start
@@ -42,7 +65,7 @@ declare c record; cls uuid;
 begin
   select * into c from child where id = p_child;
   if c.id is null or exists (select from enrolment where child_id = c.id and to_date is null) then return; end if;
-  cls := test_fixture.class_of(c.tenant_id, p_section, c.band);
+  cls := test_fixture.class_of(c.tenant_id, p_section, (select n.band from child_now n where n.id = c.id));
   insert into enrolment (tenant_id, child_id, class_id, roll_no, from_date, recorded_by)
     select c.tenant_id, c.id, cls, p_roll, y.starts_on, 'test fixture'
     from school_class sc join academic_year y on y.id = sc.academic_year_id where sc.id = cls;

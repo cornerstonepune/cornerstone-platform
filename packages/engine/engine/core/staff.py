@@ -101,10 +101,13 @@ def teach(conn: db.Conn, staff_id: Any, classes: Sequence[str], subjects: Sequen
     still said is left as it is."""
     wanted = {(c, s) for c in classes for s in (list(subjects) or [None])}
     cur = conn.cursor(row_factory=dict_row)  # a proof's connection may give tuples
-    today = cur.execute(
+    day = cur.execute(
         "select internal.school_day(tenant_id, now()) as d from staff where id = %s", (staff_id,)
-    ).fetchone()["d"]
-    held = cur.execute(
+    ).fetchone()
+    if day is None:
+        return
+    today: Any = day["d"]
+    held: list[dict[str, Any]] = cur.execute(
         "select g.id, sc.label, g.subject_code from staff_role_grant g"
         " join role ro on ro.tenant_id = g.tenant_id and ro.code = g.role_code and ro.access_group = 'own_classes'"
         " join school_class sc on sc.id = g.school_class_id"

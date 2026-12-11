@@ -4,6 +4,7 @@ Date: 2026-12-11
 Status: ACCEPTED (Nimish, 11 Dec 2026 02:59 UTC, decision card in "Make the platform production grade": "Yes, all of it" —
 drop `child.band`, `staff.classes` and `staff.subjects`, `register_mark` (0 rows) and the 48 tables in `retired`, each
 exported first, each drop after the code that stops reading it is merged; 04:17 UTC: "don't leave anything unresolved").
+Goal: none — a clean-up of duplicate homes Nimish approved on a decision card, not a new behaviour
 Completes: ADR 0194 item 3 (a child's grade has one home), CP-27 group 4 (the staff list), CP-27 (`retired`).
 
 ## Context
@@ -37,3 +38,11 @@ Read on live, 11 Dec 2026:
 - After the school year turns (1 Apr), every page's grade is next year's programme without anyone editing `band`.
 - `engine staff classes` now obeys the grant rules (one class teacher a class, D-039): a clash is refused in its words.
 - Test fixtures write `year_programme` rows and grants instead of the columns (rows.py, rows.ts, access-fixture.sql).
+- Tests rewritten because they wrote a dropped column (old → new): every `insert into child (tenant_id, band)` in the
+  engine tests, the proofs and the browser fixtures now inserts the child and, where the grade matters, its programme
+  (`rows.a_programme`, `test_fixture.place`); `test_grades` checks `year_programme.grade_code` as a key into `grade`
+  in place of `child.band`; `test_family_tidy`: `test_a_band_alone_that_disagrees_is_set_from_the_programme` removed
+  (a band can no longer disagree) and the records walk makes a class disagree by changing the programme;
+  `test_roster`, CP-13's `test_grade_min` and u166 change the programme where they changed `band`.
+- `move_child` no longer reprices a fee: a grade changed on the child's page changes this year's programme only.
+  The family page's "change programme" (ADR 0178) is the door that reprices; use it when the fee must follow.

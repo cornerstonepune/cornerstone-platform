@@ -44,12 +44,14 @@ def test_a_class_works_at_the_grade_most_of_its_children_are_in(conn):
     tenant = _class(conn, section, ["G4", "G3", "G3", "G3", "G3"])
     assert roster.class_band(conn, section) == "G3"
     conn.execute(
-        "update child set band = 'G2' where id in (select id from child_now where tenant_id = %s and roll_no in ('2', '3', '4'))",
+        "update year_programme yp set grade_code = 'G2' from child_grade g where g.child_id = yp.child_id"
+        " and g.academic_year_id = yp.academic_year_id and yp.child_id in (select id from child_now where tenant_id = %s and roll_no in ('2', '3', '4'))",
         (tenant,),
     )
     assert roster.class_band(conn, section) == "G2"
     conn.execute(
-        "update child set band = 'G3' where id in (select id from child_now where tenant_id = %s and roll_no = '2')",
+        "update year_programme yp set grade_code = 'G3' from child_grade g where g.child_id = yp.child_id"
+        " and g.academic_year_id = yp.academic_year_id and yp.child_id in (select id from child_now where tenant_id = %s and roll_no = '2')",
         (tenant,),
     )
     assert roster.class_band(conn, section) == "G2", "two in G2, and one each in G3 and G4"
@@ -103,12 +105,14 @@ def test_a_class_has_one_grade_and_the_database_says_it(conn):
 
     assert said() == roster.class_band(conn, section) == "G3"
     conn.execute(
-        "update child set band = 'G2' where id in (select id from child_now where tenant_id = %s and roll_no = '2')",
+        "update year_programme yp set grade_code = 'G2' from child_grade g where g.child_id = yp.child_id"
+        " and g.academic_year_id = yp.academic_year_id and yp.child_id in (select id from child_now where tenant_id = %s and roll_no = '2')",
         (tenant,),
     )
     assert said() == roster.class_band(conn, section) == "G2", "two in G2, one each in G3 and G4"
     conn.execute(
-        "update child set band = 'G4' where id in (select id from child_now where tenant_id = %s and roll_no = '3')",
+        "update year_programme yp set grade_code = 'G4' from child_grade g where g.child_id = yp.child_id"
+        " and g.academic_year_id = yp.academic_year_id and yp.child_id in (select id from child_now where tenant_id = %s and roll_no = '3')",
         (tenant,),
     )
     assert said() == roster.class_band(conn, section) == "G2", "a tie, G2 and G4: the lower"
@@ -159,7 +163,7 @@ def test_a_list_that_would_undo_a_grade_changed_on_the_site_is_told_so_and_leave
         "select move_child(%s, 'G4', %s, '5', 'coordinator@cornerstone.test', '') as r", (child, section)
     )
     said = load([(section, "5", "G3", "Kid")])
-    assert conn.execute("select band from child where id = %s", (child,)).fetchone()["band"] == "G4", (
+    assert conn.execute("select band from child_now where id = %s", (child,)).fetchone()["band"] == "G4", (
         "left as set"
     )
     [line] = said["kept as changed on the site"]

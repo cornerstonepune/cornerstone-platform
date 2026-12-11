@@ -56,10 +56,10 @@ def school(monkeypatch):
         c.rollback()
 
 
-def kid(s, grade, campus, first="Tidyfirst", last="Tidylast", *, band=None, fam=True, next_grade=None):
+def kid(s, grade, campus, first="Tidyfirst", last="Tidylast", *, fam=True, next_grade=None):
     """A child placed in `grade` at `campus` this year (and `next_grade` next year when given), in the family."""
     c, t = s["c"], s["t"]
-    k = _one(c, "insert into child (tenant_id, band) values (%s, %s) returning id", t, band or grade)
+    k = _one(c, "insert into child (tenant_id) values (%s) returning id", t)
     c.execute(
         "insert into pii.child (tenant_id, child_id, first_name, last_name) values (%s, %s, %s, %s)",
         (t, k, first, last),
@@ -112,7 +112,7 @@ def junk(s, n=3):
     for _ in range(n):
         k = _one(
             s["c"],
-            "insert into child (tenant_id, band, active) values (%s, 'G2', false) returning id",
+            "insert into child (tenant_id, active) values (%s, false) returning id",
             s["t"],
         )
         s["c"].execute(
@@ -162,7 +162,7 @@ def test_a_daycare_only_line_becomes_a_child_in_its_family_on_its_campus(school,
     made = q(s, "select child_id, resolved_at from pii.family_exception where id = %s", line)
     assert made["child_id"] is not None and made["resolved_at"] is not None
     k = made["child_id"]
-    assert q(s, "select band, active from child where id = %s", k) == {"band": None, "active": True}
+    assert q(s, "select band, active from child_now where id = %s", k) == {"band": None, "active": True}
     assert q(s, "select family_id from family_child where child_id = %s", k)["family_id"] == s["fam"]
     assert q(s, "select first_name from pii.child where child_id = %s", k)["first_name"] == "Daycarekid"
     years = (
@@ -227,14 +227,14 @@ def test_graded_children_without_a_class_get_one_per_grade_and_campus_with_rolls
     assert moves["n"] == 4  # each join is recorded like an office move
 
 
-def test_a_child_whose_class_and_band_disagree_with_the_programme_is_moved(school):
+def test_a_child_whose_class_disagrees_with_the_programme_is_moved(school):
     s = school
     g1, g2 = a_class(s, "G1", "Gurukul", "G1"), a_class(s, "G2", "Gurukul", "G2")
-    k = kid(s, "G2", "Gurukul", "Movekid", band="G1")
+    k = kid(s, "G2", "Gurukul", "Movekid")
     enrol(s, k, g1, "3")
     got = tidy.run(s["c"], by=BY, apply=True)
     assert got["children_moved"] == 1
-    assert q(s, "select band from child where id = %s", k)["band"] == "G2"
+    assert q(s, "select band from child_now where id = %s", k)["band"] == "G2"
     now = q(s, "select class_id from enrolment where child_id = %s and to_date is null", k)
     assert now["class_id"] == g2
     assert (
@@ -246,17 +246,6 @@ def test_a_child_whose_class_and_band_disagree_with_the_programme_is_moved(schoo
         )["n"]
         == 1
     )
-
-
-def test_a_band_alone_that_disagrees_is_set_from_the_programme(school):
-    s = school
-    g2 = a_class(s, "G2", "Gurukul", "G2")
-    k = kid(s, "G2", "Gurukul", band="G1")
-    enrol(s, k, g2, "1")
-    got = tidy.run(s["c"], by=BY, apply=True)
-    assert got["children_moved"] == 1
-    assert q(s, "select band from child where id = %s", k)["band"] == "G2"
-    assert q(s, "select class_id from enrolment where child_id = %s and to_date is null", k)["class_id"] == g2
 
 
 # --- tidy: junk ---------------------------------------------------------------------------------------------------------
@@ -353,8 +342,12 @@ def test_records_passes_on_a_tidy_school_and_fails_on_each_kind_of_drift(school)
     tidy.run(s["c"], by=BY, apply=True)
     assert check.run(s["c"], "records")[0]
 
-    # band disagreeing with the programme
-    s["c"].execute("update child set band = 'G4' where tenant_id = %s and band = 'K2'", (s["t"],))
+    # a class disagreeing with the programme (the office changed the grade)
+    s["c"].execute(
+        "update year_programme set grade_code = 'G4' where tenant_id = %s and academic_year_id = %s"
+        " and grade_code = 'K2'",
+        (s["t"], s["this"]),
+    )
     assert not check.run(s["c"], "records")[0]
     tidy.run(s["c"], by=BY, apply=True)
     assert check.run(s["c"], "records")[0]
@@ -475,7 +468,7 @@ def test_tidy_and_check_records_run_as_the_engines_own_role(school):
 
 def test_a_child_in_a_class_on_another_campus_is_counted_refused_and_no_class_is_made(school):
     s = school
-    k = kid(s, "G1", "Gurukul", band="G1")
+    k = kid(s, "G1", "Gurukul")
     old = a_class(s, "G2", "Neev", "G2 Neev")
     enrol(s, k, old, "1")
     got = tidy.run(s["c"], by=BY, apply=True)

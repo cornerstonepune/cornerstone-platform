@@ -49,7 +49,7 @@ def a_child(conn, section=None, enrolled=True):
         if enrolled
         else _only(
             conn.execute(
-                "insert into child (tenant_id, band) values (%s, 'G2') returning id", (t,)
+                "insert into child (tenant_id) values (%s) returning id", (t,)
             ).fetchone()
         )
     )
@@ -472,15 +472,35 @@ def a_class(conn, label, band="G2", school=None):
     )
 
 
+def a_programme(conn, child, band, school=None):
+    """`child`'s grade this school year is `band` (its `year_programme` row, ADR 0217), on the school's first campus;
+    a daycare-only child when `band` is None."""
+    t = school or tenant(conn)
+    conn.execute(
+        "insert into year_programme (tenant_id, child_id, academic_year_id, grade_code, campus_id, daycare, intake,"
+        " set_by, recorded_by) values (%s, %s, %s, %s, (select id from campus where tenant_id = %s order by created_at"
+        " limit 1), %s, 'new', 'file', 'tests.rows') on conflict (child_id, academic_year_id)"
+        " do update set grade_code = excluded.grade_code, daycare = excluded.daycare",
+        (t, child, this_year(conn, t), band, t, band is None),
+    )
+
+
+def a_graded_child(conn, band, school=None):
+    """A child (no class) of grade `band` this school year. → their id."""
+    t = school or tenant(conn)
+    child = _only(conn.execute("insert into child (tenant_id) values (%s) returning id", (t,)).fetchone())
+    a_programme(conn, child, band, t)
+    return child
+
+
 def a_child_in(conn, section, band="G2", roll="1", school=None):
     """A child at roll number `roll` of the class labelled `section`, in grade `band`, of `school` (the tests' own school
     when none is given): the child row and their open enrolment, from the year's start. → the child's id. A name, if
     the test needs one, is its own `pii.child` row. A roll already held in the class is refused (UniqueViolation)."""
     t = school or tenant(conn)
     cls = a_class(conn, section, band, t)
-    child = _only(
-        conn.execute("insert into child (tenant_id, band) values (%s, %s) returning id", (t, band)).fetchone()
-    )
+    child = _only(conn.execute("insert into child (tenant_id) values (%s) returning id", (t,)).fetchone())
+    a_programme(conn, child, band, t)
     conn.execute(
         "insert into enrolment (tenant_id, child_id, class_id, roll_no, from_date, recorded_by)"
         " select %s, %s, %s, %s, y.starts_on, 'tests.rows' from school_class c join academic_year y"

@@ -15,7 +15,7 @@ def _one(c: db.Conn, sql: str, *args) -> uuid.UUID:
 
 def _family(c: db.Conn, t, camp, tag: str, name: str, phones: tuple[str, ...]) -> dict:
     fam = _one(c, "insert into family (tenant_id) values (%s) returning id", t)
-    child = _one(c, "insert into child (tenant_id, band, active) values (%s, 'K2', true) returning id", t)
+    child = _one(c, "insert into child (tenant_id, active) values (%s, true) returning id", t)
     c.execute(
         "insert into pii.child (tenant_id, child_id, first_name, last_name) values (%s, %s, %s, 'Testfamily')",
         (t, child, f"{name}Child"),

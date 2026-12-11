@@ -53,7 +53,7 @@ def a_kid(c, s, family, birthday, *, school_place=True):
     if school_place:
         return fee_rows.a_child(c, s, family, "N", birthday=birthday)
     kid = c.execute(
-        "insert into child (tenant_id, band, active) values (%s, null, true) returning id", (s["tenant"],)
+        "insert into child (tenant_id, active) values (%s, true) returning id", (s["tenant"],)
     ).fetchone()["id"]
     c.execute(
         "insert into pii.child (tenant_id, child_id, first_name, last_name, birthday) values (%s, %s, 'Made', 'Up', %s)",

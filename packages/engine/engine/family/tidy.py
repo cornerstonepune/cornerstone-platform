@@ -16,7 +16,7 @@ class Counts(TypedDict):
     daycare_children_made: int  # open daycare_only lines made into children
     classes_made: list[str]  # labels of the classes made, sorted
     children_enrolled: int  # graded children with no class, now in one
-    children_moved: int  # children whose class or band disagreed with this year's programme
+    children_moved: int  # children whose class grade disagreed with this year's programme
     junk_deleted: int  # inactive children nothing referenced
     refused: NotRequired[
         dict[str, int]
@@ -149,7 +149,7 @@ class _Tidy:
         return None if r["r"]["moved"] else str(r["r"].get("refused", "refused"))
 
     _KIDS = (
-        "select c.id, y.grade_code, y.campus_id, c.band, s.grade_code as class_grade, s.campus_id as class_campus,"
+        "select c.id, y.grade_code, y.campus_id, s.grade_code as class_grade, s.campus_id as class_campus,"
         " s.label, e.roll_no"
         " from child c join year_programme y on y.child_id = c.id and y.academic_year_id = %s"
         " left join enrolment e on e.child_id = c.id and e.to_date is null"
@@ -179,14 +179,12 @@ class _Tidy:
     def fix(self) -> int:
         kids = self.conn.execute(
             self._KIDS
-            + " and e.id is not null and (s.grade_code <> y.grade_code or c.band is distinct from y.grade_code)",
+            + " and e.id is not null and s.grade_code <> y.grade_code",
             (self.this, self.t),
         ).fetchall()
         n = 0
         for k in self._by_name(kids):
-            if k["class_grade"] == k["grade_code"]:  # the band alone: keep the class and the roll
-                label, roll = k["label"], k["roll_no"]
-            elif (
+            if (
                 k["class_campus"] != k["campus_id"]
             ):  # a class on another campus is the office's to move, not ours
                 self._refuse("other_campus")
@@ -232,7 +230,7 @@ def unreferenced(conn: db.Conn, tenant: Any) -> list[Any]:
 
 def run(conn: db.Conn, *, by: str, apply: bool) -> Counts:
     """One transaction on `conn`, rolled back unless `apply`. In order: daycare-only lines become children; graded
-    children with no class are enrolled (classes made as needed); class or band that disagrees with this year's
+    children with no class are enrolled (classes made as needed); a class whose grade disagrees with this year's
     programme is moved to agree; inactive children nothing references are deleted. See ADR 0194."""
     with conn.transaction() as tx:
         t = _Tidy(conn, by)

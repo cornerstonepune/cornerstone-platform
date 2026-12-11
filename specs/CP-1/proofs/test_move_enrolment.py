@@ -56,7 +56,14 @@ def _class(conn, t, campus, year, band="G3"):
 
 
 def _child_in(conn, t, section, class_id, roll, since, band="G3"):
-    child = db.one(conn, "insert into child (tenant_id, band) values (%s, %s) returning id", (t, band))["id"]
+    child = db.one(conn, "insert into child (tenant_id) values (%s) returning id", (t,))["id"]
+    # the child's grade is this year's programme (ADR 0217), on the class's campus
+    conn.execute(
+        "insert into year_programme (tenant_id, child_id, academic_year_id, grade_code, campus_id, intake, set_by,"
+        " recorded_by) select tenant_id, %s, academic_year_id, %s, campus_id, 'new', 'file', %s from school_class"
+        " where id = %s",
+        (child, band, BY, class_id),
+    )
     conn.execute("select enrol_child(%s, %s, %s, %s, %s)", (child, class_id, roll, since, BY))
     return child
 

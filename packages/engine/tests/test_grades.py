@@ -147,7 +147,7 @@ def conn():
 # Every column that holds a grade.
 GRADE_COLUMNS = [
     ("skill", "grade"),
-    ("child", "band"),
+    ("year_programme", "grade_code"),
     ("sheet_template", "band"),
     ("level_rule", "band"),
     ("learning_objective", "band"),
@@ -175,7 +175,10 @@ def test_every_grade_a_row_holds_is_a_key_into_grade(conn):
     t = loaders._tenant(conn)
     for bad in (
         "update skill set grade = 'G11' where rung_code = 'R11'",
-        f"insert into child (tenant_id, band) values ('{t}', 'Grade 3')",
+        f"with k as (insert into child (tenant_id) values ('{t}') returning id) insert into year_programme"
+        " (tenant_id, child_id, academic_year_id, grade_code, campus_id, intake, set_by, recorded_by)"
+        f" select '{t}', k.id, y.id, 'Grade 3', p.id, 'new', 'file', 'a test' from k, academic_year y, campus p"
+        f" where y.tenant_id = '{t}' and p.tenant_id = '{t}' limit 1",
     ):
         with pytest.raises(psycopg.errors.ForeignKeyViolation), conn.transaction():
             conn.execute(bad)
