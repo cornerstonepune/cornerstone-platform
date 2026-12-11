@@ -1,6 +1,8 @@
 # ADR 0218: a website error says what kind it was, never what it says
 
-Date: 2026-12-11 · Status: proposed (live migration waits for Nimish's OK)
+Date: 2026-12-11 · Status: accepted (Nimish OK'd the live migration, 11 Dec 05:02 UTC)
+
+Goal: goals/p2-live-is-watched.yaml
 
 ## Context
 `web_error` (goals/p2-live-is-watched.yaml) keeps the page pattern, the kind and Next's digest only. The digest is found in Vercel's

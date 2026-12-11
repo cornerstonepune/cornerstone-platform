@@ -23,7 +23,7 @@ test("an error a page raises is recorded by its page pattern, as the website's o
   await owner`delete from web_error where route = ${route}`;
 });
 
-test("the record says what kind of error it was, the database's code and the website's own frame, never the message (ADR 0218)", { tag: "@core" }, async () => {
+test("the record says what kind of error it was, the database's code and the website's own frame, never the message (ADR 0218)", async () => {
   const route = `/p2-${randomUUID().slice(0, 8)}/[id]`;
   const e = Object.assign(new Error("Asha Rao has no row"), { name: "PostgresError", code: "57014" });
   e.stack = "PostgresError: Asha Rao has no row\n    at read (/srv/node_modules/postgres/src/connection.js:790:26)\n    at Page (/var/task/apps/web/.next/server/app/(app)/growth/[id]/page.js:1:4321)";
