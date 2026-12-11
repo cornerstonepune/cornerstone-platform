@@ -15,6 +15,12 @@ SKILL = "learning-objective"
 CEILING = 1.3  # a run may spend at most this times its forecast (orchestrator, 18 Nov)
 
 
+def ceiling_of(f: lo_write.Forecast) -> float:
+    """The run's spend ceiling: CEILING times the forecast, never less than one job's worst case (its retry): a one-line
+    run (G3, 11 Dec 2026) forecast ₹4, stopped at ₹5 before its validator's call and wrote nothing."""
+    return max(CEILING * f.inr, f.worst_inr / max(f.jobs, 1))
+
+
 @curriculum_app.command("lo-write")
 def lo_write_(
     grade: str = typer.Option(
@@ -39,12 +45,12 @@ def lo_write_(
         typer.echo(
             f"{', '.join(which) or 'no grade'}: {f.rows} lines to write as {f.jobs} jobs; about {f.calls:.0f} calls, about ₹{f.inr:.0f}"
             f" (₹{f.nearest_inr:.1f} of it the nearest-objective lists), at most ₹{f.worst_inr:.0f} if every job"
-            f" is retried; the run stops at ₹{CEILING * f.inr:.0f} ({CEILING}x)"
+            f" is retried; the run stops at ₹{ceiling_of(f):.0f}"
         )
         if estimate_only or not todo:
             return
         staff_of(conn, by) if write else None
-        ceiling = CEILING * f.inr
+        ceiling = ceiling_of(f)
         ask = spend.capped(
             machines.model_ask(conn, None, stage), conn, {SKILL: skill}, ceiling, spend.started(conn)
         )
