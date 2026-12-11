@@ -12,7 +12,7 @@ import { ClassCountsLine } from "@/components/children/children-table";
 import { childOpened } from "@/components/children/child-panel";
 import { ViewToggle } from "@/components/kanban-board";
 import { requireStaff } from "@/lib/auth";
-import { screensOn, childrenTable } from "@/lib/children-reads";
+import { screensOn, classCounts } from "@/lib/children-reads";
 import { pictureOf } from "@/lib/children-picture";
 import { byRoll } from "@/lib/children-view";
 import { cardsOf, tilesOf } from "@/lib/class-picture";
@@ -50,8 +50,10 @@ export default async function Picture({ params, searchParams }: { params: Promis
     return `/children/${classId}${u.size ? `?${u}` : ""}`;
   };
   const opened = parseOpen(sp.open);
-  const chosen = opened?.kind === "child" ? await childPanelOf({ ...me, email: me.email }, classId, opened.id) : null;
-  const counts = (await childrenTable({ ...me, email: me.email })).counts[classId] ?? { answers: 0, reports: 0 };
+  const [chosen, counts] = await Promise.all([
+    opened?.kind === "child" ? childPanelOf({ ...me, email: me.email }, classId, opened.id) : null,
+    classCounts({ ...me, email: me.email }, p.section),
+  ]);
   const shown = skill ? skill.name : "every skill";
   const tiles = tilesOf(cards).map((t) => ({ id: t.state, n: t.n, line: STATES[t.state].words, tone: scaleTone(t.state) }));
   return (

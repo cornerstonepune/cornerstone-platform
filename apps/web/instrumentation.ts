@@ -7,7 +7,7 @@ export const onRequestError: Instrumentation.onRequestError = async (error, requ
   try {
     const { sql } = await import("./lib/db");
     const { recordError } = await import("./lib/web-errors");
-    await recordError(sql, context.routePath, context.routeType, (error as { digest?: string }).digest ?? null);
+    await recordError(sql, context.routePath, context.routeType, (error as { digest?: string }).digest ?? null, error);
   } catch {
     // ponytail: an error while recording an error is dropped; Vercel's log still has the first.
   }
