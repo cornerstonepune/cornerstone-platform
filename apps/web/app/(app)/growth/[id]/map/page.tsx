@@ -35,7 +35,6 @@ type Props = {
   params: Promise<{ id: string }>;
   searchParams: Promise<Record<string, string | undefined>>;
 };
-const SUBJECT = "NUM"; // the map is maths first (ADR 0197): the subject the questions are linked in
 const LEVELS = ["Easy", "Medium", "Hard", "Advance"];
 
 type Row = MapObjective & {
@@ -76,7 +75,7 @@ export default async function ChildMapPage({ params, searchParams }: Props) {
   if (!child) notFound();
   const [map, unlinked, states, names, days] = await deadline(
     Promise.all([
-      childMap(id, child.band, SUBJECT),
+      childMap(id, child.band),
       unlinkedAnswers(id),
       childStates(),
       misconceptionNames(id),
