@@ -5,7 +5,7 @@ sheet: {subject: NUM, version: 1}  # the subject sheet the shared rows are made 
 mode: write
 writer_model: claude-sonnet-5-5
 validator_model: claude-opus-5-5
-active: false
+active: true
 sources:
   - the framework statements given (NCF-SE, NCERT learning outcomes, Cambridge), by their codes
   - the sibling objectives of the same topic and grade, as "sibling:<code>"
