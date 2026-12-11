@@ -1,6 +1,14 @@
 **Updated:** 2026-12-11 · **By:** "Test every button on every page" thread and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
+## Make papers for a class in one engine call (thread "Test every button on every page", 11 Dec)
+
+- Live walk: /make/G1 took 8 s every load. Cause: lib/queries-make.ts classHome asked the engine once per child
+  (`GET /child/{id}/focus`), each re-reading the class catalogue (shelf._catalog, ~0.5 s, the `drawable_item` ladder).
+- Fix: engine `POST /focus/plans` {week, children, draws} plans every child inside `shelf.one_batch()`; answers
+  equal the per-child route (tests/api/test_focus_plans.py). Local, 14 children: 6.15 s -> 0.38 s.
+- Unverified until live: the /make/<section> time after deploy.
+
 ## Button sweep (thread "Test every button on every page", 11 Dec, claude/project-thread-z09whi)
 - Live read-only walk: 276 distinct pages/tabs/filters, 0 errors (stopped 08:42 IST when live slowed). Parent pages via See as parent: 18/18 load.
 - Nightly on b9674c1 (run 48701641037): 44 browser + ~20 engine failures, CP-1 proof failure; triage in the thread's findings doc.

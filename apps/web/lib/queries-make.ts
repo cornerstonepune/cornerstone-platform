@@ -1,6 +1,6 @@
 import { sql } from "./db";
 import { EVERY_CLASS, inScope, type Scope } from "./scope";
-import { engineGet } from "./engine";
+import { engineSend } from "./engine";
 import { schoolWeek } from "./school-clock";
 import { weekOf } from "./queries-papers";
 
@@ -54,13 +54,10 @@ export async function classHome(section: string, actor: string, week?: string, d
     select c.id, c.roll_no, p.first_name from child_now c, lateral pii.read_child(c.id, ${actor}) p
     where c.active and c.section = ${section}
     order by roll_order(c.roll_no), c.roll_no`;
-  return Promise.all(
-    children.map(async (c) => {
-      const res = await engineGet(`/child/${c.id}/focus?week=${week}&draw=${draws[c.id] ?? 0}`);
-      const proposal = res.ok ? ((await res.json()) as Proposal) : { areas: [], seen: "", approved: null };
-      return { ...c, proposal };
-    }),
-  );
+  // one engine call for the whole class: asked child by child, a class took 8 s on live (11 Dec 2026)
+  const res = await engineSend("/focus/plans", { week, children: children.map((c) => c.id), draws });
+  const plans = res.ok ? ((await res.json()) as Record<string, Proposal>) : {};
+  return children.map((c) => ({ ...c, proposal: plans[c.id] ?? { areas: [], seen: "", approved: null } }));
 }
 
 /** One child, by id, with their class — for a paper a teacher chooses. */
