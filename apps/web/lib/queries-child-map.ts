@@ -27,7 +27,16 @@ export type MapObjective = {
 };
 
 /** The objectives of the child's grade in `subject`, each with its levels' states (none: not seen yet). */
-export async function childMap(child: string, band: string, subject: string): Promise<MapObjective[]> {
+/** The name the school calls the map's subject (subject.label of config `curriculum.scope`.subject), for the page's title. */
+export async function mapSubjectLabel(): Promise<string> {
+  const [r] = await sql<{ label: string | null }[]>`
+    select s.label from config c join subject s on s.tenant_id = c.tenant_id and s.code = c.value ->> 'subject'
+    where c.key = 'curriculum.scope' limit 1`;
+  return r?.label ?? "";
+}
+
+/** The subject the map draws is the curriculum's own (config `curriculum.scope`.subject, ADR 0197: maths first), never a code written here. */
+export async function childMap(child: string, band: string): Promise<MapObjective[]> {
   return sql<MapObjective[]>`
     with s as (select * from graph_objective_states(${child}::uuid)),
     lo as (
@@ -35,7 +44,8 @@ export async function childMap(child: string, band: string, subject: string): Pr
              coalesce(o.unit_ord, o.ord) as own_ord
       from learning_objective o
       left join curriculum_unit u on u.tenant_id = o.tenant_id and u.code = o.unit_code and u.status <> 'retired'
-      where o.band = ${band} and o.subject_code = ${subject} and not o.retired
+      where o.band = ${band} and not o.retired
+        and o.subject_code = (select c.value ->> 'subject' from config c where c.tenant_id = o.tenant_id and c.key = 'curriculum.scope')
     ), units as (  -- a unit's place: the curriculum's, else where its first objective falls
       select unit, coalesce(min(cu_ord), 1000 + dense_rank() over (order by min(code))) as unit_ord from lo group by unit
     )

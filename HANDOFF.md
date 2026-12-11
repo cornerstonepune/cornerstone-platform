@@ -1,7 +1,11 @@
-# HANDOFF
-**Updated:** 2026-12-10 · **By:** B3 children batch, interface spec thread, page speed thread, skill states thread (ADR 0212) and others
+**Updated:** 2026-12-11 · **By:** "Test every button on every page" thread and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
+## Button sweep (thread "Test every button on every page", 11 Dec, claude/project-thread-z09whi)
+- Live read-only walk: 276 distinct pages/tabs/filters, 0 errors (stopped 08:42 IST when live slowed). Parent pages via See as parent: 18/18 load.
+- Nightly on b9674c1 (run 48701641037): 44 browser + ~20 engine failures, CP-1 proof failure; triage in the thread's findings doc.
+- Fixed here: a phone card hid every cell past the fifth, so a `keep` column (Assessments "Check 3 answers") vanished on phones (DataTable adds `keep`, globals.css skips it). CP-1 #6: the Studio's 4 tables named in workflows.json.
+- Click-every-button crawler for a throwaway copy: kept outside the repo (/home/claude/crawl, not committed).
 ## UX batch B3, children + attendance (thread "Redesign children and attendance pages", 10 Dec, claude/project-thread-zidae2)
 - Kit PR: .data-table draws its own frame (Card border was transparent + shadow, so P3 counted outer cells unbordered); folded rail shows names under icons (P7); Column.tip; name chip 32 px in rows. Row height left to B2's PR 1419 (note: 40 px + 6 px padding + 32 px chips = 45 px rows; padding 4 px gets 41).
 - Pages PR next: /children one grid (class sections, ticks -> "Make a paper for them", no pages), class page, child page with tabs, attendance, reports.
