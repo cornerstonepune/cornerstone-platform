@@ -5,9 +5,6 @@ open_enrol as (select * from enrolment where to_date is null or to_date > now():
 live_pay as (select p.* from fee_payment p where p.reverses is null and not exists (select 1 from fee_payment r where r.reverses = p.id)),
 live_charge as (select c.* from fee_charge c where c.kind <> 'reversal' and not exists (select 1 from fee_charge r where r.reverses = c.id))
 select * from (values
-  ('grade: child.band disagrees with this year''s programme',
-     (select count(*) from child c join year_programme yp on yp.child_id = c.id and yp.academic_year_id = (select id from ay)
-      where c.active and c.band is not null and c.band <> yp.grade_code)),
   ('grade: active child with no programme this year',
      (select count(*) from child c where c.active and (select id from ay) is not null
       and not exists (select 1 from year_programme yp where yp.child_id = c.id and yp.academic_year_id = (select id from ay)))),

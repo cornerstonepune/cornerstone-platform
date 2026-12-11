@@ -144,7 +144,6 @@
  "change_log.change_log_table_name_check": "CHECK ((btrim(table_name) <> ''::text))",
  "change_log.change_log_tenant_id_fkey": "FOREIGN KEY (tenant_id) REFERENCES tenant(id) ON DELETE CASCADE",
  "child.child_pkey": "PRIMARY KEY (id)",
- "child.child_tenant_id_band_fkey": "FOREIGN KEY (tenant_id, band) REFERENCES grade(tenant_id, code)",
  "child.child_tenant_id_fkey": "FOREIGN KEY (tenant_id) REFERENCES tenant(id) ON DELETE CASCADE",
  "child_skill_state.child_skill_state_child_id_fkey": "FOREIGN KEY (child_id) REFERENCES child(id) ON DELETE CASCADE",
  "child_skill_state.child_skill_state_kind_check": "CHECK ((kind = ANY (ARRAY['written'::text, 'observed'::text])))",

@@ -1,5 +1,5 @@
 """Issue 590: one access rule. The site's sign-in reads a person's classes and subjects from their open grants (the rule
-the engine already uses), not from the `staff.classes` / `staff.subjects` columns only the old staff editor writes.
+the engine already uses); the `staff.classes` / `staff.subjects` columns the old staff editor wrote are dropped (ADR 0217).
 
 Each test runs in a transaction that is rolled back, so the test database is as it was."""
 
@@ -7,7 +7,6 @@ import uuid
 from contextlib import contextmanager
 from pathlib import Path
 
-import psycopg
 import pytest
 
 from engine.core import db
@@ -70,21 +69,20 @@ def signs_in_with(conn, p):
 
 
 def run_migration(conn):
-    conn.execute(MIGRATION.read_text())
+    """The migration's `staff_list` alone: its one-time backfill read `staff.classes` / `staff.subjects`, which are
+    dropped (ADR 0217); it ran on live, where grants and the old columns agreed for every person (checked 11 Dec 2026)."""
+    text = MIGRATION.read_text()
+    conn.execute(text[: text.index("-- The grants an old entry implied")])
 
 
 @needs_db
-def test_the_sign_in_reads_classes_from_open_grants_and_ignores_the_staff_columns():
+def test_the_sign_in_reads_classes_from_open_grants():
     with school() as conn:
         k, label = a_class(conn)
         p = person(conn)
         grant(conn, p, "class_teacher", k)
         run_migration(conn)
-        # the old editor writes the columns: the sign-in no longer reads them
-        conn.execute(
-            "update staff set classes = %s, subjects = %s where id = %s",
-            (["NOT-A-CLASS"], ["ENG"], p["ask_as"]),
-        )
+        # the grants are the only home of a person's classes: `staff.classes` / `staff.subjects` are gone (ADR 0217)
         assert signs_in_with(conn, p) == ([label], [])
 
 
@@ -139,63 +137,3 @@ def test_a_coordinator_who_also_holds_a_class_grant_is_not_narrowed_by_it():
         run_migration(conn)
         assert signs_in_with(conn, c) == ([], [])
         assert signs_in_with(conn, e)[0] == [label]
-
-
-@needs_db
-def test_the_backfill_gives_each_educator_the_grants_their_old_entry_implied_and_changes_nothing_they_see():
-    with school() as conn:
-        a, la = a_class(conn)
-        b, lb = a_class(conn)
-        c, lc = a_class(conn, "K2")
-        d, ld = a_class(conn)
-        taught = person(conn, classes=[la, lb], subjects=["NUM"])  # two classes, one subject
-        whole = person(conn, classes=[lc])  # a class, no subject
-        had = person(conn, classes=[ld], subjects=["ENG"])
-        grant(conn, had, "subject_educator", d, "ENG")  # already granted: not doubled
-        coordinator = person(conn, role="coordinator")
-        run_migration(conn)
-        n = conn.execute(
-            "select count(*) as n from staff_role_grant where staff_id = %s", (taught["ask_as"],)
-        ).fetchone()["n"]
-        assert n == 2
-        assert signs_in_with(conn, taught) == (sorted([la, lb]), ["NUM"])
-        assert signs_in_with(conn, whole) == ([lc], [])
-        assert (
-            conn.execute(
-                "select role_code from staff_role_grant where staff_id = %s", (whole["ask_as"],)
-            ).fetchone()["role_code"]
-            == "class_teacher"
-        )
-        assert signs_in_with(conn, had) == ([ld], ["ENG"])
-        assert (
-            conn.execute(
-                "select count(*) as n from staff_role_grant where staff_id = %s", (had["ask_as"],)
-            ).fetchone()["n"]
-            == 1
-        )
-        assert signs_in_with(conn, coordinator) == ([], [])
-        # running it again adds nothing
-        before = conn.execute("select count(*) as n from staff_role_grant").fetchone()["n"]
-        run_migration(conn)
-        assert conn.execute("select count(*) as n from staff_role_grant").fetchone()["n"] == before
-
-
-@needs_db
-def test_the_backfill_refuses_rather_than_leave_an_educator_with_fewer_classes():
-    with school() as conn:
-        # a class with no row of its own this year: nothing to grant on, so the migration must stop
-        p = person(conn, classes=["NO-SUCH-CLASS"], subjects=["NUM"])
-        with pytest.raises(psycopg.errors.RaiseException, match="fewer classes"):
-            run_migration(conn)
-        assert p
-
-
-@needs_db
-def test_a_second_class_teacher_in_the_backfill_is_refused_by_the_grant_rule_not_skipped():
-    with school() as conn:
-        k, label = a_class(conn, "K2")
-        first = person(conn)
-        grant(conn, first, "class_teacher", k)
-        person(conn, classes=[label])  # old entry, no subjects: would be a second class teacher
-        with pytest.raises(psycopg.errors.RaiseException, match="one_per_class"):
-            run_migration(conn)
