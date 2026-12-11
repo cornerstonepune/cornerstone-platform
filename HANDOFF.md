@@ -7,7 +7,10 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
   (`GET /child/{id}/focus`), each re-reading the class catalogue (shelf._catalog, ~0.5 s, the `drawable_item` ladder).
 - Fix: engine `POST /focus/plans` {week, children, draws} plans every child inside `shelf.one_batch()`; answers
   equal the per-child route (tests/api/test_focus_plans.py). Local, 14 children: 6.15 s -> 0.38 s.
-- Unverified until live: the /make/<section> time after deploy.
+- Sign-off (/setup/curriculum/sign-off): the question-kind examples read every question of a skill set from the 140 MB
+  item table to order by item_key (12 s on live, G2). Now two ids per kind from item_slim_idx, then read (0.8 s on live,
+  same 112 rows). Examples may be different questions of the same kind.
+- Unverified until live: the /make/<section> and sign-off times after deploy.
 
 ## Button sweep (thread "Test every button on every page", 11 Dec, claude/project-thread-z09whi)
 - Live read-only walk: 276 distinct pages/tabs/filters, 0 errors (stopped 08:42 IST when live slowed). Parent pages via See as parent: 18/18 load.
