@@ -3,7 +3,15 @@
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
 ## Maths lessons (thread "Build maths lessons for G1–G4", 11 Dec)
-- Live: G1 72, G2 58, G3 22, G4 30. Refused 193 (code-only 111, checker-only 74). PR (plan/lesson-sheet-v3): sheet v3 writer notes + run lessons_retry_sample (10 refused, bar 6/10). Then lessons_gN + lessons_sign_drafts_gN after 18:30 UTC (live IO-starved in school hours).
+- Live: G1 72, G2 58, G3 22, G4 30. Refused 193 (code-only 111, checker-only 74). PR 1557 (plan/lesson-sheet-v3): sheet v3 writer notes + run lessons_retry_sample (10 refused, bar 6/10). Then lessons_gN + lessons_sign_drafts_gN after 18:30 UTC (live IO-starved in school hours).
+
+## Class picture first load (thread "Test every button on every page", 11 Dec)
+
+- /children/<class id> took 15 s on a first load on live (1.9 s warm). The page read the whole school's children table
+  (`childrenTable`: every child's states, register, notes, childTable) only for one class's two header counts, after the
+  picture and the chosen child, one after another.
+- Fix: lib/children-reads.ts `classCounts(me, section)` reads childTable for that class alone; the chosen child and the
+  counts load side by side. Unverified until live: the first-load time after deploy.
 
 ## Production-grade bar (thread "Make the platform production grade", 11 Dec, claude/project-thread-sheuuw)
 - Bar: 14 pass/fail lines (doc https://claude.ai/artifact/ErY3RcXX2j9yZkEzZQLFms); live sanctity 23/23 at 0; nightly red since 18 Nov.
