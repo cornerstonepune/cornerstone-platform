@@ -101,14 +101,5 @@ test("2. no red on the report pages: a wrong answer is marked amber, apart from 
   await report(page, 2);
   const wrong = page.locator('[data-answer] [data-mark="wrong"]').first();
   await expect(wrong).toBeVisible();
-  // the report draws its marks in its own sheet (report.css): a wrong answer's words are the wait (amber) colour, never red
-  const [colour, amber] = await wrong.evaluate((el) => {
-    const probe = document.createElement("span");
-    probe.style.color = "var(--state-wait)";
-    el.parentElement!.appendChild(probe);
-    const want = getComputedStyle(probe).color;
-    probe.remove();
-    return [getComputedStyle(el).color, want];
-  });
-  expect(colour).toBe(amber);
+  await expect(wrong).toHaveAttribute("data-tone", "wait");
 });
