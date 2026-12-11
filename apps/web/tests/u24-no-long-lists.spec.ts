@@ -61,7 +61,8 @@ test.afterAll(async () => {
 });
 
 test("a child's page shows their newest papers and opens every one of them on Assessments", async ({ page }) => {
-  await page.goto(`/growth/${kids.Esha}`);
+  // the papers are the child page's Papers tab since the page became a flow of tabs (ADR 0213 B3, PR 1454)
+  await page.goto(`/growth/${kids.Esha}?tab=papers`);
   const papers = page.getByRole("region", { name: "Their papers", exact: true });
   await expect(papers.getByRole("listitem")).toHaveCount(5);
   const all = papers.getByRole("link", { name: "Every paper of this child, 7 in all →" });
