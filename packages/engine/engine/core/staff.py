@@ -91,7 +91,8 @@ def put(conn: db.Conn, person: dict[str, Any]) -> None:
             "update pii.staff set name = %s, password_hash = %s where staff_id = %s",
             (str(person["name"]).strip(), person.get("password") or None, sid),
         )
-    teach(conn, sid, person.get("classes") or [], person.get("subjects") or [])
+    if "classes" in person or "subjects" in person:  # a person given without classes keeps the grants they hold
+        teach(conn, sid, person.get("classes") or [], person.get("subjects") or [])
 
 
 def teach(conn: db.Conn, staff_id: Any, classes: Sequence[str], subjects: Sequence[str]) -> None:

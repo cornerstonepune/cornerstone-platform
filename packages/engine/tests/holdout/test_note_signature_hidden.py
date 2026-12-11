@@ -124,6 +124,7 @@ def test_a_note_is_never_inserted_signed_and_a_signed_note_never_changes(conn, t
     with pytest.raises(psycopg.errors.CheckViolation, match="never deleted"), conn.transaction():
         conn.execute("delete from parent_note where id = %s", (n1["id"],))
     conn.execute("delete from enrolment where child_id = %s", (kid,))
+    conn.execute("delete from year_programme where child_id = %s", (kid,))
     conn.execute("delete from child where id = %s", (kid,))
     assert conn.execute("select 1 from parent_note where id = %s", (n1["id"],)).fetchone() is None
 

@@ -227,6 +227,7 @@ def forget_paper(conn, paper):
     conn.execute("delete from sheet_instance where id = %s", (sheet["i"],))
     conn.execute("delete from sheet_template where id = %s", (sheet["t"],))
     conn.execute("delete from item where id = any(%s)", (items,))
+    conn.execute("delete from year_programme where child_id = %s", (paper["child"],))
     conn.execute("delete from child where id = %s", (paper["child"],))
     conn.execute("set local session_replication_role = origin")
 
@@ -385,7 +386,8 @@ def a_person(conn, email, name="Placeholder Person", role="educator", *, tenant=
             "update pii.staff set name = %s, password_hash = %s, password_set_at = %s where staff_id = %s",
             (name, kept.get("password") or None, kept.get("password_set_at"), had),
         )
-    staff.teach(conn, had, kept.get("classes") or [], kept.get("subjects") or [])
+    if "classes" in kept or "subjects" in kept:  # given without classes: the grants they hold stay
+        staff.teach(conn, had, kept.get("classes") or [], kept.get("subjects") or [])
     return {"email": email, "ask_as": str(had)}
 
 

@@ -13,7 +13,9 @@ create view child_grade with (security_invoker = true) as
 select yp.child_id, yp.tenant_id, yp.academic_year_id, yp.grade_code, yp.campus_id, yp.daycare
 from academic_year y
 join year_programme yp on yp.academic_year_id = y.id
-where internal.school_day(y.tenant_id, now()) between y.starts_on and y.ends_on;
+-- the school's today as `internal.school_day` says it, written out: the website's role may not call `internal` functions
+where (now() at time zone (select c.value #>> '{}' from config c where c.tenant_id = y.tenant_id
+                           and c.key = 'school.time_zone'))::date between y.starts_on and y.ends_on;
 
 do $$ begin
   if exists (select from pg_roles where rolname = 'app_web') then grant select on child_grade to app_web; end if;
