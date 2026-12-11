@@ -78,6 +78,7 @@ export default async function CurriculumPage({ searchParams }: Props) {
     <Screen
       stage=""
       title="Skills and levels"
+      next={{ href: "/my-day", label: "My day" }}
       purpose="Every skill of every grade, with its levels and status. Open one to read what each level asks."
       action={
         // what waits is said once, in the waiting line below with its link; the page's own button is the question bank

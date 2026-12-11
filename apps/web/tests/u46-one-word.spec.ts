@@ -76,7 +76,7 @@ test("the parent reports page says what it lists: reports not up to date, never 
 test("the question bank says what its total counts, beside Curriculum's", async ({ browser }) => {
   const page = await asEducator(browser);
   await page.goto("/library");
-  await expect(page.locator("main")).toContainText("ready, of the skills taught in your classes");
+  await expect(page.locator("main")).toContainText(/questions ready to print, of the bank.s [\d,]+/); // the bank says what its total counts (B2 wording)
   await expect(page.locator("main")).toContainText("Curriculum counts every skill of the grade, taught or not");
   await page.context().close();
 });

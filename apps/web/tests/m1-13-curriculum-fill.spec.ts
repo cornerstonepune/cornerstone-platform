@@ -188,7 +188,7 @@ test("the pages use the tokens and Lucide only: no colour written in, no other i
   ];
   expect(files.length).toBeGreaterThan(4);
   for (const f of files) {
-    const text = readFileSync(f, "utf8").replace(/^\s*\/\/.*$/gm, ""); // a comment may name an issue by its number
+    const text = readFileSync(f, "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, ""); // a comment (line or block) may name an issue by its number
     expect(text, f).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(/);
     expect(text, f).not.toMatch(/from "(react-icons|@heroicons|@phosphor)/);
   }

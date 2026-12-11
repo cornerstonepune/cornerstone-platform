@@ -249,7 +249,8 @@ test("Assessments is a table of aligned columns with the one filter row, and a r
   expect(await breaks(page)).toEqual([]);
   const table = page.locator(".data-table table").first();
   const heads = (await table.locator("thead th").allInnerTexts()).map((h) => h.trim());
-  for (const h of ["Paper", "Day", "Back", "Checked", "Next"]) expect(heads, "columns").toContain(h);
+  // Checked and Signed off are left off while every row shown is 0 (lib/ux-rules.ts visibleColumns: an empty column is not drawn)
+  for (const h of ["Paper", "Day", "Back", "Next"]) expect(heads, "columns").toContain(h);
   // text left, numbers right, a state in the middle: heading and cells together
   const align = async (name: string) => {
     const i = heads.indexOf(name);

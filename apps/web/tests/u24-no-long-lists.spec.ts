@@ -106,7 +106,11 @@ test("the parent reports waiting are narrowed by class", async ({ page }) => {
   await filter.selectOption(chosen);
   await expect(page).toHaveURL(/[?&]class=/);
   await expect(table).toBeVisible();
-  const cells = await page.getByRole("main").locator("table tbody tr:not(.under) td:nth-child(2)").allInnerTexts();
+  // the Class column, found by its heading (the table leads with a tick and the name)
+  const heads = (await table.locator("thead th").allInnerTexts()).map((h) => h.trim());
+  const at = heads.indexOf("Class") + 1;
+  expect(at, "a Class column").toBeGreaterThan(0);
+  const cells = await table.locator(`tbody tr:not(.under) td:nth-child(${at})`).allInnerTexts();
   expect(cells.length).toBeGreaterThan(0);
   expect(new Set(cells).size).toBe(1);
   expect(cells[0]).toContain(chosen);

@@ -140,7 +140,8 @@ test("3. an objective's page shows its whole chain: up to its place, capability 
 });
 
 test("4. Check this week lists the machine-made rows by grade and subject, counted from the tables, and shows no group with none", async ({ page }) => {
-  await page.goto("/setup/curriculum/check");
+  // the list is paged and narrowed by grade tags: G4's rows are under its own tag
+  await page.goto("/setup/curriculum/check?grade=G4");
   const [expected] = await sql<{ n: number }[]>`
     select (
       (select count(*) from activity_objective x join learning_objective lo on lo.tenant_id = x.tenant_id and lo.code = x.lo_code where x.source = 'machine' and not lo.retired and lo.band = 'G4' and lo.subject_code = ${SUBJECT})

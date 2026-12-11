@@ -31,14 +31,19 @@ const owedRow = (page: Page) =>
 
 test("1. a line is corrected once, even from two pages", async ({ page }) => {
   const [one, two] = [page, await page.context().newPage()];
-  for (const p of [one, two]) await p.goto(`/setup/fees/${f.family}`);
-  await owedRow(one).getByLabel("New amount").fill("71000");
-  await owedRow(one).getByLabel("Comment").fill(`first ${TAG}`);
-  await owedRow(one).getByRole("button", { name: "Correct" }).click();
+  for (const p of [one, two]) await p.goto(`/fees/${f.family}`);
+  // a line is changed in three presses (ADR 0185): Change, the new amount and why, Review change, then Confirm change
+  const change = async (p: Page, amount: string, why: string) => {
+    const row = owedRow(p);
+    await row.getByRole("button", { name: "Change" }).click();
+    await row.getByLabel("New amount").fill(amount);
+    await row.getByLabel(/^Why/).fill(why);
+    await row.getByRole("button", { name: "Review change" }).click();
+    await row.getByRole("button", { name: "Confirm change" }).click();
+  };
+  await change(one, "71000", `first ${TAG}`);
   await expect(one.getByText("Corrected.")).toBeVisible();
-  await owedRow(two).getByLabel("New amount").fill("72000");
-  await owedRow(two).getByLabel("Comment").fill(`second ${TAG}`);
-  await owedRow(two).getByRole("button", { name: "Correct" }).click();
+  await change(two, "72000", `second ${TAG}`);
   await expect(two.getByText("That was already done: nothing was changed.")).toBeVisible();
   const lines = await sql<{ amount: string }[]>`
     select amount::text from fee_charge where family_id = ${f.family} and child_id = ${f.arjun} and label in ('2nd instalment', 'Reversal: 2nd instalment')`;
@@ -48,7 +53,7 @@ test("1. a line is corrected once, even from two pages", async ({ page }) => {
 
 test("2. a check is marked checked once, even from two pages", async ({ page }) => {
   const [one, two] = [page, await page.context().newPage()];
-  for (const p of [one, two]) await p.goto(`/setup/fees/${f.family}`);
+  for (const p of [one, two]) await p.goto(`/fees/${f.family}`);
   const region = (p: Page) => p.getByRole("region", { name: "Needs check" });
   await region(one).getByLabel("Comment").fill(`first ${TAG}`);
   await region(one).getByRole("button", { name: "Mark checked" }).click();

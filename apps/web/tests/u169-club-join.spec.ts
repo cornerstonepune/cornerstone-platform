@@ -42,7 +42,9 @@ test("1. a parent sees each child's clubs with their monthly fee and the child's
 
   // one list for the family: a row names its child, then its club
   const taekwondo = page.getByRole("row", { name: new RegExp(`Riya${TAG}.*Taekwondo${TAG}`) });
-  await expect(taekwondo).toContainText("Tue, Thu 3:00–4:00");
+  // the days are a week strip named in full (u180); the times stay in words
+  await expect(taekwondo.getByRole("img", { name: /Tuesday, Thursday/ })).toBeVisible();
+  await expect(taekwondo).toContainText("3:00–4:00");
   await expect(taekwondo).toContainText("₹1,500");
   await expect(taekwondo).toContainText("In it");
   await expect(taekwondo.getByRole("button", { name: `Stop after ${next}` })).toBeVisible();

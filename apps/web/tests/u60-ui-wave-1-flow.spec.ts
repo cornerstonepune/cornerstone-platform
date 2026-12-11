@@ -260,7 +260,7 @@ test("the assessment screen, opened from its row", async ({ page }) => {
 });
 
 test("Curriculum, Maths then English, and Staff and School", async ({ page }) => {
-  await wholePage(page, "/setup/curriculum/skills", /Curriculum/, { chips: true });
+  await wholePage(page, "/setup/curriculum/skills", /Skills and levels/, { chips: true }); // the tab names itself (#1493)
   const maths = await page.locator(".data-table tbody tr").count();
   expect(maths).toBeGreaterThan(0);
   // the filter row says the subject too: its rows are that subject's alone
@@ -272,7 +272,7 @@ test("Curriculum, Maths then English, and Staff and School", async ({ page }) =>
   const cells = await page.locator(`.data-table tbody tr:not(.under) td:nth-child(${column + 1})`).allInnerTexts();
   expect(cells.length).toBeGreaterThan(0);
   for (const cell of cells) expect(cell.trim()).toBe("English");
-  await expect(page.getByRole("heading", { level: 1 }).first()).toHaveText(/Curriculum/);
+  await expect(page.getByRole("heading", { level: 1 }).first()).toHaveText(/Skills and levels/);
   await expect(page.getByText("This page could not load")).toHaveCount(0);
   await tablesRead(page, "/ (English)");
   await wholePage(page, "/setup/staff", /Staff and classes/);

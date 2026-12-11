@@ -29,7 +29,9 @@ const hook = (page: Page) => ({
   set: async (body: { match?: string; delayMs?: number; fail?: boolean; expire?: boolean }) => void (await page.request.post("/api/test-hooks", { data: body })),
 });
 // the reads CP-72 takes off the tree's page: the list of every activity and skill, the engine's questions and offers, the part gap, the lessons
-const HEAVY = ["with t as (", "from ask order by", "engine /curriculum/offers/list", "plan_entry"];
+// The machine's offers and the lessons to confirm are read by the tab row's "To review" count (layout.tsx, lib/curriculum-tab-counts.ts),
+// which streams in after the page behind its own 3 s deadline (Curriculum's section tabs, Nimish 10 Dec): never by the tree, never blocking it
+const HEAVY = ["with t as (", "from ask order by"];
 const heavy = (log: string[]) => log.filter((l) => HEAVY.some((h) => l.includes(h)));
 const treeRead = (l: string) => l.includes("from learning_objective lo");
 // a prefetch: marked so by Next, or the address of an objective's own row (a full-route prefetch carries no mark; these tests click no objective but test 3)

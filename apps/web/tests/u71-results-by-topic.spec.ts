@@ -119,15 +119,17 @@ test("a child's page is a row per topic: level, last score in three signals, sta
   await expect(row).toContainText(topicName);
   await expect(row.locator("[data-label='Level']")).toHaveText("Medium");
   await expect(row).toContainText("2 of 4 right");
-  await expect(row).toContainText("1 wrong with working");
-  await expect(row).toContainText("1 blank");
   await expect(row.locator("[data-status]")).toHaveText("practising");
-  await expect(row).toContainText(`Weakest: ${skillName}, 2 of 4 right`);
-  await page.goto(`/growth/${kids.Bina}`);
-  const bina = page.getByRole("table", { name: "Topics" }).locator(`tr[data-topic="${TOPIC}"]`);
+  // the row is one line (score and day); the topic opened beside it keeps the three signals apart and names the weakest skill
+  await page.goto(`/growth/${kids.Asha}?topic=${TOPIC}`);
+  const opened = page.locator(`[data-topic-open="${TOPIC}"]`);
+  await expect(opened).toContainText("1 wrong with working");
+  await expect(opened).toContainText("1 blank");
+  await expect(opened).toContainText(`Weakest: ${skillName}, 2 of 4 right`);
   // her last 10 answers, the window her state is read from: the first question of her oldest paper falls out of it
   // (goals/gr1-state-from-recent-evidence.yaml)
-  await expect(bina).toContainText(`Strongest: ${skillName}, 9 of 10 right`);
+  await page.goto(`/growth/${kids.Bina}?topic=${TOPIC}`);
+  await expect(page.locator(`[data-topic-open="${TOPIC}"]`)).toContainText(`Strongest: ${skillName}, 9 of 10 right`);
   await expect(page.getByRole("link", { name: "1 answer waiting to be checked: results may change" })).toBeVisible();
   // the move-a-child section still sits on the page
   await expect(page.getByRole("heading", { name: /Grade and class/ })).toBeVisible();

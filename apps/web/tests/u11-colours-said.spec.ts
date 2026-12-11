@@ -142,7 +142,7 @@ test("a grey or empty skill has the check that would place the child, and one cl
   await expect(page.getByRole("button", { name: "Make 3 class assessment papers" })).toBeEnabled();
 
   // a child's own page: the same check, for them alone
-  await page.goto(`/growth/${ids.Bina}`);
+  await page.goto(`/growth/${ids.Bina}?tab=checks`); // the child page's Next checks tab
   const hers = page.getByRole("region", { name: "Checks that would place Bina" });
   await expect(hers.locator('[data-check="ADD.2D2D"]')).toContainText("1 answer so far");
   const href = await hers.locator('[data-check="ADD.2D2D"]').getByRole("link").getAttribute("href");

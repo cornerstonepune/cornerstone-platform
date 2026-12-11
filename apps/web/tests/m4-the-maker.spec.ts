@@ -134,7 +134,7 @@ test("an educator picks the kind, the children and the way, sees every paper, ma
   // and in Assessments, ready to hand out: each copy's next step is to put it in once written on
   await page.goto(`/children/assessments?class=${SECTION}&view=table`);
   await expect(page.locator("tr[data-assessment]")).toHaveCount(1);
-  await expect(page.locator("tr[data-assessment]")).toContainText("Class assessment");
+  await expect(page.locator("tr[data-assessment]")).toContainText("Class"); // the Kind column says the kind short (KIND_SHORT on the Assessments page)
   await expect(page.locator("[data-assessment-next]")).toHaveText(/Upload/);
 });
 
