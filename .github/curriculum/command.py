@@ -857,6 +857,18 @@ RUNS = {
         }
         for n in (1, 2, 3, 4)
     },
+    # Sheet v3 (writer notes for the top refusal causes, 11 Dec): ten objectives the checks refused on 10 Dec, one or more
+    # per cause, written again before the full retry; the bar is 6 of 10 passing with the checks unchanged
+    "lessons_retry_sample": {
+        "spends": True,
+        "commands": [
+            ["engine", "curriculum", "lessons", "--grade", g, "--lo", lo, "--max-rupees", "60", "--stage", "draft"]
+            for g, lo in (
+                ("G2", "LO-G2-0555"), ("G1", "LO-G1-0058"), ("G3", "LO-G3-0950"), ("G2", "LO-G2-N005"), ("G1", "LO-G1-0063"),
+                ("G1", "LO-G1-0030"), ("G3", "LO-G3-0934"), ("G1", "LO-G1-0024"), ("G1", "LO-G1-0038"), ("G3", "LO-G3-0953"),
+            )
+        ],
+    },
     "lessons_sign_g3": {
         "spends": False,
         "commands": [["engine", "curriculum", "lessons-sign", "--grade", "G3", "--by", BY]],

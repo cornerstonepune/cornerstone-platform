@@ -41,3 +41,5 @@ Nimish, 21:44 IST: "lessons - i told you to instill into the database. you have 
 Goal: `test_the_signer_who_read_the_drafts_whole_makes_them_live_and_no_one_else_can`.
 
 Nimish, 10 Dec 23:19 IST: "dont worry about the cap, increases it to 6k if needed- but ensure its done well". `llm.daily_budget_inr` goes from 3000 to 6000 so G1–G4 finish tonight; the lessons budget (₹8,000) and the checker are unchanged.
+
+11 Dec: half the G1–G4 lessons were refused (193 of about 380; 111 by code alone, 74 of them a step over 35 words; 74 by the checker alone, most for children watching instead of handling, or a step that cannot be run). That is the writer, not the checks. Lesson sheet v3 keeps the standard and the second reader's lines word for word and adds "For the writer" notes on those causes, which the second reader is told never to gate on. Drafts ask with it (newest seeded sheet). Run `lessons_retry_sample` writes ten refused objectives again, one or more per cause; the full retry runs only if 6 of 10 pass.
