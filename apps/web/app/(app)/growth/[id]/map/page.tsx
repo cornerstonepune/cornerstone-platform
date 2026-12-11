@@ -264,9 +264,26 @@ export default async function ChildMapPage({ params, searchParams }: Props) {
           </p>
         ) : null}
         <p data-testid="unlinked" className="text-label">
-          {unlinked.n
-            ? `${unlinked.n} of ${name}'s answers (from ${unlinked.papers} paper${unlinked.papers === 1 ? "" : "s"}) are on questions not yet linked to an objective: they count nowhere on this map until their links are signed.`
-            : `Every one of ${name}'s answers is on a question linked to an objective.`}
+          {unlinked.n ? (
+            <>
+              {unlinked.n} of{" "}
+              <EntityLink kind="child" id={id} inside>
+                {name}
+              </EntityLink>
+              &apos;s answers (from {unlinked.papers} paper
+              {unlinked.papers === 1 ? "" : "s"}) are on questions not yet
+              linked to an objective: they count nowhere on this map until
+              their links are signed.
+            </>
+          ) : (
+            <>
+              Every one of{" "}
+              <EntityLink kind="child" id={id} inside>
+                {name}
+              </EntityLink>
+              &apos;s answers is on a question linked to an objective.
+            </>
+          )}
         </p>
       </div>
       {q.lo ? (

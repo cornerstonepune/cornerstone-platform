@@ -126,7 +126,10 @@ export default async function ChildPage({ params, searchParams }: Props) {
   }
   const first = step?.action ? (
     <ActionLink kind="make" primary href={step.action.href}>
-      <EntityText text={step.action.words} name={child.first_name} kind="child" id={id} inside />
+      {/* one flex item: the button's gap must not open between the name and its "’s" */}
+      <span>
+        <EntityText text={step.action.words} name={child.first_name} kind="child" id={id} inside />
+      </span>
     </ActionLink>
   ) : null;
   // the header's action (Nimish, 10 Dec): the home assessment, its own view of the page; the report card and the parent report are tabs

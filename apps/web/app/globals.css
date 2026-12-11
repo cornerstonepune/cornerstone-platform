@@ -1212,7 +1212,22 @@ table.grid tbody tr[data-tone="wait"] td.lead {
 /* On a phone a page under its section's tabs drops the eyebrow: the tab row above already names where it is, and the
    heading stays on the first quarter of the screen (s41). The trail with back and forward stays (ADR 0213 rule 9). */
 @media (max-width: 700px) {
-  div:has(> nav.b-tabs) + div header [data-testid="stage"] {
+  div:has(> nav.b-tabs) + div header [data-testid="stage"],
+  div:has(nav.b-tabs) + header [data-testid="stage"] {
     display: none;
+  }
+}
+
+/* The four ways to make an assessment open under their button as wide as their words, never past the screen's edge: on a
+   phone the buttons wrap inside the card and the card lines up with the button's right edge (u43, no action off-screen). */
+[data-make-ways] {
+  left: 0;
+  width: max-content;
+  max-width: min(48rem, calc(100vw - 2 * var(--space-3)));
+}
+@media (max-width: 700px) {
+  [data-make-ways] {
+    left: auto;
+    right: 0;
   }
 }
