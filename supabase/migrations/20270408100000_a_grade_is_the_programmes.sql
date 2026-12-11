@@ -4,22 +4,45 @@
 
 -- 1. Each child's programme in the school year of the school's today (the year turns on its own on 1 April).
 --    `year_programme` stays the office's record (ADR 0143 item 7: an educator reads none of it and corrects none).
---    This view hands out only the grade, to whoever may read the child: it runs as its owner (no `security_invoker`)
---    and repeats `child`'s own website rule, so an educator sees her own classes' grades, the office every child's,
---    as `child.band` was read. The engine reads every row, as it reads every table.
-create view child_grade as
+--    `child_grade` hands out the grade to whoever may read the child, as `child.band` was read:
+--    - the rows the reader may read in `year_programme` itself (the engine, the office, the founders: every child);
+--    - plus `my_child_grades()`: the grade alone, for each child `child`'s own website rule lets the signed-in person
+--      read (an educator: her own classes' children). It runs as its owner and repeats that rule; signed out, nothing.
+--    Every view applies the reader's rules (`security_invoker`); the function is the one door past them.
+create function public.my_child_grades()
+returns table (child_id uuid, tenant_id uuid, academic_year_id uuid, grade_code text, campus_id uuid, daycare boolean)
+language sql stable security definer set search_path = public, pg_temp as $f$
+  select yp.child_id, yp.tenant_id, yp.academic_year_id, yp.grade_code, yp.campus_id, yp.daycare
+  from academic_year y
+  join year_programme yp on yp.academic_year_id = y.id
+  where yp.tenant_id = (select public.my_tenant())
+    and internal.school_day(y.tenant_id, now()) between y.starts_on and y.ends_on
+    and ((select public.my_reach('children') = 'all')
+         or ((select public.my_reach('children') = 'own')
+             and yp.child_id = any ((select public.my_ids('children', 'child'))::uuid[])))
+$f$;
+revoke all on function public.my_child_grades() from public;
+do $$ begin
+  if exists (select from pg_roles where rolname = 'anon') then
+    revoke all on function public.my_child_grades() from anon, authenticated;
+  end if;
+  if exists (select from pg_roles where rolname = 'app_web') then
+    grant execute on function public.my_child_grades() to app_web;
+  end if;
+  if exists (select from pg_roles where rolname = 'app_engine') then
+    grant execute on function public.my_child_grades() to app_engine;
+  end if;
+end $$;
+
+create view child_grade with (security_invoker = true) as
 select yp.child_id, yp.tenant_id, yp.academic_year_id, yp.grade_code, yp.campus_id, yp.daycare
 from academic_year y
 join year_programme yp on yp.academic_year_id = y.id
--- the school's today as `internal.school_day` says it, written out: a function in a view runs with the reader's rights,
--- and the website's role may not call `internal` functions
+-- the school's today as `internal.school_day` says it, written out: the website's role may not call `internal` functions
 where (now() at time zone (select c.value #>> '{}' from config c where c.tenant_id = y.tenant_id
                            and c.key = 'school.time_zone'))::date between y.starts_on and y.ends_on
-  and (current_user <> 'app_web'
-       or (yp.tenant_id = (select public.my_tenant())
-           and ((select public.my_reach('children') = 'all')
-                or ((select public.my_reach('children') = 'own')
-                    and yp.child_id = any ((select public.my_ids('children', 'child'))::uuid[])))));
+union
+select * from public.my_child_grades();
 
 do $$ begin
   if exists (select from pg_roles where rolname = 'app_web') then grant select on child_grade to app_web; end if;
