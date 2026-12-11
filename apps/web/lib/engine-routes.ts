@@ -109,6 +109,7 @@ export type EngineRoutes = {
   "POST /fees/reminder": { actor: string; family_id: string };
   "POST /fees/reprice": { actor: string; child_id: string; year_label: string; grade_code: string; campus_id: string; daycare: boolean; why: string };
   "POST /fees/statement": { actor: string; file_name: string; text: string };
+  "POST /focus/plans": { week: string; children: string[]; draws?: Record<string, number> };
   "POST /fortnight/move": { actor: string; fortnight_id: string; to_state: string };
   "POST /fortnight/state": { actor: string; fortnight_id: string };
   "POST /graph/nightly": null;

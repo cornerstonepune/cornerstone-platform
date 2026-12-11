@@ -65,8 +65,8 @@ function columns(showClass: boolean, today: string): Column<Row>[] {
     ...(showClass ? [{ key: "class", label: "Class", keep: true, width: "5rem", value: (r: Row) => r.section } satisfies Column<Row>] : []),
     { key: "doing", label: "Skills", keep: true, width: "9rem", tip: "Secure: right on the skill again and again. Practising: right sometimes. Not seen: no answer or note on it yet.", value: (r) => countWords(r.counts), cell: (r) => <Bar c={r.counts} /> },
     // one fact a column (Nimish, 7 Dec): the bar's three counts, each a number under its own heading
-    { key: "secure", label: "Secure", keep: true, num: true, width: "5rem", value: (r) => r.counts.secure, tone: (r) => (r.counts.secure ? "ok" : null) },
-    { key: "practising", label: "Practising", keep: true, num: true, width: "6rem", value: (r) => r.counts.practising, tone: (r) => (r.counts.practising ? "wait" : null) },
+    { key: "green", label: "Secure", keep: true, num: true, width: "5rem", value: (r) => r.counts.secure, tone: (r) => (r.counts.secure ? "ok" : null) },
+    { key: "amber", label: "Practising", keep: true, num: true, width: "6rem", value: (r) => r.counts.practising, tone: (r) => (r.counts.practising ? "wait" : null) },
     { key: "unseen", label: "Not seen", keep: true, num: true, width: "5.5rem", value: (r) => r.counts.unseen },
     { key: "help", label: "Needs help on", width: "8.5rem", value: (r) => r.helpOn, cell: (r) => (r.helpOn ? <span>{r.helpOn}</span> : null) },
     { key: "waiting", label: "Notes waiting", status: true, width: "8rem", value: (r) => r.waiting, cell: (r) => <Waiting n={r.waiting} /> },

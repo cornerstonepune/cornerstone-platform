@@ -6,7 +6,7 @@ requires-python = ">=3.12"
 dependencies = [
     "anthropic>=1.6.0",
     "boto3>=1.35", # Textract: the transcription layer (ADR 0019)
-    "certifi>=2024.8",
+    "certifi>=2026.10.18",  # Dependabot: emSign roots removed
     "fastapi>=0.115",
     "jsonschema>=4.26.0",
     "numpy>=2.0",
@@ -27,7 +27,7 @@ dependencies = [
     "paddlepaddle>=3.3",
     "pillow-heif>=1.8.1",
     "python-multipart>=0.0.32",
-    "pillow>=12.3.0",
+    "pillow>=13.0.0",  # Dependabot: 49 Pillow alerts fixed in 13.0.0 (11 Dec 2026)
     "spylls==0.1.7",
     "ortools>=9.10",
 ]

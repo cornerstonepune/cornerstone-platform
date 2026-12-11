@@ -61,8 +61,8 @@ def level_of(spec, skill, where, learnt):
         if {"op", "a", "b"} <= set(spec):
             got = by_numbers(spec["op"], spec["a"], spec["b"], where)
             # a sum no skill holds is past the ladder's top (5 digits): the hardest straight level
-            return (got, "numbers") if got else ("Hard", "past_ladder")
-        return "Medium", "kind:bare"  # place value, reading a number: no sum to read
+            return (got, "numbers") if got else (placing.STRAIGHT[0], "past_ladder")
+        return placing.STRAIGHT[1], "kind:bare"  # place value, reading a number: no sum to read
     for key, rule in (
         ((kind, skill, _size(spec, where)), "bank:skill+size"),
         ((kind, skill), "bank:skill"),
@@ -70,7 +70,7 @@ def level_of(spec, skill, where, learnt):
     ):
         if learnt.get(key):
             return learnt[key].most_common(1)[0][0], f"{rule}:{kind}"
-    return "Advance", f"default:{kind}"
+    return placing.OTHER, f"default:{kind}"
 
 
 def _where(conn):

@@ -1,5 +1,6 @@
 import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { sql, TENANT_SLUG } from "./db";
+import { secret as authSecret } from "./session-cookie";
 
 // The one-time link that lets a person set their own password: "Forgot your password?", and the first link a new
 // member of staff is sent (goals/auth-email-password.yaml).
@@ -20,8 +21,7 @@ export function tokenHash(token: string): string {
 
 /** The address a request came from, as an HMAC under the site's secret: a limit can count it without it being kept. */
 export function addressMark(address: string): string {
-  const secret = process.env.AUTH_SECRET ?? "";
-  return createHmac("sha256", secret).update(address).digest("hex").slice(0, 32);
+  return createHmac("sha256", authSecret()).update(address).digest("hex").slice(0, 32);
 }
 
 export type Purpose = "reset" | "first";

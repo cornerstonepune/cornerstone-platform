@@ -239,8 +239,19 @@ async function childRows(actor: string, where: ReturnType<typeof inScope>): Prom
 
 /** The children on the roll of the classes a person sees, each name read in their name. A daycare-only child (no grade,
  *  ADR 0159 item 7) is on no class's roll. */
+export type RollChild = Pick<ChildRow, "id" | "roll_no" | "section" | "band" | "first_name">;
+
 export async function childrenOnRoll(actor: string, scope: Scope): Promise<ChildRow[]> {
   return childRows(actor, sql`c.band is not null and ${inScope(scope, sql`c.section`)}`);
+}
+
+/** The same roll, names and places only, for a page that counts nothing (print a worksheet for children). */
+export async function rollNames(actor: string, scope: Scope): Promise<RollChild[]> {
+  // names and places only: the counts `childRows` adds cost seconds for a school's roll (worksheet page 8 s on live, 11 Dec 2026)
+  return sql<RollChild[]>`
+    select c.id, c.roll_no, c.section, c.band, p.first_name
+    from (select * from child_now c where c.active and c.band is not null and ${inScope(scope, sql`c.section`)}) c, lateral pii.read_child(c.id, ${actor}) p
+    order by c.section, roll_order(c.roll_no), c.roll_no`;
 }
 
 /** One child on the roll, the only name read. */
