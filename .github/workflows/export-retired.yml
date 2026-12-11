@@ -1,0 +1,61 @@
+# One-off (ADR 0217 item 3): the `retired` schema's 48 tables are exported before they are dropped. The dump goes to the
+# engine server (~/backups, mode 600), never to GitHub (this repository is public: no artifact, no row in a log). The run
+# restores the dump into a throwaway Postgres and prints, per table, live's row count beside the dump's. Removed again
+# before its branch merges.
+name: export retired
+on:
+  push:
+    branches: [claude/project-thread-gupxe5]
+    paths: [.github/workflows/export-retired.yml]
+jobs:
+  export:
+    runs-on: ubuntu-24.04
+    permissions: { contents: read }
+    services:
+      pg:
+        image: postgres:17
+        env: { POSTGRES_PASSWORD: postgres }
+        ports: ["5499:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 20
+    steps:
+      - name: postgres 17 client
+        run: |
+          sudo apt-get install -y -q postgresql-common >/dev/null
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y >/dev/null
+          sudo apt-get install -y -q postgresql-client-17 >/dev/null
+          /usr/lib/postgresql/17/bin/pg_dump --version
+      - name: a way in to the engine server
+        env:
+          KEY: "${{ secrets.LIGHTSAIL_SSH_KEY }}"
+          HOST: "${{ secrets.LIGHTSAIL_HOST }}"
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/server
+          chmod 600 ~/.ssh/server
+          ssh-keyscan -T 15 "$HOST" >> ~/.ssh/known_hosts 2>/dev/null || true
+      - name: dump, check, copy
+        env:
+          LIVE: "${{ secrets.LIVE_DATABASE_URL }}"
+          HOST: "${{ secrets.LIGHTSAIL_HOST }}"
+        run: |
+          set -euo pipefail
+          B=/usr/lib/postgresql/17/bin
+          LOCAL=postgresql://postgres:postgres@127.0.0.1:5499/postgres
+          F=retired-2026-12-11.dump
+          $B/pg_dump "$LIVE" --schema=retired --no-owner --no-privileges -Fc -f "/tmp/$F"
+          $B/pg_restore -d "$LOCAL" --no-owner --no-privileges "/tmp/$F" 2>&1 | grep -v -i "role\|grant" || true
+          q="select string_agg(format('select %L as t, count(*) as n from retired.%I', tablename, tablename), ' union all ') from pg_tables where schemaname = 'retired'"
+          live_sql=$($B/psql "$LIVE" -At -c "$q")
+          $B/psql "$LIVE" -At -F' ' -c "$live_sql order by 1" > /tmp/live.txt
+          $B/psql "$LOCAL" -At -F' ' -c "$live_sql order by 1" > /tmp/dump.txt
+          echo "tables live: $(wc -l < /tmp/live.txt), in the dump: $(wc -l < /tmp/dump.txt)"
+          paste -d' ' /tmp/live.txt /tmp/dump.txt | awk '{print $1, "live", $2, "dump", $4}'
+          diff /tmp/live.txt /tmp/dump.txt && echo "every table's rows are in the dump"
+          S="ssh -i $HOME/.ssh/server -o ConnectTimeout=15 ubuntu@$HOST"
+          $S 'install -m 700 -d ~/backups'
+          $S "cat > ~/backups/$F && chmod 600 ~/backups/$F" < "/tmp/$F"
+          here=$(sha256sum "/tmp/$F" | cut -d' ' -f1)
+          there=$($S "sha256sum ~/backups/$F" | cut -d' ' -f1)
+          echo "size $(stat -c %s /tmp/$F) bytes; sha256 here $here there $there"
+          [ "$here" = "$there" ] && echo "copied whole to the engine server: ~/backups/$F"
+          $S 'df -h ~ | tail -1'
