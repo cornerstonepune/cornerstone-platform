@@ -28,3 +28,4 @@ Full run 48720594195, shards 2 and 3 (shard 1 still running then). Fixed:
 - Assessments table: the Next step carries its state words as a title ("2 answers to judge").
 - Tests re-pointed to pages the UX batches moved: u36 (colour key on ?tab=checks; Grade and class is a tab; the trail's Back/Forward are not the child's actions), u68 (waits for the notes stat; reads "to judge" from the Next title), u76 (approve on ?tab=home).
 Passed locally on a fresh bin/testdb: u175, u78, u187, u36, u43, u68, u76 (u175 and u78 failed on CI only; watch them on the next full run).
+- u175 on CI: u110 left its year 2039-40 holding today (starts yesterday), so family-rows' "this year" became 2039-40 and its next year 2028-29: the fee children had no 2027-28 grade. u110's afterAll now moves that year off today. Reproduced and fixed locally (u110 then u175).

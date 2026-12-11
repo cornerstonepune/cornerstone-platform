@@ -49,6 +49,9 @@ test.beforeAll(async () => {
     }
 });
 test.afterAll(async () => {
+  // the year held today only for this spec: moved back to its own label's dates, so no later spec reads it as this year
+  // (family-rows takes the newest year that holds today; a year from yesterday left the next year without 2027-28: u175)
+  await sql`update academic_year set starts_on = '2039-06-01', ends_on = '2040-03-31' where label = ${YEAR}`;
   await sql.end();
 });
 
