@@ -268,8 +268,11 @@ def test_an_objective_under_two_skills_or_in_no_unit_has_not_one_home(school):
 def test_an_objective_short_of_questions_at_a_level_passes_only_on_the_gap_list(school):
     c, t = school["c"], school["t"]
     c.execute(
-        "delete from item where tenant_id = %s and difficulty = 'Advance' and item_key in (select item_key"
-        " from item where tenant_id = %s and difficulty = 'Advance' limit 1)",
+        # an Advance question no answer was given to: one that was answered is kept by item_result (the shard's
+        # earlier tests leave answers), and deleting it is refused
+        "delete from item where tenant_id = %s and difficulty = 'Advance' and item_key in (select i.item_key"
+        " from item i where i.tenant_id = %s and i.difficulty = 'Advance' and not exists (select 1 from item_result r"
+        " join item j on j.id = r.item_id where j.item_key = i.item_key) limit 1)",
         (t, t),
     )
     ok, line = goal.run(c, "d5-questions-per-level")
