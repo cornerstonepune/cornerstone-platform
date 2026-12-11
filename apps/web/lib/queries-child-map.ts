@@ -27,6 +27,14 @@ export type MapObjective = {
 };
 
 /** The objectives of the child's grade in `subject`, each with its levels' states (none: not seen yet). */
+/** The name the school calls the map's subject (subject.label of config `curriculum.scope`.subject), for the page's title. */
+export async function mapSubjectLabel(): Promise<string> {
+  const [r] = await sql<{ label: string | null }[]>`
+    select s.label from config c join subject s on s.tenant_id = c.tenant_id and s.code = c.value ->> 'subject'
+    where c.key = 'curriculum.scope' limit 1`;
+  return r?.label ?? "";
+}
+
 /** The subject the map draws is the curriculum's own (config `curriculum.scope`.subject, ADR 0197: maths first), never a code written here. */
 export async function childMap(child: string, band: string): Promise<MapObjective[]> {
   return sql<MapObjective[]>`
