@@ -132,7 +132,7 @@ test("1e. once a question kind is linked to an objective (live), its answers cou
     insert into question_objective (tenant_id, skill_set_code, template, lo_code, status, made_by, checked_by, signed_by, signed_at)
     values (${lo.tenant}, ${SET}, ${A.code}, ${lo.code}, 'live', 'u185 linker', 'u185 checker', ${st.id}, now())
     on conflict do nothing returning id`;
-  test.skip(!link, "this question kind already has a link: its own objective shows instead");
+  expect(link, "this question kind had no link before the test (a link left behind by another test is a fault, not a skip)").toBeTruthy();
   try {
     await page.goto(`${await assessmentPage(page)}/report/2`);
     const part = page.locator(`[data-part="${lo.code}"]`);

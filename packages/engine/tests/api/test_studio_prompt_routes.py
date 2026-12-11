@@ -86,6 +86,13 @@ def _school(conn):
     _in_scope(conn)
     _priced(conn, 1)
     made = studio_rows.a_build(conn)
+    # these tests start from the live sheet alone: a later seeded draft (NUM skill.lesson v2, #1477) would shift every
+    # version number they read. Inside the test's transaction, past the trigger that keeps every version.
+    conn.execute("set local session_replication_role = replica")
+    conn.execute(
+        "delete from prompt_sheet where purpose = 'skill.lesson' and subject = 'NUM' and not active and made_by is null"
+    )
+    conn.execute("set local session_replication_role = origin")
     return made, _lead(conn)
 
 
