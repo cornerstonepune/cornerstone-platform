@@ -20,7 +20,7 @@ from engine.core import db, settings, skill_spec
 from engine.skills import rules, rules_choose
 
 Ask = Callable[[str, dict[str, Any], str], dict[str, Any]]  # (purpose, variables, what it is about) -> reply
-RETRIES = 1  # one retry, naming the failures (the brief); never a loop
+RETRIES = 1  # one retry, naming the failures (the brief); never a loop (a skill may add code-only tries: `code_retries`)
 
 
 class SkillRefusal(Exception):
@@ -104,9 +104,13 @@ def write(skill: dict[str, Any], inputs: dict[str, Any], ask: Ask, about: str = 
     checker is asked about something it was not shown (ADR 0102); the writer is given `inputs` as they are."""
     _check_input(skill, inputs)
     out, failures = Outcome("refused"), "none (a first attempt)"
-    for attempt in range(RETRIES + 1):
+    # `code_retries` (front matter, default 0): further tries for a reply that code alone refused (a count, a field,
+    # its schema). Each is one writer call, no validator; the validator's own retry stays one. Bounded, never a loop.
+    by_code, by_reader = int(skill.get("code_retries", 0)), RETRIES
+    while True:
         reply = ask(skill_spec.purpose(skill["name"]), {"inputs": inputs, "failures": failures}, about)
         out.calls += 1
+        read = False
         if "_refused" in reply:
             faults = [f"the reply was off its schema: {reply['_refused']}"]
             out.attempts.append({"output": None, "faults": faults})
@@ -121,11 +125,18 @@ def write(skill: dict[str, Any], inputs: dict[str, Any], ask: Ask, about: str = 
             if not faults:  # the validator reads only what code has passed
                 faults = validate(skill, shown, reply, ask, about, reference=reference)
                 out.calls += 1
+                read = True
             out.attempts.append({"output": reply, "faults": faults})
         if not faults:
             return Outcome("ok", reply, [], out.calls, out.attempts)
         failures = "\n".join(f"- {f}" for f in faults)
         out.faults = faults
+        if not read and by_code:
+            by_code -= 1
+        elif by_reader:
+            by_reader -= 1
+        else:
+            break
     out.output = out.attempts[-1]["output"]
     return out
 

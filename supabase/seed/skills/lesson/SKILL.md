@@ -5,6 +5,8 @@ sheet: {subject: NUM, version: 1}  # the subject sheet the shared rows are made 
 mode: write
 writer_model: claude-sonnet-5-5
 validator_model: claude-opus-5-5
+# a reply code refuses (a step over 35 words, a field missing) gets two more writer-only tries before it is refused (11 Dec)
+code_retries: 2
 active: false
 # priced by code before a run (skills/spend.py): the case and the lesson (read again by the checker) are long
 est_case_chars: 12000
