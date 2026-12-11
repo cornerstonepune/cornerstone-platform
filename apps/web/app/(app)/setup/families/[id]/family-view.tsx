@@ -29,7 +29,7 @@ export async function FamilyView({ id, family, next }: { id: string; family: Fam
   const label = next?.label ?? "Next year";
   const placed = family.children.filter((c) => c.xg).length;
   const toFix = family.children.length - placed;
-  const takeaway = `${family.children.length} children; next year proposed for ${placed}, ${toFix ? `${toFix} to fix` : "nothing to fix"}.`;
+  const takeaway = `${family.children.length} ${family.children.length === 1 ? "child" : "children"}; next year proposed for ${placed}, ${toFix ? `${toFix} to fix` : "nothing to fix"}.`;
   const phones = family.parents.filter((p) => p.phone).length;
 
   const childColumns: Column<Child>[] = [
@@ -117,7 +117,7 @@ export async function FamilyView({ id, family, next }: { id: string; family: Fam
         <strong>{takeaway}</strong>
       </p>
       <p className={`${MUTED} mb-4`}>
-        {family.parents.length} parents, {phones} with a phone.
+        {family.parents.length} {family.parents.length === 1 ? "parent" : "parents"}, {phones} with a phone.
       </p>
       <section aria-label="Children" className="mb-6">
         <h2 className="mb-2 text-body">Children</h2>

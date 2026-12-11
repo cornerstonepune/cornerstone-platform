@@ -83,9 +83,11 @@ def test_starting_step_6_writes_a_checked_lesson_for_each_objective_waiting_and_
     got = _start(client, lead, made["id"], "lessons")
     assert got.status_code == 202, got.text
     step = _step(client, lead, made["id"], "lessons")
+    # ADR 0202: the seeded lesson prompt has not passed its score (SKILL.md active: false), so with
+    # curriculum.lessons.unscored_drafts on, a lesson the checker passes is kept as an unsigned draft
     assert {a["lo"]: a["status"] for a in step["answers"] if a["lo"] in ("TST-LO-5", "TST-LO-6")} == {
-        "TST-LO-5": "checked",
-        "TST-LO-6": "checked",
+        "TST-LO-5": "draft",
+        "TST-LO-6": "draft",
     }
     assert (step["run"]["state"], step["run"]["done"]) == ("done", 2)
 

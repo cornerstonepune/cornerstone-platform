@@ -14,12 +14,14 @@ import { deadline } from "@/lib/deadline";
 import { childHeader, misconceptionNames } from "@/lib/queries";
 import {
   childMap,
+  mapSubjectLabel,
   objectiveOverTime,
   unlinkedAnswers,
   type MapObjective,
   type ObjectiveDay,
 } from "@/lib/queries-child-map";
 import { reachOf } from "@/lib/reach";
+import { levels } from "@/lib/levels";
 import { needRight } from "@/lib/rights";
 import { childSection, isMine } from "@/lib/scope";
 import { colourState } from "@/lib/state-scale";
@@ -35,8 +37,6 @@ type Props = {
   params: Promise<{ id: string }>;
   searchParams: Promise<Record<string, string | undefined>>;
 };
-const SUBJECT = "NUM"; // the map is maths first (ADR 0197): the subject the questions are linked in
-const LEVELS = ["Easy", "Medium", "Hard", "Advance"];
 
 type Row = MapObjective & {
   at: MapObjective["levels"][number] | undefined;
@@ -71,12 +71,13 @@ export default async function ChildMapPage({ params, searchParams }: Props) {
   if (!isMine(await reachOf(me), await deadline(childSection(id))))
     return <NotYours what="This child's class" />;
   const q = await searchParams;
+  const [{ order: LEVELS }, subjectLabel] = await Promise.all([levels(), mapSubjectLabel()]);
   const level = LEVELS.includes(q.level ?? "") ? q.level : undefined;
   const child = await deadline(childHeader(id, me.email));
   if (!child) notFound();
   const [map, unlinked, states, names, days] = await deadline(
     Promise.all([
-      childMap(id, child.band, SUBJECT),
+      childMap(id, child.band),
       unlinkedAnswers(id),
       childStates(),
       misconceptionNames(id),
@@ -171,7 +172,7 @@ export default async function ChildMapPage({ params, searchParams }: Props) {
   return (
     <Screen
       stage={`Children · ${child.section}`}
-      title={`${name} · Maths map`}
+      title={`${name} · ${subjectLabel ? `${subjectLabel} map` : "Map"}`}
       heading={
         <EntityLink kind="child" id={id}>
           {name}
@@ -189,13 +190,13 @@ export default async function ChildMapPage({ params, searchParams }: Props) {
               n: count("green"),
               line: `of ${rows.length} ${states.colours.green.count_words}`,
               tone: "ok",
-              id: "secure",
+              id: "green",
             },
             {
               n: count("working"),
               line: states.colours.amber.count_words,
               tone: "wait",
-              id: "practising",
+              id: "working",
             },
             {
               n: rows.filter((r) => r.repeating).length,

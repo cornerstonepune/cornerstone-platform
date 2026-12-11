@@ -4,9 +4,17 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
 ## Production-grade bar (thread "Make the platform production grade", 11 Dec, claude/project-thread-sheuuw)
 - Bar: 14 pass/fail lines (doc https://claude.ai/artifact/ErY3RcXX2j9yZkEzZQLFms); live sanctity 23/23 at 0; nightly red since 18 Nov.
-- PR 1 (nightly green, code side): map page reads its subject from live question links (else the lookup-marked subject) and levels from `difficulty`; legacy_levels takes level names from assess/placing; validator price counts the writer's answer it reads; 4 Studio tables named in workflows.json (CP-1 proof 6); bin/check now runs the level/state/subject scanners and the CP-1 owner proof on every PR.
-- Test-side nightly fixes (u185/u200 test.skip, test_curriculum_goal deletes a referenced Advance item) wait for Nimish's OK to push a plan/ branch.
+- PR 1546: legacy_levels and placing name levels from assess; spend counts the writer's answer the checker reads; bin/check runs the level/state scanners + CP-1 owner proof; engine logs one line per request (engine/api/request_log.py). Map page, its query and workflows.json were PR 1545's.
+- PR 1547 (merged): stale engine tests (studio prompt versions, curriculum_lead role, ADR 0202 drafts, d5 FK) and u185/u200 skip -> expect.
+- Next: ~40 stale browser tests on plan/nightly-green-1211; phone cards keep `keep` columns (Assessments' Next).
 
+_Overwritten at the end of every session. Keep under 30 lines. Facts only._
+
+## Button sweep (thread "Test every button on every page", 11 Dec, claude/project-thread-z09whi)
+- Live read-only walk: 276 distinct pages/tabs/filters, 0 errors (stopped 08:42 IST when live slowed). Parent pages via See as parent: 18/18 load.
+- Nightly on b9674c1 (run 48701641037): 44 browser + ~20 engine failures, CP-1 proof failure; triage in the thread's findings doc.
+- Fixed here: a phone card hid every cell past the fifth, so a `keep` column (Assessments "Check 3 answers") vanished on phones (DataTable adds `keep`, globals.css skips it). CP-1 #6: the Studio's 4 tables named in workflows.json.
+- Click-every-button crawler for a throwaway copy: kept outside the repo (/home/claude/crawl, not committed).
 ## UX batch B3, children + attendance (thread "Redesign children and attendance pages", 10 Dec, claude/project-thread-zidae2)
 - Kit PR: .data-table draws its own frame (Card border was transparent + shadow, so P3 counted outer cells unbordered); folded rail shows names under icons (P7); Column.tip; name chip 32 px in rows. Row height left to B2's PR 1419 (note: 40 px + 6 px padding + 32 px chips = 45 px rows; padding 4 px gets 41).
 - Pages PR next: /children one grid (class sections, ticks -> "Make a paper for them", no pages), class page, child page with tabs, attendance, reports.

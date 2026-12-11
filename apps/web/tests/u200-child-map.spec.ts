@@ -62,7 +62,7 @@ test("2. a live link colours its objective with the child's answers; the dialog 
     insert into question_objective (tenant_id, skill_set_code, template, lo_code, status, made_by, checked_by, signed_by, signed_at)
     values (${lo.tenant}, ${SET}, ${A}, ${lo.code}, 'live', 'u200 linker', 'u200 checker', ${st.id}, now())
     on conflict do nothing returning id`;
-  test.skip(!link, "this question kind already has a link");
+  expect(link, "this question kind had no link before the test (a link left behind by another test is a fault, not a skip)").toBeTruthy();
   try {
     await page.goto(`/growth/${child}/map`);
     const row = page.locator(`[data-lo="${lo.code}"]`);
