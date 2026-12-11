@@ -2,6 +2,9 @@
 **Updated:** 2026-12-11 · **By:** production-grade thread and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
+## Maths lessons (thread "Build maths lessons for G1–G4", 11 Dec)
+- Live: G1 72, G2 58, G3 22, G4 30. Refused 193 (code-only 111, checker-only 74). PR (plan/lesson-sheet-v3): sheet v3 writer notes + run lessons_retry_sample (10 refused, bar 6/10). Then lessons_gN + lessons_sign_drafts_gN after 18:30 UTC (live IO-starved in school hours).
+
 ## Production-grade bar (thread "Make the platform production grade", 11 Dec, claude/project-thread-sheuuw)
 - Bar: 14 pass/fail lines (doc https://claude.ai/artifact/ErY3RcXX2j9yZkEzZQLFms); live sanctity 23/23 at 0; nightly red since 18 Nov.
 - PR 1546: legacy_levels and placing name levels from assess; spend counts the writer's answer the checker reads; bin/check runs the level/state scanners + CP-1 owner proof; engine logs one line per request (engine/api/request_log.py). Map page, its query and workflows.json were PR 1545's.
