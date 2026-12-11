@@ -39,7 +39,7 @@ test.beforeAll(async () => {
     select ${tenant}, ${staff}, 'cover_educator', ${klass}, current_date - 1, 'u95 test'
     where not exists (select 1 from staff_role_grant where staff_id = ${staff} and school_class_id = ${klass} and role_code = 'cover_educator')`;
   // the class on her staff entry too, so the children's names are hers to see (staff_sees)
-  await sql`update staff set classes = array(select distinct unnest(coalesce(classes, '{}') || ${[SECTION]}::text[])) where id = ${staff}`;
+  await sql`select test_fixture.teaches(${EDUCATOR.email}, array(select distinct unnest(coalesce((select t.classes from test_fixture.taught t where t.staff_id = ${staff}), '{}') || ${[SECTION]}::text[])))`;
   mine = { klass, staff };
 });
 test.afterAll(async () => {

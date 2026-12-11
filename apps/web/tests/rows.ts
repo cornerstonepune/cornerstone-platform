@@ -259,8 +259,7 @@ export async function forgetPerson(sql: Sql, email: string): Promise<void> {
 
 /** `email` teaches `classes` (class labels) and nothing else of them changes, as the Staff page saves a person. */
 export async function teaches(sql: Sql, email: string, classes: string[]): Promise<void> {
-  await sql`update staff set classes = ${classes}::text[]
-            where id in (select staff_id from pii.staff where email = ${email.trim().toLowerCase()})`;
+  await sql`select test_fixture.teaches(${email}, ${classes}::text[])`;
 }
 
 export type Stored = { name: string; role: string; classes: string[] | null; subjects: string[] | null; password: string | null };
@@ -269,7 +268,8 @@ export type Stored = { name: string; role: string; classes: string[] | null; sub
  *  have none. */
 export async function personAsStored(sql: Sql, email: string): Promise<Stored | undefined> {
   const [me] = await sql<Stored[]>`
-    select p.name, s.role_code as role, s.classes, s.subjects, p.password_hash as password
-    from pii.staff p join staff s on s.id = p.staff_id and s.active where p.email = ${email.trim().toLowerCase()}`;
+    select p.name, s.role_code as role, t.classes, t.subjects, p.password_hash as password
+    from pii.staff p join staff s on s.id = p.staff_id and s.active left join test_fixture.taught t on t.staff_id = s.id
+    where p.email = ${email.trim().toLowerCase()}`;
   return me;
 }

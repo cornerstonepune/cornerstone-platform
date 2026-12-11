@@ -1,6 +1,9 @@
 **Updated:** 2026-12-11 · **By:** "Test every button on every page" thread and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
+## Retire duplicate columns (thread "Retire duplicate columns and old tables", 11 Dec, claude/project-thread-gupxe5, ADR 0217)
+- Step 1 (this PR): engine staff list reads `staff_list`, writes classes as grants (`staff.teach`); `staff_add` stops writing staff.classes/subjects; test fixtures (rows.py, rows.ts, access-fixture.sql `test_fixture.taught`) no longer write the columns.
+- Next: grade readers -> `child_grade`/`year_programme` (year_programme becomes kind children), then one drop migration (child.band, staff.classes/subjects, schema retired after export to engine server ~/backups). register_mark: Nimish's card pending (the Today register writes it).
 ## Button sweep (thread "Test every button on every page", 11 Dec, claude/project-thread-z09whi)
 - Live read-only walk: 276 distinct pages/tabs/filters, 0 errors (stopped 08:42 IST when live slowed). Parent pages via See as parent: 18/18 load.
 - Nightly on b9674c1 (run 48701641037): 44 browser + ~20 engine failures, CP-1 proof failure; triage in the thread's findings doc.

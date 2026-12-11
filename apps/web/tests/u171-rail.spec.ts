@@ -11,7 +11,7 @@ import path from "node:path";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import postgres from "postgres";
 import { createHmac } from "node:crypto";
-import { aClass, aPerson } from "./rows";
+import { aClass, aPerson, teaches } from "./rows";
 import { GROUPS, menu, MINE, SECTIONS, sectionNames, you } from "./menu";
 import { SECTIONS as LINES } from "../lib/menu";
 
@@ -182,14 +182,14 @@ test("8. the groups are read from the person, never stored: no teaching, no Teac
   const { context, page } = await asEducator(browser);
   try {
     // the educator teaches CLASS today; with none, Teaching goes and Leave and Claims stay, in the person's menu
-    await sql`update staff set classes = '{}'::text[] where id in (select staff_id from pii.staff where email = ${EDUCATOR.email})`;
+    await teaches(sql, EDUCATOR.email, []);
     await page.goto("/money");
     expect(await sectionNames(rail(page))).toEqual([]);
     expect(await headings(page)).toEqual([]);
     const box = await you(page);
     for (const name of MINE.educator) await expect(box.getByRole("link", { name, exact: true }), name).toBeVisible();
   } finally {
-    await sql`update staff set classes = ${[CLASS]}::text[] where id in (select staff_id from pii.staff where email = ${EDUCATOR.email})`;
+    await teaches(sql, EDUCATOR.email, [CLASS]);
     await context.close();
   }
 });

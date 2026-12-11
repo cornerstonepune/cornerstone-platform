@@ -6,7 +6,9 @@ import json
 import re
 import uuid
 
-from engine.core import db
+from psycopg.rows import dict_row
+
+from engine.core import db, staff
 from engine.w1_bank import review
 from engine.w3_read import gold
 
@@ -297,14 +299,10 @@ def an_approved_paper(conn, template, child, by, status="printed"):
 
 # ---------------------------------------------------------------------------------------------------------------------
 # The people who sign in, as a test needs them (CP-27 group 4): the one place that knows where the sign-in list is kept.
-# Since group 4 it is the staff tables: `staff` (active, role, classes, subjects) and `pii.staff` (name, email, the
-# password hash and when it was set); the website signs a person in as their `staff.id`. A test never names either.
+# Since group 4 it is the staff tables: `staff` (active, role), `pii.staff` (name, email, the password hash and when it
+# was set) and the classes and subjects a person teaches as `staff_role_grant` rows, read back through `staff_list`
+# (ADR 0217); the website signs a person in as their `staff.id`. A test never names them.
 # Without `tenant`, the tests' own school.
-
-PERSON = (
-    "select s.id, p.email, p.name, s.role_code as role, p.password_hash as password, p.password_set_at,"
-    " s.classes, s.subjects from staff s join pii.staff p on p.staff_id = s.id"
-)
 
 
 def _school(conn, tenant):
@@ -332,7 +330,8 @@ def signin_list(conn, tenant=None):
     """Everyone the sign-in knows, in the order they were put on, each as kept: id (what the website signs them in as),
     email, name, role, password (the hash, if they have one), password_set_at, classes, subjects."""
     found = conn.execute(
-        f"{PERSON} where s.tenant_id = %s and s.active and s.role_code is not null order by s.created_at, s.id",
+        "select l.id, l.email, l.name, l.role, l.password, l.password_set_at, l.classes, l.subjects"
+        " from tenant t cross join lateral staff_list(t.slug) l where t.id = %s",
         (_school(conn, tenant),),
     ).fetchall()
     return [_as_dict(r) for r in found]
@@ -362,14 +361,13 @@ def a_person(conn, email, name="Placeholder Person", role="educator", *, tenant=
             "select staff_id from pii.staff where tenant_id = %s and email = %s", (t, email)
         ).fetchone()
     )
-    values = (role, list(kept.get("classes") or []), list(kept.get("subjects") or []))
     if had is None:
         had = _only(
             conn.execute(
-                "insert into staff (id, tenant_id, campus_id, role_code, classes, subjects)"
+                "insert into staff (id, tenant_id, campus_id, role_code)"
                 " values (coalesce(%s::uuid, gen_random_uuid()), %s,"
-                " (select id from campus where tenant_id = %s order by created_at limit 1), %s, %s, %s) returning id",
-                (kept.get("id"), t, t, *values),
+                " (select id from campus where tenant_id = %s order by created_at limit 1), %s) returning id",
+                (kept.get("id"), t, t, role),
             ).fetchone()
         )
         conn.execute(
@@ -379,14 +377,15 @@ def a_person(conn, email, name="Placeholder Person", role="educator", *, tenant=
         )
     else:
         conn.execute(  # someone taken off and put back is put on the list again, last
-            "update staff set role_code = %s, classes = %s, subjects = %s,"
+            "update staff set role_code = %s,"
             " created_at = case when active then created_at else clock_timestamp() end, active = true where id = %s",
-            (*values, had),
+            (role, had),
         )
         conn.execute(
             "update pii.staff set name = %s, password_hash = %s, password_set_at = %s where staff_id = %s",
             (name, kept.get("password") or None, kept.get("password_set_at"), had),
         )
+    staff.teach(conn, had, kept.get("classes") or [], kept.get("subjects") or [])
     return {"email": email, "ask_as": str(had)}
 
 
@@ -405,10 +404,17 @@ def forget_person(conn, email, tenant=None):
 
 def teaches(conn, email, classes, tenant=None):
     """`email` teaches `classes` (class labels) and nothing else of them changes, as the staff page saves a person."""
-    conn.execute(
-        "update staff set classes = %s where id in (select staff_id from pii.staff where tenant_id = %s and email = %s)",
-        (list(classes), _school(conn, tenant), str(email).strip().lower()),
+    who = (
+        conn.cursor(row_factory=dict_row)
+        .execute(
+            "select p.staff_id, l.subjects from pii.staff p join tenant t on t.id = p.tenant_id"
+            " left join lateral staff_list(t.slug) l on l.id = p.staff_id where p.tenant_id = %s and p.email = %s",
+            (_school(conn, tenant), str(email).strip().lower()),
+        )
+        .fetchone()
     )
+    if who:
+        staff.teach(conn, who["staff_id"], list(classes), who["subjects"] or [])
 
 
 def asking_as(conn, person):
