@@ -107,10 +107,29 @@ def test_a_new_family_gets_its_parent_and_child_placed_for_the_year_they_join(sc
 
 def test_a_parent_phone_on_record_joins_that_family_so_siblings_link(school):
     s = school
-    got = rules.admit(s["c"], _admission(s, phone="9000000001"), by="admissions: x")
-    assert got["family"] == str(s["fam"]) and got["made"]
+    mum = rules.Parent("Made", "Upmother", "9000000001", "", "Mother")
+    got = rules.admit(s["c"], _admission(s, parents=(mum,)), by="admissions: x")
+    assert got["family"] == str(s["fam"]) and got["made"] and got["exceptions"] == []
     assert _count(s, "select count(*) as n from family_child where family_id = %s", s["fam"]) == 2
     assert _count(s, "select count(*) as n from family where tenant_id = %s", s["t"]) == 1
+
+
+def test_an_existing_family_is_never_given_a_parent_or_email_from_the_portal(school):
+    """A stranger's form naming a family's number must not give the stranger's email a parent's sign-in."""
+    s = school
+    stranger = rules.Parent("Some", "Stranger", "9000000001", "stranger@example.com", "Mother")
+    extra = rules.Parent("New", "Dad", "9333333333", "dad@example.com", "Father")
+    got = rules.admit(s["c"], _admission(s, parents=(stranger, extra)), by="x")
+    assert got["family"] == str(s["fam"])
+    assert got["exceptions"] == ["parent_to_confirm", "parent_to_confirm"]
+    assert _count(s, "select count(*) as n from parent where family_id = %s", s["fam"]) == 1
+    assert (
+        _count(
+            s,
+            "select count(*) as n from pii.parent where email = 'stranger@example.com' or phone = '9333333333'",
+        )
+        == 0
+    )
 
 
 def test_an_existing_child_is_matched_by_name_and_birthday_never_made_twice(school):

@@ -21,6 +21,14 @@ handover now and look at the merge again in a month, so the console database tak
    any parent's mobile already on record joins that family (brothers and sisters link); a child is matched by name and
    birthday (active children) and never made twice; two matches, or a child already in another family, go on the
    exceptions list; a household mobile held by another person is not given twice.
+3a. **An existing family gets no parent from the portal** (independent security review, 12 Dec). When the family was
+   found by a number already on record, the portal's parents are never added, and no phone or email is written: a form
+   naming a family's number with a stranger's email would otherwise give the stranger a parent's sign-in. A parent the
+   family already holds is left as it is; anyone else goes on the exceptions list as `parent_to_confirm` (migration
+   `20270409090000`, Families page words "Parent to confirm") and the office adds them on the family page. A new
+   family gets its parents as the import makes them.
+3b. One admission at a time (a transaction lock per school), so two leads for one child never make it twice. A database
+   refusal is kept in `flow_run.error` by its code only: its own words can hold a phone or a name.
 4. **Placed for the year joined.** The form names the school year (this or the next), grade and campus.
    - Next year: one `year_programme` row, intake `new`.
    - This year: this year's row (`new`) and next year's by the one-grade-up rule.

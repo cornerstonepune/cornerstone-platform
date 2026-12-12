@@ -9,6 +9,7 @@ import hmac
 import os
 from datetime import date
 
+import psycopg
 from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel, Field
 
@@ -52,8 +53,8 @@ class Admit(BaseModel):
     by: str = Field(min_length=1, max_length=120)  # who pressed Admit in the portal (their email)
     child: Child
     year: str = Field(pattern=r"^\d{4}-\d{2}$")
-    grade: str | None = None
-    campus: str | None = None
+    grade: str | None = Field(None, max_length=8, pattern=r"^[A-Z0-9]+$")
+    campus: str | None = Field(None, max_length=40)
     daycare: bool = False
     joins_on: date | None = None
     parents: list[Parent] = Field(min_length=1, max_length=3)
@@ -75,15 +76,17 @@ def admit(body: Admit, conn=Depends(get_conn, scope="function")) -> dict:
         joins_on=body.joins_on,
         parents=tuple(rules.Parent(**p.model_dump()) for p in body.parents),
     )
+
+    def run() -> dict:
+        try:
+            return dict(rules.admit(conn, admission, by=f"admissions: {body.by}"))
+        except psycopg.Error as e:  # the database's own words can hold a phone or a name: keep only the code
+            raise RuntimeError(
+                f"the database refused the handover ({e.sqlstate or type(e).__name__})"
+            ) from None
+
     try:
-        result, already = run_idempotent(
-            conn,
-            tenant,
-            FLOW,
-            body.lead,
-            {"lead": body.lead},
-            lambda: dict(rules.admit(conn, admission, by=f"admissions: {body.by}")),
-        )
+        result, already = run_idempotent(conn, tenant, FLOW, body.lead, {"lead": body.lead}, run)
     except rules.Refused as e:
         raise HTTPException(status_code=422, detail=str(e)) from e
     except InProgress as e:

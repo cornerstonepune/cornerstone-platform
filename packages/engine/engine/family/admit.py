@@ -129,6 +129,33 @@ def _place(
     return held != fam
 
 
+def _confirm_parents(run: importer._Run, cells: dict[str, str], fam: Any) -> None:
+    """A family already in the record is never given a parent, a phone or an email from the portal: a form naming one
+    of its numbers could otherwise give a stranger's email a parent's sign-in (ADR 0219 item 3a). A parent the record
+    already holds (same number and name, or same name in the family) is left as it is; anyone else is listed for the
+    office as `parent_to_confirm`, who adds them on the family page if they really are this family's."""
+    for slot in SLOTS:
+        first, last = cells[f"{slot} First Name"], cells[f"{slot} Last Name"]
+        if not first:
+            continue
+        ph = programme.phone(cells[f"{slot} Mobile"])
+        held = (
+            ph
+            and run.conn.execute(
+                "select 1 from pii.parent pp join parent p on p.id = pp.parent_id where pp.tenant_id = %s and pp.phone = %s"
+                " and p.family_id = %s and lower(btrim(pp.first_name)) = %s and lower(btrim(coalesce(pp.last_name, ''))) = %s",
+                (run.t, ph, fam, first.lower(), last.lower()),
+            ).fetchone()
+        )
+        named = run.conn.execute(
+            "select 1 from pii.parent pp join parent p on p.id = pp.parent_id where p.family_id = %s"
+            " and lower(btrim(pp.first_name)) = %s and lower(btrim(coalesce(pp.last_name, ''))) = %s",
+            (fam, first.lower(), last.lower()),
+        ).fetchone()
+        if not held and not named:
+            run.exception("parent_to_confirm", family=fam, first=first, last=last)
+
+
 def admit(conn: db.Conn, a: Admission, *, by: str) -> Admitted:
     """The admission into the record of the school `db.tenant_slug()` names, on `conn` (the caller's transaction).
     Raises `Refused` before writing anything when the year, grade or campus is not the school's."""
@@ -151,8 +178,14 @@ def admit(conn: db.Conn, a: Admission, *, by: str) -> Admitted:
     known = {
         r["id"] for r in conn.execute("select id from pii.family_exception where tenant_id = %s", (run.t,))
     }
+    # one admission at a time: two leads for the same child never both find "no such child" and make it twice
+    conn.execute("select pg_advisory_xact_lock(hashtext(%s))", (f"admissions_admit:{run.t}",))
+    made_before = run.families_new
     (fam,), (two,), _ = run.families([(0, cells)])
-    run.parents(cells, fam)
+    if run.families_new > made_before:
+        run.parents(cells, fam)
+    else:
+        _confirm_parents(run, cells, fam)
     born = run.dates[0][0]
     same = run._named(cells["Child First Name"], cells["Child Last Name"], born)
     child, made = None, False
@@ -168,9 +201,9 @@ def admit(conn: db.Conn, a: Admission, *, by: str) -> Admitted:
     exceptions = [
         r["reason"]
         for r in conn.execute(
-            "select id, reason from pii.family_exception where tenant_id = %s order by created_at, id",
+            "select id, reason, family_id from pii.family_exception where tenant_id = %s order by created_at, id",
             (run.t,),
         )
-        if r["id"] not in known
+        if r["id"] not in known and r["family_id"] in (fam, None)
     ]
     return Admitted(family=str(fam), child=str(child) if child else None, made=made, exceptions=exceptions)
