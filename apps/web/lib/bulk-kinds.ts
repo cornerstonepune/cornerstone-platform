@@ -43,7 +43,7 @@ const CURRICULUM_SPECS: Record<"objectives" | "activities", BulkSpec> = {
     ],
     sample: [
       { grade: "", subject: "English", unit: "Poems to enjoy", title: "Says a short rhyme aloud with expression", code: "", signal: "" },
-      { grade: "", subject: "NUM", unit: "Counting", title: "Counts a group of objects to ten", code: "", signal: "Procedural" },
+      { grade: "", subject: "English", unit: "Listening", title: "Follows a two-step instruction", code: "", signal: "Procedural" },
     ],
   },
   activities: {
@@ -70,7 +70,7 @@ const CURRICULUM_SPECS: Record<"objectives" | "activities", BulkSpec> = {
     ],
     sample: [
       { grade: "", subject: "English", strand: "Reading", name: "Rhyme hunt", code: "", objectives: "", steps: "Read the poem. Children clap on each rhyme. They say a new rhyming word.", materials: "Poem card", level_0: "Finds no rhyme", level_1: "Finds a rhyme with help", level_2: "Finds most rhymes", level_3: "Finds every rhyme and makes a new one" },
-      { grade: "", subject: "NUM", strand: "Number", name: "Counting walk", code: "", objectives: "", steps: "", materials: "Counters", level_0: "", level_1: "", level_2: "", level_3: "" },
+      { grade: "", subject: "English", strand: "Speaking", name: "Show and tell", code: "", objectives: "", steps: "", materials: "One thing from home", level_0: "", level_1: "", level_2: "", level_3: "" },
     ],
   },
 };
