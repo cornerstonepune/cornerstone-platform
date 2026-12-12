@@ -49,13 +49,16 @@ class Kind:
     """One upload. `start(conn, staff_id, rows)` refuses a person who may not use it and returns what every row
     shares (their campuses, the suggestions for the whole file); `one(conn, shared, row)` saves one row and returns
     its verdict's words (`goes`, and anything more the screen shows), or raises `ValueError`, `PermissionError` or
-    `Pending`."""
+    `Pending`. `hint(conn, staff_id, rows)`, when there is one, runs at `check` only and outside its rollback (a
+    model's call is spent, and kept, whatever the rows do): its guess for a row goes on the row as `hint`. `load` has
+    no hints: what the uploader kept comes back in `choice`."""
 
     name: str
     columns: tuple[str, ...]
     required: tuple[str, ...]
     start: Callable[[db.Conn, str, list[Row]], Any]
     one: Callable[[db.Conn, Any, Row], dict[str, Any]]
+    hint: Callable[[db.Conn, str, list[Row]], dict[int, Any]] | None = None
 
 
 def column(name: str) -> str:
@@ -92,12 +95,15 @@ def _one(conn: db.Conn, kind: Kind, shared: Any, row: Row) -> Verdict:
     return {**said, **done, "kind": "ready"}
 
 
-def _run(conn: db.Conn, kind: Kind, staff_id: str, rows: list[Mapping[str, Any]]) -> list[Verdict]:
+def _rows(kind: Kind, rows: list[Mapping[str, Any]]) -> list[Row]:
     if not rows:
         raise ValueError("The file has no rows to save.")
     if len(rows) > MOST_ROWS:
         raise ValueError(f"More than {MOST_ROWS} rows: split the file.")
-    kept = [_row(kind, r) for r in rows]
+    return [_row(kind, r) for r in rows]
+
+
+def _run(conn: db.Conn, kind: Kind, staff_id: str, kept: list[Row]) -> list[Verdict]:
     shared = kind.start(conn, staff_id, kept)
     return [_one(conn, kind, shared, r) for r in kept]
 
@@ -112,15 +118,21 @@ def counts(verdicts: list[Verdict]) -> dict[str, int]:
 
 def check(conn: db.Conn, kind: Kind, staff_id: str, rows: list[Mapping[str, Any]]) -> dict[str, Any]:
     """Every row judged as it would be saved, and nothing kept. → `{rows: [verdict], counts}`."""
+    kept = _rows(kind, rows)
+    if kind.hint:
+        hints = kind.hint(conn, staff_id, kept)
+        for r in kept:
+            r["hint"] = hints.get(r["row"])
     with conn.transaction(force_rollback=True):
-        verdicts = _run(conn, kind, staff_id, rows)
+        verdicts = _run(conn, kind, staff_id, kept)
     return {"rows": verdicts, "counts": counts(verdicts)}
 
 
 def load(conn: db.Conn, kind: Kind, staff_id: str, rows: list[Mapping[str, Any]]) -> dict[str, Any]:
     """Every row saved, or none (`NotSaved`). → `{rows: [verdict], counts}`, every verdict `ready`."""
+    kept = _rows(kind, rows)
     with conn.transaction():
-        verdicts = _run(conn, kind, staff_id, rows)
+        verdicts = _run(conn, kind, staff_id, kept)
         if any(v["kind"] != "ready" for v in verdicts):
             raise NotSaved(verdicts)
     return {"rows": verdicts, "counts": counts(verdicts)}

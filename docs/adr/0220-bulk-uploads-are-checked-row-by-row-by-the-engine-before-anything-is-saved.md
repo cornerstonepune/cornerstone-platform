@@ -24,10 +24,20 @@ Its rules lived in the web; four more uploads that way would copy the forms' rul
 - Each upload has a template (`<page>/upload/template`) whose two sample rows are made up: the repository is public.
 - Stock count: for a person who keeps a store (`stock.keeps`). Catalogue: coordinator or above (`catalogue_category.may_set`); an
   existing item's empty fields are filled, a filled one is left as it is and the row says so; every fill is kept in history.
-- Expenses and curriculum come next on the same runner (expense category suggested from the note; a likely duplicate waits on
-  "Load anyway").
+- Expenses (`/money/upload`): each row is filed by `money_claims.submit_claim`, as the claim form files it, into the same
+  approval queue, without a bill (one is added to the claim afterwards). Date, amount, vendor and note must be filled; the
+  category may be left out. A `Kind` may give a `hint`, worked out at the check outside its rollback: for expenses it is the
+  category suggested from the vendor and note by the school's words (config `money.category_words`, seeded once, then the
+  school's to edit; whole words, a word inside a longer matching one counts for nothing). A note whose words all name one
+  category is sure: the row is ready, its category chosen and changeable in the preview. Any other row waits for a pick from
+  the school's own categories. The save never guesses again: the page sends the chosen category of every row. The approver may
+  still change it. A row with the date, amount and vendor of a claim already recorded, or of a row above it, waits for "Load
+  anyway".
+- A model for the notes the words leave unsure (prompt `expense_category`, scored before it is active, rule 7) is a later
+  change; until it is seeded and active, `expense_category.suggest` asks no model.
+- Curriculum comes next on the same runner.
 
 ## Consequences
 - A rule changed in a domain function changes the upload with it: no second copy to forget.
 - A check costs a full dry run of the rows (500 rows is the bound); the page waits up to two minutes for it.
-- Screen: design/wireframes/SO-bulk-upload.html (drawn, waived for approval by ADR 0142 until Nimish signs it).
+- Screens: design/wireframes/SO-bulk-upload.html, and the Claims page's link to it (S40-money-claims) (drawn, waived for approval by ADR 0142 until Nimish signs it).

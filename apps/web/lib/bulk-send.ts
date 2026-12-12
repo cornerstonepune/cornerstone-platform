@@ -9,7 +9,18 @@ import { EngineDown, engineSendWithin } from "@/lib/engine";
 import { said } from "@/lib/money-queue";
 
 export type RowKind = "ready" | "choice" | "already" | "no";
-export type Verdict = { row: number; cells: Record<string, string>; kind: RowKind; why?: string; goes?: string };
+export type Verdict = {
+  row: number;
+  cells: Record<string, string>;
+  kind: RowKind;
+  why?: string;
+  goes?: string;
+  /** expenses: the category suggested or typed, the school's categories, and the sub-categories each offers */
+  category?: string | null;
+  subcategory?: string | null;
+  options?: string[];
+  subs?: Record<string, string[]>;
+};
 export type CheckState = { id: string; notice?: string; rows?: Verdict[] } | null;
 export type SaveState = { notice?: string; saved?: number } | null;
 export type Kept = FileRow & { choice?: Record<string, string | boolean> };

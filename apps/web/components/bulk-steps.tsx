@@ -9,6 +9,7 @@ import type { CheckState, SaveState } from "@/lib/bulk-send";
 import type { Column } from "@/lib/ux-rules";
 
 type Act<S> = (prev: S, form: FormData) => Promise<S>;
+const EACH: Record<BulkSpec["kind"], string> = { stock: "item counted", catalogue: "item", expenses: "thing paid for" };
 
 // one line a column: its name and whether it must be filled are short and fixed, the words take the rest of the width
 const HELP: Column<Help>[] = [
@@ -22,7 +23,7 @@ export function BulkSteps({ spec, here, check, save }: { spec: BulkSpec; here: s
     <>
       <Section label="Step 1: the template" title="1. Get the template">
         <p className="mb-2">
-          <Link href={`${here}/template`}>Download template (.csv)</Link>: two made-up rows to copy the shape from. One row for each {spec.kind === "stock" ? "item counted" : "item"}.
+          <Link href={`${here}/template`}>Download template (.csv)</Link>: two made-up rows to copy the shape from. One row for each {EACH[spec.kind]}.
         </p>
         <DataTable label="Columns of the template" columns={HELP} rows={spec.help} rowKey={(h) => h.column} wide more={{ page: 1, href: () => here }} />
       </Section>
