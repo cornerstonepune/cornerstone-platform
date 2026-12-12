@@ -46,7 +46,7 @@ async function checkFile(page: Page, address: string, label: string, body: Buffe
   await expect(page.getByRole("region", { name: "Rows in the file" })).toBeVisible();
 }
 const moves = (code: string) =>
-  sql<{ kind: string; quantity: string }[]>`select kind, quantity::text from stock_move where campus_id = ${campus} and material_code = ${code} order by created_at, kind`;
+  sql<{ kind: string; quantity: string }[]>`select kind, quantity::text from stock_move where campus_id = ${campus} and material_code = ${code} order by seq, kind`;
 
 const COUNT_FILE = () =>
   csv([
