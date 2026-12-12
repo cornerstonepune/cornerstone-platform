@@ -117,9 +117,15 @@ def test_the_family_record_stands_on_the_base_alone():
                     f"{f} (family) reaches {g}: Core stands on engine/core alone"
                 )
             elif gcode == "family":
-                assert f in {"engine/cli.py", "engine/cli_school.py"} or code in {"fees", "desk"}, (
-                    f"{f} reaches {g}: only the command line and the School wing open the family record"
-                )
+                # ADR 0219: the admissions portal's one route hands an admitted child to the family record
+                assert f in {
+                    "engine/cli.py",
+                    "engine/cli_school.py",
+                    "engine/api/routes/admissions.py",
+                } or code in {
+                    "fees",
+                    "desk",
+                }, f"{f} reaches {g}: only the command line and the School wing open the family record"
 
 
 def test_the_fee_account_stands_on_core_and_the_base():

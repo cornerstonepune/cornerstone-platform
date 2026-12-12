@@ -1,6 +1,10 @@
 # HANDOFF
-**Updated:** 2026-12-11 · **By:** production-grade thread and others
+**Updated:** 2026-12-12 · **By:** admissions handover thread and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
+
+## Admissions handover (thread "Create console accounts for admitted children", 12 Dec, plan/admissions-handoff, ADR 0219)
+- POST /admissions/admit (own key ADMISSIONS_KEY, once per lead) puts a portal-admitted child into the family record by the importer's rules (engine/family/admit.py). Portal side: cornerstone-admissions Admit form + outbox.
+- Live needs: repository secret ADMISSIONS_KEY, then deploy engine; the same value in the admissions Vercel env. Merge of the two Supabase projects: look again ~12 Jan.
 
 ## Retire duplicate columns (thread "Retire duplicate columns and old tables", 11 Dec, claude/project-thread-gupxe5, ADR 0217)
 - Step 1 (PR 1553, plan/retire-duplicates): grades read this year's year_programme (child_grade view, child_now.band from it; educators get grades through my_child_grades() (child's own website rule), year_programme stays office-only); engine staff list reads `staff_list`, writes classes as grants (`staff.teach`); `staff_add` stops writing staff.classes/subjects; test fixtures (rows.py, rows.ts, access-fixture.sql `test_fixture.taught`) no longer write the columns.
