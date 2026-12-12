@@ -5,6 +5,7 @@ import { FilterBar } from "@/components/filter-bar";
 import { KindTile } from "@/components/kind-tile";
 import Link from "@/components/link";
 import { StatusChip } from "@/components/status-chip";
+import { ActionLink } from "@/components/ui/action";
 import { requireStaff } from "@/lib/auth";
 import { commonWords, searchItems } from "@/lib/catalogue-data";
 import { catalogueAt, countOf, groupName, needsFirst, NEEDS, NEEDS_VALUE, type Group, type Item } from "@/lib/catalogue-words";
@@ -73,6 +74,7 @@ export default async function CataloguePage({ searchParams }: { searchParams: Pr
       title="Catalogue"
       purpose={PURPOSE}
       next={{ href: "/setup", label: "Setup" }}
+      action={can.categorise ? <ActionLink kind="upload" href="/setup/catalogue/upload">Upload items (.csv)</ActionLink> : undefined}
     >
       <FilterBar
         action="/setup/catalogue"

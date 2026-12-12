@@ -1,6 +1,11 @@
 # HANDOFF
-**Updated:** 2026-12-12 · **By:** admissions handover thread and others
+**Updated:** 2026-12-12 · **By:** bulk upload thread, admissions handover thread and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
+
+## Bulk CSV uploads (thread "Add bulk CSV upload to the Cornerstone console", 12 Dec, plan/bulk-upload, ADR 0220)
+- Nimish approved 4 uploads: stock count, catalogue, expenses (category suggested from the note), curriculum objectives + activities.
+- PR 1 (this): engine runner engine/core/bulk.py + bulk_stock.py + bulk_catalogue.py, routes /bulk/{kind}/check|load; pages /stock/upload, /setup/catalogue/upload, each with /template. Drawing SO-bulk-upload not yet approved (`loop approve SO-bulk-upload`).
+- Next: PR 2 expenses (words first, then an inactive `expense_category` prompt; eval on live, activate in a follow-up PR), PR 3 curriculum.
 
 ## Admissions handover (thread "Create console accounts for admitted children", 12 Dec, plan/admissions-handoff, ADR 0219)
 - POST /admissions/admit (own key ADMISSIONS_KEY, once per lead) puts a portal-admitted child into the family record by the importer's rules (engine/family/admit.py). Portal side: cornerstone-admissions Admit form + outbox.

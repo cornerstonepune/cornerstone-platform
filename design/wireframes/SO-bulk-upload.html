@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wireframe: SO-bulk-upload · /stock/upload, /setup/catalogue/upload, /money/upload, /setup/curriculum/upload</title></head>
+<!-- New, ADR 0220. One screen, four places: the same three steps as SO-fee-upload (template, file, check and save), built from the
+     design system's parts (ADR 0153). Built under the SO-* waiver (.loop.json): drawn first, Nimish approves after.
+     Every name, number and item here is made up. -->
+<body style="font-family:system-ui,sans-serif;margin:16px;max-width:1280px">
+<p><small>SO-bulk-upload · one layout for four uploads · laptop 1280 and phone 390</small></p>
+
+<h2>Where it opens</h2>
+<ul>
+  <li>/stock/upload "Upload a stock count" · [link: Upload a count (.csv)] beside Count on /stock · store keepers</li>
+  <li>/setup/catalogue/upload "Upload catalogue items" · [link: Upload items (.csv)] on /setup/catalogue · who may add items</li>
+  <li>/money/upload "Upload expenses" · [link: Upload expenses (.csv)] beside New claim on /money · anyone who may claim</li>
+  <li>/setup/curriculum/upload "Upload curriculum" · [link: Upload (.csv)] on /setup/curriculum · coordinators · two tabs: [Objectives] [Activities]</li>
+</ul>
+
+<hr>
+<p>[link: ← Stock]</p>
+<h1>Upload a stock count</h1>
+<p>One row per item. You see every row checked before anything is saved.</p>
+
+<h2>1. Get the template</h2>
+<p>[link: Download template (.csv)] · the template holds two made-up rows to copy the shape from.</p>
+<p>Each upload's columns (* must be filled):</p>
+<table border="1" cellpadding="4">
+<tr><th>Upload</th><th>Must fill</th><th>May fill</th><th>Matching</th></tr>
+<tr><td>Stock count</td><td>item*, quantity*</td><td>campus (if you keep two stores), minimum, reason</td><td>item by code (MAT-0012) or its catalogue name; each row is a new count, nothing is overwritten</td></tr>
+<tr><td>Catalogue items</td><td>name*, unit*</td><td>code, category, kept_in (class or school), price (₹ for one unit)</td><td>by code, else by name; an existing item gets only its empty fields filled; a new name becomes a new item (it needs a category, or a name whose words name one)</td></tr>
+<tr><td>Expenses</td><td>date*, amount*, vendor*, note* (what it was for)</td><td>category, subcategory, campus</td><td>each row a new claim in the approval queue; a blank category is suggested from the note; same date, amount and vendor as a claim already made asks "Load anyway?"</td></tr>
+<tr><td>Curriculum: objectives</td><td>grade*, subject*, unit*, title*</td><td>code</td><td>with a code: that objective changes; without: a new objective</td></tr>
+<tr><td>Curriculum: activities</td><td>grade*, strand*, name*</td><td>code, objective, steps, level_1, level_2, level_3, materials</td><td>with a code: that activity changes; without: a new activity. A field someone edited on the site is never overwritten</td></tr>
+</table>
+
+<h2>2. Choose the file</h2>
+<p>[file input: "Stock count file (.csv)" · Excel: Save As → CSV. Up to 500 rows.] [button: Check the file]</p>
+<p><small>Refused before any check: "This is not a CSV with the columns item and quantity." · "More than 500 rows: split the file."</small></p>
+
+<h2>3. Check and save</h2>
+<p><strong>38 of 42 rows are ready.</strong> 2 need your choice. 2 can't be saved.</p>
+<p>One slim row of four numbers (each filters the table): [Rows in the file 42] [Ready to save 38] [Need your choice 2] [Can't be saved 2]</p>
+<table style="border-collapse:collapse;width:100%" border="1" cellpadding="6">
+<thead><tr><th>Row</th><th>In the file</th><th>Check</th><th>What it will do</th></tr></thead>
+<tbody>
+<tr><td>2</td><td>Glue stick · 40 · Main</td><td>[green ✓ Ready]</td><td>Counts 40 Glue stick (MAT-0031) at Main</td></tr>
+<tr><td>3</td><td>MAT-0107 · 12 · Main · minimum 5</td><td>[green ✓ Ready]</td><td>Counts 12 Chart paper, minimum 5</td></tr>
+<tr><td>5</td><td>Sparkle tape · 6</td><td>[red ! Can't be saved] No item called Sparkle tape in the catalogue: add it there first</td><td>—</td></tr>
+<tr><td>7</td><td>Crayons · 3 · Main</td><td>[red ! Can't be saved] 3 counted, 30 in the books. Say why they differ (reason column)</td><td>—</td></tr>
+</tbody></table>
+
+<p>Expenses only: the category column of the table.</p>
+<table style="border-collapse:collapse;width:100%" border="1" cellpadding="6">
+<thead><tr><th>Row</th><th>In the file</th><th>Check</th><th>Category</th></tr></thead>
+<tbody>
+<tr><td>2</td><td>04-12-2026 · ₹1,240 · Sharma Stores · "chart paper and glue for G2 art"</td><td>[green ✓ Ready] Suggested from the note</td><td>[select: Stationery &amp; art supplies ▾] [select: subcategory ▾]</td></tr>
+<tr><td>3</td><td>05-12-2026 · ₹600 · Ramesh · "fixed tap in K1 washroom"</td><td>[green ✓ Ready] Suggested from the note</td><td>[select: Repairs &amp; maintenance ▾] [select: Plumber ▾]</td></tr>
+<tr><td>4</td><td>05-12-2026 · ₹350 · Ravi · "misc"</td><td>[amber ? Pick the category] The note does not say clearly</td><td>[select: Pick the category… ▾]</td></tr>
+<tr><td>6</td><td>06-12-2026 · ₹450 · Neev Tea · "staff tea"</td><td>[amber ? Already recorded?] Same date, amount and vendor as a claim made on 06-Dec</td><td>Staff welfare &amp; hospitality [checkbox: Load anyway]</td></tr>
+</tbody></table>
+
+<p>Nothing is saved until you press Save. Rows that can't be saved stay out; [link: download them as .csv] to fix and upload again.
+  [primary: Save 38 rows]</p>
+<p>Done: "38 rows saved." with what each did in one line ("38 items counted at Main", "12 items added, 30 filled", "20 claims sent for approval",
+  "4 objectives added, 2 changed") and a link back. Refused at save (a row changed since the check): "Nothing was saved: row 7 no longer passes.
+  Check the file again."</p>
+</body></html>

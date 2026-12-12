@@ -60,6 +60,8 @@ export type EngineRoutes = {
   "POST /bank/proposal/{proposal_id}/decide": { verdict: "remove" | "keep" | "adopt" | "reject"; by: string; note?: string };
   "POST /bank/review": { skill_set: string; difficulty: string; reviewer: "pedagogy_review" | "language_review" };
   "POST /bank/story/shape": { story: string };
+  "POST /bulk/{name}/check": { actor: string; rows: { row: number; cells: Record<string, string>; choice?: Record<string, string | boolean> }[] };
+  "POST /bulk/{name}/load": { actor: string; rows: { row: number; cells: Record<string, string>; choice?: Record<string, string | boolean> }[] };
   "POST /capture/correct": { result_id: string; human_read: string; by: string; once?: boolean };
   "POST /capture/mistake": { result_id: string; code: string; by: string; proposed?: unknown[][] };
   "POST /capture/trusted": null;
