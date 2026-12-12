@@ -2,6 +2,8 @@
 
 Date: 2026-12-12 · Status: accepted (Nimish, 12 Dec 04:47 UTC: "Handoff now, merge later")
 
+Goal: none — a handover Nimish chose on a decision card, proved by `packages/engine/tests/test_admissions_admit.py`.
+
 ## Context
 Admissions runs as its own app with its own Supabase project (cornerstone-admissions). When the admissions team marks a
 child Admitted, the office had to type the family into the console again. Nimish (12 Dec): an admitted child's account
