@@ -529,6 +529,7 @@ DESK_SETTINGS = (
     "CHATWOOT_INBOX_ID",
     "CHATWOOT_WEBHOOK_SECRET",
     "DESK_SIGN_IN_URL",
+    "ADMISSIONS_KEY",  # ADR 0219: the admissions handover's key, carried the same way
 )
 
 

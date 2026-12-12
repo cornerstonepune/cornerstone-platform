@@ -38,6 +38,7 @@ const REASON: Record<string, [string, string]> = {
   name_matches_two: ["Name matches two", "The name matches two children. Open the family and check which child this is."],
   not_in_file: ["Not in the file", "The child is not in the file. Check whether they have left, or add them to the family."],
   two_families: ["In two families", "The child appears under two families. Open both and keep the right one."],
+  parent_to_confirm: ["Parent to confirm", "Admissions named this parent for a family already here. Add them on the family page only if they really are this family's parent."],
 };
 const person = (first: string | null, last: string | null) => [first, last].filter(Boolean).join(" ");
 const words = (grade: string | null, campus: string | null) => [grade, campus].filter(Boolean).join(" ");

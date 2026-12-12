@@ -152,19 +152,20 @@ jobs:
           CHATWOOT_INBOX_ID: "${{ secrets.CHATWOOT_INBOX_ID }}"
           CHATWOOT_WEBHOOK_SECRET: "${{ secrets.CHATWOOT_WEBHOOK_SECRET }}"
           DESK_SIGN_IN_URL: "${{ secrets.DESK_SIGN_IN_URL }}"
+          ADMISSIONS_KEY: "${{ secrets.ADMISSIONS_KEY }}"  # ADR 0219: opens POST /admissions/admit only
         # As the model key above (ADR 0147): each setting the parent desk reads goes from its repository secret into .env, the
         # line and its value over ssh on stdin, never on a command line. A secret not set leaves the server's own line alone.
         # DESK_SEND (sending to parents) and CHATWOOT_CLASS_TEAMS are not here: they stay as set by hand on the server.
         run: |
           S="ssh -i $HOME/.ssh/server -o ConnectTimeout=15 ubuntu@$HOST"
-          for n in CHATWOOT_URL CHATWOOT_ACCOUNT_ID CHATWOOT_API_TOKEN CHATWOOT_INBOX_ID CHATWOOT_WEBHOOK_SECRET DESK_SIGN_IN_URL; do
+          for n in CHATWOOT_URL CHATWOOT_ACCOUNT_ID CHATWOOT_API_TOKEN CHATWOOT_INBOX_ID CHATWOOT_WEBHOOK_SECRET DESK_SIGN_IN_URL ADMISSIONS_KEY; do
             if [ -n "${!n}" ]; then
               printf '%s=%s' "$n" "${!n}" | $S 'l=$(cat); k=${l%%=*}; f=~/assessment-engine/.env
                 { grep -v "^$k=" "$f"; printf "%s\n" "$l"; } > "$f.tmp"
                 chmod 600 "$f.tmp" && mv "$f.tmp" "$f"'
             fi
             $S "grep -q '^$n=.' ~/assessment-engine/.env" \
-              || echo "::warning::the server has no $n: the parent desk is off. Add the repository secret $n, then run deploy engine by hand."
+              || echo "::warning::the server has no $n: the parent desk (or, for ADMISSIONS_KEY, the admissions handover) is off. Add the repository secret $n, then run deploy engine by hand."
           done
       - name: wait for curriculum commands
         if: steps.plan.outputs.go == 'yes'

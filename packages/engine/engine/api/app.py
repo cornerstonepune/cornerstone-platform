@@ -16,6 +16,7 @@ from psycopg.errors import DeadlockDetected, LockNotAvailable
 from engine.api.idempotency import InProgress
 from engine.api.request_log import RequestLog
 from engine.api.routes import (
+    admissions,
     approve,
     assessment_note,
     attendance,
@@ -133,6 +134,7 @@ app.include_router(money_claims.keyed)
 app.include_router(fees.keyed)
 app.include_router(desk.keyed)
 app.include_router(desk.hook)
+app.include_router(admissions.router)
 app.include_router(money_queue.keyed)
 app.include_router(money_rules.keyed)
 app.include_router(stock.keyed)
