@@ -128,6 +128,17 @@ def check(conn: db.Conn, kind: Kind, staff_id: str, rows: list[Mapping[str, Any]
     return {"rows": verdicts, "counts": counts(verdicts)}
 
 
+def may(conn: db.Conn, kind: Kind, staff_id: str) -> bool:
+    """Whether `staff_id` may use this upload at all, so the screen says so before a file is chosen: the kind's own
+    `start` asked, inside a transaction it always rolls back."""
+    try:
+        with conn.transaction(force_rollback=True):
+            kind.start(conn, staff_id, [])
+    except PermissionError:
+        return False
+    return True
+
+
 def load(conn: db.Conn, kind: Kind, staff_id: str, rows: list[Mapping[str, Any]]) -> dict[str, Any]:
     """Every row saved, or none (`NotSaved`). → `{rows: [verdict], counts}`, every verdict `ready`."""
     kept = _rows(kind, rows)

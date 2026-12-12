@@ -35,9 +35,18 @@ Its rules lived in the web; four more uploads that way would copy the forms' rul
   anyway".
 - A model for the notes the words leave unsure (prompt `expense_category`, scored before it is active, rule 7) is a later
   change; until it is seeded and active, `expense_category.suggest` asks no model.
-- Curriculum comes next on the same runner.
+- Curriculum (`/setup/curriculum/upload`, two tabs: Objectives and Activities; the Upload tab on Curriculum's row of tabs):
+  only a coordinator (`educator_gate.sees_all`, the same gate as editing the curriculum, CP-70), asked before a file is chosen
+  (`POST /bulk/{kind}/may`, the kind's own `start` in a rolled-back transaction). Objectives need grade, subject, unit and title;
+  activities need grade, subject, strand and name, and may be tied to one to three objectives by code. A row with no code is new
+  and gets the next upload code of its grade, `LO-<grade>-U###` or `ACT-<grade>-U###`: a run of numbers no loader, ledger or
+  machine writer uses, so a reload never meets it. A new objective is a person's (`source = 'person'`) and a new activity's
+  history names the coordinator, so a reload never changes either. A row that names a code fills only the empty fields of what
+  is there, each fill one history row; a field that holds something else is left (it is changed on its own page, where the
+  change can be read and undone) and the row says so. The same title (objective, same grade and subject) or name (activity,
+  same grade) waits for "Load anyway". Titles and words keep the school's rule on words (`school_words`).
 
 ## Consequences
 - A rule changed in a domain function changes the upload with it: no second copy to forget.
 - A check costs a full dry run of the rows (500 rows is the bound); the page waits up to two minutes for it.
-- Screens: design/wireframes/SO-bulk-upload.html, and the Claims page's link to it (S40-money-claims) (drawn, waived for approval by ADR 0142 until Nimish signs it).
+- Screens: design/wireframes/SO-bulk-upload.html, the Claims page's link to it (S40-money-claims) and Curriculum's Upload tab (drawn, waived for approval by ADR 0142 until Nimish signs it).

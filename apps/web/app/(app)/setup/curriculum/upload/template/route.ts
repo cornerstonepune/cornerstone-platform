@@ -1,0 +1,17 @@
+import { requireStaff } from "@/lib/auth";
+import { columnsOf, SPECS } from "@/lib/bulk-kinds";
+import { toCsv } from "@/lib/csv";
+import { grades } from "@/lib/queries";
+import { requireRight } from "@/lib/rights";
+
+/** The objectives template: its columns and two made-up rows. */
+export async function GET(): Promise<Response> {
+  if (!(await requireRight("curriculum"))) return new Response("Not yours to open.", { status: 403 });
+  await requireStaff();
+  const spec = SPECS.objectives;
+  // The made-up rows take a grade the school has, a middle one, so no file names one (test_grades).
+  const list = (await grades()).list;
+  const grade = list[Math.floor(list.length / 2)]?.code ?? "";
+  const sample = spec.sample.map((row) => ({ ...row, grade }));
+  return new Response(toCsv(columnsOf(spec), sample), { headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": 'attachment; filename="objectives-template.csv"' } });
+}

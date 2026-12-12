@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { requireStaff } from "@/lib/auth";
 import { columnsOf, requiredOf, SPECS, type BulkKind } from "@/lib/bulk-kinds";
 import { readRows, type FileRow } from "@/lib/csv";
-import { EngineDown, engineSendWithin } from "@/lib/engine";
+import { EngineDown, engineSend, engineSendWithin } from "@/lib/engine";
 import { said } from "@/lib/money-queue";
 
 export type RowKind = "ready" | "choice" | "already" | "no";
@@ -26,6 +26,17 @@ export type SaveState = { notice?: string; saved?: number } | null;
 export type Kept = FileRow & { choice?: Record<string, string | boolean> };
 
 const NO_FILE = "Choose the file first: a .csv, as the template is.";
+
+/** Whether this person may use the upload at all, by the engine's own rule, asked before a file is chosen; null when the engine does not answer. */
+export async function mayBulk(kind: BulkKind, email: string): Promise<boolean | null> {
+  try {
+    const res = await engineSend(`/bulk/${kind}/may`, { actor: email });
+    return res.ok ? ((await res.json()) as { may: boolean }).may : null;
+  } catch (e) {
+    if (e instanceof EngineDown) return null;
+    throw e;
+  }
+}
 
 /** Every row of the file, as the engine would save it; nothing is kept. */
 export async function checkBulk(kind: BulkKind, form: FormData): Promise<CheckState> {
