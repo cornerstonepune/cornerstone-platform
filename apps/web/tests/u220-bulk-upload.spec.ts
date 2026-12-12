@@ -163,7 +163,9 @@ test("6. an educator sees no upload link on the Catalogue and is refused at the 
   await page.goto("/setup/catalogue");
   await expect(page.getByRole("link", { name: "Upload items (.csv)" })).toHaveCount(0);
   await page.goto("/setup/catalogue/upload");
-  await expect(page.getByRole("heading", { level: 1, name: "Not for you" })).toBeVisible();
+  // An educator holds no setup right, so the page sends them to the refusal page, as every Setup page does.
+  await expect(page).toHaveURL(/\/refused\?right=setup$/);
   await expect(page.getByLabel("Catalogue file (.csv)")).toHaveCount(0);
+  expect((await page.request.get("/setup/catalogue/upload/template")).status()).toBe(403);
   await page.context().close();
 });
