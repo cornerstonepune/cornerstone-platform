@@ -2,7 +2,7 @@
 // Pure, so a page, its template and its server actions read one list. The engine keeps every rule of a row (packages/engine/engine/core/bulk_*.py);
 // these columns are the engine's, in its order, and the ones that must be filled come first. The repository is public: no row here is a real one.
 
-export type BulkKind = "stock" | "catalogue";
+export type BulkKind = "stock" | "catalogue" | "expenses";
 
 export type Help = { column: string; needed: boolean; words: string };
 
@@ -59,6 +59,28 @@ export const SPECS: Record<BulkKind, BulkSpec> = {
     sample: [
       { name: "Glue stick", unit: "piece", code: "", category: "Stationery & art supplies", kept_in: "class", price: "25" },
       { name: "Chart paper", unit: "sheet", code: "", category: "Stationery & art supplies", kept_in: "school", price: "12" },
+    ],
+  },
+  expenses: {
+    kind: "expenses",
+    title: "Upload claims",
+    purpose: "File many claims at once from a spreadsheet: the category is suggested from your note, and every row is checked before anything is filed.",
+    back: { href: "/money", label: "Claims" },
+    stage: "Money",
+    file: "Claims file (.csv)",
+    done: ["claim filed", "claims filed"],
+    help: [
+      { column: "date", needed: true, words: "The day you paid: 03-12-2026, 3/12/26 or 3 Dec 2026" },
+      { column: "amount", needed: true, words: "Rupees paid: 450, ₹450 or 1,200.50" },
+      { column: "vendor", needed: true, words: "Who was paid: the shop or the person" },
+      { column: "note", needed: true, words: "What it was for, in your words; the category is suggested from it" },
+      { column: "category", needed: false, words: "One of the school's categories, when you want to say it yourself" },
+      { column: "subcategory", needed: false, words: "One offered under that category" },
+      { column: "campus", needed: false, words: "Which campus it was for, when you file for more than one" },
+    ],
+    sample: [
+      { date: "01-12-2026", amount: "450", vendor: "Shree Stationers", note: "Chart paper and crayons for the art corner", category: "", subcategory: "", campus: "" },
+      { date: "02-12-2026", amount: "1,200", vendor: "Ramesh (plumber)", note: "Plumber fixed the leaking tap in the washroom", category: "", subcategory: "", campus: "" },
     ],
   },
 };

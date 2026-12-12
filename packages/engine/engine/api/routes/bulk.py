@@ -10,11 +10,11 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
 from engine.api.deps import get_conn, require_engine_key
-from engine.core import bulk, bulk_catalogue, bulk_stock, signer
+from engine.core import bulk, bulk_catalogue, bulk_expense, bulk_stock, signer
 
 keyed = APIRouter(prefix="/bulk", dependencies=[Depends(require_engine_key)])
 
-KINDS: dict[str, bulk.Kind] = {k.name: k for k in (bulk_stock.KIND, bulk_catalogue.KIND)}
+KINDS: dict[str, bulk.Kind] = {k.name: k for k in (bulk_stock.KIND, bulk_catalogue.KIND, bulk_expense.KIND)}
 
 
 class Row(BaseModel):

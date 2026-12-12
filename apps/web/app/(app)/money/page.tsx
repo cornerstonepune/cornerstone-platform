@@ -61,9 +61,14 @@ export default async function MyClaims({ searchParams }: { searchParams: Promise
     { id: "paid", n: count((c) => c.status === "paid"), line: "paid" },
   ].filter((s) => s.n > 0);
   const new_ = (
-    <ActionLink kind="make" primary href="/money/new" data-new-claim>
-      New claim
-    </ActionLink>
+    <>
+      <ActionLink kind="make" primary href="/money/new" data-new-claim>
+        New claim
+      </ActionLink>
+      <ActionLink kind="upload" href="/money/upload">
+        Upload claims (.csv)
+      </ActionLink>
+    </>
   );
   return (
     <Screen stage="Money" title="Claims" purpose="Each claim you filed, and where it stands." action={new_} next={null} panel={<DetailPanel open={opened ? claimPanel(opened, arrived, q.tab) : null} summary={{ title: "My claims", stats }} />}>

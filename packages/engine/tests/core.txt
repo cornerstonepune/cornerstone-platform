@@ -145,3 +145,8 @@ tests/test_one_clock.py::test_the_zone_is_named_once_in_the_seed_and_nowhere_in_
 tests/test_settings.py::test_every_setting_is_read_through_one_reader
 tests/test_deploy.py::test_the_deploy_waits_for_every_command_the_workflows_start_in_the_engine
 tests/test_guide.py::test_every_button_the_guide_quotes_exists_in_the_app
+# 14. Bulk uploads (ADR 0220): a file is checked row by row and saved whole or not at all; a claim's category is suggested from its
+# note, and a row nothing is sure of waits for a pick
+tests/api/test_bulk_routes.py::test_a_stock_count_is_checked_row_by_row_and_saved_whole
+tests/test_bulk_expense.py::test_a_clear_note_is_filed_with_the_suggested_category
+tests/test_bulk_expense.py::test_a_vague_note_waits_for_the_uploaders_pick

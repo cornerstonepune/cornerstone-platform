@@ -3,6 +3,7 @@
 // The upload form every bulk upload shares (SO-bulk-upload, ADR 0220): choose the file, see every row checked, then save the rows that are ready
 // and the ones the person chose. The engine judges each row (lib/bulk-send.ts); this only shows the verdicts and sends back what was kept.
 import { useActionState, useState } from "react";
+import { CategoryPick, pickOf, type Pick } from "@/components/bulk-category";
 import { DataTable } from "@/components/data-table";
 import Link from "@/components/link";
 import { Notice } from "@/components/parts";
@@ -60,12 +61,17 @@ export function BulkUpload({ spec, check, save }: { spec: BulkSpec; check: Act<C
 
 function Preview({ id, spec, rows, save, saving }: { id: string; spec: BulkSpec; rows: Verdict[]; save: (form: FormData) => void; saving: boolean }) {
   const [anyway, setAnyway] = useState<Record<number, boolean>>({});
+  const [picks, setPicks] = useState<Record<number, Pick>>({});
   const [show, setShow] = useState<"all" | "ready" | "asked" | "no">("all");
   const ready = rows.filter((r) => r.kind === "ready");
   const asked = rows.filter((r) => r.kind === "choice" || r.kind === "already");
   const no = rows.filter((r) => r.kind === "no");
-  const go = rows.filter((r) => r.kind === "ready" || (r.kind === "already" && anyway[r.row]));
-  const sendable = JSON.stringify(go.map((r) => ({ row: r.row, cells: r.cells, choice: r.kind === "already" ? { anyway: true } : {} })));
+  // a row that offers categories (expenses) goes only with one chosen, and always sends it: the save never guesses again
+  const picked = (r: Verdict) => !r.options || Boolean(pickOf(r, picks).category);
+  const go = rows.filter((r) => picked(r) && (r.kind === "ready" || (r.kind === "choice" && Boolean(r.options)) || (r.kind === "already" && anyway[r.row])));
+  const choiceOf = (r: Verdict) => ({ ...(r.options ? pickOf(r, picks) : {}), ...(r.kind === "already" ? { anyway: true } : {}) });
+  const sendable = JSON.stringify(go.map((r) => ({ row: r.row, cells: r.cells, choice: choiceOf(r) })));
+  const sorts = rows.some((r) => r.options);
   const columns = spec.help.map((h) => h.column);
   const failed = toCsv([...columns, "why"], no.map((r) => ({ ...r.cells, why: r.why ?? "" })));
   const sentence = `${ready.length} of ${rows.length} rows are ready.${asked.length ? ` ${asked.length} need your choice.` : ""}${no.length ? ` ${no.length} can't be saved.` : ""}`;
@@ -94,6 +100,15 @@ function Preview({ id, spec, rows, save, saving }: { id: string; spec: BulkSpec;
     },
     { key: "goes", label: "What it will do", keep: true, value: (r) => r.goes ?? "" },
   ];
+  if (sorts)
+    table.splice(3, 0, {
+      key: "category",
+      width: "16rem",
+      label: "Category",
+      keep: true,
+      value: (r) => pickOf(r, picks).category,
+      cell: (r) => (r.options && r.kind !== "no" ? <CategoryPick r={r} pick={pickOf(r, picks)} set={(p) => setPicks({ ...picks, [r.row]: p })} /> : null),
+    });
   return (
     <form action={save}>
       <input type="hidden" name="rows" value={sendable} />
