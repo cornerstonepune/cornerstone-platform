@@ -156,3 +156,12 @@ def test_only_a_coordinator_or_above_uploads_catalogue_items(engine):
     educator = _person(conn, "Asha Kulkarni")
     no = _post(client, "catalogue", "check", educator, _rows({"name": "Zircon glue", "unit": "bottle"}))
     assert no.status_code == 403 and "or above may upload catalogue items" in no.json()["detail"]
+
+
+def test_the_screen_asks_first_whether_a_person_may_use_an_upload(engine):
+    client, conn = engine
+    plain = _person(conn, "Placeholder Staff")
+    said = client.post("/bulk/objectives/may", headers=H, json={"actor": plain})
+    assert said.status_code == 200 and said.json() == {"may": False}
+    assert client.post("/bulk/catalogue/may", headers=H, json={"actor": plain}).json() == {"may": False}
+    assert client.post("/bulk/nothing/may", headers=H, json={"actor": plain}).status_code == 404

@@ -16,6 +16,7 @@ const TABS: readonly SectionTab[] = [
   { href: "/setup/curriculum/sign-off", label: "Sign-off" },
   { href: "/setup/curriculum/skills", label: "Skills and levels" },
   { href: "/setup/curriculum?view=appendix", label: "All lists" },
+  { href: "/setup/curriculum/upload", label: "Upload" },
 ];
 
 const row = (tabs: readonly SectionTab[]) => <SectionTabs part="curriculum" label="Curriculum" tabs={tabs} />;

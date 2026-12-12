@@ -2,7 +2,7 @@
 // Pure, so a page, its template and its server actions read one list. The engine keeps every rule of a row (packages/engine/engine/core/bulk_*.py);
 // these columns are the engine's, in its order, and the ones that must be filled come first. The repository is public: no row here is a real one.
 
-export type BulkKind = "stock" | "catalogue" | "expenses";
+export type BulkKind = "stock" | "catalogue" | "expenses" | "objectives" | "activities";
 
 export type Help = { column: string; needed: boolean; words: string };
 
@@ -19,7 +19,64 @@ export type BulkSpec = {
   sample: Record<string, string>[];
 };
 
+const CURRICULUM = { href: "/setup/curriculum", label: "Curriculum" };
+const LEVEL = (n: number, words: string): Help => ({ column: `level_${n}`, needed: false, words });
+
+// Curriculum's two uploads (ADR 0220): for a coordinator, as editing the curriculum is. Made-up rows a coordinator can recognise the shape of; their
+// grade is left empty here and filled by the template with the school's first grade, a row of `grade` (no file outside the maths library names one).
+const CURRICULUM_SPECS: Record<"objectives" | "activities", BulkSpec> = {
+  objectives: {
+    kind: "objectives",
+    title: "Upload objectives",
+    purpose: "Add many objectives to the curriculum at once, or fill in what an objective lacks: every row is checked before anything is saved.",
+    back: CURRICULUM,
+    stage: "Curriculum",
+    file: "Objectives file (.csv)",
+    done: ["objective saved", "objectives saved"],
+    help: [
+      { column: "grade", needed: true, words: "The grade's code or name, as the Classes page writes it" },
+      { column: "subject", needed: true, words: "The subject's code (ENG) or its name (English)" },
+      { column: "unit", needed: true, words: "The unit or chapter the objective sits under" },
+      { column: "title", needed: true, words: "What the child can do, in one sentence" },
+      { column: "code", needed: false, words: "An objective already in the curriculum (LO-G3-0012): only its empty fields are filled" },
+      { column: "signal", needed: false, words: "Foundational, Conceptual, Procedural, Application or Stretch; Foundational when empty" },
+    ],
+    sample: [
+      { grade: "", subject: "English", unit: "Poems to enjoy", title: "Says a short rhyme aloud with expression", code: "", signal: "" },
+      { grade: "", subject: "English", unit: "Listening", title: "Follows a two-step instruction", code: "", signal: "Procedural" },
+    ],
+  },
+  activities: {
+    kind: "activities",
+    title: "Upload activities",
+    purpose: "Add many activities at once, tied to their objectives, or fill in what an activity lacks: every row is checked before anything is saved.",
+    back: CURRICULUM,
+    stage: "Curriculum",
+    file: "Activities file (.csv)",
+    done: ["activity saved", "activities saved"],
+    help: [
+      { column: "grade", needed: true, words: "The grade's code or name, as the Classes page writes it" },
+      { column: "subject", needed: true, words: "The subject's code (ENG) or its name (English)" },
+      { column: "strand", needed: true, words: "The strand it belongs to, as on the activity's page" },
+      { column: "name", needed: true, words: "The activity's name" },
+      { column: "code", needed: false, words: "An activity already in the curriculum (ACT-K2-0070): only its empty fields are filled" },
+      { column: "objectives", needed: false, words: "One to three objective codes it builds toward, separated by ;" },
+      { column: "steps", needed: false, words: "What the educator does, one step after another" },
+      { column: "materials", needed: false, words: "What the activity needs" },
+      LEVEL(0, "Rubric level 0: what not yet looks like"),
+      LEVEL(1, "Rubric level 1"),
+      LEVEL(2, "Rubric level 2"),
+      LEVEL(3, "Rubric level 3: what secure looks like"),
+    ],
+    sample: [
+      { grade: "", subject: "English", strand: "Reading", name: "Rhyme hunt", code: "", objectives: "", steps: "Read the poem. Children clap on each rhyme. They say a new rhyming word.", materials: "Poem card", level_0: "Finds no rhyme", level_1: "Finds a rhyme with help", level_2: "Finds most rhymes", level_3: "Finds every rhyme and makes a new one" },
+      { grade: "", subject: "English", strand: "Speaking", name: "Show and tell", code: "", objectives: "", steps: "", materials: "One thing from home", level_0: "", level_1: "", level_2: "", level_3: "" },
+    ],
+  },
+};
+
 export const SPECS: Record<BulkKind, BulkSpec> = {
+  ...CURRICULUM_SPECS,
   stock: {
     kind: "stock",
     title: "Upload a stock count",
@@ -87,3 +144,4 @@ export const SPECS: Record<BulkKind, BulkSpec> = {
 
 export const columnsOf = (s: BulkSpec) => s.help.map((h) => h.column);
 export const requiredOf = (s: BulkSpec) => s.help.filter((h) => h.needed).map((h) => h.column);
+

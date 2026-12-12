@@ -9,7 +9,7 @@ import type { CheckState, SaveState } from "@/lib/bulk-send";
 import type { Column } from "@/lib/ux-rules";
 
 type Act<S> = (prev: S, form: FormData) => Promise<S>;
-const EACH: Record<BulkSpec["kind"], string> = { stock: "item counted", catalogue: "item", expenses: "thing paid for" };
+const EACH: Record<BulkSpec["kind"], string> = { stock: "item counted", catalogue: "item", expenses: "thing paid for", objectives: "objective", activities: "activity" };
 
 // one line a column: its name and whether it must be filled are short and fixed, the words take the rest of the width
 const HELP: Column<Help>[] = [
