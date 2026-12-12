@@ -70,13 +70,13 @@ test("2. a clear note is ready with its category suggested; a vague one waits fo
   await checkFile(page);
   await expect(line(page, 2)).toContainText("Ready");
   await expect(line(page, 2)).toContainText("suggested from the note");
-  await expect(page.getByLabel("Category for row 2")).toHaveValue("Repairs & maintenance");
+  await expect(page.getByLabel("Category for row 2", { exact: true })).toHaveValue("Repairs & maintenance");
   await expect(page.getByLabel("Sub-category for row 2")).toHaveValue("Plumber");
   await expect(line(page, 3)).toContainText("Pick the category");
-  await expect(page.getByLabel("Category for row 3")).toHaveValue("");
+  await expect(page.getByLabel("Category for row 3", { exact: true })).toHaveValue("");
   await expect(line(page, 4)).toContainText("abc is not an amount in rupees.");
   await expect(page.getByRole("button", { name: "Save 1 row" })).toBeVisible();
-  await page.getByLabel("Category for row 3").selectOption("Housekeeping & hygiene");
+  await page.getByLabel("Category for row 3", { exact: true }).selectOption("Housekeeping & hygiene");
   await expect(page.getByRole("button", { name: "Save 2 rows" })).toBeVisible();
   expect(await filed()).toEqual([]);
   await page.context().close();
@@ -85,7 +85,7 @@ test("2. a clear note is ready with its category suggested; a vague one waits fo
 test("@core 3. saving files each kept row as a claim with the category chosen", async ({ browser }) => {
   const page = await as(browser, LEAD.email);
   await checkFile(page);
-  await page.getByLabel("Category for row 3").selectOption("Housekeeping & hygiene");
+  await page.getByLabel("Category for row 3", { exact: true }).selectOption("Housekeeping & hygiene");
   await page.getByRole("button", { name: "Save 2 rows" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Saved: 2 claims filed." })).toBeVisible();
   expect(await filed()).toEqual([
