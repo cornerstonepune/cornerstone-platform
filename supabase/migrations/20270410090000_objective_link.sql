@@ -13,7 +13,7 @@
 -- different maker (a person or a checker), or `sent_back` / `retired` (kept, never deleted, so the system can learn from
 -- what was refused).
 --
--- ADDITIVE ONLY: one new table, one trigger function. Nothing existing changes. Written to run twice.
+-- ADDITIVE ONLY: one new table (school-wide data, CP-4), one trigger function. Nothing existing changes. Written to run twice.
 
 create table if not exists objective_link (
   id          uuid primary key default gen_random_uuid(),
@@ -68,3 +68,20 @@ end $$;
 drop trigger if exists objective_link_no_circle on objective_link;
 create constraint trigger objective_link_no_circle after insert or update on objective_link
   for each row execute function internal.objective_link_no_circle();
+
+insert into access_table (schema_name, table_name, kind_code, key_column, key_type, data_class, reason) values
+  ('public', 'objective_link', null, null, null, 'school_wide', 'the web of objectives: one objective needs, helps or is the same idea as another')
+on conflict (schema_name, table_name) do update set kind_code = excluded.kind_code, key_column = excluded.key_column,
+  key_type = excluded.key_type, data_class = excluded.data_class, reason = excluded.reason;
+
+do $$ begin
+  if exists (select from pg_roles where rolname = 'app_engine') then
+    grant select, insert, update on objective_link to app_engine;
+  end if;
+  if exists (select from pg_roles where rolname = 'app_web') then
+    grant select on objective_link to app_web;
+    revoke insert, update, delete, truncate on objective_link from app_web;
+  end if;
+end $$;
+
+select internal.apply_conventions();
