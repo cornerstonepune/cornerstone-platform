@@ -29,7 +29,10 @@ reasons as (select substr(key, length('curriculum.no_statement.') + 1) as lo_cod
 stage_sts as (
   select s.framework_code, s.code, s.text, s.items from framework_statement s join fw on fw.code = s.framework_code
   where (fw.v -> 'kinds') @> to_jsonb(s.kind)
-    and s.level_code in (select jsonb_array_elements_text(c.value -> g) from config c, grades where c.key = 'stmt.band_level')),
+    and s.level_code in (select jsonb_array_elements_text(c.value -> g) from config c, grades where c.key = 'stmt.band_level')
+    -- and the framework's own levels (stmt.scope): Grade 4 teaches Cambridge Stages 1-4 only, not Stage 5 (decided 13 Dec 2026,
+    -- Nimish handed the call over; stmt.band_level still lists Stage 5 for G4 and should drop it)
+    and (fw.v -> 'levels') @> to_jsonb(s.level_code)),
 held_sts as (select distinct statement_code from cam),
 full_q as (
   select o.code from los o where (select n from per_level) is not null and exists (select 1 from levels) and not exists (
