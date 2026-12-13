@@ -1,7 +1,11 @@
 # HANDOFF
-**Updated:** 2026-12-13 · **By:** maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
+**Updated:** 2026-12-13 · **By:** curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
+## Curriculum finish line (thread "Set live finish-line checks for curriculum", 13 Dec, ADR 0221)
+- bin/prod-bar lines 15 (structure) and 16 (in use: units signed) run bin/prod-bar-curriculum.sql on live (14 rules + 2 info rows, scope = config curriculum.scope).
+- Nightly via .github/workflows/prod-bar.yml (already reads LIVE_DATABASE_URL). Red rules print counts and up to 5 codes.
+- Never report a curriculum done while a rule is red. Data fixes come next and need Nimish's OK for live writes.
 ## Maths curriculum engine, stage 0 (thread "Turn Studio into the AI curriculum pipeline", 13 Dec, claude/project-thread-nnrs4b)
 - Nimish 13 Dec: from scratch, maths first, mastery as a web; chose "rubrics + loop first". Plan: https://claude.ai/artifact/FE7sMsVnGiJPVVkmNpEXwc (proof strand place value + add/subtract G1-4).
 - PR 1573 (machinery, default off): machines.write `rounds` (1-3 checker rounds, stops when a round faults the same lines), `rubric_strict` (checker fails work only on a numbered line of "## The standard"; other faults kept in Outcome.off_rubric), Outcome.by_rule tally; lesson keyword rule (line 9) behind lists.json `keywords_said`. Lesson gold LO-G2-0493 good now says "repeated addition" in a step (it broke its own line 9).

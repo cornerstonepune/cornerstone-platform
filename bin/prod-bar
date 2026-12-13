@@ -3,7 +3,8 @@
 
     bin/prod-bar                         the lines measured from the code and GitHub
     PROD_BAR_DATABASE_URL=<url> bin/prod-bar
-                                         adds the lines read from a database (live, or a copy): sanctity, errors, schema
+                                         adds the lines read from a database (live, or a copy): sanctity, errors, schema,
+                                         and the curriculum finish line (lines 15 structure, 16 in use; one rule per row of bin/prod-bar-curriculum.sql)
     bin/prod-bar --json                  every line as JSON
 
 Exit 0 only when every measured line passes. A line that cannot be measured here says so and counts as not passing: an
@@ -100,6 +101,24 @@ def database(url):
     return out
 
 
+def curriculum(url):
+    """Lines 15 and 16 from bin/prod-bar-curriculum.sql. 15, structure: the curriculum's data is whole and consistent (units,
+    Cambridge links, lessons, questions, tags, levels). 16, in use: what waits on people using it (units signed). Each rule
+    passes only at 0 failing out of more than 0; `info` rows are shown, not judged. Never report a curriculum done while 15 is red."""
+    rows = psql(url, (REPO / "bin/prod-bar-curriculum.sql").read_text())
+    rules = [{"n": int(n), "rule": rule, "failing": int(bad), "of": int(total), "examples": ex, "kind": kind,
+              "pass": None if kind == "info" else (int(bad) == 0 and int(total) > 0)} for n, rule, bad, total, ex, kind in rows]
+    out = []
+    for n, name, kinds in ((15, "Curriculum structure on live", ("structure", "info")), (16, "Curriculum in use", ("use",))):
+        mine = [r for r in rules if r["kind"] in kinds]
+        judged = [r for r in mine if r["pass"] is not None]
+        green = sum(1 for r in judged if r["pass"])
+        x = line(n, name, bool(judged) and green == len(judged), f"{green} of {len(judged)} rules green")
+        x["rules"] = mine
+        out.append(x)
+    return out
+
+
 def main():
     db_url = os.environ.get("PROD_BAR_DATABASE_URL", "")
     lines = []
@@ -111,8 +130,12 @@ def main():
     lines += code(db_url)
     if db_url:
         lines += database(db_url)
+        try:
+            lines += curriculum(db_url)
+        except Exception as e:  # a rule that cannot run is not a green one
+            lines += [unmeasured(15, "Curriculum structure on live", str(e)[:200]), unmeasured(16, "Curriculum in use", str(e)[:200])]
     else:
-        for n, name in ((4, "Live data sanctity"), (8, "Errors rare")):
+        for n, name in ((4, "Live data sanctity"), (8, "Errors rare"), (15, "Curriculum structure on live"), (16, "Curriculum in use")):
             lines.append(unmeasured(n, name, "set PROD_BAR_DATABASE_URL"))
     for n, name, why in ((2, "Cheap checks on every PR", "bin/check runs the scanners; read from bin/check below"),):
         text = (REPO / "bin/check").read_text()
@@ -132,6 +155,12 @@ def main():
         for x in lines:
             mark = {True: "PASS", False: "FAIL", None: "  - "}[x["pass"]]
             print(f"{x['n']:>2} {mark}  {x['line']:<28} {x['today']}")
+            for r in x.get("rules", []):
+                m = {True: "pass", False: "FAIL", None: "info"}[r["pass"]]
+                ex = f"  e.g. {r['examples']}" if r["examples"] and r["pass"] is False else ""
+                count = f"{r['failing']:>5} of {r['of']:<6}"
+                word = "failing" if r["pass"] is not None else "have it"
+                print(f"      {m}  {count} {word:<8} {r['rule'].removeprefix('info: ')}{ex}")
         passed = sum(1 for x in lines if x["pass"])
         print(f"\n{passed} of {len(lines)} lines pass")
     sys.exit(0 if all(x["pass"] for x in lines) else 1)

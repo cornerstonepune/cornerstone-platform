@@ -23,4 +23,7 @@ jobs:
           PROD_BAR_DATABASE_URL: "${{ secrets.LIVE_DATABASE_URL }}"
         run: |
           echo "::add-mask::$PROD_BAR_DATABASE_URL"
+          set -o pipefail # tee must not hide a red bar (until 13 Dec every run showed green)
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          trap 'echo "\`\`\`" >> "$GITHUB_STEP_SUMMARY"' EXIT
           python3 bin/prod-bar | tee -a "$GITHUB_STEP_SUMMARY"
