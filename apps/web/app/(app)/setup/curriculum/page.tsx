@@ -36,6 +36,7 @@ import { Tree } from "./tree";
 import { objectiveCounts } from "@/lib/curriculum-objectives";
 import { ObjectivesList, TopicsList } from "./appendix-tables";
 import { SkillsToApprove } from "./to-approve/skills-approve";
+import { ChainMap } from "@/components/curriculum/chain-map";
 
 type Q = Record<string, string | undefined>;
 const HERE = "/setup/curriculum";
@@ -60,6 +61,9 @@ export default async function Curriculum({ searchParams }: { searchParams: Promi
   const legacy = q.view === "offers" || q.opage ? "offers" : q.view === "asks" || q.apage ? "asks" : q.view === "lessons" || q.lpage ? "lessons" : undefined;
   const view: "flow" | "appendix" | "review" = legacy || q.view === "review" ? "review" : q.view === "appendix" ? "appendix" : "flow";
   const opened = parseOpen(q.open);
+  // the map (map.tsx) is what Curriculum opens on; an address of the tree (a grade, subject, unit or item open) still opens the tree
+  const MAP_KEYS = ["s", "g", "u", "lo", "gap"];
+  if (view === "flow" && Object.keys(q).every((k) => MAP_KEYS.includes(k))) return <ChainMap q={q} />;
   if (view === "flow" && opened?.kind !== "skillset" && opened?.kind !== "skill") return <Flow me={me} q={q} />;
   const gate = await gateFor(me.email);
   const reviews = gate?.reviews ?? false;
@@ -226,6 +230,10 @@ export default async function Curriculum({ searchParams }: { searchParams: Promi
       {view === "review" ? (
         <>
           <nav aria-label="To review" data-ux="action" className="mb-[var(--space-3)] flex flex-wrap gap-[var(--space-2)]">
+            {/* one queue with the signer's page (Nimish, 13 Dec 2026): both sit under the Sign-off tab */}
+            <Link href="/setup/curriculum/sign-off" data-review-kind="signoff" className="btn secondary">
+              Cambridge links and tags
+            </Link>
             {kinds.map(([k, words, n]) => (
               <Link key={k} href={viewAt("review", k)} data-review-kind={k} aria-current={reviewKind === k || undefined} className={`btn ${reviewKind === k ? "" : "secondary"}`}>
                 {words} <span className="b-num">{n}</span>
