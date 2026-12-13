@@ -2,6 +2,10 @@
 **Updated:** 2026-12-13 · **By:** maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
+
+## Cambridge links trace to their run (maths engine thread, 13 Dec, claude/stmt-match-run-row)
+- stmt-match / stmt-gaps --apply begin a flow_run row (flow curriculum.stmt_match.run) and use its id as proposal_id; dry runs write none. Test tests/test_stmt_match_run.py.
+- Live: 342 links from 4 runs of 9 Dec (0da00e3d, 908a1268, fa9741ae, 2d821908) name ids that were never stored (uuid4 in memory, not deleted). Integrity rule 5 (/mnt/project-files/finish-lines/prod-bar-integrity.sql) stays red until those 4 runs get backfilled flow_run rows (live write, Nimish's OK).
 ## Maths curriculum engine, stage 0 (thread "Turn Studio into the AI curriculum pipeline", 13 Dec, claude/project-thread-nnrs4b)
 - Nimish 13 Dec: from scratch, maths first, mastery as a web; chose "rubrics + loop first". Plan: https://claude.ai/artifact/FE7sMsVnGiJPVVkmNpEXwc (proof strand place value + add/subtract G1-4).
 - PR 1573 (machinery, default off): machines.write `rounds` (1-3 checker rounds, stops when a round faults the same lines), `rubric_strict` (checker fails work only on a numbered line of "## The standard"; other faults kept in Outcome.off_rubric), Outcome.by_rule tally; lesson keyword rule (line 9) behind lists.json `keywords_said`. Lesson gold LO-G2-0493 good now says "repeated addition" in a step (it broke its own line 9).
