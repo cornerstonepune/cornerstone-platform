@@ -4,6 +4,8 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
 
 
+## A question carries its own objective (maths engine thread, 13 Dec, plan/question-tag-per-item, ADR 0224)
+- Migration 20270411090000: item_objective_tag (live only signed, run_id -> flow_run); item_objective, evidence_objective and graph_level_window read a question's own live tag before its kind's link. `engine curriculum retag [--apply --by signer] [--revert run]`, cases in config curriculum.item_tags; runs retag_dry/retag_apply. Dry run on live data: 259 questions / 838 answers move, strand objectives with answers 11 -> 23 of 85. Merge = live migration: Nimish's card.
 ## Lesson gold goods fixed (maths engine thread, 13 Dec, claude/lesson-gold-goods)
 - Eval after ADR 0222 (strict rubric, 3 rounds): gold .833 clean .667 catch .905 smoke 1. `skill why lesson` showed the 4 goods it failed had real faults: 0489 real rice/oil in the kirana (line 8), 0514 hour hand "just past 7" at 7:38 (wrong clock), 0544 children never collect tallies themselves (line 1), 0481 35 shown as a number to compare, not a wrong answer (line 6). Goods fixed; prompt unchanged. Next: skill_eval_lesson again (~Rs 185).
 ## Cambridge links trace to their run (maths engine thread, 13 Dec, claude/stmt-match-run-row)
