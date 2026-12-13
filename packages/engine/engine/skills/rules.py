@@ -111,4 +111,17 @@ def stems(text: str, plain: list[str] | tuple[str, ...] = ()) -> set[str]:
 
 
 # each skill's rules register themselves when this is imported
+def _words(text: str) -> str:
+    return " ".join(re.sub(r"[^a-z0-9 ]", " ", (text or "").lower()).split())
+
+
+def said(phrase: str, text: str) -> bool:
+    """`phrase` is said in `text` when its words come in order, each word of the text beginning with the phrase word's
+    first five letters: "multiply" is said by "multiplication", "cost" by "costs", "equal groups" by "equal-group"."""
+    want, words = [w[:5] for w in _words(phrase).split()], _words(text).split()
+    return bool(want) and any(
+        all(words[i + j].startswith(w) for j, w in enumerate(want)) for i in range(len(words) - len(want) + 1)
+    )
+
+
 from engine.skills import rules_choose, rules_skills  # noqa: E402, F401

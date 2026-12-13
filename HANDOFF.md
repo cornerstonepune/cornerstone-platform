@@ -1,6 +1,13 @@
 # HANDOFF
-**Updated:** 2026-12-13 · **By:** curriculum map thread, bulk upload thread, admissions handover thread and others
+**Updated:** 2026-12-13 · **By:** maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
+
+## Maths curriculum engine, stage 0 (thread "Turn Studio into the AI curriculum pipeline", 13 Dec, claude/project-thread-nnrs4b)
+- Nimish 13 Dec: from scratch, maths first, mastery as a web; chose "rubrics + loop first". Plan: https://claude.ai/artifact/FE7sMsVnGiJPVVkmNpEXwc (proof strand place value + add/subtract G1-4).
+- This PR (machinery, default off): machines.write `rounds` (1-3 checker rounds, stops when a round faults the same lines), `rubric_strict` (checker fails work only on a numbered line of "## The standard"; other faults kept in Outcome.off_rubric), Outcome.by_rule tally; lesson keyword rule (line 9) behind lists.json `keywords_said`. Lesson gold LO-G2-0493 good now says "repeated addition" in a step (it broke its own line 9).
+- Why: lesson checker since 10 Dec: 557 faults, 381 wordings, 29% cite no line, 64 "real-life Indian" (not in the standard), top fault = keyword said (code can count).
+- Next (plan/ branch, needs Nimish's OK): switch lesson to rubric_strict + rounds 3 + keywords_said; fix tests/test_curriculum_lessons.py fixture (keyword "add" never said, fault rule "the doing" cites no line); ADR; re-score skill_eval_lesson.
+- tests/test_prompt_sheet.py 2 fails on main already (LO v5 active), not this PR.
 
 ## Curriculum map (thread "Rethink the curriculum map", 13 Dec, claude/project-thread-osh204)
 - /setup/curriculum opens on the map (components/curriculum/chain-map.tsx, lib/curriculum-map.ts): grade grid counting each chain step per objective in a unit (Cambridge, lesson, questions via item_objective, assessed via evidence_objective, whole chain, units signed), then Finder columns units → objectives → one objective (Cambridge lines, lesson, answers, questions by kind × level). Params s, g, u, lo, gap; any tree param (grade/subject/unit/open/view/q…) still opens the old tree/appendix/review.
