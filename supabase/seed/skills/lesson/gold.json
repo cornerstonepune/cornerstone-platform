@@ -138,7 +138,7 @@
       "Exchange one rod for 10 cubes and ask: is it still 236? Children explain why the total stays the same.",
       "Draw 236 on the board as squares, sticks and dots, then write 200 + 30 + 6 = 236 beside the drawing.",
       "Build 305 with base-ten blocks and ask what goes in the empty tens column, and why a 0 must be written there.",
-      "Write 35 and 305 on the board; children build both and explain which is bigger and why.",
+      "Write 35 on the board as a child's answer for three hundreds and five ones; children build 35 and 305 and find why 35 is wrong.",
       "Point to each digit of 472 and ask children to say what it is worth: 4 hundreds, 7 tens, 2 ones."
      ]
     },
@@ -473,7 +473,7 @@
     "engage": {
      "minutes": 5,
      "steps": [
-      "Set up a kirana corner with price tags: a packet of rice for ₹47 and a bottle of oil for ₹38.",
+      "Set up a kirana corner with two picture cards and price tags: a packet of rice for ₹47 and a bottle of oil for ₹38.",
       "Ask each group to pay for both with ₹10 notes and ₹1 coins from the play money and count what they hand over.",
       "Ask: you handed over 15 one-rupee coins. What could the shopkeeper do with ten of them?"
      ]
@@ -521,6 +521,7 @@
      "response": "Rebuild 47 + 38 with base-ten blocks, exchange ten cubes for a rod together, and count the tens again aloud."
     },
     "materials": [
+     "picture cards",
      "price tags",
      "play money",
      "base-ten blocks",
@@ -1557,7 +1558,7 @@
       "Start at 7 o'clock; move the minute hand round in fives, touching each number: 5, 10, 15, up to 60.",
       "Draw a clock face on the board, mark the 5 small spaces between 12 and 1; ask why each number stands for 5 minutes.",
       "Set the big hand on 7 and count the fives together: 7 × 5 = 35 minutes past.",
-      "Move the minute hand 3 small marks past the 7, hour hand just past 7: read 38 minutes past 7.",
+      "Move the minute hand 3 small marks past the 7 and the hour hand past halfway from 7 to 8: read 38 minutes past 7.",
       "Show a time read as 4 minutes past when the big hand is on 4; ask children to count the fives and explain."
      ]
     },
@@ -1565,7 +1566,7 @@
      "minutes": 12,
      "steps": [
       "Ask children to draw hands on six clock faces in their maths book and write each time to the minute.",
-      "Ask the exit question every child answers: hour hand just past 4, minute hand 2 marks past 9. Write the time."
+      "Ask the exit question every child answers: hour hand nearly at 5, minute hand 2 marks past 9. Write the time."
      ],
      "book_page": ""
     },
@@ -2025,8 +2026,8 @@
     "connect": {
      "minutes": 12,
      "steps": [
-      "Give a worksheet with a tally table of favourite tiffin foods; children write each total and answer three questions.",
-      "Ask the exit question every child answers on the worksheet: how many is two bundles and four lines?"
+      "In groups of five, each child asks the group their favourite tiffin and draws a tally line in their notebook for each answer, then writes the totals.",
+      "Ask the exit question every child answers in their notebook: how many is two bundles and four lines?"
      ],
      "book_page": ""
     },
