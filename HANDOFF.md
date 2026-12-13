@@ -1,6 +1,11 @@
 # HANDOFF
-**Updated:** 2026-12-12 · **By:** bulk upload thread, admissions handover thread and others
+**Updated:** 2026-12-13 · **By:** curriculum finish-line thread and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
+
+## Curriculum finish line (thread "Set live finish-line checks for curriculum", 13 Dec, ADR 0221)
+- bin/prod-bar line 15 runs bin/prod-bar-curriculum.sql on live (13 rules + 2 info rows, scope = config curriculum.scope).
+- Nightly via .github/workflows/prod-bar.yml (already reads LIVE_DATABASE_URL). Red rules print counts and up to 5 codes.
+- Never report a curriculum done while a rule is red. Data fixes come next and need Nimish's OK for live writes.
 
 ## Bulk CSV uploads (thread "Add bulk CSV upload to the Cornerstone console", 12 Dec, plan/bulk-upload, ADR 0220)
 - Nimish approved 4 uploads: stock count, catalogue, expenses (category suggested from the note), curriculum objectives + activities.
