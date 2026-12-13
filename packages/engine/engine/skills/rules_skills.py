@@ -9,6 +9,7 @@ from typing import Any
 
 from engine.skills.lesson_maths import evaluate, wrong_equations
 from engine.skills.rules import banned, computes, one_of, rule, too_long
+from engine.skills.rules import said as said_in
 
 Lists = dict[str, Any]
 Data = dict[str, Any]
@@ -377,6 +378,11 @@ def _lesson_words(lists: Lists, out: Data) -> list[str]:
     said = " ".join([*steps, out["outcome"], out["misconception"]["says"], out["misconception"]["response"]])
     faults += [f"{b!r} sets one child against another" for b in banned(said, lists["unfair"])]
     faults += [f'{b!r}: say "the child", never he or she' for b in banned(said, lists["pronouns"])]
+    # standard line 9, counted by code once lists.json says `keywords_said` (13 Dec: the checker's most frequent
+    # fault, an Opus call for a word search); off until the lesson skill switches to the strict rubric
+    if lists.get("keywords_said"):
+        spoken = " ".join(steps)
+        faults += [f"keyword {k!r} is said in no step" for k in out["keywords"] if not said_in(k, spoken)]
     return faults
 
 

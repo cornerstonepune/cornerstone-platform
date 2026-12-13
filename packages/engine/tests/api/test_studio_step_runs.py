@@ -41,7 +41,7 @@ def test_ordering_into_units_is_code_and_its_estimate_is_nothing(engine):
     assert got.json()["estimate"]["items"] == 3  # the three live objectives with no unit yet
 
 
-def test_lessons_are_priced_by_code_a_maker_and_a_checker_call_each_with_the_one_retry_as_the_worst(engine):
+def test_lessons_are_priced_by_code_a_maker_and_a_checker_call_each_with_every_round_as_the_worst(engine):
     client, conn = engine
     made = studio_rows.a_build(conn)
     _in_scope(conn)
@@ -52,7 +52,7 @@ def test_lessons_are_priced_by_code_a_maker_and_a_checker_call_each_with_the_one
     assert {k: got.json()["estimate"][k] for k in ("items", "rupees", "worst_rupees")} == {
         "items": 2,
         "rupees": 12,
-        "worst_rupees": 24,
+        "worst_rupees": 48,  # each: 3 checker rounds (maker + checker, ₹6) and 2 code-only tries (₹3)
     }
 
 

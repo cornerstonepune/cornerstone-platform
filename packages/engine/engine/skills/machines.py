@@ -10,6 +10,8 @@ refusal, not a guess. Calls go through `llm.generate`, so every one leaves a `fl
 campaign's cap (config `llm.campaigns`) stops them. The grade and the subject are inputs.
 """
 
+import re
+from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
@@ -21,6 +23,11 @@ from engine.skills import rules, rules_choose
 
 Ask = Callable[[str, dict[str, Any], str], dict[str, Any]]  # (purpose, variables, what it is about) -> reply
 RETRIES = 1  # one retry, naming the failures (the brief); never a loop (a skill may add code-only tries: `code_retries`)
+# A skill may ask for more checker rounds (front matter `rounds`, 1 to MAX_ROUNDS): each round is one writer call and one
+# checker call. A round that repeats the last round's faulted rules is no progress, so the item stops there.
+MAX_ROUNDS = 3
+STANDARD_LINE = re.compile(r"^(\d{1,2})\.\s", re.M)
+CITED = re.compile(r"^\s*(?:line|rule|standard|point)?\s*(\d{1,2})\b", re.I)
 
 
 class SkillRefusal(Exception):
@@ -36,6 +43,41 @@ class Outcome:
     attempts: list[dict[str, Any]] = field(
         default_factory=list
     )  # every output tried, with its faults: kept for a person
+    by_rule: Counter[str] = field(
+        default_factory=Counter
+    )  # checker faults per standard line ("9"), "off" for none
+    off_rubric: list[str] = field(
+        default_factory=list
+    )  # checker faults citing no line of the standard (not held)
+
+
+def standard_lines(skill: dict[str, Any]) -> set[str]:
+    """The numbers of the standard's lines ("1. **One objective.** ..."): the rubric a checker may fail work on."""
+    text = skill.get("standard") or ""
+    start = text.find("## The standard")
+    if start >= 0:
+        end = text.find("\n## ", start + 1)
+        text = text[start : end if end > 0 else len(text)]
+    return set(STANDARD_LINE.findall(text))
+
+
+def cited_line(rule: str, lines: set[str]) -> str | None:
+    """The standard line a checker's fault cites ("Line 9: ...", "9. ...", "Rule 9"), or None when it cites none."""
+    m = CITED.match(rule)
+    return m.group(1) if m and m.group(1) in lines else None
+
+
+def sort_faults(
+    skill: dict[str, Any], faults: list[dict[str, str]]
+) -> tuple[list[dict[str, str]], list[dict[str, str]]]:
+    """(held, off): with front matter `rubric_strict`, a checker fails work only on a line of the standard; a fault
+    citing no line is kept as off-rubric, for a person and for the prompt's next version, and does not fail the item.
+    Without it every fault is held, as before."""
+    if not skill.get("rubric_strict"):
+        return faults, []
+    lines = standard_lines(skill)
+    held = [f for f in faults if cited_line(f["rule"], lines)]
+    return held, [f for f in faults if not cited_line(f["rule"], lines)]
 
 
 def _check_input(skill: dict[str, Any], inputs: dict[str, Any]) -> None:
@@ -94,7 +136,39 @@ def validate(skill: dict[str, Any], inputs: dict[str, Any], output: dict[str, An
     )
     if "_refused" in reply:
         return [f"the validator's reply could not be read: {reply['_refused']}"]
-    return [f"{f['rule']}: {f['why']}" for f in reply["faults"]] if reply["verdict"] == "fail" else []
+    if reply["verdict"] != "fail":
+        return []
+    held, _off = sort_faults(skill, reply["faults"])
+    return [f"{f['rule']}: {f['why']}" for f in held]
+
+
+def _read(skill: dict[str, Any], shown: dict[str, Any], reply: dict[str, Any], ask: Ask, about: str, reference: Any,
+          out: Outcome) -> list[str]:  # fmt: skip
+    """The second reader inside WRITE: as `validate`, and it tallies the faulted lines and keeps the off-rubric ones."""
+    got = ask(
+        skill_spec.purpose(skill["name"], True),
+        {
+            "inputs": shown,
+            "output": reply,
+            "options": "(none: this skill writes)",
+            "reference": reference or "(none given)",
+        },
+        about,
+    )
+    if "_refused" in got:
+        return [f"the validator's reply could not be read: {got['_refused']}"]
+    if got["verdict"] != "fail":
+        return []
+    held, off = sort_faults(skill, got["faults"])
+    lines = standard_lines(skill)
+    out.by_rule.update(cited_line(f["rule"], lines) or "off" for f in got["faults"])
+    out.off_rubric += [f"{f['rule']}: {f['why']}" for f in off]
+    return [f"{f['rule']}: {f['why']}" for f in held]
+
+
+def rounds(skill: dict[str, Any]) -> int:
+    """How many checker rounds a WRITE skill may use: front matter `rounds`, default one retry, never past MAX_ROUNDS."""
+    return min(max(int(skill.get("rounds", RETRIES + 1)), 1), MAX_ROUNDS)
 
 
 def write(skill: dict[str, Any], inputs: dict[str, Any], ask: Ask, about: str = "", reference: Any = None,
@@ -106,7 +180,9 @@ def write(skill: dict[str, Any], inputs: dict[str, Any], ask: Ask, about: str = 
     out, failures = Outcome("refused"), "none (a first attempt)"
     # `code_retries` (front matter, default 0): further tries for a reply that code alone refused (a count, a field,
     # its schema). Each is one writer call, no validator; the validator's own retry stays one. Bounded, never a loop.
-    by_code, by_reader = int(skill.get("code_retries", 0)), RETRIES
+    by_code = int(skill.get("code_retries", 0))
+    by_reader = rounds(skill) - 1
+    last_lines: set[str] | None = None
     while True:
         reply = ask(skill_spec.purpose(skill["name"]), {"inputs": inputs, "failures": failures}, about)
         out.calls += 1
@@ -123,14 +199,19 @@ def write(skill: dict[str, Any], inputs: dict[str, Any], ask: Ask, about: str = 
             except jsonschema.ValidationError as e:
                 faults = [f"the reply is off its contract: {e.message}"]
             if not faults:  # the validator reads only what code has passed
-                faults = validate(skill, shown, reply, ask, about, reference=reference)
+                faults = _read(skill, shown, reply, ask, about, reference, out)
                 out.calls += 1
                 read = True
             out.attempts.append({"output": reply, "faults": faults})
         if not faults:
-            return Outcome("ok", reply, [], out.calls, out.attempts)
+            return Outcome("ok", reply, [], out.calls, out.attempts, out.by_rule, out.off_rubric)
         failures = "\n".join(f"- {f}" for f in faults)
         out.faults = faults
+        if read:
+            now = {cited_line(f, standard_lines(skill)) or f for f in faults}
+            if now == last_lines:  # the same lines faulted twice running: another round would not move it
+                break
+            last_lines = now
         if not read and by_code:
             by_code -= 1
         elif by_reader:
