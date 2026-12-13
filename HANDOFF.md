@@ -4,6 +4,13 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
 
 
+
+## 13 Dec 2026: the maths web's second reader (ADR 0225, branch plan/web-check)
+- `engine curriculum web-check` (engine/curriculum/web_check.py), prompt `objective_link_check` v1 (inactive, gemini-3.5-flash),
+  gold supabase/seed/curriculum/web_link_gold.json (58), bar in config curriculum.web.check. deploy-engine writes GEMINI_API_KEY.
+- Next after merge + deploy: load_settings, web_check_gold; if the bar is met, a config PR activates v1, then web_check_dry,
+  web_check_apply. Then fix the lane rules that made the sent-back links (roman, negative, ordinal/zero).
+
 ## Maths web table (maths engine thread, 13 Dec, plan/objective-link, ADR 0223)
 - Migration 20270412090000_objective_link: objective_link (needs/helps/same_idea, proposed/checked/sent_back/retired, run_id not null -> flow_run, checker != maker, no needs loop trigger). `engine curriculum web --strand NUM.place_value_add_subtract [--apply|--check]`, rules in config curriculum.web; runs web_dry/web_apply/web_check (no spend). Merge = live migration: Nimish's card. Then load_settings, web_dry, web_apply, web_check.
 - Live 13 Dec: 2,636 maths answers come from 40 question kinds -> 23 objectives (11 of the strand's 85). Tags per kind, several wrong (175 written 2D+2D on "mental bridging" G2-0488; 46 SUB.3D3D on "missing number" G3-0937; 34 ESTIMATE.ROUND10 on "negative numbers" G3-0929). Next: per-question tagging by code before the prediction test.
