@@ -1,6 +1,13 @@
 # HANDOFF
-**Updated:** 2026-12-12 · **By:** bulk upload thread, admissions handover thread and others
+**Updated:** 2026-12-13 · **By:** maths engine thread, bulk upload thread, admissions handover thread and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
+
+## Maths curriculum engine, stage 0 (thread "Turn Studio into the AI curriculum pipeline", 13 Dec, claude/project-thread-nnrs4b)
+- Nimish 13 Dec: from scratch, maths first, mastery as a web; chose "rubrics + loop first". Plan: https://claude.ai/artifact/FE7sMsVnGiJPVVkmNpEXwc (proof strand place value + add/subtract G1-4).
+- This PR (machinery, default off): machines.write `rounds` (1-3 checker rounds, stops when a round faults the same lines), `rubric_strict` (checker fails work only on a numbered line of "## The standard"; other faults kept in Outcome.off_rubric), Outcome.by_rule tally; lesson keyword rule (line 9) behind lists.json `keywords_said`. Lesson gold LO-G2-0493 good now says "repeated addition" in a step (it broke its own line 9).
+- Why: lesson checker since 10 Dec: 557 faults, 381 wordings, 29% cite no line, 64 "real-life Indian" (not in the standard), top fault = keyword said (code can count).
+- Next (plan/ branch, needs Nimish's OK): switch lesson to rubric_strict + rounds 3 + keywords_said; fix tests/test_curriculum_lessons.py fixture (keyword "add" never said, fault rule "the doing" cites no line); ADR; re-score skill_eval_lesson.
+- tests/test_prompt_sheet.py 2 fails on main already (LO v5 active), not this PR.
 
 ## Bulk CSV uploads (thread "Add bulk CSV upload to the Cornerstone console", 12 Dec, plan/bulk-upload, ADR 0220)
 - Nimish approved 4 uploads: stock count, catalogue, expenses (category suggested from the note), curriculum objectives + activities.

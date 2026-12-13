@@ -25,6 +25,15 @@ def _norm(text: str) -> str:
     return " ".join(re.sub(r"[^a-z0-9 ]", " ", (text or "").lower()).split())
 
 
+def _said(phrase: str, text: str) -> bool:
+    """`phrase` is said in `text` when its words come in order, each word of the text beginning with the phrase word's
+    first five letters: "multiply" is said by "multiplication", "cost" by "costs", "equal groups" by "equal-group"."""
+    want, words = [w[:5] for w in _norm(phrase).split()], _norm(text).split()
+    return bool(want) and any(
+        all(words[i + j].startswith(w) for j, w in enumerate(want)) for i in range(len(words) - len(want) + 1)
+    )
+
+
 def _same(a: str, b: str) -> float:
     """How alike two objectives are, by the words of what the child does: "The child" opens every one, so it is left out."""
     x, y = (set(_norm(re.sub(r"^\s*the child\b", "", t, flags=re.I)).split()) for t in (a, b))
@@ -377,6 +386,11 @@ def _lesson_words(lists: Lists, out: Data) -> list[str]:
     said = " ".join([*steps, out["outcome"], out["misconception"]["says"], out["misconception"]["response"]])
     faults += [f"{b!r} sets one child against another" for b in banned(said, lists["unfair"])]
     faults += [f'{b!r}: say "the child", never he or she' for b in banned(said, lists["pronouns"])]
+    # standard line 9, counted by code once lists.json says `keywords_said` (13 Dec: the checker's most frequent
+    # fault, an Opus call for a word search); off until the lesson skill switches to the strict rubric
+    if lists.get("keywords_said"):
+        spoken = " ".join(steps)
+        faults += [f"keyword {k!r} is said in no step" for k in out["keywords"] if not _said(k, spoken)]
     return faults
 
 
