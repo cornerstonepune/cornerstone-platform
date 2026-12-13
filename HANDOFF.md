@@ -1,5 +1,5 @@
 # HANDOFF
-**Updated:** 2026-12-13 · **By:** maths engine thread, bulk upload thread, admissions handover thread and others
+**Updated:** 2026-12-13 · **By:** maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
 ## Maths curriculum engine, stage 0 (thread "Turn Studio into the AI curriculum pipeline", 13 Dec, claude/project-thread-nnrs4b)
@@ -8,6 +8,11 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 - Why: lesson checker since 10 Dec: 557 faults, 381 wordings, 29% cite no line, 64 "real-life Indian" (not in the standard), top fault = keyword said (code can count).
 - plan/maths-engine-lesson-loop (Nimish card "Yes, push the plan branch" 13 Dec 04:38 UTC, ADR 0222): lesson SKILL.md rubric_strict + rounds 3, lists keywords_said; fixture fixed (keyword said, fault cites line 3); lessons._worst prices every round (worst-case pins in test_curriculum_lessons x2 + test_studio_step_runs rise; the studio one was already red on main since code_retries 2). Next: merge 1573 then this; load_settings; skill_eval_lesson (live spend ~₹300, Nimish's tap).
 - tests/test_prompt_sheet.py 2 fails on main already (LO v5 active), not this PR.
+
+## Curriculum map (thread "Rethink the curriculum map", 13 Dec, claude/project-thread-osh204)
+- /setup/curriculum opens on the map (components/curriculum/chain-map.tsx, lib/curriculum-map.ts): grade grid counting each chain step per objective in a unit (Cambridge, lesson, questions via item_objective, assessed via evidence_objective, whole chain, units signed), then Finder columns units → objectives → one objective (Cambridge lines, lesson, answers, questions by kind × level). Params s, g, u, lo, gap; any tree param (grade/subject/unit/open/view/q…) still opens the old tree/appendix/review.
+- Tabs cut to Map · Sign-off · Studio (Nimish 13 Dec). To review, ?approve=1, /check light Sign-off (queue-nav.tsx links the kinds); Upload is a typed action at the tab row's end; Skills and levels and All lists keep their addresses, reached from the map's question links / tree links.
+- Spec u230 (counts vs database, gap filters, links, tabs). Live finding: 0 of 84 maths units signed; questions reach 12% of objectives.
 
 ## Bulk CSV uploads (thread "Add bulk CSV upload to the Cornerstone console", 12 Dec, plan/bulk-upload, ADR 0220)
 - Nimish approved 4 uploads: stock count, catalogue, expenses (category suggested from the note), curriculum objectives + activities.

@@ -12,7 +12,8 @@ import Link from "@/components/link";
 export type SectionTab = { href: string; label: string; count?: number; also?: readonly string[] };
 
 /** `current`: the lit tab's href, when the page knows better than its address (My day opens its work tab for a filter in the address). */
-export function SectionTabs({ part, label, tabs, keep = [], hide, current }: { part: string; label: string; tabs: readonly SectionTab[]; keep?: readonly string[]; hide?: string; current?: string }) {
+/** `extra`: one control at the row's end that is not a tab (Curriculum's Upload, a typed action). */
+export function SectionTabs({ part, label, tabs, keep = [], hide, current, extra }: { part: string; label: string; tabs: readonly SectionTab[]; keep?: readonly string[]; hide?: string; current?: string; extra?: React.ReactNode }) {
   const here = usePathname();
   const q = useSearchParams();
   if (hide && here.startsWith(hide)) return null;
@@ -34,6 +35,7 @@ export function SectionTabs({ part, label, tabs, keep = [], hide, current }: { p
           {t.count ? <span className="b-num" data-count={t.count}>({t.count.toLocaleString("en-IN")})</span> : null}
         </Link>
       ))}
+      {extra ? <span className="b-tabs-extra">{extra}</span> : null}
     </nav>
   );
 }

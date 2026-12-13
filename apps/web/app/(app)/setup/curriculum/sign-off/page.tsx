@@ -14,6 +14,7 @@ import { needRight } from "@/lib/rights";
 import type { Column } from "@/lib/ux-rules";
 import { answer, signGrade } from "./actions";
 import { Peek } from "./peek";
+import { QueueNav } from "../queue-nav";
 
 // The maths signer's page (#1360, ADR 0195 A5): the machine matched the grade's objectives to the Cambridge statements and tagged each kind
 // of question to an objective. The signer looks only at what needs a look, and signs the rest together at the bottom. Reads are
@@ -193,6 +194,7 @@ export default async function SignOffPage({ searchParams }: { searchParams: Prom
       purpose="The machine matched each Cambridge code to our objectives. Settle what needs you, then sign the grade."
       next={{ href: "/setup/curriculum", label: "Curriculum" }}
     >
+      <QueueNav at="signoff" />
       {q.error ? <p role="alert" className="tt-error">{q.error}</p> : null}
       {q.said ? <p role="status" className="tt-note" data-said>{q.said}</p> : null}
       <Seg label="Grade" items={s.grades.map((g) => ({ href: `/setup/curriculum/sign-off?${new URLSearchParams({ grade: g, tab })}`, label: gradeName(g), on: g === s.grade }))} />
