@@ -4,6 +4,9 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
 
 
+## Maths web table (maths engine thread, 13 Dec, plan/objective-link, ADR 0223)
+- Migration 20270412090000_objective_link: objective_link (needs/helps/same_idea, proposed/checked/sent_back/retired, run_id not null -> flow_run, checker != maker, no needs loop trigger). `engine curriculum web --strand NUM.place_value_add_subtract [--apply|--check]`, rules in config curriculum.web; runs web_dry/web_apply/web_check (no spend). Merge = live migration: Nimish's card. Then load_settings, web_dry, web_apply, web_check.
+- Live 13 Dec: 2,636 maths answers come from 40 question kinds -> 23 objectives (11 of the strand's 85). Tags per kind, several wrong (175 written 2D+2D on "mental bridging" G2-0488; 46 SUB.3D3D on "missing number" G3-0937; 34 ESTIMATE.ROUND10 on "negative numbers" G3-0929). Next: per-question tagging by code before the prediction test.
 ## A question carries its own objective (maths engine thread, 13 Dec, plan/question-tag-per-item, ADR 0224)
 - Migration 20270411090000: item_objective_tag (live only signed, run_id -> flow_run); item_objective, evidence_objective and graph_level_window read a question's own live tag before its kind's link. `engine curriculum retag [--apply --by signer] [--revert run]`, cases in config curriculum.item_tags; runs retag_dry/retag_apply. Dry run on live data: 259 questions / 838 answers move, strand objectives with answers 11 -> 23 of 85. Merge = live migration: Nimish's card.
 ## Lesson gold goods fixed (maths engine thread, 13 Dec, claude/lesson-gold-goods)
