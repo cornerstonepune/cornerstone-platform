@@ -6,6 +6,11 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
 
 
+
+## 13 Dec 2026: web_apply retires before it inserts (branch plan/web-rules-order)
+- Live web_apply (run 49131045642) was refused whole: the new N239 needs N236 closed a circle through old proposed links that
+  were about to be retired. apply now retires first. Then rerun web_apply, web_check, web_check_dry.
+
 ## 13 Dec 2026: the maths web's rules fixed (ADR 0225 amendment, branch plan/web-rules)
 - web.py: no bigger numbers below; cross at most cross_grade_gap grades back; apply retires dropped proposed links. Config
   curriculum.web: lanes neg/roman/ord/dots, new cross. After merge + deploy: load_settings, web_dry, web_apply (retires +

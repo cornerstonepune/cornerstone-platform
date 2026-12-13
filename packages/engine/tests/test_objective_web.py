@@ -160,3 +160,20 @@ def test_apply_retires_the_proposed_links_the_rules_no_longer_give(world):
     ).fetchone()
     assert row["status"] == "retired"
     assert c.execute("select result->>'retired' r from flow_run where id = %s", (run,)).fetchone()["r"] == "1"
+
+
+def test_a_rebuild_that_reverses_a_proposed_link_retires_the_old_one_before_the_circle_is_judged(world):
+    """13 Dec 2026, web_apply on live: the new rules gave N239 needs N236 while the old N236 needs N245 needs N239 still stood,
+    and the table refused the circle; the old links had to go first."""
+    c, t, w, codes = world
+    a, b = codes["A"], codes["B"]
+    w.links = [web.Link(b, a, "needs", "old")]
+    web.apply(c, t, w, "tester@example.com")
+    w.links = [web.Link(a, b, "needs", "new")]
+    _, n = web.apply(c, t, w, "tester@example.com")
+    assert n == 1
+    got = c.execute(
+        "select from_code, status from objective_link where from_code = any(%s) and to_code = any(%s) order by from_code",
+        ([a, b], [a, b]),
+    ).fetchall()
+    assert {(r["from_code"], r["status"]) for r in got} == {(a, "proposed"), (b, "retired")}
