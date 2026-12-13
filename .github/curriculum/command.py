@@ -1054,6 +1054,9 @@ RUNS = {
         "spends": False,
         "commands": [["engine", "curriculum", "web", "--strand", "NUM.place_value_add_subtract", "--check"]],
     },
+    # ADR 0224: each answered question to one objective by its own numbers and words (no call); dry first
+    "retag_dry": {"spends": False, "commands": [["engine", "curriculum", "retag"]]},
+    "retag_apply": {"spends": False, "commands": [["engine", "curriculum", "retag", "--apply", "--by", BY]]},
     # #1364: the checker's faults and the maker's picks of the last hours (reads only)
     "skill_why_lesson": {
         "spends": False,
