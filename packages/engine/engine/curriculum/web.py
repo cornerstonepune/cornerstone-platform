@@ -207,7 +207,8 @@ def apply(conn: db.Conn, t: db.Id, w: Web, by: str) -> tuple[str, int]:
     history.by(conn, f"engine:web {by}")
     have = {(x.from_code, x.to_code, x.kind) for x in standing(conn, t, list(w.nodes))}
     new = [x for x in w.links if (x.from_code, x.to_code, x.kind) not in have]
-    run = conn.execute(
+    run = db.one(
+        conn,
         "insert into flow_run (tenant_id, flow, trigger, status, finished_at, request, result)"
         " values (%s, %s, 'cli', 'ok', now(), %s, %s) returning id",
         (
@@ -216,7 +217,7 @@ def apply(conn: db.Conn, t: db.Id, w: Web, by: str) -> tuple[str, int]:
             Jsonb({"strand": w.strand, "by": by}),
             Jsonb({"proposed": len(new), "nodes": len(w.nodes)}),
         ),
-    ).fetchone()["id"]
+    )["id"]
     for x in new:
         conn.execute(
             "insert into objective_link (tenant_id, from_code, to_code, kind, rule, run_id, made_by)"
