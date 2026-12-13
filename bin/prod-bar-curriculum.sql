@@ -19,7 +19,7 @@ los as (
     and not exists (select 1 from not_units where u = o.unit)),
 units as (select u.* from curriculum_unit u where u.subject_code = (select subject from sc) and u.grade in (select g from grades) and u.status <> 'retired'),
 qs as (
-  select io.lo_code, io.difficulty, i.id, i.template, i.skill_set_code, i.spec from item_objective io join item i on i.id = io.item_id
+  select io.lo_code, io.difficulty, i.id, i.template, i.skill_set_code, i.spec, i.stem from item_objective io join item i on i.id = io.item_id
   where i.status = 'active' and io.lo_code in (select code from los)),
 cam as (
   select h.lo_code, h.statement_code from objective_statement h
@@ -35,13 +35,13 @@ full_q as (
   select o.code from los o where (select n from per_level) is not null and exists (select 1 from levels) and not exists (
     select 1 from levels d where (select count(*) from qs where qs.lo_code = o.code and qs.difficulty = d.code) < (select n from per_level))),
 -- the numbers a sum puts in front of the child, from its spec: a, b (and c) and the sign
+txt as (select qs.*, regexp_match(coalesce(qs.spec ->> 'text', qs.stem, ''), '(\d+)\s*([×÷])\s*(\d+)(\s*[×÷]\s*\d+)?') as m from qs),
 raw as (
-  select qs.lo_code, qs.id, qs.template, qs.spec ->> 'op' as op,
-    coalesce(qs.spec ->> 'a', qs.spec #>> '{numbers,a}', qs.spec #>> '{solved,a}', qs.spec #>> '{numbers,k}') as a,
-    coalesce(qs.spec ->> 'b', qs.spec #>> '{numbers,b}', qs.spec #>> '{solved,b}',
-      qs.spec #>> '{numbers,k}') as b,
-    coalesce(qs.spec ->> 'c', qs.spec #>> '{numbers,c}') as c
-  from qs),
+  select lo_code, id, template, coalesce(spec ->> 'op', m[2]) as op,
+    coalesce(spec ->> 'a', spec #>> '{numbers,a}', spec #>> '{solved,a}', spec #>> '{numbers,k}', m[1]) as a,
+    coalesce(spec ->> 'b', spec #>> '{numbers,b}', spec #>> '{solved,b}', spec #>> '{numbers,k}', m[3]) as b,
+    coalesce(spec ->> 'c', spec #>> '{numbers,c}', m[4]) as c
+  from txt),
 nums as (
   select lo_code, id, template, op, a::numeric as a, b::numeric as b, case when c ~ '^\d+$' then c::numeric end as c, c is not null as three
   from raw where a ~ '^\d+$' and b ~ '^\d+$'),
