@@ -3,8 +3,8 @@
 Date: 2026-12-13 · Status: accepted (Nimish chose "Rubrics + loop first" and "Yes, push the plan branch", 13 Dec 04:20 and
 04:38 UTC; plan: artifact FE7sMsVnGiJPVVkmNpEXwc)
 
-Goal: the maths curriculum engine, stage 0. Proved by `packages/engine/tests/test_rubric_loop.py`, and on live by the lesson
-checker's eval (`skill_eval_lesson`): gold, clean and catch at their bars with the new settings.
+Goal: none — stage 0 of the maths engine plan, a way of running every step; proved by `packages/engine/tests/test_rubric_loop.py`
+and, on live, by the lesson checker's eval (`skill_eval_lesson`) meeting its bars with the new settings.
 
 ## Context
 The WRITE machine drafted, checked by code, asked a checker, and retried once. On live (10-13 Dec) the lesson checker wrote
