@@ -113,5 +113,5 @@ def test_the_keyword_rule_runs_only_when_the_lists_ask_for_it():
 
     lesson = skill_spec.read(settings.SEED / "skills" / "lesson")
     out = {**evals.cases(lesson, "gold.json")[0]["good"], "keywords": ["zebra"]}
-    assert not any("zebra" in f for f in _lesson_words(lesson["lists"], out))
+    assert not any("zebra" in f for f in _lesson_words({**lesson["lists"], "keywords_said": False}, out))
     assert any("zebra" in f for f in _lesson_words({**lesson["lists"], "keywords_said": True}, out))

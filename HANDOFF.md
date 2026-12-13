@@ -4,9 +4,9 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
 ## Maths curriculum engine, stage 0 (thread "Turn Studio into the AI curriculum pipeline", 13 Dec, claude/project-thread-nnrs4b)
 - Nimish 13 Dec: from scratch, maths first, mastery as a web; chose "rubrics + loop first". Plan: https://claude.ai/artifact/FE7sMsVnGiJPVVkmNpEXwc (proof strand place value + add/subtract G1-4).
-- This PR (machinery, default off): machines.write `rounds` (1-3 checker rounds, stops when a round faults the same lines), `rubric_strict` (checker fails work only on a numbered line of "## The standard"; other faults kept in Outcome.off_rubric), Outcome.by_rule tally; lesson keyword rule (line 9) behind lists.json `keywords_said`. Lesson gold LO-G2-0493 good now says "repeated addition" in a step (it broke its own line 9).
+- PR 1573 (machinery, default off): machines.write `rounds` (1-3 checker rounds, stops when a round faults the same lines), `rubric_strict` (checker fails work only on a numbered line of "## The standard"; other faults kept in Outcome.off_rubric), Outcome.by_rule tally; lesson keyword rule (line 9) behind lists.json `keywords_said`. Lesson gold LO-G2-0493 good now says "repeated addition" in a step (it broke its own line 9).
 - Why: lesson checker since 10 Dec: 557 faults, 381 wordings, 29% cite no line, 64 "real-life Indian" (not in the standard), top fault = keyword said (code can count).
-- Next (plan/ branch, needs Nimish's OK): switch lesson to rubric_strict + rounds 3 + keywords_said; fix tests/test_curriculum_lessons.py fixture (keyword "add" never said, fault rule "the doing" cites no line); ADR; re-score skill_eval_lesson.
+- plan/maths-engine-lesson-loop (Nimish card "Yes, push the plan branch" 13 Dec 04:38 UTC, ADR 0222): lesson SKILL.md rubric_strict + rounds 3, lists keywords_said; fixture fixed (keyword said, fault cites line 3); lessons._worst prices every round (worst-case pins in test_curriculum_lessons x2 + test_studio_step_runs rise; the studio one was already red on main since code_retries 2). 1573 MERGED 13 Dec 05:07 UTC (752282d). Next: merge this; load_settings; skill_eval_lesson (live spend ~₹300, Nimish's tap).
 - tests/test_prompt_sheet.py 2 fails on main already (LO v5 active), not this PR.
 
 ## Curriculum map (thread "Rethink the curriculum map", 13 Dec, claude/project-thread-osh204)

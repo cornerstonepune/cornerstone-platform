@@ -23,7 +23,7 @@ WRITER, CHECKER = "skill.lesson", "skill.lesson.validate"
 
 
 def fail(why):
-    return {"verdict": "fail", "faults": [{"rule": "the doing", "why": why}]}
+    return {"verdict": "fail", "faults": [{"rule": "3. Steps are actions", "why": why}]}
 
 
 def good(lo="LO-L-A", prior=(), mistake="new"):
@@ -38,7 +38,7 @@ def good(lo="LO-L-A", prior=(), mistake="new"):
         "engage": {"minutes": 4, "steps": ["Ask the children to fill a bus with counters"]},
         "understand": {
             "minutes": 20,
-            "steps": ["Show six counters and four counters together", "Ask why the total is ten"],
+            "steps": ["Add four counters to six counters together", "Ask why the total is ten"],
         },
         "connect": {
             "minutes": 11,
@@ -315,8 +315,8 @@ def test_the_ceiling_stops_the_run_before_a_lesson_could_pass_it(school):
     c, t = school["c"], school["t"]
     ask = asker(LO_L_A=[good("LO-L-A"), PASS])
     rep = lessons.make(
-        c, t, "G2", ask, max_rupees=70
-    )  # one lesson's worst is ₹60 (two code-only writer tries, 11 Dec): the second could pass ₹70 (20 + 60)
+        c, t, "G2", ask, max_rupees=90
+    )  # one lesson's worst is ₹80 (3 checker rounds, 13 Dec, + two code-only tries): the second could pass ₹90 (20 + 80)
     assert (rep.checked, rep.left, rep.rupees) == (1, 1, 20.0) and rep.stopped
     assert set(made(c, t)) == {"LO-L-D", "LO-L-A"}
 
@@ -324,7 +324,7 @@ def test_the_ceiling_stops_the_run_before_a_lesson_could_pass_it(school):
 def test_the_estimate_prices_every_call_and_makes_none(school):
     c, t = school["c"], school["t"]
     e = lessons.estimate(c, t, "G2")
-    assert (e.lessons, e.waiting, e.calls, e.rupees, e.worst_rupees) == (2, 1, 4, 40.0, 120.0)
+    assert (e.lessons, e.waiting, e.calls, e.rupees, e.worst_rupees) == (2, 1, 4, 40.0, 160.0)
     assert set(made(c, t)) == {"LO-L-D"} and gap(c, t, "LO-L-A") is None
     assert lessons.estimate(c, t, "G2", lo="LO-L-B", limit=1).lessons == 1
 

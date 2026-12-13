@@ -18,8 +18,8 @@ The run, for one grade of config `curriculum.scope` (the scope rule of `link_que
                whole output. Refused → no lesson; the faults go to config `curriculum.gap.lesson.<lo_code>` and the report.
                Never `signed` or `live` (gates G2 and the countersign do that).
 
-Money (ADR 0124 stops): as `link_questions`: an objective costs 1 maker + 1 checker call, its worst case the retry too
-(2 + 2), at `spend.price`. Before each objective the run adds its worst case to what it has spent and stops if that would
+Money (ADR 0124 stops): as `link_questions`: an objective costs 1 maker + 1 checker call, its worst case every checker
+round (`rounds`) and code-only try, at `spend.price`. Before each objective the run adds its worst case to what it has spent and stops if that would
 pass `max_rupees` (threshold `curriculum.lessons.max_rupees`, or --max-rupees); that objective and every one after are `left`.
 """
 
@@ -58,7 +58,7 @@ class Estimate:
     waiting: int  # objectives with no unit yet
     calls: int  # one try each: a maker and a checker
     rupees: float
-    worst_rupees: float  # with the one retry
+    worst_rupees: float  # every checker round and code-only try used
 
 
 @dataclass
@@ -184,7 +184,8 @@ def plan(conn: db.Conn, t: db.Id, grade: str, sk: dict[str, Any] | None = None, 
 
 def _worst(conn: db.Conn, sk: dict[str, Any]) -> tuple[float, float]:
     one = spend.price(conn, sk, False) + spend.price(conn, sk, True)
-    return one, 2 * one + int(sk.get("code_retries", 0)) * spend.price(conn, sk, False)
+    rounds = machines.rounds(sk)  # every checker round a maker and a checker call, plus the code-only tries
+    return one, rounds * one + int(sk.get("code_retries", 0)) * spend.price(conn, sk, False)
 
 
 def estimate(conn: db.Conn, t: db.Id, grade: str, sk: dict[str, Any] | None = None, lo: str | None = None,
