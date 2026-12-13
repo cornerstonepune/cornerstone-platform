@@ -19,6 +19,7 @@ A reply is a proposal; nothing here reads a child's name. The statements are the
 time from `framework_statement`, never copied into the repository.
 """
 
+import json
 import uuid
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -28,6 +29,7 @@ from engine.core import db, settings
 from engine.skills import rules
 
 PURPOSE = "statement_match"
+RUN_FLOW = "curriculum.stmt_match.run"  # one row per run of links; its id is the links' proposal_id
 RELATIONS = ("meets", "partly_meets", "extends")
 Ask = Callable[
     [dict[str, object], str], dict[str, object]
@@ -203,6 +205,17 @@ def answer(conn: db.Conn, st: Statement, los: list[Objective], ask: Ask, band: s
             )
     out.reason = "; ".join(m.reason for m in out.matches) or "the model named no objective"
     return out
+
+
+def begin_run(conn: db.Conn, tenant: db.Id, what: dict) -> uuid.UUID:
+    """A `flow_run` row for one run of links, so every link's `proposal_id` names a run that exists (13 Dec: 342 links
+    from 9 Dec named a run id that was only ever in memory). `what` says which run: framework, band, version."""
+    return db.one(
+        conn,
+        "insert into flow_run (tenant_id, flow, trigger, status, finished_at, request)"
+        " values (%s, %s, 'cli', 'ok', clock_timestamp(), %s::jsonb) returning id",
+        (tenant, RUN_FLOW, json.dumps(what)),
+    )["id"]
 
 
 def record(conn: db.Conn, tenant: db.Id, run: uuid.UUID, a: Answer) -> int:

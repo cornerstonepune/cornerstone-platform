@@ -127,7 +127,9 @@ def stmt_match_(
         if estimate_only:
             return
         staff = staff_of(conn, by) if write else None
-        ask, run, made, links = _ask(conn, version or None, stage or None), uuid.uuid4(), [], 0
+        what = {"framework": framework, "band": band, "version": version or None, "sample": sample or None}
+        run = sm.begin_run(conn, tenant, what) if write else uuid.uuid4()
+        ask, made, links = _ask(conn, version or None, stage or None), [], 0
         began = db.one(conn, "select clock_timestamp() as t", ())["t"]
         stopped = ""
         for s in todo:
@@ -205,7 +207,7 @@ def stmt_gaps_(
         if not write or not placed:
             return
         staff_of(conn, by)
-        run = uuid.uuid4()
+        run = sm.begin_run(conn, tenant, {"gaps": sorted(placed)})
         made, undone = sg.fill(conn, tenant, run, placed, by)
         typer.echo(
             f"{made} objectives made, each held as meets; no subject or band to file under: {undone or 'none'}; run {run}"

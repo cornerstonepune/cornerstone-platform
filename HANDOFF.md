@@ -2,6 +2,10 @@
 **Updated:** 2026-12-13 · **By:** curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
+
+## Cambridge links trace to their run (maths engine thread, 13 Dec, claude/stmt-match-run-row)
+- stmt-match / stmt-gaps --apply begin a flow_run row (flow curriculum.stmt_match.run) and use its id as proposal_id; dry runs write none. Test tests/test_stmt_match_run.py.
+- Live: 342 links from 4 runs of 9 Dec (0da00e3d, 908a1268, fa9741ae, 2d821908) name ids that were never stored (uuid4 in memory, not deleted). Integrity rule 5 in /mnt/project-files/finish-lines/prod-bar-integrity.sql (not in the repo) stays red until those 4 runs get backfilled flow_run rows (live write, Nimish's OK).
 ## Curriculum finish line (thread "Set live finish-line checks for curriculum", 13 Dec, ADR 0221)
 - bin/prod-bar lines 15 (structure) and 16 (in use: units signed) run bin/prod-bar-curriculum.sql on live (14 rules + 2 info rows, scope = config curriculum.scope).
 - Nightly via .github/workflows/prod-bar.yml (already reads LIVE_DATABASE_URL). Red rules print counts and up to 5 codes.
