@@ -166,6 +166,11 @@ def _read(skill: dict[str, Any], shown: dict[str, Any], reply: dict[str, Any], a
     return [f"{f['rule']}: {f['why']}" for f in held]
 
 
+def rounds(skill: dict[str, Any]) -> int:
+    """How many checker rounds a WRITE skill may use: front matter `rounds`, default one retry, never past MAX_ROUNDS."""
+    return min(max(int(skill.get("rounds", RETRIES + 1)), 1), MAX_ROUNDS)
+
+
 def write(skill: dict[str, Any], inputs: dict[str, Any], ask: Ask, about: str = "", reference: Any = None,
           seen: Callable[[dict[str, Any]], dict[str, Any]] | None = None) -> Outcome:  # fmt: skip
     """WRITE: draft, check by code, validate, retry once naming every failure. `seen` gives what the checks are shown
@@ -176,7 +181,7 @@ def write(skill: dict[str, Any], inputs: dict[str, Any], ask: Ask, about: str = 
     # `code_retries` (front matter, default 0): further tries for a reply that code alone refused (a count, a field,
     # its schema). Each is one writer call, no validator; the validator's own retry stays one. Bounded, never a loop.
     by_code = int(skill.get("code_retries", 0))
-    by_reader = min(max(int(skill.get("rounds", RETRIES + 1)), 1), MAX_ROUNDS) - 1
+    by_reader = rounds(skill) - 1
     last_lines: set[str] | None = None
     while True:
         reply = ask(skill_spec.purpose(skill["name"]), {"inputs": inputs, "failures": failures}, about)
