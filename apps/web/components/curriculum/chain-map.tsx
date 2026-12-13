@@ -109,8 +109,11 @@ export async function ChainMap({ q }: { q: Q }) {
       <div data-block="CurriculumMap" data-subject={subject.code}>
         <section aria-label="Grades" className="b-cmap-grades">
           <h2 className="b-cmap-h">
-            {subject.name}, grade by grade <span className="b-cmap-why">Each step counted per taught objective; school events are left out. Pick a grade.</span>
+            {subject.name}, grade by grade <span className="b-cmap-why">Each step counted per taught objective; school events are left out.</span>
           </h2>
+          <p className="b-cmap-how" data-how>
+            <b>Click a grade, or any number in its row,</b> to open that grade below. Then pick a unit, then an objective, to see its Cambridge lines, lesson and questions.
+          </p>
           <table className="grid b-cmap-grid">
             <thead>
               <tr>
@@ -127,33 +130,54 @@ export async function ChainMap({ q }: { q: Q }) {
               </tr>
             </thead>
             <tbody>
-              {map.grades.map((g) => (
-                <tr key={g.grade} aria-selected={g.grade === grade?.grade || undefined} data-grade-row={g.grade}>
-                  <td>
-                    <GradeChip grade={g.grade} label={gName(g.grade)} href={at({ g: g.grade })} />
+              {map.grades.map((g) => {
+                const on = g.grade === grade?.grade;
+                // every cell opens the grade below; a step with a gap opens it with that gap's filter on
+                const cell = (gap?: string) => `${at({ g: g.grade, gap })}#units`;
+                const Cell = ({ step, gap, children }: { step?: string; gap?: string; children: React.ReactNode }) => (
+                  <td className="r" data-step={step}>
+                    <Link href={cell(gap)} className="b-cmap-cell" aria-current={on ? "true" : undefined}>
+                      {children}
+                    </Link>
                   </td>
-                  <td className="r">{say(g.objectives)}</td>
-                  <td className="r" data-step="unit">
-                    <Count n={g.inUnit} of={g.objectives} what="in a unit" />
-                  </td>
-                  {STEPS.map(([k, w]) => (
-                    <td key={k} className="r" data-step={k}>
-                      <Count n={(g as Chain)[k]} of={g.objectives} what={w.toLowerCase()} />
+                );
+                return (
+                  <tr key={g.grade} aria-selected={on || undefined} data-grade-row={g.grade}>
+                    <td>
+                      <Link href={cell()} className="b-cmap-cell" aria-current={on ? "true" : undefined} data-open-grade={g.grade}>
+                        <GradeChip grade={g.grade} label={gName(g.grade)} />
+                        <span className="b-cmap-go" aria-hidden="true">
+                          {on ? "Open" : "›"}
+                        </span>
+                      </Link>
                     </td>
-                  ))}
-                  <td className="r" data-step="whole">
-                    <Count n={g.whole} of={g.objectives} what="with the whole chain" />
-                  </td>
-                  <td className="r" data-step="signed">
-                    <Count n={g.signed} of={g.units} what="units signed" />
-                  </td>
-                </tr>
-              ))}
+                    <Cell>{say(g.objectives)}</Cell>
+                    <Cell step="unit">
+                      <Count n={g.inUnit} of={g.objectives} what="in a unit" />
+                    </Cell>
+                    {STEPS.map(([k, w]) => (
+                      <Cell key={k} step={k} gap={k in GAPS && (g as Chain)[k] < g.objectives ? k : undefined}>
+                        <Count n={(g as Chain)[k]} of={g.objectives} what={w.toLowerCase()} />
+                      </Cell>
+                    ))}
+                    <Cell step="whole">
+                      <Count n={g.whole} of={g.objectives} what="with the whole chain" />
+                    </Cell>
+                    <Cell step="signed">
+                      <Count n={g.signed} of={g.units} what="units signed" />
+                    </Cell>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </section>
 
         {grade ? (
+          <>
+          <h2 className="b-cmap-h" id="units">
+            {gName(grade.grade)} {subject.name} <span className="b-cmap-why">Pick a unit, then an objective. Red marks show the step that is missing.</span>
+          </h2>
           <div className="b-cmap-finder" aria-label={`${gName(grade.grade)} ${subject.name}`}>
             <section className="b-cmap-col" aria-label="Units">
               <div className="b-cmap-colh">
@@ -214,6 +238,7 @@ export async function ChainMap({ q }: { q: Q }) {
               {detail && lo ? <Detail d={detail} lo={lo} grade={grade.grade} subject={subject.code} /> : <p className="b-cmap-empty">Pick an objective.</p>}
             </section>
           </div>
+          </>
         ) : null}
 
         <TreeLinks grades={names.list.filter((g) => listed.includes(g.code))} />
