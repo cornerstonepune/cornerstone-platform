@@ -26,3 +26,13 @@ words with counting, so "reads a 3-digit number needs Roman numerals" was propos
 - A sent-back link stays in the table with its reason in the call's flow_run; the code's lane rules that made it are the
   next fix, so the same wrong link is not proposed again.
 - The free tier allows about 20 calls a model a day (config `llm.fallback_models` note): gold is 3 calls, the strand 11.
+
+## Amendment, 13 Dec 2026: the rules fixed where the reader found them wrong
+Gemini (catch 0.917, clean 0.941 on gold) read the 205 live links and sent back 108. 73 were the code's own rules: Roman
+numerals in the reading lane, negative numbers in the comparing lane, ordinal words and dot patterns in the counting lane,
+"counts objects" under every lane at any grade, and steps below with bigger numbers. Nimish chose (card, 15:22 UTC) to fix the
+rules, not apply the verdicts. Now: own lanes `neg`, `roman`, `ord`, `dots`; a step below never has bigger numbers; a lane leans
+on another at most `cross_grade_gap` (1) grades back; reading/writing, sequences and odd/even no longer lean on counting
+objects. `web --apply` retires (never deletes) the proposed links the rules no longer give. Offline on the same 85 objectives:
+168 links, 42 of the 108 sent-back ones still proposed (mostly ones this ADR's author holds right, e.g. column methods need
+place value), 89 of Gemini's 97 kept ones still there, 37 new; the second reader then checks all of them again.

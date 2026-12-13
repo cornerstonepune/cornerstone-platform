@@ -125,3 +125,38 @@ def test_the_table_refuses_a_loop_a_maker_checking_itself_and_a_link_with_no_run
         "update objective_link set status = 'checked', checked_by = 'someone else', checked_at = now() where run_id = %s",
         (run,),
     )
+
+
+def test_a_step_below_never_has_bigger_numbers_and_a_lane_leans_on_another_only_so_far_back():
+    """ADR 0225: the second reader sent back 'orders numbers up to 100 needs comparing 3-digit numbers' (bigger numbers below)
+    and 'reads 4-digit numbers needs counting objects to 100' (a lane leaning on another three grades back)."""
+    ns = {
+        n.code: n
+        for n in [
+            node("A", 1, "Counts objects up to 20"),
+            node("B", 1, "Shows a 3-digit number as hundreds, tens and ones"),
+            node("C", 2, "Shows a 2-digit number as tens and ones"),
+            node("D", 4, "Shows a 4-digit number as thousands, hundreds, tens and ones"),
+        ]
+    }
+    got = {
+        (x.from_code, x.to_code) for x in web.propose(ns, {**CFG, "cross_grade_gap": 1}) if x.kind == "needs"
+    }
+    assert ("C", "B") not in got, "a 2-digit step does not need a 3-digit one, though it is a grade later"
+    assert ("D", "A") not in got, "three grades back, the lane's own steps carry it"
+    assert ("D", "C") in got
+
+
+def test_apply_retires_the_proposed_links_the_rules_no_longer_give(world):
+    c, t, w, codes = world
+    web.apply(c, t, w, "tester@example.com")
+    dropped = w.links[0]
+    w.links = w.links[1:]
+    run, n = web.apply(c, t, w, "tester@example.com")
+    assert n == 0
+    row = c.execute(
+        "select status from objective_link where from_code = %s and to_code = %s and kind = %s",
+        (dropped.from_code, dropped.to_code, dropped.kind),
+    ).fetchone()
+    assert row["status"] == "retired"
+    assert c.execute("select result->>'retired' r from flow_run where id = %s", (run,)).fetchone()["r"] == "1"
