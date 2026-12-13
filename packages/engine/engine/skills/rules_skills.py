@@ -9,6 +9,7 @@ from typing import Any
 
 from engine.skills.lesson_maths import evaluate, wrong_equations
 from engine.skills.rules import banned, computes, one_of, rule, too_long
+from engine.skills.rules import said as said_in
 
 Lists = dict[str, Any]
 Data = dict[str, Any]
@@ -23,15 +24,6 @@ SIGNALS = [
 
 def _norm(text: str) -> str:
     return " ".join(re.sub(r"[^a-z0-9 ]", " ", (text or "").lower()).split())
-
-
-def _said(phrase: str, text: str) -> bool:
-    """`phrase` is said in `text` when its words come in order, each word of the text beginning with the phrase word's
-    first five letters: "multiply" is said by "multiplication", "cost" by "costs", "equal groups" by "equal-group"."""
-    want, words = [w[:5] for w in _norm(phrase).split()], _norm(text).split()
-    return bool(want) and any(
-        all(words[i + j].startswith(w) for j, w in enumerate(want)) for i in range(len(words) - len(want) + 1)
-    )
 
 
 def _same(a: str, b: str) -> float:
@@ -390,7 +382,7 @@ def _lesson_words(lists: Lists, out: Data) -> list[str]:
     # fault, an Opus call for a word search); off until the lesson skill switches to the strict rubric
     if lists.get("keywords_said"):
         spoken = " ".join(steps)
-        faults += [f"keyword {k!r} is said in no step" for k in out["keywords"] if not _said(k, spoken)]
+        faults += [f"keyword {k!r} is said in no step" for k in out["keywords"] if not said_in(k, spoken)]
     return faults
 
 

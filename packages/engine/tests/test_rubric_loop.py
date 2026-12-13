@@ -99,7 +99,7 @@ def test_rounds_never_go_past_three():
 
 
 def test_a_keyword_is_said_when_its_words_begin_the_steps_words_in_order():
-    from engine.skills.rules_skills import _said
+    from engine.skills.rules import said as _said
 
     steps = "Count the costs; draw equal-group pictures and write a multiplication."
     for k in ("cost", "equal groups", "multiply", "Multiplication"):
