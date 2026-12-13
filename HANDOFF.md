@@ -5,6 +5,12 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
 
 
+
+## 13 Dec 2026: the maths web's rules fixed (ADR 0225 amendment, branch plan/web-rules)
+- web.py: no bigger numbers below; cross at most cross_grade_gap grades back; apply retires dropped proposed links. Config
+  curriculum.web: lanes neg/roman/ord/dots, new cross. After merge + deploy: load_settings, web_dry, web_apply (retires +
+  proposes), web_check (faults), web_check_dry (Gemini), then card to Nimish before web_check_apply.
+
 ## 13 Dec 2026: the maths web's second reader (ADR 0225, branch plan/web-check)
 - `engine curriculum web-check` (engine/curriculum/web_check.py), prompt `objective_link_check` v1 (inactive, gemini-3.5-flash),
   gold supabase/seed/curriculum/web_link_gold.json (58), bar in config curriculum.web.check. deploy-engine writes GEMINI_API_KEY.

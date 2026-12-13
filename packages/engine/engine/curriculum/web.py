@@ -96,13 +96,20 @@ def _same_idea(n: Node, before: list[Node], cfg: dict) -> Node | None:
     return best
 
 
+def _bigger(m: Node, n: Node) -> bool:
+    """`m` works with bigger numbers than `n`: never a step under it, whatever the grades (ADR 0225 fix)."""
+    return m.top is not None and n.top is not None and m.top > n.top
+
+
 def _in_lane(ns: list[Node], cfg: dict) -> list[Link]:
     out: list[Link] = []
     for n in ns:
         before = [
             m
             for m in ns
-            if m is not n and (m.grade < n.grade or (m.grade == n.grade and (m.top or 0) < (n.top or 0)))
+            if m is not n
+            and (m.grade < n.grade or (m.grade == n.grade and (m.top or 0) < (n.top or 0)))
+            and not _bigger(m, n)
         ]
         if not before:
             continue
@@ -125,12 +132,16 @@ def propose(nodes: dict[str, Node], cfg: dict) -> list[Link]:
         by[n.lane].append(n)
     out = [x for ns in by.values() for x in _in_lane(ns, cfg)]
     floor = cfg["smallest_range"]
+    gap = cfg.get(
+        "cross_grade_gap", 99
+    )  # how many grades back a lane leans on another; further back, its own lane carries it
     for n in sorted(nodes.values(), key=lambda n: n.code):
         for lane in cfg["cross"].get(n.lane, []):
             cand = [
                 m
                 for m in by[lane]
-                if m.grade <= n.grade and (n.top is None or m.top is None or m.top <= max(n.top, floor))
+                if 0 <= n.grade - m.grade <= gap
+                and (n.top is None or m.top is None or m.top <= max(n.top, floor))
             ]
             if cand:
                 m = max(cand, key=_key)
@@ -193,17 +204,18 @@ def build(conn: db.Conn, t: db.Id, strand: str) -> Web:
     return w
 
 
-def standing(conn: db.Conn, t: db.Id, codes: list[str]) -> list[Link]:
+def standing(conn: db.Conn, t: db.Id, codes: list[str], statuses: tuple[str, ...] = STANDING) -> list[Link]:
     rows = conn.execute(
         "select from_code, to_code, kind, rule from objective_link where tenant_id = %s and status = any(%s)"
         " and (from_code = any(%s) or to_code = any(%s)) order by from_code, to_code, kind",
-        (t, list(STANDING), codes, codes),
+        (t, list(statuses), codes, codes),
     ).fetchall()
     return [Link(r["from_code"], r["to_code"], r["kind"], r["rule"]) for r in rows]
 
 
 def apply(conn: db.Conn, t: db.Id, w: Web, by: str) -> tuple[str, int]:
-    """Writes the links not already standing, all `proposed`, under one `flow_run`; returns (run id, rows written)."""
+    """Writes the links not already standing, all `proposed`, under one `flow_run`, and retires the proposed links the rules
+    no longer give; returns (run id, rows written)."""
     history.by(conn, f"engine:web {by}")
     have = {(x.from_code, x.to_code, x.kind) for x in standing(conn, t, list(w.nodes))}
     new = [x for x in w.links if (x.from_code, x.to_code, x.kind) not in have]
@@ -224,6 +236,22 @@ def apply(conn: db.Conn, t: db.Id, w: Web, by: str) -> tuple[str, int]:
             " values (%s, %s, %s, %s, %s, %s, %s)",
             (t, x.from_code, x.to_code, x.kind, x.rule, run, MADE_BY),
         )
+    # a link the rules no longer give and no one has checked yet goes: retired, never deleted (ADR 0225)
+    gives = {(x.from_code, x.to_code, x.kind) for x in w.links}
+    gone = [
+        x
+        for x in standing(conn, t, list(w.nodes), ("proposed",))
+        if (x.from_code, x.to_code, x.kind) not in gives
+    ]
+    for x in gone:
+        conn.execute(
+            "update objective_link set status = 'retired' where tenant_id = %s and from_code = %s and to_code = %s"
+            " and kind = %s and status = 'proposed'",
+            (t, x.from_code, x.to_code, x.kind),
+        )
+    conn.execute(
+        "update flow_run set result = result || %s where id = %s", (Jsonb({"retired": len(gone)}), run)
+    )
     return str(run), len(new)
 
 
