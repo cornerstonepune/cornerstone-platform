@@ -1041,6 +1041,19 @@ RUNS = {
             for g in ("G1", "G2", "G3", "G4")
         ],
     },
+    # ADR 0223: the maths web (objective links) proposed by code, no model; dry first, check reads the standing links
+    "web_dry": {
+        "spends": False,
+        "commands": [["engine", "curriculum", "web", "--strand", "NUM.place_value_add_subtract"]],
+    },
+    "web_apply": {
+        "spends": False,
+        "commands": [["engine", "curriculum", "web", "--strand", "NUM.place_value_add_subtract", "--apply", "--by", BY]],
+    },
+    "web_check": {
+        "spends": False,
+        "commands": [["engine", "curriculum", "web", "--strand", "NUM.place_value_add_subtract", "--check"]],
+    },
     # #1364: the checker's faults and the maker's picks of the last hours (reads only)
     "skill_why_lesson": {
         "spends": False,

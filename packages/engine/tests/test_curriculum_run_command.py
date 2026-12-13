@@ -262,6 +262,8 @@ def test_no_run_can_carry_a_flag_that_changes_a_limit_only_the_known_ones_with_t
         "--max-rupees",  # link-questions' ceiling in rupees; it only lowers what a run may spend
         "--read-drafts",  # ADR 0202 amendment: the named signer read the drafts whole; with --by only, spends nothing
         "--lo",  # one objective of the grade (lessons_retry_sample); it only narrows a run
+        "--strand",  # ADR 0223: which strand of config curriculum.web the web is built for; it only narrows a run
+        "--check",  # ADR 0223: reads the standing objective links and reports faults; it writes nothing
     }  # no --limit: the size is a row
     for run in cmd.RUNS:
         for c in lines(run, staff=STAFF):
