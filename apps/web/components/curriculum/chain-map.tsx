@@ -305,7 +305,7 @@ function Detail({ d, lo, grade, subject }: { d: ObjectiveDetail; lo: ObjectiveLi
         {d.answers ? (
           <p className="b-cmap-facts">
             <span>
-              <b>{say(d.answers)}</b> answers
+              <b>{say(d.answers)}</b> {d.answers === 1 ? "answer" : "answers"}
             </span>
             <span>
               <b>{say(d.children)}</b> {d.children === 1 ? "child" : "children"}
