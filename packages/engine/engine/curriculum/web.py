@@ -230,13 +230,8 @@ def apply(conn: db.Conn, t: db.Id, w: Web, by: str) -> tuple[str, int]:
             Jsonb({"proposed": len(new), "nodes": len(w.nodes)}),
         ),
     )["id"]
-    for x in new:
-        conn.execute(
-            "insert into objective_link (tenant_id, from_code, to_code, kind, rule, run_id, made_by)"
-            " values (%s, %s, %s, %s, %s, %s, %s)",
-            (t, x.from_code, x.to_code, x.kind, x.rule, run, MADE_BY),
-        )
-    # a link the rules no longer give and no one has checked yet goes: retired, never deleted (ADR 0225)
+    # first, a link the rules no longer give and no one has checked yet goes: retired, never deleted (ADR 0225); retired
+    # before the new ones go in, so a new link is never refused for a circle through a link that is going
     gives = {(x.from_code, x.to_code, x.kind) for x in w.links}
     gone = [
         x
@@ -248,6 +243,12 @@ def apply(conn: db.Conn, t: db.Id, w: Web, by: str) -> tuple[str, int]:
             "update objective_link set status = 'retired' where tenant_id = %s and from_code = %s and to_code = %s"
             " and kind = %s and status = 'proposed'",
             (t, x.from_code, x.to_code, x.kind),
+        )
+    for x in new:
+        conn.execute(
+            "insert into objective_link (tenant_id, from_code, to_code, kind, rule, run_id, made_by)"
+            " values (%s, %s, %s, %s, %s, %s, %s)",
+            (t, x.from_code, x.to_code, x.kind, x.rule, run, MADE_BY),
         )
     conn.execute(
         "update flow_run set result = result || %s where id = %s", (Jsonb({"retired": len(gone)}), run)
