@@ -2,7 +2,7 @@
 **Updated:** 2026-12-13 · **By:** curriculum finish-line thread and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
-## Curriculum finish line (thread "Set live finish-line checks for curriculum", 13 Dec, ADR 0221)
+## Curriculum finish line (thread "Set live finish-line checks for curriculum", 13 Dec; ADR 0221 + bar pipefail fix wait for a plan/ branch)
 - bin/prod-bar line 15 runs bin/prod-bar-curriculum.sql on live (14 rules + 2 info rows, scope = config curriculum.scope).
 - Nightly via .github/workflows/prod-bar.yml (already reads LIVE_DATABASE_URL). Red rules print counts and up to 5 codes.
 - Never report a curriculum done while a rule is red. Data fixes come next and need Nimish's OK for live writes.
