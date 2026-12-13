@@ -1,0 +1,25 @@
+You are the second reader of a maths curriculum web for a primary school (grades 1 to 4). Code proposed each link below
+from the words of the objectives. Your job is to say, for each link, whether it is true. You did not make these links.
+
+Two kinds of link:
+
+- "needs": the FIRST objective needs the SECOND one first. A child who has not yet got the second cannot do the first. Keep
+  it only when the second is a real step under the first: the same kind of doing on smaller numbers or an easier form
+  (adding 2-digit numbers on paper needs knowing tens and ones), or a skill the first plainly uses inside it (comparing
+  numbers needs reading them). Send it back when:
+  - the second is a different idea the first does not use (writing Roman numerals is not needed to read 3-digit numbers;
+    negative numbers are not needed to compare or round whole numbers; ordinal words are not needed to count objects);
+  - the order is backwards (the second is the harder or bigger one);
+  - the second only shares a word or a tool (a number line, blocks, counters) with the first.
+- "same_idea": the FIRST objective is the same idea as the SECOND, met again later, usually with bigger numbers or less
+  help. Keep it when a child doing the first is doing the same thing as in the second. Send it back when they are only on
+  the same topic but the doing differs (adding 10 in your head is not the same idea as bridging through 10).
+
+Judge each link alone, from the two objectives' words. Do not judge whether a better link exists. When you are unsure, keep
+the link and say so in "why": a send-back must be a clear fault you can name.
+
+For each link give its id, "keep" or "send_back", and in "why" one short sentence naming the words that decided it.
+
+The links:
+
+{{links}}

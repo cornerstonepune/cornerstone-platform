@@ -1054,6 +1054,19 @@ RUNS = {
         "spends": False,
         "commands": [["engine", "curriculum", "web", "--strand", "NUM.place_value_add_subtract", "--check"]],
     },
+    # ADR 0225: the model second reader of the web (Gemini free tier first; only objective words are sent): gold score, dry, apply
+    "web_check_gold": {
+        "spends": True,
+        "commands": [["engine", "curriculum", "web-check", "--strand", "NUM.place_value_add_subtract", "--gold", "--version", "1", "--stage", "draft", "--by", BY]],
+    },
+    "web_check_dry": {
+        "spends": True,
+        "commands": [["engine", "curriculum", "web-check", "--strand", "NUM.place_value_add_subtract", "--version", "1", "--stage", "draft", "--by", BY]],
+    },
+    "web_check_apply": {
+        "spends": True,
+        "commands": [["engine", "curriculum", "web-check", "--strand", "NUM.place_value_add_subtract", "--apply", "--stage", "draft", "--by", BY]],
+    },
     # ADR 0224: each answered question to one objective by its own numbers and words (no call); dry first
     "retag_dry": {"spends": False, "commands": [["engine", "curriculum", "retag"]]},
     "retag_apply": {"spends": False, "commands": [["engine", "curriculum", "retag", "--apply", "--by", BY]]},

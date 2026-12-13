@@ -1,0 +1,356 @@
+{
+ "_about": "Gold for the second reader of the maths web (ADR 0225). Real links code proposed on live 13 Dec 2026 (run 4c4bda25), labelled keep/send_back by Claude from the two objectives' words, plus 2 planted backwards links. Not yet confirmed by an educator: a person's label wins.",
+ "strand": "NUM.place_value_add_subtract",
+ "cases": [
+  {
+   "from": "LO-G1-0003",
+   "to": "LO-G1-0002",
+   "kind": "needs",
+   "expect": "keep"
+  },
+  {
+   "from": "LO-G1-0004",
+   "to": "LO-G1-0002",
+   "kind": "needs",
+   "expect": "keep"
+  },
+  {
+   "from": "LO-G1-0004",
+   "to": "LO-G1-0003",
+   "kind": "needs",
+   "expect": "keep"
+  },
+  {
+   "from": "LO-G1-0011",
+   "to": "LO-G1-0003",
+   "kind": "needs",
+   "expect": "keep"
+  },
+  {
+   "from": "LO-G1-0042",
+   "to": "LO-G1-0003",
+   "kind": "needs",
+   "expect": "keep"
+  },
+  {
+   "from": "LO-G1-0043",
+   "to": "LO-G1-0004",
+   "kind": "needs",
+   "expect": "keep"
+  },
+  {
+   "from": "LO-G1-0043",
+   "to": "LO-G1-0042",
+   "kind": "needs",
+   "expect": "keep"
+  },
+  {
+   "from": "LO-G1-N003",
+   "to": "LO-G1-0003",
+   "kind": "needs",
+   "expect": "keep"
+  },
+  {
+   "from": "LO-G2-0481",
+   "to": "LO-G2-0480",
+   "kind": "needs",
+   "expect": "keep"
+  },
+  {
+   "from": "LO-G2-0482",
+   "to": "LO-G2-0481",
+   "kind": "needs",
+   "expect": "keep"
+  },
+  {
+   "from": "LO-G2-0484",
+   "to": "LO-G1-0005",
+   "kind": "needs",
+   "expect": "keep"
+  },
+  {
+   "from": "LO-G2-0485",
+   "to": "LO-G1-0045",
+   "kind": "needs",
+   "expect": "keep"
+  },
+  {
+   "from": "LO-G2-0487",
+   "to": "LO-G2-0481",
+   "kind": "needs",
+   "expect": "keep"
+  },
+  {
+   "from": "LO-G2-0489",
+   "to": "LO-G1-0011",
+   "kind": "needs",
+   "expect": "keep"
+  },
+  {
+   "from": "LO-G2-0489",
+   "to": "LO-G1-N003",
+   "kind": "needs",
+   "expect": "keep"
+  },
+  {
+   "from": "LO-G2-0525",
+   "to": "LO-G2-0485",
+   "kind": "needs",
+   "expect": "keep"
+  },
+  {
+   "from": "LO-G3-0930",
+   "to": "LO-G2-0481",
+   "kind": "needs",
+   "expect": "keep"
+  },
+  {
+   "from": "LO-G3-0938",
+   "to": "LO-G2-0481",
+   "kind": "needs",
+   "expect": "keep"
+  },
+  {
+   "from": "LO-G4-1327",
+   "to": "LO-G3-0930",
+   "kind": "needs",
+   "expect": "keep"
+  },
+  {
+   "from": "LO-G4-1334",
+   "to": "LO-G3-0937",
+   "kind": "needs",
+   "expect": "keep"
+  },
+  {
+   "from": "LO-G4-1336",
+   "to": "LO-G3-0939",
+   "kind": "needs",
+   "expect": "keep"
+  },
+  {
+   "from": "LO-G4-1351",
+   "to": "LO-G3-0954",
+   "kind": "needs",
+   "expect": "keep"
+  },
+  {
+   "from": "LO-G4-1352",
+   "to": "LO-G4-1325",
+   "kind": "needs",
+   "expect": "keep"
+  },
+  {
+   "from": "LO-G4-1325",
+   "to": "LO-G3-0928",
+   "kind": "needs",
+   "expect": "keep"
+  },
+  {
+   "from": "LO-G2-0490",
+   "to": "LO-G2-0487",
+   "kind": "needs",
+   "expect": "keep"
+  },
+  {
+   "from": "LO-G2-0481",
+   "to": "LO-G1-0042",
+   "kind": "same_idea",
+   "expect": "keep"
+  },
+  {
+   "from": "LO-G2-0482",
+   "to": "LO-G1-0043",
+   "kind": "same_idea",
+   "expect": "keep"
+  },
+  {
+   "from": "LO-G2-N048",
+   "to": "LO-G1-0003",
+   "kind": "same_idea",
+   "expect": "keep"
+  },
+  {
+   "from": "LO-G4-1327",
+   "to": "LO-G3-0930",
+   "kind": "same_idea",
+   "expect": "keep"
+  },
+  {
+   "from": "LO-G4-1334",
+   "to": "LO-G3-0937",
+   "kind": "same_idea",
+   "expect": "keep"
+  },
+  {
+   "from": "LO-G4-1336",
+   "to": "LO-G3-0939",
+   "kind": "same_idea",
+   "expect": "keep"
+  },
+  {
+   "from": "LO-G4-1350",
+   "to": "LO-G2-0524",
+   "kind": "same_idea",
+   "expect": "keep"
+  },
+  {
+   "from": "LO-G4-1351",
+   "to": "LO-G1-0045",
+   "kind": "same_idea",
+   "expect": "keep"
+  },
+  {
+   "from": "LO-G2-N168",
+   "to": "LO-G1-N237",
+   "kind": "same_idea",
+   "expect": "keep"
+  },
+  {
+   "from": "LO-G1-N236",
+   "to": "LO-G1-N245",
+   "kind": "needs",
+   "expect": "send_back"
+  },
+  {
+   "from": "LO-G1-N237",
+   "to": "LO-G1-0006",
+   "kind": "needs",
+   "expect": "send_back"
+  },
+  {
+   "from": "LO-G1-N245",
+   "to": "LO-G1-N244",
+   "kind": "needs",
+   "expect": "send_back"
+  },
+  {
+   "from": "LO-G2-0480",
+   "to": "LO-G2-0524",
+   "kind": "needs",
+   "expect": "send_back"
+  },
+  {
+   "from": "LO-G2-N001",
+   "to": "LO-G2-0524",
+   "kind": "needs",
+   "expect": "send_back"
+  },
+  {
+   "from": "LO-G2-N044",
+   "to": "LO-G2-0524",
+   "kind": "needs",
+   "expect": "send_back"
+  },
+  {
+   "from": "LO-G2-N048",
+   "to": "LO-G1-0042",
+   "kind": "needs",
+   "expect": "send_back"
+  },
+  {
+   "from": "LO-G2-N048",
+   "to": "LO-G2-0524",
+   "kind": "needs",
+   "expect": "send_back"
+  },
+  {
+   "from": "LO-G2-N167",
+   "to": "LO-G2-N171",
+   "kind": "needs",
+   "expect": "send_back"
+  },
+  {
+   "from": "LO-G2-N168",
+   "to": "LO-G2-0483",
+   "kind": "needs",
+   "expect": "send_back"
+  },
+  {
+   "from": "LO-G2-N168",
+   "to": "LO-G2-0526",
+   "kind": "needs",
+   "expect": "send_back"
+  },
+  {
+   "from": "LO-G2-N168",
+   "to": "LO-G2-N020",
+   "kind": "needs",
+   "expect": "send_back"
+  },
+  {
+   "from": "LO-G3-0929",
+   "to": "LO-G2-0482",
+   "kind": "needs",
+   "expect": "send_back"
+  },
+  {
+   "from": "LO-G3-0952",
+   "to": "LO-G3-0953",
+   "kind": "needs",
+   "expect": "send_back"
+  },
+  {
+   "from": "LO-G3-0953",
+   "to": "LO-G2-N171",
+   "kind": "needs",
+   "expect": "send_back"
+  },
+  {
+   "from": "LO-G3-0954",
+   "to": "LO-G3-0929",
+   "kind": "needs",
+   "expect": "send_back"
+  },
+  {
+   "from": "LO-G3-N022",
+   "to": "LO-G3-0929",
+   "kind": "needs",
+   "expect": "send_back"
+  },
+  {
+   "from": "LO-G4-1326",
+   "to": "LO-G3-N022",
+   "kind": "needs",
+   "expect": "send_back"
+  },
+  {
+   "from": "LO-G4-1349",
+   "to": "LO-G4-1350",
+   "kind": "needs",
+   "expect": "send_back"
+  },
+  {
+   "from": "LO-G4-1351",
+   "to": "LO-G4-1326",
+   "kind": "needs",
+   "expect": "send_back"
+  },
+  {
+   "from": "LO-G2-0483",
+   "to": "LO-G1-N005",
+   "kind": "same_idea",
+   "expect": "send_back"
+  },
+  {
+   "from": "LO-G2-0488",
+   "to": "LO-G1-0010",
+   "kind": "same_idea",
+   "expect": "send_back"
+  },
+  {
+   "from": "LO-G1-0007",
+   "to": "LO-G2-0489",
+   "kind": "needs",
+   "expect": "send_back",
+   "planted": "backwards"
+  },
+  {
+   "from": "LO-G1-0045",
+   "to": "LO-G2-0485",
+   "kind": "needs",
+   "expect": "send_back",
+   "planted": "backwards"
+  }
+ ]
+}

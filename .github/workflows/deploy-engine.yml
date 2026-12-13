@@ -126,9 +126,12 @@ jobs:
           git archive --format=tar HEAD | $S 'tar -x -C ~/assessment-engine.new'
           # the server's own settings go across to the new copy; they are never in git
           $S 'cp ~/assessment-engine/.env ~/assessment-engine.new/.env && rm -rf ~/assessment-engine && mv ~/assessment-engine.new ~/assessment-engine'
-      - name: the model key, from the repository's secret
+      - name: the model keys, from the repository's secrets
         if: steps.plan.outputs.go == 'yes'
-        env: { HOST: "${{ secrets.LIGHTSAIL_HOST }}", ANTHROPIC_API_KEY: "${{ secrets.ANTHROPIC_API_KEY }}" }
+        env:
+          HOST: "${{ secrets.LIGHTSAIL_HOST }}"
+          ANTHROPIC_API_KEY: "${{ secrets.ANTHROPIC_API_KEY }}"
+          GEMINI_API_KEY: "${{ secrets.GEMINI_API_KEY }}"  # ADR 0225: the second reader of the maths web (adapters/llm.py)
         # The key lived only in the server's .env, put there by hand; from 29 Sep it was not there, and every call the
         # second reader made failed quietly for three weeks ("ANTHROPIC_API_KEY is not set", PR #248). It now lives in
         # the repository's secret, and each deploy writes it into .env. It goes over ssh on stdin, never on a command
@@ -138,6 +141,11 @@ jobs:
           if [ -n "$ANTHROPIC_API_KEY" ]; then
             printf '%s' "$ANTHROPIC_API_KEY" | $S 'k=$(cat); f=~/assessment-engine/.env
               { grep -v "^ANTHROPIC_API_KEY=" "$f"; printf "ANTHROPIC_API_KEY=%s\n" "$k"; } > "$f.tmp"
+              chmod 600 "$f.tmp" && mv "$f.tmp" "$f"'
+          fi
+          if [ -n "$GEMINI_API_KEY" ]; then
+            printf '%s' "$GEMINI_API_KEY" | $S 'k=$(cat); f=~/assessment-engine/.env
+              { grep -v "^GEMINI_API_KEY=" "$f"; printf "GEMINI_API_KEY=%s\n" "$k"; } > "$f.tmp"
               chmod 600 "$f.tmp" && mv "$f.tmp" "$f"'
           fi
           $S 'grep -q "^ANTHROPIC_API_KEY=." ~/assessment-engine/.env' \
