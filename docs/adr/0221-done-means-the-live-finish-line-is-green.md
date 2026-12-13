@@ -22,3 +22,9 @@ enough questions.
 - Rules that cannot be checked by machine yet (for example a question's level everywhere, until each objective states its
   number limits) stay red and say why, rather than being left out.
 - Fixing the data is separate work that follows the checks; live writes still need Nimish's OK.
+
+## Amendment, 13 Dec 2026
+Nimish: the platform is not in real use until after the Wednesday 16 Dec demo; checks should judge architecture, structure,
+linkages and logical consistency. So the curriculum finish line splits into line 15 "Curriculum structure on live" (the
+data is whole and consistent: units, Cambridge links, lessons, questions, tags, levels) and line 16 "Curriculum in use"
+(waits on people: units signed). Assessed answers stay an info row. "Done" is judged on line 15.

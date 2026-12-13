@@ -1,6 +1,6 @@
 -- The curriculum finish line (bin/prod-bar line 15): is the curriculum in `curriculum.scope` (today maths, Grades 1-4)
 -- complete ON LIVE? One row per rule: rule, failing, of, up to 5 example codes. A rule passes only when failing = 0 and
--- of > 0 (nothing to count is never done). Rows numbered 100+ are shown, not judged: their count is how many HAVE it. Read-only, codes only: no row names a child, a parent or a member of staff.
+-- of > 0 (nothing to count is never done). Last column: structure (line 15), use (line 16) or info. Rows numbered 100+ are shown, not judged: their count is how many HAVE it. Read-only, codes only: no row names a child, a parent or a member of staff.
 -- Thread "Set live finish-line checks for curriculum" (13 Dec 2026). Run: psql "$URL" -At -F$'\t' -f bin/prod-bar-curriculum.sql
 --
 -- Words: an "objective" is a learning_objective of the scope's subject and grades, academic, not retired, and not an event
@@ -127,4 +127,7 @@ r(n, rule, failing, total, examples) as (
     (select count(*) from los where code in (select io.lo_code from evidence_placed e join item_result ir on ir.id = e.item_result_id
       join item_objective io on io.item_id = ir.item_id where e.confirmed_by is not null)), (select count(*) from los), null
 )
-select n, rule, failing, total, coalesce(examples, '') from r order by n;
+-- Rule 8 waits on people using the system (a signer reading each unit), not on a fault in the data: it is judged
+-- on its own bar line (16, "Curriculum in use"), so a structural red and an adoption red never hide each other.
+select n, rule, failing, total, coalesce(examples, ''), case when n = 8 then 'use' when n >= 100 then 'info' else 'structure' end
+from r order by n;
