@@ -17,14 +17,14 @@ const HERE = "/setup/curriculum";
 // addresses (grade=, subject=, unit=, open=), for every subject whose chain is not built yet and for editing an objective in its panel.
 
 const STEPS = [
-  ["cambridge", "Cambridge", "Linked to a Cambridge statement"],
+  ["cambridge", "Cambridge", "Meets or partly meets a Cambridge statement"],
   ["lesson", "Lesson", "Has a live lesson"],
-  ["questions", "Questions", "Has questions that test it"],
+  ["questions", "Questions", "Enough active questions at every level"],
   ["assessed", "Assessed", "A child's answer has reached it"],
 ] as const;
 type Step = (typeof STEPS)[number][0];
 const GAPS: Record<string, { label: string; keep: (u: UnitLine) => boolean }> = {
-  questions: { label: "No questions", keep: (u) => u.questions < u.objectives },
+  questions: { label: "Short of questions", keep: (u) => u.questions < u.objectives },
   lesson: { label: "No lesson", keep: (u) => u.lesson < u.objectives },
   cambridge: { label: "No Cambridge", keep: (u) => u.cambridge < u.objectives },
 };
@@ -74,7 +74,7 @@ export async function ChainMap({ q }: { q: Q }) {
     );
   const subject = subjects.find((s) => s.code === q.s) ?? subjects[0];
   const map = await subjectMap(subject.code);
-  const grade = map.grades.find((g) => g.grade === q.g) ?? map.grades[0];
+  const grade = map.grades.find((g) => g.grade === q.g) ?? map.grades.find((g) => g.units > 0) ?? map.grades[0];
   const allUnits = grade ? map.unitLines(grade.grade) : [];
   const gap = q.gap && GAPS[q.gap] ? q.gap : undefined;
   const units = gap ? allUnits.filter(GAPS[gap].keep) : allUnits;
@@ -109,19 +109,20 @@ export async function ChainMap({ q }: { q: Q }) {
       <div data-block="CurriculumMap" data-subject={subject.code}>
         <section aria-label="Grades" className="b-cmap-grades">
           <h2 className="b-cmap-h">
-            {subject.name}, grade by grade <span className="b-cmap-why">Each step counted per objective in a unit. Pick a grade.</span>
+            {subject.name}, grade by grade <span className="b-cmap-why">Each step counted per taught objective; school events are left out. Pick a grade.</span>
           </h2>
           <table className="grid b-cmap-grid">
             <thead>
               <tr>
                 <th scope="col">Grade</th>
                 <th scope="col" className="r">Objectives</th>
+                <th scope="col" className="r" title="Placed in a unit">In a unit</th>
                 {STEPS.map(([k, w, long]) => (
                   <th key={k} scope="col" className="r" title={long}>
                     {w}
                   </th>
                 ))}
-                <th scope="col" className="r" title="Cambridge, lesson and questions all there">Whole chain</th>
+                <th scope="col" className="r" title="In a unit, Cambridge, a live lesson and enough questions">Whole chain</th>
                 <th scope="col" className="r" title="Units signed by the subject's signer">Units signed</th>
               </tr>
             </thead>
@@ -132,6 +133,9 @@ export async function ChainMap({ q }: { q: Q }) {
                     <GradeChip grade={g.grade} label={gName(g.grade)} href={at({ g: g.grade })} />
                   </td>
                   <td className="r">{say(g.objectives)}</td>
+                  <td className="r" data-step="unit">
+                    <Count n={g.inUnit} of={g.objectives} what="in a unit" />
+                  </td>
                   {STEPS.map(([k, w]) => (
                     <td key={k} className="r" data-step={k}>
                       <Count n={(g as Chain)[k]} of={g.objectives} what={w.toLowerCase()} />
@@ -239,8 +243,8 @@ const KIND: Record<string, string> = { game: "Game", activity: "Activity", story
 /** One objective end to end. Each missing step says so and links to where it is fixed. */
 function Detail({ d, lo, grade, subject }: { d: ObjectiveDetail; lo: ObjectiveLine; grade: string; subject: string }) {
   const edit = treeAt({ grade, subject, unit: d.heading || undefined, open: `objective:${d.code}` });
-  const totals = d.kinds.reduce((t, k) => ({ easy: t.easy + k.easy, medium: t.medium + k.medium, hard: t.hard + k.hard, advance: t.advance + k.advance }), { easy: 0, medium: 0, hard: 0, advance: 0 });
-  const all = totals.easy + totals.medium + totals.hard + totals.advance;
+  const all = d.kinds.reduce((t, k) => t + Object.values(k.at).reduce((a, b) => a + b, 0), 0);
+  const short = d.levels.filter((lv) => d.kinds.reduce((t, k) => t + (k.at[lv] ?? 0), 0) < d.perLevel);
   return (
     <>
       <div className="b-cmap-colh">
@@ -258,7 +262,16 @@ function Detail({ d, lo, grade, subject }: { d: ObjectiveDetail; lo: ObjectiveLi
             <p key={c.code + c.relation} className="b-cmap-cam">
               <b>{c.code}</b>
               <span data-relation={c.relation}>{RELATION[c.relation] ?? c.relation}</span>
-              <span>{c.text || "Words not loaded"}</span>
+              <span>
+                {c.text || "Words not loaded"}
+                {c.items.length ? (
+                  <ul className="b-cmap-items">
+                    {c.items.map((it) => (
+                      <li key={it}>{it}</li>
+                    ))}
+                  </ul>
+                ) : null}
+              </span>
             </p>
           ))
         ) : (
@@ -321,14 +334,22 @@ function Detail({ d, lo, grade, subject }: { d: ObjectiveDetail; lo: ObjectiveLi
           ) : null}
         </h3>
         {d.kinds.length ? (
+          <p className="b-cmap-gap" data-state={short.length ? "wait" : "ok"} data-short={short.join(" ")}>
+            {short.length
+              ? `Needs ${d.perLevel} at each level; short at ${short.join(", ")}.`
+              : `At least ${d.perLevel} at every level.`}
+          </p>
+        ) : null}
+        {d.kinds.length ? (
           <table className="grid b-cmap-q">
             <thead>
               <tr>
                 <th scope="col">Kind of question</th>
-                <th scope="col" className="r">Easy</th>
-                <th scope="col" className="r">Medium</th>
-                <th scope="col" className="r">Hard</th>
-                <th scope="col" className="r">Advance</th>
+                {d.levels.map((lv) => (
+                  <th key={lv} scope="col" className="r">
+                    {lv}
+                  </th>
+                ))}
               </tr>
             </thead>
             <tbody>
@@ -344,9 +365,9 @@ function Detail({ d, lo, grade, subject }: { d: ObjectiveDetail; lo: ObjectiveLi
                     )}
                     {k.sample ? <span className="b-cmap-sub">e.g. {k.sample}</span> : null}
                   </td>
-                  {(["easy", "medium", "hard", "advance"] as const).map((lv) => (
+                  {d.levels.map((lv) => (
                     <td key={lv} className="r">
-                      {k[lv] ? say(k[lv]) : <span className="b-cmap-none">·</span>}
+                      {k.at[lv] ? say(k.at[lv]) : <span className="b-cmap-none">·</span>}
                     </td>
                   ))}
                 </tr>

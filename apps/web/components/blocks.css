@@ -685,13 +685,13 @@
   .b-cmap-grid { width: auto; }
   .b-cmap-grid td, .b-cmap-grid th { white-space: nowrap; }
   .b-cmap-grid .r, .b-cmap-q .r { text-align: right; }
-  .b-cmap-grid tr[aria-selected] td:first-child { box-shadow: inset 4px 0 0 var(--action); }
+  .b-cmap-grid tr[aria-selected] td { background: var(--action-soft); }
   .b-cmap-count { display: inline-flex; flex-direction: column; align-items: flex-end; gap: var(--space-0); min-width: 84px; font-variant-numeric: tabular-nums; color: var(--c, var(--ink)); }
   .b-cmap-count b { color: inherit; }
   .b-cmap-of { color: var(--ink-faint); }
   .b-cmap-bar { display: block; width: 84px; height: 5px; border-radius: var(--radius-pill); background: var(--line); overflow: hidden; }
   .b-cmap-bar i { display: block; height: 100%; width: 100%; background: currentColor; transform-origin: 0 50%; transform: scaleX(var(--share)); }
-  .b-cmap-finder { display: grid; grid-template-columns: minmax(260px, 0.9fr) minmax(280px, 1fr) minmax(380px, 1.4fr); border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--ground); overflow: hidden; }
+  .b-cmap-finder { display: grid; grid-template-columns: minmax(260px, 0.9fr) minmax(280px, 1fr) minmax(380px, 1.4fr); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); background: var(--ground); }
   .b-cmap-col { min-width: 0; max-height: 72vh; overflow-y: auto; padding: var(--space-3); border-right: 1px solid var(--line); }
   .b-cmap-col:last-child { border-right: 0; }
   .b-cmap-colh { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2); margin-bottom: var(--space-2); font-size: var(--text-body); }
@@ -703,11 +703,11 @@
   .b-cmap-list { list-style: none; margin: 0; padding: 0; }
   .b-cmap-list a { display: grid; grid-template-columns: 1.5rem 1fr auto; gap: var(--space-2); align-items: start; padding: var(--space-2); border-radius: var(--radius-small); color: var(--ink); text-decoration: none; font-size: var(--text-secondary); line-height: var(--lh-secondary); }
   .b-cmap-list a:hover { background: var(--surface); }
-  .b-cmap-list a[aria-current] { background: var(--action-soft); box-shadow: inset 3px 0 0 var(--action); font-weight: 600; }
+  .b-cmap-list a[aria-current] { background: var(--action-soft); font-weight: 600; }
   .b-cmap-ord { color: var(--ink-faint); text-align: right; font-variant-numeric: tabular-nums; }
   .b-cmap-t { display: flex; flex-direction: column; gap: var(--space-0); min-width: 0; }
   .b-cmap-sub { display: block; font-size: var(--text-label); line-height: var(--lh-label); font-weight: 400; color: var(--ink-muted); }
-  .b-cmap-marks { display: inline-flex; gap: 3px; }
+  .b-cmap-marks { display: inline-flex; gap: var(--space-0); }
   .b-cmap-marks i { display: grid; place-items: center; width: 18px; height: 18px; border-radius: var(--radius-small); font-style: normal; font-size: var(--text-caption); font-weight: 700; background: var(--cb); color: var(--c); }
   .b-cmap-marks i[data-state="late"] { background: var(--ground); outline: 1px dashed var(--c); outline-offset: -1px; }
   .b-cmap-lo { margin: 0 0 var(--space-3); font-size: var(--text-title-small); line-height: var(--lh-title-small); font-weight: 600; }
@@ -719,6 +719,7 @@
   .b-cmap-cam [data-relation] { justify-self: start; white-space: nowrap; padding: 0 var(--space-2); border-radius: var(--radius-pill); font-size: var(--text-caption); font-weight: 600; background: var(--state-wait-bg); color: var(--state-wait); }
   .b-cmap-cam [data-relation="meets"] { background: var(--state-ok-bg); color: var(--state-ok); }
   .b-cmap-cam [data-relation="extends"] { background: var(--kind-skill-bg); color: var(--kind-skill); }
+  .b-cmap-items { margin: var(--space-1) 0 0; padding-left: var(--space-4); }
   .b-cmap-lesson { display: flex; flex-direction: column; gap: var(--space-0); margin-bottom: var(--space-2); font-size: var(--text-secondary); }
   .b-cmap-mis { font-size: var(--text-label); color: var(--ink); }
   .b-cmap-facts { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-3); margin: 0; font-size: var(--text-secondary); }
