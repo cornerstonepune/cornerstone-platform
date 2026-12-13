@@ -153,7 +153,9 @@ def main():
             for r in x.get("rules", []):
                 m = {True: "pass", False: "FAIL", None: "info"}[r["pass"]]
                 ex = f"  e.g. {r['examples']}" if r["examples"] and r["pass"] is False else ""
-                print(f"      {m}  {r['failing']:>5} of {r['of']:<6} {r['rule']}{ex}")
+                count = f"{r['failing']:>5} of {r['of']:<6}"
+                word = "failing" if r["pass"] is not None else "have it"
+                print(f"      {m}  {count} {word:<8} {r['rule'].removeprefix('info: ')}{ex}")
         passed = sum(1 for x in lines if x["pass"])
         print(f"\n{passed} of {len(lines)} lines pass")
     sys.exit(0 if all(x["pass"] for x in lines) else 1)
