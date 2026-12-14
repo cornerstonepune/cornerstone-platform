@@ -179,6 +179,18 @@ def load(conn: db.Conn, file_name: str, text: str, *, by: str) -> Loaded:
     }
 
 
+def store(conn: db.Conn, file_name: str, lines: list[BankLine], unread: int, *, by: str) -> Loaded:
+    """`load`'s writing half, shared with the bank's alert e-mails (ADR 0231 item 4): one transaction, one
+    `fee_bank_statement` (file_name, from_on/to_on = the first and last line dates, loaded_by = `by`), each line into
+    `pii.fee_bank_line` (`on conflict ... do nothing`; `already` when it was there), then `accept_claims` and `propose`.
+    `load` becomes `store(conn, file_name, *read_statement(text), by=by)`.
+
+    ADR 0231 item 5: a line is also `already`, and not stored, when the school holds a line written by the alert reader
+    (`fee_bank_statement.loaded_by` = `alerts.BY`) with the same amount, `line_on` at most one day apart, whose
+    reference `_names` this line's narration or reference."""
+    raise NotImplementedError
+
+
 def _names(ref: str, text: str | None) -> bool:
     """Does `text` name the reference `ref` as a whole word (no letter or digit either side, any case)? A reference
     with no digit ("online", "School fees") names nothing: every narration could hold it (ADR 0227 item 7)."""

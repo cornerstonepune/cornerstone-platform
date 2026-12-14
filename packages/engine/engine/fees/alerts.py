@@ -1,0 +1,76 @@
+"""The bank's credit alert e-mails become bank lines (ADR 0231). `engine fees read-alerts` runs `run` every 15 minutes.
+
+A message counts only when the bank's own DKIM signature on it verifies for a domain in config `fees.alerts.senders`
+(item 2), and only when it reads as a credit alert in a format we know (item 3). Its line then goes through the same
+tally as a statement upload: `accept_claims`, then `propose` (item 4). Counts only leave this module: never a name, an
+amount or a reference."""
+
+from collections.abc import Callable, Sequence
+from typing import Protocol, TypedDict
+
+import dkim
+
+from engine.core import db
+from engine.fees import tally
+
+BY = "Bank alert e-mail (automatic)"
+# What the reader asks the mailbox for: the last three days, so a missed run or a slow alert is still read, and a
+# second read of the same alert is the same line (the table's unique key).
+QUERY = "newer_than:3d -in:spam -in:trash"
+
+
+class Mail(Protocol):
+    def ids(self, query: str) -> list[str]: ...
+
+    def raw(self, message_id: str) -> bytes: ...
+
+
+class Read(TypedDict):
+    skipped: str  # why nothing was read ('' when it ran)
+    read: int  # messages the search found
+    unsigned: int  # no signature that verifies for a domain in fees.alerts.senders
+    unread: int  # signed, but not a credit alert in a format we know
+    new: int  # lines not held before
+    already: int  # lines an earlier read or an upload already holds
+    accepted: int  # parents' claims these lines accepted by themselves (ADR 0229)
+
+
+Reader = Callable[[bytes], tally.BankLine | None]
+DnsFunc = Callable[..., bytes | None]
+
+
+def signed_by(raw: bytes, senders: Sequence[str], dnsfunc: DnsFunc = dkim.get_txt) -> str | None:
+    """The domain (`d=`, lower case) of the first DKIM signature on `raw` that verifies and whose domain is one of
+    `senders` (compared lower case, exact: a sub-domain is not its parent). None when there is none. Every
+    `DKIM-Signature` header is tried, in order (`dkim.DKIM(raw).verify(idx=i, dnsfunc=dnsfunc)`); a signature that
+    raises (a malformed header, a DNS failure) counts as not verifying. The From line is never read."""
+    raise NotImplementedError
+
+
+# The bank's credit alert formats, each built from a real alert (ADR 0231 item 3). Empty until the first sample: until
+# then every alert is `unread` and creates nothing.
+FORMATS: list[Reader] = []
+
+
+def read_alert(raw: bytes) -> tally.BankLine | None:
+    """The credit in `raw`, by the first of `FORMATS` that reads it; None when none does. A format returns None for a
+    debit, for a message it does not recognise, and when the date, the amount (> 0), or a reference with a digit is
+    missing."""
+    for f in FORMATS:
+        line = f(raw)
+        if line is not None:
+            return line
+    return None
+
+
+def run(
+    conn: db.Conn, mail: Mail | None, *, dnsfunc: DnsFunc = dkim.get_txt, reader: Reader = read_alert
+) -> Read:
+    """Read the mailbox once (the school is `db.tenant_slug()`'s).
+
+    Nothing is read, and `skipped` says why, when: config `fees.alerts` is missing, its `on` is not true, its `senders`
+    is empty, or `mail` is None ("no mailbox token"). Otherwise every id of `mail.ids(QUERY)`: `signed_by(raw,
+    senders, dnsfunc)` (None → `unsigned`), then `reader(raw)` (None → `unread`). The lines found go to
+    `tally.store(conn, f"Bank alerts {today}", lines, 0, by=BY)` (today by the school's clock, Asia/Kolkata), only when
+    there is at least one: a run that finds nothing writes nothing. `new`, `already` and `accepted` come from it."""
+    raise NotImplementedError
