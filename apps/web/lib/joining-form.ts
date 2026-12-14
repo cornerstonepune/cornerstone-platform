@@ -4,7 +4,7 @@ import { school } from "@/lib/queries-coordinator";
 // The joining form (ADR 0231): the questions are the school's words, in config `joining_form.parts`; this file only reads
 // them and the answers through the doors in migration 20270416090000. Never a select from `pii.joining_form`.
 
-export type QuestionKind = "text" | "long" | "yesno" | "choice" | "multi" | "phone" | "pin";
+export type QuestionKind = "text" | "long" | "yesno" | "choice" | "multi" | "phone" | "pin" | "email";
 export type Question = { key: string; label: string; kind: QuestionKind; hint?: string; options?: string[]; required?: boolean; when?: string };
 /** `seen`: everyday (anyone who can open the child), growing (right `child_health`), family (right `families`). */
 export type Part = { code: string; title: string; minutes?: number; seen: "everyday" | "growing" | "family"; optional?: boolean; hint?: string; questions: Question[] };

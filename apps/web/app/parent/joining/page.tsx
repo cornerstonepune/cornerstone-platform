@@ -172,7 +172,7 @@ function Field({ q, name, value }: { q: Question; name: string; value: Answers[s
           defaultValue={text}
           maxLength={200}
           required={needed || undefined}
-          type={q.kind === "phone" ? "tel" : "text"}
+          type={q.kind === "phone" ? "tel" : q.kind === "email" ? "email" : "text"}
           inputMode={q.kind === "phone" || q.kind === "pin" ? "numeric" : undefined}
           pattern={q.kind === "pin" ? "[1-9][0-9]{5}" : undefined}
         />

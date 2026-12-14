@@ -47,7 +47,7 @@ PARTS = {
         "c2_relation": "Father",
         "c2_phone": "9000000102",
     },
-    "home": {"address": "1 Made-up Lane", "city": "Pune", "pin": "411001", "mother_occupation": "Architect"},
+    "home": {"address": "1 Made-up Lane", "city": "Pune", "pin": "411001", "mother_occupation": "Architect", "mother_email": "parent@example.com"},
 }
 
 
@@ -168,6 +168,7 @@ def test_answers_are_checked_against_the_schools_questions(school):
     _refused(s, "22023", "health", {**PARTS["health"], "food_avoid": ["Chocolate"]})  # not an option
     _refused(s, "22023", "contacts", {**PARTS["contacts"], "c1_phone": "call me"})
     _refused(s, "22023", "home", {**PARTS["home"], "pin": "4110"})
+    _refused(s, "22023", "home", {**PARTS["home"], "father_email": "not an email"})
     _refused(s, "22023", "nope", {})
     _refused(
         s, "23514", "child", {k: v for k, v in PARTS["child"].items() if k != "born_in"}

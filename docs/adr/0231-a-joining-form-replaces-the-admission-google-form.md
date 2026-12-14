@@ -13,7 +13,9 @@ already sends name, birthday, grade, campus and the parents' phone and email at 
 ## Decision
 1. **Ask only what the school uses to care for the child.** Six parts, as config `joining_form.parts` (questions are
    data, not code): about the child, health and food, growing up (development and support), emergency contacts,
-   family and home, and an optional "about your child". Nothing the admission already sent is asked again.
+   family and home, and an optional "about your child". The Admit form forces the child's full name, birthday, grade, campus and one parent's mobile, so those are not asked
+   again. It does not force emails or a second parent (live admissions, 14 Dec: 2 of 9 admitted leads had an email, none a
+   second parent), so "Home and parents" asks both parents' names, mobiles and emails (kind `email`).
 2. **One table in `pii`, append-only.** `pii.joining_form` holds an ask, each part's answers (a new save supersedes the
    old) and the parent's signature (name typed, after every needed part). Answers are checked against the questions
    (kind, options, length, phone, PIN, a "yes" needs its detail).
