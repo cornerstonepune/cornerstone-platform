@@ -22,10 +22,13 @@ def follow(conn, tenant, paper, ids, keys):
     rungs = {}
     for _, n, rung in keys:
         rungs.setdefault(n, set()).add(rung)
+    # the keys are found in the (tenant, key) index first, then the rows by key: filtered on the table itself the query read
+    # all of `item` (137 MB, 7 s on live) for each paper, at every deploy (14 Dec 2026)
     for r in conn.execute(
-        "select id, item_key from item where tenant_id = %s and source = 'legacy' and left(item_key, %s) = %s"
-        " and not (item_key = any(%s))",
-        (tenant, len(prefix), prefix, [k for k, _, _ in keys]),
+        "with k as materialized (select item_key from item where tenant_id = %s and left(item_key, %s) = %s)"
+        " select i.id, i.item_key from k join item i on i.tenant_id = %s and i.item_key = k.item_key"
+        " where i.source = 'legacy' and not (i.item_key = any(%s))",
+        (tenant, len(prefix), prefix, tenant, [k for k, _, _ in keys]),
     ).fetchall():
         try:
             with conn.transaction():

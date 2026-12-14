@@ -145,7 +145,11 @@ def reapply(conn, code):
     """Each question of paper `code` whose right answer an educator changed gets it back after the paper's file is
     entered again (every deploy, ADR 0043) → how many were put back."""
     rows = conn.execute(
-        f"select i.id, i.spec, i.responses, k.answer from item i {LATEST} where i.item_key like %s and k.answer is not null",
+        # keys from the (tenant, key) index first: `like` on the table read all of `item` per paper at every deploy (14 Dec 2026)
+        "with ks as materialized (select tenant_id, item_key from item where tenant_id in (select id from tenant)"
+        " and item_key like %s)"
+        f" select i.id, i.spec, i.responses, k.answer from ks join item i using (tenant_id, item_key) {LATEST}"
+        " where k.answer is not null",
         (f"legacy/{code}/%",),
     ).fetchall()
     for r in rows:
