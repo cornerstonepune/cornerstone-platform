@@ -50,7 +50,7 @@ export async function claimPayment(input: ClaimInput, token?: string): Promise<C
     return { error: "Not sent. Choose the day you paid." };
   }
   const reference = String(input.reference ?? "").trim();
-  if (reference.length < 4 || reference.length > 40) return { error: "Not sent. Type the UPI or bank reference on your receipt." };
+  if (reference.length < 4 || reference.length > 40) return { error: "Not sent. Type the UTR / transaction number on your receipt." };
   const shot = input.screenshot;
   if (!shot?.b64) return { error: "Not sent. Choose the screenshot of your payment." };
   const ext = String(shot.ext ?? "").toLowerCase();
@@ -69,4 +69,30 @@ export async function claimPayment(input: ClaimInput, token?: string): Promise<C
     // the engine is down: the claim stands, `kept` stays false (never rethrown, never logged)
   }
   return { sent: { amount, reference }, kept };
+}
+
+/** What a payment screenshot says (ADR 0232): the UTR / transaction number, the amount and the day, each null when it was
+ *  not read. Needs the same parent or pay link as `claimPayment` (an ended link or no session reads nothing). It only
+ *  suggests; the parent checks and sends. Never throws, never logs, keeps nothing. */
+export type ScreenshotRead = { reference: string | null; amount: string | null; paid_on: string | null };
+const NOTHING_READ: ScreenshotRead = { reference: null, amount: null, paid_on: null };
+
+export async function readScreenshot(shot: { b64: string; ext: string }, token?: string): Promise<ScreenshotRead> {
+  try {
+    if (token === undefined) await requireParent();
+    else {
+      const [link] = await sql<{ parent: string | null }[]>`select pii.pay_link_parent(${tokenHash(String(token))}) as parent`;
+      if (!link?.parent) return NOTHING_READ;
+    }
+    const ext = String(shot?.ext ?? "").toLowerCase();
+    const bytes = Buffer.from(String(shot?.b64 ?? ""), "base64");
+    if (!ENDINGS.has(ext) || !bytes.length || bytes.length > MOST || !isPhotoOrPdf(bytes)) return NOTHING_READ;
+    const res = await engineSend("/fees/claims/read", { b64: shot.b64, ext });
+    if (!res.ok) return NOTHING_READ;
+    const got = (await res.json()) as Partial<ScreenshotRead>;
+    const text = (v: unknown) => (typeof v === "string" && v ? v : null);
+    return { reference: text(got.reference), amount: text(got.amount), paid_on: text(got.paid_on) };
+  } catch {
+    return NOTHING_READ; // no session, the engine down: the parent types it, as before
+  }
 }

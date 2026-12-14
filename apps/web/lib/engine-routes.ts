@@ -108,6 +108,7 @@ export type EngineRoutes = {
   "POST /desk/requests": { kind: string; phone: string; text: string; child?: string | null; first_day?: string | null; last_day?: string | null };
   "POST /feedback/screenshot": null;
   "POST /feedback/screenshot/get": { note_id: string };
+  "POST /fees/claims/read": { b64: string; ext: string };
   "POST /fees/claims/screenshot": { claim_id: string; b64: string; ext: string };
   "POST /fees/reminder": { actor: string; family_id: string; pay_link_for?: number | null; site?: string | null };
   "POST /fees/reprice": { actor: string; child_id: string; year_label: string; grade_code: string; campus_id: string; daycare: boolean; why: string };
