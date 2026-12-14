@@ -80,7 +80,7 @@ export default async function FamilyFeesPage({ params, searchParams }: Props) {
       cell: (l) =>
         l.reverses || l.reversedBy ? null : (
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            {mayChange && correctable(l) ? <ChangeLine id={l.id} family={family} from="" amount={l.amount} owed={a.balance} action={correctCharge} /> : null}
+            {mayChange && correctable(l) ? <ChangeLine id={l.id} family={family} from="" amount={l.amount} owed={a.balance} label={l.label} action={correctCharge} /> : null}
             <ReverseLine id={l.id} family={family} label={l.label} amount={l.amount} owed={a.balance} action={reverseCharge} />
           </div>
         ),

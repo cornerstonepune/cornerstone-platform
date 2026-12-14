@@ -112,7 +112,7 @@ test("4. a fee line is changed in place: review, confirm, a reversal and a new l
   await page.goto(`/fees?year=2027-28&q=${TAG}M&drawer=${sixty.family}`);
   const box = page.getByRole("dialog");
   await box.getByRole("tab", { name: "Fee and instalments" }).click();
-  const line = box.getByRole("listitem").filter({ hasText: "Seat confirmation" }).first();
+  const line = box.getByRole("row").filter({ hasText: "Seat confirmation" }).first(); // a row of the tab's one table (#1610)
 
   // no reason: nothing is changed
   await line.getByRole("button", { name: "Change" }).click();
