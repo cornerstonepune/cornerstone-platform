@@ -108,8 +108,8 @@ export async function FeeDrawer({ id, plan, families, years, actor, keep, closeH
   const sending = wa && !("down" in wa) && wa.state === "due" ? (
     <span className="inline-flex flex-wrap justify-center gap-[var(--space-1)]">
       {wa.reminders.map((r, i) => (
-        <ActionLink key={r.wa_link} kind="send" small href={waHref(id, i, wa, r.wa_link)} target="_blank" rel="noopener" aria-label={`WhatsApp ${r.parent_first_name}`}>
-          WhatsApp <EntityLink kind="family" id={id} inside>{r.parent_first_name}</EntityLink>{"pay_links" in wa && wa.pay_links ? " · pay link" : ""}
+        <ActionLink key={r.wa_link} kind="send" small className="max-w-full whitespace-normal text-left" href={waHref(id, i, wa, r.wa_link)} target="_blank" rel="noopener" aria-label={`WhatsApp ${r.parent_first_name}`}>
+          {"pay_links" in wa && wa.pay_links ? "Pay link" : "WhatsApp"} · <EntityLink kind="family" id={id} inside>{r.parent_first_name}</EntityLink>
         </ActionLink>
       ))}
     </span>
@@ -132,7 +132,7 @@ export async function FeeDrawer({ id, plan, families, years, actor, keep, closeH
     : [];
   const toneText = (t?: "ok" | "late") => (t === "ok" ? "text-[var(--state-ok)]" : t === "late" ? "text-[var(--state-late)]" : "");
   const sumCols: Column<Sum>[] = [
-    { key: "item", label: "Instalment", value: (r) => r.key, cell: (r) => r.label },
+    { key: "item", label: "Instalment", width: "10rem", value: (r) => r.key, cell: (r) => r.label },
     { key: "on", label: "Due on", width: "8rem", value: (r) => r.on || null, cell: (r) => <span className="whitespace-nowrap">{r.on}</span> },
     { key: "amount", label: "Amount", width: "7rem", num: true, keep: true, value: (r) => rs(r.amount), cell: (r) => (r.strong ? <strong>{rs(r.amount)}</strong> : <span className={toneText(r.tone)}>{rs(r.amount)}</span>) },
     { key: "state", label: "Status", width: "10.5rem", status: true, value: (r) => (r.state ? "state" : null), cell: (r) => r.state ?? null },
