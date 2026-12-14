@@ -96,6 +96,11 @@ export const STATES = {
   waitingOnUs: { tone: "wait", words: "waiting on us", icon: STATUS_ICONS.wait },
   answered: { tone: "ok", words: "answered", icon: STATUS_ICONS.ok },
   noClassYet: { tone: "quiet", words: "no class yet", icon: STATUS_ICONS.quiet },
+  // a parent ticket's level (ADR 0232): 4 red, 3 amber, 2 and 1 neutral (a different shape each); the page passes the school's own words ("Level 4 · Urgent")
+  level4: { tone: "act", words: "Level 4", icon: "late" },
+  level3: { tone: "wait", words: "Level 3", icon: STATUS_ICONS.wait },
+  level2: { tone: "quiet", words: "Level 2", icon: "note" },
+  level1: { tone: "quiet", words: "Level 1", icon: STATUS_ICONS.quiet },
   overdue: { tone: "act", words: "overdue", icon: "late" },
   // a mark on one answer of a signed-off paper (the assessment report, ADR 0181): wrong with working shown, wrong and blank stay three
   markRight: { tone: "ok", words: "right", icon: STATUS_ICONS.ok },
