@@ -1,4 +1,6 @@
 import { Avatar } from "@/components/avatar";
+import { DataTable } from "@/components/data-table";
+import type { Column } from "@/lib/ux-rules";
 import { EntityLink } from "@/components/entity-link";
 import { GradeChip } from "@/components/grade-chip";
 import Link from "@/components/link";
@@ -104,7 +106,7 @@ export async function FeeDrawer({ id, plan, families, years, actor, keep, closeH
   ) : null;
   // the Due now row's own action (Nimish 14 Dec): one WhatsApp per parent with a phone; while the pay-link switch is on the click puts the family's pay link in the message
   const sending = wa && !("down" in wa) && wa.state === "due" ? (
-    <span className="inline-flex flex-wrap justify-end gap-[var(--space-1)]">
+    <span className="inline-flex flex-wrap justify-center gap-[var(--space-1)]">
       {wa.reminders.map((r, i) => (
         <ActionLink key={r.wa_link} kind="send" small href={waHref(id, i, wa, r.wa_link)} target="_blank" rel="noopener" aria-label={`WhatsApp ${r.parent_first_name}`}>
           WhatsApp <EntityLink kind="family" id={id} inside>{r.parent_first_name}</EntityLink>{"pay_links" in wa && wa.pay_links ? " · pay link" : ""}
@@ -112,7 +114,29 @@ export async function FeeDrawer({ id, plan, families, years, actor, keep, closeH
       ))}
     </span>
   ) : null;
-  const blank = sending ? <td /> : null;
+  type Sum = { key: string; label: React.ReactNode; on: string; amount: number; tone?: "ok" | "late"; strong?: boolean; state?: React.ReactNode };
+  const sumRows: Sum[] = a
+    ? [
+        ...steps.map((s): Sum => ({ key: s.on, label: s.label, on: dmy(s.on), amount: s.amount, tone: s.state[0] === "feePaid" ? "ok" : s.state[0] === "feeOverdue" ? "late" : undefined, state: <StatusChip state={s.state[0]} words={s.state[1]} /> })),
+        { key: "owed", label: <strong>Owed</strong>, on: "", amount: a.owed, strong: true },
+        // the Due now row carries its own action: WhatsApp to each parent, with the pay link while the switch is on
+        { key: "due", label: "Due now", on: a.overdue > 0 && a.since ? `Since ${dmy(a.since)}` : "", amount: a.overdue, tone: a.overdue > 0 ? "late" : undefined,
+          state: sending ?? (a.overdue > 0 ? <StatusChip state="feeOverdue" /> : <StatusChip state={a.balance <= 0 ? "feePaid" : "feeUpToDate"} />) },
+        ...(other ? [{ key: "other", label: "Other years", on: "", amount: other }] : []),
+        ...(cleared > 0 ? [{ key: "cleared", label: "Cleared to other years", on: "", amount: cleared }] : []),
+        ...(elsewhere
+          ? [{ key: "elsewhere", label: "Balance in other years", on: "", amount: elsewhere,
+               state: <>{a.elsewhere.filter((e) => e.balance > 0).map((e) => <Link key={e.year} href={inYear(e.year)} className="mx-[var(--space-1)]">Open {e.year}</Link>)}</> }]
+          : []),
+      ]
+    : [];
+  const toneText = (t?: "ok" | "late") => (t === "ok" ? "text-[var(--state-ok)]" : t === "late" ? "text-[var(--state-late)]" : "");
+  const sumCols: Column<Sum>[] = [
+    { key: "item", label: "Instalment", value: (r) => r.key, cell: (r) => r.label },
+    { key: "on", label: "Due on", width: "7.5rem", value: (r) => r.on || null, cell: (r) => r.on },
+    { key: "amount", label: "Amount", width: "7.5rem", num: true, keep: true, value: (r) => rs(r.amount), cell: (r) => (r.strong ? <strong>{rs(r.amount)}</strong> : <span className={toneText(r.tone)}>{rs(r.amount)}</span>) },
+    { key: "state", label: "Status", width: "11rem", status: true, value: (r) => (r.state ? "state" : null), cell: (r) => r.state ?? null },
+  ];
   const overview = a ? (
     <section aria-label="The calculation" className="grid gap-[var(--space-3)]">
       <PaidSplit
@@ -124,42 +148,8 @@ export async function FeeDrawer({ id, plan, families, years, actor, keep, closeH
         rest={a.overdue > 0 ? "act" : steps.some((s) => s.state[0] === "feeSoon") ? "wait" : "quiet"}
         remainingWords={a.balance < 0 ? "Paid ahead" : a.overdue > 0 ? `Remaining · ${rs(a.overdue)} overdue` : "Remaining"}
       />
-      {/* one table (Nimish 14 Dec): each instalment, then the year's totals, every amount in one right-aligned column, every state in one */}
-      <table className="grid" aria-label="Instalments and balance">
-        <thead>
-          <tr><th>Instalment</th><th>Due on</th><th className="num">Amount</th><th className="a-center">Status</th>{sending ? <th className="a-right">Send</th> : null}</tr>
-        </thead>
-        <tbody>
-          {steps.map((s) => (
-            <tr key={s.on}>
-              <td>{s.label}</td>
-              <td className="date">{dmy(s.on)}</td>
-              <td className={`num ${s.state[0] === "feePaid" ? "text-[var(--state-ok)]" : s.state[0] === "feeOverdue" ? "text-[var(--state-late)]" : ""}`}>{rs(s.amount)}</td>
-              <td className="a-center"><StatusChip state={s.state[0]} words={s.state[1]} /></td>{blank}
-            </tr>
-          ))}
-          <tr>
-            <td><strong>Owed</strong></td><td />
-            <td className="num"><strong>{rs(a.owed)}</strong></td><td />{blank}
-          </tr>
-          <tr>
-            <td>Due now</td>
-            <td className="date">{a.overdue > 0 && a.since ? `Since ${dmy(a.since)}` : null}</td>
-            <td className={`num ${a.overdue > 0 ? "text-[var(--state-late)]" : ""}`}>{rs(a.overdue)}</td>
-            <td className="a-center">{a.overdue > 0 ? <StatusChip state="feeOverdue" /> : <StatusChip state={a.balance <= 0 ? "feePaid" : "feeUpToDate"} />}</td>
-            {sending ? <td className="a-right">{sending}</td> : null}
-          </tr>
-          {other ? <tr><td>Other years</td><td /><td className="num">{rs(other)}</td><td />{blank}</tr> : null}
-          {cleared > 0 ? <tr><td>Cleared to other years</td><td /><td className="num">{rs(cleared)}</td><td />{blank}</tr> : null}
-          {elsewhere ? (
-            <tr>
-              <td>Balance in other years</td><td />
-              <td className="num">{rs(elsewhere)}</td>
-              <td className="a-center">{a.elsewhere.filter((e) => e.balance > 0).map((e) => <Link key={e.year} href={inYear(e.year)} className="mx-[var(--space-1)]">Open {e.year}</Link>)}</td>{blank}
-            </tr>
-          ) : null}
-        </tbody>
-      </table>
+      {/* one table (Nimish 14 Dec): each instalment, then the year's totals; every amount in one right-aligned column, every state in one */}
+      <DataTable label="Instalments and balance" columns={sumCols} rows={sumRows} rowKey={(r) => r.key} />
     </section>
   ) : null;
   // a child's agreed fee (ADR 0228): the school's fee, the agreed fee and the concession, each change with why, who and when; and, for
@@ -199,47 +189,52 @@ export async function FeeDrawer({ id, plan, families, years, actor, keep, closeH
     );
   };
   // each child's lines, each one changed in place (ADR 0185 item 11): one table, every amount in one column, Change a small row action (Nimish 14 Dec)
+  type FeeRow = Line | { id: string; total: string; amount: number; strong?: boolean };
+  const isLine = (r: FeeRow): r is Line => !("total" in r);
+  const lineCols: Column<FeeRow>[] = [
+    { key: "line", label: "Line", value: (r) => (isLine(r) ? r.label : r.total),
+      cell: (r) => isLine(r) ? (
+        <>
+          {r.label}
+          {r.reverses || r.reversedBy || r.note ? <span className={`${MUTED} block`}>{[r.reverses ? "Reversal" : r.reversedBy ? "Reversed" : "", r.note ?? ""].filter(Boolean).join(" · ")}</span> : null}
+        </>
+      ) : r.strong ? <strong>{r.total}</strong> : <span className={MUTED}>{r.total}</span> },
+    { key: "on", label: "Due on", width: "7.5rem", value: (r) => (isLine(r) ? dmy(r.dueOn) : null), cell: (r) => (isLine(r) ? dmy(r.dueOn) : null) },
+    { key: "amount", label: "Amount", width: "7.5rem", num: true, keep: true, value: (r) => rs(r.amount), cell: (r) => (!isLine(r) && r.strong ? <strong>{rs(r.amount)}</strong> : rs(r.amount)) },
+    { key: "change", label: "Change", width: "6.5rem", keep: true, value: (r) => (isLine(r) && correctable(r) ? "Change" : null),
+      cell: (r) => (isLine(r) && correctable(r) && a ? <ChangeLine id={r.id} family={id} from={`${here}&tab=fee`} amount={r.amount} owed={a.balance} label={r.label} action={correctCharge} /> : null) },
+  ];
+  // each child's lines under a heading row (with the agreed fee), the child's subtotal last; then the year's total; each line changed in place (ADR 0185 item 11)
   const lines = a ? (
-    <table className="grid" aria-label="Fee and instalments">
-      <thead>
-        <tr><th>Line</th><th>Due on</th><th className="num">Amount</th><th className="a-center">Change</th></tr>
-      </thead>
-      {byChild.map(([child, ls]) => (
-        <tbody key={child}>
-          <tr>
-            <td colSpan={4}>
-              <div className="grid gap-[var(--space-1)]">
-                <p className="flex items-center gap-[var(--space-2)]">
-                  <Avatar name={child || a.last} grade={ls[0].code ?? undefined} />
-                  <strong>{child ? <EntityLink kind="child" id={ls[0].childId}>{child}</EntityLink> : "The family"}</strong>
-                  {ls[0].code && ls[0].grade ? <GradeChip grade={ls[0].code} label={ls[0].grade} /> : null}
-                </p>
-                {ls[0].childId ? agreed(ls[0].childId, child, ls) : null}
-              </div>
-            </td>
-          </tr>
-          {ls.map((l) => (
-            <tr key={l.id}>
-              <td>
-                {l.label}
-                {l.reverses || l.reversedBy || l.note ? <span className={`${MUTED} block`}>{[l.reverses ? "Reversal" : l.reversedBy ? "Reversed" : "", l.note ?? ""].filter(Boolean).join(" · ")}</span> : null}
-              </td>
-              <td className="date">{dmy(l.dueOn)}</td>
-              <td className="num">{rs(l.amount)}</td>
-              <td className="a-center">{correctable(l) ? <ChangeLine id={l.id} family={id} from={`${here}&tab=fee`} amount={l.amount} owed={a.balance} action={correctCharge} /> : null}</td>
-            </tr>
-          ))}
-          <tr>
-            <td className={MUTED}>{child ? <EntityLink kind="child" id={ls[0].childId}>{child}</EntityLink> : "Family"} subtotal</td><td />
-            <td className="num">{rs(sum(ls))}</td><td />
-          </tr>
-        </tbody>
-      ))}
-      <tbody>
-        {other ? <tr><td>Other years</td><td /><td className="num">{rs(other)}</td><td /></tr> : null}
-        <tr><td><strong>Owed</strong></td><td /><td className="num"><strong>{rs(a.owed)}</strong></td><td /></tr>
-      </tbody>
-    </table>
+    <DataTable
+      label="Fee and instalments"
+      columns={lineCols}
+      rows={[]}
+      rowKey={(r) => r.id}
+      folds={[
+        ...byChild.map(([child, ls]) => ({
+          key: child || "family",
+          open: true,
+          head: (
+            <span className="grid w-full gap-[var(--space-1)]">
+              <span className="flex items-center gap-[var(--space-2)]">
+                <Avatar name={child || a.last} grade={ls[0].code ?? undefined} />
+                <strong>{child ? <EntityLink kind="child" id={ls[0].childId}>{child}</EntityLink> : "The family"}</strong>
+                {ls[0].code && ls[0].grade ? <GradeChip grade={ls[0].code} label={ls[0].grade} /> : null}
+              </span>
+              {ls[0].childId ? agreed(ls[0].childId, child, ls) : null}
+            </span>
+          ),
+          rows: [...ls, { id: `${child}|subtotal`, total: `${child || "Family"} subtotal`, amount: sum(ls) }] as FeeRow[],
+        })),
+        {
+          key: "year",
+          open: true,
+          head: <strong>{a.year}</strong>,
+          rows: [...(other ? [{ id: "other", total: "Other years", amount: other }] : []), { id: "owed", total: "Owed", amount: a.owed, strong: true }] as FeeRow[],
+        },
+      ]}
+    />
   ) : null;
   // each payment, its receipt linked where it has one
   const paid = a ? (
