@@ -24,7 +24,7 @@ let d: PayRows;
 async function send(page: Page, reference: string, amount = "40000") {
   await page.getByLabel("Amount you paid").fill(amount);
   await page.getByLabel("Date", { exact: true }).fill(await dayFrom(sql, d.tenant, -1));
-  await page.getByLabel(/UPI or bank reference/).fill(reference);
+  await page.getByLabel(/UTR \/ transaction number/).fill(reference);
   await page.getByLabel("Screenshot").setInputFiles({ name: "screenshot.png", mimeType: "image/png", buffer: PNG });
   await page.getByRole("button", { name: "Send to the office" }).click();
   await expect(page.getByText(/^Sent\./)).toBeVisible();
