@@ -348,3 +348,21 @@ def _charged(conn: db.Conn, tenant: db.Id) -> tuple[list[dict[str, Any]], dict[s
     ).fetchall()
     plans = {y: plan.load(conn, tenant, y) for y in {r["year_label"] for r in rows}}
     return rows, plans
+
+
+def raise_admitted(conn: db.Conn, family: db.Id, child: db.Id, *, by: str) -> list[str]:
+    """An admitted child's family charged at the handover (ADR 0230): `raise_year(label, family=family)` for each year
+    the child is placed in whose plan the school computes. A copied year (ADR 0158) is the office's sheet and is left
+    alone. Idempotent, as `raise_year` is. → the year labels raised."""
+    labels = [
+        r["label"]
+        for r in conn.execute(
+            "select distinct y.label from year_programme yp join academic_year y on y.id = yp.academic_year_id"
+            " join fee_plan p on p.tenant_id = y.tenant_id and p.year_label = y.label and p.rules = 'computed'"
+            " where yp.child_id = %s order by y.label",
+            (child,),
+        ).fetchall()
+    ]
+    for label in labels:
+        raise_year(conn, label, by=by, family=family)
+    return labels
