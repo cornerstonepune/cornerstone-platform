@@ -58,7 +58,10 @@ def signed_by(
     wanted = {x.lower() for x in senders}
     allowed = {x.lower() for x in to}
     d = dkim.DKIM(raw)
-    addrs = [a.lower() for _, a in getaddresses([v.decode("utf-8", "replace") for k, v in d.headers if k.lower() == b"to"])]
+    addrs = [
+        a.lower()
+        for _, a in getaddresses([v.decode("utf-8", "replace") for k, v in d.headers if k.lower() == b"to"])
+    ]
     if not addrs or not allowed.issuperset(addrs):
         return None
     for i in range(sum(1 for k, _ in d.headers if k.lower() == b"dkim-signature")):
