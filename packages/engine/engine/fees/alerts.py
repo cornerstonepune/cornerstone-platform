@@ -121,7 +121,7 @@ def run(
     `mail.ids(QUERY)`: `signed_by(raw, senders, to, dnsfunc)` (None → `unsigned`), then `reader(raw, account)` (None →
     `unread`). One message never stops the others: whatever `mail.raw`, `signed_by` or `reader` raises for a message
     counts it `failed` and the run goes on (the exception's text is never printed: it can quote a header). The lines found go to
-    `tally.store(conn, f"Bank alerts {today}", lines, 0, by=BY)` (today by the school's clock, Asia/Kolkata), only when
+    `tally.store(conn, f"Bank alerts {today}", lines, 0, by=BY)` (today = `settings.school_today(conn)`, the school's clock), only when
     there is at least one: a run that finds nothing writes nothing. `new`, `already` and `accepted` come from it."""
     out: Read = {
         "skipped": "",
