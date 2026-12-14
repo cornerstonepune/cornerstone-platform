@@ -40,19 +40,27 @@ class Family(BaseModel):
     family_id: UUID
 
 
+class Reminder(Family):
+    pay_link_for: int | None = None
+    site: str | None = None
+
+
 @keyed.post("/reminder")
-def reminder(body: Family, conn=Depends(get_conn, scope="function")):
+def reminder(body: Reminder, conn=Depends(get_conn, scope="function")):
     """One family's WhatsApp reminder for the fee desk's panel: its state, the amount due and one link per parent with a
     phone (`remind.family`). Names and phones are not logged."""
     if signer.lookup(conn, body.actor) is None:
         raise HTTPException(status_code=403, detail="This sign-in is not on the staff list.")
     try:
-        got = remind.family(conn, str(body.family_id), by=body.actor)
+        got = remind.family(
+            conn, str(body.family_id), by=body.actor, pay_link_for=body.pay_link_for, site=body.site
+        )
     except LookupError as no:
         raise HTTPException(status_code=404, detail="That family was not found.") from no
     return {
         "state": got["state"],
         "due": remind.rupees(got["due"]),
+        "pay_links": got["pay_links"],
         "reminders": [
             {"parent_first_name": r.parent_first_name, "wa_link": r.wa_link} for r in got["reminders"]
         ],
