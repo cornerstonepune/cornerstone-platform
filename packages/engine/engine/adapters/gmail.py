@@ -5,6 +5,7 @@ read this mailbox and nothing else. Secrets come from the environment (the engin
 `ALERTS_GMAIL_CLIENT_ID`, `ALERTS_GMAIL_CLIENT_SECRET`, `ALERTS_GMAIL_TOKEN`. Nothing here logs a message, a subject or
 a token."""
 
+import base64
 import os
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -30,12 +31,60 @@ class Gmail:
         and reused by `ids` and `raw` until it is within a minute of its `expires_in` (one sign-in per run, not one
         per message). Any answer
         that is not 200 raises `GmailError` naming only the step and the status, never the body."""
-        raise NotImplementedError
+        found: list[str] = []
+        page: str | None = None
+        while True:
+            params = {"q": query, **({"pageToken": page} if page else {})}
+            got = self._get("/messages", "listing messages", params)
+            found += [m["id"] for m in got.get("messages", [])]
+            page = got.get("nextPageToken")
+            if not page:
+                return found
 
     def raw(self, message_id: str) -> bytes:
         """The message exactly as it arrived (`messages.get`, `format=raw`, base64url-decoded), so its DKIM signature
         can be checked byte for byte. A non-200 answer raises `GmailError` as `ids` does."""
-        raise NotImplementedError
+        got = self._get(f"/messages/{message_id}", "reading a message", {"format": "raw"})
+        try:
+            return base64.urlsafe_b64decode(got["raw"] + "=" * (-len(got["raw"]) % 4))
+        except (KeyError, TypeError, ValueError):
+            raise GmailError("gmail sent an unreadable message") from None
+
+    def _send(self, client: httpx.Client, method: str, url: str, what: str, **kw):
+        try:
+            r = client.request(method, url, timeout=TIMEOUT_S, **kw)
+        except httpx.HTTPError as e:
+            raise GmailError(f"gmail did not answer {what} ({type(e).__name__})") from None
+        if r.status_code != 200:
+            raise GmailError(f"gmail refused {what} (HTTP {r.status_code})")
+        try:
+            return r.json()
+        except ValueError:
+            raise GmailError(f"gmail sent an unreadable answer to {what}") from None
+
+    def _get(self, path: str, what: str, params: dict):
+        client = self.client or httpx.Client(timeout=TIMEOUT_S)
+        try:
+            token = self._send(
+                client,
+                "POST",
+                TOKEN_URL,
+                "the sign-in",
+                data={
+                    "client_id": self.client_id,
+                    "client_secret": self.client_secret,
+                    "refresh_token": self.refresh_token,
+                    "grant_type": "refresh_token",
+                },
+            ).get("access_token")
+            if not token:
+                raise GmailError("gmail's sign-in gave no access token")
+            return self._send(
+                client, "GET", API + path, what, params=params, headers={"Authorization": f"Bearer {token}"}
+            )
+        finally:
+            if self.client is None:
+                client.close()
 
 
 class GmailError(RuntimeError):
@@ -44,4 +93,5 @@ class GmailError(RuntimeError):
 
 def from_env(env: Mapping[str, str] = os.environ) -> Gmail | None:
     """The mailbox from the three `ENV` variables, or None when any is missing or blank."""
-    raise NotImplementedError
+    cid, secret, token = (env.get(n, "").strip() for n in ENV)
+    return Gmail(cid, secret, token) if cid and secret and token else None
