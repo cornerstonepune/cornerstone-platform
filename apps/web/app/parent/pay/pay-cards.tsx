@@ -78,6 +78,9 @@ export async function PayCards({ pay, account, today, token, terms = [] }: { pay
                     <span className="num text-right font-semibold">{whole(l.amount)}</span>
                   </li>
                 ))}
+              </ul>
+            </ParentCard>
+          ))}
           {lines.length ? (
             <ParentCard title="How to pay">
               <p className="text-[var(--ink-muted)]">Pay in your own UPI or bank app. Nothing is paid on this page.</p>
