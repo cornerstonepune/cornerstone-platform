@@ -20,7 +20,9 @@ pytestmark = pytest.mark.skipif(not os.getenv("DATABASE_URL"), reason="needs DAT
 
 TODAY = date(2026, 12, 8)
 SITE = "https://console.example.test"
-LINE = re.compile(r"^Pay here by UPI or bank transfer: https://console\.example\.test/pay/([A-Za-z0-9_-]{43})$", re.M)
+LINE = re.compile(
+    r"^Pay here by UPI or bank transfer: https://console\.example\.test/pay/([A-Za-z0-9_-]{43})$", re.M
+)
 
 
 @pytest.fixture
@@ -74,14 +76,19 @@ def test_switched_off_no_link_is_made_and_the_message_is_todays(school):
     assert [r.text for r in asked["reminders"]] == [r.text for r in plain["reminders"]]
     assert links(c, s) == []
     switch(c, s, False)  # the row there and off is the same as no row
-    assert remind.family(c, s["family"], by="office@school.test", pay_link_for=0, site=SITE)["pay_links"] is False
+    assert (
+        remind.family(c, s["family"], by="office@school.test", pay_link_for=0, site=SITE)["pay_links"]
+        is False
+    )
     assert links(c, s) == []
 
 
 def test_switched_on_only_the_parent_asked_for_gets_a_link_and_only_its_hash_is_kept(school):
     c, s = school
     switch(c, s, True)
-    seen = remind.family(c, s["family"], by="office@school.test")  # a page view: says the switch is on, makes nothing
+    seen = remind.family(
+        c, s["family"], by="office@school.test"
+    )  # a page view: says the switch is on, makes nothing
     assert seen["pay_links"] is True and links(c, s) == []
     assert all("Pay here" not in r.text for r in seen["reminders"])
 
@@ -94,7 +101,9 @@ def test_switched_on_only_the_parent_asked_for_gets_a_link_and_only_its_hash_is_
     assert row["parent_id"] == s["parents"][1] and row["made_by"] == "office@school.test"
     assert row["token_hash"] == hashlib.sha256(token.encode()).hexdigest()
     assert row["live"] and row["within"]
-    assert token not in str(c.execute("select * from parent_pay_link").fetchall())  # the token itself is kept nowhere
+    assert token not in str(
+        c.execute("select * from parent_pay_link").fetchall()
+    )  # the token itself is kept nowhere
 
 
 def test_a_new_link_ends_the_parents_older_one(school):
@@ -116,7 +125,9 @@ def test_a_new_link_ends_the_parents_older_one(school):
     assert 2.9 < float(days) <= 3  # the switch's own "days"
 
 
-@pytest.mark.parametrize("site", [None, "", "http://console.example.test", "javascript:alert(1)", "console.example.test"])
+@pytest.mark.parametrize(
+    "site", [None, "", "http://console.example.test", "javascript:alert(1)", "console.example.test"]
+)
 def test_a_site_that_is_not_https_gets_no_link(school, site):
     c, s = school
     switch(c, s, True)

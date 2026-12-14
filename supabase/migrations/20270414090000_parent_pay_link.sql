@@ -39,7 +39,9 @@ on conflict (tenant_id, key) do nothing;
 
 create or replace function internal.pay_link_on(p_tenant uuid) returns boolean
 language sql stable security definer set search_path = public, pg_temp as $$
-  select coalesce((select (c.value->>'on')::boolean from config c where c.tenant_id = p_tenant and c.key = 'fees.pay_link'), false)
+  -- only a JSON true turns it on; anything else (a string, a number, no row) is off, never an error
+  select coalesce((select jsonb_typeof(c.value->'on') = 'boolean' and (c.value->'on')::boolean
+                   from config c where c.tenant_id = p_tenant and c.key = 'fees.pay_link'), false)
 $$;
 revoke all on function internal.pay_link_on(uuid) from public;
 
@@ -60,7 +62,7 @@ begin
   ) then
     raise exception 'this parent has no number the school can send a link to';
   end if;
-  select least(greatest(coalesce((c.value->>'days')::int, 14), 1), 14) into days
+  select least(greatest(case when jsonb_typeof(c.value->'days') = 'number' then floor((c.value->>'days')::numeric)::int end, 1), 14) into days
   from public.config c where c.tenant_id = p_tenant and c.key = 'fees.pay_link';
   ends := now() + make_interval(days => coalesce(days, 14));
   -- one live pay link a parent: the older ones end now (two presses at once wait for each other)
@@ -88,6 +90,12 @@ do $$ begin
     grant execute on function pii.pay_link_parent(text) to app_web;
     revoke execute on function pii.office_pay_link(uuid, uuid, text, text) from app_web;
     revoke all on parent_pay_link from app_web;
+  end if;
+  if exists (select from pg_roles where rolname = 'anon') then
+    revoke all on parent_pay_link from anon;
+  end if;
+  if exists (select from pg_roles where rolname = 'authenticated') then
+    revoke all on parent_pay_link from authenticated;
   end if;
   if exists (select from pg_roles where rolname = 'app_engine') then
     grant execute on function pii.office_pay_link(uuid, uuid, text, text) to app_engine;

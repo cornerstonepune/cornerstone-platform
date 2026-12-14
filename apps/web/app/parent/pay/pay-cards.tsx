@@ -28,7 +28,8 @@ export async function PayCards({ pay, account, today, token }: { pay: ParentPay 
   // paid is green; what remains is red while a line is not paid, amber when every line waits on the office's check, grey when nothing is due
   const rest = lines.some((l) => l.state === "not_paid") ? "act" : lines.length ? "wait" : "quiet";
   const on = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
-  const link = to?.upi && due > 0 ? upiPayLink(to, due, upiNote(ref)) : null;
+  // above the daily UPI limit a filled-in UPI payment would fail: bank transfer only (the UPI id stays, with Copy)
+  const link = to?.upi && due > 0 && due <= UPI_DAY_LIMIT ? upiPayLink(to, due, upiNote(ref)) : null;
   const qr = link ? await upiQr(link) : null;
 
   return (

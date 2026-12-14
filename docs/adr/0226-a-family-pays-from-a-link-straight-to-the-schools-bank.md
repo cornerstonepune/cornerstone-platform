@@ -22,7 +22,8 @@ not launched). The gap is the link, not the rails.
    never a child's name: the note travels through two banks). On a phone it is a button that opens the parent's UPI
    app; on a wider screen the same link is a QR picture to scan. Then **Pay by bank transfer (NEFT/IMPS)**: account
    name, number, IFSC and the family's reference to write in the remarks, each with a Copy button. When due now is
-   above Rs 1,00,000 the page says UPI usually stops at Rs 1 lakh a day and to use bank transfer. Nothing is paid on
+   above Rs 1,00,000 the page says UPI usually stops at Rs 1 lakh a day and to use bank transfer, and shows no
+   filled-in UPI button or QR (a payment of that size would fail); the UPI id stays, with Copy. Nothing is paid on
    the page; the claim form ("After you pay") is unchanged.
 2. **The family's reference** is `CS-` and the first six hex digits of the family id, upper case (`CS-3FA9C1`):
    computed, never stored, so no column and no backfill. It is a hint for the office reading a bank line, never proof:
@@ -52,11 +53,18 @@ not launched). The gap is the link, not the rails.
    asks for a link only from `/fees/<family>/whatsapp?parent=<n>` (the click); the fee desk's panel and `/fees/remind`
    point their per-parent buttons there while the switch is on. Viewing a page never makes a link. Switch off: every
    message and button is today's.
-7. **The tally reads references.** A statement line whose narration or reference holds a standing payment's
-   reference (six characters or more, any case) proposes that payment first, before the amount-and-date rule, when
-   exactly one payment is named so and its amount is the line's; a person still confirms.
+7. **The tally reads references.** First, over every open line, before any line takes a payment by its amount: a
+   line whose narration or reference names a standing payment's reference (six characters or more, with a digit, as a
+   whole word, any case) proposes that payment, when exactly one payment is named so and its amount is the line's. A
+   reference with no digit ("online", "School fees") or one inside a longer number names nothing. Then the
+   amount-and-date rule for the lines still open. A person still confirms.
 8. **No gateway, no bank API now.** ICICI's own payment feed (a call when money lands) would remove the weekly upload;
    it is a later ticket once the school's bank says what it costs.
+
+9. **Known edges, accepted.** One live link a parent: the office opening that parent's chat again makes a new link
+   and ends the one already sent (the newest message is the one that works). The switch reads only a JSON `true`;
+   anything else is off, never an error. The link's address is `NEXT_PUBLIC_SITE_URL`, never a request's Host (ADR
+   0175 item 8); unset, the engine makes no link. The five-waiting-claims limit is a read before the insert, not a lock.
 
 ## Rejected
 - **A gateway** (Razorpay, Cashfree, PhonePe): confirms payments itself, for about 2% + GST of every rupee. Not worth it for

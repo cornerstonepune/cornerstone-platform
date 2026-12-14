@@ -22,7 +22,9 @@ def school(monkeypatch):
         s = fee_rows.a_fee_school(c, monkeypatch)
         s["family"] = fee_rows.a_family(c, s)
         s["other"] = fee_rows.a_family(c, s)
-        s["days"] = c.execute("select match_days from fee_plan where id = %s", (s["plan"],)).fetchone()["match_days"]
+        s["days"] = c.execute("select match_days from fee_plan where id = %s", (s["plan"],)).fetchone()[
+            "match_days"
+        ]
         yield c, s
         c.rollback()
 
@@ -45,7 +47,12 @@ def test_a_line_that_names_a_payments_reference_proposes_that_payment(school):
     text = fee_bank.statement(
         # two payments of 40,000 on the day: the amount rule alone leaves both lines open
         (_day(PAID), "40,000.00", "UPI/435912345678/made up payer/School fees CS-1A2B3C", ""),
-        (_day(PAID), "40,000.00", "NEFT made up payer", "N26B0012345"),  # in the reference column, another case
+        (
+            _day(PAID),
+            "40,000.00",
+            "NEFT made up payer",
+            "N26B0012345",
+        ),  # in the reference column, another case
     )
     got = tally.load(c, "june.csv", text, by="a test")
     assert got["proposed"] == 2
@@ -62,7 +69,12 @@ def test_a_reference_proposes_beyond_the_days_but_never_a_different_amount(schoo
     fee_rows.a_payment(c, s, s["family"], 9000, PAID, "transfer", "UTRWRONG01")
     text = fee_bank.statement(
         (_day(PAID + timedelta(days=s["days"] + 5)), "52,500.00", "IMPS UTRLATE001", ""),
-        (_day(PAID), "9,500.00", "IMPS UTRWRONG01", ""),  # the reference, but not the amount: left for a person
+        (
+            _day(PAID),
+            "9,500.00",
+            "IMPS UTRWRONG01",
+            "",
+        ),  # the reference, but not the amount: left for a person
     )
     tally.load(c, "june.csv", text, by="a test")
     assert proposed(c) == {"IMPS UTRLATE001": late, "IMPS UTRWRONG01": None}
@@ -70,10 +82,14 @@ def test_a_reference_proposes_beyond_the_days_but_never_a_different_amount(schoo
 
 def test_a_short_reference_or_one_on_two_payments_proposes_nothing_by_itself(school):
     c, s = school
-    fee_rows.a_payment(c, s, s["family"], 700, PAID, "transfer", "12345")  # five characters: could sit in any narration
+    fee_rows.a_payment(
+        c, s, s["family"], 700, PAID, "transfer", "12345"
+    )  # five characters: could sit in any narration
     fee_rows.a_payment(c, s, s["other"], 700, PAID, "transfer", "ref")
     fee_rows.a_payment(c, s, s["family"], 800, PAID, "transfer", "SAMEUTR999")
-    fee_rows.a_payment(c, s, s["other"], 800, PAID, "transfer", "sameutr999")  # one transfer saved on two families
+    fee_rows.a_payment(
+        c, s, s["other"], 800, PAID, "transfer", "sameutr999"
+    )  # one transfer saved on two families
     text = fee_bank.statement(
         (_day(PAID), "700.00", "UPI 12345 preference", ""),
         (_day(PAID), "800.00", "UPI SAMEUTR999", ""),
@@ -91,6 +107,48 @@ def test_a_reversed_payment_is_not_proposed_by_its_reference(school):
         " from fee_payment where id = %s",
         (gone,),
     )
-    tally.load(c, "june.csv", fee_bank.statement((_day(PAID), "6,000.00", "UPI UTRGONE0001", "")), by="a test")
+    tally.load(
+        c, "june.csv", fee_bank.statement((_day(PAID), "6,000.00", "UPI UTRGONE0001", "")), by="a test"
+    )
     assert proposed(c) == {"UPI UTRGONE0001": None}
-    assert Decimal(c.execute("select sum(amount) as t from fee_payment where family_id = %s", (s["family"],)).fetchone()["t"]) == 0
+    assert (
+        Decimal(
+            c.execute(
+                "select sum(amount) as t from fee_payment where family_id = %s", (s["family"],)
+            ).fetchone()["t"]
+        )
+        == 0
+    )
+
+
+def test_a_line_naming_the_reference_wins_over_an_earlier_line_of_the_same_amount(school):
+    c, s = school
+    p = fee_rows.a_payment(c, s, s["family"], 25000, PAID, "transfer", "UTRFIRST0042")
+    text = fee_bank.statement(
+        (
+            _day(PAID - timedelta(days=1)),
+            "25,000.00",
+            "NEFT a made up payer",
+            "",
+        ),  # earlier, same amount, no reference
+        (_day(PAID), "25,000.00", "UPI/UTRFIRST0042/made up", ""),
+    )
+    tally.load(c, "june.csv", text, by="a test")
+    assert proposed(c) == {"NEFT a made up payer": None, "UPI/UTRFIRST0042/made up": p}
+
+
+def test_a_reference_inside_a_longer_number_or_with_no_digit_names_nothing(school):
+    c, s = school
+    fee_rows.a_payment(c, s, s["family"], 3000, PAID - timedelta(days=60), "cheque", "123456")
+    fee_rows.a_payment(c, s, s["other"], 4100, PAID - timedelta(days=60), "transfer", "Online fees")
+    text = fee_bank.statement(
+        (
+            _day(PAID),
+            "3,000.00",
+            "UPI/991234567890/made up",
+            "",
+        ),  # the cheque number sits inside a longer UTR
+        (_day(PAID), "4,100.00", "UPI made up payer online fees", ""),
+    )
+    tally.load(c, "june.csv", text, by="a test")
+    assert proposed(c) == {"UPI/991234567890/made up": None, "UPI made up payer online fees": None}

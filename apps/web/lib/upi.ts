@@ -7,7 +7,8 @@ import QRCode from "qrcode";
 export function upiPayLink(to: { upi: string; account_name?: string }, amount: number, note: string): string {
   const q = new URLSearchParams({ pa: to.upi.trim(), pn: (to.account_name ?? "").trim(), am: amount.toFixed(2), cu: "INR", tn: note.slice(0, 50) });
   if (!q.get("pn")) q.delete("pn");
-  return `upi://pay?${q.toString().replace(/\+/g, "%20")}`;
+  // "@" kept as it is in pa: some UPI apps do not read "%40" back
+  return `upi://pay?${q.toString().replace(/\+/g, "%20").replace(/^pa=([^&]*)/, (_, v: string) => `pa=${v.replace(/%40/gi, "@")}`)}`;
 }
 
 /** The note the school sees on its bank line: "School fees" and the family's reference (ADR 0226 item 2), never a

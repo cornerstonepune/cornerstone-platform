@@ -41,7 +41,9 @@ def switch(c, tenant, on, days=14):
 
 
 def make(c, s, parent, h=H, actor="office@school.test"):
-    return c.execute("select pii.office_pay_link(%s, %s, %s, %s) as ends", (s["tenant"], parent, h, actor)).fetchone()["ends"]
+    return c.execute(
+        "select pii.office_pay_link(%s, %s, %s, %s) as ends", (s["tenant"], parent, h, actor)
+    ).fetchone()["ends"]
 
 
 def opens(c, h=H):
@@ -102,7 +104,10 @@ def test_one_live_link_a_parent_and_an_unknown_or_ended_one_opens_nothing(school
     make(c, s, s["meera"], h=H2)  # Meera's second: her first ends, Asha's stays
     assert (opens(c), opens(c, H2), opens(c, "d" * 64)) == (None, s["meera"], s["asha"])
     assert opens(c, "e" * 64) is None and opens(c, "") is None and opens(c, None) is None
-    c.execute("update parent_pay_link set created_at = now() - interval '15 days', expires_at = now() - interval '1 day' where token_hash = %s", (H2,))
+    c.execute(
+        "update parent_pay_link set created_at = now() - interval '15 days', expires_at = now() - interval '1 day' where token_hash = %s",
+        (H2,),
+    )
     assert opens(c, H2) is None
 
 
@@ -153,13 +158,47 @@ def test_the_pay_pages_door_gives_the_familys_reference_and_only_its_own_family(
 def test_neither_door_is_open_to_everyone_and_the_table_is_nobodys_to_read(school):
     c, _ = school
     for fn in ("pii.office_pay_link(uuid, uuid, text, text)", "pii.pay_link_parent(text)"):
-        assert not c.execute("select has_function_privilege('public', %s, 'execute') as ok", (fn,)).fetchone()["ok"]
-    roles = {r["rolname"] for r in c.execute("select rolname from pg_roles where rolname in ('app_web', 'app_engine')").fetchall()}
+        assert not c.execute(
+            "select has_function_privilege('public', %s, 'execute') as ok", (fn,)
+        ).fetchone()["ok"]
+    roles = {
+        r["rolname"]
+        for r in c.execute(
+            "select rolname from pg_roles where rolname in ('app_web', 'app_engine')"
+        ).fetchall()
+    }
     for role in roles:
-        can = c.execute("select has_table_privilege(%s, 'public.parent_pay_link', 'select, insert, update, delete') as ok", (role,)).fetchone()["ok"]
+        can = c.execute(
+            "select has_table_privilege(%s, 'public.parent_pay_link', 'select, insert, update, delete') as ok",
+            (role,),
+        ).fetchone()["ok"]
         assert not can, role
     if "app_web" in roles:
-        assert not c.execute("select has_function_privilege('app_web', 'pii.office_pay_link(uuid, uuid, text, text)', 'execute') as ok").fetchone()["ok"]
-        assert c.execute("select has_function_privilege('app_web', 'pii.pay_link_parent(text)', 'execute') as ok").fetchone()["ok"]
+        assert not c.execute(
+            "select has_function_privilege('app_web', 'pii.office_pay_link(uuid, uuid, text, text)', 'execute') as ok"
+        ).fetchone()["ok"]
+        assert c.execute(
+            "select has_function_privilege('app_web', 'pii.pay_link_parent(text)', 'execute') as ok"
+        ).fetchone()["ok"]
     if "app_engine" in roles:
-        assert c.execute("select has_function_privilege('app_engine', 'pii.office_pay_link(uuid, uuid, text, text)', 'execute') as ok").fetchone()["ok"]
+        assert c.execute(
+            "select has_function_privilege('app_engine', 'pii.office_pay_link(uuid, uuid, text, text)', 'execute') as ok"
+        ).fetchone()["ok"]
+
+
+def test_a_switch_that_is_not_a_json_true_is_off_and_never_an_error(school):
+    c, s = school
+    for value in ('{"on": "true", "days": 14}', '{"on": 1}', '"on"', '{"on": null}'):
+        c.execute(
+            "insert into config (tenant_id, key, value) values (%s, 'fees.pay_link', %s::jsonb)"
+            " on conflict (tenant_id, key) do update set value = excluded.value",
+            (s["tenant"], value),
+        )
+        assert opens(c, "f" * 64) is None
+        refused(c, lambda: make(c, s, s["meera"]))
+    c.execute(
+        'update config set value = \'{"on": true, "days": "a week"}\'::jsonb where tenant_id = %s and key = \'fees.pay_link\'',
+        (s["tenant"],),
+    )
+    make(c, s, s["meera"])  # a days value that is not a number: at least one day, at most 14
+    assert opens(c) == s["meera"]

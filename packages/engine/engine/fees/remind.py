@@ -207,7 +207,8 @@ def family(
     and an https `site` make that parent's pay link (`pii.office_pay_link`; only the token's sha-256 is kept) and that
     parent's text and wa_link carry `<site>/pay/<token>`. The token is never logged or returned apart from the message."""
     today = settings.school_today(conn)
-    on = bool((settings.config(conn, "fees.pay_link", {}) or {}).get("on"))
+    switch = settings.config(conn, "fees.pay_link", {})
+    on = isinstance(switch, dict) and switch.get("on") is True  # only a JSON true, as the database reads it
     found = _dues(conn, today, family_id)
     if not found:
         raise LookupError(family_id)
