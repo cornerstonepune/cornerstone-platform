@@ -17,12 +17,12 @@ export function JoiningCell({ f, joining, here, dayMon }: { f: FamilyLine; joini
             ) : j ? (
               <>
                 <StatusChip state="waiting" words={`${j.parts_done} of ${j.parts_needed} parts`} compact />
-                <ActionAnchor kind="send" small href={`${here}/joining/${k.id}`} target="_blank" rel="noopener" title={j.whatsapp_at ? `Last sent ${dayMon(j.whatsapp_at.slice(0, 10))}` : undefined}>{j.whatsapp_at ? "Remind" : "Send"}</ActionAnchor>
+                <ActionAnchor kind="send" small href={`${here}/joining/${k.id}`} target="_blank" rel="noopener" title={j.whatsapp_at ? `Last sent ${dayMon(j.whatsapp_at.slice(0, 10))}` : undefined}>{j.whatsapp_at ? "Resend the Onboarding Form" : "Send the Onboarding Form"}</ActionAnchor>
               </>
             ) : k.dayOnly ? (
               <span className="fam-faint">—</span>
             ) : (
-              <ActionAnchor kind="send" small href={`${here}/joining/${k.id}`} target="_blank" rel="noopener">Send</ActionAnchor>
+              <ActionAnchor kind="send" small href={`${here}/joining/${k.id}`} target="_blank" rel="noopener">Send the Onboarding Form</ActionAnchor>
             )}
           </div>
         );

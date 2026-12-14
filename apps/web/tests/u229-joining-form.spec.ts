@@ -43,7 +43,7 @@ test.afterAll(async () => {
 
 test("1. the office's Send records the ask and opens the parent's WhatsApp with the link", async ({ page }) => {
   await page.goto(`/setup/families?q=${encodeURIComponent(`Arjun${TAG}`)}`);
-  const send = page.getByRole("link", { name: "Send" }).first();
+  const send = page.getByRole("link", { name: "Send the Onboarding Form" }).first();
   await expect(send).toHaveAttribute("href", `/setup/families/joining/${d.arjun}`);
   const res = await page.request.get(`/setup/families/joining/${d.arjun}`, { maxRedirects: 0 });
   expect(res.status()).toBe(307);

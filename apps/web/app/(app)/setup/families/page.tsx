@@ -236,7 +236,7 @@ export default async function FamiliesPage({ searchParams }: Props) {
     },
     {
       // the joining form (ADR 0231): per child, signed, how far, or not asked yet; the office opens the parent's WhatsApp with the link
-      key: "joining", label: "Joining form", keep: true, width: "11rem",
+      key: "joining", label: "Onboarding form", keep: true, width: "16rem",
       value: (f) => f.kids.filter((k) => JOINING.get(k.id)?.signed_at).length,
       cell: (f) => <JoiningCell f={f} joining={JOINING} here={HERE} dayMon={dayMon} />,
     },
@@ -311,7 +311,7 @@ export default async function FamiliesPage({ searchParams }: Props) {
             { value: "care", label: "Daycare or clubs", count: count("care") },
             { value: "tickets", label: "Open tickets", count: count("tickets"), state: count("tickets") ? "wait" : undefined },
             { value: "record", label: "Child not in record", count: Math.max(count("record"), open.length) },
-            { value: "joining", label: "Joining form to fill", count: count("joining"), state: count("joining") ? "wait" : undefined },
+            { value: "joining", label: "Onboarding form to fill", count: count("joining"), state: count("joining") ? "wait" : undefined },
           ],
         }, {
           name: "class", label: "Eldest child's class", value: cls,
