@@ -32,3 +32,11 @@ already follow whatever lines a child has. Negative lines (benefits) come off th
 - Editing lines one by one (ADR 0185): cannot add or drop instalments, leaves no single "agreed" record.
 - A discount line on top of the plan's lines: the instalment dates could not change, and reprice would recompute it.
 - Showing the parent only the agreed fee: Nimish chose to show the concession.
+
+## Amendment 1 (14 Dec 2026): only the founders change a fee line
+Nimish, 14 Dec: "the ability to change the fees from the default that the system calculates should only be with the
+founders"; the office (Kartik, Lakshmi) keeps Fees. So **Change** on a fee line (ADR 0185 item 11, `correctCharge` ->
+`fee_correct_charge`) now needs `fee_terms` as well as `fees`, on the Fees drawer and on `/fees/[family]`; without it the
+line shows with no Change. The action refuses without the right, not only the button. Everyone with `fees` still sees
+every line, records payments and marks checks. A "Needs a check" that needs a different amount goes to a founder.
+Tests that change a line sign in as an owner (`tests/owner.ts`); u231 pins both sides.

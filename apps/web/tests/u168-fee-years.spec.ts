@@ -9,6 +9,7 @@
 import { expect, test } from "@playwright/test";
 import postgres from "postgres";
 import { aFeeAccount, forgetFees, type FeeRows } from "./fee-rows";
+import { anOwner } from "./owner";
 import { inventoryRows } from "./inventory-fixtures";
 
 test.describe.configure({ mode: "serial" });
@@ -50,7 +51,8 @@ test("2. the desk's row for the year reads that year's paid and balance", async 
   await expect(row).toContainText("2,61,000");
 });
 
-test("3. an amount longer than 8 digits is refused and nothing changes @core", async ({ page }) => {
+test("3. an amount longer than 8 digits is refused and nothing changes @core", async ({ browser }) => {
+  const { context, page } = await anOwner(sql, browser, TAG); // changing a fee line is the founders' (ADR 0228 amendment)
   await page.goto(`/fees/${f.family}?year=2026-27`);
   const line = page.getByRole("region", { name: "What is owed" }).getByRole("row").filter({ hasText: "2nd instalment" });
   await line.getByRole("button", { name: "Change" }).click();
@@ -60,4 +62,5 @@ test("3. an amount longer than 8 digits is refused and nothing changes @core", a
   await expect(line.getByRole("alert")).toHaveText("The new amount must be a number above 0, with at most 2 decimals.");
   await expect(line.getByRole("button", { name: "Confirm change" })).toHaveCount(0);
   await expect(page.getByText("Owed ₹50,000.00 · paid ₹50,000.00")).toBeVisible();
+  await context.close();
 });

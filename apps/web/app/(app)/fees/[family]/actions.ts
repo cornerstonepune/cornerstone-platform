@@ -137,10 +137,11 @@ export async function markCheque(form: FormData): Promise<void> {
   );
 }
 
-/** The office corrects a charge: the database reverses the line and adds the new amount in one go (fee_correct_charge), with a note saying why. */
+/** A holder of "Agreed fees" corrects a charge: the database reverses the line and adds the new amount in one go (fee_correct_charge), with a note saying why. */
 export async function correctCharge(form: FormData): Promise<void> {
   const { me, id, back, family } = await start(form, await requireStaff());
   await mustHold("fees");
+  await mustHold("fee_terms"); // a fee away from the plan's is the founders' (Nimish 14 Dec, ADR 0228 amendment)
   const note = text(form, "note");
   if (!note) redirect(to(back, "refused=note"));
   const amount = text(form, "amount").replace(/[,\s]/g, "");

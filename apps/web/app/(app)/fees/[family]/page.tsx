@@ -20,7 +20,7 @@ import { ChangeLine } from "../change-line";
 import { FixPayment } from "../fix-payment";
 import { ChequeMark, ReverseLine } from "./confirm";
 import { oneAccount, type Line, type Pay } from "./data";
-import { needRight } from "@/lib/rights";
+import { needRight, requireRight } from "@/lib/rights";
 
 type Props = { params: Promise<{ family: string }>; searchParams: Promise<Record<string, string | undefined>> };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -37,6 +37,7 @@ export default async function FamilyFeesPage({ params, searchParams }: Props) {
   const q = await searchParams;
   const a = UUID.test(family) ? await oneAccount(family, me.email, q.year) : null;
   if (!a) notFound();
+  const mayChange = await requireRight("fee_terms"); // a fee away from the plan's is the founders' (ADR 0228 amendment)
   // a payment can be corrected onto another family or year (FixPayment, as in the Details window)
   const [plan, years] = await Promise.all([newestPlan(), planYears()]);
   const families = plan ? await feeFamilies(plan) : [];
@@ -79,7 +80,7 @@ export default async function FamilyFeesPage({ params, searchParams }: Props) {
       cell: (l) =>
         l.reverses || l.reversedBy ? null : (
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            {correctable(l) ? <ChangeLine id={l.id} family={family} from="" amount={l.amount} owed={a.balance} label={l.label} action={correctCharge} /> : null}
+            {mayChange && correctable(l) ? <ChangeLine id={l.id} family={family} from="" amount={l.amount} owed={a.balance} label={l.label} action={correctCharge} /> : null}
             <ReverseLine id={l.id} family={family} label={l.label} amount={l.amount} owed={a.balance} action={reverseCharge} />
           </div>
         ),

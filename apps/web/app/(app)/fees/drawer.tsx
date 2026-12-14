@@ -201,14 +201,14 @@ export async function FeeDrawer({ id, plan, families, years, actor, keep, closeH
       ) : r.strong ? <strong>{r.total}</strong> : <span className={MUTED}>{r.total}</span> },
     { key: "on", label: "Due on", width: "8rem", value: (r) => (isLine(r) ? dmy(r.dueOn) : null), cell: (r) => (isLine(r) ? <span className="whitespace-nowrap">{dmy(r.dueOn)}</span> : null) },
     { key: "amount", label: "Amount", width: "7rem", num: true, keep: true, value: (r) => rs(r.amount), cell: (r) => (!isLine(r) && r.strong ? <strong>{rs(r.amount)}</strong> : rs(r.amount)) },
-    { key: "change", label: "Change", width: "6.5rem", keep: true, value: (r) => (isLine(r) && correctable(r) ? "Change" : null),
-      cell: (r) => (isLine(r) && correctable(r) && a ? <ChangeLine id={r.id} family={id} from={`${here}&tab=fee`} amount={r.amount} owed={a.balance} label={r.label} action={correctCharge} /> : null) },
+    { key: "change", label: "Change", width: "6.5rem", keep: true, value: (r) => (mayAgree && isLine(r) && correctable(r) ? "Change" : null),
+      cell: (r) => (mayAgree && isLine(r) && correctable(r) && a ? <ChangeLine id={r.id} family={id} from={`${here}&tab=fee`} amount={r.amount} owed={a.balance} label={r.label} action={correctCharge} /> : null) },
   ];
   // each child's lines under a heading row (with the agreed fee), the child's subtotal last; then the year's total; each line changed in place (ADR 0185 item 11)
   const lines = a ? (
     <DataTable
       label="Fee and instalments"
-      columns={lineCols}
+      columns={mayAgree ? lineCols : lineCols.filter((c) => c.key !== "change")}
       rows={[]}
       rowKey={(r) => r.id}
       folds={[
