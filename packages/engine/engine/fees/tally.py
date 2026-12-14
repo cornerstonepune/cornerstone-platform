@@ -179,7 +179,11 @@ def propose(conn: db.Conn, tenant: db.Id) -> int:
     """For every open line of the school (no `fee_bank_match`, `proposed_payment_id` null), in (line_on, id) order: the
     candidates are standing payments by 'transfer' or 'cheque' of the same amount, with `abs(paid_on - line_on) <=
     match_days` (the school's newest `fee_plan` by `starts_on`), in no `fee_bank_match` and proposed for no other line.
-    Exactly one candidate: set `proposed_payment_id`. None or two: leave it for a person. → lines proposed now."""
+    Exactly one candidate: set `proposed_payment_id`. None or two: leave it for a person. → lines proposed now.
+
+    First, a line whose narration or reference holds a standing transfer or cheque payment's reference (btrim, 6+
+    characters, case-folded) proposes that payment when it is the only payment so named, its amount is the line's and no
+    other open line has it proposed; no day limit (ADR 0226)."""
     days = db.one(
         conn,
         "select match_days from fee_plan where tenant_id = %s order by starts_on desc, id limit 1",
@@ -191,12 +195,33 @@ def propose(conn: db.Conn, tenant: db.Id) -> int:
         (tenant,),
     )
     open_lines = conn.execute(
-        "select id, line_on, amount from pii.fee_bank_line l where tenant_id = %s and proposed_payment_id is null"
+        "select id, line_on, amount, narration, reference from pii.fee_bank_line l where tenant_id = %s and proposed_payment_id is null"
         " and not exists (select 1 from fee_bank_match m where m.line_id = l.id) order by line_on, id",
         (tenant,),
     ).fetchall()
     proposed = 0
     for line in open_lines:
+        named = conn.execute(
+            "select p.id, p.amount from fee_payment p where p.tenant_id = %s and p.route in ('transfer', 'cheque')"
+            " and " + _STANDING + " and length(btrim(p.reference)) >= 6"
+            " and (strpos(lower(%s), lower(btrim(p.reference))) > 0 or strpos(lower(%s), lower(btrim(p.reference))) > 0)",
+            (tenant, line["narration"], line["reference"]),
+        ).fetchall()
+        if (
+            len(named) == 1
+            and named[0]["amount"] == line["amount"]
+            and not conn.execute(
+                "select 1 from pii.fee_bank_line o where o.proposed_payment_id = %s and o.id <> %s and "
+                + _UNDECIDED,
+                (named[0]["id"], line["id"]),
+            ).fetchone()
+        ):
+            conn.execute(
+                "update pii.fee_bank_line set proposed_payment_id = %s where id = %s",
+                (named[0]["id"], line["id"]),
+            )
+            proposed += 1
+            continue
         found = conn.execute(
             "select p.id from fee_payment p where p.tenant_id = %s and p.route in ('transfer', 'cheque')"
             " and " + _STANDING + " and p.amount = %s and abs(p.paid_on - %s) <= %s"

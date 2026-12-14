@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { ActionButton, ActionLink } from "@/components/ui/action";
 import { recordPayment } from "./actions";
 import { correctCharge, correctPayment, reversePayment, settleCheck } from "./[family]/actions";
-import { ROUTE, dmy, reminder, rs, type Option, type Recorded, type Year } from "./data";
+import { ROUTE, dmy, reminder, rs, waHref, type Option, type Recorded, type Year } from "./data";
 import { oneAccount, type Line, type Twin } from "./[family]/data";
 import { FixPayment } from "./fix-payment";
 import { ChangeLine } from "./change-line";
@@ -204,9 +204,9 @@ export async function FeeDrawer({ id, plan, families, years, actor, keep, closeH
         <Notice tone="terracotta" alert>{wa.down}</Notice>
       ) : wa.state === "due" ? (
         <ul aria-label="WhatsApp reminders" className="grid gap-[var(--space-1)]">
-          {wa.reminders.map((r) => (
+          {wa.reminders.map((r, i) => (
             <li key={r.wa_link} className={ROW}>
-              <ActionLink kind="send" small href={r.wa_link} target="_blank" rel="noopener" aria-label={`WhatsApp ${r.parent_first_name}`}>WhatsApp <EntityLink kind="family" id={id} inside>{r.parent_first_name}</EntityLink></ActionLink>
+              <ActionLink kind="send" small href={waHref(id, i, wa, r.wa_link)} target="_blank" rel="noopener" aria-label={`WhatsApp ${r.parent_first_name}`}>WhatsApp <EntityLink kind="family" id={id} inside>{r.parent_first_name}</EntityLink></ActionLink>
               <span className="num">{wa.due}</span>
             </li>
           ))}

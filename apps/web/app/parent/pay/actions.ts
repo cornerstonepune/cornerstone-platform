@@ -3,8 +3,10 @@
 import { randomUUID } from "node:crypto";
 import { engineSend } from "@/lib/engine";
 import { sql } from "@/lib/db";
+import { tokenHash } from "@/lib/password-links";
 import { requireParent } from "@/lib/parent-session";
 import { schoolToday } from "@/lib/school-clock";
+import { parentPay } from "../data";
 
 /** What the claim form sends: the amount in rupees, the day paid ("YYYY-MM-DD"), the UPI or bank reference, and one
  *  screenshot as base64 with its file ending (".jpg" after `readBill` shrinks a photo, else the file's own). */
@@ -24,11 +26,21 @@ function isPhotoOrPdf(b: Buffer): boolean {
   return (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) || at(0, "\x89PNG\r\n\x1a\n") || (at(0, "RIFF") && at(8, "WEBP")) || (at(4, "ftyp") && HEIC.has(b.subarray(8, 12).toString("latin1"))) || at(0, "%PDF-");
 }
 
+const ENDED = "Not sent. This link has ended. Ask the school office for a new one.";
+const WAIT = "Not sent. The office is still checking the payments you sent earlier.";
+const MOST_WAITING = 5; // a family's claims the office has not yet checked
+
 /** Files one payment claim for the signed-in parent's own family (`pii.parent_claim_payment`; it moves no balance), then
  *  sends its screenshot to the engine. The claim stands whether or not the file arrives. Never returns or logs the file
- *  or an id. */
-export async function claimPayment(input: ClaimInput): Promise<ClaimSaid> {
-  const me = await requireParent();
+ *  or an id. With `token` (the pay link's, ADR 0226) the parent is the link's (`pii.pay_link_parent`); an ended link files nothing. */
+export async function claimPayment(input: ClaimInput, token?: string): Promise<ClaimSaid> {
+  let parent: string;
+  if (token === undefined) parent = (await requireParent()).id;
+  else {
+    const [link] = await sql<{ parent: string | null }[]>`select pii.pay_link_parent(${tokenHash(String(token))}) as parent`;
+    if (!link?.parent) return { error: ENDED };
+    parent = link.parent;
+  }
   const text = String(input?.amount ?? "").trim();
   const amount = Number(text);
   if (!/^\d+(\.\d{1,2})?$/.test(text) || !(amount > 0) || amount >= 1e10) return { error: "Not sent. Type the amount you paid, in rupees." };
@@ -46,7 +58,10 @@ export async function claimPayment(input: ClaimInput): Promise<ClaimSaid> {
   if (!ENDINGS.has(ext) || !bytes.length || !isPhotoOrPdf(bytes)) return { error: "Not sent. The screenshot must be a photo or a PDF." };
   if (bytes.length > MOST) return { error: "Not sent. The screenshot must be under 5 MB." };
 
-  const [made] = await sql<{ id: string }[]>`select pii.parent_claim_payment(${me.id}, ${amount}, ${paid_on}, ${reference}, ${randomUUID()}) as id`;
+  const pay = await parentPay(parent);
+  if ((pay?.claims ?? []).filter((c) => c.status === "submitted").length >= MOST_WAITING) return { error: WAIT };
+
+  const [made] = await sql<{ id: string }[]>`select pii.parent_claim_payment(${parent}, ${amount}, ${paid_on}, ${reference}, ${randomUUID()}) as id`;
   let kept = false;
   try {
     kept = (await engineSend("/fees/claims/screenshot", { claim_id: made.id, b64: shot.b64, ext })).ok;
