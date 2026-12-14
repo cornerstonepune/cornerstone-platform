@@ -157,6 +157,7 @@ def load(conn: db.Conn, file_name: str, text: str, *, by: str) -> Loaded:
                 (tenant, statement, x.line_on, x.amount, x.narration, x.reference),
             ).fetchone()
             new += got is not None
+        accepted = accept_claims(conn, tenant)
         propose(conn, tenant)
         row = db.one(
             conn,
@@ -174,6 +175,7 @@ def load(conn: db.Conn, file_name: str, text: str, *, by: str) -> Loaded:
         "unread": unread,
         "proposed": row["proposed"],
         "open": row["open"],
+        "accepted": accepted,
     }
 
 
@@ -197,7 +199,66 @@ def accept_claims(conn: db.Conn, tenant: db.Id) -> int:
     family id, upper case). Then `payment_claim_decide(tenant, claim, true, line amount, null, AUTO)` and one
     `fee_bank_match (tenant, line, that payment, matched_by = AUTO)`. → claims accepted. `load` calls it before
     `propose`, inside its transaction, and reports the count as `accepted`."""
-    raise NotImplementedError
+    days = db.one(
+        conn,
+        "select match_days from fee_plan where tenant_id = %s order by starts_on desc, id limit 1",
+        (tenant,),
+    )["match_days"]
+    every = conn.execute(
+        "select id, line_on, amount, narration, reference,"
+        " (proposed_payment_id is null and not exists (select 1 from fee_bank_match m where m.line_id = l.id)) as open"
+        " from pii.fee_bank_line l where tenant_id = %s order by line_on, id",
+        (tenant,),
+    ).fetchall()
+    claims = conn.execute(
+        "select id, amount, paid_on, family_id, btrim(reference) as ref from pii.payment_claim"
+        " where tenant_id = %s and status = 'submitted' and length(btrim(reference)) >= 6 for update",
+        (tenant,),
+    ).fetchall()
+    named = {
+        line["id"]: [
+            c for c in claims if _names(c["ref"], line["narration"]) or _names(c["ref"], line["reference"])
+        ]
+        for line in every
+    }
+    accepted = 0
+    for line in (x for x in every if x["open"]):
+        if len(named[line["id"]]) != 1:
+            continue
+        claim = named[line["id"]][0]
+        if (
+            claim["amount"] != line["amount"]
+            or abs(line["line_on"] - claim["paid_on"]).days > days
+            or sum(c["id"] == claim["id"] for n in named.values() for c in n) != 1
+        ):
+            continue
+        own = "CS-" + str(claim["family_id"]).replace("-", "")[:6].upper()
+        if any(
+            m.upper() != own
+            for text in (line["narration"], line["reference"])
+            for m in re.findall(
+                r"(?<![0-9A-Za-z])CS-[0-9A-Fa-f]{6}(?![0-9A-Za-z])", text or "", re.IGNORECASE
+            )
+        ):
+            continue
+        if conn.execute(
+            "select 1 from fee_payment p where p.tenant_id = %s and p.route in ('transfer', 'cheque')"
+            " and p.reverses is null and not exists (select 1 from fee_payment r where r.reverses = p.id)"
+            " and lower(btrim(p.reference)) = lower(%s)",
+            (tenant, claim["ref"]),
+        ).fetchone():
+            continue
+        payment = db.one(
+            conn,
+            "select payment_claim_decide(%s, %s, true, %s, null, %s) as id",
+            (tenant, claim["id"], line["amount"], AUTO),
+        )["id"]
+        conn.execute(
+            "insert into fee_bank_match (tenant_id, line_id, payment_id, matched_by) values (%s, %s, %s, %s)",
+            (tenant, line["id"], payment, AUTO),
+        )
+        accepted += 1
+    return accepted
 
 
 AUTO = "Bank line + parent claim (automatic)"
