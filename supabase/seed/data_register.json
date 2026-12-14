@@ -50,6 +50,14 @@
       "tables": ["pii.parent_request"]
     },
     {
+      "code": "joining_form",
+      "what": "What you tell the school in your child's joining form after admission: your child's details and languages, allergies, food to avoid, regular medicine and blood group, any health condition, how they have developed and any support they have had or may need, emergency contacts, your home address and your work, and, if you choose, a little about your child; with your signature and every later change.",
+      "why": "So the people who look after your child every day know how to keep them safe and well, whom to call in an emergency, and how to welcome them.",
+      "how_long": "While your child is at the school. How long after they leave is for the school to decide.",
+      "who_sees": "Allergies, food, medicine, emergency contacts and your child's details: your child's educators, daycare and the office. Health conditions, development and support needs: only the class educator, the coordinators, the special educator, the head and the founders. Your address and work: only the office, operations, the coordinators, the head and the founders.",
+      "tables": ["pii.joining_form"]
+    },
+    {
       "code": "attendance",
       "what": "Whether your child was present, absent or on leave each school day, and the times they came in and left; and the morning register your child's class educator takes: here, away or late, who marked it and when.",
       "why": "So your child's educators and the school can see how often your child is in school and notice a change early.",
