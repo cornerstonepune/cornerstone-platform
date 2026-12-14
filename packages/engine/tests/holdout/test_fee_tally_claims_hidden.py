@@ -81,3 +81,24 @@ def test_the_automatic_payment_is_on_the_familys_account_with_a_receipt_when_rec
         (cl,),
     ).fetchone()
     assert str(pay["family_id"]) == str(s["family"]) and pay["amount"] == 12345
+
+
+def test_a_line_naming_another_familys_reference_records_nothing(school):
+    c, s = school
+    cl = claim(c, s["parent"], 7000, "UTROTHER01")
+    text = fee_bank.statement(
+        (PAID.strftime("%d/%m/%Y"), "7,000.00", "UPI/UTROTHER01/made up payer/School fees CS-FFFFFF", "")
+    )
+    assert tally.load(c, "june.csv", text, by="a test")["accepted"] == 0
+    assert status(c, cl) == "submitted"
+
+
+def test_a_line_naming_the_claims_own_family_reference_records_it(school):
+    c, s = school
+    cl = claim(c, s["parent"], 7000, "UTROWNFAM1")
+    ref = "CS-" + str(s["family"]).replace("-", "")[:6].upper()
+    text = fee_bank.statement(
+        (PAID.strftime("%d/%m/%Y"), "7,000.00", f"UPI/UTROWNFAM1/made up payer/School fees {ref.lower()}", "")
+    )
+    assert tally.load(c, "june.csv", text, by="a test")["accepted"] == 1
+    assert status(c, cl) == "accepted"

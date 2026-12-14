@@ -20,7 +20,9 @@ parent's own claim, and not a gateway's callback or ICICI's paid virtual account
    whole word, in any case, of the line's narration or reference (`_names`, ADR 0227 item 7).
 2. **Only an exact, single match accepts.** The line names exactly one submitted claim, the claim's amount is the line's,
    no other open line names that claim, and no standing transfer or cheque payment of the school already holds the same
-   reference (a UTR already saved by hand). Then, in the load's transaction:
+   reference (a UTR already saved by hand), and the line names no other family's reference (a `CS-` and six hex
+   digits that is not the claim's family's, ADR 0227 item 2: a parent who claims someone else's UTR is caught by the
+   payer's own UPI note). Then, in the load's transaction:
    `payment_claim_decide(tenant, claim, true, line amount, null, 'Bank line + parent claim (automatic)')`, which writes
    the `fee_payment` and its receipt (ADR 0165), and one `fee_bank_match (line, that payment, matched_by = the same
    words)`. Anything short of that is left exactly as today, either for `propose` or for a person.

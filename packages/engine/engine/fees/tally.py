@@ -190,7 +190,9 @@ def accept_claims(conn: db.Conn, tenant: db.Id) -> int:
     order, the claims it names are the school's `submitted` `pii.payment_claim` rows whose btrim(reference) has 6+
     characters and `_names(ref, narration)` or `_names(ref, reference)`. Accept only when: exactly one claim is named,
     its amount is the line's, no other open line names that claim, and no standing 'transfer' or 'cheque' `fee_payment`
-    of the school holds the same reference (btrim, any case). Then `payment_claim_decide(tenant, claim, true, line
+    of the school holds the same reference (btrim, any case), and the line's narration and reference name no family
+    reference (`CS-` and six hex digits, any case, a whole word) other than the claim's family's ('CS-' and the first six
+    hex digits of its family id, upper case). Then `payment_claim_decide(tenant, claim, true, line
     amount, null, AUTO)` and one `fee_bank_match (tenant, line, that payment, matched_by = AUTO)`. → claims accepted.
     `load` calls it before `propose`, inside its transaction, and reports the count as `accepted`."""
     raise NotImplementedError
