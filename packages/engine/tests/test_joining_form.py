@@ -47,7 +47,13 @@ PARTS = {
         "c2_relation": "Father",
         "c2_phone": "9000000102",
     },
-    "home": {"address": "1 Made-up Lane", "city": "Pune", "pin": "411001", "mother_occupation": "Architect", "mother_email": "parent@example.com"},
+    "home": {
+        "address": "1 Made-up Lane",
+        "city": "Pune",
+        "pin": "411001",
+        "mother_occupation": "Architect",
+        "mother_email": "parent@example.com",
+    },
 }
 
 
@@ -270,7 +276,9 @@ def test_home_and_parents_fills_only_a_missing_email_on_the_matching_parent(scho
     _save(s, "home", {**PARTS["home"], "mother_email": "mum@example.com", "father_email": "dad@example.com"})
     email = lambda: _one(c, "select email from pii.parent where parent_id = %s", s["mum"])["email"]  # noqa: E731
     assert email() == "mum@example.com"  # the mother's empty email is filled; there is no father to fill
-    assert _one(c, "select count(*) as n from parent where family_id = %s", s["fam"])["n"] == 1  # no parent made
+    assert (
+        _one(c, "select count(*) as n from parent where family_id = %s", s["fam"])["n"] == 1
+    )  # no parent made
     _save(s, "home", {**PARTS["home"], "mother_email": "other@example.com"})
     assert email() == "mum@example.com"  # an email the school holds is never overwritten
     stranger = _one(c, "select email from pii.parent where parent_id = %s", s["stranger"])["email"]
