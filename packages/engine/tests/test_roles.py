@@ -86,6 +86,8 @@ WEB_CALLS = {
     "open_wa_link",  # spends a WhatsApp sign-in link, returns its parent and their phone (ADR 0164 item 8)
     "my_ticket_classes",  # the classes whose desk chats a member of staff may see (ADR 0147)
     "fee_correct_charge",  # the office corrects a fee line: reversal + the same line again (ADR 0158 item 8)
+    "fee_agree",  # an agreed fee and its own instalments for a child's year, by someone holding `fee_terms` (ADR 0228)
+    "parent_fee_terms",  # a parent reads their own children's agreed fees, never the reason (ADR 0228)
     "fee_due_steps",  # a family's payments split over its fee years, oldest charge first; reads only (ADR 0161)
     # daycare and payment claims (ADR 0159): one rule each, called by the parent's page and the office's desk alike
     "care_book",

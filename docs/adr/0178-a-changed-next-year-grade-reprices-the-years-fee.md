@@ -45,3 +45,6 @@ reversal plus a new line.
   lines yet, and the page's before → after then includes that sibling; a charged pay-in-full family cannot change only
   its campus or daycare here (refused, nothing saved); a new joiner's re-raised seat line is dated today, not the
   original raise date.
+
+## Amended by ADR 0228 (14 Dec 2026)
+A child with an agreed fee is never repriced: the programme changes, the lines stay, and the office is told so.
