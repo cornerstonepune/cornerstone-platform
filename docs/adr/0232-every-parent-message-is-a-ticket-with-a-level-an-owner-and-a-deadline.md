@@ -85,7 +85,7 @@ the conversation dump's issue types, health measures and calls are later phases.
    'replied' line ever, and a deadline the tick recorded as passed stays missed after the parent writes again. A configured mailer that
    sends nothing writes "the email could not be sent" on the step (the step is not retried; the next step emails again). Known limits:
    a chat with children in two classes is ticketed to its first class label; "by educator" groups by the name as signed, so one person
-   signing two ways shows twice.
+   signing two ways shows twice. Erasing a form (pii.parent_request) keeps its ticket and story with `request_id` null.
 
 ## Not now
 Classification and voice notes (needs the dump), the WhatsApp menu, health measures, staff mentions, calls, a

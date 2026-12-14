@@ -62,7 +62,7 @@ create table if not exists ticket (
   tenant_id   uuid not null references tenant(id) on delete cascade,
   source      text not null check (source in ('whatsapp', 'form')),
   conversation bigint check (conversation > 0),                          -- Chatwoot's id, for a chat
-  request_id  uuid references pii.parent_request(id),                    -- for a form
+  request_id  uuid references pii.parent_request(id) on delete set null,  -- for a form; null once its request is erased (the story stays)
   class_label text check (class_label is null or class_label like 'class-%'),  -- null = the office's
   type_code   text,                                                      -- null = not sorted yet
   level       integer not null check (level between 1 and 4),
@@ -76,7 +76,7 @@ create table if not exists ticket (
   foreign key (tenant_id, type_code) references ticket_type (tenant_id, code),
   foreign key (tenant_id, level) references ticket_level (tenant_id, level),
   check ((source = 'whatsapp') = (conversation is not null)),
-  check ((source = 'form') = (request_id is not null)),
+  check (source = 'form' or request_id is null),
   check ((state = 'resolved') = (resolved_at is not null))
 );
 -- one open ticket for a chat, and one for a request

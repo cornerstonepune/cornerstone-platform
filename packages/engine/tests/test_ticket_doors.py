@@ -572,3 +572,13 @@ def test_an_edit_in_setup_lands_in_the_change_log_with_who_and_why(school):
         (s["tenant"],),
     ).fetchall()
     assert [(r["op"], r["row_id"]) for r in new] == [("insert", "library")]
+
+
+def test_erasing_a_form_keeps_its_ticket_and_story_without_the_link(school):
+    s, c = school, school["c"]
+    req = desk.file(s, s["a"]["parent"], "concern", s["a"]["child"], "A made-up worry")
+    t = c.execute("select id from ticket where request_id = %s", (req,)).fetchone()["id"]
+    c.execute("delete from pii.parent_request where id = %s", (req,))
+    row = c.execute("select source, request_id from ticket where id = %s", (t,)).fetchone()
+    assert (row["source"], row["request_id"]) == ("form", None)
+    assert c.execute("select count(*) as n from ticket_event where ticket_id = %s", (t,)).fetchone()["n"] >= 1
