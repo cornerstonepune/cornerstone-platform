@@ -204,7 +204,7 @@ def accept_claims(conn: db.Conn, tenant: db.Id) -> int:
         (tenant,),
     ).fetchall()
     claims = conn.execute(
-        "select id, amount, btrim(reference) as ref from pii.payment_claim where tenant_id = %s"
+        "select id, amount, family_id, btrim(reference) as ref from pii.payment_claim where tenant_id = %s"
         " and status = 'submitted' and length(btrim(reference)) >= 6",
         (tenant,),
     ).fetchall()
@@ -222,6 +222,15 @@ def accept_claims(conn: db.Conn, tenant: db.Id) -> int:
         if (
             claim["amount"] != line["amount"]
             or sum(c["id"] == claim["id"] for n in named.values() for c in n) != 1
+        ):
+            continue
+        own = "CS-" + str(claim["family_id"]).replace("-", "")[:6].upper()
+        if any(
+            m.upper() != own
+            for text in (line["narration"], line["reference"])
+            for m in re.findall(
+                r"(?<![0-9A-Za-z])CS-[0-9A-Fa-f]{6}(?![0-9A-Za-z])", text or "", re.IGNORECASE
+            )
         ):
             continue
         if conn.execute(
