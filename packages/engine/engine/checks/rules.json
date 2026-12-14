@@ -963,6 +963,7 @@
  "ticket_event.ticket_event_check": "CHECK (((kind <> 'level_down'::text) OR (note IS NOT NULL)))",
  "ticket_event.ticket_event_check1": "CHECK (((kind = 'escalated'::text) = (step IS NOT NULL)))",
  "ticket_event.ticket_event_kind_check": "CHECK ((kind = ANY (ARRAY['opened'::text, 'parent_wrote'::text, 'typed'::text, 'level_up'::text, 'level_down'::text, 'replied'::text, 'escalated'::text, 'resolved'::text, 'reopened'::text])))",
+ "ticket_event.ticket_event_level_check": "CHECK (((level >= 1) AND (level <= 4)))",
  "ticket_event.ticket_event_note_check": "CHECK (((note IS NULL) OR (btrim(note) <> ''::text)))",
  "ticket_event.ticket_event_pkey": "PRIMARY KEY (id)",
  "ticket_event.ticket_event_sent_to_check": "CHECK ((sent_to >= 0))",

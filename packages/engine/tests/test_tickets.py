@@ -126,6 +126,7 @@ def test_a_chat_resolved_in_the_last_three_days_reopens_a_level_higher(school):
     assert again["id"] == row["id"] and again["state"] == "open" and again["level"] == 3
     assert again["resolved_at"] is None and again["replied_at"] is None and again["reply_due"] > two_days
     assert tr.events(school, row["id"]) == ["opened", "resolved", "reopened"]
+    assert tr.levels(school, row["id"]) == [("opened", 2), ("resolved", None), ("reopened", 3)]  # each says the level it left
 
 
 def test_a_level_never_reopens_above_four(school):

@@ -499,3 +499,64 @@ def test_only_the_engine_may_call_the_alert_door(school):
         "select has_function_privilege(%s, 'pii.ticket_alert_emails(uuid, text[])', 'execute') as ok", (role,)
     ).fetchone()["ok"]
     assert can("app_engine") and not can("app_web") and not can("anon")
+
+
+# --- the level a story line leaves, and the school's edits kept ----------------------------------------------------------------
+
+
+def levels(s, ticket):
+    return [
+        (e["kind"], e["level"])
+        for e in s["c"].execute(
+            "select kind, level from ticket_event where ticket_id = %s order by at, created_at, id", (ticket,)
+        ).fetchall()
+    ]
+
+
+def test_every_level_move_in_the_story_says_the_level_it_went_to(school):
+    s = school
+    a = a_chat_ticket(s, 7001, level=2)
+    set_type(s, "teacher", a["id"], "transport")  # same level: a typed line that moved nothing
+    set_level(s, "teacher", a["id"], 3)
+    set_type(s, "teacher", a["id"], "grievance")  # raised to 4
+    set_level(s, "teacher", a["id"], 2, "It was a mistake")
+    assert levels(s, a["id"]) == [
+        ("typed", None), ("level_up", 3), ("typed", 4), ("level_up", 4), ("level_down", 2)
+    ]  # fmt: skip
+    shown = tr.as_staff(s, "teacher", "select kind, level from public.ticket_story(%s)", (a["id"],))
+    assert [(r["kind"], r["level"]) for r in shown][-1] == ("level_down", 2)
+
+
+def test_a_form_opens_at_its_types_level_in_the_story(school):
+    s, c = school, school["c"]
+    req = desk.file(s, s["a"]["parent"], "grievance", None, "A complaint")
+    t = c.execute("select id from ticket where request_id = %s", (req,)).fetchone()
+    assert levels(s, t["id"]) == [("opened", 4)]
+
+
+def test_an_edit_in_setup_lands_in_the_change_log_with_who_and_why(school):
+    s, c = school, school["c"]
+    staff = s["entry"]["office"]
+    with c.transaction():
+        c.execute("set local role app_web")
+        c.execute("select set_config('app.staff_id', %s, true)", (staff,))
+        c.execute("select set_config('app.changed_by', %s, true)", (f"staff:{staff}",))
+        c.execute("select set_config('app.change_reason', 'Parents asked for a quicker answer', true)")
+        c.execute("update ticket_level set reply_minutes = 480 where level = 2 and tenant_id = public.my_tenant()")
+        c.execute(
+            "insert into ticket_type (tenant_id, code, group_label, label, level, ord)"
+            " values (public.my_tenant(), 'library', 'Child', 'Library', 1, 8)"
+        )
+    row = c.execute(
+        "select * from change_log where tenant_id = %s and table_name = 'ticket_level' and op = 'update'",
+        (s["tenant"],),
+    ).fetchone()
+    assert (row["row_id"], row["op"], row["before"], row["after"]) == (
+        "2", "update", {"reply_minutes": 600}, {"reply_minutes": 480}
+    )  # fmt: skip
+    assert row["reason"] == "Parents asked for a quicker answer" and str(row["staff_id"]) == str(staff)
+    new = c.execute(
+        "select op, row_id from change_log where tenant_id = %s and table_name = 'ticket_type' and row_id = 'library'",
+        (s["tenant"],),
+    ).fetchall()
+    assert [(r["op"], r["row_id"]) for r in new] == [("insert", "library")]

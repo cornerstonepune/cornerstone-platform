@@ -142,16 +142,13 @@ test("3. a ticket opened by its own id changes type, and takes the type's higher
 test("4. Setup › Tickets: a level's reply time is edited behind a confirm and kept; a type is added @core", async ({ browser }) => {
   const context = await signedIn(browser, COORDINATOR.email);
   const page = await context.newPage();
-  // what the database's change log keeps when a level changes (the trigger writes it; here the row is written as it writes it): the page says it in words
   const wording = `u232 wording ${Date.now()}`; // the log is append-only: a second run adds its own
-  await sql`insert into change_log (tenant_id, table_name, row_id, op, before, after, origin, reason)
-            select id, 'ticket_level', '3', 'update', '{"reply_minutes": 120}'::jsonb, '{"reply_minutes": 90}'::jsonb, 'u232 test', ${wording} from tenant limit 1`;
   await page.goto("/setup/tickets");
   await expect(page.getByRole("heading", { level: 1, name: "Ticket levels and types" })).toBeVisible();
-  await expect(page.getByRole("row").filter({ hasText: wording })).toContainText("Level 3: reply minutes: 120 → 90");
   await page.locator('[data-edit-level="2"]').click();
   await page.getByRole("textbox", { name: "Reply within (minutes)" }).fill("480");
   await page.getByRole("button", { name: "Save" }).click();
+  await page.getByRole("textbox", { name: "Why (optional)" }).fill(wording);
   // the confirm says what changes, and nothing is written yet
   await expect(page.locator("[data-changes]")).toContainText("Reply within 10 h becomes 8 h");
   const [before] = await sql<{ m: number }[]>`select reply_minutes as m from ticket_level where level = 2`;
@@ -160,13 +157,17 @@ test("4. Setup › Tickets: a level's reply time is edited behind a confirm and 
   await expect.poll(async () => (await sql<{ m: number }[]>`select reply_minutes as m from ticket_level where level = 2`)[0].m).toBe(480);
   await page.reload();
   await expect(page.getByRole("row").filter({ hasText: "Level 2 · Normal" }).first()).toContainText("8 h");
+  // the database's own change log kept the edit (the trigger wrote it, not the page or the test): who it was, and what it was and why, in words
+  await expect(page.getByRole("row").filter({ hasText: wording })).toContainText(`Level 2: reply minutes: ${reply} → 480`);
   // a new type
   const label = `U232 type ${Date.now()}`;
   await page.locator("[data-add-type]").first().click();
   await page.getByRole("textbox", { name: "Name" }).fill(label);
   await page.getByRole("button", { name: "Save" }).click();
   await page.getByRole("button", { name: "Yes, add it" }).click();
-  await expect(page.getByRole("row").filter({ hasText: label })).toBeVisible();
+  // the type's own row, and the change log's line that says it was added (the database's trigger wrote it)
+  await expect(page.getByRole("row").filter({ hasText: label })).toHaveCount(2);
+  await expect(page.getByRole("row").filter({ hasText: `Type u232_type_` }).filter({ hasText: "added" }).first()).toBeVisible();
   await context.close();
 });
 

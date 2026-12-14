@@ -96,8 +96,9 @@ create table if not exists ticket_event (
   note       text check (note is null or btrim(note) <> ''),             -- a reason
   step       integer check (step >= 1),                                  -- the escalation number, else null
   sent_to    integer not null default 0 check (sent_to >= 0),            -- emails sent; 0 = email off or nobody holds the role
-  at         timestamptz not null default now(),
-  created_at timestamptz not null default now(),
+  level      integer check (level between 1 and 4),                      -- the ticket's level after this line (opened, level up/down, reopened, a type that raised it)
+  at         timestamptz not null default clock_timestamp(),            -- not now(): two lines in one transaction keep their order
+  created_at timestamptz not null default clock_timestamp(),
   updated_at timestamptz not null default now(),
   check (kind <> 'level_down' or note is not null),
   check ((kind = 'escalated') = (step is not null))
@@ -195,8 +196,8 @@ begin
     insert into ticket (tenant_id, source, request_id, class_label, type_code, level, opened_at)
     values (new.tenant_id, 'form', new.id, v_label, v_code, v_level, new.created_at)
     returning id into v_ticket;
-    insert into ticket_event (tenant_id, ticket_id, kind, actor, at)
-    values (new.tenant_id, v_ticket, 'opened', 'engine', new.created_at);
+    insert into ticket_event (tenant_id, ticket_id, kind, actor, level, at)
+    values (new.tenant_id, v_ticket, 'opened', 'engine', v_level, new.created_at);
   elsif old.answered_at is null and new.answered_at is not null then
     select t.id into v_ticket from ticket t where t.request_id = new.id and t.state = 'open' for update;
     if v_ticket is not null then
@@ -217,18 +218,22 @@ create trigger zz_ticket after insert or update of answered_at on pii.parent_req
 
 -- ------------------------------------------------------------------ the website's doors
 
--- May the signed-in member of staff see this ticket: the class's educators and the desk readers, with the `tickets`
--- right. A ticket of no class (the office's) only a reader sees.
+-- The tickets the signed-in member of staff may see: the class's educators see their classes', the desk readers every one,
+-- with the `tickets` right. A ticket of no class (the office's) only a reader sees. The one place this is decided: the
+-- queue, the story, the changes and the dashboard all read through it.
+create or replace function internal.visible_tickets() returns setof ticket
+language sql stable security definer set search_path = public, pii, pg_temp as $$
+  select t.*
+  from ticket t
+  join pii.my_ticket_classes() m on true
+  where t.tenant_id = public.my_tenant() and 'tickets' = any (public.my_rights())
+    and (m.all_classes or t.class_label in (
+      select internal.class_label(sc.grade_code, sc.section) from school_class sc where sc.id = any (m.class_ids)))
+$$;
+
 create or replace function internal.ticket_seen(p_ticket uuid) returns boolean
 language sql stable security definer set search_path = public, pii, pg_temp as $$
-  select exists (
-    select 1
-    from ticket t
-    join pii.my_ticket_classes() m on true
-    where t.id = p_ticket and t.tenant_id = public.my_tenant() and 'tickets' = any (public.my_rights())
-      and (m.all_classes or t.class_label in (
-        select internal.class_label(sc.grade_code, sc.section) from school_class sc where sc.id = any (m.class_ids)))
-  )
+  select exists (select 1 from internal.visible_tickets() t where t.id = p_ticket)
 $$;
 
 -- The tickets the signed-in member of staff may see: every open one, and those resolved in the last 30 days.
@@ -241,23 +246,19 @@ language sql stable security definer set search_path = public, pii, pg_temp as $
   select t.id, t.source, t.conversation, t.request_id, t.class_label, t.type_code, ty.label, t.level, l.label,
          l.owner_role, t.state, t.opened_at, t.reply_due, t.replied_at, t.resolved_at,
          (t.state = 'open' and t.replied_at is null and t.reply_due is not null and t.reply_due <= now())
-  from ticket t
-  join pii.my_ticket_classes() m on true
+  from internal.visible_tickets() t
   join ticket_level l on l.tenant_id = t.tenant_id and l.level = t.level
   left join ticket_type ty on ty.tenant_id = t.tenant_id and ty.code = t.type_code
-  where t.tenant_id = public.my_tenant() and 'tickets' = any (public.my_rights())
-    and (p_state is null or t.state = p_state)
+  where (p_state is null or t.state = p_state)
     and (t.state = 'open' or t.resolved_at > now() - interval '30 days')
-    and (m.all_classes or t.class_label in (
-      select internal.class_label(sc.grade_code, sc.section) from school_class sc where sc.id = any (m.class_ids)))
   order by (t.state = 'open') desc, t.reply_due nulls last, t.opened_at, t.id
 $$;
 
 -- One ticket's story, oldest first; nothing for a ticket the caller may not see.
 create or replace function public.ticket_story(p_ticket uuid)
-returns table (kind text, actor text, note text, step integer, sent_to integer, at timestamptz)
+returns table (kind text, actor text, note text, step integer, sent_to integer, level integer, at timestamptz)
 language sql stable security definer set search_path = public, pii, pg_temp as $$
-  select e.kind, e.actor, e.note, e.step, e.sent_to, e.at
+  select e.kind, e.actor, e.note, e.step, e.sent_to, e.level, e.at
   from ticket_event e
   where e.ticket_id = p_ticket and internal.ticket_seen(p_ticket)
   order by e.at, e.created_at, e.id
@@ -287,12 +288,13 @@ begin
     return t.level;
   end if;
   update ticket set type_code = v_type.code, updated_at = now() where id = t.id;
-  insert into ticket_event (tenant_id, ticket_id, kind, actor, note) values (t.tenant_id, t.id, 'typed', btrim(p_actor), v_type.code);
+  insert into ticket_event (tenant_id, ticket_id, kind, actor, note, level)
+  values (t.tenant_id, t.id, 'typed', btrim(p_actor), v_type.code, case when v_type.level > t.level then v_type.level end);
   if v_type.level > t.level then
     update ticket set level = v_type.level, reply_due = case when replied_at is null then null else reply_due end,
                       updated_at = now() where id = t.id;
-    insert into ticket_event (tenant_id, ticket_id, kind, actor, note)
-    values (t.tenant_id, t.id, 'level_up', btrim(p_actor), 'type ' || v_type.code);
+    insert into ticket_event (tenant_id, ticket_id, kind, actor, note, level)
+    values (t.tenant_id, t.id, 'level_up', btrim(p_actor), 'type ' || v_type.code, v_type.level);
     return v_type.level;
   end if;
   return t.level;
@@ -327,10 +329,130 @@ begin
   end if;
   update ticket set level = p_level, reply_due = case when replied_at is null then null else reply_due end,
                     updated_at = now() where id = t.id;
-  insert into ticket_event (tenant_id, ticket_id, kind, actor, note)
+  insert into ticket_event (tenant_id, ticket_id, kind, actor, note, level)
   values (t.tenant_id, t.id, case when p_level > t.level then 'level_up' else 'level_down' end, btrim(p_actor),
-          nullif(btrim(coalesce(p_note, '')), ''));
+          nullif(btrim(coalesce(p_note, '')), ''), p_level);
   return p_level;
+end $$;
+
+-- ------------------------------------------------------------------ the dashboard (how the school is doing)
+
+-- One row per visible ticket worth counting for a window of `p_days` days: opened in the window, or open now, or opened in
+-- the last 8 ISO weeks (the sparkline), or reopened in the window. Times in minutes. Shared by both dashboard doors so
+-- their numbers cannot disagree.
+create or replace function internal.ticket_dash_rows(p_days integer)
+returns table (id uuid, type_code text, class_label text, level integer, is_open boolean, in_window boolean,
+               week_idx integer, actor text, first_reply_min double precision, resolve_min double precision,
+               has_due boolean, missed boolean, late boolean, reopened integer)
+language sql stable security definer set search_path = public, pii, pg_temp as $$
+  with z as (
+    select date_trunc('week', now() at time zone tz.v) as w0, tz.v as tz
+    from (select coalesce((select c.value #>> '{}' from config c
+                           where c.tenant_id = public.my_tenant() and c.key = 'school.time_zone'), 'UTC') as v) tz
+  ), r as (
+    select t.id, t.type_code, t.class_label, t.level, (t.state = 'open') as is_open,
+           (t.opened_at >= now() - make_interval(days => p_days)) as in_window,
+           case when z.w0::date - date_trunc('week', t.opened_at at time zone z.tz)::date <= 49
+                then (z.w0::date - date_trunc('week', t.opened_at at time zone z.tz)::date) / 7 end as week_idx,
+           (select e.actor from ticket_event e where e.ticket_id = t.id and e.kind = 'replied'
+            order by e.at, e.created_at, e.id limit 1) as actor,
+           case when t.replied_at is not null then greatest(0, extract(epoch from t.replied_at - t.opened_at) / 60) end as first_reply_min,
+           case when t.resolved_at is not null then greatest(0, extract(epoch from t.resolved_at - t.opened_at) / 60) end as resolve_min,
+           (t.reply_due is not null) as has_due,
+           (t.reply_due is not null and ((t.replied_at is not null and t.replied_at > t.reply_due)
+                                         or (t.replied_at is null and t.reply_due < now()))) as missed,
+           (t.state = 'open' and t.replied_at is null and t.reply_due is not null and t.reply_due <= now()) as late,
+           (select count(*)::int from ticket_event e where e.ticket_id = t.id and e.kind = 'reopened'
+              and e.at >= now() - make_interval(days => p_days)) as reopened
+    from internal.visible_tickets() t, z
+  )
+  select r.* from r where r.in_window or r.is_open or r.week_idx is not null or r.reopened > 0
+$$;
+
+-- How the school is doing on parent tickets, one row per group: `p_group` is 'type', 'class', 'level' or 'educator'
+-- (the actor of a ticket's first 'replied'); `p_days` 1 to 400. `tickets`, the medians, `missed_pct` and `reopened` are
+-- about tickets opened in the window; `open_now` and `late_now` are every open ticket now (a ticket late for weeks must
+-- not vanish from a 7-day view); `weekly` is the last 8 ISO weeks, oldest first, zeros included. `missed_pct`: of the
+-- tickets with a deadline, those answered after it or unanswered past it. Only the caller's own tickets are counted
+-- (internal.visible_tickets): nothing for a caller without the tickets right.
+create or replace function public.ticket_dashboard(p_days integer, p_group text)
+returns table (group_key text, group_label text, tickets integer, open_now integer, late_now integer,
+               median_first_reply_minutes numeric, median_resolve_minutes numeric, missed_pct numeric,
+               reopened integer, weekly integer[])
+language plpgsql stable security definer set search_path = public, pii, pg_temp as $$
+#variable_conflict use_column
+begin
+  if p_days is null or p_days not between 1 and 400 then
+    raise exception 'a period is 1 to 400 days';
+  end if;
+  if p_group is null or p_group not in ('type', 'class', 'level', 'educator') then
+    raise exception 'group by type, class, level or educator';
+  end if;
+  return query
+  with names as (
+    select distinct on (lbl) internal.class_label(sc.grade_code, sc.section) as lbl, g.name || ' ' || sc.section as nm
+    from school_class sc
+    join grade g on g.tenant_id = sc.tenant_id and g.code = sc.grade_code
+    join academic_year y on y.id = sc.academic_year_id
+    where sc.tenant_id = public.my_tenant()
+    order by lbl, y.starts_on desc
+  ), k as (
+    select r.*,
+      case p_group when 'type' then coalesce(r.type_code, '-') when 'class' then coalesce(r.class_label, '-')
+                   when 'level' then r.level::text else coalesce(r.actor, '-') end as gk,
+      case p_group when 'type' then coalesce(ty.label, 'Not sorted yet')
+                   when 'class' then case when r.class_label is null then 'Office' else coalesce(n.nm, r.class_label) end
+                   when 'level' then 'Level ' || r.level || ' · ' || l.label
+                   else coalesce(r.actor, 'Not replied yet') end as gl,
+      case p_group when 'type' then coalesce(ty.ord, 9999) when 'level' then -r.level
+                   when 'educator' then (r.actor is null)::int else (r.class_label is null)::int end as o
+    from internal.ticket_dash_rows(p_days) r
+    left join ticket_type ty on ty.tenant_id = public.my_tenant() and ty.code = r.type_code
+    left join ticket_level l on l.tenant_id = public.my_tenant() and l.level = r.level
+    left join names n on n.lbl = r.class_label
+  ), a as (
+    select k.gk, min(k.gl) as gl, min(k.o) as o,
+           (count(*) filter (where k.in_window))::int as tickets,
+           (count(*) filter (where k.is_open))::int as open_now,
+           (count(*) filter (where k.late))::int as late_now,
+           round((percentile_cont(0.5) within group (order by k.first_reply_min)
+                  filter (where k.in_window and k.first_reply_min is not null))::numeric, 1) as mfr,
+           round((percentile_cont(0.5) within group (order by k.resolve_min)
+                  filter (where k.in_window and k.resolve_min is not null))::numeric, 1) as mrs,
+           case when count(*) filter (where k.in_window and k.has_due) = 0 then null
+                else round(100.0 * count(*) filter (where k.in_window and k.missed)
+                           / count(*) filter (where k.in_window and k.has_due), 1) end as missed,
+           coalesce(sum(k.reopened), 0)::int as reopened
+    from k group by k.gk
+  )
+  select a.gk, a.gl, a.tickets, a.open_now, a.late_now, a.mfr, a.mrs, a.missed, a.reopened,
+         array(select (count(*) filter (where k2.gk = a.gk and k2.week_idx = s))::int
+               from generate_series(7, 0, -1) s left join k k2 on true group by s order by s desc)
+  from a
+  order by a.o, a.gl, a.gk;
+end $$;
+
+-- The same numbers for the whole of what the caller sees, one row: the stat row above the table. `missed_pct` as in
+-- ticket_dashboard; no row for a caller without the tickets right.
+create or replace function public.ticket_dashboard_totals(p_days integer)
+returns table (tickets integer, open_now integer, late_now integer, median_first_reply_minutes numeric, missed_pct numeric)
+language plpgsql stable security definer set search_path = public, pii, pg_temp as $$
+#variable_conflict use_column
+begin
+  if p_days is null or p_days not between 1 and 400 then
+    raise exception 'a period is 1 to 400 days';
+  end if;
+  return query
+  select (count(*) filter (where r.in_window))::int,
+         (count(*) filter (where r.is_open))::int,
+         (count(*) filter (where r.late))::int,
+         round((percentile_cont(0.5) within group (order by r.first_reply_min)
+                filter (where r.in_window and r.first_reply_min is not null))::numeric, 1),
+         case when count(*) filter (where r.in_window and r.has_due) = 0 then null
+              else round(100.0 * count(*) filter (where r.in_window and r.missed)
+                         / count(*) filter (where r.in_window and r.has_due), 1) end
+  from internal.ticket_dash_rows(p_days) r
+  having 'tickets' = any (public.my_rights());
 end $$;
 
 -- ------------------------------------------------------------------ the engine's door to staff emails
@@ -361,8 +483,19 @@ end $$;
 
 -- ------------------------------------------------------------------ grants and access
 
+-- the school's edits of a level or a type are kept in the one history log, with who and why (Setup sets app.changed_by and
+-- app.change_reason in its transaction); the trigger runs as its owner, so the page's role needs no grant on change_log
+drop trigger if exists ticket_level_change_kept on ticket_level;
+create trigger ticket_level_change_kept after insert or update on ticket_level
+  for each row execute function internal.change_kept('level');
+drop trigger if exists ticket_type_change_kept on ticket_type;
+create trigger ticket_type_change_kept after insert or update on ticket_type
+  for each row execute function internal.change_kept('code');
+
 revoke all on function internal.class_label(text, text), internal.ticket_seed(uuid), internal.ticket_seed_on_new_school(),
-  internal.ticket_from_request(), internal.ticket_seen(uuid), public.my_tickets(text), public.ticket_story(uuid),
+  internal.ticket_from_request(), internal.ticket_seen(uuid), internal.visible_tickets(), internal.ticket_dash_rows(integer),
+  public.ticket_dashboard(integer, text), public.ticket_dashboard_totals(integer),
+  public.my_tickets(text), public.ticket_story(uuid),
   public.ticket_set_type(uuid, text, text), public.ticket_set_level(uuid, integer, text, text),
   pii.ticket_alert_emails(uuid, text[]) from public;
 revoke all on ticket, ticket_event, ticket_level, ticket_type from public;
@@ -371,7 +504,8 @@ do $$ begin
   if exists (select from pg_roles where rolname = 'app_web') then
     -- the school edits its levels and types in Setup; a ticket itself is read and changed only through the doors
     grant select, insert, update on ticket_level, ticket_type to app_web;
-    grant execute on function public.my_tickets(text), public.ticket_story(uuid),
+    grant execute on function public.my_tickets(text), public.ticket_story(uuid), public.ticket_dashboard(integer, text),
+      public.ticket_dashboard_totals(integer),
       public.ticket_set_type(uuid, text, text), public.ticket_set_level(uuid, integer, text, text) to app_web;
   end if;
   if exists (select from pg_roles where rolname = 'app_engine') then

@@ -24,7 +24,7 @@ export type Ticket = {
   late: boolean;
 };
 
-export type StoryEvent = { kind: string; actor: string; note: string | null; step: number | null; sent_to: number; at: Date };
+export type StoryEvent = { kind: string; actor: string; note: string | null; step: number | null; sent_to: number; level: number | null; at: Date };
 
 /** The tickets the signed-in member of staff may see (open, and resolved in the last 30 days), most overdue first. */
 export async function myTickets(): Promise<Ticket[]> {
@@ -33,7 +33,7 @@ export async function myTickets(): Promise<Ticket[]> {
 
 /** One ticket's story, oldest first; nothing for a ticket the caller may not see. */
 export async function ticketStory(ticket: string): Promise<StoryEvent[]> {
-  return sql<StoryEvent[]>`select kind, actor, note, step, sent_to, at from public.ticket_story(${ticket}::uuid)`;
+  return sql<StoryEvent[]>`select kind, actor, note, step, sent_to, level, at from public.ticket_story(${ticket}::uuid)`;
 }
 
 export const TICKET_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -73,20 +73,15 @@ export function signedFor(name: string, desk: Desk, classLabel: string | null): 
 
 const who = (actor: string) => (actor === "engine" ? "the system" : actor);
 
-/** A ticket's story in plain words, newest first, each with its time. `types`: type code → its words. `now`: the level the ticket has now
- *  (the story does not say what a level moved to, so only the latest move says it). */
-export function storyWords(events: readonly StoryEvent[], types: ReadonlyMap<string, string>, level: number, source: "whatsapp" | "form"): { at: Date; words: string; off?: boolean }[] {
-  let said = false;
+/** A ticket's story in plain words, newest first, each with its time. `types`: type code → its words. Every line that moves the level says
+ *  the level it went to (the story keeps it: `level`). */
+export function storyWords(events: readonly StoryEvent[], types: ReadonlyMap<string, string>, source: "whatsapp" | "form"): { at: Date; words: string; off?: boolean }[] {
   const out = [...events].reverse().map((e) => {
     const by = who(e.actor);
-    const moved = (verb: string) => {
-      const to = !said ? ` to level ${level}` : "";
-      said = true;
-      return `Level ${verb}${to} by ${by}`;
-    };
+    const moved = (verb: string) => `Level ${verb}${e.level ? ` to level ${e.level}` : ""} by ${by}`;
     switch (e.kind) {
       case "opened":
-        return { at: e.at, words: source === "form" ? "Opened from a form" : "Opened from WhatsApp" };
+        return { at: e.at, words: `${source === "form" ? "Opened from a form" : "Opened from WhatsApp"}${e.level ? ` at level ${e.level}` : ""}` };
       case "parent_wrote":
         return { at: e.at, words: "The parent wrote again" };
       case "typed":
@@ -104,10 +99,54 @@ export function storyWords(events: readonly StoryEvent[], types: ReadonlyMap<str
       case "resolved":
         return { at: e.at, words: `Closed by ${by}` };
       case "reopened":
-        return { at: e.at, words: "Reopened: the parent wrote again" };
+        return { at: e.at, words: `Reopened${e.level ? ` at level ${e.level}` : ""}: the parent wrote again` };
       default:
         return { at: e.at, words: e.kind };
     }
   });
   return out;
+}
+
+/** "48 min", "2 h", "1 h 05 min", "1 d 3 h", "1 d": a span of minutes for the dashboard (minutes are padded once an hour is shown); "—" for none. */
+export function duration(minutes: number | null | undefined): string {
+  if (minutes == null) return "—";
+  const m = Math.max(0, Math.round(minutes));
+  const d = Math.floor(m / 1440);
+  const h = Math.floor((m % 1440) / 60);
+  const r = m % 60;
+  if (d) return h ? `${d} d ${h} h` : `${d} d`;
+  if (h) return r ? `${h} h ${String(r).padStart(2, "0")} min` : `${h} h`;
+  return `${r} min`;
+}
+
+// The dashboard (ADR 0232; design/wireframes/SO-ticket-dashboard.html): `ticket_dashboard` and `ticket_dashboard_totals` keep to the caller's classes,
+// like `my_tickets`, so a query here carries no check of its own.
+export const GROUPS = ["type", "class", "level", "educator"] as const;
+export type Group = (typeof GROUPS)[number];
+/** The periods the dashboard offers. The repo holds no terms, so "Term" is the last 90 days. */
+export const PERIODS = { "7": { days: 7, words: "7 days" }, "30": { days: 30, words: "30 days" }, term: { days: 90, words: "Term" } } as const;
+export type Period = keyof typeof PERIODS;
+/** A row at or above this share of missed deadlines is drawn red. */
+export const MISSED_RED = 15;
+
+export type DashRow = {
+  group_key: string;
+  group_label: string;
+  tickets: number;
+  open_now: number;
+  late_now: number;
+  median_first_reply_minutes: number | null;
+  median_resolve_minutes: number | null;
+  missed_pct: number | null;
+  reopened: number;
+  weekly: number[];
+};
+export type DashTotals = { tickets: number; open_now: number; late_now: number; median_first_reply_minutes: number | null; missed_pct: number | null };
+
+export async function ticketDashboard(days: number, group: Group): Promise<DashRow[]> {
+  return sql<DashRow[]>`select group_key, group_label, tickets, open_now, late_now, median_first_reply_minutes::float8, median_resolve_minutes::float8, missed_pct::float8, reopened, weekly from public.ticket_dashboard(${days}, ${group})`;
+}
+export async function ticketTotals(days: number): Promise<DashTotals | null> {
+  const [row] = await sql<DashTotals[]>`select tickets, open_now, late_now, median_first_reply_minutes::float8, missed_pct::float8 from public.ticket_dashboard_totals(${days})`;
+  return row ?? null;
 }

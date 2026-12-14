@@ -13,9 +13,6 @@ from collections.abc import Collection, Mapping
 from typing import Any
 from zoneinfo import ZoneInfo
 
-ZONE = ZoneInfo(
-    "Asia/Kolkata"
-)  # school.time_zone's value; the seed names it, this is its one use in pure code
 CLOCKS = ("school", "always")
 DEFAULT_HOURS: dict[str, Any] = {"start": "08:00", "end": "18:00", "weekdays": [1, 2, 3, 4, 5]}
 MAX_DAYS = 3650  # a school closed for ten years is a setting gone wrong, not a deadline

@@ -69,6 +69,17 @@ the conversation dump's issue types, health measures and calls are later phases.
    and the story) and SO-ticket-setup (Setup › Tickets: levels and types, edited in place behind a confirm).
 12. **Nothing reaches a parent.** DESK_SEND is untouched. Live: the migration and the two secrets wait for Nimish.
 
+13. **The story keeps the level, and Setup's edits are kept** (14 Dec, with the dashboard). `ticket_event.level` is the ticket's level after the
+   line, written by the database doors, the form trigger and the engine for opened, level_up, level_down, reopened (and typed when it raised the
+   level), so every level move reads "to level N". Setup's edits of `ticket_level` and `ticket_type` land in `change_log` by trigger
+   (`internal.change_kept`), with who and why. Story lines are stamped with `clock_timestamp()` so two lines of one transaction keep their order.
+14. **The dashboard** (/children/parents/dashboard, drawn in SO-ticket-dashboard) reads `public.ticket_dashboard(days, group)` and
+   `ticket_dashboard_totals(days)`, which keep to the caller's classes through `internal.visible_tickets()` (the one place who sees a ticket is
+   decided; `my_tickets` reads it too). Group by type, class, level or educator (the actor of a ticket's first reply). Tickets, medians, missed
+   deadlines and reopened count tickets opened in the period; "open now" and "late now" count every open ticket, so a ticket late for weeks does
+   not vanish from a 7-day view; the sparkline is the last 8 ISO weeks. Missed = answered after its deadline, or unanswered past it. The repo holds
+   no terms, so "Term" is the last 90 days. Red only for late now above zero and missed at 15% or more.
+
 ## Not now
 Classification and voice notes (needs the dump), the WhatsApp menu, health measures, staff mentions, calls, a
 WhatsApp alert to the head (sending is off), backfilling tickets for chats from before this ships.

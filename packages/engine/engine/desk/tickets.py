@@ -89,13 +89,15 @@ def event(
     note: str | None = None,
     step: int | None = None,
     sent_to: int = 0,
+    level: int | None = None,
     at: dt.datetime | None = None,
 ) -> None:
-    """One line of a ticket's story. A step already recorded for the ticket is left alone (the table's unique index)."""
+    """One line of a ticket's story. `level`: the ticket's level after this line, for a line that sets it ('opened',
+    'reopened'). A step already recorded for the ticket is left alone (the table's unique index)."""
     conn.execute(
-        "insert into ticket_event (tenant_id, ticket_id, kind, actor, note, step, sent_to, at)"
-        " values (%s, %s, %s, %s, %s, %s, %s, coalesce(%s, now())) on conflict do nothing",
-        (tenant, ticket, kind, actor, note, step, sent_to, at),
+        "insert into ticket_event (tenant_id, ticket_id, kind, actor, note, step, sent_to, level, at)"
+        " values (%s, %s, %s, %s, %s, %s, %s, %s, coalesce(%s, clock_timestamp())) on conflict do nothing",
+        (tenant, ticket, kind, actor, note, step, sent_to, level, at),
     )
 
 
@@ -159,7 +161,7 @@ def _open_one(conn: db.Conn, tenant: db.Id, chat: Chat, conversation: int, now: 
     ).fetchone()
     if made is None:
         return False
-    event(conn, tenant, made["id"], "opened", ENGINE, at=now)
+    event(conn, tenant, made["id"], "opened", ENGINE, level=level, at=now)
     return True
 
 
@@ -200,7 +202,7 @@ def parent_wrote(
             " updated_at = now() where id = %s",
             (level, price(conn, tenant, level, now), again["id"]),
         )
-        event(conn, tenant, again["id"], "reopened", ENGINE, at=now)
+        event(conn, tenant, again["id"], "reopened", ENGINE, level=level, at=now)
         return "reopened"
     if _open_one(conn, tenant, chat, conversation, now):
         return "opened"

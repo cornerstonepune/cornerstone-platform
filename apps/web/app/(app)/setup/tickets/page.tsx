@@ -1,6 +1,7 @@
 import { Screen } from "@/components/app-frame";
 import { DataTable } from "@/components/data-table";
 import { EmptyState } from "@/components/empty-state";
+import { EntityLink } from "@/components/entity-link";
 import { NotYours } from "@/components/not-yours";
 import { Section } from "@/components/section";
 import { StatusChip } from "@/components/status-chip";
@@ -44,7 +45,7 @@ export default async function TicketSetup() {
   ];
   const changeCols: Column<Change>[] = [
     { key: "when", label: "When", width: "11rem", keep: true, value: (c) => c.when, cell: (c) => <span className="whitespace-nowrap">{c.when}</span> },
-    { key: "who", label: "Who", width: "10rem", keep: true, value: (c) => c.who },
+    { key: "who", label: "Who", width: "10rem", keep: true, value: (c) => c.who, cell: (c) => (c.who === "The school" ? c.who : <EntityLink kind="staff" id={null}>{c.who}</EntityLink>) },
     { key: "what", label: "What changed", keep: true, value: (c) => c.what },
     { key: "why", label: "Why", value: (c) => c.reason },
   ];

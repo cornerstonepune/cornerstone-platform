@@ -90,6 +90,16 @@ def events(s: dict, ticket) -> list[str]:
     ]
 
 
+def levels(s: dict, ticket) -> list[tuple[str, int | None]]:
+    """A ticket's story as (kind, level after), oldest first."""
+    return [
+        (r["kind"], r["level"])
+        for r in s["c"]
+        .execute("select kind, level from ticket_event where ticket_id = %s order by at, created_at, id", (ticket,))
+        .fetchall()
+    ]
+
+
 def the_ticket(s: dict, conversation: int) -> dict:
     return (
         s["c"]
