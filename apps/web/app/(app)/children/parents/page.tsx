@@ -110,7 +110,13 @@ async function desk(q: Q): Promise<{ body: ReactNode; panel?: ReactNode }> {
   const show: Show = SHOWS.find((s) => s === q.show) ?? "waiting";
   // `?t=` is a chat's number (a row of the queue) or a ticket's id (the link in an alert email, or a form's row)
   const tickets = await myTickets();
-  const byChat = new Map(tickets.filter((x) => x.conversation != null).map((x) => [x.conversation!, x]));
+  // one ticket per chat: its open one, else its latest closed one
+  const byChat = new Map<number, (typeof tickets)[number]>();
+  for (const x of tickets) {
+    if (x.conversation == null) continue;
+    const had = byChat.get(x.conversation);
+    if (!had || (had.state !== "open" && (x.state === "open" || x.opened_at > had.opened_at))) byChat.set(x.conversation, x);
+  }
   const asked = q.t ?? "";
   const ticketAsked = TICKET_ID.test(asked) ? tickets.find((x) => x.id === asked) : undefined;
   const t = ticketAsked?.conversation != null ? String(ticketAsked.conversation) : /^\d+$/.test(asked) ? asked : null;

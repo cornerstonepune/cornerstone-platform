@@ -48,7 +48,8 @@ async function seed(t: string, s: Seed) {
       insert into ticket (tenant_id, source, conversation, class_label, type_code, level, state, opened_at, reply_due, replied_at, resolved_at)
       values (${t}, 'whatsapp', ${s.conv}, ${s.label}, ${s.type}, 2, ${state}, ${opened}, ${at(s.due)}, ${replied}, ${resolved}) returning id::text`;
     await sql`insert into ticket_event (tenant_id, ticket_id, kind, actor, level) values (${t}, ${id}, 'opened', 'engine', 2)`;
-    if (s.replied != null) await sql`insert into ticket_event (tenant_id, ticket_id, kind, actor) values (${t}, ${id}, 'replied', ${s.actor!})`;
+    // stamped at the reply's own time, as the engine stamps it: the first reply is read from this line
+    if (s.replied != null) await sql`insert into ticket_event (tenant_id, ticket_id, kind, actor, at) values (${t}, ${id}, 'replied', ${s.actor!}, ${at(s.replied)})`;
   }
 }
 

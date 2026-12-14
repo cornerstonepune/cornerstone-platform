@@ -99,18 +99,21 @@ def _steps(late_min: float, repeat: int | None) -> int:
 def _escalate(
     conn: db.Conn, tenant: db.Id, t: dict[str, Any], now: dt.datetime, mail: Mail, site: str | None
 ) -> int:
-    """One late ticket: records each step it is at and has not recorded; emails the current one → emails sent."""
+    """One late ticket: records each step of its current deadline it is at and has not recorded; emails the current
+    one → emails sent. Steps count per deadline: after a reply and a new wait, reminders start again from step 1."""
     late_min = (now - t["reply_due"]).total_seconds() / 60
     now_step = _steps(late_min, t["repeat_minutes"])
     have = {
         r["step"]
         for r in conn.execute(
-            "select step from ticket_event where ticket_id = %s and kind = 'escalated'", (t["id"],)
+            "select step from ticket_event where ticket_id = %s and kind = 'escalated' and due = %s",
+            (t["id"], t["reply_due"]),
         ).fetchall()
     }
     sent = 0
     for step in (s for s in range(1, now_step + 1) if s not in have):
         n = 0
+        note = None if step == now_step else "passed while the engine was off"
         if step == now_step:
             roles = list(t["escalate_roles"] or [])
             if t["owner_role"] and t["owner_role"] not in roles:
@@ -119,10 +122,11 @@ def _escalate(
             if to:
                 subject, body = alert(t, int(late_min), step, site)
                 n = mail.send(to, subject, body)
+                if n == 0 and mail.configured:
+                    note = "the email could not be sent"
         tickets.event(
-            conn, tenant, t["id"], "escalated", tickets.ENGINE, step=step, sent_to=n,
-            note=None if step == now_step else "passed while the engine was off",
-            at=now,
+            conn, tenant, t["id"], "escalated", tickets.ENGINE, step=step, sent_to=n, note=note,
+            due=t["reply_due"], at=now,
         )  # fmt: skip
         sent += n
     return sent

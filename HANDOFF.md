@@ -417,3 +417,4 @@ per-child table the issue proposed; u66's "records the number" branch goes once 
 - Screens: Parents › Tickets (one table, Level/Type/Due/Owner, Late + level tags), Parents › How we're doing (dashboard), Setup › Tickets.
 - Live needs Nimish: migration 20270420090000 (live DB), secrets GOOGLE_SERVICE_ACCOUNT_JSON + TICKET_ALERT_FROM (gmail.send DWD), then deploy engine. DESK_SEND untouched: nothing reaches parents.
 - Open: founder role is not a desk reader, so a level 4 alert link opens nothing for a founder (Nimish to decide). Chatwoot message_created payload shape unverified on a live webhook.
+- 14 Dec review fixes (ADR 0232 item 15): escalation steps per deadline (`ticket_event.due`), queue shows a chat's open ticket, dashboard first reply = first 'replied' line and passed deadlines stay missed, failed email noted on the step. Site keeps SELECT on ticket tables (test_roles: website reads every public table); pages read through the doors.

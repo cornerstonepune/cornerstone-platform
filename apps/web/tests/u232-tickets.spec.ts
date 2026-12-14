@@ -1,8 +1,8 @@
 /**
  * U232 — parent tickets on the class desk and in Setup (ADR 0232 item 11; design/wireframes/SO-ticket-desk.html, SO-ticket-setup.html).
  * Content and actions only, never layout:
- *   1 the queue shows each chat's level, type and due time (late in words), the filter tags carry counts that filter the one table, and a
- *     chat with no ticket still shows, with a dash
+ *   1 the queue shows each chat's level, type and due time (late in words), the filter tags carry counts that filter the one table, a
+ *     chat with no ticket still shows, with a dash, and a chat with a closed and an open ticket shows its open one
  *   2 Level down with no reason is refused and changes nothing; with a reason it lands in the ticket's story, signed
  *   3 a ticket's type is changed from its window (opened by the ticket's own id, as the alert email links it): the story says so and the
  *     level takes the type's, because it is higher
@@ -65,6 +65,11 @@ let reply: number;
 test.beforeAll(async () => {
   await deskRows(sql);
   [{ reply }] = await sql<{ reply: number }[]>`select reply_minutes as reply from ticket_level where level = 2`;
+  // SOON also has an older ticket, closed 5 days ago: the queue must show its open one (test 1), not this
+  const [t] = await sql<{ id: string }[]>`select id from tenant limit 1`;
+  await sql`insert into ticket (tenant_id, source, conversation, class_label, type_code, level, state, opened_at, reply_due, replied_at, resolved_at)
+    select ${t.id}, 'whatsapp', ${SOON}, ${LABEL_A}, 'events', 1, 'resolved', now() - interval '6 days', now() - interval '6 days', now() - interval '6 days', now() - interval '5 days'
+    where not exists (select from ticket where conversation = ${SOON} and state = 'resolved')`;
 });
 test.beforeEach(async () => {
   await chats();

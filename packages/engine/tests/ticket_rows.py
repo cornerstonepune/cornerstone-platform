@@ -25,6 +25,8 @@ class Labels:
 class FakeMail:
     """The mailer the tick sends through: keeps every message, says every address was sent to."""
 
+    configured = True
+
     def __init__(self):
         self.sent: list[tuple[list[str], str, str]] = []
 
@@ -95,7 +97,9 @@ def levels(s: dict, ticket) -> list[tuple[str, int | None]]:
     return [
         (r["kind"], r["level"])
         for r in s["c"]
-        .execute("select kind, level from ticket_event where ticket_id = %s order by at, created_at, id", (ticket,))
+        .execute(
+            "select kind, level from ticket_event where ticket_id = %s order by at, created_at, id", (ticket,)
+        )
         .fetchall()
     ]
 

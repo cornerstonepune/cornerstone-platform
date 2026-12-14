@@ -3,7 +3,8 @@
 --   * `ticket`: one row per parent message waiting on the school (a WhatsApp chat, or a form a parent filled in). No name,
 --     no phone, no words: the Chatwoot conversation number or the request's id, the class label, a type, a level 1-4, and
 --     the times. `ticket_event` is its story, append-only (opened, parent wrote, typed, level up/down, replied, escalated,
---     resolved, reopened); an escalation step is recorded once (unique index), so a repeat tick is a no-op.
+--     resolved, reopened); an escalation step is recorded once per deadline (unique index on ticket, deadline, step), so
+--     a repeat tick is a no-op and a ticket late again after a reply starts its reminders again from step 1.
 --   * `ticket_level` and `ticket_type` are rows the school edits (Setup > Tickets), never code: how long a level may wait,
 --     on which clock, who owns it, who is told when it is late and how often, and when a quiet low ticket closes itself.
 --     Seeded for each school, and for a new school by trigger. The two settings `tickets.default_level` and
@@ -13,9 +14,9 @@
 --     `reply_due` is null is one the engine's next tick prices.
 --   * Who sees a ticket is who sees its chat today: the class's educators and the desk readers (`pii.my_ticket_classes`).
 --     The website reads a ticket through `public.my_tickets()` and `public.ticket_story(ticket)`, which keep to the
---     caller's classes (the tables are school-wide rows, readable by the site like every table, so a page must use the
---     doors), and changes a ticket only through `public.ticket_set_type` and `public.ticket_set_level`: it can write
---     neither `ticket` nor `ticket_event`.
+--     caller's classes. Like every table of `public` (test_roles), the two tables are readable by the site's role, which
+--     is why they hold no name, no phone and no words; the pages read only through the doors, and the site cannot write
+--     either table: it changes a ticket only through `public.ticket_set_type` and `public.ticket_set_level`.
 --   * `pii.ticket_alert_emails(tenant, roles)`: the engine's one door to the emails of the staff holding given roles today,
 --     each read logged.
 --
@@ -95,15 +96,17 @@ create table if not exists ticket_event (
   actor      text not null check (btrim(actor) <> ''),                   -- a staff name as signed, or 'engine'
   note       text check (note is null or btrim(note) <> ''),             -- a reason
   step       integer check (step >= 1),                                  -- the escalation number, else null
+  due        timestamptz,                                                -- an escalation's deadline (the reply_due it counts from), else null
   sent_to    integer not null default 0 check (sent_to >= 0),            -- emails sent; 0 = email off or nobody holds the role
   level      integer check (level between 1 and 4),                      -- the ticket's level after this line (opened, level up/down, reopened, a type that raised it)
   at         timestamptz not null default clock_timestamp(),            -- not now(): two lines in one transaction keep their order
   created_at timestamptz not null default clock_timestamp(),
   updated_at timestamptz not null default now(),
   check (kind <> 'level_down' or note is not null),
-  check ((kind = 'escalated') = (step is not null))
+  check ((kind = 'escalated') = (step is not null)),
+  check ((kind = 'escalated') = (due is not null))
 );
-create unique index if not exists ticket_event_step on ticket_event (ticket_id, step) where kind = 'escalated';
+create unique index if not exists ticket_event_step on ticket_event (ticket_id, due, step) where kind = 'escalated';
 create index if not exists ticket_event_ticket_idx on ticket_event (ticket_id, at);
 
 drop trigger if exists ticket_event_kept on ticket_event;
@@ -348,7 +351,7 @@ language sql stable security definer set search_path = public, pii, pg_temp as $
   with z as (
     select date_trunc('week', now() at time zone tz.v) as w0, tz.v as tz
     from (select coalesce((select c.value #>> '{}' from config c
-                           where c.tenant_id = public.my_tenant() and c.key = 'school.time_zone'), 'UTC') as v) tz
+                           where c.tenant_id = public.my_tenant() and c.key = 'school.time_zone'), 'Asia/Kolkata') as v) tz
   ), r as (
     select t.id, t.type_code, t.class_label, t.level, (t.state = 'open') as is_open,
            (t.opened_at >= now() - make_interval(days => p_days)) as in_window,
@@ -356,11 +359,17 @@ language sql stable security definer set search_path = public, pii, pg_temp as $
                 then (z.w0::date - date_trunc('week', t.opened_at at time zone z.tz)::date) / 7 end as week_idx,
            (select e.actor from ticket_event e where e.ticket_id = t.id and e.kind = 'replied'
             order by e.at, e.created_at, e.id limit 1) as actor,
-           case when t.replied_at is not null then greatest(0, extract(epoch from t.replied_at - t.opened_at) / 60) end as first_reply_min,
+           -- the first answer ever, not the latest: a parent writing again must not improve the median
+           -- (greatest(0, null) is 0, so the null of a ticket nobody answered is kept by the case)
+           (select case when coalesce(min(e.at), t.replied_at) is not null
+                        then greatest(0, extract(epoch from coalesce(min(e.at), t.replied_at) - t.opened_at) / 60) end
+            from ticket_event e where e.ticket_id = t.id and e.kind = 'replied') as first_reply_min,
            case when t.resolved_at is not null then greatest(0, extract(epoch from t.resolved_at - t.opened_at) / 60) end as resolve_min,
            (t.reply_due is not null) as has_due,
-           (t.reply_due is not null and ((t.replied_at is not null and t.replied_at > t.reply_due)
-                                         or (t.replied_at is null and t.reply_due < now()))) as missed,
+           -- a deadline missed now, or any earlier one the tick recorded as passed (a later wait must not erase it)
+           ((t.reply_due is not null and ((t.replied_at is not null and t.replied_at > t.reply_due)
+                                          or (t.replied_at is null and t.reply_due < now())))
+            or exists (select from ticket_event e where e.ticket_id = t.id and e.kind = 'escalated')) as missed,
            (t.state = 'open' and t.replied_at is null and t.reply_due is not null and t.reply_due <= now()) as late,
            (select count(*)::int from ticket_event e where e.ticket_id = t.id and e.kind = 'reopened'
               and e.at >= now() - make_interval(days => p_days)) as reopened
@@ -527,8 +536,8 @@ end $$;
 -- A ticket holds a chat's number or a request's id, a class label and times: no name, no phone, no words. The website
 -- reaches it only through the doors above, which keep to the caller's classes.
 insert into access_table (schema_name, table_name, kind_code, key_column, key_type, data_class, reason) values
-  ('public', 'ticket', null, null, null, 'school_wide', 'a parent message''s chat number or request id, class label, level and times: no name, no phone, no words; a page reads it through my_tickets and the doors, which keep to the caller''s classes, and cannot write it'),
-  ('public', 'ticket_event', null, null, null, 'school_wide', 'a ticket''s story (kind, who by name as signed, a reason, the time): no parent, no child, no message words; a page reads it through ticket_story, which keeps to the caller''s classes'),
+  ('public', 'ticket', null, null, null, 'school_wide', 'a parent message''s chat number or request id, class label, level and times: no name, no phone, no words; the site may read it like every public table but cannot write it, and its pages read it through my_tickets, which keeps to the caller''s classes'),
+  ('public', 'ticket_event', null, null, null, 'school_wide', 'a ticket''s story (kind, who by name as signed, a reason, the time): no parent, no child, no message words; the site cannot write it, and its pages read it through ticket_story, which keeps to the caller''s classes'),
   ('public', 'ticket_level', null, null, null, 'school_wide', 'the school''s rule: how long each level may wait and who is told'),
   ('public', 'ticket_type', null, null, null, 'school_wide', 'the school''s rule: the kinds of parent message and their starting level')
 on conflict (schema_name, table_name) do update set kind_code = excluded.kind_code, key_column = excluded.key_column,

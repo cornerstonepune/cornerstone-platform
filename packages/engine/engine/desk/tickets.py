@@ -90,14 +90,16 @@ def event(
     step: int | None = None,
     sent_to: int = 0,
     level: int | None = None,
+    due: dt.datetime | None = None,
     at: dt.datetime | None = None,
 ) -> None:
     """One line of a ticket's story. `level`: the ticket's level after this line, for a line that sets it ('opened',
-    'reopened'). A step already recorded for the ticket is left alone (the table's unique index)."""
+    'reopened'). `due`: for an 'escalated' line, the deadline its step counts from; a step already recorded for that
+    deadline is left alone (the table's unique index)."""
     conn.execute(
-        "insert into ticket_event (tenant_id, ticket_id, kind, actor, note, step, sent_to, level, at)"
-        " values (%s, %s, %s, %s, %s, %s, %s, %s, coalesce(%s, clock_timestamp())) on conflict do nothing",
-        (tenant, ticket, kind, actor, note, step, sent_to, level, at),
+        "insert into ticket_event (tenant_id, ticket_id, kind, actor, note, step, sent_to, level, due, at)"
+        " values (%s, %s, %s, %s, %s, %s, %s, %s, %s, coalesce(%s, clock_timestamp())) on conflict do nothing",
+        (tenant, ticket, kind, actor, note, step, sent_to, level, due, at),
     )
 
 

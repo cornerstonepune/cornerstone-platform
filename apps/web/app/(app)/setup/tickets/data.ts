@@ -22,7 +22,7 @@ export type Change = { id: string; when: string; who: string; what: string; reas
 export async function recentChanges(): Promise<Change[]> {
   const [rows, names] = await Promise.all([sql<{ id: string; table_name: string; row_id: string; op: string; before: Record<string, unknown> | null; after: Record<string, unknown> | null; staff: string | null; reason: string | null; at: string }[]>`
     select l.id::text, l.table_name, l.row_id, l.op, l.before, l.after, l.staff_id::text as staff, l.reason,
-           to_char(l.at at time zone (select value #>> '{}' from config where key = 'school.time_zone'), 'DD-Mon-YYYY HH24:MI') as at
+           to_char(l.at at time zone (select value #>> '{}' from config where tenant_id = ${school()} and key = 'school.time_zone'), 'DD-Mon-YYYY HH24:MI') as at
     from change_log l where l.tenant_id = ${school()} and l.table_name in ('ticket_level', 'ticket_type') order by l.at desc, l.id limit 30`, staffList()]);
   const who = new Map(names.map((p) => [p.id, p.name]));
   return rows.map((r) => {

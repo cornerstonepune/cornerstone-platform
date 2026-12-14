@@ -146,6 +146,28 @@ def test_a_reply_stops_the_alerts_and_a_ticket_not_yet_due_is_left_alone(school)
 
 
 @needs_db
+def test_a_ticket_late_again_after_a_reply_alerts_again_from_step_one(school):
+    t = open_ticket(school, 5001, ["grievance"])  # level 4
+    first = t["reply_due"]
+    tick(school, first + dt.timedelta(minutes=1))
+    tickets.replied(school["c"], school["tenant"], 5001, "Asha", first + dt.timedelta(minutes=5))
+    later = first + dt.timedelta(hours=2)
+    again = open_ticket(school, 5001, ["grievance"], at=later)  # the parent writes again: a new wait
+    assert again["id"] == t["id"] and again["reply_due"] > first
+    done, mail = tick(school, again["reply_due"] + dt.timedelta(minutes=1))
+    assert done["escalated"] == 1 and done["emails"] == 2 and "Reminder: 1" in mail.sent[0][2]
+    rows = (
+        school["c"]
+        .execute(
+            "select step, due from ticket_event where ticket_id = %s and kind = 'escalated' order by at",
+            (t["id"],),
+        )
+        .fetchall()
+    )
+    assert [(r["step"], r["due"]) for r in rows] == [(1, first), (1, again["reply_due"])]
+
+
+@needs_db
 def test_a_tick_after_a_long_stop_records_the_passed_steps_but_sends_only_the_current_one(school):
     t = open_ticket(school, 5001, ["grievance"])
     done, mail = tick(school, t["reply_due"] + dt.timedelta(minutes=95))  # 95 / 30: step 4
@@ -185,6 +207,18 @@ def test_with_email_off_the_steps_are_still_recorded_with_nobody_sent_to(school)
     done = escalate.tick(school["c"], school["tenant"], t["reply_due"] + dt.timedelta(minutes=1), off, SITE)
     assert (done["escalated"], done["emails"]) == (1, 0)
     assert steps(school, t["id"]) == [(1, 0, None)]
+
+
+@needs_db
+def test_a_mailer_that_is_on_but_sends_nothing_says_the_email_failed(school):
+    class Refused(tr.FakeMail):
+        def send(self, to, subject, body):
+            return 0
+
+    t = open_ticket(school, 5001, ["grievance"])
+    done, _ = tick(school, t["reply_due"] + dt.timedelta(minutes=1), Refused())
+    assert (done["escalated"], done["emails"]) == (1, 0)
+    assert steps(school, t["id"]) == [(1, 0, "the email could not be sent")]
 
 
 @needs_db

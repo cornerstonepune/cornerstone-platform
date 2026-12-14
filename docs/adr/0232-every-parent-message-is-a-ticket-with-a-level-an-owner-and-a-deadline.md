@@ -23,7 +23,8 @@ the conversation dump's issue types, health measures and calls are later phases.
 2. **A ticket's story is append-only.** `ticket_event`: ticket, `kind` ('opened', 'parent_wrote', 'typed', 'level_up',
    'level_down', 'replied', 'escalated', 'resolved', 'reopened'), `actor` (a staff name as signed, or 'engine'), `note`
    (a reason; required for level_down), `step` (escalation number, else null), `sent_to` int (how many emails went;
-   0 = email off or nobody holds the role), at. Unique (ticket, step) where kind = 'escalated', so a repeat tick is a no-op.
+   0 = email off or nobody holds the role), `due` (an escalation's deadline, else null), at. Unique (ticket, due, step) where
+   kind = 'escalated', so a repeat tick is a no-op and a ticket late again after a reply starts its reminders at step 1.
 3. **Levels and types are rows the school edits** (Setup › Tickets), never code. `ticket_level`: tenant, `level` 1-4,
    `label`, `reply_minutes`, `clock` ('school' | 'always'), `owner_role` (role.code; null = the class's educators),
    `escalate_roles` text[] (role codes), `repeat_minutes`, `auto_close_days` (null = never). Seeded (design draft):
@@ -79,6 +80,12 @@ the conversation dump's issue types, health measures and calls are later phases.
    deadlines and reopened count tickets opened in the period; "open now" and "late now" count every open ticket, so a ticket late for weeks does
    not vanish from a 7-day view; the sparkline is the last 8 ISO weeks. Missed = answered after its deadline, or unanswered past it. The repo holds
    no terms, so "Term" is the last 90 days. Red only for late now above zero and missed at 15% or more.
+15. **Review fixes** (14 Dec, fresh review before merge). Steps count per deadline (item 3): before, a ticket answered once and late
+   again got no more alerts. The queue shows a chat's open ticket, else its latest closed one. The dashboard's first reply is the first
+   'replied' line ever, and a deadline the tick recorded as passed stays missed after the parent writes again. A configured mailer that
+   sends nothing writes "the email could not be sent" on the step (the step is not retried; the next step emails again). Known limits:
+   a chat with children in two classes is ticketed to its first class label; "by educator" groups by the name as signed, so one person
+   signing two ways shows twice.
 
 ## Not now
 Classification and voice notes (needs the dump), the WhatsApp menu, health measures, staff mentions, calls, a

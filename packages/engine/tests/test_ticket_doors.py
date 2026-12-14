@@ -154,14 +154,21 @@ def test_one_open_ticket_for_a_chat_and_a_story_that_is_never_edited(school):
         )
 
 
-def test_an_escalation_step_is_recorded_once(school):
+def test_an_escalation_step_is_recorded_once_per_deadline(school):
     c, t = school["c"], school["tenant"]
     a = a_chat_ticket(school)
-    sql = "insert into ticket_event (tenant_id, ticket_id, kind, actor, step) values (%s, %s, 'escalated', 'engine', %s)"
-    c.execute(sql, (t, a["id"], 1))
-    c.execute(sql, (t, a["id"], 2))
+    sql = (
+        "insert into ticket_event (tenant_id, ticket_id, kind, actor, step, due)"
+        " values (%s, %s, 'escalated', 'engine', %s, %s)"
+    )
+    first, second = dt.datetime(2027, 3, 1, 10, tzinfo=dt.UTC), dt.datetime(2027, 3, 2, 10, tzinfo=dt.UTC)
+    c.execute(sql, (t, a["id"], 1, first))
+    c.execute(sql, (t, a["id"], 2, first))
     with pytest.raises(psycopg.errors.UniqueViolation), c.transaction():
-        c.execute(sql, (t, a["id"], 1))
+        c.execute(sql, (t, a["id"], 1, first))
+    c.execute(sql, (t, a["id"], 1, second))  # a new deadline after a reply starts again at step 1
+    with pytest.raises(psycopg.Error), c.transaction():  # an escalation names its deadline
+        c.execute(sql, (t, a["id"], 3, None))
 
 
 # --- a form is a ticket ----------------------------------------------------------------------------------------------------
@@ -326,6 +333,7 @@ def test_the_website_cannot_write_a_ticket_or_its_story_and_the_engine_cannot_ch
     assert not can("app_engine", "delete", "ticket") and not can("app_web", "insert", "ticket")
     assert can("app_web", "update", "ticket_level") and can("app_web", "insert", "ticket_type")
     assert not can("anon", "select", "ticket") and not can("authenticated", "select", "ticket_event")
+    assert not can("app_web", "insert", "ticket_event") and not can("app_web", "update", "ticket")
 
 
 def test_the_setup_page_can_change_a_levels_minutes(school):
@@ -507,9 +515,11 @@ def test_only_the_engine_may_call_the_alert_door(school):
 def levels(s, ticket):
     return [
         (e["kind"], e["level"])
-        for e in s["c"].execute(
+        for e in s["c"]
+        .execute(
             "select kind, level from ticket_event where ticket_id = %s order by at, created_at, id", (ticket,)
-        ).fetchall()
+        )
+        .fetchall()
     ]
 
 
@@ -542,7 +552,9 @@ def test_an_edit_in_setup_lands_in_the_change_log_with_who_and_why(school):
         c.execute("select set_config('app.staff_id', %s, true)", (staff,))
         c.execute("select set_config('app.changed_by', %s, true)", (f"staff:{staff}",))
         c.execute("select set_config('app.change_reason', 'Parents asked for a quicker answer', true)")
-        c.execute("update ticket_level set reply_minutes = 480 where level = 2 and tenant_id = public.my_tenant()")
+        c.execute(
+            "update ticket_level set reply_minutes = 480 where level = 2 and tenant_id = public.my_tenant()"
+        )
         c.execute(
             "insert into ticket_type (tenant_id, code, group_label, label, level, ord)"
             " values (public.my_tenant(), 'library', 'Child', 'Library', 1, 8)"
