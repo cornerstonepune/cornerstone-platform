@@ -9,7 +9,7 @@ import { requireStaff } from "@/lib/auth";
 import { namesMayShow } from "@/lib/queries-coordinator";
 import { requireRight } from "@/lib/rights";
 import type { Column } from "@/lib/ux-rules";
-import { feeFamilies, newestPlan, reminder, type Reminder } from "../data";
+import { feeFamilies, newestPlan, reminder, waHref, type Reminder } from "../data";
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -40,8 +40,8 @@ export default async function RemindPage({ searchParams }: Props) {
           <span className="text-[var(--state-late)]">{r.got.down}</span>
         ) : r.got.state === "due" ? (
           <span className="flex flex-wrap gap-[var(--space-2)]">
-            {r.got.reminders.map((p) => (
-              <ActionLink key={p.wa_link} kind="send" small href={p.wa_link} target="_blank" rel="noopener" aria-label={`WhatsApp ${p.parent_first_name}`}>
+            {r.got.reminders.map((p, i) => (
+              <ActionLink key={p.wa_link} kind="send" small href={waHref(r.id, i, r.got, p.wa_link)} target="_blank" rel="noopener" aria-label={`WhatsApp ${p.parent_first_name}`}>
                 WhatsApp {p.parent_first_name}
               </ActionLink>
             ))}

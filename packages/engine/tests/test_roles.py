@@ -105,6 +105,7 @@ WEB_CALLS = {
     "parent_claim_payment",
     "parent_receipts",  # a parent reads their own family's receipts (ADR 0165)
     "parent_pay",  # the parent's Pay page: due lines, where to pay, their claims (ticket #1136, ADR 0169)
+    "pay_link_parent",  # the pay link page: a link's hash to its parent, while the switch is on (ADR 0227)
     "parent_statement",  # a parent reads their own family's charges and payments (ADR 0215)
     "payment_claim_decide",
     # leave and cover (ADR 0167): each rule one door, called by the person's phone and the coordinator's page

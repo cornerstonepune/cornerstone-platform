@@ -12,7 +12,7 @@ const MOST = 5 * 2 ** 20; // a photo the browser makes smaller may start this la
 
 /** "After you pay" (SO-care frame 6): the amount, the day, the reference and one screenshot, sent to the office. The claim
  *  moves no balance; the lines read "Checking" once it is sent. */
-export function ClaimForm({ due, today }: { due: number; today: string }) {
+export function ClaimForm({ due, today, token }: { due: number; today: string; token?: string }) {
   const router = useRouter();
   const [amount, setAmount] = useState(String(due));
   const [paidOn, setPaidOn] = useState(today);
@@ -30,7 +30,7 @@ export function ClaimForm({ due, today }: { due: number; today: string }) {
       try {
         const got = await readBill(file, "Take a screenshot of the payment instead.");
         if ("error" in got) return setSaid({ error: `Not sent. ${got.error}` });
-        const result = await claimPayment({ amount, paid_on: paidOn, reference, screenshot: { b64: got.b64, ext: got.ext } });
+        const result = await claimPayment({ amount, paid_on: paidOn, reference, screenshot: { b64: got.b64, ext: got.ext } }, token);
         setSaid(result);
         if ("sent" in result) {
           setFile(null);
