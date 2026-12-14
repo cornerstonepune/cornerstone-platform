@@ -203,7 +203,7 @@ export async function FeeDrawer({ id, plan, families, years, actor, keep, closeH
                   </span>
                   <span className="num">{rs(l.amount)}</span>
                 </span>
-                {correctable(l) ? <ChangeLine id={l.id} family={id} from={`${here}&tab=fee`} amount={l.amount} owed={a.balance} action={correctCharge} /> : null}
+                {mayAgree && correctable(l) ? <ChangeLine id={l.id} family={id} from={`${here}&tab=fee`} amount={l.amount} owed={a.balance} action={correctCharge} /> : null}
               </li>
             ))}
           </ul>
