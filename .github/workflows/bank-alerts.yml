@@ -1,0 +1,43 @@
+# The bank's credit alert e-mails into the fee tally (ADR 0231). Every 15 minutes the engine on the server reads
+# payments@ (read-only token), keeps only messages the bank itself signed, turns each known credit alert into a bank line,
+# and runs the tally: a line naming exactly one parent's claim records it (ADR 0229). Off until config fees.alerts.on is
+# true and the mailbox token is on the server: the command then prints why it read nothing, and the run passes.
+# It prints the engine's counts only (read, unsigned, unread, new, already, accepted), never a name, amount or reference.
+name: bank alerts
+on:
+  schedule: [{ cron: "*/15 * * * *" }]
+  workflow_dispatch:
+
+permissions: { contents: read }
+
+# the engine server's group, as care-carry.yml: a deploy replaces the engine and would kill the run
+concurrency: { group: engine-server, cancel-in-progress: false }
+
+jobs:
+  read:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: a way in
+        env:
+          KEY: "${{ secrets.LIGHTSAIL_SSH_KEY }}"
+          HOST: "${{ secrets.LIGHTSAIL_HOST }}"
+        run: |
+          if [ -z "$KEY" ] || [ -z "$HOST" ]; then
+            echo "::error::LIGHTSAIL_SSH_KEY and LIGHTSAIL_HOST must be set under Settings → Secrets and variables → Actions"
+            exit 1
+          fi
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/server
+          chmod 600 ~/.ssh/server
+          ssh -i ~/.ssh/server -o StrictHostKeyChecking=accept-new -o ConnectTimeout=15 "ubuntu@$HOST" true
+      - name: read the bank's alerts
+        env:
+          HOST: "${{ secrets.LIGHTSAIL_HOST }}"
+        run: |
+          # stderr stays on the server's side of the pipe: a traceback can quote a header (a name, an address), and this
+          # repository's Actions logs are public. A failure prints its exit code only.
+          out=$(ssh -n -i ~/.ssh/server -o ConnectTimeout=15 -o ServerAliveInterval=30 "ubuntu@$HOST" \
+            "sudo docker exec deploy-engine-1 engine fees read-alerts 2>/dev/null") \
+            || { rc=$?; echo "::error::read-alerts failed (exit $rc); its error stays on the server"; exit $rc; }
+          echo "$out"

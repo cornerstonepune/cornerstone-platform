@@ -1359,6 +1359,7 @@ RUNS = {
 # killed by a deploy as a curriculum run is, so the deploy waits for them too; test_deploy.py reads every workflow that execs into the engine
 # and fails for a command this table does not name, so a new one cannot be forgotten.
 WORKFLOW_RUNS = {
+    "bank-alerts.yml": ["fees"],
     "care-carry.yml": ["fees"],
     "engine-eval.yml": ["eval"],
     "reader-ink.yml": ["read"],
