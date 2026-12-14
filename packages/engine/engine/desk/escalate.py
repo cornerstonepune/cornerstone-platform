@@ -38,6 +38,9 @@ SIGN_IN_ENV = "DESK_SIGN_IN_URL"  # the desk's sign-in page: its origin is the s
 class Mail(Protocol):
     """What the tick needs to send an alert (engine/adapters/mail.py's `Mail`)."""
 
+    @property
+    def configured(self) -> bool: ...
+
     def send(self, to: list[str], subject: str, body: str) -> int: ...
 
 
