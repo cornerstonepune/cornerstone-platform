@@ -28,6 +28,9 @@ test.beforeAll(async () => {
     { copy: 2, pages: [3, 4, 9], code: "CS41A002", child_id: kids.Bo, answers: 21, missing: [],
       twice: [{ page: 1, file_pages: [3, 9] }], lacks: ["page 1 is in the file twice (pages 3 and 9): page 9 is read"], notes: [] },
     { copy: 3, pages: [11], code: "?", child_id: null, answers: 0, skipped: true, why: "no code could be read on the page" },
+    // a child's paper found by its code, its photos not told apart (ADR 0226): three photos of a paper of four pages
+    { copy: 4, pages: [5, 6, 7], code: "CS41A003", child_id: kids.Ana, answers: 0, by_code: true, skipped: true, unplaced: true, of: 4,
+      why: "which pages of CS41A003 these are could not be told apart" },
   ];
   const [t] = await sql<{ id: string }[]>`select id from tenant limit 1`;
   [{ id: run }] = await sql<{ id: string }[]>`
@@ -44,10 +47,10 @@ const lacks = (page: Page) =>
   page.getByRole("region", { name: "Read a scan" }).getByRole("list", { name: `What ${FILE} lacks` }).getByRole("listitem");
 
 test("a scan's missing and doubled pages are said under Read a scan, by roll number", async ({ page }) => {
+  // in a teacher's words (ADR 0226), each said once: the page with no code has its own picture and line above
   const said = [
-    `${CLASS} · roll 1: page 1 of 2 is not in this file: scan it and send it to be read`,
-    `${CLASS} · roll 2: page 1 is in the file twice (pages 3 and 9): page 9 is read`,
-    "Copy 3 (page 11): not read — no code could be read on the page",
+    new RegExp(`^${CLASS} · roll 1: page 1 is missing from this scan, so it is not marked yet\\.\\s*Upload the missing page$`),
+    `${CLASS} · roll 2: page 1 was scanned twice. The later scan was used; nothing to do.`,
   ];
   for (const at of ["/children/assessments?view=reading"]) {
     await page.goto(at);
@@ -58,7 +61,31 @@ test("a scan's missing and doubled pages are said under Read a scan, by roll num
     await expect(row.locator('td[data-label="Copies read"]')).toHaveText("2");
     await expect(row.locator('td[data-label="Answers"]')).toHaveText("30");
     await expect(panel, "a roll number, never a name").not.toContainText(/Ana|Bo\b/);
+    await expect(panel, "no engine words").not.toContainText(/could not be told apart|not read —|Copy 3/);
+    await expect(lacks(page).first().getByRole("link", { name: "Upload the missing page" })).toHaveAttribute("href", "/children/assessments/upload");
+    const waiting = panel.getByRole("list", { name: `Pages of ${FILE} waiting for their child` }).getByRole("listitem");
+    await expect(waiting).toContainText("Page 11: the printed code on this page could not be read, so it is not marked yet. Whose page is it? Tap the child.");
   }
+});
+
+test("a paper whose photos could not be put in order asks which page each is, and sends what the person picked", async ({ page }) => {
+  await page.goto("/children/assessments?view=reading");
+  const panel = page.getByRole("region", { name: "Read a scan" });
+  const paper = panel.getByRole("list", { name: `Papers of ${FILE} waiting for their page order` }).getByRole("listitem");
+  await expect(paper).toContainText(`${CLASS} · roll 1: this child\u2019s paper is here, but we could not tell which page is which, so it is not marked yet. Pick the page number for each photo (the paper has 4 pages).`);
+  const form = paper.getByRole("form", { name: `Page order for ${CLASS} · roll 1` });
+  // each photo shown, the order they were scanned in already picked, every page of the paper and "Not this paper" on offer
+  await expect(form.getByRole("img")).toHaveCount(3);
+  for (const [photo, at] of [[5, "1"], [6, "2"], [7, "3"]] as const) await expect(form.getByLabel(`Photo ${photo} is`)).toHaveValue(at);
+  await expect(form.getByLabel("Photo 7 is").getByRole("option")).toHaveText(["Page 1", "Page 2", "Page 3", "Page 4", "Not this paper"]);
+  await form.getByLabel("Photo 7 is").selectOption("4");
+  await form.getByLabel("Photo 6 is").selectOption("0");
+  await form.getByRole("button", { name: "Save and mark this paper" }).click();
+  // the engine was asked (its word comes back): this run's file was never sent, so it says so, and nothing is kept
+  await expect(page).toHaveURL(/read=refused/);
+  await expect(page.getByRole("status").filter({ hasText: "is no longer kept" })).toBeVisible();
+  const [{ said }] = await sql<{ said: unknown }[]>`select result -> 'ordered' as said from flow_run where id = ${run}::uuid`;
+  expect(said).toBeNull();
 });
 
 test("another class's educator does not see a scan of a class not theirs", async ({ browser }) => {

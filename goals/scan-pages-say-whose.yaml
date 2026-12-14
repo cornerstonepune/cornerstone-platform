@@ -1,0 +1,30 @@
+name: scan-pages-say-whose
+goal: >
+  What a scan still needs is said in a teacher's words, each thing once, with the way on beside it. A page whose code
+  could not be read shows its picture and a button per child; a page given to a child is read as theirs on the reading
+  that follows. A child's paper whose photos could not be put in page order shows each photo with a page number to pick,
+  and one button reads the paper with the pages as said. A page missing from the file has an "Upload the missing page"
+  action. A page scanned twice says nothing is to be done.
+# Written 2026-12-14 (ADR 0226). Nimish sent two photos of the Reading view: "please check this; what this is about",
+# then "yes do it asap" to plain words and a one-click "whose page is this?" on each unread page.
+says:
+  - words: "yes do it asap"
+    proved_by: "packages/engine/tests/test_no_guessed_pages.py::test_a_page_given_as_kept_on_the_run_is_read_as_theirs"
+  - words: "yes do it asap"
+    proved_by: "packages/engine/tests/test_say_page_order.py::test_a_copys_photographs_are_read_as_the_pages_a_person_said"
+  - words: "yes do it asap"
+    proved_by: "packages/engine/tests/test_say_page_order.py::test_a_photograph_said_to_be_no_page_is_read_by_nobody"
+  - words: "yes do it asap"
+    proved_by: "packages/engine/tests/test_say_page_order.py::test_the_order_is_said_only_for_a_copy_that_waits_for_it"
+  - words: "yes do it asap"
+    proved_by: "apps/web/tests/u41-what-a-scan-lacks.spec.ts::a scan's missing and doubled pages are said under Read a scan, by roll number"
+  - words: "yes do it asap"
+    proved_by: "apps/web/tests/u41-what-a-scan-lacks.spec.ts::a paper whose photos could not be put in order asks which page each is, and sends what the person picked"
+manual:
+  - "On live, once deployed: PDF Gallery_20261207_102421.pdf read again; page 4, given to G1 roll 5 on 14 Dec, is on that child's paper; the four papers that waited for their page order show their photos with a page picker."
+scenarios: []
+criteria:
+  - name: the engine reads a given page and a said page order
+    run: cd packages/engine && uv run pytest -q -p no:cacheprovider tests/test_no_guessed_pages.py tests/test_say_page_order.py
+  - name: the Reading view says it in plain words with the way on
+    run: cd apps/web && npx playwright test tests/u41-what-a-scan-lacks.spec.ts tests/u48-no-guessed-pages.spec.ts tests/u44-upload-on-marking.spec.ts --reporter=line --workers=1

@@ -24,6 +24,7 @@ from engine.api.models import (
     MarkRequest,
     MarkResponse,
     NameMistakeRequest,
+    OrderPagesRequest,
     PageChoiceRequest,
     ReadAgainRequest,
     ReadFileRequest,
@@ -250,6 +251,24 @@ def give_page(
     if path:
         background.add_task(inbox.read, run_id, path, body.by)
     return {"run_id": run_id, "read": path is not None}
+
+
+@router.post("/read/run/{run_id}/order", response_model=GivePageResponse)
+def order_pages(
+    run_id: str,
+    body: OrderPagesRequest,
+    background: BackgroundTasks,
+    conn=Depends(get_conn, scope="function"),
+):
+    """A person says which page of a child's paper each photograph is, where the engine could not tell them apart
+    (ADR 0226): kept on the file's run, and the file read again after this answers (`inbox.order`, `inbox.read`)."""
+    try:
+        path = inbox.order(conn, run_id, body.code, body.pages, body.by)
+    except inbox.Refused as no:
+        raise HTTPException(status_code=no.status, detail=str(no)) from no
+    conn.commit()
+    background.add_task(inbox.read, run_id, path, body.by)
+    return {"run_id": run_id, "read": True}
 
 
 @router.post("/read/run/{run_id}/again", response_model=ReadFileResponse)

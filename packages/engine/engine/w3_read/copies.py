@@ -19,7 +19,7 @@ from typing import NamedTuple
 import pymupdf
 
 from engine.core import db, roster, settings
-from engine.w3_read import checked, legacy, marking, placing, printed_paper, render_pdf, sorting
+from engine.w3_read import checked, legacy, marking, page_order, placing, printed_paper, render_pdf, sorting
 
 # Where the school's scans live, on this Mac and on the server alike (`deploy/compose.server.yml` mounts only this):
 # a copy cut anywhere else can be read here but never shown on the approval screens.
@@ -194,6 +194,7 @@ def read(
     progress=None,
     codes: dict[int, str] | Callable[[], dict[int, str]] | None = None,
     set_aside: set[int] | Callable[[], set[int]] | None = None,
+    ordered: Callable[[], dict[str, dict[int, int]]] | None = None,
 ):
     """Every copy in the file, in order, read for its child (`READ`): a copy printed for a child (`handout`, Make papers,
     the paper maker, a home paper) by the code on it; a copy printed bare, or a spare, by the name said for it, in file
@@ -205,6 +206,8 @@ def read(
     `codes` ({page: code}) is the code a person read on a page no code could be read on, and `set_aside` the pages a
     person said are not paper pages: a paper of such pages alone is not read and does not wait (ADR 0184); each copy
     line says which of its pages came by `printed` words or were `typed`, and the `template_id` it was read for.
+    `ordered` ({code: {the file's page: the paper's page, 0 for none}}) is which page of a child's paper each of its
+    photographs is, as a person said where the engine could not tell them apart (`unplaced`; ADR 0226).
     `progress(done, of)` is told the file's pages read so far after each copy (goals/s2-the-assessment-card.yaml)."""
     typed = codes() if callable(codes) else codes  # `inbox.read` gives what to ask, not the answer
     aside = (set_aside() if callable(set_aside) else set_aside) or set()
@@ -215,6 +218,7 @@ def read(
     named = names is not None
     who = _said(conn, bare, section, names if named else ["?"] * len(bare), actor)
     out = []
+    orders = ordered() if ordered else page_order.said(conn, Path(scan).name)  # as kept on the file's runs
     for k, copy in enumerate(papers, 1):  # every copy in the file has its line: read, or why not
         tell(sum(len(c["pages"]) for c in papers[: k - 1]), of)  # the pages of the copies before this one
         if not copy["qr"] and set(copy["pages"]) <= aside:
@@ -238,7 +242,7 @@ def read(
                 {**row, "skipped": True, "why": "printed with no child's code; say whose it is to read it"}
             )
             continue
-        out.append(_read_copy(conn, scan, copy, row, name, actor, again))
+        out.append(_read_copy(conn, scan, copy, row, name, actor, again, orders.get(code)))
     if papers:
         tell(of, of)
     return out
@@ -268,14 +272,19 @@ class Where(NamedTuple):
     refused: dict[int, int]
 
 
-def _placing(scan, copy, cut, pdf, margin) -> Where | None:
+def _placing(scan, copy, cut, pdf, margin, order=None) -> Where | None:
     """Where a copy's pages are — or None where a run of its pages cannot be told apart. A copy taken in one run, no
     longer than its paper, is placed as one (`placing.place`): it may start part-way, as a copy split across two files
     does, and a photograph that is a page of it already is refused, never laid on the page the paper has left. A copy
     whose runs lie apart in the file is placed run by run, and one with more photographs than its paper has pages
     photograph by photograph; a page photographed more than once is read from the last of them, the one a person took
-    again (goals/l11)."""
+    again (goals/l11). A person's word on which page each photograph is (`order`) stands over any measuring."""
     n = len(pymupdf.open(pdf))
+    # a person's word, where it covers every photograph the copy now holds; a page named for two is read from the later
+    if order and set(order) >= set(copy["pages"]):
+        at = page_order.where(copy["pages"], order, n)
+        twice = [{"page": p, "file_pages": at[p]} for p in sorted(at) if len(at[p]) > 1]
+        return Where([at[p][-1] for p in sorted(at)], sorted(at), twice, {}) if at else None
     if len(copy["runs"]) == 1 and len(copy["pages"]) <= n:
         got = placing.place(list(render_pdf.photos(cut)), pdf, margin)
         if got.run is None:
@@ -315,7 +324,7 @@ def _lacks(pdf, placed, twice, refused) -> tuple[list[int], list[str]]:
     return gone, said
 
 
-def _read_copy(conn, scan, copy, row, name, actor, again):
+def _read_copy(conn, scan, copy, row, name, actor, again, order=None):
     """One copy, for the child `row` names: cut to a file of its own, its pages placed, read and marked."""
     mine, code, cid = copy["sheet"], row["code"], row["child_id"]
     # cut as a copy in one run always was: the paper's layout is told from it, and a copy in one run is read from it
@@ -330,9 +339,12 @@ def _read_copy(conn, scan, copy, row, name, actor, again):
         template["qr"] = copy["qr"]  # the answers land on the copy printed for this child
         _given(conn, copy["qr"], cid)
     # which of the paper's pages each photographed one is: a copy split across two files starts part-way
-    where = _placing(scan, copy, cut, pdf, _margin(conn))
-    if where is None:
-        return {**row, "skipped": True, "why": f"which pages of {code} these are could not be told apart"}
+    where = _placing(scan, copy, cut, pdf, _margin(conn), order)
+    if (
+        where is None
+    ):  # a person says which page each photograph is (`page_order.say`); `of` is how many pages it has
+        return {**row, "skipped": True, "unplaced": True, "of": len(pymupdf.open(pdf)),
+                "why": f"which pages of {code} these are could not be told apart"}  # fmt: skip
     read, placed, twice, refused = where
     if read != copy["runs"][0]:  # named by every page it holds, never as a file an earlier sorting cut
         cut = _cut(scan, read, f"copy{row['copy']:02d}-p{'-'.join(map(str, read))}-{code}.pdf")

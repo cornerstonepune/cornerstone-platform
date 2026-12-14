@@ -1,14 +1,15 @@
 import type { ReactNode } from "react";
 import { DataTable } from "@/components/data-table";
 import { StatusChip, type State } from "@/components/status-chip";
+import { ActionLink } from "@/components/ui/action";
 import type { Scan } from "@/lib/queries-scans";
 import type { Column } from "@/lib/ux-rules";
-import { givePage, readAgain } from "../upload/actions";
+import { givePage, orderPages, readAgain } from "../upload/actions";
 
 /** What a file's run came to: still being read, stopped, waiting on a person (a page with no code, a page or a copy it
  *  lacks, an answer to check) or read whole. */
 const stateOf = (s: Scan): State =>
-  s.status === "running" ? "waiting" : s.status === "error" ? "unreadable" : s.noCode.length || s.lines.length || s.waiting ? "toCheck" : "done";
+  s.status === "running" ? "waiting" : s.status === "error" ? "unreadable" : s.noCode.length || s.unplaced.length || s.lines.length || s.waiting ? "toCheck" : "done";
 
 // The files read last (goals/n8-upload-on-marking.yaml, goals/uxn6-upload-papers.yaml): one table, a file a row, what it
 // held and came to in columns, its state as a chip, "Read again" at the end; under a row, what a person must act on: the
@@ -68,7 +69,7 @@ function Detail({ s, from }: { s: Scan; from: string }) {
         {attempts}
       </div>
     );
-  if (!s.given.length && !s.noCode.length && !s.lines.length) return attempts;
+  if (!s.given.length && !s.noCode.length && !s.unplaced.length && !s.lines.length) return attempts;
   return (
     <div className="grid gap-1 text-[length:var(--text-label)]">
       {attempts}
@@ -79,11 +80,19 @@ function Detail({ s, from }: { s: Scan; from: string }) {
         </p>
       ) : null}
       {s.noCode.length ? <WaitingPages scan={s} from={from} /> : null}
+      {s.unplaced.length ? <PageOrder scan={s} from={from} /> : null}
       {s.lines.length ? (
-        <ul aria-label={`What ${s.file} lacks`} className="ml-5 list-disc text-terracotta">
+        <ul aria-label={`What ${s.file} lacks`} className="grid gap-1">
           {s.lines.map((l, i) => (
-            <li key={i}>
-              {l.who}: {l.said}
+            <li key={i} className="flex flex-wrap items-center gap-2">
+              <span className={l.fix ? "text-terracotta" : "text-ink-soft"}>
+                <strong>{l.who}</strong>: {l.said}.
+              </span>
+              {l.fix === "upload" ? (
+                <ActionLink kind="upload" small href="/children/assessments/upload">
+                  Upload the missing {/\bpages\b/.test(l.said) ? "pages" : "page"}
+                </ActionLink>
+              ) : null}
             </li>
           ))}
         </ul>
@@ -125,12 +134,16 @@ function WaitingPages({ scan: s, from }: { scan: Scan; from: string }) {
         <li key={n} className="flex flex-wrap items-start gap-3">
           <a href={`/api/scan-run/${s.id}/${n}`} target="_blank" rel="noreferrer" aria-label={`See page ${n}`}>
             {/* eslint-disable-next-line @next/next/no-img-element -- a scan the engine draws, never a static asset */}
-            <img src={`/api/scan-run/${s.id}/${n}`} alt={`Page ${n} of ${s.file}`} width={72} className="border border-line" />
+            <img src={`/api/scan-run/${s.id}/${n}`} alt={`Page ${n} of ${s.file}`} width={96} className="border border-line" />
           </a>
           <div className="min-w-0 flex-1">
             <p className="text-terracotta">
-              Page {n}: no code could be read on it, so it is not read until you say whose it is.
-              {s.owners.length ? "" : " No child's own paper is in this file: photograph it again with the code in view."}
+              <strong>Page {n}</strong>: the printed code on this page could not be read, so it is not marked yet.
+              {s.owners.length
+                ? s.status === "running"
+                  ? " The file is being read now."
+                  : " Whose page is it? Tap the child."
+                : " No child\u2019s paper was found in this file: photograph the page again with the code in view."}
             </p>
             {s.owners.length && s.status !== "running" ? (
               <form action={givePage} aria-label={`Whose is page ${n}?`} className="mt-1 flex flex-wrap items-center gap-2">
@@ -158,6 +171,50 @@ function WaitingPages({ scan: s, from }: { scan: Scan; from: string }) {
               </form>
             ) : null}
           </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** A child's paper found by its code whose photos the engine could not put in page order (ADR 0226): each photo is shown
+ *  small with a page number to pick, the order they were scanned in already chosen, and one button reads the paper with the
+ *  pages as said. A photo that is no page of the paper is said so, and read by nobody. */
+function PageOrder({ scan: s, from }: { scan: Scan; from: string }) {
+  return (
+    <ul aria-label={`Papers of ${s.file} waiting for their page order`} className="mt-1 grid gap-3">
+      {s.unplaced.map((u) => (
+        <li key={u.code}>
+          <p className="text-terracotta">
+            <strong>{u.who}</strong>: this child&rsquo;s paper is here, but we could not tell which page is which, so it is not marked yet.
+            {s.status === "running" ? " The file is being read now." : ` Pick the page number for each photo (the paper has ${u.of} ${u.of === 1 ? "page" : "pages"}).`}
+          </p>
+          {s.status !== "running" ? (
+            <form action={orderPages} aria-label={`Page order for ${u.who}`} className="mt-1 flex flex-wrap items-end gap-3">
+              <input type="hidden" name="run" value={s.id} />
+              <input type="hidden" name="code" value={u.code} />
+              <input type="hidden" name="from" value={from} />
+              {u.pages.map((n, i) => (
+                <label key={n} className="grid gap-1 text-[length:var(--text-label)]">
+                  <a href={`/api/scan-run/${s.id}/${n}`} target="_blank" rel="noreferrer" aria-label={`See photo ${n}`}>
+                    {/* eslint-disable-next-line @next/next/no-img-element -- a scan the engine draws, never a static asset */}
+                    <img src={`/api/scan-run/${s.id}/${n}`} alt={`Photo ${n} of ${s.file}`} width={96} className="border border-line" />
+                  </a>
+                  <select name={`p${n}`} defaultValue={i < u.of ? i + 1 : 0} aria-label={`Photo ${n} is`} className="select">
+                    {Array.from({ length: u.of }, (_, k) => (
+                      <option key={k + 1} value={k + 1}>
+                        Page {k + 1}
+                      </option>
+                    ))}
+                    <option value={0}>Not this paper</option>
+                  </select>
+                </label>
+              ))}
+              <button type="submit" className="btn secondary">
+                Save and mark this paper
+              </button>
+            </form>
+          ) : null}
         </li>
       ))}
     </ul>

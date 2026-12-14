@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { deciding, mustSee } from "@/lib/decides";
 import { sees } from "@/lib/reach";
+import { sql } from "@/lib/db";
 import { EngineDown, engineSend, uploadTicket } from "@/lib/engine";
 
 const UUID = /^[0-9a-f-]{36}$/;
@@ -74,6 +75,41 @@ export async function givePage(formData: FormData): Promise<void> {
   }
   revalidatePath(BOARD, "layout");
   redirect(back(from, { read: "given", pages: n }));
+}
+
+/** A person says which page of a child's paper each photo is, where the engine could not tell them apart (ADR 0226,
+ *  `POST /read/run/{id}/order`): the engine keeps their word on the file's run and reads the file again with the pages where
+ *  they said. Open to whoever put the file in or sees that child, as giving a page is. */
+export async function orderPages(formData: FormData): Promise<void> {
+  await mustHold("assessments");
+  const me = await deciding("papers");
+  const from = formData.get("from");
+  const run = String(formData.get("run") ?? "");
+  const code = String(formData.get("code") ?? "");
+  if (!UUID.test(run) || !/^[A-Za-z0-9-]{1,20}$/.test(code)) redirect(back(from));
+  const pages: Record<string, number> = {};
+  for (const [k, v] of formData.entries()) {
+    const m = /^p(\d{1,3})$/.exec(k);
+    if (m && /^\d{1,2}$/.test(String(v))) pages[m[1]] = Number(v);
+  }
+  if (!Object.values(pages).some((p) => p > 0)) redirect(back(from, { read: "refused", why: "Pick the page number for at least one photo." }));
+  // the child the paper is, as the run keeps it: never a child the form names
+  const [copy] = await sql<{ child: string | null }[]>`
+    select c ->> 'child_id' as child from flow_run r, jsonb_array_elements(coalesce(r.result -> 'copies', '[]'::jsonb)) c
+    where r.id = ${run} and r.flow = 'read-scan' and c ->> 'code' = ${code} limit 1`;
+  if (!(await sees(me, [{ run }])) && !(copy?.child && (await sees(me, [{ child: copy.child }])))) redirect("/refused?kind=papers&paper=1");
+  try {
+    const res = await engineSend(`/read/run/${run}/order`, { code, pages, by: me.email });
+    if (!res.ok) {
+      const why = ((await res.json().catch(() => ({}))) as { detail?: string }).detail ?? "";
+      redirect(back(from, { read: "refused", why: why.slice(0, 200) }));
+    }
+  } catch (e) {
+    if (!(e instanceof EngineDown)) throw e;
+    redirect(back(from, { read: "engine" }));
+  }
+  revalidatePath(BOARD, "layout");
+  redirect(back(from, { read: "ordered" }));
 }
 
 /** A person's word on a waiting page of Upload papers (ADR 0184, `POST /read/run/{id}/page`): a code they read on it, the code of the
