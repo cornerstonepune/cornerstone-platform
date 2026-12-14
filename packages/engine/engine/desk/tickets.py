@@ -1,4 +1,4 @@
-"""The tickets' story (ADR 0232 items 5-6): a parent's message opens a ticket, a reply and a close are recorded on it.
+"""The tickets' story (ADR 0233 items 5-6): a parent's message opens a ticket, a reply and a close are recorded on it.
 
 A ticket is a row (`ticket`) with an append-only story (`ticket_event`); it holds no name, no phone and no words, only a
 Chatwoot conversation number (or a form's request id), the class label, a type, a level and times. This module is the

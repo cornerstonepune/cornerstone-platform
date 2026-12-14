@@ -1,4 +1,4 @@
-"""The escalation tick (ADR 0232 items 7-9): who is told when a parent's message has waited past its deadline, and the
+"""The escalation tick (ADR 0233 items 7-9): who is told when a parent's message has waited past its deadline, and the
 quiet low tickets that close themselves.
 
 `tick(conn, tenant, now, mail)`, run every minute by the engine's background ticker (engine/api/routes/desk.py) or by

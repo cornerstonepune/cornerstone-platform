@@ -1,4 +1,4 @@
-# ADR 0232: every parent message is a ticket with a level, an owner and a deadline
+# ADR 0233: every parent message is a ticket with a level, an owner and a deadline
 
 Status: accepted (Nimish 14 Dec 2026, 10:25 UTC: "aligned on the parent communication you can go ahead and start the
 build; this is a critical module - ensure all is properly done, frontend and functionality well tested")

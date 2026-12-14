@@ -197,7 +197,7 @@ jobs:
         if: steps.plan.outputs.go == 'yes'
         env:
           HOST: "${{ secrets.LIGHTSAIL_HOST }}"
-          GOOGLE_SERVICE_ACCOUNT_JSON: "${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}"  # ADR 0232 item 9: a service account with domain-wide delegation
+          GOOGLE_SERVICE_ACCOUNT_JSON: "${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}"  # ADR 0233 item 9: a service account with domain-wide delegation
           TICKET_ALERT_FROM: "${{ secrets.TICKET_ALERT_FROM }}"  # the Workspace user the alerts are sent as
         # As the parent desk's settings above: each line goes over ssh on stdin into the server's .env, the old line replaced, a
         # secret not set leaving the server's own line alone. The key file is one line in .env, so a JSON secret is compacted first

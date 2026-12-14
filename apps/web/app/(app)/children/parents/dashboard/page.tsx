@@ -1,4 +1,4 @@
-// SO-ticket-dashboard, /children/parents/dashboard (ADR 0232; design/wireframes/SO-ticket-dashboard.html): how the school is doing on parents' tickets.
+// SO-ticket-dashboard, /children/parents/dashboard (ADR 0233; design/wireframes/SO-ticket-dashboard.html): how the school is doing on parents' tickets.
 // A stat row, filter tags (period, group by, late only) and ONE table whose rows are the chosen grouping, each with its last 8 weeks as a line. Built
 // only from the kit. Every number comes from the database's `ticket_dashboard` doors, which keep to the caller's classes: an educator sees only
 // theirs. No parent, no child and no words are on this page: a ticket holds none.

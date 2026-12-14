@@ -1,4 +1,4 @@
-"""The only module that sends the school's email (ADR 0232 item 9: the parent tickets' alerts).
+"""The only module that sends the school's email (ADR 0233 item 9: the parent tickets' alerts).
 
 Gmail's API, as a service account with domain-wide delegation: `GOOGLE_SERVICE_ACCOUNT_JSON` is the account's key file
 (the JSON as Google gives it, or the same base64-encoded), `TICKET_ALERT_FROM` the Workspace user it sends as (the

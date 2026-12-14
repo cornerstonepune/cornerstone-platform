@@ -1,4 +1,4 @@
-// Parent tickets on the website (ADR 0232): what the school's `my_tickets` and `ticket_story` doors give a page, and the words a
+// Parent tickets on the website (ADR 0233): what the school's `my_tickets` and `ticket_story` doors give a page, and the words a
 // page says them in. The doors keep to the caller's classes (a ticket is read and changed only through them), so a query here
 // carries no check of its own. Never a name, a phone or a parent's words: a ticket has none.
 import { sql } from "@/lib/db";
@@ -119,7 +119,7 @@ export function duration(minutes: number | null | undefined): string {
   return `${r} min`;
 }
 
-// The dashboard (ADR 0232; design/wireframes/SO-ticket-dashboard.html): `ticket_dashboard` and `ticket_dashboard_totals` keep to the caller's classes,
+// The dashboard (ADR 0233; design/wireframes/SO-ticket-dashboard.html): `ticket_dashboard` and `ticket_dashboard_totals` keep to the caller's classes,
 // like `my_tickets`, so a query here carries no check of its own.
 export const GROUPS = ["type", "class", "level", "educator"] as const;
 export type Group = (typeof GROUPS)[number];

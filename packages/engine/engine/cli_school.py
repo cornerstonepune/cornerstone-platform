@@ -62,7 +62,7 @@ def relay_(
 def tick_(
     url: str | None = typer.Option(None, "--db", help="Use this database instead of DATABASE_URL"),
 ) -> None:
-    """Runs the parent tickets' escalation tick once (ADR 0232 item 7), as the engine's own ticker does every minute:
+    """Runs the parent tickets' escalation tick once (ADR 0233 item 7), as the engine's own ticker does every minute:
     prices the open tickets with no deadline, records and emails the late ones' next step, closes the quiet low ones.
 
     Opens `db.connect(url)`; the school is the one `db.tenant_slug()` names; `escalate.tick(conn, tenant, now,

@@ -12,7 +12,7 @@ import type { Column } from "@/lib/ux-rules";
 import { recentChanges, levels, roleChoices, types, type Change, type Level, type TType } from "./data";
 import { LevelEditor, TypeEditor } from "./editors";
 
-// Setup › Tickets (SO-ticket-setup, ADR 0232): the school's four levels and its ticket types. A level says how long a parent may wait, on
+// Setup › Tickets (SO-ticket-setup, ADR 0233): the school's four levels and its ticket types. A level says how long a parent may wait, on
 // which clock, who owns the ticket, who is told when it is late and how often, and when a quiet low ticket closes itself; a type says which
 // level a ticket starts at. Both are rows the school edits here (never code): an edit opens its fields, asks to confirm, and is kept in the
 // change log. Only someone holding the setup right opens this page, and each save checks it again.

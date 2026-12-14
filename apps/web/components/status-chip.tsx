@@ -96,7 +96,7 @@ export const STATES = {
   waitingOnUs: { tone: "wait", words: "waiting on us", icon: STATUS_ICONS.wait },
   answered: { tone: "ok", words: "answered", icon: STATUS_ICONS.ok },
   noClassYet: { tone: "quiet", words: "no class yet", icon: STATUS_ICONS.quiet },
-  // a parent ticket's level (ADR 0232): 4 red, 3 amber, 2 and 1 neutral (a different shape each); the page passes the school's own words ("Level 4 · Urgent")
+  // a parent ticket's level (ADR 0233): 4 red, 3 amber, 2 and 1 neutral (a different shape each); the page passes the school's own words ("Level 4 · Urgent")
   level4: { tone: "act", words: "Level 4", icon: "late" },
   level3: { tone: "wait", words: "Level 3", icon: STATUS_ICONS.wait },
   level2: { tone: "quiet", words: "Level 2", icon: "note" },

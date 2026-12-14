@@ -1,5 +1,5 @@
 /**
- * U233 — Parent tickets: how we're doing (ADR 0232; design/wireframes/SO-ticket-dashboard.html, /children/parents/dashboard). Content only, never layout:
+ * U233 — Parent tickets: how we're doing (ADR 0233; design/wireframes/SO-ticket-dashboard.html, /children/parents/dashboard). Content only, never layout:
  *   1 Group by type: the counts, the medians and the deadlines missed of a class's tickets are what the made-up tickets give, in the
  *     school's words ("1 h 05 min", "2 h"); red marks only late now above zero and missed at 15% or more
  *   2 switching to Group by class changes the rows (the coordinator reads every class, the period tags keep the group)

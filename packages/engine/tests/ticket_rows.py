@@ -1,4 +1,4 @@
-"""Rows and fakes the parent tickets' tests share (ADR 0232): a desk school (parent_desk_rows) with a second class and
+"""Rows and fakes the parent tickets' tests share (ADR 0233): a desk school (parent_desk_rows) with a second class and
 its own educator, people who hold the head's, founder's and coordinator's roles today, and Chatwoot and the mailer
 faked. Every person and word is made up; the caller's transaction is rolled back."""
 

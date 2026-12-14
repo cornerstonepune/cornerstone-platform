@@ -81,7 +81,7 @@ async def lifespan(app: FastAPI):
             pass
     stop_ticker = (
         desk.start_ticker()
-    )  # ADR 0232 item 8: the parent tickets' escalation tick, not in a standby
+    )  # ADR 0233 item 8: the parent tickets' escalation tick, not in a standby
     yield
     if stop_ticker:
         stop_ticker()

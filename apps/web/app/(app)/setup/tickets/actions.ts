@@ -1,6 +1,6 @@
 "use server";
 
-// Setup › Tickets' saves (ADR 0232 item 3): a level's rule, a type's words and level, a new type. Each checks here, first, that the
+// Setup › Tickets' saves (ADR 0233 item 3): a level's rule, a type's words and level, a new type. Each checks here, first, that the
 // person holds the setup right (the tables carry no right check of their own: hiding the button is not the check). A change is written in
 // one transaction that names who made it and why (`app.changed_by`, `app.change_reason`), which the database's change_log trigger keeps.
 import { revalidatePath } from "next/cache";

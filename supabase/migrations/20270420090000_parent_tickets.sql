@@ -1,4 +1,4 @@
--- Every parent message is a ticket with a level, an owner and a deadline (ADR 0232, Nimish 14 Dec 2026).
+-- Every parent message is a ticket with a level, an owner and a deadline (ADR 0233, Nimish 14 Dec 2026).
 --
 --   * `ticket`: one row per parent message waiting on the school (a WhatsApp chat, or a form a parent filled in). No name,
 --     no phone, no words: the Chatwoot conversation number or the request's id, the class label, a type, a level 1-4, and
@@ -171,7 +171,7 @@ select internal.ticket_seed(id) from tenant;
 -- ------------------------------------------------------------------ a form is a ticket
 
 -- A request opens its ticket (type = its kind; the child's class today, or the parent's one class); its answer records
--- 'replied' and 'resolved' (ADR 0232 items 5 and 6). `reply_due` is left for the engine's clock.
+-- 'replied' and 'resolved' (ADR 0233 items 5 and 6). `reply_due` is left for the engine's clock.
 create or replace function internal.ticket_from_request() returns trigger
 language plpgsql security definer set search_path = public, pii, pg_temp as $$
 declare

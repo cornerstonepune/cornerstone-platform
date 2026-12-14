@@ -192,7 +192,7 @@ def one_chat(
 
 
 def get_desk_conn():
-    """A connection for the ticket's story (ADR 0232 item 6), committed as the route returns; None when DATABASE_URL is
+    """A connection for the ticket's story (ADR 0233 item 6), committed as the route returns; None when DATABASE_URL is
     unset (nothing to record). Tests override this."""
     if not os.environ.get("DATABASE_URL"):
         yield None
@@ -217,7 +217,7 @@ def answer_chat(
     conversation: int, body: Answer, chat=Depends(get_chat), conn=Depends(get_desk_conn, scope="function")
 ) -> dict:
     """→ `inbox.answer(..., as_note=body.note, env=os.environ)`: {"as", "why"}. An answer, sent or kept as a note because
-    sending is off, is 'replied' on the chat's ticket; "Save as note" (body.note) records nothing (ADR 0232 item 6)."""
+    sending is off, is 'replied' on the chat's ticket; "Save as note" (body.note) records nothing (ADR 0233 item 6)."""
     done = _run(
         lambda: inbox.answer(
             chat,
@@ -307,7 +307,7 @@ def chatwoot_event(
        `idempotency.InProgress` → 409 "this chat is being routed". The stored request holds the conversation id only."""
     secret = os.environ.get(
         router.SECRET_ENV
-    )  # (ADR 0232 item 5: `message_created` is the ticket's, `_message_created`)
+    )  # (ADR 0233 item 5: `message_created` is the ticket's, `_message_created`)
     if not secret:
         raise HTTPException(status_code=500, detail="CHATWOOT_WEBHOOK_SECRET is not configured")
     if not router.signed(secret, x_chatwoot_timestamp, body, x_chatwoot_signature, time.time()):
@@ -345,7 +345,7 @@ def chatwoot_event(
     return result
 
 
-TICK_EVERY_S = 60  # the escalation tick's rhythm (ADR 0232 item 8)
+TICK_EVERY_S = 60  # the escalation tick's rhythm (ADR 0233 item 8)
 TICK_LOCK = 2320001  # pg_try_advisory_lock key: one engine's tick at a time, whichever process runs it
 
 

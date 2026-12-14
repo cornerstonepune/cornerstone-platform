@@ -412,9 +412,9 @@ per-child table the issue proposed; u66's "records the number" branch goes once 
 
 - 10 Dec, plan/notes-filters: /children/assessments/parent-notes gets filters (Nimish: "the list will become too long"): State and Grade tags with counts (each counts what the other filters leave), Class and Assessment dropdowns, "Find a child" search. Opens on the viewer's own class when they have one and nothing else is chosen. No row cap: the kit has no pagination (UX spec); filters keep it short. u186 test 5 covers search and class. Local u186 test 1 hit "page could not load" on the child report (not touched here); CI is the check.
 
-## 14 Dec 2026: parent tickets (ADR 0232, branch plan/parent-tickets)
+## 14 Dec 2026: parent tickets (ADR 0233, branch plan/parent-tickets)
 - Every parent WhatsApp message / form is a `ticket` with type, level 1-4, owner, reply deadline (pure clock, school hours + holidays); append-only `ticket_event`; levels/types are rows (Setup › Tickets). Engine ticker (60 s, advisory lock) escalates late tickets by email, repeats per level, auto-closes level 1.
 - Screens: Parents › Tickets (one table, Level/Type/Due/Owner, Late + level tags), Parents › How we're doing (dashboard), Setup › Tickets.
 - Live needs Nimish: migration 20270420090000 (live DB), secrets GOOGLE_SERVICE_ACCOUNT_JSON + TICKET_ALERT_FROM (gmail.send DWD), then deploy engine. DESK_SEND untouched: nothing reaches parents.
 - Open: founder role is not a desk reader, so a level 4 alert link opens nothing for a founder (Nimish to decide). Chatwoot message_created payload shape unverified on a live webhook.
-- 14 Dec review fixes (ADR 0232 item 15): escalation steps per deadline (`ticket_event.due`), queue shows a chat's open ticket, dashboard first reply = first 'replied' line and passed deadlines stay missed, failed email noted on the step. Site keeps SELECT on ticket tables (test_roles: website reads every public table); pages read through the doors.
+- 14 Dec review fixes (ADR 0233 item 15): escalation steps per deadline (`ticket_event.due`), queue shows a chat's open ticket, dashboard first reply = first 'replied' line and passed deadlines stay missed, failed email noted on the step. Site keeps SELECT on ticket tables (test_roles: website reads every public table); pages read through the doors.

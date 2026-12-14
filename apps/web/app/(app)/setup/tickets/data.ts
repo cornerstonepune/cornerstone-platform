@@ -1,4 +1,4 @@
-// Setup › Tickets (SO-ticket-setup, ADR 0232 item 3): the school's levels and ticket types, read as the rows they are.
+// Setup › Tickets (SO-ticket-setup, ADR 0233 item 3): the school's levels and ticket types, read as the rows they are.
 import { sql } from "@/lib/db";
 import { staffList } from "@/lib/queries";
 import { school } from "@/lib/queries-coordinator";

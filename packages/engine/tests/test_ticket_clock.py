@@ -1,4 +1,4 @@
-"""The ticket clock (engine/desk/clock.py, ADR 0232 item 4): when a reply is due. Pure code, no database: every day is
+"""The ticket clock (engine/desk/clock.py, ADR 0233 item 4): when a reply is due. Pure code, no database: every day is
 named in the test. 2027-03-01 is a Monday."""
 
 import datetime as dt

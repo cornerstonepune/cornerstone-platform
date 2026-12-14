@@ -1,4 +1,4 @@
-"""The parent tickets' dashboard doors (supabase/migrations/20270420090000_parent_tickets.sql, ADR 0232): how the school
+"""The parent tickets' dashboard doors (supabase/migrations/20270420090000_parent_tickets.sql, ADR 0233): how the school
 is doing, one row per type, class, level or educator, kept to the classes the caller sees. Every ticket, time and name is
 made up; the times are set exactly (minutes from "now", which is fixed inside the transaction) and rolled back."""
 

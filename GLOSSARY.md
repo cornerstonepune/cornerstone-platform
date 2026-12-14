@@ -46,9 +46,9 @@ _Domain terms, one line each. Agents use these words exactly in code, tickets an
 | grievance | a formal complaint; seen, like every ticket, by the educators of the child's class, the coordinator and the principal (ADR 0147 items 5, 17) | a concern |
 | desk reader | a role that sees every class's chats on the desk, grievances included: rows of `desk_reader`, seeded coordinator and head (ADR 0147 item 17) | an agent |
 | answer | the school's reply to a ticket, given in the parent's chat on the desk | |
-| ticket level | 1 Low to 4 Urgent: how long a parent's message may wait for a reply, on which clock, who owns it and who is told when it is late; rows of `ticket_level` the school edits (ADR 0232) | priority |
-| reply due | when a ticket's reply is due: its level's minutes on the school clock (school hours on school days) or on the always clock; worked out by the engine's clock, never typed (ADR 0232) | SLA, deadline |
-| escalation step | one numbered reminder of a late ticket, emailed to the level's roles and recorded once (`ticket_event`, kind escalated) (ADR 0232) | alert |
+| ticket level | 1 Low to 4 Urgent: how long a parent's message may wait for a reply, on which clock, who owns it and who is told when it is late; rows of `ticket_level` the school edits (ADR 0233) | priority |
+| reply due | when a ticket's reply is due: its level's minutes on the school clock (school hours on school days) or on the always clock; worked out by the engine's clock, never typed (ADR 0233) | SLA, deadline |
+| escalation step | one numbered reminder of a late ticket, emailed to the level's roles and recorded once (`ticket_event`, kind escalated) (ADR 0233) | alert |
 | desk | the school's WhatsApp number and its inbox, run in Chatwoot (ADR 0147) | the platform |
 | ticket | one parent's conversation on the desk, labelled with the child's class and topic, assigned to a person | a request |
 | tally | matching each bank line to a recorded payment, or setting it aside with a note; what is left on either side is for a person | |

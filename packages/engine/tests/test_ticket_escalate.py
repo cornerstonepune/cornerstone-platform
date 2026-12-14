@@ -1,4 +1,4 @@
-"""The escalation tick (engine/desk/escalate.py, ADR 0232 items 7-8), its mailer's wire (engine/adapters/mail.py, item 9)
+"""The escalation tick (engine/desk/escalate.py, ADR 0233 items 7-8), its mailer's wire (engine/adapters/mail.py, item 9)
 and the engine's ticker, against the local database, a fake mailer and an httpx stub: no network, nothing sent. Every
 name, address and word is made up."""
 

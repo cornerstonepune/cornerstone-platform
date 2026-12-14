@@ -1,4 +1,4 @@
-// A ticket's own part of the parents' desk (ADR 0232), split from page.tsx: the school's ticket types and role words, the open ticket's level,
+// A ticket's own part of the parents' desk (ADR 0233), split from page.tsx: the school's ticket types and role words, the open ticket's level,
 // deadline, type and level controls and its story, and the window a parent's form opens in. Built only from the kit.
 import type { ReactNode } from "react";
 import { StatusChip } from "@/components/status-chip";

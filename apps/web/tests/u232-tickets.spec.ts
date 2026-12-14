@@ -1,5 +1,5 @@
 /**
- * U232 — parent tickets on the class desk and in Setup (ADR 0232 item 11; design/wireframes/SO-ticket-desk.html, SO-ticket-setup.html).
+ * U232 — parent tickets on the class desk and in Setup (ADR 0233 item 11; design/wireframes/SO-ticket-desk.html, SO-ticket-setup.html).
  * Content and actions only, never layout:
  *   1 the queue shows each chat's level, type and due time (late in words), the filter tags carry counts that filter the one table, a
  *     chat with no ticket still shows, with a dash, and a chat with a closed and an open ticket shows its open one

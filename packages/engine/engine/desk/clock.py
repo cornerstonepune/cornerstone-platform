@@ -1,4 +1,4 @@
-"""The ticket clock (ADR 0232 item 4): when a reply is due. Pure: no database, no I/O, no `now()`; everything it needs
+"""The ticket clock (ADR 0233 item 4): when a reply is due. Pure: no database, no I/O, no `now()`; everything it needs
 comes in as an argument, so a test can say exactly which day it is.
 
 A level's clock is 'always' (the minutes run through nights, weekends and holidays: an urgent ticket) or 'school' (only
