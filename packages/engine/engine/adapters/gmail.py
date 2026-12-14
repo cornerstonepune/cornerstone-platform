@@ -7,8 +7,9 @@ a token."""
 
 import base64
 import os
+import time
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import httpx
 
@@ -24,6 +25,8 @@ class Gmail:
     client_secret: str
     refresh_token: str
     client: httpx.Client | None = None
+    _token: str | None = field(default=None, init=False, repr=False)
+    _expires: float = field(default=0.0, init=False, repr=False)
 
     def ids(self, query: str) -> list[str]:
         """Every message id the mailbox's search `query` finds, all pages (Gmail's `messages.list`, `q=query`,
@@ -62,26 +65,34 @@ class Gmail:
         except ValueError:
             raise GmailError(f"gmail sent an unreadable answer to {what}") from None
 
+    def _access(self, client: httpx.Client) -> str:
+        if self._token and time.monotonic() < self._expires - 60:
+            return self._token
+        got = self._send(
+            client,
+            "POST",
+            TOKEN_URL,
+            "the sign-in",
+            data={
+                "client_id": self.client_id,
+                "client_secret": self.client_secret,
+                "refresh_token": self.refresh_token,
+                "grant_type": "refresh_token",
+            },
+        )
+        token = got.get("access_token")
+        if not token:
+            raise GmailError("gmail's sign-in gave no access token")
+        expires = got.get("expires_in")
+        self._token = token
+        self._expires = time.monotonic() + (expires if isinstance(expires, int | float) else 0)
+        return token
+
     def _get(self, path: str, what: str, params: dict):
         client = self.client or httpx.Client(timeout=TIMEOUT_S)
         try:
-            token = self._send(
-                client,
-                "POST",
-                TOKEN_URL,
-                "the sign-in",
-                data={
-                    "client_id": self.client_id,
-                    "client_secret": self.client_secret,
-                    "refresh_token": self.refresh_token,
-                    "grant_type": "refresh_token",
-                },
-            ).get("access_token")
-            if not token:
-                raise GmailError("gmail's sign-in gave no access token")
-            return self._send(
-                client, "GET", API + path, what, params=params, headers={"Authorization": f"Bearer {token}"}
-            )
+            auth = {"Authorization": f"Bearer {self._access(client)}"}
+            return self._send(client, "GET", API + path, what, params=params, headers=auth)
         finally:
             if self.client is None:
                 client.close()

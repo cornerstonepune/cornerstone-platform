@@ -54,27 +54,32 @@ def signed_by(
     exact). None when there is none. Every `DKIM-Signature` header is tried, in order
     (`dkim.DKIM(raw).verify(idx=i, dnsfunc=dnsfunc)`); a signature that raises (a malformed header, a DNS failure)
     counts as not verifying. The From line is never read. (ADR 0231 item 2: a bank customer's own genuine alert,
-    forwarded, is not the school's.)"""
-    wanted = {x.lower() for x in senders}
-    allowed = {x.lower() for x in to}
-    d = dkim.DKIM(raw)
-    addrs = [
-        a.lower()
-        for _, a in getaddresses([v.decode("utf-8", "replace") for k, v in d.headers if k.lower() == b"to"])
-    ]
-    if not addrs or not allowed.issuperset(addrs):
-        return None
-    for i in range(sum(1 for k, _ in d.headers if k.lower() == b"dkim-signature")):
-        try:
-            if not d.verify(idx=i, dnsfunc=dnsfunc):
+    forwarded, is not the school's.) Never raises: a message dkimpy or the address parser cannot read gives None."""
+    try:
+        wanted = {x.lower() for x in senders}
+        allowed = {x.lower() for x in to}
+        d = dkim.DKIM(raw)
+        addrs = [
+            a.lower()
+            for _, a in getaddresses(
+                [v.decode("utf-8", "replace") for k, v in d.headers if k.lower() == b"to"]
+            )
+        ]
+        if not addrs or not allowed.issuperset(addrs):
+            return None
+        for i in range(sum(1 for k, _ in d.headers if k.lower() == b"dkim-signature")):
+            try:
+                if not d.verify(idx=i, dnsfunc=dnsfunc):
+                    continue
+                domain = d.domain.decode("ascii").lower()
+                fields = d.signature_fields
+                signed = {x.strip().lower() for x in fields.get(b"h", b"").decode("ascii").split(":")}
+            except Exception:
                 continue
-            domain = d.domain.decode("ascii").lower()
-            fields = d.signature_fields
-            signed = {x.strip().lower() for x in fields.get(b"h", b"").decode("ascii").split(":")}
-        except Exception:
-            continue
-        if domain in wanted and b"l" not in fields and "to" in signed:
-            return domain
+            if domain in wanted and b"l" not in fields and "to" in signed:
+                return domain
+    except Exception:
+        return None
     return None
 
 
@@ -95,6 +100,17 @@ def read_alert(raw: bytes, account: str) -> tally.BankLine | None:
     return None
 
 
+def _skipped(cfg: object) -> str:
+    """Why `fees.alerts` says nothing is read ('' when it is switched on and complete)."""
+    if not isinstance(cfg, dict) or cfg.get("on") is not True:
+        return "fees.alerts is not switched on"
+    for key in ("senders", "to", "account"):
+        v = cfg.get(key)
+        if not v or (isinstance(v, str) and not v.strip()):
+            return f"fees.alerts has no {key}"
+    return ""
+
+
 def run(
     conn: db.Conn, mail: Mail | None, *, dnsfunc: DnsFunc = dkim.get_txt, reader: Reader = read_alert
 ) -> Read:
@@ -107,30 +123,33 @@ def run(
     counts it `failed` and the run goes on (the exception's text is never printed: it can quote a header). The lines found go to
     `tally.store(conn, f"Bank alerts {today}", lines, 0, by=BY)` (today by the school's clock, Asia/Kolkata), only when
     there is at least one: a run that finds nothing writes nothing. `new`, `already` and `accepted` come from it."""
-    out: Read = {"skipped": "", "read": 0, "unsigned": 0, "unread": 0, "new": 0, "already": 0, "accepted": 0}
+    out: Read = {
+        "skipped": "",
+        "read": 0,
+        "unsigned": 0,
+        "unread": 0,
+        "failed": 0,
+        "new": 0,
+        "already": 0,
+        "accepted": 0,
+    }
     cfg = settings.config(conn, "fees.alerts")
-    if not isinstance(cfg, dict) or cfg.get("on") is not True:
-        out["skipped"] = "fees.alerts is not switched on"
+    out["skipped"] = _skipped(cfg) or ("no mailbox token" if mail is None else "")
+    if out["skipped"] or mail is None:
         return out
-    senders = cfg.get("senders") or []
-    if not senders:
-        out["skipped"] = "fees.alerts has no senders"
-        return out
-    to = cfg.get("to") or []
-    if not to:
-        out["skipped"] = "fees.alerts has no to"
-        return out
-    if mail is None:
-        out["skipped"] = "no mailbox token"
-        return out
+    senders, to, account = cfg["senders"], cfg["to"], cfg["account"]
     found: list[tally.BankLine] = []
     for message_id in mail.ids(QUERY):
         out["read"] += 1
-        raw = mail.raw(message_id)
-        if signed_by(raw, senders, to, dnsfunc) is None:
-            out["unsigned"] += 1
+        try:
+            raw = mail.raw(message_id)
+            if signed_by(raw, senders, to, dnsfunc) is None:
+                out["unsigned"] += 1
+                continue
+            line = reader(raw, account)
+        except Exception:
+            out["failed"] += 1
             continue
-        line = reader(raw)
         if line is None:
             out["unread"] += 1
             continue

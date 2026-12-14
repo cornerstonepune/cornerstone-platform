@@ -147,9 +147,10 @@ def store(conn: db.Conn, file_name: str, lines: list[BankLine], unread: int, *, 
     `fee_bank_statement` (file_name, from_on/to_on = the first and last line dates, loaded_by = `by`), each line into
     `pii.fee_bank_line` (`on conflict ... do nothing`; `already` when it was there), then `accept_claims` and `propose`.
 
-    ADR 0231 item 5: a line is also `already`, and not stored, when the school holds a line written by the alert reader
-    (`fee_bank_statement.loaded_by` = `alerts.BY`) with the same amount, `line_on` at most one day apart, whose
-    reference `_names` this line's narration or reference."""
+    ADR 0231 item 5, both ways: a line is also `already`, and not stored, when the school holds a line of the other
+    source (an alert line for an upload, an uploaded line for an alert: `fee_bank_statement.loaded_by` = `alerts.BY` or
+    not) with the same amount and `line_on` at most one day apart, where the alert line's reference (6+ characters
+    after trimming, with a digit) is named by the other line's narration or reference."""
     new = 0
     with conn.transaction():
         tenant = db.one(conn, "select id from tenant where slug = %s", (db.tenant_slug(),))["id"]
@@ -160,9 +161,7 @@ def store(conn: db.Conn, file_name: str, lines: list[BankLine], unread: int, *, 
             " values (%s, %s, %s, %s, %s) returning id",
             (tenant, file_name, min(dates, default=None), max(dates, default=None), by),
         )["id"]
-        for x in lines:
-            if _alert_holds(conn, tenant, statement, x):
-                continue
+        for x in (y for y in lines if not _alert_holds(conn, tenant, statement, y, by == ALERT_BY)):
             got = conn.execute(
                 "insert into pii.fee_bank_line (tenant_id, statement_id, line_on, amount, narration, reference)"
                 " values (%s, %s, %s, %s, %s, %s)"
@@ -192,15 +191,16 @@ def store(conn: db.Conn, file_name: str, lines: list[BankLine], unread: int, *, 
     }
 
 
-def _alert_holds(conn: db.Conn, tenant: db.Id, statement: db.Id, x: BankLine) -> bool:
-    """ADR 0231 item 5: an alert line (another statement's) with this amount, a day apart at most, named by `x`."""
-    held = conn.execute(
-        "select l.reference from pii.fee_bank_line l join fee_bank_statement s on s.id = l.statement_id"
-        " where l.tenant_id = %s and s.loaded_by = %s and s.id <> %s and l.amount = %s"
+def _alert_holds(conn: db.Conn, tenant: db.Id, statement: db.Id, x: BankLine, mine: bool) -> bool:
+    rows = conn.execute(
+        "select l.narration, l.reference from pii.fee_bank_line l join fee_bank_statement s on s.id = l.statement_id"
+        " where l.tenant_id = %s and (s.loaded_by = %s) <> %s and s.id <> %s and l.amount = %s"
         " and abs(l.line_on - %s) <= 1",
-        (tenant, ALERT_BY, statement, x.amount, x.line_on),
-    ).fetchall()
-    return any(_names(h["reference"], x.narration) or _names(h["reference"], x.reference) for h in held)
+        (tenant, ALERT_BY, mine, statement, x.amount, x.line_on),
+    )
+    xs = (x.narration, x.reference)
+    pairs = [(x.reference, o.values()) if mine else (o["reference"], xs) for o in rows]
+    return any(len(r.strip()) >= 6 and any(_names(r.strip(), t) for t in ts) for r, ts in pairs)
 
 
 def _names(ref: str, text: str | None) -> bool:
