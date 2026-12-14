@@ -46,6 +46,7 @@ class Loaded(TypedDict):
     unread: int  # rows below the headings with money in but a date or amount that does not read
     proposed: int  # open lines that now have a proposed payment
     open: int  # lines still waiting for a person (no match, not set aside)
+    accepted: int  # parents' claims this load accepted by itself (ADR 0229)
 
 
 def read_statement(text: str) -> tuple[list[BankLine], int]:
@@ -182,6 +183,20 @@ def _names(ref: str, text: str | None) -> bool:
     if not text or not any(ch.isdigit() for ch in ref):
         return False
     return re.search(r"(?<![0-9a-z])" + re.escape(ref.lower()) + r"(?![0-9a-z])", text.lower()) is not None
+
+
+def accept_claims(conn: db.Conn, tenant: db.Id) -> int:
+    """ADR 0229: for every open line of the school (no `fee_bank_match`, `proposed_payment_id` null), in (line_on, id)
+    order, the claims it names are the school's `submitted` `pii.payment_claim` rows whose btrim(reference) has 6+
+    characters and `_names(ref, narration)` or `_names(ref, reference)`. Accept only when: exactly one claim is named,
+    its amount is the line's, no other open line names that claim, and no standing 'transfer' or 'cheque' `fee_payment`
+    of the school holds the same reference (btrim, any case). Then `payment_claim_decide(tenant, claim, true, line
+    amount, null, AUTO)` and one `fee_bank_match (tenant, line, that payment, matched_by = AUTO)`. → claims accepted.
+    `load` calls it before `propose`, inside its transaction, and reports the count as `accepted`."""
+    raise NotImplementedError
+
+
+AUTO = "Bank line + parent claim (automatic)"
 
 
 def propose(conn: db.Conn, tenant: db.Id) -> int:
