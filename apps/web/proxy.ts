@@ -35,5 +35,5 @@ export function proxy(request: NextRequest) {
 
 export const config = {
   // everything but the sign-in page, /health (200 or 503, nothing else; app/health/route.ts) and Next's own and public files (fonts included); the API routes go through it too
-  matcher: ["/((?!login|health$|_next/static|_next/image|favicon.ico|fonts/|.*\\.svg$).*)"],
+  matcher: ["/((?!login|pay/|health$|_next/static|_next/image|favicon.ico|fonts/|.*\\.svg$).*)"],
 };

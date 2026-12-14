@@ -253,15 +253,18 @@ export async function needCheck(): Promise<Option[]> {
     order by k.at, k.family_id`;
 }
 
-export type Reminder = { state: "due" | "held" | "nothing due" | "no phone"; due: string; reminders: { parent_first_name: string; wa_link: string }[] };
+export type Reminder = { state: "due" | "held" | "nothing due" | "no phone"; due: string; pay_links: boolean; reminders: { parent_first_name: string; wa_link: string }[] };
 
-/** The engine's WhatsApp reminder for one family: what is due now and a link per parent. An engine that does not answer is its sentence. */
-export async function reminder(family: string, actor: string): Promise<Reminder | { down: string }> {
+/** The engine's WhatsApp reminder for one family: what is due now and a link per parent (with `link`, that parent's message carries a pay link, ADR 0227: only the office's click asks for one). An engine that does not answer is its sentence. */
+export async function reminder(family: string, actor: string, link?: { pay_link_for: number; site?: string }): Promise<Reminder | { down: string }> {
   try {
-    const res = await engineSend("/fees/reminder", { actor, family_id: family });
+    const res = await engineSend("/fees/reminder", { actor, family_id: family, ...link });
     return res.ok ? ((await res.json()) as Reminder) : { down: "The reminder could not be made." };
   } catch (e) {
     if (e instanceof EngineDown) return { down: e.message };
     throw e;
   }
 }
+
+/** Where a parent's WhatsApp button goes: the office's click (which makes that parent's pay link and then opens the chat) while the school's pay-link switch is on, else the chat itself. */
+export const waHref = (family: string, i: number, got: Reminder | { down: string }, wa_link: string) => ("pay_links" in got && got.pay_links ? `/fees/${family}/whatsapp?parent=${i}` : wa_link);

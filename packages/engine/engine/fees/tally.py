@@ -6,6 +6,7 @@ standing payment: not a reversal and no reversal points at it."""
 
 import csv
 import io
+import re
 from dataclasses import dataclass
 from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
@@ -175,11 +176,24 @@ def load(conn: db.Conn, file_name: str, text: str, *, by: str) -> Loaded:
     }
 
 
+def _names(ref: str, text: str | None) -> bool:
+    """Does `text` name the reference `ref` as a whole word (no letter or digit either side, any case)? A reference
+    with no digit ("online", "School fees") names nothing: every narration could hold it (ADR 0227 item 7)."""
+    if not text or not any(ch.isdigit() for ch in ref):
+        return False
+    return re.search(r"(?<![0-9a-z])" + re.escape(ref.lower()) + r"(?![0-9a-z])", text.lower()) is not None
+
+
 def propose(conn: db.Conn, tenant: db.Id) -> int:
     """For every open line of the school (no `fee_bank_match`, `proposed_payment_id` null), in (line_on, id) order: the
     candidates are standing payments by 'transfer' or 'cheque' of the same amount, with `abs(paid_on - line_on) <=
     match_days` (the school's newest `fee_plan` by `starts_on`), in no `fee_bank_match` and proposed for no other line.
-    Exactly one candidate: set `proposed_payment_id`. None or two: leave it for a person. → lines proposed now."""
+    Exactly one candidate: set `proposed_payment_id`. None or two: leave it for a person. → lines proposed now.
+
+    First, over every open line, before any line takes a payment by its amount: a line whose narration or reference names a
+    standing transfer or cheque payment's reference (btrim, 6+ characters with a digit, a whole word, any case, `_names`)
+    proposes that payment when it is the only payment so named, its amount is the line's and no other open line has it
+    proposed; no day limit (ADR 0227 item 7). Then the amount-and-date rule for the lines still open."""
     days = db.one(
         conn,
         "select match_days from fee_plan where tenant_id = %s order by starts_on desc, id limit 1",
@@ -191,12 +205,46 @@ def propose(conn: db.Conn, tenant: db.Id) -> int:
         (tenant,),
     )
     open_lines = conn.execute(
-        "select id, line_on, amount from pii.fee_bank_line l where tenant_id = %s and proposed_payment_id is null"
+        "select id, line_on, amount, narration, reference from pii.fee_bank_line l where tenant_id = %s and proposed_payment_id is null"
         " and not exists (select 1 from fee_bank_match m where m.line_id = l.id) order by line_on, id",
         (tenant,),
     ).fetchall()
     proposed = 0
+    taken: set = set()  # payments proposed in this run's first pass
+    left = []
+    # first pass: a line that names a payment's reference, before any line takes that payment by its amount
     for line in open_lines:
+        named = [
+            p
+            for p in conn.execute(
+                "select p.id, p.amount, btrim(p.reference) as ref from fee_payment p where p.tenant_id = %s"
+                " and p.route in ('transfer', 'cheque') and "
+                + _STANDING
+                + " and length(btrim(p.reference)) >= 6"
+                " and (strpos(lower(%s), lower(btrim(p.reference))) > 0 or strpos(lower(%s), lower(btrim(p.reference))) > 0)",
+                (tenant, line["narration"], line["reference"]),
+            ).fetchall()
+            if _names(p["ref"], line["narration"]) or _names(p["ref"], line["reference"])
+        ]
+        if (
+            len(named) == 1
+            and named[0]["amount"] == line["amount"]
+            and named[0]["id"] not in taken
+            and not conn.execute(
+                "select 1 from pii.fee_bank_line o where o.proposed_payment_id = %s and o.id <> %s and "
+                + _UNDECIDED,
+                (named[0]["id"], line["id"]),
+            ).fetchone()
+        ):
+            conn.execute(
+                "update pii.fee_bank_line set proposed_payment_id = %s where id = %s",
+                (named[0]["id"], line["id"]),
+            )
+            taken.add(named[0]["id"])
+            proposed += 1
+        else:
+            left.append(line)
+    for line in left:
         found = conn.execute(
             "select p.id from fee_payment p where p.tenant_id = %s and p.route in ('transfer', 'cheque')"
             " and " + _STANDING + " and p.amount = %s and abs(p.paid_on - %s) <= %s"

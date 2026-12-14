@@ -68,7 +68,7 @@ export type PayClaim = {
 };
 /** config `fees.pay_to`, as the office keeps it. */
 export type PayTo = { upi: string; account_name: string; account_number: string; ifsc: string };
-export type ParentPay = { pay_to: PayTo | null; lines: DueLine[]; claims: PayClaim[] };
+export type ParentPay = { pay_to: PayTo | null; family_ref: string; lines: DueLine[]; claims: PayClaim[] };
 
 /** The Pay page's one read: `pii.parent_pay(parent)`, passed `parent` = `requireParent()`'s id. Null only for an id that
  *  names no parent. */
