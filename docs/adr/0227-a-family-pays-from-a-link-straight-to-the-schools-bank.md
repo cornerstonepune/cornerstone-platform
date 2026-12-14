@@ -43,7 +43,7 @@ not launched). The gap is the link, not the rails.
    gives back to them, always naming who made it; the parent's older live links end (one live link a parent). Only
    the engine may call it. `pii.pay_link_parent(token_hash)` → the parent, only while the switch is on, the link has
    not ended and the phone still gives back that parent; anything else → null. Only the website calls it. A changed
-   phone ends the parent's pay links (the sign-in links' trigger rule). Neither reads the table.
+   phone ends the parent's pay links (the sign-in links' trigger rule). Both may read the table, as every public table (a hash gives nothing back); neither writes it except through these two doors.
 5. **The switch is Nimish's "send".** Config `fees.pay_link` = `{"on": false, "days": 14}`, seeded off. While off no
    link can be made or opened, and the reminder carries no link: nothing reaches a parent until he turns it on.
 6. **The reminder carries the link, made on the office's click.** The engine's `/fees/reminder` takes
