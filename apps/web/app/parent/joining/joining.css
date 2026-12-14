@@ -1,0 +1,20 @@
+/* The joining form (ADR 0229): yes/no and choices as big tap targets (radios and ticks, no script); a detail asked only
+   when its yes/no is yes is hidden until then (`data-when`, shown by :has). Tokens only. */
+.jf-steps { display: flex; gap: var(--space-1); }
+.jf-steps i { flex: 1; height: var(--space-1); border-radius: var(--radius-pill); background: var(--line); }
+.jf-steps i[data-done] { background: var(--state-ok); }
+.jf-steps i[data-here] { background: var(--action); }
+.jf-q { display: grid; gap: var(--space-1); }
+.jf-q > .jf-l { font-weight: 600; }
+.jf-hint { color: var(--ink-muted); font-size: var(--text-secondary); font-weight: 400; }
+.jf-pick { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.jf-pick label { position: relative; display: inline-flex; align-items: center; justify-content: center; min-height: var(--tap); padding: 0 var(--space-3); border: 1px solid var(--line-control); border-radius: var(--radius-pill); background: var(--ground); cursor: pointer; }
+.jf-pick.jf-yn label { flex: 1; border-radius: var(--radius-control); font-weight: 600; }
+.jf-pick input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.jf-pick label:has(input:checked) { background: var(--action-soft); color: var(--action-soft-ink); border-color: var(--action); font-weight: 650; }
+.jf-pick label:has(input:focus-visible) { outline: 2px solid var(--action); outline-offset: 2px; }
+.jf-who { display: flex; gap: var(--space-2); align-items: flex-start; background: var(--surface); border-radius: var(--radius-control); padding: var(--space-2) var(--space-3); color: var(--ink-muted); font-size: var(--text-secondary); }
+.jf-parts { display: grid; }
+.jf-parts li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding: var(--space-2) 0; border-bottom: 1px solid var(--line); }
+.jf-parts li:last-child { border-bottom: 0; }
+.jf-parts .jf-sp { flex: 1; }

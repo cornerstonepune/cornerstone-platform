@@ -13,10 +13,11 @@ import { GradeChip } from "@/components/grade-chip";
 import { ServiceChip, TicketChip, type TicketKind } from "@/components/service-chip";
 import { StatusChip } from "@/components/status-chip";
 import { rs } from "@/app/(app)/fees/data";
-import { ActionButton, ActionLink } from "@/components/ui/action";
+import { ActionAnchor, ActionButton, ActionLink } from "@/components/ui/action";
 import { PrintChosen } from "@/components/print-chosen";
 import { Tip } from "@/components/tip";
 import { requireStaff } from "@/lib/auth";
+import { formStatus } from "@/lib/joining-form";
 import { namesMayShow } from "@/lib/queries-coordinator";
 import type { Column } from "@/lib/ux-rules";
 import "./families.css";
@@ -78,11 +79,14 @@ export default async function FamiliesPage({ searchParams }: Props) {
   const remind = new Set([raw.remind ?? []].flat());
   const mayRemind = (await myRights()).includes("fees");
   const [next, plans] = await Promise.all([nextYear(), feePlans()]);
+  // the joining forms asked for (ADR 0229): dates and counts only
+  const JOINING = await formStatus();
+  const FILTERS = { ...SHOW, joining: (f: FamilyLine) => f.kids.some((k) => JOINING.get(k.id) && !JOINING.get(k.id)!.signed_at) };
   const tickets = await openTickets(me.email);
   const [open, stats, all] = await Promise.all([openExceptions(), familyStats(plans, tickets), familyList(q.q ?? "", next, plans, tickets, me.email)]);
-  const show = q.show && q.show in SHOW ? (q.show as keyof typeof SHOW) : "";
-  const families = show ? all.filter(SHOW[show]) : all;
-  const count = (k: keyof typeof SHOW) => all.filter(SHOW[k]).length;
+  const show = q.show && q.show in FILTERS ? (q.show as keyof typeof FILTERS) : "";
+  const families = show ? all.filter(FILTERS[show]) : all;
+  const count = (k: keyof typeof FILTERS) => all.filter(FILTERS[k]).length;
   // a family opens over the list (?open=family:<id>): its children corrected and its parents seen without leaving the page
   const opened = parseOpen(q.open);
   const shown = opened?.kind === "family" ? await readFamily(opened.id, me.email) : null;
@@ -229,6 +233,34 @@ export default async function FamiliesPage({ searchParams }: Props) {
         </div>
       ),
     },
+    {
+      // the joining form (ADR 0229): per child, signed, how far, or not asked yet; the office opens the parent's WhatsApp with the link
+      key: "joining", label: "Joining form", keep: true, width: "11rem",
+      value: (f) => f.kids.filter((k) => JOINING.get(k.id)?.signed_at).length,
+      cell: (f) => (
+        <div className="fam-lines">
+          {f.kids.map((k, i) => {
+            const j = JOINING.get(k.id);
+            return (
+              <div key={i} className="fam-ln flex items-center gap-[var(--space-1)]">
+                {j?.signed_at ? (
+                  <StatusChip state="approved" words={`signed ${dayMon(j.signed_at.slice(0, 10))}`} compact />
+                ) : j ? (
+                  <>
+                    <StatusChip state="waiting" words={`${j.parts_done} of ${j.parts_needed} parts`} compact />
+                    <ActionAnchor kind="send" small href={`${HERE}/joining/${k.id}`} target="_blank" rel="noopener" title={j.whatsapp_at ? `Last sent ${dayMon(j.whatsapp_at.slice(0, 10))}` : undefined}>{j.whatsapp_at ? "Remind" : "Send"}</ActionAnchor>
+                  </>
+                ) : k.dayOnly ? (
+                  <span className="fam-faint">—</span>
+                ) : (
+                  <ActionAnchor kind="send" small href={`${HERE}/joining/${k.id}`} target="_blank" rel="noopener">Send</ActionAnchor>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      ),
+    },
     ...plans.flatMap(feeCells),
     {
       key: "care", label: "Daycare · tickets", keep: true, width: "7.5rem",
@@ -300,6 +332,7 @@ export default async function FamiliesPage({ searchParams }: Props) {
             { value: "care", label: "Daycare or clubs", count: count("care") },
             { value: "tickets", label: "Open tickets", count: count("tickets"), state: count("tickets") ? "wait" : undefined },
             { value: "record", label: "Child not in record", count: Math.max(count("record"), open.length) },
+            { value: "joining", label: "Joining form to fill", count: count("joining"), state: count("joining") ? "wait" : undefined },
           ],
         }, {
           name: "class", label: "Eldest child's class", value: cls,
