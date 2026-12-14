@@ -127,3 +127,11 @@ def test_loading_the_same_line_again_records_nothing_more(school):
     again = tally.load(c, "alert-again.csv", text, by="a test")
     assert again["accepted"] == 0
     assert c.execute("select count(*) as n from fee_payment").fetchone()["n"] == 1
+
+
+def test_the_reference_in_the_lines_reference_column_is_read_too(school):
+    c, s = school
+    cl = claim(c, s["other_parent"], 25000, "N26B0012345")
+    text = fee_bank.statement((_day(PAID), "25,000.00", "NEFT made up payer", "n26b0012345"))
+    assert tally.load(c, "june.csv", text, by="a test")["accepted"] == 1
+    assert state(c, cl)["status"] == "accepted"

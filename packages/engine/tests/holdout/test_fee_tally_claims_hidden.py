@@ -1,7 +1,7 @@
 """Hidden (ADR 0229): money recorded with no person's click must be exactly the bank's and the parent's, once."""
 
 import os
-from datetime import date
+from datetime import date, timedelta
 
 import pytest
 
@@ -70,7 +70,7 @@ def test_a_decided_claim_is_never_decided_again(school):
     assert c.execute("select count(*) as n from fee_payment").fetchone()["n"] == 0
 
 
-def test_the_automatic_payment_is_on_the_familys_account_with_a_receipt_when_receipts_are_on(school):
+def test_the_automatic_payment_is_on_the_familys_account(school):
     c, s = school
     cl = claim(c, s["parent"], 12345, "UTRRECEIP1")
     text = fee_bank.statement((PAID.strftime("%d/%m/%Y"), "12,345.00", "NEFT UTRRECEIP1", ""))
@@ -102,3 +102,56 @@ def test_a_line_naming_the_claims_own_family_reference_records_it(school):
     )
     assert tally.load(c, "june.csv", text, by="a test")["accepted"] == 1
     assert status(c, cl) == "accepted"
+
+
+def _day(d):
+    return d.strftime("%d/%m/%Y")
+
+
+def test_a_credit_already_matched_to_a_payment_saved_by_hand_is_never_money_twice(school):
+    c, s = school
+    cl = claim(c, s["parent"], 30000, "UTRSAVED01")
+    by_hand = fee_rows.a_payment(c, s, s["family"], 30000, PAID, "transfer", "UTRSAVED01")
+    tally.load(
+        c, "june.csv", fee_bank.statement((_day(PAID), "30,000.00", "IMPS UTRSAVED01", "")), by="a test"
+    )
+    line = c.execute("select id from pii.fee_bank_line where narration = 'IMPS UTRSAVED01'").fetchone()["id"]
+    c.execute(
+        "insert into fee_bank_match (tenant_id, line_id, payment_id, matched_by) values (%s, %s, %s, 'the office')",
+        (s["tenant"], line, by_hand),
+    )
+    alert = fee_bank.statement((_day(PAID), "30,000.00", "ICICI alert: credited UTRSAVED01", ""))
+    assert tally.load(c, "alert.csv", alert, by="a test")["accepted"] == 0
+    assert status(c, cl) == "submitted"
+    assert c.execute("select sum(amount) as n from fee_payment").fetchone()["n"] == 30000
+
+
+def test_a_credit_whose_first_line_was_set_aside_is_not_recorded_from_its_twin(school):
+    c, s = school
+    tally.load(
+        c, "june.csv", fee_bank.statement((_day(PAID), "8,000.00", "IMPS UTRASIDE01", "")), by="a test"
+    )
+    line = c.execute("select id from pii.fee_bank_line where narration = 'IMPS UTRASIDE01'").fetchone()["id"]
+    c.execute(
+        "insert into fee_bank_match (tenant_id, line_id, payment_id, note, matched_by)"
+        " values (%s, %s, null, 'not a fee', 'the office')",
+        (s["tenant"], line),
+    )
+    cl = claim(c, s["parent"], 8000, "UTRASIDE01")
+    twin = fee_bank.statement((_day(PAID), "8,000.00", "ICICI alert: credited UTRASIDE01", ""))
+    assert tally.load(c, "alert.csv", twin, by="a test")["accepted"] == 0
+    assert status(c, cl) == "submitted"
+
+
+def test_a_line_far_from_the_claims_day_records_nothing(school):
+    c, s = school
+    days = c.execute("select match_days from fee_plan where id = %s", (s["plan"],)).fetchone()["match_days"]
+    cl = claim(c, s["parent"], 6000, "UTRLATER01")
+    late = PAID + timedelta(days=days + 1)
+    assert (
+        tally.load(
+            c, "july.csv", fee_bank.statement((_day(late), "6,000.00", "IMPS UTRLATER01", "")), by="a test"
+        )["accepted"]
+        == 0
+    )
+    assert status(c, cl) == "submitted"
