@@ -120,7 +120,7 @@ export async function FeeDrawer({ id, plan, families, years, actor, keep, closeH
         ...steps.map((s): Sum => ({ key: s.on, label: s.label, on: dmy(s.on), amount: s.amount, tone: s.state[0] === "feePaid" ? "ok" : s.state[0] === "feeOverdue" ? "late" : undefined, state: <StatusChip state={s.state[0]} words={s.state[1]} /> })),
         { key: "owed", label: <strong>Owed</strong>, on: "", amount: a.owed, strong: true },
         // the Due now row carries its own action: WhatsApp to each parent, with the pay link while the switch is on
-        { key: "due", label: "Due now", on: a.overdue > 0 && a.since ? `Since ${dmy(a.since)}` : "", amount: a.overdue, tone: a.overdue > 0 ? "late" : undefined,
+        { key: "due", label: "Due now", on: a.overdue > 0 && a.since ? dmy(a.since) : "", amount: a.overdue, tone: a.overdue > 0 ? "late" : undefined,
           state: sending ?? (a.overdue > 0 ? <StatusChip state="feeOverdue" /> : <StatusChip state={a.balance <= 0 ? "feePaid" : "feeUpToDate"} />) },
         ...(other ? [{ key: "other", label: "Other years", on: "", amount: other }] : []),
         ...(cleared > 0 ? [{ key: "cleared", label: "Cleared to other years", on: "", amount: cleared }] : []),
@@ -133,9 +133,9 @@ export async function FeeDrawer({ id, plan, families, years, actor, keep, closeH
   const toneText = (t?: "ok" | "late") => (t === "ok" ? "text-[var(--state-ok)]" : t === "late" ? "text-[var(--state-late)]" : "");
   const sumCols: Column<Sum>[] = [
     { key: "item", label: "Instalment", value: (r) => r.key, cell: (r) => r.label },
-    { key: "on", label: "Due on", width: "7.5rem", value: (r) => r.on || null, cell: (r) => r.on },
-    { key: "amount", label: "Amount", width: "7.5rem", num: true, keep: true, value: (r) => rs(r.amount), cell: (r) => (r.strong ? <strong>{rs(r.amount)}</strong> : <span className={toneText(r.tone)}>{rs(r.amount)}</span>) },
-    { key: "state", label: "Status", width: "11rem", status: true, value: (r) => (r.state ? "state" : null), cell: (r) => r.state ?? null },
+    { key: "on", label: "Due on", width: "8rem", value: (r) => r.on || null, cell: (r) => <span className="whitespace-nowrap">{r.on}</span> },
+    { key: "amount", label: "Amount", width: "7rem", num: true, keep: true, value: (r) => rs(r.amount), cell: (r) => (r.strong ? <strong>{rs(r.amount)}</strong> : <span className={toneText(r.tone)}>{rs(r.amount)}</span>) },
+    { key: "state", label: "Status", width: "10.5rem", status: true, value: (r) => (r.state ? "state" : null), cell: (r) => r.state ?? null },
   ];
   const overview = a ? (
     <section aria-label="The calculation" className="grid gap-[var(--space-3)]">
@@ -199,8 +199,8 @@ export async function FeeDrawer({ id, plan, families, years, actor, keep, closeH
           {r.reverses || r.reversedBy || r.note ? <span className={`${MUTED} block`}>{[r.reverses ? "Reversal" : r.reversedBy ? "Reversed" : "", r.note ?? ""].filter(Boolean).join(" · ")}</span> : null}
         </>
       ) : r.strong ? <strong>{r.total}</strong> : <span className={MUTED}>{r.total}</span> },
-    { key: "on", label: "Due on", width: "7.5rem", value: (r) => (isLine(r) ? dmy(r.dueOn) : null), cell: (r) => (isLine(r) ? dmy(r.dueOn) : null) },
-    { key: "amount", label: "Amount", width: "7.5rem", num: true, keep: true, value: (r) => rs(r.amount), cell: (r) => (!isLine(r) && r.strong ? <strong>{rs(r.amount)}</strong> : rs(r.amount)) },
+    { key: "on", label: "Due on", width: "8rem", value: (r) => (isLine(r) ? dmy(r.dueOn) : null), cell: (r) => (isLine(r) ? <span className="whitespace-nowrap">{dmy(r.dueOn)}</span> : null) },
+    { key: "amount", label: "Amount", width: "7rem", num: true, keep: true, value: (r) => rs(r.amount), cell: (r) => (!isLine(r) && r.strong ? <strong>{rs(r.amount)}</strong> : rs(r.amount)) },
     { key: "change", label: "Change", width: "6.5rem", keep: true, value: (r) => (isLine(r) && correctable(r) ? "Change" : null),
       cell: (r) => (isLine(r) && correctable(r) && a ? <ChangeLine id={r.id} family={id} from={`${here}&tab=fee`} amount={r.amount} owed={a.balance} label={r.label} action={correctCharge} /> : null) },
   ];
