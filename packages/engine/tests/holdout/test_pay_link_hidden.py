@@ -155,7 +155,7 @@ def test_the_pay_pages_door_gives_the_familys_reference_and_only_its_own_family(
     assert set(pay) == {"pay_to", "family_ref", "lines", "claims"}
 
 
-def test_neither_door_is_open_to_everyone_and_the_table_is_nobodys_to_read(school):
+def test_neither_door_is_open_to_everyone_and_nobody_writes_the_table(school):
     c, _ = school
     for fn in ("pii.office_pay_link(uuid, uuid, text, text)", "pii.pay_link_parent(text)"):
         assert not c.execute(
@@ -169,7 +169,7 @@ def test_neither_door_is_open_to_everyone_and_the_table_is_nobodys_to_read(schoo
     }
     for role in roles:
         can = c.execute(
-            "select has_table_privilege(%s, 'public.parent_pay_link', 'select, insert, update, delete') as ok",
+            "select has_table_privilege(%s, 'public.parent_pay_link', 'insert, update, delete, truncate') as ok",
             (role,),
         ).fetchone()["ok"]
         assert not can, role

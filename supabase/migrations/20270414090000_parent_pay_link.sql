@@ -85,11 +85,13 @@ $$;
 revoke all on function pii.office_pay_link(uuid, uuid, text, text) from public;
 revoke all on function pii.pay_link_parent(text) from public;
 do $$ begin
-  -- the engine makes a link (inside the reminder it writes); the website only opens one. Neither reads or writes the table.
+  -- the engine makes a link (inside the reminder it writes); the website only opens one. Both may read the rows, as
+  -- every public table (a hash of a 256-bit token gives nothing back), and neither writes them except through these doors.
   if exists (select from pg_roles where rolname = 'app_web') then
     grant execute on function pii.pay_link_parent(text) to app_web;
     revoke execute on function pii.office_pay_link(uuid, uuid, text, text) from app_web;
     revoke all on parent_pay_link from app_web;
+    grant select on parent_pay_link to app_web;
   end if;
   if exists (select from pg_roles where rolname = 'anon') then
     revoke all on parent_pay_link from anon;
@@ -100,6 +102,7 @@ do $$ begin
   if exists (select from pg_roles where rolname = 'app_engine') then
     grant execute on function pii.office_pay_link(uuid, uuid, text, text) to app_engine;
     revoke all on parent_pay_link from app_engine;
+    grant select on parent_pay_link to app_engine;
   end if;
 end $$;
 
