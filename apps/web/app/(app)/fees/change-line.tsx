@@ -2,11 +2,13 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Dialog } from "@/components/dialog";
 import { rs } from "@/lib/money-format";
 
 /** One fee line changed in place (ADR 0185): Change, then the new amount and why, then a review of old → new, the difference and what the family owes after, then Confirm.
+ *  The editing opens in the kit Dialog, so a row keeps a small Change button (Nimish 14 Dec: no full-width buttons).
  *  Confirm submits to the correctCharge action, which reverses the line and adds the new one with the reason and who. Nothing is sent before Confirm. */
-export function ChangeLine({ id, family, from, amount, owed, action }: { id: string; family: string; from: string; amount: number; owed: number; action: (form: FormData) => Promise<void> }) {
+export function ChangeLine({ id, family, from, amount, owed, label, action }: { id: string; family: string; from: string; amount: number; owed: number; label: string; action: (form: FormData) => Promise<void> }) {
   const [step, setStep] = useState<"idle" | "edit" | "review">("idle");
   const [next, setNext] = useState("");
   const [why, setWhy] = useState("");
@@ -19,9 +21,11 @@ export function ChangeLine({ id, family, from, amount, owed, action }: { id: str
     setSaid("");
     setStep("review");
   };
-  if (step === "idle") return <Button type="button" variant="outline" size="sm" onClick={() => setStep("edit")}>Change</Button>;
   const diff = Math.round((to - amount) * 100) / 100;
   return (
+    <>
+    <Button type="button" variant="outline" size="sm" onClick={() => setStep("edit")}>Change</Button>
+    <Dialog open={step !== "idle"} onClose={() => setStep("idle")} title={`Change ${label}`}>
     <form action={action} className="grid gap-[var(--space-2)]">
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="family" value={family} />
@@ -61,5 +65,7 @@ export function ChangeLine({ id, family, from, amount, owed, action }: { id: str
         </>
       )}
     </form>
+    </Dialog>
+    </>
   );
 }

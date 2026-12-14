@@ -25,7 +25,8 @@ const charge2627 = async (f: FeeRows, amount: number) => {
     from fee_plan p where p.tenant_id = ${f.tenant} and p.year_label = '2026-27'`;
 };
 const drawer = (f: FeeRows) => `/fees?year=2026-27&q=${encodeURIComponent(`Arjun${TAG}`)}&drawer=${f.family}`;
-const line = (page: import("@playwright/test").Page, words: string) => page.locator("p").filter({ hasText: words });
+// a row of the drawer's one table (#1610): its words and its amount
+const line = (page: import("@playwright/test").Page, words: string) => page.getByRole("row").filter({ hasText: words });
 
 test.beforeAll(async () => {
   await inventoryRows(sql);
