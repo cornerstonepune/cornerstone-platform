@@ -2679,6 +2679,12 @@
       "value": {"upi": "creducationtechnologies@icici", "account_name": "Creducation Technologies Pvt Ltd", "account_number": "098505005611", "ifsc": "ICIC0000985"}
     },
     {
+      "key": "fees.pay_link",
+      "seed_once": true,
+      "description": "Pay links in fee reminders (ADR 0226): while \"on\" is false no link can be made or opened. \"days\": how long a link lasts (at most 14).",
+      "value": {"on": false, "days": 14}
+    },
+    {
       "key": "care.full_day_discount",
       "seed_once": true,
       "description": "Daycare (ADR 0173): percent off a month whose week is one range from opening to closing on every weekday (Daycare Process & Payment Policy). The office edits it; the migration 20270308120000 writes the same for every school.",

@@ -34,6 +34,17 @@ export function ActionLink({ kind, children, primary, small, href, className, ..
   );
 }
 
+/** A link that leaves the site to do the action (a `upi://` pay link opens the parent's UPI app): a plain anchor, since
+ *  Next's Link is for the site's own pages. */
+export function ActionAnchor({ kind, children, primary, small, className, ...rest }: Common & Omit<ComponentProps<"a">, "children">) {
+  return (
+    <a data-action={kind} data-block="Action" className={cls(primary, small, className)} {...rest}>
+      <Drawing kind={kind} small={small} />
+      {children}
+    </a>
+  );
+}
+
 /** A button that does the action here (a form's submit, a client handler). */
 export function ActionButton({ kind, children, primary, small, type = "submit", className, ...rest }: Common & Omit<ComponentProps<"button">, "children">) {
   return (
