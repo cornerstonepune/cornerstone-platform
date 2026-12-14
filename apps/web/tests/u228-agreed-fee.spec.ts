@@ -42,7 +42,7 @@ test.afterAll(async () => {
   await sql.end();
 });
 
-test("1. an owner sets Arjun's agreed fee and three instalments @core", async ({ browser }) => {
+test("1. an owner sets Arjun's agreed fee and three instalments", async ({ browser }) => {
   const { context, page } = await owner(browser);
   await page.goto(drawer());
   await page.getByRole("region", { name: new RegExp(`^Arjun${TAG}.*'s agreed fee$`) }).getByRole("button", { name: "Set agreed fee" }).click();
@@ -77,7 +77,7 @@ test("2. the coordinator sees the agreed fee but cannot change it", async ({ pag
   await expect(page.getByRole("button", { name: /(Set|Change) agreed fee/ })).toHaveCount(0);
 });
 
-test("3. the parent sees the school's fee, the concession and the agreed fee, never the reason @core", async ({ browser }) => {
+test("3. the parent sees the school's fee, the concession and the agreed fee, never the reason", async ({ browser }) => {
   const context = await parentSignedIn(browser, d.mother, d.phone);
   const page = await context.newPage();
   await page.goto("/parent/pay");

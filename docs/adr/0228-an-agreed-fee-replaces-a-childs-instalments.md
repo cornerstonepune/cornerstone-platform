@@ -1,6 +1,7 @@
 # ADR 0228: an agreed fee replaces a child's instalments, set by a person who holds "Agreed fees"
 
 Status: accepted (Nimish 14 Dec 2026, decision card: "Build; parent also sees concession")
+Goal: none — a money rule proved by packages/engine/tests/test_fee_agreement.py and apps/web/tests/u228-agreed-fee.spec.ts
 Ticket: #1592
 
 ## Context
