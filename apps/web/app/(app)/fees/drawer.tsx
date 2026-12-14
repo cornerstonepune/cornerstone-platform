@@ -9,9 +9,11 @@ import { StatusChip, type State } from "@/components/status-chip";
 import { Button } from "@/components/ui/button";
 import { ActionButton, ActionLink } from "@/components/ui/action";
 import { recordPayment } from "./actions";
-import { correctCharge, correctPayment, reversePayment, settleCheck } from "./[family]/actions";
+import { agreeFee, correctCharge, correctPayment, reversePayment, settleCheck } from "./[family]/actions";
 import { ROUTE, dmy, reminder, rs, waHref, type Option, type Recorded, type Year } from "./data";
-import { oneAccount, type Line, type Twin } from "./[family]/data";
+import { agreements, oneAccount, type Agreement, type Line, type Twin } from "./[family]/data";
+import { AgreeFee } from "./agree-fee";
+import { requireRight } from "@/lib/rights";
 import { FixPayment } from "./fix-payment";
 import { ChangeLine } from "./change-line";
 import { whatsapp } from "./receipts/data";
@@ -27,8 +29,16 @@ const WHY: Record<string, string> = {
   other: "The payment could not be saved.",
 };
 // a refused correction or check, in the family page's words
-const UNCHANGED: Record<string, string> = { note: "Say why", done: "That was already done", newamount: "The new amount must be a number above 0", gone: "That line was not found", payment: "The fixed payment needs an amount above 0, a date, a mode, and a number for a cheque or cash" };
-const SAID: Record<string, string> = { corrected: "Corrected.", checked: "Checked.", reversed: "Reversed." };
+const UNCHANGED: Record<string, string> = {
+  agreesum: "The instalments do not add up to the agreed fee",
+  agreedate: "A new instalment must fall due after today",
+  agreerefund: "The family has already paid more than that agreed fee (a refund is decided on its own)",
+  agreeinfull: "This family paid the year in full: correct its fee by hand",
+  agreenotcharged: "This child's year is not charged yet",
+  agreeyear: "An agreed fee is set only on a year the school works out (2027-28 on)",
+  agree: "The agreed fee was not saved",
+  note: "Say why", done: "That was already done", newamount: "The new amount must be a number above 0", gone: "That line was not found", payment: "The fixed payment needs an amount above 0, a date, a mode, and a number for a cheque or cash" };
+const SAID: Record<string, string> = { agreed: "Agreed fee saved.", corrected: "Corrected.", checked: "Checked.", reversed: "Reversed." };
 const MUTED = "text-[length:var(--text-label)] text-[var(--ink-muted)]";
 const ROW = "flex flex-wrap items-baseline justify-between gap-[var(--space-2)]";
 /** One WhatsApp link per parent with a mobile; the site sends nothing. */
@@ -50,6 +60,8 @@ export async function FeeDrawer({ id, plan, families, years, actor, keep, closeH
   const a = id === "new" ? null : await oneAccount(id, actor, plan.label);
   if (id !== "new" && !a) return null;
   const wa = a ? await reminder(id, actor) : null;
+  // agreed fees (ADR 0228): who may set one, and the year's agreements (each child's history, newest first)
+  const [terms, mayAgree] = a ? await Promise.all([agreements(id, a.year), requireRight("fee_terms")]) : [{ computed: false, list: [] as Agreement[] }, false];
   const name = families.find((f) => f.id === id)?.name ?? "";
   const byChild = a ? [...Map.groupBy(a.charges, (c) => c.child)] : [];
   const sum = (ls: Line[]) => cents(ls.reduce((t, c) => t + c.amount, 0));
@@ -134,6 +146,42 @@ export async function FeeDrawer({ id, plan, families, years, actor, keep, closeH
       ) : null}
     </section>
   ) : null;
+  // a child's agreed fee (ADR 0228): the school's fee, the agreed fee and the concession, each change with why, who and when; and, for
+  // someone holding `fee_terms` on a year the school works out, Set agreed fee
+  const agreed = (childId: string, child: string, ls: Line[]) => {
+    if (!a) return null;
+    const mine = terms.list.filter((t) => t.childId === childId);
+    const live = ls.filter((l) => l.kind === "instalment" && !l.reverses && !l.reversedBy).sort((x, y) => x.dueOn.localeCompare(y.dueOn));
+    const now = cents(live.reduce((t, l) => t + l.amount, 0));
+    const school = mine[0]?.schoolFee ?? now;
+    const may = mayAgree && terms.computed && live.length > 0;
+    if (!mine.length && !may) return null;
+    const asLine = (l: Line) => ({ label: l.label, dueOn: l.dueOn, amount: l.amount });
+    return (
+      <section aria-label={`${child}'s agreed fee`} className="grid gap-[var(--space-1)]">
+        {mine.length ? (
+          <p className="flex flex-wrap gap-x-[var(--space-3)]">
+            <span>School&apos;s fee <span className="num line-through">{rs(school)}</span></span>
+            <span>Agreed fee <strong className="num">{rs(mine[0].agreedFee)}</strong></span>
+            {school > mine[0].agreedFee ? <span className="text-[var(--state-ok)]">Concession <strong className="num">{rs(cents(school - mine[0].agreedFee))}</strong></span> : null}
+          </p>
+        ) : null}
+        {may ? (
+          <AgreeFee family={id} child={childId} name={child} year={a.year} from={`${here}&tab=fee`} schoolFee={school} current={now}
+            due={live.filter((l) => l.dueOn <= a.today).map(asLine)} future={live.filter((l) => l.dueOn > a.today).map(asLine)} action={agreeFee} />
+        ) : null}
+        {mine.length ? (
+          <ul aria-label={`${child}'s agreed fee history`} className="grid gap-[var(--space-1)]">
+            {mine.map((t) => (
+              <li key={t.id} className={MUTED}>
+                <span className="num">{dmy(t.at.slice(0, 10))}</span> · {t.setBy} set {rs(t.schoolFee)} → <span className="num">{rs(t.agreedFee)}</span>: “{t.reason}”{t.current ? "" : " (replaced)"}
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </section>
+    );
+  };
   // each child's lines, each one changed in place (ADR 0185 item 11)
   const lines = a ? (
     <div className="grid gap-[var(--space-3)]">
@@ -144,6 +192,7 @@ export async function FeeDrawer({ id, plan, families, years, actor, keep, closeH
             <strong>{child ? <EntityLink kind="child" id={ls[0].childId}>{child}</EntityLink> : "The family"}</strong>
             {ls[0].code && ls[0].grade ? <GradeChip grade={ls[0].code} label={ls[0].grade} /> : null}
           </p>
+          {ls[0].childId ? agreed(ls[0].childId, child, ls) : null}
           <ul aria-label={`${child || "Family"}'s charges`} className="grid gap-[var(--space-2)]">
             {ls.map((l) => (
               <li key={l.id} className="grid gap-[var(--space-1)]">

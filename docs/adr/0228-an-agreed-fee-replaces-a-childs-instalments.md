@@ -1,0 +1,34 @@
+# ADR 0228: an agreed fee replaces a child's instalments, set by a person who holds "Agreed fees"
+
+Status: accepted (Nimish 14 Dec 2026, decision card: "Build; parent also sees concession")
+Goal: none — a money rule proved by packages/engine/tests/test_fee_agreement.py and apps/web/tests/u228-agreed-fee.spec.ts
+Ticket: #1592
+
+## Context
+Nimish, 14 Dec: at admission he and Akanksha agree a lower fee with some families (₹1,50,000 → ₹1,30,000) and sometimes
+their own instalments (how many, how much, by when). The console raises fees from the plan (ADR 0219) and the only change
+today is one line at a time (`fee_correct_charge`, ADR 0185 item 11), which cannot add or drop an instalment.
+`fee_due_steps` groups a child's lines by `due_on`, so the desk, reminders, the pay link (ADR 0227) and the parent's page
+already follow whatever lines a child has. Negative lines (benefits) come off the earliest steps.
+
+## Decision
+1. **One table, append-only.** `fee_agreement` (plan, family, child, school_fee, agreed_fee, reason, set_by, staff,
+   supersedes). One current agreement per child and year; a new one supersedes the last and keeps the first school fee.
+   `fee_charge.agreement_id` marks the lines an agreement wrote.
+2. **One door:** `public.fee_agree(family, child, year, agreed, reason, lines, actor)`. Lines already due (school day)
+   stay. The child's future instalment lines and live sibling line are reversed (note "Agreed fee: <reason>") and the
+   new lines added. Kept + new must equal the agreed fee exactly; every new line is after today with a name and an
+   amount above 0. Refused, nothing written: a year the school does not compute, a pay-in-full family, a child not
+   charged yet, no reason, and a change that leaves the year's balance below zero and lower than before (a refund is
+   decided on its own).
+3. **New right "Agreed fees"** (`fee_terms`, sensitive, office group), given to owners. Akanksha gets it through her
+   role on Roles and access. The editor shows only to holders; everyone with `fees` sees the agreed fee and its history.
+4. **The parent sees** the school's fee, the concession and the agreed fee, with the dates (`pii.parent_fee_terms`).
+   Never the reason.
+5. **The rules leave an agreed child alone** (amends ADR 0178): reprice updates the programme but not the lines and says
+   so; the sibling benefit is neither added to nor expected for an agreed child. The agreed fee is what was agreed.
+
+## Rejected
+- Editing lines one by one (ADR 0185): cannot add or drop instalments, leaves no single "agreed" record.
+- A discount line on top of the plan's lines: the instalment dates could not change, and reprice would recompute it.
+- Showing the parent only the agreed fee: Nimish chose to show the concession.

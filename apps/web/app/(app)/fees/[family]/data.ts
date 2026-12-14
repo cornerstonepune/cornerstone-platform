@@ -100,3 +100,17 @@ export async function oneAccount(id: string, actor: string, year?: string): Prom
     charges, payments, overdue: late.reduce((t, r) => t + Math.max(0, r.amount - r.paid), 0), since: late[0]?.d ?? null, cum, plans: plans.map((p) => p.year), checks, send: await sendTo(id), elsewhere,
   };
 }
+
+/** One agreed fee of a child's year (ADR 0228), newest first: the school's fee it replaced, the agreed fee, why, who and when. */
+export type Agreement = { id: string; childId: string; schoolFee: number; agreedFee: number; reason: string; setBy: string; at: string; current: boolean };
+/** The family's agreed fees in `year`, and whether that year is one the school computes (only such a year takes one). */
+export async function agreements(family: string, year: string): Promise<{ computed: boolean; list: Agreement[] }> {
+  const [p] = await sql<{ id: string; computed: boolean }[]>`select id::text, rules = 'computed' as computed from fee_plan where tenant_id = ${school()} and year_label = ${year}`;
+  if (!p) return { computed: false, list: [] };
+  const list = await sql<Agreement[]>`
+    select a.id::text, a.child_id::text as "childId", a.school_fee::float8 as "schoolFee", a.agreed_fee::float8 as "agreedFee", a.reason, a.set_by as "setBy",
+           a.created_at::text as at, not exists (select 1 from fee_agreement n where n.supersedes = a.id) as current
+    from fee_agreement a where a.family_id = ${family} and a.tenant_id = ${school()} and a.plan_id = ${p.id}
+    order by a.created_at desc, a.id`;
+  return { computed: p.computed, list };
+}

@@ -16,6 +16,7 @@ class Repriced(TypedDict):
     repriced: bool  # False: the year was not charged for the child yet (or is a copied year): only the programme changed
     before: Decimal  # the family's live charges in the year's plan before (0 when not charged)
     after: Decimal  # the same after
+    agreed: bool  # the child's year has an agreed fee (ADR 0228): the programme moved, the fee stayed
 
 
 def child(
@@ -52,6 +53,8 @@ def child(
        benefits and service lines (daycare, after-school, transport) stay as they are.
     2. Raise the family again for that plan with `charges.raise_year`'s rules limited to this family (the child gets the
        new grade's schedule; the family's sibling benefit is worked out afresh; untouched siblings keep their lines).
+    A child whose year has an agreed fee (`fee_agreement`, ADR 0228) is never repriced: the programme moves, the agreed
+    instalments stay, and `agreed` is True so the page can say so.
     Payments are never touched. `before`/`after` = the sum of the family's live lines in the plan."""
     if not why.strip():
         raise ValueError("Say the reason: the office's correction always has one.")
@@ -87,15 +90,16 @@ def child(
             else Decimal(0)
         )
         same = (yp["grade_code"], str(yp["campus_id"]), yp["daycare"]) == (grade, str(campus), daycare)
+        kept = charged and fp is not None and charges.agreed(conn, fp.id, child_id)
         if same:
-            return Repriced(repriced=False, before=before, after=before)
+            return Repriced(repriced=False, before=before, after=before, agreed=kept)
         conn.execute(
             "update year_programme set grade_code = %s, campus_id = %s, daycare = %s, set_by = 'office', note = %s,"
             " recorded_by = %s, updated_at = now() where id = %s",
             (grade, campus, daycare, why, by, yp["id"]),
         )
-        if fp is None or family is None or not charged or yp["grade_code"] == grade:
-            return Repriced(repriced=False, before=before, after=before)
+        if fp is None or family is None or not charged or yp["grade_code"] == grade or kept:
+            return Repriced(repriced=False, before=before, after=before, agreed=kept)
         note = f"grade {yp['grade_code'] or 'Daycare'} \u2192 {grade}: {why}"
         # only the child's instalments and the family's sibling benefit are redone: everything else stays
         for line in conn.execute(
@@ -110,7 +114,7 @@ def child(
                 (note, by, line["id"]),
             )
         charges.raise_year(conn, year_label, by=by, family=family)
-        return Repriced(repriced=True, before=before, after=_family_total(conn, fp, family))
+        return Repriced(repriced=True, before=before, after=_family_total(conn, fp, family), agreed=False)
 
 
 def _computed_plan(conn: db.Conn, tenant: db.Id, year_label: str) -> plan.Plan | None:

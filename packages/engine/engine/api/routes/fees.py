@@ -100,6 +100,7 @@ def reprice_child(body: Reprice, conn=Depends(get_conn, scope="function")):
         raise HTTPException(status_code=422, detail=str(no)) from no
     return {
         "repriced": got["repriced"],
+        "agreed": got["agreed"],
         "before": remind.rupees(got["before"]),
         "after": remind.rupees(got["after"]),
     }

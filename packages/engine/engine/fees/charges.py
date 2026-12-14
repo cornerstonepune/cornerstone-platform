@@ -181,7 +181,8 @@ def _sibling_benefit(
         counts["sibling_unread"] += 1
         return
     for child, fee in sorted(kids, key=lambda k: (born[k[0]], str(k[0])))[1:]:
-        if _live_sibling(conn, fp, child):
+        # an agreed fee is the child's whole fee: no sibling benefit on top (ADR 0228)
+        if _live_sibling(conn, fp, child) or agreed(conn, fp.id, child):
             continue
         row = db.one(
             conn,
@@ -198,6 +199,16 @@ def _sibling_benefit(
         counts["siblings"] += 1
         counts["lines"] += 1
         counts["owed"] += int(amount)
+
+
+def agreed(conn: db.Conn, plan_id: db.Id, child: db.Id) -> bool:
+    """Whether the child's year in this plan has an agreed fee (ADR 0228): its instalments were set by hand, so the
+    school's grade price, the sibling benefit and a reprice no longer apply to it."""
+    return bool(
+        conn.execute(
+            "select 1 from fee_agreement a where a.plan_id = %s and a.child_id = %s", (plan_id, child)
+        ).fetchone()
+    )
 
 
 def _live_sibling(conn: db.Conn, fp: plan.Plan, child: db.Id) -> bool:
@@ -267,7 +278,8 @@ def check_sibling(conn: db.Conn, tenant: db.Id) -> tuple[bool, str]:
             allowed.add((pid, str(k["child_id"])))
             fp = plans[k["year_label"]]
             want = -_sibling_amount(fp, plan.annual_fee(fp, k["grade_code"], k["joined_on"]) or Decimal(0))
-            wrong += sibling.get((pid, str(k["child_id"])), []) != [want]
+            # a child with an agreed fee has no sibling line (ADR 0228)
+            wrong += sibling.get((pid, str(k["child_id"])), []) != ([] if k["agreed"] else [want])
     wrong += sum(bool(v) for key, v in sibling.items() if key not in allowed)
     if wrong:
         return False, f"FAIL sibling-younger: {wrong} children wrong in {families} families"
@@ -304,6 +316,7 @@ def check_part_year(conn: db.Conn, tenant: db.Id) -> tuple[bool, str]:
         r
         for r in rows
         if r["joined_on"]
+        and not r["agreed"]  # an agreed fee replaces the months-left price (ADR 0228)
         and plans[r["year_label"]].starts_on < r["joined_on"] <= plans[r["year_label"]].ends_on
     ]
     wrong = sum(
@@ -321,7 +334,9 @@ def _charged(conn: db.Conn, tenant: db.Id) -> tuple[list[dict[str, Any]], dict[s
     """Every child with a live instalment line, with their programme, and what those lines add up to; the plans by year."""
     rows = conn.execute(
         "select c.plan_id, p.year_label, c.child_id, c.family_id, yp.grade_code, yp.intake, yp.joined_on,"
-        " sum(c.amount) as paid from fee_charge c join fee_plan p on p.id = c.plan_id"
+        " sum(c.amount) as paid,"
+        " exists (select 1 from fee_agreement a where a.plan_id = c.plan_id and a.child_id = c.child_id) as agreed"
+        " from fee_charge c join fee_plan p on p.id = c.plan_id"
         " join academic_year ay on ay.tenant_id = p.tenant_id and ay.label = p.year_label"
         " join year_programme yp on yp.academic_year_id = ay.id and yp.child_id = c.child_id"
         " where c.tenant_id = %s and c.kind = 'instalment'"

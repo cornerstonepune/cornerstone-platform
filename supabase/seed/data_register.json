@@ -27,11 +27,11 @@
     },
     {
       "code": "fees",
-      "what": "What your family owes and has paid: each child's fee for the year, instalments, one-time fees and any sibling or pay-in-full benefit, each payment and cheque, and each payment you tell the school you made, with its screenshot and reference.",
+      "what": "What your family owes and has paid: each child's fee for the year (or the fee the school agreed with you), instalments, one-time fees and any sibling or pay-in-full benefit, each payment and cheque, and each payment you tell the school you made, with its screenshot and reference.",
       "why": "So the school office can tell you what is due, record what you paid, and give you a receipt.",
       "how_long": "While a child of the family is at the school, and as long as the law asks the school to keep its accounts. How long after they leave is for the school to decide.",
       "who_sees": "The school's coordinator and office, never a child's educators.",
-      "tables": ["public.fee_charge", "public.fee_payment", "public.fee_cheque_event", "public.fee_check", "pii.payment_claim"]
+      "tables": ["public.fee_charge", "public.fee_payment", "public.fee_cheque_event", "public.fee_check", "pii.payment_claim", "public.fee_agreement"]
     },
     {
       "code": "care",
