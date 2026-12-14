@@ -25,12 +25,18 @@ export function ClaimForm({ due, today, token }: { due: number; today: string; t
   const [filled, setFilled] = useState(false); // something was filled in from the screenshot
   const bill = useRef<Bill | { error: string } | null>(null); // the picked file made ready once, kept for sending
   const typed = useRef({ amount: false, paid_on: false, reference: false }); // fields the parent has edited: never overwritten
+  const filledBy = useRef({ amount: false, paid_on: false, reference: false }); // fields the last reading filled in
   const picked = useRef(0); // which pick a reading belongs to, so an older one cannot fill in after a newer pick
 
   const pick = async (next: File | null) => {
     const mine = ++picked.current;
     setFile(next);
     bill.current = null;
+    // clear what the last reading filled in (not what the parent typed), and hide the note
+    if (filledBy.current.amount) setAmount(String(due));
+    if (filledBy.current.paid_on) setPaidOn(today);
+    if (filledBy.current.reference) setReference("");
+    filledBy.current = { amount: false, paid_on: false, reference: false };
     setFilled(false);
     if (!next || next.size > MOST) return setReading(false);
     setReading(true);
@@ -44,14 +50,17 @@ export function ClaimForm({ due, today, token }: { due: number; today: string; t
       let any = false;
       if (read.amount && !typed.current.amount) {
         setAmount(read.amount.replace(/\.00$/, ""));
+        filledBy.current.amount = true;
         any = true;
       }
       if (read.paid_on && !typed.current.paid_on && read.paid_on <= today) {
         setPaidOn(read.paid_on);
+        filledBy.current.paid_on = true;
         any = true;
       }
       if (read.reference && !typed.current.reference) {
         setReference(read.reference);
+        filledBy.current.reference = true;
         any = true;
       }
       setFilled(any);
@@ -78,6 +87,7 @@ export function ClaimForm({ due, today, token }: { due: number; today: string; t
           setReference("");
           bill.current = null;
           typed.current = { amount: false, paid_on: false, reference: false };
+          filledBy.current = { amount: false, paid_on: false, reference: false };
           setFilled(false);
           router.refresh();
         }
@@ -114,18 +124,18 @@ export function ClaimForm({ due, today, token }: { due: number; today: string; t
         <div className="grid grid-cols-2 gap-[var(--space-3)]">
           <div className="b-field min-w-0">
             <label htmlFor="pay-amount">Amount you paid</label>
-            <input id="pay-amount" className="w-full min-w-0" name="amount" type="number" inputMode="decimal" min="0" step="0.01" value={amount} onChange={(e) => ((typed.current.amount = true), setAmount(e.target.value))} />
+            <input id="pay-amount" className="w-full min-w-0" name="amount" type="number" inputMode="decimal" min="0" step="0.01" value={amount} onChange={(e) => ((typed.current.amount = true), (filledBy.current.amount = false), setAmount(e.target.value))} />
           </div>
           <div className="b-field min-w-0">
             <label htmlFor="pay-date">Date</label>
-            <input id="pay-date" className="w-full min-w-0" name="paid_on" type="date" value={paidOn} max={today} onChange={(e) => ((typed.current.paid_on = true), setPaidOn(e.target.value))} />
+            <input id="pay-date" className="w-full min-w-0" name="paid_on" type="date" value={paidOn} max={today} onChange={(e) => ((typed.current.paid_on = true), (filledBy.current.paid_on = false), setPaidOn(e.target.value))} />
           </div>
         </div>
         <div className="b-field">
           <label htmlFor="pay-ref">UTR / transaction number</label>
-          <input id="pay-ref" name="reference" value={reference} maxLength={40} autoComplete="off" onChange={(e) => ((typed.current.reference = true), setReference(e.target.value))} />
-          {filled ? <p className="b-muted b-label">Filled in from your screenshot. Check it.</p> : null}
+          <input id="pay-ref" name="reference" value={reference} maxLength={40} autoComplete="off" onChange={(e) => ((typed.current.reference = true), (filledBy.current.reference = false), setReference(e.target.value))} />
         </div>
+        {filled ? <p className="b-muted b-label">Filled in from your screenshot. Check it.</p> : null}
         <div>
           <ActionButton kind="send" primary disabled={pending || reading}>
             Send to the office

@@ -8,7 +8,7 @@ import { requireParent } from "@/lib/parent-session";
 import { schoolToday } from "@/lib/school-clock";
 import { parentPay } from "../data";
 
-/** What the claim form sends: the amount in rupees, the day paid ("YYYY-MM-DD"), the UPI or bank reference, and one
+/** What the claim form sends: the amount in rupees, the day paid ("YYYY-MM-DD"), the UTR / transaction number, and one
  *  screenshot as base64 with its file ending (".jpg" after `readBill` shrinks a photo, else the file's own). */
 export type ClaimInput = { amount: string; paid_on: string; reference: string; screenshot: { b64: string; ext: string } | null };
 /** `error`: refused, in words that never repeat the reference; nothing was filed. `sent`: the claim is filed; `kept` says
@@ -87,6 +87,7 @@ export async function readScreenshot(shot: { b64: string; ext: string }, token?:
     const ext = String(shot?.ext ?? "").toLowerCase();
     const bytes = Buffer.from(String(shot?.b64 ?? ""), "base64");
     if (!ENDINGS.has(ext) || !bytes.length || bytes.length > MOST || !isPhotoOrPdf(bytes)) return NOTHING_READ;
+    if (ext === ".pdf" || ext === ".heic") return NOTHING_READ; // the reader takes photos only (ADR 0232): the parent types it
     const res = await engineSend("/fees/claims/read", { b64: shot.b64, ext });
     if (!res.ok) return NOTHING_READ;
     const got = (await res.json()) as Partial<ScreenshotRead>;

@@ -29,7 +29,8 @@ def read_receipt(lines: list[str]) -> Receipt:
 
 
 # A token stands alone: not inside a longer run of letters or digits (so PhonePe's T… and Google's CIC… ids never match).
-_TWELVE = re.compile(r"(?<![A-Za-z0-9])\d{12}(?![A-Za-z0-9])")
+# Not after + or * (a phone or masked number) either, and not "91" + a mobile number (a phone with its country code).
+_TWELVE = re.compile(r"(?<![A-Za-z0-9+*])(?!91[6-9]\d{9}(?!\d))\d{12}(?![A-Za-z0-9])")
 _NEFT = re.compile(r"(?<![A-Za-z0-9])[A-Za-z0-9]{16,22}(?![A-Za-z0-9])")
 _UPI_LABEL = re.compile(
     r"\b(?:UTR|UPI\s*Ref(?:erence)?(?:\s*(?:No|Number|ID))?|UPI\s*transaction\s*ID|RRN)\b", re.I
@@ -38,15 +39,25 @@ _UTR_LABEL = re.compile(r"\bUTR\b", re.I)
 _GENERIC_LABEL = re.compile(r"\btransaction\s*(?:ID|No|Number)\b|\bRef(?:erence)?\s*(?:No|Number|ID)\b", re.I)
 
 
-def _after(lines: list[str], label: re.Pattern[str]):
-    """For each label, the text after it on its line and the two lines below: [segment, ...] per label."""
+# A line below a label that carries a label of its own (an account, a phone, an order) is not this label's value.
+_OTHER_LABEL = re.compile(r"\bA/c\b|\bAccount\b|\bMobile\b|\bPhone\b|\bOrder\b", re.I)
+
+
+def _after(lines: list[str], label: re.Pattern[str], below: bool):
+    """For each label: its line's text after it (below False), or the two lines below it that have no label of their
+    own (below True)."""
     for i, line in enumerate(lines):
         for m in label.finditer(line):
-            yield [line[m.end() :], *lines[i + 1 : i + 3]]
+            if below:
+                yield [x for x in lines[i + 1 : i + 3] if not _OTHER_LABEL.search(x)]
+            else:
+                yield [line[m.end() :]]
 
 
-def _first(lines: list[str], label: re.Pattern[str], token: re.Pattern[str], ok=lambda s: True) -> str | None:
-    for segments in _after(lines, label):
+def _first(
+    lines: list[str], label: re.Pattern[str], token: re.Pattern[str], ok=lambda s: True, below: bool = False
+) -> str | None:
+    for segments in _after(lines, label, below):
         for seg in segments:
             for t in token.finditer(seg):
                 if ok(t.group()):
@@ -54,23 +65,36 @@ def _first(lines: list[str], label: re.Pattern[str], token: re.Pattern[str], ok=
     return None
 
 
-def _reference(lines: list[str]) -> str | None:
-    got = _first(lines, _UPI_LABEL, _TWELVE)
-    if got:
-        return got
-    got = _first(
-        lines, _UTR_LABEL, _NEFT, lambda s: any(c.isdigit() for c in s) and any(c.isalpha() for c in s)
+def _neft_ok(s: str) -> bool:
+    """Letters and digits both; never PhonePe's T + digits or Google's CIC… ids."""
+    return (
+        any(c.isdigit() for c in s)
+        and any(c.isalpha() for c in s)
+        and not re.fullmatch(r"T\d+", s)
+        and not s.upper().startswith("CIC")
     )
-    if got:
-        return got
-    got = _first(lines, _GENERIC_LABEL, _TWELVE)
-    if got:
-        return got
-    alone = {t.group() for line in lines for t in _TWELVE.finditer(line)}
+
+
+def _reference(lines: list[str]) -> str | None:
+    # The value on the label's own line comes before anything on the lines below.
+    for below in (False, True):
+        got = _first(lines, _UPI_LABEL, _TWELVE, below=below) or _first(
+            lines, _UTR_LABEL, _NEFT, _neft_ok, below=below
+        )
+        if got:
+            return got
+    for below in (False, True):
+        got = _first(lines, _GENERIC_LABEL, _TWELVE, below=below)
+        if got:
+            return got
+    alone = {t.group() for line in lines if not _OTHER_LABEL.search(line) for t in _TWELVE.finditer(line)}
     return alone.pop() if len(alone) == 1 else None
 
 
-_RUPEES = re.compile(r"(?:₹|\bRs\.?|\bINR)\s*(\d(?:[\d,]*\d)?(?:\.\d{1,2})?)", re.I)
+_RUPEES = re.compile(r"(?:₹|\bRs\.?|\bINR)\s*(\d[\dA-Za-z,.]*)", re.I)
+# Whole token: digits in groups (2,001 or 1,00,000), then optionally exactly two paise. A letter, comma or lone dot
+# stuck to it is an OCR slip: no amount from it.
+_AMOUNT = re.compile(r"\d+(?:,\d+)*(?:\.\d{2})?")
 
 
 def _amount(lines: list[str]) -> str | None:
@@ -78,6 +102,7 @@ def _amount(lines: list[str]) -> str | None:
         Decimal(m.group(1).replace(",", "")).quantize(Decimal("0.01"))
         for line in lines
         for m in _RUPEES.finditer(line)
+        if _AMOUNT.fullmatch(m.group(1))
     }
     return f"{seen.pop():.2f}" if len(seen) == 1 else None
 
