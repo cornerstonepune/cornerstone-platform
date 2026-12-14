@@ -5,8 +5,7 @@ Date: 2026-12-14. Status: decided by Nimish in the thread "Collect fees by UPI w
 the same link be used to also have neft as an option?" answered yes). Builds on ADR 0159 item 6 (a claim never moves a
 balance), ADR 0164/0175 (sign-in links: the token's hash only, the number still the parent's), ADR 0169 (the claim's
 screenshot), ADR 0142/0144 (the bank statement tally).
-Goal: a parent who gets the office's reminder opens one link and pays the amount due from their own UPI or bank app,
-straight into the school's account, and tells the office in the same place; the school pays no gateway.
+Goal: none — a screen and a link, proved by `apps/web/tests/u226-pay-link.spec.ts`, `packages/engine/tests/test_fee_pay_link.py` and `test_fee_tally_reference.py`; on live, by a parent opening a link from the office's reminder and the school paying no gateway.
 
 ## Context
 Parents keep asking for "the link to pay". A gateway (Razorpay) takes about 2% + GST. Since 15 Oct 2026 UPI to a
