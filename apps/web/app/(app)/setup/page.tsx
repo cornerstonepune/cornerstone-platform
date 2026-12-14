@@ -39,6 +39,7 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
     { title: "Families", holds: "Each family, its parents, children and both years' grades", now: fam ? `${n(fam.families)} families · ${n(fam.open)} to fix` : "", href: "/setup/families", show: coordinator && fam !== null },
     { title: "Fees", holds: "What each family owes and has paid", now: fees ? `${n(fees.families)} families · ${n(fees.overdue)} overdue` : "", href: "/fees", show: coordinator && fees !== null },
     { title: "Roles and access", holds: "What each role opens, and who holds it", now: "", href: "/setup/roles", show: rights.includes("roles") },
+    { title: "Tickets", holds: "How long a parent may wait for each level of message, who is told when it is late, and the kinds of ticket", now: "", href: "/setup/tickets", show: rights.includes("setup") },
     { title: "Timetable rules", holds: "The rules the timetable keeps when a lesson is placed", now: "", href: "/timetable/rules", show: rights.includes("timetable") },
     { title: "Money rules", holds: "The limits, approvals and categories the school's money follows", now: "", href: "/money/rules", show: money },
     { title: "Catalogue", holds: "Every material the school uses, and the category each files under", now: "", href: "/setup/catalogue", show: true },

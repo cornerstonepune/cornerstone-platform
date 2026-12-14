@@ -11,7 +11,7 @@ const when = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "
 type Contact = { n: number; name: string; relation: string; phone: string };
 type Change = { at: string; by: string; what: string };
 
-/** The child page's Care tab (ADR 0231): what the parents wrote in the joining form, as the person reading may see it
+/** The child page's Care tab (ADR 0234): what the parents wrote in the joining form, as the person reading may see it
  *  (`public.joining_form_of` leaves out each part their rights do not reach, and logs the read): an allergy banner first,
  *  then the emergency contacts to call in order, each part's answers, and every change, who and when. */
 export async function CareTab({ child, first, actor }: { child: string; first: string; actor: string }) {

@@ -46,7 +46,11 @@ export const SECTIONS: readonly Section[] = [
     icon: "tickets",
     group: "today",
     tabOf: "families", // a tab of Parents (ADR 0216)
-    pages: [{ label: "Parent tickets", href: "/children/parents", match: ["/children/parents"], guide: false }],
+    pages: [
+      { label: "Parent tickets", href: "/children/parents", match: ["/children/parents"], guide: false },
+      // the numbers behind the queue (ADR 0233): a second tab of Parents beside Tickets
+      { label: "How we're doing", href: "/children/parents/dashboard", match: ["/children/parents/dashboard"], guide: false },
+    ],
   },
   {
     key: "register", // the right's code (config access.rights), kept so no one loses the line

@@ -80,7 +80,7 @@ export default async function FamiliesPage({ searchParams }: Props) {
   const remind = new Set([raw.remind ?? []].flat());
   const mayRemind = (await myRights()).includes("fees");
   const [next, plans] = await Promise.all([nextYear(), feePlans()]);
-  // the joining forms asked for (ADR 0231): dates and counts only
+  // the joining forms asked for (ADR 0234): dates and counts only
   const JOINING = await formStatus();
   const FILTERS = { ...SHOW, joining: (f: FamilyLine) => f.kids.some((k) => JOINING.get(k.id) && !JOINING.get(k.id)!.signed_at) };
   const tickets = await openTickets(me.email);
@@ -235,7 +235,7 @@ export default async function FamiliesPage({ searchParams }: Props) {
       ),
     },
     {
-      // the joining form (ADR 0231): per child, signed, how far, or not asked yet; the office opens the parent's WhatsApp with the link
+      // the joining form (ADR 0234): per child, signed, how far, or not asked yet; the office opens the parent's WhatsApp with the link
       key: "joining", label: "Onboarding form", keep: true, width: "16rem",
       value: (f) => f.kids.filter((k) => JOINING.get(k.id)?.signed_at).length,
       cell: (f) => <JoiningCell f={f} joining={JOINING} here={HERE} dayMon={dayMon} />,

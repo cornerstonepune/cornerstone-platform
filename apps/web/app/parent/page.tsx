@@ -98,7 +98,7 @@ export default async function ParentHomePage({ searchParams }: Props) {
       ? `${shown.first_name}${grade ? `, ${grade}` : ""}: the week, fees and news.`
       : "Your family's week, fees and news.";
   const looks = await subjectLooks();
-  // the joining form (ADR 0231): each child whose form the school asked for and nobody has signed yet, first thing on the page
+  // the joining form (ADR 0234): each child whose form the school asked for and nobody has signed yet, first thing on the page
   const forms = (await Promise.all(children.map(async (c) => ({ c, f: await parentForm(me.id, c.child_id) })))).filter((x) => x.f?.asked && !x.f.signedAt);
 
   return (

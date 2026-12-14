@@ -1,0 +1,35 @@
+// Setup › Tickets (SO-ticket-setup, ADR 0233 item 3): the school's levels and ticket types, read as the rows they are.
+import { sql } from "@/lib/db";
+import { staffList } from "@/lib/queries";
+import { school } from "@/lib/queries-coordinator";
+
+export type Level = { level: number; label: string; reply_minutes: number; clock: "school" | "always"; owner_role: string | null; escalate_roles: string[]; repeat_minutes: number | null; auto_close_days: number | null };
+export type TType = { code: string; group_label: string; label: string; level: number; active: boolean; ord: number };
+export type RoleChoice = { code: string; label: string };
+
+export async function levels(): Promise<Level[]> {
+  return sql<Level[]>`select level, label, reply_minutes, clock, owner_role, escalate_roles, repeat_minutes, auto_close_days from ticket_level where tenant_id = ${school()} order by level desc`;
+}
+export async function types(): Promise<TType[]> {
+  return sql<TType[]>`select code, group_label, label, level, active, ord from ticket_type where tenant_id = ${school()} order by ord, code`;
+}
+export async function roleChoices(): Promise<RoleChoice[]> {
+  return sql<RoleChoice[]>`select code, label from role where tenant_id = ${school()} order by ord, label`;
+}
+
+export type Change = { id: string; when: string; who: string; what: string; reason: string };
+/** The last changes to levels and types, newest first (change_log, written by the database as a row changes). */
+export async function recentChanges(): Promise<Change[]> {
+  const [rows, names] = await Promise.all([sql<{ id: string; table_name: string; row_id: string; op: string; before: Record<string, unknown> | null; after: Record<string, unknown> | null; staff: string | null; reason: string | null; at: string }[]>`
+    select l.id::text, l.table_name, l.row_id, l.op, l.before, l.after, l.staff_id::text as staff, l.reason,
+           to_char(l.at at time zone (select value #>> '{}' from config where tenant_id = ${school()} and key = 'school.time_zone'), 'DD-Mon-YYYY HH24:MI') as at
+    from change_log l where l.tenant_id = ${school()} and l.table_name in ('ticket_level', 'ticket_type') order by l.at desc, l.id limit 30`, staffList()]);
+  const who = new Map(names.map((p) => [p.id, p.name]));
+  return rows.map((r) => {
+    const b = r.before ?? {};
+    const a = r.after ?? {};
+    const keys = [...new Set([...Object.keys(b), ...Object.keys(a)])];
+    const said = keys.map((k) => `${k.replace(/_/g, " ")}: ${r.op === "insert" ? "" : `${JSON.stringify(b[k] ?? null)} → `}${JSON.stringify(a[k] ?? null)}`).join("; ");
+    return { id: r.id, when: r.at, who: (r.staff && who.get(r.staff)) || "The school", what: `${r.table_name === "ticket_level" ? `Level ${r.row_id}` : `Type ${r.row_id}`}${r.op === "insert" ? " added" : ""}: ${said}`, reason: r.reason ?? "" };
+  });
+}

@@ -143,7 +143,7 @@ export default async function TheChild({ params, searchParams }: { params: Promi
       <Answers rows={evidence} names={mistakes} skills={Object.fromEntries(skills.map((s) => [s.code, s.name]))} page={answersPage} href={(n) => here({ skill: skill?.code, before: sp.before, answers: String(n), tab: "papers" })} />
     </>
   );
-  // Care (ADR 0231): what the parents wrote in the joining form, each part as this person's rights reach it
+  // Care (ADR 0234): what the parents wrote in the joining form, each part as this person's rights reach it
   const opened = childOpened(c, { tab: sp.tab, note: "/my-day", more: { skills: skillsTab, notes: notesTab, papers: papersTab } });
   opened.tabs = [...(opened.tabs ?? []), { key: "care", label: "Care", body:
     // read (and logged) only when Care is asked for: health words never reach a page that did not open them

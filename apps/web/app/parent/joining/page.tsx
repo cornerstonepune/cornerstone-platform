@@ -24,7 +24,7 @@ const WHO: Record<Part["seen"], string> = {
   family: "Seen only by the school office and the school's heads.",
 };
 
-/** The joining form (ADR 0231), /parent/joining?child=<id>&part=<code>|sign|done: one part a page, its answers saved on
+/** The joining form (ADR 0234), /parent/joining?child=<id>&part=<code>|sign|done: one part a page, its answers saved on
  *  Next, a bar of the parts on top; the signature after the last; "done" thanks the parent. With no part named, the list
  *  of parts with what is filled. Only for a child of the parent's own family that the school asked for. */
 export default async function JoiningFormPage({ searchParams }: Props) {

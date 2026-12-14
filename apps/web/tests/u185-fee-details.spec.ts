@@ -19,6 +19,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import postgres from "postgres";
 import { aFamilyDue, aFeeAccount, forgetFees, type FeeRows } from "./fee-rows";
+import { anOwner } from "./owner";
 import { inventoryRows } from "./inventory-fixtures";
 
 test.describe.configure({ mode: "serial" });
@@ -103,14 +104,15 @@ test("3. Details opens a window over the page in tabs; Close and Escape shut it 
   await expect(page).not.toHaveURL(/drawer=/);
 });
 
-test("4. a fee line is changed in place: review, confirm, a reversal and a new line with the reason; no reason, no change", async ({ page }) => {
+test("4. a fee line is changed in place: review, confirm, a reversal and a new line with the reason; no reason, no change", async ({ browser }) => {
+  const { context, page } = await anOwner(sql, browser, TAG); // changing a fee line is the founders' (ADR 0228 amendment)
   const lines = async () =>
     sql<{ kind: string; amount: string; note: string | null; by: string | null }[]>`
       select kind, amount::text, note, recorded_by as by from fee_charge where family_id = ${sixty.family} order by created_at, kind`;
   await page.goto(`/fees?year=2027-28&q=${TAG}M&drawer=${sixty.family}`);
   const box = page.getByRole("dialog");
   await box.getByRole("tab", { name: "Fee and instalments" }).click();
-  const line = box.getByRole("listitem").filter({ hasText: "Seat confirmation" }).first();
+  const line = box.getByRole("row").filter({ hasText: "Seat confirmation" }).first(); // a row of the tab's one table (#1610)
 
   // no reason: nothing is changed
   await line.getByRole("button", { name: "Change" }).click();
@@ -144,6 +146,7 @@ test("4. a fee line is changed in place: review, confirm, a reversal and a new l
   }
   await page.goto(`/fees?year=2027-28&q=${TAG}M`);
   await expect(row(page, `${TAG}M`)).toContainText(/₹18,000/);
+  await context.close();
 });
 
 test("5. the year switch is a segmented control; % collected by grade carries its band", async ({ page }) => {

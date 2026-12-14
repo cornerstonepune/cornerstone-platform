@@ -3,7 +3,7 @@ import { ActionAnchor } from "@/components/ui/action";
 import type { FormStatus } from "@/lib/joining-form";
 import type { FamilyLine } from "./data";
 
-/** The Families "Joining form" cell (ADR 0231): per child, signed, how far, or not asked yet; Send/Remind opens the parent's
+/** The Families "Joining form" cell (ADR 0234): per child, signed, how far, or not asked yet; Send/Remind opens the parent's
  *  WhatsApp with the sign-in link through `joining/<child>`. */
 export function JoiningCell({ f, joining, here, dayMon }: { f: FamilyLine; joining: Map<string, FormStatus>; here: string; dayMon: (iso: string) => string }) {
   return (

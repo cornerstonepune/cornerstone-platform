@@ -132,14 +132,15 @@ def test_desk_chats_are_seen_by_class_never_by_a_parents_phone(school):
     assert _seen(school, None) == (False, [])
 
 
-def test_who_sees_every_class_is_the_schools_rows_coordinator_and_head(school):
-    """Nimish, 7 Dec: "Coordinator and principal only". A new school starts with the coordinator and the head as its
-    readers; a role is a reader by its row and by nothing else, and only while its grant holds today."""
+def test_who_sees_every_class_is_the_schools_rows_coordinator_head_and_founders(school):
+    """Nimish, 7 Dec: "Coordinator and principal only"; widened 14 Dec (ADR 0233 item 16): "founders should have access
+    to everything". A new school starts with the coordinator, the head and the founders as its readers; a role is a
+    reader by its row and by nothing else, and only while its grant holds today."""
     c, t = school["c"], school["tenant"]
     roles = {
         r["role_code"] for r in c.execute("select role_code from desk_reader where tenant_id = %s", (t,))
     }
-    assert roles == {"coordinator", "head"}
+    assert roles == {"coordinator", "head", "founder"}
     c.execute("delete from desk_reader where tenant_id = %s and role_code = 'coordinator'", (t,))
     assert _seen(school, "office") == (False, [])  # the coordinator teaches no class: no reader row, no chat
     c.execute("insert into desk_reader (tenant_id, role_code) values (%s, 'special_educator')", (t,))

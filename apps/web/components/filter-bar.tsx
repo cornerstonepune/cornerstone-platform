@@ -44,8 +44,9 @@ export function FilterBar({
   search,
   keep = {},
   shown = FILTERS_IN_ROW,
-  wrap,
+  wrap: wrapAsked,
   segments,
+  inline,
 }: {
   /** The page's own path. */
   action: string;
@@ -59,8 +60,11 @@ export function FilterBar({
   wrap?: boolean;
   /** A segmented control at the start of the row; more than one: the rest each on a line under it. */
   segments?: Segments | readonly Segments[];
+  /** Several segmented controls side by side in the one row, each under its label, wrapping only when the screen is narrow (instead of one a line). */
+  inline?: boolean;
 }) {
   const form = useRef<HTMLFormElement>(null);
+  const wrap = wrapAsked || inline; // side-by-side controls wrap on a narrow screen rather than scroll
   const segs: readonly Segments[] = !segments ? [] : "name" in segments ? [segments as Segments] : (segments as readonly Segments[]);
   const on = [
     ...filters.flatMap((f) =>
@@ -179,7 +183,16 @@ export function FilterBar({
       >
         {Object.entries(keep).map(([k, v]) => (v ? <input key={k} type="hidden" name={k} value={v} /> : null))}
         {segs.map((sg) => (sg.value ? <input key={sg.name} type="hidden" name={sg.name} value={sg.value} /> : null))}
-        {segs[0] ? seg(segs[0]) : null}
+        {inline
+          ? segs.map((sg) => (
+              <div key={sg.name} className="flex min-w-0 max-w-full flex-wrap items-center gap-[var(--space-2)]">
+                <span className="text-[length:var(--text-secondary)] text-[var(--ink-muted)]">{sg.label}</span>
+                {seg(sg)}
+              </div>
+            ))
+          : segs[0]
+            ? seg(segs[0])
+            : null}
         {filters.slice(0, shown).map(drop)}
         {filters.length > shown ? (
           // closed: one button, as tall as the row's dropdowns (stretched to the line). Open (as it stands while one of its filters is on):
@@ -193,8 +206,8 @@ export function FilterBar({
             </div>
           </details>
         ) : null}
-        {segs.length < 2 ? searchBox : null}
-        {segs.slice(1).map((sg, i) => (
+        {segs.length < 2 || inline ? searchBox : null}
+        {(inline ? [] : segs.slice(1)).map((sg, i) => (
           <div key={sg.name} className="flex min-w-0 max-w-full basis-full flex-wrap items-center gap-[var(--space-2)]">
             <span className="text-[length:var(--text-secondary)] text-[var(--ink-muted)]">{sg.label}</span>
             {seg(sg)}

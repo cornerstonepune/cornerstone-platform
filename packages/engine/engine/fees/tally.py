@@ -27,6 +27,7 @@ CREDIT = (
 )
 NARRATION = ("transaction remarks", "narration", "description", "particulars", "remarks")
 REFERENCE = ("cheque number", "chq./ref.no.", "chq / ref number", "reference", "ref no.")
+ALERT_BY = "Bank alert e-mail (automatic)"  # loaded_by of the alert reader (alerts.BY)
 DATES = ("%d/%m/%Y", "%d-%m-%Y", "%d-%b-%Y", "%d/%m/%y", "%Y-%m-%d")
 
 
@@ -138,7 +139,18 @@ def load(conn: db.Conn, file_name: str, text: str, *, by: str) -> Loaded:
     `read_statement(text)`; a `fee_bank_statement` row (file_name, from_on/to_on = the first and last line dates,
     loaded_by = `by`); each line into `pii.fee_bank_line` with `on conflict (tenant_id, line_on, amount, narration,
     reference) do nothing` (`already` when it was there). Then `propose(conn, tenant)`."""
-    lines, unread = read_statement(text)
+    return store(conn, file_name, *read_statement(text), by=by)
+
+
+def store(conn: db.Conn, file_name: str, lines: list[BankLine], unread: int, *, by: str) -> Loaded:
+    """`load`'s writing half, shared with the bank's alert e-mails (ADR 0231 item 4): one transaction, one
+    `fee_bank_statement` (file_name, from_on/to_on = the first and last line dates, loaded_by = `by`), each line into
+    `pii.fee_bank_line` (`on conflict ... do nothing`; `already` when it was there), then `accept_claims` and `propose`.
+
+    ADR 0231 item 5, both ways: a line is also `already`, and not stored, when the school holds a line of the other
+    source (an alert line for an upload, an uploaded line for an alert: `fee_bank_statement.loaded_by` = `alerts.BY` or
+    not) with the same amount and `line_on` at most one day apart, where the alert line's reference (6+ characters
+    after trimming, with a digit) is named by the other line's narration or reference."""
     new = 0
     with conn.transaction():
         tenant = db.one(conn, "select id from tenant where slug = %s", (db.tenant_slug(),))["id"]
@@ -149,7 +161,7 @@ def load(conn: db.Conn, file_name: str, text: str, *, by: str) -> Loaded:
             " values (%s, %s, %s, %s, %s) returning id",
             (tenant, file_name, min(dates, default=None), max(dates, default=None), by),
         )["id"]
-        for x in lines:
+        for x in (y for y in lines if not _alert_holds(conn, tenant, statement, y, by == ALERT_BY)):
             got = conn.execute(
                 "insert into pii.fee_bank_line (tenant_id, statement_id, line_on, amount, narration, reference)"
                 " values (%s, %s, %s, %s, %s, %s)"
@@ -177,6 +189,18 @@ def load(conn: db.Conn, file_name: str, text: str, *, by: str) -> Loaded:
         "open": row["open"],
         "accepted": accepted,
     }
+
+
+def _alert_holds(conn: db.Conn, tenant: db.Id, statement: db.Id, x: BankLine, mine: bool) -> bool:
+    rows = conn.execute(
+        "select l.narration, l.reference from pii.fee_bank_line l join fee_bank_statement s on s.id = l.statement_id"
+        " where l.tenant_id = %s and (s.loaded_by = %s) <> %s and s.id <> %s and l.amount = %s"
+        " and abs(l.line_on - %s) <= 1",
+        (tenant, ALERT_BY, mine, statement, x.amount, x.line_on),
+    )
+    xs = (x.narration, x.reference)
+    pairs = [(x.reference, o.values()) if mine else (o["reference"], xs) for o in rows]
+    return any(len(r.strip()) >= 6 and any(_names(r.strip(), t) for t in ts) for r, ts in pairs)
 
 
 def _names(ref: str, text: str | None) -> bool:

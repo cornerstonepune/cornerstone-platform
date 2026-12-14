@@ -1,4 +1,4 @@
-"""The joining form (ADR 0231, `pii.joining_form`): an admission asks the family once; a parent of that family alone saves
+"""The joining form (ADR 0234, `pii.joining_form`): an admission asks the family once; a parent of that family alone saves
 a part, checked against the school's questions (keys, kinds, options, needed answers, a detail when a yes asks for one);
 a later save supersedes, the same save writes nothing; the form is signed only once every part that is not optional is
 saved; staff read each part by its right (everyday with `children`, growing up with `child_health`, home with

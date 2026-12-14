@@ -1,4 +1,4 @@
-# ADR 0231: a joining form replaces the admission Google Form
+# ADR 0234: a joining form replaces the admission Google Form
 
 Status: proposed (built on the recommended option of Nimish's 14 Dec card "Care essentials + optional extras"; his choice and his OK to merge are pending)
 Goal: none — a privacy rule proved by packages/engine/tests/test_joining_form.py and apps/web/tests/u229-joining-form.spec.ts

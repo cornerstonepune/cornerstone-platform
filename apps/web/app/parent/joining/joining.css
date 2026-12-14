@@ -1,4 +1,4 @@
-/* The joining form (ADR 0231): yes/no and choices as big tap targets (radios and ticks, no script); a detail asked only
+/* The joining form (ADR 0234): yes/no and choices as big tap targets (radios and ticks, no script); a detail asked only
    when its yes/no is yes is hidden until then (`data-when`, shown by :has). Tokens only. */
 .jf-steps { display: flex; gap: var(--space-1); }
 .jf-steps i { flex: 1; height: var(--space-1); border-radius: var(--radius-pill); background: var(--line); }

@@ -8,7 +8,7 @@ import { siteUrl } from "@/lib/site-url";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** The Families row's "Send on WhatsApp" for a child's joining form (ADR 0231): staff holding `families` only. Records that
+/** The Families row's "Send on WhatsApp" for a child's joining form (ADR 0234): staff holding `families` only. Records that
  *  the school asked on WhatsApp (`public.joining_form_ask`), then opens the first parent's chat with the school's message
  *  written in (config `joining_form.parts` → `whatsapp`). Nothing is sent from here: the office presses send in WhatsApp.
  *  No parent with a phone, or no site name: back to Families. */

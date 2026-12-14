@@ -11,6 +11,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import postgres from "postgres";
 import { aFeeAccount, forgetFees, type FeeRows } from "./fee-rows";
+import { anOwner } from "./owner";
 import { inventoryRows } from "./inventory-fixtures";
 
 test.describe.configure({ mode: "serial" });
@@ -48,7 +49,8 @@ test("1. the desk's Needs a check tag lists the family that needs a check, and i
   await expect(here).toContainText(`Riya${TAG}`);
 });
 
-test("2. Change reverses the line and adds the new amount with the comment; a comment and a review are required", async ({ page }) => {
+test("2. Change reverses the line and adds the new amount with the comment; a comment and a review are required", async ({ browser }) => {
+  const { context, page } = await anOwner(sql, browser, TAG); // changing a fee line is the founders' (ADR 0228 amendment)
   await page.goto(`/fees/${f.family}`);
   const row = owedRow(page);
   await row.getByRole("button", { name: "Change" }).click();
@@ -77,6 +79,7 @@ test("2. Change reverses the line and adds the new amount with the comment; a co
   const [after] = await sql<{ n: number }[]>`select count(*)::int as n from fee_charge where family_id = ${f.family}`;
   expect(after.n).toBe(before.n + 2);
   await expect(page.getByText(/₹2,18,500/).first()).toBeVisible(); // balance 2,11,000 + 7,500
+  await context.close();
 });
 
 test("3. Mark checked needs a comment, then closes the check and the desk stops listing the family", async ({ page }) => {

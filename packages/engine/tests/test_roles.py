@@ -62,6 +62,10 @@ WEB_WRITES = {
     "public.club": {"INSERT", "UPDATE"},
     "public.club_session": {"INSERT", "UPDATE"},
     "public.club_place": {"INSERT"},
+    # the school edits its ticket levels and types in Setup (ADR 0233); a ticket and its story are written by the engine
+    # and the two doors below, never by the site
+    "public.ticket_level": {"INSERT", "UPDATE"},
+    "public.ticket_type": {"INSERT", "UPDATE"},
     # a class's word on a skill is said through `say_taught` (goals/t1-topics-are-operations.yaml), never written
 }
 # Every function of ours the website calls: signing a paper off, settling one answer, a roll in its order, a name, a
@@ -85,14 +89,21 @@ WEB_CALLS = {
     "wa_link_number_end",  # the last four digits a sign-in link is for, shown before the press (ADR 0164 item 7)
     "open_wa_link",  # spends a WhatsApp sign-in link, returns its parent and their phone (ADR 0164 item 8)
     "my_ticket_classes",  # the classes whose desk chats a member of staff may see (ADR 0147)
+    # parent tickets (ADR 0233): the tickets and a story a member of staff may see, and the desk's two changes
+    "my_tickets",
+    "ticket_story",
+    "ticket_set_type",
+    "ticket_set_level",
+    "ticket_dashboard",  # how the school is doing on tickets, kept to the caller's classes (ADR 0233 item 14)
+    "ticket_dashboard_totals",
     "fee_correct_charge",  # the office corrects a fee line: reversal + the same line again (ADR 0158 item 8)
     "fee_agree",  # an agreed fee and its own instalments for a child's year, by someone holding `fee_terms` (ADR 0228)
     "parent_fee_terms",  # a parent reads their own children's agreed fees, never the reason (ADR 0228)
-    "parent_joining_form",  # a parent reads their own child's joining form (ADR 0231)
-    "parent_joining_form_save",  # a parent saves a part of it or signs it, checked against the school's questions (ADR 0231)
-    "joining_form_of",  # staff read a child's joining form, each part by its right, logged (ADR 0231)
-    "joining_form_status",  # the office sees who was asked and how far each family got, never answers (ADR 0231)
-    "joining_form_ask",  # the office asks a family for the form, or notes it opened their WhatsApp chat (ADR 0231)
+    "parent_joining_form",  # a parent reads their own child's joining form (ADR 0234)
+    "parent_joining_form_save",  # a parent saves a part of it or signs it, checked against the school's questions (ADR 0234)
+    "joining_form_of",  # staff read a child's joining form, each part by its right, logged (ADR 0234)
+    "joining_form_status",  # the office sees who was asked and how far each family got, never answers (ADR 0234)
+    "joining_form_ask",  # the office asks a family for the form, or notes it opened their WhatsApp chat (ADR 0234)
     "fee_due_steps",  # a family's payments split over its fee years, oldest charge first; reads only (ADR 0161)
     # daycare and payment claims (ADR 0159): one rule each, called by the parent's page and the office's desk alike
     "care_book",
