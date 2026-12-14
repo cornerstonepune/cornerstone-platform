@@ -18,8 +18,9 @@ function routes(dir = APP, base = ""): string[] {
     const p = path.join(dir, f);
     if (statSync(p).isDirectory()) {
       // the API is not a page; sign-in is the way in, not a destination of the bar; /parent is the parent console, its own site with its own
-      // tabs (ADR 0190), never reached from the staff bar
-      if (f === "api" || f === "login" || (f === "parent" && dir === APP)) continue;
+      // tabs (ADR 0190), never reached from the staff bar; /pay/<token> is a parent's pay link, opened from WhatsApp with no sign-in
+      // (ADR 0227; tests/u226-pay-link.spec.ts opens it)
+      if (f === "api" || f === "login" || ((f === "parent" || f === "pay") && dir === APP)) continue;
       const seg = f.startsWith("(") && f.endsWith(")") ? "" : `/${f}`;
       out.push(...routes(p, base + seg));
     } else if (f === "page.tsx") out.push(base || "/");

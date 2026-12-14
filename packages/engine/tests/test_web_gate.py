@@ -47,6 +47,10 @@ PARENT_OPEN_PAGES = {"app/login/parent/page.tsx"}
 PARENT_OPEN_ROUTES = {"app/login/parent/open/route.ts"}
 PARENT_OPEN_ACTIONS = {"app/login/parent/actions.ts::openParentPage", "app/parent/actions.ts::signOutParent"}
 BY_WA_LINK = re.compile(r"\bopenWaLink\(")
+# The pay link page (ADR 0227): open to anyone holding the link, never a session; its parent is only the one the link's
+# hash gives back (`pii.pay_link_parent`), and with none it shows the ended page.
+PAY_LINK_PAGES = {"app/pay/[token]/page.tsx"}
+BY_PAY_LINK = re.compile(r"\bpii\.pay_link_parent\(")
 
 pytestmark = pytest.mark.skipif(not WEB.exists(), reason="the website is not beside the engine here")
 
@@ -69,7 +73,14 @@ def _unchecked(name, open_ones):
 
 
 def test_every_page_checks_who_is_asking():
-    assert _unchecked("page.tsx", OPEN_PAGES | PARENT_OPEN_PAGES) == []
+    assert _unchecked("page.tsx", OPEN_PAGES | PARENT_OPEN_PAGES | PAY_LINK_PAGES) == []
+    for page in sorted(
+        PAY_LINK_PAGES
+    ):  # open to anyone holding the link: its parent only through the link's hash
+        if (WEB / page).exists():
+            assert BY_PAY_LINK.search((WEB / page).read_text()), (
+                f"{page} is open to anyone and checks no pay link"
+            )
 
 
 def test_every_route_checks_who_is_asking():

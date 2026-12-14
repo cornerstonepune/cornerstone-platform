@@ -6,12 +6,14 @@ payment clearing the oldest charge first. A
 family with an open `fee_check` is held back: the office has not confirmed its lines yet. Names and phones are read for
 the message only and never printed or logged; the command prints counts."""
 
+import hashlib
+import secrets
 from dataclasses import dataclass
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 from html import escape
 from typing import TypedDict
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit
 
 from engine.core import db, settings
 from engine.fees.charges import LIVE
@@ -71,7 +73,9 @@ def rupees(amount: Decimal) -> str:
     return ("-" if whole < 0 else "") + "₹" + ",".join([*groups, tail])
 
 
-def message(parent_first_name: str, children: list[str], lines: list[Line], due: Decimal) -> str:
+def message(
+    parent_first_name: str, children: list[str], lines: list[Line], due: Decimal, pay_link: str | None = None
+) -> str:
     """The message, plain text, in this order (dates written as '30 Nov 2026', amounts with `rupees`):
 
         Hello <parent first name>,
@@ -87,6 +91,8 @@ def message(parent_first_name: str, children: list[str], lines: list[Line], due:
             be glad to help.                              (one line)
         Warm regards,
         Cornerstone School office
+
+    With `pay_link`, one more line 'Pay here by UPI or bank transfer: <link>' sits just before 'Warm regards,' (ADR 0227).
 
     Lines joined with '\\n'. No other words: no 'paid so far' (the 2026-27 load holds unpaid lines only, ADR 0158;
     Nimish 7 Dec 2026); never the word 'teacher'."""
@@ -112,6 +118,7 @@ def message(parent_first_name: str, children: list[str], lines: list[Line], due:
             "",
             "Please pay the balance at the earliest. If anything is unclear or you need help, just reply here and we "
             "will be glad to help.",
+            *([f"Pay here by UPI or bank transfer: {pay_link}"] if pay_link else []),
             "Warm regards,",
             "Cornerstone School office",
         ]
@@ -175,27 +182,58 @@ class FamilyReminder(TypedDict):
     state: str  # "due" | "held" | "nothing due" | "no phone"
     due: Decimal
     reminders: list[Reminder]
+    pay_links: bool  # the school's `fees.pay_link` switch is on
 
 
-def family(conn: db.Conn, family_id: str, *, by: str) -> FamilyReminder:
+def _site(site: str | None) -> str | None:
+    """The site's address for a pay link: https, or http on a developer's own machine; trailing '/' dropped."""
+    if not site:
+        return None
+    u = urlsplit(site)
+    if not u.hostname or (
+        u.scheme != "https" and not (u.scheme == "http" and u.hostname in ("localhost", "127.0.0.1"))
+    ):
+        return None
+    return site.rstrip("/")
+
+
+def family(
+    conn: db.Conn, family_id: str, *, by: str, pay_link_for: int | None = None, site: str | None = None
+) -> FamilyReminder:
     """One family's reminder as the desk asks for it: the same rules as `reminders()` (due today, held while a fee_check
-    is open, one message per parent with a phone). A family that is not of this school raises LookupError."""
+    is open, one message per parent with a phone). A family that is not of this school raises LookupError.
+
+    `pay_links` says whether config `fees.pay_link.on` is true. When it is, `pay_link_for` (the position of one reminder)
+    and an https `site` make that parent's pay link (`pii.office_pay_link`; only the token's sha-256 is kept) and that
+    parent's text and wa_link carry `<site>/pay/<token>`. The token is never logged or returned apart from the message."""
     today = settings.school_today(conn)
+    switch = settings.config(conn, "fees.pay_link", {})
+    on = isinstance(switch, dict) and switch.get("on") is True  # only a JSON true, as the database reads it
     found = _dues(conn, today, family_id)
     if not found:
         raise LookupError(family_id)
     due = max(Decimal(found[0]["due"]), Decimal(0))
     if due == 0:
-        return FamilyReminder(state="nothing due", due=due, reminders=[])
+        return FamilyReminder(state="nothing due", due=due, reminders=[], pay_links=on)
     if found[0]["held"]:
-        return FamilyReminder(state="held", due=due, reminders=[])
-    made = _family_reminders(conn, family_id, due, today, by)
-    return FamilyReminder(state="due" if made else "no phone", due=due, reminders=made)
+        return FamilyReminder(state="held", due=due, reminders=[], pay_links=on)
+    base = _site(site) if on and pay_link_for is not None else None
+    made = _family_reminders(conn, family_id, due, today, by, link_for=pay_link_for, site=base)
+    return FamilyReminder(state="due" if made else "no phone", due=due, reminders=made, pay_links=on)
 
 
-def _family_reminders(conn: db.Conn, family: str, due: Decimal, today: date, by: str) -> list[Reminder]:
+def _family_reminders(
+    conn: db.Conn,
+    family: str,
+    due: Decimal,
+    today: date,
+    by: str,
+    *,
+    link_for: int | None = None,
+    site: str | None = None,
+) -> list[Reminder]:
     parents = conn.execute(
-        "select pp.first_name, pp.phone from parent p join pii.parent pp on pp.parent_id = p.id"
+        "select p.id, p.tenant_id, pp.first_name, pp.phone from parent p join pii.parent pp on pp.parent_id = p.id"
         " where p.family_id = %s and pp.phone is not null and pp.phone <> '' order by p.created_at, p.id",
         (family,),
     ).fetchall()
@@ -206,8 +244,16 @@ def _family_reminders(conn: db.Conn, family: str, due: Decimal, today: date, by:
         first for _, first in dict.fromkeys((i, ln.child) for i, ln in zip(ids, lines) if i is not None)
     ]
     made = []
-    for p in parents:
-        text = message(p["first_name"], children, lines, due)
+    for i, p in enumerate(parents):
+        link = None
+        if site and i == link_for:
+            token = secrets.token_urlsafe(32)
+            conn.execute(
+                "select pii.office_pay_link(%s, %s, %s, %s)",
+                (p["tenant_id"], p["id"], hashlib.sha256(token.encode()).hexdigest(), by),
+            )
+            link = f"{site}/pay/{token}"
+        text = message(p["first_name"], children, lines, due, link)
         link = f"https://wa.me/{COUNTRY}{p['phone']}?text={quote(text, safe='')}"
         made.append(Reminder(family, p["first_name"], p["phone"], due, text, link))
     return made
