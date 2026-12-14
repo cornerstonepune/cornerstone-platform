@@ -29,13 +29,16 @@ class Read(TypedDict):
     skipped: str  # why nothing was read ('' when it ran)
     read: int  # messages the search found
     unsigned: int  # no signature that verifies for a domain in fees.alerts.senders
-    unread: int  # signed, but not a credit alert in a format we know
+    unread: int  # signed, but not a credit alert to the school's account in a format we know
+    failed: int  # a message that could not be fetched or read at all (it waits for the next run)
     new: int  # lines not held before
     already: int  # lines an earlier read or an upload already holds
     accepted: int  # parents' claims these lines accepted by themselves (ADR 0229)
 
 
-Reader = Callable[[bytes], tally.BankLine | None]
+Reader = Callable[
+    [bytes, str], tally.BankLine | None
+]  # (raw message, the school's account as the bank masks it)
 DnsFunc = Callable[..., bytes | None]
 
 
@@ -48,7 +51,7 @@ def signed_by(
     exact). None when there is none. Every `DKIM-Signature` header is tried, in order
     (`dkim.DKIM(raw).verify(idx=i, dnsfunc=dnsfunc)`); a signature that raises (a malformed header, a DNS failure)
     counts as not verifying. The From line is never read. (ADR 0231 item 2: a bank customer's own genuine alert,
-    forwarded, is not the school's.)"""
+    forwarded, is not the school's.) Never raises: a message dkimpy or the address parser cannot read gives None."""
     raise NotImplementedError
 
 
@@ -57,12 +60,13 @@ def signed_by(
 FORMATS: list[Reader] = []
 
 
-def read_alert(raw: bytes) -> tally.BankLine | None:
+def read_alert(raw: bytes, account: str) -> tally.BankLine | None:
     """The credit in `raw`, by the first of `FORMATS` that reads it; None when none does. A format returns None for a
-    debit, for a message it does not recognise, and when the date, the amount (> 0), or a reference with a digit is
-    missing."""
+    debit or an advice, for a message it does not recognise, when the school's `account` (as the bank masks it) is not
+    the account credited, and when the date, the amount (> 0), or the full UTR is missing. It reads only the signed
+    body, and a message with two amounts or two UTRs is None."""
     for f in FORMATS:
-        line = f(raw)
+        line = f(raw, account)
         if line is not None:
             return line
     return None
@@ -73,9 +77,11 @@ def run(
 ) -> Read:
     """Read the mailbox once (the school is `db.tenant_slug()`'s).
 
-    Nothing is read, and `skipped` says why, when: config `fees.alerts` is missing, its `on` is not true, its `senders`
-    or its `to` is empty, or `mail` is None ("no mailbox token"). Otherwise every id of `mail.ids(QUERY)`:
-    `signed_by(raw, senders, to, dnsfunc)` (None → `unsigned`), then `reader(raw)` (None → `unread`). The lines found go to
+    Nothing is read, and `skipped` says why, when: config `fees.alerts` is missing, its `on` is not true, its `senders`,
+    its `to` or its `account` is empty, or `mail` is None ("no mailbox token"). Otherwise every id of
+    `mail.ids(QUERY)`: `signed_by(raw, senders, to, dnsfunc)` (None → `unsigned`), then `reader(raw, account)` (None →
+    `unread`). One message never stops the others: whatever `mail.raw`, `signed_by` or `reader` raises for a message
+    counts it `failed` and the run goes on (the exception's text is never printed: it can quote a header). The lines found go to
     `tally.store(conn, f"Bank alerts {today}", lines, 0, by=BY)` (today by the school's clock, Asia/Kolkata), only when
     there is at least one: a run that finds nothing writes nothing. `new`, `already` and `accepted` come from it."""
     raise NotImplementedError

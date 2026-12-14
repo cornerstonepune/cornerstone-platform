@@ -17,7 +17,7 @@ TIMEOUT_S = 20
 ENV = ("ALERTS_GMAIL_CLIENT_ID", "ALERTS_GMAIL_CLIENT_SECRET", "ALERTS_GMAIL_TOKEN")
 
 
-@dataclass(frozen=True)
+@dataclass
 class Gmail:
     client_id: str
     client_secret: str
@@ -26,7 +26,9 @@ class Gmail:
 
     def ids(self, query: str) -> list[str]:
         """Every message id the mailbox's search `query` finds, all pages (Gmail's `messages.list`, `q=query`,
-        `pageToken`). An access token is fetched once per call from `TOKEN_URL` (grant_type=refresh_token). Any answer
+        `pageToken`). An access token is fetched from `TOKEN_URL` (grant_type=refresh_token) once per `Gmail` object
+        and reused by `ids` and `raw` until it is within a minute of its `expires_in` (one sign-in per run, not one
+        per message). Any answer
         that is not 200 raises `GmailError` naming only the step and the status, never the body."""
         raise NotImplementedError
 

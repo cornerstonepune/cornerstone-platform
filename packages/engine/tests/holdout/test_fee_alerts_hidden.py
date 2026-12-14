@@ -25,7 +25,17 @@ def school(monkeypatch):
         c.execute(
             "insert into config (tenant_id, key, value) values (%s, 'fees.alerts', %s)"
             " on conflict (tenant_id, key) do update set value = excluded.value",
-            (s["tenant"], Jsonb({"on": True, "senders": [fee_alert.BANK], "to": [fee_alert.SCHOOL]})),
+            (
+                s["tenant"],
+                Jsonb(
+                    {
+                        "on": True,
+                        "senders": [fee_alert.BANK],
+                        "to": [fee_alert.SCHOOL],
+                        "account": fee_alert.ACCOUNT,
+                    }
+                ),
+            ),
         )
         yield c, s
         c.rollback()
@@ -90,7 +100,10 @@ def test_empty_senders_reads_nothing(school):
     c, s = school
     c.execute(
         "update config set value = %s where tenant_id = %s and key = 'fees.alerts'",
-        (Jsonb({"on": True, "senders": [], "to": [fee_alert.SCHOOL]}), s["tenant"]),
+        (
+            Jsonb({"on": True, "senders": [], "to": [fee_alert.SCHOOL], "account": fee_alert.ACCOUNT}),
+            s["tenant"],
+        ),
     )
     got = go(c, s, fee_alert.signed(fee_alert.a_message("CREDIT"), s["pem"]))
     assert got["skipped"] and n_lines(c, s) == 0
@@ -163,7 +176,74 @@ def test_no_to_in_config_reads_nothing(school):
     c, s = school
     c.execute(
         "update config set value = %s where tenant_id = %s and key = 'fees.alerts'",
-        (Jsonb({"on": True, "senders": [fee_alert.BANK]}), s["tenant"]),
+        (Jsonb({"on": True, "senders": [fee_alert.BANK], "account": fee_alert.ACCOUNT}), s["tenant"]),
     )
     got = go(c, s, fee_alert.signed(fee_alert.a_message("CREDIT"), s["pem"]))
     assert got["skipped"] and n_lines(c, s) == 0
+
+
+def test_no_account_in_config_reads_nothing(school):
+    c, s = school
+    c.execute(
+        "update config set value = %s where tenant_id = %s and key = 'fees.alerts'",
+        (Jsonb({"on": True, "senders": [fee_alert.BANK], "to": [fee_alert.SCHOOL]}), s["tenant"]),
+    )
+    got = go(c, s, fee_alert.signed(fee_alert.a_message("CREDIT"), s["pem"]))
+    assert got["skipped"] and n_lines(c, s) == 0
+
+
+def test_a_signed_credit_to_another_account_is_unread(school):
+    """ADR 0231 item 3: bank-signed and addressed to the school, but crediting someone else's account."""
+    c, s = school
+    got = go(c, s, fee_alert.signed(fee_alert.a_message("CREDIT", account="XX9999"), s["pem"]))
+    assert (got["unread"], got["new"]) == (1, 0)
+
+
+def test_a_malformed_message_does_not_stop_the_others(school):
+    c, s = school
+    bad = b"To : x\r\nFrom: someone\r\nSubject: hi\r\n\r\nCREDIT\r\n"
+    good = fee_alert.signed(fee_alert.a_message("CREDIT"), s["pem"])
+    got = go(c, s, bad, good)
+    assert got["new"] == 1 and got["read"] == 2
+
+
+class FlakyBox(fee_alert.Box):
+    def raw(self, message_id: str) -> bytes:
+        if message_id == "m0":
+            raise RuntimeError("gone between list and get")
+        return super().raw(message_id)
+
+
+def test_a_message_that_cannot_be_fetched_waits_and_the_rest_go_on(school):
+    c, s = school
+    good = fee_alert.signed(fee_alert.a_message("CREDIT"), s["pem"])
+    got = alerts.run(
+        c,
+        FlakyBox(b"whatever", good),
+        dnsfunc=fee_alert.dns({fee_alert.BANK: s["txt"]}),
+        reader=fee_alert.a_reader(ON, "25000.00", UTR),
+    )
+    assert (got["failed"], got["new"]) == (1, 1)
+
+
+def test_statement_first_then_the_alert_is_already(school):
+    """Item 5 both ways: the upload came before the alert was read (the switch's first day, a token outage)."""
+    c, s = school
+    tally.load(c, "j.csv", fee_bank.statement(("14/06/2027", "25,000.00", f"UPI/{UTR}/X", "")), by="t")
+    got = go(c, s, fee_alert.signed(fee_alert.a_message("CREDIT"), s["pem"]), on=date(2027, 6, 15))
+    assert (got["new"], got["already"]) == (0, 1)
+    assert n_lines(c, s) == 1
+
+
+def test_a_short_alert_reference_hides_nothing(school):
+    c, s = school
+    alerts.run(
+        c,
+        fee_alert.Box(fee_alert.signed(fee_alert.a_message("CREDIT"), s["pem"])),
+        dnsfunc=fee_alert.dns({fee_alert.BANK: s["txt"]}),
+        reader=fee_alert.a_reader(ON, "25000.00", "X1"),
+    )
+    got = tally.load(
+        c, "j.csv", fee_bank.statement(("15/06/2027", "25,000.00", "NEFT X1 OTHER PARENT", "")), by="t"
+    )
+    assert got["new"] == 1

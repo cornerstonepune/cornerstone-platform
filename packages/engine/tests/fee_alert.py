@@ -31,16 +31,19 @@ def a_key() -> tuple[bytes, bytes]:
 
 
 SCHOOL = "accounts@school.example"  # the inbox the bank alerts for the school's account
+ACCOUNT = "XX1234"  # the school's account as the bank masks it
 
 
-def a_message(body: str, *, sender: str = f"alerts@{BANK}", to: str = SCHOOL) -> bytes:
+def a_message(
+    body: str, *, sender: str = f"alerts@{BANK}", to: str = SCHOOL, account: str = ACCOUNT
+) -> bytes:
     m = EmailMessage()
     m["From"] = sender
     m["To"] = to
     m["Subject"] = "Transaction alert"
     m["Date"] = "Mon, 14 Jun 2027 10:00:00 +0530"
     m["Message-ID"] = "<made-up@bank.example>"
-    m.set_content(body)
+    m.set_content(f"{body}\nA/c {account}")
     return m.as_bytes().replace(b"\n", b"\r\n")
 
 
@@ -65,10 +68,11 @@ def dns(records: dict[str, bytes]):
 
 
 def a_reader(on: date, amount: str, reference: str):
-    """A stand-in for the bank's format (the real one waits for a sample): reads any message whose body says CREDIT."""
+    """A stand-in for the bank's format (the real one waits for a sample): reads any message whose body says CREDIT
+    and names the school's account."""
 
-    def read(raw: bytes) -> tally.BankLine | None:
-        if b"CREDIT" not in raw:
+    def read(raw: bytes, account: str) -> tally.BankLine | None:
+        if b"CREDIT" not in raw or f"A/c {account}".encode() not in raw:
             return None
         return tally.BankLine(on, Decimal(amount), f"UPI/{reference}/made-up", reference)
 

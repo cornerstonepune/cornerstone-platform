@@ -185,9 +185,10 @@ def store(conn: db.Conn, file_name: str, lines: list[BankLine], unread: int, *, 
     `pii.fee_bank_line` (`on conflict ... do nothing`; `already` when it was there), then `accept_claims` and `propose`.
     `load` becomes `store(conn, file_name, *read_statement(text), by=by)`.
 
-    ADR 0231 item 5: a line is also `already`, and not stored, when the school holds a line written by the alert reader
-    (`fee_bank_statement.loaded_by` = `alerts.BY`) with the same amount, `line_on` at most one day apart, whose
-    reference `_names` this line's narration or reference."""
+    ADR 0231 item 5, both ways: a line is also `already`, and not stored, when the school holds a line of the other
+    source (an alert line for an upload, an uploaded line for an alert: `fee_bank_statement.loaded_by` = `alerts.BY` or
+    not) with the same amount and `line_on` at most one day apart, where the alert line's reference (6+ characters
+    after trimming, with a digit) is named by the other line's narration or reference."""
     raise NotImplementedError
 
 

@@ -30,7 +30,12 @@ def switch(c, s, on: bool = True, senders: tuple[str, ...] = (fee_alert.BANK,)) 
     c.execute(
         "insert into config (tenant_id, key, value) values (%s, 'fees.alerts', %s)"
         " on conflict (tenant_id, key) do update set value = excluded.value",
-        (s["tenant"], Jsonb({"on": on, "senders": list(senders), "to": [fee_alert.SCHOOL]})),
+        (
+            s["tenant"],
+            Jsonb(
+                {"on": on, "senders": list(senders), "to": [fee_alert.SCHOOL], "account": fee_alert.ACCOUNT}
+            ),
+        ),
     )
 
 
@@ -121,3 +126,11 @@ def test_a_customers_own_alert_is_not_the_schools(school):
     switch(c, s)
     got = run(c, s, fee_alert.signed(fee_alert.a_message("CREDIT", to="parent@home.example"), s["pem"]))
     assert (got["unsigned"], got["new"]) == (1, 0)
+
+
+def test_an_alert_for_another_account_creates_nothing(school):
+    """Done when 3: signed, addressed to the school, but not a credit to the school's own account."""
+    c, s = school
+    switch(c, s)
+    got = run(c, s, fee_alert.signed(fee_alert.a_message("CREDIT", account="XX9999"), s["pem"]))
+    assert (got["unread"], got["new"]) == (1, 0)

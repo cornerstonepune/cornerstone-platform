@@ -38,9 +38,11 @@ alerts gives the line within minutes and costs nothing.
    (`file_name` "Bank alerts <date>", `loaded_by` "Bank alert e-mail (automatic)"), each line into `pii.fee_bank_line`,
    then `accept_claims` and `propose` exactly as for an upload (ADR 0229). A run that finds nothing writes nothing. The
    same alert read twice is the same line (the table's unique key).
-5. **The statement later is not a second line.** When the office uploads a statement, a credit whose amount is an
-   alert line's, dated within a day of it, and which names that alert line's reference, is counted `already`, not
-   stored again.
+5. **One credit, one line, whichever comes first.** A statement credit whose amount is an alert line's, dated within a
+   day of it, and which names that alert line's reference (6+ characters with a digit), is counted `already`, not
+   stored again; and the same the other way round, for an alert read after the statement was uploaded (the switch's
+   first day, a token outage). One message that cannot be fetched or read never stops the run (`failed`); its error
+   text is never printed, since the Actions log is public.
 6. **When it runs.** A scheduled workflow every 15 minutes runs `engine fees read-alerts` on the engine server (the
    `care-carry.yml` pattern, group `engine-server`). It prints counts only (`read`, `unsigned`, `unread`, `new`,
    `accepted`), never a name, amount or reference. A switch, config `fees.alerts.on`, stays off until Nimish's OK.

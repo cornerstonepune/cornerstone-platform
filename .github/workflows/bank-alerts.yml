@@ -35,6 +35,9 @@ jobs:
         env:
           HOST: "${{ secrets.LIGHTSAIL_HOST }}"
         run: |
+          # stderr stays on the server's side of the pipe: a traceback can quote a header (a name, an address), and this
+          # repository's Actions logs are public. A failure prints its exit code only.
           out=$(ssh -n -i ~/.ssh/server -o ConnectTimeout=15 -o ServerAliveInterval=30 "ubuntu@$HOST" \
-            "sudo docker exec deploy-engine-1 engine fees read-alerts") || { rc=$?; echo "$out"; exit $rc; }
+            "sudo docker exec deploy-engine-1 engine fees read-alerts 2>/dev/null") \
+            || { rc=$?; echo "::error::read-alerts failed (exit $rc); its error stays on the server"; exit $rc; }
           echo "$out"
