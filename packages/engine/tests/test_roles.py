@@ -88,11 +88,11 @@ WEB_CALLS = {
     "fee_correct_charge",  # the office corrects a fee line: reversal + the same line again (ADR 0158 item 8)
     "fee_agree",  # an agreed fee and its own instalments for a child's year, by someone holding `fee_terms` (ADR 0228)
     "parent_fee_terms",  # a parent reads their own children's agreed fees, never the reason (ADR 0228)
-    "parent_joining_form",  # a parent reads their own child's joining form (ADR 0229)
-    "parent_joining_form_save",  # a parent saves a part of it or signs it, checked against the school's questions (ADR 0229)
-    "joining_form_of",  # staff read a child's joining form, each part by its right, logged (ADR 0229)
-    "joining_form_status",  # the office sees who was asked and how far each family got, never answers (ADR 0229)
-    "joining_form_ask",  # the office asks a family for the form, or notes it opened their WhatsApp chat (ADR 0229)
+    "parent_joining_form",  # a parent reads their own child's joining form (ADR 0231)
+    "parent_joining_form_save",  # a parent saves a part of it or signs it, checked against the school's questions (ADR 0231)
+    "joining_form_of",  # staff read a child's joining form, each part by its right, logged (ADR 0231)
+    "joining_form_status",  # the office sees who was asked and how far each family got, never answers (ADR 0231)
+    "joining_form_ask",  # the office asks a family for the form, or notes it opened their WhatsApp chat (ADR 0231)
     "fee_due_steps",  # a family's payments split over its fee years, oldest charge first; reads only (ADR 0161)
     # daycare and payment claims (ADR 0159): one rule each, called by the parent's page and the office's desk alike
     "care_book",

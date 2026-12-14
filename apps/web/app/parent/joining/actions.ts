@@ -15,7 +15,7 @@ function refusalOf(e: unknown): string | null {
   return null;
 }
 
-/** One part of the joining form, as the page posted it (ADR 0229): each of the part's questions read from the form by its
+/** One part of the joining form, as the page posted it (ADR 0231): each of the part's questions read from the form by its
  *  kind (a yes/no as true/false, a list of ticks, else the words), then `pii.parent_joining_form_save`. On to the next part,
  *  or the signature after the last; back to the same part with `?refused=` when the database refuses. */
 export async function savePart(form: FormData): Promise<void> {
