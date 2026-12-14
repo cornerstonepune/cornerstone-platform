@@ -157,6 +157,7 @@ def load(conn: db.Conn, file_name: str, text: str, *, by: str) -> Loaded:
                 (tenant, statement, x.line_on, x.amount, x.narration, x.reference),
             ).fetchone()
             new += got is not None
+        accepted = accept_claims(conn, tenant)
         propose(conn, tenant)
         row = db.one(
             conn,
@@ -174,6 +175,7 @@ def load(conn: db.Conn, file_name: str, text: str, *, by: str) -> Loaded:
         "unread": unread,
         "proposed": row["proposed"],
         "open": row["open"],
+        "accepted": accepted,
     }
 
 
@@ -193,7 +195,51 @@ def accept_claims(conn: db.Conn, tenant: db.Id) -> int:
     of the school holds the same reference (btrim, any case). Then `payment_claim_decide(tenant, claim, true, line
     amount, null, AUTO)` and one `fee_bank_match (tenant, line, that payment, matched_by = AUTO)`. → claims accepted.
     `load` calls it before `propose`, inside its transaction, and reports the count as `accepted`."""
-    raise NotImplementedError
+    lines = conn.execute(
+        "select id, amount, narration, reference from pii.fee_bank_line l where tenant_id = %s"
+        " and proposed_payment_id is null and not exists (select 1 from fee_bank_match m where m.line_id = l.id)"
+        " order by line_on, id",
+        (tenant,),
+    ).fetchall()
+    claims = conn.execute(
+        "select id, amount, btrim(reference) as ref from pii.payment_claim where tenant_id = %s"
+        " and status = 'submitted' and length(btrim(reference)) >= 6",
+        (tenant,),
+    ).fetchall()
+    named = {
+        line["id"]: [
+            c for c in claims if _names(c["ref"], line["narration"]) or _names(c["ref"], line["reference"])
+        ]
+        for line in lines
+    }
+    accepted = 0
+    for line in lines:
+        if len(named[line["id"]]) != 1:
+            continue
+        claim = named[line["id"]][0]
+        if (
+            claim["amount"] != line["amount"]
+            or sum(c["id"] == claim["id"] for n in named.values() for c in n) != 1
+        ):
+            continue
+        if conn.execute(
+            "select 1 from fee_payment p where p.tenant_id = %s and p.route in ('transfer', 'cheque') and "
+            + _STANDING
+            + " and lower(btrim(p.reference)) = lower(%s)",
+            (tenant, claim["ref"]),
+        ).fetchone():
+            continue
+        payment = db.one(
+            conn,
+            "select payment_claim_decide(%s, %s, true, %s, null, %s) as id",
+            (tenant, claim["id"], line["amount"], AUTO),
+        )["id"]
+        conn.execute(
+            "insert into fee_bank_match (tenant_id, line_id, payment_id, matched_by) values (%s, %s, %s, %s)",
+            (tenant, line["id"], payment, AUTO),
+        )
+        accepted += 1
+    return accepted
 
 
 AUTO = "Bank line + parent claim (automatic)"
