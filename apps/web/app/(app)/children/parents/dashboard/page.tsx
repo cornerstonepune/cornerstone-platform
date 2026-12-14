@@ -84,7 +84,7 @@ export default async function TicketDashboard({ searchParams }: Props) {
     <Screen stage="Children" title="Parent tickets: how we're doing" purpose="Which parent messages take longest, where deadlines are missed, and whether it is getting better. Pick a period and how to group." next={null}>
       <StatTiles label="Parent tickets" stats={stats} />
       <Section title={`By ${GROUP_WORDS[by].toLowerCase()}`} count={shown.length} why={why} label="Parent ticket numbers">
-        <FilterBar action={HERE} filters={[]} segments={segments} />
+        <FilterBar action={HERE} filters={[]} segments={segments} inline />
         {shown.length ? (
           <DataTable label={`Parent tickets by ${GROUP_WORDS[by].toLowerCase()}`} columns={cols} rows={shown} rowKey={(r) => r.group_key} limit={shown.length} wide />
         ) : (

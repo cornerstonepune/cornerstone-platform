@@ -183,7 +183,11 @@ async function desk(q: Q): Promise<{ body: ReactNode; panel?: ReactNode }> {
   const tagOf = TAGS.find((x) => x === q.tag);
   const isLate = (r: QRow) => !!r.ticket && r.ticket.state === "open" && dueWords(r.ticket, now).late;
   const hasTag = (r: QRow, x: (typeof TAGS)[number]) => (x === "late" ? isLate(r) : r.ticket?.level === Number(x));
-  const shown = tagOf ? inShow.filter((r) => hasTag(r, tagOf)) : inShow;
+  // ONE table, in the order that needs someone first: late (most late first), then reply due soonest, then waiting longest; a chat with no ticket last
+  const dueAt = (r: QRow) => (r.ticket && r.ticket.state === "open" && !r.ticket.replied_at && r.ticket.reply_due ? new Date(r.ticket.reply_due).getTime() : Infinity);
+  const rank = (r: QRow) => (isLate(r) ? 0 : r.ticket ? 1 : 2);
+  const order = (a: QRow, b: QRow) => rank(a) - rank(b) || (dueAt(a) === dueAt(b) ? 0 : dueAt(a) < dueAt(b) ? -1 : 1) || (a.since ?? Infinity) - (b.since ?? Infinity);
+  const shown = [...(tagOf ? inShow.filter((r) => hasTag(r, tagOf)) : inShow)].sort(order);
   const tags = {
     name: "tag",
     label: "Late and level",
@@ -197,26 +201,25 @@ async function desk(q: Q): Promise<{ body: ReactNode; panel?: ReactNode }> {
     return p.size ? `${HERE}?${p}` : HERE;
   };
 
-  // the queue in one group per class, each longest wait first (the engine's order), so an educator of two classes reads each class's parents together
-  const classOf = (r: QRow) => r.labels.map((l) => names.get(l) ?? "").filter(Boolean).join(", ") || "No class yet";
   const mine = (r: QRow, c: Column<QRow>) => c.value(r);
   const owner = (r: QRow) => (r.ticket ? (r.ticket.owner_role ? (roles.get(r.ticket.owner_role) ?? r.ticket.owner_role) : "Class educators") : "—");
   const all: Column<QRow>[] = [
-    { key: "level", width: "11rem", label: "Level", keep: true, status: true, value: (r) => (r.ticket ? levelWords(r.ticket.level, r.ticket.level_label) : "—"), cell: (r) => (r.ticket ? <StatusChip state={levelState(r.ticket.level)} words={levelWords(r.ticket.level, r.ticket.level_label)} compact /> : "—") },
-    { key: "type", width: "9rem", label: "Type", keep: true, value: (r) => r.ticket?.type_label ?? "—", cell: (r) => (r.ticket?.type_code && ["absence", "concern", "grievance"].includes(r.ticket.type_code) ? <TicketChip kind={r.ticket.type_code as TicketKind} /> : (r.ticket?.type_label ?? (r.ticket ? "Not sorted yet" : "—"))) },
-    { key: "due", width: "9rem", label: "Due", keep: true, num: true, value: (r) => (r.ticket ? dueWords(r.ticket, now).words : "—"), cell: (r) => { const d = r.ticket ? dueWords(r.ticket, now) : null; return d ? <span className={d.late ? "whitespace-nowrap font-semibold text-[var(--state-late)]" : "whitespace-nowrap"} data-due={d.late ? "late" : "ok"}>{d.late ? <Icon name="late" size={14} /> : null} {d.words}</span> : "—"; } },
-    { key: "waited", width: "6rem", label: "Waited", keep: true, value: (r) => (r.since == null ? "" : r.state === "waiting" ? waited(r.since, now) : said(r.since, zone).slice(0, -6)), cell: (r) => (r.since != null && r.state === "waiting" && over(r.since) ? <StatusChip state="overdue" words={waited(r.since, now)} compact /> : mine(r, all.find((c) => c.key === "waited")!)) },
+    { key: "level", width: "9.5rem", label: "Level", keep: true, status: true, value: (r) => (r.ticket ? levelWords(r.ticket.level, r.ticket.level_label) : "—"), cell: (r) => (r.ticket ? <StatusChip state={levelState(r.ticket.level)} words={levelWords(r.ticket.level, r.ticket.level_label)} compact /> : "—") },
+    { key: "type", width: "7.5rem", label: "Type", keep: true, value: (r) => r.ticket?.type_label ?? "—", cell: (r) => (r.ticket?.type_code && ["absence", "concern", "grievance"].includes(r.ticket.type_code) ? <TicketChip kind={r.ticket.type_code as TicketKind} /> : (r.ticket?.type_label ?? (r.ticket ? "Not sorted yet" : "—"))) },
+    { key: "due", width: "9rem", label: "Due", keep: true, num: true, value: (r) => (r.ticket ? dueWords(r.ticket, now).words : "—"), cell: (r) => { const d = r.ticket ? dueWords(r.ticket, now) : null; return d ? <span className={`inline-flex flex-nowrap items-center gap-[var(--space-1)] whitespace-nowrap${d.late ? " font-semibold text-[var(--state-late)]" : ""}`} data-due={d.late ? "late" : "ok"}>{d.late ? <Icon name="late" size={14} /> : null}{d.words}</span> : "—"; } },
+    { key: "waited", width: "4.5rem", label: "Waited", keep: true, value: (r) => (r.since == null ? "" : r.state === "waiting" ? waited(r.since, now) : said(r.since, zone).slice(0, -6)), cell: (r) => (r.since != null && r.state === "waiting" && over(r.since) ? <StatusChip state="overdue" words={waited(r.since, now)} compact /> : mine(r, all.find((c) => c.key === "waited")!)) },
     {
       key: "from",
+      width: "9rem",
       label: "From",
       keep: true,
       value: (r) => [r.who, r.child].filter(Boolean).join(" · "),
       cell: (r) => <Link href={at({ t: r.id ? String(r.id) : r.ticket?.id })}><EntityLink kind="ticket" id={r.id ? String(r.id) : (r.ticket?.id ?? null)} inside>{[r.who, r.child].filter(Boolean).join(" · ")}</EntityLink></Link>,
     },
-    { key: "class", width: "9rem", label: "Class", keep: true, value: (r) => r.labels.map((l) => names.get(l) ?? "").filter(Boolean).join(", ") || "no class yet", cell: (r) => (r.labels.length ? mine(r, all.find((c) => c.key === "class")!) : <StatusChip state="noClassYet" compact />) },
+    { key: "class", width: "8rem", label: "Class", keep: true, value: (r) => r.labels.map((l) => names.get(l) ?? "").filter(Boolean).join(", ") || "no class yet", cell: (r) => (r.labels.length ? mine(r, all.find((c) => c.key === "class")!) : <StatusChip state="noClassYet" compact />) },
     { key: "last", label: "Last message", value: (r) => `${r.last_from === "school" ? "You: " : r.last_from === "note" ? "Note: " : ""}${r.last}`, cell: (r) => <span data-said>{`${r.last_from === "school" ? "You: " : r.last_from === "note" ? "Note: " : ""}${r.last}`}</span> },
-    { key: "owner", width: "10rem", label: "Owner", keep: true, value: owner },
-    { key: "state", width: "9rem", label: "State", status: true, keep: true, value: (r) => r.state, cell: (r) => <StatusChip state={r.state === "waiting" ? "waitingOnUs" : "answered"} compact /> },
+    { key: "owner", width: "7.5rem", label: "Owner", keep: true, value: owner },
+    { key: "state", width: "8.5rem", label: "State", status: true, keep: true, value: (r) => r.state, cell: (r) => <StatusChip state={r.state === "waiting" ? "waitingOnUs" : "answered"} compact /> },
   ];
 
   // beside an open ticket the queue is narrow and the chat already holds the last message (the hidden spec finds that text
@@ -231,10 +234,10 @@ async function desk(q: Q): Promise<{ body: ReactNode; panel?: ReactNode }> {
         <strong>{takeaway}</strong>
       </p>
       <StatTiles label="Parents' tickets" stats={stats} />
-      <Section title={SHOW_WORDS[show]} count={shown.length} why={show === "answered" ? "Newest first. A row opens its chat beside the list." : "Longest wait first. A row opens its chat beside the list."} label="Tickets">
+      <Section title={SHOW_WORDS[show]} count={shown.length} why={show === "answered" ? "Newest first. A row opens its chat beside the list." : "Late first, then reply due soonest. A row opens its chat beside the list."} label="Tickets">
         <FilterBar action={HERE} filters={filter} segments={tags} keep={{ t: formOpen ? formOpen.id : (t ?? undefined) }} />
         {shown.length ? (
-          <DataTable label="Parents' tickets" columns={columns} rows={shown} rowKey={(r) => (r.id ? String(r.id) : `form-${r.ticket?.id}`)} tone={(r) => (r.state === "waiting" ? (r.since != null && over(r.since) ? "act" : "wait") : "ok")} more={{ by: (r) => classOf(r) }} counted limit={shown.length} selected={selectedKey} extras={{ attrs: (r): Record<string, string> => (selectedKey(r) ? { "aria-current": "true" } : {}) }} />
+          <DataTable label="Parents' tickets" columns={columns} rows={shown} rowKey={(r) => (r.id ? String(r.id) : `form-${r.ticket?.id}`)} tone={(r) => (r.state === "waiting" ? (r.since != null && over(r.since) ? "act" : "wait") : "ok")} limit={shown.length} wide selected={selectedKey} extras={{ attrs: (r): Record<string, string> => (selectedKey(r) ? { "aria-current": "true" } : {}) }} />
         ) : (
           <EmptyState>{show === "waiting" ? "Nobody is waiting." : show === "answered" ? "Nothing is answered yet." : "There are no tickets."}</EmptyState>
         )}
