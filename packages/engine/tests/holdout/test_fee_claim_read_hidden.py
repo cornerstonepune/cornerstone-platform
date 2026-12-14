@@ -107,3 +107,32 @@ def test_nothing_read_reaches_the_log(client, monkeypatch, caplog):
         got = post(client, base64.b64encode(PNG).decode())
     assert got.json()["reference"] == r.UTR
     assert r.UTR not in caplog.text and "2,001" not in caplog.text
+
+
+def test_review_the_same_line_value_wins_over_a_number_below():
+    assert ref(["UTR No: SBIN324123456789", "Beneficiary A/c 123456789012"]) == "SBIN324123456789"
+
+
+def test_review_a_phone_with_country_code_is_not_a_utr():
+    assert ref(["+919876543210"]) is None
+    assert ref(["UPI Ref No / / 919876543210"]) is None
+
+
+def test_review_a_masked_run_is_not_a_utr():
+    assert ref(["********123456789012"]) is None
+    assert ref(["XX123456789012"]) is None
+
+
+def test_review_a_labelled_line_below_is_not_the_utr():
+    assert ref(["UTR", "Mobile 919876543210", "Account 123456789012"]) is None
+
+
+def test_review_app_ids_after_a_utr_label_are_not_neft_utrs():
+    assert ref(["UTR", "T2412141234567890"]) is None
+    assert ref(["UTR", "CICAgKD1234567890"]) is None
+
+
+def test_review_an_ocr_slip_in_the_amount_gives_no_amount():
+    assert read_receipt(["₹2,0O1"])["amount"] is None
+    assert read_receipt(["₹ 2,001.5O"])["amount"] is None
+    assert read_receipt(["₹1,00,000"])["amount"] == "100000.00"
