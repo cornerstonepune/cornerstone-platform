@@ -6,15 +6,21 @@ import json
 from pathlib import Path
 
 
-def where(pages: list[int], order: dict[int, int], n: int) -> dict[int, list[int]]:
-    """{the paper's page: the file's pages a person said are it, in file order} for a copy holding `pages` of a paper of
-    `n` pages: a photograph they said is none of its pages is in none. Empty where they named no page of it."""
+def placed(pages: list[int], order: dict[int, int], n: int) -> tuple[list[int], list[int], list[dict]] | None:
+    """(the file's pages to read, the paper's page each is, each page named for more than one photograph) for a copy
+    holding `pages` of a paper of `n` pages, as a person said: a photograph they said is none of its pages is read by
+    nobody, a page named twice is read from the later photograph. None where they named no page of it."""
     at: dict[int, list[int]] = {}
     for f in pages:
         p = order.get(f, 0)
         if 1 <= p <= n:
             at.setdefault(p, []).append(f)
-    return at
+    ps = sorted(at)
+    return (
+        ([at[p][-1] for p in ps], ps, [{"page": p, "file_pages": at[p]} for p in ps if len(at[p]) > 1])
+        if at
+        else None
+    )
 
 
 def said(conn, name: str) -> dict[str, dict[int, int]]:

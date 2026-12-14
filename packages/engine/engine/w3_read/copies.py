@@ -11,6 +11,7 @@ paper is (`legacy.import_scan`): every answer a candidate a person confirms on M
 What each copy is read against — the paper as it was printed — is `printed_paper`'s.
 """
 
+import functools
 import shutil
 from collections.abc import Callable
 from pathlib import Path
@@ -206,8 +207,8 @@ def read(
     `codes` ({page: code}) is the code a person read on a page no code could be read on, and `set_aside` the pages a
     person said are not paper pages: a paper of such pages alone is not read and does not wait (ADR 0184); each copy
     line says which of its pages came by `printed` words or were `typed`, and the `template_id` it was read for.
-    `ordered` ({code: {the file's page: the paper's page, 0 for none}}) is which page of a child's paper each of its
-    photographs is, as a person said where the engine could not tell them apart (`unplaced`; ADR 0226).
+    `ordered()` ({code: {file page: paper page, 0 none}}, else as the file's runs keep it): the page of a child's paper
+    each photograph is, as a person said where the engine could not tell (`unplaced`; ADR 0226), asked once if needed.
     `progress(done, of)` is told the file's pages read so far after each copy (goals/s2-the-assessment-card.yaml)."""
     typed = codes() if callable(codes) else codes  # `inbox.read` gives what to ask, not the answer
     aside = (set_aside() if callable(set_aside) else set_aside) or set()
@@ -218,7 +219,7 @@ def read(
     named = names is not None
     who = _said(conn, bare, section, names if named else ["?"] * len(bare), actor)
     out = []
-    orders = ordered() if ordered else page_order.said(conn, Path(scan).name)  # as kept on the file's runs
+    orders = functools.cache(ordered or (lambda: page_order.said(conn, Path(scan).name)))
     for k, copy in enumerate(papers, 1):  # every copy in the file has its line: read, or why not
         tell(sum(len(c["pages"]) for c in papers[: k - 1]), of)  # the pages of the copies before this one
         if not copy["qr"] and set(copy["pages"]) <= aside:
@@ -242,7 +243,7 @@ def read(
                 {**row, "skipped": True, "why": "printed with no child's code; say whose it is to read it"}
             )
             continue
-        out.append(_read_copy(conn, scan, copy, row, name, actor, again, orders.get(code)))
+        out.append(_read_copy(conn, scan, copy, row, name, actor, again, orders))
     if papers:
         tell(of, of)
     return out
@@ -280,11 +281,8 @@ def _placing(scan, copy, cut, pdf, margin, order=None) -> Where | None:
     photograph by photograph; a page photographed more than once is read from the last of them, the one a person took
     again (goals/l11). A person's word on which page each photograph is (`order`) stands over any measuring."""
     n = len(pymupdf.open(pdf))
-    # a person's word, where it covers every photograph the copy now holds; a page named for two is read from the later
-    if order and set(order) >= set(copy["pages"]):
-        at = page_order.where(copy["pages"], order, n)
-        twice = [{"page": p, "file_pages": at[p]} for p in sorted(at) if len(at[p]) > 1]
-        return Where([at[p][-1] for p in sorted(at)], sorted(at), twice, {}) if at else None
+    if order and set(order) >= set(copy["pages"]):  # a person's word on every photograph it now holds
+        return Where(*got, {}) if (got := page_order.placed(copy["pages"], order, n)) else None
     if len(copy["runs"]) == 1 and len(copy["pages"]) <= n:
         got = placing.place(list(render_pdf.photos(cut)), pdf, margin)
         if got.run is None:
@@ -324,7 +322,7 @@ def _lacks(pdf, placed, twice, refused) -> tuple[list[int], list[str]]:
     return gone, said
 
 
-def _read_copy(conn, scan, copy, row, name, actor, again, order=None):
+def _read_copy(conn, scan, copy, row, name, actor, again, orders: Callable[[], dict] = dict):
     """One copy, for the child `row` names: cut to a file of its own, its pages placed, read and marked."""
     mine, code, cid = copy["sheet"], row["code"], row["child_id"]
     # cut as a copy in one run always was: the paper's layout is told from it, and a copy in one run is read from it
@@ -339,7 +337,7 @@ def _read_copy(conn, scan, copy, row, name, actor, again, order=None):
         template["qr"] = copy["qr"]  # the answers land on the copy printed for this child
         _given(conn, copy["qr"], cid)
     # which of the paper's pages each photographed one is: a copy split across two files starts part-way
-    where = _placing(scan, copy, cut, pdf, _margin(conn), order)
+    where = _placing(scan, copy, cut, pdf, _margin(conn), orders().get(code))
     if (
         where is None
     ):  # a person says which page each photograph is (`page_order.say`); `of` is how many pages it has

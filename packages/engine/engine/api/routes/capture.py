@@ -39,6 +39,7 @@ from engine.w3_read import (
     legacy,
     marking,
     naming,
+    page_order,
     same_page,
     whose_paper,
 )
@@ -261,9 +262,9 @@ def order_pages(
     conn=Depends(get_conn, scope="function"),
 ):
     """A person says which page of a child's paper each photograph is, where the engine could not tell them apart
-    (ADR 0226): kept on the file's run, and the file read again after this answers (`inbox.order`, `inbox.read`)."""
+    (ADR 0226): kept on the file's run, and the file read again after this answers (`page_order.say`, `inbox.read`)."""
     try:
-        path = inbox.order(conn, run_id, body.code, body.pages, body.by)
+        path = page_order.say(conn, run_id, body.code, body.pages, body.by)
     except inbox.Refused as no:
         raise HTTPException(status_code=no.status, detail=str(no)) from no
     conn.commit()

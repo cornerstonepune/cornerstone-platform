@@ -6,7 +6,7 @@ import uuid
 
 import pytest
 
-from engine.w3_read import copies, inbox
+from engine.w3_read import copies, inbox, page_order
 from tests import test_copies
 from tests.test_a_scan_read_whole import _live, _printed
 from tests.test_copies import stand_in_reader
@@ -24,19 +24,20 @@ def test_a_copys_photographs_are_read_as_the_pages_a_person_said(conn, worksheet
 
     # the person names every photograph its own page: the copy is read whole, its pages where they said
     got = copies.read(
-        conn, scan, "", None, "test", again=True, ordered={code: {f: f for f in range(1, n + 1)}}
+        conn, scan, "", None, "test", again=True, ordered=lambda: {code: {f: f for f in range(1, n + 1)}}
     )
     assert (got[0]["child_id"], got[0]["missing"], got[0].get("skipped")) == (kids[0], [], None)
     assert _live(conn, kids[0]) == len(ids)
 
 
 def test_a_photograph_said_to_be_no_page_is_read_by_nobody():
-    copy = {"pages": [4, 5, 6]}
-    where = copies._said_order(copy, {4: 2, 5: 0, 6: 1}, 3)
-    assert (where.read, where.placed, where.twice) == ([6, 4], [1, 2], [])
-    assert copies._said_order(copy, {4: 0, 5: 0, 6: 9}, 3) is None, "no page of the paper named: not read"
-    twice = copies._said_order(copy, {4: 1, 5: 1, 6: 2}, 3)
-    assert (twice.read, twice.twice) == ([5, 6], [{"page": 1, "file_pages": [4, 5]}])
+    assert page_order.placed([4, 5, 6], {4: 2, 5: 0, 6: 1}, 3) == ([6, 4], [1, 2], [])
+    assert page_order.placed([4, 5, 6], {4: 0, 5: 0, 6: 9}, 3) is None, "no page of the paper named: not read"
+    assert page_order.placed([4, 5, 6], {4: 1, 5: 1, 6: 2}, 3) == (
+        [5, 6],
+        [1, 2],
+        [{"page": 1, "file_pages": [4, 5]}],
+    ), "the later of two photographs of a page is read"
 
 
 def test_the_order_is_said_only_for_a_copy_that_waits_for_it(conn, tmp_path, monkeypatch):
@@ -51,13 +52,15 @@ def test_the_order_is_said_only_for_a_copy_that_waits_for_it(conn, tmp_path, mon
     run = _run(conn, lines, file="u226.pdf")
 
     with pytest.raises(inbox.Refused, match="no paper in this file waits"):
-        inbox.order(conn, run, "CS226002", {4: 1}, "educator@school")
+        page_order.say(conn, run, "CS226002", {4: 1}, "educator@school")
     with pytest.raises(inbox.Refused, match="say which page each photo"):
-        inbox.order(conn, run, "CS226001", {1: 1, 2: 2}, "educator@school")
+        page_order.say(conn, run, "CS226001", {1: 1, 2: 2}, "educator@school")
     with pytest.raises(inbox.Refused, match="from 1 to 4"):
-        inbox.order(conn, run, "CS226001", {1: 1, 2: 2, 3: 5}, "educator@school")
-    assert inbox.order(conn, run, "CS226001", {1: 3, 2: 0, 3: 1}, "educator@school") == tmp_path / "u226.pdf"
+        page_order.say(conn, run, "CS226001", {1: 1, 2: 2, 3: 5}, "educator@school")
+    assert (
+        page_order.say(conn, run, "CS226001", {1: 3, 2: 0, 3: 1}, "educator@school") == tmp_path / "u226.pdf"
+    )
     assert conn.execute("select status from flow_run where id = %s", (run,)).fetchone()["status"] == "running"
-    assert inbox.ordered(conn, "u226.pdf") == {"CS226001": {1: 3, 2: 0, 3: 1}}
+    assert page_order.said(conn, "u226.pdf") == {"CS226001": {1: 3, 2: 0, 3: 1}}
     with pytest.raises(inbox.Refused, match="still being read"):
-        inbox.order(conn, run, "CS226001", {1: 1, 2: 2, 3: 3}, "educator@school")
+        page_order.say(conn, run, "CS226001", {1: 1, 2: 2, 3: 3}, "educator@school")
