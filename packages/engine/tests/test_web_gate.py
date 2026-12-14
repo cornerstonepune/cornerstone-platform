@@ -74,9 +74,13 @@ def _unchecked(name, open_ones):
 
 def test_every_page_checks_who_is_asking():
     assert _unchecked("page.tsx", OPEN_PAGES | PARENT_OPEN_PAGES | PAY_LINK_PAGES) == []
-    for page in sorted(PAY_LINK_PAGES):  # open to anyone holding the link: its parent only through the link's hash
+    for page in sorted(
+        PAY_LINK_PAGES
+    ):  # open to anyone holding the link: its parent only through the link's hash
         if (WEB / page).exists():
-            assert BY_PAY_LINK.search((WEB / page).read_text()), f"{page} is open to anyone and checks no pay link"
+            assert BY_PAY_LINK.search((WEB / page).read_text()), (
+                f"{page} is open to anyone and checks no pay link"
+            )
 
 
 def test_every_route_checks_who_is_asking():
