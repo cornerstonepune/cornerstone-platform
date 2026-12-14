@@ -19,7 +19,10 @@ already sends name, birthday, grade, campus and the parents' phone and email at 
    from what the console holds for the family's mother and father (by `parent.relation`). Saving it fills a missing
    email on that parent (matched by relation or mobile); it never overwrites an email, never changes a name or a phone
    (the WhatsApp sign-in key, which changes only behind the office's confirm) and never adds a parent (that gives
-   sign-in, so the office adds them from the Care tab's answers).
+   sign-in, so the office adds them from the Care tab's answers). The child's home languages and the first two emergency
+   contacts start filled the same way.
+6. **Akanksha, 14 Dec: the qualitative questions stay, all optional.** "Tell us about your child" holds all nine of the
+   Google Form's open questions about the child and the family, reworded plainly; none is needed to sign.
 2. **One table in `pii`, append-only.** `pii.joining_form` holds an ask, each part's answers (a new save supersedes the
    old) and the parent's signature (name typed, after every needed part). Answers are checked against the questions
    (kind, options, length, phone, PIN, a "yes" needs its detail).
@@ -31,7 +34,7 @@ already sends name, birthday, grade, campus and the parents' phone and email at 
 5. **The Care tab** opens only when asked for, so opening a child page logs nothing.
 
 ## Rejected
-- Copying all 85 questions: the six parent essays are interview questions, asked before admission, not care.
+- Copying all 85 questions as they were: the open questions stay but optional (item 6); the rest that admissions already holds is filled in, not asked again.
 - Aadhaar: no UDISE (dropped 8 Dec), so no reason to hold it.
 - Syncing the Google Form: answers would live in Google Drive, outside the access rules and the read log.
 - Columns on `pii.child`: no history, no per-part access, no signature.

@@ -41,31 +41,46 @@ export type ParentForm = {
   parts: Record<string, { answers: Answers; saved_at: string }>;
   signedAt: string | null;
   signedName: string | null;
-  family: FamilyParent[];
+  held: Held;
 };
 export type FamilyParent = { name: string; phone: string | null; email: string | null; relation: string };
+export type Held = { languages: string[]; parents: FamilyParent[] };
 
-/** "Home and parents" starts from what the school holds for a mother and a father (by the parent's relation), so a parent
- *  only fills what is missing. Saved answers always win. */
-export function prefill(family: FamilyParent[]): Answers {
+/** A part starts from what the school already holds, so a parent only fills what is missing (saved answers always win):
+ *  the child's home languages, the family's parents as the first emergency contacts, and the mother's and father's
+ *  name, mobile and email (by the parent's relation). */
+export function prefill(code: string, held: Held, part: Part): Answers {
   const out: Answers = {};
-  for (const who of ["mother", "father"]) {
-    const p = family.find((x) => x.relation === who);
-    if (!p) continue;
-    if (p.name) out[`${who}_name`] = p.name;
-    if (p.phone) out[`${who}_phone`] = p.phone;
-    if (p.email) out[`${who}_email`] = p.email;
+  const parents = [...held.parents].sort((a, b) => Number(b.relation === "mother") - Number(a.relation === "mother"));
+  if (code === "child") {
+    const opts = part.questions.find((q) => q.key === "languages_home")?.options ?? [];
+    const langs = held.languages.filter((l) => opts.includes(l));
+    if (langs.length) out.languages_home = langs;
   }
+  if (code === "contacts")
+    parents.filter((p) => p.phone).slice(0, 2).forEach((p, i) => {
+      out[`c${i + 1}_name`] = p.name;
+      if (p.relation) out[`c${i + 1}_relation`] = p.relation[0].toUpperCase() + p.relation.slice(1);
+      out[`c${i + 1}_phone`] = p.phone!;
+    });
+  if (code === "home")
+    for (const who of ["mother", "father"]) {
+      const p = parents.find((x) => x.relation === who);
+      if (!p) continue;
+      if (p.name) out[`${who}_name`] = p.name;
+      if (p.phone) out[`${who}_phone`] = p.phone;
+      if (p.email) out[`${who}_email`] = p.email;
+    }
   return out;
 }
 
 /** `pii.parent_joining_form(parent, child)`: null when the child is not the parent's. */
 export async function parentForm(parent: string, child: string): Promise<ParentForm | null> {
   if (!/^[0-9a-f-]{36}$/i.test(child)) return null;
-  const [r] = await sql<{ asked_at: string | null; parts: ParentForm["parts"]; signed_at: string | null; signed_name: string | null; first_name: string; questions: Questions | null; family: FamilyParent[] | null }[]>`
-    select asked_at::text, parts, signed_at::text, signed_name, first_name, questions, family from pii.parent_joining_form(${parent}, ${child}::uuid)`;
+  const [r] = await sql<{ asked_at: string | null; parts: ParentForm["parts"]; signed_at: string | null; signed_name: string | null; first_name: string; questions: Questions | null; held: Held | null }[]>`
+    select asked_at::text, parts, signed_at::text, signed_name, first_name, questions, held from pii.parent_joining_form(${parent}, ${child}::uuid)`;
   if (!r || !r.questions) return null;
-  return { asked: r.asked_at !== null, first: r.first_name, questions: r.questions, parts: r.parts ?? {}, signedAt: r.signed_at, signedName: r.signed_name, family: r.family ?? [] };
+  return { asked: r.asked_at !== null, first: r.first_name, questions: r.questions, parts: r.parts ?? {}, signedAt: r.signed_at, signedName: r.signed_name, held: r.held ?? { languages: [], parents: [] } };
 }
 
 /** The parts still to fill for the Home card: needed parts not saved, in order. */

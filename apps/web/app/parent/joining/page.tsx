@@ -50,7 +50,7 @@ export default async function JoiningFormPage({ searchParams }: Props) {
   const refused = q.refused && REFUSED[q.refused] ? <Notice tone="terracotta" alert>{REFUSED[q.refused]}</Notice> : null;
 
   if (part) {
-    const saved: Answers = f.parts[part.code]?.answers ?? (part.code === "home" ? prefill(f.family) : {});
+    const saved: Answers = f.parts[part.code]?.answers ?? prefill(part.code, f.held, part);
     const whens = part.questions.map((x) => x.when).filter((w): w is string => !!w && /^[a-z_]+$/.test(w));
     return (
       <ParentFrame me={me} child={child} trail={trail}>

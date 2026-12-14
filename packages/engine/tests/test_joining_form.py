@@ -270,9 +270,9 @@ def test_home_and_parents_fills_only_a_missing_email_on_the_matching_parent(scho
     s = school
     _ask(s)
     c = s["c"]
-    form = _one(c, "select family from pii.parent_joining_form(%s, %s)", s["mum"], s["kid"])
-    assert form["family"][0]["name"] == "Made Upmum" and form["family"][0]["relation"] == "mother"
-    assert form["family"][0]["email"] is None
+    held = _one(c, "select held from pii.parent_joining_form(%s, %s)", s["mum"], s["kid"])["held"]
+    assert held["parents"][0]["name"] == "Made Upmum" and held["parents"][0]["relation"] == "mother"
+    assert held["parents"][0]["email"] is None and held["languages"] == []
     _save(s, "home", {**PARTS["home"], "mother_email": "mum@example.com", "father_email": "dad@example.com"})
     email = lambda: _one(c, "select email from pii.parent where parent_id = %s", s["mum"])["email"]  # noqa: E731
     assert email() == "mum@example.com"  # the mother's empty email is filled; there is no father to fill

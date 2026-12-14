@@ -81,7 +81,8 @@ test("2. the parent fills each part from Home and signs", async ({ browser }) =>
   await expect(page.getByRole("heading", { name: "Growing up", level: 1 })).toBeVisible();
   for (const g of [/health condition/, /milestones/, /outside help/, /extra support/]) await page.getByRole("group", { name: g }).getByText("No", { exact: true }).click();
   await page.getByRole("button", { name: /^Next/ }).click();
-  // 4 contacts
+  // 4 contacts: the family's parent is already there (what the school holds), the parent can change it
+  await expect(page.getByLabel("Phone", { exact: true }).nth(0)).toHaveValue(new RegExp(`${d.phone.slice(-10)}$`));
   await page.getByLabel("First contact: name").fill("Made Mum");
   await page.getByLabel("Relation to", { exact: false }).nth(0).fill("Mother");
   await page.getByLabel("Phone", { exact: true }).nth(0).fill("9000000101");
