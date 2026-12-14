@@ -6,14 +6,17 @@ tally as a statement upload: `accept_claims`, then `propose` (item 4). Counts on
 amount or a reference."""
 
 from collections.abc import Callable, Sequence
+from datetime import datetime
+from email.utils import getaddresses
 from typing import Protocol, TypedDict
+from zoneinfo import ZoneInfo
 
 import dkim
 
-from engine.core import db
+from engine.core import db, settings
 from engine.fees import tally
 
-BY = "Bank alert e-mail (automatic)"
+BY = tally.ALERT_BY
 # What the reader asks the mailbox for: the last three days, so a missed run or a slow alert is still read, and a
 # second read of the same alert is the same line (the table's unique key).
 QUERY = "newer_than:3d -in:spam -in:trash"
@@ -49,7 +52,24 @@ def signed_by(
     (`dkim.DKIM(raw).verify(idx=i, dnsfunc=dnsfunc)`); a signature that raises (a malformed header, a DNS failure)
     counts as not verifying. The From line is never read. (ADR 0231 item 2: a bank customer's own genuine alert,
     forwarded, is not the school's.)"""
-    raise NotImplementedError
+    wanted = {x.lower() for x in senders}
+    allowed = {x.lower() for x in to}
+    d = dkim.DKIM(raw)
+    addrs = [a.lower() for _, a in getaddresses([v.decode("utf-8", "replace") for k, v in d.headers if k.lower() == b"to"])]
+    if not addrs or not allowed.issuperset(addrs):
+        return None
+    for i in range(sum(1 for k, _ in d.headers if k.lower() == b"dkim-signature")):
+        try:
+            if not d.verify(idx=i, dnsfunc=dnsfunc):
+                continue
+            domain = d.domain.decode("ascii").lower()
+            fields = d.signature_fields
+            signed = {x.strip().lower() for x in fields.get(b"h", b"").decode("ascii").split(":")}
+        except Exception:
+            continue
+        if domain in wanted and b"l" not in fields and "to" in signed:
+            return domain
+    return None
 
 
 # The bank's credit alert formats, each built from a real alert (ADR 0231 item 3). Empty until the first sample: until
@@ -78,4 +98,36 @@ def run(
     `signed_by(raw, senders, to, dnsfunc)` (None → `unsigned`), then `reader(raw)` (None → `unread`). The lines found go to
     `tally.store(conn, f"Bank alerts {today}", lines, 0, by=BY)` (today by the school's clock, Asia/Kolkata), only when
     there is at least one: a run that finds nothing writes nothing. `new`, `already` and `accepted` come from it."""
-    raise NotImplementedError
+    out: Read = {"skipped": "", "read": 0, "unsigned": 0, "unread": 0, "new": 0, "already": 0, "accepted": 0}
+    cfg = settings.config(conn, "fees.alerts")
+    if not isinstance(cfg, dict) or cfg.get("on") is not True:
+        out["skipped"] = "fees.alerts is not switched on"
+        return out
+    senders = cfg.get("senders") or []
+    if not senders:
+        out["skipped"] = "fees.alerts has no senders"
+        return out
+    to = cfg.get("to") or []
+    if not to:
+        out["skipped"] = "fees.alerts has no to"
+        return out
+    if mail is None:
+        out["skipped"] = "no mailbox token"
+        return out
+    found: list[tally.BankLine] = []
+    for message_id in mail.ids(QUERY):
+        out["read"] += 1
+        raw = mail.raw(message_id)
+        if signed_by(raw, senders, to, dnsfunc) is None:
+            out["unsigned"] += 1
+            continue
+        line = reader(raw)
+        if line is None:
+            out["unread"] += 1
+            continue
+        found.append(line)
+    if found:
+        today = datetime.now(ZoneInfo("Asia/Kolkata")).date()
+        got = tally.store(conn, f"Bank alerts {today}", found, 0, by=BY)
+        out["new"], out["already"], out["accepted"] = got["new"], got["already"], got["accepted"]
+    return out
