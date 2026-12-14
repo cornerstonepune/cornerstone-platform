@@ -10,9 +10,11 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
+from engine.adapters import ocr
 from engine.api.deps import get_conn, require_engine_key
 from engine.core import db, signer
 from engine.fees import care, claim_files, remind, reprice, tally
+from engine.fees import claim_read as claim_read_mod
 
 keyed = APIRouter(prefix="/fees", dependencies=[Depends(require_engine_key)])
 
@@ -119,6 +121,37 @@ def care_month(month: str, actor: str, conn=Depends(get_conn, scope="function"))
         raise HTTPException(status_code=422, detail=str(no)) from no
     tenant = db.one(conn, "select id from tenant where slug = %s", (db.tenant_slug(),))["id"]
     return care.month(conn, tenant, first)
+
+
+class ClaimRead(BaseModel):
+    b64: str
+    ext: str
+
+
+def screenshot_lines(data: bytes) -> list[str]:
+    """The screenshot's text lines, by the engine's OCR reader (`adapters/ocr.read(data)["lines"]`, each line's text).
+    Tests replace this."""
+    return [line["text"] for line in ocr.read(data)["lines"]]
+
+
+@keyed.post("/claims/read")
+def claim_read(body: ClaimRead) -> claim_read_mod.Receipt:
+    """What a parent's payment screenshot says (ADR 0232): `claim_read.read_receipt(screenshot_lines(data))`. The site
+    calls it once it has checked the parent's session or pay link. Only a JPEG, PNG or WebP (by its first bytes, as
+    `claim_files.is_photo_or_pdf` reads them) is read; anything else, bad base64, or the reader raising gives all three
+    fields None with status 200. Nothing of the image, its text or the reading is kept or logged."""
+    empty: claim_read_mod.Receipt = {"reference": None, "amount": None, "paid_on": None}
+    try:
+        data = base64.b64decode(body.b64, validate=True)
+        if not (
+            data[:3] == b"\xff\xd8\xff"
+            or data[:8] == b"\x89PNG\r\n\x1a\n"
+            or (data[:4] == b"RIFF" and data[8:12] == b"WEBP")
+        ):
+            return empty
+        return claim_read_mod.read_receipt(screenshot_lines(data))
+    except Exception:
+        return empty
 
 
 class ClaimScreenshot(BaseModel):

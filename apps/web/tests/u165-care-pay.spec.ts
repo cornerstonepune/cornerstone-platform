@@ -22,7 +22,7 @@ let d: PayRows;
 async function fill(page: Page, reference: string, file: { name: string; mimeType: string; buffer: Buffer }) {
   await page.getByLabel("Amount you paid").fill("40000");
   await page.getByLabel("Date", { exact: true }).fill(await dayFrom(sql, d.tenant, -1));
-  await page.getByLabel(/UPI or bank reference/).fill(reference);
+  await page.getByLabel(/UTR \/ transaction number/).fill(reference);
   await page.getByLabel("Screenshot").setInputFiles(file);
 }
 

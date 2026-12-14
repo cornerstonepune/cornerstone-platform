@@ -166,7 +166,7 @@ test("6. a claim sent from the link is the link's parent's, and the lines then r
   await page.goto(`/pay/${t}`);
   await page.getByLabel("Amount you paid").fill("40000");
   await page.getByLabel("Date", { exact: true }).fill(await dayFrom(sql, d.tenant, -1));
-  await page.getByLabel(/UPI or bank reference/).fill(reference);
+  await page.getByLabel(/UTR \/ transaction number/).fill(reference);
   await page.getByLabel("Screenshot").setInputFiles({ name: "screenshot.png", mimeType: "image/png", buffer: PNG });
   await page.getByRole("button", { name: "Send to the office" }).click();
   await expect(page.getByText(`Sent. ₹40,000, ref ${reference}. The office will check it against the bank.`)).toBeVisible();
@@ -266,7 +266,7 @@ test("10. a family with five claims waiting is asked to wait for the office", as
   await page.goto(`/pay/${t}`);
   await page.getByLabel("Amount you paid").fill("100");
   await page.getByLabel("Date", { exact: true }).fill(day);
-  await page.getByLabel(/UPI or bank reference/).fill(`SIXTH${TAG}`);
+  await page.getByLabel(/UTR \/ transaction number/).fill(`SIXTH${TAG}`);
   await page.getByLabel("Screenshot").setInputFiles({ name: "screenshot.png", mimeType: "image/png", buffer: PNG });
   await page.getByRole("button", { name: "Send to the office" }).click();
   await expect(page.getByRole("main").getByRole("alert")).toContainText("Not sent. The office is still checking the payments you sent earlier.");
