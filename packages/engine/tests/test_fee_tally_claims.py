@@ -56,8 +56,11 @@ def _day(d: date) -> str:
 def test_a_line_naming_the_claims_reference_and_amount_records_the_payment(school):
     c, s = school
     cl = claim(c, s["parent"], 40000, "435912345678")
+    ref = (
+        "CS-" + str(s["family"]).replace("-", "")[:6].upper()
+    )  # the family's own reference (ADR 0227 item 2)
     text = fee_bank.statement(
-        (_day(PAID), "40,000.00", "UPI/435912345678/made up payer/School fees CS-1A2B3C", "")
+        (_day(PAID), "40,000.00", f"UPI/435912345678/made up payer/School fees {ref}", "")
     )
     got = tally.load(c, "alert.csv", text, by="a test")
     assert got["accepted"] == 1
