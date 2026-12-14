@@ -112,7 +112,7 @@ export default async function JoiningFormPage({ searchParams }: Props) {
               </li>
             ))}
           </ul>
-          {!signing && left.length ? <ActionLink kind="sign" primary href={`/parent/joining?child=${child}&part=${left[0].code}`}>{Object.keys(f.parts).length ? "Carry on" : "Start"}</ActionLink> : null}
+          {!signing && left.length ? <ActionLink kind="sign" primary href={`/parent/joining?child=${child}&part=${left[0].code}`}>{Object.keys(f.parts).length ? "Continue" : "Start"}</ActionLink> : null}
         </ParentCard>
         {left.length === 0 && !f.signedAt ? (
           <ParentCard title="Sign">

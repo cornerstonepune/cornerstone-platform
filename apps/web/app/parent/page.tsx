@@ -106,7 +106,7 @@ export default async function ParentHomePage({ searchParams }: Props) {
       <ParentHead title="Home" line={`${children[0] ? `${hello}, ${children[0].last_name} family.` : `${hello}.`} ${firstLine}`} />
       {q.sent === "1" ? <Notice tone="neem">Sent. The school will answer you on WhatsApp.</Notice> : null}
       {forms.map(({ c, f }) => (
-        <section key={c.child_id} aria-label={`${c.first_name}'s joining form`} data-joining-form className="card mt-[var(--space-3)] flex flex-wrap items-center gap-[var(--space-3)] shadow-[inset_var(--space-1)_0_0_var(--action)]">
+        <section key={c.child_id} aria-label={`${c.first_name}'s joining form`} data-joining-form className="card mt-[var(--space-3)] flex flex-wrap items-center gap-[var(--space-3)]">
           <div className="grid min-w-0 flex-1 gap-[var(--space-1)]">
             <h2 className="text-[length:var(--text-title-section)] font-semibold">{c.first_name}&apos;s joining form</h2>
             <p className="text-[var(--ink-muted)]">
@@ -116,7 +116,7 @@ export default async function ParentHomePage({ searchParams }: Props) {
             </p>
           </div>
           <ActionLink kind="sign" primary href={`/parent/joining?child=${c.child_id}`}>
-            {f && Object.keys(f.parts).length ? "Carry on" : "Fill the form"}
+            {f && Object.keys(f.parts).length ? "Continue" : "Fill the form"}
           </ActionLink>
         </section>
       ))}

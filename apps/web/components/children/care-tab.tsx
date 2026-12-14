@@ -1,3 +1,4 @@
+import { Card } from "@/components/cards";
 import { DataTable } from "@/components/data-table";
 import { EmptyState } from "@/components/empty-state";
 import { Icon } from "@/lib/icons";
@@ -60,14 +61,14 @@ export async function CareTab({ child, first, actor }: { child: string; first: s
   return (
     <div className="grid gap-[var(--space-4)]" data-care>
       {allergic ? (
-        <div role="note" data-allergy className="flex flex-wrap items-center gap-[var(--space-3)] rounded-[var(--radius-card)] border border-[var(--line)] bg-[var(--state-late-bg)] px-[var(--space-4)] py-[var(--space-3)] shadow-[inset_var(--space-1)_0_0_var(--state-late)]">
+        <Card role="note" data-allergy compact className="flex flex-wrap items-center gap-[var(--space-3)] bg-[var(--state-late-bg)]">
           <span className="text-[var(--state-late)]"><Icon name="fix-this" size={20} /></span>
           <div className="grid min-w-0 flex-1 gap-[var(--space-1)]">
             <strong className="text-[length:var(--text-title-section)]">{food.length ? `Must not eat: ${food.join(", ")}` : "Has an allergy"}</strong>
             {typeof health.allergy === "string" && health.allergy ? <span>{health.allergy}</span> : null}
           </div>
           <span className="b-caption">From the parents, {when(now.get("health")!.saved_at)}</span>
-        </div>
+        </Card>
       ) : null}
       {contacts.length ? (
         <section aria-label="Emergency contacts" className="grid gap-[var(--space-2)]">
