@@ -1,12 +1,12 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { Notice } from "@/components/parts";
 import { ActionButton } from "@/components/ui/action";
-import { readBill } from "@/lib/bill-file";
+import { readBill, type Bill } from "@/lib/bill-file";
 import { rupees } from "@/lib/money-format";
-import { claimPayment, type ClaimSaid } from "./actions";
+import { claimPayment, readScreenshot, type ClaimSaid } from "./actions";
 
 const MOST = 5 * 2 ** 20; // a photo the browser makes smaller may start this large; a PDF must be under 2.5 MB (ADR 0169 item 4)
 
@@ -21,6 +21,55 @@ export function ClaimForm({ due, today, token }: { due: number; today: string; t
   const [round, setRound] = useState(0); // a new file box after each send, so it never shows a file that is no longer chosen
   const [said, setSaid] = useState<ClaimSaid | null>(null);
   const [pending, send] = useTransition();
+  const [reading, setReading] = useState(false); // the screenshot is being read (ADR 0232)
+  const [filled, setFilled] = useState(false); // something was filled in from the screenshot
+  const bill = useRef<Bill | { error: string } | null>(null); // the picked file made ready once, kept for sending
+  const typed = useRef({ amount: false, paid_on: false, reference: false }); // fields the parent has edited: never overwritten
+  const filledBy = useRef({ amount: false, paid_on: false, reference: false }); // fields the last reading filled in
+  const picked = useRef(0); // which pick a reading belongs to, so an older one cannot fill in after a newer pick
+
+  const pick = async (next: File | null) => {
+    const mine = ++picked.current;
+    setFile(next);
+    bill.current = null;
+    // clear what the last reading filled in (not what the parent typed), and hide the note
+    if (filledBy.current.amount) setAmount(String(due));
+    if (filledBy.current.paid_on) setPaidOn(today);
+    if (filledBy.current.reference) setReference("");
+    filledBy.current = { amount: false, paid_on: false, reference: false };
+    setFilled(false);
+    if (!next || next.size > MOST) return setReading(false);
+    setReading(true);
+    try {
+      const got = await readBill(next, "Take a screenshot of the payment instead.");
+      if (mine !== picked.current) return;
+      bill.current = got;
+      if ("error" in got) return;
+      const read = await readScreenshot({ b64: got.b64, ext: got.ext }, token);
+      if (mine !== picked.current) return;
+      let any = false;
+      if (read.amount && !typed.current.amount) {
+        setAmount(read.amount.replace(/\.00$/, ""));
+        filledBy.current.amount = true;
+        any = true;
+      }
+      if (read.paid_on && !typed.current.paid_on && read.paid_on <= today) {
+        setPaidOn(read.paid_on);
+        filledBy.current.paid_on = true;
+        any = true;
+      }
+      if (read.reference && !typed.current.reference) {
+        setReference(read.reference);
+        filledBy.current.reference = true;
+        any = true;
+      }
+      setFilled(any);
+    } catch {
+      // nothing read: the parent types it, as before
+    } finally {
+      if (mine === picked.current) setReading(false);
+    }
+  };
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -28,7 +77,7 @@ export function ClaimForm({ due, today, token }: { due: number; today: string; t
     if (file.size > MOST) return setSaid({ error: "Not sent. The screenshot must be under 5 MB." });
     send(async () => {
       try {
-        const got = await readBill(file, "Take a screenshot of the payment instead.");
+        const got = bill.current ?? (await readBill(file, "Take a screenshot of the payment instead."));
         if ("error" in got) return setSaid({ error: `Not sent. ${got.error}` });
         const result = await claimPayment({ amount, paid_on: paidOn, reference, screenshot: { b64: got.b64, ext: got.ext } }, token);
         setSaid(result);
@@ -36,6 +85,10 @@ export function ClaimForm({ due, today, token }: { due: number; today: string; t
           setFile(null);
           setRound((n) => n + 1);
           setReference("");
+          bill.current = null;
+          typed.current = { amount: false, paid_on: false, reference: false };
+          filledBy.current = { amount: false, paid_on: false, reference: false };
+          setFilled(false);
           router.refresh();
         }
       } catch {
@@ -58,27 +111,33 @@ export function ClaimForm({ due, today, token }: { due: number; today: string; t
         </Notice>
       ) : null}
       <form onSubmit={submit} noValidate className="b-form" data-claim-form>
+        <div className="b-field">
+          <label htmlFor="pay-shot">Screenshot</label>
+          <input key={round} id="pay-shot" name="screenshot" type="file" accept="image/*,application/pdf" onChange={(e) => void pick(e.target.files?.[0] ?? null)} />
+          <p className="b-muted b-label">a screenshot or photo; a PDF under 2.5 MB</p>
+          {reading ? (
+            <p className="b-muted b-label" role="status">
+              Reading your screenshot…
+            </p>
+          ) : null}
+        </div>
         <div className="grid grid-cols-2 gap-[var(--space-3)]">
           <div className="b-field min-w-0">
             <label htmlFor="pay-amount">Amount you paid</label>
-            <input id="pay-amount" className="w-full min-w-0" name="amount" type="number" inputMode="decimal" min="0" step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} />
+            <input id="pay-amount" className="w-full min-w-0" name="amount" type="number" inputMode="decimal" min="0" step="0.01" value={amount} onChange={(e) => ((typed.current.amount = true), (filledBy.current.amount = false), setAmount(e.target.value))} />
           </div>
           <div className="b-field min-w-0">
             <label htmlFor="pay-date">Date</label>
-            <input id="pay-date" className="w-full min-w-0" name="paid_on" type="date" value={paidOn} max={today} onChange={(e) => setPaidOn(e.target.value)} />
+            <input id="pay-date" className="w-full min-w-0" name="paid_on" type="date" value={paidOn} max={today} onChange={(e) => ((typed.current.paid_on = true), (filledBy.current.paid_on = false), setPaidOn(e.target.value))} />
           </div>
         </div>
         <div className="b-field">
-          <label htmlFor="pay-ref">UPI or bank reference (12 digits on the receipt)</label>
-          <input id="pay-ref" name="reference" value={reference} maxLength={40} autoComplete="off" onChange={(e) => setReference(e.target.value)} />
+          <label htmlFor="pay-ref">UTR / transaction number</label>
+          <input id="pay-ref" name="reference" value={reference} maxLength={40} autoComplete="off" onChange={(e) => ((typed.current.reference = true), (filledBy.current.reference = false), setReference(e.target.value))} />
         </div>
-        <div className="b-field">
-          <label htmlFor="pay-shot">Screenshot</label>
-          <input key={round} id="pay-shot" name="screenshot" type="file" accept="image/*,application/pdf" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
-          <p className="b-muted b-label">a screenshot or photo; a PDF under 2.5 MB</p>
-        </div>
+        {filled ? <p className="b-muted b-label">Filled in from your screenshot. Check it.</p> : null}
         <div>
-          <ActionButton kind="send" primary disabled={pending}>
+          <ActionButton kind="send" primary disabled={pending || reading}>
             Send to the office
           </ActionButton>
         </div>
