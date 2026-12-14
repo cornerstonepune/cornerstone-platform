@@ -490,6 +490,22 @@ begin
   order by ps.email;
 end $$;
 
+-- ------------------------------------------------------------------ founders read and answer every class's desk
+
+-- Nimish, 14 Dec 2026: founders have the whole parent desk, not read only (Akanksha answers many tickets herself), and
+-- a level 4 alert names them, so its link must open. A desk reader sees every class's chats and tickets and acts on them
+-- like the coordinator (ADR 0147 item 17); new schools get the row from the same seed.
+create or replace function internal.desk_readers(p_tenant uuid) returns void
+language plpgsql security definer set search_path = public, pg_temp as $$
+begin
+  insert into desk_reader (tenant_id, role_code)
+  select p_tenant, r.code from role r
+  where r.tenant_id = p_tenant and r.code in ('coordinator', 'head', 'founder')
+  on conflict do nothing;
+end $$;
+
+select internal.desk_readers(id) from tenant;
+
 -- ------------------------------------------------------------------ grants and access
 
 -- the school's edits of a level or a type are kept in the one history log, with who and why (Setup sets app.changed_by and

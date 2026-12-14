@@ -249,8 +249,19 @@ def test_an_educator_sees_the_tickets_of_the_class_they_teach_and_a_reader_sees_
         k2g["id"],
         office["id"],
     }  # the coordinator reads every class and the office's
-    assert ids("head") == ids("office")  # the head is a desk reader too (desk_reader: coordinator and head)
-    assert ids("founder") == set()  # the founder role is neither a reader nor the teacher of a class
+    assert ids("head") == ids(
+        "office"
+    )  # the head is a desk reader too (desk_reader: coordinator, head, founder)
+    assert ids("founder") == ids("office")  # founders have the whole desk (ADR 0233 item 16)
+    tr.as_staff(
+        s, "founder", "select public.ticket_set_level(%s, 4, 'Akanksha (founder)', null)", (k2g["id"],)
+    )
+    assert (
+        tr.as_staff(s, "founder", "select level from public.my_tickets() where id = %s", (k2g["id"],))[0][
+            "level"
+        ]
+        == 4
+    )
 
 
 def test_my_tickets_says_level_type_and_whether_it_is_late(school):

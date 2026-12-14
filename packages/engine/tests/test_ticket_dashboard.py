@@ -210,7 +210,7 @@ def test_a_member_of_staff_without_the_right_gets_nothing_and_the_inputs_are_che
     who = s["office_only"]
     assert dash(s, None, 30, "type", entry=who) == []
     assert tr.as_staff(s, None, "select * from public.ticket_dashboard_totals(30)", entry=who) == []
-    assert dash(s, "founder", 30, "type") == []  # neither a desk reader nor a class's educator
+    assert len(dash(s, "founder", 30, "type")) == 3  # founders read every class (ADR 0233 item 16)
     for days, group in ((0, "type"), (401, "type"), (30, "name"), (None, "type"), (30, None)):
         with pytest.raises(psycopg.errors.RaiseException):
             dash(s, "office", days, group)

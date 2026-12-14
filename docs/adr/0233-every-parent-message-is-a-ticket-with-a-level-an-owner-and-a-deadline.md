@@ -86,6 +86,10 @@ the conversation dump's issue types, health measures and calls are later phases.
    sends nothing writes "the email could not be sent" on the step (the step is not retried; the next step emails again). Known limits:
    a chat with children in two classes is ticketed to its first class label; "by educator" groups by the name as signed, so one person
    signing two ways shows twice. Erasing a form (pii.parent_request) keeps its ticket and story with `request_id` null.
+16. **Founders have the whole desk** (Nimish, 14 Dec 2026, 13:04 UTC: "founders should have access to everything, not just like
+   read only ... Akanksha as a founder will be responding a lot to these tickets"). `founder` joins `desk_reader` (with coordinator
+   and head), seeded for every school by `internal.desk_readers`, so a level 4 alert's link opens for a founder and they answer,
+   re-level and close like the coordinator.
 
 ## Not now
 Classification and voice notes (needs the dump), the WhatsApp menu, health measures, staff mentions, calls, a
