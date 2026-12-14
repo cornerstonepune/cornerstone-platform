@@ -2,7 +2,7 @@
 
 Status: accepted (Nimish 14 Dec 2026, 10:25 UTC: "aligned on the parent communication you can go ahead and start the
 build; this is a critical module - ensure all is properly done, frontend and functionality well tested")
-Goal: goals/parent-tickets.yaml
+Goal: none — proved by packages/engine/tests/test_ticket_clock.py, test_tickets.py, test_ticket_doors.py, test_ticket_escalate.py, test_ticket_dashboard.py and apps/web/tests/u232-tickets.spec.ts, u233-ticket-dashboard.spec.ts
 
 ## Context
 Design: https://claude.ai/artifact/MwzttuzxDXtWSFpwzURWSR (thread "Formalise parent communication and tickets").
