@@ -79,7 +79,12 @@ async def lifespan(app: FastAPI):
             runs.orphaned()
         except Exception:  # no database at start (tests, a first boot): nothing was running
             pass
+    stop_ticker = (
+        desk.start_ticker()
+    )  # ADR 0232 item 8: the parent tickets' escalation tick, not in a standby
     yield
+    if stop_ticker:
+        stop_ticker()
 
 
 # the engine's own lines (engine.request and any engine.* logger) go to the server's output beside uvicorn's
