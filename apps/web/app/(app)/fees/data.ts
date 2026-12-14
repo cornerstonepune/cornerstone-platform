@@ -19,9 +19,9 @@ export type FeeLine = {
 export type Summary = { families: number; payers: number; owed: string; paid: string; balance: string; late: number; lateSum: string; soon: number; soonSum: string; soonOn: string | null };
 export type Option = { id: string; name: string };
 /** What the desk is narrowed to (ADR 0176): a grade code, a class id, an overdue age (`AGES`). Each one empty: not narrowed. */
-export type Cut = { grade?: string; klass?: string; age?: string };
+export type Cut = { grade?: string; klass?: string; age?: string; joining?: "new" };
 export const AGES = ["30", "60", "90", "90+"] as const;
-export const cutOn = (c: Cut) => Boolean(c.grade || c.klass || c.age);
+export const cutOn = (c: Cut) => Boolean(c.grade || c.klass || c.age || c.joining);
 export type GradeRow = { code: string | null; name: string; children: number; billed: number; collected: number; overdue: number; ages: [number, number, number, number] };
 export type Recorded = { family: string; amount: string; last: string | null; balance: string; no: string | null; paidOn: string; send: Awaited<ReturnType<typeof sendTo>>; twin: Twin | null };
 
@@ -83,15 +83,15 @@ const kids = (plan: Year, c: Cut) => sql`
     join cn on cn.family_id = s.family_id and cn.due_on = s.due_on
     where s.tenant_id = ${school()} and s.plan_id = ${plan.id} and s.amount > 0 and n.net > 0 and cn.p > 0
   ), ch as (
-    select b.family_id, b.child_id, b.grade_code, b.class_id, coalesce(t.billed, 0) as billed, coalesce(t.paid, 0) as paid, coalesce(t.ov, 0) as ov,
+    select b.family_id, b.child_id, b.grade_code, b.intake, b.class_id, coalesce(t.billed, 0) as billed, coalesce(t.paid, 0) as paid, coalesce(t.ov, 0) as ov,
            coalesce(t.o30, 0) as o30, coalesce(t.o60, 0) as o60, coalesce(t.o90, 0) as o90, coalesce(t.o91, 0) as o91, n.next_on, n.next_amt
     from (
-      select c.family_id, c.child_id, yp.grade_code,
+      select c.family_id, c.child_id, yp.grade_code, yp.intake,
              (select e.class_id::text from enrolment e join school_class sc on sc.id = e.class_id and sc.academic_year_id = yr.id
               where e.child_id = c.child_id and e.from_date <= yr.starts_on and (e.to_date is null or e.to_date >= yr.starts_on) limit 1) as class_id
       from fee_charge c left join yr on true left join year_programme yp on yp.child_id = c.child_id and yp.academic_year_id = yr.id
       where c.tenant_id = ${school()} and c.plan_id = ${plan.id}
-      group by c.family_id, c.child_id, yp.grade_code, yr.id, yr.starts_on
+      group by c.family_id, c.child_id, yp.grade_code, yp.intake, yr.id, yr.starts_on
       having bool_or(c.kind <> 'reversal' and not exists (select 1 from fee_charge r where r.reverses = c.id))
     ) b
     left join (
@@ -106,6 +106,7 @@ const kids = (plan: Year, c: Cut) => sql`
     select *, case ${c.age ?? ""} when '30' then o30 when '60' then o60 when '90' then o90 when '90+' then o91 else ov end as ova from ch
     where (${c.grade ?? null}::text is null or grade_code = ${c.grade ?? null}) and (${c.klass ?? null}::text is null or class_id = ${c.klass ?? null})
       and (${c.age ?? null}::text is null or case ${c.age ?? ""} when '30' then o30 when '60' then o60 when '90' then o90 else o91 end > 0)
+      and (${c.joining ?? null}::text is null or intake = 'new')
   )`;
 
 /** One row per grade with a child charged in the year, in the grade's order, then "No grade" (a child with no programme for the year, charges with no child) when it has money, the year's totals and the credit no step holds (ADR 0176 item 2). */

@@ -17,6 +17,7 @@ from engine.api.deps import get_conn
 from engine.api.idempotency import InProgress, run_idempotent
 from engine.core import db
 from engine.family import admit as rules
+from engine.fees import charges
 
 KEY_ENV = "ADMISSIONS_KEY"
 FLOW = "admissions_admit"
@@ -79,7 +80,12 @@ def admit(body: Admit, conn=Depends(get_conn, scope="function")) -> dict:
 
     def run() -> dict:
         try:
-            return dict(rules.admit(conn, admission, by=f"admissions: {body.by}"))
+            got = rules.admit(conn, admission, by=f"admissions: {body.by}")
+            if (
+                got["child"] and "two_families" not in got["exceptions"]
+            ):  # ADR 0230: the fee shows on Fees at once
+                charges.raise_admitted(conn, got["family"], got["child"], by=f"admissions: {body.by}")
+            return dict(got)
         except psycopg.Error as e:  # the database's own words can hold a phone or a name: keep only the code
             raise RuntimeError(
                 f"the database refused the handover ({e.sqlstate or type(e).__name__})"

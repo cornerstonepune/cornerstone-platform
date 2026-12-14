@@ -19,6 +19,7 @@ _Domain terms, one line each. Agents use these words exactly in code, tickets an
 | office | the staff who see Setup's names (coordinators, heads, ops); they keep the family record | educator |
 | fee plan | one school year's fees as the fee sheets give them: fee bands, heads, the three payments and their dates, one-time fees, benefits and their cap; seeded rows | a payment plan of one family |
 | agreed fee | a child's fee for a year as the school agreed it at admission, with its own instalments; replaces the plan's instalments and sibling line for that child; the parent sees school's fee, concession and agreed fee, never the reason (ADR 0228) | a correction of one line (ADR 0185) |
+| new joiner | a child whose programme for a school year is their first at the school (`year_programme.intake = new`), as an admitted child is placed; Fees › Joining lists their families (ADR 0230) | a child continuing from last year |
 | fee band | an annual fee shared by grades (Playgroup; Nursery; Junior KG & Senior KG; Grade 1; Grade 2, 3 & 4; Grade 5 pays Grade 4's) | band (a grade band G1–G4) |
 | seat confirmation / seat booking advance | the first, fixed payment of the year's annual fee: "seat confirmation" for a child who continues, "seat booking advance" for a new joiner | a one-time fee |
 | one-time fee | the registration and admission fees, charged once to a new joiner | the seat booking advance (part of the annual fee) |

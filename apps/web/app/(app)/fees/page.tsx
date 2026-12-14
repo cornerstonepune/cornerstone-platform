@@ -74,6 +74,7 @@ export default async function FeesPage({ searchParams }: Props) {
     grade: grades.rows.find((g) => g.code === q.grade)?.code ?? undefined,
     klass: classes.find((c) => c.id === q.class)?.id,
     age: AGES.find((a) => a === q.age),
+    joining: q.joining === "new" ? "new" : undefined,
   };
   const [all, found] = await Promise.all([feeSummary(plan, cut), feeLines(plan, q.q ?? "", me.email, cut)]);
   const count = (s: Status) => found.filter((r) => r.status === s).length;
@@ -91,7 +92,7 @@ export default async function FeesPage({ searchParams }: Props) {
     : all.soon && all.soonOn
       ? `No family is overdue. ${families(all.soon)} owe${all.soon === 1 ? "s" : ""} ${rs(all.soonSum)} by ${dmy(all.soonOn)}.`
       : "No family is overdue.";
-  const keep = { q: q.q, status, year, grade: cut.grade, class: cut.klass, age: cut.age, view };
+  const keep = { q: q.q, status, year, grade: cut.grade, class: cut.klass, age: cut.age, joining: cut.joining, view };
   const total: GradeRow = {
     code: null, name: "Total", children: grades.rows.reduce((n, g) => n + g.children, 0), billed: grades.owed, collected: grades.paid, overdue: grades.rows.reduce((n, g) => n + g.overdue, 0),
     ages: [0, 1, 2, 3].map((i) => grades.rows.reduce((n, g) => n + g.ages[i], 0)) as GradeRow["ages"],
@@ -238,6 +239,8 @@ export default async function FeesPage({ searchParams }: Props) {
             filters={[
               ...(classes.length ? [{ name: "class", label: "Class", value: cut.klass, all: "Every class", options: classes.map((c) => [c.id, c.name] as const) }] : []),
               { name: "age", label: "Overdue age", value: cut.age, all: "Any", options: AGES.map((a) => [a, AGE_WORDS[a]] as const) },
+              // a child whose programme for this year is their first at the school (intake "new": admitted, ADR 0230)
+              { name: "joining", label: "Joining", value: cut.joining, all: "Everyone", options: [["new", `New joiners in ${plan.label}`] as const] },
             ]}
             keep={{ year }}
             search={{ name: "q", value: q.q, placeholder: "Find a parent or child" }}

@@ -47,3 +47,6 @@ handover now and look at the merge again in a month, so the console database tak
   until April (as daycare-only children did before ADR 0194). Class enrolment for a this-year joiner is still the office's
   (or `engine family tidy`).
 - `tests/test_layout.py` allows routes/admissions.py to open the family record. Tests: tests/test_admissions_admit.py.
+
+## Amended by ADR 0230 (14 Dec 2026)
+Item 5: the handover now raises the family's fee for each computed year the child is placed in, as `engine fees raise` would. Still nothing is sent.
