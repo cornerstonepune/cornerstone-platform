@@ -15,7 +15,11 @@ already sends name, birthday, grade, campus and the parents' phone and email at 
    data, not code): about the child, health and food, growing up (development and support), emergency contacts,
    family and home, and an optional "about your child". The Admit form forces the child's full name, birthday, grade, campus and one parent's mobile, so those are not asked
    again. It does not force emails or a second parent (live admissions, 14 Dec: 2 of 9 admitted leads had an email, none a
-   second parent), so "Home and parents" asks both parents' names, mobiles and emails (kind `email`).
+   second parent), so "Home and parents" asks both parents' names, mobiles and emails (kind `email`). It starts filled
+   from what the console holds for the family's mother and father (by `parent.relation`). Saving it fills a missing
+   email on that parent (matched by relation or mobile); it never overwrites an email, never changes a name or a phone
+   (the WhatsApp sign-in key, which changes only behind the office's confirm) and never adds a parent (that gives
+   sign-in, so the office adds them from the Care tab's answers).
 2. **One table in `pii`, append-only.** `pii.joining_form` holds an ask, each part's answers (a new save supersedes the
    old) and the parent's signature (name typed, after every needed part). Answers are checked against the questions
    (kind, options, length, phone, PIN, a "yes" needs its detail).

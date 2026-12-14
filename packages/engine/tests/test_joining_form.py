@@ -258,3 +258,20 @@ def test_the_office_sees_dates_and_counts_and_asks_but_never_answers(school):
         s["c"].execute("select * from public.joining_form_status()")
     assert e.value.sqlstate == "42501"
     s["c"].execute("rollback to savepoint y")
+
+
+def test_home_and_parents_fills_only_a_missing_email_on_the_matching_parent(school):
+    s = school
+    _ask(s)
+    c = s["c"]
+    form = _one(c, "select family from pii.parent_joining_form(%s, %s)", s["mum"], s["kid"])
+    assert form["family"][0]["name"] == "Made Upmum" and form["family"][0]["relation"] == "mother"
+    assert form["family"][0]["email"] is None
+    _save(s, "home", {**PARTS["home"], "mother_email": "mum@example.com", "father_email": "dad@example.com"})
+    email = lambda: _one(c, "select email from pii.parent where parent_id = %s", s["mum"])["email"]  # noqa: E731
+    assert email() == "mum@example.com"  # the mother's empty email is filled; there is no father to fill
+    assert _one(c, "select count(*) as n from parent where family_id = %s", s["fam"])["n"] == 1  # no parent made
+    _save(s, "home", {**PARTS["home"], "mother_email": "other@example.com"})
+    assert email() == "mum@example.com"  # an email the school holds is never overwritten
+    stranger = _one(c, "select email from pii.parent where parent_id = %s", s["stranger"])["email"]
+    assert stranger is None  # another family's parent is never touched

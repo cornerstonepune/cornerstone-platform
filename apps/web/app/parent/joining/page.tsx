@@ -4,7 +4,7 @@ import { Notice } from "@/components/parts";
 import { ActionButton, ActionLink } from "@/components/ui/action";
 import { StatusChip } from "@/components/status-chip";
 import { Icon } from "@/lib/icons";
-import { complete, named, parentForm, type Answers, type Part, type Question } from "@/lib/joining-form";
+import { complete, named, parentForm, type Answers, type Part, type Question, prefill } from "@/lib/joining-form";
 import { parentPage } from "@/lib/parent-session";
 import { parentChildren } from "../data";
 import { savePart, signForm } from "./actions";
@@ -50,7 +50,7 @@ export default async function JoiningFormPage({ searchParams }: Props) {
   const refused = q.refused && REFUSED[q.refused] ? <Notice tone="terracotta" alert>{REFUSED[q.refused]}</Notice> : null;
 
   if (part) {
-    const saved: Answers = f.parts[part.code]?.answers ?? {};
+    const saved: Answers = f.parts[part.code]?.answers ?? (part.code === "home" ? prefill(f.family) : {});
     const whens = part.questions.map((x) => x.when).filter((w): w is string => !!w && /^[a-z_]+$/.test(w));
     return (
       <ParentFrame me={me} child={child} trail={trail}>

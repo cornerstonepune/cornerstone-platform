@@ -41,15 +41,31 @@ export type ParentForm = {
   parts: Record<string, { answers: Answers; saved_at: string }>;
   signedAt: string | null;
   signedName: string | null;
+  family: FamilyParent[];
 };
+export type FamilyParent = { name: string; phone: string | null; email: string | null; relation: string };
+
+/** "Home and parents" starts from what the school holds for a mother and a father (by the parent's relation), so a parent
+ *  only fills what is missing. Saved answers always win. */
+export function prefill(family: FamilyParent[]): Answers {
+  const out: Answers = {};
+  for (const who of ["mother", "father"]) {
+    const p = family.find((x) => x.relation === who);
+    if (!p) continue;
+    if (p.name) out[`${who}_name`] = p.name;
+    if (p.phone) out[`${who}_phone`] = p.phone;
+    if (p.email) out[`${who}_email`] = p.email;
+  }
+  return out;
+}
 
 /** `pii.parent_joining_form(parent, child)`: null when the child is not the parent's. */
 export async function parentForm(parent: string, child: string): Promise<ParentForm | null> {
   if (!/^[0-9a-f-]{36}$/i.test(child)) return null;
-  const [r] = await sql<{ asked_at: string | null; parts: ParentForm["parts"]; signed_at: string | null; signed_name: string | null; first_name: string; questions: Questions | null }[]>`
-    select asked_at::text, parts, signed_at::text, signed_name, first_name, questions from pii.parent_joining_form(${parent}, ${child}::uuid)`;
+  const [r] = await sql<{ asked_at: string | null; parts: ParentForm["parts"]; signed_at: string | null; signed_name: string | null; first_name: string; questions: Questions | null; family: FamilyParent[] | null }[]>`
+    select asked_at::text, parts, signed_at::text, signed_name, first_name, questions, family from pii.parent_joining_form(${parent}, ${child}::uuid)`;
   if (!r || !r.questions) return null;
-  return { asked: r.asked_at !== null, first: r.first_name, questions: r.questions, parts: r.parts ?? {}, signedAt: r.signed_at, signedName: r.signed_name };
+  return { asked: r.asked_at !== null, first: r.first_name, questions: r.questions, parts: r.parts ?? {}, signedAt: r.signed_at, signedName: r.signed_name, family: r.family ?? [] };
 }
 
 /** The parts still to fill for the Home card: needed parts not saved, in order. */

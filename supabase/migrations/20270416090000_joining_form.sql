@@ -70,8 +70,10 @@ language sql immutable set search_path = public, pg_temp as $$
 $$;
 
 -- The parent's read of one child's form: whether the school asked, each part's current answers, and the signature.
+drop function if exists pii.parent_joining_form(uuid, uuid);
 create or replace function pii.parent_joining_form(p_parent uuid, p_child uuid)
-returns table (asked_at timestamptz, parts jsonb, signed_at timestamptz, signed_name text, first_name text, questions jsonb)
+returns table (asked_at timestamptz, parts jsonb, signed_at timestamptz, signed_name text, first_name text, questions jsonb,
+               family jsonb)
 language plpgsql stable security definer set search_path = pii, public, pg_temp as $$
 declare v_tenant uuid;
 begin
@@ -88,7 +90,13 @@ begin
                    from pii.joining_form f where f.child_id = p_child and f.kind = 'part'
                      and not exists (select from pii.joining_form n where n.supersedes = f.id)), '{}'),
          s.created_at, s.signed_name, pc.first_name,
-         (select c.value from public.config c where c.tenant_id = v_tenant and c.key = 'joining_form.parts')
+         (select c.value from public.config c where c.tenant_id = v_tenant and c.key = 'joining_form.parts'),
+         -- what the school already holds for the family's parents, shown beside "Home and parents" (their own family)
+         (select coalesce(jsonb_agg(jsonb_build_object('name', btrim(coalesce(pp.first_name, '') || ' ' || coalesce(pp.last_name, '')),
+                                                       'phone', pp.phone, 'email', pp.email,
+                                                       'relation', lower(coalesce(fp.relation, ''))) order by fp.created_at), '[]')
+          from public.parent me join public.parent fp on fp.family_id = me.family_id
+          join pii.parent pp on pp.parent_id = fp.id where me.id = p_parent)
   from pii.child pc
   left join lateral (select x.created_at, x.signed_name from pii.joining_form x where x.child_id = p_child and x.kind = 'sign'
                      order by x.created_at desc limit 1) s on true
@@ -185,6 +193,22 @@ begin
   end if;
   insert into pii.joining_form (tenant_id, child_id, kind, part, answers, parent_id, supersedes)
   values (v_tenant, p_child, 'part', p_part, p_answers, p_parent, v_prev.id) returning id into made;
+  -- "Home and parents" fills a missing email on the family's mother or father: the parent whose relation says so, or
+  -- whose mobile matches the one given (last 10 digits). Only an empty email is filled; a name, a phone (the WhatsApp
+  -- sign-in key) or a new parent (who would get sign-in) is never written here: the office adds those.
+  if p_part = 'home' then
+    foreach k in array array['mother', 'father'] loop
+      if coalesce(p_answers ->> (k || '_email'), '') <> '' then
+        update pii.parent pp set email = p_answers ->> (k || '_email'), updated_at = now()
+        from public.parent me join public.parent fp on fp.family_id = me.family_id
+        where me.id = p_parent and pp.parent_id = fp.id and coalesce(btrim(pp.email), '') = ''
+          and (lower(coalesce(fp.relation, '')) = k
+               or (right(regexp_replace(coalesce(p_answers ->> (k || '_phone'), ''), '\D', '', 'g'), 10) ~ '^[0-9]{10}$'
+                   and right(regexp_replace(coalesce(pp.phone, ''), '\D', '', 'g'), 10)
+                       = right(regexp_replace(p_answers ->> (k || '_phone'), '\D', '', 'g'), 10)));
+      end if;
+    end loop;
+  end if;
   return made;
 end $$;
 
