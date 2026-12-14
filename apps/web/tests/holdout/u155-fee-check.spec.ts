@@ -6,6 +6,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import postgres from "postgres";
 import { aFeeAccount, forgetFees, type FeeRows } from "../fee-rows";
+import { anOwner } from "../owner";
 import { inventoryRows } from "../inventory-fixtures";
 
 test.describe.configure({ mode: "serial" });
@@ -29,7 +30,8 @@ test.afterAll(async () => {
 const owedRow = (page: Page) =>
   page.getByRole("region", { name: "What is owed" }).getByRole("row").filter({ hasText: `Arjun${TAG}` }).filter({ hasText: "2nd instalment" }).filter({ hasNotText: "Reversal" });
 
-test("1. a line is corrected once, even from two pages", async ({ page }) => {
+test("1. a line is corrected once, even from two pages", async ({ browser }) => {
+  const { context, page } = await anOwner(sql, browser, TAG); // changing a fee line is the founders' (ADR 0228 amendment)
   const [one, two] = [page, await page.context().newPage()];
   for (const p of [one, two]) await p.goto(`/fees/${f.family}`);
   // a line is changed in three presses (ADR 0185): Change, the new amount and why, Review change, then Confirm change
@@ -49,6 +51,7 @@ test("1. a line is corrected once, even from two pages", async ({ page }) => {
     select amount::text from fee_charge where family_id = ${f.family} and child_id = ${f.arjun} and label in ('2nd instalment', 'Reversal: 2nd instalment')`;
   expect(lines.map((l) => l.amount).sort()).toEqual(["-70000.00", "70000.00", "71000.00"]);
   await two.close();
+  await context.close();
 });
 
 test("2. a check is marked checked once, even from two pages", async ({ page }) => {
