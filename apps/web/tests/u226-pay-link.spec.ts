@@ -1,5 +1,5 @@
 /**
- * U226 — a family pays from a link, straight to the school's bank (ticket #1586, ADR 0226). Never layout. The checks:
+ * U226 — a family pays from a link, straight to the school's bank (ticket #1586, ADR 0227). Never layout. The checks:
  *   1 the signed-in Pay page offers "Pay ₹<due> by UPI" (a upi://pay link to the school's own UPI id, the amount and the
  *     family's reference filled in) and bank transfer details with the reference, each with a Copy button
  *   2 on a computer the same link is a QR picture to scan

@@ -2681,7 +2681,7 @@
     {
       "key": "fees.pay_link",
       "seed_once": true,
-      "description": "Pay links in fee reminders (ADR 0226): while \"on\" is false no link can be made or opened. \"days\": how long a link lasts (at most 14).",
+      "description": "Pay links in fee reminders (ADR 0227): while \"on\" is false no link can be made or opened. \"days\": how long a link lasts (at most 14).",
       "value": {"on": false, "days": 14}
     },
     {

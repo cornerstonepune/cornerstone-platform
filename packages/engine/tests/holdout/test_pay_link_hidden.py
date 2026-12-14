@@ -1,4 +1,4 @@
-"""Hidden (ADR 0226 items 2-5): the pay link's two doors hold the rules whoever calls them. A link is made only while
+"""Hidden (ADR 0227 items 2-5): the pay link's two doors hold the rules whoever calls them. A link is made only while
 the school's switch is on, for a parent whose phone still gives them back, naming who made it, for 14 days at most; it
 opens only while all of that still holds; a changed phone ends it; another school's switch changes nothing; and the
 Pay page's door gives the family's reference and nothing of another family. Access and privacy. Rolled back."""

@@ -11,7 +11,7 @@ export function upiPayLink(to: { upi: string; account_name?: string }, amount: n
   return `upi://pay?${q.toString().replace(/\+/g, "%20").replace(/^pa=([^&]*)/, (_, v: string) => `pa=${v.replace(/%40/gi, "@")}`)}`;
 }
 
-/** The note the school sees on its bank line: "School fees" and the family's reference (ADR 0226 item 2), never a
+/** The note the school sees on its bank line: "School fees" and the family's reference (ADR 0227 item 2), never a
  *  child's name: the note travels through two banks. */
 export function upiNote(familyRef: string): string {
   return `School fees ${familyRef}`.trim();

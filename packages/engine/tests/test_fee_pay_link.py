@@ -1,4 +1,4 @@
-"""The pay link inside a fee reminder (ADR 0226 items 5, 6): off until the school's `fees.pay_link` switch is on; then the
+"""The pay link inside a fee reminder (ADR 0227 items 5, 6): off until the school's `fees.pay_link` switch is on; then the
 office's click makes one parent's link and that parent's message carries it. The token is in the message only; the
 database keeps its sha-256. Every person is made up; rolled back."""
 
