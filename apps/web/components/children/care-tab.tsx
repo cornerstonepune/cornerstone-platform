@@ -19,7 +19,7 @@ export async function CareTab({ child, first, actor }: { child: string; first: s
   const parts = questions?.parts ?? [];
   const saves = rows.filter((r): r is StaffRow & { part: string; answers: Answers } => r.kind === "part" && !!r.part && !!r.answers);
   if (!saves.length) {
-    return <EmptyState>No joining form from the family yet. The office asks for it from Families; what the parents write shows here.</EmptyState>;
+    return <EmptyState>No onboarding form from the family yet. The office asks for it from Families; what the parents write shows here.</EmptyState>;
   }
   const now = new Map(saves.map((r) => [r.part, r])); // oldest first, so the last save of each part wins
   const a = (part: string) => now.get(part)?.answers ?? {};
@@ -99,7 +99,7 @@ export async function CareTab({ child, first, actor }: { child: string; first: s
       })}
       <section aria-label="Changes" className="grid gap-[var(--space-2)]">
         <h3 className="text-body font-semibold">Changes {signed ? <span className="b-caption">signed by {signed.saved_by} on {when(signed.saved_at)}</span> : <span className="b-caption">not signed yet</span>}</h3>
-        <DataTable<Change> label="Changes to the joining form" columns={changeCols} rows={changes} rowKey={(x) => `${x.at}${x.what}`} limit={Math.max(1, changes.length)} more={{ page: 1, href: () => "" }} />
+        <DataTable<Change> label="Changes to the onboarding form" columns={changeCols} rows={changes} rowKey={(x) => `${x.at}${x.what}`} limit={Math.max(1, changes.length)} more={{ page: 1, href: () => "" }} />
       </section>
     </div>
   );

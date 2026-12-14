@@ -35,8 +35,8 @@ export default async function JoiningFormPage({ searchParams }: Props) {
   const f = child ? await parentForm(me.id, child) : null;
   if (!child || !f || !f.asked) {
     return (
-      <ParentFrame me={me} child={q.child} trail={[["Joining form"]]}>
-        <ParentHead title="Joining form" line="There is no joining form waiting for your family." />
+      <ParentFrame me={me} child={q.child} trail={[["Onboarding form"]]}>
+        <ParentHead title="Onboarding form" line="There is no onboarding form waiting for your family." />
         <Link href="/parent" className="underline">Back to Home</Link>
       </ParentFrame>
     );
@@ -46,7 +46,7 @@ export default async function JoiningFormPage({ searchParams }: Props) {
   const at = parts.findIndex((p) => p.code === q.part);
   const part = at >= 0 ? parts[at] : null;
   const done = (p: Part) => complete(p, f.parts[p.code]?.answers);
-  const trail: ParentStep[] = [["Joining form", `/parent/joining?child=${child}`], ...(part ? [[named(part.title, name)] as ParentStep] : [])];
+  const trail: ParentStep[] = [["Onboarding form", `/parent/joining?child=${child}`], ...(part ? [[named(part.title, name)] as ParentStep] : [])];
   const refused = q.refused && REFUSED[q.refused] ? <Notice tone="terracotta" alert>{REFUSED[q.refused]}</Notice> : null;
 
   if (part) {
@@ -85,7 +85,7 @@ export default async function JoiningFormPage({ searchParams }: Props) {
   if (q.part === "done") {
     return (
       <ParentFrame me={me} child={child} trail={trail}>
-        <ParentHead title="Thank you" line={`${name}'s joining form is with the school. You can change an answer here at any time; the school sees every change.`} />
+        <ParentHead title="Thank you" line={`${name}'s onboarding form is with the school. You can change an answer here at any time; the school sees every change.`} />
         <Link href="/parent" className="underline">Back to Home</Link>
       </ParentFrame>
     );
@@ -96,7 +96,7 @@ export default async function JoiningFormPage({ searchParams }: Props) {
   return (
     <ParentFrame me={me} child={child} trail={trail}>
       <ParentHead
-        title={`${name}'s joining form`}
+        title={`${name}'s onboarding form`}
         line={f.signedAt ? `Signed by ${f.signedName}. You can still change an answer; the school sees every change.` : `Health, emergency contacts and a little about ${name}, so the school is ready for ${name}. About 10 minutes; you can stop and come back.`}
       />
       {refused}

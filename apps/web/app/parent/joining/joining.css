@@ -18,3 +18,4 @@
 .jf-parts li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding: var(--space-2) 0; border-bottom: 1px solid var(--line); }
 .jf-parts li:last-child { border-bottom: 0; }
 .jf-parts .jf-sp { flex: 1; }
+.jf-pick label:has(input:checked)::before { content: "✓"; margin-right: var(--space-1); }

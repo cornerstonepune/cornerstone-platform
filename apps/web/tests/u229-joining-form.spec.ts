@@ -59,7 +59,7 @@ test("2. the parent fills each part from Home and signs", async ({ browser }) =>
   const context = await parentSignedIn(browser, d.mother, d.phone);
   const page = await context.newPage();
   await page.goto(`/parent?child=${d.arjun}`);
-  const card = page.getByRole("region", { name: new RegExp(`^Arjun${TAG}'s joining form$`) });
+  const card = page.getByRole("region", { name: new RegExp(`^Arjun${TAG}'s onboarding form$`) });
   await card.getByRole("link", { name: "Fill the form" }).click();
   await page.getByRole("link", { name: "Start" }).click();
 
@@ -106,7 +106,7 @@ test("2. the parent fills each part from Home and signs", async ({ browser }) =>
     select answers from pii.joining_form where child_id = ${d.arjun} and part = 'health' order by created_at desc limit 1`;
   expect(health.answers).toMatchObject({ allergic: true, food_avoid: ["Peanuts"], blood_group: "B+", allergy: "Lips swell within minutes" });
   await page.goto(`/parent?child=${d.arjun}`);
-  await expect(page.getByRole("region", { name: new RegExp(`^Arjun${TAG}'s joining form$`) })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: new RegExp(`^Arjun${TAG}'s onboarding form$`) })).toHaveCount(0);
   await context.close();
 });
 
@@ -136,6 +136,6 @@ test("4. a subject educator sees no growing up or home; another family's parent 
   const other = await parentSignedIn(browser, d.otherMother, d.other.phone);
   const page = await other.newPage();
   await page.goto(`/parent/joining?child=${d.arjun}`);
-  await expect(page.getByText("There is no joining form waiting for your family.")).toBeVisible();
+  await expect(page.getByText("There is no onboarding form waiting for your family.")).toBeVisible();
   await other.close();
 });
