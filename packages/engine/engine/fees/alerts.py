@@ -6,10 +6,8 @@ tally as a statement upload: `accept_claims`, then `propose` (item 4). Counts on
 amount or a reference."""
 
 from collections.abc import Callable, Sequence
-from datetime import datetime
 from email.utils import getaddresses
 from typing import Protocol, TypedDict
-from zoneinfo import ZoneInfo
 
 import dkim
 
@@ -155,7 +153,7 @@ def run(
             continue
         found.append(line)
     if found:
-        today = datetime.now(ZoneInfo("Asia/Kolkata")).date()
+        today = settings.school_today(conn)
         got = tally.store(conn, f"Bank alerts {today}", found, 0, by=BY)
         out["new"], out["already"], out["accepted"] = got["new"], got["already"], got["accepted"]
     return out
