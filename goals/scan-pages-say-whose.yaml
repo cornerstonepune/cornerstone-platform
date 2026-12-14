@@ -26,5 +26,7 @@ scenarios: []
 criteria:
   - name: the engine reads a given page and a said page order
     run: cd packages/engine && uv run pytest -q -p no:cacheprovider tests/test_no_guessed_pages.py tests/test_say_page_order.py
+    expect: "passed"
   - name: the Reading view says it in plain words with the way on
     run: cd apps/web && npx playwright test tests/u41-what-a-scan-lacks.spec.ts tests/u48-no-guessed-pages.spec.ts tests/u44-upload-on-marking.spec.ts --reporter=line --workers=1
+    expect: "passed"

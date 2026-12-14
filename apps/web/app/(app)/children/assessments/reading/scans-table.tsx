@@ -6,6 +6,9 @@ import type { Scan } from "@/lib/queries-scans";
 import type { Column } from "@/lib/ux-rules";
 import { givePage, orderPages, readAgain } from "../upload/actions";
 
+// what waits on a teacher: the waiting state's colour (work to do, not an alarm)
+const NEEDS = "text-[color:var(--state-wait)]";
+
 /** What a file's run came to: still being read, stopped, waiting on a person (a page with no code, a page or a copy it
  *  lacks, an answer to check) or read whole. */
 const stateOf = (s: Scan): State =>
@@ -85,7 +88,7 @@ function Detail({ s, from }: { s: Scan; from: string }) {
         <ul aria-label={`What ${s.file} lacks`} className="grid gap-1">
           {s.lines.map((l, i) => (
             <li key={i} className="flex flex-wrap items-center gap-2">
-              <span className={l.fix ? "text-terracotta" : "text-ink-soft"}>
+              <span className={l.fix ? NEEDS : "text-ink-soft"}>
                 <strong>{l.who}</strong>: {l.said}.
               </span>
               {l.fix === "upload" ? (
@@ -137,7 +140,7 @@ function WaitingPages({ scan: s, from }: { scan: Scan; from: string }) {
             <img src={`/api/scan-run/${s.id}/${n}`} alt={`Page ${n} of ${s.file}`} width={96} className="border border-line" />
           </a>
           <div className="min-w-0 flex-1">
-            <p className="text-terracotta">
+            <p className={NEEDS}>
               <strong>Page {n}</strong>: the printed code on this page could not be read, so it is not marked yet.
               {s.owners.length
                 ? s.status === "running"
@@ -185,7 +188,7 @@ function PageOrder({ scan: s, from }: { scan: Scan; from: string }) {
     <ul aria-label={`Papers of ${s.file} waiting for their page order`} className="mt-1 grid gap-3">
       {s.unplaced.map((u) => (
         <li key={u.code}>
-          <p className="text-terracotta">
+          <p className={NEEDS}>
             <strong>{u.who}</strong>: this child&rsquo;s paper is here, but we could not tell which page is which, so it is not marked yet.
             {s.status === "running" ? " The file is being read now." : ` Pick the page number for each photo (the paper has ${u.of} ${u.of === 1 ? "page" : "pages"}).`}
           </p>
