@@ -127,6 +127,11 @@ async function identity(): Promise<string | undefined> {
  *  kept running on the server: on live, 10 Dec 2026, two abandoned /worksheets/taxonomy queries ran 55 and 78 s and slowed
  *  every other page. Past this the server cancels it (57014), so nothing outlives the person who asked by much. */
 const STATEMENT_WAIT = "15s";
+/** The longest a request's transaction may sit open with nothing running. A request cut off between its statements (a
+ *  stopped function, a dropped page) left its transaction open: on live, 14 Dec 2026, three stayed "idle in transaction"
+ *  for minutes after a stall, each holding one of the pooler's few connections, so pages kept failing. Past this the
+ *  server ends that session and the pooler gets its connection back. Nothing of ours waits this long between statements. */
+const IDLE_WAIT = "10s";
 
 // One connection is held for the whole of the request's query, and nothing is stacked on it: BEGIN, the setting, the
 // query, COMMIT, each awaited before the next. Under transaction pooling BEGIN pins one backend until COMMIT, so the
@@ -136,9 +141,11 @@ async function asking<T>(staff: string | undefined, run: (tx: Sql) => Promise<T>
   try {
     await tx`begin`;
     try {
-      // One round trip: the statement limit always, the person's id when there is one.
-      if (staff) await tx`select set_config('statement_timeout', ${STATEMENT_WAIT}, true), set_config('app.staff_id', ${staff}, true)`;
-      else await tx`select set_config('statement_timeout', ${STATEMENT_WAIT}, true)`;
+      // One round trip: the statement and idle limits always, the person's id when there is one.
+      if (staff)
+        await tx`select set_config('statement_timeout', ${STATEMENT_WAIT}, true), set_config('idle_in_transaction_session_timeout', ${IDLE_WAIT}, true), set_config('app.staff_id', ${staff}, true)`;
+      else
+        await tx`select set_config('statement_timeout', ${STATEMENT_WAIT}, true), set_config('idle_in_transaction_session_timeout', ${IDLE_WAIT}, true)`;
       const out = await run(tx as unknown as Sql);
       await tx`commit`;
       return out;
