@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ActionButton } from "@/components/ui/action";
+import { Card } from "@/components/cards";
 import { rs } from "@/lib/money-format";
 
 export type FeeLine = { label: string; dueOn: string; amount: number };
@@ -60,7 +61,7 @@ export function AgreeFee({ family, child, name, year, from, schoolFee, current, 
     );
   const lines = JSON.stringify(rows.map((r) => ({ label: r.label.trim(), due_on: r.dueOn, amount: r.amount.replace(/[,\s]/g, "") })));
   return (
-    <form action={action} aria-label={`${name}'s agreed fee for ${year}`} className="grid gap-[var(--space-2)] rounded-[var(--radius-card)] border border-[var(--line)] p-[var(--space-3)]">
+    <Card as="form" compact action={action} aria-label={`${name}'s agreed fee for ${year}`} className="grid gap-[var(--space-2)]">
       <input type="hidden" name="family" value={family} />
       <input type="hidden" name="child" value={child} />
       <input type="hidden" name="year" value={year} />
@@ -139,6 +140,6 @@ export function AgreeFee({ family, child, name, year, from, schoolFee, current, 
           </div>
         </>
       )}
-    </form>
+    </Card>
   );
 }
