@@ -12,7 +12,9 @@
 
 import datetime as dt
 import json
+import logging
 import os
+import threading
 import time
 from collections.abc import Callable
 
@@ -21,11 +23,13 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Request
 from pydantic import BaseModel
 
 from engine.adapters.chatwoot import Chatwoot, ChatwootError
+from engine.adapters.mail import Mail
 from engine.api.deps import get_conn, require_engine_key
 from engine.api.idempotency import InProgress, run_idempotent
 from engine.core import db
-from engine.desk import inbox, requests, router
+from engine.desk import escalate, inbox, requests, router, tickets
 
+log = logging.getLogger("engine.desk")
 keyed = APIRouter(prefix="/desk", dependencies=[Depends(require_engine_key)])
 hook = APIRouter(prefix="/desk")  # no engine key: Chatwoot cannot send it; it signs each call instead
 
@@ -148,6 +152,10 @@ class Answer(Whose):
     signer: str  # e.g. "Asha (K2 F educator)", the answer's first line
 
 
+class Closing(Whose):
+    signer: str = ""  # who is closing (a name as signed): the ticket's story says so; blank → "desk"
+
+
 class PutInClass(BaseModel):
     every: bool = False
     label: str  # class-<grade>-<section>
@@ -183,10 +191,34 @@ def one_chat(
     return _run(lambda: inbox.ticket(chat, conversation, labels=_split(labels), every=every, kids=kids))
 
 
+def get_desk_conn():
+    """A connection for the ticket's story (ADR 0233 item 6), committed as the route returns; None when DATABASE_URL is
+    unset (nothing to record). Tests override this."""
+    if not os.environ.get("DATABASE_URL"):
+        yield None
+        return
+    yield from get_conn()
+
+
+def _story(conn, work: Callable[[db.Conn, db.Id], object]) -> None:
+    """Records something on the chat's ticket after the desk's own work is done. A failure here must never undo an answer
+    that was already sent to a parent, so it is said on the log (no words, no ids) and the route goes on."""
+    if conn is None:
+        return
+    try:
+        with conn.transaction():
+            work(conn, db.one(conn, "select id from tenant where slug = %s", (db.tenant_slug(),))["id"])
+    except (psycopg.Error, LookupError):
+        log.warning("a ticket's story was not recorded")
+
+
 @keyed.post("/chats/{conversation}/answer")
-def answer_chat(conversation: int, body: Answer, chat=Depends(get_chat)) -> dict:
-    """→ `inbox.answer(..., as_note=body.note, env=os.environ)`: {"as", "why"}."""
-    return _run(
+def answer_chat(
+    conversation: int, body: Answer, chat=Depends(get_chat), conn=Depends(get_desk_conn, scope="function")
+) -> dict:
+    """→ `inbox.answer(..., as_note=body.note, env=os.environ)`: {"as", "why"}. An answer, sent or kept as a note because
+    sending is off, is 'replied' on the chat's ticket; "Save as note" (body.note) records nothing (ADR 0233 item 6)."""
+    done = _run(
         lambda: inbox.answer(
             chat,
             conversation,
@@ -198,20 +230,54 @@ def answer_chat(conversation: int, body: Answer, chat=Depends(get_chat)) -> dict
             env=os.environ,
         )
     )
+    if not body.note:
+        _story(conn, lambda c, t: tickets.replied(c, t, conversation, body.signer.strip()))
+    return done
 
 
 @keyed.post("/chats/{conversation}/close")
-def close_chat(conversation: int, body: Whose, chat=Depends(get_chat)) -> dict:
-    """`inbox.close(...)` → {"id": conversation, "state": "answered"}."""
+def close_chat(
+    conversation: int, body: Closing, chat=Depends(get_chat), conn=Depends(get_desk_conn, scope="function")
+) -> dict:
+    """`inbox.close(...)` → {"id": conversation, "state": "answered"}; the chat's ticket is 'resolved'."""
     _run(lambda: inbox.close(chat, conversation, labels=body.labels, every=body.every))
+    _story(conn, lambda c, t: tickets.resolved(c, t, conversation, body.signer.strip() or "desk"))
     return {"id": conversation, "state": "answered"}
 
 
 @keyed.post("/chats/{conversation}/class")
-def put_chat_in_class(conversation: int, body: PutInClass, chat=Depends(get_chat)) -> dict:
-    """`inbox.put_in_class(...)` → {"id": conversation, "labels": the chat's class labels now}."""
+def put_chat_in_class(
+    conversation: int, body: PutInClass, chat=Depends(get_chat), conn=Depends(get_desk_conn, scope="function")
+) -> dict:
+    """`inbox.put_in_class(...)` → {"id": conversation, "labels": the chat's class labels now}; its open ticket follows."""
     got = _run(lambda: inbox.put_in_class(chat, conversation, body.label, every=body.every))
+    _story(conn, lambda c, t: tickets.set_class(c, t, conversation, body.label))
     return {"id": conversation, "labels": inbox.classes(got)}
+
+
+def _message_created(conn, chat: Chatwoot, event: dict) -> dict:
+    """A parent's own message (incoming, not a staff note) → {"ticket": "opened" | "parent_wrote" | "reopened"}, once per
+    Chatwoot message id (a retry gets the first answer and records nothing again); any other message →
+    {"routed": "ignored"}. The ticket's rules are `desk/tickets.py`'s."""
+    ids = tickets.message(event)
+    if ids is None:
+        return {"routed": "ignored"}
+    message_id, conversation = ids
+    tenant = db.one(conn, "select id from tenant where slug = %s", (db.tenant_slug(),))["id"]
+    try:
+        result, _ = run_idempotent(
+            conn,
+            tenant,
+            tickets.FLOW,
+            str(message_id),
+            {"conversation": conversation},
+            lambda: {"ticket": tickets.parent_wrote(conn, tenant, chat, conversation)},
+        )
+    except InProgress:
+        raise HTTPException(status_code=409, detail="this message is being recorded") from None
+    except ChatwootError:
+        raise HTTPException(status_code=502, detail=NOT_ANSWERING) from None
+    return result
 
 
 async def raw_body(request: Request) -> bytes:
@@ -239,7 +305,9 @@ def chatwoot_event(
        lambda: {"routed": router.route(conn, tenant, chat, conversation, router.phone_of(event), dict(os.environ))})`
        → its result. A second call for the same conversation returns the first call's result and calls nothing;
        `idempotency.InProgress` → 409 "this chat is being routed". The stored request holds the conversation id only."""
-    secret = os.environ.get(router.SECRET_ENV)
+    secret = os.environ.get(
+        router.SECRET_ENV
+    )  # (ADR 0233 item 5: `message_created` is the ticket's, `_message_created`)
     if not secret:
         raise HTTPException(status_code=500, detail="CHATWOOT_WEBHOOK_SECRET is not configured")
     if not router.signed(secret, x_chatwoot_timestamp, body, x_chatwoot_signature, time.time()):
@@ -248,6 +316,8 @@ def chatwoot_event(
         event = json.loads(body)
     except ValueError:
         return {"routed": "ignored"}
+    if isinstance(event, dict) and event.get("event") == "message_created":
+        return _message_created(conn, chat, event)
     conversation = event.get("id") if isinstance(event, dict) else None
     if (
         not isinstance(event, dict)
@@ -273,3 +343,54 @@ def chatwoot_event(
     except InProgress:
         raise HTTPException(status_code=409, detail="this chat is being routed") from None
     return result
+
+
+TICK_EVERY_S = 60  # the escalation tick's rhythm (ADR 0233 item 8)
+TICK_LOCK = 2320001  # pg_try_advisory_lock key: one engine's tick at a time, whichever process runs it
+
+
+def tick_once(
+    now: dt.datetime | None = None, mail: escalate.Mail | None = None, url: str | None = None
+) -> dict[str, int] | None:
+    """One escalation tick for the engine's school (`escalate.tick`), on a connection of its own, committed. Another
+    process holding the lock (a second engine, `engine desk tick` by hand) → None and nothing done."""
+    with db.connect(url) as conn:
+        if not db.one(conn, "select pg_try_advisory_lock(%s) as ok", (TICK_LOCK,))["ok"]:
+            return None
+        try:
+            tenant = db.one(conn, "select id from tenant where slug = %s", (db.tenant_slug(),))["id"]
+            done = escalate.tick(
+                conn, tenant, now or tickets.utc_now(), mail or Mail.from_env(), escalate.site_url(os.environ)
+            )
+            conn.commit()
+            return done
+        finally:
+            conn.rollback()
+            conn.execute("select pg_advisory_unlock(%s)", (TICK_LOCK,))
+            conn.commit()
+
+
+def start_ticker() -> Callable[[], None] | None:
+    """Starts the one background thread that runs `tick_once` every TICK_EVERY_S seconds → the function that stops it, or
+    None when no thread is started: the standby a deploy starts beside a serving engine (ENGINE_STANDBY), no DATABASE_URL,
+    a test running (pytest sets PYTEST_CURRENT_TEST, and a thread ticking in a test database is nobody's wish) or
+    TICKET_TICK=off. A failed tick is said on the log by its kind only and the next one tries again."""
+    off = os.getenv("TICKET_TICK", "").strip().lower() == "off"
+    if (
+        os.getenv("ENGINE_STANDBY")
+        or not os.getenv("DATABASE_URL")
+        or os.getenv("PYTEST_CURRENT_TEST")
+        or off
+    ):
+        return None
+    stop = threading.Event()
+
+    def loop() -> None:
+        while not stop.wait(TICK_EVERY_S):
+            try:
+                tick_once()
+            except Exception as no:  # the thread must outlive one bad minute
+                log.warning("the ticket tick failed (%s)", type(no).__name__)
+
+    threading.Thread(target=loop, name="ticket-tick", daemon=True).start()
+    return stop.set

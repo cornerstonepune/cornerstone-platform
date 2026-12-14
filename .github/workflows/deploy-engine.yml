@@ -193,6 +193,32 @@ jobs:
                 chmod 600 "$f.tmp" && mv "$f.tmp" "$f"'
             fi
           done
+      - name: the parent tickets' email alerts, from the repository's secrets
+        if: steps.plan.outputs.go == 'yes'
+        env:
+          HOST: "${{ secrets.LIGHTSAIL_HOST }}"
+          GOOGLE_SERVICE_ACCOUNT_JSON: "${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}"  # ADR 0233 item 9: a service account with domain-wide delegation
+          TICKET_ALERT_FROM: "${{ secrets.TICKET_ALERT_FROM }}"  # the Workspace user the alerts are sent as
+        # As the parent desk's settings above: each line goes over ssh on stdin into the server's .env, the old line replaced, a
+        # secret not set leaving the server's own line alone. The key file is one line in .env, so a JSON secret is compacted first
+        # (a secret that is not JSON, e.g. base64 of it, goes as it is: adapters/mail.py takes either). Without both lines the
+        # engine sends no alert email and the desk says "Email alerts are off"; nothing else changes. TICKET_SITE_URL is not here:
+        # the alert's link uses the origin of DESK_SIGN_IN_URL unless it is set by hand on the server.
+        run: |
+          S="ssh -i $HOME/.ssh/server -o ConnectTimeout=15 ubuntu@$HOST"
+          case "$GOOGLE_SERVICE_ACCOUNT_JSON" in
+            "{"*) GOOGLE_SERVICE_ACCOUNT_JSON=$(printf '%s' "$GOOGLE_SERVICE_ACCOUNT_JSON" | python3 -c 'import json,sys; print(json.dumps(json.load(sys.stdin), separators=(",", ":")))') \
+                    || { echo "::warning::GOOGLE_SERVICE_ACCOUNT_JSON is not valid JSON: it was not written"; GOOGLE_SERVICE_ACCOUNT_JSON=""; } ;;
+          esac
+          for n in GOOGLE_SERVICE_ACCOUNT_JSON TICKET_ALERT_FROM; do
+            if [ -n "${!n}" ]; then
+              printf '%s=%s' "$n" "${!n}" | $S 'l=$(cat); k=${l%%=*}; f=~/assessment-engine/.env
+                { grep -v "^$k=" "$f"; printf "%s\n" "$l"; } > "$f.tmp"
+                chmod 600 "$f.tmp" && mv "$f.tmp" "$f"'
+            fi
+            $S "grep -q '^$n=.' ~/assessment-engine/.env" \
+              || echo "::warning::the server has no $n: the parent tickets send no alert email. Add the repository secret $n, then run deploy engine by hand."
+          done
       - name: wait for curriculum commands
         if: steps.plan.outputs.go == 'yes'
         env: { HOST: "${{ secrets.LIGHTSAIL_HOST }}" }

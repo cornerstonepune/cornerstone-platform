@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SO-ticket-dashboard · Parent tickets: how we're doing</title>
+<!-- ADR 0233 item 11 (parent tickets). Waived SO drawing, drawn first. Names and numbers are made up. 1440 wide. -->
+<link rel="stylesheet" href="../tokens.css">
+<link rel="stylesheet" href="../../apps/web/design-system/tokens.css">
+<style>
+
+*{box-sizing:border-box}
+body{margin:0;padding:var(--space-3);background:var(--ground);color:var(--ink);font-family:var(--font-sans);font-size:var(--text-body);line-height:var(--lh-body)}
+.doc{max-width:100%}
+.doc>h1{font-size:var(--text-title-page);line-height:var(--lh-title-page);margin:0 0 var(--space-2);overflow-wrap:anywhere}
+.three{margin:0 0 var(--space-4);padding:var(--space-card);background:var(--surface);border-radius:var(--radius-card);max-width:80ch}
+.three p{margin:0 0 var(--space-1)}
+.toc{columns:18rem;font-size:var(--text-caption);margin:0 0 var(--space-4)}
+section.state{margin:0 0 var(--space-4);padding-top:var(--space-3);border-top:thin solid var(--line)}
+section.state>h2{font-size:var(--text-title-small);line-height:var(--lh-title-small);margin:0 0 var(--space-1)}
+.see{color:var(--ink-muted);font-size:var(--text-caption);margin:0 0 var(--space-2);max-width:80ch}
+.w{font-size:var(--text-caption);color:var(--ink-muted);margin:var(--space-2) 0 var(--space-0)}
+.scroll{max-width:100%;overflow-x:auto}
+.frame{container-type:inline-size;border:thin solid var(--line-control);border-radius:var(--radius-card);background:var(--ground);overflow:hidden}
+.wide{width:1280px}
+.phone{width:390px;max-width:100%}
+.bar{background:var(--bar);color:var(--bar-ink);padding:var(--space-2) var(--space-3);font-weight:var(--weight-label);display:flex;justify-content:space-between;gap:var(--space-2)}
+.pg{padding:var(--space-3)}
+.trail{font-size:var(--text-caption);color:var(--ink-muted);margin:0}
+.pg h1{font-size:var(--text-title-page);line-height:var(--lh-title-page);margin:var(--space-0) 0 var(--space-1)}
+.pg h3{font-size:var(--text-title-small);line-height:var(--lh-title-small);margin:var(--space-3) 0 var(--space-1)}
+.purpose{max-width:62ch;margin:0 0 var(--space-2);color:var(--ink-muted)}
+.row{display:flex;flex-wrap:wrap;gap:var(--space-2);align-items:center;margin:0 0 var(--space-2)}
+.take{font-weight:var(--weight-label);margin:var(--space-2) 0 var(--space-1)}
+.chip{display:inline-flex;align-items:center;gap:var(--space-0);padding:0 var(--space-1);border-radius:var(--radius-pill);font-size:var(--text-caption);line-height:var(--lh-caption);white-space:nowrap;border:thin solid currentColor}
+.chip.ok{background:var(--state-ok-bg);color:var(--state-ok)}
+.chip.wait{background:var(--state-wait-bg);color:var(--state-wait)}
+.chip.late{background:var(--state-late-bg);color:var(--state-late)}
+.chip.quiet{background:var(--state-quiet-bg);color:var(--state-quiet)}
+.tag{display:inline-block;padding:0 var(--space-1);border-radius:var(--radius-small);font-size:var(--text-caption);background:var(--kind-skill-bg);color:var(--kind-skill)}
+.tag.lv{background:var(--kind-assessment-bg);color:var(--kind-assessment)}
+.notice{border-left:var(--space-0) solid;padding:var(--space-2) var(--space-3);border-radius:var(--radius-small);margin:0 0 var(--space-2)}
+.notice p{margin:0 0 var(--space-0)}
+.notice.ok{background:var(--state-ok-bg);border-color:var(--state-ok)}
+.notice.wait{background:var(--state-wait-bg);border-color:var(--state-wait)}
+.notice.late{background:var(--state-late-bg);border-color:var(--state-late)}
+.notice.quiet{background:var(--state-quiet-bg);border-color:var(--state-quiet)}
+table.dt{width:100%;border-collapse:collapse;font-size:var(--text-label);line-height:var(--lh-label)}
+.dt th{text-align:left;font-weight:var(--weight-label);color:var(--ink-muted);padding:var(--space-1) var(--space-2);border-bottom:thin solid var(--line-control)}
+.dt td{padding:var(--space-1) var(--space-2);border-bottom:thin solid var(--line);vertical-align:middle}
+.dt td.n,.dt th.n{text-align:right;font-variant-numeric:tabular-nums}
+.dt tr.sel td{background:var(--highlight)}
+.dt tr.off td{color:var(--ink-muted)}
+.dt tr.grp td{background:var(--surface);font-weight:var(--weight-label)}
+.dt td[data-l="Note"] .chip{white-space:normal}
+.tick{display:inline-flex;align-items:center;justify-content:center;min-width:var(--tap);min-height:var(--tap);cursor:pointer}
+.tick input{width:var(--space-3);height:var(--space-3);accent-color:var(--action);margin:0}
+.tick.lbl{justify-content:flex-start;gap:var(--space-1)}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:var(--tap);padding:0 var(--space-3);border-radius:var(--radius-control);background:var(--action);color:var(--action-ink);border:thin solid var(--action);font:inherit;font-weight:var(--weight-label);cursor:pointer;text-decoration:none}
+.btn.secondary{background:var(--ground);color:var(--ink);border-color:var(--line-control)}
+.btn:disabled{background:var(--state-quiet-bg);color:var(--ink-muted);border-color:var(--line);cursor:not-allowed}
+a{color:var(--link)}
+:focus-visible,.focus{outline:medium solid var(--focus);outline-offset:var(--space-0)}
+.selbar{display:flex;flex-wrap:wrap;gap:var(--space-2);align-items:center;padding:var(--space-2) var(--space-3);background:var(--surface);border:thin solid var(--line-control);border-radius:var(--radius-card);margin:0 0 var(--space-2)}
+.selbar p{margin:0}
+.selbar .grow{flex:1 1 20rem}
+.muted{color:var(--ink-muted)}
+.small{font-size:var(--text-caption);line-height:var(--lh-caption)}
+.split{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:var(--space-3);align-items:start}
+.panel{border:thin solid var(--line-control);border-radius:var(--radius-card);padding:var(--space-card);background:var(--panel);box-shadow:var(--shadow-card)}
+.panel h3{margin-top:0}
+.wf{border:thin dashed var(--line-control);border-radius:var(--radius-small);background:var(--surface);color:var(--ink-muted);font-size:var(--text-caption);line-height:var(--lh-caption);padding:var(--space-1) var(--space-2);margin:var(--space-2) 0 0}
+.wf b{color:var(--ink)}
+.empty{padding:var(--space-4) var(--space-3);text-align:center;color:var(--ink-muted);border:thin dashed var(--line);border-radius:var(--radius-card)}
+ol.keys{margin:0;padding-left:var(--space-3)}
+.built{margin-top:var(--space-6);border-top:thin solid var(--line);padding-top:var(--space-3)}
+.built iframe{width:100%;height:50vh;border:thin solid var(--line-control)}
+@container (max-width: 40rem){
+ .pg{padding:var(--space-2)}
+ .pg h1{font-size:var(--text-title-small);line-height:var(--lh-title-small)}
+ .split{grid-template-columns:minmax(0,1fr)}
+ table.dt,.dt tbody{display:block;width:100%}
+ .dt tr{display:flex;flex-wrap:wrap;align-items:center;column-gap:var(--space-2)}
+ .dt td{display:block}
+ .dt td[colspan]{flex:1 1 100%}
+ .dt caption{display:block}
+ .dt td:empty{display:none}
+ .dt tr.sel{background:var(--highlight)}
+ .dt thead{position:absolute;width:var(--space-0);height:var(--space-0);overflow:hidden;clip-path:inset(50%)}
+ .dt tr{border-bottom:thin solid var(--line);padding:var(--space-1) 0}
+ .dt td{border:0;padding:var(--space-0) var(--space-1)}
+ .dt td[data-l]::before{content:attr(data-l) ": ";color:var(--ink-muted)}
+ .dt td[data-l="Child"]::before{content:none}
+ .dt td[data-l="Note"]{flex:1 1 100%}
+ .dt td.n{text-align:left}
+ .selbar .btn,.actions .btn{width:100%}
+}
+
+.tools{display:flex;flex-wrap:wrap;align-items:center;gap:0;font-size:var(--text-caption)}
+.tools button{min-height:var(--space-4);padding:0 var(--space-2);border:thin solid var(--line-control);margin-left:-1px;background:var(--ground);color:var(--ink);font:inherit}
+.tools button:nth-child(2){border-radius:var(--radius-control) 0 0 var(--radius-control)}
+.tools button:last-child{border-radius:0 var(--radius-control) var(--radius-control) 0}
+.tools button[aria-pressed=true]{background:var(--action);color:var(--action-ink);border-color:var(--action)}
+.segl{margin-right:var(--space-1);color:var(--ink-muted)}
+/* SO-class-desk: the Uptimo queue grammar (takeaway first, count tiles that filter, queue + side panel, action bar) in the site's tokens */
+.status{font-size:var(--text-caption);color:var(--ink-muted);margin:0 0 var(--space-2)}
+.take .late{color:var(--state-late)}
+.take .ok{color:var(--state-ok)}
+.tiles{display:flex;flex-wrap:wrap;gap:0;margin:0 0 var(--space-2);border:thin solid var(--line);border-radius:var(--radius-control);background:var(--panel)}
+.tile{flex:1 1 0;min-width:0;display:flex;align-items:baseline;gap:var(--space-1);padding:var(--space-1) var(--space-2);border-left:thin solid var(--line)}
+.tile:first-child{border-left:0}
+.tile.on{box-shadow:inset 0 calc(-1 * var(--space-0)) 0 var(--action)}
+.tile .k{font-size:var(--text-caption);color:var(--ink);margin:0;order:2;white-space:nowrap}
+.tile .v{font-size:var(--text-lead);font-weight:var(--weight-label);margin:0;white-space:nowrap;font-variant-numeric:tabular-nums;order:1}
+.tile .v.late{color:var(--state-late)}
+.tile .y{font-size:var(--text-caption);color:var(--ink-muted);margin:0;order:3;flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:var(--space-2);margin:0 0 var(--space-2)}
+.split3{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:var(--space-3);align-items:start}
+.chat{display:grid;gap:var(--space-1);margin:var(--space-2) 0}
+.msg{max-width:85%;padding:var(--space-1) var(--space-2);border-radius:var(--radius-card);font-size:var(--text-label);line-height:var(--lh-label)}
+.msg .who{display:block;font-size:var(--text-caption);color:var(--ink-muted)}
+.msg.in{background:var(--surface);justify-self:start}
+.msg.out{background:var(--action-soft);color:var(--action-soft-ink);justify-self:end}
+.msg.note{background:var(--state-wait-bg);color:var(--ink);justify-self:end;border:thin dashed var(--state-wait)}
+.msg.form{background:var(--ground);border:thin solid var(--line-control);justify-self:start}
+.reply{width:100%;min-height:calc(var(--space-6) * 1.5);padding:var(--space-1) var(--space-2);border:thin solid var(--line-control);border-radius:var(--radius-control);font:inherit;background:var(--ground);color:var(--ink)}
+.acts2{display:flex;flex-wrap:wrap;gap:var(--space-1);margin:var(--space-1) 0}
+.cmp{width:100%;border-collapse:collapse;font-size:var(--text-caption)}
+.cmp td,.cmp th{border-bottom:thin solid var(--line);padding:var(--space-0) var(--space-1);text-align:left;vertical-align:top}
+@container (max-width: 40rem){
+ .tile{flex:1 1 45%}
+ .tile .y{display:none}
+ .split3{grid-template-columns:minmax(0,1fr)}
+ .msg{max-width:100%}
+ .acts2 .btn{flex:1 1 100%}
+}
+
+.frame.wide{width:1400px}
+.lv{display:inline-flex;align-items:center;gap:var(--space-0);padding:0 var(--space-1);border-radius:var(--radius-pill);font-size:var(--text-caption);line-height:var(--lh-caption);white-space:nowrap;font-weight:var(--weight-label)}
+.lv.l4{background:var(--state-late-bg);color:var(--state-late)}
+.lv.l3{background:var(--state-wait-bg);color:var(--state-wait)}
+.lv.l2{background:var(--surface);color:var(--ink);border:thin solid var(--line-control)}
+.lv.l1{background:var(--state-quiet-bg);color:var(--state-quiet)}
+.dt td,.dt th{white-space:nowrap}
+.dt td.wrapok{white-space:normal}
+.dt td.n,.dt th.n{text-align:right}
+.due.late{color:var(--state-late);font-weight:var(--weight-label)}
+.tags{display:flex;flex-wrap:wrap;gap:var(--space-1);align-items:center;margin:0 0 var(--space-2)}
+.ftag{display:inline-flex;gap:var(--space-1);align-items:center;min-height:var(--space-4);padding:0 var(--space-2);border:thin solid var(--line-control);border-radius:var(--radius-pill);background:var(--ground);font-size:var(--text-label)}
+.ftag b{font-variant-numeric:tabular-nums}
+.ftag[aria-pressed=true]{background:var(--action);color:var(--action-ink);border-color:var(--action)}
+.ftag.lateT[aria-pressed=false]{color:var(--state-late)}
+.sep{width:thin;border-left:thin solid var(--line);align-self:stretch}
+.stats{display:flex;flex-wrap:wrap;gap:var(--space-2);margin:0 0 var(--space-2)}
+.stat{display:inline-flex;gap:var(--space-1);align-items:baseline;padding:var(--space-0) var(--space-2);border:thin solid var(--line);border-radius:var(--radius-pill);background:var(--panel)}
+.stat b{font-size:var(--text-lead);font-variant-numeric:tabular-nums}
+.stat.late b{color:var(--state-late)}
+.scrim{position:relative;background:var(--scrim);padding:var(--space-4) 0}
+.dlg{width:560px;margin:0 auto;background:var(--surface);border-radius:var(--radius-card);box-shadow:var(--shadow-pop);border:thin solid var(--line-control)}
+.dlg.big{width:760px}
+.dlg .dh{display:flex;justify-content:space-between;align-items:center;padding:var(--space-2) var(--space-3);border-bottom:thin solid var(--line)}
+.dlg .dh h3{margin:0;font-size:var(--text-title-small)}
+.dlg .x{min-width:var(--tap);min-height:var(--tap);display:inline-flex;align-items:center;justify-content:center;border:0;background:none;font-size:var(--text-lead);color:var(--ink)}
+.dlg .db{padding:var(--space-3)}
+.fld{display:grid;gap:var(--space-0);margin:0 0 var(--space-2)}
+.fld label{font-size:var(--text-caption);color:var(--ink-muted)}
+.fld select,.fld input,.fld textarea{font:inherit;padding:var(--space-1) var(--space-2);border:thin solid var(--line-control);border-radius:var(--radius-control);background:var(--ground);color:var(--ink);min-height:var(--tap)}
+.story{list-style:none;margin:0;padding:0;display:grid;gap:var(--space-1)}
+.story li{display:grid;grid-template-columns:7.5rem 1fr;gap:var(--space-2);padding:var(--space-1) 0;border-bottom:thin solid var(--line);font-size:var(--text-label)}
+.story time{color:var(--ink-muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.story .e{color:var(--state-late)}
+.ico{display:inline-block;width:1.1em;text-align:center}
+.sp{vertical-align:middle}
+</style></head>
+<body><div class="doc">
+<h1>SO-ticket-dashboard · Parent tickets: how we're doing</h1>
+<div class="three"><p><b>What it is.</b> The analytics page for parent tickets (ADR 0233, Nimish 14 Dec): a one-line stat row, filter tags for period, grouping and late only, and one full-width table whose rows are the chosen grouping. Drawn for approval; the page is not built in this ticket. Shown for a head (whole school); an educator sees only their classes.</p></div>
+
+<section class="state"><h2>Parent tickets: how we're doing · as the head sees it (whole school)</h2>
+<p class="see">Not built yet: the drawing for Nimish's approval. An educator sees the same page but only the tickets of their own classes; the numbers recompute for those classes. Address proposal <code>/children/parents/dashboard</code>, a tab beside Tickets.</p>
+<div class="scroll"><div class="frame wide">
+<div class="bar"><span>Cornerstone · My day · Timetable · <b>Children</b> · Assessments · School</span><span>Nimish S ▾</span></div>
+<div class="pg"><p class="trail">Children › Parents › How we're doing</p>
+<div class="head"><h1>Parent tickets: how we're doing</h1></div>
+<p class="purpose">Which parent messages take longest, where deadlines are missed, and whether it is getting better. Pick a period and how to group.</p>
+<div class="stats"><span class="stat"><b>170</b> tickets in 30 days</span><span class="stat"><b>91%</b> replied on time</span><span class="stat"><b>2 h 40 min</b> median first reply</span></div>
+<div class="tags" role="group" aria-label="Period"><span class="segl">Period</span><button class="ftag" aria-pressed="false">7 days</button><button class="ftag" aria-pressed="true">30 days</button><button class="ftag" aria-pressed="false">Term</button>
+<span class="sep"></span><span class="segl">Group by</span><button class="ftag" aria-pressed="true">Type</button><button class="ftag" aria-pressed="false">Class</button><button class="ftag" aria-pressed="false">Level</button><button class="ftag" aria-pressed="false">Educator</button>
+<span class="sep"></span><button class="ftag lateT" aria-pressed="false">Late only <b>4</b></button></div>
+<table class="dt"><thead><tr><th>Type</th><th class="n">Tickets</th><th class="n">Open now</th><th class="n">Late now</th><th class="n">Median first reply</th><th class="n">Median time to resolve</th><th class="n">Deadlines missed %</th><th class="n">Reopened</th><th>Trend (weekly)</th></tr></thead><tbody><tr><td>Absence</td><td class="n">58</td><td class="n">3</td><td class="n">0</td><td class="n">1 h 05 min</td><td class="n">5 h 40 min</td><td class="n">4%</td><td class="n">2</td><td><svg class="sp" width="96" height="24"><polyline points="0.0,5.3 13.7,15.3 27.4,2.0 41.1,22.0 54.9,18.7 68.6,18.7 82.3,5.3 96.0,22.0" fill="none" stroke="var(--series-1)" stroke-width="1.6"/></svg></td></tr><tr><td>Concern</td><td class="n">31</td><td class="n">4</td><td class="n"><span class="chip late">▲ 2</span></td><td class="n">2 h 10 min</td><td class="n">1 d 3 h</td><td class="n">12%</td><td class="n">3</td><td><svg class="sp" width="96" height="24"><polyline points="0.0,12.0 13.7,22.0 27.4,18.7 41.1,2.0 54.9,2.0 68.6,18.7 82.3,12.0 96.0,18.7" fill="none" stroke="var(--series-1)" stroke-width="1.6"/></svg></td></tr><tr><td>Grievance</td><td class="n">9</td><td class="n">2</td><td class="n"><span class="chip late">▲ 1</span></td><td class="n">48 min</td><td class="n">2 d 4 h</td><td class="n"><span class="due late">22%</span></td><td class="n">2</td><td><svg class="sp" width="96" height="24"><polyline points="0.0,2.0 13.7,22.0 27.4,22.0 41.1,22.0 54.9,22.0 68.6,2.0 82.3,22.0 96.0,22.0" fill="none" stroke="var(--series-1)" stroke-width="1.6"/></svg></td></tr><tr><td>Transport</td><td class="n">22</td><td class="n">1</td><td class="n">0</td><td class="n">3 h 20 min</td><td class="n">7 h 10 min</td><td class="n">9%</td><td class="n">1</td><td><svg class="sp" width="96" height="24"><polyline points="0.0,22.0 13.7,18.0 27.4,10.0 41.1,2.0 54.9,18.0 68.6,22.0 82.3,10.0 96.0,18.0" fill="none" stroke="var(--series-1)" stroke-width="1.6"/></svg></td></tr><tr><td>Admissions</td><td class="n">17</td><td class="n">1</td><td class="n">0</td><td class="n">4 h 50 min</td><td class="n">1 d 1 h</td><td class="n">6%</td><td class="n">0</td><td><svg class="sp" width="96" height="24"><polyline points="0.0,22.0 13.7,18.0 27.4,10.0 41.1,22.0 54.9,22.0 68.6,22.0 82.3,18.0 96.0,2.0" fill="none" stroke="var(--series-1)" stroke-width="1.6"/></svg></td></tr><tr><td>Events</td><td class="n">14</td><td class="n">0</td><td class="n">0</td><td class="n">2 h 05 min</td><td class="n">4 h 15 min</td><td class="n">0%</td><td class="n">0</td><td><svg class="sp" width="96" height="24"><polyline points="0.0,6.0 13.7,10.0 27.4,2.0 41.1,2.0 54.9,10.0 68.6,14.0 82.3,18.0 96.0,22.0" fill="none" stroke="var(--series-1)" stroke-width="1.6"/></svg></td></tr><tr><td>Other</td><td class="n">19</td><td class="n">2</td><td class="n"><span class="chip late">▲ 1</span></td><td class="n">3 h 40 min</td><td class="n">1 d 6 h</td><td class="n"><span class="due late">16%</span></td><td class="n">1</td><td><svg class="sp" width="96" height="24"><polyline points="0.0,15.3 13.7,22.0 27.4,12.0 41.1,2.0 54.9,8.7 68.6,2.0 82.3,12.0 96.0,22.0" fill="none" stroke="var(--series-1)" stroke-width="1.6"/></svg></td></tr></tbody></table>
+<p class="wf"><b>One table.</b> The rows are the chosen grouping; every column is a number, right-aligned, never wrapping. The sparkline is the weekly ticket count of the last 8 weeks. Red marks only what needs someone: late now above zero, deadlines missed at or above 15%. Switching Group by keeps the period; empty period reads "No tickets in these days". The caption: an educator sees only their classes.</p>
+</div></div></div></section>
+
+</div></body></html>

@@ -104,7 +104,7 @@ export type EngineRoutes = {
   "POST /curriculum/sign-off/answer": { actor: string; grade: string; action: string; lo: string; framework?: string | null; statement?: string | null; kind?: string | null };
   "POST /desk/chats/{conversation}/answer": { labels?: string[]; every?: boolean; text: string; note?: boolean; signer: string };
   "POST /desk/chats/{conversation}/class": { every?: boolean; label: string };
-  "POST /desk/chats/{conversation}/close": { labels?: string[]; every?: boolean };
+  "POST /desk/chats/{conversation}/close": { labels?: string[]; every?: boolean; signer?: string };
   "POST /desk/requests": { kind: string; phone: string; text: string; child?: string | null; first_day?: string | null; last_day?: string | null };
   "POST /feedback/screenshot": null;
   "POST /feedback/screenshot/get": { note_id: string };

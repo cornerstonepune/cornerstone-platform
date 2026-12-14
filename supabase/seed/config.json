@@ -556,6 +556,16 @@
       "value": "Asia/Kolkata"
     },
     {
+      "key": "tickets.default_level",
+      "description": "Parent tickets (ADR 0233): the level 1 to 4 of a ticket not yet sorted into a type. Setup > Tickets sets each type's own level.",
+      "value": 2
+    },
+    {
+      "key": "tickets.school_hours",
+      "description": "Parent tickets (ADR 0233): the hours a 'school' clock counts, on the school's own clock: {\"start\": \"HH:MM\", \"end\": \"HH:MM\", \"weekdays\": [ISO weekdays, 1 = Monday]}. A day marked holiday on every campus is not counted. A level on the 'always' clock ignores it.",
+      "value": {"start": "08:00", "end": "18:00", "weekdays": [1, 2, 3, 4, 5]}
+    },
+    {
       "key": "school.terms",
       "description": "The school's terms, for Time by subject's 'This term': [{\"label\": \"Term 1\", \"starts_on\": \"YYYY-MM-DD\", \"ends_on\": \"YYYY-MM-DD\"}]. Empty until the school gives its dates; the button shows only when it has entries, and no date is invented (CP-58).",
       "value": []

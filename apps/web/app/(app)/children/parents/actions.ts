@@ -12,6 +12,8 @@ import { redirect } from "next/navigation";
 import { requireStaff } from "@/lib/auth";
 import { myDesk, type Desk, type DeskTicket } from "@/lib/desk";
 import { EngineDown, engineGet, engineSend } from "@/lib/engine";
+import { sql } from "@/lib/db";
+import { myTickets, signedFor, TICKET_ID } from "@/lib/tickets";
 
 const HERE = "/children/parents";
 
@@ -65,12 +67,19 @@ export async function answerTicket(form: FormData): Promise<void> {
   back(t, `done=${said.as === "message" ? "sent" : `note-${said.why}`}`);
 }
 
-/** form: t. POST /desk/chats/{t}/close. */
+/** form: t. POST /desk/chats/{t}/close, signed with the person's name as an answer is (the ticket's story says who closed it). */
 export async function closeTicket(form: FormData): Promise<void> {
-  await requireStaff();
+  const me = await requireStaff();
   await mustHold("tickets");
   const { desk, t } = await ask(form);
-  const res = await reach(() => engineSend(`/desk/chats/${t}/close`, whose(desk)));
+  let signer = signedFor(me.name, desk, null);
+  if (!desk.every) {
+    const one = await reach(() => engineGet(`/desk/chats/${t}?labels=${desk.classes.map((c) => c.label).join(",")}&every=false`));
+    if (!one?.ok) return refusedBy(t, one);
+    const labels = ((await one.json()) as Pick<DeskTicket, "labels">).labels;
+    signer = signedFor(me.name, desk, labels.find((l) => desk.classes.some((c) => c.label === l)) ?? null);
+  }
+  const res = await reach(() => engineSend(`/desk/chats/${t}/close`, { ...whose(desk), signer }));
   if (!res?.ok) return refusedBy(t, res);
   back(t, "done=closed");
 }
@@ -86,4 +95,53 @@ export async function putInClass(form: FormData): Promise<void> {
   const res = await reach(() => engineSend(`/desk/chats/${t}/class`, { every: true, label }));
   if (!res?.ok) return refusedBy(t, res);
   back(t, "done=class");
+}
+
+/** The database's own sentence about a ticket change (it raises in plain words), as the page's `refused=`. */
+const ticketRefused = (t: string, e: unknown): never => {
+  const err = e as { code?: string; message?: string };
+  if (err?.code === "42501") return back(t, "refused=notyours");
+  const said = (err?.message ?? "").replace(/^[a-z_]+:\s*/, "").trim();
+  return back(t, said ? `refused=said&why=${encodeURIComponent(said.charAt(0).toUpperCase() + said.slice(1, 200))}` : "refused=down");
+};
+
+/** The ticket a form names (`ticket`, a uuid) among the ones this person may see, and who signs the change. `t` is where the page comes back to. */
+async function ticketOf(form: FormData) {
+  const me = await requireStaff();
+  await mustHold("tickets");
+  const t = String(form.get("t") ?? "");
+  const id = String(form.get("ticket") ?? "");
+  if (!TICKET_ID.test(id) || !/^(\d+|[0-9a-f-]{36})$/i.test(t)) redirect(HERE);
+  const mine = (await myTickets()).find((x) => x.id === id);
+  if (!mine) return back(t, "refused=notyours");
+  return { t, id, signer: signedFor(me.name, await myDesk(), mine.class_label) };
+}
+
+/** form: ticket, t, type (a ticket type's code). `ticket_set_type`: sorts the ticket; the type's level is taken only if higher. */
+export async function setTicketType(form: FormData): Promise<void> {
+  await requireStaff();
+  await mustHold("tickets");
+  const { t, id, signer } = await ticketOf(form);
+  try {
+    await sql`select public.ticket_set_type(${id}::uuid, ${String(form.get("type") ?? "")}, ${signer})`;
+  } catch (e) {
+    return ticketRefused(t, e);
+  }
+  back(t, "done=typed");
+}
+
+/** form: ticket, t, level (1-4), note. `ticket_set_level`: raises or lowers; lowering asks the reason (the database refuses without it,
+ *  and so does this, before asking). */
+export async function setTicketLevel(form: FormData): Promise<void> {
+  await requireStaff();
+  await mustHold("tickets");
+  const { t, id, signer } = await ticketOf(form);
+  const level = Number(form.get("level"));
+  const note = String(form.get("note") ?? "").trim();
+  try {
+    await sql`select public.ticket_set_level(${id}::uuid, ${level}, ${signer}, ${note || null})`;
+  } catch (e) {
+    return ticketRefused(t, e);
+  }
+  back(t, "done=level");
 }

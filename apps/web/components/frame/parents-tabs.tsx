@@ -5,7 +5,7 @@ import { useWalk } from "./walk";
 
 // Parents (ADR 0216, Nimish 11 Dec 2026: "the menu has become too long"): Families, Parent tickets and Notices are one line of the rail and one
 // row of tabs here, each tab only for a person whose menu holds its page (lib/menu.ts `railFor`). One tab or none: no row.
-const NAMES: Record<string, string> = { "/setup/families": "Families", "/children/parents": "Tickets", "/notices": "Notices" };
+const NAMES: Record<string, string> = { "/setup/families": "Families", "/children/parents": "Tickets", "/children/parents/dashboard": "How we're doing", "/notices": "Notices" };
 
 export function ParentsTabs() {
   const line = useWalk().sections.find((s) => s.key === "families" || s.also?.includes("families"));

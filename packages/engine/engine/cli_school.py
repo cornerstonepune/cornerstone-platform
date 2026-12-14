@@ -58,6 +58,33 @@ def relay_(
         raise typer.Exit(1)
 
 
+@desk_app.command("tick")
+def tick_(
+    url: str | None = typer.Option(None, "--db", help="Use this database instead of DATABASE_URL"),
+) -> None:
+    """Runs the parent tickets' escalation tick once (ADR 0233 item 7), as the engine's own ticker does every minute:
+    prices the open tickets with no deadline, records and emails the late ones' next step, closes the quiet low ones.
+
+    Opens `db.connect(url)`; the school is the one `db.tenant_slug()` names; `escalate.tick(conn, tenant, now,
+    Mail.from_env(), escalate.site_url(os.environ))` (the route's `tick_once`) → prints exactly `tick: <priced> priced, <escalated> escalated,
+    <emails> emails, <closed> closed`, then `tick: email is off` when no mail is set up. Takes the ticker's lock, so it
+    never runs beside it: when the lock is held it prints `tick: another tick is running` and exits 0. Nothing printed
+    names anyone."""
+    from engine.adapters.mail import Mail
+    from engine.api.routes import desk as desk_route
+
+    mail = Mail.from_env()
+    done = desk_route.tick_once(mail=mail, url=url)
+    if done is None:
+        typer.echo("tick: another tick is running")
+        return
+    typer.echo(
+        f"tick: {done['priced']} priced, {done['escalated']} escalated, {done['emails']} emails, {done['closed']} closed"
+    )
+    if not mail.configured:
+        typer.echo("tick: email is off")
+
+
 def alerts_mail():
     """payments@ from the environment (engine/adapters/gmail.py, ADR 0231): None when its token is missing. Tests
     replace this."""
