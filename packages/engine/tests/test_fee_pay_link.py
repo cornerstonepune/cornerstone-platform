@@ -50,7 +50,7 @@ def links(c, s):
     return c.execute(
         "select parent_id, token_hash, made_by, expires_at > now() as live,"
         " expires_at <= created_at + interval '14 days' as within from parent_pay_link where tenant_id = %s"
-        " order by created_at, id",
+        " order by expires_at, id",  # made in one transaction they share created_at; an ended link ends first
         (s["tenant"],),
     ).fetchall()
 
