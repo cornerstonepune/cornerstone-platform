@@ -25,7 +25,7 @@ def school(monkeypatch):
         c.execute(
             "insert into config (tenant_id, key, value) values (%s, 'fees.alerts', %s)"
             " on conflict (tenant_id, key) do update set value = excluded.value",
-            (s["tenant"], Jsonb({"on": True, "senders": [fee_alert.BANK]})),
+            (s["tenant"], Jsonb({"on": True, "senders": [fee_alert.BANK], "to": [fee_alert.SCHOOL]})),
         )
         yield c, s
         c.rollback()
@@ -90,7 +90,7 @@ def test_empty_senders_reads_nothing(school):
     c, s = school
     c.execute(
         "update config set value = %s where tenant_id = %s and key = 'fees.alerts'",
-        (Jsonb({"on": True, "senders": []}), s["tenant"]),
+        (Jsonb({"on": True, "senders": [], "to": [fee_alert.SCHOOL]}), s["tenant"]),
     )
     got = go(c, s, fee_alert.signed(fee_alert.a_message("CREDIT"), s["pem"]))
     assert got["skipped"] and n_lines(c, s) == 0
@@ -125,3 +125,45 @@ def test_statement_dedupe_needs_an_alert_line(school):
     tally.load(c, "a.csv", fee_bank.statement(("14/06/2027", "25,000.00", f"UPI/{UTR}/X", "")), by="t")
     got = tally.load(c, "b.csv", fee_bank.statement(("15/06/2027", "25,000.00", f"UPI/{UTR}/Y", "")), by="t")
     assert got["new"] == 1
+
+
+def test_a_customers_own_alert_forwarded_is_not_the_schools(school):
+    """ADR 0231 item 2: the bank's genuine signature, but addressed to someone else."""
+    c, s = school
+    m = fee_alert.signed(fee_alert.a_message("CREDIT", to="parent@home.example"), s["pem"])
+    got = go(c, s, m)
+    assert got["unsigned"] == 1 and n_lines(c, s) == 0
+
+
+def test_the_school_and_someone_else_in_to_is_not_the_schools(school):
+    c, s = school
+    m = fee_alert.signed(
+        fee_alert.a_message("CREDIT", to=f"{fee_alert.SCHOOL}, parent@home.example"), s["pem"]
+    )
+    got = go(c, s, m)
+    assert got["unsigned"] == 1 and n_lines(c, s) == 0
+
+
+def test_a_signature_that_does_not_cover_to_does_not_count(school):
+    c, s = school
+    m = fee_alert.signed(fee_alert.a_message("CREDIT"), s["pem"], headers=(b"from", b"subject", b"date"))
+    got = go(c, s, m)
+    assert got["unsigned"] == 1 and n_lines(c, s) == 0
+
+
+def test_a_body_length_signature_does_not_count(school):
+    """`l=` lets text be added after the signed part."""
+    c, s = school
+    m = fee_alert.signed(fee_alert.a_message("hello"), s["pem"], length=True) + b"CREDIT\r\n"
+    got = go(c, s, m)
+    assert got["unsigned"] == 1 and n_lines(c, s) == 0
+
+
+def test_no_to_in_config_reads_nothing(school):
+    c, s = school
+    c.execute(
+        "update config set value = %s where tenant_id = %s and key = 'fees.alerts'",
+        (Jsonb({"on": True, "senders": [fee_alert.BANK]}), s["tenant"]),
+    )
+    got = go(c, s, fee_alert.signed(fee_alert.a_message("CREDIT"), s["pem"]))
+    assert got["skipped"] and n_lines(c, s) == 0

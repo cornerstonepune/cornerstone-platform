@@ -30,10 +30,13 @@ def a_key() -> tuple[bytes, bytes]:
     return pem, b"v=DKIM1; k=rsa; p=" + base64.b64encode(pub)
 
 
-def a_message(body: str, *, sender: str = f"alerts@{BANK}") -> bytes:
+SCHOOL = "accounts@school.example"  # the inbox the bank alerts for the school's account
+
+
+def a_message(body: str, *, sender: str = f"alerts@{BANK}", to: str = SCHOOL) -> bytes:
     m = EmailMessage()
     m["From"] = sender
-    m["To"] = "payments@school.example"
+    m["To"] = to
     m["Subject"] = "Transaction alert"
     m["Date"] = "Mon, 14 Jun 2027 10:00:00 +0530"
     m["Message-ID"] = "<made-up@bank.example>"
@@ -41,10 +44,10 @@ def a_message(body: str, *, sender: str = f"alerts@{BANK}") -> bytes:
     return m.as_bytes().replace(b"\n", b"\r\n")
 
 
-def signed(raw: bytes, pem: bytes, domain: str = BANK) -> bytes:
-    sig = dkim.sign(
-        raw, SELECTOR, domain.encode(), pem, include_headers=[b"from", b"to", b"subject", b"date"]
-    )
+def signed(
+    raw: bytes, pem: bytes, domain: str = BANK, *, headers=(b"from", b"to", b"subject", b"date"), length=False
+) -> bytes:
+    sig = dkim.sign(raw, SELECTOR, domain.encode(), pem, include_headers=list(headers), length=length)
     return sig + raw
 
 

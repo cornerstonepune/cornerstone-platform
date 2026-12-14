@@ -22,12 +22,18 @@ alerts gives the line within minutes and costs nothing.
    the engine server would widen what one leak exposes.
 2. **The bank's own signature decides.** A message counts only when a DKIM signature on it verifies (the engine checks
    it itself, with the bank's published key, never by trusting a header) and its `d=` domain is in config
-   `fees.alerts.senders`. A forward that keeps the bank's message unchanged keeps the signature. Anything else is
-   counted `unsigned` and creates nothing. The From line, the subject and the body are never trusted on their own.
+   `fees.alerts.senders`, **and** that signature covers the `To` header, carries no `l=` (body length) tag, and the
+   signed `To` names an address in `fees.alerts.to` (the inbox the bank alerts for the school's account). Why: every
+   customer of the bank gets genuine signed alerts for their own account; without the `To` check a parent could
+   forward one (a credit to their own account, with the UTR they claimed) and it would pass. `l=` would let text be
+   added after the signed part. A forward that keeps the bank's message unchanged keeps the signature and its `To`.
+   Anything else is counted `unsigned` and creates nothing. The From line, the subject and the body are never trusted
+   on their own.
 3. **A format we know, or nothing.** Each signed alert is read by a pattern for the bank's credit alert, built from a
    real sample. It must yield the credit date, the amount, the narration and a reference with a digit (the UTR). A
    debit, a message that does not match, or a match missing any of those is counted `unread` and creates nothing. No
-   model reads mail.
+   model reads mail. The format must also find the school's own account as the alert masks it (config
+   `fees.alerts.account`, e.g. its last digits); an alert for any other account is `unread`.
 4. **Into the same tally.** The lines go through the statement path: one `fee_bank_statement` per run that found lines
    (`file_name` "Bank alerts <date>", `loaded_by` "Bank alert e-mail (automatic)"), each line into `pii.fee_bank_line`,
    then `accept_claims` and `propose` exactly as for an upload (ADR 0229). A run that finds nothing writes nothing. The

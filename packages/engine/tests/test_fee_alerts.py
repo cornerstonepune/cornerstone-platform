@@ -30,7 +30,7 @@ def switch(c, s, on: bool = True, senders: tuple[str, ...] = (fee_alert.BANK,)) 
     c.execute(
         "insert into config (tenant_id, key, value) values (%s, 'fees.alerts', %s)"
         " on conflict (tenant_id, key) do update set value = excluded.value",
-        (s["tenant"], Jsonb({"on": on, "senders": list(senders)})),
+        (s["tenant"], Jsonb({"on": on, "senders": list(senders), "to": [fee_alert.SCHOOL]})),
     )
 
 
@@ -113,3 +113,11 @@ def test_the_statement_later_does_not_store_it_again(school):
     got = tally.load(c, "june.csv", text, by="test")
     assert (got["new"], got["already"]) == (0, 1)
     assert lines(c, s) == 1
+
+
+def test_a_customers_own_alert_is_not_the_schools(school):
+    """Done when 2: the bank's genuine signature on an alert addressed to someone else creates nothing."""
+    c, s = school
+    switch(c, s)
+    got = run(c, s, fee_alert.signed(fee_alert.a_message("CREDIT", to="parent@home.example"), s["pem"]))
+    assert (got["unsigned"], got["new"]) == (1, 0)

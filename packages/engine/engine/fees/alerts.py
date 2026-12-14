@@ -39,11 +39,16 @@ Reader = Callable[[bytes], tally.BankLine | None]
 DnsFunc = Callable[..., bytes | None]
 
 
-def signed_by(raw: bytes, senders: Sequence[str], dnsfunc: DnsFunc = dkim.get_txt) -> str | None:
-    """The domain (`d=`, lower case) of the first DKIM signature on `raw` that verifies and whose domain is one of
-    `senders` (compared lower case, exact: a sub-domain is not its parent). None when there is none. Every
-    `DKIM-Signature` header is tried, in order (`dkim.DKIM(raw).verify(idx=i, dnsfunc=dnsfunc)`); a signature that
-    raises (a malformed header, a DNS failure) counts as not verifying. The From line is never read."""
+def signed_by(
+    raw: bytes, senders: Sequence[str], to: Sequence[str], dnsfunc: DnsFunc = dkim.get_txt
+) -> str | None:
+    """The domain (`d=`, lower case) of the first DKIM signature on `raw` that verifies, whose domain is one of
+    `senders` (compared lower case, exact: a sub-domain is not its parent), that has no `l=` tag, whose `h=` list
+    names `to`, and where every address in the message's `To` header (all To headers) is one of `to` (lower case,
+    exact). None when there is none. Every `DKIM-Signature` header is tried, in order
+    (`dkim.DKIM(raw).verify(idx=i, dnsfunc=dnsfunc)`); a signature that raises (a malformed header, a DNS failure)
+    counts as not verifying. The From line is never read. (ADR 0231 item 2: a bank customer's own genuine alert,
+    forwarded, is not the school's.)"""
     raise NotImplementedError
 
 
@@ -69,8 +74,8 @@ def run(
     """Read the mailbox once (the school is `db.tenant_slug()`'s).
 
     Nothing is read, and `skipped` says why, when: config `fees.alerts` is missing, its `on` is not true, its `senders`
-    is empty, or `mail` is None ("no mailbox token"). Otherwise every id of `mail.ids(QUERY)`: `signed_by(raw,
-    senders, dnsfunc)` (None → `unsigned`), then `reader(raw)` (None → `unread`). The lines found go to
+    or its `to` is empty, or `mail` is None ("no mailbox token"). Otherwise every id of `mail.ids(QUERY)`:
+    `signed_by(raw, senders, to, dnsfunc)` (None → `unsigned`), then `reader(raw)` (None → `unread`). The lines found go to
     `tally.store(conn, f"Bank alerts {today}", lines, 0, by=BY)` (today by the school's clock, Asia/Kolkata), only when
     there is at least one: a run that finds nothing writes nothing. `new`, `already` and `accepted` come from it."""
     raise NotImplementedError
