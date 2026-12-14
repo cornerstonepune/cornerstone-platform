@@ -12,15 +12,16 @@ export function ReadSaid({ read, why, pages }: { read?: string; why?: string; pa
   const n = Number(pages) || "";
   const said = {
     started: `Reading ${n} pages. They appear on the board as they are read — a minute or two.`,
-    refused: `The engine would not take that: ${why ?? ""}`,
+    refused: /still being read|already being read/.test(why ?? "") ? "This scan is still being read. Wait a minute, reload the page, then try again." : `That could not be done: ${why ?? ""}`,
+    ordered: "Thank you. The paper is being read now with its pages in the order you gave.",
     "not-a-link": "Paste the link to the scan on Google Drive (drive.google.com/…).",
-    engine: "The engine is not answering; nothing was read.",
+    engine: "The reader is not answering right now; nothing was read. Try again in a minute.",
     given: `Page ${n} is being read now as the paper of the child you gave it to.`,
     placed: `Page ${n} is being read now as the paper its code names.`,
     aside: `Page ${n} is set aside: it is not read.`,
     again: `Reading ${n} pages again. Answers a person has checked stay as they left them.`,
   }[read ?? ""];
-  return said ? <Notice tone={["started", "given", "again", "placed", "aside"].includes(read ?? "") ? "neem" : "terracotta"}>{said}</Notice> : null;
+  return said ? <Notice tone={["started", "given", "again", "placed", "aside", "ordered"].includes(read ?? "") ? "neem" : "terracotta"}>{said}</Notice> : null;
 }
 
 export function ReadBox({ read, why, pages, reading, from }: { read?: string; why?: string; pages?: string; reading: boolean; from: string }) {

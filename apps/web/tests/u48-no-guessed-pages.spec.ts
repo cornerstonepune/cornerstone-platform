@@ -96,7 +96,7 @@ test("a page whose code cannot be read is listed by its number, read as no child
   // listed by its number, its picture beside it, not read: one button for the child a page short, the rest folded
   const waiting = table.getByRole("list", { name: `Pages of ${FILE} waiting for their child` }).getByRole("listitem");
   await expect(waiting).toHaveCount(1);
-  await expect(waiting).toContainText("Page 1: no code could be read on it, so it is not read until you say whose it is.");
+  await expect(waiting).toContainText("Page 1: the printed code on this page could not be read, so it is not marked yet. Whose page is it? Tap the child.");
   const picture = await page.request.get(`/api/scan-run/${f.id}/1`);
   expect(picture.status()).toBe(200);
   expect(picture.headers()["content-type"]).toBe("image/jpeg");

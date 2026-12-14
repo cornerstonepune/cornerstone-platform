@@ -1,11 +1,18 @@
 # HANDOFF
-**Updated:** 2026-12-13 · **By:** curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
+**Updated:** 2026-12-14 · **By:** curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
 
 
 
 
+
+## 14 Dec 2026: unread scan pages a teacher can fix (ADR 0226, branch plan/scan-pages-say-whose, goals/scan-pages-say-whose.yaml)
+- Bug fixed: a page given to a child was never read as theirs (`sorting.give` compared a text id with a UUID). Live: Neha's
+  page 4 of PDF Gallery_20261207_102421.pdf (run bbb72ecf) given to G1 roll 5 on 14 Dec, still unread until this deploys.
+- New: `POST /read/run/{id}/order` + `inbox.order/ordered`, `copies._said_order`; Reading view (reading/scans-table.tsx,
+  lib/queries-scans.ts) says it in plain words, page-order picker, "Upload the missing page". No migration.
+- After deploy: Read again on run bbb72ecf (page 4 lands on roll 5), then the four papers show their page picker.
 
 ## 13 Dec 2026: web_apply retires before it inserts (branch plan/web-rules-order)
 - Live web_apply (run 49131045642) was refused whole: the new N239 needs N236 closed a circle through old proposed links that

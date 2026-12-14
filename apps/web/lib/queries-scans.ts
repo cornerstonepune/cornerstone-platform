@@ -24,9 +24,16 @@ type Copy = {
   no_code?: number[];
   by_code?: boolean;
   missing?: number[];
+  twice?: { page: number; file_pages: number[] }[];
+  unplaced?: boolean;
+  of?: number;
 };
 
-export type ScanLine = { who: string; said: string };
+/** One thing a file lacks, in a teacher's words (ADR 0226). `fix: "upload"`: pages of a child's paper are not in the file,
+ *  and the way on is to put them in; without it the line only tells. */
+export type ScanLine = { who: string; said: string; fix?: "upload" };
+/** A child's paper found by its code whose photos the engine could not put in page order: a person says which page each is. */
+export type Unplaced = { code: string; who: string; pages: number[]; of: number };
 export type Scan = {
   id: string;
   file: string;
@@ -50,6 +57,8 @@ export type Scan = {
   /** the children a page may be given to, by class and roll: those of the person's classes whose own paper is in the
    *  file, a copy short of a page first */
   owners: { id: string; who: string; short: boolean }[];
+  /** the papers whose photos wait for a person to say which page each is (ADR 0226) */
+  unplaced: Unplaced[];
   /** each page a person has given to a child, and to whom */
   given: { page: number; who: string }[];
   /** the file's other readings, newest first: a file read again is one line, its attempts inside it (Nimish,
@@ -57,7 +66,33 @@ export type Scan = {
   attempts: { when: string; status: Scan["status"]; error: string | null }[];
 };
 
-const pagesSaid = (ps: number[]) => (ps.length === 1 ? `page ${ps[0]}` : `pages ${ps.join(", ")}`);
+const and = (ps: number[]) => (ps.length === 1 ? `${ps[0]}` : `${ps.slice(0, -1).join(", ")} and ${ps[ps.length - 1]}`);
+const pagesSaid = (ps: number[]) => (ps.length === 1 ? `page ${ps[0]}` : `pages ${and(ps)}`);
+const isUnplaced = (c: Copy) => Boolean(c.skipped && c.code && c.code !== "?" && (c.unplaced || c.why?.includes("could not be told apart")));
+
+/** Why a copy was not read, in a teacher's words: the engine's own reason is kept on the run, and only said here. */
+function notRead(why: string | undefined): string {
+  if (!why) return "this paper was not read";
+  if (why.startsWith("no code could be read")) return "the printed code on this page could not be read, so we do not know whose it is. Photograph it again with the code in view";
+  if (why.startsWith("set aside")) return "set aside: you said this is not a page of a paper";
+  if (why.startsWith("printed with no child")) return "this copy was printed without a child's name, so it is not read until someone says whose it is";
+  if (why.includes("is not a code this school printed")) return "the code on this page is not one of this school's papers";
+  if (why.includes("is not read from a scan")) return "this kind of paper is not marked from a scan";
+  if (why.startsWith("the paper as printed for this child is not kept")) return "the printed paper for this child is no longer kept, so it cannot be marked from this scan";
+  return `not read: ${why}`;
+}
+
+/** What a copy that was read still lacks: a page not in the file (the way on is to put it in), a page scanned twice (nothing
+ *  to do), and anything else the engine said, as it said it. */
+function lacking(c: Copy): Omit<ScanLine, "who">[] {
+  const out: Omit<ScanLine, "who">[] = [];
+  const gone = c.missing ?? [];
+  if (gone.length) out.push({ said: `${pagesSaid(gone)} ${gone.length === 1 ? "is" : "are"} missing from this scan, so ${gone.length === 1 ? "it is" : "they are"} not marked yet`, fix: "upload" });
+  for (const t of c.twice ?? []) out.push({ said: `page ${t.page} was scanned ${t.file_pages.length === 2 ? "twice" : "more than once"}. The later scan was used; nothing to do` });
+  // what the engine worded and no field carries (a photo that is a page again), or a run read before the fields were kept
+  for (const l of c.lacks ?? []) if (!/not in this file|is in the file (twice|more than once)/.test(l) || (!c.missing && !c.twice)) out.push({ said: l });
+  return out;
+}
 
 type Run = { mine: boolean } & { id: string; file: string | null; when: string; status: Scan["status"]; error: string | null; copies: Copy[]; pages: number | null; given: { page: number; child_id?: string; code?: string; skip?: boolean }[] };
 
@@ -102,8 +137,14 @@ export async function lastScans(me: Session, n = 5): Promise<Scan[]> {
       from answer_standing a join item_result r on r.id = a.item_result_id
       where r.capture_id = any(${captures}::uuid[]) group by r.capture_id` : [])
     standing.set(s.capture_id, s);
-  return byFile(runs)
-    .slice(0, n)
+  // how many pages each paper that waits for its page order has: kept on the run from ADR 0226, asked of the printed copy before
+  const stood = byFile(runs).slice(0, n);
+  const unsized = [...new Set(stood.flatMap(({ run }) => run.copies.filter((c) => isUnplaced(c) && !c.of).map((c) => c.code!)))];
+  const lengths = new Map(
+    (unsized.length ? await sql<{ qr_code: string; pages: number }[]>`
+      select qr_code, (key ->> 'pages')::int as pages from sheet_instance where qr_code = any(${unsized}) and key ? 'pages'` : []).map((l) => [l.qr_code, l.pages]),
+  );
+  return stood
     .map(({ run: r, others }) => {
       // what the file came to, of the copies this person sees: a file holding another class's copy counts only theirs
       const seen = r.copies.filter((c) => shown(r, c));
@@ -125,13 +166,20 @@ export async function lastScans(me: Session, n = 5): Promise<Scan[]> {
         .filter((c) => c.child_id && c.by_code !== false && !c.no_code?.length && shown(r, c))
         .map((c) => ({ id: c.child_id!, who: rollOf(c.child_id!), short: Boolean(c.missing?.length) }))
         .sort((a, b) => Number(b.short) - Number(a.short));
+      const waits = new Set(noCode);
       const lines = r.copies.flatMap((c): ScanLine[] => {
         const k = c.child_id ? kids.get(c.child_id) : undefined;
         if (!shown(r, c)) return [];
-        const who = k ? `${k.section} · roll ${k.roll_no}` : `Copy ${c.copy} (${pagesSaid(c.pages)})`;
-        if (c.skipped) return [{ who, said: `not read — ${c.why ?? "no reason given"}` }];
-        return (c.lacks ?? []).map((said) => ({ who, said }));
+        // said once: a page that waits for its child has its picture and buttons above, a paper that waits for its page
+        // order has its own form (ADR 0226)
+        if (isUnplaced(c) || (c.skipped && c.pages.length > 0 && c.pages.every((n) => waits.has(n)))) return [];
+        const who = k ? `${k.section} · roll ${k.roll_no}` : `${c.pages.length === 1 ? "Page" : "Pages"} ${and(c.pages)}`;
+        if (c.skipped) return [{ who, said: notRead(c.why) }];
+        return lacking(c).map((l) => ({ who, ...l }));
       });
+      const unplaced = r.copies
+        .filter((c) => isUnplaced(c) && shown(r, c))
+        .map((c) => ({ code: c.code!, who: c.child_id ? rollOf(c.child_id) : "A child", pages: c.pages, of: c.of ?? lengths.get(c.code!) ?? c.pages.length }));
       return {
         id: r.id,
         file: r.file || "a scan",
@@ -148,6 +196,7 @@ export async function lastScans(me: Session, n = 5): Promise<Scan[]> {
         person: counted.reduce((n, c) => n + c.person, 0),
         waiting: counted.reduce((n, c) => n + c.waiting, 0),
         noCode,
+        unplaced,
         owners,
         given: [...given].filter(([, id]) => r.mine || isMine(scope, kids.get(id)?.section ?? null)).map(([page, id]) => ({ page, who: rollOf(id) })),
         attempts: others.map((o) => ({ when: o.when, status: o.status, error: o.error })),
