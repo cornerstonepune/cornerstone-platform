@@ -140,9 +140,13 @@ def test_the_fee_account_stands_on_core_and_the_base():
                     f"{f} (fees) reaches {g}: School stands on Core and the base"
                 )
             elif gcode == "fees":
-                assert f in {"engine/cli.py", "engine/cli_school.py", "engine/api/routes/fees.py"}, (
-                    f"{f} reaches {g}: only the command line and the fee route open the fee account"
-                )
+                # ADR 0230: the admissions route charges an admitted child at the handover
+                assert f in {
+                    "engine/cli.py",
+                    "engine/cli_school.py",
+                    "engine/api/routes/fees.py",
+                    "engine/api/routes/admissions.py",
+                }, f"{f} reaches {g}: only the command line and the fee route open the fee account"
 
 
 def test_the_parent_desk_stands_on_core_and_the_base():
