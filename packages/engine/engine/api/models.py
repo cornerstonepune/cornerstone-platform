@@ -344,6 +344,14 @@ class GivePageRequest(BaseModel):
     by: str
 
 
+class OrderPagesRequest(BaseModel):
+    code: str = Field(
+        min_length=1, max_length=20
+    )  # the code of the child's paper whose photos could not be told apart
+    pages: dict[int, int]  # {the file's page: the paper's page it is, 0 for none of its pages}
+    by: str
+
+
 class GivePageResponse(BaseModel):
     run_id: str  # the file's run, being read again with the page as the child's
     read: bool  # False when the page was set aside: nothing is read again

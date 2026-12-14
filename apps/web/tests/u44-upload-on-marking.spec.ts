@@ -126,5 +126,5 @@ test("a scan put in on an assessment's Upload tab is read, and its run says what
   await expect(cell("Waiting")).toHaveText("1");
   await expect(run.locator("[data-status=toCheck]")).toBeVisible();
   // the blank page: said by its number, never guessed (goals/ux9a-no-guessed-pages.yaml)
-  await expect(table).toContainText(`Page ${pages}: no code could be read on it, so it is not read until you say whose it is.`);
+  await expect(table).toContainText(`Page ${pages}: the printed code on this page could not be read, so it is not marked yet.`);
 });

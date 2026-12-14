@@ -142,10 +142,12 @@ def give(papers: list[dict], given: dict[int, str]) -> list[dict]:
     """Papers → the same, each page with no code that a person said is a child's (`given`, {page: child}) moved onto
     that child's own paper in the file as a run of its own, said in its `given`. A page given to a child whose paper is
     not in the file stays as it was: unread."""
-    theirs = {p["sheet"]["child_id"]: p for p in papers if p.get("sheet") and p["sheet"]["child_id"]}
+    # by the id's text: a paper names its child as psycopg reads it (a UUID), the run keeps a person's word as JSON text
+    theirs = {str(p["sheet"]["child_id"]): p for p in papers if p.get("sheet") and p["sheet"]["child_id"]}
+    said = {n: str(c) for n, c in given.items()}
     out = []
     for p in papers:
-        whose = None if p["qr"] else theirs.get(given.get(p["pages"][0]))
+        whose = None if p["qr"] else theirs.get(said.get(p["pages"][0], ""))
         if whose is None:
             out.append(p)
             continue

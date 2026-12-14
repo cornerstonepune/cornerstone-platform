@@ -236,7 +236,7 @@ export default async function AssessmentsPage({ searchParams }: Props) {
           {reader ? <ReaderPanel r={reader} view={readerView} page={Math.max(1, Math.floor(Number(q.rpage)) || 1)} keep={{ view: "reading" }} base={HERE} /> : null}
           {scans.length ? (
             <section aria-label="Read a scan" id="read-scan" className="mt-4" data-files-read>
-              <h2 className="mb-2">Files read lately, and what each lacks ({scans.length})</h2>
+              <h2 className="mb-2">Scans read lately, and what each still needs ({scans.length})</h2>
               <ReadSaid read={q.read} why={q.why} pages={q.pages} />
               <ScansTable
                 scans={scans}
@@ -249,7 +249,7 @@ export default async function AssessmentsPage({ searchParams }: Props) {
                       <Link key={assessmentKey(a)} href={assessmentHref(assessmentKey(a))} className="block">{a.name}</Link>
                     ))
                   ) : (
-                    <span className="text-terracotta" data-unmatched="">{files.unmatched.includes(file) ? "Not matched to an assessment" : "No assessment of yours"}</span>
+                    <span className="text-terracotta" data-unmatched="">{files.unmatched.includes(file) ? "Not matched to an assessment" : "Another educator\u2019s assessment"}</span>
                   );
                 }}
               />

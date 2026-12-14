@@ -1,11 +1,18 @@
 # HANDOFF
-**Updated:** 2026-12-13 · **By:** curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
+**Updated:** 2026-12-14 · **By:** curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
 
 
 
 
+
+## 14 Dec 2026: unread scan pages a teacher can fix (ADR 0226, branch plan/scan-pages-say-whose, goals/scan-pages-say-whose.yaml)
+- Bug fixed: a page given to a child was never read as theirs (`sorting.give` compared a text id with a UUID). Live: Neha's
+  page 4 of PDF Gallery_20261207_102421.pdf (run bbb72ecf) given to G1 roll 5 on 14 Dec, still unread until this deploys.
+- New: `POST /read/run/{id}/order` + `inbox.order/ordered`, `copies._said_order`; Reading view (reading/scans-table.tsx,
+  lib/queries-scans.ts) says it in plain words, page-order picker, "Upload the missing page". No migration.
+- After deploy: Read again on run bbb72ecf (page 4 lands on roll 5), then the four papers show their page picker.
 
 ## 13 Dec 2026: web_apply retires before it inserts (branch plan/web-rules-order)
 - Live web_apply (run 49131045642) was refused whole: the new N239 needs N236 closed a circle through old proposed links that
@@ -140,6 +147,7 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 - ci.yml concurrency: PR runs grouped by PR number (cancel on push); every other run grouped by its own commit sha, so merges minutes apart no longer replace each other's waiting run (13:52-14:30 UTC 10 Dec: 9 of 11 main runs cancelled, no deploy). migrate.yml's release job now re-checks, just before setting the "live database" status, that no newer main commit is already released (its engine wait can outlast a newer run), so an older build is never promoted after a newer one. Unverified: Vercel's own ordering if two statuses land seconds apart.
 
 ## Page speed (thread "Speed up the Assessments page", 10 Dec, claude/project-thread-gvjddd)
+- 14 Dec 11:35-11:42 IST: live DB stalled at light load (~30 page loads/min, no engine job, no workflow); trivial queries 4-22 s, 18 statement timeouts -> "could not load". Host CPU/disk graphs not visible from here (cause of the stall unproven). Amplifier fixed: requests cut off mid-transaction stayed "idle in transaction" with no limit (3 pinned >5 min after), holding pooler connections. lib/db.ts now sets idle_in_transaction_session_timeout 10s per request transaction (transaction-local; checked on PG16: idle tx ends, setting resets after commit).
 - 11 Dec 00:30-00:40 UTC live slowdown (pages 4-20 s, statement timeouts, a 10 MB flow_run sum took 10-21 s): page probes on the heavy curriculum pages + a `curriculum goal` check + the overnight lesson run hit the disk together. Batch commands checked the load only once, at start, so long runs never backed off. Fix: engine/core/quiet.py `Yielding` connection re-checks every 30 s while a batch command runs (between transactions waits up to 600 s; inside one never rolls back, waits up to 120 s). Tests: tests/test_quiet_recheck.py.
 - Live 10 Dec 06:35 UTC (Nimish's login): /children/assessments 3.6-6.7 s server answer, /my-day 4.3 s, /children 3.9 s, a bare signed-in page 0.35 s. DB: 99.9% cache hits, so CPU-bound; it slows 3-10x while engine jobs (curriculum goal checks 7-10 s each, lesson/question runs) share it.
 - Assessments fix: papersCte reads answer_left_out once (materialized `left_out_now`; per answer it cost ~0.8 s), its drawn-title lateral skips papers with a skill set; page asks topics/names/overdue beside the list, not after; `overdueSummary` (2 queries) replaces `across()` (6, one more papersCte + pii reads); the to-judge link comes from assessmentList's new `judgeRoll` (no paperList). Same rows on live (md5 of papers equal).

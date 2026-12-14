@@ -95,6 +95,16 @@ def test_a_page_a_person_gives_to_a_child_is_read_as_theirs(conn, worksheet, tmp
     assert _live(conn, kids[0]) == len(ids), "every answer of the paper read, the given page's too"
 
 
+def test_a_page_given_as_kept_on_the_run_is_read_as_theirs(conn, worksheet, tmp_path, monkeypatch):
+    """The run keeps a person's word as JSON, the child's id as text (`inbox.given`), while the file's papers name their
+    child by the id psycopg reads (a UUID). Live 2026-12-14: a page given to G1 roll 5 stayed unread on the re-read."""
+    kids, n, ids, scan = _first_page_hidden(conn, worksheet, tmp_path, monkeypatch, ["85", "86"])
+
+    got = copies.read(conn, scan, "", None, "test", given={1: str(kids[0])})
+    assert (got[0]["child_id"], got[0]["given"]) == (kids[0], [1])
+    assert all(not c["no_code"] for c in got), "the page is no longer waiting"
+
+
 def _run(conn, copies_, status="ok", file="u9a.pdf"):
     tenant = conn.execute("select id from tenant limit 1").fetchone()["id"]
     return str(
