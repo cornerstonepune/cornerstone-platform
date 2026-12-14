@@ -36,6 +36,7 @@ OPEN_ON_PURPOSE = {  # no signed-in person exists yet, by design; each listed so
     "apps/web/app/login/parent/page.tsx",
     "apps/web/app/login/link/route.ts",
     "apps/web/app/login/parent/open/route.ts",
+    "apps/web/app/pay/[token]/page.tsx",  # the pay link: its parent only through the link's hash (pii.pay_link_parent, ADR 0227)
     "apps/web/lib/auth-actions.ts",  # signIn, signOut
     "apps/web/app/parent/actions.ts",  # signOutParent
     "apps/web/lib/password-actions.ts::askForLink",  # a forgotten password: rate-limited by askedTooOften
