@@ -25,7 +25,7 @@ test.afterAll(async () => {
 
 test("1. the coordinator sees the lines but cannot change one; an owner can", async ({ page, browser }) => {
   await page.goto(tab());
-  await expect(page.getByRole("list", { name: `Arjun${TAG}'s charges` }).getByText("1st instalment")).toBeVisible();
+  await expect(page.getByRole("dialog").getByRole("row").filter({ hasText: "1st instalment" }).first()).toBeVisible();
   await expect(page.getByRole("button", { name: "Change", exact: true })).toHaveCount(0);
   const { context, page: mine } = await anOwner(sql, browser, TAG);
   await mine.goto(tab());
