@@ -102,6 +102,17 @@ export async function FeeDrawer({ id, plan, families, years, actor, keep, closeH
       ))}
     </section>
   ) : null;
+  // the Due now row's own action (Nimish 14 Dec): one WhatsApp per parent with a phone; while the pay-link switch is on the click puts the family's pay link in the message
+  const sending = wa && !("down" in wa) && wa.state === "due" ? (
+    <span className="inline-flex flex-wrap justify-end gap-[var(--space-1)]">
+      {wa.reminders.map((r, i) => (
+        <ActionLink key={r.wa_link} kind="send" small href={waHref(id, i, wa, r.wa_link)} target="_blank" rel="noopener" aria-label={`WhatsApp ${r.parent_first_name}`}>
+          WhatsApp <EntityLink kind="family" id={id} inside>{r.parent_first_name}</EntityLink>{"pay_links" in wa && wa.pay_links ? " · pay link" : ""}
+        </ActionLink>
+      ))}
+    </span>
+  ) : null;
+  const blank = sending ? <td /> : null;
   const overview = a ? (
     <section aria-label="The calculation" className="grid gap-[var(--space-3)]">
       <PaidSplit
@@ -113,37 +124,42 @@ export async function FeeDrawer({ id, plan, families, years, actor, keep, closeH
         rest={a.overdue > 0 ? "act" : steps.some((s) => s.state[0] === "feeSoon") ? "wait" : "quiet"}
         remainingWords={a.balance < 0 ? "Paid ahead" : a.overdue > 0 ? `Remaining · ${rs(a.overdue)} overdue` : "Remaining"}
       />
-      <p className={ROW}><strong>Owed</strong><strong className="num">{rs(a.owed)}</strong></p>
-      <p className={ROW}>
-        <span>Due now</span>
-        <span className="flex items-center gap-[var(--space-2)]">
-          <span className="num">{rs(a.overdue)}</span>
-          {a.overdue > 0 ? <StatusChip state="feeOverdue" words={a.since ? `Overdue since ${dmy(a.since)}` : undefined} /> : <StatusChip state={a.balance <= 0 ? "feePaid" : "feeUpToDate"} />}
-        </span>
-      </p>
-      {other ? <p className={ROW}><span>Other years</span><span className="num">{rs(other)}</span></p> : null}
-      {cleared > 0 ? <p className={ROW}><span>Cleared to other years</span><span className="num">{rs(cleared)}</span></p> : null}
-      {elsewhere ? (
-        <p className={ROW}>
-          <span>Balance in other years</span>
-          <span className="flex items-center gap-[var(--space-2)]">
-            <span className="num">{rs(elsewhere)}</span>
-            {a?.elsewhere.filter((e) => e.balance > 0).map((e) => <Link key={e.year} href={inYear(e.year)}>{e.year}</Link>)}
-          </span>
-        </p>
-      ) : null}
-      {steps.length ? <h3 className={MUTED}>Instalments</h3> : null}
-      {steps.length ? (
-        <ul aria-label="Instalments" className="grid gap-[var(--space-2)]">
+      {/* one table (Nimish 14 Dec): each instalment, then the year's totals, every amount in one right-aligned column, every state in one */}
+      <table className="grid" aria-label="Instalments and balance">
+        <thead>
+          <tr><th>Instalment</th><th>Due on</th><th className="num">Amount</th><th className="a-center">Status</th>{sending ? <th className="a-right">Send</th> : null}</tr>
+        </thead>
+        <tbody>
           {steps.map((s) => (
-            <li key={s.on} className="flex flex-wrap items-center justify-between gap-[var(--space-2)]">
-              <span>{s.label}<span className={`${MUTED} block`}>{dmy(s.on)}</span></span>
-              <span className="num">{rs(s.amount)}</span>
-              <StatusChip state={s.state[0]} words={s.state[1]} />
-            </li>
+            <tr key={s.on}>
+              <td>{s.label}</td>
+              <td className="date">{dmy(s.on)}</td>
+              <td className={`num ${s.state[0] === "feePaid" ? "text-[var(--state-ok)]" : s.state[0] === "feeOverdue" ? "text-[var(--state-late)]" : ""}`}>{rs(s.amount)}</td>
+              <td className="a-center"><StatusChip state={s.state[0]} words={s.state[1]} /></td>{blank}
+            </tr>
           ))}
-        </ul>
-      ) : null}
+          <tr>
+            <td><strong>Owed</strong></td><td />
+            <td className="num"><strong>{rs(a.owed)}</strong></td><td />{blank}
+          </tr>
+          <tr>
+            <td>Due now</td>
+            <td className="date">{a.overdue > 0 && a.since ? `Since ${dmy(a.since)}` : null}</td>
+            <td className={`num ${a.overdue > 0 ? "text-[var(--state-late)]" : ""}`}>{rs(a.overdue)}</td>
+            <td className="a-center">{a.overdue > 0 ? <StatusChip state="feeOverdue" /> : <StatusChip state={a.balance <= 0 ? "feePaid" : "feeUpToDate"} />}</td>
+            {sending ? <td className="a-right">{sending}</td> : null}
+          </tr>
+          {other ? <tr><td>Other years</td><td /><td className="num">{rs(other)}</td><td />{blank}</tr> : null}
+          {cleared > 0 ? <tr><td>Cleared to other years</td><td /><td className="num">{rs(cleared)}</td><td />{blank}</tr> : null}
+          {elsewhere ? (
+            <tr>
+              <td>Balance in other years</td><td />
+              <td className="num">{rs(elsewhere)}</td>
+              <td className="a-center">{a.elsewhere.filter((e) => e.balance > 0).map((e) => <Link key={e.year} href={inYear(e.year)} className="mx-[var(--space-1)]">Open {e.year}</Link>)}</td>{blank}
+            </tr>
+          ) : null}
+        </tbody>
+      </table>
     </section>
   ) : null;
   // a child's agreed fee (ADR 0228): the school's fee, the agreed fee and the concession, each change with why, who and when; and, for
@@ -182,37 +198,48 @@ export async function FeeDrawer({ id, plan, families, years, actor, keep, closeH
       </section>
     );
   };
-  // each child's lines, each one changed in place (ADR 0185 item 11)
+  // each child's lines, each one changed in place (ADR 0185 item 11): one table, every amount in one column, Change a small row action (Nimish 14 Dec)
   const lines = a ? (
-    <div className="grid gap-[var(--space-3)]">
+    <table className="grid" aria-label="Fee and instalments">
+      <thead>
+        <tr><th>Line</th><th>Due on</th><th className="num">Amount</th><th className="a-center">Change</th></tr>
+      </thead>
       {byChild.map(([child, ls]) => (
-        <div key={child} className="grid gap-[var(--space-1)]">
-          <p className="flex items-center gap-[var(--space-2)]">
-            <Avatar name={child || a.last} grade={ls[0].code ?? undefined} />
-            <strong>{child ? <EntityLink kind="child" id={ls[0].childId}>{child}</EntityLink> : "The family"}</strong>
-            {ls[0].code && ls[0].grade ? <GradeChip grade={ls[0].code} label={ls[0].grade} /> : null}
-          </p>
-          {ls[0].childId ? agreed(ls[0].childId, child, ls) : null}
-          <ul aria-label={`${child || "Family"}'s charges`} className="grid gap-[var(--space-2)]">
-            {ls.map((l) => (
-              <li key={l.id} className="grid gap-[var(--space-1)]">
-                <span className={ROW}>
-                  <span>
-                    {l.label}
-                    <span className={`${MUTED} block`}>{dmy(l.dueOn)}{l.reverses ? " · reversal" : l.reversedBy ? " · reversed" : ""}{l.note ? ` · ${l.note}` : ""}</span>
-                  </span>
-                  <span className="num">{rs(l.amount)}</span>
-                </span>
-                {correctable(l) ? <ChangeLine id={l.id} family={id} from={`${here}&tab=fee`} amount={l.amount} owed={a.balance} action={correctCharge} /> : null}
-              </li>
-            ))}
-          </ul>
-          <p className={`${ROW} ${MUTED}`}><span>{child ? <EntityLink kind="child" id={ls[0].childId}>{child}</EntityLink> : "Family"} subtotal</span><span className="num">{rs(sum(ls))}</span></p>
-        </div>
+        <tbody key={child}>
+          <tr>
+            <td colSpan={4}>
+              <div className="grid gap-[var(--space-1)]">
+                <p className="flex items-center gap-[var(--space-2)]">
+                  <Avatar name={child || a.last} grade={ls[0].code ?? undefined} />
+                  <strong>{child ? <EntityLink kind="child" id={ls[0].childId}>{child}</EntityLink> : "The family"}</strong>
+                  {ls[0].code && ls[0].grade ? <GradeChip grade={ls[0].code} label={ls[0].grade} /> : null}
+                </p>
+                {ls[0].childId ? agreed(ls[0].childId, child, ls) : null}
+              </div>
+            </td>
+          </tr>
+          {ls.map((l) => (
+            <tr key={l.id}>
+              <td>
+                {l.label}
+                {l.reverses || l.reversedBy || l.note ? <span className={`${MUTED} block`}>{[l.reverses ? "Reversal" : l.reversedBy ? "Reversed" : "", l.note ?? ""].filter(Boolean).join(" · ")}</span> : null}
+              </td>
+              <td className="date">{dmy(l.dueOn)}</td>
+              <td className="num">{rs(l.amount)}</td>
+              <td className="a-center">{correctable(l) ? <ChangeLine id={l.id} family={id} from={`${here}&tab=fee`} amount={l.amount} owed={a.balance} action={correctCharge} /> : null}</td>
+            </tr>
+          ))}
+          <tr>
+            <td className={MUTED}>{child ? <EntityLink kind="child" id={ls[0].childId}>{child}</EntityLink> : "Family"} subtotal</td><td />
+            <td className="num">{rs(sum(ls))}</td><td />
+          </tr>
+        </tbody>
       ))}
-      {other ? <p className={ROW}><span>Other years</span><span className="num">{rs(other)}</span></p> : null}
-      <p className={ROW}><strong>Owed</strong><strong className="num">{rs(a.owed)}</strong></p>
-    </div>
+      <tbody>
+        {other ? <tr><td>Other years</td><td /><td className="num">{rs(other)}</td><td /></tr> : null}
+        <tr><td><strong>Owed</strong></td><td /><td className="num"><strong>{rs(a.owed)}</strong></td><td /></tr>
+      </tbody>
+    </table>
   ) : null;
   // each payment, its receipt linked where it has one
   const paid = a ? (
@@ -246,20 +273,11 @@ export async function FeeDrawer({ id, plan, families, years, actor, keep, closeH
       <p className={ROW}><strong>Paid</strong><strong className={`num ${a.paid > 0 ? "text-[var(--state-ok)]" : ""}`}>{rs(a.paid)}</strong></p>
     </div>
   ) : null;
-  const remind = wa ? (
+  const remind = wa && ("down" in wa || wa.state !== "due") ? (
     <section aria-label="Remind on WhatsApp" className="mb-[var(--space-3)] grid gap-[var(--space-2)]">
       <h3 className={MUTED}>Remind on WhatsApp</h3>
       {"down" in wa ? (
         <Notice tone="terracotta" alert>{wa.down}</Notice>
-      ) : wa.state === "due" ? (
-        <ul aria-label="WhatsApp reminders" className="grid gap-[var(--space-1)]">
-          {wa.reminders.map((r, i) => (
-            <li key={r.wa_link} className={ROW}>
-              <ActionLink kind="send" small href={waHref(id, i, wa, r.wa_link)} target="_blank" rel="noopener" aria-label={`WhatsApp ${r.parent_first_name}`}>WhatsApp <EntityLink kind="family" id={id} inside>{r.parent_first_name}</EntityLink></ActionLink>
-              <span className="num">{wa.due}</span>
-            </li>
-          ))}
-        </ul>
       ) : (
         <p className={MUTED}>
           {wa.state === "held" ? "Reminder held: this family needs a check first." : wa.state === "no phone" ? "No parent's phone on record." : "Nothing is due now."}
