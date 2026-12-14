@@ -47,7 +47,6 @@ export async function CareTab({ child, first, actor }: { child: string; first: s
   }).reverse();
 
   const contactCols: Column<Contact>[] = [
-    { key: "n", label: "#", num: true, value: (x) => x.n },
     { key: "name", label: "Name", keep: true, value: (x) => x.name },
     { key: "relation", label: "Relation", value: (x) => x.relation },
     { key: "phone", label: "Phone", keep: true, value: (x) => x.phone, cell: (x) => <a href={`tel:${x.phone.replace(/[^0-9+]/g, "")}`} className="num inline-flex min-h-[var(--tap)] items-center gap-[var(--space-1)] underline">{x.phone}</a> },
@@ -79,6 +78,7 @@ export async function CareTab({ child, first, actor }: { child: string; first: s
       {parts.filter((p) => p.code !== "contacts" && now.has(p.code)).map((p) => {
         const ans = a(p.code);
         const shown = p.questions.filter((q) => answerWords(ans[q.key]) !== null);
+        if (!shown.length) return null;
         return (
           <section key={p.code} aria-label={named(p.title, first)} className="grid gap-[var(--space-2)]">
             <h3 className="flex flex-wrap items-center gap-[var(--space-2)] text-body font-semibold">

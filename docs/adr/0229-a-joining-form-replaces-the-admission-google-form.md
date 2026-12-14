@@ -1,0 +1,32 @@
+# ADR 0229: a joining form replaces the admission Google Form
+
+Status: proposed (built on the recommended option of Nimish's 14 Dec card "Care essentials + optional extras"; his choice and his OK to merge are pending)
+Goal: none — a privacy rule proved by packages/engine/tests/test_joining_form.py and apps/web/tests/u229-joining-form.spec.ts
+Ticket: #1600
+
+## Context
+Nimish, 14 Dec 2026: after admission the school sends a Google Form ("Cornerstone Admission Form Final", 85 questions)
+and wants a console form instead whose answers become part of the child's profile. The console holds no allergy,
+medicine, emergency contact or address today (`pii.child` has names, languages and birthday). The admissions portal
+already sends name, birthday, grade, campus and the parents' phone and email at Admit (ADR 0055 handover).
+
+## Decision
+1. **Ask only what the school uses to care for the child.** Six parts, as config `joining_form.parts` (questions are
+   data, not code): about the child, health and food, growing up (development and support), emergency contacts,
+   family and home, and an optional "about your child". Nothing the admission already sent is asked again.
+2. **One table in `pii`, append-only.** `pii.joining_form` holds an ask, each part's answers (a new save supersedes the
+   old) and the parent's signature (name typed, after every needed part). Answers are checked against the questions
+   (kind, options, length, phone, PIN, a "yes" needs its detail).
+3. **Asked at Admit, sent by a person.** Admit records the ask; nothing goes out. The office presses Send or Remind on
+   Families, which opens WhatsApp with the parent sign-in link. Parents see the form on their Home and fill it there.
+4. **Who sees what.** Allergies, food, medicine, contacts and the child's details: staff with `children` (educators of
+   that class, daycare, office, heads). Growing up: new right `child_health` (class educator, coordinators, special
+   educator, head, founders, owners). Family and home: `families`. Every look is logged (`read_joining_form`).
+5. **The Care tab** opens only when asked for, so opening a child page logs nothing.
+
+## Rejected
+- Copying all 85 questions: the six parent essays are interview questions, asked before admission, not care.
+- Aadhaar: no UDISE (dropped 8 Dec), so no reason to hold it.
+- Syncing the Google Form: answers would live in Google Drive, outside the access rules and the read log.
+- Columns on `pii.child`: no history, no per-part access, no signature.
+- Sending automatically at Admit: anything to parents is sent by a person.

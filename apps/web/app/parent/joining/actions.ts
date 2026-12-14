@@ -39,6 +39,9 @@ export async function savePart(form: FormData): Promise<void> {
   }
   // a detail asked only when its yes/no is yes is dropped when the answer is no (the page hides it, but posts it)
   for (const q of parts[i].questions) if (q.when && answers[q.when] !== true) answers[q.key] = "";
+  // an optional part left empty is skipped, not saved
+  const empty = Object.values(answers).every((v) => (Array.isArray(v) ? v.length === 0 : typeof v === "string" ? v.trim() === "" : false));
+  if (parts[i].optional && empty) redirect(`/parent/joining?${new URLSearchParams({ child, part: parts[i + 1]?.code ?? "sign" })}`);
   const back = (refused: string) => `/parent/joining?${new URLSearchParams({ child, part: code, refused })}`;
   let to: string;
   try {
