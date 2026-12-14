@@ -57,13 +57,13 @@ export async function correctNextYear(_before: Said, form: FormData): Promise<Sa
   }
   if (res.status === 404) return no("This child has no programme for next year yet.");
   if (!res.ok) return no(res.status < 500 ? detailText(await res.json().catch(() => null)) : "That could not be saved. Nothing was changed.");
-  const priced = (await res.json()) as { repriced: boolean; before: string; after: string };
+  const priced = (await res.json()) as { repriced: boolean; before: string; after: string; agreed?: boolean };
   await sql`
     update pii.family_exception set resolved_at = now(), resolved_by = ${me.email}, resolved_note = ${why}, updated_at = now()
     where tenant_id = ${school()} and child_id = ${child} and resolved_at is null
       and reason in ('daycare_only', 'top_grade', 'unknown_programme', 'two_grades', 'no_campus')`;
   revalidatePath("/setup/families", "layout");
-  return { ok: true, said: priced.repriced ? `Saved. ${next.label} fee repriced: ${priced.before} → ${priced.after}.` : "Saved as the office's." };
+  return { ok: true, said: priced.repriced ? `Saved. ${next.label} fee repriced: ${priced.before} → ${priced.after}.` : priced.agreed ? `Saved as the office's. The agreed ${next.label} fee stays: change it on Fees if the new grade should change it.` : "Saved as the office's." };
 }
 
 /** The office opens a parent's page read-only (ADR 0172): the parent must be in this family and school, with a phone that

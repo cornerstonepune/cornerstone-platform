@@ -4,7 +4,7 @@ import { PaidSplit } from "@/components/share-bar";
 import { StatusChip } from "@/components/status-chip";
 import { rupees } from "@/lib/money-format";
 import { parentPage } from "@/lib/parent-session";
-import { parentAccount, parentPay } from "../data";
+import { parentAccount, parentFeeTerms, parentPay } from "../data";
 import { StatementTable, parentStatement, statementSoFar } from "../receipts/payments";
 import { ClaimForm } from "./claim-form";
 import { schoolToday } from "@/lib/school-clock";
@@ -17,7 +17,7 @@ const whole = (n: number | string) => rupees(n).replace(/\.00$/, "");
 
 export default async function ParentPayPage() {
   const me = await parentPage();
-  const [pay, account, everything] = await Promise.all([parentPay(me.id), parentAccount(me.id), parentStatement(me.id)]);
+  const [pay, account, everything, terms] = await Promise.all([parentPay(me.id), parentAccount(me.id), parentStatement(me.id), parentFeeTerms(me.id)]);
   const statement = statementSoFar(everything);
   const lines = pay?.lines ?? [];
   const to = pay?.pay_to ?? null;
@@ -62,6 +62,31 @@ export default async function ParentPayPage() {
               </dl>
             </ParentCard>
           ) : null}
+          {terms.map((t) => (
+            <ParentCard key={`${t.child_first_name}${t.year_label}`} title={`${t.child_first_name ?? "Your child"}'s fee, ${t.year_label}`}>
+              <dl className="grid grid-cols-[auto_1fr] gap-x-[var(--space-4)] gap-y-[var(--space-1)]">
+                <dt className="text-[var(--ink-muted)]">School&apos;s fee</dt>
+                <dd className="num text-right">{whole(t.school_fee)}</dd>
+                {t.school_fee > t.agreed_fee ? (
+                  <>
+                    <dt className="text-[var(--ink-muted)]">Concession</dt>
+                    <dd className="num text-right text-[var(--state-ok)]">−{whole(t.school_fee - t.agreed_fee)}</dd>
+                  </>
+                ) : null}
+                <dt className="font-semibold">Your fee for the year</dt>
+                <dd className="num text-right font-semibold">{whole(t.agreed_fee)}</dd>
+              </dl>
+              <ul aria-label={`${t.child_first_name ?? "Your child"}'s instalments`} className="grid border-t border-[var(--line)] pt-[var(--space-2)]">
+                {t.lines.map((l, i) => (
+                  <li key={i} className="grid grid-cols-[auto_1fr_auto] items-baseline gap-x-[var(--space-3)] py-[var(--space-1)]">
+                    <span className="num text-[var(--ink-muted)]">{on(l.due_on)}</span>
+                    <span>{l.label}</span>
+                    <span className="num text-right font-semibold">{whole(l.amount)}</span>
+                  </li>
+                ))}
+              </ul>
+            </ParentCard>
+          ))}
           {lines.length ? (
           <ParentCard title="How to pay">
             <p className="text-[var(--ink-muted)]">Pay in your own UPI or bank app. Nothing is paid on this page.</p>

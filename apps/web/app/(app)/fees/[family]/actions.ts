@@ -173,3 +173,57 @@ export async function settleCheck(form: FormData): Promise<void> {
   revalidatePath("/fees", "layout");
   redirect(to(back, "done=checked"));
 }
+
+// The database's refusals of an agreed fee (public.fee_agree), each to the short code the drawer words; anything else is "agree"
+const AGREE_REFUSED: [RegExp, string][] = [
+  [/add up to/, "agreesum"],
+  [/due after today/, "agreedate"],
+  [/paid more than the agreed fee/, "agreerefund"],
+  [/paid the year in full/, "agreeinfull"],
+  [/not charged for this child/, "agreenotcharged"],
+  [/year the school computes/, "agreeyear"],
+  [/says why/, "note"],
+];
+
+/** Nimish or Akanksha set a child's agreed fee for a year and its own instalments (ADR 0228): the right `fee_terms` and the database's
+ *  `fee_agree`, which reverses the child's instalments still to come and the sibling benefit and charges the new ones, in one
+ *  transaction. Lines already due stay as they are. A refusal comes back by its code; nothing is written. */
+export async function agreeFee(form: FormData): Promise<void> {
+  const me = await requireStaff();
+  await mustHold("fees");
+  await mustHold("fee_terms");
+  const family = text(form, "family");
+  const child = text(form, "child");
+  const from = text(form, "from");
+  if (!(await namesMayShow()) || !UUID.test(family) || !UUID.test(child) || !/^\/fees\?[\w=&%.~+-]*$/.test(from)) redirect("/fees");
+  const year = text(form, "year");
+  const agreed = text(form, "agreed").replace(/[,\s]/g, "");
+  const why = text(form, "note");
+  if (!why) redirect(to(from, "refused=note"));
+  if (!/^\d{1,8}(\.\d{1,2})?$/.test(agreed) || Number(agreed) <= 0) redirect(to(from, "refused=newamount"));
+  let lines: { label: string; due_on: string; amount: string }[];
+  try {
+    const raw = JSON.parse(text(form, "lines")) as unknown;
+    if (!Array.isArray(raw) || raw.length > 24) throw new Error("lines");
+    lines = raw.map((l: { label?: unknown; due_on?: unknown; amount?: unknown }) => {
+      const amount = String(l.amount ?? "").replace(/[,\s]/g, "");
+      const due = String(l.due_on ?? "");
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(due) || !/^\d{1,8}(\.\d{1,2})?$/.test(amount)) throw new Error("line");
+      return { label: String(l.label ?? "").trim().slice(0, 80), due_on: due, amount };
+    });
+  } catch {
+    return redirect(to(from, "refused=agree"));
+  }
+  try {
+    await sql`select public.fee_agree(${family}, ${child}, ${year}, ${agreed}, ${why}, ${sql.json(lines)}, ${me.name || me.email})`;
+  } catch (e) {
+    const err = e as { code?: unknown; message?: unknown } | null;
+    if (err?.code === "P0001") {
+      const msg = String(err.message ?? "");
+      redirect(to(from, `refused=${AGREE_REFUSED.find(([re]) => re.test(msg))?.[1] ?? "agree"}`));
+    }
+    throw e;
+  }
+  revalidatePath("/fees", "layout");
+  redirect(to(from, "done=agreed"));
+}

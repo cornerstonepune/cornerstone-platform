@@ -205,3 +205,11 @@ export type ParentNotice = { id: string; title: string; body: string; on_date: s
 export async function parentNotices(parent: string): Promise<ParentNotice[]> {
   return [...(await sql<ParentNotice[]>`select id::text, title, body, on_date::text, until_date::text, grades from pii.parent_notices(${parent})`)];
 }
+
+/** One child's year with an agreed fee (ADR 0228; Nimish 14 Dec 2026: the parent sees the school's fee, the concession and the agreed
+ *  fee): `pii.parent_fee_terms(parent)`, never the reason or who set it. Money as numbers; dates "YYYY-MM-DD". */
+export type FeeTerms = { child_first_name: string | null; year_label: string; school_fee: number; agreed_fee: number; lines: { label: string; due_on: string; amount: number }[] };
+export async function parentFeeTerms(parent: string): Promise<FeeTerms[]> {
+  const rows = await sql<FeeTerms[]>`select child_first_name, year_label, school_fee::float8 as school_fee, agreed_fee::float8 as agreed_fee, lines from pii.parent_fee_terms(${parent})`;
+  return [...rows];
+}
