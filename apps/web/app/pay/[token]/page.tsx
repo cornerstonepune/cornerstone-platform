@@ -7,7 +7,7 @@ import { schoolToday } from "@/lib/school-clock";
 import { parentAccount, parentPay } from "@/app/parent/data";
 import { PayCards } from "@/app/parent/pay/pay-cards";
 
-// The pay link (ADR 0226): the school's WhatsApp reminder carries /pay/<token>; opening it shows the family's pay page with no sign-in.
+// The pay link (ADR 0227): the school's WhatsApp reminder carries /pay/<token>; opening it shows the family's pay page with no sign-in.
 // Only what paying needs: the year, how to pay, what is due, after you pay. Never the statement, a receipt or the parent console, and
 // no link into it. An unknown, ended or switched-off link is the ended page, never a redirect. The address holds the key, so search
 // engines are told nothing and other sites are sent no referrer.

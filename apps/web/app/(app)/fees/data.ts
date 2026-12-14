@@ -255,7 +255,7 @@ export async function needCheck(): Promise<Option[]> {
 
 export type Reminder = { state: "due" | "held" | "nothing due" | "no phone"; due: string; pay_links: boolean; reminders: { parent_first_name: string; wa_link: string }[] };
 
-/** The engine's WhatsApp reminder for one family: what is due now and a link per parent (with `link`, that parent's message carries a pay link, ADR 0226: only the office's click asks for one). An engine that does not answer is its sentence. */
+/** The engine's WhatsApp reminder for one family: what is due now and a link per parent (with `link`, that parent's message carries a pay link, ADR 0227: only the office's click asks for one). An engine that does not answer is its sentence. */
 export async function reminder(family: string, actor: string, link?: { pay_link_for: number; site?: string }): Promise<Reminder | { down: string }> {
   try {
     const res = await engineSend("/fees/reminder", { actor, family_id: family, ...link });

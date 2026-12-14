@@ -1,4 +1,4 @@
--- A family pays from a link, straight to the school's bank (ADR 0226).
+-- A family pays from a link, straight to the school's bank (ADR 0227).
 --
 --   * `parent_pay_link`: a pay link the office sent one parent: the token's sha-256 only, who made it, when it ends
 --     (at most 14 days after it was made). Opened any number of times until then. No phone (ADR 0164 item 8).
@@ -6,7 +6,7 @@
 --     true, only for a parent whose phone `pii.parent_by_phone` still gives back to them; the parent's older live pay
 --     links close first. `pii.pay_link_parent(token_hash)` → the link's parent while the switch is on, the link has not
 --     ended and the phone still gives back that parent; else null. A changed phone closes the parent's pay links.
---   * `pii.parent_pay` gains `family_ref`: 'CS-' and the first six hex digits of the family id, upper case (ADR 0226
+--   * `pii.parent_pay` gains `family_ref`: 'CS-' and the first six hex digits of the family id, upper case (ADR 0227
 --     item 2). Computed, never stored.
 --   * Config `fees.pay_link` = {"on": false, "days": 14}: off until Nimish turns it on.
 -- ADDITIVE ONLY: one new table, functions, one config row. Written to run twice.
@@ -33,7 +33,7 @@ on conflict (schema_name, table_name) do update set kind_code = excluded.kind_co
 -- the switch: off for every school until Nimish turns it on (supabase/seed/config.json says the same for a new database)
 insert into config (tenant_id, key, value, description)
 select t.id, 'fees.pay_link', '{"on": false, "days": 14}'::jsonb,
-       'Pay links in fee reminders (ADR 0226): while "on" is false no link can be made or opened. "days": how long a link lasts (at most 14).'
+       'Pay links in fee reminders (ADR 0227): while "on" is false no link can be made or opened. "days": how long a link lasts (at most 14).'
 from tenant t
 on conflict (tenant_id, key) do nothing;
 

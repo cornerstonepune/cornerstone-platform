@@ -178,7 +178,7 @@ def load(conn: db.Conn, file_name: str, text: str, *, by: str) -> Loaded:
 
 def _names(ref: str, text: str | None) -> bool:
     """Does `text` name the reference `ref` as a whole word (no letter or digit either side, any case)? A reference
-    with no digit ("online", "School fees") names nothing: every narration could hold it (ADR 0226 item 7)."""
+    with no digit ("online", "School fees") names nothing: every narration could hold it (ADR 0227 item 7)."""
     if not text or not any(ch.isdigit() for ch in ref):
         return False
     return re.search(r"(?<![0-9a-z])" + re.escape(ref.lower()) + r"(?![0-9a-z])", text.lower()) is not None
@@ -193,7 +193,7 @@ def propose(conn: db.Conn, tenant: db.Id) -> int:
     First, over every open line, before any line takes a payment by its amount: a line whose narration or reference names a
     standing transfer or cheque payment's reference (btrim, 6+ characters with a digit, a whole word, any case, `_names`)
     proposes that payment when it is the only payment so named, its amount is the line's and no other open line has it
-    proposed; no day limit (ADR 0226 item 7). Then the amount-and-date rule for the lines still open."""
+    proposed; no day limit (ADR 0227 item 7). Then the amount-and-date rule for the lines still open."""
     days = db.one(
         conn,
         "select match_days from fee_plan where tenant_id = %s order by starts_on desc, id limit 1",

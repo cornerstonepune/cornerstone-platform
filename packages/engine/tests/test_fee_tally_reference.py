@@ -1,4 +1,4 @@
-"""The tally reads references (ADR 0226 item 7): a bank line that names a standing payment's reference proposes that
+"""The tally reads references (ADR 0227 item 7): a bank line that names a standing payment's reference proposes that
 payment first, even where the amount-and-date rule alone could not choose. A person still confirms. Made up; rolled back."""
 
 import os

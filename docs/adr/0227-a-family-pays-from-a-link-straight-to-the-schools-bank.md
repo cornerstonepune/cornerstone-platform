@@ -1,4 +1,4 @@
-# 0226 — A family pays from a link, straight to the school's bank (UPI or NEFT), with no gateway
+# 0227 — A family pays from a link, straight to the school's bank (UPI or NEFT), with no gateway
 
 Date: 2026-12-14. Status: decided by Nimish in the thread "Collect fees by UPI without gateway charges" (14 Dec 2026,
 "okay let's build it out", after the one-page plan https://claude.ai/artifact/Fwj9mbsxB2UvPNTD3jPxdb; his follow-up "can

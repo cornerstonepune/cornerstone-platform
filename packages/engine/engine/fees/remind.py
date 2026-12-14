@@ -92,7 +92,7 @@ def message(
         Warm regards,
         Cornerstone School office
 
-    With `pay_link`, one more line 'Pay here by UPI or bank transfer: <link>' sits just before 'Warm regards,' (ADR 0226).
+    With `pay_link`, one more line 'Pay here by UPI or bank transfer: <link>' sits just before 'Warm regards,' (ADR 0227).
 
     Lines joined with '\\n'. No other words: no 'paid so far' (the 2026-27 load holds unpaid lines only, ADR 0158;
     Nimish 7 Dec 2026); never the word 'teacher'."""

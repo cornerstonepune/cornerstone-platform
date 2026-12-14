@@ -32,7 +32,7 @@ const MOST_WAITING = 5; // a family's claims the office has not yet checked
 
 /** Files one payment claim for the signed-in parent's own family (`pii.parent_claim_payment`; it moves no balance), then
  *  sends its screenshot to the engine. The claim stands whether or not the file arrives. Never returns or logs the file
- *  or an id. With `token` (the pay link's, ADR 0226) the parent is the link's (`pii.pay_link_parent`); an ended link files nothing. */
+ *  or an id. With `token` (the pay link's, ADR 0227) the parent is the link's (`pii.pay_link_parent`); an ended link files nothing. */
 export async function claimPayment(input: ClaimInput, token?: string): Promise<ClaimSaid> {
   let parent: string;
   if (token === undefined) parent = (await requireParent()).id;

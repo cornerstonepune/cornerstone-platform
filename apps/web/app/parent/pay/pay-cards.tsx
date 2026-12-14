@@ -9,7 +9,7 @@ import { ClaimForm } from "./claim-form";
 import { CopyButton } from "./copy-button";
 
 // The four cards a family pays from: this school year, how to pay, what is due, after you pay. /parent/pay and the pay link
-// (/pay/<token>, ADR 0226) both show these, so what a parent sees is the same on either door.
+// (/pay/<token>, ADR 0227) both show these, so what a parent sees is the same on either door.
 const SERVICE = { school: "School", daycare: "Daycare", after_school: "Club", transport: "Transport" } as const;
 const whole = (n: number | string) => rupees(n).replace(/\.00$/, "");
 const ROW = "grid grid-cols-[auto_1fr] items-center gap-x-[var(--space-4)] gap-y-[var(--space-1)]";
