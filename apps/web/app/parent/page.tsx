@@ -12,6 +12,7 @@ import { parentPage } from "@/lib/parent-session";
 import { addDays, schoolWeekOf, tally, weekdayName } from "@/lib/parent-week";
 import { dayIn, schoolZone } from "@/lib/school-clock";
 import { subjectLooks } from "@/lib/subject-looks";
+import { parentForm, stillToFill } from "@/lib/joining-form";
 import { parentCareStatus, parentDays, parentHome, parentNotices, parentWeek, type CareStatus, type SentRequest, type WeekLesson } from "./data";
 
 type Props = { searchParams: Promise<Record<string, string | undefined>> };
@@ -97,11 +98,28 @@ export default async function ParentHomePage({ searchParams }: Props) {
       ? `${shown.first_name}${grade ? `, ${grade}` : ""}: the week, fees and news.`
       : "Your family's week, fees and news.";
   const looks = await subjectLooks();
+  // the joining form (ADR 0234): each child whose form the school asked for and nobody has signed yet, first thing on the page
+  const forms = (await Promise.all(children.map(async (c) => ({ c, f: await parentForm(me.id, c.child_id) })))).filter((x) => x.f?.asked && !x.f.signedAt);
 
   return (
     <ParentFrame me={me} child={q.child}>
       <ParentHead title="Home" line={`${children[0] ? `${hello}, ${children[0].last_name} family.` : `${hello}.`} ${firstLine}`} />
       {q.sent === "1" ? <Notice tone="neem">Sent. The school will answer you on WhatsApp.</Notice> : null}
+      {forms.map(({ c, f }) => (
+        <section key={c.child_id} aria-label={`${c.first_name}'s onboarding form`} data-joining-form className="card mt-[var(--space-3)] flex flex-wrap items-center gap-[var(--space-3)]">
+          <div className="grid min-w-0 flex-1 gap-[var(--space-1)]">
+            <h2 className="text-[length:var(--text-title-section)] font-semibold">{c.first_name}&apos;s joining form</h2>
+            <p className="text-[var(--ink-muted)]">
+              {f && stillToFill(f).length
+                ? `Health, emergency contacts and a little about ${c.first_name}, so the school is ready. ${stillToFill(f).length} of ${f.questions.parts.filter((p) => !p.optional).length} parts to fill; you can stop and come back.`
+                : "Every part is filled. It only needs your signature."}
+            </p>
+          </div>
+          <ActionLink kind="sign" primary href={`/parent/joining?child=${c.child_id}`}>
+            {f && Object.keys(f.parts).length ? "Continue" : "Fill the form"}
+          </ActionLink>
+        </section>
+      ))}
 
       {/* two stacks on a computer (money and the children; then the week, news and messages), so a short box never leaves a hole */}
       <div className="mt-[var(--space-3)] grid items-start gap-[var(--space-3)] md:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">

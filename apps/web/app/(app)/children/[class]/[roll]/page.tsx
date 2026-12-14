@@ -13,6 +13,7 @@ import { Trend } from "@/components/trend";
 import { Answers } from "@/components/children/answers";
 import { SwitchedOff } from "@/components/children/switched-off";
 import { Papers, childOpened } from "@/components/children/child-panel";
+import { CareTab } from "@/components/children/care-tab";
 import { requireStaff } from "@/lib/auth";
 import { screensOn } from "@/lib/children-reads";
 import { screenHref } from "@/lib/built";
@@ -142,6 +143,11 @@ export default async function TheChild({ params, searchParams }: { params: Promi
       <Answers rows={evidence} names={mistakes} skills={Object.fromEntries(skills.map((s) => [s.code, s.name]))} page={answersPage} href={(n) => here({ skill: skill?.code, before: sp.before, answers: String(n), tab: "papers" })} />
     </>
   );
+  // Care (ADR 0234): what the parents wrote in the joining form, each part as this person's rights reach it
+  const opened = childOpened(c, { tab: sp.tab, note: "/my-day", more: { skills: skillsTab, notes: notesTab, papers: papersTab } });
+  opened.tabs = [...(opened.tabs ?? []), { key: "care", label: "Care", body:
+    // read (and logged) only when Care is asked for: health words never reach a page that did not open them
+    sp.tab === "care" ? <CareTab child={c.id} first={c.name.split(" ")[0] || "this child"} actor={me.email} /> : <Link href={here({ tab: "care" })} data-open-care className="inline-flex min-h-[var(--tap)] items-center underline">Show allergies, emergency contacts and what the parents wrote</Link> }];
   return (
     <Screen
       stage={`${c.section} · Sr. No. ${c.roll}`}
@@ -150,7 +156,7 @@ export default async function TheChild({ params, searchParams }: { params: Promi
       purpose="The class picture's child panel, full page: each skill by where they stand, what was seen, their papers and report."
       action={<Link href={`/children/${classId}?${new URLSearchParams({ open: `child:${c.roll}` })}`} className="btn secondary">Back to the class</Link>}
     >
-      <DetailPanel inline open={childOpened(c, { tab: sp.tab, note: "/my-day", more: { skills: skillsTab, notes: notesTab, papers: papersTab } })} summary={{ title: "", stats: [] }} />
+      <DetailPanel inline open={opened} summary={{ title: "", stats: [] }} />
     </Screen>
   );
 }

@@ -5,6 +5,7 @@ parents. The family is found as the children file finds it (ADR 0143 and the imp
 already on record joins that family, so brothers and sisters link; a child is matched by name and birthday and never
 made twice; anything the rules cannot decide goes on the exceptions list, never guessed. Daycare-only children are made
 as `engine family tidy` makes them (ADR 0194). No money is written: the year's fee is raised as for any child.
+The family is asked for the child's joining form (ADR 0234); nothing is sent.
 Returns ids and reasons only, never a name, a phone or a date."""
 
 from dataclasses import dataclass
@@ -156,6 +157,17 @@ def _confirm_parents(run: importer._Run, cells: dict[str, str], fam: Any) -> Non
             run.exception("parent_to_confirm", family=fam, first=first, last=last)
 
 
+def _ask_joining_form(conn: db.Conn, tenant: Any, child: Any) -> None:
+    """The family is asked for the child's joining form (ADR 0234): its parent page shows the form. Once per child;
+    nothing is sent to anyone."""
+    conn.execute(
+        "insert into pii.joining_form (tenant_id, child_id, kind, via)"
+        " select %s, %s, 'ask', 'admission'"
+        " where not exists (select from pii.joining_form f where f.child_id = %s and f.kind = 'ask')",
+        (tenant, child, child),
+    )
+
+
 def admit(conn: db.Conn, a: Admission, *, by: str) -> Admitted:
     """The admission into the record of the school `db.tenant_slug()` names, on `conn` (the caller's transaction).
     Raises `Refused` before writing anything when the year, grade or campus is not the school's."""
@@ -196,6 +208,7 @@ def admit(conn: db.Conn, a: Admission, *, by: str) -> Admitted:
         child = same[0] if same else run._make(placed.grade or "", first, last, born)
         made = not same
         two = _place(run, a, fam, child, placed, year["id"]) or two
+        _ask_joining_form(conn, run.t, child)
     if two:
         run.exception("two_families", family=fam, child=child, first=first, last=last)
     exceptions = [
