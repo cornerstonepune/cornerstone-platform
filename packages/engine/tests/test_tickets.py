@@ -13,7 +13,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from engine.core import db
-from engine.desk import router, tickets
+from engine.desk import escalate, router, tickets
 from tests import ticket_rows as tr
 from tests.test_desk_inbox import K2F, conv, k2f_desk, msg
 
@@ -350,12 +350,18 @@ def test_with_no_database_the_desk_still_answers(monkeypatch):
 # --- a number that is no parent's, and chats from before tickets (ADR 0236) --------------------------------------------
 
 
-def test_a_message_from_a_number_that_is_no_parents_opens_an_admissions_ticket_for_the_office(school, client):
+def test_a_message_from_a_number_that_is_no_parents_opens_an_admissions_ticket_at_the_usual_level(
+    school, client
+):
     client.inbox.convs[6100] = conv(6100, [], "open", msg(1, 0, "Made-up enquiry", 1_700_000_000))
     stranger = {"sender": {"phone_number": "+91 91111 11111"}}
     assert post(client, message_event(7300, 6100, **stranger)).json() == {"ticket": "opened"}
     t = tr.the_ticket(school, 6100)
-    assert (t["type_code"], t["level"], t["class_label"]) == ("admissions", 1, None)
+    assert (t["type_code"], t["level"], t["class_label"]) == (
+        "admissions",
+        2,
+        None,
+    )  # admissions is 1; the usual is 2
     # a parent's own number with no topic label stays not sorted, at the school's starting level
     client.inbox.convs[6101] = conv(6101, [], "open", msg(2, 0, "Made-up words", 1_700_000_000))
     parent = {"sender": {"phone_number": "+91 90000 00101"}}
@@ -390,7 +396,8 @@ def test_waiting_chats_with_no_ticket_are_adopted_at_the_parents_message_time_on
     }
     assert set(got) == {41, 42, 51, 60}  # 43: the school spoke last; 44: resolved; 61: a note last
     assert (got[41]["type_code"], got[41]["level"]) == ("grievance", 4)
-    assert (got[60]["type_code"], got[60]["level"], got[60]["class_label"]) == ("admissions", 1, None)
+    # a stranger is admissions, but never below the school's usual level (it may be a parent on another phone)
+    assert (got[60]["type_code"], got[60]["level"], got[60]["class_label"]) == ("admissions", 2, None)
     assert got[60]["opened_at"] == dt.datetime.fromtimestamp(1_700_000_000, dt.UTC)
     assert tickets.adopt(c, s["tenant"], chat, now) == 0  # each once
     c.execute(
@@ -398,3 +405,18 @@ def test_waiting_chats_with_no_ticket_are_adopted_at_the_parents_message_time_on
         (now, s["tenant"]),
     )
     assert tickets.adopt(c, s["tenant"], chat, now) == 0  # closed after the message: answered, not waiting
+
+
+def test_an_adopted_old_chat_is_not_closed_as_quiet_by_the_next_tick(school):
+    s, c = school, school["c"]
+    chat = k2f_desk()
+    old = 1_700_000_000
+    chat.convs = {70: conv(70, [], "open", msg(8, 0, "Made-up enquiry", old), phone="+919111111171")}
+    now = dt.datetime.fromtimestamp(old, dt.UTC) + dt.timedelta(days=10)
+    assert tickets.adopt(c, s["tenant"], chat, now) == 1
+    escalate.tick(c, s["tenant"], now + dt.timedelta(minutes=1), tr.FakeMail(), "https://site.example.test")
+    t = c.execute(
+        "select state, opened_at from ticket where tenant_id = %s and conversation = 70", (s["tenant"],)
+    ).fetchone()
+    assert t["state"] == "open"  # quiet days count from the adoption, not from the old message
+    assert t["opened_at"] == dt.datetime.fromtimestamp(old, dt.UTC)  # its wait is still the parent's

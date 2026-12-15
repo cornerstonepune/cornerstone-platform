@@ -40,9 +40,12 @@ export async function ticketStory(ticket: string): Promise<StoryEvent[]> {
 /** What waits on the signed-in person (ADR 0236, lib/ticket-words.ts): read once per page by the layout, never awaited before the
  *  page's first byte. my_tickets lists the late first, then the due soonest. */
 export async function myWaiting(): Promise<Waiting> {
-  const rows = await sql<Waiting["top"]>`
-    select id::text, level, late, reply_due, class_label, type_label from public.my_tickets('open') where replied_at is null`;
-  return { n: rows.length, late: rows.filter((r) => r.late).length, top: rows.slice(0, BELL_ROWS) };
+  // one pass: the counts over all of it, the first few rows (the function's own order: late and due soonest first)
+  const rows = await sql<(Waiting["top"][number] & { n: number; n_late: number })[]>`
+    select id::text, level, late, reply_due, class_label, type_label,
+           (count(*) over ())::int as n, (count(*) filter (where late) over ())::int as n_late
+      from public.my_tickets('open') where replied_at is null limit ${BELL_ROWS}`;
+  return { n: rows[0]?.n ?? 0, late: rows[0]?.n_late ?? 0, top: rows.map((r) => ({ id: r.id, level: r.level, late: r.late, reply_due: r.reply_due, class_label: r.class_label, type_label: r.type_label })) };
 }
 
 export const TICKET_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

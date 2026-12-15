@@ -164,7 +164,7 @@ export function MenuRail({ setup, expanded: kept = false }: { setup: boolean; ex
                         data-menu-section={s.key}
                         aria-label={s.label}
                         aria-current={on ? "page" : undefined}
-                        aria-describedby={p.counted ? id : holdsTickets(s) ? `${uid}-tickets` : undefined}
+                        aria-describedby={[p.counted ? id : "", holdsTickets(s) ? `${uid}-tickets` : ""].filter(Boolean).join(" ") || undefined}
                         className={`${LINE} ${on ? ON : OFF}`}
                       >
                         {/* the tickets badge sits on the drawing, so the folded strip shows it too (ADR 0236) */}
@@ -304,7 +304,7 @@ export function TabBar() {
                 data-menu-section={s.key}
                 aria-label={s.label}
                 aria-current={on ? "page" : undefined}
-                aria-describedby={p.counted ? id : holdsTickets(s) ? `${uid}-tab-tickets` : undefined}
+                aria-describedby={[p.counted ? id : "", holdsTickets(s) ? `${uid}-tab-tickets` : ""].filter(Boolean).join(" ") || undefined}
                 className={`${tab} ${on ? "font-semibold text-[var(--action)]" : "text-[var(--ink-muted)]"}`}
               >
                 <span className="relative">

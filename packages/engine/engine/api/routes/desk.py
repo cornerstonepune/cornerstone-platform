@@ -389,12 +389,13 @@ def adopt_once(inbox: tickets.Inbox | None = None, url: str | None = None) -> in
             inbox = Chatwoot.from_env()
         except ChatwootError:
             return None
+    listed = inbox.chats(None, "open")  # fetched before any connection: no transaction waits on Chatwoot
     with db.connect(url) as conn:
         if not db.one(conn, "select pg_try_advisory_lock(%s) as ok", (TICK_LOCK,))["ok"]:
             return None
         try:
             tenant = db.one(conn, "select id from tenant where slug = %s", (db.tenant_slug(),))["id"]
-            made = tickets.adopt(conn, tenant, inbox)
+            made = tickets.adopt(conn, tenant, inbox, listed=listed)
             conn.commit()
             return made
         finally:

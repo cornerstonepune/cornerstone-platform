@@ -158,8 +158,11 @@ def _open_one(
     now: dt.datetime,
     is_parent: bool | None = None,
     labels: list[str] | None = None,
+    noted: dt.datetime | None = None,
 ) -> bool:
-    """Opens a ticket for the chat → True; False when one is already open (a second message at the same moment)."""
+    """Opens a ticket for the chat → True; False when one is already open (a second message at the same moment). `now` is
+    when the parent wrote (the ticket's opening and deadline); `noted`, when the engine saw it (its 'opened' line, which
+    the auto-close counts quiet days from), default `now`."""
     labels = chat.labels(conversation) if labels is None else labels
     wanted = list(labels) + ([NEWCOMER] if is_parent is False else [])
     row = conn.execute(
@@ -168,6 +171,9 @@ def _open_one(
         (tenant, wanted, NEWCOMER),
     ).fetchone()
     level = row["level"] if row else default_level(conn, tenant)
+    if row and row["code"] == NEWCOMER:
+        # a number that is no family's may still be a parent on another phone: never below the school's usual level
+        level = max(level, default_level(conn, tenant))
     made = conn.execute(
         "insert into ticket (tenant_id, source, conversation, class_label, type_code, level, opened_at, reply_due)"
         " values (%s, 'whatsapp', %s, %s, %s, %s, %s, %s)"
@@ -185,7 +191,7 @@ def _open_one(
     ).fetchone()
     if made is None:
         return False
-    event(conn, tenant, made["id"], "opened", ENGINE, level=level, at=now)
+    event(conn, tenant, made["id"], "opened", ENGINE, level=level, at=noted or now)
     return True
 
 
@@ -243,14 +249,22 @@ class Inbox(Chat, Protocol):
     def chats(self, label: str | None, status: str) -> list[dict]: ...
 
 
-def adopt(conn: db.Conn, tenant: db.Id, chat: Inbox, now: dt.datetime | None = None) -> int:
+def adopt(
+    conn: db.Conn,
+    tenant: db.Id,
+    chat: Inbox,
+    now: dt.datetime | None = None,
+    listed: list[dict[str, Any]] | None = None,
+) -> int:
     """Every open chat whose last message is the parent's (not a note, not the school's) and that has no open ticket,
     nor one resolved after that message, gets a ticket opened at that message's time → how many. The type comes from the
     chat's labels, or `admissions` when its number is no parent's; the deadline is priced from the message, so a chat
-    that has waited long is late at once."""
+    that has waited long is late at once. Its 'opened' line is written now, so the auto-close counts quiet days from
+    the adoption, not from the old message. `listed`: the open chats, already fetched (so no transaction waits on
+    Chatwoot)."""
     now = now or utc_now()
     made = 0
-    for c in chat.chats(None, "open"):
+    for c in chat.chats(None, "open") if listed is None else listed:
         m = c.get("last_non_activity_message") or {}
         if m.get("private") or m.get("message_type") not in (0, "incoming"):
             continue  # the school spoke last, or the last line is a note: nobody is waiting (inbox._said is the page's view)
@@ -268,7 +282,14 @@ def adopt(conn: db.Conn, tenant: db.Id, chat: Inbox, now: dt.datetime | None = N
             continue
         phone = ((c.get("meta") or {}).get("sender") or {}).get("phone_number")
         if _open_one(
-            conn, tenant, chat, cid, since, known(conn, tenant, phone), labels=list(c.get("labels") or [])
+            conn,
+            tenant,
+            chat,
+            cid,
+            since,
+            known(conn, tenant, phone),
+            labels=list(c.get("labels") or []),
+            noted=now,
         ):
             made += 1
     return made

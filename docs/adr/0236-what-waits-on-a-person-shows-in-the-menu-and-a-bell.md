@@ -17,11 +17,15 @@ level, type and owner were blank and their wait skewed the "oldest wait" figure;
    (no polling); a live push to the phone is the next step (installable console + web push, its own ADR).
 2. **The bell** lists the first 8, late first then due soonest (the function's own order), each opening its ticket
    (`/children/parents?t=<id>`), and a link to all tickets. Only a person holding the tickets right gets the bell.
-3. **A number that is no family's opens an admissions ticket**: type `admissions` (level 1, the office's), class none. A known
+3. **A number that is no family's opens an admissions ticket**: type `admissions`, class none, at the school's usual level
+   (`tickets.default_level`, 2) when that is above the type's own (1): the number may be a parent on another phone, so it is
+   never quieter than before. Classless tickets are seen by those who read every class (coordinator, head, founders). A known
    parent's message keeps its class label and an unsorted type. A real topic label on the chat still wins.
 4. **Adoption**: the engine's ticker, on start and then hourly, opens a ticket for every open Chatwoot chat whose last message is
    the parent's and that has no open ticket and no ticket closed since that message. The ticket opens at the message's own time,
-   so its deadline and wait are true. Idempotent; under the ticker's advisory lock.
+   so its deadline and wait are true; its 'opened' line is written at the adoption, so the auto-close counts quiet days from
+   then (an old enquiry is not closed the minute it is adopted). Chats are fetched from Chatwoot before the database
+   transaction. Idempotent; under the ticker's advisory lock.
 5. The Waited column is wide enough for "2 d 22 h" and never wraps.
 
 ## Rejected
@@ -29,5 +33,8 @@ level, type and owner were blank and their wait skewed the "oldest wait" figure;
 - Treating every unknown number as a parent with no class: admissions enquiries would sit with nobody.
 
 ## Limits
-- Level 1 auto-closes after 3 days; the Chatwoot chat stays open (closing it there is not this ticket's job).
+- The office role has no tickets right, so admissions tickets sit with coordinator, head and founders until Nimish decides
+  whether the admissions office (Lakshmi) should see them.
+- Adoption opens a new ticket even where a ticket closed shortly before the missed message (no reopen a level higher).
+- Level 1 auto-closes after 3 quiet days; the Chatwoot chat stays open (closing it there is not this ticket's job).
 - "Mentions" of staff do not exist yet; the bell holds tickets only.
