@@ -8,6 +8,8 @@ import { MenuRail, TabBar } from "./frame/rail";
 import { ActingAsSwitch, AccountLink, MineLinks, Person, SetupLink } from "./frame/person";
 import { MapLink, ReportLink } from "./frame/foot-links";
 import { SearchBox } from "./frame/search-box";
+import { TicketBell } from "./frame/ticket-bell";
+import type { Waiting } from "@/lib/ticket-words";
 import { WalkProvider, type FrameSection } from "./frame/walk";
 import { Body, Notice, PageHeader, classesSaid } from "./parts";
 import { DetailPanel } from "./detail-panel";
@@ -42,14 +44,14 @@ function sectionsOf(job: Job): FrameSection[] {
   }));
 }
 
-export async function AppFrame({ me, waiting, children }: { me: Session; waiting: Promise<number>; children: ReactNode }) {
+export async function AppFrame({ me, waiting, tickets, children }: { me: Session; waiting: Promise<number>; tickets?: Promise<Waiting>; children: ReactNode }) {
   const [acting, kept, office, rights, jar] = await Promise.all([actingAsEducator(me), stockCampuses(me.email), namesMayShow(), myRights(), cookies()]);
   const coordinator = me.role === "coordinator";
   const job: Job = { rights, keepsStore: !!kept?.length, teaches: coordinator || !!me.classes?.length || office, office };
   const sections = sectionsOf(job);
   const mine = mineFor(job).map((s) => ({ key: s.key, label: s.label, icon: s.icon, href: s.pages[0].href }));
   return (
-    <WalkProvider sections={sections} waiting={waiting}>
+    <WalkProvider sections={sections} waiting={waiting} tickets={tickets}>
       <div data-block="AppFrame" data-frame className="flex min-h-dvh bg-[var(--ground)] text-[var(--ink)]">
         <NavPending />
         <MenuRail setup={rights.includes("setup")} expanded={jar.get(RAIL_COOKIE)?.value === "open"} />
@@ -62,6 +64,7 @@ export async function AppFrame({ me, waiting, children }: { me: Session; waiting
             </Link>
             <div className="ml-auto flex min-w-0 items-center gap-[var(--space-2)] max-[700px]:flex-1 max-[700px]:justify-end">
               <SearchBox />
+              {rights.includes("tickets") ? <TicketBell /> : null}
               <Person name={me.name}>
                 <AccountLink name={me.name} classes={classesSaid(me)} />
                 {coordinator ? <ActingAsSwitch on={acting} /> : null}

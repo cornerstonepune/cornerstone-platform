@@ -4,6 +4,7 @@
 import { sql } from "@/lib/db";
 import type { Desk } from "@/lib/desk";
 import type { State } from "@/components/status-chip";
+import { BELL_ROWS, type Waiting } from "@/lib/ticket-words";
 
 export type Ticket = {
   id: string;
@@ -34,6 +35,17 @@ export async function myTickets(): Promise<Ticket[]> {
 /** One ticket's story, oldest first; nothing for a ticket the caller may not see. */
 export async function ticketStory(ticket: string): Promise<StoryEvent[]> {
   return sql<StoryEvent[]>`select kind, actor, note, step, sent_to, level, at from public.ticket_story(${ticket}::uuid)`;
+}
+
+/** What waits on the signed-in person (ADR 0236, lib/ticket-words.ts): read once per page by the layout, never awaited before the
+ *  page's first byte. my_tickets lists the late first, then the due soonest. */
+export async function myWaiting(): Promise<Waiting> {
+  // one pass: the counts over all of it, the first few rows (the function's own order: late and due soonest first)
+  const rows = await sql<(Waiting["top"][number] & { n: number; n_late: number })[]>`
+    select id::text, level, late, reply_due, class_label, type_label,
+           (count(*) over ())::int as n, (count(*) filter (where late) over ())::int as n_late
+      from public.my_tickets('open') where replied_at is null limit ${BELL_ROWS}`;
+  return { n: rows[0]?.n ?? 0, late: rows[0]?.n_late ?? 0, top: rows.map((r) => ({ id: r.id, level: r.level, late: r.late, reply_due: r.reply_due, class_label: r.class_label, type_label: r.type_label })) };
 }
 
 export const TICKET_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

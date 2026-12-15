@@ -9,6 +9,10 @@ engine's one writer of it for a WhatsApp chat (a form's ticket is opened and clo
   'parent_wrote' only; if the school had already replied, the parent is waiting again, so the reply clock starts again
   (`replied_at` cleared, a new `reply_due`). A ticket resolved less than REOPEN_DAYS days ago → 'reopened': open again, one
   level higher (never above 4), a new `reply_due`.
+  A number that is no parent's (`known` False: an enquiry from a family not yet at the school) and a chat with no topic
+  label opens as type `admissions` (ADR 0236), the office's, at that type's level.
+- `adopt`: a chat waiting on the school with no ticket (one from before tickets, or one whose message the webhook missed)
+  gets one, opened at the parent's message time, so no waiting chat sits outside the levels and deadlines.
 - `replied`, `resolved`: the desk's Answer and Close (inbox.answer and inbox.close, ADR 0150).
 - `price_open`: the deadline of every open ticket that has none (a form's, or one whose level just changed) is worked out
   by the clock (engine/desk/clock.py) from when the parent started waiting.
@@ -21,12 +25,13 @@ from typing import Any, Protocol
 from zoneinfo import ZoneInfo
 
 from engine.core import db, settings
-from engine.desk import clock
+from engine.desk import clock, router
 
 REOPEN_DAYS = 3  # a chat resolved this recently is opened again, a level higher, not a new ticket
 FLOW = "ticket_message"  # flow_run's flow for recording one Chatwoot message once; key: the message id
 CLASS = "class-"  # a class label, as the router writes it
 ENGINE = "engine"  # the actor of what the engine itself records
+NEWCOMER = "admissions"  # the type of a chat from a number that is no parent's (ADR 0236)
 
 
 class Chat(Protocol):
@@ -137,15 +142,38 @@ def _classes(labels: list[str]) -> str | None:
     return next((x for x in labels if x.startswith(CLASS) and len(x) > len(CLASS)), None)
 
 
-def _open_one(conn: db.Conn, tenant: db.Id, chat: Chat, conversation: int, now: dt.datetime) -> bool:
-    """Opens a ticket for the chat → True; False when one is already open (a second message at the same moment)."""
-    labels = chat.labels(conversation)
+def known(conn: db.Conn, tenant: db.Id, raw_phone: str | None) -> bool | None:
+    """Is this number a parent's? None when there is no number to ask about (the event did not carry one)."""
+    phone = router.ten_digits(raw_phone)
+    if phone is None:
+        return None
+    return db.one(conn, "select pii.parent_by_phone(%s, %s) as id", (tenant, phone))["id"] is not None
+
+
+def _open_one(
+    conn: db.Conn,
+    tenant: db.Id,
+    chat: Chat,
+    conversation: int,
+    now: dt.datetime,
+    is_parent: bool | None = None,
+    labels: list[str] | None = None,
+    noted: dt.datetime | None = None,
+) -> bool:
+    """Opens a ticket for the chat → True; False when one is already open (a second message at the same moment). `now` is
+    when the parent wrote (the ticket's opening and deadline); `noted`, when the engine saw it (its 'opened' line, which
+    the auto-close counts quiet days from), default `now`."""
+    labels = chat.labels(conversation) if labels is None else labels
+    wanted = list(labels) + ([NEWCOMER] if is_parent is False else [])
     row = conn.execute(
         "select code, level from ticket_type where tenant_id = %s and active and code = any (%s)"
-        " order by ord limit 1",
-        (tenant, labels),
+        " order by (code = %s), ord limit 1",
+        (tenant, wanted, NEWCOMER),
     ).fetchone()
     level = row["level"] if row else default_level(conn, tenant)
+    if row and row["code"] == NEWCOMER:
+        # a number that is no family's may still be a parent on another phone: never below the school's usual level
+        level = max(level, default_level(conn, tenant))
     made = conn.execute(
         "insert into ticket (tenant_id, source, conversation, class_label, type_code, level, opened_at, reply_due)"
         " values (%s, 'whatsapp', %s, %s, %s, %s, %s, %s)"
@@ -163,14 +191,20 @@ def _open_one(conn: db.Conn, tenant: db.Id, chat: Chat, conversation: int, now: 
     ).fetchone()
     if made is None:
         return False
-    event(conn, tenant, made["id"], "opened", ENGINE, level=level, at=now)
+    event(conn, tenant, made["id"], "opened", ENGINE, level=level, at=noted or now)
     return True
 
 
 def parent_wrote(
-    conn: db.Conn, tenant: db.Id, chat: Chat, conversation: int, now: dt.datetime | None = None
+    conn: db.Conn,
+    tenant: db.Id,
+    chat: Chat,
+    conversation: int,
+    now: dt.datetime | None = None,
+    is_parent: bool | None = None,
 ) -> str:
-    """A parent's message in this chat → "opened", "parent_wrote" or "reopened" (see the module's words)."""
+    """A parent's message in this chat → "opened", "parent_wrote" or "reopened" (see the module's words). `is_parent`:
+    `known(...)` of the sender's number, used only when a ticket is opened."""
     now = now or utc_now()
     open_one = conn.execute(
         "select id, level, class_label, replied_at from ticket where tenant_id = %s and conversation = %s"
@@ -206,9 +240,74 @@ def parent_wrote(
         )
         event(conn, tenant, again["id"], "reopened", ENGINE, level=level, at=now)
         return "reopened"
-    if _open_one(conn, tenant, chat, conversation, now):
+    if _open_one(conn, tenant, chat, conversation, now, is_parent):
         return "opened"
     return parent_wrote(conn, tenant, chat, conversation, now)  # opened a moment ago by another message
+
+
+class Inbox(Chat, Protocol):
+    def chats(self, label: str | None, status: str) -> list[dict]: ...
+
+
+def adopt(
+    conn: db.Conn,
+    tenant: db.Id,
+    chat: Inbox,
+    now: dt.datetime | None = None,
+    listed: list[dict[str, Any]] | None = None,
+) -> int:
+    """Every open chat whose last message is the parent's (not a note, not the school's) and that has no open ticket,
+    nor one resolved after that message, gets a ticket opened at that message's time → how many. The type comes from the
+    chat's labels, or `admissions` when its number is no parent's; the deadline is priced from the message, so a chat
+    that has waited long is late at once. Its 'opened' line is written now, so the auto-close counts quiet days from
+    the adoption, not from the old message. `listed`: the open chats, already fetched (so no transaction waits on
+    Chatwoot)."""
+    now = now or utc_now()
+    made = 0
+    for c in chat.chats(None, "open") if listed is None else listed:
+        m = c.get("last_non_activity_message") or {}
+        if m.get("private") or m.get("message_type") not in (0, "incoming"):
+            continue  # the school spoke last, or the last line is a note: nobody is waiting (inbox._said is the page's view)
+        at = m.get("created_at") or c.get("timestamp")
+        cid = c.get("id")
+        if not isinstance(cid, int) or not isinstance(at, int | float):
+            continue
+        since = min(dt.datetime.fromtimestamp(at, dt.UTC), now)
+        had = conn.execute(
+            "select 1 from ticket where tenant_id = %s and conversation = %s"
+            " and (state = 'open' or resolved_at >= %s) limit 1",
+            (tenant, cid, since),
+        ).fetchone()
+        if had:
+            continue
+        phone = ((c.get("meta") or {}).get("sender") or {}).get("phone_number")
+        if _open_one(
+            conn,
+            tenant,
+            chat,
+            cid,
+            since,
+            known(conn, tenant, phone),
+            labels=list(c.get("labels") or []),
+            noted=now,
+        ):
+            made += 1
+    return made
+
+
+def sender_phone(event_body: dict[str, Any]) -> str | None:
+    """The parent's number in a `message_created` event: `sender.phone_number`, else the conversation's
+    `meta.sender.phone_number`, else its `contact_inbox.source_id` (a WhatsApp chat's is the number); None when none."""
+
+    def part(d: Any, key: str) -> dict[str, Any]:
+        v = d.get(key) if isinstance(d, dict) else None
+        return v if isinstance(v, dict) else {}
+
+    sender = part(event_body, "sender")
+    conv = part(event_body, "conversation")
+    meta = part(part(conv, "meta"), "sender")
+    inbox = part(conv, "contact_inbox")
+    return sender.get("phone_number") or meta.get("phone_number") or inbox.get("source_id") or None
 
 
 def replied(

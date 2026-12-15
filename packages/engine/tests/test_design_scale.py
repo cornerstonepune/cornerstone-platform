@@ -57,7 +57,11 @@ SHADOW_OK = {
 }
 TSX_SHADOW_OK = {"components/ui/tabs.tsx"}  # the selected tab of the tab list, a control
 # floating menus are not cards: the person menu and the search suggestions are lifted surfaces that close again
-TSX_FLOATING_OK = {"components/frame/person.tsx", "components/frame/search-box.tsx"}
+TSX_FLOATING_OK = {
+    "components/frame/person.tsx",
+    "components/frame/search-box.tsx",
+    "components/frame/ticket-bell.tsx",  # the bell's list floats like the person menu (ADR 0236)
+}
 RADIUS_OK = {
     ("components/blocks.css", ".b-empty "),  # the empty state: CP-68a
     ("components/blocks.css", ".b-legend "),  # the token legend

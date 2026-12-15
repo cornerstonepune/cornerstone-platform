@@ -66,12 +66,12 @@ def tick_(
     prices the open tickets with no deadline, records and emails the late ones' next step, closes the quiet low ones.
 
     Opens `db.connect(url)`; the school is the one `db.tenant_slug()` names; `escalate.tick(conn, tenant, now,
-    Mail.from_env(), escalate.site_url(os.environ))` (the route's `tick_once`) → prints exactly `tick: <priced> priced, <escalated> escalated,
+    Mail.from_env(), escalate.site_url(os.environ))` (the ticker's `tick_once`) → prints exactly `tick: <priced> priced, <escalated> escalated,
     <emails> emails, <closed> closed`, then `tick: email is off` when no mail is set up. Takes the ticker's lock, so it
     never runs beside it: when the lock is held it prints `tick: another tick is running` and exits 0. Nothing printed
     names anyone."""
     from engine.adapters.mail import Mail
-    from engine.api.routes import desk as desk_route
+    from engine.api import ticker as desk_route
 
     mail = Mail.from_env()
     done = desk_route.tick_once(mail=mail, url=url)

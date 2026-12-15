@@ -1,0 +1,18 @@
+// What waits on the signed-in person in Parents' tickets (ADR 0236), as the menu, the Tickets tab and the bell show it. No database
+// here: the frame's client parts read it (lib/tickets.ts `myWaiting` fills it on the server).
+
+/** Their open tickets nobody has answered, how many are late, and the first few (late first, then due soonest) for the bell. */
+export type Waiting = { n: number; late: number; top: { id: string; level: number; late: boolean; reply_due: Date | null; class_label: string | null; type_label: string | null }[] };
+export const NO_WAITING: Waiting = { n: 0, late: 0, top: [] };
+export const BELL_ROWS = 8;
+
+/** "Grade 1 A" from "class-grade-1-a", "K2 F" from "class-k2-f"; the office's when there is no class. */
+export function classWords(label: string | null): string {
+  if (!label) return "Office";
+  return label
+    .replace(/^class-/, "")
+    .split("-")
+    // the last word is the section ("a", "u236a"): all capitals, as the school writes it
+    .map((w, i, all) => (i === all.length - 1 || /^\d+$/.test(w) || w.length <= 2 ? w.toUpperCase() : w[0].toUpperCase() + w.slice(1)))
+    .join(" ");
+}
