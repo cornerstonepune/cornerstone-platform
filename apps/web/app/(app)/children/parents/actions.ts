@@ -3,7 +3,7 @@
 // The four things a person does on Parents' tickets (SO-class-desk, ADR 0150 item 3): send an answer, save it as a note for
 // staff, mark the ticket answered and close it, and (the coordinator and head only) put a chat with no class in a class.
 // Each checks who is asking here, on the server, first (hiding a button is not the check): `requireStaff()`, then `myDesk()`
-// for the labels or `every` it passes to the engine; the engine refuses a chat of another class (404) and "Put in class"
+// for the labels or `every` it passes to the engine (`every` too for a chat seen through its ticket's type, ADR 0238); the engine refuses a chat of another class (404) and "Put in class"
 // for anyone but `every` (403). Each ends in `redirect` back to `/children/parents?t=<id>` with what happened in the address
 // (`done=` or `refused=`), read by the page; never a phone or a parent's words in the address.
 
@@ -13,7 +13,7 @@ import { requireStaff } from "@/lib/auth";
 import { myDesk, type Desk, type DeskTicket } from "@/lib/desk";
 import { EngineDown, engineGet, engineSend } from "@/lib/engine";
 import { sql } from "@/lib/db";
-import { myTickets, signedFor, TICKET_ID } from "@/lib/tickets";
+import { byType, myTickets, signedFor, TICKET_ID } from "@/lib/tickets";
 
 const HERE = "/children/parents";
 
@@ -24,7 +24,10 @@ async function ask(form: FormData) {
   if (!/^\d+$/.test(t)) redirect(HERE);
   return { desk, t };
 }
-const whose = (d: Desk) => (d.every ? { every: true } : { labels: d.classes.map((c) => c.label) });
+/** The labels or `every` for the engine. `typed`: a chat the person sees through its ticket's type (ADR 0238), which the database has
+ *  just said (`byType` over `my_tickets`), so the engine is asked for that one chat as `every`. */
+const whose = (d: Desk, typed = false) => (d.every || typed ? { every: true } : { labels: d.classes.map((c) => c.label) });
+const typedChat = async (d: Desk, t: string) => byType(await myTickets(), d).has(Number(t));
 const back = (t: string, what: string): never => redirect(`${HERE}?t=${t}&${what}`);
 /** The engine's answer, or null when it cannot be reached. */
 const reach = async (call: () => Promise<Response>) => call().catch((e) => (e instanceof EngineDown ? null : Promise.reject(e)));
@@ -52,8 +55,9 @@ export async function answerTicket(form: FormData): Promise<void> {
   const text = String(form.get("text") ?? "").trim();
   if (!text) back(t, "refused=empty");
   const first = me.name.trim().split(/\s+/)[0];
-  let signer = `${first} (coordinator)`;
-  if (!desk.every) {
+  const typed = await typedChat(desk, t);
+  let signer = typed ? `${first} (office)` : `${first} (coordinator)`;
+  if (!desk.every && !typed) {
     const one = await reach(() => engineGet(`/desk/chats/${t}?labels=${desk.classes.map((c) => c.label).join(",")}&every=false`));
     if (!one?.ok) return refusedBy(t, one);
     const labels = ((await one.json()) as Pick<DeskTicket, "labels">).labels;
@@ -61,7 +65,7 @@ export async function answerTicket(form: FormData): Promise<void> {
     if (!mine) return back(t, "refused=notyours");
     signer = `${first} (${mine.name} educator)`;
   }
-  const res = await reach(() => engineSend(`/desk/chats/${t}/answer`, { ...whose(desk), text, note: form.get("as") === "note", signer }));
+  const res = await reach(() => engineSend(`/desk/chats/${t}/answer`, { ...whose(desk, typed), text, note: form.get("as") === "note", signer }));
   if (!res?.ok) return refusedBy(t, res);
   const said = (await res.json()) as { as: "message" | "note"; why: string | null };
   back(t, `done=${said.as === "message" ? "sent" : `note-${said.why}`}`);
@@ -72,14 +76,15 @@ export async function closeTicket(form: FormData): Promise<void> {
   const me = await requireStaff();
   await mustHold("tickets");
   const { desk, t } = await ask(form);
+  const typed = await typedChat(desk, t);
   let signer = signedFor(me.name, desk, null);
-  if (!desk.every) {
+  if (!desk.every && !typed) {
     const one = await reach(() => engineGet(`/desk/chats/${t}?labels=${desk.classes.map((c) => c.label).join(",")}&every=false`));
     if (!one?.ok) return refusedBy(t, one);
     const labels = ((await one.json()) as Pick<DeskTicket, "labels">).labels;
     signer = signedFor(me.name, desk, labels.find((l) => desk.classes.some((c) => c.label === l)) ?? null);
   }
-  const res = await reach(() => engineSend(`/desk/chats/${t}/close`, { ...whose(desk), signer }));
+  const res = await reach(() => engineSend(`/desk/chats/${t}/close`, { ...whose(desk, typed), signer }));
   if (!res?.ok) return refusedBy(t, res);
   back(t, "done=closed");
 }

@@ -436,3 +436,7 @@ per-child table the issue proposed; u66's "records the number" branch goes once 
 - Console installs on a phone (manifest, sw.js, /app-icon/192|512, public in proxy.ts); "Turn on phone alerts" in the bell.
 - Table staff_push (migration 20270423090000, Nimish OK 15 Dec: "Yes, build and apply"); engine adapters/push.py (pywebpush) + desk/alerts.py; alerts on ticket open/reopen (route) and each escalation step (escalate.tick push=).
 - Needs Nimish: VAPID keys (repo secrets VAPID_PRIVATE_KEY, VAPID_SUBJECT; Vercel NEXT_PUBLIC_VAPID_PUBLIC_KEY then redeploy), and GOOGLE_SERVICE_ACCOUNT_JSON + TICKET_ALERT_FROM as repo secrets (deploy now writes them).
+
+## 15 Dec 2026: Admissions tickets for ops (ADR 0238, branch plan/ticket-seen-by)
+- `ticket_type.seen_by` (migration 20270424090000): Admissions → ops; an ops holder sees, answers, changes and is alerted for every Admissions ticket. Lakshmi (ops grant on live) asked for by Nimish; Kartik (ops) sees them too.
+- Web: queue asks the engine `every=true` only for chats whose OPEN ticket `my_tickets` lists outside the person's classes; signed "Name (office)".
