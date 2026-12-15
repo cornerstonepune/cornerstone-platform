@@ -167,7 +167,11 @@ export function MenuRail({ setup, expanded: kept = false }: { setup: boolean; ex
                         aria-describedby={p.counted ? id : holdsTickets(s) ? `${uid}-tickets` : undefined}
                         className={`${LINE} ${on ? ON : OFF}`}
                       >
-                        <Icon name={s.icon} size={20} />
+                        {/* the tickets badge sits on the drawing, so the folded strip shows it too (ADR 0236) */}
+                        <span className="relative flex">
+                          <Icon name={s.icon} size={20} />
+                          {holdsTickets(s) ? <TicketCount id={`${uid}-tickets`} dot /> : null}
+                        </span>
                         {/* in the strip the name sits small under the drawing (ADR 0213 P7); on the full rail, the label beside it */}
                         <span className="rail-name" aria-hidden="true">
                           {s.label}
@@ -176,7 +180,6 @@ export function MenuRail({ setup, expanded: kept = false }: { setup: boolean; ex
                           {s.label}
                         </span>
                         {p.counted ? <Count id={id} /> : null}
-                        {holdsTickets(s) ? <TicketCount id={`${uid}-tickets`} /> : null}
                       </NextLink>
                     </li>
                   );

@@ -31,13 +31,23 @@ test.beforeAll(async () => {
   await aClass(sql, "U236B", "K2", ["Gus"]);
   for (const p of [EDUCATOR, OFFICE]) await aPerson(sql, p);
   const [{ id: t }] = await sql<{ id: string }[]>`select id::text from tenant limit 1`;
-  for (const [conv, label, due, answered, closed] of SEEDS) {
-    await sql`delete from ticket where tenant_id = ${t} and conversation = ${conv}`;
-    const [{ id }] = await sql<{ id: string }[]>`
-      insert into ticket (tenant_id, source, conversation, class_label, type_code, level, state, opened_at, reply_due, replied_at, resolved_at)
-      values (${t}, 'whatsapp', ${conv}, ${label}, 'absence', 2, ${closed ? "resolved" : "open"}, now() - interval '1 day',
-              now() + make_interval(mins => ${due}), ${answered ? sql`now() - interval '1 hour'` : null}, ${closed ? sql`now()` : null})
-      returning id::text`;
+  for (const [conv, label, dueIn, answered, closed] of SEEDS) {
+    const state = closed ? "resolved" : "open";
+    const replied = answered ? sql`now() - interval '1 hour'` : null;
+    const resolved = closed ? sql`now()` : null;
+    const due = sql`now() + make_interval(mins => ${dueIn})`;
+    // set to exactly this each run (a ticket's story lines are never deleted, so the row is kept and reset)
+    const [had] = await sql<{ id: string }[]>`select id::text from ticket where tenant_id = ${t} and conversation = ${conv}`;
+    let id = had?.id;
+    if (id) {
+      await sql`update ticket set class_label = ${label}, type_code = 'absence', level = 2, state = ${state}, opened_at = now() - interval '1 day',
+                reply_due = ${due}, replied_at = ${replied}, resolved_at = ${resolved} where id = ${id}`;
+    } else {
+      [{ id }] = await sql<{ id: string }[]>`
+        insert into ticket (tenant_id, source, conversation, class_label, type_code, level, state, opened_at, reply_due, replied_at, resolved_at)
+        values (${t}, 'whatsapp', ${conv}, ${label}, 'absence', 2, ${state}, now() - interval '1 day', ${due}, ${replied}, ${resolved})
+        returning id::text`;
+    }
     ids[conv] = id;
   }
 });
@@ -48,13 +58,12 @@ test.afterAll(async () => {
 test("1. the educator's bell, menu line and Tickets tab count what waits on them, red when late @core", async ({ browser }) => {
   const context = await signedIn(browser, EDUCATOR.email);
   const page = await context.newPage();
-  await page.goto("/setup/families");
+  await page.goto("/children/parents/dashboard");
   const bell = page.locator("[data-ticket-bell]");
   await expect(bell.locator("[data-bell-count]")).toHaveAttribute("data-bell-count", "2");
   await expect(bell.locator("[data-bell-count]")).toHaveAttribute("data-late", "");
   await expect(bell.getByRole("button")).toContainText("2 parents waiting on you, 1 late");
   await expect(page.locator("[data-testid=tickets-waiting]:visible").first()).toHaveText("2");
-  await page.goto("/children/parents/dashboard");
   await expect(page.getByRole("link", { name: /Tickets/ }).locator("[data-count]")).toHaveAttribute("data-count", "2");
   await bell.getByRole("button").click();
   const rows = bell.locator("[data-bell-ticket]");

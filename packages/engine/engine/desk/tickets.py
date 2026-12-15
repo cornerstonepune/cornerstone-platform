@@ -277,10 +277,15 @@ def adopt(conn: db.Conn, tenant: db.Id, chat: Inbox, now: dt.datetime | None = N
 def sender_phone(event_body: dict[str, Any]) -> str | None:
     """The parent's number in a `message_created` event: `sender.phone_number`, else the conversation's
     `meta.sender.phone_number`, else its `contact_inbox.source_id` (a WhatsApp chat's is the number); None when none."""
-    sender = event_body.get("sender") if isinstance(event_body.get("sender"), dict) else {}
-    conv = event_body.get("conversation") if isinstance(event_body.get("conversation"), dict) else {}
-    meta = ((conv.get("meta") or {}).get("sender") or {}) if isinstance(conv.get("meta"), dict) else {}
-    inbox = conv.get("contact_inbox") if isinstance(conv.get("contact_inbox"), dict) else {}
+
+    def part(d: Any, key: str) -> dict[str, Any]:
+        v = d.get(key) if isinstance(d, dict) else None
+        return v if isinstance(v, dict) else {}
+
+    sender = part(event_body, "sender")
+    conv = part(event_body, "conversation")
+    meta = part(part(conv, "meta"), "sender")
+    inbox = part(conv, "contact_inbox")
     return sender.get("phone_number") or meta.get("phone_number") or inbox.get("source_id") or None
 
 

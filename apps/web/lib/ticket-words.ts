@@ -12,6 +12,7 @@ export function classWords(label: string | null): string {
   return label
     .replace(/^class-/, "")
     .split("-")
-    .map((w) => (/^\d+$/.test(w) || w.length <= 2 ? w.toUpperCase() : w[0].toUpperCase() + w.slice(1)))
+    // the last word is the section ("a", "u236a"): all capitals, as the school writes it
+    .map((w, i, all) => (i === all.length - 1 || /^\d+$/.test(w) || w.length <= 2 ? w.toUpperCase() : w[0].toUpperCase() + w.slice(1)))
     .join(" ");
 }
