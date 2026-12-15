@@ -21,6 +21,7 @@ level, type and owner were blank and their wait skewed the "oldest wait" figure;
    (`tickets.default_level`, 2) when that is above the type's own (1): the number may be a parent on another phone, so it is
    never quieter than before. Classless tickets are seen by those who read every class (coordinator, head, founders). A known
    parent's message keeps its class label and an unsorted type. A real topic label on the chat still wins.
+   The queue names its owner "Coordinator" (a ticket with no class and no owner role), not "Class educators".
 4. **Adoption**: the engine's ticker, on start and then hourly, opens a ticket for every open Chatwoot chat whose last message is
    the parent's and that has no open ticket and no ticket closed since that message. The ticket opens at the message's own time,
    so its deadline and wait are true; its 'opened' line is written at the adoption, so the auto-close counts quiet days from

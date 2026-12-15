@@ -208,11 +208,11 @@ async function desk(q: Q): Promise<{ body: ReactNode; panel?: ReactNode }> {
   };
 
   const mine = (r: QRow, c: Column<QRow>) => c.value(r);
-  const owner = (r: QRow) => (r.ticket ? (r.ticket.owner_role ? (roles.get(r.ticket.owner_role) ?? r.ticket.owner_role) : "Class educators") : "—");
+  const owner = (r: QRow) => (r.ticket ? (r.ticket.owner_role ? (roles.get(r.ticket.owner_role) ?? r.ticket.owner_role) : r.ticket.class_label ? "Class educators" : "Coordinator") : "—"); // no class: those who read every class (ADR 0236)
   const all: Column<QRow>[] = [
     { key: "level", width: "9.5rem", label: "Level", keep: true, status: true, value: (r) => (r.ticket ? levelWords(r.ticket.level, r.ticket.level_label) : "—"), cell: (r) => (r.ticket ? <StatusChip state={levelState(r.ticket.level)} words={levelWords(r.ticket.level, r.ticket.level_label)} compact /> : "—") },
     { key: "type", width: "7.5rem", label: "Type", keep: true, value: (r) => r.ticket?.type_label ?? "—", cell: (r) => (r.ticket?.type_code && ["absence", "concern", "grievance"].includes(r.ticket.type_code) ? <TicketChip kind={r.ticket.type_code as TicketKind} /> : (r.ticket?.type_label ?? (r.ticket ? "Not sorted yet" : "—"))) },
-    { key: "due", width: "9rem", label: "Due", keep: true, num: true, value: (r) => (r.ticket ? dueWords(r.ticket, now).words : "—"), cell: (r) => { const d = r.ticket ? dueWords(r.ticket, now) : null; return d ? <span className={`inline-flex flex-nowrap items-center gap-[var(--space-1)] whitespace-nowrap${d.late ? " font-semibold text-[var(--state-late)]" : ""}`} data-due={d.late ? "late" : "ok"}>{d.late ? <Icon name="late" size={14} /> : null}{d.words}</span> : "—"; } },
+    { key: "due", width: "10.5rem", label: "Due", keep: true, num: true, value: (r) => (r.ticket ? dueWords(r.ticket, now).words : "—"), cell: (r) => { const d = r.ticket ? dueWords(r.ticket, now) : null; return d ? <span className={`inline-flex flex-nowrap items-center gap-[var(--space-1)] whitespace-nowrap${d.late ? " font-semibold text-[var(--state-late)]" : ""}`} data-due={d.late ? "late" : "ok"}>{d.late ? <Icon name="late" size={14} /> : null}{d.words}</span> : "—"; } },
     { key: "waited", width: "7rem", label: "Waited", keep: true, value: (r) => (r.since == null ? "" : r.state === "waiting" ? waited(r.since, now) : said(r.since, zone).slice(0, -6)), cell: (r) => (r.since != null && r.state === "waiting" && over(r.since) ? <span className="whitespace-nowrap"><StatusChip state="overdue" words={waited(r.since, now)} compact /></span> : mine(r, all.find((c) => c.key === "waited")!)) },
     {
       key: "from",
