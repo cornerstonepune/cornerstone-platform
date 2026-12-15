@@ -18,16 +18,18 @@ A native app is a second codebase and two store reviews; WhatsApp to staff would
    `push_subscribe`; "Turn off" removes it. On an iPhone not yet on the Home Screen it says how instead.
 3. **Who is told** (`public.ticket_push_targets`): a ticket that opens or reopens → its class's staff (a grant on that class
    today), or for a ticket with no class the desk readers (coordinator, head, founders); each escalation step → the step's
-   roles, the same people its email goes to. A form's ticket (opened by the database) alerts at its first escalation only.
+   roles by a grant, the same people its email goes to. A form's ticket (opened by the database) alerts at its first escalation only.
 4. **What it says**: "Level 2 parent ticket" (or "… late 1 h"), "Absence · Grade 1 A", and opens the ticket. No name, no
    number, no parent's words: a lock screen is seen by others.
 5. **Sending**: the engine, with pywebpush (RFC 8291/8292; the library the Web Push docs list for Python), signed with the
    school's VAPID key. A device the push service calls gone (404/410) is forgotten. Push off (no key) sends nothing.
 6. **Table `staff_push`** (one row per device: endpoint, keys, whose). The site writes it only through its two doors; the
    engine reads it only through `ticket_push_targets` and forgets through `ticket_push_gone`.
-7. **Settings**: engine `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (mailto:), website `NEXT_PUBLIC_VAPID_PUBLIC_KEY`. The deploy now
-   also writes `GOOGLE_SERVICE_ACCOUNT_JSON` (as base64) and `TICKET_ALERT_FROM` to the server; before this, ADR 0233's
-   email secrets had no path from GitHub to the engine.
+7. **Settings**: engine `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (mailto:), written by deploy engine from the repository's
+   secrets as the email alerts' are; website `NEXT_PUBLIC_VAPID_PUBLIC_KEY` (Vercel, then a redeploy).
+8. **Only people with the tickets right**, as the bell: an alert never opens a page its reader cannot see. A step whose
+   level names nobody (level 1) alerts nobody, as its email. A failed alert never undoes the ticket it is about; the
+   push service gets 3 seconds a device.
 
 ## Rejected
 - A native app (cost, two stores) and WhatsApp messages to staff (personal chats, Meta charges, a template per alert).

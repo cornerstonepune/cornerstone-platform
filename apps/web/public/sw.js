@@ -29,7 +29,9 @@ self.addEventListener("notificationclick", (event) => {
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((wins) => {
       for (const w of wins) {
-        if (new URL(w.url).origin === self.location.origin && "navigate" in w) return w.focus().then(() => w.navigate(url.href));
+        if (new URL(w.url).origin === self.location.origin && "navigate" in w) {
+          return w.focus().then(() => w.navigate(url.href)).catch(() => self.clients.openWindow(url.href));
+        }
       }
       return self.clients.openWindow(url.href);
     }),

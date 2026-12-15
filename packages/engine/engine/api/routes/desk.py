@@ -291,7 +291,11 @@ def _parent_wrote(conn, tenant: db.Id, chat: Chatwoot, conversation: int, event:
             (tenant, conversation),
         ).fetchone()
         if row:
-            alerts.tell(conn, tenant, row["id"], Push.from_env())
+            try:
+                with conn.transaction():  # an alert that fails never undoes the ticket
+                    alerts.tell(conn, tenant, row["id"], Push.from_env())
+            except psycopg.Error:
+                log.warning("a ticket's phone alert was not sent")
     return said
 
 

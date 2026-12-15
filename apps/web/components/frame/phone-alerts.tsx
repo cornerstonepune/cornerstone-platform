@@ -19,6 +19,8 @@ const isIos = () => /iPhone|iPad|iPod/.test(navigator.userAgent);
 const installed = () => window.matchMedia?.("(display-mode: standalone)").matches || (navigator as { standalone?: boolean }).standalone === true;
 const b64 = (b: ArrayBuffer | null) => (b ? btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "") : "");
 
+const save = (sub: PushSubscription) => alertsOn(sub.endpoint, b64(sub.getKey("p256dh")), b64(sub.getKey("auth"))).catch(() => false);
+
 const WORDS: Record<Exclude<State, "loading" | "none" | "off" | "on">, string> = {
   "install-first": "For alerts on this iPhone: Share › Add to Home Screen, then open Cornerstone from the Home Screen.",
   blocked: "Alerts are blocked for this site. Allow notifications in the browser's site settings, then reload.",
@@ -33,7 +35,9 @@ export function PhoneAlerts() {
       if (!("serviceWorker" in navigator) || !("PushManager" in window)) return setState(isIos() && !installed() ? "install-first" : "none");
       if (Notification.permission === "denied") return setState("blocked");
       const reg = await navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" });
-      setState((await reg.pushManager.getSubscription()) ? "on" : "off");
+      const sub = await reg.pushManager.getSubscription();
+      // "on" only when the school has this device: saved again on each load (the push service may have changed its address)
+      setState(sub ? ((await save(sub)) ? "on" : "off") : "off");
     })().catch(() => setState("none"));
   }, []);
 
@@ -41,19 +45,23 @@ export function PhoneAlerts() {
     try {
       const reg = await navigator.serviceWorker.ready;
       const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key(PUBLIC_KEY) });
-      const ok = await alertsOn(sub.endpoint, b64(sub.getKey("p256dh")), b64(sub.getKey("auth")));
-      setState(ok ? "on" : "failed");
+      if (await save(sub)) return setState("on");
+      await sub.unsubscribe().catch(() => undefined); // never a browser that thinks it is on while the school has no device
+      setState("failed");
     } catch {
       setState(typeof Notification !== "undefined" && Notification.permission === "denied" ? "blocked" : "failed");
     }
   };
   const off = async () => {
-    const sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription();
-    if (sub) {
-      await alertsOff(sub.endpoint).catch(() => undefined);
-      await sub.unsubscribe();
+    try {
+      const sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription();
+      if (sub) {
+        await alertsOff(sub.endpoint).catch(() => undefined);
+        await sub.unsubscribe();
+      }
+    } finally {
+      setState("off");
     }
-    setState("off");
   };
 
   if (state === "loading" || state === "none") return null;

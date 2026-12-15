@@ -51,10 +51,10 @@ def tell(
     roles: list[str] | None = None,
     late: str | None = None,
 ) -> int:
-    """Alerts the devices for this ticket (by `roles`, else who sees it) → how many took it. A device the push service
+    """Alerts the devices for this ticket (by `roles`; None: who sees it; empty: nobody) → how many took it. A device the push service
     says is gone is forgotten. Nothing is read when push is off."""
-    if push is None or not push.configured:
-        return 0
+    if push is None or not push.configured or (roles is not None and not roles):
+        return 0  # push off, or a step that names nobody (level 1): nobody is told
     t = conn.execute(
         "select t.id, t.level, t.class_label, ty.label as type_label from ticket t"
         " left join ticket_type ty on ty.tenant_id = t.tenant_id and ty.code = t.type_code"
@@ -66,7 +66,7 @@ def tell(
     body = payload(t, late)
     devices = conn.execute(
         "select endpoint, p256dh, auth from public.ticket_push_targets(%s, %s, %s)",
-        (tenant, ticket_id, roles or None),
+        (tenant, ticket_id, roles),
     ).fetchall()
     sent = 0
     for d in devices:

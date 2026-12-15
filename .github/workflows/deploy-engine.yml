@@ -219,29 +219,24 @@ jobs:
             $S "grep -q '^$n=.' ~/assessment-engine/.env" \
               || echo "::warning::the server has no $n: the parent tickets send no alert email. Add the repository secret $n, then run deploy engine by hand."
           done
-      - name: the ticket alerts' settings, from the repository's secrets
+      - name: the ticket alerts' phone settings, from the repository's secrets
         if: steps.plan.outputs.go == 'yes'
         env:
           HOST: "${{ secrets.LIGHTSAIL_HOST }}"
-          GOOGLE_SERVICE_ACCOUNT_JSON: "${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}"
-          TICKET_ALERT_FROM: "${{ secrets.TICKET_ALERT_FROM }}"
-          VAPID_PRIVATE_KEY: "${{ secrets.VAPID_PRIVATE_KEY }}"
-          VAPID_SUBJECT: "${{ secrets.VAPID_SUBJECT }}"
-        # ADR 0233 item 9 (email) and ADR 0237 (phone alerts): as the parent desk's settings above, each from its repository
-        # secret into .env over ssh on stdin. The service account's key file is many lines of JSON, so it goes as one line of
-        # base64, which adapters/mail.py reads as well. A secret not set leaves the server's own line alone; with none, the
-        # alerts are off and the desk says so.
+          VAPID_PRIVATE_KEY: "${{ secrets.VAPID_PRIVATE_KEY }}"  # ADR 0237: the school's Web Push key (its public half is the website's)
+          VAPID_SUBJECT: "${{ secrets.VAPID_SUBJECT }}"  # a contact for the push services, mailto:
+        # As the email alerts above: each line over ssh on stdin into the server's .env; a secret not set leaves the server's own
+        # line alone. Without both, the engine sends no phone alert; nothing else changes.
         run: |
           S="ssh -i $HOME/.ssh/server -o ConnectTimeout=15 ubuntu@$HOST"
-          [ -z "$GOOGLE_SERVICE_ACCOUNT_JSON" ] || GOOGLE_SERVICE_ACCOUNT_JSON=$(printf '%s' "$GOOGLE_SERVICE_ACCOUNT_JSON" | base64 -w0)
-          for n in GOOGLE_SERVICE_ACCOUNT_JSON TICKET_ALERT_FROM VAPID_PRIVATE_KEY VAPID_SUBJECT; do
+          for n in VAPID_PRIVATE_KEY VAPID_SUBJECT; do
             if [ -n "${!n}" ]; then
               printf '%s=%s' "$n" "${!n}" | $S 'l=$(cat); k=${l%%=*}; f=~/assessment-engine/.env
                 { grep -v "^$k=" "$f"; printf "%s\n" "$l"; } > "$f.tmp"
                 chmod 600 "$f.tmp" && mv "$f.tmp" "$f"'
             fi
             $S "grep -q '^$n=.' ~/assessment-engine/.env" \
-              || echo "::warning::the server has no $n: ticket alerts by email (Google) or phone (VAPID) are off. Add the repository secret $n, then run deploy engine by hand."
+              || echo "::warning::the server has no $n: the parent tickets send no phone alert. Add the repository secret $n, then run deploy engine by hand."
           done
       - name: wait for curriculum commands
         if: steps.plan.outputs.go == 'yes'

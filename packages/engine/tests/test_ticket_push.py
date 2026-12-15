@@ -2,7 +2,9 @@
 ticket alerts the devices of those who see it, or of an escalation step's roles; a gone device is forgotten. Every
 address and key is made up; nothing is sent anywhere (a fake push)."""
 
+import datetime as dt
 import os
+from types import SimpleNamespace
 
 import psycopg
 import pytest
@@ -77,7 +79,7 @@ def test_an_escalation_step_alerts_its_roles_phones(school):
     s, c = school, school["c"]
     t = opened(s, 8103, ["class-k2-f", "absence"])
     push = FakePush()
-    late = tr.NOW + (t["reply_due"] - tr.NOW) * 1 + __import__("datetime").timedelta(minutes=5)
+    late = t["reply_due"] + dt.timedelta(minutes=5)
     escalate.tick(c, s["tenant"], late, tr.FakeMail(), "https://site.example.test", push)
     assert to(push) == ["office"]  # level 2 escalates to the coordinator
     assert push.sent[0][1]["title"].startswith("Level 2 parent ticket late ")
@@ -116,3 +118,61 @@ def test_the_alert_names_the_class_as_the_bell_does():
     assert alerts.class_words("class-grade-1-a") == "Grade 1 A"
     assert alerts.class_words("class-k2-u236a") == "K2 U236A"
     assert alerts.class_words(None) == "Office"
+
+
+def test_only_people_holding_the_tickets_right_are_told(school):
+    s, c = school, school["c"]
+    t = opened(s, 8105, ["class-k2-f"])
+    c.execute(
+        "update role set rights = array_remove(rights, 'tickets') where tenant_id = %s"
+        " and code in ('class_teacher', 'educator')",  # by the class grant and by the main role
+        (s["tenant"],),
+    )
+    push = FakePush()
+    assert (
+        alerts.tell(c, s["tenant"], t["id"], push) == 0
+    )  # the page would not open for them: no alert either
+
+
+def test_a_late_level_1_ticket_alerts_nobody_as_its_email(school):
+    s, c = school, school["c"]
+    t = opened(s, 8106, ["class-k2-f"])
+    c.execute("update ticket set level = 1 where id = %s", (t["id"],))
+    push = FakePush()
+    escalate.tick(c, s["tenant"], tr.NOW + dt.timedelta(days=2), tr.FakeMail(), None, push)
+    assert push.sent == []
+
+
+def test_the_push_service_saying_gone_is_gone(monkeypatch):
+    from engine.adapters import push as adapter
+
+    def refused(status):
+        def send(*_a, **_k):
+            raise adapter.WebPushException("no", response=SimpleNamespace(status_code=status))
+
+        return send
+
+    p = adapter.Push("k" * 43, "mailto:office@example.test")
+    device = {"endpoint": "https://push.example.test/x", "p256dh": KEY_P, "auth": KEY_A}
+    for status, said in ((410, "gone"), (404, "gone"), (500, "failed")):
+        monkeypatch.setattr(adapter, "webpush", refused(status))
+        assert p.send(device, {"title": "t"}) == said
+    monkeypatch.setattr(adapter, "webpush", lambda *_a, **_k: None)
+    assert p.send(device, {"title": "t"}) == "sent"
+    assert (
+        adapter.Push("k", "office@example.test").configured is False
+    )  # the subject must be mailto: or https:
+
+
+def test_a_failed_alert_never_undoes_the_ticket(school, monkeypatch):
+    from engine.api.routes import desk as route
+
+    s, c = school, school["c"]
+
+    def broken(conn, *_a, **_k):
+        conn.execute("select 1 / 0")
+
+    monkeypatch.setattr(route.alerts, "tell", broken)
+    said = route._parent_wrote(c, s["tenant"], tr.Labels({8107: ["class-k2-f"]}), 8107, {})
+    assert said == "opened"
+    assert tr.the_ticket(s, 8107)["state"] == "open"  # recorded, and the connection still works

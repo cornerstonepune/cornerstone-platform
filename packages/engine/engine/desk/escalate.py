@@ -134,7 +134,11 @@ def _escalate(
                 if n == 0 and mail.configured:
                     note = "the email could not be sent"
             # the same people's phones, when they turned alerts on (ADR 0237)
-            alerts.tell(conn, tenant, t["id"], push, roles, late_words(int(late_min)))
+            try:
+                with conn.transaction():  # a failed alert never stops the step being recorded
+                    alerts.tell(conn, tenant, t["id"], push, roles, late_words(int(late_min)))
+            except psycopg.Error:
+                log.warning("a ticket's phone alert was not sent")
         tickets.event(
             conn, tenant, t["id"], "escalated", tickets.ENGINE, step=step, sent_to=n, note=note,
             due=t["reply_due"], at=now,

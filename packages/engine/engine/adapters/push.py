@@ -17,7 +17,7 @@ from pywebpush import WebPushException, webpush
 log = logging.getLogger("engine.push")
 KEY_ENV = "VAPID_PRIVATE_KEY"
 SUBJECT_ENV = "VAPID_SUBJECT"
-TIMEOUT_S = 10
+TIMEOUT_S = 3  # a slow push service must not hold the webhook or the tick
 TTL_S = 4 * 3600  # an alert older than a school morning is no longer worth showing
 
 

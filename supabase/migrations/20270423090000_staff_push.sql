@@ -41,8 +41,10 @@ language sql security definer set search_path = public, pg_temp as $$
 $$;
 
 -- The engine's one read: the devices to alert for a ticket. With roles (an escalation step): the devices of the staff
--- holding any of them today. Without: those who see the ticket, its class's staff (a grant on that class today) or, for a
--- ticket with no class, the staff holding a desk reader role (coordinator, head, founders).
+-- holding any of them today by a grant (the same people `pii.ticket_alert_emails` mails). Without: those who see the ticket
+-- (`internal.visible_tickets`' rule), its class's staff (a grant on that class today) or, for a ticket with no class, the
+-- staff holding a desk reader role by a grant (coordinator, head, founders). Either way only people holding the `tickets`
+-- right today (their main role or a grant, as `my_rights`), so an alert never opens a page they cannot see.
 create or replace function public.ticket_push_targets(p_tenant uuid, p_ticket uuid, p_roles text[] default null)
 returns table (endpoint text, p256dh text, auth text)
 language sql stable security definer set search_path = public, pg_temp as $$
@@ -54,25 +56,29 @@ language sql stable security definer set search_path = public, pg_temp as $$
     join staff s on s.id = g.staff_id and s.tenant_id = p_tenant and s.active
     cross join today
     where g.tenant_id = p_tenant and g.valid_from <= today.d and (g.valid_to is null or g.valid_to > today.d)
+  ),
+  ticket_people as (  -- the tickets right, by a grant or by the main role
+    select g.staff_id from grants g join role r on r.tenant_id = p_tenant and r.code = g.role_code
+    where 'tickets' = any (r.rights)
     union
-    select s.id, s.role_code, null::uuid from staff s  -- a person's main role counts as one held today (as my_rights)
-    where s.tenant_id = p_tenant and s.active and s.role_code is not null
+    select s.id from staff s join role r on r.tenant_id = p_tenant and r.code = s.role_code
+    where s.tenant_id = p_tenant and s.active and 'tickets' = any (r.rights)
   ),
   who as (
-    select distinct g.staff_id from grants g
-    where cardinality(coalesce(p_roles, '{}')) > 0 and g.role_code = any (p_roles)
+    select g.staff_id from grants g
+    where p_roles is not null and g.role_code = any (p_roles)
     union
-    select distinct g.staff_id from grants g, t
-    where cardinality(coalesce(p_roles, '{}')) = 0 and t.class_label is not null
+    select g.staff_id from grants g, t
+    where p_roles is null and t.class_label is not null
       and g.school_class_id in (select sc.id from school_class sc where sc.tenant_id = p_tenant
                                   and internal.class_label(sc.grade_code, sc.section) = t.class_label)
     union
-    select distinct g.staff_id from grants g, t
-    where cardinality(coalesce(p_roles, '{}')) = 0 and t.class_label is null
+    select g.staff_id from grants g, t
+    where p_roles is null and t.class_label is null
       and g.role_code in (select r.role_code from desk_reader r where r.tenant_id = p_tenant)
   )
-  select p.endpoint, p.p256dh, p.auth from staff_push p join who on who.staff_id = p.staff_id
-  where p.tenant_id = p_tenant
+  select p.endpoint, p.p256dh, p.auth from staff_push p
+  where p.tenant_id = p_tenant and p.staff_id in (select staff_id from who intersect select staff_id from ticket_people)
 $$;
 
 -- The push service said this device is gone (404 or 410): the engine forgets it.
