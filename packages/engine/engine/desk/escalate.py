@@ -28,7 +28,7 @@ from urllib.parse import urlsplit
 import psycopg
 
 from engine.core import db
-from engine.desk import tickets
+from engine.desk import alerts, tickets
 
 log = logging.getLogger("engine.desk.tick")
 SITE_ENV = "TICKET_SITE_URL"  # https://<site>: where the link in an alert opens
@@ -100,7 +100,13 @@ def _steps(late_min: float, repeat: int | None) -> int:
 
 
 def _escalate(
-    conn: db.Conn, tenant: db.Id, t: dict[str, Any], now: dt.datetime, mail: Mail, site: str | None
+    conn: db.Conn,
+    tenant: db.Id,
+    t: dict[str, Any],
+    now: dt.datetime,
+    mail: Mail,
+    site: str | None,
+    push: alerts.Push | None = None,
 ) -> int:
     """One late ticket: records each step of its current deadline it is at and has not recorded; emails the current
     one → emails sent. Steps count per deadline: after a reply and a new wait, reminders start again from step 1."""
@@ -127,6 +133,12 @@ def _escalate(
                 n = mail.send(to, subject, body)
                 if n == 0 and mail.configured:
                     note = "the email could not be sent"
+            # the same people's phones, when they turned alerts on (ADR 0237)
+            try:
+                with conn.transaction():  # a failed alert never stops the step being recorded
+                    alerts.tell(conn, tenant, t["id"], push, roles, late_words(int(late_min)))
+            except psycopg.Error:
+                log.warning("a ticket's phone alert was not sent")
         tickets.event(
             conn, tenant, t["id"], "escalated", tickets.ENGINE, step=step, sent_to=n, note=note,
             due=t["reply_due"], at=now,
@@ -136,7 +148,12 @@ def _escalate(
 
 
 def tick(
-    conn: db.Conn, tenant: db.Id, now: dt.datetime, mail: Mail, site: str | None = None
+    conn: db.Conn,
+    tenant: db.Id,
+    now: dt.datetime,
+    mail: Mail,
+    site: str | None = None,
+    push: alerts.Push | None = None,
 ) -> dict[str, int]:
     """One pass (see the module's words) → {"priced", "escalated" (steps recorded), "emails", "closed"}. A ticket the
     database refuses is skipped and said on the log by count only; the others go on."""
@@ -158,7 +175,7 @@ def tick(
                     "select count(*) as n from ticket_event where ticket_id = %s and kind = 'escalated'",
                     (t["id"],),
                 ).fetchone()
-                emails += _escalate(conn, tenant, t, now, mail, site)
+                emails += _escalate(conn, tenant, t, now, mail, site, push)
                 after = conn.execute(
                     "select count(*) as n from ticket_event where ticket_id = %s and kind = 'escalated'",
                     (t["id"],),

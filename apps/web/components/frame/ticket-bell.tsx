@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import Link from "@/components/link";
 import { Icon } from "@/lib/icons";
 import { classWords } from "@/lib/ticket-words";
+import { PhoneAlerts } from "./phone-alerts";
 import { useWalk } from "./walk";
 
 // The bell (ADR 0236, Nimish 15 Dec 2026: "how will a teacher even know a ticket has come"): at the right of the bar, for a person who
@@ -51,6 +52,7 @@ export function TicketBell() {
         <Suspense fallback={null}>
           <BellList />
         </Suspense>
+        <PhoneAlerts />
       </div>
     </div>
   );

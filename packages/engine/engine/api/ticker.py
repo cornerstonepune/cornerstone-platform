@@ -10,6 +10,7 @@ from collections.abc import Callable
 
 from engine.adapters.chatwoot import Chatwoot, ChatwootError
 from engine.adapters.mail import Mail
+from engine.adapters.push import Push
 from engine.core import db
 from engine.desk import escalate, tickets
 
@@ -30,7 +31,12 @@ def tick_once(
         try:
             tenant = db.one(conn, "select id from tenant where slug = %s", (db.tenant_slug(),))["id"]
             done = escalate.tick(
-                conn, tenant, now or tickets.utc_now(), mail or Mail.from_env(), escalate.site_url(os.environ)
+                conn,
+                tenant,
+                now or tickets.utc_now(),
+                mail or Mail.from_env(),
+                escalate.site_url(os.environ),
+                Push.from_env(),
             )
             conn.commit()
             return done
