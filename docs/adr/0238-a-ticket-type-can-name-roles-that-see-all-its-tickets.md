@@ -15,7 +15,7 @@ reader, so she saw none of them. Making ops a desk reader would show her every c
    Kartik also holds ops, so he sees them too). Other types: none.
 2. `internal.visible_tickets()` (the one rule for queue, story, changes, dashboard, bell) adds that clause.
    `ticket_push_targets` alerts the same people when such a ticket opens or reopens.
-3. The website asks the engine for such a chat as `every`, only for the chats `my_tickets` lists and the person's classes
+3. The website asks the engine for such a chat as `every`, only for the chats whose open ticket `my_tickets` lists and the person's classes
    don't hold (`byType`, lib/tickets.ts); answers and closes are signed "Name (office)". "Put in class" stays desk readers'.
 
 ## Consequences

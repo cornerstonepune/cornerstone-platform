@@ -439,4 +439,4 @@ per-child table the issue proposed; u66's "records the number" branch goes once 
 
 ## 15 Dec 2026: Admissions tickets for ops (ADR 0238, branch plan/ticket-seen-by)
 - `ticket_type.seen_by` (migration 20270424090000): Admissions → ops; an ops holder sees, answers, changes and is alerted for every Admissions ticket. Lakshmi (ops grant on live) asked for by Nimish; Kartik (ops) sees them too.
-- Web: queue asks the engine `every=true` only for chats `my_tickets` lists outside the person's classes; signed "Name (office)".
+- Web: queue asks the engine `every=true` only for chats whose OPEN ticket `my_tickets` lists outside the person's classes; signed "Name (office)".
