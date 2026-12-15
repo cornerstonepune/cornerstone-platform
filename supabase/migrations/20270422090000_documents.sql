@@ -200,7 +200,8 @@ begin
   if not found then raise exception 'that document was not found'; end if;
 end $$;
 
--- The right: in the vocabulary, given to the roles that keep the school's papers.
+-- The right: in the vocabulary, given to the roles that keep the school's papers (also where a school saved a role's rights
+-- on Roles and access, as fee_terms was for the owner: an owner can take it off again there).
 update public.config c
 set value = c.value || '[{"code": "documents", "label": "Keep the documents", "group": "setup", "sensitive": false}]'::jsonb
 where c.key = 'access.rights' and jsonb_typeof(c.value) = 'array'
@@ -208,6 +209,7 @@ where c.key = 'access.rights' and jsonb_typeof(c.value) = 'array'
 
 update role r set rights = array(select distinct x from unnest(r.rights || array['documents']) x order by x), updated_at = now()
 where r.code in ('owner', 'founder', 'coordinator', 'head', 'office')
+  and r.rights <> '{}'  -- a role still at '{}' waits for internal.role_rights, which fills it with `documents` too
   and not 'documents' = any (r.rights);
 
 -- A new school's roles start with it too (the one place a school's starting rights are written, as 20270415090000 left it,
