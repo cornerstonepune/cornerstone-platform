@@ -25,7 +25,8 @@ import { sql } from "@/lib/db";
 import { myDesk, type Desk, type DeskRow, type DeskTicket } from "@/lib/desk";
 import { EngineDown, engineGet } from "@/lib/engine";
 import { Icon } from "@/lib/icons";
-import { dueWords, levelState, levelWords, myTickets, ticketStory, TICKET_ID, type Ticket } from "@/lib/tickets";
+import { classWords } from "@/lib/ticket-words";
+import { byType, dueWords, levelState, levelWords, myTickets, ticketStory, TICKET_ID, type Ticket } from "@/lib/tickets";
 import { schoolZone } from "@/lib/school-clock";
 import type { Column } from "@/lib/ux-rules";
 import { answerTicket, closeTicket, putInClass } from "./actions";
@@ -104,12 +105,13 @@ function outcome(q: Q, who: string): ReactNode {
 /** Everything under the title: the takeaway line, the counts that filter (`?show=`), the queue, and the open ticket
  *  (`?t=`) with its chat and its actions, or the refusal or empty state that replaces them. */
 async function desk(q: Q): Promise<{ body: ReactNode; panel?: ReactNode }> {
-  const [staff, me] = await Promise.all([requireStaff(), myDesk()]);
-  if (!me.every && !me.classes.length)
+  const [staff, me, tickets] = await Promise.all([requireStaff(), myDesk(), myTickets()]);
+  // the chats seen only through their ticket's type (ADR 0238: Admissions → ops), asked of the engine as `every` and kept to these
+  const typed = byType(tickets, me);
+  if (!me.every && !me.classes.length && !typed.size)
     return { body: <EmptyState>You teach no class today, so no parents&rsquo; tickets are yours. The coordinator sees every class&rsquo;s.</EmptyState> };
   const show: Show = SHOWS.find((s) => s === q.show) ?? "waiting";
   // `?t=` is a chat's number (a row of the queue) or a ticket's id (the link in an alert email, or a form's row)
-  const tickets = await myTickets();
   // one ticket per chat: its open one, else its latest closed one
   const byChat = new Map<number, (typeof tickets)[number]>();
   for (const x of tickets) {
@@ -123,11 +125,18 @@ async function desk(q: Q): Promise<{ body: ReactNode; panel?: ReactNode }> {
   const formOpen = ticketAsked && ticketAsked.conversation == null ? ticketAsked : null;
   const whose = `labels=${me.classes.map((c) => c.label).join(",")}&every=${me.every}`;
   const names = new Map(me.classes.map((c) => [c.label, c.name]));
+  for (const x of tickets) if (x.class_label && !names.has(x.class_label)) names.set(x.class_label, classWords(x.class_label)); // a typed ticket's class
   let rows: QRow[];
   try {
-    const res = await engineGet(`/desk/chats?${whose}&show=all`);
-    if (!res.ok) return { body: <EmptyState>{refusal(res.status)}</EmptyState> };
-    rows = ((await res.json()) as DeskRow[]).map((r) => ({ ...r, ticket: byChat.get(r.id) }));
+    const asks = [...(me.every || me.classes.length ? [whose] : []), ...(typed.size ? ["labels=&every=true"] : [])];
+    const got = await Promise.all(asks.map((w) => engineGet(`/desk/chats?${w}&show=all`)));
+    const bad = got.find((res) => !res.ok);
+    if (bad) return { body: <EmptyState>{refusal(bad.status)}</EmptyState> };
+    const lists = await Promise.all(got.map((res) => res.json() as Promise<DeskRow[]>));
+    const own = me.every || me.classes.length ? (lists.shift() ?? []) : [];
+    const seen = new Set(own.map((r) => r.id));
+    const extra = (lists[0] ?? []).filter((r) => typed.has(r.id) && !seen.has(r.id));
+    rows = [...own, ...extra].map((r) => ({ ...r, ticket: byChat.get(r.id) }));
   } catch (e) {
     if (e instanceof EngineDown) return { body: <EmptyState>{e.message}</EmptyState> };
     throw e;
@@ -150,7 +159,7 @@ async function desk(q: Q): Promise<{ body: ReactNode; panel?: ReactNode }> {
     opened = <DetailPanel modal open={await formPanel(formOpen, names, zone, show === "waiting" ? HERE : `${HERE}?show=${show}`, types, now)} summary={{ title: "Parents' tickets", stats: [] }} />;
   } else if (t) {
     try {
-      const res = await engineGet(`/desk/chats/${t}?${whose}`);
+      const res = await engineGet(`/desk/chats/${t}?${typed.has(Number(t)) ? "labels=&every=true" : whose}`);
       if (res.ok) {
         const ticket = (await res.json()) as DeskTicket;
         who = first(ticket.who);
@@ -255,12 +264,12 @@ async function desk(q: Q): Promise<{ body: ReactNode; panel?: ReactNode }> {
 }
 
 /** The words an answer is signed with (actions.ts signs the same): first name, then the ticket's class an educator teaches
- *  (the first of theirs if the ticket has none of theirs), or "coordinator" for a desk reader. */
+ *  "coordinator" for a desk reader, or "office" for a chat seen through its ticket's type (ADR 0238). */
 function signedAs(name: string, me: Desk, t: DeskTicket): string {
   const f = first(name);
   if (me.every) return `${f} (coordinator)`;
-  const mine = me.classes.find((c) => t.labels.includes(c.label)) ?? me.classes[0];
-  return `${f} (${mine?.name ?? ""} educator)`;
+  const mine = me.classes.find((c) => t.labels.includes(c.label));
+  return mine ? `${f} (${mine.name} educator)` : `${f} (office)`; // a chat seen through its ticket's type (ADR 0238)
 }
 
 /** One ticket opened beside the queue: who, class, topic and state, its chat, then the answer form (and, for the coordinator and

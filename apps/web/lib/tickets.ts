@@ -75,12 +75,21 @@ export function dueWords(t: Pick<Ticket, "state" | "reply_due" | "replied_at">, 
   return diff >= 0 ? { words: `in ${span(diff)}`, late: false } : { words: `late ${span(-diff)}`, late: true };
 }
 
-/** What a member of staff signs a ticket change with, as the desk signs an answer: "Asha (K2 F educator)" or "Asha (coordinator)". */
+/** What a member of staff signs a ticket change with, as the desk signs an answer: "Asha (K2 F educator)", "Asha (coordinator)", or
+ *  "Asha (office)" for a ticket seen through its type. */
 export function signedFor(name: string, desk: Desk, classLabel: string | null): string {
   const first = name.trim().split(/\s+/)[0] ?? name;
   if (desk.every) return `${first} (coordinator)`;
-  const mine = desk.classes.find((c) => c.label === classLabel) ?? desk.classes[0];
-  return `${first} (${mine?.name ?? ""} educator)`;
+  const mine = desk.classes.find((c) => c.label === classLabel);
+  return mine ? `${first} (${mine.name} educator)` : `${first} (office)`; // seen through its type (ADR 0238), not a class
+}
+
+/** The chats this person sees only through their ticket's type (ADR 0238: a type's `seen_by` role, Admissions → ops): `my_tickets`
+ *  (the database's one rule) lists them, their classes do not. The engine is asked for these chats as `every`. */
+export function byType(tickets: readonly Pick<Ticket, "conversation" | "class_label">[], desk: Desk): Set<number> {
+  if (desk.every) return new Set();
+  const mine = new Set(desk.classes.map((c) => c.label));
+  return new Set(tickets.flatMap((x) => (x.conversation != null && !(x.class_label && mine.has(x.class_label)) ? [x.conversation] : [])));
 }
 
 const who = (actor: string) => (actor === "engine" ? "the system" : actor);
