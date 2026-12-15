@@ -5,7 +5,7 @@
  */
 import { expect, test } from "@playwright/test";
 
-test("1. the manifest, the service worker and the icons need no sign-in @core", async ({ request }) => {
+test("1. the manifest, the service worker and the icons need no sign-in", async ({ request }) => {
   const m = await request.get("/manifest.webmanifest");
   expect(m.status()).toBe(200);
   const manifest = await m.json();
