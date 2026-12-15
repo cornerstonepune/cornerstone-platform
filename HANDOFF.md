@@ -430,3 +430,4 @@ per-child table the issue proposed; u66's "records the number" branch goes once 
 - Bell (top right) + counts on the Parents menu line, phone tab bar and Tickets tab = my open tickets with no reply, red when late. Read once per page load (no polling).
 - Unknown number → `admissions` ticket, level 1, office. Engine ticker adopts waiting Chatwoot chats with no ticket at start + hourly, opened at the parent's message time.
 - Next: installable console (PWA) + web push for new/late tickets (needs a subscriptions table = live migration, and VAPID keys from Nimish). Mentions don't exist yet.
+- 15 Dec, plan/ticket-owner-due: queue Owner says "Coordinator" for a ticket with no class (was "Class educators"); Due column wide enough for "late 20 h 27 min". PR 1618 live: bell + counts seen on live, 2 old enquiries adopted as admissions level 2.
