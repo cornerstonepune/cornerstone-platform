@@ -4,6 +4,7 @@
 // its words or who may open it, take it off the list. Each checks here, first, that the person keeps the documents (right `documents`);
 // the database checks it again in each door, so hiding the button is never the only check.
 import { revalidatePath } from "next/cache";
+import { requireStaff } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { mustHold } from "@/lib/rights";
 
@@ -52,6 +53,7 @@ const about = (f: FormData) => ({
 });
 
 export async function addDocument(f: FormData): Promise<Said> {
+  await requireStaff();
   await mustHold("documents");
   const file = await fileOf(f);
   if ("error" in file) return { ok: false, said: file.error };
@@ -66,6 +68,7 @@ export async function addDocument(f: FormData): Promise<Said> {
 }
 
 export async function replaceFile(f: FormData): Promise<Said> {
+  await requireStaff();
   await mustHold("documents");
   const doc = text(f, "document");
   if (!UUID.test(doc)) return { ok: false, said: "That document was not found." };
@@ -81,6 +84,7 @@ export async function replaceFile(f: FormData): Promise<Said> {
 }
 
 export async function saveDocument(f: FormData): Promise<Said> {
+  await requireStaff();
   await mustHold("documents");
   const doc = text(f, "document");
   if (!UUID.test(doc)) return { ok: false, said: "That document was not found." };
@@ -95,6 +99,7 @@ export async function saveDocument(f: FormData): Promise<Said> {
 }
 
 export async function removeDocument(f: FormData): Promise<Said> {
+  await requireStaff();
   await mustHold("documents");
   const doc = text(f, "document");
   if (!UUID.test(doc)) return { ok: false, said: "That document was not found." };

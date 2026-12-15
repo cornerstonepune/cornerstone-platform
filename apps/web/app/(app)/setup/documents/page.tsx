@@ -5,6 +5,7 @@ import { FilterBar } from "@/components/filter-bar";
 import { Section } from "@/components/section";
 import { requireStaff } from "@/lib/auth";
 import { requireRight } from "@/lib/rights";
+import { schoolZone } from "@/lib/school-clock";
 import type { Column } from "@/lib/ux-rules";
 import { CATEGORIES, documents, roleChoices, versionsOf, type Doc } from "./data";
 import { AddDocument, DocumentDetails } from "./editors";
@@ -14,14 +15,14 @@ import { AddDocument, DocumentDetails } from "./editors";
 // (the old stays as an earlier version), changes its words or who opens it, and takes it off the list. Category tags with counts filter
 // the one table.
 const SIZE = (b: number) => (b >= 1024 * 1024 ? `${(b / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
-const DAY = (d: Date) => d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
 const KIND = (mime: string) => (mime === "application/pdf" ? "PDF" : mime.startsWith("image/") ? "Picture" : mime.includes("sheet") || mime.includes("excel") ? "Excel" : mime.includes("presentation") ? "PowerPoint" : mime.includes("word") ? "Word" : "Text");
 const fileHref = (version: string, save?: boolean) => `/setup/documents/file?v=${version}${save ? "&save=1" : ""}`;
 
 export default async function DocumentsPage({ searchParams }: { searchParams: Promise<{ category?: string; q?: string }> }) {
   await requireStaff();
   const asked = await searchParams;
-  const [all, keeper, roles] = await Promise.all([documents(), requireRight("documents"), roleChoices()]);
+  const [all, keeper, roles, zone] = await Promise.all([documents(), requireRight("documents"), roleChoices(), schoolZone()]);
+  const DAY = (d: Date) => d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: zone });
   const versions = await versionsOf(all.map((d) => d.id));
   const roleName = (c: string) => roles.find((r) => r.code === c)?.label ?? c;
   const seenBy = (d: Doc) => (d.see_roles.length ? d.see_roles.map(roleName).join(", ") : "All staff");
