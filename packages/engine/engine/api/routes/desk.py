@@ -271,7 +271,15 @@ def _message_created(conn, chat: Chatwoot, event: dict) -> dict:
             tickets.FLOW,
             str(message_id),
             {"conversation": conversation},
-            lambda: {"ticket": tickets.parent_wrote(conn, tenant, chat, conversation)},
+            lambda: {
+                "ticket": tickets.parent_wrote(
+                    conn,
+                    tenant,
+                    chat,
+                    conversation,
+                    is_parent=tickets.known(conn, tenant, tickets.sender_phone(event)),
+                )
+            },
         )
     except InProgress:
         raise HTTPException(status_code=409, detail="this message is being recorded") from None
@@ -370,6 +378,31 @@ def tick_once(
             conn.commit()
 
 
+ADOPT_EVERY = 60  # ticks between two adoptions of waiting chats with no ticket (an hour at TICK_EVERY_S = 60)
+
+
+def adopt_once(inbox: tickets.Inbox | None = None, url: str | None = None) -> int | None:
+    """Waiting chats with no ticket get one (`tickets.adopt`, ADR 0236), on a connection of its own, committed → how
+    many; None when Chatwoot is not set up or another process holds the tick's lock."""
+    if inbox is None:
+        try:
+            inbox = Chatwoot.from_env()
+        except ChatwootError:
+            return None
+    with db.connect(url) as conn:
+        if not db.one(conn, "select pg_try_advisory_lock(%s) as ok", (TICK_LOCK,))["ok"]:
+            return None
+        try:
+            tenant = db.one(conn, "select id from tenant where slug = %s", (db.tenant_slug(),))["id"]
+            made = tickets.adopt(conn, tenant, inbox)
+            conn.commit()
+            return made
+        finally:
+            conn.rollback()
+            conn.execute("select pg_advisory_unlock(%s)", (TICK_LOCK,))
+            conn.commit()
+
+
 def start_ticker() -> Callable[[], None] | None:
     """Starts the one background thread that runs `tick_once` every TICK_EVERY_S seconds → the function that stops it, or
     None when no thread is started: the standby a deploy starts beside a serving engine (ENGINE_STANDBY), no DATABASE_URL,
@@ -386,7 +419,14 @@ def start_ticker() -> Callable[[], None] | None:
     stop = threading.Event()
 
     def loop() -> None:
+        n = 0
         while not stop.wait(TICK_EVERY_S):
+            if n % ADOPT_EVERY == 0:  # the first minute, then hourly: a chat waiting with no ticket gets one
+                try:
+                    adopt_once()
+                except Exception as no:
+                    log.warning("adopting waiting chats failed (%s)", type(no).__name__)
+            n += 1
             try:
                 tick_once()
             except Exception as no:  # the thread must outlive one bad minute

@@ -345,3 +345,56 @@ def test_with_no_database_the_desk_still_answers(monkeypatch):
     monkeypatch.delenv("DATABASE_URL")
     assert list(desk_routes.get_desk_conn()) == [None]
     desk_routes._story(None, lambda c, t: pytest.fail("nothing to record on"))
+
+
+# --- a number that is no parent's, and chats from before tickets (ADR 0236) --------------------------------------------
+
+
+def test_a_message_from_a_number_that_is_no_parents_opens_an_admissions_ticket_for_the_office(school, client):
+    client.inbox.convs[6100] = conv(6100, [], "open", msg(1, 0, "Made-up enquiry", 1_700_000_000))
+    stranger = {"sender": {"phone_number": "+91 91111 11111"}}
+    assert post(client, message_event(7300, 6100, **stranger)).json() == {"ticket": "opened"}
+    t = tr.the_ticket(school, 6100)
+    assert (t["type_code"], t["level"], t["class_label"]) == ("admissions", 1, None)
+    # a parent's own number with no topic label stays not sorted, at the school's starting level
+    client.inbox.convs[6101] = conv(6101, [], "open", msg(2, 0, "Made-up words", 1_700_000_000))
+    parent = {"sender": {"phone_number": "+91 90000 00101"}}
+    assert post(client, message_event(7301, 6101, **parent)).json() == {"ticket": "opened"}
+    assert tr.the_ticket(school, 6101)["type_code"] is None
+    # no number in the event at all: nothing is guessed
+    client.inbox.convs[6102] = conv(6102, [], "open", msg(3, 0, "Made-up words", 1_700_000_000))
+    assert post(client, message_event(7302, 6102)).json() == {"ticket": "opened"}
+    assert tr.the_ticket(school, 6102)["type_code"] is None
+
+
+def test_the_number_is_read_from_the_sender_the_chat_or_its_whatsapp_id():
+    assert tickets.sender_phone({"sender": {"phone_number": "+911"}}) == "+911"
+    assert tickets.sender_phone({"conversation": {"meta": {"sender": {"phone_number": "+912"}}}}) == "+912"
+    assert tickets.sender_phone({"conversation": {"contact_inbox": {"source_id": "913"}}}) == "913"
+    assert tickets.sender_phone({"sender": "x", "conversation": []}) is None
+
+
+def test_waiting_chats_with_no_ticket_are_adopted_at_the_parents_message_time_once(school):
+    s, c = school, school["c"]
+    chat = k2f_desk()
+    chat.convs[60] = conv(60, [], "open", msg(6, 0, "Made-up enquiry", 1_700_000_000), phone="+919111111111")
+    chat.convs[61] = conv(61, [K2F], "open", msg(7, 0, "Made-up note", 1_700_000_000, private=True))
+    now = dt.datetime.fromtimestamp(1_700_000_000 + 600, dt.UTC)
+    assert tickets.adopt(c, s["tenant"], chat, now) == 4  # 41, 42, 51 and the newcomer 60
+    got = {
+        r["conversation"]: r
+        for r in c.execute(
+            "select conversation, type_code, level, class_label, opened_at from ticket where tenant_id = %s",
+            (s["tenant"],),
+        ).fetchall()
+    }
+    assert set(got) == {41, 42, 51, 60}  # 43: the school spoke last; 44: resolved; 61: a note last
+    assert (got[41]["type_code"], got[41]["level"]) == ("grievance", 4)
+    assert (got[60]["type_code"], got[60]["level"], got[60]["class_label"]) == ("admissions", 1, None)
+    assert got[60]["opened_at"] == dt.datetime.fromtimestamp(1_700_000_000, dt.UTC)
+    assert tickets.adopt(c, s["tenant"], chat, now) == 0  # each once
+    c.execute(
+        "update ticket set state = 'resolved', resolved_at = %s where tenant_id = %s and conversation = 60",
+        (now, s["tenant"]),
+    )
+    assert tickets.adopt(c, s["tenant"], chat, now) == 0  # closed after the message: answered, not waiting

@@ -2,6 +2,8 @@ import { requireStaff } from "@/lib/auth";
 import { AppFrame } from "@/components/app-frame";
 import { deadline } from "@/lib/deadline";
 import { todayBadge } from "@/lib/today-data";
+import { myWaiting } from "@/lib/tickets";
+import { NO_WAITING } from "@/lib/ticket-words";
 
 export const dynamic = "force-dynamic";
 
@@ -12,5 +14,12 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   // started, not waited for: the page streams at once and the badge arrives when the count does (a count that fails or runs past
   // its deadline shows none, as before)
   const waiting = deadline(todayBadge(me)).catch(() => 0);
-  return <AppFrame me={me} waiting={waiting}>{children}</AppFrame>;
+  // what waits on the person in Parents' tickets (ADR 0236): the Parents line, the Tickets tab and the bell; nothing for a person
+  // without the tickets right (the door gives them no rows)
+  const tickets = deadline(myWaiting()).catch(() => NO_WAITING);
+  return (
+    <AppFrame me={me} waiting={waiting} tickets={tickets}>
+      {children}
+    </AppFrame>
+  );
 }
