@@ -1,11 +1,18 @@
 # HANDOFF
-**Updated:** 2026-12-14 · **By:** curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
+**Updated:** 2026-12-15 · **By:** documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
 
 
 
 
+
+## 15 Dec 2026: the school's documents (ADR 0235, branch plan/documents, Screens: SO-documents)
+- Setup › Documents (`/setup/documents`, a row in Setup's areas, open to all staff): one table, category tags, Open (new tab),
+  Details (versions, new file, words, who opens it, take off). Right `documents` (owner, founder, coordinator, head, office) changes.
+- Migration 20270422090000_documents: `document`, `document_version` (bytea, 4 MB, never changed), seven doors, internal.role_rights
+  re-written with `documents`. Files are served by `/setup/documents/file?v=`. Tests: test_documents.py, u235-documents.spec.ts.
+- After deploy: upload the 2027-28 Gurukul fee PDFs (existing students, new admissions) under Fees / 2027-28.
 
 ## 14 Dec 2026: unread scan pages a teacher can fix (ADR 0226, branch plan/scan-pages-say-whose, goals/scan-pages-say-whose.yaml)
 - Bug fixed: a page given to a child was never read as theirs (`sorting.give` compared a text id with a UUID). Live: Neha's

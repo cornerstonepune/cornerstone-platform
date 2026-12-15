@@ -104,6 +104,14 @@ WEB_CALLS = {
     "joining_form_of",  # staff read a child's joining form, each part by its right, logged (ADR 0234)
     "joining_form_status",  # the office sees who was asked and how far each family got, never answers (ADR 0234)
     "joining_form_ask",  # the office asks a family for the form, or notes it opened their WhatsApp chat (ADR 0234)
+    # the school's documents (ADR 0235): the site has no grant on either table; it lists, opens and keeps them only here
+    "documents_list",
+    "document_versions",
+    "document_file",
+    "document_add",
+    "document_replace",
+    "document_set",
+    "document_remove",
     "fee_due_steps",  # a family's payments split over its fee years, oldest charge first; reads only (ADR 0161)
     # daycare and payment claims (ADR 0159): one rule each, called by the parent's page and the office's desk alike
     "care_book",
