@@ -32,6 +32,7 @@ dependencies = [
     "spylls==0.1.7",
     "ortools>=9.10",
     "dkimpy>=1.1",
+    "pywebpush>=2.0",  # phone alerts for parent tickets: Web Push with the school's VAPID key (adapters/push.py, ADR 0237)
 ]
 
 [project.optional-dependencies]

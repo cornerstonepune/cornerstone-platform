@@ -112,6 +112,9 @@ WEB_CALLS = {
     "document_replace",
     "document_set",
     "document_remove",
+    # phone alerts (ADR 0237): a person turns alerts on or off on their own device; the engine reads whose devices to alert
+    "push_subscribe",
+    "push_unsubscribe",
     "fee_due_steps",  # a family's payments split over its fee years, oldest charge first; reads only (ADR 0161)
     # daycare and payment claims (ADR 0159): one rule each, called by the parent's page and the office's desk alike
     "care_book",
