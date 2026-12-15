@@ -161,9 +161,13 @@ def test_the_parent_desk_stands_on_core_and_the_base():
                     f"{f} (desk) reaches {g}: School stands on Core and the base"
                 )
             elif gcode == "desk":
-                assert f in {"engine/cli_school.py", "engine/api/routes/desk.py", "engine/api/app.py"}, (
-                    f"{f} reaches {g}: only the command line and the desk route open the parent desk"
-                )
+                # engine/api/ticker.py: the desk route's background tick, split out at the file ceiling (ADR 0236)
+                assert f in {
+                    "engine/cli_school.py",
+                    "engine/api/routes/desk.py",
+                    "engine/api/app.py",
+                    "engine/api/ticker.py",
+                }, f"{f} reaches {g}: only the command line and the desk route open the parent desk"
 
 
 def web_files():

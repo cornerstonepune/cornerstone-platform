@@ -14,7 +14,6 @@ import datetime as dt
 import json
 import logging
 import os
-import threading
 import time
 from collections.abc import Callable
 
@@ -23,11 +22,10 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Request
 from pydantic import BaseModel
 
 from engine.adapters.chatwoot import Chatwoot, ChatwootError
-from engine.adapters.mail import Mail
 from engine.api.deps import get_conn, require_engine_key
 from engine.api.idempotency import InProgress, run_idempotent
 from engine.core import db
-from engine.desk import escalate, inbox, requests, router, tickets
+from engine.desk import inbox, requests, router, tickets
 
 log = logging.getLogger("engine.desk")
 keyed = APIRouter(prefix="/desk", dependencies=[Depends(require_engine_key)])
@@ -351,87 +349,3 @@ def chatwoot_event(
     except InProgress:
         raise HTTPException(status_code=409, detail="this chat is being routed") from None
     return result
-
-
-TICK_EVERY_S = 60  # the escalation tick's rhythm (ADR 0233 item 8)
-TICK_LOCK = 2320001  # pg_try_advisory_lock key: one engine's tick at a time, whichever process runs it
-
-
-def tick_once(
-    now: dt.datetime | None = None, mail: escalate.Mail | None = None, url: str | None = None
-) -> dict[str, int] | None:
-    """One escalation tick for the engine's school (`escalate.tick`), on a connection of its own, committed. Another
-    process holding the lock (a second engine, `engine desk tick` by hand) → None and nothing done."""
-    with db.connect(url) as conn:
-        if not db.one(conn, "select pg_try_advisory_lock(%s) as ok", (TICK_LOCK,))["ok"]:
-            return None
-        try:
-            tenant = db.one(conn, "select id from tenant where slug = %s", (db.tenant_slug(),))["id"]
-            done = escalate.tick(
-                conn, tenant, now or tickets.utc_now(), mail or Mail.from_env(), escalate.site_url(os.environ)
-            )
-            conn.commit()
-            return done
-        finally:
-            conn.rollback()
-            conn.execute("select pg_advisory_unlock(%s)", (TICK_LOCK,))
-            conn.commit()
-
-
-ADOPT_EVERY = 60  # ticks between two adoptions of waiting chats with no ticket (an hour at TICK_EVERY_S = 60)
-
-
-def adopt_once(inbox: tickets.Inbox | None = None, url: str | None = None) -> int | None:
-    """Waiting chats with no ticket get one (`tickets.adopt`, ADR 0236), on a connection of its own, committed → how
-    many; None when Chatwoot is not set up or another process holds the tick's lock."""
-    if inbox is None:
-        try:
-            inbox = Chatwoot.from_env()
-        except ChatwootError:
-            return None
-    listed = inbox.chats(None, "open")  # fetched before any connection: no transaction waits on Chatwoot
-    with db.connect(url) as conn:
-        if not db.one(conn, "select pg_try_advisory_lock(%s) as ok", (TICK_LOCK,))["ok"]:
-            return None
-        try:
-            tenant = db.one(conn, "select id from tenant where slug = %s", (db.tenant_slug(),))["id"]
-            made = tickets.adopt(conn, tenant, inbox, listed=listed)
-            conn.commit()
-            return made
-        finally:
-            conn.rollback()
-            conn.execute("select pg_advisory_unlock(%s)", (TICK_LOCK,))
-            conn.commit()
-
-
-def start_ticker() -> Callable[[], None] | None:
-    """Starts the one background thread that runs `tick_once` every TICK_EVERY_S seconds → the function that stops it, or
-    None when no thread is started: the standby a deploy starts beside a serving engine (ENGINE_STANDBY), no DATABASE_URL,
-    a test running (pytest sets PYTEST_CURRENT_TEST, and a thread ticking in a test database is nobody's wish) or
-    TICKET_TICK=off. A failed tick is said on the log by its kind only and the next one tries again."""
-    off = os.getenv("TICKET_TICK", "").strip().lower() == "off"
-    if (
-        os.getenv("ENGINE_STANDBY")
-        or not os.getenv("DATABASE_URL")
-        or os.getenv("PYTEST_CURRENT_TEST")
-        or off
-    ):
-        return None
-    stop = threading.Event()
-
-    def loop() -> None:
-        n = 0
-        while not stop.wait(TICK_EVERY_S):
-            if n % ADOPT_EVERY == 0:  # the first minute, then hourly: a chat waiting with no ticket gets one
-                try:
-                    adopt_once()
-                except Exception as no:
-                    log.warning("adopting waiting chats failed (%s)", type(no).__name__)
-            n += 1
-            try:
-                tick_once()
-            except Exception as no:  # the thread must outlive one bad minute
-                log.warning("the ticket tick failed (%s)", type(no).__name__)
-
-    threading.Thread(target=loop, name="ticket-tick", daemon=True).start()
-    return stop.set

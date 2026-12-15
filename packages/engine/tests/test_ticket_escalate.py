@@ -359,7 +359,7 @@ def test_a_ticket_the_database_refuses_does_not_stop_the_others(school, monkeypa
 def test_the_ticker_does_not_start_in_a_standby_a_test_or_without_a_database_or_when_switched_off(
     monkeypatch,
 ):
-    from engine.api.routes import desk as route
+    from engine.api import ticker as route
 
     monkeypatch.setattr(route, "tick_once", lambda: pytest.fail("a tick ran"))
     monkeypatch.setenv("DATABASE_URL", "postgresql://x")
@@ -374,7 +374,7 @@ def test_the_ticker_does_not_start_in_a_standby_a_test_or_without_a_database_or_
 
 
 def test_the_ticker_ticks_on_its_rhythm_survives_a_bad_minute_and_stops(monkeypatch, caplog):
-    from engine.api.routes import desk as route
+    from engine.api import ticker as route
 
     calls = []
     both = threading.Event()
@@ -401,7 +401,7 @@ def test_the_ticker_ticks_on_its_rhythm_survives_a_bad_minute_and_stops(monkeypa
 
 @needs_db
 def test_one_tick_runs_at_a_time_whichever_process_holds_the_lock(school):
-    from engine.api.routes import desk as route
+    from engine.api import ticker as route
 
     with db.connect() as other:
         other.execute("select pg_advisory_lock(%s)", (route.TICK_LOCK,))

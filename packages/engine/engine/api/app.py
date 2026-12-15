@@ -13,6 +13,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from psycopg.errors import DeadlockDetected, LockNotAvailable
 
+from engine.api import ticker
 from engine.api.idempotency import InProgress
 from engine.api.request_log import RequestLog
 from engine.api.routes import (
@@ -80,7 +81,7 @@ async def lifespan(app: FastAPI):
         except Exception:  # no database at start (tests, a first boot): nothing was running
             pass
     stop_ticker = (
-        desk.start_ticker()
+        ticker.start_ticker()
     )  # ADR 0233 item 8: the parent tickets' escalation tick, not in a standby
     yield
     if stop_ticker:
