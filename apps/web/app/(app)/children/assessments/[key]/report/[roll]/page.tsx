@@ -5,7 +5,7 @@ import { PrintButton } from "@/components/print-button";
 import { requireStaff } from "@/lib/auth";
 import { deadline } from "@/lib/deadline";
 import { assessmentHref } from "@/lib/assessment-ui";
-import { loadNote, runOf } from "@/lib/assessment-note";
+import { loadNote, runOf, signedNotes } from "@/lib/assessment-note";
 import { loadReport } from "@/lib/queries-assessment-report";
 import { staffList } from "@/lib/queries";
 import { ChildReport } from "../child-report";
@@ -21,7 +21,8 @@ const safeDecode = (v: string) => {
   }
 };
 
-// One child's report on one assessment (ADR 0181, 0182): the note for the parent first, then every question with what they wrote, the right answer, the mark and the named mistake.
+// One child's report on one assessment (ADR 0181, 0182, 0244): the summary, what the answers tell us (the educator reads, edits and signs the note
+// for the parent inside it), then every question in one table.
 export default async function ChildReportPage({ params, searchParams }: { params: Promise<{ key: string; roll: string }>; searchParams: Promise<Record<string, string | undefined>> }) {
   await needRight("assessments");
   const me = await requireStaff();
@@ -35,37 +36,41 @@ export default async function ChildReportPage({ params, searchParams }: { params
   if (!report || !copy) notFound();
   // a note is the child's own, written from signed-off answers only
   // the engine's reads wait for the engine, not for the database: a slow engine leaves a sentence in the note's place, never the error page
-  const [got, staff, run] = copy.settled && copy.childId
-    ? await Promise.all([loadNote(copy.childId, key), deadline(staffList()), runOf(q.writing)])
-    : [null, [], null];
+  const [got, staff, run, signed] = copy.settled && copy.childId
+    ? await Promise.all([loadNote(copy.childId, key), deadline(staffList()), runOf(q.writing), deadline(signedNotes(key, [copy.childId]))])
+    : [null, [], null, new Map()];
+  const mine = copy.childId ? (signed.get(copy.childId) ?? null) : null;
+  const newest = got && typeof got !== "string" ? got.note : null;
+  // the educator's workspace: the newest note, to read, edit and sign (or, signed, with its signature), inside part 2 of the report
+  const workspace = got && copy.childId ? (
+    <AssessmentNote
+      got={got}
+      name={copy.name || "The child"}
+      child={copy.childId}
+      keyOf={key}
+      roll={roll}
+      run={run}
+      error={q.error}
+      zone={zone}
+      approvedBy={newest?.approved_by ? (staff.find((s) => s.email === newest.approved_by)?.name ?? null) : null}
+    />
+  ) : null;
   return (
     <Screen
       stage={`Report · ${report.title}`}
       title={`Sr. No. ${roll}${copy.name ? ` · ${copy.name}` : ""}`}
-      purpose="One child's paper of this assessment: the note for the parent, then question by question."
+      purpose="One child's paper: the summary, what the answers tell us, then every question with the likely mistake."
       next={{ href: `${assessmentHref(key)}/report`, label: "Class report" }}
       action={copy.settled ? <PrintButton /> : undefined}
     >
       <style>{"@page { size: A4 portrait; margin: 12mm; }"}</style>
       <p className="print:hidden"><Link href={`${assessmentHref(key)}/report`}>Class report</Link></p>
-      <div className="grid gap-[var(--space-3)]">
-        {got && copy.childId ? (
-          <div className="print:hidden">
-            <AssessmentNote
-              got={got}
-              name={copy.name || "The child"}
-              child={copy.childId}
-              keyOf={key}
-              roll={roll}
-              run={run}
-              error={q.error}
-              zone={zone}
-              approvedBy={typeof got !== "string" && got.note?.approved_by ? (staff.find((s) => s.email === got.note!.approved_by)?.name ?? null) : null}
-            />
-          </div>
-        ) : null}
-        <ChildReport keyOf={key} copy={copy} title={report.title} />
-      </div>
+      <ChildReport
+        keyOf={key}
+        copy={copy}
+        title={report.title}
+        note={{ signed: mine, signer: mine ? (staff.find((s) => s.email === mine.by)?.name ?? null) : null, zone, workspace, hasNote: !!newest }}
+      />
     </Screen>
   );
 }

@@ -83,3 +83,18 @@ export async function classNotes(key: string, children: readonly string[]) {
   const approved = rows.filter((r) => r.approved && !r.stale).length;
   return { approved, waiting: rows.length - approved - stale, stale, toWrite: children.length - rows.length, ready: w.ready };
 }
+
+/** A signed note, as the report and the parent read it: the three parts with [child] left in, who signed and when. */
+export type SignedNote = { words: Record<Part, string[]>; by: string; at: string };
+
+/** Each child's newest SIGNED note of one assessment, read the way the parent's door reads it (`pii.parent_assessment_notes`,
+ *  ADR 0196): a newer draft never replaces it, an unsigned note is never shown as signed. From the database alone. */
+export async function signedNotes(key: string, children: readonly string[]): Promise<Map<string, SignedNote>> {
+  if (!children.length) return new Map();
+  const rows = await sql<{ child: string; words: Partial<Record<Part, string[]>> | null; by: string; at: string }[]>`
+    select distinct on (child_id) child_id::text as child, (body::jsonb) -> 'draft' as words, approved_by as by, approved_at::text as at
+    from parent_note
+    where assessment_key = ${key} and child_id = any(${children as string[]}::uuid[]) and approved_by is not null and approved_at is not null
+    order by child_id, created_at desc, id desc`;
+  return new Map(rows.map((r) => [r.child, { by: r.by, at: r.at, words: Object.fromEntries(PARTS.map((p) => [p, Array.isArray(r.words?.[p]) ? r.words![p]! : []])) as Record<Part, string[]> }]));
+}

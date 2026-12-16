@@ -99,29 +99,42 @@ test("1. a child's report leads with each part of the paper, named by skill or o
   // never the code of a question type, never the words the school does not use of a child
   await expect(page.locator("main")).not.toContainText(/\blegacy\b/i);
   await expect(page.locator("main")).not.toContainText(/\b(good|bad|weak|poor) at\b/i);
-  // strong points, where the effort goes next, what the paper checked: side by side, before the evidence
-  for (const b of ["strong", "next", "checks"]) await expect(page.locator(`[data-box="${b}"]`)).toBeVisible();
-  const order = await page.locator("[data-summary], [data-verdict], [data-errors], [data-answer]").evaluateAll((els) => els.map((e) => (e.hasAttribute("data-answer") ? "evidence" : "diagnosis")));
+  // three parts in order (Nimish, 16 Dec 2026, ADR 0244): the summary, what the answers tell us, then every question
+  expect(await page.locator("[data-part-of-report]").evaluateAll((els) => els.map((e) => e.getAttribute("data-part-of-report")))).toEqual(["summary", "tells", "questions"]);
+  const facts = page.locator("[data-facts]");
+  await expect(facts.locator('[data-fact="questions"]')).toHaveText("6");
+  await expect(facts.locator('[data-fact="right"]')).toHaveText("3");
+  await expect(facts.locator('[data-fact="not-right"]')).toContainText("3");
+  await expect(facts.locator('[data-fact="not-right"]')).toContainText("1 left blank");
+  // with no signed note: strong points and where the effort goes next from the marks alone, the home part awaiting a signature
+  for (const b of ["strong", "next", "home", "checks"]) await expect(page.locator(`[data-box="${b}"]`)).toBeVisible();
+  await expect(page.locator("[data-note-awaiting]")).toBeVisible();
+  const order = await page.locator("[data-summary], [data-verdict], [data-box], [data-answer]").evaluateAll((els) => els.map((e) => (e.hasAttribute("data-answer") ? "evidence" : "diagnosis")));
   expect(order.indexOf("evidence")).toBeGreaterThan(order.lastIndexOf("diagnosis"));
 });
 
-test("1b. a mistake is the child's own: their questions and answers and one thing to try, never the list's stock example; twice is a pattern", async ({ page }) => {
+test("1b. every question in one table: the right answer, what the child wrote, the likely mistake worked back, what it tells us", async ({ page }) => {
   await page.goto(`${await assessmentPage(page)}/report/2`);
-  const err = page.locator(`[data-errors] [data-error="${M.code}"]`);
-  await expect(err).toHaveAttribute("data-pattern", "yes");
-  await expect(err).toContainText(M.name);
-  await expect(err).not.toContainText(M.description);
-  await expect(err).toContainText("2 times");
-  await expect(err).toContainText(/Wrote (5|6)/);
-  await expect(err).toContainText(M.repair_hint);
+  const rows = page.locator("[data-answer]");
+  await expect(rows).toHaveCount(6);
+  const wrong = rows.filter({ has: page.locator(`[data-mistake="${M.code}"]`) });
+  await expect(wrong).toHaveCount(2);
+  const first = wrong.first();
+  await expect(first).toContainText(/✗ (5|6)/);
+  await expect(first.locator(`[data-mistake="${M.code}"]`)).toContainText(M.name);
+  // twice on one paper is a pattern
+  await expect(first.locator(`[data-mistake="${M.code}"]`)).toContainText("Seen 2 times");
+  // what it tells us: the school's own words for the mistake and one thing to try
+  await expect(first).toContainText(M.description);
+  await expect(first).toContainText(M.repair_hint);
   await expect(page.locator("[data-summary]")).toContainText(M.name.charAt(0).toLowerCase() + M.name.slice(1));
+  // a blank is said as a blank, never as a mistake
+  await expect(rows.filter({ has: page.locator('[data-mark="blank"]') })).toContainText("Left blank");
 });
 
 test("1c. seen once is said as maybe a slip, not a pattern", async ({ page }) => {
   await page.goto(`${await assessmentPage(page)}/report/3`);
-  const err = page.locator(`[data-errors] [data-error="${N.code}"]`);
-  await expect(err).toHaveAttribute("data-pattern", "no");
-  await expect(err).toContainText("slip");
+  await expect(page.locator(`[data-answer] [data-mistake="${N.code}"]`)).toContainText("slip");
 });
 
 test("1e. once a question kind is linked to an objective (live), its answers count under that objective, named in full", async ({ page }) => {
