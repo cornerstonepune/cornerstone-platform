@@ -5,6 +5,7 @@ import { StatusChip } from "@/components/status-chip";
 import { SubjectDot } from "@/components/subject-tag";
 import { ActionLink } from "@/components/ui/action";
 import { Icon } from "@/lib/icons";
+import { Card } from "@/components/cards";
 import type { CheckIn } from "@/lib/checkin";
 import type { ClassRegister } from "@/lib/day-flow";
 import { subjectLook, type Looks } from "@/lib/subject-looks";
@@ -52,7 +53,7 @@ export function CheckInStep({ n, check, zone, mayNameWifi, firstName }: { n: num
   const done = !!check.at;
   return (
     <Section id="step-checkin" label="Check in" title={<StepTitle n={n} words="Check in" done={done} />}>
-      <div className="b-step b-step-box" data-step-part="checkin">
+      <Card className="b-step" data-step-part="checkin">
         {done ? (
           <p className="b-flow-done" data-checked-in="">
             <Icon name="done" size={18} />
@@ -61,7 +62,7 @@ export function CheckInStep({ n, check, zone, mayNameWifi, firstName }: { n: num
         ) : (
           <CheckInButton atSchool={check.atSchool} mayNameWifi={mayNameWifi} firstName={firstName} />
         )}
-      </div>
+      </Card>
     </Section>
   );
 }
@@ -103,7 +104,7 @@ export function Timeline({
                 {l.ends_at ? <span className="b-tl-end">{l.ends_at}</span> : null}
                 {running ? <span className="b-tl-now">Now</span> : null}
               </span>
-              <div className="b-tl-card">
+              <Card compact className="b-tl-card">
                 <span className="b-tl-sub">
                   <SubjectDot look={subjectLook(looks, l.subject)} words={subjectOf(l)} />
                   <span>{classOf(l)}</span>
@@ -123,7 +124,7 @@ export function Timeline({
                     {st?.state === "done" ? "Record" : "Record after"}
                   </ActionLink>
                 </span>
-              </div>
+              </Card>
             </li>
           );
         })}
@@ -140,7 +141,7 @@ export function AttendanceStep({ n, registers }: { n: number; registers: ClassRe
         {registers === null ? <p className="b-muted">The register could not be read just now.</p> : null}
         {registers && !registers.length ? <p className="b-muted">You have no class of your own today. The whole school is on Attendance.</p> : null}
         {registers?.map((r) => (
-          <div key={r.id} className="b-step-box" data-register-class={r.id}>
+          <Card key={r.id} data-register-class={r.id}>
             <p className="b-flow-row" style={{ justifyContent: "space-between", margin: 0 }}>
               <b>{r.name}</b>
               <span className="b-muted tabular-nums">{r.open ? `${r.total - r.open} of ${r.total} marked` : `All ${r.total} marked`}</span>
@@ -171,7 +172,7 @@ export function AttendanceStep({ n, registers }: { n: number; registers: ClassRe
             <ActionLink kind="take" primary={r.open > 0} href={`/attendance?class=${r.id}`} data-take-register={r.id}>
               {r.open ? (r.open === r.total ? "Take attendance" : "Finish attendance") : "Change a mark"}
             </ActionLink>
-          </div>
+          </Card>
         ))}
       </div>
     </Section>
@@ -188,7 +189,7 @@ export function ParentsStep({ n, tickets, now }: { n: number; tickets: Ticket[] 
       count={tickets?.length}
       aside={<Link href="/children/parents">All tickets</Link>}
     >
-      <div className="b-step b-step-box" data-step-part="parents">
+      <Card className="b-step" data-step-part="parents">
         {tickets === null ? <p className="b-muted">Tickets could not be read just now.</p> : null}
         {tickets && !tickets.length ? <p className="b-flow-done">No parent is waiting on you.</p> : null}
         {shown.length ? (
@@ -212,7 +213,7 @@ export function ParentsStep({ n, tickets, now }: { n: number; tickets: Ticket[] 
             })}
           </ul>
         ) : null}
-      </div>
+      </Card>
     </Section>
   );
 }
@@ -222,7 +223,7 @@ export function ParentsStep({ n, tickets, now }: { n: number; tickets: Ticket[] 
 export function AssessStep({ n, lines }: { n: number; lines: { key: string; subject: string; look: ReturnType<typeof subjectLook>; klass: string; topic: string; href: string | null }[] }) {
   return (
     <Section id="step-assess" label="Assess what you taught" title={<StepTitle n={n} words="Assess what you taught" />} why="Home assessments are made per child from what they need next.">
-      <div className="b-step b-step-box" data-step-part="assess">
+      <Card className="b-step" data-step-part="assess">
         {!lines.length ? <p className="b-muted">Nothing taught today to assess.</p> : null}
         <ul className="b-rows">
           {lines.map((a) => (
@@ -246,7 +247,7 @@ export function AssessStep({ n, lines }: { n: number; lines: { key: string; subj
             </li>
           ))}
         </ul>
-      </div>
+      </Card>
     </Section>
   );
 }
