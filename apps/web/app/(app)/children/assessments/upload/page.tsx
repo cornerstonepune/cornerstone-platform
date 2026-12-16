@@ -51,7 +51,7 @@ export default async function UploadPapersPage({ searchParams }: Props) {
     <Screen
       stage="Assessments · papers"
       title="Upload papers"
-      purpose="Put in the scanned answer sheets of any class or assessment. Each page goes to its child by the code printed at its top; a page whose code can't be read waits below for you to name the child."
+      purpose="Put in scanned answer sheets of any class. Each page finds its child by its printed code; if it can't, you name the child below."
       action={
         <Link href="/children/assessments" className="btn secondary">
           ← Back to assessments
