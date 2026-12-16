@@ -49,3 +49,14 @@
   .b-rows .b-row-due { font-size: var(--text-secondary); font-weight: 650; white-space: nowrap; }
   .b-rows .b-row-due[data-late] { color: var(--state-late); }
 }
+
+/* The morning register on a phone (ADR 0239): Here / Away / Late is one full-width row of thumb-sized buttons (Column `line`), and the
+   parent's words take a line only when there are some. Unlayered and one class more specific than globals.css's compact-card rules. */
+@media (max-width: 767px) {
+  [data-register] table.grid.list tbody tr:not(.under) > td.line:empty { display: none !important; }
+  [data-register] table.grid.list tbody tr:not(.under) > td.line::before { display: block; }
+  [data-register] table.grid.list tbody tr:not(.under) > td.line { grid-column: 1 / -1 !important; display: block !important; }
+  [data-register] table.grid.list tbody tr:not(.under) > td.line > .b-seg { display: flex !important; flex-wrap: nowrap !important; width: 100%; }
+  [data-register] table.grid.list tbody tr:not(.under) > td.line > .b-seg > label { flex: 1 0 auto; }
+  [data-register] table.grid.list tbody tr:not(.under) > td.line > .b-seg > label > span { width: 100%; white-space: nowrap; }
+}
