@@ -10,9 +10,11 @@ from collections.abc import Callable
 
 from engine.adapters.chatwoot import Chatwoot, ChatwootError
 from engine.adapters.mail import Mail
+from engine.adapters.meta import Meta
 from engine.adapters.push import Push
 from engine.core import db
 from engine.desk import escalate, tickets
+from engine.family import messages
 
 log = logging.getLogger("engine.desk")
 
@@ -72,6 +74,32 @@ def adopt_once(inbox: tickets.Inbox | None = None, url: str | None = None) -> in
             conn.commit()
 
 
+MESSAGES_LOCK = 2410001  # pg_try_advisory_lock key: one engine sends messages to parents at a time (ADR 0241)
+
+
+def messages_once(url: str | None = None) -> dict[str, int] | None:
+    """One minute of messages to parents (`messages.tick`, ADR 0241) on a connection of its own → its counts; None when
+    another process holds the lock."""
+    with db.connect(url) as conn:
+        if not db.one(conn, "select pg_try_advisory_lock(%s) as ok", (MESSAGES_LOCK,))["ok"]:
+            return None
+        try:
+            tenant = db.one(conn, "select id from tenant where slug = %s", (db.tenant_slug(),))["id"]
+            done = messages.tick(
+                conn,
+                tenant,
+                Meta.from_env(),
+                Mail.from_env(sender_env="PARENT_MAIL_FROM"),
+                os.getenv("PARENT_MAIL_REPLY_TO") or None,
+            )
+            conn.commit()
+            return done
+        finally:
+            conn.rollback()
+            conn.execute("select pg_advisory_unlock(%s)", (MESSAGES_LOCK,))
+            conn.commit()
+
+
 def start_ticker() -> Callable[[], None] | None:
     """Starts the one background thread that runs `tick_once` every TICK_EVERY_S seconds → the function that stops it, or
     None when no thread is started: the standby a deploy starts beside a serving engine (ENGINE_STANDBY), no DATABASE_URL,
@@ -100,6 +128,10 @@ def start_ticker() -> Callable[[], None] | None:
                 tick_once()
             except Exception as no:  # the thread must outlive one bad minute
                 log.warning("the ticket tick failed (%s)", type(no).__name__)
+            try:
+                messages_once()
+            except Exception as no:
+                log.warning("sending messages to parents failed (%s)", type(no).__name__)
 
     threading.Thread(target=loop, name="ticket-tick", daemon=True).start()
     return stop.set

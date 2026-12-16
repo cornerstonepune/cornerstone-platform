@@ -42,6 +42,7 @@ from engine.api.routes import (
     materials,
     materials_items,
     materials_school,
+    messages,
     money_claims,
     money_queue,
     money_rules,
@@ -134,6 +135,7 @@ app.include_router(voice.keyed)
 app.include_router(reports.router)
 app.include_router(staff.router)
 app.include_router(materials.keyed)
+app.include_router(messages.keyed)
 app.include_router(materials_items.keyed)
 app.include_router(materials_items.taught)
 app.include_router(materials_school.keyed)

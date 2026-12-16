@@ -1,4 +1,5 @@
-"""The only module that sends the school's email (ADR 0233 item 9: the parent tickets' alerts).
+"""The only module that sends the school's email (ADR 0233 item 9: the parent tickets' alerts; ADR 0241: messages to
+parents, as PARENT_MAIL_FROM).
 
 Gmail's API, as a service account with domain-wide delegation: `GOOGLE_SERVICE_ACCOUNT_JSON` is the account's key file
 (the JSON as Google gives it, or the same base64-encoded), `TICKET_ALERT_FROM` the Workspace user it sends as (the
@@ -90,9 +91,11 @@ class Mail:
         self._token: str | None = None
 
     @classmethod
-    def from_env(cls, env: Mapping[str, str] | None = None) -> "Mail":
+    def from_env(cls, env: Mapping[str, str] | None = None, sender_env: str = FROM_ENV) -> "Mail":
+        """`sender_env`: the setting naming who it sends as (TICKET_ALERT_FROM for alerts, PARENT_MAIL_FROM for messages to
+        parents, ADR 0241)."""
         env = os.environ if env is None else env
-        return cls(account_from(env.get(KEY_ENV)), env.get(FROM_ENV))
+        return cls(account_from(env.get(KEY_ENV)), env.get(sender_env))
 
     @property
     def configured(self) -> bool:
@@ -135,3 +138,40 @@ class Mail:
                 status = getattr(getattr(no, "response", None), "status_code", None)
                 log.warning("an alert email was not sent (%s, status %s)", type(no).__name__, status)
         return sent
+
+    def send_one(
+        self,
+        to: str,
+        subject: str,
+        text: str,
+        html: str | None = None,
+        attachment: tuple[str, str, bytes] | None = None,
+        reply_to: str | None = None,
+    ) -> str | None:
+        """One message to one address (ADR 0241: a message to parents): plain words, the same as HTML when given, and one
+        attachment (name, mime, bytes) → None when sent, else why in a few words (never the address or the words)."""
+        if not self.configured:
+            return "email is not set up"
+        msg = EmailMessage()
+        msg["From"], msg["To"], msg["Subject"] = self.sender, to, subject
+        if reply_to:
+            msg["Reply-To"] = reply_to
+        msg.set_content(text)
+        if html:
+            msg.add_alternative(html, subtype="html")
+        if attachment:
+            name, mime, body = attachment
+            main, sub = mime.split("/", 1)
+            msg.add_attachment(body, maintype=main, subtype=sub, filename=name)
+        try:
+            got = self.client.post(
+                SEND_URL,
+                headers={"Authorization": f"Bearer {self._access_token()}"},
+                json={"raw": _b64(msg.as_bytes())},
+            )
+            got.raise_for_status()
+            return None
+        except (httpx.HTTPError, ValueError, KeyError) as no:
+            status = getattr(getattr(no, "response", None), "status_code", None)
+            log.warning("a message to a parent was not emailed (%s, status %s)", type(no).__name__, status)
+            return f"Google refused it (HTTP {status})" if status else "Google did not answer"

@@ -155,6 +155,7 @@ export type EngineRoutes = {
   "POST /materials/send/ack": { actor: string; send_id: string };
   "POST /materials/words/common": { actor: string };
   "POST /materials/words/set": { actor: string; word: string; category: string };
+  "POST /messages/{message_id}/test": { staff_id: string; phone?: string | null; email?: string | null };
   "POST /money/access": { actor: string };
   "POST /money/approve": { actor: string; id: string };
   "POST /money/claims/add_bill": { actor: string; id: string; bill_b64: string; bill_ext: string };
