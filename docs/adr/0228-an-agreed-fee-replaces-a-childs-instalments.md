@@ -53,3 +53,7 @@ Redrawn, mock approved ("build"):
 - **What the parent sees** beside it: school's fee, concession, agreed fee and every line with its date (item 4).
 - Unchanged: public.fee_agree and its rules; a new line is due after today. A new joiner's first lines are already dated
   the day they are raised at admission (plan.schedule: `raised_on` for a NEW child), not the plan's 15 Dec.
+- (16 Dec, later) **Fee and instalments shows the plan as it stands.** A cancelled line and its reversal net to nothing:
+  both go to a closed "History" fold at the end of the table, with their reason. A reason never sits in a current row;
+  the agreed fee's "who and why" is one line (full text on hover). Rows in date order. Nimish: "what the f is this"
+  after the 16 Dec reprice listed every reversed pair inline.
