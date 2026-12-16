@@ -35,7 +35,9 @@ export function childSummary(c: ReportCopy): string {
   const bestKind = kinds.filter((k) => k.right / k.of >= 0.6).sort((a, b) => b.right / b.of - a.right / a.of)[0];
   const top = c.errors.find((e) => e.count > 1) ?? null;
   const bits: string[] = [];
-  if (!rest.length) bits.push(`${who} got it on this paper: ${list(got.map(about))}.`);
+  // a paper that checks many things is said in counts: the names are listed under "What this paper checked"
+  if (c.parts.length > 3) bits.push(`${who} got it on ${got.length} of the ${c.parts.length} things this paper checked${rest.length ? `, and is still working on ${rest.length}` : ""}.`);
+  else if (!rest.length) bits.push(`${who} got it on this paper: ${list(got.map(about))}.`);
   else if (got.length) bits.push(`Got it on this paper: ${list(got.map(about))}. Still working on ${list(rest.map(about))}.`);
   else if (bestKind) bits.push(`${who} does best on "${lower(bestKind.words)}" (${bestKind.right} of ${bestKind.of}).`);
   else bits.push(`${who} got ${t.right} of ${t.scored} right.`);
