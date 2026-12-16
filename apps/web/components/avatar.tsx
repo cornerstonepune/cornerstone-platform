@@ -4,7 +4,8 @@
 import { stageOf } from "./grade-chip";
 
 export function Avatar({ name, grade }: { name: string; grade?: string }) {
-  const words = name.trim().split(/\s+/).filter(Boolean);
+  // letters only: "Demo (sample)" gave "D(" (17 Dec audit), so brackets, dots and digits never become an initial
+  const words = name.replace(/\([^)]*\)/g, " ").split(/\s+/).map((w) => w.replace(/[^\p{L}]/gu, "")).filter(Boolean);
   const initials = [words[0], words.length > 1 ? words[words.length - 1] : ""].map((w) => w?.[0] ?? "").join("").toUpperCase();
   if (!initials) return null;
   return (

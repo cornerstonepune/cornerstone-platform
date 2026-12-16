@@ -198,12 +198,12 @@ export function ParentsStep({ n, tickets, now }: { n: number; tickets: Ticket[] 
               const due = dueWords(t, now);
               return (
                 <li key={t.id} data-day-ticket={t.id}>
-                  <StatusChip state={levelState(t.level)} words={`L${t.level}`} round />
+                  <StatusChip state={levelState(t.level)} words={t.level_label} compact />
                   <span className="b-row-main">
                     <Link href={`/children/parents?t=${t.id}`}>
                       <b>{t.type_label ?? "A parent's message"}</b>
                     </Link>
-                    <span>{`${ticketClass(t.class_label)} · ${t.level_label}${t.source === "form" ? " · form" : " · WhatsApp"}`}</span>
+                    <span>{`${ticketClass(t.class_label)}${t.source === "form" ? " · sent as a form" : ""}`}</span>
                   </span>
                   <span className="b-row-due" data-late={due.late ? "" : undefined}>
                     {due.words}

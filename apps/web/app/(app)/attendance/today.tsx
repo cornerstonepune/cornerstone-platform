@@ -13,9 +13,9 @@ import { ChildLink, ClassLink } from "./entity";
 import { Notice } from "@/components/parts";
 import { StatTiles } from "@/components/stat-tile";
 import { StatusChip } from "@/components/status-chip";
-import { Button } from "@/components/ui/button";
 import { ActionLink } from "@/components/ui/action";
 import { myDesk } from "@/lib/desk";
+import { DayPick } from "@/components/day-pick";
 import { namesMayShow } from "@/lib/queries-coordinator";
 import { schoolToday, schoolZone } from "@/lib/school-clock";
 import type { Column } from "@/lib/ux-rules";
@@ -147,11 +147,7 @@ async function officeView(days: ClassDay[], gate: Map<string, { in: number; abse
     <>
       <p><strong>{takeaway}</strong></p>
       <form method="get" action={HERE} className="flex flex-wrap items-end gap-[var(--space-2)]">
-        <div className="b-field">
-          <label htmlFor="on">Day</label>
-          <input id="on" name="on" type="date" max={today} defaultValue={on} className="input" />
-        </div>
-        <Button type="submit" variant="outline">Show</Button>
+        <DayPick id="on" name="on" label="Day" max={today} value={on} />
       </form>
       <StatTiles label="Register summary" stats={stats} />
       {/* the region stays (u190 #7 reads it), but with no child in it it is one quiet line, not an empty box over the table (live, 10 Dec) */}

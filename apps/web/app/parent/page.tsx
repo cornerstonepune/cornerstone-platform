@@ -254,7 +254,11 @@ export default async function ParentHomePage({ searchParams }: Props) {
         </div>
         <div className="grid content-start gap-[var(--space-3)]">
           {nextDay ? (
-            <ParentCard title={nextDay === addDays(today, 1) ? "Tomorrow" : weekdayName(nextDay, "long")} label="Tomorrow">
+            <ParentCard
+              // with two children the card says whose day it is (17 Dec audit: one child's timetable, no name)
+              title={`${nextDay === addDays(today, 1) ? "Tomorrow" : weekdayName(nextDay, "long")}${children.length > 1 && shown ? ` for ${shown.first_name}` : ""}`}
+              label="Tomorrow"
+            >
               <ParentLessons label="Next school day's lessons" lessons={coming.filter((l) => l.on_date === nextDay)} limit={4} looks={looks} />
               <Link href={`/parent/timetable?${new URLSearchParams({ ...(shown ? { child: shown.child_id } : {}), day: nextDay })}`} className="underline">
                 Timetable

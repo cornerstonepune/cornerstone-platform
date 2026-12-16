@@ -8,6 +8,11 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
   above level/type/story; /make dropped the classless row that linked to /make/null; My day Assess step lists only what can be made
   (one line names subjects with no question bank), the day said once; Attendance Take scrolls to the opened register; parent Fees
   says "No fees for this year yet" instead of "All paid" when nothing was raised.
+- Batch 2 (same PR): register Day picker shows on change (no "Show"); "Load attendance report" off the Today tab (still on Overview);
+  My day ticket rows say the level in words, no "L2" / channel; parent "Tomorrow" card names the child when there are two; avatar
+  initials letters only ("D(" bug); family dialog folds Correct into next year's cell and relation into the parent cell, plain takeaway.
+- Left (pinned by tests, need a plan change): "in at the gate, from the file" (u190), parent "This year, N%" on few days (u192),
+  per-child daycare line (u166), "Nothing is due now" head line (u152). Audit page: https://claude.ai/artifact/WD7rmUH67eFc66AT9gi3u3
 
 ## 16 Dec 2026: shapes-live puts its own seed rows on live (follow-up to PR 1637)
 - Deploy runs only `engine load --settings`, which never adds a skill: live had 0 of the 23 sets after 1637. shapes-live --apply now
