@@ -397,4 +397,4 @@ def page_jpg(conn, run_id: str, page_no: int) -> bytes:
     with pymupdf.open(path) as doc:
         if not 1 <= page_no <= len(doc):
             raise Refused(404, f"the file has no page {page_no}")
-        return doc[page_no - 1].get_pixmap(dpi=60).tobytes("jpeg")
+        return doc[page_no - 1].get_pixmap(dpi=100).tobytes("jpeg")

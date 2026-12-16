@@ -17,7 +17,7 @@ function back(from: FormDataEntryValue | null, said: Record<string, string | num
   const at = new URL(String(from ?? BOARD), "http://site");
   const url = at.origin === "http://site" && (at.pathname === BOARD || at.pathname.startsWith(`${BOARD}/`)) ? at : new URL(BOARD, "http://site");
   for (const k of ["read", "why", "pages"]) url.searchParams.delete(k);
-  for (const [k, v] of Object.entries(said)) url.searchParams.set(k, String(v));
+  for (const [k, v] of Object.entries(said)) if (v === "") url.searchParams.delete(k); else url.searchParams.set(k, String(v));
   return `${url.pathname}${url.search}#read-scan`;
 }
 
@@ -125,19 +125,19 @@ export async function placePage(formData: FormData): Promise<void> {
   if (!(await sees(me, [{ run }]))) redirect("/refused?kind=papers&paper=1");
   const code = String(formData.get(how === "copy" ? "copy" : "code") ?? "").trim();
   if (how !== "skip" && (!code || code.length > 20))
-    redirect(back(from, { read: "refused", why: how === "copy" ? "Pick a child's copy first." : "Type the code printed on the page (20 letters and digits at most)." }));
+    redirect(back(from, { read: "refused", place: `${run}:${n}`, why: how === "copy" ? "Choose the child first." : "Type the code printed at the top of the page." }));
   try {
     const res = await engineSend(`/read/run/${run}/page`, how === "skip" ? { page: n, by: me.email, skip: true } : { page: n, by: me.email, code });
     if (!res.ok) {
       const why = ((await res.json().catch(() => ({}))) as { detail?: string }).detail ?? "";
-      redirect(back(from, { read: "refused", why: why.slice(0, 200) }));
+      redirect(back(from, { read: "refused", place: `${run}:${n}`, why: why.slice(0, 200) }));
     }
   } catch (e) {
     if (!(e instanceof EngineDown)) throw e;
     redirect(back(from, { read: "engine" }));
   }
   revalidatePath(BOARD, "layout");
-  redirect(back(from, { read: how === "skip" ? "aside" : "placed", pages: n }));
+  redirect(back(from, { read: how === "skip" ? "aside" : "placed", pages: n, place: "" }));
 }
 
 /** A file already sent, read afresh (goals/ck2-photograph-is-its-page.yaml, `POST /read/run/{id}/again`): the engine reads
