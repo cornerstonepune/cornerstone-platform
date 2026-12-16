@@ -172,3 +172,16 @@ test("5. every note in one list: unsigned first, each opening its child's report
   await page.locator(`[data-note="${kids[ANU]}|${key}"] [data-open-note]`).click();
   await expect(page.locator("[data-note] [data-note-draft]")).toBeVisible();
 });
+
+test("6. inside the report: a signed note's words, with who signed; an unsigned draft's words are never printed (ADR 0244)", async ({ page }) => {
+  await report(page);
+  const href = page.url();
+  await page.goto(`${href}/print`);
+  const ben = page.locator('[data-child-report="2"] [data-note-in-report="signed"]');
+  await expect(ben.locator('[data-box="home"]')).toContainText(`ask ${BEN} to tell you`);
+  await expect(ben).not.toContainText("[child]");
+  await expect(ben.locator("[data-note-signed-by]")).toContainText("Signed by");
+  const anu = page.locator('[data-child-report="1"]');
+  await expect(anu.locator('[data-note-in-report="awaiting"]')).toBeVisible();
+  await expect(anu).not.toContainText("At the shop");
+});

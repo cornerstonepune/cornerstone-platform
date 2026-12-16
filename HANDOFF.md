@@ -1,6 +1,12 @@
 # HANDOFF
-**Updated:** 2026-12-16 · **By:** child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
+**Updated:** 2026-12-16 · **By:** child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
+
+## 16 Dec 2026: child's assessment report in three parts (ADR 0244, branch plan/child-report-three-parts, Screens: SO-assess-report)
+- /children/assessments/[key]/report/[roll] and /report/print: 1 Summary (topic, questions, right, not right), 2 What the answers
+  tell us (signed note inside the report; unsigned = marks-only strong/next + "awaiting signature", draft never printed), 3 one table
+  of every question (right answer, wrote, likely mistake, what it tells us). Mistake cards and question tiles removed.
+- Live 16 Dec: 0 of 209 assessment notes are signed, so every printed report says "awaiting an educator's signature" until educators sign.
 
 ## 16 Dec 2026: messages to parents by email + WhatsApp (ADR 0243, branch claude/project-thread-qt1ypx)
 - Parents › Messages (/messages): write (format + one file), pick grades/campuses/classes/fees, live count vs WhatsApp cap, previews.
