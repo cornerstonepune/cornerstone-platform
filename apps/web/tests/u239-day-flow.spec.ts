@@ -38,6 +38,8 @@ test.beforeAll(async () => {
       select ${tenant}, ps.staff_id, ${role}, ${klass}, ${subject}, current_date - 1, 'u239 test' from pii.staff ps
       where ps.email = ${p.email} and not exists (select 1 from staff_role_grant g where g.staff_id = ps.staff_id and g.school_class_id = ${klass})`;
   }
+  // a run starts with neither checked in today (an earlier run's tap would keep the dialog away)
+  await sql`delete from staff_checkin where staff_id in (select staff_id from pii.staff where email in (${ON_WIFI.email}, ${ON_DATA.email}))`;
   const [{ today }] = await sql<{ today: string }[]>`select internal.school_day(${tenant}, now())::text as today`;
   await sql`insert into fortnight (tenant_id, academic_year_id, number, kind, starts_on, ends_on, state) values (${tenant}, ${year}, 239, 'teaching', ${today}::date, ${today}::date + 13, 'frozen')
     on conflict (tenant_id, academic_year_id, starts_on) do update set kind = 'teaching', state = 'frozen'`;
