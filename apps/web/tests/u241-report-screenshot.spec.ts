@@ -53,6 +53,7 @@ test("the top bar's report takes what was expected and a screenshot; the issue s
   const res = await page.request.get(`/feedback/shot/${note.id}`);
   expect(res.status()).toBe(200);
   expect(res.headers()["content-type"]).toBe("image/jpeg");
+  expect(res.headers()["x-content-type-options"]).toBe("nosniff");
   const out = await page.context().browser()!.newContext({ storageState: { cookies: [], origins: [] } });
   const anon = await out.request.get(`/feedback/shot/${note.id}`, { maxRedirects: 0 });
   expect(anon.status()).not.toBe(200);

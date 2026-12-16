@@ -9,5 +9,5 @@ export async function GET(_: Request, { params }: { params: Promise<{ id: string
   if (!(await requireRight("setup"))) return new Response("Not yours to open.", { status: 403 });
   const shot = await shotOf((await params).id);
   if (!shot) return new Response("No screenshot.", { status: 404 });
-  return new Response(new Uint8Array(shot.bytes), { headers: { "Content-Type": shot.type, "Cache-Control": "private, no-store" } });
+  return new Response(new Uint8Array(shot.bytes), { headers: { "Content-Type": shot.type, "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff", "Content-Security-Policy": "sandbox" } });
 }
