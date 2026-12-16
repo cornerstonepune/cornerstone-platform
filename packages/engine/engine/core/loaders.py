@@ -234,8 +234,10 @@ def _levels(conn: db.Conn, t: db.Id) -> None:
         )
 
 
-def _misconceptions(conn: db.Conn, t: db.Id) -> None:
+def _misconceptions(conn: db.Conn, t: db.Id, only: set[str] | None = None) -> None:
     for m in settings.seed("misconceptions.json", "misconceptions"):
+        if only is not None and m["code"] not in only:
+            continue
         conn.execute(
             "insert into misconception (tenant_id, code, op, name, description, repair_hint,"
             " detectable_by, source, external_ref, skill_from, skill_code)"
@@ -291,7 +293,7 @@ def _taxonomy_cases(conn: db.Conn, t: db.Id) -> None:
         )
 
 
-def _skill_sets(conn: db.Conn, t: db.Id) -> None:
+def _skill_sets(conn: db.Conn, t: db.Id, only: set[str] | None = None) -> None:
     """Insert only. The seed is the first draft of a set; after that the row belongs to Neha and
     Achal, who edit it in the app. An upsert here would silently overwrite their words and rules
     on the next `engine load` — and they would have no way to know. A level the seed teaches in another grade than
@@ -300,6 +302,8 @@ def _skill_sets(conn: db.Conn, t: db.Id) -> None:
     as the rung's row was, and is set on every load (B4, goals/b4-the-rung-folded-in.yaml)."""
     rungs = {r["code"]: r for r in settings.seed("rungs.json", "rungs")}
     for s in settings.seed("skill_sets.json", "skill_sets"):
+        if only is not None and s["code"] not in only:
+            continue
         own = [s[k] for k in ("code", "rung_code", "name", "learning_objective", "philosophy", "formats")]
         r = rungs[s["rung_code"]]
         rung = (r["band"], r["ladder_order"], r["descriptor"], r["skill_codes"])
@@ -325,6 +329,13 @@ def _skill_sets(conn: db.Conn, t: db.Id) -> None:
             " and row(grade, ladder_order, descriptor, registry_codes) is distinct from row(%s, %s, %s, %s::text[])",
             (*rung, t, s["rung_code"], *rung),
         )
+
+
+def load_some(conn: db.Conn, t: db.Id, skills: set[str], mistakes: set[str]) -> None:
+    """Only these sets and mistakes from the seed, as `load_all` writes them: for work that must reach live, where only
+    `engine load --settings` runs (`engine curriculum shapes-live`)."""
+    _misconceptions(conn, t, mistakes)
+    _skill_sets(conn, t, skills)
 
 
 def load_all() -> dict[str, int]:
