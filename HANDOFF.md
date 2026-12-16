@@ -4,7 +4,7 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
 ## 16 Dec 2026: child observations, slice 1 (ADR 0240, branch plan/observations, Screens: SO-child)
 - Child page Notes tab → Observations: one table (Strength / Watching / Needs an adult tags), Add observation dialog, Details
-  (correct, withdraw, close a red follow-up). Old timeline kept under "Marks and lesson notes".
+  (correct, withdraw, close a red follow-up). Old timeline kept under "Marks and lesson notes". Above the table, "What we are noticing" (findings.tsx): sentences + evidence + next step.
 - Migration 20270426090000_observations: pii.observation (never changed), doors observation_add/correct/withdraw/close,
   observations_of; config observation.areas (DRAFT, Akanksha to confirm) + observation.pattern. Tests: test_observations.py, u240.
 - Next: slice 2 voice split, 3 whole-child table + 7 tabs, 4 ticket → observation. Slice 5 (parents) needs Nimish + consent.

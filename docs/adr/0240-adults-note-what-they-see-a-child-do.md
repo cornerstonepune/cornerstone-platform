@@ -16,7 +16,11 @@ note's "Incident" part is refused (voice_confirm.py), 26 activity observations s
    (owner, founder, coordinator, head, the class teacher). Red opens a follow-up a minder closes once, saying what was done.
 3. Red words are shown only to the writer and minders. Red is never a pattern and never goes to parents.
 4. A pattern = config `observation.pattern` (3 notes, same area, theme and colour, on 2 or more days, within 6 weeks).
-5. Reach is the `learning` kind (access_table, child_data). The website writes only through five doors.
+5. The tab leads with what the school is noticing (Nimish, 16 Dec 2026, on the redraw: "yes this is better; lets go ahead and build it"):
+   each open red follow-up, pattern to support, strength and repeat-not-yet-a-pattern in a sentence, its counts (notes, days, adults,
+   weeks, from code), its notes and the next step for whose step it is; areas not written about in 6 weeks. Area and colour are small
+   words; every note follows in one table as the evidence. Amber reads "To support".
+6. Reach is the `learning` kind (access_table, child_data). The website writes only through five doors.
 
 ## Consequences
 One table, nine functions. Parents see nothing yet: the term whole-child section (slice 5) needs Nimish's OK and consent rows

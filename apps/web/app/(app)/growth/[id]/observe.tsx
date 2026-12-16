@@ -15,7 +15,7 @@ const FIELD = "min-h-[var(--tap)] rounded-[var(--radius-control)] border border-
 const LABEL = "grid gap-[var(--space-1)] text-[length:var(--text-label)] text-[var(--ink-muted)]";
 const COLOURS: { value: Signal; words: string; hint: string; tone: string }[] = [
   { value: "green", words: "Strength", hint: "something done well", tone: "text-[var(--state-ok)]" },
-  { value: "amber", words: "Watching", hint: "something to support", tone: "text-[var(--state-wait)]" },
+  { value: "amber", words: "To support", hint: "something to help with", tone: "text-[var(--state-wait)]" },
   { value: "red", words: "Needs an adult", hint: "safety or distress: the coordinator follows up", tone: "text-[var(--state-late)]" },
 ];
 

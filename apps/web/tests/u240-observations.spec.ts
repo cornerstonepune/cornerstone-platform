@@ -1,7 +1,7 @@
 /**
  * U240 — a child's observations (ADR 0240). Checks, never layout:
  *   1 the coordinator adds an amber note from the child's Observations tab; it is listed with its area, theme, colour and "One note"
- *   2 three notes of the same theme on two days make a pattern, and the Watching tag counts them
+ *   2 three notes of the same theme on two days make a pattern, and the To support tag counts them, and What we are noticing says so in a sentence
  *   3 a red note says "Follow-up open"; closing it from Details says what was done, and the row says "Follow-up closed"
  *   4 a note withdrawn from Details leaves the table; "Marks and lesson notes" still shows the old timeline
  * A class of the spec's own (U240-OBS, Grade 2), one made-up child; notes written through the doors, taken out after.
@@ -54,11 +54,11 @@ test("1. an amber note added from the tab is listed with its area, theme, colour
   const row = rows(page).filter({ hasText: "Pushed ahead in the lunch line" });
   await expect(row).toContainText("Self-control");
   await expect(row).toContainText("Pushes in or grabs");
-  await expect(row).toContainText("Watching");
+  await expect(row).toContainText("To support");
   await expect(row).toContainText("One note");
 });
 
-test("2. three notes of one theme on two days make a pattern, counted under Watching", async ({ page }) => {
+test("2. three notes of one theme on two days make a pattern, counted under To support and said as a finding", async ({ page }) => {
   const [{ id: me }] = await sql<{ id: string }[]>`select observed_by as id from pii.observation where child_id = ${child} limit 1`;
   await sql`insert into pii.observation (tenant_id, child_id, observed_on, area, theme, signal, words, source, observed_by)
             select tenant_id, child_id, observed_on - 3, area, theme, signal, 'Pushed in at the slide', source, observed_by
@@ -66,7 +66,12 @@ test("2. three notes of one theme on two days make a pattern, counted under Watc
   await page.goto(tab());
   await add(page, "Self-control", "Pushes in or grabs", "amber", "Grabbed the ball from the line again");
   await expect(rows(page).filter({ hasText: "Grabbed the ball" })).toContainText("Pattern · 3");
-  await expect(page.getByRole("link", { name: /Watching\s*3/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /To support\s*3/ })).toBeVisible();
+  const finding = page.locator('[data-finding="support"]');
+  await expect(finding).toContainText("Pattern · to support");
+  await expect(finding).toContainText(": pushes in or grabs.");
+  await expect(finding).toContainText("3 notes on 2 days");
+  await expect(finding).toContainText("Next step");
 });
 
 test("3. a red note opens a follow-up; closing it from Details says what was done", async ({ page }) => {
@@ -75,6 +80,7 @@ test("3. a red note opens a follow-up; closing it from Details says what was don
   const row = rows(page).filter({ hasText: "Pushed a classmate who fell" });
   await expect(row).toContainText("Needs an adult");
   await expect(row).toContainText("Follow-up open");
+  await expect(page.locator('[data-finding="red"]')).toContainText("Pushed a classmate who fell");
   await row.getByRole("button", { name: "Details" }).click();
   const box = page.getByRole("dialog");
   await box.getByLabel("What was done").fill("Spoke with both families the same day");
