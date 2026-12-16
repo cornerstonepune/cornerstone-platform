@@ -115,6 +115,10 @@ WEB_CALLS = {
     # phone alerts (ADR 0237): a person turns alerts on or off on their own device; the engine reads whose devices to alert
     "push_subscribe",
     "push_unsubscribe",
+    # check-in (ADR 0239): a person checks in for today; School setup names the school Wi-Fi
+    "my_checkin",
+    "staff_check_in",
+    "school_network_add",
     # what adults see a child do (ADR 0240): the site has no grant on the table; it writes and reads notes only here
     "observation_add",
     "observation_correct",

@@ -447,3 +447,8 @@ per-child table the issue proposed; u66's "records the number" branch goes once 
 ## 15 Dec 2026: Admissions tickets for ops (ADR 0238, branch plan/ticket-seen-by)
 - `ticket_type.seen_by` (migration 20270424090000): Admissions → ops; an ops holder sees, answers, changes and is alerted for every Admissions ticket. Lakshmi (ops grant on live) asked for by Nimish; Kartik (ops) sees them too.
 - Web: queue asks the engine `every=true` only for chats whose OPEN ticket `my_tickets` lists outside the person's classes; signed "Name (office)".
+
+## 16 Dec 2026: My day runs as the teacher's day + Wi-Fi check-in (ADR 0239, branch plan/today-flow)
+- My day's Lessons tab, today: step strip, Check in, Your day (timeline, Now, Plan in place, Record on /period), Attendance (per class, parents told us), Parents waiting (tickets), Assess (maths -> /make/<class>, others "question bank coming"). Other days: the timeline only.
+- Table staff_checkin (migration 20270425090000, Nimish 16 Dec on the card: the Wi-Fi pop-up + a button). School addresses = config staff.school_networks; empty until a founder taps "This is the school's Wi-Fi" on My day at school.
+- Tests: u239-day-flow.spec.ts; u107 unchanged and green. Phone mock + shots: project files today-flow/.
