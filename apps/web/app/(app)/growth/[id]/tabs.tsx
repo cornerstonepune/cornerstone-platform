@@ -10,7 +10,7 @@ export const CHILD_TABS = [
   ["checks", "Next checks"],
   ["papers", "Papers"],
   ["attendance", "Attendance"],
-  ["notes", "Notes"],
+  ["notes", "Observations"],
   ["class", "Grade and class"],
   ["map", "Objective map"],
   ["report", "Report card"],
