@@ -25,7 +25,7 @@ export function FlowStrip({ steps }: { steps: Step[] }) {
   const now = steps.findIndex((s) => !s.done);
   return (
     <nav aria-label="Your day, step by step" data-day-flow>
-      <ol className="b-flow" style={{ ["--steps" as string]: steps.length }}>
+      <ol className="b-flow">
         {steps.map((s, i) => (
           <li key={s.id}>
             <a href={`#${s.id}`} data-step={s.done ? "done" : i === now ? "now" : "todo"}>

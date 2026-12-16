@@ -4,11 +4,13 @@
 // school's. The database's doors check who is asking again; the address is the request's own, never one the page sends.
 import { revalidatePath } from "next/cache";
 import { requireStaff } from "@/lib/auth";
+import { requireRight } from "@/lib/rights";
 import { sql } from "@/lib/db";
 import { requestAddress } from "@/lib/checkin";
 
 export async function checkIn(): Promise<{ ok: boolean }> {
   await requireStaff();
+  if (!(await requireRight("today"))) return { ok: false };
   try {
     await sql`select public.staff_check_in(${await requestAddress()})`;
   } catch {
@@ -20,6 +22,7 @@ export async function checkIn(): Promise<{ ok: boolean }> {
 
 export async function thisIsSchoolWifi(): Promise<{ ok: boolean }> {
   await requireStaff();
+  if (!(await requireRight("today"))) return { ok: false };
   const ip = await requestAddress();
   if (!ip) return { ok: false };
   try {
