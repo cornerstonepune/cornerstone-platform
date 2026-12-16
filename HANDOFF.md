@@ -8,7 +8,7 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
   registry skills (assess/skills.used), as cards do; without it items had no skill (references orphan) and reports had nothing.
 - LIVE 16 Dec 17:00 UTC (run 49853372533): 23 sets, 5,389 questions, all drawable and skill-tagged, 92 levels confirmed,
   103 kinds linked live to 23 objectives. Then found: papers read questions back through item_from_row, which had no
-  working space for `figure` (KeyError): fixed in assess/layout.py; test_geometry_bank now prints from the read-back row.
+  working space for `figure` (KeyError): fixed in assess/layout.py; tests/test_figure_read_back.py prints from the read-back row.
 
 ## 16 Dec 2026: G1 time, data and lines questions by code (ADR 0245, branch plan/g1-time-data-lines)
 - 9 skills R69-R77 on school objectives LO-G1-0025/0027/0031/0033/0034/0035/0037/0040/0076; pictures assess/g1_pictures.py.
