@@ -174,7 +174,8 @@ export async function FeeDrawer({ id, plan, families, years, actor, keep, closeH
         ) : null}
         {may ? (
           <AgreeFee family={id} child={childId} name={child} year={a.year} from={`${here}&tab=fee`} schoolFee={school} current={now}
-            due={live.filter((l) => l.dueOn <= a.today).map(asLine)} future={live.filter((l) => l.dueOn > a.today).map(asLine)} action={agreeFee} />
+            due={live.filter((l) => l.dueOn <= a.today).map(asLine)} future={live.filter((l) => l.dueOn > a.today).map(asLine)}
+            oneTime={ls.filter((l) => l.kind === "one_time" && !l.reverses && !l.reversedBy).map(asLine)} overdue={a.overdue > 0} today={a.today} action={agreeFee} />
         ) : null}
         {mine.length ? (
           <ul aria-label={`${child}'s agreed fee history`} className="grid gap-[var(--space-1)]">
