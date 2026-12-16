@@ -55,3 +55,12 @@
   [data-child-report] { break-before: page; }
   [data-child-report]:first-of-type { break-before: auto; }
 }
+
+.ar-patterns { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--space-2); }
+.ar-patterns li { padding-left: var(--space-3); border-left: var(--space-1) solid var(--line-control); font-size: var(--text-lead); line-height: var(--lh-lead); }
+.ar-patterns li[data-pattern-line="steady"] { border-left-color: var(--state-ok); }
+.ar-patterns li[data-pattern-line="working"], .ar-patterns li[data-pattern-line="watch"] { border-left-color: var(--state-wait-fill); }
+.ar-fold { cursor: pointer; font-weight: var(--weight-title-section); min-height: var(--tap); display: flex; align-items: center; gap: var(--space-2); }
+details[open] > .ar-fold { margin-bottom: var(--space-2); }
+.ar-signbar { position: sticky; bottom: 0; z-index: 2; margin: 0 calc(-1 * var(--space-5)); padding: var(--space-3) var(--space-5); background: var(--ground); border-top: 1px solid var(--line); box-shadow: var(--shadow-tile); }
+.ar-sign { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
