@@ -8,7 +8,7 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
   never sent to GitHub (public repo). Test: u242-report-screenshot.spec.ts.
 - Needs Nimish: GITHUB_FEEDBACK_TOKEN in Vercel (no issue has ever been filed). Pickup = hourly scheduled task in the bug-report thread.
 
-## 16 Dec 2026: Upload papers asks whose paper by the child's name (ADR 0242, branch plan/upload-name-pages, Screens: S20-assessments)
+## 16 Dec 2026: Upload papers asks whose paper by the child's name (ADR 0241, branch plan/upload-name-pages, Screens: S20-assessments)
 - /children/assessments/upload: plain line instead of stat boxes; "Pages to name" = one card per unread page (picture, "Whose
   paper is this?", child picker by first name, Save); refusals on the card; "Pages filed" shows first names. Page picture 100 dpi.
 - Next: same names-not-Sr.-No. change on the Reading view (reading/scans-table.tsx).
