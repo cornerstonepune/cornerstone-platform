@@ -35,6 +35,8 @@ export function Marks({ rows, action, classId, on }: { rows: Row[]; action: (for
       key: "mark",
       label: "Today",
       keep: true,
+      line: true,
+      bare: true,
       width: "15rem",
       value: (r) => marks[r.id],
       cell: (r) => (
@@ -50,7 +52,7 @@ export function Marks({ rows, action, classId, on }: { rows: Row[]; action: (for
         </span>
       ),
     },
-    { key: "told", label: "Parent told us", width: "16rem", value: (r) => r.words, cell: (r) => (r.words ? <span>{r.words}</span> : null) },
+    { key: "told", label: "Parent told us", line: true, width: "16rem", value: (r) => r.words, cell: (r) => (r.words ? <span>{r.words}</span> : null) },
   ];
   return (
     <div className="grid gap-[var(--space-2)]" data-register={classId}>
