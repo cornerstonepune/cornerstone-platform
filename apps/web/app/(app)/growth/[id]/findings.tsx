@@ -3,28 +3,25 @@
 // the person whose step it is. Area and colour are small words. Most urgent first: an open red follow-up, a pattern to support, a strength.
 import type { Area, Finding } from "@/lib/observations";
 import { namer, SIGNAL_WORDS } from "@/lib/observations";
+import { Card } from "@/components/cards";
 import { ObservationDetails } from "./observe";
 
-const KIND: Record<Finding["kind"], { label: string; text: string; edge: string }> = {
+const KIND: Record<Finding["kind"], { label: string; text: string }> = {
   red: {
     label: "Needs an adult · follow-up open",
     text: "text-[var(--state-late)]",
-    edge: "border-l-[var(--state-late)]",
   },
   support: {
     label: "Pattern · to support",
     text: "text-[var(--state-wait)]",
-    edge: "border-l-[var(--state-wait-fill)]",
   },
   strength: {
     label: "Strength · seen again and again",
     text: "text-[var(--state-ok)]",
-    edge: "border-l-[var(--state-ok)]",
   },
   early: {
     label: "Seen more than once · not a pattern yet",
     text: "text-[var(--ink-muted)]",
-    edge: "border-l-[var(--line-control)]",
   },
 };
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -96,11 +93,7 @@ export function Findings({
   return (
     <ul className="m-0 grid list-none gap-[var(--space-3)] p-0" aria-label={`What we are noticing about ${name}`}>
       {found.map((f) => (
-        <li
-          key={f.key}
-          data-finding={f.kind}
-          className={`grid gap-[var(--space-2)] rounded-[var(--radius-card)] border border-l-4 border-[var(--line)] ${KIND[f.kind].edge} p-[var(--space-4)] md:grid-cols-[1fr_18rem]`}
-        >
+        <Card as="li" key={f.key} data-finding={f.kind} className={`grid gap-[var(--space-2)] p-[var(--space-4)] md:grid-cols-[1fr_18rem]`}>
           <div className="grid gap-[var(--space-1)]">
             <p className={`m-0 text-[length:var(--text-eyebrow)] font-semibold uppercase ${KIND[f.kind].text}`}>{KIND[f.kind].label}</p>
             <h3 className="m-0 text-[length:var(--text-title-small)]">{said(f, name, words)}</h3>
@@ -112,7 +105,9 @@ export function Findings({
                   className="flex flex-wrap items-center gap-x-[var(--space-3)] border-t border-dashed border-[var(--line)] py-[var(--space-1)]"
                 >
                   <span className="whitespace-nowrap text-[var(--ink-muted)]">{DAY(n.observed_on)}</span>
-                  <span className="order-last basis-full md:order-none md:flex-1 md:basis-0">{n.words ?? "Kept to the class educators and the coordinator"}</span>
+                  <span className="order-last basis-full md:order-none md:flex-1 md:basis-0">
+                    {n.words ?? "Kept to the class educators and the coordinator"}
+                  </span>
                   <span className="whitespace-nowrap text-[var(--ink-muted)]">{n.by_me ? "You" : n.by_name}</span>
                   <ObservationDetails child={child} note={n} areas={areas} area={words.area(n.area)} theme={words.theme(n.area, n.theme)} />
                 </li>
@@ -123,17 +118,16 @@ export function Findings({
               {f.theme ? ` · ${lower(words.theme(f.area, f.theme) ?? "")}` : ""} · {SIGNAL_WORDS[f.notes[0].signal].toLowerCase()}
             </p>
           </div>
-          <p className="m-0 self-start rounded-[var(--radius-small)] bg-[var(--surface)] p-[var(--space-3)]">
-            <span className="mb-[var(--space-1)] block text-[length:var(--text-eyebrow)] font-semibold uppercase text-[var(--ink-muted)]">Next step</span>
+          <p className="m-0 self-start border-l-2 border-[var(--line)] pl-[var(--space-3)]">
+            <span className="mb-[var(--space-1)] block text-[length:var(--text-eyebrow)] font-semibold uppercase text-[var(--ink-muted)]">
+              Next step
+            </span>
             {next(f, name)}
           </p>
-        </li>
+        </Card>
       ))}
       {quiet.length ? (
-        <li
-          data-finding="quiet"
-          className="grid gap-[var(--space-2)] rounded-[var(--radius-card)] border border-l-4 border-[var(--line)] border-l-[var(--line-control)] p-[var(--space-4)] md:grid-cols-[1fr_18rem]"
-        >
+        <Card as="li" data-finding="quiet" className="grid gap-[var(--space-2)] p-[var(--space-4)] md:grid-cols-[1fr_18rem]">
           <div className="grid gap-[var(--space-1)]">
             <p className="m-0 text-[length:var(--text-eyebrow)] font-semibold uppercase text-[var(--ink-muted)]">Not seen yet</p>
             <h3 className="m-0 text-[length:var(--text-title-small)]">
@@ -141,11 +135,13 @@ export function Findings({
             </h3>
             <p className="m-0 text-[var(--ink-muted)]">Every area gets a look each term, so a quiet child is not missed.</p>
           </div>
-          <p className="m-0 self-start rounded-[var(--radius-small)] bg-[var(--surface)] p-[var(--space-3)]">
-            <span className="mb-[var(--space-1)] block text-[length:var(--text-eyebrow)] font-semibold uppercase text-[var(--ink-muted)]">Next step</span>
+          <p className="m-0 self-start border-l-2 border-[var(--line)] pl-[var(--space-3)]">
+            <span className="mb-[var(--space-1)] block text-[length:var(--text-eyebrow)] font-semibold uppercase text-[var(--ink-muted)]">
+              Next step
+            </span>
             <b>{name}&apos;s educators:</b> look for these this week.
           </p>
-        </li>
+        </Card>
       ) : null}
     </ul>
   );
