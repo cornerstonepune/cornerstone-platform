@@ -4,7 +4,7 @@ Status: accepted (Nimish, 16 Dec 2026: "can we develop a feature and place it th
 with certain filters ... like want to start having communication also being managed through the platform"; "email can go from
 admin@cornerstoneschool.in"; "the user should be able to format a message well, add attachments")
 Goal: none — proved by packages/engine/tests/test_parent_messages.py
-Screens: Parents › Messages (/messages), a new tab beside Notices; mock in the project's parent-messages/ folder
+Screens: SO-parent-messages (Parents › Messages, /messages, a new tab beside Notices; drawing design/wireframes/SO-parent-messages.html)
 
 ## Context
 Notices (ADR 0193) show on the parent Home page only; nothing reaches a parent's inbox or phone. The parents' WhatsApp number
