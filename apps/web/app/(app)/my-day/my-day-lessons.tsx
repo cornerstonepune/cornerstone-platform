@@ -1,17 +1,9 @@
-import Link from "@/components/link";
-import { DataTable } from "@/components/data-table";
 import type { Opened } from "@/components/detail-panel";
-import { EmptyState } from "@/components/empty-state";
 import { Part, RubricRows } from "@/components/lesson-panel";
-import { StatusChip } from "@/components/status-chip";
-import { SubjectDot } from "@/components/subject-tag";
 import type { Session } from "@/lib/auth";
 import { lessonView, type LessonView } from "@/lib/lesson-view";
-import { subjectLook, type Looks } from "@/lib/subject-looks";
 import type { MyLesson } from "@/lib/today-data";
 import { classWords } from "@/lib/voice-types";
-import { todayAt as dayAt } from "./waiting-work";
-import { subjectLabels } from "@/lib/timetable-grid";
 
 // My day, part one (CP-69; ADR 0213): the day's lessons as one grid in period order, each subject in its colour. A lesson's name opens what to
 // prepare on the right: what it is for, the activity's steps, the materials to get ready and, where the activity has one, the rubric. A part
@@ -93,57 +85,4 @@ export async function lessonPanel(me: Session, lessons: readonly MyLesson[], ope
     full: `/period/${l.session_id}`,
     tabs: [{ key: "prepare", label: "Prepare", body: view ? <Prep v={view} id={l.session_id} /> : <p>This lesson could not be read just now.</p> }],
   };
-}
-
-const STATE = { done: { state: "done", words: "Taught" }, not_done: { state: "late", words: "Not taught" }, moved: { state: "moved", words: "Moved" } } as const;
-
-/** The grid. `q`: the address's own words, kept in every link. */
-export async function MyLessons({ lessons, scope, open, q, looks, gradeName }: { lessons: readonly MyLesson[]; scope: "mine" | "school"; open: string | null; q: Record<string, string | undefined>; looks: Looks; gradeName: (g: string) => string }) {
-  if (!lessons.length) return <EmptyState next={{ href: "/timetable", label: "Open the timetable" }}>No lesson is planned for this day.</EmptyState>;
-  const labels = await subjectLabels();
-  const mixed = scope === "school" || new Set(lessons.map((l) => l.class.id)).size > 1;
-  const klass = (l: MyLesson) => classWords({ grade: l.class.grade, section: l.class.section, gradeName: gradeName(l.class.grade) });
-  const subject = (l: MyLesson) => (l.subject && labels.get(l.subject)) || l.name;
-  return (
-    <div data-my-lessons>
-      <DataTable
-        label="Lessons"
-        rows={lessons}
-        rowKey={(l) => l.session_id}
-        more={{ page: 1, href: () => dayAt(q) }}
-        limit={lessons.length}
-        wide
-        selected={(l) => l.session_id === open}
-        extras={{ attrs: (l) => ({ "data-lesson": l.session_id, "data-subject": subjectLook(looks, l.subject) }) }}
-        columns={[
-          { key: "time", label: "Time", width: "8.5rem", value: (l) => `${l.starts_at}${l.ends_at ? `–${l.ends_at}` : ""}`, cell: (l) => <span className="tabular-nums">{`${l.starts_at}${l.ends_at ? `–${l.ends_at}` : ""}`}</span> },
-          ...(mixed ? [{ key: "class", label: "Class", width: "10rem", value: klass }] : []),
-          { key: "subject", label: "Subject", width: "13rem", value: subject, cell: (l: MyLesson) => <SubjectDot look={subjectLook(looks, l.subject)} words={subject(l)} /> },
-          {
-            key: "lesson",
-            label: "Lesson",
-            value: (l) => l.activity?.name ?? l.name,
-            cell: (l) => (
-              <Link href={dayAt(q, { open: l.session_id === open ? undefined : `lesson:${l.session_id}` })} scroll={false} data-lesson-open="" aria-expanded={l.session_id === open} aria-controls={l.session_id === open ? "detail-panel" : undefined}>
-                {l.activity?.name ?? l.name}
-              </Link>
-            ),
-          },
-          { key: "state", label: "Taught", width: "9rem", status: true, value: (l) => (l.state in STATE ? STATE[l.state as keyof typeof STATE].words : null), cell: (l) => (l.state in STATE ? <StatusChip state={STATE[l.state as keyof typeof STATE].state} words={STATE[l.state as keyof typeof STATE].words} round /> : null) },
-          {
-            key: "next",
-            label: "Next",
-            width: "9rem",
-            keep: true,
-            value: () => "Open lesson",
-            cell: (l) => (
-              <Link href={`/period/${l.session_id}`} className="btn secondary" data-lesson-page="">
-                Open lesson
-              </Link>
-            ),
-          },
-        ]}
-      />
-    </div>
-  );
 }

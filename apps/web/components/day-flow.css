@@ -1,0 +1,51 @@
+/* My day as the day runs (ADR 0239): the steps strip, the timeline of lessons and the step blocks under it. Tokens only. */
+@layer components {
+  .b-flow { display: grid; grid-template-columns: repeat(var(--steps, 5), minmax(0, 1fr)); gap: var(--space-1); margin: var(--space-2) 0 var(--space-3); max-width: 44rem; list-style: none; padding: 0; }
+  .b-flow a { display: grid; gap: var(--space-1); color: var(--ink-muted); font-size: var(--text-caption); font-weight: 600; text-decoration: none; text-align: center; min-height: var(--tap); align-content: center; }
+  .b-flow a::before { content: ""; display: block; height: 5px; border-radius: var(--radius-pill); background: var(--line); }
+  .b-flow a[data-step="done"]::before { background: var(--state-ok); }
+  .b-flow a[data-step="now"] { color: var(--ink); }
+  .b-flow a[data-step="now"]::before { background: var(--action); }
+
+  .b-step { max-width: 44rem; }
+  .b-step-n { display: inline-grid; place-items: center; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: var(--action); color: var(--action-ink); font-size: var(--text-caption); font-weight: 700; margin-right: var(--space-1); vertical-align: 1px; }
+  .b-step-n[data-done] { background: var(--state-ok); }
+  .b-step-box { border: 1px solid var(--line); border-radius: var(--radius-card); padding: var(--space-3); background: var(--ground); }
+  .b-flow-line { margin: 0 0 var(--space-2); color: var(--ink-muted); }
+  .b-flow-row { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
+  .b-flow-checkin { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+  .b-flow-checkin .b-flow-line { flex: 1 1 100%; margin: 0; }
+  .b-flow-quiet { border: 0; background: none; color: var(--link); font: inherit; min-height: var(--tap); padding: 0 var(--space-1); }
+  .b-flow-done { display: flex; align-items: center; gap: var(--space-2); color: var(--state-ok); font-weight: 600; }
+
+  /* the day as a timeline: one card per lesson in period order, the subject's colour on its left edge, "Now" on the lesson running */
+  .b-tl { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); max-width: 44rem; }
+  .b-tl > li { display: grid; grid-template-columns: 3rem minmax(0, 1fr); gap: var(--space-2); align-items: start; }
+  .b-tl-t { font-variant-numeric: tabular-nums; color: var(--ink-muted); font-size: var(--text-secondary); padding-top: var(--space-2); display: grid; gap: var(--space-1); justify-items: start; }
+  .b-tl-now { background: var(--action); color: var(--action-ink); border-radius: var(--radius-small); font-size: var(--text-caption); font-weight: 700; padding: 0 var(--space-1); }
+  .b-tl-card { border: 1px solid var(--line); border-left: 4px solid var(--s, var(--line-control)); border-radius: var(--radius-card); padding: var(--space-2) var(--space-3); background: var(--ground); display: grid; gap: var(--space-1); min-width: 0; }
+  .b-tl > li[data-now] .b-tl-card { border-color: var(--action); border-left-color: var(--s, var(--action)); outline: 1px solid var(--action); outline-offset: -2px; }
+  .b-tl-end { font-size: var(--text-caption); color: var(--ink-faint); }
+  .b-tl-plan { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--tap); padding: 0 var(--space-2); border: 1px solid var(--line-control); border-radius: var(--radius-control); color: var(--ink); font-weight: 550; text-decoration: none; }
+  .b-row-note { display: block; font-size: var(--text-caption); color: var(--ink-faint); }
+  .b-tl > li[data-past] .b-tl-card { background: var(--surface); }
+  .b-tl-sub { font-size: var(--text-caption); font-weight: 650; color: var(--si, var(--ink-muted)); display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-2); align-items: center; }
+  .b-tl-name { font-weight: 600; font-size: var(--text-lead); line-height: var(--lh-lead); }
+  .b-tl-name a { color: var(--ink); }
+  .b-tl-acts { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
+
+  .b-told { list-style: none; margin: 0 0 var(--space-3); padding: 0; display: grid; gap: var(--space-2); }
+  .b-told li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-2); align-items: start; }
+  .b-told b { display: block; }
+  .b-told p { margin: 0; color: var(--ink-muted); font-size: var(--text-secondary); }
+  .b-counts { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0 0 var(--space-2); }
+
+  .b-rows { list-style: none; margin: 0; padding: 0; width: 100%; }
+  .b-rows > li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--space-2); align-items: center; padding: var(--space-2) 0; border-bottom: 1px solid var(--line); min-height: var(--tap); }
+  .b-rows > li:last-child { border-bottom: 0; }
+  .b-rows .b-row-main { min-width: 0; }
+  .b-rows .b-row-main b { display: block; }
+  .b-rows .b-row-main span { color: var(--ink-muted); font-size: var(--text-secondary); }
+  .b-rows .b-row-due { font-size: var(--text-secondary); font-weight: 650; white-space: nowrap; }
+  .b-rows .b-row-due[data-late] { color: var(--state-late); }
+}
