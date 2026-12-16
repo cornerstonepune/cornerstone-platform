@@ -1,6 +1,13 @@
 # HANDOFF
-**Updated:** 2026-12-16 · **By:** child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
+**Updated:** 2026-12-17 · **By:** screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
+
+## 17 Dec 2026: screen audit, batch 1 (branch plan/screen-audit-b1)
+- Live crawl of 86 page kinds as owner + See as parent; findings in /mnt/project-files/screen-audit/.
+- Fixed: browser tab named after the page's heading (was "Cornerstone · Assessment" everywhere); ticket dialog puts answer + close
+  above level/type/story; /make dropped the classless row that linked to /make/null; My day Assess step lists only what can be made
+  (one line names subjects with no question bank), the day said once; Attendance Take scrolls to the opened register; parent Fees
+  says "No fees for this year yet" instead of "All paid" when nothing was raised.
 
 ## 16 Dec 2026: shapes-live puts its own seed rows on live (follow-up to PR 1637)
 - Deploy runs only `engine load --settings`, which never adds a skill: live had 0 of the 23 sets after 1637. shapes-live --apply now

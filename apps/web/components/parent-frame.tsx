@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
+import { DocTitle } from "@/components/frame/doc-title";
 import { BrandMark } from "@/components/brand-mark";
 import Link from "@/components/link";
 import { Notice } from "@/components/parts";
@@ -56,6 +57,9 @@ export async function ParentFrame({
         </div>
       </header>
       <main className="mx-auto max-w-240 px-[var(--space-3)] pt-[var(--space-4)] pb-[var(--space-7)]">
+        <Suspense fallback={null}>
+          <DocTitle />
+        </Suspense>
         {me.viewer ? (
           <div className="mb-[var(--space-4)] grid gap-[var(--space-2)]">
             <Notice tone="bamboo">You are seeing {me.first}&apos;s page as they see it. Nothing here can be changed.</Notice>

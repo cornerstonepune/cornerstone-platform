@@ -64,7 +64,8 @@ export default async function MyDay({ searchParams }: { searchParams: Promise<Re
   const list = lessons.ok ? lessons.value.lessons : [];
   const scope = lessons.ok ? lessons.value.scope : "mine";
   const waitingCount = cards.length;
-  const stage = [dayWords(day), scope === "school" || school ? "every class" : ""].filter(Boolean).join(" · ");
+  // the day itself is said once, by the day switch beside the title (17 Dec audit: it was said twice)
+  const stage = scope === "school" || school ? "Every class" : "";
   // the day as it runs (ADR 0239): the steps around the lessons are today's alone; another day is its lessons
   const labels = await subjectLabels();
   const flow = show === "lessons" && day === today && lessons.ok ? await dayFlow(me, list, looks, names.name) : null;

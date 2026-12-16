@@ -221,12 +221,16 @@ export function ParentsStep({ n, tickets, now }: { n: number; tickets: Ticket[] 
 /** One line per class and subject she teaches today: maths opens the class's home assessments for the week (real: made per child
  *  from their own map); a subject whose question bank is not built yet says so and offers nothing. */
 export function AssessStep({ n, lines }: { n: number; lines: { key: string; subject: string; look: ReturnType<typeof subjectLook>; klass: string; topic: string; href: string | null }[] }) {
+  // only what can be made today gets a row; subjects with no question bank yet are named once, on one quiet line (17 Dec audit: 16 rows
+  // of "nothing to make yet" buried the one Make button)
+  const ready = lines.filter((a) => a.href);
+  const notYet = [...new Set(lines.filter((a) => !a.href).map((a) => a.subject))];
   return (
     <Section id="step-assess" label="Assess what you taught" title={<StepTitle n={n} words="Assess what you taught" />} why="Home assessments are made per child from what they need next.">
       <Card className="b-step" data-step-part="assess">
         {!lines.length ? <p className="b-muted">Nothing taught today to assess.</p> : null}
         <ul className="b-rows">
-          {lines.map((a) => (
+          {ready.map((a) => (
             <li key={a.key} data-assess-line={a.key}>
               <Icon name="assessment" size={20} />
               <span className="b-row-main" data-subject={a.look}>
@@ -247,6 +251,7 @@ export function AssessStep({ n, lines }: { n: number; lines: { key: string; subj
             </li>
           ))}
         </ul>
+        {notYet.length ? <p className="b-muted" data-assess-later>No question bank yet for {notYet.join(", ")}.</p> : null}
       </Card>
     </Section>
   );

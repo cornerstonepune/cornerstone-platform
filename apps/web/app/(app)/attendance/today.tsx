@@ -186,12 +186,12 @@ async function officeView(days: ClassDay[], gate: Map<string, { in: number; abse
             )
               .filter(([, , rows]) => rows.length)
               .map(([key, words, rows]) => ({ key, open: true, rows: [...rows], head: <h3 className="b-grp-h" data-group={key}>{words} <span className="b-count">{rows.length}</span></h3> }))}
-            actions={(d) => (d.id === day?.id ? <Link href={at({ class: undefined })} className="btn secondary">Close</Link> : <ActionLink kind="take" small href={at({ class: d.id })}>{taken(d) ? "Change" : "Take"}</ActionLink>)}
+            actions={(d) => (d.id === day?.id ? <Link href={at({ class: undefined })} className="btn secondary">Close</Link> : <ActionLink kind="take" small href={`${at({ class: d.id })}#register`}>{taken(d) ? "Change" : "Take"}</ActionLink>)}
             actionsWidth="8rem"
             tableClass="words"
             wide
             // the register opens in place, under its class's row (ADR 0213: no page jump)
-            extras={{ expand: (d) => (d.id === day?.id ? <div aria-label={`${d.name} register`} className="grid gap-[var(--space-2)] py-[var(--space-2)]"><h3>{d.name} register</h3><p>{d.takenAt ? <>Register taken at {d.takenAt} by <EntityLink kind="staff" id={d.takenById}>{d.takenBy}</EntityLink>.</> : "Register not taken yet."}</p>{marks(d, d.id, on)}</div> : null) }}
+            extras={{ expand: (d) => (d.id === day?.id ? <div id="register" aria-label={`${d.name} register`} className="scroll-mt-[var(--space-4)] grid gap-[var(--space-2)] py-[var(--space-2)]"><h3>{d.name} register</h3><p>{d.takenAt ? <>Register taken at {d.takenAt} by <EntityLink kind="staff" id={d.takenById}>{d.takenBy}</EntityLink>.</> : "Register not taken yet."}</p>{marks(d, d.id, on)}</div> : null) }}
           />
         ) : (
           <EmptyState>No class has a child on its roll this day.</EmptyState>

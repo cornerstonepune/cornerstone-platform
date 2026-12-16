@@ -4,7 +4,7 @@ import "./globals.css";
 // Inter for every word and Geist for every number (ADR 0153), self-hosted from public/fonts and declared in globals.css:
 // no page asks a font host for anything.
 export const metadata: Metadata = {
-  title: "Cornerstone · Assessment",
+  title: "Cornerstone",
   description: "Every child's worksheet, read and answered with the next one.",
 };
 
