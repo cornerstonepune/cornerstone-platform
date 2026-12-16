@@ -5,6 +5,7 @@
 // a parent sees, by way. Keeping it makes a draft; the test and the approval are on the draft's row below.
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
+import { Card } from "@/components/cards";
 import { Notice } from "@/components/parts";
 import { ActionButton } from "@/components/ui/action";
 import { Button } from "@/components/ui/button";
@@ -176,7 +177,7 @@ export function Composer({ choices, number }: { choices: Choices; number: string
             </Button>
           ))}
         </div>
-        <div role="tabpanel" aria-label={`${view} preview`} className="rounded-[var(--radius-card)] border border-[var(--line)] bg-[var(--surface)] p-[var(--space-3)] text-[length:var(--text-body)]">
+        <Card role="tabpanel" aria-label={`${view} preview`} className="text-[length:var(--text-body)]">
           {view === "whatsapp" ? (
             <>
               <p className="m-0 mb-[var(--space-2)] text-center text-[length:var(--text-label)] text-[var(--ink-muted)]">{number}</p>
@@ -201,7 +202,7 @@ export function Composer({ choices, number }: { choices: Choices; number: string
               <p className="m-0 whitespace-pre-line">{body || "Your message"}</p>
             </>
           )}
-        </div>
+        </Card>
         {said ? <Notice tone={said.ok ? "neem" : "terracotta"} alert={!said.ok}>{said.said}</Notice> : null}
         <div>
           <ActionButton kind="make" primary type="submit" disabled={busy || !ways.length || Boolean(waOver)}>
@@ -235,9 +236,9 @@ function Pick({ on, toggle, label, n, radio }: { on: boolean; toggle: () => void
 
 function Fact({ n, words }: { n: number | undefined; words: string }) {
   return (
-    <div className="rounded-[var(--radius-card)] border border-[var(--line)] p-[var(--space-2)]">
+    <Card compact>
       <dd className="m-0 text-[length:var(--text-figure)] font-semibold tabular-nums">{n === undefined ? "…" : n.toLocaleString("en-IN")}</dd>
       <dt className="text-[length:var(--text-label)] text-[var(--ink-muted)]">{words}</dt>
-    </div>
+    </Card>
   );
 }

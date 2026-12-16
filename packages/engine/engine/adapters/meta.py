@@ -56,8 +56,8 @@ class Meta:
     @classmethod
     def from_env(cls, env: Mapping[str, str] | None = None) -> "Meta":
         env = os.environ if env is None else env
-        v = [(env.get(n) or "").strip() or None for n in ENV]
-        return cls(*v)
+        token, waba, phone, app = ((env.get(n) or "").strip() or None for n in ENV)
+        return cls(token=token, waba=waba, phone=phone, app=app)
 
     @property
     def configured(self) -> bool:

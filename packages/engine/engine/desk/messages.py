@@ -65,12 +65,13 @@ def to_html(md: str) -> str:
 
     for line in md.strip().splitlines():
         b, n = _BULLET.match(line), _NUMBER.match(line)
-        if b or n:
+        hit = b or n
+        if hit:
             k = "ul" if b else "ol"
             if para or (items and kind != k):
                 flush()
             kind = k
-            items.append((b or n).group(1))
+            items.append(hit.group(1))
         elif not line.strip():
             flush()
         else:
