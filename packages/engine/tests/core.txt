@@ -176,3 +176,7 @@ tests/test_ticket_doors.py::test_every_level_move_in_the_story_says_the_level_it
 tests/test_ticket_doors.py::test_an_edit_in_setup_lands_in_the_change_log_with_who_and_why
 tests/test_documents.py::test_someone_without_the_right_cannot_add_change_or_remove
 tests/test_documents.py::test_a_document_kept_to_roles_opens_only_for_them_and_the_keepers
+
+# 16. What adults see a child do (ADR 0240): red words stay with those who mind the class; a stranger can neither write nor read
+tests/test_observations.py::test_red_words_stay_with_those_who_mind_the_class_and_open_a_follow_up
+tests/test_observations.py::test_someone_who_cannot_see_the_child_cannot_write_or_read

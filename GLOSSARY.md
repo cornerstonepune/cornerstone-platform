@@ -136,3 +136,5 @@ _Domain terms, one line each. Agents use these words exactly in code, tickets an
 | Care tab | a child's tab with what the joining form said: allergies first, emergency contacts, then each part; each look is logged | the child's notes |
 | document | a file the school keeps for its staff in Setup › Documents (ADR 0235): a fee structure, a policy, a form; with a title, category, academic year, its versions and who opens it (all staff unless it names roles) | a parent's or a child's file (a claim screenshot, a scan) |
 | version (of a document) | one file of a document, never changed; a new file is the next version and the older ones stay | a curriculum version |
+| observation | a short note an adult writes about what they saw a child do, tagged to one area (and theme) and coloured green (strength), amber (watching) or red (needed an adult that day); never changed, only replaced or withdrawn (ADR 0240) | an activity observation (a kindergarten activity's level per child), a parent note |
+| pattern | three or more observations of a child with the same area, theme and colour, on two or more days within six weeks; red never makes one (ADR 0240) | a single note |

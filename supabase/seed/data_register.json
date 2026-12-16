@@ -98,6 +98,14 @@
       "tables": ["public.activity_observation", "pii.educator_note", "pii.note_claim"]
     },
     {
+      "code": "what_adults_saw",
+      "what": "Short notes the school's adults (class, sports, arts and other educators) write about what they saw your child do, each tagged to one area such as independence or empathy and marked as a strength, something to watch, or something that needed an adult that day.",
+      "why": "So the school notices what your child does again and again, builds on strengths early, and acts the same day when a child needs an adult. A note is never changed: a correction is kept as a new note beside it.",
+      "how_long": "While your child is at the school. How long after they leave is for the school to decide.",
+      "who_sees": "Your child's educators and the school's coordinator. A note that needed an adult is seen only by its writer and the people who look after the class. Single notes are never sent to you.",
+      "tables": ["pii.observation"]
+    },
+    {
       "code": "reports",
       "what": "The reports written for you about your child, and who approved them.",
       "why": "So what reaches you has been read and approved by two people at the school.",

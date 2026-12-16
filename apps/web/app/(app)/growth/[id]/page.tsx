@@ -6,9 +6,7 @@ import { Notice, Panel } from "@/components/parts";
 import { Screen } from "@/components/app-frame";
 import { EmptyState } from "@/components/empty-state";
 import { StatTiles, type Stat } from "@/components/stat-tile";
-import { Timeline } from "@/components/timeline";
 import { ActionButton, ActionLink } from "@/components/ui/action";
-import { historyOf } from "@/lib/children-peek";
 import { ChildTabs, childTab, StateWords } from "./tabs";
 import { ChildDays, attendanceOf } from "./days";
 import { requireStaff } from "@/lib/auth";
@@ -34,6 +32,7 @@ import { GradeClassPanel } from "./grade-class";
 import { reportOf, reportWords } from "@/lib/queries-reports";
 import { paperScreensOf } from "@/lib/queries-assessment-extras";
 import { needRight } from "@/lib/rights";
+import { ObservationsPanel } from "./observations-panel";
 
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | undefined>> };
 const MACHINE = ["correct", "wrong", "blank"];
@@ -95,7 +94,7 @@ export default async function ChildPage({ params, searchParams }: Props) {
   });
   const tab = childTab(q.tab);
   const who = <EntityLink kind="child" id={id}>{child.first_name}</EntityLink>;
-  const [days, notes] = await deadline(Promise.all([attendanceOf(id), tab === "notes" ? historyOf(id, 40) : Promise.resolve([])]));
+  const days = await deadline(attendanceOf(id));
   const here = days.filter((d) => d.status === "present").length;
   const away = days.filter((d) => d.status !== "present").length;
   const pct = here + away ? Math.round((100 * here) / (here + away)) : null;
@@ -232,10 +231,7 @@ export default async function ChildPage({ params, searchParams }: Props) {
         <TheirPapers childId={id} sheets={sheets} screens={screens} failed={papers.length - read.length} staff={staffNames} />
       </div>
     ) : tab === "notes" ? (
-      <section aria-label="Notes" className="max-w-4xl">
-        <h2 className="mb-2 text-[length:var(--text-title-section)]">Everything seen, newest first</h2>
-        {notes.length === 0 ? <EmptyState>Nothing seen yet for this child.</EmptyState> : <Timeline entries={notes.map((e) => ({ kind: e.kind, title: e.title, line: e.line, when: e.when, more: e.more }))} />}
-      </section>
+      <ObservationsPanel id={id} name={child.first_name} show={q.show} />
     ) : tab === "attendance" ? (
       <ChildDays days={days} />
     ) : tab === "class" ? (
