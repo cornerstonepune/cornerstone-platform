@@ -79,3 +79,37 @@ def due(
                 left -= room
         day += dt.timedelta(days=1)
     raise ValueError("the school's hours leave no time to count")
+
+
+def open_minutes(
+    start: dt.datetime,
+    end: dt.datetime,
+    clock: str,
+    hours: Mapping[str, Any] | None,
+    closed_days: Collection[dt.date],
+    zone: str,
+) -> float:
+    """The minutes from `start` to `end` (both timezone-aware) that count on `clock`: 'always' → every minute; 'school'
+    → only those inside `hours` on a day not in `closed_days` (so a night, a weekend or a holiday adds none). `end`
+    before `start` → 0. An unknown clock → ValueError."""
+    if start.tzinfo is None or end.tzinfo is None:
+        raise ValueError("a moment needs its time zone")
+    if clock not in CLOCKS:
+        raise ValueError("a clock is 'school' or 'always'")
+    if end <= start:
+        return 0.0
+    if clock == "always":
+        return (end - start).total_seconds() / 60
+    here = ZoneInfo(zone)
+    a, b = start.astimezone(here), end.astimezone(here)
+    opens, closes, _ = _opening(hours)
+    total = 0.0
+    day = a.date()
+    while day <= b.date():
+        if is_open(day, hours, closed_days):
+            lo = max(a, dt.datetime.combine(day, opens, here))
+            hi = min(b, dt.datetime.combine(day, closes, here))
+            if hi > lo:
+                total += (hi - lo).total_seconds() / 60
+        day += dt.timedelta(days=1)
+    return total

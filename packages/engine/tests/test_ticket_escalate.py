@@ -571,3 +571,56 @@ def test_the_engines_own_database_role_can_open_reply_escalate_and_close(school)
             c.execute("update ticket_event set actor = 'x'")
     finally:
         c.execute("reset role")
+
+
+@needs_db
+def test_a_forgotten_ticket_stops_reminding_after_its_levels_last_reminder(school):
+    t = open_ticket(school, 5001, ["grievance"])  # level 4: every 30 minutes, at most 4 reminders (ADR 0246)
+    done, mail = tick(school, t["reply_due"] + dt.timedelta(minutes=95))
+    assert [s[0] for s in steps(school, t["id"])] == [1, 2, 3, 4] and len(mail.sent) == 1
+    for hours in (3, 9, 48):
+        done, mail = tick(school, t["reply_due"] + dt.timedelta(hours=hours))
+        assert done["escalated"] == 0 and mail.sent == []  # no fifth reminder, however late
+    assert len(steps(school, t["id"])) == 4
+
+
+@needs_db
+def test_a_school_hours_ticket_is_not_reminded_at_night_and_stops_at_its_last_reminder(school):
+    from zoneinfo import ZoneInfo
+
+    here = ZoneInfo(tickets.zone(school["c"], school["tenant"]))
+    thursday = dt.datetime(2027, 1, 7, 8, 0, tzinfo=here)
+    t = open_ticket(
+        school, 5002, ["transport"], at=thursday
+    )  # level 2: school clock, every 4 h, at most 2 reminders
+    due = t["reply_due"]
+    assert due == dt.datetime(2027, 1, 7, 18, 0, tzinfo=here)  # 600 school minutes: Thursday 08:00 to 18:00
+    tick(school, due + dt.timedelta(minutes=1))
+    assert [s[0] for s in steps(school, t["id"])] == [1]
+    done, mail = tick(
+        school, dt.datetime(2027, 1, 8, 7, 59, tzinfo=here)
+    )  # 14 hours later, all of them night
+    assert done["escalated"] == 0 and mail.sent == []
+    tick(school, dt.datetime(2027, 1, 8, 11, 59, tzinfo=here))  # 3 h 59 min of school time late
+    assert [s[0] for s in steps(school, t["id"])] == [1]
+    done, _ = tick(
+        school, dt.datetime(2027, 1, 8, 12, 0, tzinfo=here)
+    )  # 4 h of school time: the second reminder
+    assert done["escalated"] == 1 and [s[0] for s in steps(school, t["id"])] == [1, 2]
+    done, mail = tick(school, dt.datetime(2027, 1, 12, 17, 0, tzinfo=here))  # days later: no third
+    assert done["escalated"] == 0 and mail.sent == []
+
+
+def test_open_minutes_count_only_school_hours():
+    from engine.desk import clock
+
+    zone = "Asia/Kolkata"
+    here = __import__("zoneinfo").ZoneInfo(zone)
+    hours = {"start": "08:00", "end": "18:00", "weekdays": [1, 2, 3, 4, 5]}
+    fri_5pm = dt.datetime(2027, 1, 8, 17, 0, tzinfo=here)
+    mon_9am = dt.datetime(2027, 1, 11, 9, 0, tzinfo=here)
+    assert (
+        clock.open_minutes(fri_5pm, mon_9am, "school", hours, set(), zone) == 120
+    )  # 1 h Friday + 1 h Monday
+    assert clock.open_minutes(fri_5pm, mon_9am, "always", hours, set(), zone) == 64 * 60
+    assert clock.open_minutes(mon_9am, fri_5pm, "school", hours, set(), zone) == 0

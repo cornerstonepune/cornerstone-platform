@@ -1,6 +1,12 @@
 # HANDOFF
-**Updated:** 2026-12-16 · **By:** child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
+**Updated:** 2026-12-17 · **By:** screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
+
+## 17 Dec 2026: ticket reminders stop and keep school hours (ADR 0246, branch claude/project-thread-yzndw8)
+- Cause of Nimish's "Level 2 parent ticket waiting" emails: 4 unclosed test chats, Level 2 repeated every 4 h for ever.
+- Migration 20270429100000_ticket_max_reminders: ticket_level.max_reminders (Urgent 4, High 3, Normal 2, Low 1); engine counts
+  a school-hours level's lateness in school minutes (clock.open_minutes). Setup › Tickets shows and edits it.
+- Next in this thread: every-screen audit as each role (findings in /mnt/project-files/screen-audit/).
 
 ## 16 Dec 2026: shapes-live puts its own seed rows on live (follow-up to PR 1637)
 - Deploy runs only `engine load --settings`, which never adds a skill: live had 0 of the 23 sets after 1637. shapes-live --apply now

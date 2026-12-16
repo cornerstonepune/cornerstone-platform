@@ -73,7 +73,7 @@ export function LevelEditor({ level, roles }: { level: Level; roles: RoleChoice[
   const [busy, go] = useTransition();
   const [said, setSaid] = useState<Saved | null>(null);
   const [reason, setReason] = useState("");
-  const [f, setF] = useState({ label: level.label, reply: String(level.reply_minutes), clock: level.clock as string, owner: level.owner_role ?? "", tell: level.escalate_roles, repeat: level.repeat_minutes == null ? "" : String(level.repeat_minutes), close: level.auto_close_days == null ? "" : String(level.auto_close_days) });
+  const [f, setF] = useState({ label: level.label, reply: String(level.reply_minutes), clock: level.clock as string, owner: level.owner_role ?? "", tell: level.escalate_roles, repeat: level.repeat_minutes == null ? "" : String(level.repeat_minutes), most: String(level.max_reminders), close: level.auto_close_days == null ? "" : String(level.auto_close_days) });
   const name = (c: string) => roles.find((r) => r.code === c)?.label ?? c;
   const who = (c: string[]) => (c.length ? c.map(name).join(", ") : "nobody");
   const changes = [
@@ -83,11 +83,12 @@ export function LevelEditor({ level, roles }: { level: Level; roles: RoleChoice[
     ...(f.owner !== (level.owner_role ?? "") ? [`Owner ${level.owner_role ? name(level.owner_role) : "class educators"} becomes ${f.owner ? name(f.owner) : "class educators"}`] : []),
     ...([...f.tell].sort().join() !== [...level.escalate_roles].sort().join() ? [`Told when late: ${who(level.escalate_roles)} becomes ${who(f.tell)}`] : []),
     ...(toNum(f.repeat) !== level.repeat_minutes ? [`Repeat every ${level.repeat_minutes ? mins(level.repeat_minutes) : "never"} becomes ${f.repeat ? mins(Number(f.repeat)) : "never"}`] : []),
+    ...(Number(f.most) !== level.max_reminders ? [`Reminders at most ${level.max_reminders} becomes ${f.most}`] : []),
     ...(toNum(f.close) !== level.auto_close_days ? [`Closes itself after ${level.auto_close_days ? `${level.auto_close_days} days` : "never"} becomes ${f.close ? `${f.close} days` : "never"}`] : []),
   ];
   const save = () =>
     go(async () => {
-      const r = await saveLevel({ level: level.level, label: f.label, reply_minutes: Number(f.reply), clock: f.clock, owner_role: f.owner || null, escalate_roles: f.tell, repeat_minutes: toNum(f.repeat), auto_close_days: toNum(f.close), reason });
+      const r = await saveLevel({ level: level.level, label: f.label, reply_minutes: Number(f.reply), clock: f.clock, owner_role: f.owner || null, escalate_roles: f.tell, repeat_minutes: toNum(f.repeat), max_reminders: Number(f.most), auto_close_days: toNum(f.close), reason });
       setSaid(r);
       if (r.ok) {
         setOpen(false);
@@ -142,6 +143,10 @@ export function LevelEditor({ level, roles }: { level: Level; roles: RoleChoice[
         <label className={LABEL}>
           Repeat every (minutes; empty: never)
           <input name="repeat_minutes" inputMode="numeric" value={f.repeat} onChange={(e) => setF({ ...f, repeat: e.target.value })} className={FIELD} />
+        </label>
+        <label className={LABEL}>
+          Reminders at most (then it stops; counted in school hours on a school-hours level)
+          <input name="max_reminders" inputMode="numeric" value={f.most} onChange={(e) => setF({ ...f, most: e.target.value })} className={FIELD} />
         </label>
         <label className={LABEL}>
           Closes itself after (days; empty: never)

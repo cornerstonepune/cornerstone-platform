@@ -6,7 +6,9 @@ hand (`engine desk tick`):
 
 1. Prices the open tickets that have no deadline yet (`tickets.price_open`).
 2. For every open ticket nobody has replied to and whose `reply_due` has passed, works out the step it is at:
-   1 + floor((now - reply_due) / repeat_minutes) (a level with no repeat has step 1 only). Each step not yet in the
+   1 + floor(late / repeat_minutes), never past the level's `max_reminders` (a level with no repeat has step 1 only;
+   ADR 0246). `late` counts on the level's own clock: on a 'school' level a night, a weekend or a holiday adds no
+   minutes, so nobody is reminded at 2 a.m. and a forgotten ticket stops reminding after its last step. Each step not yet in the
    ticket's story is recorded once ('escalated', unique per ticket and step), so a second tick the same minute does
    nothing. Only the step the ticket is at now is emailed (to the staff who hold the level's escalation roles and its
    owner role today, through the logged door `pii.ticket_alert_emails`); a step passed while the engine was off is
@@ -24,11 +26,12 @@ import logging
 from collections.abc import Mapping
 from typing import Any, Protocol
 from urllib.parse import urlsplit
+from zoneinfo import ZoneInfo
 
 import psycopg
 
-from engine.core import db
-from engine.desk import alerts, tickets
+from engine.core import db, settings
+from engine.desk import alerts, clock, tickets
 
 log = logging.getLogger("engine.desk.tick")
 SITE_ENV = "TICKET_SITE_URL"  # https://<site>: where the link in an alert opens
@@ -95,8 +98,20 @@ def _recipients(conn: db.Conn, tenant: db.Id, roles: list[str]) -> list[str]:
     return [r["email"] for r in rows]
 
 
-def _steps(late_min: float, repeat: int | None) -> int:
-    return 1 if not repeat else 1 + int(late_min // repeat)
+def _steps(late_min: float, repeat: int | None, most: int | None = None) -> int:
+    """The step a ticket `late_min` minutes late is at: 1, then one more each `repeat` minutes, never past `most`."""
+    step = 1 if not repeat else 1 + int(late_min // repeat)
+    return min(step, most) if most else step
+
+
+def _late_on_clock(conn: db.Conn, tenant: db.Id, t: dict[str, Any], now: dt.datetime) -> float:
+    """Minutes late that count for a reminder: on a 'school' level only school minutes (ADR 0246)."""
+    if t.get("clock") != "school":
+        return (now - t["reply_due"]).total_seconds() / 60
+    here = tickets.zone(conn, tenant)
+    hours = settings.config(conn, "tickets.school_hours", None, tenant)
+    shut = tickets.closed_days(conn, tenant, t["reply_due"].astimezone(ZoneInfo(here)).date())
+    return clock.open_minutes(t["reply_due"], now, "school", hours, shut, here)
 
 
 def _escalate(
@@ -111,7 +126,7 @@ def _escalate(
     """One late ticket: records each step of its current deadline it is at and has not recorded; emails the current
     one → emails sent. Steps count per deadline: after a reply and a new wait, reminders start again from step 1."""
     late_min = (now - t["reply_due"]).total_seconds() / 60
-    now_step = _steps(late_min, t["repeat_minutes"])
+    now_step = _steps(_late_on_clock(conn, tenant, t, now), t["repeat_minutes"], t.get("max_reminders"))
     have = {
         r["step"]
         for r in conn.execute(
@@ -160,7 +175,7 @@ def tick(
     priced = tickets.price_open(conn, tenant)
     late = conn.execute(
         "select t.id, t.level, t.class_label, t.reply_due, ty.label as type_label, l.label as level_label,"
-        " l.owner_role, l.escalate_roles, l.repeat_minutes"
+        " l.owner_role, l.escalate_roles, l.repeat_minutes, l.max_reminders, l.clock"
         " from ticket t join ticket_level l on l.tenant_id = t.tenant_id and l.level = t.level"
         " left join ticket_type ty on ty.tenant_id = t.tenant_id and ty.code = t.type_code"
         " where t.tenant_id = %s and t.state = 'open' and t.replied_at is null and t.reply_due <= %s"

@@ -3,12 +3,12 @@ import { sql } from "@/lib/db";
 import { staffList } from "@/lib/queries";
 import { school } from "@/lib/queries-coordinator";
 
-export type Level = { level: number; label: string; reply_minutes: number; clock: "school" | "always"; owner_role: string | null; escalate_roles: string[]; repeat_minutes: number | null; auto_close_days: number | null };
+export type Level = { level: number; label: string; reply_minutes: number; clock: "school" | "always"; owner_role: string | null; escalate_roles: string[]; repeat_minutes: number | null; max_reminders: number; auto_close_days: number | null };
 export type TType = { code: string; group_label: string; label: string; level: number; active: boolean; ord: number };
 export type RoleChoice = { code: string; label: string };
 
 export async function levels(): Promise<Level[]> {
-  return sql<Level[]>`select level, label, reply_minutes, clock, owner_role, escalate_roles, repeat_minutes, auto_close_days from ticket_level where tenant_id = ${school()} order by level desc`;
+  return sql<Level[]>`select level, label, reply_minutes, clock, owner_role, escalate_roles, repeat_minutes, max_reminders, auto_close_days from ticket_level where tenant_id = ${school()} order by level desc`;
 }
 export async function types(): Promise<TType[]> {
   return sql<TType[]>`select code, group_label, label, level, active, ord from ticket_type where tenant_id = ${school()} order by ord, code`;
