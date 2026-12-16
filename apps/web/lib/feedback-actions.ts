@@ -24,7 +24,7 @@ export async function submitNote(_: Said, form: FormData): Promise<Said> {
   const no = (words: string): Said => ({ ok: false, words, kept: { what, expected, where: String(form.get("where") ?? "") } });
   if (!what) return no("Please say what happened, or what you would like.");
   const { perHour, maxChars } = await limits();
-  // what they expected (ADR 0241) travels in the same words, under its own line, so the issue's shape does not change
+  // what they expected (ADR 0242) travels in the same words, under its own line, so the issue's shape does not change
   const words = expected ? `${what}\n\nI expected: ${expected}` : what;
   if (words.length > maxChars) return no(`Please keep it under ${maxChars} characters.`);
   const refused = refusal(words, from);

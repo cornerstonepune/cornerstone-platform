@@ -31,7 +31,7 @@ const mapCounts = (): Promise<Record<string, Measure> | null> =>
 // in the top bar, drawn as Help is: a drawing and a short word (the drawing alone on a phone); its name says the whole of it
 const BAR = "flex min-h-[var(--tap)] items-center gap-[var(--space-2)] whitespace-nowrap rounded-[var(--radius-control)] px-[var(--space-2)] text-[var(--bar-ink)] no-underline hover:bg-[var(--surface)] hover:text-[var(--ink)]";
 
-/** "Report a problem or suggest something", in the top bar of every signed-in page (ADR 0241; it was at the foot) (goals/feed_report_from_the_tool.yaml). It opens the form in a dialog
+/** "Report a problem or suggest something", in the top bar of every signed-in page (ADR 0242; it was at the foot) (goals/feed_report_from_the_tool.yaml). It opens the form in a dialog
  *  over the page it was pressed on and carries that page, of which the form keeps only the path with the ids taken out. The full page
  *  (/feedback) also lists the person's own reports. */
 export function ReportLink() {

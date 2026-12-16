@@ -1,9 +1,9 @@
-# ADR 0241: Staff report a problem from the top bar, with what they expected and a screenshot
+# ADR 0242: Staff report a problem from the top bar, with what they expected and a screenshot
 
 Status: accepted (Nimish, 16 Dec 2026: "i want us to add a bug reporting feature on the top; so that an educator or anyone else can
 just take a screenshot of issue, describe their expectation/error and share it with us which should create an issue in github; and
 then you as a system automatically pick it up, solve it and send me an update ... do this for both admissions and console")
-Goal: none — proved by apps/web/tests/u241-report-screenshot.spec.ts and apps/web/tests/u70-report-a-problem.spec.ts
+Goal: none — proved by apps/web/tests/u242-report-screenshot.spec.ts and apps/web/tests/u70-report-a-problem.spec.ts
 Screens: SO-ux-kit (the existing Report dialog, ADR 0187, with two more fields; shots in the project's staff-reports/ folder)
 
 ## Context

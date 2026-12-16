@@ -44,7 +44,7 @@ export async function saveNote(n: Omit<Note, "at">, reporter: string): Promise<s
   return row.id;
 }
 
-// A screenshot sent with a note (ADR 0241): kept here, never sent to GitHub (the repository is public and a screen of this
+// A screenshot sent with a note (ADR 0242): kept here, never sent to GitHub (the repository is public and a screen of this
 // site shows children's names). The issue says there is one and where School setup opens it.
 const SHOT_TYPES = ["image/png", "image/jpeg", "image/webp"];
 const SHOT_MAX = 3 * 1024 * 1024;

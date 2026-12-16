@@ -1,4 +1,4 @@
--- ADR 0241: a note from staff may carry one screenshot (Nimish, 16 Dec 2026: "an educator or anyone else can just take a
+-- ADR 0242: a note from staff may carry one screenshot (Nimish, 16 Dec 2026: "an educator or anyone else can just take a
 -- screenshot of issue, describe their expectation/error and share it with us which should create an issue in github").
 --
 -- The repository is public, so the picture never goes to GitHub: a screen of this site shows children's names, fees and

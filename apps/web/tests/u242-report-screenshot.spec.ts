@@ -1,5 +1,5 @@
 /**
- * U241 — Report a problem from the top bar with what the person expected and a screenshot (ADR 0241). Nimish, 16 Dec 2026: "an educator or
+ * U242 — Report a problem from the top bar with what the person expected and a screenshot (ADR 0242). Nimish, 16 Dec 2026: "an educator or
  * anyone else can just take a screenshot of issue, describe their expectation/error and share it with us which should create an issue in
  * github". The picture is kept in the database and opened only by School setup; the issue (a public repository) says where, never the picture.
  */

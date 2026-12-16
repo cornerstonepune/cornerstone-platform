@@ -1,7 +1,6 @@
 import { redirect } from "next/navigation";
 import Link from "@/components/link";
 import { Screen } from "@/components/app-frame";
-import { StatTiles } from "@/components/stat-tile";
 import { requireStaff } from "@/lib/auth";
 import { choices } from "@/lib/choices";
 import { decidable } from "@/lib/decides";
@@ -21,6 +20,9 @@ import { WhereItWent } from "./where-it-went";
 import { needRight } from "@/lib/rights";
 
 const HERE = "/children/assessments/upload";
+// what the engine said about a page, in a teacher's words
+const plain = (why?: string) =>
+  !why ? "That did not work. Try again." : /not a code the school printed/.test(why) ? `${why.replace(/: check the letters, or pick the child$/, "")}. Check the letters, or choose the child instead.` : why;
 type Props = { searchParams: Promise<Record<string, string | undefined>> };
 
 // Upload papers (ADR 0184, drawing SO-upload-papers): one drop zone for any number of files of any assessments, the pages that need a
@@ -49,43 +51,41 @@ export default async function UploadPapersPage({ searchParams }: Props) {
     <Screen
       stage="Assessments · papers"
       title="Upload papers"
-      purpose="Put in the scans of any assessments at once. Each page finds its child by its code."
+      purpose="Put in scanned answer sheets of any class. Each page finds its child by its printed code; if it can't, you name the child below."
       action={
         <Link href="/children/assessments" className="btn secondary">
-          Assessments
+          ← Back to assessments
         </Link>
       }
     >
-      <StatTiles
-        label="This week"
-        stats={[
-          { id: "files", line: "Files this week", n: u.files, icon: "upload", tone: "quiet" },
-          { id: "need", line: "Pages need you", n: need, icon: "to-confirm", tone: need ? "wait" : "quiet" },
-          { id: "check", line: "Answers to check", n: u.toCheck, icon: "late", tone: u.toCheck ? "wait" : "quiet" },
-        ]}
-      />
       <p>
         {u.files === 0
-          ? "No papers this week. Put some in below and each page finds its child."
-          : `${u.placedPages} of ${u.pages} pages are on their child\u2019s paper${u.capped ? " (the latest 200 readings)" : ""}.`}
+          ? "No papers put in this week yet."
+          : `This week: ${u.files} ${u.files === 1 ? "file" : "files"}, ${u.pages} pages. ${u.placedPages} found their child${need ? `, ${need} ${need === 1 ? "needs" : "need"} you to name the child` : ""}.`}
+        {u.toCheck ? (
+          <>
+            {" "}
+            <Link href="/children/assessments">{u.toCheck} answers wait for you to check</Link>.
+          </>
+        ) : null}
       </p>
       <section id="read-scan" aria-label="Put in papers" className="min-w-0">
-        <ReadSaid read={q.read} why={q.why} pages={q.pages} />
+        {q.place && q.read === "refused" ? null : <ReadSaid read={q.read} why={q.why} pages={q.pages} />}
         <UploadScans reading={u.reading} hint="Any assessments, classes and weeks together: PDFs, or photos (JPG, PNG, HEIC), one page per photo. Each page finds its child by the code printed on it." />
       </section>
       {/* one list a view (P6): the pages that need you, or where every page went; it opens on the first while any page waits */}
       <div role="group" aria-label="Show" data-segments="show" className="b-seg w-fit max-w-full min-w-0 overflow-x-auto">
         <Link href={at({ show: "needs", place: undefined, page: undefined })} aria-current={went ? undefined : "true"} data-seg="needs">
-          Needs you <b>{need}</b>
+          Pages to name <b>{need}</b>
         </Link>
         <Link href={at({ show: "went", place: undefined, page: undefined })} aria-current={went ? "true" : undefined} data-seg="went">
-          Where each page went <b>{u.rows.length}</b>
+          Pages filed <b>{u.rows.length}</b>
         </Link>
       </div>
       {went ? (
         <WhereItWent rows={u.rows} looks={looks} subjects={new Map(subjects.map((s) => [s.code, s.label]))} page={page} href={(p) => at({ page: p > 1 ? String(p) : undefined })} />
       ) : (
-        <NeedsYou waiting={u.waiting} offers={u.offers} from={HERE} place={q.place} page={page} at={(place, p) => at({ place, page: p && p > 1 ? String(p) : undefined })} />
+        <NeedsYou waiting={u.waiting} offers={u.offers} from={HERE} place={q.place} why={q.read === "refused" ? plain(q.why) : undefined} page={page} at={(place, p) => at({ place, page: p && p > 1 ? String(p) : undefined })} />
       )}
     </Screen>
   );

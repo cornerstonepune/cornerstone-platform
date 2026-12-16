@@ -2,7 +2,7 @@ import { requireStaff } from "@/lib/auth";
 import { shotOf } from "@/lib/feedback";
 import { requireRight } from "@/lib/rights";
 
-/** The screenshot sent with a note (ADR 0241): for School setup only, since it may show what the person's screen showed. The GitHub issue
+/** The screenshot sent with a note (ADR 0242): for School setup only, since it may show what the person's screen showed. The GitHub issue
  *  links here and never carries the picture. */
 export async function GET(_: Request, { params }: { params: Promise<{ id: string }> }): Promise<Response> {
   await requireStaff();

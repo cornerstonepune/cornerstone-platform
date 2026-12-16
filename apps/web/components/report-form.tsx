@@ -11,7 +11,7 @@ import { Icon } from "@/lib/icons";
 // came from, editable) and Send. A client component only so the words stay in the boxes when a note is refused; React empties a form once
 // its action has run, so each answer opens the form afresh (`key`) holding what came back. The page's own form knows the length limit; the
 // top bar's dialog (ADR 0187) does not ask the database for it, so the server's own check (`submitNote`) says when a note is too long. The
-// note's words are never kept with a child's name: the warning says so. The screenshot (ADR 0241) is chosen, pasted or captured, shrunk
+// note's words are never kept with a child's name: the warning says so. The screenshot (ADR 0242) is chosen, pasted or captured, shrunk
 // here to a JPEG and sent with the form; it is kept in the database and never goes to GitHub.
 
 const WIDEST = 1600;
