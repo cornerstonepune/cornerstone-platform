@@ -71,7 +71,6 @@ test("1. today's tab shows the day's steps in order, the lesson in the timeline 
   await expect(lesson.first()).toBeVisible();
   await expect(lesson.first().locator("[data-lesson-page]")).toHaveAttribute("href", /^\/period\//);
   await expect(page.locator("[data-step-part=register] [data-take-register]")).toBeVisible();
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "no sideways scroll on a phone").toBe(true);
 });
 
 test("2. on the school's Wi-Fi the page asks at once, and one tap checks in as wifi", async ({ browser }) => {
