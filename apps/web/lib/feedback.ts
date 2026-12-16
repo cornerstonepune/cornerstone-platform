@@ -4,6 +4,7 @@ import { secret as authSecret } from "./session-cookie";
 import { createIssue, FROM_THE_TOOL, toolIssues } from "./github";
 import { issueBody, issueTitle, KINDS, seenAs, type Note, type NoteKind, type HowOften, type Seen } from "./feedback-words";
 import { schoolZone } from "./school-clock";
+import { siteUrl } from "./site-url";
 
 // A note from staff, kept first and then sent to GitHub as one issue (goals/feed_report_from_the_tool.yaml). Kept
 // first, so a note is never lost: GitHub not connected leaves it `saved`, GitHub refusing leaves it `failed`, and each
@@ -43,6 +44,37 @@ export async function saveNote(n: Omit<Note, "at">, reporter: string): Promise<s
   return row.id;
 }
 
+// A screenshot sent with a note (ADR 0242): kept here, never sent to GitHub (the repository is public and a screen of this
+// site shows children's names). The issue says there is one and where School setup opens it.
+const SHOT_TYPES = ["image/png", "image/jpeg", "image/webp"];
+const SHOT_MAX = 3 * 1024 * 1024;
+
+/** Why a picture is refused, in words, or null. */
+export function shotRefusal(f: File): string | null {
+  if (!SHOT_TYPES.includes(f.type)) return "The screenshot must be a picture (PNG, JPEG or WebP).";
+  if (f.size > SHOT_MAX) return "The screenshot is too large. Please send a smaller one.";
+  return null;
+}
+
+export async function keepShot(note: string, f: File): Promise<void> {
+  const bytes = Buffer.from(await f.arrayBuffer());
+  await sql`
+    insert into staff_note_shot (note_id, tenant_id, type, bytes)
+    select ${note}, tenant_id, ${f.type}, ${bytes} from staff_note where id = ${note}`;
+}
+
+/** The screenshot of a note, for the route that opens it to School setup. */
+export async function shotOf(note: string): Promise<{ type: string; bytes: Buffer } | null> {
+  if (!/^[0-9a-f-]{36}$/i.test(note)) return null;
+  const [row] = await sql<{ type: string; bytes: Buffer }[]>`select type, bytes from staff_note_shot where note_id = ${note}`;
+  return row ?? null;
+}
+
+/** The line the issue carries when the note has a screenshot: where it is opened, never the picture. */
+export function shotLine(note: string): string {
+  return `**Screenshot:** sent with the note and kept in the console, for School setup only: ${siteUrl() ?? ""}/feedback/shot/${note}`;
+}
+
 type Row = {
   id: string;
   kind: NoteKind;
@@ -54,6 +86,7 @@ type Row = {
   classes: string;
   browser: string;
   created_at: Date;
+  has_shot: boolean;
 };
 
 /** Sends one note if no other try holds it: the claim and the check are one statement, so only one try wins. */
@@ -61,10 +94,12 @@ async function send(id: string): Promise<void> {
   const [n] = await sql<Row[]>`
     update staff_note set tried_at = now()
     where id = ${id} and status <> 'sent' and (tried_at is null or tried_at < now() - interval '1 minute')
-    returning id, kind, doing, happened, how_often, route, role, classes, browser, created_at`;
+    returning id, kind, doing, happened, how_often, route, role, classes, browser, created_at,
+      exists (select from staff_note_shot s where s.note_id = staff_note.id) as has_shot`;
   if (!n) return;
   const note: Note = { ...n, howOften: n.how_often, at: new Date(n.created_at) };
-  const made = await createIssue(issueTitle(note), issueBody(note, await schoolZone()), [FROM_THE_TOOL, KINDS[n.kind].label]);
+  const body = issueBody(note, await schoolZone()) + (n.has_shot ? `\n\n${shotLine(n.id)}` : "");
+  const made = await createIssue(issueTitle(note), body, [FROM_THE_TOOL, KINDS[n.kind].label]);
   if (typeof made === "object") {
     await sql`update staff_note set status = 'sent', issue_number = ${made.number} where id = ${id}`;
   } else if (made === "failed") {

@@ -17,6 +17,7 @@ export const OPEN_TO_STAFF: readonly string[] = ["/setup", "/setup/how-it-works"
 /** Addresses whose right is not their menu line's, longest prefix first wins as in `locate`. */
 const OWN: readonly (readonly [string, string])[] = [
   ["/setup/roles", "roles"], // its own right, beside School setup
+  ["/feedback/shot", "setup"], // a screenshot sent with a note may show anything on a screen (ADR 0242): School setup opens it
   ["/timetable/rules", "timetable"], // listed on Setup, read by every educator (u73 test 13); its save checks `timetable`
   // the school's records of people (ADR 0194: the console is the one list of children, families and staff): whoever keeps Families keeps the
   // staff list and the classes too, as the whole-school staff reach let them before. Moving a child stays School setup's (`mayUse`).
