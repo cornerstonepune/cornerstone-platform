@@ -97,12 +97,12 @@ EXPECTED = {
     + len(list(skill_spec.prompt_rows(SEED / "skills"))),  # and the skills' own (CP-54)
     # every setting is a config row: the numbers' file and the rest (CP-27: the numbers were the table threshold)
     "config": _seeded("config") + _seeded("thresholds"),
-    "skill": 155,  # 46 of maths and the 109 of English Grades 3 and 4 (E0): the maths  # fifteen + and − calculation skills (ADR 0034), eleven others, tally, equal groups, five × (M2a),
+    "skill": 178,  # +23 shape, time, data and length questions G1-G3 (ADR 0244, 0245); 46 of maths and the 109 of English Grades 3 and 4 (E0): the maths  # fifteen + and − calculation skills (ADR 0034), eleven others, tally, equal groups, five × (M2a),
     # multiplication's models (M2d1), four ÷ (M3a), division's models (M3c), mental multiplication and division (M4a),
     # estimating products and quotients (M4b1), equations with × and ÷ (M4b2), multiples and factors (M4c),
     # stories with × and ÷ (M4d1), and Achal's three Grade 2 skills made of kinds that are rows (SF1)
     # one row per skill and level (goals/b1-levels-are-rows.yaml), kept equal to the blob by its trigger (ADR 0087)
-    "skill_level": 614,  # 178 of maths, 436 of English (E0)
+    "skill_level": 706,  # +92 for those 23 skills (ADR 0244, 0245); 178 of maths, 436 of English (E0)
     "subject": 13,  # maths, English and the eleven the school teaches besides (CP-54 A1)
 }
 

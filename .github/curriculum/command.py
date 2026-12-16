@@ -1070,6 +1070,10 @@ RUNS = {
     # ADR 0224: each answered question to one objective by its own numbers and words (no call); dry first
     "retag_dry": {"spends": False, "commands": [["engine", "curriculum", "retag"]]},
     "retag_apply": {"spends": False, "commands": [["engine", "curriculum", "retag", "--apply", "--by", BY]]},
+    # the shape, time, data and length questions (ADR 0244, 0245): bank filled by code, type approved, levels confirmed,
+    # kinds linked to their objectives, in the dispatcher's name (Nimish, 16 Dec: "put it live"); no model, nothing spent
+    "shapes_dry": {"spends": False, "commands": [["engine", "curriculum", "shapes-live"]]},
+    "shapes_live": {"spends": False, "commands": [["engine", "curriculum", "shapes-live", "--apply", "--by", BY]]},
     # #1364: the checker's faults and the maker's picks of the last hours (reads only)
     "skill_why_lesson": {
         "spends": False,

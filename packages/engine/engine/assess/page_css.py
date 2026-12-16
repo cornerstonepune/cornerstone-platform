@@ -46,6 +46,10 @@ html, body { margin: 0; padding: 0; background: #fff; color: #111; font-family: 
 .textbox { border: 1px solid #999; border-radius: 1mm; min-height: 16mm; margin-top: 1.5mm; background: repeating-linear-gradient(#fff 0 7.5mm, #ddd 7.5mm 7.6mm); }
 .tick { display: inline-block; width: 6mm; height: 6mm; border: 1px solid #111; vertical-align: middle; margin-right: 2mm; }
 .tickopt { display: inline-flex; align-items: center; margin-right: 8mm; font-size: 10pt; }
+/* geometry pictures (shape_pictures): a row of drawings, each with its letter */
+.figrow { display: flex; flex-wrap: wrap; gap: 6mm; align-items: flex-end; margin: 1mm 0; }
+.figcell { text-align: center; } .figtag { font-size: 10pt; font-weight: 600; margin-top: 1mm; }
+.textbox.drawbox { display: inline-block; padding: 1mm; min-height: 0; background: none; border: 1px dashed #999; }
 /* column grid */
 .grid { display: inline-grid; grid-auto-rows: 10mm; gap: 0; border-collapse: collapse; }
 .grid .g { width: 8.4mm; height: 10mm; border: 1px solid #bbb; display: flex; align-items: center; justify-content: center; font-size: 14pt; margin: -0.5px; }

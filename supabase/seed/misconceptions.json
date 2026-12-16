@@ -1629,6 +1629,476 @@
       "external_ref": null,
       "skill_from": "row",
       "skill_code": "NUM.CNT.08"
+    },
+    {
+      "code": "M_GEO_VISIBLE_FACES",
+      "op": "any",
+      "name": "Counts only what can be seen",
+      "description": "Counts the faces, edges or corners in view and misses the hidden ones: a cube has 3 faces.",
+      "repair_hint": "Handle the real object or a cut-out and check by counting, folding or turning.",
+      "detectable_by": "answer_lookup",
+      "source": "packages/engine/engine/assess/geometry_kinds.py (Achal sir's level sheets, 16 Dec 2026)",
+      "external_ref": null
+    },
+    {
+      "code": "M_GEO_EDGE_VERTEX_SWAP",
+      "op": "any",
+      "name": "Mixes up edges and vertices",
+      "description": "Gives the number of edges when asked for vertices, or the other way round.",
+      "repair_hint": "Handle the real object or a cut-out and check by counting, folding or turning.",
+      "detectable_by": "answer_lookup",
+      "source": "packages/engine/engine/assess/geometry_kinds.py (Achal sir's level sheets, 16 Dec 2026)",
+      "external_ref": null
+    },
+    {
+      "code": "M_GEO_PRISM_PYRAMID",
+      "op": "any",
+      "name": "Mixes up prisms and pyramids",
+      "description": "Calls a prism a pyramid or a pyramid a prism.",
+      "repair_hint": "Handle the real object or a cut-out and check by counting, folding or turning.",
+      "detectable_by": "answer_lookup",
+      "source": "packages/engine/engine/assess/geometry_kinds.py (Achal sir's level sheets, 16 Dec 2026)",
+      "external_ref": null
+    },
+    {
+      "code": "M_GEO_PRISM_SIDE_NAME",
+      "op": "any",
+      "name": "Names a prism by a side face",
+      "description": "Names a prism by its rectangle sides instead of the shape of its ends.",
+      "repair_hint": "Handle the real object or a cut-out and check by counting, folding or turning.",
+      "detectable_by": "answer_lookup",
+      "source": "packages/engine/engine/assess/geometry_kinds.py (Achal sir's level sheets, 16 Dec 2026)",
+      "external_ref": null
+    },
+    {
+      "code": "M_GEO_2D_FOR_3D",
+      "op": "any",
+      "name": "Gives a flat shape's name to a solid",
+      "description": "Calls a sphere a circle, a cube a square, a cylinder a rectangle.",
+      "repair_hint": "Handle the real object or a cut-out and check by counting, folding or turning.",
+      "detectable_by": "answer_lookup",
+      "source": "packages/engine/engine/assess/geometry_kinds.py (Achal sir's level sheets, 16 Dec 2026)",
+      "external_ref": null
+    },
+    {
+      "code": "M_GEO_APEX_MISSED",
+      "op": "any",
+      "name": "Misses the top corner of a pyramid",
+      "description": "Counts only the base's corners: a square-based pyramid has 4 vertices.",
+      "repair_hint": "Handle the real object or a cut-out and check by counting, folding or turning.",
+      "detectable_by": "answer_lookup",
+      "source": "packages/engine/engine/assess/geometry_kinds.py (Achal sir's level sheets, 16 Dec 2026)",
+      "external_ref": null
+    },
+    {
+      "code": "M_GEO_PRISM_EDGES_ENDS",
+      "op": "any",
+      "name": "Counts only the ends' edges",
+      "description": "Counts the edges round the two ends and misses the ones joining them.",
+      "repair_hint": "Handle the real object or a cut-out and check by counting, folding or turning.",
+      "detectable_by": "answer_lookup",
+      "source": "packages/engine/engine/assess/geometry_kinds.py (Achal sir's level sheets, 16 Dec 2026)",
+      "external_ref": null
+    },
+    {
+      "code": "M_GEO_CURVED_FLAT",
+      "op": "any",
+      "name": "Mixes up curved and flat surfaces",
+      "description": "Says a cylinder or cone has no curved surface, or a cube has one.",
+      "repair_hint": "Handle the real object or a cut-out and check by counting, folding or turning.",
+      "detectable_by": "answer_lookup",
+      "source": "packages/engine/engine/assess/geometry_kinds.py (Achal sir's level sheets, 16 Dec 2026)",
+      "external_ref": null
+    },
+    {
+      "code": "M_GEO_FACE_SHAPE",
+      "op": "any",
+      "name": "Names the wrong shape for a face",
+      "description": "Says a rectangle face is a square, or a triangle face is a square.",
+      "repair_hint": "Handle the real object or a cut-out and check by counting, folding or turning.",
+      "detectable_by": "answer_lookup",
+      "source": "packages/engine/engine/assess/geometry_kinds.py (Achal sir's level sheets, 16 Dec 2026)",
+      "external_ref": null
+    },
+    {
+      "code": "M_GEO_SIX_SQUARES",
+      "op": "any",
+      "name": "Thinks any six squares make a cube",
+      "description": "Says a shape of six joined squares folds into a cube when two would overlap.",
+      "repair_hint": "Handle the real object or a cut-out and check by counting, folding or turning.",
+      "detectable_by": "answer_lookup",
+      "source": "packages/engine/engine/assess/geometry_kinds.py (Achal sir's level sheets, 16 Dec 2026)",
+      "external_ref": null
+    },
+    {
+      "code": "M_GEO_NET_SHAPE",
+      "op": "any",
+      "name": "Names the wrong solid for a net",
+      "description": "Mixes up the net of a prism and a pyramid, or a cylinder and a cone.",
+      "repair_hint": "Handle the real object or a cut-out and check by counting, folding or turning.",
+      "detectable_by": "answer_lookup",
+      "source": "packages/engine/engine/assess/geometry_kinds.py (Achal sir's level sheets, 16 Dec 2026)",
+      "external_ref": null
+    },
+    {
+      "code": "M_GEO_NET_COUNT",
+      "op": "any",
+      "name": "Does not match faces to the net",
+      "description": "Picks a net with the wrong number of faces for the solid.",
+      "repair_hint": "Handle the real object or a cut-out and check by counting, folding or turning.",
+      "detectable_by": "answer_lookup",
+      "source": "packages/engine/engine/assess/geometry_kinds.py (Achal sir's level sheets, 16 Dec 2026)",
+      "external_ref": null
+    },
+    {
+      "code": "M_SYM_VERTICAL_ONLY",
+      "op": "any",
+      "name": "Finds only the up-down line",
+      "description": "Finds the vertical line of symmetry and misses the others.",
+      "repair_hint": "Handle the real object or a cut-out and check by counting, folding or turning.",
+      "detectable_by": "answer_lookup",
+      "source": "packages/engine/engine/assess/geometry_kinds.py (Achal sir's level sheets, 16 Dec 2026)",
+      "external_ref": null
+    },
+    {
+      "code": "M_SYM_MISSES_DIAGONAL",
+      "op": "any",
+      "name": "Misses diagonal lines of symmetry",
+      "description": "Finds the vertical and horizontal lines and misses the diagonals.",
+      "repair_hint": "Handle the real object or a cut-out and check by counting, folding or turning.",
+      "detectable_by": "answer_lookup",
+      "source": "packages/engine/engine/assess/geometry_kinds.py (Achal sir's level sheets, 16 Dec 2026)",
+      "external_ref": null
+    },
+    {
+      "code": "M_SYM_RECT_DIAGONAL",
+      "op": "any",
+      "name": "Thinks a rectangle folds on its diagonal",
+      "description": "Counts a rectangle's diagonals as lines of symmetry: says 4.",
+      "repair_hint": "Handle the real object or a cut-out and check by counting, folding or turning.",
+      "detectable_by": "answer_lookup",
+      "source": "packages/engine/engine/assess/geometry_kinds.py (Achal sir's level sheets, 16 Dec 2026)",
+      "external_ref": null
+    },
+    {
+      "code": "M_SYM_SIDES_COUNT",
+      "op": "any",
+      "name": "Counts sides, not lines",
+      "description": "Gives the number of sides of a shape that is not regular as its lines of symmetry.",
+      "repair_hint": "Handle the real object or a cut-out and check by counting, folding or turning.",
+      "detectable_by": "answer_lookup",
+      "source": "packages/engine/engine/assess/geometry_kinds.py (Achal sir's level sheets, 16 Dec 2026)",
+      "external_ref": null
+    },
+    {
+      "code": "M_SYM_ANY_LINE",
+      "op": "any",
+      "name": "Thinks any halving line is a line of symmetry",
+      "description": "Says a line that cuts a shape in two equal areas is a line of symmetry when the halves do not match.",
+      "repair_hint": "Handle the real object or a cut-out and check by counting, folding or turning.",
+      "detectable_by": "answer_lookup",
+      "source": "packages/engine/engine/assess/geometry_kinds.py (Achal sir's level sheets, 16 Dec 2026)",
+      "external_ref": null
+    },
+    {
+      "code": "M_SYM_DIRECTION",
+      "op": "any",
+      "name": "Mixes up vertical and horizontal",
+      "description": "Calls an up-down line horizontal, or a side-to-side line vertical.",
+      "repair_hint": "Handle the real object or a cut-out and check by counting, folding or turning.",
+      "detectable_by": "answer_lookup",
+      "source": "packages/engine/engine/assess/geometry_kinds.py (Achal sir's level sheets, 16 Dec 2026)",
+      "external_ref": null
+    },
+    {
+      "code": "M_ANG_ARM_LENGTH",
+      "op": "any",
+      "name": "Judges an angle by its arms",
+      "description": "Says the angle with longer arms is bigger, whatever the turn between them.",
+      "repair_hint": "Handle the real object or a cut-out and check by counting, folding or turning.",
+      "detectable_by": "answer_lookup",
+      "source": "packages/engine/engine/assess/geometry_kinds.py (Achal sir's level sheets, 16 Dec 2026)",
+      "external_ref": null
+    },
+    {
+      "code": "M_ANG_ACUTE_OBTUSE",
+      "op": "any",
+      "name": "Mixes up acute and obtuse",
+      "description": "Calls an angle less than a right angle obtuse, or one more than a right angle acute.",
+      "repair_hint": "Handle the real object or a cut-out and check by counting, folding or turning.",
+      "detectable_by": "answer_lookup",
+      "source": "packages/engine/engine/assess/geometry_kinds.py (Achal sir's level sheets, 16 Dec 2026)",
+      "external_ref": null
+    },
+    {
+      "code": "M_ANG_RIGHT_NAME",
+      "op": "any",
+      "name": "Does not see a right angle",
+      "description": "Calls a right angle acute or obtuse.",
+      "repair_hint": "Handle the real object or a cut-out and check by counting, folding or turning.",
+      "detectable_by": "answer_lookup",
+      "source": "packages/engine/engine/assess/geometry_kinds.py (Achal sir's level sheets, 16 Dec 2026)",
+      "external_ref": null
+    },
+    {
+      "code": "M_ANG_TURN_COUNT",
+      "op": "any",
+      "name": "Miscounts right angles in a turn",
+      "description": "Counts one right angle too few or too many in a turn.",
+      "repair_hint": "Handle the real object or a cut-out and check by counting, folding or turning.",
+      "detectable_by": "answer_lookup",
+      "source": "packages/engine/engine/assess/geometry_kinds.py (Achal sir's level sheets, 16 Dec 2026)",
+      "external_ref": null
+    },
+    {
+      "code": "M_ANG_TURN_LEFT",
+      "op": "any",
+      "name": "Gives the turn, not what is left",
+      "description": "Gives the size of the turn made when asked how far is left to face the start.",
+      "repair_hint": "Handle the real object or a cut-out and check by counting, folding or turning.",
+      "detectable_by": "answer_lookup",
+      "source": "packages/engine/engine/assess/geometry_kinds.py (Achal sir's level sheets, 16 Dec 2026)",
+      "external_ref": null
+    },
+    {
+      "code": "M_ANG_ESTIMATE_SIDE",
+      "op": "any",
+      "name": "Estimates on the wrong side of a right angle",
+      "description": "Picks an estimate more than 90 degrees for an acute angle, or less for an obtuse one.",
+      "repair_hint": "Handle the real object or a cut-out and check by counting, folding or turning.",
+      "detectable_by": "answer_lookup",
+      "source": "packages/engine/engine/assess/geometry_kinds.py (Achal sir's level sheets, 16 Dec 2026)",
+      "external_ref": null
+    },
+    {
+      "code": "M_OE_FIRST_DIGIT",
+      "op": "any",
+      "name": "Judges odd or even by the first digit",
+      "description": "Looks at the hundreds digit, not the ones digit: 416 is odd.",
+      "repair_hint": "Handle the real object or a cut-out and check by counting, folding or turning.",
+      "detectable_by": "answer_lookup",
+      "source": "packages/engine/engine/assess/geometry_kinds.py (Achal sir's level sheets, 16 Dec 2026)",
+      "external_ref": null
+    },
+    {
+      "code": "M_OE_ODD_PLUS_ODD",
+      "op": "any",
+      "name": "Thinks odd + odd is odd",
+      "description": "Says the sum of two odd numbers is odd.",
+      "repair_hint": "Handle the real object or a cut-out and check by counting, folding or turning.",
+      "detectable_by": "answer_lookup",
+      "source": "packages/engine/engine/assess/geometry_kinds.py (Achal sir's level sheets, 16 Dec 2026)",
+      "external_ref": null
+    },
+    {
+      "code": "M_OE_RULE_SWAP",
+      "op": "any",
+      "name": "Mixes up the odd and even rules",
+      "description": "Gives odd where the rule gives even, or even where it gives odd.",
+      "repair_hint": "Handle the real object or a cut-out and check by counting, folding or turning.",
+      "detectable_by": "answer_lookup",
+      "source": "packages/engine/engine/assess/geometry_kinds.py (Achal sir's level sheets, 16 Dec 2026)",
+      "external_ref": null
+    },
+    {
+      "code": "M_OE_LARGEST_ODD",
+      "op": "any",
+      "name": "Makes the largest number, not the largest odd one",
+      "description": "Orders the digits largest first and forgets the last must be odd.",
+      "repair_hint": "Handle the real object or a cut-out and check by counting, folding or turning.",
+      "detectable_by": "answer_lookup",
+      "source": "packages/engine/engine/assess/geometry_kinds.py (Achal sir's level sheets, 16 Dec 2026)",
+      "external_ref": null
+    },
+    {
+      "code": "M_PAT_STEP_OFF",
+      "op": "any",
+      "name": "Adds the wrong step",
+      "description": "Continues a pattern with a step one more or one less than its rule.",
+      "repair_hint": "Handle the real object or a cut-out and check by counting, folding or turning.",
+      "detectable_by": "answer_lookup",
+      "source": "packages/engine/engine/assess/geometry_kinds.py (Achal sir's level sheets, 16 Dec 2026)",
+      "external_ref": null
+    },
+    {
+      "code": "M_PAT_DIRECTION",
+      "op": "any",
+      "name": "Continues a falling pattern upwards",
+      "description": "Adds the step when the numbers go down.",
+      "repair_hint": "Handle the real object or a cut-out and check by counting, folding or turning.",
+      "detectable_by": "answer_lookup",
+      "source": "packages/engine/engine/assess/geometry_kinds.py (Achal sir's level sheets, 16 Dec 2026)",
+      "external_ref": null
+    },
+    {
+      "code": "M_PAT_STEP_FOR_TERM",
+      "op": "any",
+      "name": "Gives the step for the next term",
+      "description": "Writes what is added each time instead of the next number.",
+      "repair_hint": "Handle the real object or a cut-out and check by counting, folding or turning.",
+      "detectable_by": "answer_lookup",
+      "source": "packages/engine/engine/assess/geometry_kinds.py (Achal sir's level sheets, 16 Dec 2026)",
+      "external_ref": null
+    },
+    {
+      "code": "M_TIME_HANDS_SWAP",
+      "op": "any",
+      "name": "Reads the clock's hands the wrong way round",
+      "description": "Reads the long hand as the hour.",
+      "repair_hint": "Go back to the real thing: a clock, a calendar, a ruler or the objects themselves, and check together.",
+      "detectable_by": "answer_lookup",
+      "source": "packages/engine/engine/assess/g1_kinds.py (G1 December evaluation topics, 16 Dec 2026)",
+      "external_ref": null
+    },
+    {
+      "code": "M_TIME_HALF_NEXT",
+      "op": "any",
+      "name": "Reads half past by the next hour",
+      "description": "Half past 4 read as half past 5: the hour hand is past 4.",
+      "repair_hint": "Go back to the real thing: a clock, a calendar, a ruler or the objects themselves, and check together.",
+      "detectable_by": "answer_lookup",
+      "source": "packages/engine/engine/assess/g1_kinds.py (G1 December evaluation topics, 16 Dec 2026)",
+      "external_ref": null
+    },
+    {
+      "code": "M_TIME_ORDER_BACK",
+      "op": "any",
+      "name": "Gives the one before, not after",
+      "description": "Says the day or month before instead of the one after.",
+      "repair_hint": "Go back to the real thing: a clock, a calendar, a ruler or the objects themselves, and check together.",
+      "detectable_by": "answer_lookup",
+      "source": "packages/engine/engine/assess/g1_kinds.py (G1 December evaluation topics, 16 Dec 2026)",
+      "external_ref": null
+    },
+    {
+      "code": "M_TIME_SCHOOL_WEEK",
+      "op": "any",
+      "name": "Counts only school days in a week",
+      "description": "Says a week has 5 days.",
+      "repair_hint": "Go back to the real thing: a clock, a calendar, a ruler or the objects themselves, and check together.",
+      "detectable_by": "answer_lookup",
+      "source": "packages/engine/engine/assess/g1_kinds.py (G1 December evaluation topics, 16 Dec 2026)",
+      "external_ref": null
+    },
+    {
+      "code": "M_TIME_DAYPART",
+      "op": "any",
+      "name": "Mixes up the parts of the day",
+      "description": "Puts a morning thing in the evening, or the other way.",
+      "repair_hint": "Go back to the real thing: a clock, a calendar, a ruler or the objects themselves, and check together.",
+      "detectable_by": "answer_lookup",
+      "source": "packages/engine/engine/assess/g1_kinds.py (G1 December evaluation topics, 16 Dec 2026)",
+      "external_ref": null
+    },
+    {
+      "code": "M_CAL_NEXT_DAY",
+      "op": "any",
+      "name": "Takes a week as one day",
+      "description": "One week after the 9th given as the 10th.",
+      "repair_hint": "Go back to the real thing: a clock, a calendar, a ruler or the objects themselves, and check together.",
+      "detectable_by": "answer_lookup",
+      "source": "packages/engine/engine/assess/g1_kinds.py (G1 December evaluation topics, 16 Dec 2026)",
+      "external_ref": null
+    },
+    {
+      "code": "M_CAL_COLUMN",
+      "op": "any",
+      "name": "Reads the day from the next column",
+      "description": "Reads the date under the wrong day name.",
+      "repair_hint": "Go back to the real thing: a clock, a calendar, a ruler or the objects themselves, and check together.",
+      "detectable_by": "answer_lookup",
+      "source": "packages/engine/engine/assess/g1_kinds.py (G1 December evaluation topics, 16 Dec 2026)",
+      "external_ref": null
+    },
+    {
+      "code": "M_TALLY_CROSS_EXTRA",
+      "op": "any",
+      "name": "Counts the crossing line as one more",
+      "description": "A gate of five counted as 6.",
+      "repair_hint": "Go back to the real thing: a clock, a calendar, a ruler or the objects themselves, and check together.",
+      "detectable_by": "answer_lookup",
+      "source": "packages/engine/engine/assess/g1_kinds.py (G1 December evaluation topics, 16 Dec 2026)",
+      "external_ref": null
+    },
+    {
+      "code": "M_TALLY_NO_GATE",
+      "op": "any",
+      "name": "Draws five marks without the gate",
+      "description": "Thinks five upright marks are how five is shown.",
+      "repair_hint": "Go back to the real thing: a clock, a calendar, a ruler or the objects themselves, and check together.",
+      "detectable_by": "answer_lookup",
+      "source": "packages/engine/engine/assess/g1_kinds.py (G1 December evaluation topics, 16 Dec 2026)",
+      "external_ref": null
+    },
+    {
+      "code": "M_COUNT_ONE_OFF",
+      "op": "any",
+      "name": "Counts one too many or one too few",
+      "description": "Misses or counts twice one picture.",
+      "repair_hint": "Go back to the real thing: a clock, a calendar, a ruler or the objects themselves, and check together.",
+      "detectable_by": "answer_lookup",
+      "source": "packages/engine/engine/assess/g1_kinds.py (G1 December evaluation topics, 16 Dec 2026)",
+      "external_ref": null
+    },
+    {
+      "code": "M_CARROLL_ONE_FEATURE",
+      "op": "any",
+      "name": "Sorts by one feature only",
+      "description": "Places a shape by its shape and ignores the row.",
+      "repair_hint": "Go back to the real thing: a clock, a calendar, a ruler or the objects themselves, and check together.",
+      "detectable_by": "answer_lookup",
+      "source": "packages/engine/engine/assess/g1_kinds.py (G1 December evaluation topics, 16 Dec 2026)",
+      "external_ref": null
+    },
+    {
+      "code": "M_DATA_MOST_LEAST",
+      "op": "any",
+      "name": "Swaps most and least",
+      "description": "Names the smallest group when asked for the most.",
+      "repair_hint": "Go back to the real thing: a clock, a calendar, a ruler or the objects themselves, and check together.",
+      "detectable_by": "answer_lookup",
+      "source": "packages/engine/engine/assess/g1_kinds.py (G1 December evaluation topics, 16 Dec 2026)",
+      "external_ref": null
+    },
+    {
+      "code": "M_DATA_ADDS",
+      "op": "any",
+      "name": "Adds when asked how many more",
+      "description": "Gives the two counts added, not the difference.",
+      "repair_hint": "Go back to the real thing: a clock, a calendar, a ruler or the objects themselves, and check together.",
+      "detectable_by": "answer_lookup",
+      "source": "packages/engine/engine/assess/g1_kinds.py (G1 December evaluation topics, 16 Dec 2026)",
+      "external_ref": null
+    },
+    {
+      "code": "M_LEN_SWAP",
+      "op": "any",
+      "name": "Swaps longer and shorter",
+      "description": "Names the shorter line as the longer.",
+      "repair_hint": "Go back to the real thing: a clock, a calendar, a ruler or the objects themselves, and check together.",
+      "detectable_by": "answer_lookup",
+      "source": "packages/engine/engine/assess/g1_kinds.py (G1 December evaluation topics, 16 Dec 2026)",
+      "external_ref": null
+    },
+    {
+      "code": "M_LEN_COUNT_MARKS",
+      "op": "any",
+      "name": "Counts the marks, not the spaces",
+      "description": "Measures one centimetre more than the line.",
+      "repair_hint": "Go back to the real thing: a clock, a calendar, a ruler or the objects themselves, and check together.",
+      "detectable_by": "answer_lookup",
+      "source": "packages/engine/engine/assess/g1_kinds.py (G1 December evaluation topics, 16 Dec 2026)",
+      "external_ref": null
+    },
+    {
+      "code": "M_LEN_UNIT",
+      "op": "any",
+      "name": "Picks the wrong unit",
+      "description": "Uses metres for small things or centimetres for big ones.",
+      "repair_hint": "Go back to the real thing: a clock, a calendar, a ruler or the objects themselves, and check together.",
+      "detectable_by": "answer_lookup",
+      "source": "packages/engine/engine/assess/g1_kinds.py (G1 December evaluation topics, 16 Dec 2026)",
+      "external_ref": null
     }
   ]
 }

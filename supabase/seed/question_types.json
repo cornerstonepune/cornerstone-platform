@@ -73,6 +73,7 @@
     {"code": "WP1", "fmt": "word_1step", "words": "one-step word problem", "reaches": "printed", "marked": ["computable"], "own_words": true},
     {"code": "WP2", "fmt": "word_2step", "words": "two-step word problem", "reaches": "printed", "marked": ["computable"], "own_words": true},
     {"code": "bare_sum", "fmt": "bare_sum", "words": "horizontal sum", "reaches": "printed", "marked": ["computable", "open_response"], "own_words": false},
-    {"code": "column_grid", "fmt": "column_grid", "words": "column sum", "reaches": "printed", "marked": ["computable"], "own_words": false}
+    {"code": "column_grid", "fmt": "column_grid", "words": "column sum", "reaches": "printed", "marked": ["computable"], "own_words": false},
+    {"code": "figure", "fmt": "figure", "words": "question with a picture", "reaches": "printed", "marked": ["computable"], "own_words": true}
   ]
 }

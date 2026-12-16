@@ -108,19 +108,84 @@
       "subject": "NUM",
       "name": "Number sense",
       "skill_sets": [
-        "NUM.SEQUENCE"
+        "NUM.SEQUENCE",
+        "NUM.PATTERN",
+        "NUM.ODDEVEN",
+        "NUM.ODDEVEN.RULES"
       ],
-      "taught": []
+      "taught": [
+        "NUM.PATTERN",
+        "NUM.ODDEVEN",
+        "NUM.ODDEVEN.RULES"
+      ]
     },
     {
       "code": "DATA",
       "subject": "NUM",
       "name": "Data handling",
       "skill_sets": [
-        "DATA.TALLY"
+        "DATA.TALLY",
+        "DATA.TALLY5",
+        "DATA.CARROLL",
+        "DATA.PICTOGRAM"
       ],
       "taught": [
-        "DATA.TALLY"
+        "DATA.TALLY",
+        "DATA.TALLY5",
+        "DATA.CARROLL",
+        "DATA.PICTOGRAM"
+      ]
+    },
+    {
+      "code": "GEOMETRY",
+      "subject": "NUM",
+      "name": "Shapes & space",
+      "skill_sets": [
+        "GEO.3D.NAME",
+        "GEO.3D.PARTS2",
+        "GEO.SYM.LINES",
+        "GEO.SYM.REFLECT",
+        "GEO.SYM.ALL",
+        "GEO.ANG.COMPARE",
+        "GEO.ANG.NAME",
+        "GEO.ANG.DEGREES",
+        "GEO.3D.PARTS3",
+        "GEO.3D.FACES",
+        "GEO.3D.NETS"
+      ],
+      "taught": [
+        "GEO.3D.NAME",
+        "GEO.3D.PARTS2",
+        "GEO.SYM.LINES",
+        "GEO.SYM.REFLECT",
+        "GEO.SYM.ALL",
+        "GEO.ANG.COMPARE",
+        "GEO.ANG.NAME",
+        "GEO.ANG.DEGREES",
+        "GEO.3D.PARTS3",
+        "GEO.3D.FACES",
+        "GEO.3D.NETS"
+      ]
+    },
+    {
+      "code": "MEASURE",
+      "subject": "NUM",
+      "name": "Time & measurement",
+      "skill_sets": [
+        "TIME.DAYS",
+        "TIME.CLOCK",
+        "TIME.DAYPART",
+        "TIME.CALENDAR",
+        "LEN.COMPARE",
+        "LEN.MEASURE"
+      ],
+      "taught": [
+        "TIME.DAYS",
+        "TIME.CLOCK",
+        "TIME.DAYPART",
+        "TIME.CALENDAR",
+        "LEN.COMPARE",
+        "LEN.MEASURE"
       ]
     }
   ]

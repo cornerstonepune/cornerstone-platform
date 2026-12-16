@@ -2,6 +2,15 @@
 **Updated:** 2026-12-16 · **By:** child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
+## 16 Dec 2026: G1 time, data and lines questions by code (ADR 0245, branch plan/g1-time-data-lines)
+- 9 skills R69-R77 on school objectives LO-G1-0025/0027/0031/0033/0034/0035/0037/0040/0076; pictures assess/g1_pictures.py.
+- Same live steps as ADR 0244 after merge (stacked on plan/geometry-bank, PR 1637).
+
+## 16 Dec 2026: G2/G3 shape questions drawn and marked by code (ADR 0244, branch plan/geometry-bank)
+- 14 skills (R55-R68), 7 new G3 objectives LO-G3-N037..N043, 31 mistakes, question type `figure`; pictures = inline SVG.
+- Code: assess/shape_*.py (draw), geo_*_kinds.py + number_figure_kinds.py (questions), geometry_kinds.py (registry).
+- After merge on live: load settings, fill bank per set/level, approve `figure`, confirm levels, tag objectives, units for new LOs.
+- Test: tests/test_geometry_bank.py (nightly, not core).
 ## 16 Dec 2026: child's assessment report in three parts (ADR 0244, branch plan/child-report-three-parts, Screens: SO-assess-report)
 - /children/assessments/[key]/report/[roll] and /report/print: 1 Summary (topic, questions, right, not right), 2 What the answers
   tell us (signed note inside the report; unsigned = marks-only strong/next + "awaiting signature", draft never printed), 3 one table

@@ -4638,6 +4638,90 @@
     "sheet 1NTYSiEte8HKxXWNKxRQwu8S_8AzCWuEmSWqVih6L1MQ Parent planner_2026-27 H4, G15"
    ],
    "confidence": "medium"
+  },
+  {
+   "ref": "G3-GEO-001",
+   "title": "The child says whether a number up to 1000 is odd or even by looking at its ones digit.",
+   "subject_code": "NUM",
+   "unit": "Addition and Subtraction of Whole Numbers",
+   "signal": "Foundational",
+   "sources": [
+    "doc Achal sir's level sheet, G3 (16 Dec 2026)"
+   ],
+   "confidence": "high",
+   "note": "Cambridge 0096 3Nc.03. Geometry bank, ADR 0244."
+  },
+  {
+   "ref": "G3-GEO-002",
+   "title": "The child orders two or more drawn angles by the size of their turn, not the length of their arms.",
+   "subject_code": "NUM",
+   "unit": "Angles",
+   "signal": "Conceptual",
+   "sources": [
+    "doc Achal sir's level sheet, G3 (16 Dec 2026)"
+   ],
+   "confidence": "high",
+   "note": "Cambridge 0096 3Gg.10. Geometry bank, ADR 0244."
+  },
+  {
+   "ref": "G3-GEO-003",
+   "title": "The child names a drawn angle as acute, right or obtuse by comparing it with a right angle.",
+   "subject_code": "NUM",
+   "unit": "Angles",
+   "signal": "Conceptual",
+   "sources": [
+    "doc Achal sir's level sheet, G3 (16 Dec 2026)"
+   ],
+   "confidence": "high",
+   "note": "Cambridge 0096 4Gg.08. Geometry bank, ADR 0244."
+  },
+  {
+   "ref": "G3-GEO-004",
+   "title": "The child estimates the size of a drawn angle in degrees, using 90 and 180 degrees as guides.",
+   "subject_code": "NUM",
+   "unit": "Angles",
+   "signal": "Procedural",
+   "sources": [
+    "doc Achal sir's level sheet, G3 (16 Dec 2026)"
+   ],
+   "confidence": "high",
+   "note": "Cambridge 0096 4Gg.08. Geometry bank, ADR 0244."
+  },
+  {
+   "ref": "G3-GEO-005",
+   "title": "The child counts the faces, edges and vertices of a 3D shape shown in a picture.",
+   "subject_code": "NUM",
+   "unit": "3D Shapes and Nets",
+   "signal": "Procedural",
+   "sources": [
+    "doc Achal sir's level sheet, G3 (16 Dec 2026)"
+   ],
+   "confidence": "high",
+   "note": "Cambridge 0096 3Gg.05. Geometry bank, ADR 0244."
+  },
+  {
+   "ref": "G3-GEO-006",
+   "title": "The child names the 2D shapes of the faces of a pictured 3D shape.",
+   "subject_code": "NUM",
+   "unit": "3D Shapes and Nets",
+   "signal": "Conceptual",
+   "sources": [
+    "doc Achal sir's level sheet, G3 (16 Dec 2026)"
+   ],
+   "confidence": "high",
+   "note": "Cambridge 0096 4Gg.05. Geometry bank, ADR 0244."
+  },
+  {
+   "ref": "G3-GEO-007",
+   "title": "The child matches a net to the 3D shape it folds into.",
+   "subject_code": "NUM",
+   "unit": "3D Shapes and Nets",
+   "signal": "Application",
+   "sources": [
+    "doc Achal sir's level sheet, G3 (16 Dec 2026)"
+   ],
+   "confidence": "high",
+   "note": "Cambridge 0096 4Gg.06. Geometry bank, ADR 0244."
   }
  ]
 }

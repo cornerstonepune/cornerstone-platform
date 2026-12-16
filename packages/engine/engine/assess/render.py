@@ -10,21 +10,54 @@ import functools
 import html
 import io
 import json
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
 import segno
 from playwright.sync_api import sync_playwright
 
-from engine.assess import answer_space, pictures
+from engine.assess import answer_space, pictures, shape_pictures
 from engine.assess import straight_pages as SP
 from engine.assess.answer_space import textbox, ticks, working
 from engine.assess.geometry import GEOM_JS
+from engine.assess.items import Response
 from engine.assess.page_css import CSS, overrides
 
 MM = 25.4 / 96.0  # CSS px -> mm
 # The printed formats whose line `render_item` draws from the numbers, in place of the question's own words (`item.stem`).
 DRAWN_FROM_NUMBERS = ("bare_sum", "column_grid", "missing_number")
+
+
+def _figure(sp: dict[str, Any], R: dict[str, Response], cells: functools.partial[str], big: bool) -> str:
+    """A geometry question (`shape_pictures`): its pictures, then each answer in its own kind. When the child draws on
+    the picture itself (a reflection), the picture is that answer's space."""
+    sid, iid = cells.args  # the sheet and item the answer boxes belong to
+    pics = shape_pictures.figures(sp)
+    drawn = sp.get("draw_on")
+
+    def answer(r: Response) -> str:
+        if r.kind == "tick":
+            return ticks(sid, iid, r)
+        if r.kind == "text" and drawn:
+            return (
+                f'<div class="textbox drawbox" data-resp="{iid}|{r.rid}" data-s="{sid}" data-i="{iid}"'
+                f' data-r="{r.rid}" data-k="0">{pics}</div>'
+            )
+        if r.kind == "text":
+            return f'<div style="flex:1 1 100%">{textbox(sid, iid, r, 18)}</div>'
+        return cells(r, big)
+
+    return ("" if drawn else pics) + "".join(
+        '<div class="row" style="margin-top:2mm">'
+        + (f'<span class="lab">{html.escape(r.label)}</span>' if r.label else "")
+        + answer(r)
+        + "</div>"
+        for r in R.values()
+    )
+
+
+DRAWN: dict[str, Callable[..., str]] = {**pictures.DRAW, "figure": _figure}
 
 
 def render_item(sheet, it, n, layout: dict[str, Any] | None = None):
@@ -47,8 +80,8 @@ def render_item(sheet, it, n, layout: dict[str, Any] | None = None):
         body = (
             '<span class="lab">&#9633; =</span>' + _cells(sid, iid, R["ans"], big) + working(it.working_lines)
         )
-    elif f in pictures.DRAW:  # a balance, a number line, a tally, equal groups: drawn in one place
-        body = pictures.DRAW[f](sp, R, functools.partial(_cells, sid, iid), big)
+    elif f in DRAWN:  # a balance, a number line, a tally, equal groups, a shape: drawn in one place
+        body = DRAWN[f](sp, R, functools.partial(_cells, sid, iid), big)
     elif f == "number_wall":
         b = sp["base"]
         # Every brick as wide as the widest answer's boxes (8.4 mm each), so no box spills out of its
