@@ -38,6 +38,10 @@ export type WentRow = {
   file: string;
   classes: string[];
   rolls: string[];
+  /** the children's first names, in the order of `rolls` (16 Dec 2026: an educator knows a child by name, not by Sr. No.) */
+  names: string[];
+  /** the children's ids, in the order of `rolls` */
+  kids: string[];
   papers: number | null;
   pages: number;
   qr: number;
@@ -63,14 +67,6 @@ export type Upload = {
 };
 
 const CHILD = (k?: { section: string; roll_no: string }) => (k ? `${k.section} · Sr. No. ${k.roll_no}` : "a child");
-const rollSort = (a: string, b: string) => a.localeCompare(b, "en", { numeric: true });
-
-/** Sr. No. as a range ("1–12") where there are more than two, else listed. */
-export const rollsSaid = (rolls: string[]): string => {
-  const r = [...new Set(rolls)].sort(rollSort);
-  return r.length > 2 ? `${r[0]}–${r[r.length - 1]}` : r.join(", ");
-};
-
 const SHOWN = 200;
 
 export async function uploadWeek(me: Session, assessments: AssessmentRef[]): Promise<Upload> {
@@ -133,12 +129,12 @@ export async function uploadWeek(me: Session, assessments: AssessmentRef[]): Pro
   const toCheckOn = new Set<string>();
 
   runs.forEach((r, ri) => {
-    const base = { file: r.file, classes: [], rolls: [], papers: 0, pages: 0, qr: 0, printed: 0, byYou: 0, toCheck: 0, assessment: null, why: null };
+    const base = { file: r.file, classes: [], rolls: [], names: [], kids: [], papers: 0, pages: 0, qr: 0, printed: 0, byYou: 0, toCheck: 0, assessment: null, why: null };
     const groups = new Map<string, WentRow>();
     const group = (id: string, make: Partial<WentRow>) => {
       let g = groups.get(id);
       if (!g) {
-        g = { id: `${r.id}:${id}`, kind: "assessment", ...base, classes: [], rolls: [], ...make } as WentRow;
+        g = { id: `${r.id}:${id}`, kind: "assessment", ...base, classes: [], rolls: [], names: [], kids: [], ...make } as WentRow;
         groups.set(id, g);
         rows.push(g);
       }
@@ -184,6 +180,7 @@ export async function uploadWeek(me: Session, assessments: AssessmentRef[]): Pro
       if (k) {
         if (!g.classes.includes(k.section)) g.classes.push(k.section);
         g.rolls.push(k.roll_no);
+        g.kids.push(c.child_id);
       }
       const n = c.capture_id ? (standing.get(c.capture_id) ?? 0) : 0;
       g.toCheck += n;
@@ -194,17 +191,32 @@ export async function uploadWeek(me: Session, assessments: AssessmentRef[]): Pro
     });
   });
 
-  // the copies a waiting page may be placed on: those of the assessments the files touched, of children the person sees
+  // the first names of the children whose papers this person sees (only those: a copy of another class is never named), each read
+  // through pii.read_child, which logs who asked
+  const named = [...new Set(rows.flatMap((g) => g.kids))];
+  const firstName = new Map(
+    (named.length
+      ? await sql<{ id: string; first_name: string }[]>`
+          select k.id::text, p.first_name from unnest(${named}::uuid[]) as k(id), lateral pii.read_child(k.id, ${me.email}) p`
+      : []
+    ).map((x) => [x.id, x.first_name]),
+  );
+  for (const g of rows) g.names = g.kids.map((id) => firstName.get(id) ?? "");
+
+  // the copies a waiting page may be placed on: those of the assessments the files touched, of children the person sees. The picker
+  // carries the child's first name (read through pii.read_child, which logs who asked): the educator matches it to the name written on the
+  // paper (16 Dec 2026, Nimish: "always put in the Student Name"), the class and Sr. No. after it for two children of one name.
   const qrs = [...touched.values()].flatMap((a) => a.qrs);
   const found = qrs.length
-    ? await sql<{ qr: string; section: string; roll_no: string }[]>`
-        select si.qr_code as qr, c.section, c.roll_no from sheet_instance si join child_now c on c.id = si.child_id
+    ? await sql<{ qr: string; section: string; roll_no: string; first_name: string | null }[]>`
+        select si.qr_code as qr, c.section, c.roll_no, p.first_name
+        from sheet_instance si join child_now c on c.id = si.child_id, lateral pii.read_child(c.id, ${me.email}) p
         where si.qr_code = any(${qrs}) and ${seesSheet(me, sql`si.id`)}
         order by c.section, roll_order(c.roll_no), c.roll_no`
     : [];
   const offers = [...touched.values()].flatMap((a): Offer[] => {
     const mine = new Set(a.qrs.map((q) => q.toUpperCase()));
-    const list = found.filter((f) => mine.has(f.qr.toUpperCase())).map((f) => ({ code: f.qr, who: CHILD(f), short: shortQr.has(f.qr.toUpperCase()) }));
+    const list = found.filter((f) => mine.has(f.qr.toUpperCase())).map((f) => ({ code: f.qr, who: f.first_name ? `${f.first_name} · ${CHILD(f)}` : CHILD(f), short: shortQr.has(f.qr.toUpperCase()) }));
     return list.length ? [{ assessment: a.name, copies: [...list.filter((x) => x.short), ...list.filter((x) => !x.short)] }] : [];
   });
 
