@@ -12,6 +12,7 @@ import pytest
 
 from engine.assess import bands, evaluate, geometry_kinds, render, shape_nets, shape_pictures, shape_solids
 from engine.assess.pick import Sheet
+from engine.w1_bank.inventory import item_from_row
 
 SEED = Path(__file__).resolve().parents[3] / "supabase" / "seed"
 
@@ -49,6 +50,10 @@ def test_every_set_builds_and_prints_at_every_level_with_known_mistakes(code):
         for r in item.responses:
             for m in r.misconceptions or {}:
                 assert m in geometry_kinds.MISTAKES, (code, level, m)
+        # printed as a paper prints it: read back from the bank's row (every paper path goes through item_from_row)
+        d = item.to_dict()
+        row = {"item_key": item.item_id, "rung_code": item.rung, "skill_codes": item.skills, **d}
+        item = item_from_row({**row, "responses": [vars(r) for r in item.responses]})
         html = render.render_item(Sheet("CS000000", "G3", level, 1, "test", [item]), item, 1)
         assert 'data-r="' in html, (code, level)
 
