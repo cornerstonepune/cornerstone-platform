@@ -5,34 +5,11 @@
 // lands on the day they typed, not on the first digit (WCAG 3.2.2).
 const SANE = /^2\d{3}-\d{2}-\d{2}$/;
 
-export function DayPick({
-  id,
-  name,
-  value,
-  max,
-  label,
-}: {
-  id: string;
-  name: string;
-  value: string;
-  max?: string;
-  label: string;
-}) {
+export function DayPick({ id, name, value, max, label }: { id: string; name: string; value: string; max?: string; label: string }) {
   return (
     <div className="b-field">
       <label htmlFor={id}>{label}</label>
-      <input
-        id={id}
-        name={name}
-        type="date"
-        max={max}
-        defaultValue={value}
-        className="input"
-        onChange={(e) =>
-          SANE.test(e.currentTarget.value) &&
-          e.currentTarget.form?.requestSubmit()
-        }
-      />
+      <input id={id} name={name} type="date" max={max} defaultValue={value} className="input" onChange={(e) => SANE.test(e.currentTarget.value) && e.currentTarget.form?.requestSubmit()} />
     </div>
   );
 }
