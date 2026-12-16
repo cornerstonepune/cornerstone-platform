@@ -14,9 +14,9 @@ import { addObservation, closeFollowUp, correctObservation, withdrawObservation,
 const FIELD = "min-h-[var(--tap)] rounded-[var(--radius-control)] border border-[var(--line-control)] bg-[var(--panel)] px-[var(--space-2)] text-[var(--ink)]";
 const LABEL = "grid gap-[var(--space-1)] text-[length:var(--text-label)] text-[var(--ink-muted)]";
 const COLOURS: { value: Signal; words: string; hint: string; tone: string }[] = [
-  { value: "green", words: "Strength", hint: "something done well", tone: "var(--state-ok)" },
-  { value: "amber", words: "Watching", hint: "something to support", tone: "var(--state-wait)" },
-  { value: "red", words: "Needs an adult", hint: "safety or distress: the coordinator follows up", tone: "var(--state-late)" },
+  { value: "green", words: "Strength", hint: "something done well", tone: "text-[var(--state-ok)]" },
+  { value: "amber", words: "Watching", hint: "something to support", tone: "text-[var(--state-wait)]" },
+  { value: "red", words: "Needs an adult", hint: "safety or distress: the coordinator follows up", tone: "text-[var(--state-late)]" },
 ];
 
 function SaidLine({ said }: { said: Said | null }) {
@@ -65,7 +65,7 @@ function Fields({ areas, note }: { areas: Area[]; note?: Observation }) {
         {COLOURS.map((c) => (
           <label key={c.value} className="flex min-h-[var(--tap)] items-center gap-[var(--space-2)]">
             <input type="radio" name="signal" value={c.value} required defaultChecked={note?.signal === c.value} data-obs-signal={c.value} />
-            <b style={{ color: c.tone }}>{c.words}</b>
+            <b className={c.tone}>{c.words}</b>
             <span className="text-[var(--ink-muted)]">{c.hint}</span>
           </label>
         ))}

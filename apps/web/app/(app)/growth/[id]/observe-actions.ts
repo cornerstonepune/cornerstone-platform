@@ -5,6 +5,7 @@
 // only check.
 import { revalidatePath } from "next/cache";
 import { requireStaff } from "@/lib/auth";
+import { mustHold } from "@/lib/rights";
 import { sql } from "@/lib/db";
 
 export type Said = { ok: boolean; said: string };
@@ -19,6 +20,7 @@ const words = (e: unknown) => {
 const fields = (f: FormData) => ({ area: text(f, "area"), theme: text(f, "theme") || null, signal: text(f, "signal"), words: text(f, "words") });
 
 export async function addObservation(f: FormData): Promise<Said> {
+  await mustHold("children");
   await requireStaff();
   const child = text(f, "child");
   const on = text(f, "on");
@@ -34,6 +36,7 @@ export async function addObservation(f: FormData): Promise<Said> {
 }
 
 export async function correctObservation(f: FormData): Promise<Said> {
+  await mustHold("children");
   await requireStaff();
   const id = text(f, "id");
   const child = text(f, "child");
@@ -49,6 +52,7 @@ export async function correctObservation(f: FormData): Promise<Said> {
 }
 
 export async function withdrawObservation(f: FormData): Promise<Said> {
+  await mustHold("children");
   await requireStaff();
   const id = text(f, "id");
   const child = text(f, "child");
@@ -63,6 +67,7 @@ export async function withdrawObservation(f: FormData): Promise<Said> {
 }
 
 export async function closeFollowUp(f: FormData): Promise<Said> {
+  await mustHold("children");
   await requireStaff();
   const id = text(f, "id");
   const child = text(f, "child");
