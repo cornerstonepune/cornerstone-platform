@@ -16,6 +16,7 @@ from engine.assess import divide_methods as DVM
 from engine.assess import divide_models as DMOD
 from engine.assess import equality as EQ
 from engine.assess import estimate as E
+from engine.assess import geometry_kinds as GK
 from engine.assess import items as I
 from engine.assess import mental as MN
 from engine.assess import misconceptions as M
@@ -236,6 +237,8 @@ NATIVE_GENERATORS: dict[str, Callable[..., I.Item]] = {
     "lattice": WM.lattice,
     "multiples": MU.from_rule,
     "card": CD.level,
+    # geometry, odd and even, patterns from Achal sir's level sheets (ADR 0244): the level's set and level name it
+    "figure": lambda rng, rung, signal, c: GK.build(c["set"], c["level"], rng, rung),
 }
 
 # The rule keys each generator reads — and so the only keys a level of that kind may set (`engine audit`,
@@ -261,6 +264,7 @@ READS = {
     "choose_estimate": {"op", "digits_max"},
     "possible_answer": {"op", "digits_max"},
     "odd_even": {"op", "digits_max"},
+    "figure": {"set", "level"},
     "break_apart": {"op", "digits_max"},
     "tally": {"shape", "lo", "hi"},
     "equal_groups": {"shape", "method", "groups", "size"},

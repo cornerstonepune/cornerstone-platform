@@ -27,7 +27,11 @@ def _computable(response, written):
     if response.get("kind") == "tick":
         if not written:
             return "blank", []
-        return ("correct" if written == response.get("answer") else "wrong"), []
+        if written == response.get("answer"):
+            return "correct", []
+        # a wrong choice built from a mistake names it, as a wrong number does (geometry's options, ADR 0244)
+        named = sorted(c for c, opt in (response.get("misconceptions") or {}).items() if opt == written)
+        return "wrong", named
     if response.get("kind") == "text":
         return "needs_teacher", []
 

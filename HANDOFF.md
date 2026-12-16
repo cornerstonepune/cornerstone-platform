@@ -2,6 +2,12 @@
 **Updated:** 2026-12-16 · **By:** child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
+## 16 Dec 2026: G2/G3 shape questions drawn and marked by code (ADR 0244, branch plan/geometry-bank)
+- 14 skills (R55-R68), 7 new G3 objectives LO-G3-N037..N043, 31 mistakes, question type `figure`; pictures = inline SVG.
+- Code: assess/shape_*.py (draw), geo_*_kinds.py + number_figure_kinds.py (questions), geometry_kinds.py (registry).
+- After merge on live: load settings, fill bank per set/level, approve `figure`, confirm levels, tag objectives, units for new LOs.
+- Test: tests/test_geometry_bank.py (nightly, not core).
+
 ## 16 Dec 2026: messages to parents by email + WhatsApp (ADR 0243, branch claude/project-thread-qt1ypx)
 - Parents › Messages (/messages): write (format + one file), pick grades/campuses/classes/fees, live count vs WhatsApp cap, previews.
 - Gates in DB: test send to writer (engine sets tested_at) → Meta approves template → Owner approves. Engine ticker sends 25/way/min.

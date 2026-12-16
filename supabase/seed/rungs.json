@@ -428,6 +428,132 @@
       "skill_codes": [
         "NUM.OPS.03"
       ]
+    },
+    {
+      "code": "R55",
+      "band": "G2",
+      "ladder_order": null,
+      "descriptor": "Naming 3D shapes (Achal sir's level sheet, G2)",
+      "skill_codes": [
+        "NUM.GEO.02"
+      ]
+    },
+    {
+      "code": "R56",
+      "band": "G2",
+      "ladder_order": null,
+      "descriptor": "Faces, edges and vertices (Achal sir's level sheet, G2)",
+      "skill_codes": [
+        "NUM.GEO.02"
+      ]
+    },
+    {
+      "code": "R57",
+      "band": "G2",
+      "ladder_order": null,
+      "descriptor": "Lines of symmetry (Achal sir's level sheet, G2)",
+      "skill_codes": [
+        "NUM.GEO.04"
+      ]
+    },
+    {
+      "code": "R58",
+      "band": "G2",
+      "ladder_order": null,
+      "descriptor": "Reflecting in a mirror line (Achal sir's level sheet, G2)",
+      "skill_codes": [
+        "NUM.GEO.04"
+      ]
+    },
+    {
+      "code": "R59",
+      "band": "G2",
+      "ladder_order": null,
+      "descriptor": "Patterns and their rules (Achal sir's level sheet, G2)",
+      "skill_codes": [
+        "NUM.PAT.02"
+      ]
+    },
+    {
+      "code": "R60",
+      "band": "G3",
+      "ladder_order": null,
+      "descriptor": "Odd or even by the ones digit (Achal sir's level sheet, G3)",
+      "skill_codes": [
+        "NUM.CNT.11"
+      ]
+    },
+    {
+      "code": "R61",
+      "band": "G3",
+      "ladder_order": null,
+      "descriptor": "Odd and even rules (Achal sir's level sheet, G3)",
+      "skill_codes": [
+        "NUM.CNT.11"
+      ]
+    },
+    {
+      "code": "R62",
+      "band": "G3",
+      "ladder_order": null,
+      "descriptor": "Every line of symmetry (Achal sir's level sheet, G3)",
+      "skill_codes": [
+        "NUM.GEO.04"
+      ]
+    },
+    {
+      "code": "R63",
+      "band": "G3",
+      "ladder_order": null,
+      "descriptor": "Comparing angles (Achal sir's level sheet, G3)",
+      "skill_codes": [
+        "NUM.GEO.03"
+      ]
+    },
+    {
+      "code": "R64",
+      "band": "G3",
+      "ladder_order": null,
+      "descriptor": "Acute, right and obtuse (Achal sir's level sheet, G3)",
+      "skill_codes": [
+        "NUM.GEO.03"
+      ]
+    },
+    {
+      "code": "R65",
+      "band": "G3",
+      "ladder_order": null,
+      "descriptor": "Angles in degrees (Achal sir's level sheet, G3)",
+      "skill_codes": [
+        "NUM.GEO.03"
+      ]
+    },
+    {
+      "code": "R66",
+      "band": "G3",
+      "ladder_order": null,
+      "descriptor": "Parts of a 3D shape (Achal sir's level sheet, G3)",
+      "skill_codes": [
+        "NUM.GEO.02"
+      ]
+    },
+    {
+      "code": "R67",
+      "band": "G3",
+      "ladder_order": null,
+      "descriptor": "Shapes of faces (Achal sir's level sheet, G3)",
+      "skill_codes": [
+        "NUM.GEO.02"
+      ]
+    },
+    {
+      "code": "R68",
+      "band": "G3",
+      "ladder_order": null,
+      "descriptor": "Nets of 3D shapes (Achal sir's level sheet, G3)",
+      "skill_codes": [
+        "NUM.GEO.02"
+      ]
     }
   ]
 }

@@ -4831,6 +4831,845 @@
         "Medium": "G2",
         "Hard": "G2"
       }
+    },
+    {
+      "code": "GEO.3D.NAME",
+      "rung_code": "R55",
+      "name": "Naming 3D shapes",
+      "learning_objective": "Names 3D shapes from a picture or a real object, tells prisms from pyramids and names a prism by its ends.",
+      "eval_type": "computable",
+      "philosophy": [],
+      "formats": [
+        "figure"
+      ],
+      "misconception_codes": [
+        "M_GEO_2D_FOR_3D",
+        "M_GEO_CURVED_FLAT",
+        "M_GEO_FACE_SHAPE",
+        "M_GEO_PRISM_PYRAMID",
+        "M_GEO_PRISM_SIDE_NAME"
+      ],
+      "difficulty": {
+        "Easy": {
+          "words": "Recognises or names one thing in a clear picture.",
+          "check": {
+            "format": "figure",
+            "set": "GEO.3D.NAME",
+            "level": "Easy"
+          },
+          "min_items": 100
+        },
+        "Medium": {
+          "words": "Counts or sorts several parts, or applies one rule.",
+          "check": {
+            "format": "figure",
+            "set": "GEO.3D.NAME",
+            "level": "Medium"
+          },
+          "min_items": 32
+        },
+        "Hard": {
+          "words": "Combines properties, a less familiar shape, or checks every case.",
+          "check": {
+            "format": "figure",
+            "set": "GEO.3D.NAME",
+            "level": "Hard"
+          },
+          "min_items": 21
+        },
+        "Advance": {
+          "words": "Explains, finds the error, generalises, or a word problem.",
+          "check": {
+            "format": "figure",
+            "set": "GEO.3D.NAME",
+            "level": "Advance"
+          },
+          "min_items": 100
+        }
+      },
+      "level_band": {
+        "Easy": "G2",
+        "Medium": "G2",
+        "Hard": "G2",
+        "Advance": "G2"
+      }
+    },
+    {
+      "code": "GEO.3D.PARTS2",
+      "rung_code": "R56",
+      "name": "Faces, edges and vertices",
+      "learning_objective": "Says whether a 3D shape has curved surfaces and counts its faces, edges and vertices.",
+      "eval_type": "computable",
+      "philosophy": [],
+      "formats": [
+        "figure"
+      ],
+      "misconception_codes": [
+        "M_GEO_APEX_MISSED",
+        "M_GEO_CURVED_FLAT",
+        "M_GEO_EDGE_VERTEX_SWAP",
+        "M_GEO_PRISM_EDGES_ENDS",
+        "M_GEO_VISIBLE_FACES"
+      ],
+      "difficulty": {
+        "Easy": {
+          "words": "Recognises or names one thing in a clear picture.",
+          "check": {
+            "format": "figure",
+            "set": "GEO.3D.PARTS2",
+            "level": "Easy"
+          },
+          "min_items": 18
+        },
+        "Medium": {
+          "words": "Counts or sorts several parts, or applies one rule.",
+          "check": {
+            "format": "figure",
+            "set": "GEO.3D.PARTS2",
+            "level": "Medium"
+          },
+          "min_items": 16
+        },
+        "Hard": {
+          "words": "Combines properties, a less familiar shape, or checks every case.",
+          "check": {
+            "format": "figure",
+            "set": "GEO.3D.PARTS2",
+            "level": "Hard"
+          },
+          "min_items": 32
+        },
+        "Advance": {
+          "words": "Explains, finds the error, generalises, or a word problem.",
+          "check": {
+            "format": "figure",
+            "set": "GEO.3D.PARTS2",
+            "level": "Advance"
+          },
+          "min_items": 28
+        }
+      },
+      "level_band": {
+        "Easy": "G2",
+        "Medium": "G2",
+        "Hard": "G2",
+        "Advance": "G2"
+      }
+    },
+    {
+      "code": "GEO.SYM.LINES",
+      "rung_code": "R57",
+      "name": "Lines of symmetry",
+      "learning_objective": "Finds the lines of symmetry of shapes, flags and tile patterns, and says whether each is vertical or horizontal.",
+      "eval_type": "computable",
+      "philosophy": [],
+      "formats": [
+        "figure"
+      ],
+      "misconception_codes": [
+        "M_SYM_ANY_LINE",
+        "M_SYM_DIRECTION",
+        "M_SYM_RECT_DIAGONAL",
+        "M_SYM_VERTICAL_ONLY"
+      ],
+      "difficulty": {
+        "Easy": {
+          "words": "Recognises or names one thing in a clear picture.",
+          "check": {
+            "format": "figure",
+            "set": "GEO.SYM.LINES",
+            "level": "Easy"
+          },
+          "min_items": 15
+        },
+        "Medium": {
+          "words": "Counts or sorts several parts, or applies one rule.",
+          "check": {
+            "format": "figure",
+            "set": "GEO.SYM.LINES",
+            "level": "Medium"
+          },
+          "min_items": 4
+        },
+        "Hard": {
+          "words": "Combines properties, a less familiar shape, or checks every case.",
+          "check": {
+            "format": "figure",
+            "set": "GEO.SYM.LINES",
+            "level": "Hard"
+          },
+          "min_items": 100
+        },
+        "Advance": {
+          "words": "Explains, finds the error, generalises, or a word problem.",
+          "check": {
+            "format": "figure",
+            "set": "GEO.SYM.LINES",
+            "level": "Advance"
+          },
+          "min_items": 100
+        }
+      },
+      "level_band": {
+        "Easy": "G2",
+        "Medium": "G2",
+        "Hard": "G2",
+        "Advance": "G2"
+      }
+    },
+    {
+      "code": "GEO.SYM.REFLECT",
+      "rung_code": "R58",
+      "name": "Reflecting in a mirror line",
+      "learning_objective": "Draws the reflection of a shape in a vertical mirror line on a square grid.",
+      "eval_type": "computable",
+      "philosophy": [],
+      "formats": [
+        "figure"
+      ],
+      "misconception_codes": [],
+      "difficulty": {
+        "Easy": {
+          "words": "Recognises or names one thing in a clear picture.",
+          "check": {
+            "format": "figure",
+            "set": "GEO.SYM.REFLECT",
+            "level": "Easy"
+          },
+          "min_items": 41
+        },
+        "Medium": {
+          "words": "Counts or sorts several parts, or applies one rule.",
+          "check": {
+            "format": "figure",
+            "set": "GEO.SYM.REFLECT",
+            "level": "Medium"
+          },
+          "min_items": 100
+        },
+        "Hard": {
+          "words": "Combines properties, a less familiar shape, or checks every case.",
+          "check": {
+            "format": "figure",
+            "set": "GEO.SYM.REFLECT",
+            "level": "Hard"
+          },
+          "min_items": 100
+        },
+        "Advance": {
+          "words": "Explains, finds the error, generalises, or a word problem.",
+          "check": {
+            "format": "figure",
+            "set": "GEO.SYM.REFLECT",
+            "level": "Advance"
+          },
+          "min_items": 28
+        }
+      },
+      "level_band": {
+        "Easy": "G2",
+        "Medium": "G2",
+        "Hard": "G2",
+        "Advance": "G2"
+      }
+    },
+    {
+      "code": "NUM.PATTERN",
+      "rung_code": "R59",
+      "name": "Patterns and their rules",
+      "learning_objective": "Continues a growing or shrinking pattern, fills a gap and says what is added each time.",
+      "eval_type": "computable",
+      "philosophy": [],
+      "formats": [
+        "figure"
+      ],
+      "misconception_codes": [
+        "M_PAT_DIRECTION",
+        "M_PAT_STEP_FOR_TERM",
+        "M_PAT_STEP_OFF"
+      ],
+      "difficulty": {
+        "Easy": {
+          "words": "Recognises or names one thing in a clear picture.",
+          "check": {
+            "format": "figure",
+            "set": "NUM.PATTERN",
+            "level": "Easy"
+          },
+          "min_items": 9
+        },
+        "Medium": {
+          "words": "Counts or sorts several parts, or applies one rule.",
+          "check": {
+            "format": "figure",
+            "set": "NUM.PATTERN",
+            "level": "Medium"
+          },
+          "min_items": 100
+        },
+        "Hard": {
+          "words": "Combines properties, a less familiar shape, or checks every case.",
+          "check": {
+            "format": "figure",
+            "set": "NUM.PATTERN",
+            "level": "Hard"
+          },
+          "min_items": 100
+        },
+        "Advance": {
+          "words": "Explains, finds the error, generalises, or a word problem.",
+          "check": {
+            "format": "figure",
+            "set": "NUM.PATTERN",
+            "level": "Advance"
+          },
+          "min_items": 67
+        }
+      },
+      "level_band": {
+        "Easy": "G2",
+        "Medium": "G2",
+        "Hard": "G2",
+        "Advance": "G2"
+      }
+    },
+    {
+      "code": "NUM.ODDEVEN",
+      "rung_code": "R60",
+      "name": "Odd or even by the ones digit",
+      "learning_objective": "Says whether a number is odd or even by its ones digit.",
+      "eval_type": "computable",
+      "philosophy": [],
+      "formats": [
+        "figure"
+      ],
+      "misconception_codes": [
+        "M_OE_FIRST_DIGIT",
+        "M_OE_LARGEST_ODD"
+      ],
+      "difficulty": {
+        "Easy": {
+          "words": "Recognises or names one thing in a clear picture.",
+          "check": {
+            "format": "figure",
+            "set": "NUM.ODDEVEN",
+            "level": "Easy"
+          },
+          "min_items": 100
+        },
+        "Medium": {
+          "words": "Counts or sorts several parts, or applies one rule.",
+          "check": {
+            "format": "figure",
+            "set": "NUM.ODDEVEN",
+            "level": "Medium"
+          },
+          "min_items": 100
+        },
+        "Hard": {
+          "words": "Combines properties, a less familiar shape, or checks every case.",
+          "check": {
+            "format": "figure",
+            "set": "NUM.ODDEVEN",
+            "level": "Hard"
+          },
+          "min_items": 100
+        },
+        "Advance": {
+          "words": "Explains, finds the error, generalises, or a word problem.",
+          "check": {
+            "format": "figure",
+            "set": "NUM.ODDEVEN",
+            "level": "Advance"
+          },
+          "min_items": 100
+        }
+      },
+      "level_band": {
+        "Easy": "G3",
+        "Medium": "G3",
+        "Hard": "G3",
+        "Advance": "G3"
+      }
+    },
+    {
+      "code": "NUM.ODDEVEN.RULES",
+      "rung_code": "R61",
+      "name": "Odd and even rules",
+      "learning_objective": "Uses and explains the rules for adding and subtracting odd and even numbers.",
+      "eval_type": "computable",
+      "philosophy": [],
+      "formats": [
+        "figure"
+      ],
+      "misconception_codes": [
+        "M_OE_ODD_PLUS_ODD",
+        "M_OE_RULE_SWAP"
+      ],
+      "difficulty": {
+        "Easy": {
+          "words": "Recognises or names one thing in a clear picture.",
+          "check": {
+            "format": "figure",
+            "set": "NUM.ODDEVEN.RULES",
+            "level": "Easy"
+          },
+          "min_items": 100
+        },
+        "Medium": {
+          "words": "Counts or sorts several parts, or applies one rule.",
+          "check": {
+            "format": "figure",
+            "set": "NUM.ODDEVEN.RULES",
+            "level": "Medium"
+          },
+          "min_items": 3
+        },
+        "Hard": {
+          "words": "Combines properties, a less familiar shape, or checks every case.",
+          "check": {
+            "format": "figure",
+            "set": "NUM.ODDEVEN.RULES",
+            "level": "Hard"
+          },
+          "min_items": 100
+        },
+        "Advance": {
+          "words": "Explains, finds the error, generalises, or a word problem.",
+          "check": {
+            "format": "figure",
+            "set": "NUM.ODDEVEN.RULES",
+            "level": "Advance"
+          },
+          "min_items": 21
+        }
+      },
+      "level_band": {
+        "Easy": "G3",
+        "Medium": "G3",
+        "Hard": "G3",
+        "Advance": "G3"
+      }
+    },
+    {
+      "code": "GEO.SYM.ALL",
+      "rung_code": "R62",
+      "name": "Every line of symmetry",
+      "learning_objective": "Finds every line of symmetry of a shape or pattern, the diagonals too.",
+      "eval_type": "computable",
+      "philosophy": [],
+      "formats": [
+        "figure"
+      ],
+      "misconception_codes": [
+        "M_SYM_ANY_LINE",
+        "M_SYM_MISSES_DIAGONAL",
+        "M_SYM_RECT_DIAGONAL",
+        "M_SYM_SIDES_COUNT",
+        "M_SYM_VERTICAL_ONLY"
+      ],
+      "difficulty": {
+        "Easy": {
+          "words": "Recognises or names one thing in a clear picture.",
+          "check": {
+            "format": "figure",
+            "set": "GEO.SYM.ALL",
+            "level": "Easy"
+          },
+          "min_items": 4
+        },
+        "Medium": {
+          "words": "Counts or sorts several parts, or applies one rule.",
+          "check": {
+            "format": "figure",
+            "set": "GEO.SYM.ALL",
+            "level": "Medium"
+          },
+          "min_items": 8
+        },
+        "Hard": {
+          "words": "Combines properties, a less familiar shape, or checks every case.",
+          "check": {
+            "format": "figure",
+            "set": "GEO.SYM.ALL",
+            "level": "Hard"
+          },
+          "min_items": 100
+        },
+        "Advance": {
+          "words": "Explains, finds the error, generalises, or a word problem.",
+          "check": {
+            "format": "figure",
+            "set": "GEO.SYM.ALL",
+            "level": "Advance"
+          },
+          "min_items": 100
+        }
+      },
+      "level_band": {
+        "Easy": "G3",
+        "Medium": "G3",
+        "Hard": "G3",
+        "Advance": "G3"
+      }
+    },
+    {
+      "code": "GEO.ANG.COMPARE",
+      "rung_code": "R63",
+      "name": "Comparing angles",
+      "learning_objective": "Compares and orders angles by the size of the turn, not the length of the arms.",
+      "eval_type": "computable",
+      "philosophy": [],
+      "formats": [
+        "figure"
+      ],
+      "misconception_codes": [
+        "M_ANG_ARM_LENGTH"
+      ],
+      "difficulty": {
+        "Easy": {
+          "words": "Recognises or names one thing in a clear picture.",
+          "check": {
+            "format": "figure",
+            "set": "GEO.ANG.COMPARE",
+            "level": "Easy"
+          },
+          "min_items": 100
+        },
+        "Medium": {
+          "words": "Counts or sorts several parts, or applies one rule.",
+          "check": {
+            "format": "figure",
+            "set": "GEO.ANG.COMPARE",
+            "level": "Medium"
+          },
+          "min_items": 100
+        },
+        "Hard": {
+          "words": "Combines properties, a less familiar shape, or checks every case.",
+          "check": {
+            "format": "figure",
+            "set": "GEO.ANG.COMPARE",
+            "level": "Hard"
+          },
+          "min_items": 100
+        },
+        "Advance": {
+          "words": "Explains, finds the error, generalises, or a word problem.",
+          "check": {
+            "format": "figure",
+            "set": "GEO.ANG.COMPARE",
+            "level": "Advance"
+          },
+          "min_items": 3
+        }
+      },
+      "level_band": {
+        "Easy": "G3",
+        "Medium": "G3",
+        "Hard": "G3",
+        "Advance": "G3"
+      }
+    },
+    {
+      "code": "GEO.ANG.NAME",
+      "rung_code": "R64",
+      "name": "Acute, right and obtuse",
+      "learning_objective": "Names an angle acute, right or obtuse, and counts right angles in a turn.",
+      "eval_type": "computable",
+      "philosophy": [],
+      "formats": [
+        "figure"
+      ],
+      "misconception_codes": [
+        "M_ANG_ACUTE_OBTUSE",
+        "M_ANG_RIGHT_NAME",
+        "M_ANG_TURN_COUNT",
+        "M_ANG_TURN_LEFT"
+      ],
+      "difficulty": {
+        "Easy": {
+          "words": "Recognises or names one thing in a clear picture.",
+          "check": {
+            "format": "figure",
+            "set": "GEO.ANG.NAME",
+            "level": "Easy"
+          },
+          "min_items": 100
+        },
+        "Medium": {
+          "words": "Counts or sorts several parts, or applies one rule.",
+          "check": {
+            "format": "figure",
+            "set": "GEO.ANG.NAME",
+            "level": "Medium"
+          },
+          "min_items": 100
+        },
+        "Hard": {
+          "words": "Combines properties, a less familiar shape, or checks every case.",
+          "check": {
+            "format": "figure",
+            "set": "GEO.ANG.NAME",
+            "level": "Hard"
+          },
+          "min_items": 100
+        },
+        "Advance": {
+          "words": "Explains, finds the error, generalises, or a word problem.",
+          "check": {
+            "format": "figure",
+            "set": "GEO.ANG.NAME",
+            "level": "Advance"
+          },
+          "min_items": 5
+        }
+      },
+      "level_band": {
+        "Easy": "G3",
+        "Medium": "G3",
+        "Hard": "G3",
+        "Advance": "G3"
+      }
+    },
+    {
+      "code": "GEO.ANG.DEGREES",
+      "rung_code": "R65",
+      "name": "Angles in degrees",
+      "learning_objective": "Knows a right angle is 90 degrees and estimates an angle in degrees.",
+      "eval_type": "computable",
+      "philosophy": [],
+      "formats": [
+        "figure"
+      ],
+      "misconception_codes": [
+        "M_ANG_ACUTE_OBTUSE",
+        "M_ANG_ESTIMATE_SIDE",
+        "M_ANG_TURN_COUNT"
+      ],
+      "difficulty": {
+        "Easy": {
+          "words": "Recognises or names one thing in a clear picture.",
+          "check": {
+            "format": "figure",
+            "set": "GEO.ANG.DEGREES",
+            "level": "Easy"
+          },
+          "min_items": 2
+        },
+        "Medium": {
+          "words": "Counts or sorts several parts, or applies one rule.",
+          "check": {
+            "format": "figure",
+            "set": "GEO.ANG.DEGREES",
+            "level": "Medium"
+          },
+          "min_items": 100
+        },
+        "Hard": {
+          "words": "Combines properties, a less familiar shape, or checks every case.",
+          "check": {
+            "format": "figure",
+            "set": "GEO.ANG.DEGREES",
+            "level": "Hard"
+          },
+          "min_items": 43
+        },
+        "Advance": {
+          "words": "Explains, finds the error, generalises, or a word problem.",
+          "check": {
+            "format": "figure",
+            "set": "GEO.ANG.DEGREES",
+            "level": "Advance"
+          },
+          "min_items": 100
+        }
+      },
+      "level_band": {
+        "Easy": "G3",
+        "Medium": "G3",
+        "Hard": "G3",
+        "Advance": "G3"
+      }
+    },
+    {
+      "code": "GEO.3D.PARTS3",
+      "rung_code": "R66",
+      "name": "Parts of a 3D shape",
+      "learning_objective": "Names the faces, edges and vertices of a 3D shape and counts them.",
+      "eval_type": "computable",
+      "philosophy": [],
+      "formats": [
+        "figure"
+      ],
+      "misconception_codes": [
+        "M_GEO_EDGE_VERTEX_SWAP",
+        "M_GEO_FACE_SHAPE",
+        "M_GEO_PRISM_PYRAMID",
+        "M_GEO_VISIBLE_FACES"
+      ],
+      "difficulty": {
+        "Easy": {
+          "words": "Recognises or names one thing in a clear picture.",
+          "check": {
+            "format": "figure",
+            "set": "GEO.3D.PARTS3",
+            "level": "Easy"
+          },
+          "min_items": 36
+        },
+        "Medium": {
+          "words": "Counts or sorts several parts, or applies one rule.",
+          "check": {
+            "format": "figure",
+            "set": "GEO.3D.PARTS3",
+            "level": "Medium"
+          },
+          "min_items": 60
+        },
+        "Hard": {
+          "words": "Combines properties, a less familiar shape, or checks every case.",
+          "check": {
+            "format": "figure",
+            "set": "GEO.3D.PARTS3",
+            "level": "Hard"
+          },
+          "min_items": 60
+        },
+        "Advance": {
+          "words": "Explains, finds the error, generalises, or a word problem.",
+          "check": {
+            "format": "figure",
+            "set": "GEO.3D.PARTS3",
+            "level": "Advance"
+          },
+          "min_items": 38
+        }
+      },
+      "level_band": {
+        "Easy": "G3",
+        "Medium": "G3",
+        "Hard": "G3",
+        "Advance": "G3"
+      }
+    },
+    {
+      "code": "GEO.3D.FACES",
+      "rung_code": "R67",
+      "name": "Shapes of faces",
+      "learning_objective": "Names the 2D shapes of a 3D shape's faces and which solids a face can belong to.",
+      "eval_type": "computable",
+      "philosophy": [],
+      "formats": [
+        "figure"
+      ],
+      "misconception_codes": [
+        "M_GEO_2D_FOR_3D",
+        "M_GEO_FACE_SHAPE"
+      ],
+      "difficulty": {
+        "Easy": {
+          "words": "Recognises or names one thing in a clear picture.",
+          "check": {
+            "format": "figure",
+            "set": "GEO.3D.FACES",
+            "level": "Easy"
+          },
+          "min_items": 4
+        },
+        "Medium": {
+          "words": "Counts or sorts several parts, or applies one rule.",
+          "check": {
+            "format": "figure",
+            "set": "GEO.3D.FACES",
+            "level": "Medium"
+          },
+          "min_items": 68
+        },
+        "Hard": {
+          "words": "Combines properties, a less familiar shape, or checks every case.",
+          "check": {
+            "format": "figure",
+            "set": "GEO.3D.FACES",
+            "level": "Hard"
+          },
+          "min_items": 60
+        },
+        "Advance": {
+          "words": "Explains, finds the error, generalises, or a word problem.",
+          "check": {
+            "format": "figure",
+            "set": "GEO.3D.FACES",
+            "level": "Advance"
+          },
+          "min_items": 2
+        }
+      },
+      "level_band": {
+        "Easy": "G3",
+        "Medium": "G3",
+        "Hard": "G3",
+        "Advance": "G3"
+      }
+    },
+    {
+      "code": "GEO.3D.NETS",
+      "rung_code": "R68",
+      "name": "Nets of 3D shapes",
+      "learning_objective": "Matches a net to the 3D shape it folds into and says why a net cannot fold.",
+      "eval_type": "computable",
+      "philosophy": [],
+      "formats": [
+        "figure"
+      ],
+      "misconception_codes": [
+        "M_GEO_NET_SHAPE",
+        "M_GEO_SIX_SQUARES"
+      ],
+      "difficulty": {
+        "Easy": {
+          "words": "Recognises or names one thing in a clear picture.",
+          "check": {
+            "format": "figure",
+            "set": "GEO.3D.NETS",
+            "level": "Easy"
+          },
+          "min_items": 28
+        },
+        "Medium": {
+          "words": "Counts or sorts several parts, or applies one rule.",
+          "check": {
+            "format": "figure",
+            "set": "GEO.3D.NETS",
+            "level": "Medium"
+          },
+          "min_items": 5
+        },
+        "Hard": {
+          "words": "Combines properties, a less familiar shape, or checks every case.",
+          "check": {
+            "format": "figure",
+            "set": "GEO.3D.NETS",
+            "level": "Hard"
+          },
+          "min_items": 100
+        },
+        "Advance": {
+          "words": "Explains, finds the error, generalises, or a word problem.",
+          "check": {
+            "format": "figure",
+            "set": "GEO.3D.NETS",
+            "level": "Advance"
+          },
+          "min_items": 100
+        }
+      },
+      "level_band": {
+        "Easy": "G3",
+        "Medium": "G3",
+        "Hard": "G3",
+        "Advance": "G3"
+      }
     }
   ]
 }
