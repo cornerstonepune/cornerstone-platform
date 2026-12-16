@@ -10,6 +10,7 @@ import functools
 import html
 import io
 import json
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -20,6 +21,7 @@ from engine.assess import answer_space, pictures, shape_pictures
 from engine.assess import straight_pages as SP
 from engine.assess.answer_space import textbox, ticks, working
 from engine.assess.geometry import GEOM_JS
+from engine.assess.items import Response
 from engine.assess.page_css import CSS, overrides
 
 MM = 25.4 / 96.0  # CSS px -> mm
@@ -27,14 +29,14 @@ MM = 25.4 / 96.0  # CSS px -> mm
 DRAWN_FROM_NUMBERS = ("bare_sum", "column_grid", "missing_number")
 
 
-def _figure(sp, R, cells, big):
+def _figure(sp: dict[str, Any], R: dict[str, Response], cells: functools.partial[str], big: bool) -> str:
     """A geometry question (`shape_pictures`): its pictures, then each answer in its own kind. When the child draws on
     the picture itself (a reflection), the picture is that answer's space."""
     sid, iid = cells.args  # the sheet and item the answer boxes belong to
     pics = shape_pictures.figures(sp)
     drawn = sp.get("draw_on")
 
-    def answer(r):
+    def answer(r: Response) -> str:
         if r.kind == "tick":
             return ticks(sid, iid, r)
         if r.kind == "text" and drawn:
@@ -55,7 +57,7 @@ def _figure(sp, R, cells, big):
     )
 
 
-DRAWN = {**pictures.DRAW, "figure": _figure}
+DRAWN: dict[str, Callable[..., str]] = {**pictures.DRAW, "figure": _figure}
 
 
 def render_item(sheet, it, n, layout: dict[str, Any] | None = None):

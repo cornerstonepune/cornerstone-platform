@@ -1,7 +1,10 @@
 """3D shape questions, G2 and G3 (ADR 0244): naming solids, and counting faces, edges and vertices."""
 
+import random
+
 from engine.assess import shape_solids as V
-from engine.assess.geo_items import FLAT_TWIN, NAMES, PRISMS, PYRAMIDS, _item, _num, _solid, _text, _tick
+from engine.assess.geo_items import FLAT_TWIN, NAMES, PRISMS, PYRAMIDS, make, num, solid_pic, tick, written
+from engine.assess.items import Item
 
 # ---------------------------------------------------------------------------------- G2: names 3D shapes (0506)
 
@@ -22,7 +25,7 @@ OBJECTS = {
 }
 
 
-def g2_name_solid(rng, rung, level):
+def g2_name_solid(rng: random.Random, rung: str, level: str) -> Item:
     if level == "Easy":
         if rng.random() < 0.5:
             name = rng.choice(["cube", "cuboid", "cylinder", "cone", "sphere"])
@@ -30,48 +33,48 @@ def g2_name_solid(rng, rung, level):
             extra = rng.sample(
                 [NAMES[n] for n in ("cube", "cuboid", "cylinder", "cone", "sphere") if n != name], 2
             )
-            return _item(
+            return make(
                 "G2.3D.NAME",
                 rung,
                 "Name this 3D shape.",
-                [_solid(name, rng)],
-                [_tick("ans", NAMES[name], wrong, extra, rng)],
+                [solid_pic(name, rng)],
+                [tick("ans", NAMES[name], wrong, extra, rng)],
             )
         obj = rng.choice([o for o in OBJECTS if OBJECTS[o] != "triangular_prism"])
         name = OBJECTS[obj]
         extra = rng.sample(
             [NAMES[n] for n in ("cube", "cuboid", "cylinder", "cone", "sphere") if n != name], 2
         )
-        return _item(
+        return make(
             "G2.3D.OBJECT",
             rung,
             f"A {obj} is the shape of which 3D shape?",
             [],
-            [_tick("ans", NAMES[name], {"M_GEO_2D_FOR_3D": FLAT_TWIN[name]}, extra, rng)],
+            [tick("ans", NAMES[name], {"M_GEO_2D_FOR_3D": FLAT_TWIN[name]}, extra, rng)],
             obj=obj,
         )
     if level == "Medium":
         name = rng.choice(PRISMS[:4] + PYRAMIDS)
         ans = "prism" if name in PRISMS else "pyramid"
         other = "pyramid" if ans == "prism" else "prism"
-        return _item(
+        return make(
             "G2.3D.PRISM_PYRAMID",
             rung,
             "Is this shape a prism or a pyramid?",
-            [_solid(name, rng)],
-            [_tick("ans", ans, {"M_GEO_PRISM_PYRAMID": other}, [], rng)],
+            [solid_pic(name, rng)],
+            [tick("ans", ans, {"M_GEO_PRISM_PYRAMID": other}, [], rng)],
         )
     if level == "Hard":
         if rng.random() < 0.6:
             name = rng.choice(PRISMS[:4])
             end = name.split("_")[0]
-            return _item(
+            return make(
                 "G2.3D.PRISM_END",
                 rung,
                 "Name this prism by the shape of its ends.",
-                [_solid(name, rng)],
+                [solid_pic(name, rng)],
                 [
-                    _tick(
+                    tick(
                         "ans",
                         f"{end} prism",
                         {
@@ -122,24 +125,24 @@ def g2_name_solid(rng, rung, level):
                 ),
             ]
         )
-        return _item(
+        return make(
             "G2.3D.RIDDLE",
             rung,
             f'"{clue[0]} What am I?"',
             [],
-            [_tick("ans", clue[1], clue[2], ["cuboid", "cone"], rng)],
+            [tick("ans", clue[1], clue[2], ["cuboid", "cone"], rng)],
             clue=clue[0],
         )
     a, b = rng.sample(
         ["cube", "cuboid", "cylinder", "cone", "sphere", "square_pyramid", "triangular_prism"], 2
     )
-    return _item(
+    return make(
         "G2.3D.COMPARE",
         rung,
         f"Write two ways in which a {NAMES[a]} and a {NAMES[b]} are different.",
-        [_solid(a, rng, tag="A"), _solid(b, rng, tag="B")],
+        [solid_pic(a, rng, tag="A"), solid_pic(b, rng, tag="B")],
         [
-            _text(
+            written(
                 "how",
                 f"Two true differences, e.g. number or shape of faces, curved or flat, a point: {NAMES[a]} vs {NAMES[b]}.",
             )
@@ -150,29 +153,29 @@ def g2_name_solid(rng, rung, level):
 # ------------------------------------------------------------------- G2 + G3: faces, edges, vertices (N005, new)
 
 
-def g2_count_parts(rng, rung, level):
+def g2_count_parts(rng: random.Random, rung: str, level: str) -> Item:
     if level == "Easy":
         name = rng.choice(
             ["cube", "cuboid", "cylinder", "cone", "sphere", "square_pyramid", "triangular_prism"]
         )
         ans = "yes" if name in V.CURVED else "no"
-        return _item(
+        return make(
             "G2.3D.CURVED",
             rung,
             "Does this shape have a curved surface?",
-            [_solid(name, rng)],
-            [_tick("ans", ans, {"M_GEO_CURVED_FLAT": "no" if ans == "yes" else "yes"}, [], rng)],
+            [solid_pic(name, rng)],
+            [tick("ans", ans, {"M_GEO_CURVED_FLAT": "no" if ans == "yes" else "yes"}, [], rng)],
         )
     if level == "Medium":
         name = rng.choice(PYRAMIDS)
         c = V.counts(name)
-        return _item(
+        return make(
             "G2.3D.PYR_VERTS",
             rung,
             f"How many vertices does this {NAMES[name]} have?",
-            [_solid(name, rng)],
+            [solid_pic(name, rng)],
             [
-                _num(
+                num(
                     "ans",
                     c["vertices"],
                     {"M_GEO_APEX_MISSED": c["vertices"] - 1, "M_GEO_EDGE_VERTEX_SWAP": c["edges"]},
@@ -185,27 +188,27 @@ def g2_count_parts(rng, rung, level):
             return _table_item("G2.3D.TABLE", rung, name, rng)
         shapes = V.face_shapes(name)
         rs = [
-            _num(k, v, {"M_GEO_VISIBLE_FACES": max(1, v // 2)}, label=f"{k} faces")
+            num(k, v, {"M_GEO_VISIBLE_FACES": max(1, v // 2)}, label=f"{k} faces")
             for k, v in sorted(shapes.items())
         ]
-        return _item(
+        return make(
             "G2.3D.FACE_SHAPES",
             rung,
             "How many faces of each shape does this solid have?",
-            [_solid(name, rng)],
+            [solid_pic(name, rng)],
             rs,
         )
     if rng.random() < 0.5:
         name = rng.choice(["pentagonal_prism", "hexagonal_prism", "octagonal_prism"])
         c = V.counts(name)
         n = c["vertices"] // 2
-        return _item(
+        return make(
             "G2.3D.BIG_EDGES",
             rung,
             f"How many edges does this {NAMES[name]} have?",
-            [_solid(name, rng)],
+            [solid_pic(name, rng)],
             [
-                _num(
+                num(
                     "ans",
                     c["edges"],
                     {"M_GEO_PRISM_EDGES_ENDS": 2 * n, "M_GEO_EDGE_VERTEX_SWAP": c["vertices"]},
@@ -213,15 +216,15 @@ def g2_count_parts(rng, rung, level):
             ],
         )
     k = rng.choice([2, 3, 4, 5])
-    return _item(
+    return make(
         "G2.3D.FRAMES",
         rung,
         f"A cube frame is made with sticks for edges and clay balls for vertices. How many sticks and how many"
         f" clay balls are needed for {k} cube frames?",
-        [_solid("cube", rng)],
+        [solid_pic("cube", rng)],
         [
-            _num("sticks", 12 * k, {"M_GEO_EDGE_VERTEX_SWAP": 8 * k, "M_GEO_VISIBLE_FACES": 9 * k}, "sticks"),
-            _num(
+            num("sticks", 12 * k, {"M_GEO_EDGE_VERTEX_SWAP": 8 * k, "M_GEO_VISIBLE_FACES": 9 * k}, "sticks"),
+            num(
                 "balls", 8 * k, {"M_GEO_EDGE_VERTEX_SWAP": 12 * k, "M_GEO_VISIBLE_FACES": 7 * k}, "clay balls"
             ),
         ],
@@ -229,7 +232,9 @@ def g2_count_parts(rng, rung, level):
     )
 
 
-def _table_item(template, rung, name, rng, hide=None):
+def _table_item(
+    template: str, rung: str, name: str, rng: random.Random, hide: list[str] | None = None
+) -> Item:
     c = V.counts(name)
     hide = hide or ["faces", "edges", "vertices"]
     wrong = {
@@ -240,7 +245,7 @@ def _table_item(template, rung, name, rng, hide=None):
         },
         "vertices": {"M_GEO_EDGE_VERTEX_SWAP": c["edges"], "M_GEO_VISIBLE_FACES": c["vertices"] - 1},
     }
-    rs = [_num(k, c[k], wrong[k], label=k) for k in ("faces", "edges", "vertices") if k in hide]
+    rs = [num(k, c[k], wrong[k], label=k) for k in ("faces", "edges", "vertices") if k in hide]
     given = {k: c[k] for k in ("faces", "edges", "vertices") if k not in hide}
     stem = f"Complete for this {NAMES[name]}: faces, edges and vertices."
     if given:
@@ -249,10 +254,10 @@ def _table_item(template, rung, name, rng, hide=None):
             + ", ".join(f"{v} {k}" for k, v in given.items())
             + ". Fill in the rest."
         )
-    return _item(template, rung, stem, [_solid(name, rng)], rs, shape=name)
+    return make(template, rung, stem, [solid_pic(name, rng)], rs, shape=name)
 
 
-def g3_count_parts(rng, rung, level):
+def g3_count_parts(rng: random.Random, rung: str, level: str) -> Item:
     if level == "Easy":
         part, words = rng.choice(
             [
@@ -261,13 +266,13 @@ def g3_count_parts(rng, rung, level):
                 ("face", "A flat surface of a 3D shape is called a"),
             ]
         )
-        return _item(
+        return make(
             "G3.3D.PART_WORD",
             rung,
             f"{words} ___.",
-            [_solid(rng.choice(["cube", "cuboid", "square_pyramid"]), rng)],
+            [solid_pic(rng.choice(["cube", "cuboid", "square_pyramid"]), rng)],
             [
-                _tick(
+                tick(
                     "ans",
                     part,
                     {"M_GEO_EDGE_VERTEX_SWAP": "edge" if part == "vertex" else "vertex"},
@@ -313,11 +318,11 @@ def g3_count_parts(rng, rung, level):
         "cube": ("M_GEO_FACE_SHAPE", "square-based pyramid"),
         "pentagonal_pyramid": ("M_GEO_PRISM_PYRAMID", "pentagonal prism"),
     }[name]
-    return _item(
+    return make(
         "G3.3D.WHICH",
         rung,
         f"Which shape has {c['faces']} faces, {c['edges']} edges and {c['vertices']} vertices?",
         [],
-        [_tick("ans", NAMES[name], {near[0]: near[1]}, [NAMES[rng.choice(others)]], rng)],
+        [tick("ans", NAMES[name], {near[0]: near[1]}, [NAMES[rng.choice(others)]], rng)],
         shape=name,
     )

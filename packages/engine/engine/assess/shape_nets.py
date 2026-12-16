@@ -2,10 +2,10 @@
 into a cube is decided by rolling a cube across them, never by looking at the drawing."""
 
 import math
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from typing import Any
 
-from engine.assess.shape_svg import Pt, _fit, _poly
+from engine.assess.shape_svg import Pt, fit, poly
 
 # ------------------------------------------------------------------------------------------------------------ nets
 # A net is a list of polygons on a plane, built by unfolding faces edge to edge. Whether it folds into the solid is
@@ -17,14 +17,15 @@ SQUARE = [(0, 0), (1, 0), (1, 1), (0, 1)]
 Cells = tuple[tuple[int, int], ...]
 
 
-def _norm(cells) -> Cells:
+def _norm(cells: Iterable[tuple[int, int]]) -> Cells:
+    cells = list(cells)
     mx, my = min(c for c, _ in cells), min(r for _, r in cells)
     return tuple(sorted((c - mx, r - my) for c, r in cells))
 
 
-def _free(cells) -> Cells:
+def _free(cells: Iterable[tuple[int, int]]) -> Cells:
     """One name for a shape and every turn and flip of it: the smallest of its eight forms."""
-    forms = []
+    forms: list[Cells] = []
     pts = list(cells)
     for _ in range(4):
         pts = [(r, -c) for c, r in pts]
@@ -81,12 +82,14 @@ ROLL = {  # the face that comes to the bottom when the cube rolls one square tha
 }
 
 
-def folds_to_cube(cells) -> bool:
+def folds_to_cube(cells: Iterable[tuple[int, int]]) -> bool:
     """Roll a cube over the squares from the first: a net folds into a cube when each square meets a different face."""
     cells = set(cells)
-    start = min(cells)
+    start: tuple[int, int] = min(cells)
     ident = {f: f for f in ("bottom", "top", "north", "south", "east", "west")}  # position -> cube face there
-    seen, todo, floor = {start}, [(start, ident)], {start: "bottom"}
+    seen = {start}
+    todo: list[tuple[tuple[int, int], dict[str, str]]] = [(start, ident)]
+    floor = {start: "bottom"}
     while todo:
         (c, r), at = todo.pop()
         for d, move in ROLL.items():
@@ -123,14 +126,14 @@ def _tri_on(a: Pt, b: Pt, h: float, away: Pt) -> list[Pt]:
 
 def _pyramid_net(kind: str) -> list[list[Pt]]:
     """A pyramid's base with a triangle on each side; `pyramid_wrong:n,k` draws k triangles round an n-gon."""
-    n = {
+    n: int = {
         "square_pyramid": 4,
         "triangular_pyramid": 3,
         "tetrahedron": 3,
         "pentagonal_pyramid": 5,
         "hexagonal_pyramid": 6,
-    }.get(kind)
-    sides_drawn = None
+    }.get(kind, 0)
+    sides_drawn = 0
     if kind.startswith("pyramid_wrong:"):  # an n-gon base with the wrong number of triangles round it
         n, sides_drawn = (int(x) for x in kind.split(":")[1].split(","))
     base = [
@@ -153,14 +156,18 @@ def net_polys(kind: str) -> tuple[list[list[Pt]], list[tuple[Pt, float]]]:
         return _squares(NOT_CUBE_NETS[i]), []
     if kind == "cuboid":
         # long faces in a row of 4 (2 wide, 1 tall alternating), two ends
-        polys, x = [], 0.0
+        polys: list[list[Pt]] = []
+        x = 0.0
         for w in (2, 1, 2, 1):
             polys.append([(x, 1), (x + w, 1), (x + w, 2), (x, 2)])
             x += w
-        polys += [[(0, 0), (2, 0), (2, 1), (0, 1)], [(0, 2), (2, 2), (2, 3), (0, 3)]]
+        polys += [
+            [(0.0, 0.0), (2.0, 0.0), (2.0, 1.0), (0.0, 1.0)],
+            [(0.0, 2.0), (2.0, 2.0), (2.0, 3.0), (0.0, 3.0)],
+        ]
         return polys, []
     if kind == "triangular_prism":
-        rects = [[(0, i), (2, i), (2, i + 1), (0, i + 1)] for i in range(3)]
+        rects: list[list[Pt]] = [[(0.0, i), (2.0, i), (2.0, i + 1.0), (0.0, i + 1.0)] for i in range(3)]
         h = math.sqrt(3) / 2
         return rects + [_tri_on((2, 1), (2, 2), h, (0, 1.5)), _tri_on((0, 1), (0, 2), h, (2, 1.5))], []
     if kind.endswith("_pyramid") or kind == "tetrahedron" or kind.startswith("pyramid_wrong:"):
@@ -188,18 +195,18 @@ def net_polys(kind: str) -> tuple[list[list[Pt]], list[tuple[Pt, float]]]:
 
 def net(spec: dict[str, Any]) -> str:
     polys, circles = net_polys(spec["net"])
-    pts = [p for poly in polys for p in poly] + [
+    pts = [p for shape in polys for p in shape] + [
         (c[0] + dx * r, c[1] + dy * r) for c, r in circles for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))
     ]
 
     def draw(m: Callable[[Pt], Pt]) -> str:
-        out = [_poly([m(p) for p in poly]) for poly in polys]
+        out = [poly([m(p) for p in shape]) for shape in polys]
         for (cx, cy), r in circles:
             (x, y), (x2, _) = m((cx, cy)), m((cx + r, cy))
             out.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{x2 - x:.1f}"/>')
         return "".join(out)
 
-    return _fit([pts], draw, spec.get("size", 130))
+    return fit([pts], draw, spec.get("size", 130))
 
 
 NET_FOLDS = {  # what each net folds into, for the code that asks about it

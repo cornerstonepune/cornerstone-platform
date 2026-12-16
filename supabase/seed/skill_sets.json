@@ -5670,6 +5670,539 @@
         "Hard": "G3",
         "Advance": "G3"
       }
+    },
+    {
+      "code": "TIME.DAYS",
+      "rung_code": "R69",
+      "name": "Days of the week and months",
+      "learning_objective": "Names the days of the week and the months of the year in order, and says which comes before or after.",
+      "eval_type": "computable",
+      "philosophy": [],
+      "formats": [
+        "figure"
+      ],
+      "misconception_codes": [
+        "M_TIME_ORDER_BACK",
+        "M_TIME_SCHOOL_WEEK"
+      ],
+      "difficulty": {
+        "Easy": {
+          "words": "Recognises or reads one thing in a clear picture.",
+          "check": {
+            "format": "figure",
+            "set": "TIME.DAYS",
+            "level": "Easy"
+          },
+          "min_items": 6
+        },
+        "Medium": {
+          "words": "Reads, sorts or counts with one rule.",
+          "check": {
+            "format": "figure",
+            "set": "TIME.DAYS",
+            "level": "Medium"
+          },
+          "min_items": 19
+        },
+        "Hard": {
+          "words": "Compares, combines or picks the right one from several.",
+          "check": {
+            "format": "figure",
+            "set": "TIME.DAYS",
+            "level": "Hard"
+          },
+          "min_items": 11
+        },
+        "Advance": {
+          "words": "Explains, finds the error, or a two-step question.",
+          "check": {
+            "format": "figure",
+            "set": "TIME.DAYS",
+            "level": "Advance"
+          },
+          "min_items": 5
+        }
+      },
+      "level_band": {
+        "Easy": "G1",
+        "Medium": "G1",
+        "Hard": "G1",
+        "Advance": "G1"
+      }
+    },
+    {
+      "code": "TIME.CLOCK",
+      "rung_code": "R70",
+      "name": "The clock to the hour and half hour",
+      "learning_objective": "Reads the time to the hour and half hour on a clock, and finds the time one hour later.",
+      "eval_type": "computable",
+      "philosophy": [],
+      "formats": [
+        "figure"
+      ],
+      "misconception_codes": [
+        "M_TIME_HALF_NEXT",
+        "M_TIME_HANDS_SWAP",
+        "M_TIME_ORDER_BACK"
+      ],
+      "difficulty": {
+        "Easy": {
+          "words": "Recognises or reads one thing in a clear picture.",
+          "check": {
+            "format": "figure",
+            "set": "TIME.CLOCK",
+            "level": "Easy"
+          },
+          "min_items": 100
+        },
+        "Medium": {
+          "words": "Reads, sorts or counts with one rule.",
+          "check": {
+            "format": "figure",
+            "set": "TIME.CLOCK",
+            "level": "Medium"
+          },
+          "min_items": 9
+        },
+        "Hard": {
+          "words": "Compares, combines or picks the right one from several.",
+          "check": {
+            "format": "figure",
+            "set": "TIME.CLOCK",
+            "level": "Hard"
+          },
+          "min_items": 100
+        },
+        "Advance": {
+          "words": "Explains, finds the error, or a two-step question.",
+          "check": {
+            "format": "figure",
+            "set": "TIME.CLOCK",
+            "level": "Advance"
+          },
+          "min_items": 19
+        }
+      },
+      "level_band": {
+        "Easy": "G1",
+        "Medium": "G1",
+        "Hard": "G1",
+        "Advance": "G1"
+      }
+    },
+    {
+      "code": "TIME.DAYPART",
+      "rung_code": "R71",
+      "name": "Morning, afternoon and evening",
+      "learning_objective": "Says whether things happen in the morning, afternoon or evening, and puts events of a day in order.",
+      "eval_type": "computable",
+      "philosophy": [],
+      "formats": [
+        "figure"
+      ],
+      "misconception_codes": [
+        "M_TIME_DAYPART"
+      ],
+      "difficulty": {
+        "Easy": {
+          "words": "Recognises or reads one thing in a clear picture.",
+          "check": {
+            "format": "figure",
+            "set": "TIME.DAYPART",
+            "level": "Easy"
+          },
+          "min_items": 5
+        },
+        "Medium": {
+          "words": "Reads, sorts or counts with one rule.",
+          "check": {
+            "format": "figure",
+            "set": "TIME.DAYPART",
+            "level": "Medium"
+          },
+          "min_items": 7
+        },
+        "Hard": {
+          "words": "Compares, combines or picks the right one from several.",
+          "check": {
+            "format": "figure",
+            "set": "TIME.DAYPART",
+            "level": "Hard"
+          },
+          "min_items": 33
+        },
+        "Advance": {
+          "words": "Explains, finds the error, or a two-step question.",
+          "check": {
+            "format": "figure",
+            "set": "TIME.DAYPART",
+            "level": "Advance"
+          },
+          "min_items": 100
+        }
+      },
+      "level_band": {
+        "Easy": "G1",
+        "Medium": "G1",
+        "Hard": "G1",
+        "Advance": "G1"
+      }
+    },
+    {
+      "code": "TIME.CALENDAR",
+      "rung_code": "R72",
+      "name": "Reading a calendar",
+      "learning_objective": "Finds a date and its day on a month's calendar, and a date one week later.",
+      "eval_type": "computable",
+      "philosophy": [],
+      "formats": [
+        "figure"
+      ],
+      "misconception_codes": [
+        "M_CAL_COLUMN",
+        "M_CAL_NEXT_DAY",
+        "M_COUNT_ONE_OFF"
+      ],
+      "difficulty": {
+        "Easy": {
+          "words": "Recognises or reads one thing in a clear picture.",
+          "check": {
+            "format": "figure",
+            "set": "TIME.CALENDAR",
+            "level": "Easy"
+          },
+          "min_items": 100
+        },
+        "Medium": {
+          "words": "Reads, sorts or counts with one rule.",
+          "check": {
+            "format": "figure",
+            "set": "TIME.CALENDAR",
+            "level": "Medium"
+          },
+          "min_items": 100
+        },
+        "Hard": {
+          "words": "Compares, combines or picks the right one from several.",
+          "check": {
+            "format": "figure",
+            "set": "TIME.CALENDAR",
+            "level": "Hard"
+          },
+          "min_items": 100
+        },
+        "Advance": {
+          "words": "Explains, finds the error, or a two-step question.",
+          "check": {
+            "format": "figure",
+            "set": "TIME.CALENDAR",
+            "level": "Advance"
+          },
+          "min_items": 100
+        }
+      },
+      "level_band": {
+        "Easy": "G1",
+        "Medium": "G1",
+        "Hard": "G1",
+        "Advance": "G1"
+      }
+    },
+    {
+      "code": "DATA.TALLY5",
+      "rung_code": "R73",
+      "name": "Tally marks in fives",
+      "learning_objective": "Counts pictures, reads and checks tally marks made in fives.",
+      "eval_type": "computable",
+      "philosophy": [],
+      "formats": [
+        "figure"
+      ],
+      "misconception_codes": [
+        "M_COUNT_ONE_OFF",
+        "M_TALLY_CROSS_EXTRA"
+      ],
+      "difficulty": {
+        "Easy": {
+          "words": "Recognises or reads one thing in a clear picture.",
+          "check": {
+            "format": "figure",
+            "set": "DATA.TALLY5",
+            "level": "Easy"
+          },
+          "min_items": 22
+        },
+        "Medium": {
+          "words": "Reads, sorts or counts with one rule.",
+          "check": {
+            "format": "figure",
+            "set": "DATA.TALLY5",
+            "level": "Medium"
+          },
+          "min_items": 7
+        },
+        "Hard": {
+          "words": "Compares, combines or picks the right one from several.",
+          "check": {
+            "format": "figure",
+            "set": "DATA.TALLY5",
+            "level": "Hard"
+          },
+          "min_items": 24
+        },
+        "Advance": {
+          "words": "Explains, finds the error, or a two-step question.",
+          "check": {
+            "format": "figure",
+            "set": "DATA.TALLY5",
+            "level": "Advance"
+          },
+          "min_items": 9
+        }
+      },
+      "level_band": {
+        "Easy": "G1",
+        "Medium": "G1",
+        "Hard": "G1",
+        "Advance": "G1"
+      }
+    },
+    {
+      "code": "DATA.CARROLL",
+      "rung_code": "R74",
+      "name": "Carroll diagrams",
+      "learning_objective": "Sorts shapes into a Carroll diagram by two features and reads how many are in each box.",
+      "eval_type": "computable",
+      "philosophy": [],
+      "formats": [
+        "figure"
+      ],
+      "misconception_codes": [
+        "M_CARROLL_ONE_FEATURE"
+      ],
+      "difficulty": {
+        "Easy": {
+          "words": "Recognises or reads one thing in a clear picture.",
+          "check": {
+            "format": "figure",
+            "set": "DATA.CARROLL",
+            "level": "Easy"
+          },
+          "min_items": 25
+        },
+        "Medium": {
+          "words": "Reads, sorts or counts with one rule.",
+          "check": {
+            "format": "figure",
+            "set": "DATA.CARROLL",
+            "level": "Medium"
+          },
+          "min_items": 100
+        },
+        "Hard": {
+          "words": "Compares, combines or picks the right one from several.",
+          "check": {
+            "format": "figure",
+            "set": "DATA.CARROLL",
+            "level": "Hard"
+          },
+          "min_items": 100
+        },
+        "Advance": {
+          "words": "Explains, finds the error, or a two-step question.",
+          "check": {
+            "format": "figure",
+            "set": "DATA.CARROLL",
+            "level": "Advance"
+          },
+          "min_items": 100
+        }
+      },
+      "level_band": {
+        "Easy": "G1",
+        "Medium": "G1",
+        "Hard": "G1",
+        "Advance": "G1"
+      }
+    },
+    {
+      "code": "DATA.PICTOGRAM",
+      "rung_code": "R75",
+      "name": "Reading a pictogram",
+      "learning_objective": "Reads a pictogram: how many, the most and the fewest, how many more.",
+      "eval_type": "computable",
+      "philosophy": [],
+      "formats": [
+        "figure"
+      ],
+      "misconception_codes": [
+        "M_COUNT_ONE_OFF",
+        "M_DATA_ADDS",
+        "M_DATA_MOST_LEAST"
+      ],
+      "difficulty": {
+        "Easy": {
+          "words": "Recognises or reads one thing in a clear picture.",
+          "check": {
+            "format": "figure",
+            "set": "DATA.PICTOGRAM",
+            "level": "Easy"
+          },
+          "min_items": 100
+        },
+        "Medium": {
+          "words": "Reads, sorts or counts with one rule.",
+          "check": {
+            "format": "figure",
+            "set": "DATA.PICTOGRAM",
+            "level": "Medium"
+          },
+          "min_items": 100
+        },
+        "Hard": {
+          "words": "Compares, combines or picks the right one from several.",
+          "check": {
+            "format": "figure",
+            "set": "DATA.PICTOGRAM",
+            "level": "Hard"
+          },
+          "min_items": 100
+        },
+        "Advance": {
+          "words": "Explains, finds the error, or a two-step question.",
+          "check": {
+            "format": "figure",
+            "set": "DATA.PICTOGRAM",
+            "level": "Advance"
+          },
+          "min_items": 100
+        }
+      },
+      "level_band": {
+        "Easy": "G1",
+        "Medium": "G1",
+        "Hard": "G1",
+        "Advance": "G1"
+      }
+    },
+    {
+      "code": "LEN.COMPARE",
+      "rung_code": "R76",
+      "name": "Longer and shorter",
+      "learning_objective": "Compares and orders lengths, and finds how much longer one is in centimetres.",
+      "eval_type": "computable",
+      "philosophy": [],
+      "formats": [
+        "figure"
+      ],
+      "misconception_codes": [
+        "M_DATA_ADDS",
+        "M_LEN_SWAP"
+      ],
+      "difficulty": {
+        "Easy": {
+          "words": "Recognises or reads one thing in a clear picture.",
+          "check": {
+            "format": "figure",
+            "set": "LEN.COMPARE",
+            "level": "Easy"
+          },
+          "min_items": 100
+        },
+        "Medium": {
+          "words": "Reads, sorts or counts with one rule.",
+          "check": {
+            "format": "figure",
+            "set": "LEN.COMPARE",
+            "level": "Medium"
+          },
+          "min_items": 100
+        },
+        "Hard": {
+          "words": "Compares, combines or picks the right one from several.",
+          "check": {
+            "format": "figure",
+            "set": "LEN.COMPARE",
+            "level": "Hard"
+          },
+          "min_items": 100
+        },
+        "Advance": {
+          "words": "Explains, finds the error, or a two-step question.",
+          "check": {
+            "format": "figure",
+            "set": "LEN.COMPARE",
+            "level": "Advance"
+          },
+          "min_items": 62
+        }
+      },
+      "level_band": {
+        "Easy": "G1",
+        "Medium": "G1",
+        "Hard": "G1",
+        "Advance": "G1"
+      }
+    },
+    {
+      "code": "LEN.MEASURE",
+      "rung_code": "R77",
+      "name": "Measuring lines in centimetres",
+      "learning_objective": "Measures a line in whole centimetres with a ruler and chooses centimetres or metres.",
+      "eval_type": "computable",
+      "philosophy": [],
+      "formats": [
+        "figure"
+      ],
+      "misconception_codes": [
+        "M_DATA_ADDS",
+        "M_LEN_COUNT_MARKS",
+        "M_LEN_UNIT"
+      ],
+      "difficulty": {
+        "Easy": {
+          "words": "Recognises or reads one thing in a clear picture.",
+          "check": {
+            "format": "figure",
+            "set": "LEN.MEASURE",
+            "level": "Easy"
+          },
+          "min_items": 8
+        },
+        "Medium": {
+          "words": "Reads, sorts or counts with one rule.",
+          "check": {
+            "format": "figure",
+            "set": "LEN.MEASURE",
+            "level": "Medium"
+          },
+          "min_items": 10
+        },
+        "Hard": {
+          "words": "Compares, combines or picks the right one from several.",
+          "check": {
+            "format": "figure",
+            "set": "LEN.MEASURE",
+            "level": "Hard"
+          },
+          "min_items": 36
+        },
+        "Advance": {
+          "words": "Explains, finds the error, or a two-step question.",
+          "check": {
+            "format": "figure",
+            "set": "LEN.MEASURE",
+            "level": "Advance"
+          },
+          "min_items": 14
+        }
+      },
+      "level_band": {
+        "Easy": "G1",
+        "Medium": "G1",
+        "Hard": "G1",
+        "Advance": "G1"
+      }
     }
   ]
 }

@@ -238,7 +238,7 @@ NATIVE_GENERATORS: dict[str, Callable[..., I.Item]] = {
     "multiples": MU.from_rule,
     "card": CD.level,
     # geometry, odd and even, patterns from Achal sir's level sheets (ADR 0244): the level's set and level name it
-    "figure": lambda rng, rung, signal, c: GK.build(c["set"], c["level"], rng, rung),
+    "figure": GK.native,
 }
 
 # The rule keys each generator reads — and so the only keys a level of that kind may set (`engine audit`,

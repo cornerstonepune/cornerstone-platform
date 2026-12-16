@@ -5,7 +5,7 @@ import math
 from collections.abc import Callable
 from typing import Any
 
-from engine.assess.shape_svg import P3, SHADE, Pt, _fit, _line, _poly, _svg
+from engine.assess.shape_svg import P3, SHADE, Pt, fit, poly, seg, svg
 
 # ------------------------------------------------------------------------------------------------------- 3D solids
 # A solid with flat faces is its corners and its faces; the counts a question asks about come from these lists.
@@ -31,7 +31,7 @@ def cuboid(a: float = 1.8, b: float = 1.0, c: float = 1.2) -> tuple[list[P3], li
     v = [(x, y, z) for x in (0, a) for y in (0, b) for z in (0, c)]
     idx = {p: i for i, p in enumerate(v)}
 
-    def f(*ps):
+    def f(*ps: P3) -> list[int]:
         return [idx[p] for p in ps]
 
     faces = [
@@ -140,24 +140,23 @@ def solid(spec: dict[str, Any]) -> str:
     edges: dict[tuple[int, int], bool] = {}
     for f, s in zip(faces, seen, strict=True):
         for i in range(len(f)):
-            e = tuple(sorted((f[i], f[(i + 1) % len(f)])))
+            a, b = sorted((f[i], f[(i + 1) % len(f)]))
+            e = (a, b)
             edges[e] = edges.get(e, False) or s
-    shade = set(spec.get("shade", []))
+    shade: set[int] = set(spec.get("shade", []))
     pts2 = [(p[0], p[1]) for p in pv]
 
     def draw(m: Callable[[Pt], Pt]) -> str:
         out = [
-            _poly([m(pts2[i]) for i in faces[k]], fill=SHADE, extra=' stroke="none"')
-            for k in shade
-            if seen[k]
+            poly([m(pts2[i]) for i in faces[k]], fill=SHADE, extra=' stroke="none"') for k in shade if seen[k]
         ]
         out += [
-            _line(m(pts2[a]), m(pts2[b]), dash=not vis)
+            seg(m(pts2[a]), m(pts2[b]), dash=not vis)
             for (a, b), vis in sorted(edges.items(), key=lambda e: e[1])
         ]
         return "".join(out)
 
-    return _fit([pts2], draw, spec.get("size", 105))
+    return fit([pts2], draw, spec.get("size", 105))
 
 
 def _curved(name: str, spec: dict[str, Any]) -> str:
@@ -165,7 +164,7 @@ def _curved(name: str, spec: dict[str, Any]) -> str:
     r, ry = 34, 11
     cx = w / 2
     if name == "sphere":
-        return _svg(
+        return svg(
             w,
             90,
             f'<circle cx="{cx}" cy="45" r="38"/>'
@@ -173,7 +172,7 @@ def _curved(name: str, spec: dict[str, Any]) -> str:
             f'<path d="M{cx - 38},45 A38,12 0 0,1 {cx + 38},45" stroke-dasharray="5 4"/>',
         )
     if name == "hemisphere":
-        return _svg(
+        return svg(
             w,
             70,
             f'<ellipse cx="{cx}" cy="20" rx="38" ry="12"/>'
@@ -181,22 +180,22 @@ def _curved(name: str, spec: dict[str, Any]) -> str:
         )
     if name == "cylinder":
         top, bot = 16, 96
-        return _svg(
+        return svg(
             w,
             112,
             f'<ellipse cx="{cx}" cy="{top}" rx="{r}" ry="{ry}"/>'
-            + _line((cx - r, top), (cx - r, bot))
-            + _line((cx + r, top), (cx + r, bot))
+            + seg((cx - r, top), (cx - r, bot))
+            + seg((cx + r, top), (cx + r, bot))
             + f'<path d="M{cx - r},{bot} A{r},{ry} 0 0,0 {cx + r},{bot}"/>'
             f'<path d="M{cx - r},{bot} A{r},{ry} 0 0,1 {cx + r},{bot}" stroke-dasharray="5 4"/>',
         )
     if name == "cone":
         bot = 96
-        return _svg(
+        return svg(
             w,
             112,
-            _line((cx, 8), (cx - r, bot))
-            + _line((cx, 8), (cx + r, bot))
+            seg((cx, 8), (cx - r, bot))
+            + seg((cx, 8), (cx + r, bot))
             + f'<path d="M{cx - r},{bot} A{r},{ry} 0 0,0 {cx + r},{bot}"/>'
             f'<path d="M{cx - r},{bot} A{r},{ry} 0 0,1 {cx + r},{bot}" stroke-dasharray="5 4"/>',
         )

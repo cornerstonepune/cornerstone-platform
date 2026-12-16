@@ -17,11 +17,18 @@ reaches a child's record as a fact about that child.
 """
 
 import re
+from typing import Any
 
 EVAL_TYPES = ("computable", "closed_set", "rule_governed", "open_response")
 
 
-def _computable(response, written):
+def _named(response: dict[str, Any], written: str) -> list[str]:
+    """The mistakes whose wrong choice is the one ticked."""
+    wrongs: dict[str, Any] = response.get("misconceptions") or {}
+    return sorted(c for c, opt in wrongs.items() if opt == written)
+
+
+def _computable(response: dict[str, Any], written: Any) -> tuple[str, list[str]]:
     """Exact answer, or within tolerance for an estimate; a wrong answer is named if the
     misconception table knows it and left unnamed if it does not (never forced to fit)."""
     if response.get("kind") == "tick":
@@ -30,8 +37,7 @@ def _computable(response, written):
         if written == response.get("answer"):
             return "correct", []
         # a wrong choice built from a mistake names it, as a wrong number does (geometry's options, ADR 0244)
-        named = sorted(c for c, opt in (response.get("misconceptions") or {}).items() if opt == written)
-        return "wrong", named
+        return "wrong", _named(response, written)
     if response.get("kind") == "text":
         return "needs_teacher", []
 

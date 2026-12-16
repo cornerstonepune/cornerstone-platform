@@ -1,20 +1,23 @@
 """Angle questions, G3 (ADR 0244): compare, name acute / right / obtuse, estimate in degrees."""
 
-from engine.assess.geo_items import TURNS, _item, _num, _text, _tick
-from engine.assess.items import Response
+import random
+from typing import Any
+
+from engine.assess.geo_items import TURNS, Fig, make, num, tick, written
+from engine.assess.items import Item, Response
 
 # ---------------------------------------------------------------------------------------- angles (G3, new unit)
 
 
-def _ang(deg, **kw):
+def _ang(deg: int, **kw: Any) -> Fig:
     return {"draw": "angle", "deg": deg, **kw}
 
 
-def _ang_name(d):
+def _ang_name(d: int) -> str:
     return "acute" if d < 90 else ("right" if d == 90 else "obtuse")
 
 
-def g3_angle_compare(rng, rung, level):
+def g3_angle_compare(rng: random.Random, rung: str, level: str) -> Item:
     if level == "Easy":
         a, b = sorted(rng.sample(range(20, 171, 10), 2))
         if b - a < 30:
@@ -28,12 +31,12 @@ def g3_angle_compare(rng, rung, level):
             for d, ar, t in zip(degs, arms, "AB", strict=True)
         ]
         ans = "A" if big_first else "B"
-        return _item(
+        return make(
             "G3.ANG.GREATER",
             rung,
             "Which angle is greater?",
             figs,
-            [_tick("ans", ans, {"M_ANG_ARM_LENGTH": "B" if ans == "A" else "A"}, [], rng)],
+            [tick("ans", ans, {"M_ANG_ARM_LENGTH": "B" if ans == "A" else "A"}, [], rng)],
             degs=list(degs),
         )
     if level == "Medium":
@@ -44,12 +47,12 @@ def g3_angle_compare(rng, rung, level):
             _ang(d, turn=0, arms=(rng.choice([45, 60, 75]),) * 2, tag=t, size=70)
             for d, t in zip(degs, "ABCDE", strict=True)
         ]
-        return _item(
+        return make(
             "G3.ANG.OUT_OF_ORDER",
             rung,
             "These should go from smallest to greatest. Which angle is in the wrong place? (Pick the first one out of order.)",
             figs,
-            [_tick("ans", "ABCDE"[i], {}, list("ABCDE"), rng)],
+            [tick("ans", "ABCDE"[i], {}, list("ABCDE"), rng)],
             degs=degs,
         )
     if level == "Hard":
@@ -59,18 +62,18 @@ def g3_angle_compare(rng, rung, level):
             for d, t in zip(degs, "ABCD", strict=True)
         ]
         small, big = "ABCD"[degs.index(min(degs))], "ABCD"[degs.index(max(degs))]
-        return _item(
+        return make(
             "G3.ANG.SMALL_BIG",
             rung,
             "Which angle is the smallest, and which is the greatest?",
             figs,
             [
-                _tick("small", small, {}, list("ABCD"), rng, "smallest"),
-                _tick("big", big, {}, list("ABCD"), rng, "greatest"),
+                tick("small", small, {}, list("ABCD"), rng, "smallest"),
+                tick("big", big, {}, list("ABCD"), rng, "greatest"),
             ],
             degs=degs,
         )
-    return _item(
+    return make(
         "G3.ANG.HOW_COMPARE",
         rung,
         "Explain how you would compare the sizes of two angles.",
@@ -79,7 +82,7 @@ def g3_angle_compare(rng, rung, level):
             _ang(rng.choice([70, 110]), arms=(35, 35), tag="B", size=70),
         ],
         [
-            _text(
+            written(
                 "why",
                 "Compare the turn between the arms (lay one over the other, or against a right angle), not the arms' length.",
             )
@@ -87,7 +90,7 @@ def g3_angle_compare(rng, rung, level):
     )
 
 
-def g3_angle_name(rng, rung, level):
+def g3_angle_name(rng: random.Random, rung: str, level: str) -> Item:
     if level == "Easy":
         d = rng.choice([20, 35, 45, 60, 75, 90, 90, 110, 130, 150, 165])
         n = _ang_name(d)
@@ -96,23 +99,23 @@ def g3_angle_name(rng, rung, level):
             if n != "right"
             else {"M_ANG_RIGHT_NAME": rng.choice(["acute", "obtuse"])}
         )
-        return _item(
+        return make(
             "G3.ANG.NAME",
             rung,
             "Is this angle acute, right or obtuse?",
             [_ang(d, turn=rng.choice(TURNS), arms=(rng.choice([45, 60, 80]),) * 2)],
-            [_tick("ans", n, wrong, ["acute", "right", "obtuse"], rng)],
+            [tick("ans", n, wrong, ["acute", "right", "obtuse"], rng)],
             deg=d,
         )
     if level == "Medium":
         d = rng.choice([d for d in range(5, 180, 1) if d != 90])
         n = _ang_name(d)
-        return _item(
+        return make(
             "G3.ANG.NAME_DEG",
             rung,
             f"An angle of {d} degrees is acute, right or obtuse?",
             [],
-            [_tick("ans", n, {"M_ANG_ACUTE_OBTUSE": "obtuse" if n == "acute" else "acute"}, ["right"], rng)],
+            [tick("ans", n, {"M_ANG_ACUTE_OBTUSE": "obtuse" if n == "acute" else "acute"}, ["right"], rng)],
             deg=d,
         )
     if level == "Hard":
@@ -122,39 +125,39 @@ def g3_angle_name(rng, rung, level):
             _ang(d, turn=rng.choice(TURNS), arms=(50, 50), tag=t, size=60)
             for d, t in zip(degs, "ABCDEF", strict=True)
         ]
-        return _item(
+        return make(
             "G3.ANG.HOW_MANY_OBTUSE",
             rung,
             "How many of these angles are obtuse?",
             figs,
-            [_num("ans", n, {"M_ANG_ACUTE_OBTUSE": 6 - n - sum(d == 90 for d in degs)})],
+            [num("ans", n, {"M_ANG_ACUTE_OBTUSE": 6 - n - sum(d == 90 for d in degs)})],
             degs=degs,
         )
     if rng.random() < 0.5:
         k = rng.choice([1, 2, 3, 4])
-        return _item(
+        return make(
             "G3.ANG.QUARTERS",
             rung,
             f"Sal makes {k} quarter turns. How many degrees has Sal turned?",
             [],
-            [_num("ans", 90 * k, {"M_ANG_TURN_COUNT": 90 * (k + 1)}, "degrees")],
+            [num("ans", 90 * k, {"M_ANG_TURN_COUNT": 90 * (k + 1)}, "degrees")],
             k=k,
         )
     d = rng.choice([90, 180, 270])
-    return _item(
+    return make(
         "G3.ANG.TURNS",
         rung,
         f"Sal turns {d} degrees. How many right angles is that? How many more degrees must Sal turn to face the start again?",
         [],
         [
-            _num("rights", d // 90, {"M_ANG_TURN_COUNT": d // 90 + 1}, "right angles"),
-            _num("more", 360 - d, {"M_ANG_TURN_LEFT": d}, "more degrees"),
+            num("rights", d // 90, {"M_ANG_TURN_COUNT": d // 90 + 1}, "right angles"),
+            num("more", 360 - d, {"M_ANG_TURN_LEFT": d}, "more degrees"),
         ],
         deg=d,
     )
 
 
-def g3_angle_degrees(rng, rung, level):
+def g3_angle_degrees(rng: random.Random, rung: str, level: str) -> Item:
     if level == "Easy":
         what, n = rng.choice(
             [
@@ -163,39 +166,39 @@ def g3_angle_degrees(rng, rung, level):
                 ("a full turn", 360),
             ]
         )
-        return _item(
+        return make(
             "G3.ANG.FACT",
             rung,
             f"How many degrees are there in {what}?",
             [],
-            [_num("ans", n, {"M_ANG_TURN_COUNT": {90: 100, 180: 90, 360: 180}[n]}, "degrees")],
+            [num("ans", n, {"M_ANG_TURN_COUNT": {90: 100, 180: 90, 360: 180}[n]}, "degrees")],
             what=what,
         )
     if level == "Medium":
         d = rng.choice([d for d in range(20, 171, 5) if abs(d - 90) >= 15])
         ans = "less" if d < 90 else "more"
-        return _item(
+        return make(
             "G3.ANG.VS_RIGHT",
             rung,
             "Is this angle more or less than 90 degrees?",
             [_ang(d, turn=rng.choice(TURNS), arms=(60, 60))],
-            [_tick("ans", ans, {"M_ANG_ACUTE_OBTUSE": "more" if ans == "less" else "less"}, [], rng)],
+            [tick("ans", ans, {"M_ANG_ACUTE_OBTUSE": "more" if ans == "less" else "less"}, [], rng)],
             deg=d,
         )
     if level == "Hard":
         d = rng.choice([15, 30, 45, 60, 95, 110, 135, 160, 170])
         far = d + 65 if d < 90 else d - 65
         right, wrong = str(d), str(far)
-        return _item(
+        return make(
             "G3.ANG.BEST_ESTIMATE",
             rung,
             f"Choose the best estimate for this angle: {min(d, far)} or {max(d, far)} degrees.",
             [_ang(d, turn=rng.choice(TURNS), arms=(60, 60))],
-            [_tick("ans", right, {"M_ANG_ESTIMATE_SIDE": wrong}, [], rng)],
+            [tick("ans", right, {"M_ANG_ESTIMATE_SIDE": wrong}, [], rng)],
             deg=d,
         )
     d = rng.choice(range(25, 171, 5))
-    return _item(
+    return make(
         "G3.ANG.ESTIMATE",
         rung,
         "Estimate the size of this angle in degrees.",

@@ -1,7 +1,10 @@
 """Symmetry questions, G2 and G3 (ADR 0244): lines of symmetry, reflecting in a mirror line, every line."""
 
+import random
+
 from engine.assess import shape_pictures as S
-from engine.assess.geo_items import _item, _num, _text, _tick
+from engine.assess.geo_items import make, num, tick, written
+from engine.assess.items import Item
 
 # ------------------------------------------------------------------------------------------- symmetry (G2, G3)
 
@@ -23,7 +26,7 @@ SYM_SHAPES = [
 ]
 
 
-def _mosaic(rng, cols, rows, sym: str) -> set[tuple[int, int]]:
+def _mosaic(rng: random.Random, cols: int, rows: int, sym: str) -> set[tuple[int, int]]:
     """A random pattern with exactly the symmetry asked for, checked by `symmetry_of` (drawn again if it has more)."""
     for _ in range(200):
         seed = {(rng.randrange(cols), rng.randrange(rows)) for _ in range(rng.randint(3, 6))}
@@ -44,18 +47,18 @@ def _mosaic(rng, cols, rows, sym: str) -> set[tuple[int, int]]:
     raise RuntimeError("no pattern with that symmetry: draw again")
 
 
-def g2_sym_lines(rng, rung, level):
+def g2_sym_lines(rng: random.Random, rung: str, level: str) -> Item:
     if level == "Easy":
         if rng.random() < 0.5:
             sh = rng.choice(SYM_SHAPES)
             yes = S.SHAPE_LINES[sh] > 0
-            return _item(
+            return make(
                 "G2.SYM.YN",
                 rung,
                 "Does this shape have a line of symmetry?",
                 [{"draw": "polygon", "shape": sh, "size": 80}],
                 [
-                    _tick(
+                    tick(
                         "ans",
                         "yes" if yes else "no",
                         {"M_SYM_ANY_LINE": "yes"} if not yes else {},
@@ -74,12 +77,12 @@ def g2_sym_lines(rng, rung, level):
                 ("trapezium", "vertical"),
             ]
         )
-        return _item(
+        return make(
             "G2.SYM.DIRECTION",
             rung,
             "This shape has one line of symmetry. Is it vertical or horizontal?",
             [{"draw": "polygon", "shape": sh, "size": 80}],
-            [_tick("ans", d, {"M_SYM_DIRECTION": "horizontal" if d == "vertical" else "vertical"}, [], rng)],
+            [tick("ans", d, {"M_SYM_DIRECTION": "horizontal" if d == "vertical" else "vertical"}, [], rng)],
             shape=sh,
         )
     if level == "Medium":
@@ -95,18 +98,18 @@ def g2_sym_lines(rng, rung, level):
         )
         n = S.SHAPE_LINES[sh]
         wrong = {"M_SYM_VERTICAL_ONLY": 1, "M_SYM_RECT_DIAGONAL": 4 if sh in ("rectangle", "rhombus") else -1}
-        return _item(
+        return make(
             "G2.SYM.COUNT",
             rung,
             "Draw all the lines of symmetry. How many are there?",
             [{"draw": "polygon", "shape": sh, "size": 90}],
-            [_num("ans", n, wrong, "lines of symmetry")],
+            [num("ans", n, wrong, "lines of symmetry")],
             shape=sh,
         )
     if level == "Hard":
         picks = rng.sample(SYM_SHAPES, 4)
         rs = [
-            _tick(
+            tick(
                 f"s{i}",
                 "yes" if S.SHAPE_LINES[p] else "no",
                 {"M_SYM_ANY_LINE": "yes"} if not S.SHAPE_LINES[p] else {},
@@ -116,7 +119,7 @@ def g2_sym_lines(rng, rung, level):
             )
             for i, (p, t) in enumerate(zip(picks, "ABCD", strict=True))
         ]
-        return _item(
+        return make(
             "G2.SYM.WHICH",
             rung,
             "Which of these cut-out shapes have a line of symmetry? Tick yes or no for each.",
@@ -131,22 +134,22 @@ def g2_sym_lines(rng, rung, level):
         sym = rng.choice(["vh", "v", "h"])
         cells = _mosaic(rng, 6, 4, sym)
         n = len(S.symmetry_of(cells, 6, 4))
-        return _item(
+        return make(
             "G2.SYM.TILE",
             rung,
             "Draw the lines of symmetry on this tile pattern. How many are there?",
             [{"draw": "grid", "cols": 6, "rows": 4, "cells": sorted(cells)}],
-            [_num("ans", n, {"M_SYM_VERTICAL_ONLY": 1})],
+            [num("ans", n, {"M_SYM_VERTICAL_ONLY": 1})],
             cells=sorted(cells),
         )
     cells = _mosaic(rng, 6, 4, "none")
-    return _item(
+    return make(
         "G2.SYM.WHY_NONE",
         rung,
         "This flag has no line of symmetry. Explain why.",
         [{"draw": "grid", "cols": 6, "rows": 4, "cells": sorted(cells)}],
         [
-            _text(
+            written(
                 "why",
                 "Folding it up-down or side to side, the two halves do not match (names a part that moves).",
             )
@@ -155,10 +158,11 @@ def g2_sym_lines(rng, rung, level):
     )
 
 
-def g2_reflect(rng, rung, level):
+def g2_reflect(rng: random.Random, rung: str, level: str) -> Item:
     cols, rows = 10, 6
     mirror_x = 5
     size = {"Easy": (1, 2), "Medium": (3, 4), "Hard": (4, 6), "Advance": (6, 8)}[level]
+    cells: set[tuple[int, int]] = set()
     for _ in range(100):
         n = rng.randint(*size)
         cells = {(rng.randrange(1, mirror_x), rng.randrange(1, rows - 1))}
@@ -177,13 +181,13 @@ def g2_reflect(rng, rung, level):
         if rng.random() < 0.5:  # the step away from the line
             cells = {(mirror_x - k + (mirror_x - 1 - c), r) for c, r in cells}
     answer = S.reflect(sorted(cells), {"x": mirror_x})
-    return _item(
+    return make(
         "G2.SYM.REFLECT",
         rung,
         "Draw the reflection of the shape in the mirror line.",
         [{"draw": "grid", "cols": cols, "rows": rows, "cells": sorted(cells), "mirror": {"x": mirror_x}}],
         [
-            _text(
+            written(
                 "draw", "Shades exactly the reflected squares: " + ", ".join(f"({c},{r})" for c, r in answer)
             )
         ],
@@ -193,17 +197,17 @@ def g2_reflect(rng, rung, level):
     )
 
 
-def g3_sym_all(rng, rung, level):
+def g3_sym_all(rng: random.Random, rung: str, level: str) -> Item:
     if level == "Easy":
         sh = rng.choice(["square", "isosceles_triangle", "rectangle", "kite", "heart"])
         n = S.SHAPE_LINES[sh]
-        return _item(
+        return make(
             "G3.SYM.COUNT",
             rung,
             "Draw all the lines of symmetry. How many are there?",
             [{"draw": "polygon", "shape": sh, "size": 90}],
             [
-                _num(
+                num(
                     "ans",
                     n,
                     {
@@ -231,12 +235,12 @@ def g3_sym_all(rng, rung, level):
                 "M_SYM_SIDES_COUNT": 8 if sh == "irregular_octagon" else (4 if sh == "rhombus" else -1),
                 "M_SYM_VERTICAL_ONLY": 1,
             }
-            return _item(
+            return make(
                 "G3.SYM.POLYGON",
                 rung,
                 "How many lines of symmetry does this shape have?",
                 [{"draw": "polygon", "shape": sh, "size": 90}],
-                [_num("ans", n, wrong)],
+                [num("ans", n, wrong)],
                 shape=sh,
             )
         sh, line, ok = rng.choice(
@@ -248,13 +252,13 @@ def g3_sym_all(rng, rung, level):
                 ("kite", ((0.3, 0.6), (1.7, 0.6)), False),
             ]
         )
-        return _item(
+        return make(
             "G3.SYM.IS_LINE",
             rung,
             "Is the dashed line a line of symmetry?",
             [{"draw": "polygon", "shape": sh, "lines": [line], "size": 100}],
             [
-                _tick(
+                tick(
                     "ans",
                     "yes" if ok else "no",
                     {"M_SYM_ANY_LINE": "yes"} if not ok else {"M_SYM_ANY_LINE": "no"},
@@ -273,46 +277,46 @@ def g3_sym_all(rng, rung, level):
             if sym in ("all", "d")
             else -1
         }
-        return _item(
+        return make(
             "G3.SYM.MOSAIC",
             rung,
             "Draw all the lines of symmetry. Check the diagonals too. How many are there?",
             [{"draw": "grid", "cols": 6, "rows": 6, "cells": sorted(cells)}],
-            [_num("ans", n, wrong)],
+            [num("ans", n, wrong)],
             cells=sorted(cells),
         )
     kind = rng.random()
     if kind < 0.4:
         cells = _mosaic(rng, 8, 4, rng.choice(["vh", "v", "h"]))
         n = len(S.symmetry_of(cells, 8, 4))
-        return _item(
+        return make(
             "G3.SYM.RECT_MOSAIC",
             rung,
             "Draw all the lines of symmetry on this rectangle mosaic. How many are there?",
             [{"draw": "grid", "cols": 8, "rows": 4, "cells": sorted(cells)}],
-            [_num("ans", n, {"M_SYM_RECT_DIAGONAL": n + 2})],
+            [num("ans", n, {"M_SYM_RECT_DIAGONAL": n + 2})],
             cells=sorted(cells),
         )
     if kind < 0.75:
         cells = _mosaic(rng, 6, 6, "none")
-        return _item(
+        return make(
             "G3.SYM.NONE",
             rung,
             "Does this pattern have a line of symmetry? Explain.",
             [{"draw": "grid", "cols": 6, "rows": 6, "cells": sorted(cells)}],
             [
-                _tick("yn", "no", {"M_SYM_ANY_LINE": "yes"}, [], rng),
-                _text("why", "No: folding on any of the 4 lines, the shaded squares do not match."),
+                tick("yn", "no", {"M_SYM_ANY_LINE": "yes"}, [], rng),
+                written("why", "No: folding on any of the 4 lines, the shaded squares do not match."),
             ],
             cells=sorted(cells),
         )
-    return _item(
+    return make(
         "G3.SYM.MUST_DIAGONAL",
         rung,
         "If a pattern has a horizontal and a vertical line of symmetry, must it also have a diagonal one? Explain.",
         [{"draw": "grid", "cols": 8, "rows": 4, "cells": sorted(_mosaic(rng, 8, 4, "vh"))}],
         [
-            _tick("yn", "no", {"M_SYM_MISSES_DIAGONAL": "yes"}, [], rng),
-            _text("why", "No: e.g. a rectangle pattern like this one has both but no diagonal line."),
+            tick("yn", "no", {"M_SYM_MISSES_DIAGONAL": "yes"}, [], rng),
+            written("why", "No: e.g. a rectangle pattern like this one has both but no diagonal line."),
         ],
     )

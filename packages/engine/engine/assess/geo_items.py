@@ -1,13 +1,14 @@
 """What every geometry question kind shares (ADR 0244): the named mistakes a wrong option is built from, and the
 helpers that make a tick, a number, a written answer and one `Item` of format "figure"."""
 
+import hashlib
 import json
 import random
 from collections.abc import Callable
 from typing import Any
 
 from engine.assess import shape_solids as V
-from engine.assess.items import Item, Response, _id, item
+from engine.assess.items import Item, Response, item
 
 # The mistakes these questions are built to catch: code -> (name, how it shows). Seeded into misconceptions.json.
 MISTAKES: dict[str, tuple[str, str]] = {
@@ -128,7 +129,7 @@ MISTAKES: dict[str, tuple[str, str]] = {
 Kind = Callable[[random.Random, str, str], Item]
 
 
-def _tick(
+def tick(
     rid: str, answer: str, wrong: dict[str, str], extra: list[str], rng: random.Random, label: str = ""
 ) -> Response:
     """A tick answer: the right option, one wrong option per named mistake, and plain extras, shuffled."""
@@ -163,7 +164,7 @@ def _tick(
     )
 
 
-def _num(rid: str, answer: int, wrong: dict[str, int] | None = None, label: str = "") -> Response:
+def num(rid: str, answer: int, wrong: dict[str, int] | None = None, label: str = "") -> Response:
     return Response(
         rid,
         "digits",
@@ -174,11 +175,16 @@ def _num(rid: str, answer: int, wrong: dict[str, int] | None = None, label: str 
     )
 
 
-def _text(rid: str, rubric: str, label: str = "") -> Response:
+def written(rid: str, rubric: str, label: str = "") -> Response:
     return Response(rid, "text", None, rubric=rubric, label=label)
 
 
-def _item(template, rung, stem, figures, responses, **spec) -> Item:
+Fig = dict[str, Any]  # one picture's spec: {"draw": <drawer>, ...}
+
+
+def make(
+    template: str, rung: str, stem: str, figures: list[Fig], responses: list[Response], **spec: Any
+) -> Item:
     """The question's key is its words, its pictures and its options in any order: one question shuffled is not two."""
     it = item(
         template, rung, "Conceptual", "figure", stem, {"figures": figures, **spec}, responses, working_lines=0
@@ -188,7 +194,9 @@ def _item(template, rung, stem, figures, responses, **spec) -> Item:
         sort_keys=True,
         default=str,
     )
-    it.item_id = _id(template, same)
+    it.item_id = (
+        f"{template}-{hashlib.sha1(f'{template}|{same}'.encode()).hexdigest()[:8]}"  # as items' own ids
+    )
     return it
 
 
@@ -219,8 +227,8 @@ PYRAMIDS = ["square_pyramid", "triangular_pyramid", "pentagonal_pyramid", "hexag
 TURNS = [0, 15, 30, 200, 250, 300]
 
 
-def _solid(name: str, rng: random.Random, **kw) -> dict[str, Any]:
-    f = {"draw": "solid", "solid": name, **kw}
+def solid_pic(name: str, rng: random.Random, **kw: Any) -> Fig:
+    f: Fig = {"draw": "solid", "solid": name, **kw}
     if name in V.SOLIDS and rng.random() < 0.5:
         f["yaw"] = rng.choice([22, 28, 35, 40])
     return f

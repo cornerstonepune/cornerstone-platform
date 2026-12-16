@@ -11,9 +11,10 @@ import math
 from collections.abc import Callable, Sequence
 from typing import Any
 
+from engine.assess import g1_pictures
 from engine.assess.shape_nets import net
 from engine.assess.shape_solids import solid
-from engine.assess.shape_svg import INK, SHADE, Pt, _fit, _line, _poly, _svg, _text
+from engine.assess.shape_svg import INK, SHADE, Pt, fit, poly, seg, svg, words
 
 # ------------------------------------------------------------------------------------------------------- 2D shapes
 
@@ -24,11 +25,11 @@ def polygon(spec: dict[str, Any]) -> str:
     lines = spec.get("lines", [])  # lines to draw (a dashed line the child judges), as pairs of points
 
     def draw(m: Callable[[Pt], Pt]) -> str:
-        out = [_poly([m(p) for p in pts], fill=SHADE if spec.get("fill") else "none")]
-        out += [_line(m(a), m(b), dash=True, extra=' stroke-width="1.6"') for a, b in lines]
+        out = [poly([m(p) for p in pts], fill=SHADE if spec.get("fill") else "none")]
+        out += [seg(m(a), m(b), dash=True, extra=' stroke-width="1.6"') for a, b in lines]
         return "".join(out)
 
-    return _fit([pts] + [list(line) for line in lines], draw, spec.get("size", 100))
+    return fit([pts] + [list(line) for line in lines], draw, spec.get("size", 100))
 
 
 SHAPE_LINES = {  # how many lines of symmetry each named shape has
@@ -69,7 +70,7 @@ def shape_points(name: str) -> list[Pt]:
             )
             for i in range(n)
         ]
-    fixed = {
+    fixed: dict[str, list[Pt]] = {
         "rectangle": [(0, 0), (2, 0), (2, 1), (0, 1)],
         "isosceles_triangle": [(0, 1.6), (1, 0), (2, 1.6)],
         "scalene_triangle": [(0, 1.4), (0.5, 0), (2.2, 1.4)],
@@ -106,7 +107,7 @@ def grid(spec: dict[str, Any]) -> str:
     cols, rows, cell = spec["cols"], spec["rows"], spec.get("cell", 14)
     pad = 6
     w, h = cols * cell + 2 * pad, rows * cell + 2 * pad
-    out = []
+    out: list[str] = []
     for c, r in spec.get("cells", []):
         out.append(
             f'<rect x="{pad + c * cell}" y="{pad + r * cell}" width="{cell}" height="{cell}" fill="{INK}"'
@@ -120,28 +121,28 @@ def grid(spec: dict[str, Any]) -> str:
     if spec.get("lines_grid", True):
         for i in range(cols + 1):
             out.append(
-                _line((pad + i * cell, pad), (pad + i * cell, pad + rows * cell), extra=' stroke-width="0.6"')
+                seg((pad + i * cell, pad), (pad + i * cell, pad + rows * cell), extra=' stroke-width="0.6"')
             )
         for j in range(rows + 1):
             out.append(
-                _line((pad, pad + j * cell), (pad + cols * cell, pad + j * cell), extra=' stroke-width="0.6"')
+                seg((pad, pad + j * cell), (pad + cols * cell, pad + j * cell), extra=' stroke-width="0.6"')
             )
     else:
         out.append(f'<rect x="{pad}" y="{pad}" width="{cols * cell}" height="{rows * cell}"/>')
     m = spec.get("mirror")
     if m and "x" in m:
         x = pad + m["x"] * cell
-        out.append(_line((x, pad - 4), (x, pad + rows * cell + 4), extra=' stroke-width="3"'))
+        out.append(seg((x, pad - 4), (x, pad + rows * cell + 4), extra=' stroke-width="3"'))
     if m and "y" in m:
         y = pad + m["y"] * cell
-        out.append(_line((pad - 4, y), (pad + cols * cell + 4, y), extra=' stroke-width="3"'))
-    return _svg(w, h, "".join(out))
+        out.append(seg((pad - 4, y), (pad + cols * cell + 4, y), extra=' stroke-width="3"'))
+    return svg(w, h, "".join(out))
 
 
 def symmetry_of(cells: set[tuple[int, int]], cols: int, rows: int) -> list[str]:
     """Which lines of symmetry a pattern on a cols x rows grid has: vertical, horizontal, and (square grids only)
     the two diagonals. Computed from the cells, so a pattern's count is never guessed."""
-    out = []
+    out: list[str] = []
     if {(cols - 1 - c, r) for c, r in cells} == cells:
         out.append("vertical")
     if {(c, rows - 1 - r) for c, r in cells} == cells:
@@ -165,7 +166,8 @@ def growing(spec: dict[str, Any]) -> str:
     """A growing pattern of squares: step k has `start + k*add` squares in a row (or an L), the next step a '?'."""
     start, add, shown = spec["start"], spec["add"], spec.get("shown", 3)
     cell, gap, pad = 12, 22, 6
-    out, x = [], pad
+    out: list[str] = []
+    x = pad
     tallest = start + add * (shown - 1)
     for k in range(shown):
         n = start + add * k
@@ -176,8 +178,8 @@ def growing(spec: dict[str, Any]) -> str:
                 f' height="{cell}"/>'
             )
         x += 2 * cell + gap
-    out.append(_text(x + cell, pad + (tallest // 2 + 1) * cell + 4, "?", 22))
-    return _svg(x + 3 * cell, pad * 2 + (tallest // 2 + 2) * cell, "".join(out))
+    out.append(words(x + cell, pad + (tallest // 2 + 1) * cell + 4, "?", 22))
+    return svg(x + 3 * cell, pad * 2 + (tallest // 2 + 2) * cell, "".join(out))
 
 
 # ---------------------------------------------------------------------------------------------------------- angles
@@ -198,7 +200,7 @@ def angle(spec: dict[str, Any]) -> str:
         oo, q1, q2 = m(o), m(p1), m(p2)
         k = math.dist(oo, q1) / a1
         r = 18 * k if deg != 90 else 11 * k
-        out = [_line(oo, q1), _line(oo, q2)]
+        out = [seg(oo, q1), seg(oo, q2)]
         if deg == 90:
             c1 = (oo[0] + r * math.cos(t0), oo[1] - r * math.sin(t0))
             c2 = (oo[0] + r * math.cos(t1), oo[1] - r * math.sin(t1))
@@ -217,10 +219,10 @@ def angle(spec: dict[str, Any]) -> str:
             )
         if label:
             mid = math.radians(turn + deg / 2)
-            out.append(_text(oo[0] + (r + 12) * math.cos(mid), oo[1] - (r + 12) * math.sin(mid) + 4, label))
+            out.append(words(oo[0] + (r + 12) * math.cos(mid), oo[1] - (r + 12) * math.sin(mid) + 4, label))
         return "".join(out)
 
-    return _fit([[o, p1, p2]], draw, spec.get("size", 90), pad=16)
+    return fit([[o, p1, p2]], draw, spec.get("size", 90), pad=16)
 
 
 # ---------------------------------------------------------------------------------------------- the figure as a row
@@ -233,13 +235,14 @@ DRAWERS: dict[str, Callable[[dict[str, Any]], str]] = {
     "grid": grid,
     "growing": growing,
     "angle": angle,
+    **g1_pictures.DRAWERS,
 }
 
 
 def figures(spec: dict[str, Any]) -> str:
     """Every picture a question shows, in a row, each with its letter under it when there are several
     (`spec["figures"]`: [{"draw": "solid", "solid": "cube", "tag": "A"}, ...])."""
-    out = []
+    out: list[str] = []
     for f in spec.get("figures", []):
         pic = DRAWERS[f["draw"]](f)
         tag = f.get("tag")

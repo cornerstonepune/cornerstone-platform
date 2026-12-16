@@ -124,10 +124,16 @@
       "subject": "NUM",
       "name": "Data handling",
       "skill_sets": [
-        "DATA.TALLY"
+        "DATA.TALLY",
+        "DATA.TALLY5",
+        "DATA.CARROLL",
+        "DATA.PICTOGRAM"
       ],
       "taught": [
-        "DATA.TALLY"
+        "DATA.TALLY",
+        "DATA.TALLY5",
+        "DATA.CARROLL",
+        "DATA.PICTOGRAM"
       ]
     },
     {
@@ -159,6 +165,27 @@
         "GEO.3D.PARTS3",
         "GEO.3D.FACES",
         "GEO.3D.NETS"
+      ]
+    },
+    {
+      "code": "MEASURE",
+      "subject": "NUM",
+      "name": "Time & measurement",
+      "skill_sets": [
+        "TIME.DAYS",
+        "TIME.CLOCK",
+        "TIME.DAYPART",
+        "TIME.CALENDAR",
+        "LEN.COMPARE",
+        "LEN.MEASURE"
+      ],
+      "taught": [
+        "TIME.DAYS",
+        "TIME.CLOCK",
+        "TIME.DAYPART",
+        "TIME.CALENDAR",
+        "LEN.COMPARE",
+        "LEN.MEASURE"
       ]
     }
   ]

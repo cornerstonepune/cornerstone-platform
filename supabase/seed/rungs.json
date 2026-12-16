@@ -554,6 +554,87 @@
       "skill_codes": [
         "NUM.GEO.02"
       ]
+    },
+    {
+      "code": "R69",
+      "band": "G1",
+      "ladder_order": null,
+      "descriptor": "Days of the week and months (G1 December evaluation)",
+      "skill_codes": [
+        "NUM.MEAS.01"
+      ]
+    },
+    {
+      "code": "R70",
+      "band": "G1",
+      "ladder_order": null,
+      "descriptor": "The clock to the hour and half hour (G1 December evaluation)",
+      "skill_codes": [
+        "NUM.MEAS.02"
+      ]
+    },
+    {
+      "code": "R71",
+      "band": "G1",
+      "ladder_order": null,
+      "descriptor": "Morning, afternoon and evening (G1 December evaluation)",
+      "skill_codes": [
+        "NUM.MEAS.02"
+      ]
+    },
+    {
+      "code": "R72",
+      "band": "G1",
+      "ladder_order": null,
+      "descriptor": "Reading a calendar (G1 December evaluation)",
+      "skill_codes": [
+        "NUM.MEAS.01"
+      ]
+    },
+    {
+      "code": "R73",
+      "band": "G1",
+      "ladder_order": null,
+      "descriptor": "Tally marks in fives (G1 December evaluation)",
+      "skill_codes": [
+        "NUM.DATA.01"
+      ]
+    },
+    {
+      "code": "R74",
+      "band": "G1",
+      "ladder_order": null,
+      "descriptor": "Carroll diagrams (G1 December evaluation)",
+      "skill_codes": [
+        "NUM.DATA.01"
+      ]
+    },
+    {
+      "code": "R75",
+      "band": "G1",
+      "ladder_order": null,
+      "descriptor": "Reading a pictogram (G1 December evaluation)",
+      "skill_codes": [
+        "NUM.DATA.01"
+      ]
+    },
+    {
+      "code": "R76",
+      "band": "G1",
+      "ladder_order": null,
+      "descriptor": "Longer and shorter (G1 December evaluation)",
+      "skill_codes": [
+        "NUM.PAT.03"
+      ]
+    },
+    {
+      "code": "R77",
+      "band": "G1",
+      "ladder_order": null,
+      "descriptor": "Measuring lines in centimetres (G1 December evaluation)",
+      "skill_codes": [
+        "NUM.MEAS.03"
+      ]
     }
   ]
 }
