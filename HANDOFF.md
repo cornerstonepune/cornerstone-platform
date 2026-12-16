@@ -2,7 +2,7 @@
 **Updated:** 2026-12-16 · **By:** child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
-## 16 Dec 2026: report a problem from the top bar, with a screenshot (ADR 0241, branch claude/project-thread-hhjmn2)
+## 16 Dec 2026: report a problem from the top bar, with a screenshot (ADR 0241, branch plan/staff-report-shot)
 - Report link moved to the top bar; dialog gains "What did you expect?" and a screenshot (choose, paste, or Capture this page).
 - Migration 20270427090000_staff_note_shot: one picture per note, never changed; opened by School setup at /feedback/shot/<note>;
   never sent to GitHub (public repo). Test: u241-report-screenshot.spec.ts.

@@ -57,7 +57,7 @@ export function ReportLink() {
         }}
       >
         <Icon name="fix-this" size={20} />
-        <span className="max-[700px]:sr-only">Report a problem</span>
+        <span className="max-md:sr-only">Report a problem</span>
       </Link>
       <Dialog open={open} onClose={() => setOpen(false)} title="Report a problem or suggest something">
         <p className="b-muted">Tell us what is broken, what you expected, or what you would like; add a screenshot if it helps. It reaches the team, who fix it or decide what is built.</p>

@@ -3,7 +3,7 @@
 Status: accepted (Nimish, 16 Dec 2026: "i want us to add a bug reporting feature on the top; so that an educator or anyone else can
 just take a screenshot of issue, describe their expectation/error and share it with us which should create an issue in github; and
 then you as a system automatically pick it up, solve it and send me an update ... do this for both admissions and console")
-Goal: goals/feed_report_from_the_tool.yaml (unchanged) — proved by apps/web/tests/u241-report-screenshot.spec.ts and u70-*.spec.ts
+Goal: none — proved by apps/web/tests/u241-report-screenshot.spec.ts and apps/web/tests/u70-report-a-problem.spec.ts
 Screens: SO-ux-kit (the existing Report dialog, ADR 0187, with two more fields; shots in the project's staff-reports/ folder)
 
 ## Context
@@ -16,7 +16,7 @@ attached to a GitHub issue here.
 
 ## Decision
 1. **Top bar.** The report link moves from the footer to the top bar, beside the ticket bell: a warning drawing and "Report a
-   problem" (the drawing alone on a phone). The dialog is the same one (ADR 0187). The footer keeps How it works only.
+   problem" (the drawing alone below 768 px). The dialog is the same one (ADR 0187). The footer keeps How it works only.
 2. **What they expected.** A second, optional box. Its words join the note's own words under "I expected:", so the note's columns,
    the issue's shape and its PII checks (no phone number, no email, @ and # neutralised, fenced) are unchanged.
 3. **Screenshot.** Optional: choose a file, paste one, or "Capture this page" (the browser's own tab capture, asked each time; shown
