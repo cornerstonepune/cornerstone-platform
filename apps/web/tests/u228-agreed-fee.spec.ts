@@ -1,7 +1,8 @@
 /**
  * U228 — an owner sets a child's agreed fee and its instalments at admission (ADR 0228). Checks, never layout:
- *   1 an owner opens the family's Fee and instalments tab, sets Arjun's 2027-28 fee from ₹1,65,000 to ₹1,30,000 in three
- *     instalments with a reason, reviews and confirms: the page says so and the database holds the agreement and the lines
+ *   1 an owner opens the family's Fee and instalments tab, sets Arjun's 2027-28 fee from ₹1,65,000 to ₹1,30,000: the instalments
+ *     to come share what is left, an added one joins them, a typed amount stays ("you set"); one Save (redrawn 16 Dec, ADR 0228
+ *     amendment 2): the page says so and the database holds the agreement and the lines
  *   2 the coordinator (the fees right, not "Agreed fees") sees the agreed fee but has no way to change it
  *   3 the parent's Fees page shows the school's fee, the concession and the agreed fee, and never the reason
  *   4 instalments that don't add up to the agreed fee are refused on the page and nothing is written
@@ -42,20 +43,23 @@ test.afterAll(async () => {
   await sql.end();
 });
 
-test("1. an owner sets Arjun's agreed fee and three instalments", async ({ browser }) => {
+test("1. an owner sets Arjun's agreed fee: the instalments to come share what is left, a typed one stays, one Save", async ({ browser }) => {
   const { context, page } = await owner(browser);
   await page.goto(drawer());
   await page.getByRole("region", { name: new RegExp(`^Arjun${TAG}.*'s agreed fee$`) }).getByRole("button", { name: "Set agreed fee" }).click();
   const form = page.getByRole("form", { name: new RegExp(`^Arjun${TAG}.*'s agreed fee for 2027-28$`) });
+  // the seat line (15 Dec 2026) is already due and stays; the two instalments to come share the rest of 1,30,000
   await form.getByLabel("Agreed fee for 2027-28").fill("130000");
+  await expect(form.getByLabel("Instalment 2 amount")).toHaveValue("52500");
+  await expect(form.getByLabel("Instalment 3 amount")).toHaveValue("52500");
+  await form.getByRole("button", { name: "Add instalment" }).click();
+  await form.getByLabel("Instalment 4 due on").fill("2027-08-20");
+  await form.getByLabel("Instalment 2 amount").fill("45000");
+  await expect(form.getByRole("list", { name: "Instalments" }).getByText("you set")).toBeVisible();
+  await expect(form.getByLabel("Instalment 3 amount")).toHaveValue("30000");
+  await expect(form.getByLabel("Instalment 4 amount")).toHaveValue("30000");
   await form.getByLabel(/^Why/).fill(WHY);
-  await form.getByLabel("Instalment 1 amount").fill("25000");
-  await form.getByLabel("Instalment 2 amount").fill("52500");
-  await form.getByLabel("Instalment 3 amount").fill("52500");
-  await form.getByLabel("Instalment 3 due on").fill("2027-08-20");
-  await form.getByRole("button", { name: "Review change" }).click();
-  await expect(form.getByText("never the reason")).toBeVisible();
-  await form.getByRole("button", { name: "Confirm agreed fee" }).click();
+  await form.getByRole("button", { name: "Save fee plan" }).click();
   await expect(page.getByText("Agreed fee saved.")).toBeVisible();
   const [a] = await sql<{ school: string; agreed: string; reason: string }[]>`
     select school_fee::text as school, agreed_fee::text as agreed, reason from fee_agreement where child_id = ${d.arjun}`;
@@ -64,9 +68,9 @@ test("1. an owner sets Arjun's agreed fee and three instalments", async ({ brows
     select c.amount::text as amount, c.due_on::text as due from fee_charge c
     where c.child_id = ${d.arjun} and c.kind = 'instalment' and c.agreement_id is not null order by c.due_on`;
   expect(lines).toEqual([
-    { amount: "25000.00", due: "2026-12-15" },
-    { amount: "52500.00", due: "2027-03-20" },
-    { amount: "52500.00", due: "2027-08-20" },
+    { amount: "45000.00", due: "2027-03-20" },
+    { amount: "30000.00", due: "2027-08-20" },
+    { amount: "30000.00", due: "2027-11-20" },
   ]);
   await context.close();
 });
@@ -96,10 +100,11 @@ test("4. instalments that don't add up to the agreed fee are refused and nothing
   const form = page.getByRole("form", { name: new RegExp(`^Riya${TAG}.*'s agreed fee for 2027-28$`) });
   await page.getByRole("region", { name: new RegExp(`^Riya${TAG}.*'s agreed fee$`) }).getByRole("button", { name: "Set agreed fee" }).click();
   await form.getByLabel("Agreed fee for 2027-28").fill("100000");
+  await form.getByLabel("Instalment 2 amount").fill("10000");
+  await form.getByLabel("Instalment 3 amount").fill("10000");
   await form.getByLabel(/^Why/).fill(WHY);
-  await form.getByRole("button", { name: "Review change" }).click();
+  await form.getByRole("button", { name: "Save fee plan" }).click();
   await expect(form.getByRole("alert")).toBeVisible();
-  await expect(form.getByRole("button", { name: "Confirm agreed fee" })).toHaveCount(0);
   expect(await sql`select count(*)::int as n from fee_agreement where family_id = ${d.family}`).toEqual(before);
   await context.close();
 });

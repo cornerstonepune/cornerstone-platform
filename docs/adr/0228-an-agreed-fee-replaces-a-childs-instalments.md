@@ -40,3 +40,16 @@ founders"; the office (Kartik, Lakshmi) keeps Fees. So **Change** on a fee line 
 line shows with no Change. The action refuses without the right, not only the button. Everyone with `fees` still sees
 every line, records payments and marks checks. A "Needs a check" that needs a different amount goes to a founder.
 Tests that change a line sign in as an owner (`tests/owner.ts`); u231 pins both sides.
+
+## Amendment 2 (16 Dec 2026): the fee plan window
+Nimish, 16 Dec, after Akanksha's first real use (Mownika): "a very weird interface"; the amounts went behind Remove (the
+editor sat inside the ~620 px fee table, auto columns) and there was no Save she could see (Review change, then Confirm).
+Redrawn, mock approved ("build"):
+- **Set agreed fee opens the kit Dialog** (wide), not a form inside the table. One list: one-time fees and lines already
+  due stay, with their state (paid green, overdue red); instalments to come in fixed-width columns; one **Save fee plan**.
+- **Spread:** a typed amount is "you set"; the other instalments to come share what is left of the agreed fee, evenly,
+  whole rupees, the last takes the rest; changing the fee, adding or removing a line spreads again. "Back to the school's
+  plan" restores the lines. Rows stay in date order; a row still called "Nth instalment" is renumbered to its place.
+- **What the parent sees** beside it: school's fee, concession, agreed fee and every line with its date (item 4).
+- Unchanged: public.fee_agree and its rules; a new line is due after today. A new joiner's first lines are already dated
+  the day they are raised at admission (plan.schedule: `raised_on` for a NEW child), not the plan's 15 Dec.
