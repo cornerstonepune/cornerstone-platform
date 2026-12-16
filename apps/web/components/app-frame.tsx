@@ -64,6 +64,7 @@ export async function AppFrame({ me, waiting, tickets, children }: { me: Session
             </Link>
             <div className="ml-auto flex min-w-0 items-center gap-[var(--space-2)] max-[700px]:flex-1 max-[700px]:justify-end">
               <SearchBox />
+              <ReportLink />
               {rights.includes("tickets") ? <TicketBell /> : null}
               <Person name={me.name}>
                 <AccountLink name={me.name} classes={classesSaid(me)} />
@@ -89,12 +90,11 @@ export async function AppFrame({ me, waiting, tickets, children }: { me: Session
           <main className="flex w-full min-w-0 flex-1 flex-col">
             <EntityRights rights={rights}>{children}</EntityRights>
           </main>
-          <footer className="w-full px-[var(--space-3)] py-[var(--space-3)] text-[length:var(--text-label)] md:px-[var(--space-4)] print:hidden">
-            <span className="flex flex-wrap gap-x-[var(--space-4)]">
-              <ReportLink />
-              {mayUse(me, "the_map") ? <MapLink /> : null}
-            </span>
-          </footer>
+          {mayUse(me, "the_map") ? (
+            <footer className="w-full px-[var(--space-3)] py-[var(--space-3)] text-[length:var(--text-label)] md:px-[var(--space-4)] print:hidden">
+              <MapLink />
+            </footer>
+          ) : null}
         </div>
         </div>
         <TabBar />

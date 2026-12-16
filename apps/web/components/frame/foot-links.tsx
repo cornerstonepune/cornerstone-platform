@@ -7,6 +7,7 @@ import Link from "@/components/link";
 import { Dialog } from "@/components/dialog";
 import { ReportForm } from "@/components/report-form";
 import type { Measure } from "@/lib/workflows-map";
+import { Icon } from "@/lib/icons";
 
 const LINK = "inline-flex min-h-[var(--tap)] items-center text-[var(--link)] underline";
 
@@ -27,7 +28,10 @@ const mapCounts = (): Promise<Record<string, Measure> | null> =>
     .then((b) => b?.counts ?? null)
     .catch(() => null);
 
-/** "Report a problem or suggest something", on every signed-in page (goals/feed_report_from_the_tool.yaml). It opens the form in a dialog
+// in the top bar, drawn as Help is: a drawing and a short word (the drawing alone on a phone); its name says the whole of it
+const BAR = "flex min-h-[var(--tap)] items-center gap-[var(--space-2)] whitespace-nowrap rounded-[var(--radius-control)] px-[var(--space-2)] text-[var(--bar-ink)] no-underline hover:bg-[var(--surface)] hover:text-[var(--ink)]";
+
+/** "Report a problem or suggest something", in the top bar of every signed-in page (ADR 0241; it was at the foot) (goals/feed_report_from_the_tool.yaml). It opens the form in a dialog
  *  over the page it was pressed on and carries that page, of which the form keeps only the path with the ids taken out. The full page
  *  (/feedback) also lists the person's own reports. */
 export function ReportLink() {
@@ -43,17 +47,20 @@ export function ReportLink() {
       <Link
         href={href}
         aria-label="Report a problem or suggest something"
-        className={LINK}
+        title="Report a problem: what went wrong, what you expected, a screenshot"
+        data-ux="report"
+        className={BAR}
         onClick={(e) => {
           if (!opensHere(e)) return;
           e.preventDefault();
           setOpen(true);
         }}
       >
-        Report a problem or suggest something
+        <Icon name="fix-this" size={20} />
+        <span className="max-[700px]:sr-only">Report a problem</span>
       </Link>
       <Dialog open={open} onClose={() => setOpen(false)} title="Report a problem or suggest something">
-        <p className="b-muted">Tell us what is broken, what you would like, or ask a question. It reaches the team, who decide what is built.</p>
+        <p className="b-muted">Tell us what is broken, what you expected, or what you would like; add a screenshot if it helps. It reaches the team, who fix it or decide what is built.</p>
         {open ? <ReportForm from={from} /> : null}
         <p className="b-muted">
           <Link href={href} className="text-[var(--link)] underline" onClick={() => setOpen(false)}>
