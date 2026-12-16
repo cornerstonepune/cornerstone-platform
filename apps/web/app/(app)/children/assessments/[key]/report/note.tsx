@@ -54,7 +54,7 @@ export function AssessmentNote({
   return (
     <Card as="section" data-note="" aria-label="Note for the parent" className="grid gap-[var(--space-3)]">
       <div className="flex flex-wrap items-center justify-between gap-[var(--space-2)]">
-        <h2>Note for the parent</h2>
+        <h3>Note for the parent</h3>
         {note ? (
           note.approved_by ? (
             <span data-note-approved><StatusChip state="approved" words={`Signed by ${approvedBy ?? note.approved_by}${signedAt(note.approved_at, zone)}`} /></span>
