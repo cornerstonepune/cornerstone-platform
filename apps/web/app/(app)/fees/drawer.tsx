@@ -178,9 +178,10 @@ export async function FeeDrawer({ id, plan, families, years, actor, keep, closeH
             oneTime={ls.filter((l) => l.kind === "one_time" && !l.reverses && !l.reversedBy).map(asLine)} overdue={a.overdue > 0} today={a.today} action={agreeFee} />
         ) : null}
         {mine.length ? (
+          // who set it and why, one line each, the rest on hover (Nimish 16 Dec: the reason never fills the plan's view)
           <ul aria-label={`${child}'s agreed fee history`} className="grid gap-[var(--space-1)]">
             {mine.map((t) => (
-              <li key={t.id} className={MUTED}>
+              <li key={t.id} className={`${MUTED} truncate`} title={t.reason}>
                 <span className="num">{dmy(t.at.slice(0, 10))}</span> · {t.setBy} set {rs(t.schoolFee)} → <span className="num">{rs(t.agreedFee)}</span>: “{t.reason}”{t.current ? "" : " (replaced)"}
               </li>
             ))}
@@ -197,7 +198,8 @@ export async function FeeDrawer({ id, plan, families, years, actor, keep, closeH
       cell: (r) => isLine(r) ? (
         <>
           {r.label}
-          {r.reverses || r.reversedBy || r.note ? <span className={`${MUTED} block`}>{[r.reverses ? "Reversal" : r.reversedBy ? "Reversed" : "", r.note ?? ""].filter(Boolean).join(" · ")}</span> : null}
+          {/* only in History: a cancelled line or its reversal, with why (Nimish 16 Dec: never a reason inside the current plan's rows) */}
+          {r.reverses || r.reversedBy ? <span className={`${MUTED} block`}>{[r.reverses ? "Reversal" : "Cancelled", r.note ?? ""].filter(Boolean).join(" · ")}</span> : null}
         </>
       ) : r.strong ? <strong>{r.total}</strong> : <span className={MUTED}>{r.total}</span> },
     { key: "on", label: "Due on", width: "8rem", value: (r) => (isLine(r) ? dmy(r.dueOn) : null), cell: (r) => (isLine(r) ? <span className="whitespace-nowrap">{dmy(r.dueOn)}</span> : null) },
@@ -205,6 +207,8 @@ export async function FeeDrawer({ id, plan, families, years, actor, keep, closeH
     { key: "change", label: "Change", width: "6.5rem", keep: true, value: (r) => (mayAgree && isLine(r) && correctable(r) ? "Change" : null),
       cell: (r) => (mayAgree && isLine(r) && correctable(r) && a ? <ChangeLine id={r.id} family={id} from={`${here}&tab=fee`} amount={r.amount} owed={a.balance} label={r.label} action={correctCharge} /> : null) },
   ];
+  const current = (ls: Line[]) => ls.filter((l) => !l.reverses && !l.reversedBy).sort((x, y) => x.dueOn.localeCompare(y.dueOn));
+  const changed = byChild.flatMap(([, ls]) => ls.filter((l) => l.reverses || l.reversedBy)).sort((x, y) => x.dueOn.localeCompare(y.dueOn));
   // each child's lines under a heading row (with the agreed fee), the child's subtotal last; then the year's total; each line changed in place (ADR 0185 item 11)
   const lines = a ? (
     <DataTable
@@ -226,8 +230,12 @@ export async function FeeDrawer({ id, plan, families, years, actor, keep, closeH
               {ls[0].childId ? agreed(ls[0].childId, child, ls) : null}
             </span>
           ),
-          rows: [...ls, { id: `${child}|subtotal`, total: `${child || "Family"} subtotal`, amount: sum(ls) }] as FeeRow[],
+          // the plan as it stands: cancelled lines and their reversals net to nothing and go to History below
+          rows: [...current(ls), { id: `${child}|subtotal`, total: `${child || "Family"} subtotal`, amount: sum(ls) }] as FeeRow[],
         })),
+        ...(changed.length
+          ? [{ key: "history", open: false, head: <span className={MUTED}>History · {changed.length} cancelled or reversed lines</span>, rows: changed as FeeRow[] }]
+          : []),
         {
           key: "year",
           open: true,
