@@ -1,6 +1,6 @@
 "use server";
 
-// What a person does on /messages (ADR 0241): count who a message reaches, keep it as a draft, send it to themselves as the test, approve
+// What a person does on /messages (ADR 0243): count who a message reaches, keep it as a draft, send it to themselves as the test, approve
 // it (an Owner), stop it. Each checks the right `notices` here first; the database checks it again in each door, and approving also checks
 // the role Owner there. A refusal comes back as words to show, never a thrown error.
 import { revalidatePath } from "next/cache";
@@ -66,7 +66,7 @@ export async function sendTest(f: FormData): Promise<Said> {
   await mustHold("notices");
   const id = String(f.get("id") ?? "");
   if (!UUID.test(id) || !me.id) return { ok: false, said: "That message was not found." };
-  const r = await engineSend(`/messages/${id}/test`, { staff_id: me.id, phone: String(f.get("phone") ?? "") || null, email: String(f.get("email") ?? "") || null });
+  const r = await engineSend(`/desk/messages/${id}/test`, { staff_id: me.id, phone: String(f.get("phone") ?? "") || null, email: String(f.get("email") ?? "") || null });
   if (!r.ok) {
     const why = await r.json().catch(() => null);
     return { ok: false, said: typeof why?.detail === "string" ? why.detail : "The engine did not answer. Nothing was sent." };

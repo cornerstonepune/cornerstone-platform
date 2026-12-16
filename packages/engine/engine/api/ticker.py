@@ -13,8 +13,7 @@ from engine.adapters.mail import Mail
 from engine.adapters.meta import Meta
 from engine.adapters.push import Push
 from engine.core import db
-from engine.desk import escalate, tickets
-from engine.family import messages
+from engine.desk import escalate, messages, tickets
 
 log = logging.getLogger("engine.desk")
 
@@ -74,11 +73,11 @@ def adopt_once(inbox: tickets.Inbox | None = None, url: str | None = None) -> in
             conn.commit()
 
 
-MESSAGES_LOCK = 2410001  # pg_try_advisory_lock key: one engine sends messages to parents at a time (ADR 0241)
+MESSAGES_LOCK = 2410001  # pg_try_advisory_lock key: one engine sends messages to parents at a time (ADR 0243)
 
 
 def messages_once(url: str | None = None) -> dict[str, int] | None:
-    """One minute of messages to parents (`messages.tick`, ADR 0241) on a connection of its own → its counts; None when
+    """One minute of messages to parents (`messages.tick`, ADR 0243) on a connection of its own → its counts; None when
     another process holds the lock."""
     with db.connect(url) as conn:
         if not db.one(conn, "select pg_try_advisory_lock(%s) as ok", (MESSAGES_LOCK,))["ok"]:

@@ -1,4 +1,4 @@
--- Messages to parents (ADR 0241; Nimish, 16 Dec 2026: "can we develop a feature ... where we can send bulk emails to them
+-- Messages to parents (ADR 0243; Nimish, 16 Dec 2026: "can we develop a feature ... where we can send bulk emails to them
 -- with certain filters ... want to start having communication also being managed through the platform"). One message is
 -- written once and goes to the families it is for, by any of three ways: their Home page (a `school_notice`), email
 -- (from the school's Gmail) and WhatsApp (a Meta-approved template, through Chatwoot so replies land on the parent desk).
@@ -38,7 +38,7 @@ create table if not exists parent_message (
   tested_by       uuid references staff(id),
   approved_at     timestamptz,
   approved_by     uuid references staff(id),
-  notice_id       uuid references school_notice(id),
+  notice_id       uuid,  -- the Home page notice it made (school_notice.id); no foreign key, so the notices' own tests and tidy-ups stand alone
   created_by      uuid not null references staff(id),
   created_at      timestamptz not null default now(),
   updated_at      timestamptz not null default now(),
@@ -48,7 +48,7 @@ create table if not exists parent_message (
 );
 create index if not exists parent_message_tenant_idx on parent_message (tenant_id, created_at desc);
 create index if not exists parent_message_template_idx on parent_message (template_state) where 'whatsapp' = any (channels);
-comment on table parent_message is 'A message to parents (ADR 0241): written once, sent by Home page, email and/or WhatsApp after a test, Meta''s approval (WhatsApp) and an Owner''s approval. Never deleted.';
+comment on table parent_message is 'A message to parents (ADR 0243): written once, sent by Home page, email and/or WhatsApp after a test, Meta''s approval (WhatsApp) and an Owner''s approval. Never deleted.';
 
 create table if not exists parent_message_send (
   id          uuid primary key default gen_random_uuid(),
@@ -67,7 +67,7 @@ create table if not exists parent_message_send (
 create index if not exists parent_message_send_queue_idx on parent_message_send (channel, created_at) where state = 'queued';
 create index if not exists parent_message_send_sent_idx on parent_message_send (channel, sent_at) where state = 'sent';
 create index if not exists parent_message_send_family_idx on parent_message_send (family_id);
-comment on table parent_message_send is 'One parent, one way, one message (ADR 0241): queued at approval, then sent or failed by the engine. No address and no name: the engine reads them from pii.parent as it sends.';
+comment on table parent_message_send is 'One parent, one way, one message (ADR 0243): queued at approval, then sent or failed by the engine. No address and no name: the engine reads them from pii.parent as it sends.';
 
 -- What a message says, the ways and who it is for are never changed; a message is never deleted.
 create or replace function internal.parent_message_guard() returns trigger

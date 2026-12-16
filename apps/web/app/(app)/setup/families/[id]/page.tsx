@@ -6,6 +6,7 @@ import { requireStaff } from "@/lib/auth";
 import { namesMayShow } from "@/lib/queries-coordinator";
 import { FamilyView, readFamily } from "./family-view";
 import { needRight } from "@/lib/rights";
+import { FamilyMessages } from "../../../messages/family-log";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -25,6 +26,7 @@ export default async function FamilyPage({ params }: Props) {
         <Link href="/setup/families">← Families</Link>
       </p>
       <FamilyView id={id} family={got.family} next={got.next} />
+      <FamilyMessages family={id} />
     </Screen>
   );
 }

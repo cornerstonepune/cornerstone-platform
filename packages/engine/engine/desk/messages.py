@@ -1,4 +1,4 @@
-"""Messages to parents (ADR 0241): the engine's half. The website writes a message and an Owner approves it (the doors of
+"""Messages to parents (ADR 0243): the engine's half. The website writes a message and an Owner approves it (the doors of
 supabase/migrations/20270427090000_parent_messages.sql); this module
 
 - asks Meta to approve a message's WhatsApp text as a template, and reads back whether it did (`tick`);
@@ -14,8 +14,6 @@ import html
 import logging
 import re
 
-from engine.adapters.mail import Mail
-from engine.adapters.meta import Meta, MetaError
 from engine.core import db
 
 log = logging.getLogger("engine.messages")
@@ -139,7 +137,7 @@ def whatsapp_to(phone: str | None) -> str | None:
 # ------------------------------------------------------------------ templates
 
 
-def _submit(conn, meta: Meta, m: dict) -> None:
+def _submit(conn, meta, m: dict) -> None:
     name = template_name(m["id"])
     try:
         handle = None
@@ -151,7 +149,7 @@ def _submit(conn, meta: Meta, m: dict) -> None:
             "update parent_message set template_name = %s, template_id = %s, template_state = %s where id = %s",
             (name, tid, state, m["id"]),
         )
-    except MetaError as no:
+    except meta.Error as no:
         if no.status is None or no.status >= 500 or no.status in (401, 403, 429):
             raise  # Meta or our setting is at fault, not the words: try again next minute
         conn.execute(
@@ -160,7 +158,7 @@ def _submit(conn, meta: Meta, m: dict) -> None:
         )
 
 
-def _poll(conn, meta: Meta, m: dict) -> None:
+def _poll(conn, meta, m: dict) -> None:
     status, reason = meta.template_status(m["template_id"])
     if status == "APPROVED":
         conn.execute("update parent_message set template_state = 'approved' where id = %s", (m["id"],))
@@ -178,7 +176,7 @@ _media: dict[
 ] = {}  # a message's file on Meta, by message id: uploaded once per engine run (Meta keeps it 30 days)
 
 
-def _header(meta: Meta, m: dict) -> dict | None:
+def _header(meta, m: dict) -> dict | None:
     if not m["file_mime"]:
         return None
     key = str(m["id"])
@@ -188,7 +186,7 @@ def _header(meta: Meta, m: dict) -> dict | None:
     return {"type": kind, "id": _media[key], "filename": m["file_name"]}
 
 
-def _email(mail: Mail, m: dict, to: str, reply_to: str | None) -> str | None:
+def _email(mail, m: dict, to: str, reply_to: str | None) -> str | None:
     attach = (m["file_name"], m["file_mime"], bytes(m["file_body"])) if m["file_mime"] else None
     return mail.send_one(
         to,
@@ -200,14 +198,14 @@ def _email(mail: Mail, m: dict, to: str, reply_to: str | None) -> str | None:
     )
 
 
-def _whatsapp(meta: Meta, m: dict, phone: str | None) -> str | None:
+def _whatsapp(meta, m: dict, phone: str | None) -> str | None:
     to = whatsapp_to(phone)
     if to is None:
         return "not a mobile number WhatsApp can reach"
     try:
         meta.send_template(to, m["template_name"], _header(meta, m))
         return None
-    except MetaError as no:
+    except meta.Error as no:
         return (no.reason or str(no))[:200]
 
 
@@ -222,8 +220,8 @@ def send_test(
     staff_id,
     phone: str | None,
     email: str | None,
-    meta: Meta,
-    mail: Mail,
+    meta,
+    mail,
     reply_to: str | None = None,
 ) -> dict[str, str | None]:
     """Sends a draft to the writer's own phone and email → each way tried and why it failed (None: sent). The message is
@@ -254,9 +252,7 @@ def send_test(
     return said
 
 
-def tick(
-    conn, tenant, meta: Meta, mail: Mail, reply_to: str | None = None, commit: bool = True
-) -> dict[str, int]:
+def tick(conn, tenant, meta, mail, reply_to: str | None = None, commit: bool = True) -> dict[str, int]:
     """One minute's work: templates asked for and read back, then up to BATCH queued sends each way within the day's caps,
     then messages with nothing left queued marked sent → counts of each. `commit`: each send is committed as it
     happens (False only in a test's rolled-back transaction)."""

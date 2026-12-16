@@ -127,6 +127,11 @@ WEB_CALLS = {
     "observation_withdraw",
     "observation_close",
     "observations_of",
+    # messages to parents (ADR 0243): the site has no write on either table; it drafts, approves and stops only here
+    "message_reach",
+    "message_draft",
+    "message_approve",
+    "message_stop",
     "fee_due_steps",  # a family's payments split over its fee years, oldest charge first; reads only (ADR 0161)
     # daycare and payment claims (ADR 0159): one rule each, called by the parent's page and the office's desk alike
     "care_book",

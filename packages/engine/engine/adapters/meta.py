@@ -1,4 +1,4 @@
-"""The only module that talks to Meta's WhatsApp Cloud API directly (ADR 0241: messages to parents).
+"""The only module that talks to Meta's WhatsApp Cloud API directly (ADR 0243: messages to parents).
 
 Chatwoot owns the parents' chats (adapters/chatwoot.py); this module does the two things Chatwoot cannot: ask Meta to
 approve a message as a template, and send that template to a parent who has not written in the last 24 hours. A parent's
@@ -44,6 +44,9 @@ class MetaError(Exception):
 
 @dataclass
 class Meta:
+    Error = (
+        MetaError  # callers outside adapters catch `meta.Error` (School stands on Core: no adapter import)
+    )
     token: str | None
     waba: str | None
     phone: str | None

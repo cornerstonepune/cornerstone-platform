@@ -2,6 +2,12 @@
 **Updated:** 2026-12-16 · **By:** child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
+## 16 Dec 2026: messages to parents by email + WhatsApp (ADR 0243, branch claude/project-thread-qt1ypx)
+- Parents › Messages (/messages): write (format + one file), pick grades/campuses/classes/fees, live count vs WhatsApp cap, previews.
+- Gates in DB: test send to writer (engine sets tested_at) → Meta approves template → Owner approves. Engine ticker sends 25/way/min.
+- Migration 20270428090000_parent_messages (2 tables, 8 fns). Family page shows "Messages from the school".
+- Needs Nimish: secrets WHATSAPP_TOKEN/WABA_ID/PHONE_ID, META_APP_ID, PARENT_MAIL_FROM=admin@, then deploy engine. Next: admin@ mail → tickets.
+
 ## 16 Dec 2026: report a problem from the top bar, with a screenshot (ADR 0242, branch plan/staff-report-shot)
 - Report link moved to the top bar; dialog gains "What did you expect?" and a screenshot (choose, paste, or Capture this page).
 - Migration 20270427090000_staff_note_shot: one picture per note, never changed; opened by School setup at /feedback/shot/<note>;

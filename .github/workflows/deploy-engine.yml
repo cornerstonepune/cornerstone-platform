@@ -238,6 +238,27 @@ jobs:
             $S "grep -q '^$n=.' ~/assessment-engine/.env" \
               || echo "::warning::the server has no $n: the parent tickets send no phone alert. Add the repository secret $n, then run deploy engine by hand."
           done
+      - name: messages to parents, from the repository's secrets
+        if: steps.plan.outputs.go == 'yes'
+        env:
+          HOST: "${{ secrets.LIGHTSAIL_HOST }}"
+          WHATSAPP_TOKEN: "${{ secrets.WHATSAPP_TOKEN }}"  # ADR 0243: Meta system user token (templates + sends on the parents' number)
+          WHATSAPP_WABA_ID: "${{ secrets.WHATSAPP_WABA_ID }}"  # the parents' WhatsApp Business Account
+          WHATSAPP_PHONE_ID: "${{ secrets.WHATSAPP_PHONE_ID }}"  # the parents' number's phone number id
+          META_APP_ID: "${{ secrets.META_APP_ID }}"  # the Meta app, for a template's sample picture or PDF
+          PARENT_MAIL_FROM: "${{ secrets.PARENT_MAIL_FROM }}"  # the Workspace user messages to parents are sent as (admin@)
+          PARENT_MAIL_REPLY_TO: "${{ secrets.PARENT_MAIL_REPLY_TO }}"  # optional: where a parent's reply goes
+        # As the alerts above: each line over ssh on stdin into the server's .env; a secret not set leaves the server's own line
+        # alone. Without them a message's test send says why it could not go, and nothing reaches a parent.
+        run: |
+          S="ssh -i $HOME/.ssh/server -o ConnectTimeout=15 ubuntu@$HOST"
+          for n in WHATSAPP_TOKEN WHATSAPP_WABA_ID WHATSAPP_PHONE_ID META_APP_ID PARENT_MAIL_FROM PARENT_MAIL_REPLY_TO; do
+            if [ -n "${!n}" ]; then
+              printf '%s=%s' "$n" "${!n}" | $S 'l=$(cat); k=${l%%=*}; f=~/assessment-engine/.env
+                { grep -v "^$k=" "$f"; printf "%s\n" "$l"; } > "$f.tmp"
+                chmod 600 "$f.tmp" && mv "$f.tmp" "$f"'
+            fi
+          done
       - name: wait for curriculum commands
         if: steps.plan.outputs.go == 'yes'
         env: { HOST: "${{ secrets.LIGHTSAIL_HOST }}" }

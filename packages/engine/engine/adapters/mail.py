@@ -1,4 +1,4 @@
-"""The only module that sends the school's email (ADR 0233 item 9: the parent tickets' alerts; ADR 0241: messages to
+"""The only module that sends the school's email (ADR 0233 item 9: the parent tickets' alerts; ADR 0243: messages to
 parents, as PARENT_MAIL_FROM).
 
 Gmail's API, as a service account with domain-wide delegation: `GOOGLE_SERVICE_ACCOUNT_JSON` is the account's key file
@@ -93,7 +93,7 @@ class Mail:
     @classmethod
     def from_env(cls, env: Mapping[str, str] | None = None, sender_env: str = FROM_ENV) -> "Mail":
         """`sender_env`: the setting naming who it sends as (TICKET_ALERT_FROM for alerts, PARENT_MAIL_FROM for messages to
-        parents, ADR 0241)."""
+        parents, ADR 0243)."""
         env = os.environ if env is None else env
         return cls(account_from(env.get(KEY_ENV)), env.get(sender_env))
 
@@ -148,7 +148,7 @@ class Mail:
         attachment: tuple[str, str, bytes] | None = None,
         reply_to: str | None = None,
     ) -> str | None:
-        """One message to one address (ADR 0241: a message to parents): plain words, the same as HTML when given, and one
+        """One message to one address (ADR 0243: a message to parents): plain words, the same as HTML when given, and one
         attachment (name, mime, bytes) → None when sent, else why in a few words (never the address or the words)."""
         if not self.configured:
             return "email is not set up"

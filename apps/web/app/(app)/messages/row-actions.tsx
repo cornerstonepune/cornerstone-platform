@@ -1,6 +1,6 @@
 "use client";
 
-// A draft's three steps on its row (ADR 0241), each in the kit Dialog: Test (to the person's own phone and email), Approve and send (an
+// A draft's three steps on its row (ADR 0243), each in the kit Dialog: Test (to the person's own phone and email), Approve and send (an
 // Owner, saying how many go each way), Stop (nothing still waiting is sent).
 import { useState, useTransition } from "react";
 import { Dialog } from "@/components/dialog";

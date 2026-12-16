@@ -1,4 +1,4 @@
-// /messages (ADR 0241): tell families something by their Home page, email and WhatsApp, from one place. Write and pick who it is for (the
+// /messages (ADR 0243): tell families something by their Home page, email and WhatsApp, from one place. Write and pick who it is for (the
 // count follows every pick); keep it as a draft; send yourself the test; a founder (Owner) approves; the engine sends a few each minute.
 // Below, every message with how far it got. Staff without the right `notices` are shown NotYours.
 import { Screen } from "@/components/app-frame";

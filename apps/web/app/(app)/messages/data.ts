@@ -1,4 +1,4 @@
-// What /messages reads (ADR 0241): the choices of who a message is for (grades, campuses and classes with how many families each has
+// What /messages reads (ADR 0243): the choices of who a message is for (grades, campuses and classes with how many families each has
 // now), and the messages written so far with how many went each way. Rows only, never a parent's name or address.
 import { sql } from "@/lib/db";
 import { school, today } from "@/lib/queries-coordinator";

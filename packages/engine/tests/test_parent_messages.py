@@ -1,4 +1,4 @@
-"""Messages to parents (supabase/migrations/20270427090000_parent_messages.sql, engine/family/messages.py, ADR 0241): who a
+"""Messages to parents (supabase/migrations/20270427090000_parent_messages.sql, engine/family/messages.py, ADR 0243): who a
 message reaches (email to both parents, WhatsApp to one a family), the three gates before anything goes (a test, Meta's
 approval of the WhatsApp words, an Owner), the day's WhatsApp cap, words never changed, and the engine sending what an
 approval queued. Made-up families and fake Meta and Gmail; rolled back."""
@@ -9,8 +9,9 @@ import uuid
 import psycopg.errors
 import pytest
 
+from engine.adapters.meta import MetaError
 from engine.core import db
-from engine.family import messages
+from engine.desk import messages
 from tests import rows
 
 pytestmark = pytest.mark.skipif(not os.getenv("DATABASE_URL"), reason="needs DATABASE_URL (see .env.example)")
@@ -38,6 +39,7 @@ class FakeMail:
 
 class FakeMeta:
     configured = True
+    Error = MetaError
 
     def __init__(self, status="PENDING"):
         self.status, self.sent, self.asked = status, [], []
@@ -194,10 +196,7 @@ def test_the_engine_asks_meta_then_sends_what_was_queued_and_records_a_refusal(c
         ).fetchall()
     }
     assert states == {"sent": 3, "failed": 1}
-    assert (
-        c.execute("select state from parent_message where id = %s", (m,)).fetchone()["state"]
-        == "sent"
-    )
+    assert c.execute("select state from parent_message where id = %s", (m,)).fetchone()["state"] == "sent"
 
 
 def test_the_words_become_an_email_and_whatsapps_own_marks():

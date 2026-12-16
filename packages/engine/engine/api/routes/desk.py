@@ -22,11 +22,13 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Request
 from pydantic import BaseModel
 
 from engine.adapters.chatwoot import Chatwoot, ChatwootError
+from engine.adapters.mail import Mail
+from engine.adapters.meta import Meta
 from engine.adapters.push import Push
 from engine.api.deps import get_conn, require_engine_key
 from engine.api.idempotency import InProgress, run_idempotent
 from engine.core import db
-from engine.desk import alerts, inbox, requests, router, tickets
+from engine.desk import alerts, inbox, messages, requests, router, tickets
 
 log = logging.getLogger("engine.desk")
 keyed = APIRouter(prefix="/desk", dependencies=[Depends(require_engine_key)])
@@ -362,3 +364,37 @@ def chatwoot_event(
     except InProgress:
         raise HTTPException(status_code=409, detail="this chat is being routed") from None
     return result
+
+
+class MessageTest(BaseModel):
+    staff_id: str
+    phone: str | None = None
+    email: str | None = None
+
+
+@keyed.post("/messages/{message_id}/test")
+def message_test(message_id: str, body: MessageTest, conn=Depends(get_conn, scope="function")) -> dict:
+    """A message sent once to the writer's own phone and email, its first gate (ADR 0243); addresses never kept.
+    → {"sent": {way: null | why it was not sent}, "tested": bool}. 404: no such message; 409: not a draft."""
+    tenant = db.one(conn, "select id from tenant where slug = %s", (db.tenant_slug(),))["id"]
+    try:
+        said = messages.send_test(
+            conn,
+            tenant,
+            message_id,
+            body.staff_id,
+            (body.phone or "").strip() or None,
+            (body.email or "").strip() or None,
+            Meta.from_env(),
+            Mail.from_env(sender_env="PARENT_MAIL_FROM"),
+            os.getenv("PARENT_MAIL_REPLY_TO") or None,
+        )
+    except LookupError:
+        raise HTTPException(404, "No such message.") from None
+    except ValueError as no:
+        raise HTTPException(409, str(no)) from None
+    conn.commit()
+    tested = db.one(
+        conn, "select tested_at is not null as t from parent_message where id = %s", (message_id,)
+    )["t"]
+    return {"sent": said, "tested": tested}

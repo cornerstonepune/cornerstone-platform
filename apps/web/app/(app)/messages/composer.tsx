@@ -1,6 +1,6 @@
 "use client";
 
-// Write a message to parents (ADR 0241): the words with a small toolbar (bold, italic, list, link), one PDF or picture, the ways it goes,
+// Write a message to parents (ADR 0243): the words with a small toolbar (bold, italic, list, link), one PDF or picture, the ways it goes,
 // who it is for (each choice narrows; the count of families, emails and WhatsApp numbers follows every pick), and a preview of exactly what
 // a parent sees, by way. Keeping it makes a draft; the test and the approval are on the draft's row below.
 import { useRouter } from "next/navigation";

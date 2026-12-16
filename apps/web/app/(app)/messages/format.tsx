@@ -1,4 +1,4 @@
-// The words of a message to parents (ADR 0241): a little Markdown, as the engine reads it (packages/engine/engine/family/messages.py).
+// The words of a message to parents (ADR 0243): a little Markdown, as the engine reads it (packages/engine/engine/family/messages.py).
 // **bold**, _italic_, "- " and "1. " lists, [words](https://…) links. Here: the preview of the email and of the WhatsApp message, and
 // who a message is for as the database's door takes it.
 import { Fragment, type ReactNode } from "react";
