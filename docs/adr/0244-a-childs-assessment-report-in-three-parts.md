@@ -30,3 +30,12 @@ boxes, mistake cards and question tiles followed. The note's at-home part never 
 ## Rejected
 - Printing the draft note marked "draft": a parent could be handed unsigned words.
 - Keeping the mistake cards beside the table: the same mistakes twice.
+
+## Amendment, 16 Dec 2026 (Nimish: "this sign part is in a very weird place; either it should be on the top or bottom ... what the
+## paper checked part is really verbose, that description should be about a pattern ... design this thinking like a parent")
+5. **Signing in one place.** The tick and "Sign this note" sit in a bar at the foot of the child's report that stays on screen while
+   the report is read (sticky); never in the middle, never printed, never on a parent's page.
+6. **Patterns, not objective tiles.** Part 2 opens with at most three lines counted by code from the marks: where the child is steady
+   and where the effort goes next, by kind of question (word problems; else adding, taking away, times tables, sharing, from the
+   question's operation or its written sign), and the one mistake to watch. The objectives' own wording is folded under "Each skill
+   this paper checked". The summary sentence is counts only.

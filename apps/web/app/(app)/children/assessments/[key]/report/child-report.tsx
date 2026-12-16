@@ -6,16 +6,12 @@ import { paperHref } from "@/lib/assessment-ui";
 import { dateWords } from "@/lib/week";
 import { DataTable } from "@/components/data-table";
 import type { SignedNote } from "@/lib/assessment-note";
-import { tally, type ErrorSeen, type PartResult, type ReportAnswer, type ReportCopy, type Verdict, type WorkStep } from "@/lib/queries-assessment-report";
+import { tally, type ErrorSeen, type ReportAnswer, type ReportCopy, type Verdict, type WorkStep } from "@/lib/queries-assessment-report";
 import "./report.css";
 
 export const VERDICT_STATE = { "got-it": "partGot", "getting-there": "partGetting", "not-yet": "partNotYet" } as const satisfies Record<Verdict, "partGot" | "partGetting" | "partNotYet">;
 const list = (xs: readonly string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
 const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
-/** An objective's title said as what the child does: "The child solves …" -> "solves …". */
-const doing = (p: PartResult) => lower(p.words.replace(/^the child\s+/i, "").replace(/\.$/, ""));
-/** A part in a sentence: an objective as what the child does, a skill by its name in quotes. */
-const about = (p: PartResult) => (p.objective ? `how the child ${doing(p)}` : `"${p.words}"`);
 /** A paper with more than this share blank is not read for a verdict: the scan or the reading may be the gap, not the child (ADR 0203 item 3). */
 export const BLANK_CHECK = 0.4;
 export const toCheck = (c: ReportCopy) => {
@@ -29,20 +25,11 @@ export function childSummary(c: ReportCopy): string {
   const who = c.name || "This child";
   const t = tally(c.answers);
   if (toCheck(c)) return `${t.blank} of ${t.scored} answers are blank. Check the paper's photo before reading this report.`;
-  const got = c.parts.filter((p) => p.verdict === "got-it");
-  const rest = c.parts.filter((p) => p.verdict !== "got-it");
-  const kinds = c.parts.flatMap((p) => p.kinds);
-  const bestKind = kinds.filter((k) => k.right / k.of >= 0.6).sort((a, b) => b.right / b.of - a.right / a.of)[0];
-  const top = c.errors.find((e) => e.count > 1) ?? null;
-  const bits: string[] = [];
-  // a paper that checks many things is said in counts: the names are listed under "What this paper checked"
-  if (c.parts.length > 3) bits.push(`${who} got it on ${got.length} of the ${c.parts.length} things this paper checked${rest.length ? `, and is still working on ${rest.length}` : ""}.`);
-  else if (!rest.length) bits.push(`${who} got it on this paper: ${list(got.map(about))}.`);
-  else if (got.length) bits.push(`Got it on this paper: ${list(got.map(about))}. Still working on ${list(rest.map(about))}.`);
-  else if (bestKind) bits.push(`${who} does best on "${lower(bestKind.words)}" (${bestKind.right} of ${bestKind.of}).`);
-  else bits.push(`${who} got ${t.right} of ${t.scored} right.`);
-  if (top) bits.push(`One mistake shows up ${top.count} times: ${lower(top.name)}.`);
-  return bits.join(" ");
+  // counts only: the skills are named in the fold under part 2, the patterns in plain words above it
+  const got = c.parts.filter((p) => p.verdict === "got-it").length;
+  const rest = c.parts.length - got;
+  if (c.parts.length === 1) return got ? `${who} got it on the skill this paper checked.` : `${who} is still working on the skill this paper checked.`;
+  return `${who} got it on ${got} of the ${c.parts.length} skills this paper checked${rest ? `, and is still working on ${rest}` : ""}.`;
 }
 
 export const bars = (xs: readonly { mark: ReportAnswer["mark"] }[]) => {
@@ -64,7 +51,7 @@ const line = (s: WorkStep) => (
 );
 
 /** The three parts of what the answers tell us, as an educator signed them (ADR 0196); the report shows nothing else as signed. */
-export type ReportNote = { signed: SignedNote | null; signer: string | null; zone: string; workspace?: ReactNode; /** the workspace holds a note (draft or signed), so it is the part on screen */ hasNote?: boolean };
+export type ReportNote = { signed: SignedNote | null; signer: string | null; zone: string; workspace?: ReactNode; /** the workspace holds a note (draft or signed), so it is the part on screen */ hasNote?: boolean; /** signing the draft, at the foot of the report */ signBar?: ReactNode };
 
 /** One signed-off child's report on one assessment, in three parts (Nimish, 16 Dec 2026): 1. the summary (topic, questions, right, not right);
  *  2. what the answers tell us (strong points, where the effort goes next, one thing to try at home: the educator's signed note, inside the report);
@@ -117,7 +104,10 @@ export function ChildReport({ keyOf, copy, title, note }: { keyOf: string; copy:
           {check ? (
             <p className="b-muted">Too many answers are blank to read this paper. Check the paper&apos;s photo first.</p>
           ) : (
-            <Tells copy={copy} name={name} note={note} />
+            <>
+              <Patterns copy={copy} name={name} />
+              <Tells copy={copy} name={name} note={note} />
+            </>
           )}
           {copy.thresholded && copy.parts.length && !check ? <Checks copy={copy} /> : null}
         </section>
@@ -125,6 +115,7 @@ export function ChildReport({ keyOf, copy, title, note }: { keyOf: string; copy:
           <h2 className="ar-h"><span>3</span> Question by question</h2>
           <Questions copy={copy} />
         </section>
+        {note?.signBar ? <div className="ar-signbar print:hidden">{note.signBar}</div> : null}
         <footer className="ar-foot">
           <span>{copy.signedOn ? `Answers signed off ${dateWords(copy.signedOn)}` : "Answers signed off"}</span>
           <span>Green: got it on this paper (8 or more in 10). Amber: still working on it.</span>
@@ -134,22 +125,70 @@ export function ChildReport({ keyOf, copy, title, note }: { keyOf: string; copy:
   );
 }
 
-/** What the paper checked: each objective (else skill) with where the child is on it. */
+/** Each skill the paper checked, folded: the objectives' own words are for the educator; the pattern lines above say it for a parent. */
 function Checks({ copy }: { copy: ReportCopy }) {
+  const got = copy.parts.filter((p) => p.verdict === "got-it").length;
   return (
-    <Card as="section" tone="quiet" className="ar-box" data-box="checks" aria-label="What this paper checked">
-      <h3>◎ What this paper checked</h3>
-      <div className="ar-objs">
-        {copy.parts.map((p) => (
-          <div key={p.code} className="ar-obj" data-part={p.code} data-verdict={p.verdict}>
-            {p.unit ? <span className="ar-unit">{p.unit}</span> : null}
-            <b>{p.words.replace(/\.$/, "")}</b>
-            {p.objective ? <span data-part-objective hidden>{p.objective}</span> : null}
-            <span><StatusChip state={VERDICT_STATE[p.verdict]} /> <span className="b-muted">{p.right} of {p.of}</span></span>
-          </div>
-        ))}
-      </div>
+    <Card as="section" tone="quiet" className="ar-box" data-box="checks" aria-label="Each skill this paper checked">
+      <details>
+        <summary className="ar-fold">Each skill this paper checked <span className="b-muted">· got it on {got} of {copy.parts.length}</span></summary>
+        <div className="ar-objs">
+          {copy.parts.map((p) => (
+            <div key={p.code} className="ar-obj" data-part={p.code} data-verdict={p.verdict}>
+              {p.unit ? <span className="ar-unit">{p.unit}</span> : null}
+              <b>{p.words.replace(/^the child\s+/i, "").replace(/^./, (c) => c.toUpperCase()).replace(/\.$/, "")}</b>
+              {p.objective ? <span data-part-objective hidden>{p.objective}</span> : null}
+              <span><StatusChip state={VERDICT_STATE[p.verdict]} /> <span className="b-muted">{p.right} of {p.of}</span></span>
+            </div>
+          ))}
+        </div>
+      </details>
     </Card>
+  );
+}
+
+/** The kind of question an answer is, in a parent's words: a word problem, else the sum's operation, else none (a pattern, an order). */
+const OP_WORDS: Record<string, string> = { "+": "adding", "-": "taking away", "×": "times tables and multiplying", "÷": "sharing and dividing" };
+const SIGN: Record<string, string> = { "+": "+", "-": "-", "−": "-", "–": "-", "×": "×", "*": "×", "÷": "÷" };
+export const questionKind = (a: ReportAnswer): string | null => {
+  if (a.kind || a.asks.trim().split(/\s+/).filter((w) => /[a-z]{2,}/i.test(w)).length >= 6) return "word problems";
+  // a bare sum: its spec's operation, else the first sign written in it (old questions carry no spec)
+  const op = a.op ?? SIGN[a.asks.match(/[+\-−–×*÷]/)?.[0] ?? ""] ?? null;
+  return op ? (OP_WORDS[op] ?? null) : null;
+};
+
+/** What the paper shows, as a parent reads it (Nimish, 16 Dec 2026: "that description should be about a pattern"): where the child is
+ *  steady and where the effort goes, by kind of question, and the one mistake to watch. Counted by code from the marks, never written by a model. */
+export function patternLines(c: ReportCopy, name: string): { k: "steady" | "working" | "watch"; text: string }[] {
+  const kinds = new Map<string, { right: number; of: number }>();
+  for (const a of c.answers) {
+    if (a.mark === "left-out") continue;
+    const k = questionKind(a);
+    if (!k) continue;
+    const t = kinds.get(k) ?? { right: 0, of: 0 };
+    t.of += 1;
+    if (a.mark === "right") t.right += 1;
+    kinds.set(k, t);
+  }
+  const all = [...kinds].map(([k, t]) => ({ k, ...t }));
+  const say = (xs: typeof all) => list(xs.map((x) => `${x.k} (${x.right} of ${x.of})`));
+  const steady = all.filter((x) => x.of >= 2 && x.right / x.of >= 0.8).sort((a, b) => b.of - a.of);
+  const working = all.filter((x) => x.right / x.of < 0.6).sort((a, b) => a.right / a.of - b.right / b.of);
+  const out: { k: "steady" | "working" | "watch"; text: string }[] = [];
+  if (steady.length) out.push({ k: "steady", text: `${name} is steady on ${say(steady.slice(0, 3))}.` });
+  if (working.length) out.push({ k: "working", text: `The effort goes next to ${say(working.slice(0, 2))}.` });
+  const top = c.errors[0];
+  if (top) out.push({ k: "watch", text: `A mistake to watch: ${lower(top.name)}${top.pattern ? ` (${top.count} times on this paper)` : " (seen once, so it may be a slip)"}.` });
+  return out;
+}
+
+function Patterns({ copy, name }: { copy: ReportCopy; name: string }) {
+  const lines = patternLines(copy, name);
+  if (!lines.length) return null;
+  return (
+    <ul className="ar-patterns" data-patterns aria-label="What this paper shows">
+      {lines.map((l) => <li key={l.k} data-pattern-line={l.k}>{l.text}</li>)}
+    </ul>
   );
 }
 
@@ -179,7 +218,14 @@ function Tells({ copy, name, note }: { copy: ReportCopy; name: string; note?: Re
   ) : null;
   const fromMarks = <FromMarks copy={copy} name={name} />;
   if (!note?.workspace) return signedView ?? fromMarks;
-  if (!note.hasNote) return <>{signedView ?? fromMarks}{note.workspace}</>;
+  // no note yet: the workspace says so and offers to write one; the printed page says the note awaits a signature
+  if (!note.hasNote)
+    return (
+      <>
+        <div className="print:hidden grid gap-[var(--space-3)]">{signedView}{note.workspace}</div>
+        <div className="hidden print:block">{signedView ?? fromMarks}</div>
+      </>
+    );
   // the child's own page: the educator reads, edits and signs the note right here (signed, it shows with its signature);
   // the printed page carries only signed words, or the marks alone
   return (
@@ -190,39 +236,14 @@ function Tells({ copy, name, note }: { copy: ReportCopy; name: string; note?: Re
   );
 }
 
-/** Strong points and where the effort goes next, worked out by code from the marks alone, until an educator signs the note. */
-function FromMarks({ copy, name }: { copy: ReportCopy; name: string }) {
-  const kinds = copy.parts.flatMap((p) => p.kinds);
-  const strong = [
-    ...copy.parts.filter((p) => p.verdict === "got-it").map((p) => `${p.right} of ${p.of} right on ${about(p)}.`),
-    ...kinds.filter((k) => k.right / k.of >= 0.6 && k.right > 0).map((k) => `Got ${k.right} of the ${k.of} "${lower(k.words)}" questions right.`),
-  ];
-  const working = copy.answers.filter((a) => a.mark === "working").length;
-  const wrongs = copy.answers.filter((a) => a.mark === "working" || a.mark === "wrong").length;
-  if (wrongs > 0 && working === wrongs) strong.push(`Showed the working on every wrong answer, so each mistake can be traced.`);
-  const rights = copy.answers.filter((a) => a.mark === "right").map((a) => `Q${a.label}`);
-  if (!strong.length && rights.length) strong.push(`Right on ${list(rights)}.`);
-  const next = [
-    ...copy.errors.filter((e) => e.code).slice(0, 2).map((e) => ({ k: e.code, b: e.name, t: e.repair, q: e.wrote.map((w) => `Q${w.label}`).join(", ") })),
-    ...copy.parts.filter((p) => p.verdict !== "got-it" && !copy.errors.length).map((p) => ({ k: p.code, b: `More practice on ${about(p)}`, t: "", q: "" })),
-  ];
+/** No signed note yet: the pattern lines above are the marks' own read; the note's three parts wait for an educator's signature. */
+function FromMarks({ name }: { copy: ReportCopy; name: string }) {
   return (
     <div data-note-in-report="awaiting">
-      <div className="ar-row">
-        <Card as="section" tone="quiet" className="ar-box" data-box="strong" aria-label="Strong points">
-          <h3>✓ Strong points</h3>
-          {strong.length ? <ul>{strong.slice(0, 4).map((s) => <li key={s}>{s}</li>)}</ul> : <p className="b-muted">Nothing on this paper yet at the got-it mark.</p>}
-        </Card>
-        <Card as="section" tone="quiet" className="ar-box" data-box="next" aria-label="Where the effort goes next">
-          <h3>→ Where the effort goes next</h3>
-          {next.length ? <ul>{next.map((n) => <li key={n.k}><b>{n.b}.</b>{n.t ? ` ${n.t}` : ""}{n.q ? ` (${n.q})` : ""}</li>)}</ul> : <p className="b-muted">Keep going: the next paper checks the same again.</p>}
-        </Card>
-        <Card as="section" tone="quiet" className="ar-box" data-box="home" aria-label="One thing to try at home" data-awaiting>
-          <h3>⌂ One thing to try at home</h3>
-          <p className="b-muted">Comes with the educator&apos;s note for {name}&apos;s parents, once an educator has read it and signed it.</p>
-        </Card>
-      </div>
-      <p className="b-caption" data-note-awaiting>Awaiting an educator&apos;s signature: these two parts are worked out from the marks alone.</p>
+      <p className="b-muted" data-note-awaiting>
+        Awaiting an educator&apos;s signature: the note for {name}&apos;s parents (where {name} is, where the effort goes next and one thing to try
+        at home) appears here once an educator has read it and signed it.
+      </p>
     </div>
   );
 }

@@ -1,4 +1,3 @@
-import Link from "@/components/link";
 import { Card } from "@/components/cards";
 import { EmptyState } from "@/components/empty-state";
 import { Refresh } from "@/components/refresh";
@@ -63,7 +62,7 @@ export function AssessmentNote({
           )
         ) : null}
       </div>
-      <p className="b-muted">Written from {name}&apos;s own answers on this paper, held to them. Change a word, or ask for a part to be said differently. Then read it through and sign it: your name goes on these exact words, and nothing else reaches a parent.</p>
+      <p className="b-muted">Written from {name}&apos;s own answers on this paper, held to them. Change a word, or ask for a part to be said differently. Then read the whole report and sign it at the bottom: your name goes on these exact words, and nothing else reaches a parent.</p>
       {run?.status === "running" ? (
         <Notice tone="neem">
           <Refresh />
@@ -104,28 +103,38 @@ export function AssessmentNote({
               />
             ))}
           </div>
-          <div className="flex flex-wrap items-center gap-[var(--space-2)]">
-            {!note.approved_by && !note.out_of_date ? (
-              <form action={approveNote} data-note-sign className="flex flex-wrap items-center gap-[var(--space-2)]">
-                {ids(note.id)}
-                <input type="hidden" name="sha" value={note.sha} />
-                <label className="flex items-center gap-[var(--space-2)]">
-                  <input type="checkbox" name="read" value="yes" required data-note-read />
-                  I have read every line of this note, and it goes to {name}&apos;s parents in my name.
-                </label>
-                <Button type="submit" icon="confirm">Sign this note</Button>
-              </form>
-            ) : null}
-            {note.approved_by ? (
-              <span className="b-caption" data-note-signature>
-                Version {note.version} of this note, signed as written. A change now is a new version, which needs its own signature.
-              </span>
-            ) : null}
-            {note.out_of_date ? writer("Write it again") : null}
-            <Link href={`/growth/${child}`} className="b-btn b-btn-text">{name}&apos;s page</Link>
-          </div>
+          {note.approved_by || note.out_of_date ? (
+            <div className="flex flex-wrap items-center gap-[var(--space-2)]">
+              {note.approved_by ? (
+                <span className="b-caption" data-note-signature>
+                  Version {note.version} of this note, signed as written. A change now is a new version, which needs its own signature.
+                </span>
+              ) : null}
+              {note.out_of_date ? writer("Write it again") : null}
+            </div>
+          ) : null}
         </>
       ) : null}
     </Card>
+  );
+}
+
+/** Signing the note (ADR 0196), in one fixed place: the bar at the foot of the child's report, after every question has been read
+ *  (Nimish, 16 Dec 2026: "either it should be on the top or bottom"). Shown only for a draft that is current; never on a parent's page. */
+export function NoteSign({ keyOf, child, roll, note, sha, name }: { keyOf: string; child: string; roll: string; note: string; sha: string; name: string }) {
+  return (
+    <form action={approveNote} data-note-sign className="ar-sign">
+      <input type="hidden" name="key" value={keyOf} />
+      <input type="hidden" name="child_id" value={child} />
+      <input type="hidden" name="roll" value={roll} />
+      <input type="hidden" name="note_id" value={note} />
+      <input type="hidden" name="sha" value={sha} />
+      <StatusChip state="toApprove" words="Note is a draft" />
+      <label className="flex items-center gap-[var(--space-2)]">
+        <input type="checkbox" name="read" value="yes" required data-note-read />
+        I have read every line of this note, and it goes to {name}&apos;s parents in my name.
+      </label>
+      <Button type="submit" icon="confirm">Sign this note</Button>
+    </form>
   );
 }

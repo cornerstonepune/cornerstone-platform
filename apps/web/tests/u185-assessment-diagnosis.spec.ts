@@ -106,10 +106,12 @@ test("1. a child's report leads with each part of the paper, named by skill or o
   await expect(facts.locator('[data-fact="right"]')).toHaveText("3");
   await expect(facts.locator('[data-fact="not-right"]')).toContainText("3");
   await expect(facts.locator('[data-fact="not-right"]')).toContainText("1 left blank");
-  // with no signed note: strong points and where the effort goes next from the marks alone, the home part awaiting a signature
-  for (const b of ["strong", "next", "home", "checks"]) await expect(page.locator(`[data-box="${b}"]`)).toBeVisible();
-  await expect(page.locator("[data-note-awaiting]")).toBeVisible();
-  const order = await page.locator("[data-summary], [data-verdict], [data-box], [data-answer]").evaluateAll((els) => els.map((e) => (e.hasAttribute("data-answer") ? "evidence" : "diagnosis")));
+  // what the paper shows, as a parent reads it: patterns by kind of question and the mistake to watch, counted from the marks;
+  // each skill's own wording is folded away (Nimish, 16 Dec 2026)
+  await expect(page.locator("[data-patterns]")).toBeVisible();
+  await expect(page.locator('[data-pattern-line="watch"]')).toContainText(M.name.charAt(0).toLowerCase() + M.name.slice(1));
+  await expect(page.locator('[data-box="checks"] summary')).toContainText("Each skill this paper checked");
+  const order = await page.locator("[data-summary], [data-patterns], [data-verdict], [data-answer]").evaluateAll((els) => els.map((e) => (e.hasAttribute("data-answer") ? "evidence" : "diagnosis")));
   expect(order.indexOf("evidence")).toBeGreaterThan(order.lastIndexOf("diagnosis"));
 });
 
@@ -127,7 +129,6 @@ test("1b. every question in one table: the right answer, what the child wrote, t
   // what it tells us: the school's own words for the mistake and one thing to try
   await expect(first).toContainText(M.description);
   await expect(first).toContainText(M.repair_hint);
-  await expect(page.locator("[data-summary]")).toContainText(M.name.charAt(0).toLowerCase() + M.name.slice(1));
   // a blank is said as a blank, never as a mistake
   await expect(rows.filter({ has: page.locator('[data-mark="blank"]') })).toContainText("Left blank");
 });

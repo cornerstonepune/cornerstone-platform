@@ -136,14 +136,14 @@ test("4. the class report has no approve-all: each note is signed on its child's
   await expect(page.locator("[data-notes] button", { hasText: /approve/i })).toHaveCount(0);
   await report(page, 2);
   const note = page.locator("[data-note]");
-  // the box must be ticked: the form will not send without it
-  await note.locator("[data-note-sign] button").click();
+  // signed in one place, at the foot of the report (ADR 0244); the box must be ticked: the form will not send without it
+  await page.locator("[data-note-sign] button").click();
   await expect(note.locator("[data-note-draft]")).toBeVisible();
-  await note.locator("[data-note-read]").check();
-  await note.locator("[data-note-sign] button").click();
+  await page.locator("[data-note-read]").check();
+  await page.locator("[data-note-sign] button").click();
   await expect(note.locator("[data-note-approved]")).toContainText("Signed by");
   await expect(note.locator("[data-note-signature]")).toContainText("signed as written");
-  await expect(note.locator("[data-note-sign]")).toHaveCount(0);
+  await expect(page.locator("[data-note-sign]")).toHaveCount(0);
   // the other child's note is still a draft: one signature, one note
   await report(page, 1);
   await expect(page.locator("[data-note] [data-note-draft]")).toBeVisible();

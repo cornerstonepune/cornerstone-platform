@@ -9,7 +9,7 @@ import { loadNote, runOf, signedNotes } from "@/lib/assessment-note";
 import { loadReport } from "@/lib/queries-assessment-report";
 import { staffList } from "@/lib/queries";
 import { ChildReport } from "../child-report";
-import { AssessmentNote } from "../note";
+import { AssessmentNote, NoteSign } from "../note";
 import { needRight } from "@/lib/rights";
 import { schoolZone } from "@/lib/school-clock";
 
@@ -55,6 +55,10 @@ export default async function ChildReportPage({ params, searchParams }: { params
       approvedBy={newest?.approved_by ? (staff.find((s) => s.email === newest.approved_by)?.name ?? null) : null}
     />
   ) : null;
+  // the one place a draft is signed: the foot of the report, once every question has been read
+  const signBar = newest && copy.childId && !newest.approved_by && !newest.out_of_date ? (
+    <NoteSign keyOf={key} child={copy.childId} roll={roll} note={newest.id} sha={newest.sha} name={copy.name || "the child"} />
+  ) : null;
   return (
     <Screen
       stage={`Report · ${report.title}`}
@@ -69,7 +73,7 @@ export default async function ChildReportPage({ params, searchParams }: { params
         keyOf={key}
         copy={copy}
         title={report.title}
-        note={{ signed: mine, signer: mine ? (staff.find((s) => s.email === mine.by)?.name ?? null) : null, zone, workspace, hasNote: !!newest }}
+        note={{ signed: mine, signer: mine ? (staff.find((s) => s.email === mine.by)?.name ?? null) : null, zone, workspace, hasNote: !!newest, signBar }}
       />
     </Screen>
   );

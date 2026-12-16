@@ -23,7 +23,8 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 - /children/assessments/[key]/report/[roll] and /report/print: 1 Summary (topic, questions, right, not right), 2 What the answers
   tell us (signed note inside the report; unsigned = marks-only strong/next + "awaiting signature", draft never printed), 3 one table
   of every question (right answer, wrote, likely mistake, what it tells us). Mistake cards and question tiles removed.
-- Summary sentence: a paper checking more than 3 things is said in counts (names stay in "What this paper checked").
+- Summary sentence is counts only. Part 2 opens with up to 3 pattern lines (steady / effort next by kind of question, one mistake to
+  watch); objective tiles folded under "Each skill this paper checked". Sign-off = sticky bar at the foot of the report (ADR 0244 amendment).
 - Live 16 Dec: 0 of 209 assessment notes are signed, so every printed report says "awaiting an educator's signature" until educators sign.
 
 ## 16 Dec 2026: messages to parents by email + WhatsApp (ADR 0243, branch claude/project-thread-qt1ypx)
