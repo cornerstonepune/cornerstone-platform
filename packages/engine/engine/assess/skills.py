@@ -78,8 +78,9 @@ def used(
 ) -> list[str]:
     """Every registry skill the question uses, the rung's own first. A kind that is a row (ADR 0075) uses its rung's
     skills, in the rung's order: "What is the 9th multiple of 3?" names no operation, and the rung a skill of such kinds
-    sits on is chosen to carry the registry skills its questions use."""
-    if fmt == "card":
+    sits on is chosen to carry the registry skills its questions use. So is a drawn question (`figure`, ADR 0244/0245):
+    a shape, a clock or a tally chart names no operation either."""
+    if fmt in ("card", "figure"):
         return list(rung_skills)
     ops = operations(fmt, spec, stem)
     found = kind_skills(rules, fmt, ops)

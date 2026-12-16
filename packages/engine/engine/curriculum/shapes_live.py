@@ -1,6 +1,8 @@
 """`engine curriculum shapes-live`: the code-written question kinds of ADR 0244 and 0245 (shapes, symmetry, angles, odd
 and even, patterns, time, data, length; G1 to G3) put where a paper can draw them, in one transaction:
 
+0. their own seed rows, and no other (live runs only `engine load --settings`, which never adds a skill): the
+   mistakes the sets name, the 23 sets (a trigger gives each its four levels), their topics and the type `figure`;
 1. each set's levels filled from its own generator to the seed's `min_items` (no model: `bank.fill_native`);
 2. the one question type `figure` approved, by `--by`;
 3. every level of those sets confirmed, by `--by` (a level unconfirmed is never drawn);
@@ -15,11 +17,45 @@ from typing import Any
 import typer
 
 from engine.assess import geometry_kinds as GK
-from engine.core import db
+from engine.core import db, loaders, question_formats, settings
 from engine.w1_bank import bank, question_types
 from engine.w1_bank.cli_map import staff_of
 
 MADE_BY = "code:shapes-live v1"
+
+
+def _own_seed() -> tuple[set[str], set[str]]:
+    sets = [s for s in settings.seed("skill_sets.json", "skill_sets") if s["code"] in GK.SETS]
+    return {s["code"] for s in sets}, set(GK.MISTAKES) | {m for s in sets for m in s["misconception_codes"]}
+
+
+def missing(conn: db.Conn) -> list[str]:
+    codes, _ = _own_seed()
+    have = {r["code"] for r in conn.execute("select code from skill where code = any(%s)", (list(codes),))}
+    return sorted(codes - have)
+
+
+def seed(conn: db.Conn, tenant: db.Id) -> int:
+    """Only this work's rows from the seed, inserted as `engine load` would; returns the sets that were missing."""
+    codes, mistakes = _own_seed()
+    gone = len(missing(conn))
+    loaders.load_some(conn, tenant, codes, mistakes)
+    for i, t in enumerate(settings.seed("topics.json", "topics")):
+        mine = [c for c in t["skill_sets"] if c in codes]
+        if not mine:
+            continue
+        conn.execute(
+            "insert into topic (tenant_id, code, subject_code, name, ord) values (%s,%s,%s,%s,%s)"
+            " on conflict (tenant_id, code) do nothing",
+            (tenant, t["code"], t["subject"], t["name"], i),
+        )
+        conn.execute(
+            "update skill set topic_code = %s where tenant_id = %s and code = any(%s)",
+            (t["code"], tenant, mine),
+        )
+    figure = [q for q in settings.seed("question_types.json", "question_types") if q["code"] == "figure"]
+    question_formats.load_types(conn, tenant, lambda _n, _k: figure)
+    return gone
 
 
 def _want(conn: db.Conn, code: str, level: str) -> int:
@@ -92,6 +128,10 @@ def register(app: typer.Typer) -> None:
             raise typer.BadParameter("--by is required with --apply: every approval keeps who gave it")
         with db.connect() as conn:
             tenant = db.one(conn, "select id from tenant where slug = %s", (db.tenant_slug(),))["id"]
+            if write:
+                typer.echo(f"  sets added from the seed: {seed(conn, tenant)}")
+            else:
+                typer.echo(f"  sets not yet in the database: {len(missing(conn))}")
             report = fill(conn, write)
             for key, (had, added, want) in report.items():
                 typer.echo(f"  {key:<28} had {had:>4}  added {added:>4}  wanted {want:>4}")

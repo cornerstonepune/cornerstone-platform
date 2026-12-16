@@ -2,6 +2,12 @@
 **Updated:** 2026-12-16 · **By:** child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
+## 16 Dec 2026: shapes-live puts its own seed rows on live (follow-up to PR 1637)
+- Deploy runs only `engine load --settings`, which never adds a skill: live had 0 of the 23 sets after 1637. shapes-live --apply now
+  first inserts only its own sets, mistakes, topics and type `figure` (loaders.load_some). Figure questions count their rung's
+  registry skills (assess/skills.used), as cards do; without it items had no skill (references orphan) and reports had nothing.
+- Live step after merge: curriculum runs shapes_dry, then shapes_live.
+
 ## 16 Dec 2026: G1 time, data and lines questions by code (ADR 0245, branch plan/g1-time-data-lines)
 - 9 skills R69-R77 on school objectives LO-G1-0025/0027/0031/0033/0034/0035/0037/0040/0076; pictures assess/g1_pictures.py.
 - Same live steps as ADR 0244 after merge (stacked on plan/geometry-bank, PR 1637).
