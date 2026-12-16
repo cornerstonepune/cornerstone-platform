@@ -4,7 +4,7 @@ of question in scope gets one objective (ADR 0195)."""
 import typer
 
 from engine.core import db, prompt_sheet
-from engine.curriculum import goal, lessons, link_questions, retag, units, web, web_check
+from engine.curriculum import goal, lessons, link_questions, retag, shapes_live, units, web, web_check
 from engine.w1_bank import curriculum_signoff
 from engine.w1_bank.cli_map import staff_of
 from engine.w1_bank.curriculum_confirm import Refused
@@ -27,6 +27,7 @@ def register(app: typer.Typer) -> None:
 
     units.register(app)
     retag.register(app)
+    shapes_live.register(app)
     web.register(app)
     web_check.register(app)
     register_signing(app)

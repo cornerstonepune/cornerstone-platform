@@ -4653,7 +4653,7 @@
   },
   {
    "ref": "G3-GEO-002",
-   "title": "The child compares two or more drawn angles and orders them from smallest to greatest.",
+   "title": "The child orders two or more drawn angles by the size of their turn, not the length of their arms.",
    "subject_code": "NUM",
    "unit": "Angles",
    "signal": "Conceptual",
