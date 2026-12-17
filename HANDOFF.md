@@ -3,6 +3,12 @@
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
 
+## 17 Dec: the activity page reads plainly (thread "Make the curriculum Activities view clear", Screens S36-activity)
+- /setup/activities/<code>: the topic's activities (same grade + strand, lib/teaching.ts activitySiblings) listed beside it, this one lit,
+  12 around it + "All N in the list"; phone gets "Activity i of n in <topic>" with ‹ ›. Parts on one sheet: Builds toward, then 1 Lay out,
+  2 Run it, 3 Watch for, 4 How to mark; each Edit is a quiet text link (tests pin one Edit per part: u109/u73/u100/u129).
+- Why topic, not objective: an early-years objective belongs to one activity (LO-K2-0139-1), and lessons (table `lesson`) are maths
+  only and not linked to activities. Specs u100/u109/u129/u73/m1-09/u125/m1-13c/u94 pass locally (47/47).
 ## 17 Dec 18:15-18:30 UTC: live pages failed with an idle database (pooler connections leaked)
 - A page gives up at 8 s (DatabaseSlow), but its statement limit was 15 s. The function answered and stopped with the
   statement still running; when the server cancelled it, nobody rolled back, and the session sat "idle in transaction
