@@ -686,7 +686,7 @@
 @layer components {
   [data-block="CurriculumMap"] { display: flex; flex-direction: column; gap: var(--space-4); }
   .b-cmap-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2); margin: 0 0 var(--space-2); font-size: var(--text-title-small); line-height: var(--lh-title-small); font-weight: var(--weight-title-small); }
-  .b-cmap-why, .b-cmap-key { font-size: var(--text-label); line-height: var(--lh-label); font-weight: 400; color: var(--ink-muted); }
+  .b-cmap-why { font-size: var(--text-label); line-height: var(--lh-label); font-weight: 400; color: var(--ink-muted); }
   .b-cmap-grid { width: auto; }
   .b-cmap-grid td, .b-cmap-grid th { white-space: nowrap; }
   .b-cmap-grid .r, .b-cmap-q .r { text-align: right; }
@@ -712,20 +712,20 @@
   .b-cmap-col:last-child { border-right: 0; }
   .b-cmap-colh { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2); margin-bottom: var(--space-2); font-size: var(--text-body); }
   .b-cmap-n { color: var(--ink-muted); font-weight: 600; }
-  .b-cmap-key { margin-left: auto; }
   .b-cmap-gaps { display: flex; flex-wrap: wrap; gap: var(--space-1); margin-bottom: var(--space-2); }
   .b-cmap-gaps a { display: inline-flex; gap: var(--space-1); align-items: center; padding: var(--space-0) var(--space-2); border: 1px solid var(--line-control); border-radius: var(--radius-pill); font-size: var(--text-label); color: var(--ink); text-decoration: none; white-space: nowrap; }
   .b-cmap-gaps a[aria-current] { border-color: var(--action); background: var(--action-soft); color: var(--action-soft-ink); }
   .b-cmap-list { list-style: none; margin: 0; padding: 0; }
-  .b-cmap-list a { display: grid; grid-template-columns: 1.5rem 1fr auto; gap: var(--space-2); align-items: start; padding: var(--space-2); border-radius: var(--radius-small); color: var(--ink); text-decoration: none; font-size: var(--text-secondary); line-height: var(--lh-secondary); }
+  .b-cmap-list a { display: grid; grid-template-columns: 1.5rem 1fr; gap: var(--space-2); align-items: start; padding: var(--space-2); border-radius: var(--radius-small); color: var(--ink); text-decoration: none; font-size: var(--text-secondary); line-height: var(--lh-secondary); }
   .b-cmap-list a:hover { background: var(--surface); }
   .b-cmap-list a[aria-current] { background: var(--action-soft); font-weight: 600; }
   .b-cmap-ord { color: var(--ink-faint); text-align: right; font-variant-numeric: tabular-nums; }
   .b-cmap-t { display: flex; flex-direction: column; gap: var(--space-0); min-width: 0; }
   .b-cmap-sub { display: block; font-size: var(--text-label); line-height: var(--lh-label); font-weight: 400; color: var(--ink-muted); }
-  .b-cmap-marks { display: inline-flex; gap: var(--space-0); }
-  .b-cmap-marks i { display: grid; place-items: center; width: 18px; height: 18px; border-radius: var(--radius-small); font-style: normal; font-size: var(--text-caption); font-weight: 700; background: var(--cb); color: var(--c); }
-  .b-cmap-marks i[data-state="late"] { background: var(--ground); outline: 1px dashed var(--c); outline-offset: -1px; }
+  /* a unit's or objective's steps in words, under its title: done in green text, each missing step a soft tag in its state */
+  .b-cmap-status { display: flex; flex-wrap: wrap; gap: var(--space-1); margin-top: var(--space-1); font-size: var(--text-label); line-height: var(--lh-label); font-weight: 600; }
+  .b-cmap-status [data-done] { color: var(--c); }
+  .b-cmap-status [data-missing] { padding: 0 var(--space-2); border-radius: var(--radius-pill); background: var(--cb); color: var(--c); white-space: nowrap; }
   .b-cmap-lo { margin: 0 0 var(--space-3); font-size: var(--text-title-small); line-height: var(--lh-title-small); font-weight: 600; }
   .b-cmap-edit { margin-left: auto; font-size: var(--text-label); }
   .b-cmap-blk { padding: var(--space-2) 0; border-top: 1px solid var(--line); }

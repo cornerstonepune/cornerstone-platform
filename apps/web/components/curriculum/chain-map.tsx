@@ -23,10 +23,14 @@ const STEPS = [
   ["assessed", "Assessed", "A child's answer has reached it"],
 ] as const;
 type Step = (typeof STEPS)[number][0];
+/** What a step is called when it is done, and when it is missing: the same words as the filters above the units (Nimish, 17 Dec: no initials). */
+const DONE: Record<Step, string> = { cambridge: "Cambridge link", lesson: "lesson", questions: "questions", assessed: "assessed" };
+const MISSING: Record<Step, string> = { cambridge: "No Cambridge link", lesson: "No lesson", questions: "Short of questions", assessed: "Not assessed yet" };
+
 const GAPS: Record<string, { label: string; keep: (u: UnitLine) => boolean }> = {
-  questions: { label: "Short of questions", keep: (u) => u.questions < u.objectives },
-  lesson: { label: "No lesson", keep: (u) => u.lesson < u.objectives },
-  cambridge: { label: "No Cambridge", keep: (u) => u.cambridge < u.objectives },
+  questions: { label: MISSING.questions, keep: (u) => u.questions < u.objectives },
+  lesson: { label: MISSING.lesson, keep: (u) => u.lesson < u.objectives },
+  cambridge: { label: MISSING.cambridge, keep: (u) => u.cambridge < u.objectives },
 };
 
 const share = (n: number, of: number) => (of ? n / of : 0);
@@ -49,14 +53,25 @@ function Count({ n, of, what }: { n: number; of: number; what: string }) {
   );
 }
 
-/** The chain of a unit or an objective as four marks, C L Q A, each green, amber or red. */
-function Marks({ of, has }: { of: number; has: Record<Step, number> }) {
+/** The chain of a unit or an objective in plain words: one green line for the steps that are done, one tag per step still missing
+ *  (amber when most objectives have it, red when few do). */
+function Status({ of, has }: { of: number; has: Record<Step, number> }) {
+  const done = STEPS.filter(([k]) => of > 0 && has[k] >= of).map(([k]) => DONE[k]);
+  const missing = STEPS.filter(([k]) => !(of > 0 && has[k] >= of));
+  const doneWords = done.join(", ");
   return (
-    <span className="b-cmap-marks" aria-label={STEPS.map(([k, w]) => `${w} ${has[k]} of ${of}`).join(", ")}>
-      {STEPS.map(([k, w, long]) => (
-        <i key={k} data-state={stateOf(has[k], of)} title={`${long}: ${has[k]} of ${of}`} data-mark={k}>
-          {w[0]}
-        </i>
+    <span className="b-cmap-status" data-status>
+      {done.length ? (
+        <span data-state="ok" data-done>
+          <span aria-hidden="true">✓ </span>
+          {doneWords[0].toUpperCase() + doneWords.slice(1)}
+        </span>
+      ) : null}
+      {missing.map(([k, , long]) => (
+        <span key={k} data-state={stateOf(has[k], of)} data-missing={k} title={`${long}: ${has[k]} of ${of}`}>
+          {MISSING[k]}
+          {of > 1 && has[k] > 0 ? ` for ${of - has[k]} of ${of}` : ""}
+        </span>
       ))}
     </span>
   );
@@ -178,7 +193,7 @@ export async function ChainMap({ q }: { q: Q }) {
         {grade ? (
           <>
           <h2 className="b-cmap-h" id="units">
-            {gName(grade.grade)} {subject.name} <span className="b-cmap-why">Pick a unit, then an objective. Red marks show the step that is missing.</span>
+            {gName(grade.grade)} {subject.name} <span className="b-cmap-why">Pick a unit, then an objective. Each one says in words which step is done and which is still missing.</span>
           </h2>
           <div className="b-cmap-finder" aria-label={`${gName(grade.grade)} ${subject.name}`}>
             <section className="b-cmap-col" aria-label="Units">
@@ -207,8 +222,8 @@ export async function ChainMap({ q }: { q: Q }) {
                             {u.objectives} {u.objectives === 1 ? "objective" : "objectives"}
                             {u.signed ? " · signed" : ""}
                           </span>
+                          <Status of={u.objectives} has={u} />
                         </span>
-                        <Marks of={u.objectives} has={u} />
                       </Link>
                     </li>
                   ))}
@@ -221,15 +236,16 @@ export async function ChainMap({ q }: { q: Q }) {
             <section className="b-cmap-col" aria-label="Objectives">
               <div className="b-cmap-colh">
                 <b>Objectives</b> <span className="b-cmap-n">{objectives.length}</span>
-                <span className="b-cmap-key">C L Q A: Cambridge, lesson, questions, assessed</span>
               </div>
               <ol className="b-cmap-list">
                 {objectives.map((o) => (
                   <li key={o.code}>
                     <Link href={at({ g: grade.grade, u: unit?.code, lo: o.code, gap })} aria-current={o.code === lo?.code ? "true" : undefined} data-objective={o.code} scroll={false}>
                       <span className="b-cmap-ord">{o.ord}</span>
-                      <span className="b-cmap-t">{o.title}</span>
-                      <Marks of={1} has={flags(o)} />
+                      <span className="b-cmap-t">
+                        {o.title}
+                        <Status of={1} has={flags(o)} />
+                      </span>
                     </Link>
                   </li>
                 ))}

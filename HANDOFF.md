@@ -2,6 +2,10 @@
 **Updated:** 2026-12-17 · **By:** layout sweep thread, staging thread, assessments four-stages thread, daycare go-live thread, screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
+## 17 Dec 2026: Curriculum Map says each step in words (branch claude/project-thread-nxrdpv)
+- Units and objectives no longer show C L Q A initials (Nimish: meaningless). Under each title: green "✓ Cambridge link, lesson…" for
+  done steps, one tag per missing step ("No lesson for 2 of 7", "Short of questions", "Not assessed yet"), same words as the filters.
+
 ## 17 Dec 2026: pages stalled by a 5-second redraw (assessments four-stages thread)
 - Live stalls 05:48 + 06:17 UTC: one open Upload tab redrew the whole Assessments board every 5 s while a read-scan was
   "running" (one stuck 14 -> 17 Dec). UploadScans now asks `readingNow` (flow_run stamp) and redraws only on change;
