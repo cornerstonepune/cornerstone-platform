@@ -1237,3 +1237,20 @@ table.grid tbody tr[data-tone="wait"] td.lead {
     right: 0;
   }
 }
+
+/* a PlaceLink whose window is still loading (components/place-link.tsx): the words pulse, the pointer waits */
+.place-link[data-pending] {
+  cursor: progress;
+  animation: place-opening 1s ease-in-out infinite;
+}
+@keyframes place-opening {
+  50% {
+    opacity: 0.4;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .place-link[data-pending] {
+    animation: none;
+    opacity: 0.6;
+  }
+}
