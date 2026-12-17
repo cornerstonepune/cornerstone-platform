@@ -120,3 +120,26 @@ export async function makeSignInLink(_before: MadeLink, form: FormData): Promise
   }
   return { ok: true, link: `${site}/login/parent/open?token=${token}`, to: maskedPhone(who.phone), parent: who.first };
 }
+
+/** The office adds a child's missing birthday (ADR 0248 item 1), through `pii.office_add_birthday` only: it fills a missing
+ *  birthday, never changes one on record. Without a birthday the child has no age band, so no daycare rate. */
+export async function addBirthday(_before: Said, form: FormData): Promise<Said> {
+  const me = await requireStaff();
+  await mustHold("families");
+  if (!(await namesMayShow())) return no("Only the office can add a birthday.");
+  const child = text(form, "child");
+  const birthday = text(form, "birthday");
+  if (!UUID.test(child)) return no("That child was not found. Nothing was saved.");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(birthday)) return no("Pick the date of birth. Nothing was saved.");
+  try {
+    await sql`select pii.office_add_birthday(${school()}, ${child}, ${birthday}::date, ${me.email})`;
+  } catch (e) {
+    const code = (e as { code?: string }).code;
+    if (code === "23505") return no("This child already has a birthday on record. Nothing was changed.");
+    if (code === "22008" || code === "22007") return no("That date is not an age a child at the school can be. Nothing was saved.");
+    if (code === "42501") return no("That child was not found. Nothing was saved.");
+    throw e;
+  }
+  revalidatePath("/setup/families", "layout");
+  return { ok: true, said: "Birthday saved. Daycare can be booked now." };
+}

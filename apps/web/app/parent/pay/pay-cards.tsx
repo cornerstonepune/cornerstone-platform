@@ -16,13 +16,45 @@ const ROW = "grid grid-cols-[auto_1fr] items-center gap-x-[var(--space-4)] gap-y
 const KEY = "text-[var(--ink-muted)]";
 const VALUE = "flex flex-wrap items-center justify-between gap-x-[var(--space-2)]";
 
-/** `token`: set on the pay link, so a claim sent from here is that link's parent's. */
-export async function PayCards({ pay, account, today, token, terms = [] }: { pay: ParentPay | null; account: ParentAccount | null; today: string; token?: string; terms?: FeeTerms[] }) {
+/** A charge not due yet that a family may pay ahead (ADR 0248 item 3): what is left of it after money already paid ahead. */
+export type Upcoming = { id: string; label: string; child: string | null; on: string; amount: number };
+
+/** The charges falling due by the end of next month, oldest first, less what the family has already paid ahead (`rows`: the whole
+ *  statement, `pii.parent_statement`; money paid ahead is the credit left after every charge that is due). A daycare month
+ *  booked on the 17th is due on the 31st: the family can pay it now. */
+export function upcomingLines(rows: readonly { id: string; on: string; entry: "charge" | "payment"; label: string | null; child: string | null; charged: number; paid: number; due: boolean }[], today: string): Upcoming[] {
+  // up to the last day of next month: a month booked in the window, and the next month's line due on its last day
+  const [y, m] = today.split("-").map(Number);
+  const horizon = new Date(Date.UTC(y, m + 1, 0)).toISOString().slice(0, 10);
+  let cents = 0; // what is owed now: due charges less every payment (negative: paid ahead)
+  for (const r of rows) if (r.due || r.entry === "payment") cents += Math.round((r.charged - r.paid) * 100);
+  let ahead = Math.max(0, -cents);
+  const out: Upcoming[] = [];
+  const later = rows.filter((r) => r.entry === "charge" && !r.due && r.on <= horizon).sort((a, b) => (a.charged < 0 ? -1 : 0) - (b.charged < 0 ? -1 : 0) || a.on.localeCompare(b.on));
+  for (const r of later) {
+    let c = Math.round(r.charged * 100);
+    if (c < 0) {
+      ahead += -c;
+      continue;
+    }
+    const used = Math.min(ahead, c);
+    ahead -= used;
+    c -= used;
+    if (c > 0) out.push({ id: r.id, label: r.label ?? "", child: r.child, on: r.on, amount: c / 100 });
+  }
+  return out;
+}
+
+/** `token`: set on the pay link, so a claim sent from here is that link's parent's. `upcoming`: charges not due yet that may be
+ *  paid ahead; shown, with how to pay, only when nothing is due now. */
+export async function PayCards({ pay, account, today, token, terms = [], upcoming = [] }: { pay: ParentPay | null; account: ParentAccount | null; today: string; token?: string; terms?: FeeTerms[]; upcoming?: Upcoming[] }) {
   const lines = pay?.lines ?? [];
+  const ahead = lines.length === 0 ? upcoming : [];
+  const payable = lines.length > 0 || ahead.length > 0;
   const to = pay?.pay_to ?? null;
   const ref = pay?.family_ref ?? "";
   const bank = to?.account_name && to.account_number && to.ifsc ? to : null; // config may hold only UPI, or only the bank
-  const due = Math.round(lines.reduce((sum, l) => sum + Math.round(l.amount * 100), 0)) / 100;
+  const due = Math.round((lines.length ? lines : ahead).reduce((sum, l) => sum + Math.round(l.amount * 100), 0)) / 100;
   const owed = Number(account?.owed ?? 0);
   const balance = Number(account?.balance ?? 0);
   // paid is green; what remains is red while a line is not paid, amber when every line waits on the office's check, grey when nothing is due
@@ -81,7 +113,7 @@ export async function PayCards({ pay, account, today, token, terms = [] }: { pay
               </ul>
             </ParentCard>
           ))}
-          {lines.length ? (
+          {payable ? (
             <ParentCard title="How to pay">
               <p className="text-[var(--ink-muted)]">Pay in your own UPI or bank app. Nothing is paid on this page.</p>
               {to?.upi || bank ? (
@@ -147,8 +179,24 @@ export async function PayCards({ pay, account, today, token, terms = [] }: { pay
           ) : null}
         </div>
         <div className="grid gap-[var(--space-3)]">
-          <ParentCard title="What is due" aside={lines.length ? <strong className="num">{`Due now ${whole(due)}`}</strong> : null}>
-            {lines.length === 0 ? (
+          <ParentCard title="What is due" aside={lines.length ? <strong className="num">{`Due now ${whole(due)}`}</strong> : ahead.length ? <strong className="num">{`Coming up ${whole(due)}`}</strong> : null}>
+            {lines.length === 0 && ahead.length ? (
+              <>
+                <p>Nothing is due now. Coming up, which you can pay now:</p>
+                <ul aria-label="Coming up" className="grid">
+                  {ahead.map((l) => (
+                    <li key={l.id} className="grid grid-cols-[1fr_auto] items-center gap-x-[var(--space-3)] gap-y-[var(--space-1)] border-t border-[var(--line)] py-[var(--space-2)] first:border-t-0">
+                      <span>
+                        {l.label}
+                        {l.child ? ` · ${l.child}` : ""}
+                      </span>
+                      <span className="num text-right font-semibold">{whole(l.amount)}</span>
+                      <span className={`col-span-2 ${KEY}`}>Due by {on(l.on)}</span>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            ) : lines.length === 0 ? (
               <p>Nothing is due now. Thank you.</p>
             ) : (
               <ul className="grid">
@@ -165,7 +213,7 @@ export async function PayCards({ pay, account, today, token, terms = [] }: { pay
               </ul>
             )}
           </ParentCard>
-          {lines.length ? (
+          {payable ? (
             <ParentCard title="After you pay">
               <p className="text-[var(--ink-muted)]">Send the screenshot here. The office checks it against the bank; until then it shows “Checking”.</p>
               <ClaimForm due={due} today={today} token={token} />

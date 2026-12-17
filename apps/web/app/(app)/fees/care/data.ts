@@ -36,6 +36,23 @@ export type Booking = {
   bookingId: string; // the standing version, which the late-fee press names
   lateFee: string; // what a press would charge today: the database's number (`care_late_fee_due`), "0" when nothing is due
   notEnlisted: boolean; // unpaid after the 10th (ADR 0174)
+  by: "parent" | "office"; // who made the standing version (care_booking.by_office), ADR 0248 item 4
+  on: string; // the school day the standing version was made, ISO
+  changed: boolean; // the standing version replaced an earlier one this month
+};
+
+/** One child's club place that covers the month (ADR 0248 item 5): who joined, when, and until when. */
+export type ClubPlace = {
+  childId: string;
+  name: string;
+  club: string;
+  campus: string;
+  days: number[]; // ISO weekdays the club meets
+  times: string; // "15:00–16:00", or several joined by ", "
+  fee: string; // club.monthly_fee
+  by: "parent" | "office";
+  on: string; // the school day the place was made, ISO
+  until: string | null; // the last month (YYYY-MM), null: until stopped
 };
 
 export type Rate = { id: string; fromMonths: number; toMonths: number | null; rupees: string; from: string };
@@ -157,10 +174,45 @@ export async function bookings(month: string, actor: string): Promise<{ rows: Bo
       slots.set(f.child, e);
     }
   }
+  // who made each standing version and when: the office sees a parent's new or changed booking at a glance
+  const made = new Map<string, { by: Booking["by"]; on: string; changed: boolean }>();
+  if (kept.length) {
+    const found = await sql<{ child: string; office: boolean; on: string; version: number }[]>`
+      select b.child_id::text as child, b.by_office as office, (b.created_at at time zone ${ZONE()})::date::text as "on", b.version
+      from care_booking b
+      where b.tenant_id = ${school()} and b.month = ${month + "-01"}::date and b.status = 'booked'
+        and b.child_id in ${sql(kept.map((r) => r.child_id))}
+        and not exists (select 1 from care_booking n where n.supersedes = b.id)`;
+    for (const f of found) made.set(f.child, { by: f.office ? "office" : "parent", on: f.on, changed: f.version > 1 });
+  }
   return {
-    rows: kept.map((r) => ({ childId: r.child_id, name: names.get(r.child_id)!, campus: r.campus, week: r.week, hoursADay: String(r.hours_a_day), fee: String(r.fee), slots: slots.get(r.child_id)?.slots ?? [], fromOn: slots.get(r.child_id)?.fromOn ?? null, payment: r.payment, bookingId: r.booking_id, lateFee: String(r.late_fee), notEnlisted: r.not_enlisted })),
+    rows: kept.map((r) => ({ ...(made.get(r.child_id) ?? { by: "office" as const, on: "", changed: false }), childId: r.child_id, name: names.get(r.child_id)!, campus: r.campus, week: r.week, hoursADay: String(r.hours_a_day), fee: String(r.fee), slots: slots.get(r.child_id)?.slots ?? [], fromOn: slots.get(r.child_id)?.fromOn ?? null, payment: r.payment, bookingId: r.booking_id, lateFee: String(r.late_fee), notEnlisted: r.not_enlisted })),
     notRebooked: m.not_rebooked.flatMap((i) => (names.has(i) ? [{ id: i, name: names.get(i)! }] : [])),
   };
+}
+
+/** The club places that cover the month (`month` is YYYY-MM), newest first, with names (ADR 0248 item 5). */
+export async function clubPlaces(month: string, actor: string): Promise<ClubPlace[]> {
+  const rows = await sql<(Omit<ClubPlace, "name" | "by"> & { joinedBy: string })[]>`
+    select p.child_id::text as "childId", k.name as club, c.name as campus, k.monthly_fee::text as fee, p.joined_by as "joinedBy",
+           (p.created_at at time zone ${ZONE()})::date::text as "on", to_char(p.to_month, 'YYYY-MM') as until,
+           coalesce((select array_agg(distinct s.weekday order by s.weekday) from club_session s where s.club_id = k.id), '{}') as days,
+           coalesce((select string_agg(distinct to_char(s.starts_at, 'HH24:MI') || '–' || to_char(s.ends_at, 'HH24:MI'), ', ') from club_session s where s.club_id = k.id), '') as times
+    from club_place p join club k on k.id = p.club_id join campus c on c.id = k.campus_id
+    where p.tenant_id = ${school()} and p.from_month <= ${month + "-01"}::date and (p.to_month is null or p.to_month >= ${month + "-01"}::date)
+    order by p.created_at desc, p.id`;
+  const ids = [...new Set(rows.map((r) => r.childId))];
+  const names = new Map(
+    ids.length
+      ? (
+          await sql<{ id: string; name: string }[]>`
+            select c.id::text, btrim(n.first_name || ' ' || n.last_name) as name from child c
+            cross join lateral pii.read_child(c.id, ${actor}) n
+            where c.tenant_id = ${school()} and c.id in ${sql(ids)}`
+        ).map((r) => [r.id, r.name])
+      : [],
+  );
+  return rows.flatMap(({ joinedBy, ...r }) => (names.has(r.childId) ? [{ ...r, name: names.get(r.childId)!, by: joinedBy.startsWith("parent ") ? ("parent" as const) : ("office" as const) }] : []));
 }
 
 /** The rate card as rows, newest first, and the booking window (config `care.booking_window`). */
