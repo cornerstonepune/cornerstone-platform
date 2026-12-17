@@ -141,3 +141,10 @@ export async function toSend(): Promise<SendRow[]> {
     limit ${MOST}`;
   return rows.map((r) => ({ ...r, parents: r.parents.map((p) => ({ id: p.id, first: p.first, mobile: Boolean(mobile(p.phone)), email: p.email })) }));
 }
+
+/** Whether the switch lets the engine email parents. */
+export async function emailOn(): Promise<boolean> {
+  const [r] = await sql<{ on: boolean }[]>`
+    select coalesce((select (value ->> 'on') = 'true' from config where tenant_id = ${school()} and key = 'fees.receipt_email'), false) as on`;
+  return Boolean(r?.on);
+}

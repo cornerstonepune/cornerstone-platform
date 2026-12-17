@@ -8,7 +8,7 @@ of sending and never kept; a child's first name only through `pii.read_child` (i
 
 from decimal import Decimal
 
-from engine.core import db
+from engine.core import db, settings
 from engine.fees import receipt_pdf
 
 BATCH = 25  # emails a minute at most
@@ -134,10 +134,8 @@ def send_test(conn, tenant, receipt_no: str, email: str, mail, reply_to: str | N
 
 
 def email_on(conn, tenant) -> bool:
-    got = conn.execute(
-        "select value from config where tenant_id = %s and key = 'fees.receipt_email'", (tenant,)
-    ).fetchone()
-    return bool(got and isinstance(got["value"], dict) and got["value"].get("on") is True)
+    got = settings.config(conn, "fees.receipt_email", tenant=tenant)
+    return isinstance(got, dict) and got.get("on") is True
 
 
 def tick(conn, tenant, mail, reply_to: str | None = None, commit: bool = True) -> dict[str, int]:

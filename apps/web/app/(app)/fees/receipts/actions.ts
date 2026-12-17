@@ -8,16 +8,10 @@ import { requireStaff } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { engineSend } from "@/lib/engine";
 import { school } from "@/lib/queries-coordinator";
+import { emailOn } from "./data";
 import { mustHold } from "@/lib/rights";
 
 const back = (to: string, said: string): never => redirect(`${to}${to.includes("?") ? "&" : "?"}said=${encodeURIComponent(said)}`);
-
-/** Whether the switch lets the engine email parents. */
-export async function emailOn(): Promise<boolean> {
-  const [r] = await sql<{ on: boolean }[]>`
-    select coalesce((select (value ->> 'on') = 'true' from config where tenant_id = ${school()} and key = 'fees.receipt_email'), false) as on`;
-  return Boolean(r?.on);
-}
 
 async function sendNow(): Promise<string> {
   if (!(await emailOn())) return " They go once receipt emails are switched on.";

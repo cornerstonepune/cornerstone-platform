@@ -13,8 +13,8 @@ import { namesMayShow } from "@/lib/queries-coordinator";
 import { requireRight } from "@/lib/rights";
 import type { Column } from "@/lib/ux-rules";
 import { dateWords } from "@/lib/week";
-import { emailAll, emailOn } from "../actions";
-import { type SendRow, toSend } from "../data";
+import { emailAll } from "../actions";
+import { emailOn, type SendRow, toSend } from "../data";
 
 type Props = { searchParams: Promise<Record<string, string | undefined>> };
 const HERE = "/fees/receipts/send";
