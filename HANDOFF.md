@@ -9,6 +9,11 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
   (full prefetch of a dynamic page, re-run after every action). Now prefetch off. In-app navigations: 11% under 1 s.
 - papersCte built all 586 papers per page (1.8 s CPU calm); `paperRows(scope)` narrows by class/week/kind/child first
   (one assessment 0.16 s). components/submit-guard.tsx drops a second press of a server-action form until its answer.
+## 17 Dec 2026: Details says it is opening (layout sweep thread, branch claude/fees-details-instant)
+- Nimish: Fees "Details opens nothing". It opened, but a cold open of the drawer took ~6 s (the whole /fees page redraws on the
+  server) with nothing moving. PlaceLink now wraps its words in useLinkStatus: pulse + progress pointer while loading (.place-link).
+  Drawer reads now run together: oneAccount in 2 parallel rounds (was ~10 serial), and the page starts oneAccount + the engine
+  reminder beside the list's reads (`early` prop). Live 17 Dec before: cold 12-26 s (DB stalls, stability thread), warm 1.2 s.
 
 ## 17 Dec 2026: Ask AI to change an objective (ADR 0254, branch plan/objective-ai-helper)
 - Map › Edit objective: "Ask AI to change it" box over the hand form; POST /curriculum/edit/objective/suggest (coordinator only)

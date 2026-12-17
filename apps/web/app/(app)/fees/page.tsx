@@ -16,7 +16,8 @@ import { Button } from "@/components/ui/button";
 import { requireStaff } from "@/lib/auth";
 import { namesMayShow } from "@/lib/queries-coordinator";
 import type { Column } from "@/lib/ux-rules";
-import { AGES, classOptions, feeFamilies, feeLines, feeSummary, gradeTable, needCheck, newestPlan, planYears, dmy, recorded, rs, todayText, type Cut, type FeeLine, type GradeRow, type Status } from "./data";
+import { AGES, classOptions, feeFamilies, feeLines, feeSummary, gradeTable, needCheck, newestPlan, planYears, dmy, recorded, reminder, rs, todayText, type Cut, type FeeLine, type GradeRow, type Status } from "./data";
+import { oneAccount } from "./[family]/data";
 import { FeeDrawer } from "./drawer";
 
 type Props = { searchParams: Promise<Record<string, string | undefined>> };
@@ -62,6 +63,9 @@ export default async function FeesPage({ searchParams }: Props) {
   const view = q.view === "grades" ? "grades" : undefined;
   const year = q.year === plan.label ? plan.label : undefined;
   const drawer = q.drawer === "new" || UUID.test(q.drawer ?? "") ? q.drawer : undefined;
+  // the drawer's own reads start now, beside the list's, not after it (17 Dec: a cold Details open waited on both in turn)
+  const early = drawer && drawer !== "new" ? Promise.all([oneAccount(drawer, me.email, plan.label), reminder(drawer, me.email)] as const) : undefined;
+  early?.catch(() => undefined); // awaited (and its failure shown) by the drawer; this only stops an unawaited rejection if the page fails first
   const [grades, classes, fams, day, done, checks] = await Promise.all([
     gradeTable(plan),
     classOptions(plan),
@@ -207,7 +211,7 @@ export default async function FeesPage({ searchParams }: Props) {
         </>
       }
     >
-      {drawer ? <FeeDrawer id={drawer} plan={plan} families={fams} years={years} actor={me.email} keep={keep} closeHref={href(keep)} here={open(drawer)} day={day} refused={q.refused} said={q.done} done={done} tab={q.tab} /> : null}
+      {drawer ? <FeeDrawer id={drawer} early={early} plan={plan} families={fams} years={years} actor={me.email} keep={keep} closeHref={href(keep)} here={open(drawer)} day={day} refused={q.refused} said={q.done} done={done} tab={q.tab} /> : null}
       <StatTiles
         label="Fees summary"
         stats={[
