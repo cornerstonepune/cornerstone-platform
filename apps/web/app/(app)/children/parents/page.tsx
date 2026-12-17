@@ -29,7 +29,7 @@ import { classWords } from "@/lib/ticket-words";
 import { byType, withTicket, dueWords, levelState, levelWords, myTickets, ticketStory, TICKET_ID, type Ticket } from "@/lib/tickets";
 import { schoolZone } from "@/lib/school-clock";
 import type { Column } from "@/lib/ux-rules";
-import { answerTicket, closeLostTicket, closeTicket, putInClass } from "./actions";
+import { answerTicket, closeTicket, putInClass } from "./actions";
 import { formPanel, lostPanel, roleWords, ticketBlock, ticketTypes } from "./ticket-block";
 
 type QRow = DeskRow & { ticket?: Ticket };
